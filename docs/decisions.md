@@ -1869,15 +1869,34 @@ Orange.
   Icon = weißes Quadrat), und ein Adaptive Icon als kleines Symbol führt unter Android 8.0/8.1 zu Abstürzen. Deshalb
   eigenes weißes Symbol `@drawable/ic_notification`; `res/raw/keep.xml` schützt es vor dem Ressourcen-Shrinking.
 
+## 2026-11-29 – Mobility: Übungen als animierte Strichfigur
+
+Wunsch des Nutzers: Bei Mobility-Übungen soll die Übung animiert zu sehen sein, so dass man wirklich erkennt, was zu
+tun ist. Neue Funktion (die Swift-App zeigte nur die Schritte als Text).
+
+- **Eigene Zeichnung statt Videos oder Bilder:** Keine fremden Inhalte (Lizenz), keine Assets, offline, hell und
+  dunkel, jede Größe. Die Figur ist eine Strichfigur mit Kopf, gebogener Wirbelsäule (Katze und Kuh) und
+  Gelenkpunkten; hinten liegende Glieder sind heller.
+- **Bewegung als Daten in coach_core** (`DrillMotion`, `DrillMotions`): je Übung zwei bis acht Schlüsselbilder mit
+  Haltezeiten. Hände und Füße werden als Zielpunkte angegeben, Ellbogen und Knie per inverser Kinematik berechnet –
+  so bleiben Füße am Boden und Hände an Wand oder Bank, während sich der Körper bewegt; beim Umsetzen heben Füße kurz
+  ab. Wo ein Glied in die Tiefe zeigt (90/90, Türrahmen, Wand-Slides, Taube), sind Ellbogen bzw. Knie fest vorgegeben.
+- **Lesbarkeit:** Wo die Übung wirkt, ist türkis hervorgehoben; bei Schwung- und Kreisbewegungen zeigt eine
+  gepunktete Bahn den Weg von Hand bzw. Fuß. Hilfsmittel (Wand, Bank, Türrahmen) sind gezeichnet. Seitenansicht ist
+  Standard; 90/90 von oben, Offenes Buch vom Kopfende, Wand-Slides von vorne – jeweils mit Hinweis unter der Figur.
+- **Halteübungen** zeigen das Hineingehen in die Position und halten sie dann etwa 2,5 s, dynamische Übungen laufen
+  durchgehend. Bei „Bewegung reduzieren“ steht die Figur in der Zielhaltung. Für Bildschirmleser: „Animation: Name“.
+- Tests: jede Übung hat einen Ablauf, Ziele sind erreichbar, nichts sinkt in den Boden.
+
 ## 2026-11-29 – Garmin: virtueller Wattmesser „AIronLudi-Watt“
 
 Neue Funktion (Wunsch des Nutzers), kein Vorbild in Coach-App. Ein zweites Connect-IQ-Datenfeld zeigt die Leistung in
 Watt ohne Hardware-Powermeter – auf Edge 540, Edge Explore 2 und Forerunner 265.
 
 - **Eigenes Projekt** `garmin/power/` mit eigener App-ID statt einer Seite in der Karte: anderes Gerätespektrum
-  (Edge), keine Kommunikation (keine Berechtigung `Communications`/`Positioning` nötig – Geschwindigkeit, Höhe und
-  Sensoren kommen über `Activity.Info`), kleiner Speicherbedarf für den Edge Explore 2. Berechtigung nur
-  `FitContributor`; `minApiLevel` 3.2.0 (`Activity.getProfileInfo` für die automatische Sportart).
+  (Edge), keine Kopplung, kleiner Speicherbedarf für den Edge Explore 2 (Geschwindigkeit, Höhe und Sensoren kommen
+  über `Activity.Info`). Berechtigungen `FitContributor` sowie – für die Windvorhersage, siehe nächster Abschnitt –
+  `Communications` und `Positioning`; `minApiLevel` 3.2.0 (`Activity.getProfileInfo` für die automatische Sportart).
 - **Logik auf dem Gerät, nicht in `coach_core`:** Das Feld läuft ohne Handy, die Rechnung muss in Monkey C sein. Tests
   deshalb als Connect-IQ-Unit-Tests (`PowerTests.mc`); CI baut den Testbuild mit (Typprüfung). Ausführen geht nur im
   Simulator mit Garmins Gerätedateien (README, Abschnitt 5).

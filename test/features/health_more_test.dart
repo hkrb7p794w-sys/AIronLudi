@@ -6,6 +6,7 @@ import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/drill_figure.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -79,6 +80,24 @@ void main() {
     await tester.tap(find.text('20 min'));
     await tester.pumpAndSettle();
     expect(settings.mobility.minutes, 20);
+    // Übung aufklappen: animierte Figur, Schritte linksbündig.
+    final tile = find.byType(ExpansionTile).first;
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(DrillFigure), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    final steps = find.descendant(of: tile, matching: find.textContaining(RegExp(r'^\d\. ')));
+    expect(steps, findsWidgets);
+    final left = tester.getTopLeft(find.byType(DrillFigure)).dx;
+    for (final step in steps.evaluate()) {
+      expect(tester.getTopLeft(find.byWidget(step.widget)).dx, closeTo(left, 0.5));
+    }
+    await tester.tap(find.descendant(of: tile, matching: find.byType(ListTile)).first);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrillFigure), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Als erledigt eintragen'),
       300,
