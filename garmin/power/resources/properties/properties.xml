@@ -1,0 +1,110 @@
+<!-- Einstellungen in der Garmin-Connect-App (Connect IQ App Settings). Standardwerte und Grenzen auch in
+     source/PowerSettings.mc; Formeln und Herkunft der Werte in README.md. -->
+<resources>
+    <properties>
+        <property id="sport" type="number">0</property>
+        <property id="display" type="number">2</property>
+        <property id="window" type="number">3</property>
+        <property id="riderMass" type="float">75.0</property>
+        <property id="bikeMass" type="float">9.0</property>
+        <property id="gearMass" type="float">1.5</property>
+        <property id="surface" type="number">1</property>
+        <property id="customCrr" type="float">0.0</property>
+        <property id="position" type="number">2</property>
+        <property id="customCda" type="float">0.0</property>
+        <property id="temperature" type="number">15</property>
+        <property id="headwind" type="number">0</property>
+        <property id="ecor" type="float">1.04</property>
+        <property id="showNegative" type="boolean">false</property>
+        <property id="preferMeasured" type="boolean">true</property>
+        <property id="hrWeight" type="number">0</property>
+        <property id="ftp" type="number">200</property>
+        <property id="thresholdHr" type="number">165</property>
+        <property id="restHr" type="number">55</property>
+    </properties>
+    <settings>
+        <setting propertyKey="@Properties.sport" title="@Strings.SportTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.SportAuto</listEntry>
+                <listEntry value="1">@Strings.SportCycling</listEntry>
+                <listEntry value="2">@Strings.SportRunning</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.display" title="@Strings.DisplayTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.DisplayCurrent</listEntry>
+                <listEntry value="1">@Strings.DisplayAverage</listEntry>
+                <listEntry value="2">@Strings.DisplayCombined</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.window" title="@Strings.WindowTitle">
+            <settingConfig type="list">
+                <listEntry value="1">@Strings.Window1</listEntry>
+                <listEntry value="3">@Strings.Window3</listEntry>
+                <listEntry value="5">@Strings.Window5</listEntry>
+                <listEntry value="10">@Strings.Window10</listEntry>
+                <listEntry value="30">@Strings.Window30</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.riderMass" title="@Strings.RiderMassTitle">
+            <settingConfig type="numeric" min="20" max="200"/>
+        </setting>
+        <setting propertyKey="@Properties.bikeMass" title="@Strings.BikeMassTitle">
+            <settingConfig type="numeric" min="0" max="40"/>
+        </setting>
+        <setting propertyKey="@Properties.gearMass" title="@Strings.GearMassTitle">
+            <settingConfig type="numeric" min="0" max="30"/>
+        </setting>
+        <setting propertyKey="@Properties.surface" title="@Strings.SurfaceTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Surface0</listEntry>
+                <listEntry value="1">@Strings.Surface1</listEntry>
+                <listEntry value="2">@Strings.Surface2</listEntry>
+                <listEntry value="3">@Strings.Surface3</listEntry>
+                <listEntry value="4">@Strings.Surface4</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.customCrr" title="@Strings.CustomCrrTitle">
+            <settingConfig type="numeric" min="0" max="0.05"/>
+        </setting>
+        <setting propertyKey="@Properties.position" title="@Strings.PositionTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Position0</listEntry>
+                <listEntry value="1">@Strings.Position1</listEntry>
+                <listEntry value="2">@Strings.Position2</listEntry>
+                <listEntry value="3">@Strings.Position3</listEntry>
+                <listEntry value="4">@Strings.Position4</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.customCda" title="@Strings.CustomCdaTitle">
+            <settingConfig type="numeric" min="0" max="1"/>
+        </setting>
+        <setting propertyKey="@Properties.temperature" title="@Strings.TemperatureTitle">
+            <settingConfig type="numeric" min="-20" max="45"/>
+        </setting>
+        <setting propertyKey="@Properties.headwind" title="@Strings.HeadwindTitle">
+            <settingConfig type="numeric" min="-50" max="50"/>
+        </setting>
+        <setting propertyKey="@Properties.ecor" title="@Strings.EcorTitle">
+            <settingConfig type="numeric" min="0.7" max="1.4"/>
+        </setting>
+        <setting propertyKey="@Properties.showNegative" title="@Strings.ShowNegativeTitle">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.preferMeasured" title="@Strings.PreferMeasuredTitle">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.hrWeight" title="@Strings.HrWeightTitle">
+            <settingConfig type="numeric" min="0" max="50"/>
+        </setting>
+        <setting propertyKey="@Properties.ftp" title="@Strings.FtpTitle">
+            <settingConfig type="numeric" min="50" max="600"/>
+        </setting>
+        <setting propertyKey="@Properties.thresholdHr" title="@Strings.ThresholdHrTitle">
+            <settingConfig type="numeric" min="80" max="230"/>
+        </setting>
+        <setting propertyKey="@Properties.restHr" title="@Strings.RestHrTitle">
+            <settingConfig type="numeric" min="30" max="120"/>
+        </setting>
+    </settings>
+</resources>

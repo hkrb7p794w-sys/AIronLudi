@@ -19,7 +19,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `lib/features/<bereich>/` | Screens und Controller je Bereich (siehe Funktionsübersicht) |
 | `ios/Runner/`, `ios/CoachWidgets/`, `android/app/` | Native Konfiguration; Widgets/Live-Aktivitäten bleiben nativ (Migrationsplan 4.2) |
 | `worker/` | Cloudflare Worker „coach-ai“ (TypeScript): KI-Weiterleitung, Konten, Freunde, Kartendienste, Uhr-Pakete, SideStore-Quelle, Android-Download; Prompts in `src/tasks.ts` (seit 16.11.2026 hier statt in Coach-App) |
-| `garmin/` | AIronLudi-Karte: Connect-IQ-Datenfeld (Monkey C) für Garmin-Uhren; Paketformat `garmin/FORMAT.md` gemeinsam mit `coach_core/src/routes/watch_package.dart` ändern |
+| `garmin/` | AIronLudi-Karte: Connect-IQ-Datenfeld (Monkey C) für Garmin-Uhren; Paketformat `garmin/FORMAT.md` gemeinsam mit `coach_core/src/routes/watch_package.dart` ändern. `garmin/power/`: AIronLudi-Watt, virtueller Wattmesser (Edge 540, Edge Explore 2, FR 265), eigenes Projekt |
 | `docs/migrationsplan.md` | Audit und Checkliste – bei jeder PR den Stand (Abschnitt 8) nachführen |
 | `docs/decisions.md` | Begründete Abweichungen und Entscheidungen (ein Abschnitt `## JJJJ-MM-TT – Titel` je Entscheidung) |
 | `docs/FUEL_PLANNER_SCIENCE.md` | Wissenschaftliche Grundlage und Regeln des Fuel Planners (`coach_core/src/fuel`) – Zahlen nur dort und in den Tests ändern |
@@ -138,7 +138,7 @@ bash test/screenshots/make_index.sh
   bereitgestellten Worker, nur manuell.
 - `ios-build.yml`: unsignierte IPA (pseudo-signiert mit `ldid` und den Entitlements) per Label `ios-build`, auf
   `main` und per „Run workflow“; Bereitstellung nur mit `vars.DEPLOY_SIDESTORE == 'true'`.
-- `garmin.yml`: strenge Typprüfung und Build des Datenfelds bei Änderungen in `garmin/`; mit Garmin-Zugang
+- `garmin.yml`: strenge Typprüfung und Build der Datenfelder (Karte, Watt samt Testbuild) bei Änderungen in `garmin/`; mit Garmin-Zugang
   (Secrets `GARMIN_USERNAME`/`GARMIN_PASSWORD`, Variable `CIQ_AGREEMENT_HASH`) offizielle Gerätedateien, sonst minimale
   Beschreibung aus `garmin/ci/devices`; `.prg` immer als Artefakt (ohne Zugang `aironludi-karte-test`). Die
   Lizenz bestätigt nur der Nutzer (der Lauf zeigt den aktuellen Hash in der Zusammenfassung).

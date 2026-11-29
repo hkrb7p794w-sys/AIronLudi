@@ -1,4 +1,5 @@
-# AIronLudi-Karte (Connect-IQ-Datenfeld für Garmin-Uhren, Ordner garmin/): strenge Typprüfung und Build.
+# AIronLudi-Karte (Connect-IQ-Datenfeld für Garmin-Uhren, Ordner garmin/) und AIronLudi-Watt (virtueller Wattmesser,
+# garmin/power/): strenge Typprüfung und Build, beim Watt-Feld zusätzlich der Testbuild (--unit-test).
 #
 # Gerätedateien: Mit den Secrets GARMIN_USERNAME und GARMIN_PASSWORD (am besten ein eigenes Garmin-Konto nur dafür,
 # ohne Zwei-Faktor-Anmeldung) und der Variable CIQ_AGREEMENT_HASH (Garmins SDK-Lizenz, selbst gelesen und bestätigt;
@@ -22,6 +23,7 @@ permissions:
 env:
   CIQ_SDK: connectiq-sdk-lin-9.3.0-2026-10-20-95888f262.zip
   DEVICES: fr265 fr265s
+  POWER_DEVICES: fr265 edge540 edgeexplore2
   CIQ_MANAGER: v0.8.4
 
 jobs:
@@ -84,9 +86,10 @@ jobs:
               exit 1
             fi
             "$cli" device download --manifest=garmin/manifest.xml
+            "$cli" device download --manifest=garmin/power/manifest.xml
             echo "official=true" >> "$GITHUB_OUTPUT"
           else
-            cp -r garmin/ci/devices/* "$HOME/.Garmin/ConnectIQ/Devices/"
+            cp -r garmin/ci/devices/* garmin/power/ci/devices/* "$HOME/.Garmin/ConnectIQ/Devices/"
             echo "::notice::Ohne Garmin-Zugang: Testversion mit minimaler Gerätebeschreibung (docs/einrichtung.md)."
             echo "official=false" >> "$GITHUB_OUTPUT"
           fi
@@ -121,9 +124,30 @@ jobs:
             fi
           done
 
+      - name: AIronLudi-Watt – Typprüfung, Testbuild und Build
+        run: |
+          mkdir -p build
+          for device in $POWER_DEVICES; do
+            for mode in test release; do
+              flag=""
+              [ "$mode" = test ] && flag="--unit-test"
+              out="build/AIronLudiWatt-$device.prg"
+              [ "$mode" = test ] && out="$RUNNER_TEMP/AIronLudiWatt-$device-test.prg"
+              monkeyc -f garmin/power/monkey.jungle -d "$device" -y "$RUNNER_TEMP/developer.der" \
+                -o "$out" -l 3 -w $flag 2>&1 | tee "build/power-$device-$mode.log"
+              # Das Startsymbol skaliert der Compiler für die Edge-Geräte selbst (Datenfelder zeigen es dort nicht).
+              if grep "WARNING\|ERROR" "build/power-$device-$mode.log" | grep -qiv "launcher icon"; then
+                echo "::error::Warnungen oder Fehler beim Build von AIronLudi-Watt für $device ($mode)"
+                exit 1
+              fi
+            done
+          done
+
       - name: Paket für den Connect-IQ-Store
         if: steps.devices.outputs.official == 'true'
-        run: monkeyc -e -f garmin/monkey.jungle -y "$RUNNER_TEMP/developer.der" -o build/AIronLudiKarte.iq -r
+        run: |
+          monkeyc -e -f garmin/monkey.jungle -y "$RUNNER_TEMP/developer.der" -o build/AIronLudiKarte.iq -r
+          monkeyc -e -f garmin/power/monkey.jungle -y "$RUNNER_TEMP/developer.der" -o build/AIronLudiWatt.iq -r
 
       - uses: actions/upload-artifact@v7
         with:

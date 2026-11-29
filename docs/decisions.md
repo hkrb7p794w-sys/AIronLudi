@@ -1868,3 +1868,27 @@ Orange.
 - **Mitteilungen:** bisher `@mipmap/ic_launcher` als kleines Symbol. Android zeigt dort nur die Silhouette (farbiges
   Icon = weißes Quadrat), und ein Adaptive Icon als kleines Symbol führt unter Android 8.0/8.1 zu Abstürzen. Deshalb
   eigenes weißes Symbol `@drawable/ic_notification`; `res/raw/keep.xml` schützt es vor dem Ressourcen-Shrinking.
+
+## 2026-11-29 – Garmin: virtueller Wattmesser „AIronLudi-Watt“
+
+Neue Funktion (Wunsch des Nutzers), kein Vorbild in Coach-App. Ein zweites Connect-IQ-Datenfeld zeigt die Leistung in
+Watt ohne Hardware-Powermeter – auf Edge 540, Edge Explore 2 und Forerunner 265.
+
+- **Eigenes Projekt** `garmin/power/` mit eigener App-ID statt einer Seite in der Karte: anderes Gerätespektrum
+  (Edge), keine Kommunikation (keine Berechtigung `Communications`/`Positioning` nötig – Geschwindigkeit, Höhe und
+  Sensoren kommen über `Activity.Info`), kleiner Speicherbedarf für den Edge Explore 2. Berechtigung nur
+  `FitContributor`; `minApiLevel` 3.2.0 (`Activity.getProfileInfo` für die automatische Sportart).
+- **Logik auf dem Gerät, nicht in `coach_core`:** Das Feld läuft ohne Handy, die Rechnung muss in Monkey C sein. Tests
+  deshalb als Connect-IQ-Unit-Tests (`PowerTests.mc`); CI baut den Testbuild mit (Typprüfung). Ausführen geht nur im
+  Simulator mit Garmins Gerätedateien (README, Abschnitt 5).
+- **Modell:** Rad klassisch (Roll-, Hangabtriebs-, Beschleunigungs- und Luftwiderstand, Antrieb 97,5 %); Lauf mit
+  ECOR 1,04 J/kg/m und Minettis Steigungskurve als Faktor, damit es bergab keine negativen Werte gibt. Laufdynamik
+  bleibt außen vor (nur mit Zubehör, kaum Einfluss). Formeln und Standardwerte: `garmin/power/README.md`.
+- **Echter Wattmesser zuerst** (abschaltbar): Liefert `currentPower` einen Wert (Pedale, FR-265-Laufleistung), zeigt
+  das Feld ihn – ein Feld für alle Räder.
+- **FIT-Feld ohne `nativeNum`:** Die virtuelle Leistung erscheint in Garmin Connect als eigenes Diagramm, aber nicht
+  als „Leistung“, damit sie echte Messwerte nicht überschreibt und Belastungswerte (TSS, Strava) nicht verfälscht.
+- **Puls-Anker** standardmäßig aus: Er macht Wind sichtbar, setzt aber FTP und Schwellenpuls voraus und reagiert
+  träge; begrenzt auf ±30 %.
+- **CI:** Bei den Edge-Geräten skaliert der Compiler das 60-px-Startsymbol und warnt; diese eine Warnung bricht den
+  Build des Watt-Felds nicht ab (Datenfelder zeigen dort kein Symbol), alle anderen schon.

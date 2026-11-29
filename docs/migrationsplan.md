@@ -500,3 +500,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Garmin: Worker-Adresse beim Build fest im Code (`WorkerConfig.mc`), Einstellung nur noch als Abweichung | erledigt |
 | Garmin: Uhr fragt von selbst wieder nach Routen (ohne Route alle 30 s, mit Route alle 2 min, nicht während der Aktivität); Statustexte umgebrochen; ohne Overpass Route ohne Wegenetz (Abbiegungen aus der Form), Abfrage als Rechteck | erledigt |
 | Neues App-Icon „AL-Flow“ (Welle, Laufrad, A, L mit Hantel): iOS hell und dunkel, Android als Adaptive Icon mit Themen-Symbol, eigenes Mitteilungssymbol; Quellen in `docs/branding/` | erledigt |
+| Garmin: Datenfeld AIronLudi-Watt (`garmin/power/`), virtueller Wattmesser für Edge 540, Edge Explore 2 und FR 265: Rad- und Laufphysik, Filter, Einstellungen, FIT-Feld, Unit-Tests, CI | erledigt |

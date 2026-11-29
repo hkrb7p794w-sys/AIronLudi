@@ -18,4 +18,7 @@ Bauen (Connect IQ SDK 9.3, Java 21):
 monkeyc -f garmin/monkey.jungle -d fr265 -y developer.der -o AIronLudiKarte-fr265.prg -l 3 -w
 ```
 
+Zweites Datenfeld im selben Ordner: **AIronLudi-Watt** (`power/`, virtueller Wattmesser für Edge 540, Edge Explore 2
+und Forerunner 265) – eigenes Projekt, siehe `power/README.md`.
+
 In CI: `.github/workflows/garmin.yml`. Installieren und Einrichten: `docs/einrichtung.md`, Abschnitt „Garmin-Karte“.
