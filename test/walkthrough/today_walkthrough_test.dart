@@ -67,9 +67,9 @@ void main() {
     await scrollToEnd(tester);
     await back(tester);
 
-    // „Verschieben“ gibt es nur an Tagen mit Einheit; im Demo-Plan ist Freitag Ruhetag (sonst scheitert der Durchlauf
-    // jeden Freitag).
-    if (Weekday.of(CalendarDay.fromDate(DateTime.now())) != Weekday.friday) {
+    // „Verschieben“ gibt es nur an Tagen mit Einheit und einem späteren Tag in der Woche; im Demo-Plan ist Freitag
+    // Ruhetag, sonntags gibt es kein Ziel mehr (sonst scheitert der Durchlauf an diesen Tagen).
+    if (!{Weekday.friday, Weekday.sunday}.contains(Weekday.of(CalendarDay.fromDate(DateTime.now())))) {
       step('Verschieben');
       await tapText(tester, 'Verschieben');
       await scrollToEnd(tester);

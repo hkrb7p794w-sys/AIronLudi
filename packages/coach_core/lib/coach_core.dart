@@ -102,6 +102,7 @@ export 'src/integration/data_provider.dart';
 export 'src/integration/source_merge.dart';
 export 'src/integration/sync_ledger.dart';
 export 'src/json/json_value.dart';
+export 'src/mobility/drill_motion.dart';
 export 'src/mobility/mobility.dart';
 export 'src/motivation/adherence.dart';
 export 'src/motivation/companion.dart';
