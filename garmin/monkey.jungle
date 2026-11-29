@@ -1,1 +1,4 @@
 project.manifest = manifest.xml
+# Nur die Karte: garmin/power/ ist ein eigenes Projekt (AIronLudi-Watt).
+base.sourcePath = source
+base.resourcePath = resources

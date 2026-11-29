@@ -1,0 +1,64 @@
+<!-- Englisch (Standard). -->
+<resources>
+<strings>
+    <string id="AppName">AIronLudi Watts</string>
+    <string id="LabelWatt">Watts</string>
+    <string id="LabelAverage">Avg</string>
+    <string id="LabelSensor">sensor</string>
+    <string id="SportTitle">Sport</string>
+    <string id="SportAuto">Automatic (profile)</string>
+    <string id="SportCycling">Cycling</string>
+    <string id="SportRunning">Running</string>
+    <string id="DisplayTitle">Display</string>
+    <string id="DisplayCurrent">Current watts</string>
+    <string id="DisplayAverage">Average</string>
+    <string id="DisplayCombined">Combined (current + avg)</string>
+    <string id="WindowTitle">Smoothing</string>
+    <string id="Window1">1 s (raw)</string>
+    <string id="Window3">3 s</string>
+    <string id="Window5">5 s</string>
+    <string id="Window10">10 s</string>
+    <string id="Window30">30 s</string>
+    <string id="RiderMassTitle">Body weight (kg)</string>
+    <string id="BikeMassTitle">Bike weight (kg)</string>
+    <string id="GearMassTitle">Gear (kg)</string>
+    <string id="SurfaceTitle">Surface / tyres</string>
+    <string id="Surface0">Smooth asphalt, race tyres (0.004)</string>
+    <string id="Surface1">Normal asphalt (0.005)</string>
+    <string id="Surface2">Hard gravel, gravel tyres (0.008)</string>
+    <string id="Surface3">Rough gravel / knobbly (0.012)</string>
+    <string id="Surface4">MTB trail (0.020)</string>
+    <string id="CustomCrrTitle">Custom Crr (0 = list)</string>
+    <string id="PositionTitle">Riding position (CdA)</string>
+    <string id="Position0">Time trial (0.24)</string>
+    <string id="Position1">Drops (0.30)</string>
+    <string id="Position2">Hoods (0.36)</string>
+    <string id="Position3">Upright, touring (0.50)</string>
+    <string id="Position4">MTB (0.45)</string>
+    <string id="CustomCdaTitle">Custom CdA in m² (0 = list)</string>
+    <string id="TemperatureTitle">Air temperature (°C)</string>
+    <string id="HeadwindTitle">Fixed headwind (km/h, tailwind negative)</string>
+    <string id="EcorTitle">Running economy (J/kg/m)</string>
+    <string id="ShowNegativeTitle">Show negative watts downhill</string>
+    <string id="PreferMeasuredTitle">Prefer real power meter</string>
+    <string id="HrWeightTitle">Heart-rate anchor (%, 0 = off)</string>
+    <string id="FtpTitle">FTP (W, for HR anchor)</string>
+    <string id="ThresholdHrTitle">Threshold heart rate</string>
+    <string id="RestHrTitle">Resting heart rate</string>
+    <string id="CalibrationTitle">CdA calibration</string>
+    <string id="CalibrationAuto">Learn while coasting</string>
+    <string id="CalibrationOff">Off (list or custom value)</string>
+    <string id="CalibrationReset">Reset learned values</string>
+    <string id="LearnedCdaTitle">Learned CdA (0 = not enough yet)</string>
+    <string id="LearnedSegmentsTitle">Coasting segments counted (valid from 8)</string>
+    <string id="WindModeTitle">Wind</string>
+    <string id="WindForecast">Forecast (loaded at start)</string>
+    <string id="WindFixed">Fixed headwind (below)</string>
+    <string id="WindOff">Off</string>
+    <string id="WindExposureTitle">Route</string>
+    <string id="ExposureOpen">Open, fields (0.65)</string>
+    <string id="ExposureMixed">Mixed (0.5)</string>
+    <string id="ExposureSheltered">Sheltered, forest, town (0.35)</string>
+    <string id="WorkerUrlTitle">Worker address (empty = default)</string>
+</strings>
+</resources>

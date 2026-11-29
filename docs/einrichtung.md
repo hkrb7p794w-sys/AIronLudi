@@ -194,3 +194,11 @@ hinzufügen* › Layout mit **einem** Feld › Feld *Connect IQ* › *AIronLudi-
 **Koppeln:** Laufen öffnen, zur Karte blättern (Handy in der Nähe) – sie zeigt einen Code. In AIronLudi: Route ›
 *An Uhr senden* › *Uhr koppeln*, Code eingeben. Danach *Karte auf die Uhr* tippen; beim nächsten Öffnen von Laufen
 mit Handy in der Nähe lädt die Uhr die Route.
+
+**AIronLudi-Watt (virtueller Wattmesser, Edge 540, Edge Explore 2, FR 265):** kommt aus demselben Lauf, im selben
+Artefakt (`AIronLudiWatt-edge540.prg`, `-edgeexplore2.prg`, `-fr265.prg`); nichts weiter einzurichten. Gerät per USB
+an den PC, Datei nach `GARMIN/APPS`, dann im Rad- bzw. Laufprofil auf einer Datenseite ein Feld › *Connect IQ* ›
+*AIronLudi-Watt*. Gewicht, Rad, Untergrund und Fahrposition in der Garmin-Connect-App › Gerät › *Connect IQ-Apps* ›
+*AIronLudi-Watt* › *Einstellungen*. Für den Wind braucht es die Variable `WATCH_WORKER_URL` (wie bei der Karte)
+und den Worker ab Version 0.6.0; vor der Fahrt das Radprofil öffnen, solange das Handy verbunden ist. Der CdA lernt
+sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Kalibrieren: `garmin/power/README.md`.

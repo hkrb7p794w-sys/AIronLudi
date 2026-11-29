@@ -1,0 +1,64 @@
+<!-- Deutsch. -->
+<resources>
+<strings>
+    <string id="AppName">AIronLudi-Watt</string>
+    <string id="LabelWatt">Watt</string>
+    <string id="LabelAverage">Ø</string>
+    <string id="LabelSensor">Sensor</string>
+    <string id="SportTitle">Sportart</string>
+    <string id="SportAuto">Automatisch (Profil)</string>
+    <string id="SportCycling">Rad</string>
+    <string id="SportRunning">Lauf</string>
+    <string id="DisplayTitle">Anzeige</string>
+    <string id="DisplayCurrent">Aktuelle Watt</string>
+    <string id="DisplayAverage">Durchschnitt</string>
+    <string id="DisplayCombined">Kombi (aktuell + Ø)</string>
+    <string id="WindowTitle">Glättung</string>
+    <string id="Window1">1 s (roh)</string>
+    <string id="Window3">3 s</string>
+    <string id="Window5">5 s</string>
+    <string id="Window10">10 s</string>
+    <string id="Window30">30 s</string>
+    <string id="RiderMassTitle">Körpergewicht (kg)</string>
+    <string id="BikeMassTitle">Radgewicht (kg)</string>
+    <string id="GearMassTitle">Ausrüstung (kg)</string>
+    <string id="SurfaceTitle">Untergrund / Reifen</string>
+    <string id="Surface0">Asphalt glatt, Rennreifen (0,004)</string>
+    <string id="Surface1">Asphalt normal (0,005)</string>
+    <string id="Surface2">Fester Schotter, Gravelreifen (0,008)</string>
+    <string id="Surface3">Gravel grob / Stollen (0,012)</string>
+    <string id="Surface4">MTB-Trail (0,020)</string>
+    <string id="CustomCrrTitle">Eigener Crr (0 = Liste)</string>
+    <string id="PositionTitle">Fahrposition (CdA)</string>
+    <string id="Position0">Zeitfahren (0,24)</string>
+    <string id="Position1">Unterlenker (0,30)</string>
+    <string id="Position2">Oberlenker / Hoods (0,36)</string>
+    <string id="Position3">Aufrecht, Trekking (0,50)</string>
+    <string id="Position4">MTB (0,45)</string>
+    <string id="CustomCdaTitle">Eigener CdA in m² (0 = Liste)</string>
+    <string id="TemperatureTitle">Lufttemperatur (°C)</string>
+    <string id="HeadwindTitle">Fester Gegenwind (km/h, Rückenwind negativ)</string>
+    <string id="EcorTitle">Laufökonomie (J/kg/m)</string>
+    <string id="ShowNegativeTitle">Bergab negative Watt zeigen</string>
+    <string id="PreferMeasuredTitle">Echten Wattmesser bevorzugen</string>
+    <string id="HrWeightTitle">Puls-Anker (%, 0 = aus)</string>
+    <string id="FtpTitle">FTP (W, für Puls-Anker)</string>
+    <string id="ThresholdHrTitle">Schwellenpuls</string>
+    <string id="RestHrTitle">Ruhepuls</string>
+    <string id="CalibrationTitle">CdA-Kalibrierung</string>
+    <string id="CalibrationAuto">Beim Rollenlassen lernen</string>
+    <string id="CalibrationOff">Aus (Liste bzw. eigener Wert)</string>
+    <string id="CalibrationReset">Gelerntes zurücksetzen</string>
+    <string id="LearnedCdaTitle">Gelernter CdA (0 = noch zu wenig)</string>
+    <string id="LearnedSegmentsTitle">Gezählte Rollabschnitte (ab 8 gilt der Wert)</string>
+    <string id="WindModeTitle">Wind</string>
+    <string id="WindForecast">Vorhersage (beim Start laden)</string>
+    <string id="WindFixed">Fester Gegenwind (unten)</string>
+    <string id="WindOff">Aus</string>
+    <string id="WindExposureTitle">Strecke</string>
+    <string id="ExposureOpen">Offen, Felder (0,65)</string>
+    <string id="ExposureMixed">Gemischt (0,5)</string>
+    <string id="ExposureSheltered">Geschützt, Wald, Stadt (0,35)</string>
+    <string id="WorkerUrlTitle">Worker-Adresse (leer = Standard)</string>
+</strings>
+</resources>

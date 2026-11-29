@@ -19,6 +19,8 @@
  *                         die Uhr selbst meldet sich mit ihrem Geräteschlüssel
  * /v1/maps/…            – Rundwege (openrouteservice) und Kartenkacheln (MapTiler) mit Schlüssel im Worker (siehe
  *                         maps.ts), mit Anmeldung
+ * /v1/weather/wind      – Windvorhersage für das Garmin-Datenfeld AIronLudi-Watt (siehe weather.ts); ohne Anmeldung
+ *                         (das Datenfeld hat kein Token, nur öffentliche Wetterdaten, Ort auf 0,1° gerundet)
  * /v1/account/…         – Konten: Registrieren mit Einladung, Anmelden, Sitzungen (siehe accounts.ts). Überall, wo ein
  *                         Gast-Token gilt, gilt auch das Sitzungs-Token eines Kontos.
  *      { "task": "ping", "input": { … }, "images": [{ "mimeType": "image/jpeg", "data": "<base64>" }] }
@@ -49,9 +51,10 @@ import {
   type UsageStore,
 } from "./usage";
 import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
+import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -152,6 +155,14 @@ export async function handle(
         cache: cache ?? defaultCache(),
         counters: env.LEAGUE as unknown as CounterStore | undefined,
       })) ?? json(404, { error: "Nicht gefunden" })
+    );
+  }
+
+  if (pathname.startsWith("/v1/weather/")) {
+    // Ohne Anmeldung (Begründung in weather.ts): Das Datenfeld hat kein Token.
+    return (
+      (await handleWeather(request, { deps, cache: cache ?? defaultCache() })) ??
+      json(404, { error: "Nicht gefunden" })
     );
   }
 

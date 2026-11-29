@@ -1887,3 +1887,48 @@ tun ist. Neue Funktion (die Swift-App zeigte nur die Schritte als Text).
 - **Halteübungen** zeigen das Hineingehen in die Position und halten sie dann etwa 2,5 s, dynamische Übungen laufen
   durchgehend. Bei „Bewegung reduzieren“ steht die Figur in der Zielhaltung. Für Bildschirmleser: „Animation: Name“.
 - Tests: jede Übung hat einen Ablauf, Ziele sind erreichbar, nichts sinkt in den Boden.
+
+## 2026-11-29 – Garmin: virtueller Wattmesser „AIronLudi-Watt“
+
+Neue Funktion (Wunsch des Nutzers), kein Vorbild in Coach-App. Ein zweites Connect-IQ-Datenfeld zeigt die Leistung in
+Watt ohne Hardware-Powermeter – auf Edge 540, Edge Explore 2 und Forerunner 265.
+
+- **Eigenes Projekt** `garmin/power/` mit eigener App-ID statt einer Seite in der Karte: anderes Gerätespektrum
+  (Edge), keine Kopplung, kleiner Speicherbedarf für den Edge Explore 2 (Geschwindigkeit, Höhe und Sensoren kommen
+  über `Activity.Info`). Berechtigungen `FitContributor` sowie – für die Windvorhersage, siehe nächster Abschnitt –
+  `Communications` und `Positioning`; `minApiLevel` 3.2.0 (`Activity.getProfileInfo` für die automatische Sportart).
+- **Logik auf dem Gerät, nicht in `coach_core`:** Das Feld läuft ohne Handy, die Rechnung muss in Monkey C sein. Tests
+  deshalb als Connect-IQ-Unit-Tests (`PowerTests.mc`); CI baut den Testbuild mit (Typprüfung). Ausführen geht nur im
+  Simulator mit Garmins Gerätedateien (README, Abschnitt 5).
+- **Modell:** Rad klassisch (Roll-, Hangabtriebs-, Beschleunigungs- und Luftwiderstand, Antrieb 97,5 %); Lauf mit
+  ECOR 1,04 J/kg/m und Minettis Steigungskurve als Faktor, damit es bergab keine negativen Werte gibt. Laufdynamik
+  bleibt außen vor (nur mit Zubehör, kaum Einfluss). Formeln und Standardwerte: `garmin/power/README.md`.
+- **Echter Wattmesser zuerst** (abschaltbar): Liefert `currentPower` einen Wert (Pedale, FR-265-Laufleistung), zeigt
+  das Feld ihn – ein Feld für alle Räder.
+- **FIT-Feld ohne `nativeNum`:** Die virtuelle Leistung erscheint in Garmin Connect als eigenes Diagramm, aber nicht
+  als „Leistung“, damit sie echte Messwerte nicht überschreibt und Belastungswerte (TSS, Strava) nicht verfälscht.
+- **Puls-Anker** standardmäßig aus: Er macht Wind sichtbar, setzt aber FTP und Schwellenpuls voraus und reagiert
+  träge; begrenzt auf ±30 %.
+- **CI:** Bei den Edge-Geräten skaliert der Compiler das 60-px-Startsymbol und warnt; diese eine Warnung bricht den
+  Build des Watt-Felds nicht ab (Datenfelder zeigen dort kein Symbol), alle anderen schon.
+
+## 2026-11-29 – Garmin-Watt: Wind aus der Vorhersage und Selbstkalibrierung des CdA
+
+Wunsch des Nutzers: eine verlässliche Alternative ohne Wattmesser. Die größten Fehler der virtuellen Watt im Flachen
+sind Wind und der geschätzte CdA (`garmin/power/README.md`).
+
+- **Wind aus der Vorhersage** (Standard): Der Worker liefert für ein 3×3-Raster (≈ 28 km Abstand) um den Startort den
+  stündlichen Wind von Open-Meteo (frei, ohne Schlüssel, für nicht kommerzielle Nutzung) für eine Stunde zurück bis
+  acht voraus. Geladen wird beim Öffnen des Profils mit Handy, gespeichert auf dem Gerät – unterwegs geht es ohne
+  Handy, mit Handy wird alle 15 min nachgeladen. Gegenwind aus Fahrtrichtung, auf Fahrerhöhe umgerechnet (Faktor 0,65 /
+  0,5 / 0,35 je Strecke statt eines festen Werts, weil Windschutz stark schwankt).
+- **Endpunkt ohne Anmeldung** (`/v1/weather/wind`): Das Datenfeld hat kein Token und keine Kopplung (anders als die
+  Karte). Vertretbar, weil nur öffentliche Wetterdaten herausgehen; der Ort kommt auf 0,1° gerundet an (auch die Uhr
+  rundet schon), wird weder gespeichert noch protokolliert, und je Rasterzelle geht höchstens alle 30 min eine Anfrage
+  an Open-Meteo (Cache-API). Worker-Version 0.6.0.
+- **Selbstkalibrierung über die Energiebilanz je Rollabschnitt** statt über die momentane Verzögerung: Die gefilterte
+  Beschleunigung hinkt 2–3 s nach und verstärkt GPS-Rauschen; in der Nachrechnung lag sie rund 6 % daneben, die Bilanz
+  bei etwa 2–3 %. Nur mit Trittfrequenzsensor (sonst ist Rollenlassen nicht erkennbar). Median der letzten
+  15 plausiblen Abschnitte ab 8, damit gebremste Abschnitte nicht durchschlagen. Vorrang: eigener CdA > gelernter >
+  Liste. Gelernt wird auf dem Gerät; die Garmin-Connect-App zeigt den Wert nur an.
+- Beim Rollenlassen kein Puls-Anker mehr (sonst hätte er 0 W wieder angehoben).

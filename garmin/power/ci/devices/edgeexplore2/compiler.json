@@ -1,0 +1,53 @@
+{
+  "deviceId": "edgeexplore2",
+  "displayName": "Edge Explore 2",
+  "deviceFamily": "rectangle-240x400",
+  "worldWidePartNumber": "006-B4169-00",
+  "partNumbers": [
+    {
+      "number": "006-B4169-00",
+      "connectIQVersion": "5.0.0",
+      "firmwareVersion": 1000,
+      "languages": [
+        {
+          "code": "deu",
+          "fontSet": "ww"
+        },
+        {
+          "code": "eng",
+          "fontSet": "ww"
+        }
+      ]
+    }
+  ],
+  "orientation": "portrait",
+  "bitsPerPixel": 16,
+  "resolution": {
+    "width": 240,
+    "height": 400
+  },
+  "appTypes": [
+    {
+      "type": "datafield",
+      "memoryLimit": 65536
+    },
+    {
+      "type": "widget",
+      "memoryLimit": 65536
+    },
+    {
+      "type": "watchApp",
+      "memoryLimit": 786432
+    }
+  ],
+  "launcherIcon": {
+    "width": 60,
+    "height": 60
+  },
+  "imageFormats": [
+    "png",
+    "jpg"
+  ],
+  "antiAliasedFontSupport": true,
+  "alphaBlendingSupport": true
+}
