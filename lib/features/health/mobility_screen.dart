@@ -8,6 +8,7 @@ import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/drill_figure.dart';
 import '../../ui/tokens.dart';
 
 /// Mobility-Einstellungen ändern und neu zuweisen (die Setter speichern).
@@ -143,8 +144,16 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                   title: Text(block.drill.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(MobilityScreen.detail(block)),
                   expandedAlignment: Alignment.centerLeft,
+                  // Schritte linksbündig, auch kurze (sonst zentriert die Spalte sie).
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   children: [
+                    if (DrillMotions.of(block.drill) case final motion?) ...[
+                      DrillFigure(motion: motion, label: 'Animation: ${block.drill.name}'),
+                      if (motion.caption case final caption?)
+                        Text(caption, style: AppText.caption(context).copyWith(color: secondary)),
+                      const SizedBox(height: 8),
+                    ],
                     for (final (index, step) in block.drill.steps.indexed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),

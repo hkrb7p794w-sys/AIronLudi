@@ -1868,3 +1868,22 @@ Orange.
 - **Mitteilungen:** bisher `@mipmap/ic_launcher` als kleines Symbol. Android zeigt dort nur die Silhouette (farbiges
   Icon = weißes Quadrat), und ein Adaptive Icon als kleines Symbol führt unter Android 8.0/8.1 zu Abstürzen. Deshalb
   eigenes weißes Symbol `@drawable/ic_notification`; `res/raw/keep.xml` schützt es vor dem Ressourcen-Shrinking.
+
+## 2026-11-29 – Mobility: Übungen als animierte Strichfigur
+
+Wunsch des Nutzers: Bei Mobility-Übungen soll die Übung animiert zu sehen sein, so dass man wirklich erkennt, was zu
+tun ist. Neue Funktion (die Swift-App zeigte nur die Schritte als Text).
+
+- **Eigene Zeichnung statt Videos oder Bilder:** Keine fremden Inhalte (Lizenz), keine Assets, offline, hell und
+  dunkel, jede Größe. Die Figur ist eine Strichfigur mit Kopf, gebogener Wirbelsäule (Katze und Kuh) und
+  Gelenkpunkten; hinten liegende Glieder sind heller.
+- **Bewegung als Daten in coach_core** (`DrillMotion`, `DrillMotions`): je Übung zwei bis acht Schlüsselbilder mit
+  Haltezeiten. Hände und Füße werden als Zielpunkte angegeben, Ellbogen und Knie per inverser Kinematik berechnet –
+  so bleiben Füße am Boden und Hände an Wand oder Bank, während sich der Körper bewegt; beim Umsetzen heben Füße kurz
+  ab. Wo ein Glied in die Tiefe zeigt (90/90, Türrahmen, Wand-Slides, Taube), sind Ellbogen bzw. Knie fest vorgegeben.
+- **Lesbarkeit:** Wo die Übung wirkt, ist türkis hervorgehoben; bei Schwung- und Kreisbewegungen zeigt eine
+  gepunktete Bahn den Weg von Hand bzw. Fuß. Hilfsmittel (Wand, Bank, Türrahmen) sind gezeichnet. Seitenansicht ist
+  Standard; 90/90 von oben, Offenes Buch vom Kopfende, Wand-Slides von vorne – jeweils mit Hinweis unter der Figur.
+- **Halteübungen** zeigen das Hineingehen in die Position und halten sie dann etwa 2,5 s, dynamische Übungen laufen
+  durchgehend. Bei „Bewegung reduzieren“ steht die Figur in der Zielhaltung. Für Bildschirmleser: „Animation: Name“.
+- Tests: jede Übung hat einen Ablauf, Ziele sind erreichbar, nichts sinkt in den Boden.
