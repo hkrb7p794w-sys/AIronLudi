@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Das Mitteilungssymbol wird nur per Name aus Dart angesprochen (flutter_local_notifications);
+     ohne diese Datei entfernt das Ressourcen-Shrinking im Release-Build es. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

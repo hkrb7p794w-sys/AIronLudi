@@ -1851,3 +1851,20 @@ runden Rand abgeschnitten.
 - **Leichtere Abfrage:** Bis 16 km² fragt die App ein Rechteck ab statt Streifen um Route und Varianten (für Overpass
   viel leichter; beim Packen wird ohnehin auf 400 m um die Linien zugeschnitten). Grenze je Abfrage 40 s, je Spiegel
   50 s statt 90 s.
+
+## 2026-11-29 – Neues App-Icon „AL-Flow“
+
+Das bisherige Icon (vier Bildviertel mit Figuren) wird durch ein eigenes Zeichen ersetzt, das der Nutzer gewählt hat:
+eine Linie, die als Welle (Schwimmen) beginnt und in ein A übergeht (Laufen), ein Laufrad als Querbalken (Rad) und ein
+L, dessen Fuß in Hantelscheiben endet (Gym); A und L sind die Initialen. Farbverlauf Türkis → Blau → Violett → Pink →
+Orange.
+
+- **Quellen:** `docs/branding/` (SVG hell, dunkel und vereinfacht für kleine Größen). Daraus werden alle PNGs erzeugt.
+- **iOS:** `AppIcon.png` (hell) und `AppIcon-Dark.png` für das dunkle Erscheinungsbild ab iOS 18; das getönte Symbol
+  erzeugt das System. Der Worker übernimmt das Icon für die SideStore-Quelle wie bisher beim iOS-Deploy.
+- **Android:** Bisher nur quadratische Bitmaps; ab Android 8 setzt der Launcher die in eine Maske und verkleinert sie.
+  Jetzt Adaptive Icon (`mipmap-anydpi-v26`) mit weißem Hintergrund, Vordergrund in der Sicherheitszone und
+  `monochrome`-Ebene für Themen-Symbole ab Android 13. Die Bitmaps `ic_launcher.png` bleiben als Rückfall.
+- **Mitteilungen:** bisher `@mipmap/ic_launcher` als kleines Symbol. Android zeigt dort nur die Silhouette (farbiges
+  Icon = weißes Quadrat), und ein Adaptive Icon als kleines Symbol führt unter Android 8.0/8.1 zu Abstürzen. Deshalb
+  eigenes weißes Symbol `@drawable/ic_notification`; `res/raw/keep.xml` schützt es vor dem Ressourcen-Shrinking.

@@ -172,7 +172,7 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
         onAnswer(NotificationAnswer(action: response.actionId ?? '', info: _info(response.payload)));
     await plugin.initialize(
       settings: InitializationSettings(
-        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: const AndroidInitializationSettings('@drawable/ic_notification'),
         iOS: darwin,
       ),
       onDidReceiveNotificationResponse: handle,
