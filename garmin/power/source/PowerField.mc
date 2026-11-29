@@ -1,11 +1,14 @@
 // Datenfeld „Watt“: große Zahl (geglättete Leistung), darüber die Beschriftung, darunter je nach Platz Durchschnitt,
 // Steigung und Arbeit. Passt Schrift und Inhalt an die Feldgröße an (rund 416×416 bis geteiltes Edge-Feld).
-// Schreibt die Leistung zusätzlich als eigenes Feld in die FIT-Datei (Diagramm in Garmin Connect).
+// Schreibt die Leistung zusätzlich als eigenes Feld in die FIT-Datei (Diagramm in Garmin Connect). Holt die
+// Windvorhersage (WindForecast) und lernt den CdA beim Rollenlassen (CdaCalibration).
 
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.FitContributor;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
@@ -26,6 +29,10 @@ class PowerField extends WatchUi.DataField {
 
     private var _settings as PowerSettings;
     private var _engine as PowerEngine;
+    private var _forecast as WindForecast;
+    private var _calibration as CdaCalibration;
+    // Gegenwind aus der Vorhersage verfügbar (für die Anzeige).
+    private var _windKnown as Boolean = false;
     private var _recordField as FitContributor.Field?;
     private var _sessionField as FitContributor.Field?;
     private var _lastTimer as Number? = null;
@@ -38,7 +45,10 @@ class PowerField extends WatchUi.DataField {
     public function initialize() {
         DataField.initialize();
         _settings = new PowerSettings();
-        _engine = new PowerEngine(_settings);
+        _calibration = new CdaCalibration(true);
+        _engine = new PowerEngine(_settings, _calibration);
+        _forecast = new WindForecast(true);
+        applyCalibrationSetting();
         _labelWatt = WatchUi.loadResource(Rez.Strings.LabelWatt) as String;
         _labelAverage = WatchUi.loadResource(Rez.Strings.LabelAverage) as String;
         _labelSensor = WatchUi.loadResource(Rez.Strings.LabelSensor) as String;
@@ -51,6 +61,21 @@ class PowerField extends WatchUi.DataField {
     public function reloadSettings() as Void {
         _settings.load();
         _sportKnown = false;
+        applyCalibrationSetting();
+    }
+
+    // „Gelerntes zurücksetzen“: Werte löschen und die Einstellung wieder auf „Automatisch“ stellen.
+    private function applyCalibrationSetting() as Void {
+        if (_settings.calibration != PowerSettings.CALIBRATION_RESET) {
+            return;
+        }
+        _calibration.reset();
+        try {
+            Application.Properties.setValue("calibration", PowerSettings.CALIBRATION_AUTO);
+        } catch (e) {
+            // nicht schreibbar: bleibt beim nächsten Laden „zurücksetzen“, löscht dann erneut (harmlos)
+        }
+        _settings.calibration = PowerSettings.CALIBRATION_AUTO;
     }
 
     public function onTimerStart() as Void {
@@ -75,7 +100,7 @@ class PowerField extends WatchUi.DataField {
         _lastTimer = now;
         var timerOn = info.timerState != null && info.timerState == Activity.TIMER_STATE_ON;
         _engine.step(dt, info.currentSpeed, info.altitude, info.ambientPressure, info.currentCadence,
-            info.currentHeartRate, info.currentPower, timerOn);
+            info.currentHeartRate, info.currentPower, headwind(info), timerOn);
 
         var recordField = _recordField;
         if (recordField != null) {
@@ -85,6 +110,34 @@ class PowerField extends WatchUi.DataField {
         if (sessionField != null) {
             sessionField.setData(_engine.average.toNumber());
         }
+    }
+
+    // Gegenwind in Fahrerhöhe (m/s): aus der Vorhersage und der Fahrtrichtung, sonst der feste Wert oder 0.
+    private function headwind(info as Activity.Info) as Float {
+        var settings = _settings;
+        _windKnown = false;
+        if (settings.windMode == PowerSettings.WIND_FIXED) {
+            return settings.wind;
+        }
+        if (settings.windMode != PowerSettings.WIND_FORECAST) {
+            return 0.0;
+        }
+        _forecast.tick(info.currentLocation, settings.workerUrl);
+        var heading = info.track;
+        if (heading == null) {
+            heading = info.currentHeading;
+        }
+        var speed = info.currentSpeed;
+        // Im Stand ist die Fahrtrichtung unsicher; dort zählt der Wind ohnehin nicht.
+        if (speed == null || speed < 1.0) {
+            return 0.0;
+        }
+        var wind = _forecast.headwind(heading);
+        if (wind == null) {
+            return 0.0;
+        }
+        _windKnown = true;
+        return wind * settings.windExposure;
     }
 
     // Lauf oder Rad: Einstellung, sonst Sportart des Aktivitätsprofils (Edge ohne Laufprofil → Rad).
@@ -134,7 +187,7 @@ class PowerField extends WatchUi.DataField {
         if (settings.display == PowerSettings.DISPLAY_COMBINED && height >= 3 * labelHeight + 30) {
             subText = _labelAverage + " " + engine.average.toNumber() + " W";
             if (height >= 160) {
-                detailText = gradeText(engine.grade) + " · " + (engine.energy / 1000.0).toNumber() + " kJ";
+                detailText = gradeText(engine.grade) + " · " + detailRight();
             }
         }
         var subFont = height >= 160 ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
@@ -172,6 +225,18 @@ class PowerField extends WatchUi.DataField {
             dc.setColor(secondary, Graphics.COLOR_TRANSPARENT);
             dc.drawText(width / 2, y + labelHeight / 2, labelFont, detailText, center);
         }
+    }
+
+    // Rechts unten: mit Windvorhersage der Gegenwind (km/h, Rückenwind negativ), sonst die Arbeit.
+    private function detailRight() as String {
+        if (_settings.windMode == PowerSettings.WIND_FORECAST) {
+            if (!_windKnown) {
+                return "Wind --";
+            }
+            var kmh = Math.round(_engine.wind * 3.6).toNumber();
+            return "Wind " + (kmh > 0 ? "+" : "") + kmh;
+        }
+        return (_engine.energy / 1000.0).toNumber() + " kJ";
     }
 
     private function labelText() as String {

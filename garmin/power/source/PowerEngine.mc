@@ -26,9 +26,16 @@ class PowerEngine {
     var grade as Float = 0.0;
     var measured as Boolean = false;
     var hasSignal as Boolean = false;
+    // Gegenwind in Fahrerhöhe (m/s), mit dem zuletzt gerechnet wurde.
+    var wind as Float = 0.0;
 
     private var _settings as PowerSettings;
+    private var _calibration as CdaCalibration?;
     private var _running as Boolean = false;
+    // Seit wie vielen Sekunden die Kurbel steht (Trittfrequenzsensor).
+    private var _coastSeconds as Float = 0.0;
+    // Steigung schon einmal aus Höhe und Strecke berechnet (sonst gilt sie noch nicht).
+    private var _gradeReady as Boolean = false;
 
     private var _speed as Float = 0.0;
     private var _accel as Float = 0.0;
@@ -48,8 +55,9 @@ class PowerEngine {
     private var _physicsSlow as Float = 0.0;
     private var _heartSlow as Float = 0.0;
 
-    function initialize(settings as PowerSettings) {
+    function initialize(settings as PowerSettings, calibration as CdaCalibration?) {
         _settings = settings;
+        _calibration = calibration;
         _gradeDistance = new Array<Float>[GRADE_SAMPLES];
         _gradeAltitude = new Array<Float>[GRADE_SAMPLES];
         _window = new Array<Float>[WINDOW_MAX];
@@ -81,6 +89,12 @@ class PowerEngine {
         _speed = 0.0;
         _accel = 0.0;
         _altitude = null;
+        _gradeReady = false;
+        _coastSeconds = 0.0;
+        var calibration = _calibration;
+        if (calibration != null) {
+            calibration.finish();
+        }
         _gradeIndex = 0;
         _gradeCount = 0;
         grade = 0.0;
@@ -95,10 +109,24 @@ class PowerEngine {
         current = 0.0;
     }
 
+    // CdA für die Rechnung: eigener Wert, sonst der gelernte (Kalibrierung an), sonst der aus der Liste.
+    function cda() as Float {
+        var settings = _settings;
+        var calibration = _calibration;
+        if (!settings.cdaCustom && settings.calibration == PowerSettings.CALIBRATION_AUTO && calibration != null) {
+            var learned = calibration.learned;
+            if (learned != null) {
+                return learned;
+            }
+        }
+        return settings.cda;
+    }
+
     // Ein Rechenschritt (etwa einmal je Sekunde). Fehlende Werte sind null.
-    // dt: Sekunden seit dem letzten Schritt; timerOn: Aufzeichnung läuft (zählt für Durchschnitt und Arbeit).
+    // dt: Sekunden seit dem letzten Schritt; headwind: Gegenwind in Fahrerhöhe (m/s, Rückenwind negativ);
+    // timerOn: Aufzeichnung läuft (zählt für Durchschnitt und Arbeit).
     function step(dt as Float, speed as Float?, altitude as Float?, pressure as Float?, cadence as Number?,
-                  heartRate as Number?, measuredPower as Number?, timerOn as Boolean) as Void {
+                  heartRate as Number?, measuredPower as Number?, headwind as Float, timerOn as Boolean) as Void {
         if (dt > 5.0) {
             // Längere Lücke: alte Filterwerte passen nicht mehr.
             resetFilters();
@@ -121,8 +149,17 @@ class PowerEngine {
         _distance += v * dt;
         updateGrade(dt, altitude);
 
+        // Rollen lassen: Kurbel steht laut Trittfrequenzsensor (erst wenn er einmal > 0 gemeldet hat).
+        if (!_running && cadence != null && cadence > 0) {
+            _cadenceSeen = true;
+        }
+        var coasting = !_running && _cadenceSeen && cadence != null && cadence == 0;
+        _coastSeconds = coasting ? _coastSeconds + dt : 0.0;
+        wind = headwind;
+
         var stopSpeed = _running ? 0.5 : 0.8;
         var power = 0.0;
+        var calibrated = false;
         measured = false;
         if (settings.preferMeasured && measuredPower != null) {
             power = measuredPower.toFloat();
@@ -138,19 +175,24 @@ class PowerEngine {
             );
             var mass = settings.systemMass(_running);
             if (_running) {
-                power = PowerModel.runningPower(_speed, _accel, grade, mass, settings.ecor, PowerSettings.RUN_CDA, density, settings.wind);
+                power = PowerModel.runningPower(_speed, _accel, grade, mass, settings.ecor, PowerSettings.RUN_CDA, density, headwind);
             } else {
-                power = PowerModel.cyclingPower(_speed, _accel, grade, mass, settings.crr, settings.cda, density, settings.wind);
+                power = PowerModel.cyclingPower(_speed, _accel, grade, mass, settings.crr, cda(), density, headwind);
             }
-            // Trittfrequenzsensor: Kurbel steht (Rollen lassen) → keine Tretleistung.
-            if (!_running && cadence != null) {
-                if (cadence > 0) {
-                    _cadenceSeen = true;
-                } else if (_cadenceSeen) {
-                    power = 0.0;
-                }
+            if (coasting) {
+                // Kurbel steht → keine Tretleistung (auch kein Puls-Anker); ab 3 s Rollen über 20 km/h zählt die
+                // Sekunde für die Kalibrierung.
+                power = 0.0;
+                calibrated = calibrate(dt, density, headwind, mass);
+            } else {
+                power = heartRateAnchor(dt, power, heartRate);
             }
-            power = heartRateAnchor(dt, power, heartRate);
+        }
+        if (!calibrated) {
+            var calibration = _calibration;
+            if (calibration != null) {
+                calibration.finish();
+            }
         }
         if (!settings.showNegative && power < 0) {
             power = 0.0;
@@ -175,6 +217,20 @@ class PowerEngine {
             energy += (power > 0 ? power : 0.0) * dt;
             average = _seconds > 0 ? energy / _seconds : 0.0;
         }
+    }
+
+    // Eine Sekunde Rollen an die Kalibrierung geben, wenn die Bedingungen passen; true, wenn sie gezählt hat.
+    private function calibrate(dt as Float, density as Float, headwind as Float, mass as Float) as Boolean {
+        var calibration = _calibration;
+        var altitude = _altitude;
+        if (calibration == null || altitude == null || !_gradeReady || _settings.calibration != PowerSettings.CALIBRATION_AUTO) {
+            return false;
+        }
+        if (_coastSeconds < 3.0 || _speed < 5.5 || grade > 0.1 || grade < -0.1) {
+            return false;
+        }
+        calibration.add(dt, _speed, altitude, density, _speed + headwind, mass, _settings.crr);
+        return true;
     }
 
     // Steigung = Δh/Δs zwischen geglätteter Höhe jetzt und vor mindestens minRun Metern; danach geglättet.
@@ -202,6 +258,7 @@ class PowerEngine {
             if (run >= minRun) {
                 var measuredGrade = PowerModel.clamp((_gradeAltitude[newest] - _gradeAltitude[index]) / run, -0.3, 0.3);
                 grade += PowerModel.smoothing(dt, TAU_GRADE) * (measuredGrade - grade);
+                _gradeReady = true;
                 return;
             }
         }

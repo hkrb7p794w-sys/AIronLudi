@@ -37,7 +37,7 @@
     <string id="Position4">MTB (0,45)</string>
     <string id="CustomCdaTitle">Eigener CdA in m² (0 = Liste)</string>
     <string id="TemperatureTitle">Lufttemperatur (°C)</string>
-    <string id="HeadwindTitle">Gegenwind (km/h, Rückenwind negativ)</string>
+    <string id="HeadwindTitle">Fester Gegenwind (km/h, Rückenwind negativ)</string>
     <string id="EcorTitle">Laufökonomie (J/kg/m)</string>
     <string id="ShowNegativeTitle">Bergab negative Watt zeigen</string>
     <string id="PreferMeasuredTitle">Echten Wattmesser bevorzugen</string>
@@ -45,5 +45,20 @@
     <string id="FtpTitle">FTP (W, für Puls-Anker)</string>
     <string id="ThresholdHrTitle">Schwellenpuls</string>
     <string id="RestHrTitle">Ruhepuls</string>
+    <string id="CalibrationTitle">CdA-Kalibrierung</string>
+    <string id="CalibrationAuto">Beim Rollenlassen lernen</string>
+    <string id="CalibrationOff">Aus (Liste bzw. eigener Wert)</string>
+    <string id="CalibrationReset">Gelerntes zurücksetzen</string>
+    <string id="LearnedCdaTitle">Gelernter CdA (0 = noch zu wenig)</string>
+    <string id="LearnedSegmentsTitle">Gezählte Rollabschnitte (ab 8 gilt der Wert)</string>
+    <string id="WindModeTitle">Wind</string>
+    <string id="WindForecast">Vorhersage (beim Start laden)</string>
+    <string id="WindFixed">Fester Gegenwind (unten)</string>
+    <string id="WindOff">Aus</string>
+    <string id="WindExposureTitle">Strecke</string>
+    <string id="ExposureOpen">Offen, Felder (0,65)</string>
+    <string id="ExposureMixed">Gemischt (0,5)</string>
+    <string id="ExposureSheltered">Geschützt, Wald, Stadt (0,35)</string>
+    <string id="WorkerUrlTitle">Worker-Adresse (leer = Standard)</string>
 </strings>
 </resources>

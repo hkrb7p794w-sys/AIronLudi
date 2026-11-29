@@ -1892,3 +1892,24 @@ Watt ohne Hardware-Powermeter – auf Edge 540, Edge Explore 2 und Forerunner 26
   träge; begrenzt auf ±30 %.
 - **CI:** Bei den Edge-Geräten skaliert der Compiler das 60-px-Startsymbol und warnt; diese eine Warnung bricht den
   Build des Watt-Felds nicht ab (Datenfelder zeigen dort kein Symbol), alle anderen schon.
+
+## 2026-11-29 – Garmin-Watt: Wind aus der Vorhersage und Selbstkalibrierung des CdA
+
+Wunsch des Nutzers: eine verlässliche Alternative ohne Wattmesser. Die größten Fehler der virtuellen Watt im Flachen
+sind Wind und der geschätzte CdA (`garmin/power/README.md`).
+
+- **Wind aus der Vorhersage** (Standard): Der Worker liefert für ein 3×3-Raster (≈ 28 km Abstand) um den Startort den
+  stündlichen Wind von Open-Meteo (frei, ohne Schlüssel, für nicht kommerzielle Nutzung) für eine Stunde zurück bis
+  acht voraus. Geladen wird beim Öffnen des Profils mit Handy, gespeichert auf dem Gerät – unterwegs geht es ohne
+  Handy, mit Handy wird alle 15 min nachgeladen. Gegenwind aus Fahrtrichtung, auf Fahrerhöhe umgerechnet (Faktor 0,65 /
+  0,5 / 0,35 je Strecke statt eines festen Werts, weil Windschutz stark schwankt).
+- **Endpunkt ohne Anmeldung** (`/v1/weather/wind`): Das Datenfeld hat kein Token und keine Kopplung (anders als die
+  Karte). Vertretbar, weil nur öffentliche Wetterdaten herausgehen; der Ort kommt auf 0,1° gerundet an (auch die Uhr
+  rundet schon), wird weder gespeichert noch protokolliert, und je Rasterzelle geht höchstens alle 30 min eine Anfrage
+  an Open-Meteo (Cache-API). Worker-Version 0.6.0.
+- **Selbstkalibrierung über die Energiebilanz je Rollabschnitt** statt über die momentane Verzögerung: Die gefilterte
+  Beschleunigung hinkt 2–3 s nach und verstärkt GPS-Rauschen; in der Nachrechnung lag sie rund 6 % daneben, die Bilanz
+  bei etwa 2–3 %. Nur mit Trittfrequenzsensor (sonst ist Rollenlassen nicht erkennbar). Median der letzten
+  15 plausiblen Abschnitte ab 8, damit gebremste Abschnitte nicht durchschlagen. Vorrang: eigener CdA > gelernter >
+  Liste. Gelernt wird auf dem Gerät; die Garmin-Connect-App zeigt den Wert nur an.
+- Beim Rollenlassen kein Puls-Anker mehr (sonst hätte er 0 W wieder angehoben).

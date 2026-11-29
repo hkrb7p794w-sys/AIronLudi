@@ -18,7 +18,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `lib/services/`, `lib/platform/` | Dienste (Garmin, WHOOP, Health, KI, Mitteilungen …) und Plattformbrücken; Provider in `services/providers.dart` |
 | `lib/features/<bereich>/` | Screens und Controller je Bereich (siehe Funktionsübersicht) |
 | `ios/Runner/`, `ios/CoachWidgets/`, `android/app/` | Native Konfiguration; Widgets/Live-Aktivitäten bleiben nativ (Migrationsplan 4.2) |
-| `worker/` | Cloudflare Worker „coach-ai“ (TypeScript): KI-Weiterleitung, Konten, Freunde, Kartendienste, Uhr-Pakete, SideStore-Quelle, Android-Download; Prompts in `src/tasks.ts` (seit 16.11.2026 hier statt in Coach-App) |
+| `worker/` | Cloudflare Worker „coach-ai“ (TypeScript): KI-Weiterleitung, Konten, Freunde, Kartendienste, Uhr-Pakete, Windvorhersage für das Watt-Feld, SideStore-Quelle, Android-Download; Prompts in `src/tasks.ts` (seit 16.11.2026 hier statt in Coach-App) |
 | `garmin/` | AIronLudi-Karte: Connect-IQ-Datenfeld (Monkey C) für Garmin-Uhren; Paketformat `garmin/FORMAT.md` gemeinsam mit `coach_core/src/routes/watch_package.dart` ändern. `garmin/power/`: AIronLudi-Watt, virtueller Wattmesser (Edge 540, Edge Explore 2, FR 265), eigenes Projekt |
 | `docs/migrationsplan.md` | Audit und Checkliste – bei jeder PR den Stand (Abschnitt 8) nachführen |
 | `docs/decisions.md` | Begründete Abweichungen und Entscheidungen (ein Abschnitt `## JJJJ-MM-TT – Titel` je Entscheidung) |

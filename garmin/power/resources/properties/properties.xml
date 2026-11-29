@@ -21,6 +21,12 @@
         <property id="ftp" type="number">200</property>
         <property id="thresholdHr" type="number">165</property>
         <property id="restHr" type="number">55</property>
+        <property id="windMode" type="number">0</property>
+        <property id="windExposure" type="number">1</property>
+        <property id="calibration" type="number">0</property>
+        <property id="learnedCda" type="float">0.0</property>
+        <property id="learnedSegments" type="number">0</property>
+        <property id="workerUrl" type="string"></property>
     </properties>
     <settings>
         <setting propertyKey="@Properties.sport" title="@Strings.SportTitle">
@@ -79,6 +85,33 @@
         <setting propertyKey="@Properties.customCda" title="@Strings.CustomCdaTitle">
             <settingConfig type="numeric" min="0" max="1"/>
         </setting>
+        <setting propertyKey="@Properties.calibration" title="@Strings.CalibrationTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.CalibrationAuto</listEntry>
+                <listEntry value="1">@Strings.CalibrationOff</listEntry>
+                <listEntry value="2">@Strings.CalibrationReset</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.learnedCda" title="@Strings.LearnedCdaTitle">
+            <settingConfig type="numeric" readonly="true"/>
+        </setting>
+        <setting propertyKey="@Properties.learnedSegments" title="@Strings.LearnedSegmentsTitle">
+            <settingConfig type="numeric" readonly="true"/>
+        </setting>
+        <setting propertyKey="@Properties.windMode" title="@Strings.WindModeTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.WindForecast</listEntry>
+                <listEntry value="1">@Strings.WindFixed</listEntry>
+                <listEntry value="2">@Strings.WindOff</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.windExposure" title="@Strings.WindExposureTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.ExposureOpen</listEntry>
+                <listEntry value="1">@Strings.ExposureMixed</listEntry>
+                <listEntry value="2">@Strings.ExposureSheltered</listEntry>
+            </settingConfig>
+        </setting>
         <setting propertyKey="@Properties.temperature" title="@Strings.TemperatureTitle">
             <settingConfig type="numeric" min="-20" max="45"/>
         </setting>
@@ -105,6 +138,9 @@
         </setting>
         <setting propertyKey="@Properties.restHr" title="@Strings.RestHrTitle">
             <settingConfig type="numeric" min="30" max="120"/>
+        </setting>
+        <setting propertyKey="@Properties.workerUrl" title="@Strings.WorkerUrlTitle">
+            <settingConfig type="alphaNumeric"/>
         </setting>
     </settings>
 </resources>
