@@ -451,6 +451,19 @@ sealed class ConnectEndpoint {
   const factory ConnectEndpoint.dailySleepData({required String displayName, required CalendarDay day}) =
       _ConnectName.dailySleepData;
 
+  /// Schritte je Tag ohne Profilnamen (höchstens 28 Tage je Abruf): `[{calendarDate, totalSteps, …}]`.
+  const factory ConnectEndpoint.dailySteps({required CalendarDay start, required CalendarDay end}) =
+      _ConnectStats.dailySteps;
+
+  /// VO2max je Tag (`[{generic: {calendarDate, vo2MaxPreciseValue, …}}]`).
+  const factory ConnectEndpoint.maxMetrics({required CalendarDay start, required CalendarDay end}) =
+      _ConnectStats.maxMetrics;
+
+  /// Stress des Tages (`avgStressLevel`), SpO2 des Tages (`averageSpO2`, `lowestSpO2`) und Fitnessalter.
+  const factory ConnectEndpoint.dailyStress(CalendarDay day) = _ConnectWellness.dailyStress;
+  const factory ConnectEndpoint.dailySpo2(CalendarDay day) = _ConnectWellness.dailySpo2;
+  const factory ConnectEndpoint.fitnessAge(CalendarDay day) = _ConnectWellness.fitnessAge;
+
   /// Wägungen eines Zeitraums (Waage, Garmin-App oder Eingabe in Connect).
   const factory ConnectEndpoint.weightRange({required CalendarDay start, required CalendarDay end}) = _ConnectWeight;
 
@@ -469,6 +482,43 @@ final class _ConnectSimple extends ConnectEndpoint {
 
   @override
   final String path;
+}
+
+enum _ConnectStatsKind { dailySteps, maxMetrics }
+
+/// Abrufe über einen Zeitraum (Pfade wie in python-garminconnect, ohne Profilnamen).
+final class _ConnectStats extends ConnectEndpoint {
+  const _ConnectStats.dailySteps({required this.start, required this.end}) : kind = _ConnectStatsKind.dailySteps;
+  const _ConnectStats.maxMetrics({required this.start, required this.end}) : kind = _ConnectStatsKind.maxMetrics;
+
+  final _ConnectStatsKind kind;
+  final CalendarDay start;
+  final CalendarDay end;
+
+  @override
+  String get path => switch (kind) {
+    _ConnectStatsKind.dailySteps => '/usersummary-service/stats/steps/daily/${start.iso}/${end.iso}',
+    _ConnectStatsKind.maxMetrics => '/metrics-service/metrics/maxmet/daily/${start.iso}/${end.iso}',
+  };
+}
+
+enum _ConnectWellnessKind { dailyStress, dailySpo2, fitnessAge }
+
+/// Tageswerte über das Konto (Pfade wie in python-garminconnect).
+final class _ConnectWellness extends ConnectEndpoint {
+  const _ConnectWellness.dailyStress(this.day) : kind = _ConnectWellnessKind.dailyStress;
+  const _ConnectWellness.dailySpo2(this.day) : kind = _ConnectWellnessKind.dailySpo2;
+  const _ConnectWellness.fitnessAge(this.day) : kind = _ConnectWellnessKind.fitnessAge;
+
+  final _ConnectWellnessKind kind;
+  final CalendarDay day;
+
+  @override
+  String get path => switch (kind) {
+    _ConnectWellnessKind.dailyStress => '/wellness-service/wellness/dailyStress/${day.iso}',
+    _ConnectWellnessKind.dailySpo2 => '/wellness-service/wellness/daily/spo2/${day.iso}',
+    _ConnectWellnessKind.fitnessAge => '/fitnessage-service/fitnessage/${day.iso}',
+  };
 }
 
 enum _ConnectDayKind { trainingReadiness, trainingStatus, enduranceScore }

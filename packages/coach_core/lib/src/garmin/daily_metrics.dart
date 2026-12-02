@@ -552,6 +552,14 @@ abstract final class GarminMetricsParser {
       ..spo2Lowest = _positive(_first(record, ['lowestSpO2', 'lowestSpo2', 'minSpO2']));
   });
 
+  /// `/metrics-service/metrics/maxmet/daily/{start}/{end}`: je Tag `generic` (Laufen/allgemein) mit
+  /// `vo2MaxPreciseValue` bzw. `vo2MaxValue`, ggf. `fitnessAge`.
+  static DayMap maxMetrics(JsonValue json) => _records(json, (record, metrics) {
+    metrics
+      ..vo2Max = _positive(_first(record, ['vo2MaxPreciseValue', 'vo2MaxValue']))
+      ..fitnessAge = _positive(_first(record, ['fitnessAge']));
+  });
+
   /// `/fitnessage-service/fitnessage/v2/{date}`. Die Antwort hat nicht immer `calendarDate`, daher mit Tag.
   static DayMap fitnessAge(JsonValue json, CalendarDay day) {
     final metrics = DailyMetrics(day)

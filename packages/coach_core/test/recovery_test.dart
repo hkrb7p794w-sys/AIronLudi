@@ -256,6 +256,27 @@ void main() {
       expect(map[day]?.restingKilocalories, 1750);
     });
 
+    test('VO2max je Tag und Pfade des Kontos ohne Profilnamen', () {
+      final map = GarminMetricsParser.maxMetrics(
+        JsonValue.parse('''
+          [{"userId": 1, "generic": {"calendarDate": "2026-10-22", "vo2MaxPreciseValue": 51.3, "vo2MaxValue": 51},
+            "cycling": null}]'''),
+      );
+      expect(map[day]?.vo2Max, 51.3);
+      const start = CalendarDay(2026, 10, 16);
+      expect(
+        const ConnectEndpoint.dailySteps(start: start, end: day).path,
+        '/usersummary-service/stats/steps/daily/2026-10-16/2026-10-22',
+      );
+      expect(
+        const ConnectEndpoint.maxMetrics(start: start, end: day).path,
+        '/metrics-service/metrics/maxmet/daily/2026-10-16/2026-10-22',
+      );
+      expect(const ConnectEndpoint.dailyStress(day).path, '/wellness-service/wellness/dailyStress/2026-10-22');
+      expect(const ConnectEndpoint.dailySpo2(day).path, '/wellness-service/wellness/daily/spo2/2026-10-22');
+      expect(const ConnectEndpoint.fitnessAge(day).path, '/fitnessage-service/fitnessage/2026-10-22');
+    });
+
     test('HRV eines Tages mit Baseline', () {
       final metrics = GarminMetricsParser.hrv(
         JsonValue.parse('''
