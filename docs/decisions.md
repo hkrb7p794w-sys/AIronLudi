@@ -1949,3 +1949,17 @@ auf „Heute“. Neue Funktion, kein Gegenstück in der Swift-App.
 - **Begriff HRV** statt „HFV“ wie im Vorbild, damit überall dieselbe Schreibweise steht (Glossar).
 - Das zweite Widget auf dem Bildschirmfoto (Einheit, Kalorien übrig, Woche) ist das bestehende Widget „Heute“
   (mittelgroß, Body Battery in den Widget-Optionen abschaltbar).
+
+## 2026-12-02 – Gewichte automatisch anpassen abschaltbar
+
+Wunsch des Nutzers: Die Vorbelegung der Gewichte hatte nach einer Pause von über drei Wochen etwa 10 % weniger
+angesetzt (Wiedereinstieg), und im Plan erhöhte Gewichte wurden vom Verlauf überdeckt. Neue Einstellung, kein
+Gegenstück in der Swift-App.
+
+- **Schalter** unter Einstellungen → Kraft, neben „Aufwärmsätze vorschlagen“: „Gewichte automatisch anpassen“
+  (`GymSettings.adjustsWeights`, JSON-Schlüssel `adjustsWeights`, Standard an – ältere Daten verhalten sich wie bisher).
+- **An:** unverändert die Doppelprogression (`GymProgression`): Steigerung, Wiedereinstieg mit −10 %, sonst wie beim
+  letzten Mal.
+- **Aus:** Gewicht und Wiederholungen aus Plan bzw. Routine; hat die Übung dort kein Gewicht, Arbeitssätze der
+  letzten Einheit (ohne Aufwärmsätze). Übungen mit Unterstützung (negatives Gewicht) bleiben wie beim letzten Mal.
+- Die Empfehlungen in der Progressionsübersicht bleiben sichtbar; der Schalter betrifft nur die Vorbelegung.

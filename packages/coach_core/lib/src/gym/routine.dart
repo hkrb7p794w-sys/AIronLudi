@@ -571,6 +571,10 @@ final class GymSettings {
   /// Vor dem ersten Arbeitssatz einer Grundübung Aufwärmsätze vorschlagen.
   bool suggestsWarmUp = true;
 
+  /// Gewichte beim Start einer Einheit nach der Progression vorbelegen (Steigerung, Wiedereinstieg nach Pause). Aus:
+  /// Gewicht aus Plan bzw. Routine, ohne eines wie beim letzten Mal.
+  bool adjustsWeights = true;
+
   /// Satz nach dem Eintippen von Werten abhaken.
   CompleteOnEdit completeOnEdit = CompleteOnEdit.off;
 
@@ -628,6 +632,7 @@ final class GymSettings {
     'restWarmup': restWarmup,
     'autoStartsRest': autoStartsRest,
     'suggestsWarmUp': suggestsWarmUp,
+    'adjustsWeights': adjustsWeights,
     'completeOnEdit': completeOnEdit.rawValue,
     'restSound': restSound.rawValue,
     'restHaptic': restHaptic,
@@ -675,6 +680,7 @@ final class GymSettings {
       ..restWarmup = number('restWarmup', 60)
       ..autoStartsRest = flag('autoStartsRest', true)
       ..suggestsWarmUp = flag('suggestsWarmUp', true)
+      ..adjustsWeights = flag('adjustsWeights', true)
       ..completeOnEdit = CompleteOnEdit.fromRaw(json['completeOnEdit']) ?? CompleteOnEdit.off
       ..restSound = RestSound.fromRaw(json['restSound']) ?? RestSound.chime
       ..restHaptic = flag('restHaptic', true);

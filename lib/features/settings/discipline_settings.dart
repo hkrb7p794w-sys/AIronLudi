@@ -184,6 +184,19 @@ class GymSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
+            footer:
+                'An: Beim Start einer Einheit steht das Gewicht aus der Progression – mehr, sobald du den '
+                'Wiederholungsbereich schaffst, nach über drei Wochen Pause etwa 10 % weniger. Aus: Es steht das '
+                'Gewicht aus deinem Plan, ohne eines das vom letzten Mal. Die Empfehlungen im Verlauf bleiben sichtbar.',
+            children: [
+              SwitchListTile.adaptive(
+                title: const Text('Gewichte automatisch anpassen'),
+                value: gym.adjustsWeights,
+                onChanged: (value) => change((gym) => gym.adjustsWeights = value),
+              ),
+            ],
+          ),
+          FormSection(
             children: [
               ListTile(
                 title: const Text('Ausstattung, Stange und Scheiben'),
