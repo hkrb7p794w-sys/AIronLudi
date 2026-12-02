@@ -20,6 +20,9 @@ final class WorkoutLiveState {
     this.repsStep,
     this.next,
     this.layout = WorkoutActivityLayout.combined,
+    this.setNumber,
+    this.setCount,
+    this.setStartedAt,
   });
 
   /// Übung des nächsten offenen Satzes.
@@ -45,6 +48,13 @@ final class WorkoutLiveState {
   /// Was der Sperrbildschirm zeigt (Einstellung „Ansicht“).
   final WorkoutActivityLayout layout;
 
+  /// Aktueller Satz und Sätze der Übung („3/5“); `null`, wenn alles erledigt ist.
+  final int? setNumber;
+  final int? setCount;
+
+  /// Seit wann der aktuelle Satz dran ist (Ende der Pause bzw. letzter Satz) – die Uhr zählt dann hoch.
+  final DateTime? setStartedAt;
+
   /// Gleicher Stand mit anderer Ansicht (die Einstellung kann sich während der Einheit ändern).
   WorkoutLiveState withLayout(WorkoutActivityLayout layout) => WorkoutLiveState(
     exercise: exercise,
@@ -58,6 +68,9 @@ final class WorkoutLiveState {
     repsStep: repsStep,
     next: next,
     layout: layout,
+    setNumber: setNumber,
+    setCount: setCount,
+    setStartedAt: setStartedAt,
   );
 
   /// Für den Kanal: Zeitpunkte in Sekunden seit 1970.
@@ -73,6 +86,9 @@ final class WorkoutLiveState {
     'repsStep': repsStep,
     'next': next,
     'layout': layout.rawValue,
+    'setNumber': setNumber,
+    'setCount': setCount,
+    'setStartedAt': setStartedAt == null ? null : setStartedAt!.millisecondsSinceEpoch / 1000,
   };
 
   @override
@@ -88,11 +104,28 @@ final class WorkoutLiveState {
       other.reps == reps &&
       other.weightStep == weightStep &&
       other.repsStep == repsStep &&
-      other.next == next;
+      other.next == next &&
+      other.setNumber == setNumber &&
+      other.setCount == setCount &&
+      other.setStartedAt == setStartedAt;
 
   @override
-  int get hashCode =>
-      Object.hash(exercise, detail, restEndsAt, doneSets, allDone, weight, reps, weightStep, repsStep, next, layout);
+  int get hashCode => Object.hash(
+    exercise,
+    detail,
+    restEndsAt,
+    doneSets,
+    allDone,
+    weight,
+    reps,
+    weightStep,
+    repsStep,
+    next,
+    layout,
+    setNumber,
+    setCount,
+    setStartedAt,
+  );
 }
 
 /// Eine Mahlzeit der Live-Aktivität „Mahlzeiten heute“.

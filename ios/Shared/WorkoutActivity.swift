@@ -24,6 +24,11 @@ nonisolated struct WorkoutActivityAttributes: ActivityAttributes {
     /// Ansicht aus den Einstellungen (`WorkoutActivityLayout`): `timer`, `exercise` oder `combined` (Standard, auch
     /// für Aktivitäten älterer Versionen ohne das Feld).
     var layout: String? = nil
+    /// Aktueller Satz und Sätze der Übung („3/5“); fehlen bei älteren Ständen.
+    var setNumber: Int? = nil
+    var setCount: Int? = nil
+    /// Seit wann der Satz dran ist (in der Pause: deren Ende) – die Uhr zählt danach hoch.
+    var setStartedAt: Date? = nil
   }
 
   var title: String

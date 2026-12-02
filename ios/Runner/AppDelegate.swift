@@ -150,7 +150,9 @@ enum ActivityBridge {
       doneSets: values["doneSets"] as? Int ?? 0, allDone: values["allDone"] as? Bool ?? false,
       weight: values["weight"] as? String, reps: values["reps"] as? String,
       weightStep: values["weightStep"] as? String, repsStep: values["repsStep"] as? String,
-      next: values["next"] as? String, layout: values["layout"] as? String)
+      next: values["next"] as? String, layout: values["layout"] as? String,
+      setNumber: values["setNumber"] as? Int, setCount: values["setCount"] as? Int,
+      setStartedAt: (values["setStartedAt"] as? Double).map(Date.init(timeIntervalSince1970:)))
   }
 
   /// Aktivitäten, deren Ende schon angestoßen ist. `end` läuft asynchron; bis dahin stehen sie noch in `activities`

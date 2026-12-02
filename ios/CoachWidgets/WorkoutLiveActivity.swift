@@ -24,7 +24,11 @@ struct WorkoutLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
       LockScreenView(state: context.state, title: context.attributes.title)
-        .padding()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .environment(\.colorScheme, .dark)
+        .activityBackgroundTint(Color(white: 0.11).opacity(0.92))
+        .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
@@ -32,7 +36,7 @@ struct WorkoutLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.trailing) {
           if Layout(context.state).showsTimer {
-            RestTimer(end: context.state.restEndsAt).font(.title3.bold())
+            SetClock(state: context.state).font(.title3.bold())
           } else {
             Text(context.state.reps ?? "").font(.title3.bold()).monospacedDigit()
           }
@@ -47,7 +51,7 @@ struct WorkoutLiveActivity: Widget {
         Image(systemName: "dumbbell.fill")
       } compactTrailing: {
         if Layout(context.state).showsTimer {
-          RestTimer(end: context.state.restEndsAt).frame(maxWidth: 48)
+          SetClock(state: context.state).frame(maxWidth: 48)
         } else {
           Text(context.state.reps ?? "").monospacedDigit().lineLimit(1).frame(maxWidth: 56)
         }
@@ -69,9 +73,17 @@ private struct Layout {
   }
 }
 
-/// Eine Live-Aktivität ist höchstens 160 Punkte hoch. Drei klar getrennte Zeilen: oben, was dran ist (Übung
-/// ungekürzt, Satz, Pausenuhr), in der Mitte die Werte als zwei zusammenhängende Regler, unten die Aktion. Je nach
-/// Ansicht nur die Pause (groß) oder nur Übung und Satz.
+/// Farben der Karte: Satz läuft (grün), Pause (weiß/grau), Belastung wie in den Widgets.
+private enum CardStyle {
+  static let active = Color(red: 0.3, green: 0.85, blue: 0.6)
+  static let rest = Color.white.opacity(0.75)
+  static let track = Color.white.opacity(0.14)
+}
+
+/// Eine Live-Aktivität ist höchstens 160 Punkte hoch. Aufbau wie bei Trainings-Apps üblich: oben Übung, „Danach“
+/// und der Zustand (Satz/Pause/Fertig), in der Mitte Satz, Wiederholungen und Gewicht groß mit der Uhr im Ring
+/// (Pause zählt herunter, ein laufender Satz hoch), unten die Knöpfe. Je nach Ansicht nur die Pause oder nur Übung
+/// und Satz.
 private struct LockScreenView: View {
   let state: WorkoutActivityAttributes.ContentState
   let title: String
@@ -81,36 +93,144 @@ private struct LockScreenView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
+      Header(state: state, resting: resting)
       if layout.showsExercise {
         HStack(alignment: .center, spacing: 10) {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(state.allDone ? "Fertig" : resting ? "Pause – gleich" : "Jetzt")
-              .font(.caption2.weight(.bold))
-              .textCase(.uppercase)
-              .foregroundStyle(resting ? Color.orange : Color.green)
-            Text(state.exercise).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-            Text(state.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          if !state.allDone {
+            MetricsRow(state: state, resting: resting)
+          } else {
+            Text(state.detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
           }
           Spacer(minLength: 4)
-          if resting, layout.showsTimer {
-            RestTimer(end: state.restEndsAt)
-              .font(.system(size: 34, weight: .bold, design: .rounded))
-              .frame(maxWidth: 96, alignment: .trailing)
-              .accessibilityLabel("Pause")
+          if layout.showsTimer {
+            ClockRing(state: state, resting: resting, size: 56)
           }
-        }
-        if !state.allDone, let weight = state.weight, let reps = state.reps {
-          AdjustRow(weight: weight, reps: reps, weightStep: state.weightStep, repsStep: state.repsStep)
         }
       } else {
         TimerOnlyView(state: state, resting: resting)
       }
-      ActionButtons(state: state)
+      Controls(state: state, resting: resting, showsSteppers: layout.showsExercise)
     }
   }
 }
 
-/// Nur die Pause: große Uhr, darunter klein, was danach kommt.
+/// Kopf: Zeichen der App, Übung, „Danach“ und der Zustand als Plakette.
+private struct Header: View {
+  let state: WorkoutActivityAttributes.ContentState
+  let resting: Bool
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Image(systemName: "dumbbell.fill")
+        .font(.caption.weight(.bold))
+        .frame(width: 24, height: 24)
+        .background(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
+        .accessibilityHidden(true)
+      Text(state.exercise).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+      if let next = state.next, !state.allDone {
+        Text(next.replacingOccurrences(of: "Danach: ", with: "→ "))
+          .font(.caption2.weight(.semibold)).foregroundStyle(CardStyle.active).lineLimit(1)
+          .accessibilityLabel(next)
+      }
+      Spacer(minLength: 4)
+      Text(state.allDone ? "FERTIG" : resting ? "PAUSE" : "SATZ")
+        .font(.caption2.weight(.heavy))
+        .tracking(1)
+        .foregroundStyle(resting ? Color.white : CardStyle.active)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(
+          (resting ? Color.white.opacity(0.18) : CardStyle.active.opacity(0.2)), in: RoundedRectangle(cornerRadius: 4))
+    }
+  }
+}
+
+/// Satz, Wiederholungen und Gewicht groß mit kleiner Beschriftung.
+private struct MetricsRow: View {
+  let state: WorkoutActivityAttributes.ContentState
+  let resting: Bool
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 18) {
+      if let number = state.setNumber, let count = state.setCount {
+        metric(caption: "Satz", accessibility: "Satz \(number) von \(count)") {
+          HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text("\(number)").foregroundStyle(resting ? Color.white : CardStyle.active)
+            Text("/\(count)").foregroundStyle(.secondary)
+          }
+        }
+      }
+      if let reps = state.reps {
+        let parts = split(reps)
+        metric(caption: parts.unit.isEmpty ? "Wdh." : parts.unit, accessibility: reps) { Text(parts.value) }
+      }
+      if let weight = state.weight {
+        let parts = split(weight)
+        metric(caption: parts.unit.isEmpty ? "kg" : parts.unit, accessibility: "Gewicht \(weight)") {
+          Text(parts.value)
+        }
+      }
+    }
+  }
+
+  /// „80 kg“ → („80“, „kg“); „10 Wdh.“ → („10“, „Wdh.“).
+  private func split(_ text: String) -> (value: String, unit: String) {
+    guard let space = text.firstIndex(of: " ") else { return (text, "") }
+    return (String(text[..<space]), String(text[text.index(after: space)...]))
+  }
+
+  private func metric<Content: View>(caption: String, accessibility: String, @ViewBuilder _ content: () -> Content)
+    -> some View
+  {
+    VStack(alignment: .leading, spacing: 1) {
+      content().font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1)
+        .minimumScaleFactor(0.6)
+      Text(caption.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibility)
+  }
+}
+
+/// Uhr im Ring: Pause zählt herunter (weißer Ring), ein laufender Satz zählt hoch (grüner Ring).
+private struct ClockRing: View {
+  let state: WorkoutActivityAttributes.ContentState
+  let resting: Bool
+  var size: CGFloat
+
+  var body: some View {
+    ZStack {
+      Circle().stroke(CardStyle.track, lineWidth: 4)
+      Circle().stroke(resting ? CardStyle.rest : CardStyle.active, lineWidth: 4)
+      SetClock(state: state)
+        .font(.system(size: size * 0.27, weight: .bold, design: .rounded))
+        .foregroundStyle(resting ? Color.white : CardStyle.active)
+        .padding(.horizontal, 6)
+    }
+    .frame(width: size, height: size)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(resting ? "Pause" : "Satz läuft")
+  }
+}
+
+/// Pause: Restzeit; sonst die Zeit seit Beginn des Satzes; ohne Angaben „Los“.
+private struct SetClock: View {
+  let state: WorkoutActivityAttributes.ContentState
+
+  var body: some View {
+    if let end = state.restEndsAt, end > .now {
+      Text(timerInterval: Date.now...end, countsDown: true).monospacedDigit().multilineTextAlignment(.center)
+        .lineLimit(1).minimumScaleFactor(0.6)
+    } else if let start = state.setStartedAt ?? state.restEndsAt, !state.allDone {
+      Text(start, style: .timer).monospacedDigit().multilineTextAlignment(.center).lineLimit(1)
+        .minimumScaleFactor(0.6)
+    } else {
+      Text(state.allDone ? "✓" : "Los").bold()
+    }
+  }
+}
+
+/// Nur die Pause: große Uhr im Ring, daneben, was gleich kommt.
 private struct TimerOnlyView: View {
   let state: WorkoutActivityAttributes.ContentState
   let resting: Bool
@@ -118,44 +238,64 @@ private struct TimerOnlyView: View {
   var body: some View {
     HStack(alignment: .center, spacing: 10) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(state.allDone ? "Fertig" : resting ? "Pause" : "Los geht’s")
+        Text(state.allDone ? "Fertig" : resting ? "Gleich" : "Jetzt")
           .font(.caption2.weight(.bold))
           .textCase(.uppercase)
-          .foregroundStyle(resting ? Color.orange : Color.green)
-        Text(resting ? "Gleich: \(state.exercise)" : state.exercise)
-          .font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+          .foregroundStyle(.secondary)
+        Text(state.detail).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
       }
       Spacer(minLength: 4)
-      RestTimer(end: state.restEndsAt)
-        .font(.system(size: 48, weight: .bold, design: .rounded))
-        .frame(maxWidth: 150, alignment: .trailing)
-        .accessibilityLabel("Pause")
+      ClockRing(state: state, resting: resting, size: 70)
     }
   }
 }
 
-/// Gewicht und Wiederholungen des aktuellen Satzes – ändern, ohne das iPhone zu entsperren.
-private struct AdjustRow: View {
-  let weight: String
-  let reps: String
-  let weightStep: String?
-  let repsStep: String?
+/// Unten: Gewicht und Wiederholungen ändern (ohne Entsperren), daneben „Satz erledigt“ bzw. „Pause aus“.
+private struct Controls: View {
+  let state: WorkoutActivityAttributes.ContentState
+  let resting: Bool
+  let showsSteppers: Bool
 
   var body: some View {
-    HStack(spacing: 10) {
-      ValueStepper(
-        value: weight, down: WeightDownIntent(), up: WeightUpIntent(),
-        label: "Gewicht", step: weightStep ?? "einen Schritt")
-      ValueStepper(
-        value: reps, down: RepsDownIntent(), up: RepsUpIntent(),
-        label: "Wiederholungen", step: repsStep ?? "1")
+    HStack(spacing: 8) {
+      if showsSteppers, !state.allDone, state.weight != nil || state.reps != nil {
+        if state.weight != nil {
+          CompactStepper(
+            caption: "kg", down: WeightDownIntent(), up: WeightUpIntent(), label: "Gewicht",
+            step: state.weightStep ?? "einen Schritt")
+        }
+        if state.reps != nil {
+          CompactStepper(
+            caption: (state.repsStep ?? "").hasSuffix("s") ? "s" : "Wdh.", down: RepsDownIntent(),
+            up: RepsUpIntent(), label: "Wiederholungen", step: state.repsStep ?? "1")
+        }
+      }
+      Spacer(minLength: 0)
+      if resting {
+        Button(intent: SkipRestIntent()) {
+          Image(systemName: "forward.end.fill").frame(width: 36, height: 30)
+        }
+        .buttonStyle(.bordered)
+        .tint(.white)
+        .accessibilityLabel("Pause überspringen")
+      }
+      if !state.allDone {
+        Button(intent: CompleteSetIntent()) {
+          Label("Satz", systemImage: "checkmark").frame(minHeight: 30)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(CardStyle.active)
+        .foregroundStyle(.black)
+        .accessibilityLabel("Satz erledigt")
+      }
     }
+    .font(.subheadline.weight(.semibold))
   }
 }
 
-/// Ein Wert mit − und + in einer gemeinsamen Fläche, damit erkennbar ist, welche Knöpfe zu welchem Wert gehören.
-private struct ValueStepper<Down: LiveActivityIntent, Up: LiveActivityIntent>: View {
-  let value: String
+/// − Einheit + in einer gemeinsamen Fläche.
+private struct CompactStepper<Down: LiveActivityIntent, Up: LiveActivityIntent>: View {
+  let caption: String
   let down: Down
   let up: Up
   let label: String
@@ -165,9 +305,8 @@ private struct ValueStepper<Down: LiveActivityIntent, Up: LiveActivityIntent>: V
     HStack(spacing: 0) {
       Button(intent: down) { symbol("minus") }
         .accessibilityLabel("\(label) um \(step) verringern")
-      Text(value).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity)
-        .accessibilityLabel("\(label): \(value)")
+      Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(minWidth: 26)
+        .accessibilityHidden(true)
       Button(intent: up) { symbol("plus") }
         .accessibilityLabel("\(label) um \(step) erhöhen")
     }
@@ -176,23 +315,7 @@ private struct ValueStepper<Down: LiveActivityIntent, Up: LiveActivityIntent>: V
   }
 
   private func symbol(_ name: String) -> some View {
-    Image(systemName: name)
-      .font(.body.weight(.bold))
-      .frame(width: 40, height: 36)
-      .contentShape(Rectangle())
-  }
-}
-
-/// Restzeit der Pause; ohne Pause „Los“.
-private struct RestTimer: View {
-  let end: Date?
-
-  var body: some View {
-    if let end, end > .now {
-      Text(timerInterval: Date.now...end, countsDown: true).monospacedDigit().multilineTextAlignment(.trailing)
-    } else {
-      Text("Los").bold()
-    }
+    Image(systemName: name).font(.footnote.weight(.bold)).frame(width: 32, height: 30).contentShape(Rectangle())
   }
 }
 

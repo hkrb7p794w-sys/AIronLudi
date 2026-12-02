@@ -67,6 +67,9 @@ object WorkoutNotification {
         val reps = state["reps"] as? String
         val next = state["next"] as? String
         val restEndsAt = (state["restEndsAt"] as? Number)?.toDouble()?.let { (it * 1000).toLong() }
+        val setStartedAt = (state["setStartedAt"] as? Number)?.toDouble()?.let { (it * 1000).toLong() }
+        val setNumber = state["setNumber"] as? Int
+        val setCount = state["setCount"] as? Int
         // Ansicht aus den Einstellungen: nur Pause, nur Übung und Satz oder beides (Standard).
         val layout = state["layout"] as? String ?: "combined"
         val showsTimer = layout != "exercise"
@@ -93,13 +96,20 @@ object WorkoutNotification {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setShowWhen(resting)
+            .setShowWhen(resting || (showsTimer && !allDone && setStartedAt != null))
             .setCategory(Notification.CATEGORY_WORKOUT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(open)
         if (next != null && showsExercise) builder.setSubText(next)
         if (resting) {
             builder.setWhen(restEndsAt!!).setUsesChronometer(true).setChronometerCountDown(true)
+        } else if (showsTimer && !allDone && setStartedAt != null && setStartedAt <= System.currentTimeMillis()) {
+            // Satz läuft: Uhr zählt seit Beginn des Satzes hoch (wie der Ring der Live-Aktivität unter iOS).
+            builder.setWhen(setStartedAt).setUsesChronometer(true).setChronometerCountDown(false)
+        }
+        // „Satz 3/5“ klein in der Kopfzeile.
+        if (setNumber != null && setCount != null && !allDone && (next == null || !showsExercise)) {
+            builder.setSubText("Satz $setNumber/$setCount")
         }
         // Knöpfe unten: Satz erledigt, Pause überspringen. Gewicht ± und Wiederholungen ± stehen ausgeklappt darüber
         // (wie die Live-Aktivität unter iOS); Android zeigt höchstens drei Knöpfe unten.

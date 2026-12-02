@@ -1980,3 +1980,20 @@ Sperrbildschirm-Widgets.
   orange, Schritte grün). iOS zeichnet Sperrbildschirm-Widgets einfarbig; Farben erscheinen nur, wo das System farbig
   darstellt (`widgetRenderingMode == .fullColor`), sonst bleibt alles einheitlich weiß.
 - **Daten:** `WidgetVitals` um Schritte, Stress und Ø-Puls erweitert (optional, rückwärtskompatibel).
+
+## 2026-12-02 – Live-Aktivität der Krafteinheit im Stil von Trainings-Armbändern
+
+Wunsch des Nutzers (Bildschirmfotos von Live-Widgets eines Fitness-Armbands: Puls mit Zonen, Lauf mit Strecke und
+Tempo, Krafttraining mit Satz/Pause).
+
+- **Umgesetzt – Krafteinheit:** dunkle Karte; oben Übung, „→ nächste Übung“ und Plakette SATZ/PAUSE/FERTIG; in der
+  Mitte Satz „3/5“, Wiederholungen und Gewicht groß, rechts die Uhr im Ring (Pause zählt herunter, ein laufender
+  Satz zählt seit Pausenende bzw. letztem Satz hoch); unten Gewicht ± und Wdh. ± (ohne Entsperren), „Pause
+  überspringen“ und „Satz“. Neue Felder `setNumber`, `setCount`, `setStartedAt` (optional, ältere Aktivitäten bleiben
+  lesbar); `GymController.activeSince` merkt den Beginn des Satzes. Android: Uhr zählt im laufenden Satz hoch,
+  „Satz 3/5“ in der Kopfzeile.
+- **Nicht umgesetzt – Puls mit Zonen und Lauf/Rad live:** Die App zeichnet keine Ausdauer-Einheiten auf und hat keine
+  Live-Pulsquelle; Puls, Strecke und Tempo kommen erst nach dem Sync von Garmin, Health oder WHOOP. Eine Live-Anzeige
+  bräuchte eine Bluetooth-Verbindung zu einem Pulssender (Garmin „Herzfrequenz übertragen“, Brustgurt) bzw. eine
+  eigene GPS-Aufzeichnung – doppelt zur Uhr und nur auf einem echten Gerät prüfbar. Vorgemerkt als eigener Schritt:
+  Pulssender per Bluetooth, dann Puls und Zone auch in der Kraft-Karte.

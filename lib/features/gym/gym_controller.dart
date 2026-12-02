@@ -60,6 +60,10 @@ final class GymController extends ChangeNotifier {
   /// Länge der laufenden Pause (für den Fortschrittsring).
   int restSeconds = 0;
 
+  /// Seit wann der aktuelle Satz dran ist (letzter Satz ohne Pause, Pausenende, Start einer Halteübung) – für die
+  /// hochzählende Uhr der Live-Aktivität. Während einer Pause gilt deren Ende.
+  DateTime? activeSince;
+
   /// Zuletzt abgehakter Satz – in der Pause wird dafür RIR abgefragt.
   ({String exercise, int set})? lastDone;
 
@@ -471,6 +475,7 @@ final class GymController extends ChangeNotifier {
     focusExerciseID = next.focus == null ? null : session.exercises[next.focus!].id;
     restSeconds = rest;
     final time = _now(now);
+    activeSince = time;
     // Letzter Satz des Plans: keine Pause, sondern die Frage „beenden oder fortsetzen“.
     if (WorkoutFlow.isComplete(session)) {
       restEndsAt = null;
@@ -503,6 +508,7 @@ final class GymController extends ChangeNotifier {
     restEndsAt = null;
     pendingRest = null;
     unawaited(_alarm?.schedule(null));
+    activeSince = _now(now);
     hold = (exercise: of, set: set, start: _now(now));
     notifyListeners();
   }
@@ -602,7 +608,8 @@ final class GymController extends ChangeNotifier {
     undoLabel = label;
   }
 
-  void skipRest() {
+  void skipRest({DateTime? now}) {
+    if (restEndsAt != null) activeSince = _now(now);
     restEndsAt = null;
     unawaited(_alarm?.schedule(null));
     notifyListeners();
@@ -612,6 +619,7 @@ final class GymController extends ChangeNotifier {
   /// schon die Mitteilung geklingelt, und beim Zurückkehren soll es nicht noch einmal tönen.
   void restFinished(DateTime end, {DateTime? now}) {
     restEndsAt = null;
+    activeSince = end;
     unawaited(_alarm?.schedule(null));
     if (_now(now).difference(end) < const Duration(seconds: 2)) {
       restFinishedCount += 1;
@@ -640,6 +648,7 @@ final class GymController extends ChangeNotifier {
     if (end == null) return;
     final adjusted = end.add(Duration(seconds: seconds));
     restEndsAt = adjusted.isAfter(_now(now)) ? adjusted : null;
+    if (restEndsAt == null) activeSince = _now(now);
     restSeconds = math.max(0, restSeconds + seconds);
     unawaited(_alarm?.schedule(restEndsAt, body: nextText, sound: gym.restSound));
     notifyListeners();
@@ -653,6 +662,7 @@ final class GymController extends ChangeNotifier {
 
   void _resetFlow() {
     restEndsAt = null;
+    activeSince = null;
     pendingRest = null;
     hold = null;
     lastDone = null;
