@@ -35,7 +35,7 @@ Einrichtungsassistent (`/einrichtung`, `features/onboarding`). Hintergrund: `doc
 | Reiter | Einstieg / Ordner unter `lib/features/` | Inhalt |
 |---|---|---|
 | Heute | `today` | Ringe Schlaf/Erholung/Belastung, Tagesampel, „Jetzt dran“, Ernährung heute, Wochenüberblick, anpassbares Dashboard |
-| Plan | `TrainingScreen` (`TrainingSection.plan`); `plan`, `endurance`, `gym`, `routes`, `fuel` | Belastung heute, Wochenplan, Saison, adaptiver Ausdauerplan, Gym-Logging (Live-Einheit), Routenplaner, Verpflegung (Fuel Planner) |
+| Training (Pfad `/plan`) | `TrainingScreen` (`TrainingSection.plan`); `plan`, `endurance`, `gym`, `routes`, `fuel` | Belastung heute, Wochenplan, Saison, adaptiver Ausdauerplan, Gym-Logging (Live-Einheit), Routenplaner, Verpflegung (Fuel Planner), Gesundheit |
 | Verlauf | `activities`; Auswertungen über `TrainingSection.history` (`training`, `health`) | Aktivitäten aus Garmin, Health, WHOOP, Nachgetragenem und Gym; Gesundheit, Erholung, Herzfrequenz, Trends, Schlaf, Fitness & Form, Wochenbericht, Disziplinen |
 | Ernährung | `nutrition`, `recipes` | Tagebuch, Erfassen (Suche, Foto, Barcode, Text/Diktat), BLS und Open Food Facts, Tagesziele, Gewicht, Rezepte, Vorrat, Kochplan, Teilen |
 | Ich | `me` (Einstellungen als Reiter); `settings`, `account`, `social`, `game`, `ai` | Profil und Ziele, Datenquellen, Konto, Freunde & Liga (Feed, Rangliste, Challenges), KI (Empfehlungen, Chat, Export/Import), alle Einstellungen |

@@ -87,7 +87,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Plan')));
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     Size tile(String text) => tester.getSize(find.ancestor(of: find.text(text), matching: find.byType(Card)).first);

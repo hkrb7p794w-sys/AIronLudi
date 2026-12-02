@@ -362,6 +362,8 @@ object WidgetTiles {
         "heartRate" to "Ø Puls heute",
         "streak" to "Serie",
         "mealStreak" to "Mahlzeiten-Serie",
+        "restingHeartRate" to "Ruhepuls",
+        "dayStatus" to "Tagesampel (Empfehlung)",
         "addWater" to "Wasser +250 ml (Knopf)",
         "capture" to "Mahlzeit erfassen",
         "hidden" to "Leer (ausblenden)",
@@ -384,6 +386,8 @@ object WidgetTiles {
         "heartRate" -> "Ø Puls"
         "streak" -> "Serie"
         "mealStreak" -> "Mahlzeiten"
+        "restingHeartRate" -> "Ruhepuls"
+        "dayStatus" -> "Heute"
         "addWater" -> "Wasser"
         "capture" -> "Erfassen"
         "hidden" -> ""
@@ -401,11 +405,12 @@ object WidgetTiles {
         "week" -> "week"
         "bodyBattery" -> "bodyBattery"
         "sleep" -> "sleep"
-        "strain", "activeCalories", "streak" -> "today"
+        "strain", "activeCalories", "streak", "dayStatus" -> "today"
         else -> "health"
     }
 
-    private val steps = Color.rgb(92, 219, 74)
+    // Schritte sind eine Menge ohne Bewertung: Violett statt Ampelgrün.
+    private val steps = Color.rgb(156, 39, 176)
     private val stress = Color.rgb(255, 158, 64)
     private val kcal = Color.rgb(255, 107, 51)
     private val heart = Color.rgb(255, 84, 102)
@@ -545,6 +550,22 @@ object WidgetTiles {
                 )
             } ?: empty
             "addWater" -> value(display, "water", dark).copy(title = "Wasser", value = "+ 250 ml", route = ADD_WATER)
+            "restingHeartRate" -> {
+                if (display.healthIsOld) return empty
+                val item = CoachWidget.healthItem(display, "restingHeartRate") ?: return empty
+                val text = item.optString("value").ifEmpty { null } ?: return empty
+                empty.copy(
+                    fraction = 1.0,
+                    color = WidgetColors.status(item.optString("status")),
+                    value = text,
+                    short = text.substringBefore(" "),
+                )
+            }
+            "dayStatus" -> {
+                val today = display.todayPart ?: return empty
+                val headline = today.optString("headline").ifEmpty { null } ?: return empty
+                empty.copy(fraction = 1.0, color = levelColor(today.optString("level")), value = headline, short = headline)
+            }
             "capture" -> empty.copy(color = WidgetColors.info, value = "Foto, Text", short = "+")
             "streak" -> display.streakDays()?.let {
                 empty.copy(
@@ -561,6 +582,14 @@ object WidgetTiles {
 
     /** Schrittziel der Anzeige (wie `WidgetVitals.stepGoal`). */
     const val STEP_GOAL = 10000.0
+
+    /** Farbe der Tagesampel. */
+    fun levelColor(level: String?) = when (level) {
+        "normal" -> WidgetColors.good
+        "locker" -> WidgetColors.caution
+        "pause" -> WidgetColors.alert
+        else -> WidgetColors.neutral
+    }
 
     /** Ziel des Wasser-Knopfs: kein Link, sondern 250 ml eintragen. */
     const val ADD_WATER = "addWater"
@@ -692,15 +721,25 @@ class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
             WidgetRings.show(context, views, emptyList())
             return
         }
-        val color = when (today.optString("level")) {
-            "normal" -> WidgetColors.good
-            "locker" -> WidgetColors.caution
-            "pause" -> WidgetColors.alert
-            else -> WidgetColors.neutral
+        // Überschrift: Tagesampel (Standard), eine andere Anzeige oder nichts.
+        when (val key = WidgetSettings.string(context, id, "headerLeft", "dayStatus")) {
+            "hidden" -> {
+                views.show(R.id.widget_badge_level, null)
+                views.show(R.id.widget_headline, null)
+            }
+            "dayStatus" -> {
+                views.setTextColor(R.id.widget_badge_level, WidgetTiles.levelColor(today.optString("level")))
+                views.show(R.id.widget_badge_level, "●")
+                views.show(R.id.widget_headline, today.optString("headline"))
+            }
+            else -> {
+                val tile = WidgetTiles.value(display, key)
+                views.setTextColor(R.id.widget_badge_level, tile.color)
+                views.show(R.id.widget_badge_level, if (tile.short == "–") null else "●")
+                views.show(R.id.widget_headline, "${tile.title} ${tile.value}")
+                views.setOnClickPendingIntent(R.id.widget_headline, WidgetTiles.click(context, tile.route, 341))
+            }
         }
-        views.setTextColor(R.id.widget_badge_level, color)
-        views.show(R.id.widget_badge_level, "●")
-        views.show(R.id.widget_headline, today.optString("headline"))
         hideRows(views)
         // Vier frei wählbare Anzeigen (wie unter iOS); jede öffnet ihre Seite.
         val rings = TODAY_SLOTS.map { (key, fallback) -> WidgetSettings.string(context, id, key, fallback) }
@@ -1301,7 +1340,8 @@ class WidgetConfigActivity : Activity() {
         return when (provider) {
             "TodayWidget" -> "Heute" to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Anzeige ${index + 1}")
-            } + ConfigEntry.Tile("headerRight", "streak", "Kopfzeile rechts") + style
+            } + ConfigEntry.Tile("headerLeft", "dayStatus", "Überschrift") +
+                ConfigEntry.Tile("headerRight", "streak", "Kopfzeile rechts") + style
             "VitalsWidget" -> "Übersicht" to listOf(
                 ConfigEntry.Tile("outerRing", "recovery", "Ring außen"),
                 ConfigEntry.Tile("innerRing", "strain", "Ring innen"),

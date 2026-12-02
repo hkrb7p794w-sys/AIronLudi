@@ -145,7 +145,7 @@ void main() {
     expect(worker.postedBodies, isEmpty, reason: 'Ältere Trainings bleiben privat');
 
     step('Training nachtragen, Verlauf aktualisieren');
-    await tab(tester, 'Plan');
+    await tab(tester, 'Training');
     await tapText(tester, 'Woche');
     await tester.tap(find.byTooltip('Training nachtragen'));
     await settle(tester);

@@ -47,7 +47,7 @@ class TrainingScreen extends ConsumerStatefulWidget {
 }
 
 enum TrainingSection {
-  plan('Plan'),
+  plan('Training'),
   history('Auswertungen');
 
   const TrainingSection(this.title);
@@ -347,6 +347,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                               : 'Laufen & Rad')
                         : 'Route heute',
                     onTap: () => _open((_) => const RoutesScreen()),
+                  ),
+                // Gesundheit auch hier (Wunsch vom 02.12.2026): Morgenbericht und Body Battery gehören zur Planung des Tages.
+                if (_isPlan)
+                  _HubRow(
+                    title: 'Gesundheit',
+                    symbol: 'heart.text.square.fill',
+                    color: AppPalette.pink,
+                    value: '',
+                    caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
+                      final current? => 'Body Battery ${current.toInt()} · Morgenbericht',
+                      null => 'Morgenbericht, Body Battery, Schlaf',
+                    },
+                    onTap: () => _open((_) => const HealthScreen()),
                   ),
                 if (_isPlan)
                   _HubRow(
