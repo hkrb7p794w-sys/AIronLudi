@@ -60,7 +60,13 @@ final deepLinkListenerProvider = Provider<void>((ref) {
 
 /// Ziel anspringen: Reiter wählen, die Zielansicht übernimmt die Aktion (Links, Schnellaktionen, Widgets).
 void openRoute(Ref ref, AppRoute route, {MealCategory? mealCategory}) {
-  ref.read(pendingRouteProvider.notifier).open(PendingRoute(route, mealCategory: mealCategory));
+  final pending = ref.read(pendingRouteProvider.notifier);
+  // Ziele ohne eigene Ansicht (Heute, Ernährung, Trainingsplan) wählen nur den Reiter; sonst bliebe die Route offen.
+  if (route.hasAction) {
+    pending.open(PendingRoute(route, mealCategory: mealCategory));
+  } else {
+    pending.consume();
+  }
   ref.read(routerProvider).go(tabPath(route.tab));
 }
 

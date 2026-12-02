@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // Homescreen- und Sperrbildschirm-Widgets. Sie lesen nur den Stand, den die App in die App Group schreibt
@@ -67,15 +68,111 @@ struct StaticHomeProvider: TimelineProvider {
   }
 }
 
+// MARK: - Darstellung (Automatisch, Liquid Glass, Dunkel)
+
+/// Hintergrund der Homescreen-Widgets. Standard folgt dem System (hell/dunkel) wie alle übrigen Widgets.
+enum WidgetStyle: String, AppEnum {
+  case automatic, liquid, dark
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Darstellung"
+  static let caseDisplayRepresentations: [WidgetStyle: DisplayRepresentation] = [
+    .automatic: "Automatisch (hell/dunkel)",
+    .liquid: "Liquid Glass",
+    .dark: "Dunkel",
+  ]
+}
+
+/// Liquid Glass wie in der App (Clean Liquid Design, `LiquidTheme`): ruhiger Grund mit weichen Farbflächen, darüber
+/// eine halb deckende Glasschicht und eine Lichtkante. Deckend gerendert, damit Text auf jedem Hintergrundbild
+/// lesbar bleibt; im iOS-Modus „Klar“/„Getönt“ ersetzt das System den Hintergrund ohnehin durch echtes Glas.
+struct LiquidWidgetBackground: View {
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let dark = scheme == .dark
+    ZStack {
+      LinearGradient(
+        colors: dark
+          ? [Color(red: 0.03, green: 0.04, blue: 0.07), Color(red: 0.01, green: 0.02, blue: 0.04)]
+          : [Color(red: 0.95, green: 0.96, blue: 0.98), Color(red: 0.91, green: 0.93, blue: 0.96)],
+        startPoint: .top, endPoint: .bottom)
+      glow(dark ? Color(red: 0.17, green: 0.42, blue: 1) : Color(red: 0.48, green: 0.72, blue: 1), .topLeading, 0.35)
+      glow(dark ? Color(red: 0.48, green: 0.24, blue: 1) : Color(red: 0.76, green: 0.65, blue: 1), .trailing, 0.28)
+      glow(
+        dark ? Color(red: 0.08, green: 0.78, blue: 0.66) : Color(red: 0.52, green: 0.91, blue: 0.82), .bottomLeading,
+        0.22)
+      // Glasschicht und Lichtkante (oben hell, unten fast unsichtbar).
+      (dark ? Color(red: 0.11, green: 0.12, blue: 0.15) : Color.white).opacity(dark ? 0.55 : 0.5)
+      ContainerRelativeShape()
+        .strokeBorder(
+          LinearGradient(
+            colors: [Color.white.opacity(dark ? 0.28 : 0.95), Color.white.opacity(dark ? 0.04 : 0.25)],
+            startPoint: .topLeading, endPoint: .bottomTrailing),
+          lineWidth: 1)
+    }
+  }
+
+  private func glow(_ color: Color, _ point: UnitPoint, _ opacity: Double) -> some View {
+    RadialGradient(colors: [color.opacity(opacity), color.opacity(0)], center: point, startRadius: 0, endRadius: 190)
+  }
+}
+
+/// Dunkle Karte (Stil von Ring-Widgets): fester dunkler Verlauf, Inhalte im dunklen Farbschema.
+struct DarkWidgetBackground: View {
+  var body: some View {
+    LinearGradient(colors: [Color(white: 0.24), Color(white: 0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
+}
+
+/// Hintergrund nach Darstellung; Sperrbildschirm-Größen bleiben beim System-Hintergrund.
+private struct WidgetBackgroundModifier: ViewModifier {
+  let style: WidgetStyle
+  @Environment(\.widgetFamily) private var family
+
+  func body(content: Content) -> some View {
+    let accessory = family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
+    if accessory || style == .automatic {
+      content.containerBackground(.fill.tertiary, for: .widget)
+    } else if style == .liquid {
+      content.containerBackground(for: .widget) { LiquidWidgetBackground() }
+    } else {
+      content
+        .environment(\.colorScheme, .dark)
+        .containerBackground(for: .widget) { DarkWidgetBackground() }
+    }
+  }
+}
+
+extension View {
+  func widgetBackground(_ style: WidgetStyle) -> some View { modifier(WidgetBackgroundModifier(style: style)) }
+}
+
+extension Color {
+  /// Farbe je Farbschema (hell kräftiger, damit Kontrast auf hellem Grund reicht).
+  static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+    Color(
+      uiColor: UIColor { traits in
+        let value = traits.userInterfaceStyle == .dark ? dark : light
+        return UIColor(red: value.0, green: value.1, blue: value.2, alpha: 1)
+      })
+  }
+}
+
 // MARK: - Konfiguration
 
 struct TodayWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Heute"
+  static let description = IntentDescription("Vier Anzeigen frei wählbar (klein: die ersten beiden).")
 
-  @Parameter(title: "Kalorien zeigen", default: true) var showsNutrition: Bool
-  @Parameter(title: "Body Battery zeigen", default: true) var showsBodyBattery: Bool
+  @Parameter(title: "Anzeige 1", default: .training) var slot1: WidgetTile
+  @Parameter(title: "Anzeige 2", default: .calories) var slot2: WidgetTile
+  @Parameter(title: "Anzeige 3", default: .bodyBattery) var slot3: WidgetTile
+  @Parameter(title: "Anzeige 4", default: .week) var slot4: WidgetTile
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
+
+  var slots: [WidgetTile] { [slot1, slot2, slot3, slot4] }
 }
 
 enum NutritionWidgetDisplay: String, AppEnum {
@@ -95,12 +192,14 @@ struct NutritionWidgetIntent: WidgetConfigurationIntent {
 
   @Parameter(title: "Anzeige", default: .remaining) var display: NutritionWidgetDisplay
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
 }
 
 struct MealsWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Mahlzeiten"
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
 }
 
@@ -118,6 +217,15 @@ enum HealthWidgetMetric: String, AppEnum {
   ]
 
   var metric: HealthMetric { HealthMetric(rawValue: rawValue) ?? .bodyBattery }
+
+  /// Seite des Werts in der App (Schlaf-Coach, Body Battery, sonst Gesundheit).
+  var route: AppRoute {
+    switch self {
+    case .sleep: .sleep
+    case .bodyBattery: .bodyBattery
+    default: .health
+    }
+  }
 }
 
 struct HealthWidgetIntent: WidgetConfigurationIntent {
@@ -125,6 +233,7 @@ struct HealthWidgetIntent: WidgetConfigurationIntent {
 
   @Parameter(title: "Wert", default: .bodyBattery) var metric: HealthWidgetMetric
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
 }
 
@@ -144,6 +253,7 @@ struct GymWidgetIntent: WidgetConfigurationIntent {
 
   @Parameter(title: "Anzeige", default: .next) var focus: GymWidgetFocus
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
 }
 
@@ -169,15 +279,12 @@ struct TodayHomeWidget: Widget {
       kind: WidgetStore.Kind.today, intent: TodayWidgetIntent.self,
       provider: ConfiguredHomeProvider<TodayWidgetIntent>()
     ) { entry in
-      TodayWidgetView(
-        display: entry.display, showsNutrition: entry.config.showsNutrition,
-        showsBodyBattery: entry.config.showsBodyBattery
-      )
-      .widgetURL(AppRoute.today.url)
-      .containerBackground(.fill.tertiary, for: .widget)
+      TodayWidgetView(display: entry.display, slots: entry.config.slots)
+        .widgetURL(AppRoute.today.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Heute")
-    .description("Tagesampel, nächste Einheit, Kalorien und Body Battery.")
+    .description("Tagesampel und frei wählbare Anzeigen – antippen öffnet die passende Seite.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -189,8 +296,7 @@ struct NutritionHomeWidget: Widget {
       provider: ConfiguredHomeProvider<NutritionWidgetIntent>()
     ) { entry in
       NutritionWidgetView(display: entry.display, choice: entry.config.display)
-        .widgetURL(AppRoute.nutrition.url)
-        .containerBackground(.fill.tertiary, for: .widget)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Ernährung")
     .description("Kalorien, Protein oder letzte Mahlzeit – mittelgroß mit Wasser-Knopf.")
@@ -208,7 +314,7 @@ struct MealsHomeWidget: Widget {
     ) { entry in
       MealsWidgetView(display: entry.display)
         .widgetURL(AppRoute.logMeal.url)
-        .containerBackground(.fill.tertiary, for: .widget)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Mahlzeiten")
     .description("Kalorien je Mahlzeit mit „+“ zum Eintragen – auch für den Sperrbildschirm.")
@@ -223,8 +329,8 @@ struct HealthHomeWidget: Widget {
       provider: ConfiguredHomeProvider<HealthWidgetIntent>()
     ) { entry in
       HealthWidgetView(display: entry.display, metric: entry.config.metric.metric)
-        .widgetURL(AppRoute.health.url)
-        .containerBackground(.fill.tertiary, for: .widget)
+        .widgetURL(entry.config.metric.route.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Health")
     .description("Body Battery, Schlaf, HRV, Recovery, Ruhepuls oder Stress der letzten Nacht.")
@@ -238,8 +344,9 @@ struct GymHomeWidget: Widget {
       kind: WidgetStore.Kind.gym, intent: GymWidgetIntent.self, provider: ConfiguredHomeProvider<GymWidgetIntent>()
     ) { entry in
       GymWidgetView(display: entry.display, focus: entry.config.focus)
-        .widgetURL(AppRoute.gym.url)
-        .containerBackground(.fill.tertiary, for: .widget)
+        // „Nächstes Training“ startet bzw. öffnet die Einheit direkt; sonst der Gym-Bereich.
+        .widgetURL(entry.config.focus == .next ? AppRoute.startWorkout.url : AppRoute.gym.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Gym")
     .description("Nächstes Training, letzte Einheit oder Wochenfortschritt.")
@@ -302,6 +409,272 @@ enum Style {
   static func kcal(_ value: Double) -> String { "\(Int(value.rounded()))" }
   static func grams(_ value: Double) -> String { "\(Int(value.rounded())) g" }
   static func liters(_ milliliters: Double) -> String { "\(GermanFormat.decimal(milliliters / 1_000)) l" }
+}
+
+// MARK: - Kacheln (frei wählbare Anzeigen)
+
+/// Anzeigen, die in den Widgets frei belegt werden können. Jede Kachel kennt ihr Ziel in der App: Antippen öffnet
+/// direkt die passende Seite (Erfassen, Gym, Trainingsplan, Gesundheit …) statt „Heute“.
+enum WidgetTile: String, AppEnum, CaseIterable {
+  case training, gym, calories, protein, water, week, bodyBattery, recovery, strain, sleep, hrv, steps, stress
+  case activeCalories, heartRate
+  /// Platz leer lassen (Anzeige ausblenden).
+  case hidden
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Anzeige"
+  static let caseDisplayRepresentations: [WidgetTile: DisplayRepresentation] = [
+    .training: "Training heute",
+    .gym: "Gym (nächste Einheit)",
+    .calories: "Kalorien übrig",
+    .protein: "Protein",
+    .water: "Wasser",
+    .week: "Woche",
+    .bodyBattery: "Body Battery",
+    .recovery: "Erholung",
+    .strain: "Belastung",
+    .sleep: "Schlaf",
+    .hrv: "HRV",
+    .steps: "Schritte",
+    .stress: "Stress",
+    .activeCalories: "Aktivkalorien",
+    .heartRate: "Ø Puls heute",
+    .hidden: "Leer (ausblenden)",
+  ]
+
+  /// Kurzer Titel unter dem Ring bzw. über dem Wert.
+  var title: String {
+    switch self {
+    case .training: "Training"
+    case .gym: "Gym"
+    case .calories: "Kalorien"
+    case .protein: "Protein"
+    case .water: "Wasser"
+    case .week: "Woche"
+    case .bodyBattery: "Battery"
+    case .recovery: "Erholung"
+    case .strain: "Belastung"
+    case .sleep: "Schlaf"
+    case .hrv: "HRV"
+    case .steps: "Schritte"
+    case .stress: "Stress"
+    case .activeCalories: "Kalorien"
+    case .heartRate: "Ø Puls"
+    case .hidden: ""
+    }
+  }
+
+  /// Ziel in der App.
+  var route: AppRoute {
+    switch self {
+    case .training: .plan
+    case .gym: .startWorkout
+    case .calories: .logMeal
+    case .protein, .water: .nutrition
+    case .week: .week
+    case .bodyBattery: .bodyBattery
+    case .recovery, .hrv, .steps, .stress, .heartRate: .health
+    case .strain, .activeCalories: .today
+    case .sleep: .sleep
+    case .hidden: .today
+    }
+  }
+
+  /// Wert für die Anzeige; ohne Daten „–“ und ausgegraut, das Ziel bleibt.
+  func value(in display: WidgetSnapshot.Display) -> TileValue {
+    let snapshot = display.snapshot
+    let vitals = snapshot.vitals
+    let health = display.healthIsOld ? nil : snapshot.health(self.healthMetric ?? .bodyBattery)
+    var tile = TileValue(
+      symbol: symbol, title: title, value: "–", short: "–", fraction: nil, tint: Style.accent, active: false,
+      route: route)
+    switch self {
+    case .training:
+      let today = snapshot.today
+      let done = today.sessions.filter(\.done).count
+      let total = today.sessions.count
+      let next = today.nextSession
+      tile.symbol = next?.symbol ?? (total > 0 ? "checkmark" : "moon.zzz.fill")
+      tile.fraction = total > 0 ? Double(done) / Double(total) : nil
+      tile.badge = total > 0 && next == nil ? .check : .hidden
+      tile.value = next?.title ?? (total > 0 ? "erledigt" : "frei")
+      tile.short = total > 0 ? "\(done)/\(total)" : "frei"
+      tile.active = total > 0
+    case .gym:
+      guard let gym = snapshot.gym else { break }
+      tile.badge = .play
+      tile.value = gym.running ? (gym.runningTitle ?? "läuft") : (gym.next ?? "starten")
+      tile.short = gym.weekPlanned.map { "\(gym.weekDone)/\($0)" } ?? "\(gym.weekDone)"
+      if let planned = gym.weekPlanned, planned > 0 { tile.fraction = min(Double(gym.weekDone) / Double(planned), 1) }
+      tile.active = true
+    case .calories:
+      guard let nutrition = snapshot.nutrition else { break }
+      tile.emoji = "🍽️"
+      tile.fraction = nutrition.kcalFraction
+      if let remaining = nutrition.kcalRemaining {
+        tile.value = remaining >= 0 ? "\(Style.kcal(remaining)) übrig" : "\(Style.kcal(-remaining)) drüber"
+        tile.short = Style.kcal(abs(remaining))
+      } else {
+        tile.value = "\(Style.kcal(nutrition.kcal)) kcal"
+        tile.short = Style.kcal(nutrition.kcal)
+      }
+      tile.active = true
+    case .protein:
+      guard let nutrition = snapshot.nutrition else { break }
+      tile.emoji = "💪"
+      tile.fraction = nutrition.proteinFraction
+      tile.value = Style.grams(nutrition.protein)
+      tile.short = "\(Int(nutrition.protein.rounded()))"
+      tile.active = nutrition.protein > 0
+    case .water:
+      guard let nutrition = snapshot.nutrition else { break }
+      tile.emoji = "💧"
+      tile.fraction = nutrition.waterFraction
+      tile.value = Style.liters(nutrition.waterMilliliters)
+      tile.short = GermanFormat.decimal(nutrition.waterMilliliters / 1_000)
+      tile.active = nutrition.waterMilliliters > 0
+    case .week:
+      let today = snapshot.today
+      guard let week = today.week else { break }
+      tile.fraction = today.weekFraction
+      tile.value = String(week.split(separator: "·").first ?? "").trimmingCharacters(in: .whitespaces)
+      tile.short = tile.value.split(separator: " ").first.map(String.init) ?? tile.value
+      tile.active = true
+    case .bodyBattery:
+      guard let health, let gauge = health.gauge else { break }
+      tile.fraction = gauge / 100
+      tile.value = "\(Int(gauge.rounded()))"
+      tile.short = tile.value
+      tile.tint = Style.color(health.status)
+      tile.active = true
+    case .recovery:
+      guard let vitals else { break }
+      tile.fraction = vitals.recoveryFraction
+      tile.value = vitals.recovery
+      tile.short = vitals.recovery
+      tile.tint = RingStyle.color(vitals.recoveryStatus)
+      tile.active = vitals.recovery != "–"
+    case .strain:
+      guard let vitals else { break }
+      tile.fraction = vitals.strainFraction
+      tile.value = vitals.strain
+      tile.short = vitals.strain
+      tile.tint = RingStyle.strain
+      tile.active = true
+    case .sleep:
+      if let sleep = vitals?.sleep, sleep != "–" {
+        tile.fraction = vitals?.sleepFraction
+        tile.value = sleep
+      } else if let value = health?.value {
+        tile.fraction = 1
+        tile.value = value
+      } else {
+        break
+      }
+      tile.short = tile.value
+      tile.tint = RingStyle.sleep
+      tile.active = true
+    case .hrv:
+      guard let hrv = vitals?.hrv else { break }
+      tile.fraction = 1
+      tile.value = "\(Int(hrv.rounded())) ms"
+      tile.short = "\(Int(hrv.rounded()))"
+      tile.tint = health.map { Style.color($0.status) } ?? Style.accent
+      tile.active = true
+    case .steps:
+      guard let steps = vitals?.steps else { break }
+      tile.fraction = min(steps / WidgetSnapshot.Vitals.stepGoal, 1)
+      tile.value = GermanFormat.grouped(steps)
+      tile.short = tile.value
+      tile.tint = LockStyle.steps
+      tile.active = true
+    case .stress:
+      guard let stress = vitals?.stress else { break }
+      tile.fraction = min(max(stress / 100, 0), 1)
+      tile.value = "\(Int(stress.rounded()))"
+      tile.short = tile.value
+      tile.tint = LockStyle.stress
+      tile.active = true
+    case .activeCalories:
+      guard let kcal = vitals?.activeKilocalories else { break }
+      tile.fraction = 1
+      tile.value = "\(GermanFormat.grouped(kcal)) kcal"
+      tile.short = GermanFormat.grouped(kcal)
+      tile.tint = LockStyle.kcal
+      tile.active = true
+    case .heartRate:
+      guard let pulse = vitals?.averageHeartRate else { break }
+      tile.fraction = 1
+      tile.value = "\(Int(pulse.rounded())) bpm"
+      tile.short = "\(Int(pulse.rounded()))"
+      tile.tint = LockStyle.heart
+      tile.active = true
+    case .hidden:
+      tile.value = ""
+      tile.short = ""
+    }
+    return tile
+  }
+
+  /// Gesundheitswert des Morgenberichts zur Kachel (für Einordnung und Ersatzwerte).
+  private var healthMetric: HealthMetric? {
+    switch self {
+    case .bodyBattery: .bodyBattery
+    case .sleep: .sleep
+    case .hrv: .hrv
+    case .recovery: .recovery
+    case .stress: .stress
+    default: nil
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .training: "figure.run"
+    case .gym: "dumbbell.fill"
+    case .calories: "fork.knife"
+    case .protein: "bolt.fill"
+    case .water: "drop.fill"
+    case .week: "calendar"
+    case .bodyBattery: "bolt.fill"
+    case .recovery: "arrow.clockwise.heart"
+    case .strain: "figure.strengthtraining.traditional"
+    case .sleep: "moon.fill"
+    case .hrv: "waveform.path.ecg"
+    case .steps: "shoeprints.fill"
+    case .stress: "gauge.with.needle"
+    case .activeCalories: "flame.fill"
+    case .heartRate: "heart.fill"
+    case .hidden: "circle.dashed"
+    }
+  }
+}
+
+/// Fertiger Wert einer Kachel.
+struct TileValue {
+  var symbol: String
+  var emoji: String?
+  var title: String
+  /// Text unter dem Titel („2687 übrig“).
+  var value: String
+  /// Kurzer Wert für Ringe und Sperrbildschirm („2687“).
+  var short: String
+  var fraction: Double?
+  var tint: Color
+  var badge: RingTile.Badge = .hidden
+  var active: Bool
+  var route: AppRoute
+}
+
+/// Kachel im Stil der Heute-Widgets: Ring mit Symbol, darunter Titel und Wert.
+struct TileView: View {
+  let value: TileValue
+  var size: CGFloat = 46
+
+  var body: some View {
+    RingTile(
+      emoji: value.emoji, symbol: value.symbol, fraction: value.fraction, badge: value.badge, title: value.title,
+      value: value.value, active: value.active, tint: value.tint, size: size)
+  }
 }
 
 // MARK: - Bausteine im gemeinsamen Stil
@@ -512,48 +885,31 @@ private struct LockRow: View {
 
 struct TodayWidgetView: View {
   let display: WidgetSnapshot.Display?
-  let showsNutrition: Bool
-  let showsBodyBattery: Bool
+  var slots: [WidgetTile] = [.training, .calories, .bodyBattery, .week]
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
-    if let snapshot = display?.snapshot {
-      let today = snapshot.today
+    if let display {
+      let today = display.snapshot.today
       VStack(alignment: .leading, spacing: 8) {
         WidgetHeader(
-          title: family == .systemSmall ? "Heute" : today.headline, streak: snapshot.streak,
+          title: family == .systemSmall ? "Heute" : today.headline, streak: display.snapshot.streak,
           dot: Style.color(today.level))
         if family == .systemSmall {
           Text(today.headline).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
           Spacer(minLength: 0)
+          // Kleine Widgets haben nur ein Ziel (iOS): Antippen öffnet „Heute“.
           HStack(alignment: .top, spacing: 0) {
-            trainingTile(today, size: 40)
-            if showsNutrition, let nutrition = snapshot.nutrition, let remaining = nutrition.kcalRemaining {
-              RingTile(
-                emoji: "🍽️", fraction: nutrition.kcalFraction, title: "Kalorien",
-                value: "\(Style.kcal(remaining)) übrig", size: 40)
+            ForEach(Array(slots.filter { $0 != .hidden }.prefix(2).enumerated()), id: \.offset) { _, tile in
+              TileView(value: tile.value(in: display), size: 40)
             }
           }
         } else {
           Spacer(minLength: 0)
           HStack(alignment: .top, spacing: 0) {
-            trainingTile(today, size: 46)
-            if showsNutrition, let nutrition = snapshot.nutrition, let remaining = nutrition.kcalRemaining {
-              RingTile(
-                emoji: "🍽️", fraction: nutrition.kcalFraction, title: "Kalorien",
-                value: "\(Style.kcal(remaining)) übrig")
-            }
-            if showsBodyBattery, !(display?.healthIsOld ?? true), let battery = snapshot.health(.bodyBattery),
-              let value = battery.value
-            {
-              RingTile(
-                symbol: "bolt.fill", fraction: battery.gauge.map { $0 / 100 }, title: "Battery", value: value,
-                tint: Style.color(battery.status))
-            }
-            if let week = today.week {
-              RingTile(
-                symbol: "calendar", fraction: today.weekFraction, title: "Woche",
-                value: String(week.split(separator: "·").first ?? "").trimmingCharacters(in: .whitespaces))
+            ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { _, tile in
+              let value = tile.value(in: display)
+              Link(destination: value.route.url) { TileView(value: value, size: 46) }
             }
           }
         }
@@ -562,18 +918,6 @@ struct TodayWidgetView: View {
     } else {
       NoDataView()
     }
-  }
-
-  /// Nächste Einheit mit Anteil der erledigten Einheiten des Tages.
-  private func trainingTile(_ today: WidgetSnapshot.Today, size: CGFloat) -> some View {
-    let done = today.sessions.filter(\.done).count
-    let total = today.sessions.count
-    let next = today.nextSession
-    return RingTile(
-      symbol: next?.symbol ?? (total > 0 ? "checkmark" : "moon.zzz.fill"),
-      fraction: total > 0 ? Double(done) / Double(total) : nil,
-      badge: total > 0 && next == nil ? .check : .hidden, title: "Training",
-      value: next?.title ?? (total > 0 ? "erledigt" : "frei"), active: total > 0, size: size)
   }
 }
 
@@ -684,17 +1028,21 @@ struct NutritionWidgetView: View {
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
-    if let snapshot = display?.snapshot, let nutrition = snapshot.nutrition {
-      switch family {
-      case .accessoryCircular: circular(nutrition)
-      case .accessoryRectangular: rectangular(nutrition, streak: snapshot.mealStreak)
-      case .accessoryInline: Text(headline(nutrition))
-      case .systemMedium: medium(nutrition, streak: snapshot.mealStreak)
-      default: small(nutrition, streak: snapshot.mealStreak)
+    Group {
+      if let snapshot = display?.snapshot, let nutrition = snapshot.nutrition {
+        switch family {
+        case .accessoryCircular: circular(nutrition)
+        case .accessoryRectangular: rectangular(nutrition, streak: snapshot.mealStreak)
+        case .accessoryInline: Text(headline(nutrition))
+        case .systemMedium: medium(nutrition, streak: snapshot.mealStreak)
+        default: small(nutrition, streak: snapshot.mealStreak)
+        }
+      } else {
+        NoDataView()
       }
-    } else {
-      NoDataView()
     }
+    // Mittelgroß führt jede Kachel selbst; sonst (ein Ziel) direkt ins Erfassen.
+    .widgetURL(family == .systemMedium ? AppRoute.nutrition.url : AppRoute.logMeal.url)
   }
 
   private func headline(_ nutrition: WidgetSnapshot.Nutrition) -> String {
@@ -743,12 +1091,16 @@ struct NutritionWidgetView: View {
       WidgetHeader(title: headline(nutrition), streak: streak)
       Spacer(minLength: 0)
       HStack(alignment: .top, spacing: 0) {
-        RingTile(
-          emoji: "🍽️", fraction: nutrition.kcalFraction, title: "Kalorien", value: "\(Style.kcal(nutrition.kcal)) kcal",
-          active: nutrition.kcal > 0)
-        RingTile(
-          emoji: "💪", fraction: nutrition.proteinFraction, title: "Protein", value: Style.grams(nutrition.protein),
-          active: nutrition.protein > 0)
+        Link(destination: AppRoute.logMeal.url) {
+          RingTile(
+            emoji: "🍽️", fraction: nutrition.kcalFraction, title: "Kalorien",
+            value: "\(Style.kcal(nutrition.kcal)) kcal", active: nutrition.kcal > 0)
+        }
+        Link(destination: AppRoute.nutrition.url) {
+          RingTile(
+            emoji: "💪", fraction: nutrition.proteinFraction, title: "Protein", value: Style.grams(nutrition.protein),
+            active: nutrition.protein > 0)
+        }
         if WidgetStore.isAvailable {
           Button(intent: AddWaterIntent()) { waterTile(nutrition, badge: .plus) }
             .buttonStyle(.plain)
@@ -866,8 +1218,8 @@ struct GymWidgetView: View {
           Spacer(minLength: 0)
           HStack(alignment: .top, spacing: 0) {
             Link(destination: AppRoute.startWorkout.url) { tile(.next, gym, size: 46) }
-            tile(.last, gym, size: 46)
-            tile(.week, gym, size: 46)
+            Link(destination: AppRoute.gym.url) { tile(.last, gym, size: 46) }
+            Link(destination: AppRoute.gym.url) { tile(.week, gym, size: 46) }
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -939,8 +1291,53 @@ struct VitalsWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Übersicht"
   static let description = IntentDescription("Erholung und Belastung; mittelgroß mit HRV und Kalorien.")
 
-  @Parameter(title: "HRV und Kalorien zeigen", default: true) var showsDetails: Bool
+  @Parameter(title: "Zusatzwerte zeigen", default: true) var showsDetails: Bool
+  @Parameter(title: "Zusatzwert links", default: .hrv) var leftDetail: WidgetTile
+  @Parameter(title: "Zusatzwert rechts", default: .activeCalories) var rightDetail: WidgetTile
 
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+/// Drei Ringe nebeneinander, jeder frei wählbar.
+struct RingsOverviewIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Drei Ringe"
+
+  @Parameter(title: "Ring 1", default: .sleep) var slot1: WidgetTile
+  @Parameter(title: "Ring 2", default: .recovery) var slot2: WidgetTile
+  @Parameter(title: "Ring 3", default: .strain) var slot3: WidgetTile
+
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+
+  var slots: [WidgetTile] { [slot1, slot2, slot3] }
+}
+
+/// Ein Ring – je Widget eigener Standard (Schlaf, Erholung, Belastung), Anzeige frei wählbar.
+struct SleepRingIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Schlaf"
+  @Parameter(title: "Anzeige", default: .sleep) var tile: WidgetTile
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+struct RecoveryRingIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Erholung"
+  @Parameter(title: "Anzeige", default: .recovery) var tile: WidgetTile
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+struct FitnessAgeIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Fitnessalter"
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+struct StrainRingIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Belastung"
+  @Parameter(title: "Anzeige", default: .strain) var tile: WidgetTile
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
 }
 
@@ -951,11 +1348,15 @@ struct VitalsHomeWidget: Widget {
       kind: WidgetStore.Kind.vitals, intent: VitalsWidgetIntent.self,
       provider: ConfiguredHomeProvider<VitalsWidgetIntent>()
     ) { entry in
-      VitalsWidgetView(display: entry.display, showsDetails: entry.config.showsDetails)
-        .ringWidgetStyle(.today)
+      VitalsWidgetView(
+        display: entry.display, showsDetails: entry.config.showsDetails,
+        details: (entry.config.leftDetail, entry.config.rightDetail)
+      )
+      .widgetURL(AppRoute.today.url)
+      .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Übersicht")
-    .description("Erholung, Belastung und Body Battery – mittelgroß mit HRV und Kalorien.")
+    .description("Erholung, Belastung und Body Battery – mittelgroß mit zwei frei wählbaren Zusatzwerten.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -963,19 +1364,28 @@ struct VitalsHomeWidget: Widget {
 /// Schlaf, Erholung und Belastung nebeneinander.
 struct RingsOverviewWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.rings, provider: StaticHomeProvider()) { entry in
-      RingsOverviewView(display: entry.display).ringWidgetStyle(.today)
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.rings, intent: RingsOverviewIntent.self,
+      provider: ConfiguredHomeProvider<RingsOverviewIntent>()
+    ) { entry in
+      RingsOverviewView(display: entry.display, slots: entry.config.slots)
+        .widgetURL(AppRoute.today.url)
+        .widgetBackground(entry.config.style)
     }
-    .configurationDisplayName("Schlaf, Erholung, Belastung")
-    .description("Die drei Ringe von „Heute“ mit Body Battery.")
+    .configurationDisplayName("Drei Ringe")
+    .description("Schlaf, Erholung, Belastung oder andere Werte – jeder Ring öffnet seine Seite.")
     .supportedFamilies([.systemMedium])
   }
 }
 
 struct SleepRingWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.sleepRing, provider: StaticHomeProvider()) { entry in
-      SingleRingView(display: entry.display, kind: .sleep).ringWidgetStyle(.health)
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.sleepRing, intent: SleepRingIntent.self, provider: ConfiguredHomeProvider<SleepRingIntent>()
+    ) { entry in
+      SingleRingView(display: entry.display, tile: entry.config.tile)
+        .widgetURL(entry.config.tile.route.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Schlaf")
     .description("Schlaf der letzten Nacht und Body Battery.")
@@ -985,8 +1395,12 @@ struct SleepRingWidget: Widget {
 
 struct RecoveryRingWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.recoveryRing, provider: StaticHomeProvider()) { entry in
-      SingleRingView(display: entry.display, kind: .recovery).ringWidgetStyle(.health)
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.recoveryRing, intent: RecoveryRingIntent.self, provider: ConfiguredHomeProvider<RecoveryRingIntent>()
+    ) { entry in
+      SingleRingView(display: entry.display, tile: entry.config.tile)
+        .widgetURL(entry.config.tile.route.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Erholung")
     .description("Erholung von heute und Body Battery.")
@@ -996,8 +1410,12 @@ struct RecoveryRingWidget: Widget {
 
 struct StrainRingWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.strainRing, provider: StaticHomeProvider()) { entry in
-      SingleRingView(display: entry.display, kind: .strain).ringWidgetStyle(.today)
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.strainRing, intent: StrainRingIntent.self, provider: ConfiguredHomeProvider<StrainRingIntent>()
+    ) { entry in
+      SingleRingView(display: entry.display, tile: entry.config.tile)
+        .widgetURL(entry.config.tile.route.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Belastung")
     .description("Belastung von heute (0–21) und Body Battery.")
@@ -1007,8 +1425,12 @@ struct StrainRingWidget: Widget {
 
 struct FitnessAgeWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.fitnessAge, provider: StaticHomeProvider()) { entry in
-      FitnessAgeView(display: entry.display).ringWidgetStyle(.health)
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.fitnessAge, intent: FitnessAgeIntent.self, provider: ConfiguredHomeProvider<FitnessAgeIntent>()
+    ) { entry in
+      FitnessAgeView(display: entry.display)
+        .widgetURL(AppRoute.health.url)
+        .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Fitnessalter")
     .description("Fitnessalter der Uhr im Vergleich zum Lebensalter.")
@@ -1016,30 +1438,18 @@ struct FitnessAgeWidget: Widget {
   }
 }
 
-/// Dunkle Karte wie bei Ring-Widgets üblich; Tippen öffnet die passende Seite der App.
-extension View {
-  fileprivate func ringWidgetStyle(_ route: AppRoute) -> some View {
-    self
-      .environment(\.colorScheme, .dark)
-      .widgetURL(route.url)
-      .containerBackground(for: .widget) {
-        LinearGradient(
-          colors: [Color(white: 0.24), Color(white: 0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)
-      }
-  }
-}
-
+/// Farben der Ring-Widgets; hell kräftiger (Kontrast auf hellem Grund), dunkel leuchtender.
 enum RingStyle {
-  static let strain = Color(red: 0.23, green: 0.56, blue: 0.95)
-  static let sleep = Color(red: 0.55, green: 0.67, blue: 0.80)
-  static let track = Color.white.opacity(0.14)
+  static let strain = Color.adaptive(light: (0.0, 0.42, 0.85), dark: (0.23, 0.56, 0.95))
+  static let sleep = Color.adaptive(light: (0.33, 0.45, 0.62), dark: (0.55, 0.67, 0.80))
+  static let track = Color.primary.opacity(0.14)
   static let flame = Color(red: 1, green: 0.42, blue: 0.2)
 
   static func color(_ status: WidgetSnapshot.KpiStatus) -> Color {
     switch status {
-    case .good: Color(red: 0.36, green: 0.86, blue: 0.29)
-    case .moderate: Color(red: 1, green: 0.8, blue: 0.2)
-    case .critical: Color(red: 1, green: 0.33, blue: 0.3)
+    case .good: Color.adaptive(light: (0.13, 0.58, 0.2), dark: (0.36, 0.86, 0.29))
+    case .moderate: Color.adaptive(light: (0.76, 0.5, 0.0), dark: (1, 0.8, 0.2))
+    case .critical: Color.adaptive(light: (0.82, 0.18, 0.16), dark: (1, 0.33, 0.3))
     case .unknown: .gray
     }
   }
@@ -1051,27 +1461,6 @@ enum RingStyle {
     case 38..<63: "battery.50percent"
     case 13..<38: "battery.25percent"
     default: "battery.0percent"
-    }
-  }
-}
-
-/// Welcher Wert in einem einzelnen Ring steht.
-enum RingKind {
-  case sleep, recovery, strain
-
-  var title: String {
-    switch self {
-    case .sleep: "Schlaf"
-    case .recovery: "Erholung"
-    case .strain: "Belastung"
-    }
-  }
-
-  func value(_ vitals: WidgetSnapshot.Vitals) -> (text: String, fraction: Double, color: Color) {
-    switch self {
-    case .sleep: (vitals.sleep ?? "–", vitals.sleepFraction ?? 0, RingStyle.sleep)
-    case .recovery: (vitals.recovery, vitals.recoveryFraction, RingStyle.color(vitals.recoveryStatus))
-    case .strain: (vitals.strain, vitals.strainFraction, RingStyle.strain)
     }
   }
 }
@@ -1098,7 +1487,7 @@ struct ProgressRing: View {
 struct RingValueText: View {
   let text: String
   var size: CGFloat
-  var color: Color = .white
+  var color: Color = .primary
 
   var body: some View {
     let trimmed = text.hasSuffix(" %") ? String(text.dropLast(2)) : text
@@ -1140,7 +1529,7 @@ struct RingHeader: View {
       }
       if let battery {
         pair(
-          symbol: Image(systemName: RingStyle.batterySymbol(battery)), symbolColor: .white,
+          symbol: Image(systemName: RingStyle.batterySymbol(battery)), symbolColor: .primary,
           text: "\(Int(battery.rounded())) %", alignment: .trailing, symbolFirst: stacked
         )
         .accessibilityElement(children: .ignore)
@@ -1212,7 +1601,7 @@ struct VitalsRings: View {
         .padding(line * 1.8)
       Image(systemName: "bolt.heart.fill")
         .font(.system(size: size * 0.2, weight: .semibold))
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(Color.primary.opacity(0.85))
     }
     .frame(width: size, height: size)
     .accessibilityElement(children: .ignore)
@@ -1224,6 +1613,7 @@ struct VitalsRings: View {
 struct VitalsWidgetView: View {
   let display: WidgetSnapshot.Display?
   var showsDetails = true
+  var details: (left: WidgetTile, right: WidgetTile) = (.hrv, .activeCalories)
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
@@ -1245,16 +1635,17 @@ struct VitalsWidgetView: View {
           }
         }
       } else {
+        // Mittelgroß: jeder Bereich öffnet seine Seite (Erholung → Gesundheit, Belastung → Heute, Zusatzwerte → ihr Ziel).
         VStack(spacing: 0) {
           RingHeader(display: display, stacked: false)
           HStack(spacing: 12) {
             column(
-              value: vitals.recovery, title: "Erholung", color: recoveryColor, detailTitle: "HRV",
-              detail: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–", alignment: .trailing)
-            VitalsRings(vitals: vitals, size: 92)
+              value: vitals.recovery, title: "Erholung", color: recoveryColor, route: WidgetTile.recovery.route,
+              detail: details.left.value(in: display), alignment: .trailing)
+            Link(destination: AppRoute.today.url) { VitalsRings(vitals: vitals, size: 92) }
             column(
-              value: vitals.strain, title: "Belastung", color: RingStyle.strain, detailTitle: "Kalorien",
-              detail: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–", alignment: .leading)
+              value: vitals.strain, title: "Belastung", color: RingStyle.strain, route: WidgetTile.strain.route,
+              detail: details.right.value(in: display), alignment: .leading)
           }
           .frame(maxHeight: .infinity)
         }
@@ -1265,48 +1656,60 @@ struct VitalsWidgetView: View {
   }
 
   private func column(
-    value: String, title: String, color: Color, detailTitle: String, detail: String, alignment: HorizontalAlignment
+    value: String, title: String, color: Color, route: AppRoute, detail: TileValue, alignment: HorizontalAlignment
   ) -> some View {
     VStack(alignment: alignment, spacing: 1) {
-      RingValueText(text: value, size: 26, color: color)
-      Text(title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).foregroundStyle(color)
-        .lineLimit(1).minimumScaleFactor(0.7)
-      if showsDetails {
-        Text(detailTitle.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).foregroundStyle(.secondary)
-          .padding(.top, 8).lineLimit(1).minimumScaleFactor(0.7)
-        Text(detail).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
-          .minimumScaleFactor(0.6)
+      Link(destination: route.url) {
+        VStack(alignment: alignment, spacing: 1) {
+          RingValueText(text: value, size: 26, color: color)
+          Text(title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).foregroundStyle(color)
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
+      }
+      .accessibilityLabel("\(title) \(value)")
+      if showsDetails, !detail.title.isEmpty {
+        Link(destination: detail.route.url) {
+          VStack(alignment: alignment, spacing: 1) {
+            Text(detail.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).foregroundStyle(.secondary)
+              .lineLimit(1).minimumScaleFactor(0.7)
+            Text(detail.short).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+              .lineLimit(1).minimumScaleFactor(0.6)
+          }
+        }
+        .padding(.top, 8)
+        .accessibilityLabel("\(detail.title) \(detail.value)")
       }
     }
     .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(showsDetails ? "\(title) \(value), \(detailTitle) \(detail)" : "\(title) \(value)")
   }
 }
 
-/// Schlaf, Erholung, Belastung nebeneinander mit dem Wert im Ring.
+/// Drei frei wählbare Werte nebeneinander mit dem Wert im Ring; jeder Ring öffnet seine Seite.
 struct RingsOverviewView: View {
   let display: WidgetSnapshot.Display?
+  var slots: [WidgetTile] = [.sleep, .recovery, .strain]
 
   var body: some View {
-    if let display, let vitals = display.snapshot.vitals {
+    if let display, display.snapshot.vitals != nil {
       VStack(spacing: 6) {
         RingHeader(display: display, stacked: false, title: "AIRONLUDI")
         HStack(spacing: 0) {
-          ForEach([RingKind.sleep, .recovery, .strain], id: \.title) { kind in
-            let value = kind.value(vitals)
-            VStack(spacing: 6) {
-              ZStack {
-                ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
-                RingValueText(text: value.text, size: 20).padding(.horizontal, 9)
+          ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { _, tile in
+            let value = tile.value(in: display)
+            Link(destination: value.route.url) {
+              VStack(spacing: 6) {
+                ZStack {
+                  ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
+                  RingValueText(text: value.short, size: 20).padding(.horizontal, 9)
+                }
+                .frame(width: 68, height: 68)
+                Text(tile.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
+                  .minimumScaleFactor(0.7)
               }
-              .frame(width: 68, height: 68)
-              Text(kind.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
-                .minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(kind.title) \(value.text)")
+            .accessibilityLabel("\(tile.title) \(value.value)")
           }
         }
         .frame(maxHeight: .infinity)
@@ -1317,18 +1720,19 @@ struct RingsOverviewView: View {
   }
 }
 
-/// Ein Wert groß im Ring (Mitte), oben Serie und Body Battery in den Ecken, unten Zeichen und Titel.
+/// Ein Wert groß im Ring (Mitte), oben Serie und Body Battery in den Ecken, unten Zeichen und Titel. Antippen
+/// öffnet die Seite des Werts (kleine Widgets haben nur ein Ziel).
 struct SingleRingView: View {
   let display: WidgetSnapshot.Display?
-  let kind: RingKind
+  let tile: WidgetTile
 
   var body: some View {
-    if let display, let vitals = display.snapshot.vitals {
-      let value = kind.value(vitals)
+    if let display, display.snapshot.vitals != nil {
+      let value = tile.value(in: display)
       ZStack {
         ZStack {
-          ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
-          RingValueText(text: value.text, size: 28).padding(.horizontal, 12)
+          ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
+          RingValueText(text: value.short, size: 28).padding(.horizontal, 12)
         }
         .frame(width: 84, height: 84)
         VStack {
@@ -1336,14 +1740,14 @@ struct SingleRingView: View {
           Spacer(minLength: 0)
           HStack(spacing: 8) {
             RingBadge()
-            Text(kind.title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).lineLimit(1)
+            Text(tile.title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).lineLimit(1)
               .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
           }
         }
       }
       .accessibilityElement(children: .contain)
-      .accessibilityLabel("\(kind.title) \(value.text)")
+      .accessibilityLabel("\(tile.title) \(value.value)")
     } else {
       RingsMissingView(display: display)
     }
@@ -1354,14 +1758,14 @@ struct SingleRingView: View {
 struct FitnessAgeView: View {
   let display: WidgetSnapshot.Display?
 
-  private static let green = Color(red: 0.4, green: 0.85, blue: 0.6)
+  private static let green = Color.adaptive(light: (0.08, 0.55, 0.33), dark: (0.4, 0.85, 0.6))
   private static let size: CGFloat = 92
 
   var body: some View {
     if let display, let vitals = display.snapshot.vitals {
       ZStack {
         ZStack {
-          Circle().fill(Color.black.opacity(0.85))
+          Circle().fill(Color(uiColor: .systemBackground).opacity(0.9))
             .shadow(color: Self.green.opacity(0.6), radius: 7)
           Circle().stroke(Self.green.opacity(0.9), lineWidth: 1.5)
           VStack(spacing: 1) {
@@ -1430,71 +1834,6 @@ struct LockWidgets: WidgetBundle {
   }
 }
 
-/// Werte für den Sperrbildschirm: Symbol, Text, Anteil und Farbe (Farbe nur, wo iOS farbig zeichnet).
-enum LockMetric: String {
-  case sleep, recovery, strain, stress, steps
-
-  var title: String {
-    switch self {
-    case .sleep: "Schlaf"
-    case .recovery: "Erholung"
-    case .strain: "Belastung"
-    case .stress: "Stress"
-    case .steps: "Schritte"
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case .sleep: "moon.fill"
-    case .recovery: "figure.mind.and.body"
-    case .strain: "figure.strengthtraining.traditional"
-    case .stress: "gauge.with.needle"
-    case .steps: "shoeprints.fill"
-    }
-  }
-
-  var description: String {
-    switch self {
-    case .sleep: "Schlaf der letzten Nacht."
-    case .recovery: "Erholung von heute."
-    case .strain: "Belastung von heute (0–21)."
-    case .stress: "Stress-Durchschnitt von heute (0–100)."
-    case .steps: "Schritte von heute mit Ziel 10.000."
-    }
-  }
-
-  var kind: String { "io.github.hkrb7p794w.coach.widget.lock.\(rawValue)" }
-
-  var route: AppRoute {
-    switch self {
-    case .strain, .steps: .today
-    case .sleep, .recovery, .stress: .health
-    }
-  }
-
-  func value(_ vitals: WidgetSnapshot.Vitals) -> (text: String, fraction: Double?, color: Color) {
-    switch self {
-    case .sleep:
-      (vitals.sleep ?? "–", vitals.sleepFraction, RingStyle.sleep)
-    case .recovery:
-      (vitals.recovery, vitals.recoveryFraction, RingStyle.color(vitals.recoveryStatus))
-    case .strain:
-      (vitals.strain, vitals.strainFraction, RingStyle.strain)
-    case .stress:
-      (
-        vitals.stress.map { "\(Int($0.rounded()))" } ?? "–", vitals.stress.map { min(max($0 / 100, 0), 1) },
-        LockStyle.stress
-      )
-    case .steps:
-      (
-        vitals.steps.map(GermanFormat.grouped) ?? "–",
-        vitals.steps.map { min($0 / WidgetSnapshot.Vitals.stepGoal, 1) }, LockStyle.steps
-      )
-    }
-  }
-}
-
 enum LockStyle {
   static let stress = Color(red: 1, green: 0.62, blue: 0.25)
   static let steps = Color(red: 0.36, green: 0.86, blue: 0.29)
@@ -1516,6 +1855,7 @@ private struct LockTint: ViewModifier {
 extension View {
   fileprivate func lockTint(_ color: Color) -> some View { modifier(LockTint(color: color)) }
 
+  /// Sperrbildschirm-Widgets haben nur ein Ziel (iOS): das der gewählten bzw. ersten Anzeige.
   fileprivate func lockWidgetStyle(_ route: AppRoute) -> some View {
     self
       .widgetURL(route.url)
@@ -1523,77 +1863,167 @@ extension View {
   }
 }
 
-/// Ein Wert im runden Sperrbildschirm-Widget: Ring (Stress als offener Bogen), Symbol und Wert.
-@MainActor
-private func lockMetricConfiguration(_ metric: LockMetric) -> some WidgetConfiguration {
-  StaticConfiguration(kind: metric.kind, provider: StaticHomeProvider()) { entry in
-    LockMetricView(display: entry.display, metric: metric).lockWidgetStyle(metric.route)
-  }
-  .configurationDisplayName(metric.title)
-  .description(metric.description)
-  .supportedFamilies([.accessoryCircular])
+/// Runde Sperrbildschirm-Widgets: je Widget ein eigener Standard, die Anzeige ist frei wählbar.
+struct LockSleepIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Schlaf"
+  @Parameter(title: "Anzeige", default: .sleep) var tile: WidgetTile
+  init() {}
+}
+
+struct LockRecoveryIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Erholung"
+  @Parameter(title: "Anzeige", default: .recovery) var tile: WidgetTile
+  init() {}
+}
+
+struct LockStrainIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Belastung"
+  @Parameter(title: "Anzeige", default: .strain) var tile: WidgetTile
+  init() {}
+}
+
+struct LockStressIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Stress"
+  @Parameter(title: "Anzeige", default: .stress) var tile: WidgetTile
+  init() {}
+}
+
+struct LockStepsIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Schritte"
+  @Parameter(title: "Anzeige", default: .steps) var tile: WidgetTile
+  init() {}
+}
+
+struct LockSummaryIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Tageszusammenfassung"
+  @Parameter(title: "Anzeige 1", default: .sleep) var slot1: WidgetTile
+  @Parameter(title: "Anzeige 2", default: .recovery) var slot2: WidgetTile
+  @Parameter(title: "Anzeige 3", default: .strain) var slot3: WidgetTile
+  init() {}
+  var slots: [WidgetTile] { [slot1, slot2, slot3] }
+}
+
+struct LockPerformanceIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Leistung"
+  @Parameter(title: "Anzeige 1", default: .activeCalories) var slot1: WidgetTile
+  @Parameter(title: "Anzeige 2", default: .hrv) var slot2: WidgetTile
+  @Parameter(title: "Anzeige 3", default: .heartRate) var slot3: WidgetTile
+  init() {}
+  var slots: [WidgetTile] { [slot1, slot2, slot3] }
+}
+
+/// Kennung, Name und Beschreibung der runden Widgets (Kennungen wie bisher).
+private enum LockKind {
+  static func kind(_ name: String) -> String { "io.github.hkrb7p794w.coach.widget.lock.\(name)" }
 }
 
 struct LockSleepWidget: Widget {
-  var body: some WidgetConfiguration { lockMetricConfiguration(.sleep) }
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: LockKind.kind("sleep"), intent: LockSleepIntent.self, provider: ConfiguredHomeProvider<LockSleepIntent>()
+    ) { entry in
+      LockTileView(display: entry.display, tile: entry.config.tile).lockWidgetStyle(entry.config.tile.route)
+    }
+    .configurationDisplayName("Schlaf")
+    .description("Schlaf der letzten Nacht – Anzeige frei wählbar.")
+    .supportedFamilies([.accessoryCircular])
+  }
 }
 
 struct LockRecoveryWidget: Widget {
-  var body: some WidgetConfiguration { lockMetricConfiguration(.recovery) }
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: LockKind.kind("recovery"), intent: LockRecoveryIntent.self,
+      provider: ConfiguredHomeProvider<LockRecoveryIntent>()
+    ) { entry in
+      LockTileView(display: entry.display, tile: entry.config.tile).lockWidgetStyle(entry.config.tile.route)
+    }
+    .configurationDisplayName("Erholung")
+    .description("Erholung von heute – Anzeige frei wählbar.")
+    .supportedFamilies([.accessoryCircular])
+  }
 }
 
 struct LockStrainWidget: Widget {
-  var body: some WidgetConfiguration { lockMetricConfiguration(.strain) }
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: LockKind.kind("strain"), intent: LockStrainIntent.self, provider: ConfiguredHomeProvider<LockStrainIntent>()
+    ) { entry in
+      LockTileView(display: entry.display, tile: entry.config.tile).lockWidgetStyle(entry.config.tile.route)
+    }
+    .configurationDisplayName("Belastung")
+    .description("Belastung von heute (0–21) – Anzeige frei wählbar.")
+    .supportedFamilies([.accessoryCircular])
+  }
 }
 
 struct LockStressWidget: Widget {
-  var body: some WidgetConfiguration { lockMetricConfiguration(.stress) }
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: LockKind.kind("stress"), intent: LockStressIntent.self, provider: ConfiguredHomeProvider<LockStressIntent>()
+    ) { entry in
+      LockTileView(display: entry.display, tile: entry.config.tile).lockWidgetStyle(entry.config.tile.route)
+    }
+    .configurationDisplayName("Stress")
+    .description("Stress-Durchschnitt von heute (0–100) – Anzeige frei wählbar.")
+    .supportedFamilies([.accessoryCircular])
+  }
 }
 
 struct LockStepsWidget: Widget {
-  var body: some WidgetConfiguration { lockMetricConfiguration(.steps) }
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: LockKind.kind("steps"), intent: LockStepsIntent.self, provider: ConfiguredHomeProvider<LockStepsIntent>()
+    ) { entry in
+      LockTileView(display: entry.display, tile: entry.config.tile).lockWidgetStyle(entry.config.tile.route)
+    }
+    .configurationDisplayName("Schritte")
+    .description("Schritte von heute mit Ziel 10.000 – Anzeige frei wählbar.")
+    .supportedFamilies([.accessoryCircular])
+  }
 }
 
-struct LockMetricView: View {
+/// Ein Wert rund: Ring (Stress als offener Bogen), Symbol und Wert.
+struct LockTileView: View {
   let display: WidgetSnapshot.Display?
-  let metric: LockMetric
+  let tile: WidgetTile
 
   var body: some View {
-    if let vitals = display?.snapshot.vitals {
-      let value = metric.value(vitals)
+    if let display {
+      let value = tile.value(in: display)
       Group {
-        if metric == .stress {
+        if tile == .stress {
           Gauge(value: value.fraction ?? 0) {
-            Image(systemName: metric.symbol)
+            Image(systemName: tile.symbol)
           } currentValueLabel: {
-            label(value.text)
+            label(value.short)
           }
           .gaugeStyle(.accessoryCircular)
         } else {
           Gauge(value: value.fraction ?? 0) {
-            Text(metric.title)
+            Text(tile.title)
           } currentValueLabel: {
-            label(value.text)
+            label(value.short)
           }
           .gaugeStyle(.accessoryCircularCapacity)
         }
       }
-      .lockTint(value.color)
+      .lockTint(value.tint)
       .widgetAccentable()
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(metric.title) \(value.text)")
+      .accessibilityLabel("\(tile.title) \(value.value)")
     } else {
       VStack(spacing: 1) {
-        Image(systemName: metric.symbol).font(.system(size: 12, weight: .semibold))
+        Image(systemName: tile.symbol).font(.system(size: 12, weight: .semibold))
         Text("–").font(.system(size: 14, weight: .bold))
       }
-      .accessibilityLabel("\(metric.title): AIronLudi öffnen")
+      .accessibilityLabel("\(tile.title): AIronLudi öffnen")
     }
   }
 
   private func label(_ text: String) -> some View {
     VStack(spacing: 0) {
-      Image(systemName: metric.symbol).font(.system(size: 11, weight: .semibold))
+      Image(systemName: tile.symbol).font(.system(size: 11, weight: .semibold))
       Text(text).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
     }
     .padding(.horizontal, 4)
@@ -1602,84 +2032,63 @@ struct LockMetricView: View {
 
 /// Drei Werte nebeneinander mit Trennlinien (Zusammenfassung und Leistung).
 private struct LockColumns: View {
-  let items: [(symbol: String, text: String, color: Color, label: String)]
+  let display: WidgetSnapshot.Display?
+  let slots: [WidgetTile]
   @Environment(\.widgetRenderingMode) private var mode
 
   var body: some View {
-    HStack(spacing: 0) {
-      ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-        if index > 0 {
-          Rectangle().fill(.primary.opacity(0.3)).frame(width: 0.5).padding(.vertical, 6)
+    if let display {
+      HStack(spacing: 0) {
+        ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { index, tile in
+          let value = tile.value(in: display)
+          if index > 0 {
+            Rectangle().fill(.primary.opacity(0.3)).frame(width: 0.5).padding(.vertical, 6)
+          }
+          VStack(spacing: 3) {
+            Image(systemName: tile.symbol).font(.system(size: 15, weight: .semibold))
+              .foregroundStyle(mode == .fullColor ? value.tint : .primary)
+              .widgetAccentable()
+            Text(value.short).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
+              .minimumScaleFactor(0.6)
+          }
+          .frame(maxWidth: .infinity)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(tile.title) \(value.value)")
         }
-        VStack(spacing: 3) {
-          Image(systemName: item.symbol).font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(mode == .fullColor ? item.color : .primary)
-            .widgetAccentable()
-          Text(item.text).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
-            .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(item.label) \(item.text)")
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    } else {
+      Text("AIronLudi öffnen").font(.caption.bold())
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
-/// Schlaf, Erholung und Belastung in einer Zeile.
+/// Drei frei wählbare Werte (Standard: Schlaf, Erholung, Belastung).
 struct LockDailySummaryWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.summary", provider: StaticHomeProvider()) {
-      entry in
-      Group {
-        if let vitals = entry.display?.snapshot.vitals {
-          LockColumns(
-            items: [LockMetric.sleep, .recovery, .strain].map { metric in
-              let value = metric.value(vitals)
-              return (symbol: metric.symbol, text: value.text, color: value.color, label: metric.title)
-            })
-        } else {
-          Text("AIronLudi öffnen").font(.caption.bold())
-        }
-      }
-      .lockWidgetStyle(.today)
+    AppIntentConfiguration(
+      kind: LockKind.kind("summary"), intent: LockSummaryIntent.self,
+      provider: ConfiguredHomeProvider<LockSummaryIntent>()
+    ) { entry in
+      LockColumns(display: entry.display, slots: entry.config.slots).lockWidgetStyle(entry.config.slot1.route)
     }
     .configurationDisplayName("Tageszusammenfassung")
-    .description("Schlaf, Erholung und Belastung von heute.")
+    .description("Drei Werte frei wählbar – Standard: Schlaf, Erholung, Belastung.")
     .supportedFamilies([.accessoryRectangular])
   }
 }
 
-/// Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.
+/// Drei frei wählbare Werte (Standard: Aktivkalorien, HRV, Ø Puls).
 struct LockPerformanceWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.performance", provider: StaticHomeProvider()) {
-      entry in
-      Group {
-        if let vitals = entry.display?.snapshot.vitals {
-          LockColumns(items: [
-            (
-              symbol: "flame", text: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–",
-              color: LockStyle.kcal, label: "Kalorien"
-            ),
-            (
-              symbol: "waveform.path.ecg", text: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–",
-              color: LockStyle.hrv, label: "HRV"
-            ),
-            (
-              symbol: "heart", text: vitals.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "–",
-              color: LockStyle.heart, label: "Ø Puls"
-            ),
-          ])
-        } else {
-          Text("AIronLudi öffnen").font(.caption.bold())
-        }
-      }
-      .lockWidgetStyle(.today)
+    AppIntentConfiguration(
+      kind: LockKind.kind("performance"), intent: LockPerformanceIntent.self,
+      provider: ConfiguredHomeProvider<LockPerformanceIntent>()
+    ) { entry in
+      LockColumns(display: entry.display, slots: entry.config.slots).lockWidgetStyle(entry.config.slot1.route)
     }
     .configurationDisplayName("Leistung")
-    .description("Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.")
+    .description("Drei Werte frei wählbar – Standard: Aktivkalorien, HRV, Ø Puls.")
     .supportedFamilies([.accessoryRectangular])
   }
 }

@@ -18,9 +18,11 @@ import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
+import '../health/body_battery_screen.dart';
 import '../health/health_screen.dart';
 import '../social/social_views.dart';
 import '../today/today_controller.dart';
+import '../training/sleep_coach_screen.dart';
 import '../training/training_screen.dart';
 import 'activity_detail_screen.dart';
 import 'activity_parts.dart';
@@ -60,11 +62,18 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   Future<void> reloadTrainingData() => _reload();
 
   @override
-  Set<AppRoute> get handledRoutes => const {AppRoute.health};
+  Set<AppRoute> get handledRoutes => const {AppRoute.health, AppRoute.sleep, AppRoute.bodyBattery};
 
   @override
-  void handlePendingRoute(PendingRoute pending) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HealthScreen()));
+  void handlePendingRoute(PendingRoute pending) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => switch (pending.route) {
+        AppRoute.sleep => const SleepCoachScreen(),
+        AppRoute.bodyBattery => const BodyBatteryScreen(),
+        _ => const HealthScreen(),
+      },
+    ),
+  );
 
   late ActivitiesScope _scope = widget.initialScope;
   List<GarminActivity> _activities = const [];

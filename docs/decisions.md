@@ -2011,3 +2011,49 @@ Gegenstück in der Swift-App.
 - **Aus:** Gewicht und Wiederholungen aus Plan bzw. Routine; hat die Übung dort kein Gewicht, Arbeitssätze der
   letzten Einheit (ohne Aufwärmsätze). Übungen mit Unterstützung (negatives Gewicht) bleiben wie beim letzten Mal.
 - Die Empfehlungen in der Progressionsübersicht bleiben sichtbar; der Schalter betrifft nur die Vorbelegung.
+
+## 2026-12-02 – Widgets: Anzeigen frei wählbar, jede Anzeige springt an ihre Stelle
+
+Wunsch des Nutzers: Die einzelnen Anzeigen der Widgets sollen gegen andere austauschbar sein (keine Doppelungen bei
+mehreren Widgets), und Antippen soll direkt ins Erfassen, in die Gym-Einheit, den Trainingsplan oder die Gesundheit
+führen statt auf „Heute“.
+
+- **Katalog** `WidgetTile` (Swift) bzw. `WidgetTiles` (Kotlin), gleiche Schlüssel: Training heute, Gym, Kalorien
+  übrig, Protein, Wasser, Woche, Body Battery, Erholung, Belastung, Schlaf, HRV, Schritte, Stress, Aktivkalorien,
+  Ø Puls. Jede Anzeige kennt Wert, Ring, Farbe und Ziel.
+- **Frei wählbar:** Heute (vier Plätze, klein die ersten beiden), Übersicht (zwei Zusatzwerte), Drei Ringe (drei
+  Plätze), Schlaf/Erholung/Belastung als Einzelring (je ein Platz, eigener Standard), Sperrbildschirm rund (je ein
+  Platz) und rechteckig (drei Plätze). iOS: „Widget bearbeiten“; Android: Auswahl beim Hinzufügen bzw. „Widget
+  bearbeiten“ (Liste der Plätze, Antippen wählt die Anzeige). Ernährung, Mahlzeiten, Gym und Health bleiben
+  Themen-Widgets mit ihrer bisherigen Auswahl.
+- **Ziele:** neue Routen `plan` (Reiter Plan), `week` („Deine Woche“ bzw. Saisonplan), `sleep` (Schlaf-Coach),
+  `bodyBattery` (Body Battery). Kalorien → Erfassen, Protein/Wasser → Ernährung, Gym → Einheit starten bzw.
+  fortsetzen, Training → Trainingsplan, Erholung/HRV/Schritte/Stress/Ø Puls → Gesundheit, Belastung/Aktivkalorien →
+  Heute. Health-Widget nach gewähltem Wert, Gym-Widget „Nächstes Training“ → Einheit starten.
+- **Grenze von iOS:** Nur mittelgroße und große Widgets können je Bereich ein eigenes Ziel haben. Kleine Widgets und
+  Sperrbildschirm-Widgets haben genau ein Ziel – das der gewählten bzw. ersten Anzeige (Heute klein: „Heute“;
+  Ernährung klein und Sperrbildschirm: Erfassen). Android erlaubt je Anzeige ein Ziel in allen Größen.
+- **Routen ohne eigene Ansicht** (Heute, Ernährung, Trainingsplan) wählen nur den Reiter und bleiben nicht mehr als
+  offene Aktion stehen (`openRoute`).
+
+## 2026-12-02 – Widget-Darstellung: Automatisch, Liquid Glass, Dunkel; Anzeigen ausblenden
+
+Rückmeldung des Nutzers: Das obere Widget (Übersicht) war „plötzlich dunkel“ – die Ring-Widgets hatten bewusst eine
+feste dunkle Karte, passten aber nicht zu den übrigen Widgets im hellen Design.
+
+- **Standard „Automatisch“** für alle Homescreen-Widgets: Hintergrund und Texte folgen dem System (hell/dunkel) wie
+  die übrigen Widgets; Ringfarben hell kräftiger (Kontrast auf hellem Grund), dunkel leuchtender
+  (`Color.adaptive`, Android `values-night`).
+- **„Liquid Glass“** (wählbar): wie das Clean Liquid Design der App (`LiquidTheme`) – ruhiger Grund mit weichen
+  Farbflächen, halb deckende Glasschicht, Lichtkante; hell und dunkel. Deckend gerendert, damit Text auf jedem
+  Hintergrundbild lesbar bleibt (iOS kann Widgets nicht durchscheinen lassen; im iOS-Modus „Klar“/„Getönt“ legt das
+  System selbst echtes Glas darüber).
+- **„Dunkel“** (wählbar): die bisherige dunkle Karte. Unter Android nur für die Ring-Widgets; die übrigen
+  Android-Widgets haben Automatisch und Liquid Glass.
+- **„Leer (ausblenden)“** als Anzeige: blendet einen Platz aus (Heute, Drei Ringe, Zusatzwerte der Übersicht,
+  Sperrbildschirm rechteckig).
+- **Android-Einstellungen** als Menü je Widget (Anzeigen, Darstellung, Ein/Aus); alle Widgets sind über „Widget
+  bearbeiten“ einstellbar.
+- **Mehrere Benutzer:** Die Einstellung gehört zum platzierten Widget (iOS speichert sie selbst, Android je
+  Widget-ID); die Werte kommen immer vom angemeldeten Benutzer – beim Benutzerwechsel wird der Stand geleert und neu
+  geschrieben (`UserSession`).

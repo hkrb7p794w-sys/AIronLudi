@@ -22,6 +22,7 @@ import '../endurance/endurance_screens.dart';
 import '../fuel/fuel_planner_screen.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
+import '../health/body_battery_screen.dart';
 import '../health/health_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
@@ -59,12 +60,22 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
   bool get _isPlan => widget.section == TrainingSection.plan;
 
   @override
-  Set<AppRoute> get handledRoutes => _isPlan ? const {AppRoute.gym, AppRoute.startWorkout} : const {AppRoute.health};
+  Set<AppRoute> get handledRoutes => _isPlan
+      ? const {AppRoute.gym, AppRoute.startWorkout, AppRoute.week}
+      : const {AppRoute.health, AppRoute.sleep, AppRoute.bodyBattery};
 
   @override
   void handlePendingRoute(PendingRoute pending) => switch (pending.route) {
     AppRoute.health => _open((_) => const HealthScreen()),
+    AppRoute.sleep => _open((_) => const SleepCoachScreen()),
+    AppRoute.bodyBattery => _open((_) => const BodyBatteryScreen()),
     AppRoute.startWorkout => _open((_) => const GymScreen(startWorkout: true)),
+    // Wie die Zeile „Woche“: persönlich „Deine Woche“, sonst der Saisonplan.
+    AppRoute.week => _open(
+      (_) => ref.read(coachSettingsProvider).profile.mode == ProfileMode.season
+          ? const PlanScreen()
+          : const MyWeekScreen(),
+    ),
     _ => _open((_) => const GymScreen()),
   };
 
