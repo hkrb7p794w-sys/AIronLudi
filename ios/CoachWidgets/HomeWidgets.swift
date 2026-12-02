@@ -1517,6 +1517,7 @@ extension View {
 }
 
 /// Ein Wert im runden Sperrbildschirm-Widget: Ring (Stress als offener Bogen), Symbol und Wert.
+@MainActor
 private func lockMetricConfiguration(_ metric: LockMetric) -> some WidgetConfiguration {
   StaticConfiguration(kind: metric.kind, provider: StaticHomeProvider()) { entry in
     LockMetricView(display: entry.display, metric: metric).lockWidgetStyle(metric.route)
