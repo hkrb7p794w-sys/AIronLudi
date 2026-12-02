@@ -42,7 +42,8 @@ final class FinishedWorkout {
 /// Abfragen ohne Zustandsänderung: Vorbelegung, Aufwärmen, letzte Leistungen, Live-Aktivität, Verlauf.
 extension GymControllerQueries on GymController {
   /// Gewicht und Wiederholungen für den nächsten Besuch: Steigerung nur, wenn die Regel es sagt und die Tagesampel
-  /// nicht dagegen spricht; sonst wie beim letzten Mal; ohne Verlauf wie im Plan.
+  /// nicht dagegen spricht; sonst wie beim letzten Mal; ohne Verlauf wie im Plan. Ist „Gewichte automatisch anpassen“
+  /// aus, gilt das Gewicht aus dem Plan.
   ({double weight, List<int> reps}) prefillPlanned(String exerciseID, {PlannedExercise? planned}) {
     final range =
         planned?.planRepRange ?? ranges[exerciseID] ?? gym.exercise(exerciseID)?.repRange ?? const IntRange(8, 12);
@@ -61,6 +62,24 @@ extension GymControllerQueries on GymController {
       if (last.sets.where((set) => set.weightKg < 0).firstOrNull case final assisted?) {
         return (weight: assisted.weightKg, reps: [for (final set in last.sets) set.reps]);
       }
+    }
+    // Automatische Anpassung aus: Gewicht aus Plan bzw. Routine, ohne eines wie beim letzten Mal – keine Steigerung,
+    // kein Wiedereinstieg mit weniger Gewicht.
+    if (!gym.adjustsWeights) {
+      if (startWeight != null && startWeight > 0) {
+        return (weight: startWeight, reps: [plannedReps ?? range.upper]);
+      }
+      final working = [
+        for (final set in last?.sets ?? <LoggedSet>[])
+          if (set.kind != SetKind.warmup) set,
+      ];
+      if (working.isNotEmpty) {
+        return (
+          weight: working.map((set) => set.weightKg).reduce(math.max),
+          reps: [for (final set in working) set.reps],
+        );
+      }
+      return (weight: startWeight ?? 0, reps: [plannedReps ?? range.upper]);
     }
     if (progress.where((item) => item.exerciseID == exerciseID).firstOrNull case final item?) {
       switch (item.status) {

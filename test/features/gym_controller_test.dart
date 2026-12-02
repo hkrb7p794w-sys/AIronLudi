@@ -163,6 +163,52 @@ void main() {
     expect(gym.hints, isNotEmpty);
   });
 
+  test('Gewichte automatisch anpassen lässt sich abschalten', () {
+    LoggedExercise squat(double weight) => LoggedExercise(
+      exerciseID: 'goblet_squat',
+      name: 'Goblet Squat',
+      group: MuscleGroup.legs,
+      sets: [
+        LoggedSet(reps: 10, weightKg: weight),
+        LoggedSet(reps: 9, weightKg: weight),
+      ],
+    );
+    RoutineItem item({double? weightKg}) => RoutineItem(
+      exerciseID: 'goblet_squat',
+      name: 'Goblet Squat',
+      sets: 2,
+      lowerReps: 8,
+      upperReps: 12,
+      restSeconds: 90,
+      weightKg: weightKg,
+    );
+    // Letzte Einheit vor 30 Tagen: mit Anpassung Wiedereinstieg mit etwa 10 % weniger.
+    final old = GymSession(
+      workoutKey: null,
+      title: 'Ganzkörper A',
+      start: now.subtract(const Duration(days: 30)),
+      exercises: [squat(20)],
+    );
+    final planned = Routine(name: 'Ganzkörper A', items: [item(weightKg: 22)]);
+    final unplanned = Routine(name: 'Ganzkörper B', items: [item()]);
+
+    final gym = controller();
+    final settings = GymSettings();
+    gym.update(sessions: [old], activities: const [], days: const [], gym: settings, now: now);
+    gym.startRoutine(planned, now: now);
+    expect(gym.active!.exercises.first.sets.first.weightKg, 17.5);
+    gym.cancelActive();
+
+    // Aus: Gewicht aus der Routine, ohne eines wie beim letzten Mal.
+    settings.adjustsWeights = false;
+    gym.update(sessions: [old], activities: const [], days: const [], gym: settings, now: now);
+    gym.startRoutine(planned, now: now);
+    expect(gym.active!.exercises.first.sets.map((set) => set.weightKg), [22, 22]);
+    gym.cancelActive();
+    gym.startRoutine(unplanned, now: now);
+    expect(gym.active!.exercises.first.sets.map((set) => (set.weightKg, set.reps)), [(20, 10), (20, 9)]);
+  });
+
   test('Ent-Haken lässt die Pause laufen und lässt sich rückgängig machen', () {
     final gym = controller();
     gym.update(sessions: const [], activities: const [], days: const [], now: now);
