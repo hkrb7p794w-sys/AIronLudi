@@ -405,7 +405,8 @@ object WidgetTiles {
         else -> "health"
     }
 
-    private val steps = Color.rgb(92, 219, 74)
+    // Schritte sind eine Menge ohne Bewertung: Violett statt Ampelgrün.
+    private val steps = Color.rgb(156, 39, 176)
     private val stress = Color.rgb(255, 158, 64)
     private val kcal = Color.rgb(255, 107, 51)
     private val heart = Color.rgb(255, 84, 102)

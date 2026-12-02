@@ -2019,7 +2019,8 @@ struct LockWidgets: WidgetBundle {
 
 enum LockStyle {
   static let stress = Color(red: 1, green: 0.62, blue: 0.25)
-  static let steps = Color(red: 0.36, green: 0.86, blue: 0.29)
+  /// Schritte sind eine Menge ohne Bewertung: Violett statt Ampelgrün.
+  static let steps = Color.adaptive(light: (0.56, 0.24, 0.72), dark: (0.76, 0.5, 0.95))
   static let kcal = Color(red: 1, green: 0.42, blue: 0.2)
   static let hrv = Color(red: 0.55, green: 0.67, blue: 0.95)
   static let heart = Color(red: 1, green: 0.33, blue: 0.4)

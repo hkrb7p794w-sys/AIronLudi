@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Finder tabLabel(String label) => find.descendant(of: find.byType(LiquidTabBar), matching: find.text(label));
-    for (final label in ['Heute', 'Plan', 'Verlauf', 'Ernährung', 'Ich']) {
+    for (final label in ['Heute', 'Training', 'Verlauf', 'Ernährung', 'Ich']) {
       expect(tabLabel(label), findsOneWidget);
     }
     await tester.tap(tabLabel('Ernährung'));

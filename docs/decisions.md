@@ -2114,3 +2114,12 @@ Schlaf und Trainingsbereitschaft schon. Abgleich mit python-garminconnect:
   (`/fitnessage-service/fitnessage/{Tag}`). Die bisherigen Abrufe bleiben; spätere Antworten ergänzen sie.
 - **Garmin-Diagnose:** Antworten des Kontos werden wie die übrigen abgelegt („Konto /…“), damit Feldnamen sichtbar
   sind.
+
+## 2026-12-02 – Reiter „Plan“ heißt „Training“, Gesundheit auch dort; Schritte violett
+
+Rückmeldung des Nutzers: Gesundheit unter „Plan“ nicht zu finden; „Plan“ passt als Name nicht.
+
+- **Reiter „Training“** statt „Plan“ (wie in der Swift-App, Pfad bleibt `/plan`, Links und Routen unverändert): er
+  enthält Belastung, Woche, Ausdauerplan, Gym, Routen und Verpflegung – also mehr als den Plan.
+- **Kachel „Gesundheit“** auch im Reiter Training (Morgenbericht, Body Battery); im Verlauf bleibt sie.
+- **Schritte in den Widgets violett** statt grün: Grün ist eine Bewertung (Ampel), Schritte sind eine Menge.

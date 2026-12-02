@@ -17,7 +17,7 @@ void main() {
     device,
   ) async {
     final container = await startDemo(tester, device: device);
-    await tab(tester, 'Plan');
+    await tab(tester, 'Training');
     await tapText(tester, 'Woche');
     expect(find.byType(MyWeekScreen), findsOneWidget);
     final before = (await tester.runAsync(() => container.read(activityRepositoryProvider).all()))!.length;
@@ -57,7 +57,7 @@ void main() {
     device,
   ) async {
     final container = await startDemo(tester, device: device);
-    await tab(tester, 'Plan');
+    await tab(tester, 'Training');
     await tapText(tester, 'Einheit starten');
     expect(find.byType(GymScreen), findsOneWidget);
 
