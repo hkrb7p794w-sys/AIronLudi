@@ -77,15 +77,18 @@ class MapField extends WatchUi.DataField {
         match(routePackage, position[0], position[1]);
     }
 
-    // Nächster Abschnitt der Route: erst in der Nähe des bisherigen, sonst über die ganze Route.
+    // Nächster Abschnitt der Route: erst in der Nähe des bisherigen, sonst über die ganze Route. Weit vor dem
+    // bisherigen Fortschritt liegende Abschnitte zählen schlechter – sonst landet man bei einer Runde am Start auf dem
+    // Ende (Start und Ziel am selben Ort) und sieht „noch 0,0 km“.
     private function match(routePackage as WatchPackage, x as Float, y as Float) as Void {
         var count = routePackage.pointCount;
         if (count < 2) {
             return;
         }
+        var lost = _offRoute > OFF_ROUTE * 2;
         var from = _segment - 20;
         var to = _segment + 200;
-        if (_offRoute > OFF_ROUTE * 2) {
+        if (lost) {
             from = 0;
             to = count;
         }
@@ -95,6 +98,8 @@ class MapField extends WatchUi.DataField {
         if (to > count - 1) {
             to = count - 1;
         }
+        var reference = _progress;
+        var bestScore = 1.0e9;
         var best = 1.0e9;
         var xs = routePackage.pointXs;
         var ys = routePackage.pointYs;
@@ -116,10 +121,14 @@ class MapField extends WatchUi.DataField {
             var px = ax + t * dx;
             var py = ay + t * dy;
             var distance = Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
-            if (distance < best) {
+            var progress = (routePackage.cumulative[i] + t * Math.sqrt(length2)).toFloat();
+            var jump = progress - reference - 150.0;
+            var score = distance + (jump > 0 ? jump * (lost ? 0.05 : 0.2) : 0.0);
+            if (score < bestScore) {
+                bestScore = score;
                 best = distance;
                 _segment = i;
-                _progress = (routePackage.cumulative[i] + t * Math.sqrt(length2)).toFloat();
+                _progress = progress;
                 _nearestX = px;
                 _nearestY = py;
             }

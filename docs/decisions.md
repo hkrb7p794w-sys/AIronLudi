@@ -2129,3 +2129,6 @@ Aufrufe aus dem ByteArray; der Sichtbereich war zudem doppelt so groß wie nöti
   Wegstücke je Bild.
 - Wegstücke, deren beide Enden mehr als eine Kachel außerhalb des Sichtbereichs liegen, fehlen dann am Rand – bei
   Wegstücken unter 200 m kommt das praktisch nicht vor.
+- **Rundweg am Start:** Der zweite Test zeigte „noch 0,0 km“ am Start einer Runde – Start und Ziel liegen am selben Ort,
+  der Abgleich nahm das Ende. Abschnitte mehr als 150 m vor dem bisherigen Fortschritt zählen jetzt schlechter
+  (0,2 m Abstand je Meter Sprung, abseits der Route 0,05), der Anfang gewinnt.
