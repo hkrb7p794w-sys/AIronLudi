@@ -121,23 +121,32 @@ void main() {
     expect(snapshot.streak!.activeToday, isTrue);
   });
 
-  test('Erholung und Belastung wie die Ringe auf Heute', () async {
+  test('Ringe der Widgets wie auf Heute: Schlaf, Erholung, Belastung, HRV, Kalorien, Fitnessalter', () async {
     final host = DirectoryWidgetHost(folder);
-    await MetricsRepository(db).merge(
+    final metrics = MetricsRepository(db);
+    await metrics.merge(DailyMetrics(today.adding(-20))..fitnessAge = 27);
+    await metrics.merge(DailyMetrics(today.adding(-3))..fitnessAge = 25.6);
+    await metrics.merge(
       DailyMetrics(today)
         ..trainingReadiness = 69
+        ..sleepScore = 82
         ..hrvLastNightAverage = 51
         ..activeKilocalories = 1079
         ..dayStrain = 14.2,
     );
     await publisher(host).publish(now: now);
     final vitals = (await WidgetStore(host).loadSnapshot())!.vitals!;
-    expect(vitals.recovery, '69 %');
-    expect(vitals.recoveryFraction, closeTo(0.69, 1e-9));
-    expect(vitals.strain, '14,2');
-    expect(vitals.strainFraction, closeTo(14.2 / 21, 1e-9));
+    expect(vitals.recovery.value, '69 %');
+    expect(vitals.recovery.fraction, closeTo(0.69, 1e-9));
+    expect(vitals.recovery.status, KpiStatus.good);
+    expect(vitals.strain.value, '14,2');
+    expect(vitals.strain.fraction, closeTo(14.2 / 21, 1e-9));
+    expect(vitals.sleep!.value, '82');
     expect(vitals.hrv, 51);
     expect(vitals.activeKilocalories, 1079);
+    // Jüngster Wert der Uhr; ohne Garmin-Profil kein Lebensalter.
+    expect(vitals.fitnessAge, 25.6);
+    expect(vitals.age, isNull);
   });
 
   test('ohne gemeinsamen Ordner oder vor dem Onboarding: nichts geschrieben', () async {

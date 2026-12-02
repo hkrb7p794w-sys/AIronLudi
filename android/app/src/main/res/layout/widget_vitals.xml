@@ -4,7 +4,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
+    android:background="@drawable/widget_background_rings"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -14,21 +14,21 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/widget_vitals_water"
+            android:id="@+id/ring_streak"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:maxLines="1"
-            android:textColor="@color/widget_text"
+            android:textColor="@color/ring_text"
             android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widget_vitals_battery"
+            android:id="@+id/ring_battery"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="@color/widget_text"
+            android:textColor="@color/ring_text"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -40,7 +40,7 @@
         android:layout_marginTop="4dp"
         android:maxLines="3"
         android:ellipsize="end"
-        android:textColor="@color/widget_text"
+        android:textColor="@color/ring_text"
         android:textSize="14sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -65,7 +65,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/widget_text"
+                android:textColor="@color/ring_text"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -74,8 +74,9 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
                 android:maxLines="1"
+                android:id="@+id/widget_vitals_recovery_label"
                 android:text="ERHOLUNG"
-                android:textColor="@color/widget_text"
+                android:textColor="@color/ring_text"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -86,7 +87,7 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:text="HRV"
-                android:textColor="@color/widget_secondary"
+                android:textColor="@color/ring_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -95,7 +96,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/widget_secondary"
+                android:textColor="@color/ring_secondary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -119,7 +120,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/widget_text"
+                android:textColor="@color/ring_strain"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -129,7 +130,7 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:text="BELASTUNG"
-                android:textColor="@color/widget_text"
+                android:textColor="@color/ring_strain"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -140,7 +141,7 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:text="KALORIEN"
-                android:textColor="@color/widget_secondary"
+                android:textColor="@color/ring_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -149,7 +150,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/widget_secondary"
+                android:textColor="@color/ring_secondary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>

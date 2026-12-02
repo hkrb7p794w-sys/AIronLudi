@@ -1949,3 +1949,20 @@ auf „Heute“. Neue Funktion, kein Gegenstück in der Swift-App.
 - **Begriff HRV** statt „HFV“ wie im Vorbild, damit überall dieselbe Schreibweise steht (Glossar).
 - Das zweite Widget auf dem Bildschirmfoto (Einheit, Kalorien übrig, Woche) ist das bestehende Widget „Heute“
   (mittelgroß, Body Battery in den Widget-Optionen abschaltbar).
+
+## 2026-12-02 – Ring-Widgets: Übersicht, Schlaf, Erholung, Belastung, Fitnessalter
+
+Wunsch des Nutzers (Bildschirmfotos der Widget-Galerie eines Fitness-Armbands): dieselbe Auswahl an Ring-Widgets für
+den Homescreen. Übernommen werden Aufbau und Inhalte, nicht Marke, Logo oder Name (in der Mitte bzw. Ecke steht das
+eigene Symbol `bolt.heart.fill`, in der Kopfzeile „AIRONLUDI“).
+
+- **Widgets** (iOS und Android, dunkle Karte): „Übersicht“ klein (Doppelring, unten Erholung und Belastung) und
+  mittelgroß (links Erholung mit HRV, rechts Belastung mit Aktivkalorien; HRV/Kalorien in den Widget-Optionen
+  abschaltbar), „Schlaf, Erholung, Belastung“ (mittelgroß, drei Ringe), „Schlaf“, „Erholung“, „Belastung“ (je ein Ring),
+  „Fitnessalter“ (Wert der Uhr, „x Jahre jünger/älter“ gegen das Lebensalter aus dem Garmin-Profil).
+- **Kopfzeile aller Ring-Widgets:** Serie mit Flamme links (wie die übrigen Widgets), Body Battery rechts (statt des
+  Akkus des Armbands; vom Vortag nicht gezeigt). Wasser steht nicht mehr in der Übersicht.
+- **Daten:** `WidgetVitals` hat zusätzlich Schlaf (`TodayKpis.sleep`), Fitnessalter (jüngster Wert der letzten
+  120 Tage) und Lebensalter; das JSON bleibt flach und rückwärtskompatibel (Stände der ersten Version ohne Schlaf und
+  Fitnessalter bleiben lesbar).
+- **Farben:** Erholung nach Einordnung, Belastung blau, Schlaf blaugrau (Mengen ohne Bewertung nicht in Ampelfarben).

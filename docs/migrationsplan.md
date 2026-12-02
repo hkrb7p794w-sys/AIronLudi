@@ -504,3 +504,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Garmin: Datenfeld AIronLudi-Watt (`garmin/power/`), virtueller Wattmesser für Edge 540, Edge Explore 2 und FR 265: Rad- und Laufphysik, Filter, Einstellungen, FIT-Feld, Unit-Tests, CI | erledigt |
 | Garmin-Watt: Wind aus der Vorhersage (Worker `/v1/weather/wind`, Open-Meteo, beim Start geladen, unterwegs ohne Handy) und Selbstkalibrierung des CdA beim Rollenlassen | erledigt |
 | Widget „Erholung & Belastung“ (iOS klein/mittel, Android): Doppelring Erholung/Belastung wie auf „Heute“, HRV, Aktivkalorien, Wasser, Body Battery; Feld `vitals` im Widget-Stand, Belastung gemeinsam über `TodayController.strain` | erledigt |
+| Ring-Widgets (iOS, Android): Übersicht klein/mittel (HRV/Kalorien abschaltbar), „Schlaf, Erholung, Belastung“, Schlaf, Erholung, Belastung, Fitnessalter; dunkle Karte, Serie und Body Battery in der Kopfzeile; `WidgetVitals` mit Schlaf und Fitnessalter | erledigt |

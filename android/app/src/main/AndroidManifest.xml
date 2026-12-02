@@ -155,11 +155,41 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
-        <receiver android:name=".VitalsWidget" android:exported="false" android:label="Erholung &amp; Belastung">
+        <receiver android:name=".VitalsWidget" android:exported="false" android:label="Übersicht">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vitals_info" />
+        </receiver>
+        <receiver android:name=".RingsOverviewWidget" android:exported="false" android:label="Schlaf, Erholung, Belastung">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_rings_info" />
+        </receiver>
+        <receiver android:name=".SleepRingWidget" android:exported="false" android:label="Schlaf">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sleep_ring_info" />
+        </receiver>
+        <receiver android:name=".RecoveryRingWidget" android:exported="false" android:label="Erholung">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recovery_ring_info" />
+        </receiver>
+        <receiver android:name=".StrainRingWidget" android:exported="false" android:label="Belastung">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_strain_ring_info" />
+        </receiver>
+        <receiver android:name=".FitnessAgeWidget" android:exported="false" android:label="Fitnessalter">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fitness_age_info" />
         </receiver>
         <receiver android:name=".NutritionWidget" android:exported="false" android:label="Ernährung">
             <intent-filter>
