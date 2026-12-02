@@ -2148,3 +2148,19 @@ Rückmeldung des Nutzers: Gesundheit unter „Plan“ nicht zu finden; „Plan�
   wählbar: jede Anzeige des Katalogs („Erholung 77 %“) oder „Leer“; neue Anzeige „Tagesampel (Empfehlung)“.
 - **Ruhepuls** als Anzeige im Katalog (Wert des Morgenberichts mit Einordnung) – damit auch in der Übersicht (Ringe,
   Zusatzwerte, Ecken) und allen übrigen Plätzen wählbar.
+
+## 2026-12-02 – Belastungsring: Kraft zählt mit, Rot nur bei echtem Zuviel, „Jetzt dran“ erledigt
+
+Rückmeldung des Nutzers: Nach „Pull“ stand im Belastungsring 2,1 in Rot, darunter „Locker / verkürzt“ mit
+„Geplante Einheit erledigt“. Ursache: Der Wert kam aus dem Puls über den ganzen Tag, die Farbe aus der Einordnung der
+Belastungspunkte gegen den üblichen Tag („hoch“ an einem lockeren Tag war immer rot).
+
+- **Kraft im Strain aus dem Puls:** Der Puls zeigt Muskelarbeit kaum. Beim Strain aus dem Pulsverlauf kommen die
+  Punkte des heutigen Krafttrainings (Uhr und Gym der App, `DailyStrain.strengthDone`) mit derselben Umrechnung wie
+  Geplantes obendrauf (2,5 gewichtete Pulsminuten je Punkt); Zeile unter dem Ring „Puls + Kraft“. WHOOP-Werte
+  bleiben unverändert. Abweichung vom Swift-Verhalten, dort gab es den Strain aus dem Puls nicht.
+- **Farbe:** „Hoch“ ist nur noch rot an einem Pausetag oder an einem lockeren Tag mit noch Geplantem; ist alles
+  erledigt, orange (Hinweis). „Sehr hoch“ bleibt rot.
+- **„Jetzt dran“ (Saisonplan):** Ist alles Geplante erledigt, heißt die Überschrift „Erledigt – Rest locker“ bzw.
+  „Erledigt – Rest erholen“; die Tagesampel steht darunter („Erholung: Locker / verkürzt“). Die Begründung der Ampel
+  beginnt mit „Grund:“, damit sie nicht als Erklärung des Belastungsrings gelesen wird.

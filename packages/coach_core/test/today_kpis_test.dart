@@ -7,7 +7,13 @@ DailyStrain strainOf({
   double planned = 0,
   StrainLevel level = StrainLevel.moderate,
   RecoveryLevel? recovery = RecoveryLevel.normal,
+  double? measured,
+  StrainSource source = StrainSource.workouts,
+  double strengthDone = 0,
 }) => DailyStrain(
+  measured: measured,
+  source: source,
+  strengthDone: strengthDone,
   done: done,
   planned: planned,
   typical: 60,
@@ -37,8 +43,15 @@ void main() {
       expect(kpi.caption, '+5,1 geplant');
       expect(kpi.status, KpiStatus.good);
       expect(TodayKpis.strain(strainOf(done: 120, level: StrainLevel.high)).status, KpiStatus.moderate);
+      // Lockerer Tag, Geplantes schon erledigt: Hinweis statt Alarm; mit noch Geplantem oder an einem Pausetag rot.
       expect(
         TodayKpis.strain(strainOf(done: 120, level: StrainLevel.high, recovery: RecoveryLevel.locker)).status,
+        KpiStatus.moderate,
+      );
+      final pending = strainOf(done: 60, planned: 60, level: StrainLevel.high, recovery: RecoveryLevel.locker);
+      expect(TodayKpis.strain(pending).status, KpiStatus.critical);
+      expect(
+        TodayKpis.strain(strainOf(done: 120, level: StrainLevel.high, recovery: RecoveryLevel.pause)).status,
         KpiStatus.critical,
       );
       expect(TodayKpis.strain(strainOf(done: 200, level: StrainLevel.veryHigh)).status, KpiStatus.critical);
@@ -53,6 +66,22 @@ void main() {
       expect(kpi.status, KpiStatus.critical);
       expect(kpi.valueStatus, KpiStatus.unknown);
       expect(TodayKpis.strain(strainOf(done: 50, planned: 50)).valueStatus, isNull);
+    });
+  });
+
+  group('Strain aus dem Puls mit Krafttraining', () {
+    test('Kraft kommt obendrauf, weil der Puls Muskelarbeit kaum zeigt', () {
+      // Rückmeldung vom 02.12.2026: nach „Pull“ stand nur 2,1 im Ring.
+      final kpi = TodayKpis.strain(strainOf(done: 35, measured: 2.1, source: StrainSource.heartRate, strengthDone: 35));
+      expect(double.parse(kpi.value.replaceAll(',', '.')), greaterThan(8));
+      expect(double.parse(kpi.value.replaceAll(',', '.')), lessThan(12));
+      expect(kpi.caption, 'Puls + Kraft');
+    });
+
+    test('ohne Kraft und bei WHOOP bleibt der gemessene Wert', () {
+      expect(TodayKpis.strain(strainOf(done: 40, measured: 6.3, source: StrainSource.heartRate)).value, '6,3');
+      final whoop = TodayKpis.strain(strainOf(done: 35, measured: 9.4, source: StrainSource.whoop, strengthDone: 35));
+      expect((whoop.value, whoop.caption), ('9,4', 'WHOOP'));
     });
   });
 

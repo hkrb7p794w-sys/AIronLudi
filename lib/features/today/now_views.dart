@@ -129,7 +129,12 @@ class NowSection extends ConsumerWidget {
                 ],
               ),
               if (focus.detail.isNotEmpty) Text(focus.detail),
-              if (focus.why case final why?) _IconLine(Icons.info_outline, why, secondary),
+              // Die Begründung der Ampel – nicht der Belastungsring darüber (Rückmeldung vom 02.12.2026).
+              if (focus.why case final why?)
+                _IconLine(Icons.info_outline, switch (focus.level) {
+                  RecoveryLevel.locker || RecoveryLevel.pause => 'Grund: $why',
+                  _ => why,
+                }, secondary),
               if (focus.conflict case final conflict?)
                 _IconLine(
                   Icons.sync_problem,

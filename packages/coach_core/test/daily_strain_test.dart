@@ -17,6 +17,18 @@ List<GarminActivity> history() => [
 const normal = Recommendation(level: RecoveryLevel.normal, reasons: []);
 
 void main() {
+  test('Kraftanteil des Tages aus Uhr und Gym der App', () {
+    final strain = DailyStrainRules.compute(
+      activities: [...history(), activity(98, today, 'strength_training', 60), activity(99, today, 'running', 30)],
+      plannedToday: const [],
+      recovery: normal,
+      today: today,
+      gymMinutesToday: 30,
+    );
+    expect(strain.strengthDone, closeTo(35 + 17.5, 0.1));
+    expect(strain.done, greaterThan(strain.strengthDone));
+  });
+
   test('Ruhiger Tag ohne Plan und Training', () {
     final strain = DailyStrainRules.compute(
       activities: history(),

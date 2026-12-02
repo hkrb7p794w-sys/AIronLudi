@@ -208,7 +208,7 @@ final class TodayFocus {
     final reasons = hasMetrics ? recommendation.reasons : const <String>[];
     return TodayFocus(
       level: level,
-      headline: recommendation.label,
+      headline: seasonHeadline(today, level, fallback: recommendation.label),
       detail: today.advice,
       why: whyText(reasons),
       conflict: conflictText(
@@ -223,6 +223,19 @@ final class TodayFocus {
       progress: progress,
       evidenceIDs: recommendation.evidenceIDs,
     );
+  }
+
+  /// Überschrift im Saisonplan: die Tagesampel, solange noch etwas ansteht. Ist alles Geplante erledigt, klänge
+  /// „Locker / verkürzt“ nach einer Einheit, die noch kommt – dann steht da, dass sie erledigt ist (Rückmeldung vom
+  /// 02.12.2026); die Ampel bleibt in der Zeile darunter.
+  static String seasonHeadline(TodayPlan today, RecoveryLevel? level, {required String fallback}) {
+    final fixed = today.items.where((item) => item.sport != TodayPlanSport.rest).toList();
+    final allDone = fixed.isNotEmpty && fixed.every((item) => item.done);
+    return switch (level) {
+      RecoveryLevel.locker when allDone => 'Erledigt – Rest locker',
+      RecoveryLevel.pause when allDone => 'Erledigt – Rest erholen',
+      _ => fallback,
+    };
   }
 
   static TrainingSport? sport(TodayPlanSport sport) => switch (sport) {
