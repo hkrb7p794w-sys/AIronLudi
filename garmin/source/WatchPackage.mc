@@ -1,5 +1,6 @@
-// Liest das Uhr-Paket (Format AIW1, siehe FORMAT.md) aus einem ByteArray. Die Zahlen bleiben im ByteArray und werden
-// bei Bedarf gelesen; nur Startpositionen der Abschnitte und die Länge der Route werden einmal berechnet.
+// Liest das Uhr-Paket (Format AIW1, siehe FORMAT.md) aus einem ByteArray. Die Route wird beim Laden in Listen
+// ausgepackt; das Wegenetz in Portionen (prepare), dabei auch in ein Raster aus 200-m-Kacheln einsortiert, damit beim
+// Zeichnen nur die Wege um die eigene Position durchlaufen werden (sonst bricht die Uhr ab: „Code Executed Too Long“).
 
 import Toybox.Lang;
 import Toybox.Math;
@@ -25,6 +26,20 @@ class WatchPackage {
     public var cumulative as Array<Number> = [];
     // Weitere Strecken (Varianten) im Paket.
     public var routeCount as Number = 0;
+
+    // Route ausgepackt (Meter um den Ursprung).
+    public var pointXs as Array<Number> = [];
+    public var pointYs as Array<Number> = [];
+
+    // Wegenetz ausgepackt und Raster (Kachel → Wegstücke); fertig, wenn gridReady.
+    public const CELL = 200;
+    public const CELLS_PER_AXIS = 400;
+    public var nodeXs as Array<Number> = [];
+    public var nodeYs as Array<Number> = [];
+    public var gridReady as Boolean = false;
+    private var _grid as Dictionary<Number, Array<Number>> = {};
+    private var _preparedNodes as Number = 0;
+    private var _preparedEdges as Number = 0;
 
     private var _metersPerDegreeLon as Float = 1.0;
 
@@ -56,17 +71,83 @@ class WatchPackage {
         offset = pointsOffset + pointCount * 4;
         maneuverCount = u16(offset);
         maneuversOffset = offset + 2;
+        pointXs = new Array<Number>[pointCount];
+        pointYs = new Array<Number>[pointCount];
         cumulative = new Array<Number>[pointCount];
         var total = 0.0;
-        if (pointCount > 0) {
-            cumulative[0] = 0;
-        }
-        for (var i = 1; i < pointCount; i++) {
-            var dx = (pointX(i) - pointX(i - 1)).toFloat();
-            var dy = (pointY(i) - pointY(i - 1)).toFloat();
-            total += Math.sqrt(dx * dx + dy * dy);
+        for (var i = 0; i < pointCount; i++) {
+            var x = s16(pointsOffset + i * 4);
+            var y = s16(pointsOffset + i * 4 + 2);
+            pointXs[i] = x;
+            pointYs[i] = y;
+            if (i > 0) {
+                var dx = (x - pointXs[i - 1]).toFloat();
+                var dy = (y - pointYs[i - 1]).toFloat();
+                total += Math.sqrt(dx * dx + dy * dy);
+            }
             cumulative[i] = total.toNumber();
         }
+        nodeXs = new Array<Number>[nodeCount];
+        nodeYs = new Array<Number>[nodeCount];
+        gridReady = edgeCount == 0;
+    }
+
+    // Wegenetz in Portionen auspacken und einsortieren (aus compute(), einmal je Sekunde), bis gridReady.
+    public function prepare(budget as Number) as Void {
+        if (gridReady) {
+            return;
+        }
+        if (_preparedNodes < nodeCount) {
+            var end = _preparedNodes + budget * 2;
+            if (end > nodeCount) {
+                end = nodeCount;
+            }
+            for (var n = _preparedNodes; n < end; n++) {
+                nodeXs[n] = s16(nodesOffset + n * 4);
+                nodeYs[n] = s16(nodesOffset + n * 4 + 2);
+            }
+            _preparedNodes = end;
+            return;
+        }
+        var last = _preparedEdges + budget;
+        if (last > edgeCount) {
+            last = edgeCount;
+        }
+        for (var e = _preparedEdges; e < last; e++) {
+            var a = u16(edgesOffset + e * 4);
+            var b = u16(edgesOffset + e * 4 + 2);
+            var keyA = cellKey(nodeXs[a], nodeYs[a]);
+            var keyB = cellKey(nodeXs[b], nodeYs[b]);
+            addToCell(keyA, e);
+            if (keyB != keyA) {
+                addToCell(keyB, e);
+            }
+        }
+        _preparedEdges = last;
+        gridReady = _preparedEdges >= edgeCount;
+    }
+
+    private function addToCell(key as Number, edge as Number) as Void {
+        var list = _grid[key];
+        if (list == null) {
+            _grid[key] = [edge];
+        } else {
+            list.add(edge);
+        }
+    }
+
+    // Kachel eines Punkts (Meter um den Ursprung, -32768 … 32767).
+    public function cellOf(meters as Number) as Number {
+        return (meters + 32768) / CELL;
+    }
+
+    public function cellKey(x as Number, y as Number) as Number {
+        return cellOf(x) * CELLS_PER_AXIS + cellOf(y);
+    }
+
+    // Wegstücke einer Kachel (null: keine).
+    public function cellEdges(key as Number) as Array<Number>? {
+        return _grid[key];
     }
 
     // Zahlen (Little Endian)
