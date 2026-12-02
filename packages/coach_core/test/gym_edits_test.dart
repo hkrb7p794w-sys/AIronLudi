@@ -206,6 +206,9 @@ void main() {
       expect(old.restWarmup, 60);
       expect(old.autoStartsRest, isTrue);
       expect(old.suggestsWarmUp, isTrue);
+      expect(old.adjustsWeights, isTrue);
+      gym.adjustsWeights = false;
+      expect(GymSettings.fromJson(jsonDecode(jsonEncode(gym.toJson()))).adjustsWeights, isFalse);
       expect(old.completeOnEdit, CompleteOnEdit.off);
       expect(GymSettings.fromJson(jsonDecode(jsonEncode(gym.toJson()))), gym);
       expect(CompleteOnEdit.off.completes(afterEditingReps: true), isFalse);
