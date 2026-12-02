@@ -215,4 +215,39 @@ void main() {
       );
     });
   });
+
+  test('Überschrift „Jetzt dran“: erledigt statt „Locker / verkürzt“ (Rückmeldung vom 02.12.2026)', () {
+    final schedule = loadSchedule();
+    final monday = schedule.weeks[2].monday;
+    TodayPlan plan(CalendarDay day, {required bool done}) => TodayPlan(
+      schedule: schedule,
+      config: SeasonConfig.standard,
+      decisions: const {},
+      today: day,
+      level: RecoveryLevel.locker,
+      advice: '',
+      done: done ? const TodayPlanDone(swim: 9, run: 9, bike: 9, strength: 9) : const TodayPlanDone(),
+      gymDays: done ? {day} : const {},
+      runZones: null,
+    );
+    bool allDone(TodayPlan plan) {
+      final fixed = plan.items.where((item) => item.sport != TodayPlanSport.rest);
+      return fixed.isNotEmpty && fixed.every((item) => item.done);
+    }
+
+    var checked = 0;
+    for (var offset = 0; offset < 7; offset++) {
+      final day = monday.adding(offset);
+      final open = plan(day, done: false);
+      if (!allDone(open)) expect(TodayFocus.seasonHeadline(open, RecoveryLevel.locker, fallback: 'x'), 'x');
+      final finished = plan(day, done: true);
+      if (allDone(finished)) {
+        checked++;
+        expect(TodayFocus.seasonHeadline(finished, RecoveryLevel.locker, fallback: 'x'), 'Erledigt – Rest locker');
+        expect(TodayFocus.seasonHeadline(finished, RecoveryLevel.pause, fallback: 'x'), 'Erledigt – Rest erholen');
+        expect(TodayFocus.seasonHeadline(finished, RecoveryLevel.normal, fallback: 'x'), 'x');
+      }
+    }
+    expect(checked, greaterThan(0));
+  });
 }

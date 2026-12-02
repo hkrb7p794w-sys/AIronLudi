@@ -150,23 +150,34 @@ abstract final class TodayKpis {
     );
   }
 
-  /// Strain 0–21: erledigt (voll) und noch geplant (hell). Farbe aus der Einordnung gegen den üblichen Tag; bei
-  /// eingeschränkter Erholung ist „hoch“ schon rot.
   /// Belastungspunkte → gewichtete Pulsminuten, um Geplantes auf einen gemessenen Strain aufzuschlagen
   /// (100 Punkte ≈ 1 h an der Schwelle ≈ 250 gewichtete Minuten).
   static const pulseMinutesPerPoint = 2.5;
 
-  /// Strain-Ring: gemessen (WHOOP bzw. Puls über den ganzen Tag) oder – ohne Pulsverlauf – aus den Trainings
-  /// geschätzt; noch Geplantes hell obendrauf.
+  /// Strain-Ring 0–21: gemessen (WHOOP bzw. Puls über den ganzen Tag) oder – ohne Pulsverlauf – aus den Trainings
+  /// geschätzt; noch Geplantes hell obendrauf. Beim Strain aus dem Puls kommt Krafttraining obendrauf, weil der Puls
+  /// Muskelarbeit kaum zeigt (sonst stünde nach einer Krafteinheit fast nichts im Ring).
+  ///
+  /// Farbe aus der Einordnung gegen den üblichen Tag. Rot nur, wenn es wirklich zu viel ist: sehr hoch, hoch an einem
+  /// Pausetag oder hoch an einem lockeren Tag, an dem noch etwas geplant ist. Ist das Geplante schon erledigt, bleibt
+  /// „hoch“ an einem lockeren Tag ein Hinweis (orange) – die Empfehlung „nichts mehr nachlegen“ steht in „Jetzt dran“.
   static Kpi strain(DailyStrain strain) {
-    final measured = strain.measured;
+    final pulse = strain.measured;
+    final withStrength = pulse != null && strain.addsStrength;
+    final measured = withStrength
+        ? HeartRateStrain.strainOf(HeartRateStrain.loadOf(pulse) + strain.strengthDone * pulseMinutesPerPoint)
+        : pulse;
     final done = measured ?? strainOf(strain.done);
     final total = measured == null
         ? strainOf(strain.total)
         : HeartRateStrain.strainOf(HeartRateStrain.loadOf(measured) + strain.planned * pulseMinutesPerPoint);
     final status = switch (strain.level) {
       StrainLevel.rest || StrainLevel.light || StrainLevel.moderate => KpiStatus.good,
-      StrainLevel.high => strain.recovery == RecoveryLevel.normal ? KpiStatus.moderate : KpiStatus.critical,
+      StrainLevel.high => switch (strain.recovery) {
+        RecoveryLevel.pause => KpiStatus.critical,
+        RecoveryLevel.locker when strain.planned > 0 => KpiStatus.critical,
+        _ => KpiStatus.moderate,
+      },
       StrainLevel.veryHigh => KpiStatus.critical,
     };
     return Kpi(
@@ -177,6 +188,8 @@ abstract final class TodayKpis {
       status: status,
       caption: total > done
           ? '+${_decimal(total - done)} geplant'
+          : withStrength
+          ? 'Puls + Kraft'
           : (measured == null ? 'von 21' : strain.source.label),
       // Noch (fast) nichts trainiert: der Wert ist neutral, die Einordnung betrifft nur das Geplante.
       valueStatus: done < 1 && total > done ? KpiStatus.unknown : null,

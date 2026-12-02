@@ -223,11 +223,21 @@ class DailyStrainDetails extends StatelessWidget {
                   'Aus deinem Puls über den ganzen Tag: Jede Minute zählt nach ihrem Anteil an der '
                       'Herzfrequenzreserve (Zonen 50–60 … 90–100 %, Gewicht 1–5; Alltagsbewegung ab 30 % leicht). '
                       'Skala 0–21 wie bei WHOOP – nach oben immer schwerer zu steigern. Näherung, die genaue '
-                      'WHOOP-Formel ist nicht öffentlich.',
+                      'WHOOP-Formel ist nicht öffentlich. Krafttraining kommt mit seinen Punkten obendrauf, weil der '
+                      'Puls Muskelarbeit kaum zeigt.',
               },
               children: [
-                LabeledRow(label: 'Belastung', value: '${GermanFormat.decimal(measured)} von 21'),
+                LabeledRow(
+                  label: strain.addsStrength ? 'Aus dem Puls' : 'Belastung',
+                  value: '${GermanFormat.decimal(measured)} von 21',
+                ),
                 LabeledRow(label: 'Quelle', value: strain.source.label),
+                // Im Ring kommt Krafttraining obendrauf; der Puls zeigt Muskelarbeit kaum.
+                if (strain.addsStrength)
+                  LabeledRow(
+                    label: 'Mit Kraft',
+                    value: '${TodayKpis.strain(strain).value} von 21',
+                  ),
                 if (strain.heartRate case final result?) ...[
                   LabeledRow(
                     label: 'Ruhepuls · HFmax',

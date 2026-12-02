@@ -40,6 +40,7 @@ final class DailyStrain {
     this.measured,
     this.source = StrainSource.workouts,
     this.heartRate,
+    this.strengthDone = 0,
   });
 
   /// Strain 0–21 des Tages wie bei WHOOP: von WHOOP selbst oder aus dem Pulsverlauf über den ganzen Tag. `null`
@@ -52,6 +53,10 @@ final class DailyStrain {
 
   /// Heute schon trainiert (Punkte).
   final double done;
+
+  /// Davon Krafttraining (Punkte, Uhr und Gym der App). Der Puls zeigt Muskelarbeit kaum; beim Strain aus dem
+  /// Pulsverlauf kommt dieser Anteil deshalb obendrauf (`TodayKpis.strain`).
+  final double strengthDone;
 
   /// Heute noch geplant (Punkte, geschätzt).
   final double planned;
@@ -70,6 +75,9 @@ final class DailyStrain {
   final List<double> week;
 
   double get total => done + planned;
+
+  /// Strain aus dem Puls und heute Krafttraining: im Ring kommt die Kraft obendrauf.
+  bool get addsStrength => measured != null && source == StrainSource.heartRate && strengthDone > 0;
 
   /// Anteil am üblichen Tag (1 = so viel wie sonst im Schnitt).
   double get ratio => typical <= 0 ? 0 : total / typical;
@@ -119,6 +127,12 @@ abstract final class DailyStrainRules {
     if (gymMinutesToday > 0) daily[today] = (daily[today] ?? 0) + gymMinutesToday / 60 * 35;
     final state = TrainingLoad.state(daily, day: today);
     final done = daily[today] ?? 0;
+    var strengthDone = gymMinutesToday / 60 * 35;
+    for (final activity in activities) {
+      if (activity.day == today && activity.sport == ActivitySport.strength) {
+        strengthDone += TrainingLoad.actual(activity, thresholds);
+      }
+    }
 
     // Noch offen: geplante Einheiten, für die heute keine Aufzeichnung derselben Sportart vorliegt.
     final recorded = <ActivitySport, int>{};
@@ -214,6 +228,7 @@ abstract final class DailyStrainRules {
       measured: measured,
       source: source,
       heartRate: heartRate,
+      strengthDone: (strengthDone * 10).roundToDouble() / 10,
       done: (done * 10).roundToDouble() / 10,
       planned: planned,
       typical: (typical * 10).roundToDouble() / 10,

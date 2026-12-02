@@ -514,3 +514,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Alle Widgets anpassbar: Ringe der Übersicht, Ernährung 4 Plätze (Wasser-Knopf, Erfassen als Anzeigen), Mahlzeiten ein/aus, Gym 3 Plätze, Kopfzeile rechts, Titel der drei Ringe | erledigt |
 | Schritte/Kalorien: 0 der bevorzugten Quelle sperrt keine echten Werte anderer Quellen (`MetricsMerge`); Aktivkalorien im Widget aus Gesamt − Grundumsatz | erledigt |
 | Garmin-Konto: Profilname nachladen; Schritte, Stress, SpO2, VO2max, Fitnessalter über Pfade ohne Profilnamen; Konto-Antworten in der Garmin-Diagnose | erledigt |
+| Belastungsring: Krafttraining im Strain aus dem Puls, Rot nur bei echtem Zuviel; „Jetzt dran“ zeigt Erledigtes und „Grund:“ | erledigt |
