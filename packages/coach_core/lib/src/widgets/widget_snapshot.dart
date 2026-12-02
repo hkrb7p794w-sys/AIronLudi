@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
+import '../coach/today_kpis.dart';
 import '../health/morning_report.dart';
 import '../nutrition/hydration.dart';
 import '../nutrition/meal.dart';
@@ -519,6 +520,120 @@ final class WidgetHealth {
   int get hashCode => Object.hash(metric, value, gauge, status, note);
 }
 
+/// Erholung und Belastung wie die Ringe auf „Heute“, für das Widget „Erholung & Belastung“: außen Erholung, innen
+/// Belastung (0–21), daneben HRV der letzten Nacht und die heute verbrannten Aktivkalorien. Werte sind fertig
+/// formatiert; die Einordnung (`KpiStatus`) färbt die Ringe.
+final class WidgetVitals {
+  const WidgetVitals({
+    required this.recovery,
+    required this.recoveryFraction,
+    required this.recoveryStatus,
+    required this.strain,
+    required this.strainFraction,
+    required this.strainStatus,
+    this.hrv,
+    this.activeKilocalories,
+  });
+
+  /// Aus den Ringen der Seite „Heute“; [hrv] in ms, [activeKilocalories] des Tages.
+  factory WidgetVitals.from({required Kpi recovery, required Kpi strain, double? hrv, double? activeKilocalories}) =>
+      WidgetVitals(
+        recovery: recovery.value,
+        recoveryFraction: recovery.fraction.clamp(0.0, 1.0),
+        recoveryStatus: recovery.status,
+        strain: strain.value,
+        strainFraction: strain.fraction.clamp(0.0, 1.0),
+        strainStatus: strain.valueStatus ?? strain.status,
+        hrv: hrv?.roundToDouble(),
+        activeKilocalories: activeKilocalories?.roundToDouble(),
+      );
+
+  /// „69 %“ bzw. die Tagesampel („Gut“) ohne Messwert, „–“ ohne Daten.
+  final String recovery;
+  final double recoveryFraction;
+  final KpiStatus recoveryStatus;
+
+  /// „14,2“ (0–21).
+  final String strain;
+  final double strainFraction;
+  final KpiStatus strainStatus;
+  final double? hrv;
+  final double? activeKilocalories;
+
+  Map<String, Object?> toJson() => {
+    'recovery': recovery,
+    'recoveryFraction': recoveryFraction,
+    'recoveryStatus': recoveryStatus.name,
+    'strain': strain,
+    'strainFraction': strainFraction,
+    'strainStatus': strainStatus.name,
+    'hrv': ?hrv,
+    'activeKilocalories': ?activeKilocalories,
+  };
+
+  static KpiStatus? _status(Object? value) => KpiStatus.values.firstWhereOrNull((status) => status.name == value);
+
+  static WidgetVitals? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final (recovery, recoveryFraction, recoveryStatus) = (
+      _str(json['recovery']),
+      _num(json['recoveryFraction']),
+      _status(json['recoveryStatus']),
+    );
+    final (strain, strainFraction, strainStatus) = (
+      _str(json['strain']),
+      _num(json['strainFraction']),
+      _status(json['strainStatus']),
+    );
+    final (hrvOk, hrv) = _opt(json['hrv'], _num);
+    final (kcalOk, kcal) = _opt(json['activeKilocalories'], _num);
+    if (recovery == null ||
+        recoveryFraction == null ||
+        recoveryStatus == null ||
+        strain == null ||
+        strainFraction == null ||
+        strainStatus == null ||
+        !hrvOk ||
+        !kcalOk) {
+      return null;
+    }
+    return WidgetVitals(
+      recovery: recovery,
+      recoveryFraction: recoveryFraction,
+      recoveryStatus: recoveryStatus,
+      strain: strain,
+      strainFraction: strainFraction,
+      strainStatus: strainStatus,
+      hrv: hrv,
+      activeKilocalories: kcal,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetVitals &&
+      other.recovery == recovery &&
+      other.recoveryFraction == recoveryFraction &&
+      other.recoveryStatus == recoveryStatus &&
+      other.strain == strain &&
+      other.strainFraction == strainFraction &&
+      other.strainStatus == strainStatus &&
+      other.hrv == hrv &&
+      other.activeKilocalories == activeKilocalories;
+
+  @override
+  int get hashCode => Object.hash(
+    recovery,
+    recoveryFraction,
+    recoveryStatus,
+    strain,
+    strainFraction,
+    strainStatus,
+    hrv,
+    activeKilocalories,
+  );
+}
+
 /// Stand für die Anzeige.
 final class WidgetDisplay {
   const WidgetDisplay({required this.snapshot, required this.isCurrent, required this.healthIsOld});
@@ -547,6 +662,7 @@ final class WidgetSnapshot {
     required this.health,
     this.streak,
     this.mealStreak,
+    this.vitals,
     this.version = currentVersion,
   });
 
@@ -574,6 +690,9 @@ final class WidgetSnapshot {
   /// Für die Mahlzeiten- und Ernährungs-Anzeigen; fehlt in älteren Ständen.
   WidgetStreak? mealStreak;
 
+  /// Erholung und Belastung von heute; fehlt in älteren Ständen.
+  WidgetVitals? vitals;
+
   WidgetHealth? healthFor(HealthMetric metric) => health.firstWhereOrNull((item) => item.metric == metric);
 
   WidgetSnapshot copy() => WidgetSnapshot(
@@ -585,6 +704,7 @@ final class WidgetSnapshot {
     health: [...health],
     streak: streak,
     mealStreak: mealStreak,
+    vitals: vitals,
     version: version,
   );
 
@@ -612,6 +732,8 @@ final class WidgetSnapshot {
           ..mealStreak = null;
       }
       snapshot.today = const WidgetToday(level: null, headline: 'Neuer Tag – App öffnen');
+      // Erholung der neuen Nacht und Belastung des neuen Tages sind unbekannt.
+      snapshot.vitals = null;
       if (nutrition != null) {
         snapshot.nutrition = WidgetNutrition(
           kcal: 0,
@@ -690,6 +812,7 @@ final class WidgetSnapshot {
     'health': [for (final item in health) item.toJson()],
     'streak': ?streak?.toJson(),
     'mealStreak': ?mealStreak?.toJson(),
+    'vitals': ?vitals?.toJson(),
   };
 
   static WidgetSnapshot? fromJson(Object? json) {
@@ -703,6 +826,7 @@ final class WidgetSnapshot {
     final health = listStrict(json['health'], WidgetHealth.fromJson);
     final (streakOk, streak) = _opt(json['streak'], WidgetStreak.fromJson);
     final (mealStreakOk, mealStreak) = _opt(json['mealStreak'], WidgetStreak.fromJson);
+    final (vitalsOk, vitals) = _opt(json['vitals'], WidgetVitals.fromJson);
     if (version == null ||
         createdAt == null ||
         day == null ||
@@ -711,7 +835,8 @@ final class WidgetSnapshot {
         !gymOk ||
         health == null ||
         !streakOk ||
-        !mealStreakOk) {
+        !mealStreakOk ||
+        !vitalsOk) {
       return null;
     }
     return WidgetSnapshot(
@@ -724,6 +849,7 @@ final class WidgetSnapshot {
       health: health,
       streak: streak,
       mealStreak: mealStreak,
+      vitals: vitals,
     );
   }
 
@@ -738,10 +864,11 @@ final class WidgetSnapshot {
       other.gym == gym &&
       const ListEquality<WidgetHealth>().equals(other.health, health) &&
       other.streak == streak &&
-      other.mealStreak == mealStreak;
+      other.mealStreak == mealStreak &&
+      other.vitals == vitals;
 
   @override
-  int get hashCode => Object.hash(version, day, today, nutrition, gym, streak, mealStreak);
+  int get hashCode => Object.hash(version, day, today, nutrition, gym, streak, mealStreak, vitals);
 }
 
 /// Ein Wasser-Eintrag aus dem Widget.

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/storage.dart';
+import '../../features/endurance/endurance_controller.dart';
 import '../../features/gym/gym_providers.dart';
 import '../activities/live_activities.dart';
 import '../providers.dart';
@@ -28,6 +29,7 @@ final widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
     gym: ref.read(gymControllerProvider),
     garminProfile: () => sync.profile,
     schedule: ref.watch(seasonScheduleProvider),
+    endurancePlan: () => ref.read(enduranceControllerProvider).plan,
     liveActivities: ref.watch(liveActivityHostProvider),
     isDemo: ref.read(appModelProvider).isDemo,
   );

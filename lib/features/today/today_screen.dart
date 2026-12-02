@@ -154,39 +154,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     };
   }
 
-  /// „Meine Belastung heute“ aus Aktivitäten, Krafteinheiten der App, Plan und derselben Ampel wie „Jetzt dran“.
-  DailyStrain _strain(TodaySnapshot snapshot) {
-    final settings = ref.read(coachSettingsProvider);
-    final today = snapshot.plan.today;
-    final endurance = ref.read(enduranceControllerProvider).plan;
-    final strengthRecorded = _activities.any(
-      (activity) => activity.day == today && activity.sport == ActivitySport.strength,
-    );
-    final gymMinutes = strengthRecorded
-        ? 0.0
-        : _gym
-              .where((record) => record.session.day == today && record.session.end != null)
-              .fold<double>(0, (sum, record) => sum + record.session.end!.difference(record.session.start).inMinutes);
-    return DailyStrainRules.compute(
-      activities: _activities,
-      plannedToday: settings.profile.mode == ProfileMode.personal
-          ? settings.schedule(today).slots(Weekday.values[today.weekdayIndex])
-          : const [],
-      enduranceToday: endurance?.slotsOn(today) ?? const [],
-      recovery: snapshot.metrics == null ? null : snapshot.recommendation,
-      today: today,
-      gymMinutesToday: gymMinutes,
-      thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
-      // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
-      todayMetrics: _days.where((metrics) => metrics.day == today).firstOrNull,
-      maxHeartRate: HeartRateStrain.maxHeartRate(
-        overrides: settings.heartRate,
-        activities: _activities,
-        today: today,
-        age: ref.read(appModelProvider).sync.profile?.ageOn(today),
-      ),
-    );
-  }
+  /// „Meine Belastung heute“ (gemeinsame Rechnung mit dem Widget).
+  DailyStrain _strain(TodaySnapshot snapshot) => TodayController.strain(
+    snapshot: snapshot,
+    settings: ref.read(coachSettingsProvider),
+    activities: _activities,
+    days: _days,
+    gym: [for (final record in _gym) record.session],
+    endurance: ref.read(enduranceControllerProvider).plan,
+    age: ref.read(appModelProvider).sync.profile?.ageOn(snapshot.plan.today),
+  );
 
   /// Vorschläge für diese Woche (nur eigener Wochenplan): Tagesform und Wochenbelastung.
   List<PlanSuggestion> _suggestions(TodaySnapshot snapshot) {

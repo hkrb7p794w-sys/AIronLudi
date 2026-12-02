@@ -9,6 +9,7 @@ struct CoachWidgetsBundle: WidgetBundle {
     WorkoutLiveActivity()
     MealsLiveActivity()
     TodayHomeWidget()
+    VitalsHomeWidget()
     NutritionHomeWidget()
     MealsHomeWidget()
     HealthHomeWidget()

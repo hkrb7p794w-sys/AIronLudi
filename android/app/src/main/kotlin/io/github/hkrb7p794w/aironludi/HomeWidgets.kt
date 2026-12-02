@@ -28,8 +28,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Homescreen-Widgets unter Android (Gegenstück zu `HomeWidgets.swift`): Heute, Ernährung mit Wasser-Knopf,
- * Mahlzeiten mit „+“ je Mahlzeit, Health und Gym. Sie lesen nur den Stand, den die App schreibt
+ * Homescreen-Widgets unter Android (Gegenstück zu `HomeWidgets.swift`): Heute, Erholung & Belastung, Ernährung
+ * mit Wasser-Knopf, Mahlzeiten mit „+“ je Mahlzeit, Health und Gym. Sie lesen nur den Stand, den die App schreibt
  * (`widget-snapshot.json` im Datenordner, Format wie unter iOS), und merken Wasser in `widget-actions.json` vor – die
  * App übernimmt es beim nächsten Öffnen.
  */
@@ -125,6 +125,7 @@ object WidgetData {
         val manager = AppWidgetManager.getInstance(context)
         for (provider in listOf(
             TodayWidget::class.java,
+            VitalsWidget::class.java,
             NutritionWidget::class.java,
             MealsWidget::class.java,
             HealthWidget::class.java,
@@ -163,6 +164,9 @@ class WidgetDisplay(context: Context) {
     }
 
     val todayPart: JSONObject? get() = if (isCurrent) snapshot?.optJSONObject("today") else null
+
+    /** Erholung und Belastung von heute; am neuen Tag unbekannt. */
+    val vitals: JSONObject? get() = if (isCurrent) snapshot?.optJSONObject("vitals") else null
 
     /** Ernährung von heute; am neuen Tag leer. */
     val nutrition: JSONObject?
@@ -411,6 +415,96 @@ class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
             week.substringBefore("·").trim().ifEmpty { "–" },
         )
         WidgetRings.show(context, views, rings.take(4))
+    }
+}
+
+/**
+ * Erholung und Belastung wie die Ringe auf „Heute“ (Gegenstück zu `VitalsHomeWidget`): außen Erholung, innen
+ * Belastung, links HRV, rechts Aktivkalorien, oben Wasser und Body Battery. Ohne Einstellungen.
+ */
+class VitalsWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val display = WidgetDisplay(context)
+        for (id in ids) {
+            val views = RemoteViews(context.packageName, R.layout.widget_vitals)
+            views.setOnClickPendingIntent(R.id.widget_root, WidgetData.open(context, "today", R.layout.widget_vitals))
+            val vitals = display.vitals
+            if (vitals == null) {
+                views.show(
+                    R.id.widget_headline,
+                    if (display.snapshot == null) "App öffnen, um das Widget zu füllen"
+                    else "Erholung und Belastung von heute erscheinen nach dem nächsten Abruf",
+                )
+                views.setViewVisibility(R.id.widget_vitals_main, View.GONE)
+                views.show(R.id.widget_vitals_water, null)
+                views.show(R.id.widget_vitals_battery, null)
+            } else {
+                fill(context, views, display, vitals)
+            }
+            manager.updateAppWidget(id, views)
+        }
+    }
+
+    private fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject) {
+        views.show(R.id.widget_headline, null)
+        views.setViewVisibility(R.id.widget_vitals_main, View.VISIBLE)
+        val recovery = vitals.optString("recovery", "–")
+        val strain = vitals.optString("strain", "–")
+        views.setTextViewText(R.id.widget_vitals_recovery, recovery)
+        views.setTextViewText(R.id.widget_vitals_strain, strain)
+        val hrv = vitals.optDouble("hrv", Double.NaN)
+        val kcal = vitals.optDouble("activeKilocalories", Double.NaN)
+        views.setTextViewText(R.id.widget_vitals_hrv, if (hrv.isNaN()) "–" else hrv.roundToInt().toString())
+        views.setTextViewText(R.id.widget_vitals_kcal, if (kcal.isNaN()) "–" else WidgetData.number(kcal))
+        views.setImageViewBitmap(
+            R.id.widget_vitals_rings,
+            rings(
+                context,
+                vitals.optDouble("recoveryFraction", 0.0),
+                status(vitals.optString("recoveryStatus")),
+                vitals.optDouble("strainFraction", 0.0),
+            ),
+        )
+        views.setContentDescription(R.id.widget_vitals_rings, "Erholung $recovery, Belastung $strain von 21")
+        val water = display.nutrition?.optDouble("waterMilliliters", 0.0) ?: 0.0
+        views.show(R.id.widget_vitals_water, if (water > 0) "💧 ${WidgetData.number(water)} ml" else null)
+        val battery = if (display.healthIsOld) null else CoachWidget.healthItem(display, "bodyBattery")
+            ?.optDouble("gauge", Double.NaN)?.takeUnless { it.isNaN() }
+        views.show(R.id.widget_vitals_battery, battery?.let { "🔋 ${it.roundToInt()} %" })
+    }
+
+    companion object {
+        fun status(raw: String?) = when (raw) {
+            "good" -> WidgetColors.good
+            "moderate" -> WidgetColors.caution
+            "critical" -> WidgetColors.alert
+            else -> WidgetColors.neutral
+        }
+
+        /** Zwei Ringe ineinander: außen Erholung (Farbe der Einordnung), innen Belastung (blau). */
+        fun rings(context: Context, recovery: Double, recoveryColor: Int, strain: Double): Bitmap {
+            val size = (96 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val stroke = size * 0.075f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                strokeCap = Paint.Cap.ROUND
+            }
+            for ((index, ring) in listOf(recovery to recoveryColor, strain to WidgetColors.info).withIndex()) {
+                val inset = stroke / 2 + 1 + index * stroke * 1.9f
+                val bounds = RectF(inset, inset, size - inset, size - inset)
+                val color = ring.second
+                paint.color = Color.argb(46, Color.red(color), Color.green(color), Color.blue(color))
+                canvas.drawArc(bounds, 0f, 360f, false, paint)
+                if (ring.first > 0) {
+                    paint.color = color
+                    canvas.drawArc(bounds, -90f, (360 * ring.first.coerceIn(0.0, 1.0)).toFloat(), false, paint)
+                }
+            }
+            return bitmap
+        }
     }
 }
 

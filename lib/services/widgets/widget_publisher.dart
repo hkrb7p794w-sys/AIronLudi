@@ -26,6 +26,7 @@ final class WidgetPublisher {
     required this.gym,
     required this.garminProfile,
     required this.schedule,
+    this.endurancePlan,
     this.liveActivities,
     this.isDemo = false,
   });
@@ -40,6 +41,9 @@ final class WidgetPublisher {
   final GymController gym;
   final GarminProfile? Function() garminProfile;
   final SeasonSchedule? schedule;
+
+  /// Adaptiver Ausdauerplan (Geplantes und Schwellen für die Belastung); `null` ohne Plan.
+  final EndurancePlan? Function()? endurancePlan;
 
   /// Live-Aktivität „Mahlzeiten heute“ (iOS); `null` ohne Plattformteil.
   final LiveActivityHost? liveActivities;
@@ -149,7 +153,8 @@ final class WidgetPublisher {
         gym: [for (final session in sessions) GymItem.fromSession(session)],
         now: current,
       );
-    final focus = controller.snapshot?.focus;
+    final todaySnapshot = controller.snapshot;
+    final focus = todaySnapshot?.focus;
     controller.dispose();
     final report = MorningReportBuilder.make(
       settings: settings,
@@ -254,6 +259,28 @@ final class WidgetPublisher {
       );
     }
 
+    // Erholung und Belastung wie die Ringe auf „Heute“.
+    WidgetVitals? vitals;
+    if (todaySnapshot != null) {
+      final strain = TodayController.strain(
+        snapshot: todaySnapshot,
+        settings: settings,
+        activities: recentActivities,
+        days: days,
+        gym: sessions,
+        endurance: endurancePlan?.call(),
+        age: garminProfile()?.ageOn(today),
+      );
+      final metrics = todaySnapshot.metrics;
+      final todayMetrics = days.where((item) => item.day == today).firstOrNull;
+      vitals = WidgetVitals.from(
+        recovery: TodayKpis.recovery(metrics, metrics == null ? null : todaySnapshot.recommendation.level),
+        strain: TodayKpis.strain(strain),
+        hrv: metrics?.hrvLastNightAverage,
+        activeKilocalories: todayMetrics?.activeKilocalories,
+      );
+    }
+
     final battery = BodyBatteryAnalysis.summary(days: days, today: today).current;
     final result = WidgetSnapshot(
       createdAt: current,
@@ -262,6 +289,7 @@ final class WidgetPublisher {
       nutrition: nutrition,
       gym: gymPart,
       health: WidgetSnapshot.healthFrom(report, bodyBattery: battery),
+      vitals: vitals,
     );
     // Mahlzeiten-Anzeigen: nur Tage mit eingetragenem Essen (Wasser allein zählt nicht), lückenlos.
     final foodDays = {

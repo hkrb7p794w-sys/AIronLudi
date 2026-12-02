@@ -49,6 +49,24 @@ struct ConfiguredHomeProvider<Intent: WidgetConfigurationIntent>: AppIntentTimel
   }
 }
 
+/// Für Widgets ohne Einstellungen.
+struct NoWidgetConfig: Sendable {}
+
+struct StaticHomeProvider: TimelineProvider {
+  func placeholder(in context: Context) -> HomeEntry<NoWidgetConfig> { HomeTimeline.preview(config: NoWidgetConfig()) }
+
+  func getSnapshot(in context: Context, completion: @escaping (HomeEntry<NoWidgetConfig>) -> Void) {
+    completion(
+      context.isPreview
+        ? HomeTimeline.preview(config: NoWidgetConfig())
+        : HomeTimeline.entries(config: NoWidgetConfig()).entries[0])
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<HomeEntry<NoWidgetConfig>>) -> Void) {
+    completion(HomeTimeline.entries(config: NoWidgetConfig()))
+  }
+}
+
 // MARK: - Konfiguration
 
 struct TodayWidgetIntent: WidgetConfigurationIntent {
@@ -160,6 +178,21 @@ struct TodayHomeWidget: Widget {
     }
     .configurationDisplayName("Heute")
     .description("Tagesampel, nächste Einheit, Kalorien und Body Battery.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
+/// Erholung und Belastung wie die Ringe auf „Heute“: außen Erholung, innen Belastung, dazu HRV, Aktivkalorien,
+/// Wasser und Body Battery.
+struct VitalsHomeWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.vitals, provider: StaticHomeProvider()) { entry in
+      VitalsWidgetView(display: entry.display)
+        .widgetURL(AppRoute.today.url)
+        .containerBackground(.fill.tertiary, for: .widget)
+    }
+    .configurationDisplayName("Erholung & Belastung")
+    .description("Erholung, Belastung, HRV und Kalorien auf einen Blick.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -277,6 +310,27 @@ enum Style {
 
   /// Farbe der Ringe und Plaketten.
   static let accent = Color.blue
+  /// Belastungsring (innen), wie die Belastung in der App ohne Bewertung.
+  static let strain = Color.blue
+
+  static func color(_ status: WidgetSnapshot.KpiStatus) -> Color {
+    switch status {
+    case .good: .green
+    case .moderate: .orange
+    case .critical: .red
+    case .unknown: .gray
+    }
+  }
+
+  static func batterySymbol(_ percent: Double) -> String {
+    switch percent {
+    case 88...: "battery.100percent"
+    case 63..<88: "battery.75percent"
+    case 38..<63: "battery.50percent"
+    case 13..<38: "battery.25percent"
+    default: "battery.0percent"
+    }
+  }
   /// Flamme der Serie.
   static let flame = Color(red: 1, green: 0.27, blue: 0.23)
 
@@ -902,6 +956,131 @@ struct GymWidgetView: View {
   }
 }
 
+/// Zwei Ringe ineinander: außen Erholung, innen Belastung; in der Mitte das Symbol der App.
+struct VitalsRings: View {
+  let vitals: WidgetSnapshot.Vitals
+  var size: CGFloat = 104
+
+  var body: some View {
+    let line = size * 0.075
+    ZStack {
+      ring(fraction: vitals.recoveryFraction, color: Style.color(vitals.recoveryStatus), line: line)
+      ring(fraction: vitals.strainFraction, color: Style.strain, line: line)
+        .padding(line * 1.9)
+      Image(systemName: "bolt.heart.fill")
+        .font(.system(size: size * 0.2, weight: .semibold))
+        .foregroundStyle(.secondary)
+    }
+    .frame(width: size, height: size)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Erholung \(vitals.recovery), Belastung \(vitals.strain) von 21")
+  }
+
+  private func ring(fraction: Double, color: Color, line: CGFloat) -> some View {
+    ZStack {
+      Circle().stroke(Color.primary.opacity(0.12), lineWidth: line)
+      Circle().trim(from: 0, to: min(max(fraction, 0), 1))
+        .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+    }
+    .padding(line / 2)
+    .widgetAccentable()
+  }
+}
+
+/// Großer Wert mit Titel darunter und kleinerem Nebenwert (links rechtsbündig, rechts linksbündig).
+private struct VitalsColumn: View {
+  let value: String
+  let title: String
+  let detailTitle: String
+  let detail: String
+  let alignment: HorizontalAlignment
+
+  var body: some View {
+    VStack(alignment: alignment, spacing: 1) {
+      Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      Text(title.uppercased()).font(.caption2.weight(.bold)).tracking(1).lineLimit(1).minimumScaleFactor(0.7)
+      Text(detailTitle.uppercased()).font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+        .padding(.top, 6).lineLimit(1).minimumScaleFactor(0.7)
+      Text(detail).font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(title) \(value), \(detailTitle) \(detail)")
+  }
+}
+
+struct VitalsWidgetView: View {
+  let display: WidgetSnapshot.Display?
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    if let snapshot = display?.snapshot, let vitals = snapshot.vitals {
+      let hrv = vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–"
+      let kcal = vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–"
+      if family == .systemSmall {
+        VStack(spacing: 6) {
+          VitalsRings(vitals: vitals, size: 78)
+          HStack(spacing: 0) {
+            small(value: vitals.recovery, title: "Erholung")
+            small(value: vitals.strain, title: "Belastung")
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else {
+        VStack(spacing: 2) {
+          topRow(snapshot)
+          HStack(spacing: 10) {
+            VitalsColumn(
+              value: vitals.recovery, title: "Erholung", detailTitle: "HRV", detail: hrv, alignment: .trailing)
+            VitalsRings(vitals: vitals)
+            VitalsColumn(
+              value: vitals.strain, title: "Belastung", detailTitle: "Kalorien", detail: kcal, alignment: .leading)
+          }
+          .frame(maxHeight: .infinity)
+        }
+      }
+    } else if display != nil {
+      VStack(alignment: .leading, spacing: 4) {
+        Image(systemName: "bolt.heart").font(.title3)
+        Text("AIronLudi öffnen").font(.caption.bold())
+        Text("Erholung und Belastung von heute erscheinen nach dem nächsten Abruf.").font(.caption2)
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    } else {
+      NoDataView()
+    }
+  }
+
+  /// Wasser links, Body Battery rechts – klein über den Ringen.
+  @ViewBuilder private func topRow(_ snapshot: WidgetSnapshot) -> some View {
+    HStack(spacing: 4) {
+      if let water = snapshot.nutrition?.waterMilliliters, water > 0 {
+        Image(systemName: "drop.fill")
+        Text(GermanFormat.grouped(water)).monospacedDigit()
+          .accessibilityLabel("Wasser \(GermanFormat.grouped(water)) Milliliter")
+      }
+      Spacer(minLength: 0)
+      if !(display?.healthIsOld ?? true), let battery = snapshot.health(.bodyBattery)?.gauge {
+        Text("\(Int(battery.rounded())) %").monospacedDigit()
+        Image(systemName: Style.batterySymbol(battery))
+          .accessibilityHidden(true)
+      }
+    }
+    .font(.caption.weight(.semibold))
+    .accessibilityElement(children: .combine)
+  }
+
+  private func small(value: String, title: String) -> some View {
+    VStack(spacing: 0) {
+      Text(value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      Text(title.uppercased()).font(.system(size: 9, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+    .frame(maxWidth: .infinity)
+  }
+}
+
 // MARK: - Vorschau in der Widget-Galerie
 
 enum SampleSnapshot {
@@ -936,6 +1115,9 @@ extension WidgetSnapshot {
     var copy = self
     copy.streak = Streak(days: 34, activeToday: true)
     copy.mealStreak = Streak(days: 34, activeToday: true)
+    copy.vitals = Vitals(
+      recovery: "69 %", recoveryFraction: 0.69, recoveryStatus: .good, strain: "14,2", strainFraction: 14.2 / 21,
+      strainStatus: .moderate, hrv: 51, activeKilocalories: 1_079)
     return copy
   }
 }

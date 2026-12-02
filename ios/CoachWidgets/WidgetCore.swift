@@ -181,6 +181,18 @@ public enum GermanFormat {
     return text.replacingOccurrences(of: ".", with: ",")
   }
 
+  /// Ganze Zahl mit Tausenderpunkt: 1.079
+  public static func grouped(_ value: Double) -> String {
+    let number = Int(value.rounded())
+    let digits = String(abs(number))
+    var result = ""
+    for (index, character) in digits.enumerated() {
+      if index > 0, (digits.count - index) % 3 == 0 { result.append(".") }
+      result.append(character)
+    }
+    return number < 0 ? "-" + result : result
+  }
+
   /// `dd.MM.yyyy`
   public static func date(_ day: CalendarDay) -> String {
     String(format: "%02d.%02d.%04d", day.day, day.month, day.year)
@@ -349,6 +361,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
   /// Serie der Mahlzeiten: nur Tage mit eingetragener Mahlzeit, lückenlos (ohne Joker, ohne Training von der Uhr).
   /// Für die Mahlzeiten- und Ernährungs-Anzeigen; fehlt in älteren Ständen.
   public var mealStreak: Streak?
+  /// Erholung und Belastung von heute (Widget „Erholung & Belastung“); fehlt in älteren Ständen.
+  public var vitals: Vitals?
 
   public init(
     createdAt: Date, day: CalendarDay, today: Today, nutrition: Nutrition?, gym: Gym?, health: [Health]
@@ -538,6 +552,41 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
   }
 
+  /// Einordnung eines Rings wie `KpiStatus` in Dart.
+  public enum KpiStatus: String, Codable, Sendable {
+    case good, moderate, critical, unknown
+  }
+
+  /// Erholung (außen) und Belastung 0–21 (innen) wie die Ringe auf „Heute“; Texte fertig formatiert.
+  public struct Vitals: Codable, Equatable, Sendable {
+    /// „69 %“, ohne Messwert die Tagesampel („Gut“), ohne Daten „–“.
+    public var recovery: String
+    public var recoveryFraction: Double
+    public var recoveryStatus: KpiStatus
+    /// „14,2“
+    public var strain: String
+    public var strainFraction: Double
+    public var strainStatus: KpiStatus
+    /// HRV der letzten Nacht in ms.
+    public var hrv: Double?
+    /// Heute verbrannte Aktivkalorien.
+    public var activeKilocalories: Double?
+
+    public init(
+      recovery: String, recoveryFraction: Double, recoveryStatus: KpiStatus, strain: String, strainFraction: Double,
+      strainStatus: KpiStatus, hrv: Double?, activeKilocalories: Double?
+    ) {
+      self.recovery = recovery
+      self.recoveryFraction = recoveryFraction
+      self.recoveryStatus = recoveryStatus
+      self.strain = strain
+      self.strainFraction = strainFraction
+      self.strainStatus = strainStatus
+      self.hrv = hrv
+      self.activeKilocalories = activeKilocalories
+    }
+  }
+
   public struct Health: Codable, Equatable, Sendable {
     public var metric: HealthMetric
     /// Formatiert („7,4 h“, „62 ms“); `nil` = kein Wert.
@@ -619,6 +668,8 @@ extension WidgetSnapshot {
         snapshot.mealStreak = nil
       }
       snapshot.today = Today(level: nil, headline: "Neuer Tag – App öffnen")
+      // Erholung der neuen Nacht und Belastung des neuen Tages sind unbekannt.
+      snapshot.vitals = nil
       snapshot.nutrition = nutrition.map { _ in
         Nutrition(
           kcal: 0, kcalTarget: nil, protein: 0, proteinTarget: nil, waterMilliliters: 0, waterTarget: nil,

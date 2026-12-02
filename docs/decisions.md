@@ -1932,3 +1932,20 @@ sind Wind und der geschätzte CdA (`garmin/power/README.md`).
   15 plausiblen Abschnitte ab 8, damit gebremste Abschnitte nicht durchschlagen. Vorrang: eigener CdA > gelernter >
   Liste. Gelernt wird auf dem Gerät; die Garmin-Connect-App zeigt den Wert nur an.
 - Beim Rollenlassen kein Puls-Anker mehr (sonst hätte er 0 W wieder angehoben).
+
+## 2026-12-02 – Widget „Erholung & Belastung“
+
+Wunsch des Nutzers (Bildschirmfoto eines anderen Homescreen-Widgets): Erholung und Belastung als Widget wie die Ringe
+auf „Heute“. Neue Funktion, kein Gegenstück in der Swift-App.
+
+- **Inhalt:** außen der Erholungsring, innen der Belastungsring (0–21), links Erholung mit HRV der letzten Nacht,
+  rechts Belastung mit den heute verbrannten Aktivkalorien, oben klein Wasser und Body Battery. Klein: nur die Ringe
+  mit beiden Werten. Antippen öffnet „Heute“.
+- **Gleiche Rechnung wie der Reiter:** `TodayController.strain` (aus `TodayScreen` herausgezogen) und
+  `TodayKpis.recovery`/`strain`; der Widget-Stand bekommt das optionale Feld `vitals` (`WidgetVitals`, Texte fertig
+  formatiert, Einordnung als `KpiStatus`). Ältere Stände ohne das Feld bleiben lesbar; am neuen Tag zeigt das Widget
+  nichts Geschätztes, sondern bittet ums Öffnen.
+- **Farben:** Erholung nach Einordnung (Ampel), Belastung blau – eine Menge ohne Bewertung (UI-Regel).
+- **Begriff HRV** statt „HFV“ wie im Vorbild, damit überall dieselbe Schreibweise steht (Glossar).
+- Das zweite Widget auf dem Bildschirmfoto (Einheit, Kalorien übrig, Woche) ist das bestehende Widget „Heute“
+  (mittelgroß, Body Battery in den Widget-Optionen abschaltbar).

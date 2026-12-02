@@ -24,6 +24,7 @@ nonisolated enum WidgetStore {
     static let health = "io.github.hkrb7p794w.coach.widget.health"
     static let gym = "io.github.hkrb7p794w.coach.widget.gym"
     static let meals = "io.github.hkrb7p794w.coach.widget.meals"
+    static let vitals = "io.github.hkrb7p794w.coach.widget.vitals"
   }
 
   // MARK: Stand der App
