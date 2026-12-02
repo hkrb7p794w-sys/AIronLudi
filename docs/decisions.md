@@ -2097,3 +2097,4 @@ Health bzw. Health Connect.
   haben alle nur 0, bleibt es bei der bevorzugten (`MetricsMerge`, Abweichung von `DataSourceTests.swift` um diesen
   Fall erweitert, die bisherigen Fälle gelten unverändert).
 - **Aktivkalorien im Widget:** fehlen sie, aus Gesamt- minus Grundumsatz (Garmin liefert teils nur diese).
+- **Schritte von Garmin** werden unter `totalSteps` (Connect) und `steps` (Tageszusammenfassungen der Garmin-APIs) gelesen.

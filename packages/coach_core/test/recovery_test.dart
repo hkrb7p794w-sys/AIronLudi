@@ -246,6 +246,16 @@ void main() {
       expect(map[day.adding(-1)]?.stressAverage, isNull);
     });
 
+    test('Schritte auch unter `steps` (Tageszusammenfassung der Garmin-APIs)', () {
+      final map = GarminMetricsParser.dailySummaries(
+        JsonValue.parse('''
+          [{"calendarDate": "2026-10-22", "steps": 5283, "activeKilocalories": 412, "bmrKilocalories": 1750}]'''),
+      );
+      expect(map[day]?.steps, 5283);
+      expect(map[day]?.activeKilocalories, 412);
+      expect(map[day]?.restingKilocalories, 1750);
+    });
+
     test('HRV eines Tages mit Baseline', () {
       final metrics = GarminMetricsParser.hrv(
         JsonValue.parse('''
