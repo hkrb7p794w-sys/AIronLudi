@@ -2035,3 +2035,25 @@ führen statt auf „Heute“.
   Ernährung klein und Sperrbildschirm: Erfassen). Android erlaubt je Anzeige ein Ziel in allen Größen.
 - **Routen ohne eigene Ansicht** (Heute, Ernährung, Trainingsplan) wählen nur den Reiter und bleiben nicht mehr als
   offene Aktion stehen (`openRoute`).
+
+## 2026-12-02 – Widget-Darstellung: Automatisch, Liquid Glass, Dunkel; Anzeigen ausblenden
+
+Rückmeldung des Nutzers: Das obere Widget (Übersicht) war „plötzlich dunkel“ – die Ring-Widgets hatten bewusst eine
+feste dunkle Karte, passten aber nicht zu den übrigen Widgets im hellen Design.
+
+- **Standard „Automatisch“** für alle Homescreen-Widgets: Hintergrund und Texte folgen dem System (hell/dunkel) wie
+  die übrigen Widgets; Ringfarben hell kräftiger (Kontrast auf hellem Grund), dunkel leuchtender
+  (`Color.adaptive`, Android `values-night`).
+- **„Liquid Glass“** (wählbar): wie das Clean Liquid Design der App (`LiquidTheme`) – ruhiger Grund mit weichen
+  Farbflächen, halb deckende Glasschicht, Lichtkante; hell und dunkel. Deckend gerendert, damit Text auf jedem
+  Hintergrundbild lesbar bleibt (iOS kann Widgets nicht durchscheinen lassen; im iOS-Modus „Klar“/„Getönt“ legt das
+  System selbst echtes Glas darüber).
+- **„Dunkel“** (wählbar): die bisherige dunkle Karte. Unter Android nur für die Ring-Widgets; die übrigen
+  Android-Widgets haben Automatisch und Liquid Glass.
+- **„Leer (ausblenden)“** als Anzeige: blendet einen Platz aus (Heute, Drei Ringe, Zusatzwerte der Übersicht,
+  Sperrbildschirm rechteckig).
+- **Android-Einstellungen** als Menü je Widget (Anzeigen, Darstellung, Ein/Aus); alle Widgets sind über „Widget
+  bearbeiten“ einstellbar.
+- **Mehrere Benutzer:** Die Einstellung gehört zum platzierten Widget (iOS speichert sie selbst, Android je
+  Widget-ID); die Werte kommen immer vom angemeldeten Benutzer – beim Benutzerwechsel wird der Stand geleert und neu
+  geschrieben (`UserSession`).

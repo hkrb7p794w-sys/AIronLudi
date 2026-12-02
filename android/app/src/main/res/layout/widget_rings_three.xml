@@ -4,7 +4,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background_rings"
+    android:background="@drawable/widget_background"
     android:orientation="vertical"
     android:padding="12dp">
 

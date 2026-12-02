@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -150,6 +151,10 @@ object WidgetData {
 /** Stand für die Anzeige heute (wie `WidgetSnapshot.display(on:)`): am neuen Tag nichts Geschätztes. */
 class WidgetDisplay(context: Context) {
     val snapshot: JSONObject? = WidgetData.snapshot(context)
+
+    /** Dunkles Systemdesign (Farben der Ringe und Kacheln passen sich an). */
+    val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
     private val today: LocalDate = LocalDate.now()
     private val day: LocalDate? = WidgetData.day(snapshot?.optJSONObject("day"))
 
@@ -348,6 +353,7 @@ object WidgetTiles {
         "stress" to "Stress",
         "activeCalories" to "Aktivkalorien",
         "heartRate" to "Ø Puls heute",
+        "hidden" to "Leer (ausblenden)",
     )
 
     fun title(key: String) = when (key) {
@@ -365,6 +371,7 @@ object WidgetTiles {
         "steps" -> "Schritte"
         "stress" -> "Stress"
         "heartRate" -> "Ø Puls"
+        "hidden" -> ""
         else -> key
     }
 
@@ -388,8 +395,8 @@ object WidgetTiles {
     private fun number(json: JSONObject?, key: String): Double? =
         json?.optDouble(key, Double.NaN)?.takeUnless { it.isNaN() }
 
-    /** Wert für die Anzeige; ohne Daten „–“ (Ziel bleibt). */
-    fun value(display: WidgetDisplay, key: String): TileValue {
+    /** Wert für die Anzeige; ohne Daten „–“ (Ziel bleibt). [dark]: Farben für dunklen Grund. */
+    fun value(display: WidgetDisplay, key: String, dark: Boolean = display.night): TileValue {
         val empty = TileValue(null, WidgetColors.neutral, title(key), "–", "–", route(key))
         val vitals = display.vitals
         fun ratio(value: Double, goal: Double?) = if (goal == null || goal <= 0) null else (value / goal).coerceIn(0.0, 1.0)
@@ -485,9 +492,9 @@ object WidgetTiles {
                 val values = vitals ?: return empty
                 val text = values.optString(key, "").ifEmpty { null } ?: return empty
                 val color = when (key) {
-                    "strain" -> RingWidget.strain
-                    "sleep" -> RingWidget.sleep
-                    else -> RingWidget.status(values.optString("recoveryStatus"))
+                    "strain" -> RingWidget.strain(dark)
+                    "sleep" -> RingWidget.sleep(dark)
+                    else -> RingWidget.status(values.optString("recoveryStatus"), dark)
                 }
                 empty.copy(fraction = number(values, "${key}Fraction"), color = color, value = text, short = text)
             }
@@ -511,6 +518,7 @@ object WidgetTiles {
             "heartRate" -> number(vitals, "averageHeartRate")?.let {
                 empty.copy(fraction = 1.0, color = heart, value = "${it.roundToInt()} bpm", short = "${it.roundToInt()}")
             } ?: empty
+            "hidden" -> empty.copy(title = "", value = "", short = "")
             else -> empty
         }
     }
@@ -519,9 +527,45 @@ object WidgetTiles {
     const val STEP_GOAL = 10000.0
 
     fun ring(display: WidgetDisplay, key: String): WidgetRing {
-        val value = value(display, key)
+        val value = value(display, key, display.night)
         return WidgetRing(value.fraction, value.color, value.title, value.value, value.route)
     }
+}
+
+/**
+ * Darstellung der Homescreen-Widgets (wie `WidgetStyle` unter iOS): Automatisch folgt dem System (hell/dunkel),
+ * Liquid Glass wie das Clean Liquid Design der App, Dunkel (nur Ring-Widgets) als feste dunkle Karte.
+ */
+object WidgetStyles {
+    val all = listOf("automatic" to "Automatisch (hell/dunkel)", "liquid" to "Liquid Glass", "dark" to "Dunkel")
+    val withoutDark = all.filter { it.first != "dark" }
+
+    fun background(views: RemoteViews, style: String) {
+        val resource = when (style) {
+            "liquid" -> R.drawable.widget_background_liquid
+            "dark" -> R.drawable.widget_background_rings
+            else -> R.drawable.widget_background
+        }
+        views.setInt(R.id.widget_root, "setBackgroundResource", resource)
+    }
+
+    /** „Dunkel“ auf hellem System: Texte der Ring-Widgets hell setzen (sonst gelten die Farben aus values-night). */
+    fun forceDarkText(views: RemoteViews) {
+        for (id in PRIMARY) views.setTextColor(id, Color.WHITE)
+        for (id in SECONDARY) views.setTextColor(id, Color.rgb(174, 174, 178))
+        for (id in intArrayOf(R.id.widget_vitals_strain, R.id.widget_vitals_strain_label)) {
+            views.setTextColor(id, RingWidget.strain(true))
+        }
+    }
+
+    private val PRIMARY = intArrayOf(
+        R.id.ring_streak, R.id.ring_battery, R.id.widget_headline, R.id.ring_value, R.id.ring_label,
+        R.id.ring_value1, R.id.ring_value2, R.id.ring_value3, R.id.ring_label1, R.id.ring_label2, R.id.ring_label3,
+    )
+    private val SECONDARY = intArrayOf(
+        R.id.ring_title, R.id.ring_caption, R.id.widget_vitals_left_label, R.id.widget_vitals_right_label,
+        R.id.widget_vitals_hrv, R.id.widget_vitals_kcal,
+    )
 }
 
 /** Gemeinsamer Ablauf: ohne Stand bittet das Widget ums Öffnen der App. */
@@ -531,6 +575,8 @@ abstract class CoachWidget(private val layout: Int, private val route: String) :
         for (id in ids) {
             val views = RemoteViews(context.packageName, layout)
             views.setOnClickPendingIntent(R.id.widget_root, WidgetData.open(context, route, layout))
+            // Darstellung: Automatisch (hell/dunkel wie das System) oder Liquid Glass.
+            WidgetStyles.background(views, WidgetSettings.string(context, id, "style", "automatic"))
             if (display.snapshot == null) {
                 views.show(R.id.widget_headline, "App öffnen, um das Widget zu füllen")
                 for (row in rows) views.show(row, null)
@@ -594,9 +640,9 @@ class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
         views.show(R.id.widget_headline, today.optString("headline"))
         hideRows(views)
         // Vier frei wählbare Anzeigen (wie unter iOS); jede öffnet ihre Seite.
-        val rings = TODAY_SLOTS.map { (key, fallback) ->
-            WidgetTiles.ring(display, WidgetSettings.string(context, id, key, fallback))
-        }
+        val rings = TODAY_SLOTS.map { (key, fallback) -> WidgetSettings.string(context, id, key, fallback) }
+            .filter { it != "hidden" }
+            .map { WidgetTiles.ring(display, it) }
         WidgetRings.show(context, views, rings.take(4))
     }
 }
@@ -611,6 +657,11 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
         for (id in ids) {
             val views = RemoteViews(context.packageName, layout)
             views.setOnClickPendingIntent(R.id.widget_root, WidgetData.open(context, rootRoute(context, id), layout))
+            // Standard folgt dem System (hell/dunkel); „Dunkel“ ist die feste dunkle Karte.
+            val style = WidgetSettings.string(context, id, "style", "automatic")
+            WidgetStyles.background(views, style)
+            if (style == "dark" && !display.night) WidgetStyles.forceDarkText(views)
+            val dark = style == "dark" || display.night
             val vitals = display.vitals
             header(views, display)
             if (vitals == null) {
@@ -624,7 +675,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
             } else {
                 views.show(R.id.widget_headline, null)
                 views.setViewVisibility(R.id.ring_main, View.VISIBLE)
-                fill(context, views, display, vitals, id)
+                fill(context, views, display, vitals, id, dark)
             }
             manager.updateAppWidget(id, views)
         }
@@ -632,7 +683,15 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
 
     override fun onDeleted(context: Context, ids: IntArray) = WidgetSettings.remove(context, ids)
 
-    abstract fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject, id: Int)
+    /** [dark]: Farben für dunklen Grund (System dunkel oder Darstellung „Dunkel“). */
+    abstract fun fill(
+        context: Context,
+        views: RemoteViews,
+        display: WidgetDisplay,
+        vitals: JSONObject,
+        id: Int,
+        dark: Boolean,
+    )
 
     /** Ziel beim Antippen außerhalb einzelner Anzeigen. */
     open fun rootRoute(context: Context, id: Int): String = route
@@ -640,16 +699,17 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
     open fun hideOnMissing(views: RemoteViews) {}
 
     companion object {
-        val strain = Color.rgb(59, 143, 242)
-        val sleep = Color.rgb(140, 171, 204)
-        private val recoveryGood = Color.rgb(92, 219, 74)
-        private val recoveryModerate = Color.rgb(255, 204, 51)
-        private val recoveryCritical = Color.rgb(255, 84, 77)
+        /** Farben wie unter iOS: auf hellem Grund kräftiger (Kontrast), auf dunklem leuchtender. */
+        fun strain(dark: Boolean) = if (dark) Color.rgb(59, 143, 242) else Color.rgb(0, 107, 217)
 
-        fun status(raw: String?) = when (raw) {
-            "good" -> recoveryGood
-            "moderate" -> recoveryModerate
-            "critical" -> recoveryCritical
+        fun sleep(dark: Boolean) = if (dark) Color.rgb(140, 171, 204) else Color.rgb(84, 115, 158)
+
+        fun track(dark: Boolean) = if (dark) Color.argb(36, 255, 255, 255) else Color.argb(30, 0, 0, 0)
+
+        fun status(raw: String?, dark: Boolean) = when (raw) {
+            "good" -> if (dark) Color.rgb(92, 219, 74) else Color.rgb(33, 148, 51)
+            "moderate" -> if (dark) Color.rgb(255, 204, 51) else Color.rgb(194, 128, 0)
+            "critical" -> if (dark) Color.rgb(255, 84, 77) else Color.rgb(209, 46, 41)
             else -> WidgetColors.neutral
         }
 
@@ -662,19 +722,25 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
         }
 
         /** Wert, Anteil und Farbe eines Rings aus `vitals` (`recovery`, `strain`, `sleep`). */
-        fun ring(vitals: JSONObject, key: String): Triple<String, Double, Int> {
+        fun ring(vitals: JSONObject, key: String, dark: Boolean): Triple<String, Double, Int> {
             val text = vitals.optString(key, "–").ifEmpty { "–" }
             val fraction = vitals.optDouble("${key}Fraction", 0.0).let { if (it.isNaN()) 0.0 else it }
             val color = when (key) {
-                "strain" -> strain
-                "sleep" -> sleep
-                else -> status(vitals.optString("${key}Status"))
+                "strain" -> strain(dark)
+                "sleep" -> sleep(dark)
+                else -> status(vitals.optString("${key}Status"), dark)
             }
             return Triple(text, fraction, color)
         }
 
         /** Ringe als Bild: Spur und Bogen je Ring, von außen nach innen. */
-        fun rings(context: Context, sizeDp: Int, rings: List<Pair<Double, Int>>, strokeShare: Float = 0.075f): Bitmap {
+        fun rings(
+            context: Context,
+            sizeDp: Int,
+            rings: List<Pair<Double, Int>>,
+            dark: Boolean,
+            strokeShare: Float = 0.075f,
+        ): Bitmap {
             val size = (sizeDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -687,7 +753,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
             for ((index, ring) in rings.withIndex()) {
                 val inset = stroke / 2 + 1 + index * stroke * 1.8f
                 val bounds = RectF(inset, inset, size - inset, size - inset)
-                paint.color = Color.argb(36, 255, 255, 255)
+                paint.color = track(dark)
                 canvas.drawArc(bounds, 0f, 360f, false, paint)
                 if (ring.first > 0) {
                     paint.color = ring.second
@@ -698,7 +764,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
         }
 
         /** Kreis mit grünem Leuchtrand für das Fitnessalter. */
-        fun glow(context: Context, sizeDp: Int, color: Int): Bitmap {
+        fun glow(context: Context, sizeDp: Int, color: Int, dark: Boolean): Bitmap {
             val size = (sizeDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -711,7 +777,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
                 canvas.drawCircle(size / 2f, size / 2f, radius, paint)
             }
             paint.style = Paint.Style.FILL
-            paint.color = Color.argb(230, 0, 0, 0)
+            paint.color = if (dark) Color.argb(230, 0, 0, 0) else Color.argb(235, 255, 255, 255)
             canvas.drawCircle(size / 2f, size / 2f, radius, paint)
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = size * 0.012f
@@ -727,16 +793,23 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
  * Zusatzwerte (Standard HRV und Aktivkalorien). Jeder Bereich öffnet seine Seite.
  */
 class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
-    override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject, id: Int) {
-        val (recovery, recoveryFraction, recoveryColor) = ring(vitals, "recovery")
-        val (strainText, strainFraction, _) = ring(vitals, "strain")
+    override fun fill(
+        context: Context,
+        views: RemoteViews,
+        display: WidgetDisplay,
+        vitals: JSONObject,
+        id: Int,
+        dark: Boolean,
+    ) {
+        val (recovery, recoveryFraction, recoveryColor) = ring(vitals, "recovery", dark)
+        val (strainText, strainFraction, strainColor) = ring(vitals, "strain", dark)
         views.setTextViewText(R.id.widget_vitals_recovery, recovery)
         views.setTextColor(R.id.widget_vitals_recovery, recoveryColor)
         views.setTextColor(R.id.widget_vitals_recovery_label, recoveryColor)
         views.setTextViewText(R.id.widget_vitals_strain, strainText)
         views.setImageViewBitmap(
             R.id.widget_vitals_rings,
-            rings(context, 96, listOf(recoveryFraction to recoveryColor, strainFraction to strain)),
+            rings(context, 96, listOf(recoveryFraction to recoveryColor, strainFraction to strainColor), dark),
         )
         views.setContentDescription(R.id.widget_vitals_rings, "Erholung $recovery, Belastung $strainText von 21")
         val health = WidgetData.open(context, WidgetTiles.route("recovery"), 300)
@@ -748,9 +821,11 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
             views.setOnClickPendingIntent(view, today)
         }
         val showsDetails = WidgetSettings.bool(context, id, "showsDetails", true)
-        detail(context, views, display, WidgetSettings.string(context, id, "leftDetail", "hrv"), showsDetails,
+        val left = WidgetSettings.string(context, id, "leftDetail", "hrv")
+        val right = WidgetSettings.string(context, id, "rightDetail", "activeCalories")
+        detail(context, views, display, left, showsDetails && left != "hidden",
             R.id.widget_vitals_left_label, R.id.widget_vitals_hrv, 302)
-        detail(context, views, display, WidgetSettings.string(context, id, "rightDetail", "activeCalories"), showsDetails,
+        detail(context, views, display, right, showsDetails && right != "hidden",
             R.id.widget_vitals_right_label, R.id.widget_vitals_kcal, 303)
     }
 
@@ -782,7 +857,14 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
 
 /** Drei frei wählbare Ringe nebeneinander (Gegenstück zu `RingsOverviewWidget`); jeder öffnet seine Seite. */
 class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
-    override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject, id: Int) {
+    override fun fill(
+        context: Context,
+        views: RemoteViews,
+        display: WidgetDisplay,
+        vitals: JSONObject,
+        id: Int,
+        dark: Boolean,
+    ) {
         views.show(R.id.ring_title, "AIRONLUDI")
         val slots = listOf(
             Triple("slot1" to "sleep", R.id.ring_slot1, intArrayOf(R.id.ring_image1, R.id.ring_value1, R.id.ring_label1)),
@@ -792,8 +874,11 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
         for ((index, slot) in slots.withIndex()) {
             val (setting, container, ids) = slot
             val key = WidgetSettings.string(context, id, setting.first, setting.second)
-            val tile = WidgetTiles.value(display, key)
-            views.setImageViewBitmap(ids[0], rings(context, 76, listOf((tile.fraction ?: 0.0) to tile.color), 0.08f))
+            // „Leer“ blendet den Platz aus; die übrigen Ringe rücken zusammen.
+            views.setViewVisibility(container, if (key == "hidden") View.GONE else View.VISIBLE)
+            if (key == "hidden") continue
+            val tile = WidgetTiles.value(display, key, dark)
+            views.setImageViewBitmap(ids[0], rings(context, 76, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.08f))
             views.setTextViewText(ids[1], tile.short)
             views.setTextViewText(ids[2], tile.title.uppercase(Locale.GERMANY))
             views.setContentDescription(ids[0], "${tile.title} ${tile.value}")
@@ -812,9 +897,19 @@ abstract class SingleRingWidget(val defaultTile: String) : RingWidget(R.layout.w
 
     override fun rootRoute(context: Context, id: Int) = WidgetTiles.route(tile(context, id))
 
-    override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject, id: Int) {
-        val tile = WidgetTiles.value(display, tile(context, id))
-        views.setImageViewBitmap(R.id.ring_image, rings(context, 96, listOf((tile.fraction ?: 0.0) to tile.color), 0.065f))
+    override fun fill(
+        context: Context,
+        views: RemoteViews,
+        display: WidgetDisplay,
+        vitals: JSONObject,
+        id: Int,
+        dark: Boolean,
+    ) {
+        val tile = WidgetTiles.value(display, tile(context, id), dark)
+        views.setImageViewBitmap(
+            R.id.ring_image,
+            rings(context, 96, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.065f),
+        )
         views.setTextViewText(R.id.ring_value, tile.short)
         views.show(R.id.ring_caption, null)
         views.show(R.id.ring_note, null)
@@ -831,9 +926,16 @@ class StrainRingWidget : SingleRingWidget("strain")
 
 /** Fitnessalter der Uhr mit Abstand zum Lebensalter (Gegenstück zu `FitnessAgeView`). */
 class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
-    override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, vitals: JSONObject, id: Int) {
-        val green = Color.rgb(102, 217, 153)
-        views.setImageViewBitmap(R.id.ring_image, glow(context, 110, green))
+    override fun fill(
+        context: Context,
+        views: RemoteViews,
+        display: WidgetDisplay,
+        vitals: JSONObject,
+        id: Int,
+        dark: Boolean,
+    ) {
+        val green = if (dark) Color.rgb(102, 217, 153) else Color.rgb(20, 140, 84)
+        views.setImageViewBitmap(R.id.ring_image, glow(context, 110, green, dark))
         val fitness = vitals.optDouble("fitnessAge", Double.NaN)
         views.setTextViewText(R.id.ring_value, if (fitness.isNaN()) "–" else WidgetData.decimal(fitness))
         views.show(R.id.ring_caption, "FITNESSALTER")
@@ -853,7 +955,11 @@ class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
         views.show(R.id.ring_note, note)
         views.setTextColor(
             R.id.ring_note,
-            if (note?.endsWith("älter") == true) Color.rgb(255, 204, 51) else if (fitness.isNaN()) Color.LTGRAY else green,
+            when {
+                note?.endsWith("älter") == true -> status("moderate", dark)
+                fitness.isNaN() -> WidgetColors.neutral
+                else -> green
+            },
         )
         views.show(R.id.ring_label, null)
         views.setContentDescription(
@@ -1060,9 +1166,23 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
     }
 }
 
+/** Eintrag im Einstellungsmenü eines Widgets. */
+sealed class ConfigEntry {
+    /** Frei wählbare Anzeige (Katalog `WidgetTiles`). */
+    data class Tile(val key: String, val default: String, val label: String) : ConfigEntry()
+
+    /** Auswahl aus festen Werten (z. B. Darstellung, Wert des Health-Widgets). */
+    data class Choice(val key: String, val default: String, val label: String, val options: List<Pair<String, String>>) :
+        ConfigEntry()
+
+    /** Ein/Aus. */
+    data class Toggle(val key: String, val label: String) : ConfigEntry()
+}
+
 /**
- * Einstellung eines Widgets beim Hinzufügen und über „Widget bearbeiten“ (wie die Widget-Optionen unter iOS). Zeigt
- * eine Auswahl, speichert sie je Widget und zeichnet die Widgets neu.
+ * Einstellung eines Widgets beim Hinzufügen und über „Widget bearbeiten“ (wie die Widget-Optionen unter iOS): ein
+ * Menü mit allen Einstellungen des Widgets (Anzeigen, Darstellung …); Antippen ändert einen Eintrag, „Fertig“
+ * speichert je Widget und zeichnet die Widgets neu.
  */
 class WidgetConfigActivity : Activity() {
     private var widgetID = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -1078,54 +1198,75 @@ class WidgetConfigActivity : Activity() {
             return
         }
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetID)?.provider?.className ?: ""
-        when {
-            provider.endsWith("TodayWidget") -> slots("Heute", TodayWidget.TODAY_SLOTS, "Anzeige")
-            provider.endsWith("VitalsWidget") -> slots(
-                "Übersicht",
-                listOf("leftDetail" to "hrv", "rightDetail" to "activeCalories"),
-                "Zusatzwert",
-                toggle = "showsDetails" to "Zusatzwerte zeigen",
+        val (title, entries) = entriesFor(provider.substringAfterLast('.')) ?: run {
+            finish()
+            return
+        }
+        menu(title, entries)
+    }
+
+    /** Einstellungen je Widget (Schlüssel wie bisher, damit gespeicherte Werte gelten). */
+    private fun entriesFor(provider: String): Pair<String, List<ConfigEntry>>? {
+        val style = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.withoutDark)
+        val ringStyle = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.all)
+        return when (provider) {
+            "TodayWidget" -> "Heute" to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
+                ConfigEntry.Tile(key, default, "Anzeige ${index + 1}")
+            } + style
+            "VitalsWidget" -> "Übersicht" to listOf(
+                ConfigEntry.Tile("leftDetail", "hrv", "Zusatzwert links"),
+                ConfigEntry.Tile("rightDetail", "activeCalories", "Zusatzwert rechts"),
+                ConfigEntry.Toggle("showsDetails", "Zusatzwerte zeigen"),
+                ringStyle,
             )
-            provider.endsWith("RingsOverviewWidget") -> slots("Drei Ringe", RingsOverviewWidget.SLOTS, "Ring")
-            provider.endsWith("RingWidget") -> {
-                val default = when {
-                    provider.endsWith("SleepRingWidget") -> "sleep"
-                    provider.endsWith("RecoveryRingWidget") -> "recovery"
-                    else -> "strain"
-                }
-                if (WidgetSettings.string(this, widgetID, "tile", "") == "") {
-                    WidgetSettings.put(this, widgetID, "tile", default)
-                }
-                singleChoice("Anzeige", "tile", WidgetTiles.options)
-            }
-            provider.endsWith("NutritionWidget") -> singleChoice(
-                "Ernährung",
-                "display",
-                listOf(
-                    "remaining" to "Verbleibende Kalorien",
-                    "eaten" to "Tageskalorien",
-                    "protein" to "Protein",
-                    "lastMeal" to "Letzte Mahlzeit",
+            "RingsOverviewWidget" -> "Drei Ringe" to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
+                ConfigEntry.Tile(key, default, "Ring ${index + 1}")
+            } + ringStyle
+            "SleepRingWidget" -> "Schlaf" to listOf(ConfigEntry.Tile("tile", "sleep", "Anzeige"), ringStyle)
+            "RecoveryRingWidget" -> "Erholung" to listOf(ConfigEntry.Tile("tile", "recovery", "Anzeige"), ringStyle)
+            "StrainRingWidget" -> "Belastung" to listOf(ConfigEntry.Tile("tile", "strain", "Anzeige"), ringStyle)
+            "FitnessAgeWidget" -> "Fitnessalter" to listOf(ringStyle)
+            "NutritionWidget" -> "Ernährung" to listOf(
+                ConfigEntry.Choice(
+                    "display",
+                    "remaining",
+                    "Anzeige",
+                    listOf(
+                        "remaining" to "Verbleibende Kalorien",
+                        "eaten" to "Tageskalorien",
+                        "protein" to "Protein",
+                        "lastMeal" to "Letzte Mahlzeit",
+                    ),
                 ),
+                style,
             )
-            provider.endsWith("HealthWidget") -> singleChoice(
-                "Health",
-                "metric",
-                listOf(
-                    "bodyBattery" to "Body Battery",
-                    "sleep" to "Schlaf",
-                    "hrv" to "HRV",
-                    "recovery" to "Erholung",
-                    "restingHeartRate" to "Ruhepuls",
-                    "stress" to "Stress",
+            "MealsWidget" -> "Mahlzeiten" to listOf(style)
+            "HealthWidget" -> "Health" to listOf(
+                ConfigEntry.Choice(
+                    "metric",
+                    "bodyBattery",
+                    "Wert",
+                    listOf(
+                        "bodyBattery" to "Body Battery",
+                        "sleep" to "Schlaf",
+                        "hrv" to "HRV",
+                        "recovery" to "Erholung",
+                        "restingHeartRate" to "Ruhepuls",
+                        "stress" to "Stress",
+                    ),
                 ),
+                style,
             )
-            provider.endsWith("GymWidget") -> singleChoice(
-                "Gym",
-                "focus",
-                listOf("next" to "Nächstes Training", "last" to "Letzte Einheit", "week" to "Wochenfortschritt"),
+            "GymWidget" -> "Gym" to listOf(
+                ConfigEntry.Choice(
+                    "focus",
+                    "next",
+                    "Anzeige",
+                    listOf("next" to "Nächstes Training", "last" to "Letzte Einheit", "week" to "Wochenfortschritt"),
+                ),
+                style,
             )
-            else -> finish()
+            else -> null
         }
     }
 
@@ -1134,52 +1275,37 @@ class WidgetConfigActivity : Activity() {
         finish()
     }
 
-    private fun singleChoice(title: String, key: String, options: List<Pair<String, String>>) {
-        val current = WidgetSettings.string(this, widgetID, key, options.first().first)
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(
-                options.map { it.second }.toTypedArray(),
-                options.indexOfFirst { it.first == current }.coerceAtLeast(0),
-            ) { dialog, which ->
-                WidgetSettings.put(this, widgetID, key, options[which].first)
-                dialog.dismiss()
-            }
-            .setOnDismissListener { done() }
-            .show()
+    private fun summary(entry: ConfigEntry): String = when (entry) {
+        is ConfigEntry.Tile -> {
+            val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
+            "${entry.label}: ${WidgetTiles.options.toMap()[current] ?: current}"
+        }
+        is ConfigEntry.Choice -> {
+            val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
+            "${entry.label}: ${entry.options.toMap()[current] ?: current}"
+        }
+        is ConfigEntry.Toggle ->
+            "${entry.label}: ${if (WidgetSettings.bool(this, widgetID, entry.key, true)) "an" else "aus"}"
     }
 
-    /**
-     * Frei wählbare Anzeigen: Liste der Plätze („Anzeige 1: Training heute“), Antippen wählt die Anzeige des Platzes.
-     * [toggle] schaltet z. B. die Zusatzwerte der Übersicht ein und aus.
-     */
-    private fun slots(
-        title: String,
-        places: List<Pair<String, String>>,
-        name: String,
-        toggle: Pair<String, String>? = null,
-    ) {
-        val labels = WidgetTiles.options.toMap()
-        val items = places.mapIndexed { index, (key, default) ->
-            val current = WidgetSettings.string(this, widgetID, key, default)
-            "$name ${index + 1}: ${labels[current] ?: current}"
-        }.toMutableList()
-        if (toggle != null) {
-            val on = WidgetSettings.bool(this, widgetID, toggle.first, true)
-            items += "${toggle.second}: ${if (on) "an" else "aus"}"
-        }
+    /** Menü aller Einstellungen; nach jeder Änderung erscheint es wieder, „Fertig“ schließt. */
+    private fun menu(title: String, entries: List<ConfigEntry>) {
         var reopening = false
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setItems(items.toTypedArray()) { dialog, which ->
+            .setItems(entries.map { summary(it) }.toTypedArray()) { dialog, which ->
                 reopening = true
                 dialog.dismiss()
-                if (which < places.size) {
-                    val (key, default) = places[which]
-                    chooseTile("$name ${which + 1}", key, default) { slots(title, places, name, toggle) }
-                } else if (toggle != null) {
-                    WidgetSettings.put(this, widgetID, toggle.first, !WidgetSettings.bool(this, widgetID, toggle.first, true))
-                    slots(title, places, name, toggle)
+                when (val entry = entries[which]) {
+                    is ConfigEntry.Tile ->
+                        choose(entry.label, entry.key, entry.default, WidgetTiles.options) { menu(title, entries) }
+                    is ConfigEntry.Choice ->
+                        choose(entry.label, entry.key, entry.default, entry.options) { menu(title, entries) }
+                    is ConfigEntry.Toggle -> {
+                        val on = WidgetSettings.bool(this, widgetID, entry.key, true)
+                        WidgetSettings.put(this, widgetID, entry.key, !on)
+                        menu(title, entries)
+                    }
                 }
             }
             .setPositiveButton("Fertig") { dialog, _ -> dialog.dismiss() }
@@ -1187,9 +1313,8 @@ class WidgetConfigActivity : Activity() {
             .show()
     }
 
-    /** Auswahl einer Anzeige für einen Platz; danach zurück zur Liste. */
-    private fun chooseTile(title: String, key: String, default: String, then: () -> Unit) {
-        val options = WidgetTiles.options
+    /** Auswahl eines Werts; danach zurück zum Menü. */
+    private fun choose(title: String, key: String, default: String, options: List<Pair<String, String>>, then: () -> Unit) {
         val current = WidgetSettings.string(this, widgetID, key, default)
         AlertDialog.Builder(this)
             .setTitle(title)
