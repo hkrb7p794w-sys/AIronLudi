@@ -2067,3 +2067,21 @@ nicht anpassen.
   (Übersicht, Drei Ringe, Schlaf/Erholung/Belastung, Fitnessalter); jede Anzeige des Katalogs oder „Leer“.
 - Neue Anzeige „Serie“ im Katalog (`streak`), auch für alle anderen Plätze nutzbar.
 - Mittelgroß (iOS) und immer unter Android öffnet jede Ecke ihre Seite; ohne Wert bleibt die Ecke frei.
+
+## 2026-12-02 – Alle Widgets vollständig anpassbar
+
+Wunsch des Nutzers: bei allen Widgets alles individuell anpassen können.
+
+- **Übersicht:** auch die Ringe sind wählbar („Ring außen“, Standard Erholung; „Ring innen“, Standard Belastung);
+  die großen Werte links und rechts gehören zu den Ringen.
+- **Ernährung (mittel):** vier Plätze (Standard Kalorien, Protein, Wasser-Knopf, Erfassen); neue Anzeigen
+  „Wasser +250 ml (Knopf)“ (trägt direkt ein, auch in Heute nutzbar) und „Mahlzeit erfassen“. Sperrbildschirm
+  rechteckig: die ersten drei Werte. Android: drei Ringe wählbar, der Wasser-Knopf bleibt darunter.
+- **Mahlzeiten:** jede Mahlzeit ein-/ausblendbar (alle aus zeigt alle).
+- **Gym (mittel, iOS):** drei Plätze aus Nächstes Training, Letzte Einheit, Woche.
+- **Kopfzeile rechts** (Standard Serie bzw. Mahlzeiten-Serie) wählbar bei Heute, Ernährung, Mahlzeiten und unter iOS
+  auch bei Health und Gym; neue Anzeige „Mahlzeiten-Serie“.
+- **Drei Ringe:** Titel ein/aus.
+- Fest bleiben nur Inhalte, die das Widget ausmachen: Tagesampel als Überschrift (Heute), Hauptwert-Auswahl bei
+  Ernährung/Health/Gym (wie bisher), das Fitnessalter selbst. Android Health und Gym zeigen rechts oben weiter
+  „von gestern“ bzw. nichts.

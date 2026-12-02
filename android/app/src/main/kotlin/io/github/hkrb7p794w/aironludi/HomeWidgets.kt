@@ -288,7 +288,7 @@ object WidgetRings {
             views.setTextViewText(titles[index], ring.title)
             views.setTextViewText(values[index], ring.value)
             if (ring.route != null) {
-                views.setOnClickPendingIntent(slots[index], WidgetData.open(context, ring.route, 200 + index))
+                views.setOnClickPendingIntent(slots[index], WidgetTiles.click(context, ring.route, 200 + index))
             }
         }
     }
@@ -361,6 +361,9 @@ object WidgetTiles {
         "activeCalories" to "Aktivkalorien",
         "heartRate" to "Ø Puls heute",
         "streak" to "Serie",
+        "mealStreak" to "Mahlzeiten-Serie",
+        "addWater" to "Wasser +250 ml (Knopf)",
+        "capture" to "Mahlzeit erfassen",
         "hidden" to "Leer (ausblenden)",
     )
 
@@ -380,6 +383,9 @@ object WidgetTiles {
         "stress" -> "Stress"
         "heartRate" -> "Ø Puls"
         "streak" -> "Serie"
+        "mealStreak" -> "Mahlzeiten"
+        "addWater" -> "Wasser"
+        "capture" -> "Erfassen"
         "hidden" -> ""
         else -> key
     }
@@ -388,7 +394,10 @@ object WidgetTiles {
         "training" -> "plan"
         "gym" -> "startWorkout"
         "calories" -> "logMeal"
-        "protein", "water" -> "nutrition"
+        "protein", "water", "mealStreak" -> "nutrition"
+        "capture" -> "logMeal"
+        // Kein Seitenziel: der Knopf trägt 250 ml ein (`WidgetRings`).
+        "addWater" -> ADD_WATER
         "week" -> "week"
         "bodyBattery" -> "bodyBattery"
         "sleep" -> "sleep"
@@ -527,6 +536,16 @@ object WidgetTiles {
             "heartRate" -> number(vitals, "averageHeartRate")?.let {
                 empty.copy(fraction = 1.0, color = heart, value = "${it.roundToInt()} bpm", short = "${it.roundToInt()}")
             } ?: empty
+            "mealStreak" -> display.streakDays("mealStreak")?.let {
+                empty.copy(
+                    fraction = 1.0,
+                    color = Color.rgb(255, 107, 51),
+                    value = if (it == 1) "1 Tag" else "$it Tage",
+                    short = "$it",
+                )
+            } ?: empty
+            "addWater" -> value(display, "water", dark).copy(title = "Wasser", value = "+ 250 ml", route = ADD_WATER)
+            "capture" -> empty.copy(color = WidgetColors.info, value = "Foto, Text", short = "+")
             "streak" -> display.streakDays()?.let {
                 empty.copy(
                     fraction = 1.0,
@@ -542,6 +561,26 @@ object WidgetTiles {
 
     /** Schrittziel der Anzeige (wie `WidgetVitals.stepGoal`). */
     const val STEP_GOAL = 10000.0
+
+    /** Ziel des Wasser-Knopfs: kein Link, sondern 250 ml eintragen. */
+    const val ADD_WATER = "addWater"
+
+    /** Rechts in der Kopfzeile: Serie mit Flamme, Body Battery mit Batterie, sonst Titel und Wert; „Leer“ → nichts. */
+    fun corner(display: WidgetDisplay, key: String): Pair<String, String>? {
+        if (key == "hidden") return null
+        val tile = value(display, key)
+        if (tile.short == "–" || tile.short.isEmpty()) return null
+        val text = when (key) {
+            "streak", "mealStreak" -> "🔥 ${tile.short}"
+            "bodyBattery" -> "${tile.short} % 🔋"
+            else -> "${tile.title} ${tile.short}"
+        }
+        return text to tile.route
+    }
+
+    /** Klickziel einer Anzeige: Seite der App bzw. beim Wasser-Knopf 250 ml eintragen. */
+    fun click(context: Context, route: String, code: Int): PendingIntent =
+        if (route == ADD_WATER) WaterReceiver.pending(context) else WidgetData.open(context, route, code)
 
     fun ring(display: WidgetDisplay, key: String): WidgetRing {
         val value = value(display, key, display.night)
@@ -616,6 +655,13 @@ abstract class CoachWidget(private val layout: Int, private val route: String) :
             for (row in rows) views.show(row, null)
         }
 
+        /** Rechts oben (`widget_badge`): frei gewählte Anzeige mit eigenem Ziel (wie `HeaderCorner` unter iOS). */
+        fun headerCorner(context: Context, views: RemoteViews, display: WidgetDisplay, key: String) {
+            val corner = WidgetTiles.corner(display, key)
+            views.show(R.id.widget_badge, corner?.first)
+            if (corner != null) views.setOnClickPendingIntent(R.id.widget_badge, WidgetTiles.click(context, corner.second, 340))
+        }
+
         /** Wert eines Health-Eintrags (`gauge` 0–100) als Anteil. */
         fun gauge(item: JSONObject?): Double? =
             item?.optDouble("gauge", Double.NaN)?.takeUnless { it.isNaN() }?.let { it / 100 }
@@ -638,7 +684,7 @@ class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
     }
 
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
-        views.show(R.id.widget_badge, display.streak("streak"))
+        headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "streak"))
         val today = display.todayPart
         if (today == null) {
             views.show(R.id.widget_headline, "Neuer Tag – App öffnen")
@@ -748,7 +794,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
                     else -> "${tile.title} ${tile.short}"
                 }
                 views.show(view, text)
-                if (text != null) views.setOnClickPendingIntent(view, WidgetData.open(context, tile.route, code))
+                if (text != null) views.setOnClickPendingIntent(view, WidgetTiles.click(context, tile.route, code))
             }
         }
 
@@ -832,25 +878,34 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
         id: Int,
         dark: Boolean,
     ) {
-        val (recovery, recoveryFraction, recoveryColor) = ring(vitals, "recovery", dark)
-        val (strainText, strainFraction, strainColor) = ring(vitals, "strain", dark)
-        views.setTextViewText(R.id.widget_vitals_recovery, recovery)
-        views.setTextColor(R.id.widget_vitals_recovery, recoveryColor)
-        views.setTextColor(R.id.widget_vitals_recovery_label, recoveryColor)
-        views.setTextViewText(R.id.widget_vitals_strain, strainText)
+        // Ringe frei wählbar (Standard: außen Erholung, innen Belastung); Werte links und rechts gehören zu ihnen.
+        val outer = WidgetTiles.value(display, WidgetSettings.string(context, id, "outerRing", "recovery"), dark)
+        val inner = WidgetTiles.value(display, WidgetSettings.string(context, id, "innerRing", "strain"), dark)
+        views.setTextViewText(R.id.widget_vitals_recovery, outer.short)
+        views.setTextViewText(R.id.widget_vitals_recovery_label, outer.title.uppercase(Locale.GERMANY))
+        views.setTextColor(R.id.widget_vitals_recovery, outer.color)
+        views.setTextColor(R.id.widget_vitals_recovery_label, outer.color)
+        views.setTextViewText(R.id.widget_vitals_strain, inner.short)
+        views.setTextViewText(R.id.widget_vitals_strain_label, inner.title.uppercase(Locale.GERMANY))
+        views.setTextColor(R.id.widget_vitals_strain, inner.color)
+        views.setTextColor(R.id.widget_vitals_strain_label, inner.color)
         views.setImageViewBitmap(
             R.id.widget_vitals_rings,
-            rings(context, 96, listOf(recoveryFraction to recoveryColor, strainFraction to strainColor), dark),
+            rings(context, 96, listOf((outer.fraction ?: 0.0) to outer.color, (inner.fraction ?: 0.0) to inner.color), dark),
         )
-        views.setContentDescription(R.id.widget_vitals_rings, "Erholung $recovery, Belastung $strainText von 21")
-        val health = WidgetData.open(context, WidgetTiles.route("recovery"), 300)
-        val today = WidgetData.open(context, WidgetTiles.route("strain"), 301)
+        views.setContentDescription(
+            R.id.widget_vitals_rings,
+            "${outer.title} ${outer.value}, ${inner.title} ${inner.value}",
+        )
+        val outerClick = WidgetTiles.click(context, outer.route, 300)
+        val innerClick = WidgetTiles.click(context, inner.route, 301)
         for (view in intArrayOf(R.id.widget_vitals_recovery, R.id.widget_vitals_recovery_label)) {
-            views.setOnClickPendingIntent(view, health)
+            views.setOnClickPendingIntent(view, outerClick)
         }
-        for (view in intArrayOf(R.id.widget_vitals_strain, R.id.widget_vitals_strain_label, R.id.widget_vitals_rings)) {
-            views.setOnClickPendingIntent(view, today)
+        for (view in intArrayOf(R.id.widget_vitals_strain, R.id.widget_vitals_strain_label)) {
+            views.setOnClickPendingIntent(view, innerClick)
         }
+        views.setOnClickPendingIntent(R.id.widget_vitals_rings, WidgetData.open(context, "today", 304))
         val showsDetails = WidgetSettings.bool(context, id, "showsDetails", true)
         val left = WidgetSettings.string(context, id, "leftDetail", "hrv")
         val right = WidgetSettings.string(context, id, "rightDetail", "activeCalories")
@@ -880,7 +935,7 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
         views.setViewVisibility(value, View.VISIBLE)
         views.setTextViewText(label, tile.title.uppercase(Locale.GERMANY))
         views.setTextViewText(value, tile.short)
-        val open = WidgetData.open(context, tile.route, code)
+        val open = WidgetTiles.click(context, tile.route, code)
         views.setOnClickPendingIntent(label, open)
         views.setOnClickPendingIntent(value, open)
     }
@@ -896,7 +951,7 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
         id: Int,
         dark: Boolean,
     ) {
-        views.show(R.id.ring_title, "AIRONLUDI")
+        views.show(R.id.ring_title, if (WidgetSettings.bool(context, id, "showsTitle", true)) "AIRONLUDI" else null)
         val slots = listOf(
             Triple("slot1" to "sleep", R.id.ring_slot1, intArrayOf(R.id.ring_image1, R.id.ring_value1, R.id.ring_label1)),
             Triple("slot2" to "recovery", R.id.ring_slot2, intArrayOf(R.id.ring_image2, R.id.ring_value2, R.id.ring_label2)),
@@ -913,7 +968,7 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
             views.setTextViewText(ids[1], tile.short)
             views.setTextViewText(ids[2], tile.title.uppercase(Locale.GERMANY))
             views.setContentDescription(ids[0], "${tile.title} ${tile.value}")
-            views.setOnClickPendingIntent(container, WidgetData.open(context, tile.route, 310 + index))
+            views.setOnClickPendingIntent(container, WidgetTiles.click(context, tile.route, 310 + index))
         }
     }
 
@@ -926,7 +981,8 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
 abstract class SingleRingWidget(val defaultTile: String) : RingWidget(R.layout.widget_ring_single, "today") {
     private fun tile(context: Context, id: Int) = WidgetSettings.string(context, id, "tile", defaultTile)
 
-    override fun rootRoute(context: Context, id: Int) = WidgetTiles.route(tile(context, id))
+    override fun rootRoute(context: Context, id: Int) =
+        WidgetTiles.route(tile(context, id)).let { if (it == WidgetTiles.ADD_WATER) "nutrition" else it }
 
     override fun fill(
         context: Context,
@@ -1001,8 +1057,13 @@ class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
 }
 
 class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
+    companion object {
+        /** Einstellungsschlüssel und Standard der drei Ringe (der Wasser-Knopf darunter bleibt). */
+        val SLOTS = listOf("slot1" to "calories", "slot2" to "protein", "slot3" to "water")
+    }
+
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
-        views.show(R.id.widget_badge, display.streak("mealStreak"))
+        headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "mealStreak"))
         val nutrition = display.nutrition
         if (nutrition == null) {
             views.show(R.id.widget_headline, "Ernährung – App öffnen")
@@ -1035,30 +1096,21 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
             },
         )
         hideRows(views)
-        fun ratio(value: Double, goal: Double) = if (goal.isNaN() || goal <= 0) null else value / goal
+        // Drei frei wählbare Ringe (Standard: Kalorien → Erfassen, Protein, Wasser → Ernährung).
         WidgetRings.show(
             context,
             views,
-            listOf(
-                // Kalorien öffnet das Erfassen, Protein und Wasser die Ernährung.
-                WidgetRing(ratio(kcal, target), WidgetColors.info, "Kalorien", WidgetData.number(kcal), "logMeal"),
-                WidgetRing(ratio(protein, proteinTarget), WidgetColors.good, "Protein", "${protein.roundToInt()} g", "nutrition"),
-                WidgetRing(ratio(water, waterTarget), Color.rgb(50, 173, 230), "Wasser", WidgetData.liters(water), "nutrition"),
-            ),
+            SLOTS.map { (key, default) -> WidgetSettings.string(context, id, key, default) }
+                .filter { it != "hidden" }
+                .map { WidgetTiles.ring(display, it) },
         )
-        val water250 = PendingIntent.getBroadcast(
-            context,
-            250,
-            Intent(context, WaterReceiver::class.java).setAction(WaterReceiver.ACTION),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        views.setOnClickPendingIntent(R.id.widget_button, water250)
+        views.setOnClickPendingIntent(R.id.widget_button, WaterReceiver.pending(context))
     }
 }
 
 class MealsWidget : CoachWidget(R.layout.widget_meals, "logMeal") {
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
-        views.show(R.id.widget_badge, display.streak("mealStreak"))
+        headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "mealStreak"))
         val nutrition = display.nutrition
         val meals = if (display.isCurrent) nutrition?.optJSONArray("meals") else null
         val kcal = nutrition?.optDouble("kcal", 0.0) ?: 0.0
@@ -1073,7 +1125,9 @@ class MealsWidget : CoachWidget(R.layout.widget_meals, "logMeal") {
         )
         hideRows(views)
         // Je Mahlzeit ein Ring (gegessen gegen Richtwert); Tippen öffnet das Erfassen dieser Mahlzeit.
-        val order = listOf("fruehstueck", "mittagessen", "abendessen", "snack")
+        // Gewählte Mahlzeiten (alle aus: alle zeigen, damit das Widget nicht leer ist).
+        val all = listOf("fruehstueck", "mittagessen", "abendessen", "snack")
+        val order = all.filter { WidgetSettings.bool(context, id, "meal.$it", true) }.ifEmpty { all }
         val rings = order.map { raw ->
             var part: JSONObject? = null
             for (item in 0 until (meals?.length() ?: 0)) {
@@ -1247,15 +1301,17 @@ class WidgetConfigActivity : Activity() {
         return when (provider) {
             "TodayWidget" -> "Heute" to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Anzeige ${index + 1}")
-            } + style
+            } + ConfigEntry.Tile("headerRight", "streak", "Kopfzeile rechts") + style
             "VitalsWidget" -> "Übersicht" to listOf(
+                ConfigEntry.Tile("outerRing", "recovery", "Ring außen"),
+                ConfigEntry.Tile("innerRing", "strain", "Ring innen"),
                 ConfigEntry.Tile("leftDetail", "hrv", "Zusatzwert links"),
                 ConfigEntry.Tile("rightDetail", "activeCalories", "Zusatzwert rechts"),
                 ConfigEntry.Toggle("showsDetails", "Zusatzwerte zeigen"),
             ) + corners + ringStyle
             "RingsOverviewWidget" -> "Drei Ringe" to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Ring ${index + 1}")
-            } + corners + ringStyle
+            } + ConfigEntry.Toggle("showsTitle", "Titel zeigen") + corners + ringStyle
             "SleepRingWidget" -> "Schlaf" to listOf(ConfigEntry.Tile("tile", "sleep", "Anzeige")) + corners + ringStyle
             "RecoveryRingWidget" -> "Erholung" to
                 listOf(ConfigEntry.Tile("tile", "recovery", "Anzeige")) + corners + ringStyle
@@ -1273,9 +1329,17 @@ class WidgetConfigActivity : Activity() {
                         "lastMeal" to "Letzte Mahlzeit",
                     ),
                 ),
+            ) + NutritionWidget.SLOTS.mapIndexed { index, (key, default) ->
+                ConfigEntry.Tile(key, default, "Ring ${index + 1}")
+            } + ConfigEntry.Tile("headerRight", "mealStreak", "Kopfzeile rechts") + style
+            "MealsWidget" -> "Mahlzeiten" to listOf(
+                ConfigEntry.Toggle("meal.fruehstueck", "Frühstück"),
+                ConfigEntry.Toggle("meal.mittagessen", "Mittagessen"),
+                ConfigEntry.Toggle("meal.abendessen", "Abendessen"),
+                ConfigEntry.Toggle("meal.snack", "Snacks"),
+                ConfigEntry.Tile("headerRight", "mealStreak", "Kopfzeile rechts"),
                 style,
             )
-            "MealsWidget" -> "Mahlzeiten" to listOf(style)
             "HealthWidget" -> "Health" to listOf(
                 ConfigEntry.Choice(
                     "metric",
@@ -1374,6 +1438,14 @@ class WaterReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** „+250 ml“ als Klick (Knopf im Ernährungs-Widget und Anzeige „Wasser +250 ml“). */
+        fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context,
+            250,
+            Intent(context, WaterReceiver::class.java).setAction(ACTION),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         const val ACTION = "io.github.hkrb7p794w.aironludi.ADD_WATER"
     }
 }
