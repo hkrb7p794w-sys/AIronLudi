@@ -2115,6 +2115,40 @@ Schlaf und Trainingsbereitschaft schon. Abgleich mit python-garminconnect:
 - **Garmin-Diagnose:** Antworten des Kontos werden wie die übrigen abgelegt („Konto /…“), damit Feldnamen sichtbar
   sind.
 
+## 2026-12-02 – Garmin-Karte: Wegenetz im Raster statt alles je Bild
+
+Erster Lauftest auf der Forerunner 265 (19 KB, drei Varianten): Das Datenfeld stürzte ab, sobald die Karte gezeichnet
+wurde. `CIQ_LOG.YML`: zweimal „Watchdog Tripped Error – Code Executed Too Long“ in `drawMap`, in der Schleife über alle
+Wegstücke. Jedes Bild ging durch das ganze Netz (rund 2000 Wegstücke) und las jede Koordinate über drei verschachtelte
+Aufrufe aus dem ByteArray; der Sichtbereich war zudem doppelt so groß wie nötig.
+
+- Route beim Laden in Listen ausgepackt; Wegenetz in Portionen (600 Knoten bzw. 300 Wegstücke je Sekunde aus
+  `compute()`), dabei in ein Raster aus 200-m-Kacheln einsortiert. Bis das fertig ist (wenige Sekunden), zeigt die
+  Karte nur die Route.
+- Gezeichnet werden nur Kacheln im Sichtbereich (halbe Bildschirmbreite, wegen der Drehung × 1,42), höchstens 600
+  Wegstücke je Bild.
+- Wegstücke, deren beide Enden mehr als eine Kachel außerhalb des Sichtbereichs liegen, fehlen dann am Rand – bei
+  Wegstücken unter 200 m kommt das praktisch nicht vor.
+- **Rundweg am Start:** Der zweite Test zeigte „noch 0,0 km“ am Start einer Runde – Start und Ziel liegen am selben Ort,
+  der Abgleich nahm das Ende. Abschnitte mehr als 150 m vor dem bisherigen Fortschritt zählen jetzt schlechter
+  (0,2 m Abstand je Meter Sprung, abseits der Route 0,05), der Anfang gewinnt.
+
+## 2026-12-02 – Reiter „Plan“ heißt „Training“, Gesundheit auch dort; Schritte violett
+
+Rückmeldung des Nutzers: Gesundheit unter „Plan“ nicht zu finden; „Plan“ passt als Name nicht.
+
+- **Reiter „Training“** statt „Plan“ (wie in der Swift-App, Pfad bleibt `/plan`, Links und Routen unverändert): er
+  enthält Belastung, Woche, Ausdauerplan, Gym, Routen und Verpflegung – also mehr als den Plan.
+- **Kachel „Gesundheit“** auch im Reiter Training (Morgenbericht, Body Battery); im Verlauf bleibt sie.
+- **Schritte in den Widgets violett** statt grün: Grün ist eine Bewertung (Ampel), Schritte sind eine Menge.
+
+## 2026-12-02 – Überschrift des Heute-Widgets wählbar, Anzeige „Ruhepuls“
+
+- **Überschrift** des Heute-Widgets (Standard: Tagesampel mit Empfehlung, z. B. „Locker / verkürzt“) ist frei
+  wählbar: jede Anzeige des Katalogs („Erholung 77 %“) oder „Leer“; neue Anzeige „Tagesampel (Empfehlung)“.
+- **Ruhepuls** als Anzeige im Katalog (Wert des Morgenberichts mit Einordnung) – damit auch in der Übersicht (Ringe,
+  Zusatzwerte, Ecken) und allen übrigen Plätzen wählbar.
+
 ## 2026-12-02 – Belastungsring: Kraft zählt mit, Rot nur bei echtem Zuviel, „Jetzt dran“ erledigt
 
 Rückmeldung des Nutzers: Nach „Pull“ stand im Belastungsring 2,1 in Rot, darunter „Locker / verkürzt“ mit

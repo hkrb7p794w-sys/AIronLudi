@@ -169,6 +169,7 @@ struct TodayWidgetIntent: WidgetConfigurationIntent {
   @Parameter(title: "Anzeige 3", default: .bodyBattery) var slot3: WidgetTile
   @Parameter(title: "Anzeige 4", default: .week) var slot4: WidgetTile
 
+  @Parameter(title: "Überschrift", default: .dayStatus) var headerLeft: WidgetTile
   @Parameter(title: "Kopfzeile rechts", default: .streak) var headerRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
   init() {}
@@ -306,7 +307,9 @@ struct TodayHomeWidget: Widget {
       kind: WidgetStore.Kind.today, intent: TodayWidgetIntent.self,
       provider: ConfiguredHomeProvider<TodayWidgetIntent>()
     ) { entry in
-      TodayWidgetView(display: entry.display, slots: entry.config.slots, headerRight: entry.config.headerRight)
+      TodayWidgetView(
+        display: entry.display, slots: entry.config.slots, headerLeft: entry.config.headerLeft,
+        headerRight: entry.config.headerRight)
         .widgetURL(AppRoute.today.url)
         .widgetBackground(entry.config.style)
     }
@@ -450,7 +453,9 @@ enum Style {
 /// direkt die passende Seite (Erfassen, Gym, Trainingsplan, Gesundheit …) statt „Heute“.
 enum WidgetTile: String, AppEnum, CaseIterable {
   case training, gym, calories, protein, water, week, bodyBattery, recovery, strain, sleep, hrv, steps, stress
-  case activeCalories, heartRate, streak, mealStreak
+  case activeCalories, heartRate, streak, mealStreak, restingHeartRate
+  /// Tagesampel mit Empfehlung („Locker / verkürzt“) – Standard der Überschrift im Heute-Widget.
+  case dayStatus
   /// „+250 ml Wasser“ als Knopf (wie im Ernährungs-Widget) bzw. „Mahlzeit erfassen“ als Verknüpfung.
   case addWater, capture
   /// Platz leer lassen (Anzeige ausblenden).
@@ -475,6 +480,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     .heartRate: "Ø Puls heute",
     .streak: "Serie",
     .mealStreak: "Mahlzeiten-Serie",
+    .restingHeartRate: "Ruhepuls",
+    .dayStatus: "Tagesampel (Empfehlung)",
     .addWater: "Wasser +250 ml (Knopf)",
     .capture: "Mahlzeit erfassen",
     .hidden: "Leer (ausblenden)",
@@ -500,6 +507,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .heartRate: "Ø Puls"
     case .streak: "Serie"
     case .mealStreak: "Mahlzeiten"
+    case .restingHeartRate: "Ruhepuls"
+    case .dayStatus: "Heute"
     case .addWater: "Wasser"
     case .capture: "Erfassen"
     case .hidden: ""
@@ -515,7 +524,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .protein, .water: .nutrition
     case .week: .week
     case .bodyBattery: .bodyBattery
-    case .recovery, .hrv, .steps, .stress, .heartRate: .health
+    case .recovery, .hrv, .steps, .stress, .heartRate, .restingHeartRate: .health
+    case .dayStatus: .today
     case .strain, .activeCalories: .today
     case .sleep: .sleep
     case .streak, .hidden: .today
@@ -660,6 +670,19 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.fraction = 1
       tile.tint = streak.activeToday ? RingStyle.flame : .secondary
       tile.active = true
+    case .restingHeartRate:
+      guard let health, let text = health.value else { break }
+      tile.fraction = 1
+      tile.value = text
+      tile.short = text.split(separator: " ").first.map(String.init) ?? text
+      tile.tint = Style.color(health.status)
+      tile.active = true
+    case .dayStatus:
+      tile.value = snapshot.today.headline
+      tile.short = snapshot.today.headline
+      tile.tint = Style.color(snapshot.today.level)
+      tile.fraction = 1
+      tile.active = true
     case .addWater:
       guard let nutrition = snapshot.nutrition else { break }
       tile.emoji = "💧"
@@ -688,6 +711,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .hrv: .hrv
     case .recovery: .recovery
     case .stress: .stress
+    case .restingHeartRate: .restingHeartRate
     default: nil
     }
   }
@@ -710,6 +734,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .activeCalories: "flame.fill"
     case .heartRate: "heart.fill"
     case .streak, .mealStreak: "flame.fill"
+    case .restingHeartRate: "heart.circle.fill"
+    case .dayStatus: "circle.fill"
     case .addWater: "drop.fill"
     case .capture: "camera.fill"
     case .hidden: "circle.dashed"
@@ -1024,18 +1050,32 @@ private struct LockRow: View {
 struct TodayWidgetView: View {
   let display: WidgetSnapshot.Display?
   var slots: [WidgetTile] = [.training, .calories, .bodyBattery, .week]
+  var headerLeft: WidgetTile = .dayStatus
   var headerRight: WidgetTile = .streak
   @Environment(\.widgetFamily) private var family
 
+  /// Überschrift: Tagesampel (Standard), eine andere Anzeige („Erholung 77 %“) oder nichts.
+  private func heading(_ display: WidgetSnapshot.Display) -> (text: String, dot: Color?) {
+    switch headerLeft {
+    case .hidden: return ("", nil)
+    case .dayStatus: return (display.snapshot.today.headline, Style.color(display.snapshot.today.level))
+    default:
+      let value = headerLeft.value(in: display)
+      return ("\(headerLeft.title) \(value.value)", value.active ? value.tint : nil)
+    }
+  }
+
   var body: some View {
     if let display {
-      let today = display.snapshot.today
+      let headline = heading(display)
       VStack(alignment: .leading, spacing: 8) {
         WidgetHeader(
-          title: family == .systemSmall ? "Heute" : today.headline,
-          corner: HeaderCorner(headerRight, display: display), dot: Style.color(today.level))
+          title: family == .systemSmall ? (headerLeft == .hidden ? "" : "Heute") : headline.text,
+          corner: HeaderCorner(headerRight, display: display), dot: headline.dot)
+        if family == .systemSmall, !headline.text.isEmpty {
+          Text(headline.text).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+        }
         if family == .systemSmall {
-          Text(today.headline).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
           Spacer(minLength: 0)
           // Kleine Widgets haben nur ein Ziel (iOS): Antippen öffnet „Heute“.
           HStack(alignment: .top, spacing: 0) {
@@ -2019,7 +2059,8 @@ struct LockWidgets: WidgetBundle {
 
 enum LockStyle {
   static let stress = Color(red: 1, green: 0.62, blue: 0.25)
-  static let steps = Color(red: 0.36, green: 0.86, blue: 0.29)
+  /// Schritte sind eine Menge ohne Bewertung: Violett statt Ampelgrün.
+  static let steps = Color.adaptive(light: (0.56, 0.24, 0.72), dark: (0.76, 0.5, 0.95))
   static let kcal = Color(red: 1, green: 0.42, blue: 0.2)
   static let hrv = Color(red: 0.55, green: 0.67, blue: 0.95)
   static let heart = Color(red: 1, green: 0.33, blue: 0.4)

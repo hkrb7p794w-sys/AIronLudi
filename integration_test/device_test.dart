@@ -67,7 +67,7 @@ void main() {
     expect(find.text('VERPASST'), findsNothing);
 
     step('Alle Reiter');
-    for (final (index, label) in ['Plan', 'Verlauf', 'Ernährung', 'Ich'].indexed) {
+    for (final (index, label) in ['Training', 'Verlauf', 'Ernährung', 'Ich'].indexed) {
       await tab(tester, label);
       await idle(tester, const Duration(seconds: 1));
       await shot(binding, tester, '0${index + 2}-${label.toLowerCase()}');
@@ -112,7 +112,7 @@ void main() {
     await call('aironludi/widgets', 'reload');
 
     step('Gym: Live-Einheit mit erledigtem Satz (Live-Aktivität bzw. Benachrichtigung)');
-    await tab(tester, 'Plan');
+    await tab(tester, 'Training');
     await tapText(tester, 'Einheit starten');
     await tapText(tester, 'Freies Training');
     final container = ProviderScope.containerOf(

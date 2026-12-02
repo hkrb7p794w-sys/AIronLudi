@@ -499,6 +499,7 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Garmin-Build: richtiger Programmname des Werkzeugs (`connect-iq-sdk-manager`), Fehler beim Abrufen des Lizenz-Hashs im Protokoll, Hinweis bei fehlender Worker-Adresse | erledigt |
 | Garmin: Worker-Adresse beim Build fest im Code (`WorkerConfig.mc`), Einstellung nur noch als Abweichung | erledigt |
 | Garmin: Uhr fragt von selbst wieder nach Routen (ohne Route alle 30 s, mit Route alle 2 min, nicht während der Aktivität); Statustexte umgebrochen; ohne Overpass Route ohne Wegenetz (Abbiegungen aus der Form), Abfrage als Rechteck | erledigt |
+| Garmin: Karte stürzte auf der FR265 ab („Watchdog Tripped – Code Executed Too Long“ beim Zeichnen des Wegenetzes); jetzt Raster aus 200-m-Kacheln, Wegenetz in Portionen ausgepackt, höchstens 600 Wegstücke je Bild; Rundweg am Start nicht mehr „noch 0,0 km“ | erledigt |
 | Neues App-Icon „AL-Flow“ (Welle, Laufrad, A, L mit Hantel): iOS hell und dunkel, Android als Adaptive Icon mit Themen-Symbol, eigenes Mitteilungssymbol; Quellen in `docs/branding/` | erledigt |
 | Mobility: animierte Strichfigur je Übung beim Aufklappen (`DrillMotion`/`DrillMotions` in coach_core für alle 20 Übungen, inverse Kinematik, Bahn und Wirkbereich hervorgehoben; `DrillFigure` in `lib/ui`; Standbild bei „Bewegung reduzieren“); Schritte immer linksbündig | erledigt |
 | Garmin: Datenfeld AIronLudi-Watt (`garmin/power/`), virtueller Wattmesser für Edge 540, Edge Explore 2 und FR 265: Rad- und Laufphysik, Filter, Einstellungen, FIT-Feld, Unit-Tests, CI | erledigt |
@@ -514,4 +515,6 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Alle Widgets anpassbar: Ringe der Übersicht, Ernährung 4 Plätze (Wasser-Knopf, Erfassen als Anzeigen), Mahlzeiten ein/aus, Gym 3 Plätze, Kopfzeile rechts, Titel der drei Ringe | erledigt |
 | Schritte/Kalorien: 0 der bevorzugten Quelle sperrt keine echten Werte anderer Quellen (`MetricsMerge`); Aktivkalorien im Widget aus Gesamt − Grundumsatz | erledigt |
 | Garmin-Konto: Profilname nachladen; Schritte, Stress, SpO2, VO2max, Fitnessalter über Pfade ohne Profilnamen; Konto-Antworten in der Garmin-Diagnose | erledigt |
+| Reiter „Plan“ heißt „Training“ (Pfad `/plan`), Kachel Gesundheit dort; Schritte in den Widgets violett statt Ampelgrün | erledigt |
+| Heute-Widget: Überschrift wählbar (Standard Tagesampel); Anzeige „Ruhepuls“ für alle Plätze | erledigt |
 | Belastungsring: Krafttraining im Strain aus dem Puls, Rot nur bei echtem Zuviel; „Jetzt dran“ zeigt Erledigtes und „Grund:“ | erledigt |
