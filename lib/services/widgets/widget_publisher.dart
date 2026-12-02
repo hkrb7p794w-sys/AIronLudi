@@ -285,7 +285,13 @@ final class WidgetPublisher {
         strain: TodayKpis.strain(strain),
         sleep: TodayKpis.sleep(metrics, targetHours: settings.sleep.targetHours),
         hrv: metrics?.hrvLastNightAverage,
-        activeKilocalories: todayMetrics?.activeKilocalories,
+        // Garmin liefert teils nur Gesamt- und Grundumsatz: Aktivkalorien = Gesamt − Grundumsatz.
+        activeKilocalories:
+            todayMetrics?.activeKilocalories ??
+            switch ((todayMetrics?.totalKilocalories, todayMetrics?.restingKilocalories)) {
+              (final total?, final resting?) when total >= resting => total - resting,
+              _ => null,
+            },
         fitnessAge: fitnessAge,
         age: garminProfile()?.ageOn(today),
         steps: todayMetrics?.steps,

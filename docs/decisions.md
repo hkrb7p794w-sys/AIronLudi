@@ -2085,3 +2085,15 @@ Wunsch des Nutzers: bei allen Widgets alles individuell anpassen können.
 - Fest bleiben nur Inhalte, die das Widget ausmachen: Tagesampel als Überschrift (Heute), Hauptwert-Auswahl bei
   Ernährung/Health/Gym (wie bisher), das Fitnessalter selbst. Android Health und Gym zeigen rechts oben weiter
   „von gestern“ bzw. nichts.
+
+## 2026-12-02 – Schritte und Kalorien: eine 0 sperrt keine andere Quelle mehr
+
+Rückmeldung des Nutzers: Schritte im Widget auf 0. Garmin liefert die Schritte (`totalSteps` der
+Tageszusammenfassung); bis die Uhr mit Garmin Connect synchronisiert, steht dort für heute aber 0. Die
+Zusammenführung nahm je Datenart die erste Quelle mit Wert – eine 0 von Garmin sperrte so echte Werte aus Apple
+Health bzw. Health Connect.
+
+- **Zählwerte** (Schritte, Kalorien): Hat die bevorzugte Quelle nur 0, zählt die nächste Quelle mit echtem Wert;
+  haben alle nur 0, bleibt es bei der bevorzugten (`MetricsMerge`, Abweichung von `DataSourceTests.swift` um diesen
+  Fall erweitert, die bisherigen Fälle gelten unverändert).
+- **Aktivkalorien im Widget:** fehlen sie, aus Gesamt- minus Grundumsatz (Garmin liefert teils nur diese).
