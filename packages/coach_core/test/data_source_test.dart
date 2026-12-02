@@ -130,6 +130,32 @@ void main() {
       expect(result.metrics.restingHeartRate, 48);
     });
 
+    test('Schritte: 0 der bevorzugten Quelle (Uhr noch nicht synchronisiert) sperrt echte Werte nicht', () {
+      final garmin = DailyMetrics(day)
+        ..steps = 0
+        ..activeKilocalories = 0
+        ..totalKilocalories = 0;
+      final health = DailyMetrics(day)
+        ..steps = 5283
+        ..activeKilocalories = 310;
+      final result = MetricsMerge.merge(
+        {DataProvider.garmin: garmin, DataProvider.appleHealth: health},
+        day: day,
+        preferences: SourcePreferences(primary: DataProvider.garmin),
+      );
+      expect(result.metrics.steps, 5283);
+      expect(result.sources[DataKind.steps], DataProvider.appleHealth);
+      expect(result.metrics.activeKilocalories, 310);
+      // Haben alle Quellen nur 0, bleibt es bei der bevorzugten.
+      final quiet = MetricsMerge.merge(
+        {DataProvider.garmin: garmin, DataProvider.appleHealth: DailyMetrics(day)..steps = 0},
+        day: day,
+        preferences: SourcePreferences(primary: DataProvider.garmin),
+      );
+      expect(quiet.metrics.steps, 0);
+      expect(quiet.sources[DataKind.steps], DataProvider.garmin);
+    });
+
     test('weicht aus, wenn die bevorzugte Quelle keine Werte hat', () {
       final garmin = DailyMetrics(day)..steps = 9000;
       final health = DailyMetrics(day)..sleepSeconds = 6 * 3600;

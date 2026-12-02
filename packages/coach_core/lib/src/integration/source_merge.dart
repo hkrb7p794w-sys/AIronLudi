@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
+
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -44,15 +46,29 @@ abstract final class MetricsMerge {
     final sources = <DataKind, DataProvider>{};
     final connected = perProvider.keys.toSet();
     for (final kind in dailyKinds) {
-      for (final provider in preferences.order(kind, connected: connected)) {
-        final values = perProvider[provider];
-        if (values == null || !hasValues(kind, values)) continue;
-        copy(kind, from: values, into: metrics);
-        sources[kind] = provider;
-        break;
-      }
+      final order = preferences.order(kind, connected: connected);
+      // Zählwerte des Tages (Schritte, Kalorien): eine 0 der bevorzugten Quelle heißt meist „Uhr noch nicht
+      // synchronisiert“ – dann zählt die nächste Quelle mit einem echten Wert, sonst doch die 0.
+      final provider =
+          order.where((provider) => _counts(kind, perProvider[provider])).firstOrNull ??
+          order
+              .where((provider) => perProvider[provider] != null && hasValues(kind, perProvider[provider]!))
+              .firstOrNull;
+      if (provider == null) continue;
+      copy(kind, from: perProvider[provider]!, into: metrics);
+      sources[kind] = provider;
     }
     return MetricsMergeResult(metrics: metrics, sources: sources);
+  }
+
+  /// Werte, die mehr sind als eine 0 am Tagesbeginn (nur für Zählwerte; sonst wie [hasValues]).
+  static bool _counts(DataKind kind, DailyMetrics? m) {
+    if (m == null || !hasValues(kind, m)) return false;
+    return switch (kind) {
+      DataKind.steps => (m.steps ?? 0) > 0,
+      DataKind.calories => (m.activeKilocalories ?? 0) > 0 || (m.totalKilocalories ?? 0) > 0,
+      _ => true,
+    };
   }
 
   static bool hasValues(DataKind kind, DailyMetrics m) => switch (kind) {

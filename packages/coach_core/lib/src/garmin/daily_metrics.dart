@@ -385,7 +385,8 @@ abstract final class GarminMetricsParser {
       ..restingHeartRate = _positive(
         _first(record, ['restingHeartRate', 'restingHeartRateValue', 'currentDayRestingHeartRate']),
       )
-      ..steps = _nonNegative(_first(record, ['totalSteps']))
+      // Connect: `totalSteps`; Tageszusammenfassungen der Garmin-APIs („dailies“): `steps`.
+      ..steps = _nonNegative(_first(record, ['totalSteps', 'steps']))
       ..stressAverage = _nonNegative(_first(record, ['averageStressLevel', 'avgStressLevel']))
       ..bodyBatteryHigh = _nonNegative(_first(record, ['bodyBatteryHighestValue', 'highestBodyBattery']))
       ..bodyBatteryLow = _nonNegative(_first(record, ['bodyBatteryLowestValue', 'lowestBodyBattery']))

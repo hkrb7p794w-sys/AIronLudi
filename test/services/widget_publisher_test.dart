@@ -156,6 +156,18 @@ void main() {
     expect(vitals.averageHeartRate, 70);
   });
 
+  test('Aktivkalorien aus Gesamt- und Grundumsatz, wenn Garmin sie nicht direkt liefert', () async {
+    final host = DirectoryWidgetHost(folder);
+    await MetricsRepository(db).merge(
+      DailyMetrics(today)
+        ..trainingReadiness = 70
+        ..totalKilocalories = 2400
+        ..restingKilocalories = 1750,
+    );
+    await publisher(host).publish(now: now);
+    expect((await WidgetStore(host).loadSnapshot())!.vitals!.activeKilocalories, 650);
+  });
+
   test('ohne gemeinsamen Ordner oder vor dem Onboarding: nichts geschrieben', () async {
     final none = DirectoryWidgetHost(null);
     await publisher(none).publish(now: now);
