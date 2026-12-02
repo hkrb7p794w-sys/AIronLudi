@@ -218,7 +218,7 @@ void main() {
 
   test('Überschrift „Jetzt dran“: erledigt statt „Locker / verkürzt“ (Rückmeldung vom 02.12.2026)', () {
     final schedule = loadSchedule();
-    final monday = schedule.weeks[2].monday;
+    final monday = schedule.weeks[2].monday!;
     TodayPlan plan(CalendarDay day, {required bool done}) => TodayPlan(
       schedule: schedule,
       config: SeasonConfig.standard,

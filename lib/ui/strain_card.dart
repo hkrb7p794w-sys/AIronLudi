@@ -234,10 +234,7 @@ class DailyStrainDetails extends StatelessWidget {
                 LabeledRow(label: 'Quelle', value: strain.source.label),
                 // Im Ring kommt Krafttraining obendrauf; der Puls zeigt Muskelarbeit kaum.
                 if (strain.addsStrength)
-                  LabeledRow(
-                    label: 'Mit Kraft',
-                    value: '${TodayKpis.strain(strain).value} von 21',
-                  ),
+                  LabeledRow(label: 'Mit Kraft', value: '${TodayKpis.strain(strain).value} von 21'),
                 if (strain.heartRate case final result?) ...[
                   LabeledRow(
                     label: 'Ruhepuls · HFmax',
