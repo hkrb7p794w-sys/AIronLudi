@@ -510,3 +510,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Gym: Schalter „Gewichte automatisch anpassen“ (`GymSettings.adjustsWeights`, Standard an); aus: Vorbelegung aus Plan bzw. Routine, sonst wie beim letzten Mal – keine Steigerung, kein Wiedereinstieg mit −10 % | erledigt |
 | Widgets: Anzeigen frei wählbar (Katalog `WidgetTile`/`WidgetTiles`: Heute 4 Plätze, Übersicht 2 Zusatzwerte, Drei Ringe, Einzelringe, Sperrbildschirm) und Antippen je Anzeige mit eigenem Ziel (neue Routen `plan`, `week`, `sleep`, `bodyBattery`); iOS klein/Sperrbildschirm: ein Ziel je Widget | erledigt |
 | Widget-Darstellung Automatisch (Standard, hell/dunkel), Liquid Glass, Dunkel für alle Homescreen-Widgets; Anzeige „Leer (ausblenden)“; Android-Einstellungsmenü je Widget | erledigt |
+| Ring-Widgets: Ecken oben links/rechts frei wählbar (Standard Serie, Body Battery), neue Anzeige „Serie“ | erledigt |

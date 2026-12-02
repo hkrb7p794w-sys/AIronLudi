@@ -417,7 +417,7 @@ enum Style {
 /// direkt die passende Seite (Erfassen, Gym, Trainingsplan, Gesundheit …) statt „Heute“.
 enum WidgetTile: String, AppEnum, CaseIterable {
   case training, gym, calories, protein, water, week, bodyBattery, recovery, strain, sleep, hrv, steps, stress
-  case activeCalories, heartRate
+  case activeCalories, heartRate, streak
   /// Platz leer lassen (Anzeige ausblenden).
   case hidden
 
@@ -438,6 +438,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     .stress: "Stress",
     .activeCalories: "Aktivkalorien",
     .heartRate: "Ø Puls heute",
+    .streak: "Serie",
     .hidden: "Leer (ausblenden)",
   ]
 
@@ -459,6 +460,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .stress: "Stress"
     case .activeCalories: "Kalorien"
     case .heartRate: "Ø Puls"
+    case .streak: "Serie"
     case .hidden: ""
     }
   }
@@ -475,7 +477,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .recovery, .hrv, .steps, .stress, .heartRate: .health
     case .strain, .activeCalories: .today
     case .sleep: .sleep
-    case .hidden: .today
+    case .streak, .hidden: .today
     }
   }
 
@@ -608,6 +610,13 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.short = "\(Int(pulse.rounded()))"
       tile.tint = LockStyle.heart
       tile.active = true
+    case .streak:
+      guard let streak = snapshot.streak, streak.days > 0 else { break }
+      tile.value = streak.days == 1 ? "1 Tag" : "\(streak.days) Tage"
+      tile.short = "\(streak.days)"
+      tile.fraction = 1
+      tile.tint = streak.activeToday ? RingStyle.flame : .secondary
+      tile.active = true
     case .hidden:
       tile.value = ""
       tile.short = ""
@@ -644,6 +653,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .stress: "gauge.with.needle"
     case .activeCalories: "flame.fill"
     case .heartRate: "heart.fill"
+    case .streak: "flame.fill"
     case .hidden: "circle.dashed"
     }
   }
@@ -1295,7 +1305,10 @@ struct VitalsWidgetIntent: WidgetConfigurationIntent {
   @Parameter(title: "Zusatzwert links", default: .hrv) var leftDetail: WidgetTile
   @Parameter(title: "Zusatzwert rechts", default: .activeCalories) var rightDetail: WidgetTile
 
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 }
 
@@ -1307,7 +1320,10 @@ struct RingsOverviewIntent: WidgetConfigurationIntent {
   @Parameter(title: "Ring 2", default: .recovery) var slot2: WidgetTile
   @Parameter(title: "Ring 3", default: .strain) var slot3: WidgetTile
 
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 
   var slots: [WidgetTile] { [slot1, slot2, slot3] }
@@ -1317,27 +1333,39 @@ struct RingsOverviewIntent: WidgetConfigurationIntent {
 struct SleepRingIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Schlaf"
   @Parameter(title: "Anzeige", default: .sleep) var tile: WidgetTile
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 }
 
 struct RecoveryRingIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Erholung"
   @Parameter(title: "Anzeige", default: .recovery) var tile: WidgetTile
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 }
 
 struct FitnessAgeIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Fitnessalter"
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 }
 
 struct StrainRingIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Belastung"
   @Parameter(title: "Anzeige", default: .strain) var tile: WidgetTile
+  @Parameter(title: "Oben links", default: .streak) var topLeft: WidgetTile
+  @Parameter(title: "Oben rechts", default: .bodyBattery) var topRight: WidgetTile
   @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  var corners: (left: WidgetTile, right: WidgetTile) { (topLeft, topRight) }
   init() {}
 }
 
@@ -1350,7 +1378,7 @@ struct VitalsHomeWidget: Widget {
     ) { entry in
       VitalsWidgetView(
         display: entry.display, showsDetails: entry.config.showsDetails,
-        details: (entry.config.leftDetail, entry.config.rightDetail)
+        details: (entry.config.leftDetail, entry.config.rightDetail), corners: entry.config.corners
       )
       .widgetURL(AppRoute.today.url)
       .widgetBackground(entry.config.style)
@@ -1368,7 +1396,7 @@ struct RingsOverviewWidget: Widget {
       kind: WidgetStore.Kind.rings, intent: RingsOverviewIntent.self,
       provider: ConfiguredHomeProvider<RingsOverviewIntent>()
     ) { entry in
-      RingsOverviewView(display: entry.display, slots: entry.config.slots)
+      RingsOverviewView(display: entry.display, slots: entry.config.slots, corners: entry.config.corners)
         .widgetURL(AppRoute.today.url)
         .widgetBackground(entry.config.style)
     }
@@ -1383,7 +1411,7 @@ struct SleepRingWidget: Widget {
     AppIntentConfiguration(
       kind: WidgetStore.Kind.sleepRing, intent: SleepRingIntent.self, provider: ConfiguredHomeProvider<SleepRingIntent>()
     ) { entry in
-      SingleRingView(display: entry.display, tile: entry.config.tile)
+      SingleRingView(display: entry.display, tile: entry.config.tile, corners: entry.config.corners)
         .widgetURL(entry.config.tile.route.url)
         .widgetBackground(entry.config.style)
     }
@@ -1398,7 +1426,7 @@ struct RecoveryRingWidget: Widget {
     AppIntentConfiguration(
       kind: WidgetStore.Kind.recoveryRing, intent: RecoveryRingIntent.self, provider: ConfiguredHomeProvider<RecoveryRingIntent>()
     ) { entry in
-      SingleRingView(display: entry.display, tile: entry.config.tile)
+      SingleRingView(display: entry.display, tile: entry.config.tile, corners: entry.config.corners)
         .widgetURL(entry.config.tile.route.url)
         .widgetBackground(entry.config.style)
     }
@@ -1413,7 +1441,7 @@ struct StrainRingWidget: Widget {
     AppIntentConfiguration(
       kind: WidgetStore.Kind.strainRing, intent: StrainRingIntent.self, provider: ConfiguredHomeProvider<StrainRingIntent>()
     ) { entry in
-      SingleRingView(display: entry.display, tile: entry.config.tile)
+      SingleRingView(display: entry.display, tile: entry.config.tile, corners: entry.config.corners)
         .widgetURL(entry.config.tile.route.url)
         .widgetBackground(entry.config.style)
     }
@@ -1428,7 +1456,7 @@ struct FitnessAgeWidget: Widget {
     AppIntentConfiguration(
       kind: WidgetStore.Kind.fitnessAge, intent: FitnessAgeIntent.self, provider: ConfiguredHomeProvider<FitnessAgeIntent>()
     ) { entry in
-      FitnessAgeView(display: entry.display)
+      FitnessAgeView(display: entry.display, corners: entry.config.corners)
         .widgetURL(AppRoute.health.url)
         .widgetBackground(entry.config.style)
     }
@@ -1504,39 +1532,58 @@ struct RingValueText: View {
   }
 }
 
-/// Kopfzeile: Serie mit Flamme links, Body Battery rechts; klein Symbol über dem Wert, mittelgroß nebeneinander.
+/// Kopfzeile der Ring-Widgets: oben links und rechts je eine frei wählbare Anzeige (Standard: Serie und Body
+/// Battery); klein Symbol über dem Wert, mittelgroß nebeneinander und einzeln antippbar.
 struct RingHeader: View {
   let display: WidgetSnapshot.Display
   var stacked: Bool
   var title: String?
+  var corners: (left: WidgetTile, right: WidgetTile) = (.streak, .bodyBattery)
+  /// Mittelgroß: jede Ecke öffnet ihre Seite (kleine Widgets haben unter iOS nur ein Ziel).
+  var links = false
 
   var body: some View {
-    let streak = display.snapshot.streak.flatMap { $0.days > 0 ? $0 : nil }
-    let battery = display.healthIsOld ? nil : display.snapshot.health(.bodyBattery)?.gauge
     HStack(alignment: .top) {
-      if let streak {
-        pair(
-          symbol: Image(systemName: "flame.fill"), symbolColor: streak.activeToday ? RingStyle.flame : .secondary,
-          text: "\(streak.days)", alignment: .leading, symbolFirst: true
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Serie: \(streak.days) Tage")
-      }
+      corner(corners.left, trailing: false)
       Spacer(minLength: 4)
       if let title {
         Text(title).font(.caption.weight(.medium)).tracking(2).foregroundStyle(.secondary).lineLimit(1)
         Spacer(minLength: 4)
       }
-      if let battery {
-        pair(
-          symbol: Image(systemName: RingStyle.batterySymbol(battery)), symbolColor: .primary,
-          text: "\(Int(battery.rounded())) %", alignment: .trailing, symbolFirst: stacked
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Body Battery \(Int(battery.rounded())) Prozent")
-      }
+      corner(corners.right, trailing: true)
     }
     .font(.caption.weight(.semibold))
+  }
+
+  /// Eine Ecke; ohne Wert (oder „Leer“) bleibt sie frei.
+  @ViewBuilder private func corner(_ tile: WidgetTile, trailing: Bool) -> some View {
+    let value = tile.value(in: display)
+    if tile != .hidden, value.active {
+      let content = pair(
+        symbol: Image(systemName: symbol(tile, value)), symbolColor: color(tile, value), text: text(tile, value),
+        alignment: trailing ? .trailing : .leading, symbolFirst: !trailing || stacked
+      )
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(tile.title) \(value.value)")
+      if links {
+        Link(destination: value.route.url) { content }
+      } else {
+        content
+      }
+    }
+  }
+
+  private func symbol(_ tile: WidgetTile, _ value: TileValue) -> String {
+    tile == .bodyBattery ? RingStyle.batterySymbol((value.fraction ?? 0) * 100) : tile.symbol
+  }
+
+  /// Body Battery wie das Batteriesymbol der Statusleiste neutral, sonst in der Farbe der Anzeige.
+  private func color(_ tile: WidgetTile, _ value: TileValue) -> Color {
+    tile == .bodyBattery ? .primary : value.tint
+  }
+
+  private func text(_ tile: WidgetTile, _ value: TileValue) -> String {
+    tile == .bodyBattery ? "\(value.short) %" : value.short
   }
 
   @ViewBuilder private func pair(
@@ -1614,6 +1661,7 @@ struct VitalsWidgetView: View {
   let display: WidgetSnapshot.Display?
   var showsDetails = true
   var details: (left: WidgetTile, right: WidgetTile) = (.hrv, .activeCalories)
+  var corners: (left: WidgetTile, right: WidgetTile) = (.streak, .bodyBattery)
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
@@ -1623,7 +1671,7 @@ struct VitalsWidgetView: View {
         ZStack {
           VitalsRings(vitals: vitals, size: 84)
           VStack {
-            RingHeader(display: display, stacked: true)
+            RingHeader(display: display, stacked: true, corners: corners)
             Spacer(minLength: 0)
             HStack(alignment: .lastTextBaseline) {
               RingValueText(text: vitals.recovery, size: 20, color: recoveryColor)
@@ -1637,7 +1685,7 @@ struct VitalsWidgetView: View {
       } else {
         // Mittelgroß: jeder Bereich öffnet seine Seite (Erholung → Gesundheit, Belastung → Heute, Zusatzwerte → ihr Ziel).
         VStack(spacing: 0) {
-          RingHeader(display: display, stacked: false)
+          RingHeader(display: display, stacked: false, corners: corners, links: true)
           HStack(spacing: 12) {
             column(
               value: vitals.recovery, title: "Erholung", color: recoveryColor, route: WidgetTile.recovery.route,
@@ -1688,11 +1736,12 @@ struct VitalsWidgetView: View {
 struct RingsOverviewView: View {
   let display: WidgetSnapshot.Display?
   var slots: [WidgetTile] = [.sleep, .recovery, .strain]
+  var corners: (left: WidgetTile, right: WidgetTile) = (.streak, .bodyBattery)
 
   var body: some View {
     if let display, display.snapshot.vitals != nil {
       VStack(spacing: 6) {
-        RingHeader(display: display, stacked: false, title: "AIRONLUDI")
+        RingHeader(display: display, stacked: false, title: "AIRONLUDI", corners: corners, links: true)
         HStack(spacing: 0) {
           ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { _, tile in
             let value = tile.value(in: display)
@@ -1725,6 +1774,7 @@ struct RingsOverviewView: View {
 struct SingleRingView: View {
   let display: WidgetSnapshot.Display?
   let tile: WidgetTile
+  var corners: (left: WidgetTile, right: WidgetTile) = (.streak, .bodyBattery)
 
   var body: some View {
     if let display, display.snapshot.vitals != nil {
@@ -1736,7 +1786,7 @@ struct SingleRingView: View {
         }
         .frame(width: 84, height: 84)
         VStack {
-          RingHeader(display: display, stacked: true)
+          RingHeader(display: display, stacked: true, corners: corners)
           Spacer(minLength: 0)
           HStack(spacing: 8) {
             RingBadge()
@@ -1757,6 +1807,7 @@ struct SingleRingView: View {
 /// Fitnessalter der Uhr mit dem Abstand zum Lebensalter: Kreis mit grünem Leuchtrand in der Mitte, Text darin.
 struct FitnessAgeView: View {
   let display: WidgetSnapshot.Display?
+  var corners: (left: WidgetTile, right: WidgetTile) = (.streak, .bodyBattery)
 
   private static let green = Color.adaptive(light: (0.08, 0.55, 0.33), dark: (0.4, 0.85, 0.6))
   private static let size: CGFloat = 92
@@ -1783,7 +1834,7 @@ struct FitnessAgeView: View {
         }
         .frame(width: Self.size, height: Self.size)
         VStack {
-          RingHeader(display: display, stacked: true)
+          RingHeader(display: display, stacked: true, corners: corners)
           Spacer(minLength: 0)
           HStack {
             RingBadge()

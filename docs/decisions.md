@@ -2057,3 +2057,13 @@ feste dunkle Karte, passten aber nicht zu den übrigen Widgets im hellen Design.
 - **Mehrere Benutzer:** Die Einstellung gehört zum platzierten Widget (iOS speichert sie selbst, Android je
   Widget-ID); die Werte kommen immer vom angemeldeten Benutzer – beim Benutzerwechsel wird der Stand geleert und neu
   geschrieben (`UserSession`).
+
+## 2026-12-02 – Ecken oben links und rechts der Ring-Widgets wählbar
+
+Rückmeldung des Nutzers: In der Übersicht ließen sich die Anzeigen oben links (Serie) und oben rechts (Body Battery)
+nicht anpassen.
+
+- Neue Plätze „Oben links“ (Standard Serie) und „Oben rechts“ (Standard Body Battery) für alle Ring-Widgets
+  (Übersicht, Drei Ringe, Schlaf/Erholung/Belastung, Fitnessalter); jede Anzeige des Katalogs oder „Leer“.
+- Neue Anzeige „Serie“ im Katalog (`streak`), auch für alle anderen Plätze nutzbar.
+- Mittelgroß (iOS) und immer unter Android öffnet jede Ecke ihre Seite; ohne Wert bleibt die Ecke frei.

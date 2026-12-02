@@ -165,6 +165,13 @@ class WidgetDisplay(context: Context) {
     val healthIsOld = day != null && today.isAfter(day)
     private val pendingWater = WidgetData.pendingWater(context, today)
 
+    /** Tage der Serie (ohne Anzeige `null`): am Folgetag läuft sie weiter, älter ist sie unbekannt. */
+    fun streakDays(key: String = "streak"): Int? {
+        val streak = snapshot?.optJSONObject(key) ?: return null
+        if (day == null || (!isCurrent && day.plusDays(1) != today)) return null
+        return streak.optInt("days").takeIf { it > 0 }
+    }
+
     /** Serie („🔥 5“) – am Folgetag läuft sie weiter, älter ist sie unbekannt. */
     fun streak(key: String): String? {
         val streak = snapshot?.optJSONObject(key) ?: return null
@@ -353,6 +360,7 @@ object WidgetTiles {
         "stress" to "Stress",
         "activeCalories" to "Aktivkalorien",
         "heartRate" to "Ø Puls heute",
+        "streak" to "Serie",
         "hidden" to "Leer (ausblenden)",
     )
 
@@ -371,6 +379,7 @@ object WidgetTiles {
         "steps" -> "Schritte"
         "stress" -> "Stress"
         "heartRate" -> "Ø Puls"
+        "streak" -> "Serie"
         "hidden" -> ""
         else -> key
     }
@@ -383,7 +392,7 @@ object WidgetTiles {
         "week" -> "week"
         "bodyBattery" -> "bodyBattery"
         "sleep" -> "sleep"
-        "strain", "activeCalories" -> "today"
+        "strain", "activeCalories", "streak" -> "today"
         else -> "health"
     }
 
@@ -517,6 +526,14 @@ object WidgetTiles {
             } ?: empty
             "heartRate" -> number(vitals, "averageHeartRate")?.let {
                 empty.copy(fraction = 1.0, color = heart, value = "${it.roundToInt()} bpm", short = "${it.roundToInt()}")
+            } ?: empty
+            "streak" -> display.streakDays()?.let {
+                empty.copy(
+                    fraction = 1.0,
+                    color = Color.rgb(255, 107, 51),
+                    value = if (it == 1) "1 Tag" else "$it Tage",
+                    short = "$it",
+                )
             } ?: empty
             "hidden" -> empty.copy(title = "", value = "", short = "")
             else -> empty
@@ -663,7 +680,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
             if (style == "dark" && !display.night) WidgetStyles.forceDarkText(views)
             val dark = style == "dark" || display.night
             val vitals = display.vitals
-            header(views, display)
+            header(context, views, display, id)
             if (vitals == null) {
                 views.show(
                     R.id.widget_headline,
@@ -713,12 +730,26 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
             else -> WidgetColors.neutral
         }
 
-        /** Serie und Body Battery oben (vom Vortag keine Body Battery). */
-        fun header(views: RemoteViews, display: WidgetDisplay) {
-            views.show(R.id.ring_streak, display.streak("streak"))
-            val battery = if (display.healthIsOld) null else CoachWidget.healthItem(display, "bodyBattery")
-                ?.optDouble("gauge", Double.NaN)?.takeUnless { it.isNaN() }
-            views.show(R.id.ring_battery, battery?.let { "${it.roundToInt()} % 🔋" })
+        /**
+         * Ecken oben links und rechts: frei wählbare Anzeigen (Standard Serie und Body Battery), antippen öffnet ihre
+         * Seite. Ohne Wert (oder „Leer“) bleibt die Ecke frei.
+         */
+        fun header(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
+            val corners = listOf(
+                Triple(R.id.ring_streak, WidgetSettings.string(context, id, "topLeft", "streak"), 330),
+                Triple(R.id.ring_battery, WidgetSettings.string(context, id, "topRight", "bodyBattery"), 331),
+            )
+            for ((view, key, code) in corners) {
+                val tile = WidgetTiles.value(display, key)
+                val text = when {
+                    key == "hidden" || tile.short == "–" -> null
+                    key == "streak" -> "🔥 ${tile.short}"
+                    key == "bodyBattery" -> if (view == R.id.ring_battery) "${tile.short} % 🔋" else "🔋 ${tile.short} %"
+                    else -> "${tile.title} ${tile.short}"
+                }
+                views.show(view, text)
+                if (text != null) views.setOnClickPendingIntent(view, WidgetData.open(context, tile.route, code))
+            }
         }
 
         /** Wert, Anteil und Farbe eines Rings aus `vitals` (`recovery`, `strain`, `sleep`). */
@@ -1209,6 +1240,10 @@ class WidgetConfigActivity : Activity() {
     private fun entriesFor(provider: String): Pair<String, List<ConfigEntry>>? {
         val style = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.withoutDark)
         val ringStyle = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.all)
+        val corners = listOf(
+            ConfigEntry.Tile("topLeft", "streak", "Oben links"),
+            ConfigEntry.Tile("topRight", "bodyBattery", "Oben rechts"),
+        )
         return when (provider) {
             "TodayWidget" -> "Heute" to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Anzeige ${index + 1}")
@@ -1217,15 +1252,15 @@ class WidgetConfigActivity : Activity() {
                 ConfigEntry.Tile("leftDetail", "hrv", "Zusatzwert links"),
                 ConfigEntry.Tile("rightDetail", "activeCalories", "Zusatzwert rechts"),
                 ConfigEntry.Toggle("showsDetails", "Zusatzwerte zeigen"),
-                ringStyle,
-            )
+            ) + corners + ringStyle
             "RingsOverviewWidget" -> "Drei Ringe" to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Ring ${index + 1}")
-            } + ringStyle
-            "SleepRingWidget" -> "Schlaf" to listOf(ConfigEntry.Tile("tile", "sleep", "Anzeige"), ringStyle)
-            "RecoveryRingWidget" -> "Erholung" to listOf(ConfigEntry.Tile("tile", "recovery", "Anzeige"), ringStyle)
-            "StrainRingWidget" -> "Belastung" to listOf(ConfigEntry.Tile("tile", "strain", "Anzeige"), ringStyle)
-            "FitnessAgeWidget" -> "Fitnessalter" to listOf(ringStyle)
+            } + corners + ringStyle
+            "SleepRingWidget" -> "Schlaf" to listOf(ConfigEntry.Tile("tile", "sleep", "Anzeige")) + corners + ringStyle
+            "RecoveryRingWidget" -> "Erholung" to
+                listOf(ConfigEntry.Tile("tile", "recovery", "Anzeige")) + corners + ringStyle
+            "StrainRingWidget" -> "Belastung" to listOf(ConfigEntry.Tile("tile", "strain", "Anzeige")) + corners + ringStyle
+            "FitnessAgeWidget" -> "Fitnessalter" to corners + ringStyle
             "NutritionWidget" -> "Ernährung" to listOf(
                 ConfigEntry.Choice(
                     "display",
