@@ -241,6 +241,9 @@ void main() {
         activeKilocalories: 1079,
         fitnessAge: 25.6,
         age: 31,
+        steps: 5283,
+        stress: 31,
+        averageHeartRate: 72,
       ),
     );
 
@@ -266,6 +269,9 @@ void main() {
         activeKilocalories: 1078.6,
         fitnessAge: 25.64,
         age: 31,
+        steps: 5283.4,
+        stress: 30.6,
+        averageHeartRate: 71.8,
       );
       expect(vitals.recovery, const WidgetRingValue(value: '69 %', fraction: 0.69, status: KpiStatus.good));
       expect(vitals.sleep?.value, '82');
@@ -273,6 +279,7 @@ void main() {
       expect(vitals.activeKilocalories, 1079);
       expect(vitals.fitnessAge, 25.6);
       expect(vitals.yearsYounger, 5.4);
+      expect((vitals.steps, vitals.stress, vitals.averageHeartRate), (5283, 31, 72));
       final json = vitals.toJson();
       // Flach wie in Swift und Kotlin gelesen.
       expect(json['recoveryStatus'], 'good');
@@ -286,7 +293,10 @@ void main() {
         ..remove('sleepFraction')
         ..remove('sleepStatus')
         ..remove('fitnessAge')
-        ..remove('age');
+        ..remove('age')
+        ..remove('steps')
+        ..remove('stress')
+        ..remove('averageHeartRate');
       final read = WidgetVitals.fromJson(first)!;
       expect(read.sleep, isNull);
       expect(read.yearsYounger, isNull);

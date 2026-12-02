@@ -579,11 +579,19 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// Fitnessalter der Uhr und Lebensalter (für „x Jahre jünger“).
     public var fitnessAge: Double?
     public var age: Int?
+    /// Schritte, Stress-Durchschnitt (0–100) und Ø-Puls von heute (Sperrbildschirm).
+    public var steps: Double?
+    public var stress: Double?
+    public var averageHeartRate: Double?
+
+    /// Schrittziel der Anzeige (wie `WidgetVitals.stepGoal`).
+    public static let stepGoal = 10_000.0
 
     public init(
       recovery: String, recoveryFraction: Double, recoveryStatus: KpiStatus, strain: String, strainFraction: Double,
       strainStatus: KpiStatus, sleep: String? = nil, sleepFraction: Double? = nil, sleepStatus: KpiStatus? = nil,
-      hrv: Double? = nil, activeKilocalories: Double? = nil, fitnessAge: Double? = nil, age: Int? = nil
+      hrv: Double? = nil, activeKilocalories: Double? = nil, fitnessAge: Double? = nil, age: Int? = nil,
+      steps: Double? = nil, stress: Double? = nil, averageHeartRate: Double? = nil
     ) {
       self.recovery = recovery
       self.recoveryFraction = recoveryFraction
@@ -598,6 +606,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
       self.activeKilocalories = activeKilocalories
       self.fitnessAge = fitnessAge
       self.age = age
+      self.steps = steps
+      self.stress = stress
+      self.averageHeartRate = averageHeartRate
     }
 
     /// Jahre jünger (positiv) bzw. älter (negativ) als das Lebensalter.

@@ -132,7 +132,10 @@ void main() {
         ..sleepScore = 82
         ..hrvLastNightAverage = 51
         ..activeKilocalories = 1079
-        ..dayStrain = 14.2,
+        ..dayStrain = 14.2
+        ..steps = 5283
+        ..stressAverage = 31
+        ..heartRateCurve = const [HeartRateSample(minute: 0, bpm: 60), HeartRateSample(minute: 2, bpm: 80)],
     );
     await publisher(host).publish(now: now);
     final vitals = (await WidgetStore(host).loadSnapshot())!.vitals!;
@@ -147,6 +150,10 @@ void main() {
     // Jüngster Wert der Uhr; ohne Garmin-Profil kein Lebensalter.
     expect(vitals.fitnessAge, 25.6);
     expect(vitals.age, isNull);
+    // Sperrbildschirm: Schritte, Stress und Ø-Puls von heute.
+    expect(vitals.steps, 5283);
+    expect(vitals.stress, 31);
+    expect(vitals.averageHeartRate, 70);
   });
 
   test('ohne gemeinsamen Ordner oder vor dem Onboarding: nichts geschrieben', () async {

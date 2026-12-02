@@ -288,6 +288,9 @@ final class WidgetPublisher {
         activeKilocalories: todayMetrics?.activeKilocalories,
         fitnessAge: fitnessAge,
         age: garminProfile()?.ageOn(today),
+        steps: todayMetrics?.steps,
+        stress: todayMetrics?.stressAverage,
+        averageHeartRate: todayMetrics?.heartRateCurve?.map((sample) => sample.bpm).average,
       );
     }
 

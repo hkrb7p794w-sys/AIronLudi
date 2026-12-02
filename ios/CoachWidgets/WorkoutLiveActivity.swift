@@ -10,6 +10,7 @@ struct CoachWidgetsBundle: WidgetBundle {
     MealsLiveActivity()
     TodayHomeWidget()
     RingWidgets().body
+    LockWidgets().body
     NutritionHomeWidget()
     MealsHomeWidget()
     HealthHomeWidget()

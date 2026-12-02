@@ -1408,6 +1408,274 @@ struct FitnessAgeView: View {
   }
 }
 
+// MARK: - Sperrbildschirm-Widgets (Schlaf, Erholung, Belastung, Stress, Schritte, Zusammenfassungen)
+
+/// Sperrbildschirm-Widgets mit den Werten der Ring-Widgets; eigenes Bündel wegen der Grenze von `WidgetBundleBuilder`.
+struct LockWidgets: WidgetBundle {
+  var body: some Widget {
+    LockSleepWidget()
+    LockRecoveryWidget()
+    LockStrainWidget()
+    LockStressWidget()
+    LockStepsWidget()
+    LockDailySummaryWidget()
+    LockPerformanceWidget()
+  }
+}
+
+/// Werte für den Sperrbildschirm: Symbol, Text, Anteil und Farbe (Farbe nur, wo iOS farbig zeichnet).
+enum LockMetric: String {
+  case sleep, recovery, strain, stress, steps
+
+  var title: String {
+    switch self {
+    case .sleep: "Schlaf"
+    case .recovery: "Erholung"
+    case .strain: "Belastung"
+    case .stress: "Stress"
+    case .steps: "Schritte"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .sleep: "moon.fill"
+    case .recovery: "figure.mind.and.body"
+    case .strain: "figure.strengthtraining.traditional"
+    case .stress: "gauge.with.needle"
+    case .steps: "shoeprints.fill"
+    }
+  }
+
+  var description: String {
+    switch self {
+    case .sleep: "Schlaf der letzten Nacht."
+    case .recovery: "Erholung von heute."
+    case .strain: "Belastung von heute (0–21)."
+    case .stress: "Stress-Durchschnitt von heute (0–100)."
+    case .steps: "Schritte von heute mit Ziel 10.000."
+    }
+  }
+
+  var kind: String { "io.github.hkrb7p794w.coach.widget.lock.\(rawValue)" }
+
+  var route: AppRoute {
+    switch self {
+    case .strain, .steps: .today
+    case .sleep, .recovery, .stress: .health
+    }
+  }
+
+  func value(_ vitals: WidgetSnapshot.Vitals) -> (text: String, fraction: Double?, color: Color) {
+    switch self {
+    case .sleep:
+      (vitals.sleep ?? "–", vitals.sleepFraction, RingStyle.sleep)
+    case .recovery:
+      (vitals.recovery, vitals.recoveryFraction, RingStyle.color(vitals.recoveryStatus))
+    case .strain:
+      (vitals.strain, vitals.strainFraction, RingStyle.strain)
+    case .stress:
+      (
+        vitals.stress.map { "\(Int($0.rounded()))" } ?? "–", vitals.stress.map { min(max($0 / 100, 0), 1) },
+        LockStyle.stress
+      )
+    case .steps:
+      (
+        vitals.steps.map(GermanFormat.grouped) ?? "–",
+        vitals.steps.map { min($0 / WidgetSnapshot.Vitals.stepGoal, 1) }, LockStyle.steps
+      )
+    }
+  }
+}
+
+enum LockStyle {
+  static let stress = Color(red: 1, green: 0.62, blue: 0.25)
+  static let steps = Color(red: 0.36, green: 0.86, blue: 0.29)
+  static let kcal = Color(red: 1, green: 0.42, blue: 0.2)
+  static let hrv = Color(red: 0.55, green: 0.67, blue: 0.95)
+  static let heart = Color(red: 1, green: 0.33, blue: 0.4)
+}
+
+/// Farbe nur bei farbiger Darstellung (z. B. StandBy); auf dem Sperrbildschirm zeichnet iOS einfarbig.
+private struct LockTint: ViewModifier {
+  let color: Color
+  @Environment(\.widgetRenderingMode) private var mode
+
+  func body(content: Content) -> some View {
+    content.tint(mode == .fullColor ? color : .primary)
+  }
+}
+
+extension View {
+  fileprivate func lockTint(_ color: Color) -> some View { modifier(LockTint(color: color)) }
+
+  fileprivate func lockWidgetStyle(_ route: AppRoute) -> some View {
+    self
+      .widgetURL(route.url)
+      .containerBackground(for: .widget) { AccessoryWidgetBackground() }
+  }
+}
+
+/// Ein Wert im runden Sperrbildschirm-Widget: Ring (Stress als offener Bogen), Symbol und Wert.
+private func lockMetricConfiguration(_ metric: LockMetric) -> some WidgetConfiguration {
+  StaticConfiguration(kind: metric.kind, provider: StaticHomeProvider()) { entry in
+    LockMetricView(display: entry.display, metric: metric).lockWidgetStyle(metric.route)
+  }
+  .configurationDisplayName(metric.title)
+  .description(metric.description)
+  .supportedFamilies([.accessoryCircular])
+}
+
+struct LockSleepWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.sleep) }
+}
+
+struct LockRecoveryWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.recovery) }
+}
+
+struct LockStrainWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.strain) }
+}
+
+struct LockStressWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.stress) }
+}
+
+struct LockStepsWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.steps) }
+}
+
+struct LockMetricView: View {
+  let display: WidgetSnapshot.Display?
+  let metric: LockMetric
+
+  var body: some View {
+    if let vitals = display?.snapshot.vitals {
+      let value = metric.value(vitals)
+      Group {
+        if metric == .stress {
+          Gauge(value: value.fraction ?? 0) {
+            Image(systemName: metric.symbol)
+          } currentValueLabel: {
+            label(value.text)
+          }
+          .gaugeStyle(.accessoryCircular)
+        } else {
+          Gauge(value: value.fraction ?? 0) {
+            Text(metric.title)
+          } currentValueLabel: {
+            label(value.text)
+          }
+          .gaugeStyle(.accessoryCircularCapacity)
+        }
+      }
+      .lockTint(value.color)
+      .widgetAccentable()
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(metric.title) \(value.text)")
+    } else {
+      VStack(spacing: 1) {
+        Image(systemName: metric.symbol).font(.system(size: 12, weight: .semibold))
+        Text("–").font(.system(size: 14, weight: .bold))
+      }
+      .accessibilityLabel("\(metric.title): AIronLudi öffnen")
+    }
+  }
+
+  private func label(_ text: String) -> some View {
+    VStack(spacing: 0) {
+      Image(systemName: metric.symbol).font(.system(size: 11, weight: .semibold))
+      Text(text).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+    }
+    .padding(.horizontal, 4)
+  }
+}
+
+/// Drei Werte nebeneinander mit Trennlinien (Zusammenfassung und Leistung).
+private struct LockColumns: View {
+  let items: [(symbol: String, text: String, color: Color, label: String)]
+  @Environment(\.widgetRenderingMode) private var mode
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+        if index > 0 {
+          Rectangle().fill(.primary.opacity(0.3)).frame(width: 0.5).padding(.vertical, 6)
+        }
+        VStack(spacing: 3) {
+          Image(systemName: item.symbol).font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(mode == .fullColor ? item.color : .primary)
+            .widgetAccentable()
+          Text(item.text).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.label) \(item.text)")
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// Schlaf, Erholung und Belastung in einer Zeile.
+struct LockDailySummaryWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.summary", provider: StaticHomeProvider()) {
+      entry in
+      Group {
+        if let vitals = entry.display?.snapshot.vitals {
+          LockColumns(
+            items: [LockMetric.sleep, .recovery, .strain].map { metric in
+              let value = metric.value(vitals)
+              return (symbol: metric.symbol, text: value.text, color: value.color, label: metric.title)
+            })
+        } else {
+          Text("AIronLudi öffnen").font(.caption.bold())
+        }
+      }
+      .lockWidgetStyle(.today)
+    }
+    .configurationDisplayName("Tageszusammenfassung")
+    .description("Schlaf, Erholung und Belastung von heute.")
+    .supportedFamilies([.accessoryRectangular])
+  }
+}
+
+/// Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.
+struct LockPerformanceWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.performance", provider: StaticHomeProvider()) {
+      entry in
+      Group {
+        if let vitals = entry.display?.snapshot.vitals {
+          LockColumns(items: [
+            (
+              symbol: "flame", text: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–",
+              color: LockStyle.kcal, label: "Kalorien"
+            ),
+            (
+              symbol: "waveform.path.ecg", text: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–",
+              color: LockStyle.hrv, label: "HRV"
+            ),
+            (
+              symbol: "heart", text: vitals.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "–",
+              color: LockStyle.heart, label: "Ø Puls"
+            ),
+          ])
+        } else {
+          Text("AIronLudi öffnen").font(.caption.bold())
+        }
+      }
+      .lockWidgetStyle(.today)
+    }
+    .configurationDisplayName("Leistung")
+    .description("Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.")
+    .supportedFamilies([.accessoryRectangular])
+  }
+}
+
 // MARK: - Vorschau in der Widget-Galerie
 
 enum SampleSnapshot {
@@ -1445,7 +1713,7 @@ extension WidgetSnapshot {
     copy.vitals = Vitals(
       recovery: "87 %", recoveryFraction: 0.87, recoveryStatus: .good, strain: "15,6", strainFraction: 15.6 / 21,
       strainStatus: .moderate, sleep: "82", sleepFraction: 0.82, sleepStatus: .good, hrv: 52,
-      activeKilocalories: 2_300, fitnessAge: 25.6, age: 31)
+      activeKilocalories: 2_300, fitnessAge: 25.6, age: 31, steps: 5_283, stress: 31, averageHeartRate: 74)
     return copy
   }
 }

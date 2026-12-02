@@ -553,7 +553,13 @@ final class WidgetVitals {
     this.activeKilocalories,
     this.fitnessAge,
     this.age,
+    this.steps,
+    this.stress,
+    this.averageHeartRate,
   });
+
+  /// Schrittziel der Sperrbildschirm-Anzeige (die App kennt kein eigenes Schrittziel).
+  static const stepGoal = 10000.0;
 
   /// Aus den Ringen der Seite „Heute“; [hrv] in ms, [activeKilocalories] des Tages, [age] in Jahren.
   factory WidgetVitals.from({
@@ -564,6 +570,9 @@ final class WidgetVitals {
     double? activeKilocalories,
     double? fitnessAge,
     int? age,
+    double? steps,
+    double? stress,
+    double? averageHeartRate,
   }) => WidgetVitals(
     recovery: WidgetRingValue.of(recovery),
     strain: WidgetRingValue.of(strain),
@@ -572,6 +581,9 @@ final class WidgetVitals {
     activeKilocalories: activeKilocalories?.roundToDouble(),
     fitnessAge: fitnessAge == null ? null : (fitnessAge * 10).roundToDouble() / 10,
     age: age,
+    steps: steps?.roundToDouble(),
+    stress: stress?.roundToDouble(),
+    averageHeartRate: averageHeartRate?.roundToDouble(),
   );
 
   final WidgetRingValue recovery;
@@ -585,6 +597,11 @@ final class WidgetVitals {
   /// Fitnessalter der Uhr (eine Nachkommastelle); [age] das Lebensalter für „x Jahre jünger“.
   final double? fitnessAge;
   final int? age;
+
+  /// Schritte heute, Stress-Durchschnitt heute (0–100, Garmin) und Ø-Puls heute (aus dem Pulsverlauf).
+  final double? steps;
+  final double? stress;
+  final double? averageHeartRate;
 
   /// Jahre jünger (positiv) bzw. älter (negativ) als das Lebensalter.
   double? get yearsYounger {
@@ -604,6 +621,9 @@ final class WidgetVitals {
     'activeKilocalories': ?activeKilocalories,
     'fitnessAge': ?fitnessAge,
     'age': ?age,
+    'steps': ?steps,
+    'stress': ?stress,
+    'averageHeartRate': ?averageHeartRate,
   };
 
   static KpiStatus? _status(Object? value) => KpiStatus.values.firstWhereOrNull((status) => status.name == value);
@@ -627,7 +647,21 @@ final class WidgetVitals {
     final (kcalOk, kcal) = _opt(json['activeKilocalories'], _num);
     final (fitnessOk, fitnessAge) = _opt(json['fitnessAge'], _num);
     final (ageOk, age) = _opt(json['age'], _int);
-    if (recovery == null || strain == null || !sleepOk || !hrvOk || !kcalOk || !fitnessOk || !ageOk) return null;
+    final (stepsOk, steps) = _opt(json['steps'], _num);
+    final (stressOk, stress) = _opt(json['stress'], _num);
+    final (pulseOk, pulse) = _opt(json['averageHeartRate'], _num);
+    if (recovery == null ||
+        strain == null ||
+        !sleepOk ||
+        !hrvOk ||
+        !kcalOk ||
+        !fitnessOk ||
+        !ageOk ||
+        !stepsOk ||
+        !stressOk ||
+        !pulseOk) {
+      return null;
+    }
     return WidgetVitals(
       recovery: recovery,
       strain: strain,
@@ -636,6 +670,9 @@ final class WidgetVitals {
       activeKilocalories: kcal,
       fitnessAge: fitnessAge,
       age: age,
+      steps: steps,
+      stress: stress,
+      averageHeartRate: pulse,
     );
   }
 
@@ -648,10 +685,14 @@ final class WidgetVitals {
       other.hrv == hrv &&
       other.activeKilocalories == activeKilocalories &&
       other.fitnessAge == fitnessAge &&
-      other.age == age;
+      other.age == age &&
+      other.steps == steps &&
+      other.stress == stress &&
+      other.averageHeartRate == averageHeartRate;
 
   @override
-  int get hashCode => Object.hash(recovery, strain, sleep, hrv, activeKilocalories, fitnessAge, age);
+  int get hashCode =>
+      Object.hash(recovery, strain, sleep, hrv, activeKilocalories, fitnessAge, age, steps, stress, averageHeartRate);
 }
 
 /// Stand für die Anzeige.

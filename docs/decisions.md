@@ -1966,3 +1966,17 @@ eigene Symbol `bolt.heart.fill`, in der Kopfzeile „AIRONLUDI“).
   120 Tage) und Lebensalter; das JSON bleibt flach und rückwärtskompatibel (Stände der ersten Version ohne Schlaf und
   Fitnessalter bleiben lesbar).
 - **Farben:** Erholung nach Einordnung, Belastung blau, Schlaf blaugrau (Mengen ohne Bewertung nicht in Ampelfarben).
+
+## 2026-12-02 – Sperrbildschirm-Widgets im Stil der Ring-Widgets
+
+Wunsch des Nutzers (Bildschirmfotos der Sperrbildschirm-Galerie eines Fitness-Armbands), nur iOS – Android kennt keine
+Sperrbildschirm-Widgets.
+
+- **Rund:** Schlaf, Erholung, Belastung (voller Ring mit Symbol und Wert), Stress (offener Bogen, Garmin-Durchschnitt
+  0–100), Schritte (Ring zum Ziel 10.000; die App hat kein eigenes Schrittziel, daher fest in `WidgetVitals.stepGoal`).
+- **Rechteckig:** „Tageszusammenfassung“ (Schlaf, Erholung, Belastung) und „Leistung“ (Aktivkalorien, HRV der letzten
+  Nacht, Ø-Puls von heute aus dem Pulsverlauf), je drei Spalten mit Trennlinien.
+- **Farben:** dieselben wie bei den Ring-Widgets (Erholung nach Einordnung, Belastung blau, Schlaf blaugrau, Stress
+  orange, Schritte grün). iOS zeichnet Sperrbildschirm-Widgets einfarbig; Farben erscheinen nur, wo das System farbig
+  darstellt (`widgetRenderingMode == .fullColor`), sonst bleibt alles einheitlich weiß.
+- **Daten:** `WidgetVitals` um Schritte, Stress und Ø-Puls erweitert (optional, rückwärtskompatibel).
