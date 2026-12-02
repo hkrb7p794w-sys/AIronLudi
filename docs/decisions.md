@@ -2123,3 +2123,10 @@ Rückmeldung des Nutzers: Gesundheit unter „Plan“ nicht zu finden; „Plan�
   enthält Belastung, Woche, Ausdauerplan, Gym, Routen und Verpflegung – also mehr als den Plan.
 - **Kachel „Gesundheit“** auch im Reiter Training (Morgenbericht, Body Battery); im Verlauf bleibt sie.
 - **Schritte in den Widgets violett** statt grün: Grün ist eine Bewertung (Ampel), Schritte sind eine Menge.
+
+## 2026-12-02 – Überschrift des Heute-Widgets wählbar, Anzeige „Ruhepuls“
+
+- **Überschrift** des Heute-Widgets (Standard: Tagesampel mit Empfehlung, z. B. „Locker / verkürzt“) ist frei
+  wählbar: jede Anzeige des Katalogs („Erholung 77 %“) oder „Leer“; neue Anzeige „Tagesampel (Empfehlung)“.
+- **Ruhepuls** als Anzeige im Katalog (Wert des Morgenberichts mit Einordnung) – damit auch in der Übersicht (Ringe,
+  Zusatzwerte, Ecken) und allen übrigen Plätzen wählbar.
