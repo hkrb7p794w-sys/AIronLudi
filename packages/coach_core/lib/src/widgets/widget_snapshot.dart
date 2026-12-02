@@ -520,92 +520,159 @@ final class WidgetHealth {
   int get hashCode => Object.hash(metric, value, gauge, status, note);
 }
 
-/// Erholung und Belastung wie die Ringe auf „Heute“, für das Widget „Erholung & Belastung“: außen Erholung, innen
-/// Belastung (0–21), daneben HRV der letzten Nacht und die heute verbrannten Aktivkalorien. Werte sind fertig
-/// formatiert; die Einordnung (`KpiStatus`) färbt die Ringe.
+/// Ein Ring der Widgets „Übersicht“, „Schlaf“, „Erholung“ und „Belastung“: Text in der Mitte, Anteil und Einordnung.
+final class WidgetRingValue {
+  const WidgetRingValue({required this.value, required this.fraction, required this.status});
+
+  factory WidgetRingValue.of(Kpi kpi) =>
+      WidgetRingValue(value: kpi.value, fraction: kpi.fraction.clamp(0.0, 1.0), status: kpi.valueStatus ?? kpi.status);
+
+  /// „69 %“, „82“, „7,4 h“, „14,2“; ohne Daten „–“.
+  final String value;
+  final double fraction;
+  final KpiStatus status;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetRingValue && other.value == value && other.fraction == fraction && other.status == status;
+
+  @override
+  int get hashCode => Object.hash(value, fraction, status);
+}
+
+/// Werte der Widgets im Stil der Ringe auf „Heute“: Schlaf, Erholung (außen) und Belastung 0–21 (innen), HRV der
+/// letzten Nacht, heute verbrannte Aktivkalorien und das Fitnessalter. Texte fertig formatiert; die Einordnung
+/// (`KpiStatus`) färbt die Ringe. Das JSON ist flach (`recovery`, `recoveryFraction`, `recoveryStatus` …), damit
+/// ältere Stände ohne Schlaf und Fitnessalter lesbar bleiben.
 final class WidgetVitals {
   const WidgetVitals({
     required this.recovery,
-    required this.recoveryFraction,
-    required this.recoveryStatus,
     required this.strain,
-    required this.strainFraction,
-    required this.strainStatus,
+    this.sleep,
     this.hrv,
     this.activeKilocalories,
+    this.fitnessAge,
+    this.age,
+    this.steps,
+    this.stress,
+    this.averageHeartRate,
   });
 
-  /// Aus den Ringen der Seite „Heute“; [hrv] in ms, [activeKilocalories] des Tages.
-  factory WidgetVitals.from({required Kpi recovery, required Kpi strain, double? hrv, double? activeKilocalories}) =>
-      WidgetVitals(
-        recovery: recovery.value,
-        recoveryFraction: recovery.fraction.clamp(0.0, 1.0),
-        recoveryStatus: recovery.status,
-        strain: strain.value,
-        strainFraction: strain.fraction.clamp(0.0, 1.0),
-        strainStatus: strain.valueStatus ?? strain.status,
-        hrv: hrv?.roundToDouble(),
-        activeKilocalories: activeKilocalories?.roundToDouble(),
-      );
+  /// Schrittziel der Sperrbildschirm-Anzeige (die App kennt kein eigenes Schrittziel).
+  static const stepGoal = 10000.0;
 
-  /// „69 %“ bzw. die Tagesampel („Gut“) ohne Messwert, „–“ ohne Daten.
-  final String recovery;
-  final double recoveryFraction;
-  final KpiStatus recoveryStatus;
+  /// Aus den Ringen der Seite „Heute“; [hrv] in ms, [activeKilocalories] des Tages, [age] in Jahren.
+  factory WidgetVitals.from({
+    required Kpi recovery,
+    required Kpi strain,
+    Kpi? sleep,
+    double? hrv,
+    double? activeKilocalories,
+    double? fitnessAge,
+    int? age,
+    double? steps,
+    double? stress,
+    double? averageHeartRate,
+  }) => WidgetVitals(
+    recovery: WidgetRingValue.of(recovery),
+    strain: WidgetRingValue.of(strain),
+    sleep: sleep == null ? null : WidgetRingValue.of(sleep),
+    hrv: hrv?.roundToDouble(),
+    activeKilocalories: activeKilocalories?.roundToDouble(),
+    fitnessAge: fitnessAge == null ? null : (fitnessAge * 10).roundToDouble() / 10,
+    age: age,
+    steps: steps?.roundToDouble(),
+    stress: stress?.roundToDouble(),
+    averageHeartRate: averageHeartRate?.roundToDouble(),
+  );
 
-  /// „14,2“ (0–21).
-  final String strain;
-  final double strainFraction;
-  final KpiStatus strainStatus;
+  final WidgetRingValue recovery;
+  final WidgetRingValue strain;
+
+  /// Fehlt in älteren Ständen.
+  final WidgetRingValue? sleep;
   final double? hrv;
   final double? activeKilocalories;
 
+  /// Fitnessalter der Uhr (eine Nachkommastelle); [age] das Lebensalter für „x Jahre jünger“.
+  final double? fitnessAge;
+  final int? age;
+
+  /// Schritte heute, Stress-Durchschnitt heute (0–100, Garmin) und Ø-Puls heute (aus dem Pulsverlauf).
+  final double? steps;
+  final double? stress;
+  final double? averageHeartRate;
+
+  /// Jahre jünger (positiv) bzw. älter (negativ) als das Lebensalter.
+  double? get yearsYounger {
+    final (fitness, real) = (fitnessAge, age);
+    if (fitness == null || real == null) return null;
+    return ((real - fitness) * 10).roundToDouble() / 10;
+  }
+
+  static Map<String, Object?> _ring(String key, WidgetRingValue? ring) =>
+      ring == null ? const {} : {key: ring.value, '${key}Fraction': ring.fraction, '${key}Status': ring.status.name};
+
   Map<String, Object?> toJson() => {
-    'recovery': recovery,
-    'recoveryFraction': recoveryFraction,
-    'recoveryStatus': recoveryStatus.name,
-    'strain': strain,
-    'strainFraction': strainFraction,
-    'strainStatus': strainStatus.name,
+    ..._ring('recovery', recovery),
+    ..._ring('strain', strain),
+    ..._ring('sleep', sleep),
     'hrv': ?hrv,
     'activeKilocalories': ?activeKilocalories,
+    'fitnessAge': ?fitnessAge,
+    'age': ?age,
+    'steps': ?steps,
+    'stress': ?stress,
+    'averageHeartRate': ?averageHeartRate,
   };
 
   static KpiStatus? _status(Object? value) => KpiStatus.values.firstWhereOrNull((status) => status.name == value);
 
+  /// Ring unter [key]: `(true, null)` wenn er ganz fehlt, `(false, null)` wenn er unvollständig ist.
+  static (bool, WidgetRingValue?) _readRing(Map<Object?, Object?> json, String key) {
+    final (value, fraction, status) = (_str(json[key]), _num(json['${key}Fraction']), _status(json['${key}Status']));
+    if (value == null && json[key] == null && json['${key}Fraction'] == null && json['${key}Status'] == null) {
+      return (true, null);
+    }
+    if (value == null || fraction == null || status == null) return (false, null);
+    return (true, WidgetRingValue(value: value, fraction: fraction, status: status));
+  }
+
   static WidgetVitals? fromJson(Object? json) {
     if (json is! Map) return null;
-    final (recovery, recoveryFraction, recoveryStatus) = (
-      _str(json['recovery']),
-      _num(json['recoveryFraction']),
-      _status(json['recoveryStatus']),
-    );
-    final (strain, strainFraction, strainStatus) = (
-      _str(json['strain']),
-      _num(json['strainFraction']),
-      _status(json['strainStatus']),
-    );
+    final (_, recovery) = _readRing(json, 'recovery');
+    final (_, strain) = _readRing(json, 'strain');
+    final (sleepOk, sleep) = _readRing(json, 'sleep');
     final (hrvOk, hrv) = _opt(json['hrv'], _num);
     final (kcalOk, kcal) = _opt(json['activeKilocalories'], _num);
+    final (fitnessOk, fitnessAge) = _opt(json['fitnessAge'], _num);
+    final (ageOk, age) = _opt(json['age'], _int);
+    final (stepsOk, steps) = _opt(json['steps'], _num);
+    final (stressOk, stress) = _opt(json['stress'], _num);
+    final (pulseOk, pulse) = _opt(json['averageHeartRate'], _num);
     if (recovery == null ||
-        recoveryFraction == null ||
-        recoveryStatus == null ||
         strain == null ||
-        strainFraction == null ||
-        strainStatus == null ||
+        !sleepOk ||
         !hrvOk ||
-        !kcalOk) {
+        !kcalOk ||
+        !fitnessOk ||
+        !ageOk ||
+        !stepsOk ||
+        !stressOk ||
+        !pulseOk) {
       return null;
     }
     return WidgetVitals(
       recovery: recovery,
-      recoveryFraction: recoveryFraction,
-      recoveryStatus: recoveryStatus,
       strain: strain,
-      strainFraction: strainFraction,
-      strainStatus: strainStatus,
+      sleep: sleep,
       hrv: hrv,
       activeKilocalories: kcal,
+      fitnessAge: fitnessAge,
+      age: age,
+      steps: steps,
+      stress: stress,
+      averageHeartRate: pulse,
     );
   }
 
@@ -613,25 +680,19 @@ final class WidgetVitals {
   bool operator ==(Object other) =>
       other is WidgetVitals &&
       other.recovery == recovery &&
-      other.recoveryFraction == recoveryFraction &&
-      other.recoveryStatus == recoveryStatus &&
       other.strain == strain &&
-      other.strainFraction == strainFraction &&
-      other.strainStatus == strainStatus &&
+      other.sleep == sleep &&
       other.hrv == hrv &&
-      other.activeKilocalories == activeKilocalories;
+      other.activeKilocalories == activeKilocalories &&
+      other.fitnessAge == fitnessAge &&
+      other.age == age &&
+      other.steps == steps &&
+      other.stress == stress &&
+      other.averageHeartRate == averageHeartRate;
 
   @override
-  int get hashCode => Object.hash(
-    recovery,
-    recoveryFraction,
-    recoveryStatus,
-    strain,
-    strainFraction,
-    strainStatus,
-    hrv,
-    activeKilocalories,
-  );
+  int get hashCode =>
+      Object.hash(recovery, strain, sleep, hrv, activeKilocalories, fitnessAge, age, steps, stress, averageHeartRate);
 }
 
 /// Stand für die Anzeige.

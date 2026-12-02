@@ -4,6 +4,11 @@
     <string name="widget_nutrition_description">Kalorien, Protein und Wasser mit Wasser-Knopf</string>
     <string name="widget_meals_description">Mahlzeiten des Tages mit „+“ zum Eintragen</string>
     <string name="widget_health_description">Body Battery, Schlaf, HRV und mehr aus dem Morgenbericht</string>
-    <string name="widget_vitals_description">Erholung, Belastung, HRV und Kalorien auf einen Blick</string>
+    <string name="widget_vitals_description">Übersicht: Erholung, Belastung, HRV und Kalorien</string>
     <string name="widget_gym_description">Nächste Einheit, laufende Einheit und Wochenstand</string>
+    <string name="widget_rings_description">Die drei Ringe von „Heute“ mit Body Battery</string>
+    <string name="widget_sleep_ring_description">Schlaf der letzten Nacht und Body Battery</string>
+    <string name="widget_recovery_ring_description">Erholung von heute und Body Battery</string>
+    <string name="widget_strain_ring_description">Belastung von heute (0–21) und Body Battery</string>
+    <string name="widget_fitness_age_description">Fitnessalter der Uhr im Vergleich zum Lebensalter</string>
 </resources>

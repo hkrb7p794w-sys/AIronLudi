@@ -52,6 +52,10 @@ void main() {
     expect(state.restEndsAt, isNotNull);
     expect(state.reps, endsWith('Wdh.'));
     expect(state.next, 'Danach: ${gym.active!.exercises[1].name}');
+    // Kopf der Karte: Satz 2/x; in der Pause beginnt der Satz mit dem Pausenende.
+    expect((state.setNumber, state.setCount), (2, bench.sets.length));
+    expect(state.setStartedAt, state.restEndsAt);
+    expect(state.toChannel()['setStartedAt'], state.restEndsAt!.millisecondsSinceEpoch / 1000);
 
     final before = gym.active!.exercises.first.sets[1].weightKg;
     final step = ExerciseLibrary.rule(bench.exerciseID, name: bench.name).step;
@@ -62,6 +66,8 @@ void main() {
     expect(gym.active!.exercises.first.sets[1].reps, reps - 1);
     gym.perform(const SkipRestAction());
     expect(gym.liveState(now: now)!.restEndsAt, isNull);
+    // Pause übersprungen: der Satz läuft ab jetzt, die Uhr zählt hoch.
+    expect(gym.liveState(now: now)!.setStartedAt, now);
   });
 
   test('Knöpfe aus dem Kanal', () {

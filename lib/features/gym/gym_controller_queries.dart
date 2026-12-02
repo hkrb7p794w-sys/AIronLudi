@@ -168,6 +168,10 @@ extension GymControllerQueries on GymController {
       repsStep: isTime ? '5 s' : '1',
       next: following == null ? null : 'Danach: ${session.exercises[following].name}',
       layout: gym.liveActivityLayout,
+      setNumber: position.set + 1,
+      setCount: exercise.sets.length,
+      // In der Pause beginnt der Satz mit ihrem Ende – so zählt die Uhr auch ohne neuen Stand danach weiter.
+      setStartedAt: restEndsAt ?? activeSince ?? session.start,
     );
   }
 

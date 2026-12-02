@@ -1,4 +1,5 @@
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 
 import '../../data/repositories/gym_repository.dart';
 import '../../data/repositories/meal_repository.dart';
@@ -273,11 +274,23 @@ final class WidgetPublisher {
       );
       final metrics = todaySnapshot.metrics;
       final todayMetrics = days.where((item) => item.day == today).firstOrNull;
+      // Fitnessalter misst die Uhr nur gelegentlich: der jüngste Wert der letzten 120 Tage.
+      final fitnessAge = days
+          .where((item) => item.fitnessAge != null)
+          .sorted((a, b) => b.day.compareTo(a.day))
+          .firstOrNull
+          ?.fitnessAge;
       vitals = WidgetVitals.from(
         recovery: TodayKpis.recovery(metrics, metrics == null ? null : todaySnapshot.recommendation.level),
         strain: TodayKpis.strain(strain),
+        sleep: TodayKpis.sleep(metrics, targetHours: settings.sleep.targetHours),
         hrv: metrics?.hrvLastNightAverage,
         activeKilocalories: todayMetrics?.activeKilocalories,
+        fitnessAge: fitnessAge,
+        age: garminProfile()?.ageOn(today),
+        steps: todayMetrics?.steps,
+        stress: todayMetrics?.stressAverage,
+        averageHeartRate: todayMetrics?.heartRateCurve?.map((sample) => sample.bpm).average,
       );
     }
 

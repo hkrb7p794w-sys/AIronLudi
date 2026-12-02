@@ -234,14 +234,16 @@ void main() {
         ),
       ],
       vitals: const WidgetVitals(
-        recovery: '69 %',
-        recoveryFraction: 0.69,
-        recoveryStatus: KpiStatus.good,
-        strain: '14,2',
-        strainFraction: 14.2 / 21,
-        strainStatus: KpiStatus.moderate,
+        recovery: WidgetRingValue(value: '69 %', fraction: 0.69, status: KpiStatus.good),
+        strain: WidgetRingValue(value: '14,2', fraction: 14.2 / 21, status: KpiStatus.moderate),
+        sleep: WidgetRingValue(value: '82', fraction: 0.82, status: KpiStatus.good),
         hrv: 51,
         activeKilocalories: 1079,
+        fitnessAge: 25.6,
+        age: 31,
+        steps: 5283,
+        stress: 31,
+        averageHeartRate: 72,
       ),
     );
 
@@ -252,7 +254,7 @@ void main() {
       expect(WidgetSnapshot.fromJson(jsonDecode(jsonEncode(json))), original);
     });
 
-    test('Erholung und Belastung: aus den Ringen, ältere Stände ohne, neuer Tag ohne', () {
+    test('Ringe der Widgets: aus den Kennzahlen, ältere Stände, neuer Tag ohne', () {
       final vitals = WidgetVitals.from(
         recovery: TodayKpis.recovery(DailyMetrics(day)..trainingReadiness = 69, RecoveryLevel.normal),
         strain: const Kpi(
@@ -262,26 +264,49 @@ void main() {
           status: KpiStatus.moderate,
           caption: 'von 21',
         ),
+        sleep: TodayKpis.sleep(DailyMetrics(day)..sleepScore = 82),
         hrv: 51.4,
         activeKilocalories: 1078.6,
+        fitnessAge: 25.64,
+        age: 31,
+        steps: 5283.4,
+        stress: 30.6,
+        averageHeartRate: 71.8,
       );
-      expect(vitals.recovery, '69 %');
-      expect(vitals.recoveryFraction, closeTo(0.69, 1e-9));
-      expect(vitals.recoveryStatus, KpiStatus.good);
+      expect(vitals.recovery, const WidgetRingValue(value: '69 %', fraction: 0.69, status: KpiStatus.good));
+      expect(vitals.sleep?.value, '82');
       expect(vitals.hrv, 51);
       expect(vitals.activeKilocalories, 1079);
+      expect(vitals.fitnessAge, 25.6);
+      expect(vitals.yearsYounger, 5.4);
+      expect((vitals.steps, vitals.stress, vitals.averageHeartRate), (5283, 31, 72));
       final json = vitals.toJson();
+      // Flach wie in Swift und Kotlin gelesen.
       expect(json['recoveryStatus'], 'good');
-      expect(json['strainStatus'], 'moderate');
+      expect(json['strain'], '14,2');
+      expect(json['sleepFraction'], 0.82);
       expect(WidgetVitals.fromJson(jsonDecode(jsonEncode(json))), vitals);
 
-      // Stand ohne `vitals` (ältere App) bleibt lesbar; kaputte Werte verwerfen den Stand wie in Swift.
+      // Stand aus der ersten Version (ohne Schlaf und Fitnessalter) bleibt lesbar.
+      final first = Map.of(json)
+        ..remove('sleep')
+        ..remove('sleepFraction')
+        ..remove('sleepStatus')
+        ..remove('fitnessAge')
+        ..remove('age')
+        ..remove('steps')
+        ..remove('stress')
+        ..remove('averageHeartRate');
+      final read = WidgetVitals.fromJson(first)!;
+      expect(read.sleep, isNull);
+      expect(read.yearsYounger, isNull);
+      // Unvollständige Ringe verwerfen den Stand wie das synthetisierte `Decodable`.
+      expect(WidgetVitals.fromJson(Map.of(json)..remove('sleepStatus')), isNull);
+      expect(WidgetVitals.fromJson(Map.of(json)..remove('strain')), isNull);
+
       final older = snapshot().toJson()..remove('vitals');
       expect(WidgetSnapshot.fromJson(older)?.vitals, isNull);
-      final broken = snapshot().toJson()..['vitals'] = {'recovery': '69 %'};
-      expect(WidgetSnapshot.fromJson(broken), isNull);
-
-      expect(snapshot().display(day).snapshot.vitals?.strain, '14,2');
+      expect(snapshot().display(day).snapshot.vitals?.strain.value, '14,2');
       expect(snapshot().display(day.adding(1)).snapshot.vitals, isNull);
     });
 

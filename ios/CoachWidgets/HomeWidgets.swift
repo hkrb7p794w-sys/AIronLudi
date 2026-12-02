@@ -182,21 +182,6 @@ struct TodayHomeWidget: Widget {
   }
 }
 
-/// Erholung und Belastung wie die Ringe auf „Heute“: außen Erholung, innen Belastung, dazu HRV, Aktivkalorien,
-/// Wasser und Body Battery.
-struct VitalsHomeWidget: Widget {
-  var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetStore.Kind.vitals, provider: StaticHomeProvider()) { entry in
-      VitalsWidgetView(display: entry.display)
-        .widgetURL(AppRoute.today.url)
-        .containerBackground(.fill.tertiary, for: .widget)
-    }
-    .configurationDisplayName("Erholung & Belastung")
-    .description("Erholung, Belastung, HRV und Kalorien auf einen Blick.")
-    .supportedFamilies([.systemSmall, .systemMedium])
-  }
-}
-
 struct NutritionHomeWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(
@@ -310,27 +295,7 @@ enum Style {
 
   /// Farbe der Ringe und Plaketten.
   static let accent = Color.blue
-  /// Belastungsring (innen), wie die Belastung in der App ohne Bewertung.
-  static let strain = Color.blue
 
-  static func color(_ status: WidgetSnapshot.KpiStatus) -> Color {
-    switch status {
-    case .good: .green
-    case .moderate: .orange
-    case .critical: .red
-    case .unknown: .gray
-    }
-  }
-
-  static func batterySymbol(_ percent: Double) -> String {
-    switch percent {
-    case 88...: "battery.100percent"
-    case 63..<88: "battery.75percent"
-    case 38..<63: "battery.50percent"
-    case 13..<38: "battery.25percent"
-    default: "battery.0percent"
-    }
-  }
   /// Flamme der Serie.
   static let flame = Color(red: 1, green: 0.27, blue: 0.23)
 
@@ -956,7 +921,285 @@ struct GymWidgetView: View {
   }
 }
 
-/// Zwei Ringe ineinander: außen Erholung, innen Belastung; in der Mitte das Symbol der App.
+// MARK: - Ring-Widgets (Übersicht, Schlaf, Erholung, Belastung, Fitnessalter)
+
+/// Alle Ring-Widgets; eigenes Bündel, damit das Haupt-Bündel unter der Grenze von `WidgetBundleBuilder` bleibt.
+struct RingWidgets: WidgetBundle {
+  var body: some Widget {
+    VitalsHomeWidget()
+    RingsOverviewWidget()
+    SleepRingWidget()
+    RecoveryRingWidget()
+    StrainRingWidget()
+    FitnessAgeWidget()
+  }
+}
+
+struct VitalsWidgetIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Übersicht"
+  static let description = IntentDescription("Erholung und Belastung; mittelgroß mit HRV und Kalorien.")
+
+  @Parameter(title: "HRV und Kalorien zeigen", default: true) var showsDetails: Bool
+
+  init() {}
+}
+
+/// Übersicht: außen Erholung, innen Belastung; mittelgroß mit HRV und Kalorien.
+struct VitalsHomeWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.vitals, intent: VitalsWidgetIntent.self,
+      provider: ConfiguredHomeProvider<VitalsWidgetIntent>()
+    ) { entry in
+      VitalsWidgetView(display: entry.display, showsDetails: entry.config.showsDetails)
+        .ringWidgetStyle(.today)
+    }
+    .configurationDisplayName("Übersicht")
+    .description("Erholung, Belastung und Body Battery – mittelgroß mit HRV und Kalorien.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
+/// Schlaf, Erholung und Belastung nebeneinander.
+struct RingsOverviewWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.rings, provider: StaticHomeProvider()) { entry in
+      RingsOverviewView(display: entry.display).ringWidgetStyle(.today)
+    }
+    .configurationDisplayName("Schlaf, Erholung, Belastung")
+    .description("Die drei Ringe von „Heute“ mit Body Battery.")
+    .supportedFamilies([.systemMedium])
+  }
+}
+
+struct SleepRingWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.sleepRing, provider: StaticHomeProvider()) { entry in
+      SingleRingView(display: entry.display, kind: .sleep).ringWidgetStyle(.health)
+    }
+    .configurationDisplayName("Schlaf")
+    .description("Schlaf der letzten Nacht und Body Battery.")
+    .supportedFamilies([.systemSmall])
+  }
+}
+
+struct RecoveryRingWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.recoveryRing, provider: StaticHomeProvider()) { entry in
+      SingleRingView(display: entry.display, kind: .recovery).ringWidgetStyle(.health)
+    }
+    .configurationDisplayName("Erholung")
+    .description("Erholung von heute und Body Battery.")
+    .supportedFamilies([.systemSmall])
+  }
+}
+
+struct StrainRingWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.strainRing, provider: StaticHomeProvider()) { entry in
+      SingleRingView(display: entry.display, kind: .strain).ringWidgetStyle(.today)
+    }
+    .configurationDisplayName("Belastung")
+    .description("Belastung von heute (0–21) und Body Battery.")
+    .supportedFamilies([.systemSmall])
+  }
+}
+
+struct FitnessAgeWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: WidgetStore.Kind.fitnessAge, provider: StaticHomeProvider()) { entry in
+      FitnessAgeView(display: entry.display).ringWidgetStyle(.health)
+    }
+    .configurationDisplayName("Fitnessalter")
+    .description("Fitnessalter der Uhr im Vergleich zum Lebensalter.")
+    .supportedFamilies([.systemSmall])
+  }
+}
+
+/// Dunkle Karte wie bei Ring-Widgets üblich; Tippen öffnet die passende Seite der App.
+extension View {
+  fileprivate func ringWidgetStyle(_ route: AppRoute) -> some View {
+    self
+      .environment(\.colorScheme, .dark)
+      .widgetURL(route.url)
+      .containerBackground(for: .widget) {
+        LinearGradient(
+          colors: [Color(white: 0.24), Color(white: 0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)
+      }
+  }
+}
+
+enum RingStyle {
+  static let strain = Color(red: 0.23, green: 0.56, blue: 0.95)
+  static let sleep = Color(red: 0.55, green: 0.67, blue: 0.80)
+  static let track = Color.white.opacity(0.14)
+  static let flame = Color(red: 1, green: 0.42, blue: 0.2)
+
+  static func color(_ status: WidgetSnapshot.KpiStatus) -> Color {
+    switch status {
+    case .good: Color(red: 0.36, green: 0.86, blue: 0.29)
+    case .moderate: Color(red: 1, green: 0.8, blue: 0.2)
+    case .critical: Color(red: 1, green: 0.33, blue: 0.3)
+    case .unknown: .gray
+    }
+  }
+
+  static func batterySymbol(_ percent: Double) -> String {
+    switch percent {
+    case 88...: "battery.100percent"
+    case 63..<88: "battery.75percent"
+    case 38..<63: "battery.50percent"
+    case 13..<38: "battery.25percent"
+    default: "battery.0percent"
+    }
+  }
+}
+
+/// Welcher Wert in einem einzelnen Ring steht.
+enum RingKind {
+  case sleep, recovery, strain
+
+  var title: String {
+    switch self {
+    case .sleep: "Schlaf"
+    case .recovery: "Erholung"
+    case .strain: "Belastung"
+    }
+  }
+
+  func value(_ vitals: WidgetSnapshot.Vitals) -> (text: String, fraction: Double, color: Color) {
+    switch self {
+    case .sleep: (vitals.sleep ?? "–", vitals.sleepFraction ?? 0, RingStyle.sleep)
+    case .recovery: (vitals.recovery, vitals.recoveryFraction, RingStyle.color(vitals.recoveryStatus))
+    case .strain: (vitals.strain, vitals.strainFraction, RingStyle.strain)
+    }
+  }
+}
+
+/// Ring mit runden Enden und Spur dahinter.
+struct ProgressRing: View {
+  let fraction: Double
+  let color: Color
+  var lineWidth: CGFloat = 8
+
+  var body: some View {
+    ZStack {
+      Circle().stroke(RingStyle.track, lineWidth: lineWidth)
+      Circle().trim(from: 0, to: min(max(fraction, 0), 1))
+        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+        .widgetAccentable()
+    }
+    .padding(lineWidth / 2)
+  }
+}
+
+/// Wert mit kleinerem Prozentzeichen: „87%“.
+struct RingValueText: View {
+  let text: String
+  var size: CGFloat
+  var color: Color = .white
+
+  var body: some View {
+    let trimmed = text.hasSuffix(" %") ? String(text.dropLast(2)) : text
+    HStack(alignment: .firstTextBaseline, spacing: 1) {
+      Text(trimmed).font(.system(size: size, weight: .bold, design: .rounded))
+      if text.hasSuffix(" %") {
+        Text("%").font(.system(size: size * 0.5, weight: .bold, design: .rounded))
+      }
+    }
+    .monospacedDigit()
+    .lineLimit(1)
+    .minimumScaleFactor(0.5)
+    .foregroundStyle(color)
+  }
+}
+
+/// Kopfzeile: Serie mit Flamme links, Body Battery rechts; klein Symbol über dem Wert, mittelgroß nebeneinander.
+struct RingHeader: View {
+  let display: WidgetSnapshot.Display
+  var stacked: Bool
+  var title: String?
+
+  var body: some View {
+    let streak = display.snapshot.streak.flatMap { $0.days > 0 ? $0 : nil }
+    let battery = display.healthIsOld ? nil : display.snapshot.health(.bodyBattery)?.gauge
+    HStack(alignment: .top) {
+      if let streak {
+        pair(
+          symbol: Image(systemName: "flame.fill"), symbolColor: streak.activeToday ? RingStyle.flame : .secondary,
+          text: "\(streak.days)", alignment: .leading, symbolFirst: true
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Serie: \(streak.days) Tage")
+      }
+      Spacer(minLength: 4)
+      if let title {
+        Text(title).font(.caption.weight(.medium)).tracking(2).foregroundStyle(.secondary).lineLimit(1)
+        Spacer(minLength: 4)
+      }
+      if let battery {
+        pair(
+          symbol: Image(systemName: RingStyle.batterySymbol(battery)), symbolColor: .white,
+          text: "\(Int(battery.rounded())) %", alignment: .trailing, symbolFirst: stacked
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Body Battery \(Int(battery.rounded())) Prozent")
+      }
+    }
+    .font(.caption.weight(.semibold))
+  }
+
+  @ViewBuilder private func pair(
+    symbol: Image, symbolColor: Color, text: String, alignment: HorizontalAlignment, symbolFirst: Bool
+  ) -> some View {
+    if stacked {
+      VStack(alignment: alignment, spacing: 2) {
+        symbol.foregroundStyle(symbolColor)
+        Text(text).monospacedDigit()
+      }
+    } else if symbolFirst {
+      HStack(spacing: 4) {
+        symbol.foregroundStyle(symbolColor)
+        Text(text).monospacedDigit()
+      }
+    } else {
+      HStack(spacing: 4) {
+        Text(text).monospacedDigit()
+        symbol.foregroundStyle(symbolColor)
+      }
+    }
+  }
+}
+
+/// Ohne Werte für heute: kurz erklären statt leerer Ringe.
+private struct RingsMissingView: View {
+  let display: WidgetSnapshot.Display?
+
+  var body: some View {
+    if display == nil {
+      NoDataView()
+    } else {
+      VStack(alignment: .leading, spacing: 4) {
+        Image(systemName: "bolt.heart").font(.title3)
+        Text("AIronLudi öffnen").font(.caption.bold())
+        Text("Die Werte von heute erscheinen nach dem nächsten Abruf.").font(.caption2)
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+  }
+}
+
+/// Zeichen der App klein in der Ecke (eigenes Symbol, keine fremde Marke).
+private struct RingBadge: View {
+  var body: some View {
+    Image(systemName: "bolt.heart.fill").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+      .accessibilityHidden(true)
+  }
+}
+
+/// Zwei Ringe ineinander: außen Erholung, innen Belastung; in der Mitte das Zeichen der App.
 struct VitalsRings: View {
   let vitals: WidgetSnapshot.Vitals
   var size: CGFloat = 104
@@ -964,120 +1207,480 @@ struct VitalsRings: View {
   var body: some View {
     let line = size * 0.075
     ZStack {
-      ring(fraction: vitals.recoveryFraction, color: Style.color(vitals.recoveryStatus), line: line)
-      ring(fraction: vitals.strainFraction, color: Style.strain, line: line)
-        .padding(line * 1.9)
+      ProgressRing(fraction: vitals.recoveryFraction, color: RingStyle.color(vitals.recoveryStatus), lineWidth: line)
+      ProgressRing(fraction: vitals.strainFraction, color: RingStyle.strain, lineWidth: line)
+        .padding(line * 1.8)
       Image(systemName: "bolt.heart.fill")
         .font(.system(size: size * 0.2, weight: .semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.white.opacity(0.85))
     }
     .frame(width: size, height: size)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Erholung \(vitals.recovery), Belastung \(vitals.strain) von 21")
   }
-
-  private func ring(fraction: Double, color: Color, line: CGFloat) -> some View {
-    ZStack {
-      Circle().stroke(Color.primary.opacity(0.12), lineWidth: line)
-      Circle().trim(from: 0, to: min(max(fraction, 0), 1))
-        .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-    }
-    .padding(line / 2)
-    .widgetAccentable()
-  }
 }
 
-/// Großer Wert mit Titel darunter und kleinerem Nebenwert (links rechtsbündig, rechts linksbündig).
-private struct VitalsColumn: View {
-  let value: String
-  let title: String
-  let detailTitle: String
-  let detail: String
-  let alignment: HorizontalAlignment
-
-  var body: some View {
-    VStack(alignment: alignment, spacing: 1) {
-      Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      Text(title.uppercased()).font(.caption2.weight(.bold)).tracking(1).lineLimit(1).minimumScaleFactor(0.7)
-      Text(detailTitle.uppercased()).font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
-        .padding(.top, 6).lineLimit(1).minimumScaleFactor(0.7)
-      Text(detail).font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
-    }
-    .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(title) \(value), \(detailTitle) \(detail)")
-  }
-}
-
+/// Übersicht klein (Ringe, unten Erholung und Belastung) und mittelgroß (Werte links und rechts der Ringe).
 struct VitalsWidgetView: View {
   let display: WidgetSnapshot.Display?
+  var showsDetails = true
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
-    if let snapshot = display?.snapshot, let vitals = snapshot.vitals {
-      let hrv = vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–"
-      let kcal = vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–"
+    if let display, let vitals = display.snapshot.vitals {
+      let recoveryColor = RingStyle.color(vitals.recoveryStatus)
       if family == .systemSmall {
-        VStack(spacing: 6) {
-          VitalsRings(vitals: vitals, size: 78)
-          HStack(spacing: 0) {
-            small(value: vitals.recovery, title: "Erholung")
-            small(value: vitals.strain, title: "Belastung")
+        ZStack {
+          VitalsRings(vitals: vitals, size: 84)
+          VStack {
+            RingHeader(display: display, stacked: true)
+            Spacer(minLength: 0)
+            HStack(alignment: .lastTextBaseline) {
+              RingValueText(text: vitals.recovery, size: 20, color: recoveryColor)
+                .accessibilityLabel("Erholung \(vitals.recovery)")
+              Spacer(minLength: 4)
+              RingValueText(text: vitals.strain, size: 20, color: RingStyle.strain)
+                .accessibilityLabel("Belastung \(vitals.strain)")
+            }
           }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        VStack(spacing: 2) {
-          topRow(snapshot)
-          HStack(spacing: 10) {
-            VitalsColumn(
-              value: vitals.recovery, title: "Erholung", detailTitle: "HRV", detail: hrv, alignment: .trailing)
-            VitalsRings(vitals: vitals)
-            VitalsColumn(
-              value: vitals.strain, title: "Belastung", detailTitle: "Kalorien", detail: kcal, alignment: .leading)
+        VStack(spacing: 0) {
+          RingHeader(display: display, stacked: false)
+          HStack(spacing: 12) {
+            column(
+              value: vitals.recovery, title: "Erholung", color: recoveryColor, detailTitle: "HRV",
+              detail: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–", alignment: .trailing)
+            VitalsRings(vitals: vitals, size: 92)
+            column(
+              value: vitals.strain, title: "Belastung", color: RingStyle.strain, detailTitle: "Kalorien",
+              detail: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–", alignment: .leading)
           }
           .frame(maxHeight: .infinity)
         }
       }
-    } else if display != nil {
-      VStack(alignment: .leading, spacing: 4) {
-        Image(systemName: "bolt.heart").font(.title3)
-        Text("AIronLudi öffnen").font(.caption.bold())
-        Text("Erholung und Belastung von heute erscheinen nach dem nächsten Abruf.").font(.caption2)
-          .foregroundStyle(.secondary)
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     } else {
-      NoDataView()
+      RingsMissingView(display: display)
     }
   }
 
-  /// Wasser links, Body Battery rechts – klein über den Ringen.
-  @ViewBuilder private func topRow(_ snapshot: WidgetSnapshot) -> some View {
-    HStack(spacing: 4) {
-      if let water = snapshot.nutrition?.waterMilliliters, water > 0 {
-        Image(systemName: "drop.fill")
-        Text(GermanFormat.grouped(water)).monospacedDigit()
-          .accessibilityLabel("Wasser \(GermanFormat.grouped(water)) Milliliter")
-      }
-      Spacer(minLength: 0)
-      if !(display?.healthIsOld ?? true), let battery = snapshot.health(.bodyBattery)?.gauge {
-        Text("\(Int(battery.rounded())) %").monospacedDigit()
-        Image(systemName: Style.batterySymbol(battery))
-          .accessibilityHidden(true)
+  private func column(
+    value: String, title: String, color: Color, detailTitle: String, detail: String, alignment: HorizontalAlignment
+  ) -> some View {
+    VStack(alignment: alignment, spacing: 1) {
+      RingValueText(text: value, size: 26, color: color)
+      Text(title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).foregroundStyle(color)
+        .lineLimit(1).minimumScaleFactor(0.7)
+      if showsDetails {
+        Text(detailTitle.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).foregroundStyle(.secondary)
+          .padding(.top, 8).lineLimit(1).minimumScaleFactor(0.7)
+        Text(detail).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+          .minimumScaleFactor(0.6)
       }
     }
-    .font(.caption.weight(.semibold))
-    .accessibilityElement(children: .combine)
+    .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(showsDetails ? "\(title) \(value), \(detailTitle) \(detail)" : "\(title) \(value)")
+  }
+}
+
+/// Schlaf, Erholung, Belastung nebeneinander mit dem Wert im Ring.
+struct RingsOverviewView: View {
+  let display: WidgetSnapshot.Display?
+
+  var body: some View {
+    if let display, let vitals = display.snapshot.vitals {
+      VStack(spacing: 6) {
+        RingHeader(display: display, stacked: false, title: "AIRONLUDI")
+        HStack(spacing: 0) {
+          ForEach([RingKind.sleep, .recovery, .strain], id: \.title) { kind in
+            let value = kind.value(vitals)
+            VStack(spacing: 6) {
+              ZStack {
+                ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
+                RingValueText(text: value.text, size: 20).padding(.horizontal, 9)
+              }
+              .frame(width: 68, height: 68)
+              Text(kind.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(kind.title) \(value.text)")
+          }
+        }
+        .frame(maxHeight: .infinity)
+      }
+    } else {
+      RingsMissingView(display: display)
+    }
+  }
+}
+
+/// Ein Wert groß im Ring (Mitte), oben Serie und Body Battery in den Ecken, unten Zeichen und Titel.
+struct SingleRingView: View {
+  let display: WidgetSnapshot.Display?
+  let kind: RingKind
+
+  var body: some View {
+    if let display, let vitals = display.snapshot.vitals {
+      let value = kind.value(vitals)
+      ZStack {
+        ZStack {
+          ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
+          RingValueText(text: value.text, size: 28).padding(.horizontal, 12)
+        }
+        .frame(width: 84, height: 84)
+        VStack {
+          RingHeader(display: display, stacked: true)
+          Spacer(minLength: 0)
+          HStack(spacing: 8) {
+            RingBadge()
+            Text(kind.title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).lineLimit(1)
+              .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+          }
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("\(kind.title) \(value.text)")
+    } else {
+      RingsMissingView(display: display)
+    }
+  }
+}
+
+/// Fitnessalter der Uhr mit dem Abstand zum Lebensalter: Kreis mit grünem Leuchtrand in der Mitte, Text darin.
+struct FitnessAgeView: View {
+  let display: WidgetSnapshot.Display?
+
+  private static let green = Color(red: 0.4, green: 0.85, blue: 0.6)
+  private static let size: CGFloat = 92
+
+  var body: some View {
+    if let display, let vitals = display.snapshot.vitals {
+      ZStack {
+        ZStack {
+          Circle().fill(Color.black.opacity(0.85))
+            .shadow(color: Self.green.opacity(0.6), radius: 7)
+          Circle().stroke(Self.green.opacity(0.9), lineWidth: 1.5)
+          VStack(spacing: 1) {
+            Text(vitals.fitnessAge.map(GermanFormat.decimal) ?? "–")
+              .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+            Text("FITNESSALTER").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+            note(vitals)
+              .font(.system(size: 10, weight: .semibold))
+              .multilineTextAlignment(.center)
+          }
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          // Text bleibt innerhalb des Kreises.
+          .frame(width: Self.size * 0.74)
+        }
+        .frame(width: Self.size, height: Self.size)
+        VStack {
+          RingHeader(display: display, stacked: true)
+          Spacer(minLength: 0)
+          HStack {
+            RingBadge()
+            Spacer(minLength: 0)
+          }
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(accessibility(vitals))
+    } else {
+      RingsMissingView(display: display)
+    }
   }
 
-  private func small(value: String, title: String) -> some View {
+  /// „5,4 Jahre jünger“ (grün) bzw. „1,2 Jahre älter“ (gelb); ohne Wert der Uhr ein Hinweis.
+  @ViewBuilder private func note(_ vitals: WidgetSnapshot.Vitals) -> some View {
+    if vitals.fitnessAge == nil {
+      Text("noch kein Wert").foregroundStyle(.secondary)
+    } else if let younger = vitals.yearsYounger, younger != 0 {
+      Text(younger > 0 ? "\(GermanFormat.decimal(younger)) J. jünger" : "\(GermanFormat.decimal(-younger)) J. älter")
+        .foregroundStyle(younger > 0 ? Self.green : RingStyle.color(.moderate))
+    }
+  }
+
+  private func accessibility(_ vitals: WidgetSnapshot.Vitals) -> String {
+    guard let age = vitals.fitnessAge else { return "Fitnessalter: noch kein Wert der Uhr" }
+    var text = "Fitnessalter \(GermanFormat.decimal(age)) Jahre"
+    if let younger = vitals.yearsYounger, younger != 0 {
+      text += younger > 0
+        ? ", \(GermanFormat.decimal(younger)) Jahre jünger" : ", \(GermanFormat.decimal(-younger)) Jahre älter"
+    }
+    return text
+  }
+}
+
+// MARK: - Sperrbildschirm-Widgets (Schlaf, Erholung, Belastung, Stress, Schritte, Zusammenfassungen)
+
+/// Sperrbildschirm-Widgets mit den Werten der Ring-Widgets; eigenes Bündel wegen der Grenze von `WidgetBundleBuilder`.
+struct LockWidgets: WidgetBundle {
+  var body: some Widget {
+    LockSleepWidget()
+    LockRecoveryWidget()
+    LockStrainWidget()
+    LockStressWidget()
+    LockStepsWidget()
+    LockDailySummaryWidget()
+    LockPerformanceWidget()
+  }
+}
+
+/// Werte für den Sperrbildschirm: Symbol, Text, Anteil und Farbe (Farbe nur, wo iOS farbig zeichnet).
+enum LockMetric: String {
+  case sleep, recovery, strain, stress, steps
+
+  var title: String {
+    switch self {
+    case .sleep: "Schlaf"
+    case .recovery: "Erholung"
+    case .strain: "Belastung"
+    case .stress: "Stress"
+    case .steps: "Schritte"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .sleep: "moon.fill"
+    case .recovery: "figure.mind.and.body"
+    case .strain: "figure.strengthtraining.traditional"
+    case .stress: "gauge.with.needle"
+    case .steps: "shoeprints.fill"
+    }
+  }
+
+  var description: String {
+    switch self {
+    case .sleep: "Schlaf der letzten Nacht."
+    case .recovery: "Erholung von heute."
+    case .strain: "Belastung von heute (0–21)."
+    case .stress: "Stress-Durchschnitt von heute (0–100)."
+    case .steps: "Schritte von heute mit Ziel 10.000."
+    }
+  }
+
+  var kind: String { "io.github.hkrb7p794w.coach.widget.lock.\(rawValue)" }
+
+  var route: AppRoute {
+    switch self {
+    case .strain, .steps: .today
+    case .sleep, .recovery, .stress: .health
+    }
+  }
+
+  func value(_ vitals: WidgetSnapshot.Vitals) -> (text: String, fraction: Double?, color: Color) {
+    switch self {
+    case .sleep:
+      (vitals.sleep ?? "–", vitals.sleepFraction, RingStyle.sleep)
+    case .recovery:
+      (vitals.recovery, vitals.recoveryFraction, RingStyle.color(vitals.recoveryStatus))
+    case .strain:
+      (vitals.strain, vitals.strainFraction, RingStyle.strain)
+    case .stress:
+      (
+        vitals.stress.map { "\(Int($0.rounded()))" } ?? "–", vitals.stress.map { min(max($0 / 100, 0), 1) },
+        LockStyle.stress
+      )
+    case .steps:
+      (
+        vitals.steps.map(GermanFormat.grouped) ?? "–",
+        vitals.steps.map { min($0 / WidgetSnapshot.Vitals.stepGoal, 1) }, LockStyle.steps
+      )
+    }
+  }
+}
+
+enum LockStyle {
+  static let stress = Color(red: 1, green: 0.62, blue: 0.25)
+  static let steps = Color(red: 0.36, green: 0.86, blue: 0.29)
+  static let kcal = Color(red: 1, green: 0.42, blue: 0.2)
+  static let hrv = Color(red: 0.55, green: 0.67, blue: 0.95)
+  static let heart = Color(red: 1, green: 0.33, blue: 0.4)
+}
+
+/// Farbe nur bei farbiger Darstellung (z. B. StandBy); auf dem Sperrbildschirm zeichnet iOS einfarbig.
+private struct LockTint: ViewModifier {
+  let color: Color
+  @Environment(\.widgetRenderingMode) private var mode
+
+  func body(content: Content) -> some View {
+    content.tint(mode == .fullColor ? color : .primary)
+  }
+}
+
+extension View {
+  fileprivate func lockTint(_ color: Color) -> some View { modifier(LockTint(color: color)) }
+
+  fileprivate func lockWidgetStyle(_ route: AppRoute) -> some View {
+    self
+      .widgetURL(route.url)
+      .containerBackground(for: .widget) { AccessoryWidgetBackground() }
+  }
+}
+
+/// Ein Wert im runden Sperrbildschirm-Widget: Ring (Stress als offener Bogen), Symbol und Wert.
+@MainActor
+private func lockMetricConfiguration(_ metric: LockMetric) -> some WidgetConfiguration {
+  StaticConfiguration(kind: metric.kind, provider: StaticHomeProvider()) { entry in
+    LockMetricView(display: entry.display, metric: metric).lockWidgetStyle(metric.route)
+  }
+  .configurationDisplayName(metric.title)
+  .description(metric.description)
+  .supportedFamilies([.accessoryCircular])
+}
+
+struct LockSleepWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.sleep) }
+}
+
+struct LockRecoveryWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.recovery) }
+}
+
+struct LockStrainWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.strain) }
+}
+
+struct LockStressWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.stress) }
+}
+
+struct LockStepsWidget: Widget {
+  var body: some WidgetConfiguration { lockMetricConfiguration(.steps) }
+}
+
+struct LockMetricView: View {
+  let display: WidgetSnapshot.Display?
+  let metric: LockMetric
+
+  var body: some View {
+    if let vitals = display?.snapshot.vitals {
+      let value = metric.value(vitals)
+      Group {
+        if metric == .stress {
+          Gauge(value: value.fraction ?? 0) {
+            Image(systemName: metric.symbol)
+          } currentValueLabel: {
+            label(value.text)
+          }
+          .gaugeStyle(.accessoryCircular)
+        } else {
+          Gauge(value: value.fraction ?? 0) {
+            Text(metric.title)
+          } currentValueLabel: {
+            label(value.text)
+          }
+          .gaugeStyle(.accessoryCircularCapacity)
+        }
+      }
+      .lockTint(value.color)
+      .widgetAccentable()
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(metric.title) \(value.text)")
+    } else {
+      VStack(spacing: 1) {
+        Image(systemName: metric.symbol).font(.system(size: 12, weight: .semibold))
+        Text("–").font(.system(size: 14, weight: .bold))
+      }
+      .accessibilityLabel("\(metric.title): AIronLudi öffnen")
+    }
+  }
+
+  private func label(_ text: String) -> some View {
     VStack(spacing: 0) {
-      Text(value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      Text(title.uppercased()).font(.system(size: 9, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+      Image(systemName: metric.symbol).font(.system(size: 11, weight: .semibold))
+      Text(text).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
     }
-    .frame(maxWidth: .infinity)
+    .padding(.horizontal, 4)
+  }
+}
+
+/// Drei Werte nebeneinander mit Trennlinien (Zusammenfassung und Leistung).
+private struct LockColumns: View {
+  let items: [(symbol: String, text: String, color: Color, label: String)]
+  @Environment(\.widgetRenderingMode) private var mode
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+        if index > 0 {
+          Rectangle().fill(.primary.opacity(0.3)).frame(width: 0.5).padding(.vertical, 6)
+        }
+        VStack(spacing: 3) {
+          Image(systemName: item.symbol).font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(mode == .fullColor ? item.color : .primary)
+            .widgetAccentable()
+          Text(item.text).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.label) \(item.text)")
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// Schlaf, Erholung und Belastung in einer Zeile.
+struct LockDailySummaryWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.summary", provider: StaticHomeProvider()) {
+      entry in
+      Group {
+        if let vitals = entry.display?.snapshot.vitals {
+          LockColumns(
+            items: [LockMetric.sleep, .recovery, .strain].map { metric in
+              let value = metric.value(vitals)
+              return (symbol: metric.symbol, text: value.text, color: value.color, label: metric.title)
+            })
+        } else {
+          Text("AIronLudi öffnen").font(.caption.bold())
+        }
+      }
+      .lockWidgetStyle(.today)
+    }
+    .configurationDisplayName("Tageszusammenfassung")
+    .description("Schlaf, Erholung und Belastung von heute.")
+    .supportedFamilies([.accessoryRectangular])
+  }
+}
+
+/// Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.
+struct LockPerformanceWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "io.github.hkrb7p794w.coach.widget.lock.performance", provider: StaticHomeProvider()) {
+      entry in
+      Group {
+        if let vitals = entry.display?.snapshot.vitals {
+          LockColumns(items: [
+            (
+              symbol: "flame", text: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–",
+              color: LockStyle.kcal, label: "Kalorien"
+            ),
+            (
+              symbol: "waveform.path.ecg", text: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–",
+              color: LockStyle.hrv, label: "HRV"
+            ),
+            (
+              symbol: "heart", text: vitals.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "–",
+              color: LockStyle.heart, label: "Ø Puls"
+            ),
+          ])
+        } else {
+          Text("AIronLudi öffnen").font(.caption.bold())
+        }
+      }
+      .lockWidgetStyle(.today)
+    }
+    .configurationDisplayName("Leistung")
+    .description("Aktivkalorien, HRV der letzten Nacht und Ø-Puls von heute.")
+    .supportedFamilies([.accessoryRectangular])
   }
 }
 
@@ -1116,8 +1719,9 @@ extension WidgetSnapshot {
     copy.streak = Streak(days: 34, activeToday: true)
     copy.mealStreak = Streak(days: 34, activeToday: true)
     copy.vitals = Vitals(
-      recovery: "69 %", recoveryFraction: 0.69, recoveryStatus: .good, strain: "14,2", strainFraction: 14.2 / 21,
-      strainStatus: .moderate, hrv: 51, activeKilocalories: 1_079)
+      recovery: "87 %", recoveryFraction: 0.87, recoveryStatus: .good, strain: "15,6", strainFraction: 15.6 / 21,
+      strainStatus: .moderate, sleep: "82", sleepFraction: 0.82, sleepStatus: .good, hrv: 52,
+      activeKilocalories: 2_300, fitnessAge: 25.6, age: 31, steps: 5_283, stress: 31, averageHeartRate: 74)
     return copy
   }
 }

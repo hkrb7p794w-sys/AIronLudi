@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dunkle Karte der Ring-Widgets (Übersicht, Schlaf, Erholung, Belastung, Fitnessalter), wie unter iOS. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#FF3D3D3F" android:endColor="#FF1C1C1E" />
+    <corners android:radius="22dp" />
+</shape>

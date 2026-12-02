@@ -557,7 +557,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     case good, moderate, critical, unknown
   }
 
-  /// Erholung (außen) und Belastung 0–21 (innen) wie die Ringe auf „Heute“; Texte fertig formatiert.
+  /// Werte der Ring-Widgets wie die Ringe auf „Heute“ (`WidgetVitals` in Dart, flaches JSON): Erholung, Belastung
+  /// 0–21, Schlaf, HRV, Aktivkalorien und Fitnessalter. Texte fertig formatiert.
   public struct Vitals: Codable, Equatable, Sendable {
     /// „69 %“, ohne Messwert die Tagesampel („Gut“), ohne Daten „–“.
     public var recovery: String
@@ -567,14 +568,30 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var strain: String
     public var strainFraction: Double
     public var strainStatus: KpiStatus
+    /// Schlafwert („82“) bzw. Dauer („7,4 h“); fehlt in älteren Ständen.
+    public var sleep: String?
+    public var sleepFraction: Double?
+    public var sleepStatus: KpiStatus?
     /// HRV der letzten Nacht in ms.
     public var hrv: Double?
     /// Heute verbrannte Aktivkalorien.
     public var activeKilocalories: Double?
+    /// Fitnessalter der Uhr und Lebensalter (für „x Jahre jünger“).
+    public var fitnessAge: Double?
+    public var age: Int?
+    /// Schritte, Stress-Durchschnitt (0–100) und Ø-Puls von heute (Sperrbildschirm).
+    public var steps: Double?
+    public var stress: Double?
+    public var averageHeartRate: Double?
+
+    /// Schrittziel der Anzeige (wie `WidgetVitals.stepGoal`).
+    public static let stepGoal = 10_000.0
 
     public init(
       recovery: String, recoveryFraction: Double, recoveryStatus: KpiStatus, strain: String, strainFraction: Double,
-      strainStatus: KpiStatus, hrv: Double?, activeKilocalories: Double?
+      strainStatus: KpiStatus, sleep: String? = nil, sleepFraction: Double? = nil, sleepStatus: KpiStatus? = nil,
+      hrv: Double? = nil, activeKilocalories: Double? = nil, fitnessAge: Double? = nil, age: Int? = nil,
+      steps: Double? = nil, stress: Double? = nil, averageHeartRate: Double? = nil
     ) {
       self.recovery = recovery
       self.recoveryFraction = recoveryFraction
@@ -582,8 +599,22 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
       self.strain = strain
       self.strainFraction = strainFraction
       self.strainStatus = strainStatus
+      self.sleep = sleep
+      self.sleepFraction = sleepFraction
+      self.sleepStatus = sleepStatus
       self.hrv = hrv
       self.activeKilocalories = activeKilocalories
+      self.fitnessAge = fitnessAge
+      self.age = age
+      self.steps = steps
+      self.stress = stress
+      self.averageHeartRate = averageHeartRate
+    }
+
+    /// Jahre jünger (positiv) bzw. älter (negativ) als das Lebensalter.
+    public var yearsYounger: Double? {
+      guard let fitnessAge, let age else { return nil }
+      return ((Double(age) - fitnessAge) * 10).rounded() / 10
     }
   }
 

@@ -1950,6 +1950,54 @@ auf „Heute“. Neue Funktion, kein Gegenstück in der Swift-App.
 - Das zweite Widget auf dem Bildschirmfoto (Einheit, Kalorien übrig, Woche) ist das bestehende Widget „Heute“
   (mittelgroß, Body Battery in den Widget-Optionen abschaltbar).
 
+## 2026-12-02 – Ring-Widgets: Übersicht, Schlaf, Erholung, Belastung, Fitnessalter
+
+Wunsch des Nutzers (Bildschirmfotos der Widget-Galerie eines Fitness-Armbands): dieselbe Auswahl an Ring-Widgets für
+den Homescreen. Übernommen werden Aufbau und Inhalte, nicht Marke, Logo oder Name (in der Mitte bzw. Ecke steht das
+eigene Symbol `bolt.heart.fill`, in der Kopfzeile „AIRONLUDI“).
+
+- **Widgets** (iOS und Android, dunkle Karte): „Übersicht“ klein (Doppelring, unten Erholung und Belastung) und
+  mittelgroß (links Erholung mit HRV, rechts Belastung mit Aktivkalorien; HRV/Kalorien in den Widget-Optionen
+  abschaltbar), „Schlaf, Erholung, Belastung“ (mittelgroß, drei Ringe), „Schlaf“, „Erholung“, „Belastung“ (je ein Ring),
+  „Fitnessalter“ (Wert der Uhr, „x Jahre jünger/älter“ gegen das Lebensalter aus dem Garmin-Profil).
+- **Kopfzeile aller Ring-Widgets:** Serie mit Flamme links (wie die übrigen Widgets), Body Battery rechts (statt des
+  Akkus des Armbands; vom Vortag nicht gezeigt). Wasser steht nicht mehr in der Übersicht.
+- **Daten:** `WidgetVitals` hat zusätzlich Schlaf (`TodayKpis.sleep`), Fitnessalter (jüngster Wert der letzten
+  120 Tage) und Lebensalter; das JSON bleibt flach und rückwärtskompatibel (Stände der ersten Version ohne Schlaf und
+  Fitnessalter bleiben lesbar).
+- **Farben:** Erholung nach Einordnung, Belastung blau, Schlaf blaugrau (Mengen ohne Bewertung nicht in Ampelfarben).
+
+## 2026-12-02 – Sperrbildschirm-Widgets im Stil der Ring-Widgets
+
+Wunsch des Nutzers (Bildschirmfotos der Sperrbildschirm-Galerie eines Fitness-Armbands), nur iOS – Android kennt keine
+Sperrbildschirm-Widgets.
+
+- **Rund:** Schlaf, Erholung, Belastung (voller Ring mit Symbol und Wert), Stress (offener Bogen, Garmin-Durchschnitt
+  0–100), Schritte (Ring zum Ziel 10.000; die App hat kein eigenes Schrittziel, daher fest in `WidgetVitals.stepGoal`).
+- **Rechteckig:** „Tageszusammenfassung“ (Schlaf, Erholung, Belastung) und „Leistung“ (Aktivkalorien, HRV der letzten
+  Nacht, Ø-Puls von heute aus dem Pulsverlauf), je drei Spalten mit Trennlinien.
+- **Farben:** dieselben wie bei den Ring-Widgets (Erholung nach Einordnung, Belastung blau, Schlaf blaugrau, Stress
+  orange, Schritte grün). iOS zeichnet Sperrbildschirm-Widgets einfarbig; Farben erscheinen nur, wo das System farbig
+  darstellt (`widgetRenderingMode == .fullColor`), sonst bleibt alles einheitlich weiß.
+- **Daten:** `WidgetVitals` um Schritte, Stress und Ø-Puls erweitert (optional, rückwärtskompatibel).
+
+## 2026-12-02 – Live-Aktivität der Krafteinheit im Stil von Trainings-Armbändern
+
+Wunsch des Nutzers (Bildschirmfotos von Live-Widgets eines Fitness-Armbands: Puls mit Zonen, Lauf mit Strecke und
+Tempo, Krafttraining mit Satz/Pause).
+
+- **Umgesetzt – Krafteinheit:** dunkle Karte; oben Übung, „→ nächste Übung“ und Plakette SATZ/PAUSE/FERTIG; in der
+  Mitte Satz „3/5“, Wiederholungen und Gewicht groß, rechts die Uhr im Ring (Pause zählt herunter, ein laufender
+  Satz zählt seit Pausenende bzw. letztem Satz hoch); unten Gewicht ± und Wdh. ± (ohne Entsperren), „Pause
+  überspringen“ und „Satz“. Neue Felder `setNumber`, `setCount`, `setStartedAt` (optional, ältere Aktivitäten bleiben
+  lesbar); `GymController.activeSince` merkt den Beginn des Satzes. Android: Uhr zählt im laufenden Satz hoch,
+  „Satz 3/5“ in der Kopfzeile.
+- **Nicht umgesetzt – Puls mit Zonen und Lauf/Rad live:** Die App zeichnet keine Ausdauer-Einheiten auf und hat keine
+  Live-Pulsquelle; Puls, Strecke und Tempo kommen erst nach dem Sync von Garmin, Health oder WHOOP. Eine Live-Anzeige
+  bräuchte eine Bluetooth-Verbindung zu einem Pulssender (Garmin „Herzfrequenz übertragen“, Brustgurt) bzw. eine
+  eigene GPS-Aufzeichnung – doppelt zur Uhr und nur auf einem echten Gerät prüfbar. Vorgemerkt als eigener Schritt:
+  Pulssender per Bluetooth, dann Puls und Zone auch in der Kraft-Karte.
+
 ## 2026-12-02 – Gewichte automatisch anpassen abschaltbar
 
 Wunsch des Nutzers: Die Vorbelegung der Gewichte hatte nach einer Pause von über drei Wochen etwa 10 % weniger

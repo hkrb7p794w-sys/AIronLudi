@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ring-Widgets sind immer dunkel (wie unter iOS). -->
+<resources>
+    <color name="ring_text">#FFFFFFFF</color>
+    <color name="ring_secondary">#FFAEAEB2</color>
+    <color name="ring_strain">#FF3B8FF2</color>
+</resources>
