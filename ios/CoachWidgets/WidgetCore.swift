@@ -320,6 +320,10 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
     case .startWorkout: "Training starten"
     case .ai: "AI"
     case .aiAnalysis: "KI-Analyse starten"
+    case .plan: "Trainingsplan"
+    case .week: "Woche"
+    case .sleep: "Schlaf"
+    case .bodyBattery: "Body Battery"
     }
   }
 
@@ -342,6 +346,10 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
     case .logMeal: "plus.circle"
     case .gym, .startWorkout: "dumbbell"
     case .ai, .aiAnalysis: "sparkles"
+    case .plan: "list.bullet.clipboard"
+    case .week: "calendar"
+    case .sleep: "moon.fill"
+    case .bodyBattery: "bolt.fill"
     }
   }
 }
