@@ -233,6 +233,16 @@ void main() {
           note: 'über üblich',
         ),
       ],
+      vitals: const WidgetVitals(
+        recovery: '69 %',
+        recoveryFraction: 0.69,
+        recoveryStatus: KpiStatus.good,
+        strain: '14,2',
+        strainFraction: 14.2 / 21,
+        strainStatus: KpiStatus.moderate,
+        hrv: 51,
+        activeKilocalories: 1079,
+      ),
     );
 
     test('hin und zurück als JSON, Zeitpunkte wie der Standard-JSONEncoder', () {
@@ -240,6 +250,39 @@ void main() {
       final json = original.toJson();
       expect(json['createdAt'], 1800000000 - 978307200);
       expect(WidgetSnapshot.fromJson(jsonDecode(jsonEncode(json))), original);
+    });
+
+    test('Erholung und Belastung: aus den Ringen, ältere Stände ohne, neuer Tag ohne', () {
+      final vitals = WidgetVitals.from(
+        recovery: TodayKpis.recovery(DailyMetrics(day)..trainingReadiness = 69, RecoveryLevel.normal),
+        strain: const Kpi(
+          title: 'Belastung',
+          value: '14,2',
+          fraction: 14.2 / 21,
+          status: KpiStatus.moderate,
+          caption: 'von 21',
+        ),
+        hrv: 51.4,
+        activeKilocalories: 1078.6,
+      );
+      expect(vitals.recovery, '69 %');
+      expect(vitals.recoveryFraction, closeTo(0.69, 1e-9));
+      expect(vitals.recoveryStatus, KpiStatus.good);
+      expect(vitals.hrv, 51);
+      expect(vitals.activeKilocalories, 1079);
+      final json = vitals.toJson();
+      expect(json['recoveryStatus'], 'good');
+      expect(json['strainStatus'], 'moderate');
+      expect(WidgetVitals.fromJson(jsonDecode(jsonEncode(json))), vitals);
+
+      // Stand ohne `vitals` (ältere App) bleibt lesbar; kaputte Werte verwerfen den Stand wie in Swift.
+      final older = snapshot().toJson()..remove('vitals');
+      expect(WidgetSnapshot.fromJson(older)?.vitals, isNull);
+      final broken = snapshot().toJson()..['vitals'] = {'recovery': '69 %'};
+      expect(WidgetSnapshot.fromJson(broken), isNull);
+
+      expect(snapshot().display(day).snapshot.vitals?.strain, '14,2');
+      expect(snapshot().display(day.adding(1)).snapshot.vitals, isNull);
     });
 
     test('gleicher Tag: Werte plus wartendes Wasser', () {

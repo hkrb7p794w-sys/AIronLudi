@@ -55,6 +55,47 @@ final class TodayController extends ChangeNotifier {
   final SettingsStore _store;
   final SeasonSchedule? _schedule;
 
+  /// „Meine Belastung heute“ aus Aktivitäten, Krafteinheiten der App, Plan und derselben Ampel wie „Jetzt dran“ –
+  /// gemeinsam für den Reiter und das Widget „Erholung & Belastung“.
+  static DailyStrain strain({
+    required TodaySnapshot snapshot,
+    required CoachSettings settings,
+    required List<GarminActivity> activities,
+    required List<DailyMetrics> days,
+    required List<GymSession> gym,
+    required EndurancePlan? endurance,
+    int? age,
+  }) {
+    final today = snapshot.plan.today;
+    final strengthRecorded = activities.any(
+      (activity) => activity.day == today && activity.sport == ActivitySport.strength,
+    );
+    final gymMinutes = strengthRecorded
+        ? 0.0
+        : gym
+              .where((session) => session.day == today && session.end != null)
+              .fold<double>(0, (sum, session) => sum + session.end!.difference(session.start).inMinutes);
+    return DailyStrainRules.compute(
+      activities: activities,
+      plannedToday: settings.profile.mode == ProfileMode.personal
+          ? settings.schedule(today).slots(Weekday.values[today.weekdayIndex])
+          : const [],
+      enduranceToday: endurance?.slotsOn(today) ?? const [],
+      recovery: snapshot.metrics == null ? null : snapshot.recommendation,
+      today: today,
+      gymMinutesToday: gymMinutes,
+      thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
+      // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
+      todayMetrics: days.where((metrics) => metrics.day == today).firstOrNull,
+      maxHeartRate: HeartRateStrain.maxHeartRate(
+        overrides: settings.heartRate,
+        activities: activities,
+        today: today,
+        age: age,
+      ),
+    );
+  }
+
   TodaySnapshot? snapshot;
   List<String> notePoints = const [];
   String noteSource = '';
