@@ -2114,3 +2114,18 @@ Schlaf und Trainingsbereitschaft schon. Abgleich mit python-garminconnect:
   (`/fitnessage-service/fitnessage/{Tag}`). Die bisherigen Abrufe bleiben; spätere Antworten ergänzen sie.
 - **Garmin-Diagnose:** Antworten des Kontos werden wie die übrigen abgelegt („Konto /…“), damit Feldnamen sichtbar
   sind.
+
+## 2026-12-02 – Garmin-Karte: Wegenetz im Raster statt alles je Bild
+
+Erster Lauftest auf der Forerunner 265 (19 KB, drei Varianten): Das Datenfeld stürzte ab, sobald die Karte gezeichnet
+wurde. `CIQ_LOG.YML`: zweimal „Watchdog Tripped Error – Code Executed Too Long“ in `drawMap`, in der Schleife über alle
+Wegstücke. Jedes Bild ging durch das ganze Netz (rund 2000 Wegstücke) und las jede Koordinate über drei verschachtelte
+Aufrufe aus dem ByteArray; der Sichtbereich war zudem doppelt so groß wie nötig.
+
+- Route beim Laden in Listen ausgepackt; Wegenetz in Portionen (600 Knoten bzw. 300 Wegstücke je Sekunde aus
+  `compute()`), dabei in ein Raster aus 200-m-Kacheln einsortiert. Bis das fertig ist (wenige Sekunden), zeigt die
+  Karte nur die Route.
+- Gezeichnet werden nur Kacheln im Sichtbereich (halbe Bildschirmbreite, wegen der Drehung × 1,42), höchstens 600
+  Wegstücke je Bild.
+- Wegstücke, deren beide Enden mehr als eine Kachel außerhalb des Sichtbereichs liegen, fehlen dann am Rand – bei
+  Wegstücken unter 200 m kommt das praktisch nicht vor.

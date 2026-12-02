@@ -499,6 +499,7 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Garmin-Build: richtiger Programmname des Werkzeugs (`connect-iq-sdk-manager`), Fehler beim Abrufen des Lizenz-Hashs im Protokoll, Hinweis bei fehlender Worker-Adresse | erledigt |
 | Garmin: Worker-Adresse beim Build fest im Code (`WorkerConfig.mc`), Einstellung nur noch als Abweichung | erledigt |
 | Garmin: Uhr fragt von selbst wieder nach Routen (ohne Route alle 30 s, mit Route alle 2 min, nicht während der Aktivität); Statustexte umgebrochen; ohne Overpass Route ohne Wegenetz (Abbiegungen aus der Form), Abfrage als Rechteck | erledigt |
+| Garmin: Karte stürzte auf der FR265 ab („Watchdog Tripped – Code Executed Too Long“ beim Zeichnen des Wegenetzes); jetzt Raster aus 200-m-Kacheln, Wegenetz in Portionen ausgepackt, höchstens 600 Wegstücke je Bild | erledigt |
 | Neues App-Icon „AL-Flow“ (Welle, Laufrad, A, L mit Hantel): iOS hell und dunkel, Android als Adaptive Icon mit Themen-Symbol, eigenes Mitteilungssymbol; Quellen in `docs/branding/` | erledigt |
 | Mobility: animierte Strichfigur je Übung beim Aufklappen (`DrillMotion`/`DrillMotions` in coach_core für alle 20 Übungen, inverse Kinematik, Bahn und Wirkbereich hervorgehoben; `DrillFigure` in `lib/ui`; Standbild bei „Bewegung reduzieren“); Schritte immer linksbündig | erledigt |
 | Garmin: Datenfeld AIronLudi-Watt (`garmin/power/`), virtueller Wattmesser für Edge 540, Edge Explore 2 und FR 265: Rad- und Laufphysik, Filter, Einstellungen, FIT-Feld, Unit-Tests, CI | erledigt |

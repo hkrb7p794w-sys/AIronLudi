@@ -21,6 +21,10 @@ class MapField extends WatchUi.DataField {
     private const COLOR_ME = 0xFFD60A;
     private const COLOR_ALERT = 0xFF453A;
 
+    // Höchstens so viele Wegstücke je Bild (Rechenzeit), Wegstücke auspacken je Sekunde.
+    private const MAX_EDGES = 600;
+    private const PREPARE_BUDGET = 300;
+
     // Maßstäbe in Pixel je Meter (Antippen wechselt).
     private const SCALES = [0.25, 0.5, 1.0];
 
@@ -59,6 +63,9 @@ class MapField extends WatchUi.DataField {
             _heading = heading;
         }
         var routePackage = _sync.routePackage;
+        if (routePackage != null) {
+            routePackage.prepare(PREPARE_BUDGET);
+        }
         var location = info.currentLocation;
         if (routePackage == null || location == null) {
             return;
@@ -89,11 +96,13 @@ class MapField extends WatchUi.DataField {
             to = count - 1;
         }
         var best = 1.0e9;
+        var xs = routePackage.pointXs;
+        var ys = routePackage.pointYs;
         for (var i = from; i < to; i++) {
-            var ax = routePackage.pointX(i).toFloat();
-            var ay = routePackage.pointY(i).toFloat();
-            var dx = routePackage.pointX(i + 1).toFloat() - ax;
-            var dy = routePackage.pointY(i + 1).toFloat() - ay;
+            var ax = xs[i].toFloat();
+            var ay = ys[i].toFloat();
+            var dx = xs[i + 1].toFloat() - ax;
+            var dy = ys[i + 1].toFloat() - ay;
             var length2 = dx * dx + dy * dy;
             var t = 0.0;
             if (length2 > 0) {
@@ -178,39 +187,60 @@ class MapField extends WatchUi.DataField {
         var cy = height / 2 + height / 8;
         var cos = Math.cos(_heading);
         var sin = Math.sin(_heading);
-        // Nur zeichnen, was in die Nähe des Bildschirms fällt (Meter).
-        var reach = (width / scale).toNumber();
+        // Nur zeichnen, was in die Nähe des Bildschirms fällt (Meter): halbe Breite, wegen der Drehung mal 1,42.
+        var reach = ((width / 2) / scale * 1.42).toNumber();
         var ix = x.toNumber();
         var iy = y.toNumber();
 
-        // Wegenetz
-        dc.setPenWidth(3);
-        dc.setColor(COLOR_NETWORK, Graphics.COLOR_TRANSPARENT);
-        for (var e = 0; e < routePackage.edgeCount; e++) {
-            var a = routePackage.edgeA(e);
-            var b = routePackage.edgeB(e);
-            var ax = routePackage.nodeX(a) - ix;
-            var ay = routePackage.nodeY(a) - iy;
-            var bx = routePackage.nodeX(b) - ix;
-            var by = routePackage.nodeY(b) - iy;
-            if ((ax > reach && bx > reach) || (ax < -reach && bx < -reach) || (ay > reach && by > reach) || (ay < -reach && by < -reach)) {
-                continue;
+        // Wegenetz: nur die Kacheln um die eigene Position, höchstens MAX_EDGES Wegstücke.
+        if (routePackage.gridReady && routePackage.edgeCount > 0) {
+            dc.setPenWidth(3);
+            dc.setColor(COLOR_NETWORK, Graphics.COLOR_TRANSPARENT);
+            var bytes = routePackage.bytes;
+            var edgesOffset = routePackage.edgesOffset;
+            var nodeXs = routePackage.nodeXs;
+            var nodeYs = routePackage.nodeYs;
+            var perAxis = routePackage.CELLS_PER_AXIS;
+            var fromX = routePackage.cellOf(ix - reach);
+            var toX = routePackage.cellOf(ix + reach);
+            var fromY = routePackage.cellOf(iy - reach);
+            var toY = routePackage.cellOf(iy + reach);
+            var drawn = 0;
+            for (var cellX = fromX; cellX <= toX && drawn < MAX_EDGES; cellX++) {
+                for (var cellY = fromY; cellY <= toY && drawn < MAX_EDGES; cellY++) {
+                    var list = routePackage.cellEdges(cellX * perAxis + cellY);
+                    if (list == null) {
+                        continue;
+                    }
+                    for (var k = 0; k < list.size() && drawn < MAX_EDGES; k++) {
+                        var offset = edgesOffset + list[k] * 4;
+                        var a = bytes[offset] | (bytes[offset + 1] << 8);
+                        var b = bytes[offset + 2] | (bytes[offset + 3] << 8);
+                        var ax = nodeXs[a] - ix;
+                        var ay = nodeYs[a] - iy;
+                        var bx = nodeXs[b] - ix;
+                        var by = nodeYs[b] - iy;
+                        dc.drawLine(
+                            cx + ((ax * cos - ay * sin) * scale).toNumber(),
+                            cy - ((ax * sin + ay * cos) * scale).toNumber(),
+                            cx + ((bx * cos - by * sin) * scale).toNumber(),
+                            cy - ((bx * sin + by * cos) * scale).toNumber()
+                        );
+                        drawn++;
+                    }
+                }
             }
-            dc.drawLine(
-                cx + ((ax * cos - ay * sin) * scale).toNumber(),
-                cy - ((ax * sin + ay * cos) * scale).toNumber(),
-                cx + ((bx * cos - by * sin) * scale).toNumber(),
-                cy - ((bx * sin + by * cos) * scale).toNumber()
-            );
         }
 
         // Route: Gelaufenes blasser.
         dc.setPenWidth(7);
+        var xs = routePackage.pointXs;
+        var ys = routePackage.pointYs;
         for (var i = 0; i < routePackage.pointCount - 1; i++) {
-            var ax = routePackage.pointX(i) - ix;
-            var ay = routePackage.pointY(i) - iy;
-            var bx = routePackage.pointX(i + 1) - ix;
-            var by = routePackage.pointY(i + 1) - iy;
+            var ax = xs[i] - ix;
+            var ay = ys[i] - iy;
+            var bx = xs[i + 1] - ix;
+            var by = ys[i + 1] - iy;
             if ((ax > reach && bx > reach) || (ax < -reach && bx < -reach) || (ay > reach && by > reach) || (ay < -reach && by < -reach)) {
                 continue;
             }
