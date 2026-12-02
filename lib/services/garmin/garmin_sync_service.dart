@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -258,7 +259,34 @@ final class GarminSyncService {
     if (await _fetchConnect(ConnectEndpoint.enduranceScore(today), report) case final json?) {
       maps.add(GarminConnectMetrics.enduranceScore(json, today));
     }
-    if (_client.connect?.displayName case final name?) {
+    // Ohne Profilnamen kein Tageszusammenfassungs-Abruf (Schritte, Kalorien, Stress): bei Bedarf nachladen.
+    String? name;
+    try {
+      name = await _client.connect?.ensureDisplayName();
+    } on Object catch (error) {
+      report.errors.add('Konto Profilname: ${_message(error)}');
+    }
+    if (name == null) report.errors.add('Konto: Profilname fehlt – Tageszusammenfassung nicht abrufbar');
+    // Schritte, Stress, SpO2, VO2max und Fitnessalter auch ohne Profilnamen (Pfade wie in python-garminconnect).
+    if (await _fetchConnect(ConnectEndpoint.dailySteps(start: today.adding(-6), end: today), report) case final json?) {
+      maps.add(GarminMetricsParser.dailySummaries(json));
+    }
+    for (final day in [today.adding(-1), today]) {
+      if (await _fetchConnect(ConnectEndpoint.dailyStress(day), report) case final json?) {
+        maps.add(GarminMetricsParser.dailySummaries(json));
+      }
+      if (await _fetchConnect(ConnectEndpoint.dailySpo2(day), report) case final json?) {
+        maps.add(GarminMetricsParser.spo2(json));
+      }
+    }
+    if (await _fetchConnect(ConnectEndpoint.maxMetrics(start: today.adding(-30), end: today), report)
+        case final json?) {
+      maps.add(GarminMetricsParser.maxMetrics(json));
+    }
+    if (await _fetchConnect(ConnectEndpoint.fitnessAge(today), report) case final json?) {
+      maps.add(GarminMetricsParser.fitnessAge(json, today));
+    }
+    if (name != null) {
       for (final day in [today.adding(-1), today]) {
         if (await _fetchConnect(ConnectEndpoint.userSummary(displayName: name, day: day), report) case final json?) {
           maps.add(GarminMetricsParser.dailySummaries(json));
@@ -287,7 +315,14 @@ final class GarminSyncService {
 
   Future<JsonValue?> _fetchConnect(ConnectEndpoint endpoint, SyncReport report) async {
     try {
-      return await _client.connectJson(endpoint);
+      final json = await _client.connectJson(endpoint);
+      // Für die Garmin-Diagnose (Feldnamen der Antwort) wie die übrigen Abrufe ablegen.
+      try {
+        await _raw.store('Konto ${endpoint.path}', utf8.encode(jsonEncode(json.raw)));
+      } on Object {
+        // Diagnose ist Nebensache.
+      }
+      return json;
     } on Object catch (error) {
       report.errors.add('Konto ${endpoint.path}: ${_message(error)}');
       return null;

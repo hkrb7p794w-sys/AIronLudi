@@ -142,6 +142,17 @@ final class GarminConnectSession {
   String? get email => _settings.string(emailKey);
   String? get displayName => _settings.string(displayNameKey);
 
+  /// Profilname für die Tageszusammenfassung; fehlt er (Anmeldung ohne Profil, ältere Version), wird er nachgeladen
+  /// – wie `_require_display_name` in python-garminconnect. `null`, wenn Garmin keinen liefert.
+  Future<String?> ensureDisplayName() async {
+    if (displayName case final name? when name.isNotEmpty) return name;
+    final profile = await json(ConnectEndpoint.socialProfile);
+    final name = profile['displayName']?.stringValue ?? profile['userName']?.stringValue;
+    if (name == null || name.isEmpty) return null;
+    await _settings.setString(displayNameKey, name);
+    return name;
+  }
+
   // Anmeldung
 
   Future<ConnectLoginState> login({required String email, required String password}) async {

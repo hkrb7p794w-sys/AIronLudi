@@ -2098,3 +2098,19 @@ Health bzw. Health Connect.
   Fall erweitert, die bisherigen Fälle gelten unverändert).
 - **Aktivkalorien im Widget:** fehlen sie, aus Gesamt- minus Grundumsatz (Garmin liefert teils nur diese).
 - **Schritte von Garmin** werden unter `totalSteps` (Connect) und `steps` (Tageszusammenfassungen der Garmin-APIs) gelesen.
+
+## 2026-12-02 – Garmin-Konto: Tageszusammenfassung, Stress, SpO2, VO2max zuverlässig
+
+Rückmeldung des Nutzers: Schritte, Aktivitäts- und Ruhekalorien, Stress, SpO2 und VO2max kamen nicht an, Puls,
+Schlaf und Trainingsbereitschaft schon. Abgleich mit python-garminconnect:
+
+- **Profilname:** Die Tageszusammenfassung (`/usersummary-service/usersummary/daily/{Profilname}`: Schritte,
+  Kalorien, Stress) braucht den Profilnamen. Er wurde nur bei der Anmeldung gespeichert; fehlte er, wurde die
+  Zusammenfassung ohne Meldung übersprungen. Jetzt wird er bei jedem Abruf bei Bedarf über `socialProfile`
+  nachgeladen (`ensureDisplayName`, wie `_require_display_name`); fehlt er weiter, meldet der Abruf das.
+- **Ohne Profilnamen** zusätzlich über das Konto: Schritte je Tag (`/usersummary-service/stats/steps/daily`), Stress
+  (`/wellness-service/wellness/dailyStress`), SpO2 (`/wellness-service/wellness/daily/spo2` – der bisherige Pfad
+  `spo2acclimation` liefert die Höhenanpassung), VO2max (`/metrics-service/metrics/maxmet/daily`) und Fitnessalter
+  (`/fitnessage-service/fitnessage/{Tag}`). Die bisherigen Abrufe bleiben; spätere Antworten ergänzen sie.
+- **Garmin-Diagnose:** Antworten des Kontos werden wie die übrigen abgelegt („Konto /…“), damit Feldnamen sichtbar
+  sind.
