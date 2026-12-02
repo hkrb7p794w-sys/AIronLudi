@@ -23,7 +23,19 @@ enum AppRoute {
   ai('KI', null),
 
   /// KI-Analyse über alle Themen anstoßen (nur wenn die KI eingerichtet und erlaubt ist).
-  aiAnalysis('KI-Analyse starten', 'Alle Themen auswerten');
+  aiAnalysis('KI-Analyse starten', 'Alle Themen auswerten'),
+
+  /// Reiter Plan (Belastung heute, Wochenplan, Saison) – Ziel der Trainings-Kacheln in den Widgets.
+  plan('Trainingsplan', null),
+
+  /// „Deine Woche“ (persönlich) bzw. Saisonplan – Ziel der Wochen-Kachel.
+  week('Woche', 'Einheiten dieser Woche'),
+
+  /// Schlaf-Coach – Ziel der Schlaf-Kachel.
+  sleep('Schlaf', null),
+
+  /// Body Battery im Tagesverlauf – Ziel der Body-Battery-Kachel.
+  bodyBattery('Body Battery', null);
 
   const AppRoute(this.title, this.subtitle);
 
@@ -52,15 +64,15 @@ enum AppRoute {
   /// Empfehlungen über „Heute“.
   AppTab get tab => switch (this) {
     today || ai || aiAnalysis => AppTab.today,
-    gym || startWorkout => AppTab.plan,
-    health => AppTab.history,
+    gym || startWorkout || plan || week => AppTab.plan,
+    health || sleep || bodyBattery => AppTab.history,
     nutrition || logMeal => AppTab.nutrition,
   };
 
   /// Aktion im Reiter, die die Zielansicht einmal ausführt (danach gilt die Route als erledigt).
   bool get hasAction => switch (this) {
-    health || logMeal || gym || startWorkout || ai || aiAnalysis => true,
-    today || nutrition => false,
+    health || logMeal || gym || startWorkout || ai || aiAnalysis || week || sleep || bodyBattery => true,
+    today || nutrition || plan => false,
   };
 
   /// Bereich, den der Reiter zuerst öffnen muss, bevor die Zielansicht die Aktion übernimmt.

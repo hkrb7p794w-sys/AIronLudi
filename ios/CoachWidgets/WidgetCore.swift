@@ -248,6 +248,14 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
   case ai
   /// KI-Analyse über alle Themen anstoßen (nur wenn die KI eingerichtet und erlaubt ist).
   case aiAnalysis
+  /// Reiter Plan (Ziel der Trainings-Kacheln).
+  case plan
+  /// „Deine Woche“ bzw. Saisonplan.
+  case week
+  /// Schlaf-Coach.
+  case sleep
+  /// Body Battery im Tagesverlauf.
+  case bodyBattery
 
   public static let scheme = "coach"
   public static let host = "open"
@@ -279,7 +287,7 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
   public var tab: AppTab {
     switch self {
     case .today, .ai, .aiAnalysis: .today
-    case .health, .gym, .startWorkout: .training
+    case .health, .gym, .startWorkout, .plan, .week, .sleep, .bodyBattery: .training
     case .nutrition, .logMeal: .nutrition
     }
   }
@@ -287,7 +295,7 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
   /// Aktion im Reiter, die die Zielansicht einmal ausführt (danach gilt die Route als erledigt).
   public var hasAction: Bool {
     switch self {
-    case .health, .logMeal, .gym, .startWorkout, .ai, .aiAnalysis: true
+    case .health, .logMeal, .gym, .startWorkout, .ai, .aiAnalysis, .week, .sleep, .bodyBattery: true
     default: false
     }
   }

@@ -1,8 +1,11 @@
 // Schnellaktionen, Widgets und `coach://open/…` führen ihre Aktion aus (vorher öffneten sie nur den Reiter).
 import 'package:aironludi/app/deep_links.dart';
 import 'package:aironludi/app/router.dart';
+import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/nutrition/product_search_screen.dart';
+import 'package:aironludi/features/plan/my_week_screen.dart';
+import 'package:aironludi/features/training/sleep_coach_screen.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +22,11 @@ Future<ProviderContainer> start(WidgetTester tester) async {
 
 /// Wie `openRoute` aus deep_links.dart (dort mit `Ref`).
 Future<void> open(WidgetTester tester, ProviderContainer container, AppRoute route, {MealCategory? category}) async {
-  container.read(pendingRouteProvider.notifier).open(PendingRoute(route, mealCategory: category));
+  if (route.hasAction) {
+    container.read(pendingRouteProvider.notifier).open(PendingRoute(route, mealCategory: category));
+  } else {
+    container.read(pendingRouteProvider.notifier).consume();
+  }
   container.read(routerProvider).go(tabPath(route.tab));
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pumpAndSettle();
@@ -38,6 +45,28 @@ void main() {
     final container = await start(tester);
     await open(tester, container, AppRoute.health);
     expect(find.byType(HealthScreen), findsOneWidget);
+    expect(container.read(pendingRouteProvider), isNull);
+  });
+
+  testWidgets('Widget-Kacheln: Schlaf, Body Battery und Woche öffnen ihre Seite', (tester) async {
+    final container = await start(tester);
+    await open(tester, container, AppRoute.sleep);
+    expect(find.byType(SleepCoachScreen), findsOneWidget);
+    expect(container.read(pendingRouteProvider), isNull);
+
+    await open(tester, container, AppRoute.bodyBattery);
+    expect(find.byType(BodyBatteryScreen), findsOneWidget);
+    expect(container.read(pendingRouteProvider), isNull);
+
+    await open(tester, container, AppRoute.week);
+    expect(find.byType(MyWeekScreen), findsOneWidget);
+    expect(container.read(pendingRouteProvider), isNull);
+  });
+
+  testWidgets('„Trainingsplan“ wählt nur den Reiter Plan', (tester) async {
+    final container = await start(tester);
+    await open(tester, container, AppRoute.plan);
+    expect(container.read(routerProvider).state.uri.path, tabPath(AppTab.plan));
     expect(container.read(pendingRouteProvider), isNull);
   });
 }
