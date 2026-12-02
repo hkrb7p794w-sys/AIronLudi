@@ -28,11 +28,16 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <!-- Passt sich der Höhe an (bis 110 dp), damit der Ring auf niedrigen Widgets nicht abgeschnitten wird. -->
         <ImageView
             android:id="@+id/ring_image"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_gravity="center" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:maxHeight="110dp"
+            android:maxWidth="110dp"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter" />
 
         <LinearLayout
             android:layout_width="wrap_content"

@@ -1231,7 +1231,7 @@ struct VitalsWidgetView: View {
       let recoveryColor = RingStyle.color(vitals.recoveryStatus)
       if family == .systemSmall {
         ZStack {
-          VitalsRings(vitals: vitals, size: 96)
+          VitalsRings(vitals: vitals, size: 84)
           VStack {
             RingHeader(display: display, stacked: true)
             Spacer(minLength: 0)
@@ -1251,7 +1251,7 @@ struct VitalsWidgetView: View {
             column(
               value: vitals.recovery, title: "Erholung", color: recoveryColor, detailTitle: "HRV",
               detail: vitals.hrv.map { "\(Int($0.rounded()))" } ?? "–", alignment: .trailing)
-            VitalsRings(vitals: vitals, size: showsDetails ? 104 : 110)
+            VitalsRings(vitals: vitals, size: 92)
             column(
               value: vitals.strain, title: "Belastung", color: RingStyle.strain, detailTitle: "Kalorien",
               detail: vitals.activeKilocalories.map(GermanFormat.grouped) ?? "–", alignment: .leading)
@@ -1298,9 +1298,9 @@ struct RingsOverviewView: View {
             VStack(spacing: 6) {
               ZStack {
                 ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
-                RingValueText(text: value.text, size: 22).padding(.horizontal, 10)
+                RingValueText(text: value.text, size: 20).padding(.horizontal, 9)
               }
-              .frame(width: 76, height: 76)
+              .frame(width: 68, height: 68)
               Text(kind.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -1317,7 +1317,7 @@ struct RingsOverviewView: View {
   }
 }
 
-/// Ein Wert groß im Ring, darunter Zeichen und Titel.
+/// Ein Wert groß im Ring (Mitte), oben Serie und Body Battery in den Ecken, unten Zeichen und Titel.
 struct SingleRingView: View {
   let display: WidgetSnapshot.Display?
   let kind: RingKind
@@ -1326,15 +1326,11 @@ struct SingleRingView: View {
     if let display, let vitals = display.snapshot.vitals {
       let value = kind.value(vitals)
       ZStack {
-        VStack(spacing: 0) {
-          ZStack {
-            ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
-            RingValueText(text: value.text, size: 30).padding(.horizontal, 14)
-          }
-          .frame(width: 92, height: 92)
-          .padding(.top, 6)
-          Spacer(minLength: 0)
+        ZStack {
+          ProgressRing(fraction: value.fraction, color: value.color, lineWidth: 6)
+          RingValueText(text: value.text, size: 28).padding(.horizontal, 12)
         }
+        .frame(width: 84, height: 84)
         VStack {
           RingHeader(display: display, stacked: true)
           Spacer(minLength: 0)
@@ -1354,42 +1350,34 @@ struct SingleRingView: View {
   }
 }
 
-/// Fitnessalter der Uhr mit dem Abstand zum Lebensalter.
+/// Fitnessalter der Uhr mit dem Abstand zum Lebensalter: Kreis mit grünem Leuchtrand in der Mitte, Text darin.
 struct FitnessAgeView: View {
   let display: WidgetSnapshot.Display?
 
   private static let green = Color(red: 0.4, green: 0.85, blue: 0.6)
+  private static let size: CGFloat = 92
 
   var body: some View {
     if let display, let vitals = display.snapshot.vitals {
       ZStack {
-        VStack(spacing: 2) {
-          if let age = vitals.fitnessAge {
-            Text(GermanFormat.decimal(age)).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
-            Text("FITNESSALTER").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(.secondary)
-            if let younger = vitals.yearsYounger, younger != 0 {
-              Text(
-                younger > 0
-                  ? "\(GermanFormat.decimal(younger)) Jahre jünger" : "\(GermanFormat.decimal(-younger)) Jahre älter"
-              )
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(younger > 0 ? Self.green : RingStyle.color(.moderate))
-              .lineLimit(1).minimumScaleFactor(0.7)
-            }
-          } else {
-            Text("–").font(.system(size: 26, weight: .bold, design: .rounded))
-            Text("FITNESSALTER").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(.secondary)
-            Text("Noch kein Wert der Uhr").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-              .minimumScaleFactor(0.7)
-          }
-        }
-        .padding(18)
-        .background {
+        ZStack {
           Circle().fill(Color.black.opacity(0.85))
-            .overlay(Circle().stroke(Self.green.opacity(0.9), lineWidth: 1.5))
-            .shadow(color: Self.green.opacity(0.6), radius: 8)
+            .shadow(color: Self.green.opacity(0.6), radius: 7)
+          Circle().stroke(Self.green.opacity(0.9), lineWidth: 1.5)
+          VStack(spacing: 1) {
+            Text(vitals.fitnessAge.map(GermanFormat.decimal) ?? "–")
+              .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+            Text("FITNESSALTER").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+            note(vitals)
+              .font(.system(size: 10, weight: .semibold))
+              .multilineTextAlignment(.center)
+          }
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          // Text bleibt innerhalb des Kreises.
+          .frame(width: Self.size * 0.74)
         }
-        .frame(width: 118, height: 118)
+        .frame(width: Self.size, height: Self.size)
         VStack {
           RingHeader(display: display, stacked: true)
           Spacer(minLength: 0)
@@ -1400,11 +1388,30 @@ struct FitnessAgeView: View {
         }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        vitals.fitnessAge.map { "Fitnessalter \(GermanFormat.decimal($0)) Jahre" } ?? "Fitnessalter: noch kein Wert")
+      .accessibilityLabel(accessibility(vitals))
     } else {
       RingsMissingView(display: display)
     }
+  }
+
+  /// „5,4 Jahre jünger“ (grün) bzw. „1,2 Jahre älter“ (gelb); ohne Wert der Uhr ein Hinweis.
+  @ViewBuilder private func note(_ vitals: WidgetSnapshot.Vitals) -> some View {
+    if vitals.fitnessAge == nil {
+      Text("noch kein Wert").foregroundStyle(.secondary)
+    } else if let younger = vitals.yearsYounger, younger != 0 {
+      Text(younger > 0 ? "\(GermanFormat.decimal(younger)) J. jünger" : "\(GermanFormat.decimal(-younger)) J. älter")
+        .foregroundStyle(younger > 0 ? Self.green : RingStyle.color(.moderate))
+    }
+  }
+
+  private func accessibility(_ vitals: WidgetSnapshot.Vitals) -> String {
+    guard let age = vitals.fitnessAge else { return "Fitnessalter: noch kein Wert der Uhr" }
+    var text = "Fitnessalter \(GermanFormat.decimal(age)) Jahre"
+    if let younger = vitals.yearsYounger, younger != 0 {
+      text += younger > 0
+        ? ", \(GermanFormat.decimal(younger)) Jahre jünger" : ", \(GermanFormat.decimal(-younger)) Jahre älter"
+    }
+    return text
   }
 }
 

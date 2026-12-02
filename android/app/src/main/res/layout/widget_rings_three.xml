@@ -38,10 +38,11 @@
             android:orientation="vertical">
 
             <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="76dp">
+                android:layout_width="72dp"
+                android:layout_height="72dp">
 
                 <ImageView
+                    android:scaleType="fitCenter"
                     android:id="@+id/ring_image1"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
@@ -76,10 +77,11 @@
             android:orientation="vertical">
 
             <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="76dp">
+                android:layout_width="72dp"
+                android:layout_height="72dp">
 
                 <ImageView
+                    android:scaleType="fitCenter"
                     android:id="@+id/ring_image2"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
@@ -114,10 +116,11 @@
             android:orientation="vertical">
 
             <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="76dp">
+                android:layout_width="72dp"
+                android:layout_height="72dp">
 
                 <ImageView
+                    android:scaleType="fitCenter"
                     android:id="@+id/ring_image3"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
