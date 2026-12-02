@@ -2164,3 +2164,18 @@ Belastungspunkte gegen den üblichen Tag („hoch“ an einem lockeren Tag war i
 - **„Jetzt dran“ (Saisonplan):** Ist alles Geplante erledigt, heißt die Überschrift „Erledigt – Rest locker“ bzw.
   „Erledigt – Rest erholen“; die Tagesampel steht darunter („Erholung: Locker / verkürzt“). Die Begründung der Ampel
   beginnt mit „Grund:“, damit sie nicht als Erklärung des Belastungsrings gelesen wird.
+
+## 2026-12-02 – App-Icon überarbeitet: Welle im A, Rad als Punkt, Laufschuhe
+
+Auf Wunsch des Nutzers (Skizze) wird „AL-Flow“ umgebaut; Farbverlauf, Strichstärken, weißer Hintergrund und das L mit
+Hantelscheiben bleiben.
+
+- **Schwimmen:** Die Welle vor dem A entfällt; stattdessen bilden zwei Wellenlinien („≈“) den Querstrich des A.
+- **Rad:** steht als Punkt zwischen A und L auf der Grundlinie, mit gleichem Abstand zum A-Bein, zur Schuhspitze und
+  zum L.
+- **Laufen:** Die Beine des A tragen Laufschuhe (gewölbte Schnürpartie, runde Zehenbox, Sohle mit Zwischensohlen-Linie,
+  runde Ferse).
+- **Kleine Größen:** vereinfachte Fassung (`app-icon-klein.svg`: kräftigere Striche, Rad ohne Speichen, eine
+  Hantelscheibe) für Android mdpi/hdpi, Themen-Symbol und Mitteilungssymbol; dort ohne Sohlenlinie, weil die nur als
+  Aussparung funktioniert.
+- Technischer Aufbau (Adaptive Icon, `monochrome`, `ic_notification`, `keep.xml`, iOS hell/dunkel) unverändert.
