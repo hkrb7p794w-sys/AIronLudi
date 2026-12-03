@@ -151,6 +151,51 @@ void main() {
         expect(allowed, isEmpty);
       },
     );
+
+    test('Ersetztes kommt zurück, wenn das Original beim Anbieter gelöscht wurde', () async {
+      // WHOOP und Health liefern dasselbe Schwimmen; WHOOP bleibt. Verschwindet es bei WHOOP, darf die Einheit nicht
+      // ganz fehlen: Die Health-Aufzeichnung gilt wieder.
+      final store = SourceStore(db, settings);
+      final activities = ActivityRepository(db);
+      final whoop = run(-7, provider: DataProvider.whoop);
+      final health = run(-5, provider: DataProvider.appleHealth, start: '2026-11-09 07:01:00');
+      await store.recordActivities([whoop], from: DataProvider.whoop, window: null, complete: false, now: now);
+      await store.recordActivities([health], from: DataProvider.appleHealth, window: null, complete: false, now: now);
+      await activities.upsertAll([whoop, health]);
+      await store.deduplicateActivities(connected: {DataProvider.whoop, DataProvider.appleHealth}, now: now);
+      expect((await activities.all()).map((activity) => activity.id), [-7]);
+      // Solange das Original da ist, bleibt Health ersetzt.
+      expect(
+        await store.recordActivities([health], from: DataProvider.appleHealth, window: null, complete: false, now: now),
+        isEmpty,
+      );
+      // Bei WHOOP gelöscht (ein anderes Training im vollständigen Zeitraum, dieses fehlt).
+      final other = run(-8, provider: DataProvider.whoop, start: '2026-11-09 18:00:00');
+      await store.recordActivities(
+        [other],
+        from: DataProvider.whoop,
+        window: DateRange(day, day),
+        complete: true,
+        now: now,
+      );
+      expect(await activities.all(), isEmpty);
+      expect(
+        await store.recordActivities([health], from: DataProvider.appleHealth, window: null, complete: false, now: now),
+        {-5},
+      );
+      final entry = (await store.entries()).firstWhere((entry) => entry.externalID == 'ext--5');
+      expect(entry.status, SourceEntryStatus.active);
+    });
+
+    test('ein leerer vollständiger Abruf löscht nichts', () async {
+      final store = SourceStore(db, settings);
+      final activities = ActivityRepository(db);
+      final window = DateRange(day, day);
+      await store.recordActivities([run(1)], from: DataProvider.garmin, window: window, complete: true, now: now);
+      await activities.upsertAll([run(1)]);
+      await store.recordActivities(const [], from: DataProvider.garmin, window: window, complete: true, now: now);
+      expect((await activities.all()).map((activity) => activity.id), [1]);
+    });
   });
 
   group('Mahlzeiten', () {

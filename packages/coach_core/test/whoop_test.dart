@@ -251,6 +251,26 @@ void main() {
     expect(WhoopImport.syncStart(now: now, lastSync: DateTime.utc(2025, 1, 1)), DateTime.utc(2026, 8, 16));
   });
 
+  test('Abfrage ab Mitternacht, gelöscht wird erst ab dem Tag danach', () {
+    // Letzter Abruf Donnerstag 9:30: Abgefragt wird ab Dienstag 0:00 – das Schwimmen vom Dienstagmorgen kommt mit und
+    // der Dienstag selbst liegt nicht im Löschfenster.
+    final now = DateTime.utc(2026, 12, 3, 10, 41);
+    final range = WhoopImport.syncRange(now: now, lastSync: DateTime.utc(2026, 12, 3, 9, 30));
+    expect(range.start, DateTime.utc(2026, 12, 1));
+    expect(range.window?.start, const CalendarDay(2026, 12, 2));
+    expect(range.window?.end, const CalendarDay(2026, 12, 3));
+    // Erster Abruf: 90 Tage ab Mitternacht.
+    final first = WhoopImport.syncRange(now: now, lastSync: null);
+    expect(first.start, DateTime.utc(2026, 9, 4));
+    expect(first.window?.start, const CalendarDay(2026, 9, 5));
+    // Ortszeit bleibt Ortszeit.
+    final local = WhoopImport.syncRange(now: DateTime(2026, 12, 3, 10), lastSync: DateTime(2026, 12, 3, 9));
+    expect(local.start, DateTime(2026, 12, 1));
+    expect(local.start.isUtc, isFalse);
+    // Letzter Abruf in der Zukunft (Uhr verstellt): nichts löschen.
+    expect(WhoopImport.syncRange(now: now, lastSync: DateTime.utc(2026, 12, 9)).window, isNull);
+  });
+
   test('Körperwerte und Profil', () {
     final body = WhoopBody.fromJson({'height_meter': 1.83, 'weight_kilogram': 82.1, 'max_heart_rate': 189})!;
     expect(WhoopBody.fromJson(body.toJson())!.maxHeartRate, 189);

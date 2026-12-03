@@ -91,6 +91,9 @@ abstract final class SettingsKeys {
   static const whoopBody = 'whoop.body';
   static const whoopLastSync = 'whoop.lastSync';
   static const whoopLastResult = 'whoop.lastResult';
+
+  /// Tag der einmaligen Wiederherstellung zu Unrecht entfernter WHOOP-Trainings (Abgleich bis 03.12.2026).
+  static const whoopWorkoutsRestored = 'whoop.workoutsRestored';
   static const healthRecordingFailures = 'health.recordingFailures';
   static const gymActiveSession = 'gym.activeSession';
   static const gymShowsList = 'gym.showsList';
@@ -99,6 +102,9 @@ abstract final class SettingsKeys {
   static const socialSharedPosts = 'social.sharedPosts';
   static const socialAutoShare = 'social.autoShare';
   static const socialAutoShareSince = 'social.autoShareSince';
+
+  /// Hinweis „Freunde sehen deine Trainings nicht“ im Verlauf weggeklickt.
+  static const socialAutoShareHintDismissed = 'social.autoShareHintDismissed';
   static const backupLastAuto = 'backup.lastAuto';
   static const backupLastError = 'backup.lastError';
   static const backupFolder = 'backup.folder';

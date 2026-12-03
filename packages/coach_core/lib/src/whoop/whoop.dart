@@ -575,6 +575,27 @@ abstract final class WhoopImport {
     return overlap.isBefore(initial) ? initial : overlap;
   }
 
+  /// Abfragebeginn und Löschfenster eines Abrufs. Abgefragt wird ab Mitternacht des Starttags ([syncStart]), damit WHOOP
+  /// alle Trainings dieses Tages liefert. Als „bei WHOOP gelöscht“ gelten fehlende Trainings erst ab dem Tag danach:
+  /// Die Tage der Trainings stehen in WHOOPs Zeitzone, der Abfragebeginn in der des Geräts. Vorher begann die Abfrage
+  /// zur Uhrzeit des letzten Abrufs, das Löschfenster aber am ganzen Tag – Trainings vom Morgen des Starttags fehlten in
+  /// der Antwort und wurden entfernt (siehe `docs/decisions.md`, 03.12.2026). `window` ist `null`, wenn kein ganzer Tag
+  /// sicher abgedeckt ist (z. B. Uhr verstellt).
+  static ({DateTime start, DateRange? window}) syncRange({
+    required DateTime now,
+    required DateTime? lastSync,
+    int initialDays = 90,
+  }) {
+    final from = syncStart(now: now, lastSync: lastSync, initialDays: initialDays);
+    // Zeitzone des Zeitpunkts beibehalten (Gerät: Ortszeit; Tests: UTC).
+    final start = from.isUtc
+        ? DateTime.utc(from.year, from.month, from.day)
+        : DateTime(from.year, from.month, from.day);
+    final first = CalendarDay.fromDate(start).adding(1);
+    final today = CalendarDay.fromDate(now);
+    return (start: start, window: first <= today ? DateRange(first, today) : null);
+  }
+
   /// Höchstens so viele Seiten je Liste und Abruf (Grenze 100 Anfragen je Minute, 25 Einträge je Seite).
   static int maxPages(int days) => math.max(2, (days / 20).ceil() + 1);
 }

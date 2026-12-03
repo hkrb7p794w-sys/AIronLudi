@@ -177,7 +177,8 @@ final class SourceStore {
 
   /// Herkunft der gelieferten Aktivitäten festhalten. [complete]: Der Abruf hat alle Aktivitäten im Zeitraum
   /// geliefert – dann gelten fehlende als beim Anbieter gelöscht und werden entfernt. Gibt zurück, welche IDs neu
-  /// angelegt werden dürfen (nicht als ersetzt markiert).
+  /// angelegt werden dürfen (nicht als ersetzt markiert). Ein als ersetzt markiertes Training, dessen Original nicht
+  /// mehr da ist, gilt wieder als eigenständig – sonst ginge die Einheit ganz verloren, wenn das Original verschwindet.
   Future<Set<int>> recordActivities(
     List<GarminActivity> activities, {
     required DataProvider from,
@@ -187,17 +188,19 @@ final class SourceStore {
   }) async {
     final at = now ?? DateTime.now();
     late SyncChanges changes;
+    final restored = <String>{};
     await _db.transaction(() async {
       final mine = await (_db.select(
         _db.sourceRecords,
       )..where((t) => t.provider.equals(from.rawValue) & t.kind.equals(DataKind.activities.rawValue))).get();
+      final known = [for (final row in mine) ?entry(row)];
       final incoming = [
         for (final activity in activities)
           if (activity.day case final day?)
             SyncIncoming(externalID: externalID(activity), day: day, contentHash: SyncLedger.hash(activity)),
       ];
       changes = SyncLedger.reconcile(
-        known: [for (final row in mine) ?entry(row)],
+        known: known,
         incoming: incoming,
         provider: from,
         kind: DataKind.activities,
@@ -222,8 +225,31 @@ final class SourceStore {
         }
         await (_db.delete(_db.activityRecords)..where((t) => t.garminID.isIn(ids))).go();
       }
+      if (changes.skipped.isNotEmpty) {
+        final stored = [
+          for (final row in await _db.select(_db.activityRecords).get())
+            ?decodeJson(row.payload, GarminActivity.fromJson),
+        ];
+        final entries = {for (final entry in known) entry.externalID: entry};
+        final delivered = {for (final activity in activities) externalID(activity): activity};
+        for (final id in changes.skipped) {
+          final (entry, activity) = (entries[id], delivered[id]);
+          final day = activity?.day;
+          if (entry == null || activity == null || day == null || ActivityMerge.hasDuplicate(activity, stored)) {
+            continue;
+          }
+          await _apply(
+            entry.copy()
+              ..status = SourceEntryStatus.active
+              ..contentHash = SyncLedger.hash(activity)
+              ..day = day
+              ..updatedAt = at,
+          );
+          restored.add(id);
+        }
+      }
     });
-    final skipped = changes.skipped.toSet();
+    final skipped = changes.skipped.toSet().difference(restored);
     return {
       for (final activity in activities)
         if (!skipped.contains(externalID(activity))) activity.id,
