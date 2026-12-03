@@ -8,6 +8,7 @@ import '../../app/deep_links.dart';
 import '../../app/training_data_reload.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../data/settings/coach_settings.dart';
+import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/social/social_service.dart';
@@ -333,6 +334,44 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     );
   }
 
+  /// Mit Freunden, aber ohne „Automatisch teilen“: Die eigenen Trainings erscheinen bei niemandem. Ohne Hinweis wirkt
+  /// das wie ein Fehler („Er sieht meine, ich seine nicht“).
+  bool _showsShareHint(SocialService social) =>
+      social.isAvailable &&
+      !ref.read(socialAutoShareProvider).isEnabled &&
+      !ref.read(settingsStoreProvider).boolValue(SettingsKeys.socialAutoShareHintDismissed) &&
+      (social.friends.friends.isNotEmpty || social.feed.any((post) => !post.mine));
+
+  Widget _shareHint() => FormSection(
+    children: [
+      ListTile(
+        leading: const Icon(Icons.visibility_off_outlined),
+        title: const Text('Freunde sehen deine Trainings nicht', style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: const Text(
+          'Bei Freunden erscheint nur, was du teilst. Mit „Automatisch teilen“ kommen neue Trainings von selbst dazu – '
+          'ohne Puls, Kalorien, Gewicht und Schlaf.',
+        ),
+      ),
+      ListTile(
+        title: const Text('Automatisch teilen'),
+        textColor: Theme.of(context).colorScheme.primary,
+        onTap: () async {
+          await ref.read(socialAutoShareProvider).setEnabled(true);
+          if (mounted) setState(() {});
+          await ref.read(socialAutoShareProvider).run(isDemo: ref.read(appModelProvider).isDemo);
+        },
+      ),
+      ListTile(
+        title: const Text('Nicht jetzt'),
+        textColor: Theme.of(context).colorScheme.primary,
+        onTap: () async {
+          await ref.read(settingsStoreProvider).setBool(SettingsKeys.socialAutoShareHintDismissed, true);
+          if (mounted) setState(() {});
+        },
+      ),
+    ],
+  );
+
   Widget _timeline(SocialService social, {required bool friendsOnly}) {
     final List<TimelineItem> items;
     if (friendsOnly) {
@@ -390,6 +429,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
               title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution)),
             ),
+          if (_showsShareHint(social)) _shareHint(),
           if (items.isEmpty && !social.isLoading)
             _Empty(
               title: friendsOnly ? 'Noch nichts von Freunden' : 'Noch keine Aktivitäten',

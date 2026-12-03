@@ -544,7 +544,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           if (info != null)
             FormSection(
               footer:
-                  'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Aktivitäten“ – '
+                  'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“ – '
                   'Sportart, Dauer, Strecke, Höhenmeter, Sätze. Puls, Kalorien, Gewicht und Schlaf bleiben auf deinem '
                   'Gerät. Ältere Trainings werden nicht nachträglich geteilt.',
               children: [

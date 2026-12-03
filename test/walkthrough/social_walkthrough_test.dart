@@ -107,6 +107,16 @@ void main() {
     await reveal(tester, find.text('Novemberduell'));
     await back(tester);
 
+    step('Verlauf: Hinweis, dass Freunde die eigenen Trainings nicht sehen');
+    await tab(tester, 'Verlauf');
+    await settle(tester, milliseconds: 600);
+    expect(find.text('Freunde sehen deine Trainings nicht'), findsOneWidget);
+    await tapText(tester, 'Automatisch teilen');
+    await settle(tester, milliseconds: 600);
+    expect(container.read(socialAutoShareProvider).isEnabled, isTrue);
+    expect(find.text('Freunde sehen deine Trainings nicht'), findsNothing);
+    await tab(tester, 'Ich');
+
     step('Abmelden');
     await tapText(tester, 'Lena', contains: true);
     await tapText(tester, 'Auf diesem Gerät abmelden');

@@ -2179,3 +2179,33 @@ Hantelscheiben bleiben.
   Hantelscheibe) für Android mdpi/hdpi, Themen-Symbol und Mitteilungssymbol; dort ohne Sohlenlinie, weil die nur als
   Aussparung funktioniert.
 - Technischer Aufbau (Adaptive Icon, `monochrome`, `ic_notification`, `keep.xml`, iOS hell/dunkel) unverändert.
+
+## 2026-12-03 – Trainings verschwinden nicht mehr; Hinweis, wenn Freunde die eigenen Trainings nicht sehen
+
+Rückmeldung: Eingetragene Trainings (Schwimmen am Dienstag, Kraft am Montag) verschwanden ein bis zwei Tage später; der
+Wochenplan meldete sie danach als verpasst. Außerdem sah eine befreundete Person Ludis Trainings, Ludi ihre aber nicht.
+
+- **Ursache WHOOP-Abruf:** Abgefragt wurde ab dem letzten Abruf minus zwei Tage – mit Uhrzeit (z. B. Dienstag 9:30).
+  Als „bei WHOOP gelöscht“ galten aber alle fehlenden Trainings ab dem ganzen Tag (Dienstag 0:00). Ein Training vom
+  Morgen des Starttags kam also nicht mit und wurde entfernt, sobald nach einem früheren Abruf am selben Tag erneut
+  abgerufen wurde – praktisch jedes Training rund zwei Tage später. Jetzt: Abfrage ab Mitternacht des Starttags,
+  gelöscht wird erst ab dem Tag danach (`WhoopImport.syncRange`; ein Tag Abstand, weil WHOOP-Tage in der Zeitzone des
+  Trainings stehen, der Abfragebeginn in der des Geräts). Eine fehlende oder unlesbare Seite (z. B. 404) gilt als
+  unvollständig und löscht nichts.
+- **Wiederherstellung:** Einmalig nach dem Update ruft der WHOOP-Abgleich die Trainings der letzten 90 Tage erneut ab
+  (`whoop.workoutsRestored`). Zu Unrecht entfernte kommen so zurück. Wer inzwischen von Hand nachgetragen hat, hat die
+  Einheit danach unter Umständen doppelt (die nachgetragene lässt sich im Wochenplan löschen; liegt sie zeitlich auf
+  dem WHOOP-Training, entfernt sie die Erkennung doppelter Einheiten von selbst).
+- **Leerer Abruf löscht nichts** (`SyncLedger.reconcile`): Liefert ein vollständiger Abruf kein einziges Element, ist
+  das fast immer „nicht lesbar“ (Health-Freigabe nach dem Neusignieren mit SideStore weg – iOS meldet dann still eine
+  leere Liste –, Anbieter gestört), kaum „alles gelöscht“. Preis: Wer beim Anbieter das einzige Training im Zeitraum
+  löscht, behält es in der App.
+- **Ersetzt nur, solange das Original da ist** (`SourceStore.recordActivities`, `ActivityMerge.hasDuplicate`): Bisher
+  blieb eine Doppelte (z. B. Health-Kopie eines WHOOP-Trainings) für immer ersetzt. Verschwand das Original, fehlte die
+  Einheit ganz. Liefert der Anbieter eine ersetzte Aufzeichnung erneut und gibt es keine Doppelte eines anderen
+  Anbieters mehr, gilt sie wieder. Abweichung vom Swift-Verhalten (dort „bleibt ersetzt“).
+- **Freunde:** Trainings gehen nur mit „Trainings automatisch teilen“ (Standard aus, Datenschutz) von selbst an
+  Freunde; die befreundete Person hatte es aus, Ludi an. Der Standard bleibt aus. Neu: Im Verlauf („Alle“, „Freunde“)
+  steht mit Freunden und ausgeschaltetem Teilen der Hinweis „Freunde sehen deine Trainings nicht“ mit „Automatisch
+  teilen“ und „Nicht jetzt“ (`social.autoShareHintDismissed`). Der Text unter dem Schalter im Konto nennt den Reiter
+  jetzt „Verlauf“ statt „Aktivitäten“.

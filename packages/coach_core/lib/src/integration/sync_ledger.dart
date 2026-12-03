@@ -175,7 +175,9 @@ final class SyncChanges {
 /// Abgleich eines Abrufs mit dem schon Importierten: neu, geändert, unverändert, beim Anbieter gelöscht.
 abstract final class SyncLedger {
   /// [complete]: Der Abruf hat den ganzen Zeitraum [window] geliefert (sonst keine Löschungen ableiten, z. B. wenn
-  /// nur eine Seite der Aktivitätsliste kam oder ein Endpunkt ausfiel).
+  /// nur eine Seite der Aktivitätsliste kam oder ein Endpunkt ausfiel). Ein Abruf ohne ein einziges Element löscht
+  /// nichts: Das heißt fast immer „nicht lesbar“ (Health-Freigabe nach dem Neusignieren weg, Anbieter gestört), kaum
+  /// „alles beim Anbieter gelöscht“.
   static SyncChanges reconcile({
     required List<SourceEntry> known,
     required List<SyncIncoming> incoming,
@@ -222,7 +224,7 @@ abstract final class SyncLedger {
         changes.unchanged.add(item.externalID);
       }
     }
-    if (complete && window != null) {
+    if (complete && window != null && incoming.isNotEmpty) {
       for (final entry in mine) {
         if (entry.status == SourceEntryStatus.active &&
             !seen.contains(entry.externalID) &&

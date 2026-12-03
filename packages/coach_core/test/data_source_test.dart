@@ -273,6 +273,16 @@ void main() {
       expect(plan([a, b], SourcePreferences(), {DataProvider.garmin}).kept.length, 2);
     });
 
+    test('Doppelte gibt es nur, solange das Original da ist', () {
+      final health = activity(-1, start: '2026-11-02 07:02:00', minutes: 30);
+      final garmin = activity(1, start: '2026-11-02 07:00:00', minutes: 30);
+      final otherDay = activity(2, start: '2026-11-03 07:00:00', minutes: 30);
+      final sameProvider = activity(-2, start: '2026-11-02 07:00:00', minutes: 30);
+      expect(ActivityMerge.hasDuplicate(health, [garmin], utcOffset: Duration.zero), isTrue);
+      expect(ActivityMerge.hasDuplicate(health, [otherDay, sameProvider], utcOffset: Duration.zero), isFalse);
+      expect(ActivityMerge.hasDuplicate(health, const [], utcOffset: Duration.zero), isFalse);
+    });
+
     test('Anbieter ableiten und lokale IDs', () {
       expect(ActivityMerge.provider(GarminActivity(5)), DataProvider.garmin);
       expect(ActivityMerge.provider(GarminActivity(-5)), DataProvider.appleHealth);
@@ -322,6 +332,17 @@ void main() {
       expect(reconcile(complete: false).deleted, isEmpty);
       // Der Bestand selbst bleibt unverändert.
       expect(known[1].contentHash, 'b');
+      // Ein leerer Abruf heißt „nicht lesbar“, nicht „alles gelöscht“.
+      final empty = SyncLedger.reconcile(
+        known: known,
+        incoming: const [],
+        provider: DataProvider.garmin,
+        kind: DataKind.activities,
+        window: window,
+        complete: true,
+        now: later,
+      );
+      expect(empty.deleted, isEmpty);
     });
 
     test('Ersetztes bleibt ersetzt, Gelöschtes kommt zurück', () {

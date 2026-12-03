@@ -214,12 +214,7 @@ abstract final class ActivityMerge {
     final kept = <TimedActivity>[];
     final superseded = <int, int>{};
     for (final activity in sorted) {
-      final start = switch (activity.startLocal) {
-        final text? => HealthImport.date(text, utcOffset: utcOffset),
-        null => null,
-      };
-      final end = start?.add(Duration(microseconds: ((activity.durationSeconds ?? 0) * 1e6).round()));
-      final timed = (activity: activity, start: start, end: end);
+      final timed = _timed(activity, utcOffset);
       final match = kept
           .where((other) => provider(other.activity) != provider(activity) && sameSession(other, timed))
           .firstOrNull;
@@ -230,6 +225,22 @@ abstract final class ActivityMerge {
       }
     }
     return ActivityMergePlan(kept: [for (final entry in kept) entry.activity], superseded: superseded);
+  }
+
+  static TimedActivity _timed(GarminActivity activity, Duration? utcOffset) {
+    final start = switch (activity.startLocal) {
+      final text? => HealthImport.date(text, utcOffset: utcOffset),
+      null => null,
+    };
+    final end = start?.add(Duration(microseconds: ((activity.durationSeconds ?? 0) * 1e6).round()));
+    return (activity: activity, start: start, end: end);
+  }
+
+  /// Steht dieselbe Einheit von einem anderen Anbieter unter [others]? Ein als ersetzt markiertes Training bleibt nur
+  /// ersetzt, solange das so ist – fehlt das Original (dort gelöscht), kommt es zurück.
+  static bool hasDuplicate(GarminActivity activity, Iterable<GarminActivity> others, {Duration? utcOffset}) {
+    final timed = _timed(activity, utcOffset);
+    return others.any((other) => provider(other) != provider(activity) && sameSession(_timed(other, utcOffset), timed));
   }
 
   static bool sameSession(TimedActivity a, TimedActivity b) {

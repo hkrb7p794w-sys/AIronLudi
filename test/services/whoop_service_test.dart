@@ -11,6 +11,7 @@ import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/whoop/whoop_service.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -231,6 +232,83 @@ void main() {
     expect(api.first.url.queryParameters['start'], startsWith('2026-11-12'));
     expect(await ActivityRepository(db).all(), hasLength(1));
   });
+
+  test(
+    'Trainings vom Morgen des Starttags bleiben; entfernte kommen einmalig zurück; fehlende Seite löscht nichts',
+    () async {
+      await connected(expiresIn: const Duration(days: 60));
+      Map<String, Object?> swim(String id, String start, String end) => {
+        'id': id,
+        'user_id': 7,
+        'created_at': end,
+        'updated_at': end,
+        'start': start,
+        'end': end,
+        'timezone_offset': '+00:00',
+        'sport_name': 'swimming',
+        'score_state': 'SCORED',
+        'score': {'strain': 8.0, 'average_heart_rate': 120, 'max_heart_rate': 150, 'kilojoule': 1000},
+      };
+      final tuesday = swim('11111111-0000-0000-0000-000000000001', '2026-12-01T07:00:00Z', '2026-12-01T08:00:00Z');
+      final thursday = swim('22222222-0000-0000-0000-000000000002', '2026-12-03T08:00:00Z', '2026-12-03T09:00:00Z');
+      var clock = DateTime.utc(2026, 12, 1, 9);
+      var workouts = [tuesday];
+      var workoutsMissing = false;
+      final whoop = WhoopService(
+        ai: AIClient(secrets: secrets, settings: store, transport: FakeHttpTransport((_) => _json({}))),
+        secrets: secrets,
+        settings: store,
+        activities: ActivityRepository(db),
+        transport: FakeHttpTransport((request) {
+          final path = request.url.path;
+          if (!path.endsWith('/v2/activity/workout')) return _json({'records': <Object>[]});
+          if (workoutsMissing) return _json({}, status: 404);
+          // Wie WHOOP: nur Trainings ab dem Abfragebeginn.
+          final from = DateTime.parse(request.url.queryParameters['start']!);
+          return _json({
+            'records': [
+              for (final record in workouts)
+                if (!DateTime.parse(record['start']! as String).isBefore(from)) record,
+            ],
+          });
+        }),
+        clock: () => clock,
+      )..sources = SourceStore(db, store);
+      final activities = ActivityRepository(db);
+      final tuesdayID = HealthImport.activityID(tuesday['id']! as String);
+
+      await whoop.sync();
+      expect((await activities.all()).map((activity) => activity.id), [tuesdayID]);
+
+      // Donnerstag: erst um 9:30 abgerufen, nach dem Schwimmen um 10:41 erneut. Bisher begann die Abfrage am Dienstag
+      // um 9:30 – das Schwimmen vom Dienstagmorgen fehlte und wurde entfernt.
+      workouts = [tuesday, thursday];
+      clock = DateTime.utc(2026, 12, 3, 9, 30);
+      await whoop.sync();
+      clock = DateTime.utc(2026, 12, 3, 10, 41);
+      await whoop.sync();
+      expect((await activities.all()).map((activity) => activity.sport), [ActivitySport.swim, ActivitySport.swim]);
+
+      // Fehlt die Trainingsliste (404), gilt nichts als gelöscht.
+      workoutsMissing = true;
+      clock = DateTime.utc(2026, 12, 3, 12);
+      await whoop.sync();
+      expect(await activities.all(), hasLength(2));
+      workoutsMissing = false;
+
+      // Stand nach dem alten Abgleich: Dienstag entfernt und im Herkunftsverzeichnis als gelöscht vermerkt.
+      await activities.delete([tuesdayID]);
+      await (db.update(db.sourceRecords)..where((t) => t.externalID.equals(tuesday['id']! as String))).write(
+        SourceRecordsCompanion(status: Value(SourceEntryStatus.deleted.rawValue)),
+      );
+      // Mit dieser Version einmalig 90 Tage Trainings: Dienstag kommt zurück, danach wieder der normale Zeitraum.
+      await store.remove(SettingsKeys.whoopWorkoutsRestored);
+      clock = DateTime.utc(2026, 12, 4, 9);
+      await whoop.sync();
+      expect((await activities.all()).map((activity) => activity.id), contains(tuesdayID));
+      expect(store.string(SettingsKeys.whoopWorkoutsRestored), '2026-12-04');
+    },
+  );
 
   test('abgelaufenes Token: genau ein Refresh über den Worker, neues Refresh-Token gespeichert', () async {
     await connected(expiresIn: Duration.zero);

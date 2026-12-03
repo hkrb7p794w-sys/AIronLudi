@@ -179,6 +179,7 @@ final class WhoopService extends ChangeNotifier {
       SettingsKeys.whoopLastSync,
       SettingsKeys.whoopLastResult,
       SettingsKeys.whoopState,
+      SettingsKeys.whoopWorkoutsRestored,
     ]) {
       await _settings.remove(key);
     }
@@ -242,8 +243,10 @@ final class WhoopService extends ChangeNotifier {
           'nextToken': ?next,
         },
       );
-      if (json is! Map) break;
-      if (json['records'] case final List<Object?> list) records.addAll(list);
+      // Fehlt eine Seite (404) oder ist sie unlesbar, ist der Zeitraum nicht vollständig – sonst gälte alles darin als
+      // bei WHOOP gelöscht.
+      if (json is! Map || json['records'] is! List) return (records: records, complete: false);
+      records.addAll(json['records'] as List<Object?>);
       next = json['next_token'] is String && (json['next_token'] as String).isNotEmpty
           ? json['next_token'] as String
           : null;
@@ -273,12 +276,22 @@ final class WhoopService extends ChangeNotifier {
     notifyListeners();
     try {
       final now = _clock();
-      final start = WhoopImport.syncStart(now: now, lastSync: lastSync);
+      final range = WhoopImport.syncRange(now: now, lastSync: lastSync);
+      final start = range.start;
       final pages = WhoopImport.maxPages(now.difference(start).inDays + 1);
       final recovery = await _collection('/v2/recovery', start: start, end: now, maxPages: pages);
       final sleep = await _collection('/v2/activity/sleep', start: start, end: now, maxPages: pages);
       final cycle = await _collection('/v2/cycle', start: start, end: now, maxPages: pages);
-      final workout = await _collection('/v2/activity/workout', start: start, end: now, maxPages: pages);
+      // Einmalig Trainings wie beim ersten Abruf: Bis 03.12.2026 entfernte der Abgleich Trainings vom Morgen des
+      // Starttags; erneut geliefert kommen sie zurück.
+      final restore = _settings.string(SettingsKeys.whoopWorkoutsRestored) == null;
+      final workoutRange = restore ? WhoopImport.syncRange(now: now, lastSync: null) : range;
+      final workout = await _collection(
+        '/v2/activity/workout',
+        start: workoutRange.start,
+        end: now,
+        maxPages: WhoopImport.maxPages(now.difference(workoutRange.start).inDays + 1),
+      );
 
       final days = WhoopImport.days(
         recoveries: [for (final item in recovery.records) ?WhoopRecovery.fromJson(item)],
@@ -294,7 +307,7 @@ final class WhoopService extends ChangeNotifier {
       final allowed = await store?.recordActivities(
         activities,
         from: DataProvider.whoop,
-        window: DateRange(CalendarDay.fromDate(start), CalendarDay.fromDate(now)),
+        window: workoutRange.window,
         complete: workout.complete,
         now: now,
       );
@@ -311,6 +324,7 @@ final class WhoopService extends ChangeNotifier {
         // Profil und Körperwerte sind nur Zusatz.
       }
       await _settings.setDate(SettingsKeys.whoopLastSync, now);
+      if (restore) await _settings.setString(SettingsKeys.whoopWorkoutsRestored, CalendarDay.fromDate(now).iso);
       final result = '${days.length} Tage, $added neue Trainings von WHOOP';
       await _settings.setString(SettingsKeys.whoopLastResult, result);
       return result;
