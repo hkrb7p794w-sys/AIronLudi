@@ -191,9 +191,10 @@ Future<void> main(List<String> arguments) async {
           type: 'application/x-www-form-urlencoded',
         );
         if (status != 200) throw 'Status $status ${_head(text)}';
-        final points = OverpassFormat.parse(jsonDecode(text));
-        if (points.isEmpty) throw 'keine Punkte';
-        return '${points.length} Punkte in ${watch.elapsedMilliseconds} ms';
+        final found = OverpassFormat.parse(jsonDecode(text));
+        if (found.attractors.isEmpty) throw 'keine Punkte';
+        final water = found.water.isEmpty ? '' : ', ${found.water.length} Gewässerlinien';
+        return '${found.attractors.length} Punkte$water in ${watch.elapsedMilliseconds} ms';
       });
       await _pause(2500);
     }

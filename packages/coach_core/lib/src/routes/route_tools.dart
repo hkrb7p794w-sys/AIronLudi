@@ -6,10 +6,24 @@ import 'geo.dart';
 import 'route_planning.dart';
 import 'routing_formats.dart';
 
+/// Punkte auf Wegen der gewünschten Art und – bei „Am Wasser“ – die Gewässer selbst.
+final class RouteFeatures {
+  const RouteFeatures(this.attractors, {this.water = const []});
+
+  static const empty = RouteFeatures([]);
+
+  /// Knoten auf passenden Wegen (ausgedünnt).
+  final List<GeoPoint> attractors;
+
+  /// Mittellinien von Kanälen und Flüssen, Uferlinien von Seen und Flüssen (für „nicht übers Wasser springen“).
+  final List<List<GeoPoint>> water;
+}
+
 /// Liefert Punkte auf Wegen der gewünschten Art (Wald, Wasser, Radwege) rund um einen Ort.
 abstract interface class RouteFeatureSource {
-  /// Leere Liste, wenn nichts gefunden wurde oder der Dienst gestört ist (dann routet der Planer ohne).
-  Future<List<GeoPoint>> attractors(
+  /// Leer, wenn nichts gefunden wurde; wirft [RoutingUnavailable], wenn der Dienst gestört ist (dann routet der
+  /// Planer ohne).
+  Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
@@ -31,12 +45,21 @@ abstract final class OverpassFormat {
   /// Größter Suchradius (größere Abfragen dauern auf dem öffentlichen Server zu lange).
   static const maxRadius = 12000.0;
 
-  /// Höchstzahl gelieferter Wegpunkte (Knoten) je Abfrage.
-  static const maxResults = 2000;
+  /// Höchstzahl gelieferter Wegpunkte (Knoten) je Abfrage. Ohne `qt`: Overpass sortiert dann nach Kennung, die
+  /// Auswahl ist über das Gebiet verstreut (mit `qt` wären es die ersten Kacheln – eine Ecke des Gebiets).
+  static const maxResults = 4000;
 
   /// Höchstzahl der Anziehungspunkte nach dem Ausdünnen (einer je [spreadMeters]).
   static const maxAttractors = 400;
   static const spreadMeters = 80.0;
+
+  /// Wege am Wasser: alles Begehbare außer Brücken (sonst zöge ein Wegpunkt quer übers Wasser); Betriebswege an
+  /// Kanälen sind oft `service`, Uferstraßen `residential`.
+  static const waterPaths =
+      'path|track|footway|cycleway|bridleway|pedestrian|service|living_street|residential|unclassified';
+
+  /// Kleine Gewässer zählen nicht als „am Wasser“ (Teiche, Becken, Brunnen, Gräben).
+  static const smallWater = 'pond|basin|wastewater|reflecting_pool|fountain|swimming_pool|ditch|drain|moat';
 
   /// Braucht die Auswahl überhaupt Punkte aus OSM? Asphalt beim Laufen regelt allein die Wegbewertung.
   static bool needed(Set<RoutePreference> preferences, RouteDiscipline discipline) =>
@@ -47,6 +70,10 @@ abstract final class OverpassFormat {
 
   /// Overpass-QL: Knoten **auf** passenden Wegen im Umkreis. Bewusst nicht `out center`: Der Mittelpunkt des
   /// umgebenden Rechtecks eines gebogenen Uferwegs liegt oft im Wasser – ein Wegpunkt dort hieße „durch den Kanal“.
+  ///
+  /// Am Wasser: Kanäle und Flüsse (Mittellinie), Seen und breite Flüsse (Uferlinie, auch als Multipolygon); davon nur
+  /// Knoten bis 60 m neben dem Wasser (ein Weg, der das Wasser nur einmal berührt, zählt nicht ganz). Die Gewässer
+  /// kommen als Linien mit (`out skel geom`), damit der Planer am selben Ufer bleibt.
   static String query(
     GeoPoint center,
     double radiusMeters,
@@ -57,46 +84,64 @@ abstract final class OverpassFormat {
     final around = '(around:$radius,${center.latitude.toStringAsFixed(5)},${center.longitude.toStringAsFixed(5)})';
     final parts = <String>[];
     var sets = 0;
-    if (preferences.contains(RoutePreference.water)) {
-      // Wege bis 40 m neben Kanälen, Flüssen und Seen (Ufer- und Leinpfade).
+    final water = preferences.contains(RoutePreference.water);
+    if (water) {
       parts
-        ..add('(way["waterway"~"^(canal|river)\$"]$around;way["natural"="water"]$around;)->.w;')
-        ..add('way["highway"~"^(path|track|footway|cycleway|bridleway)\$"](around.w:40)->.s$sets;');
+        ..add(
+          '(way["waterway"~"^(canal|river)\$"]$around;'
+          'way["natural"="water"]["water"!~"^($smallWater)\$"]$around;)->.wa;',
+        )
+        ..add('relation["natural"="water"]["water"!~"^($smallWater)\$"]$around->.wr;')
+        ..add('way(r.wr)$around->.wm;(.wa;.wm;)->.w;')
+        ..add(
+          'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](around.w:50)->.ws;',
+        )
+        ..add('node(w.ws)(around.w:60)->.n$sets;');
       sets++;
     }
     if (preferences.contains(RoutePreference.nature)) {
       // Unbefestigte Wald- und Feldwege, Pfade; dazu Parks.
-      parts
-        ..add('way["highway"~"^(path|track|bridleway)\$"]["surface"!~"^(asphalt|paved|concrete)\$"]$around->.s$sets;')
-        ..add('way["leisure"="park"]$around->.s${sets + 1};');
-      sets += 2;
+      parts.add(
+        '(way["highway"~"^(path|track|bridleway)\$"]["surface"!~"^(asphalt|paved|concrete)\$"]$around;'
+        'way["leisure"="park"]$around;)->.x$sets;node(w.x$sets)->.n$sets;',
+      );
+      sets++;
     }
     if (preferences.contains(RoutePreference.paved) && discipline.isBike) {
-      parts.add('way["highway"="cycleway"]$around->.s$sets;');
+      parts.add('way["highway"="cycleway"]$around->.x$sets;node(w.x$sets)->.n$sets;');
       sets++;
     }
     if (preferences.contains(RoutePreference.dogPark)) {
-      parts.add('way["leisure"="dog_park"]$around->.s$sets;');
+      parts.add('way["leisure"="dog_park"]$around->.x$sets;node(w.x$sets)->.n$sets;');
       sets++;
     }
-    final union = [for (var index = 0; index < sets; index++) '.s$index;'].join();
-    return '[out:json][timeout:20];${parts.join()}($union)->.all;node(w.all);out skel qt $maxResults;';
+    final union = [for (var index = 0; index < sets; index++) '.n$index;'].join();
+    return '[out:json][timeout:25];${parts.join()}($union);out skel $maxResults;${water ? '.w out skel geom;' : ''}';
   }
 
-  /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]).
-  static List<GeoPoint> parse(Object? json) => spread(_points(json));
-
-  static List<GeoPoint> _points(Object? json) {
+  /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien.
+  static RouteFeatures parse(Object? json) {
     if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
     final elements = json['elements'];
-    if (elements is! List) return const [];
-    return [
-      for (final element in elements)
-        if (element case {'center': {'lat': final num latitude, 'lon': final num longitude}})
-          GeoPoint(latitude.toDouble(), longitude.toDouble())
-        else if (element case {'lat': final num latitude, 'lon': final num longitude})
-          GeoPoint(latitude.toDouble(), longitude.toDouble()),
-    ];
+    if (elements is! List) return RouteFeatures.empty;
+    final points = <GeoPoint>[];
+    final water = <List<GeoPoint>>[];
+    for (final element in elements) {
+      if (element case {'center': {'lat': final num latitude, 'lon': final num longitude}}) {
+        points.add(GeoPoint(latitude.toDouble(), longitude.toDouble()));
+      } else if (element case {'lat': final num latitude, 'lon': final num longitude}) {
+        points.add(GeoPoint(latitude.toDouble(), longitude.toDouble()));
+      } else if (element case {'geometry': final List<Object?> geometry}) {
+        final line = [
+          for (final point in geometry)
+            if (point case {'lat': final num latitude, 'lon': final num longitude})
+              GeoPoint(latitude.toDouble(), longitude.toDouble()),
+        ];
+        // Auf 10 m vereinfacht: genau genug für „überquert das Wasser?“, deutlich weniger Punkte.
+        if (line.length >= 2) water.add(Geo.simplify(line, 10));
+      }
+    }
+    return RouteFeatures(spread(points), water: water);
   }
 
   /// Ein Punkt je Rasterzelle von [cellMeters], höchstens [max] (gleichmäßig über die Liste).

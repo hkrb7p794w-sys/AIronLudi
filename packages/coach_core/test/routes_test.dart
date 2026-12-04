@@ -83,14 +83,15 @@ final class FakeRoundTrips implements RoundTripSource {
 }
 
 final class FakeFeatures implements RouteFeatureSource {
-  FakeFeatures(this.points, {this.fails = false});
+  FakeFeatures(this.points, {this.fails = false, this.water = const []});
 
   final List<GeoPoint> points;
+  final List<List<GeoPoint>> water;
   final bool fails;
   int requests = 0;
 
   @override
-  Future<List<GeoPoint>> attractors(
+  Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
@@ -98,7 +99,7 @@ final class FakeFeatures implements RouteFeatureSource {
   }) async {
     requests++;
     if (fails) throw const RoutingUnavailable('Overpass gestört');
-    return points;
+    return RouteFeatures(points, water: water);
   }
 }
 
@@ -770,21 +771,33 @@ void main() {
       );
     });
 
-    test('Overpass: Abfrage für Wasser und Natur, Antwort mit Mittelpunkten', () {
+    test('Overpass: Abfrage für Wasser und Natur, Antwort mit Punkten und Gewässerlinien', () {
       final query = OverpassFormat.query(berlin, 3000, {RoutePreference.water, RoutePreference.nature});
       expect(query, startsWith('[out:json]'));
       expect(query, contains('waterway'));
-      expect(query, contains('(around.w:40)'));
       expect(query, contains('around:3000,52.52000,13.40500'));
       expect(query, contains('leisure'));
-      // Knoten auf den Wegen statt Mittelpunkt des Rechtecks (der läge bei Flussbiegungen im Wasser).
-      expect(query, contains('(.s0;.s1;.s2;)->.all;node(w.all);out skel qt 2000;'));
+      // Am Wasser: Seen und breite Flüsse auch als Multipolygon, ohne Teiche und Becken.
+      expect(query, contains('relation["natural"="water"]'));
+      expect(query, contains('way(r.wr)'));
+      expect(query, contains('["water"!~"^(pond|basin|'));
+      // Wege ohne Brücken (sonst ginge es quer übers Wasser), Betriebswege an Kanälen (`service`) zählen mit.
+      expect(query, contains('[!"bridge"]'));
+      expect(query, contains('|service|'));
+      expect(query, contains('(around.w:50)->.ws;'));
+      // Nur Knoten nahe am Wasser, nicht der ganze Weg, der das Wasser einmal berührt.
+      expect(query, contains('node(w.ws)(around.w:60)->.n0;'));
+      // Knoten auf den Wegen statt Mittelpunkt des Rechtecks (der läge bei Flussbiegungen im Wasser); ohne `qt`, sonst
+      // schnitte die Höchstzahl eine Ecke des Gebiets ab. Gewässer als Linien.
+      expect(query, contains('(.n0;.n1;);out skel 4000;.w out skel geom;'));
       expect(query, isNot(contains('out center')));
+      expect(query, isNot(contains(' qt')));
+      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.nature}), isNot(contains('out skel geom')));
       expect(OverpassFormat.query(berlin, 50000, {RoutePreference.water}), contains('around:12000,'));
       expect(OverpassFormat.needed({RoutePreference.paved}, RouteDiscipline.run), isFalse);
       expect(OverpassFormat.needed({RoutePreference.paved}, RouteDiscipline.roadBike), isTrue);
       expect(OverpassFormat.needed(const {}, RouteDiscipline.gravel), isFalse);
-      final points = OverpassFormat.parse({
+      final found = OverpassFormat.parse({
         'elements': [
           {
             'type': 'way',
@@ -793,9 +806,21 @@ void main() {
           },
           {'type': 'node', 'id': 2, 'lat': 52.6, 'lon': 13.5},
           {'type': 'way', 'id': 3},
+          {
+            'type': 'way',
+            'id': 4,
+            'nodes': [5, 6],
+            'geometry': [
+              {'lat': 52.51, 'lon': 13.41},
+              {'lat': 52.51, 'lon': 13.43},
+            ],
+          },
         ],
       });
-      expect(points, [const GeoPoint(52.5, 13.4), const GeoPoint(52.6, 13.5)]);
+      expect(found.attractors, [const GeoPoint(52.5, 13.4), const GeoPoint(52.6, 13.5)]);
+      expect(found.water, [
+        [const GeoPoint(52.51, 13.41), const GeoPoint(52.51, 13.43)],
+      ]);
       // Dicht liegende Knoten werden ausgedünnt: höchstens einer je 80 m.
       final dense = [for (var index = 0; index < 100; index++) Geo.destination(berlin, 90, index * 10.0)];
       final spread = OverpassFormat.spread(dense);
@@ -985,6 +1010,83 @@ void main() {
         RouteSizing.next(length: 8000, routed: 9000, target: 10000, below: (8000, 9000), above: (9000, 11000)),
         closeTo(8500, 0.1),
       );
+    });
+  });
+
+  group('Am Wasser: dem Ufer folgen', () {
+    // Gerader Kanal 600 m nördlich des Starts (Ost–West, 50 m breit), Wege an beiden Ufern alle 80 m; dazu ein
+    // Punkt eines Weges, der 400 m vom Wasser entfernt liegt (der Weg berührt das Wasser nur einmal).
+    final projection = LocalProjection(berlin);
+    final canal = [for (var x = -6000; x <= 6000; x += 500) projection.unproject(x, 600)];
+    final south = [for (var x = -4000; x <= 4000; x += 80) projection.unproject(x, 575)];
+    final north = [for (var x = -4000; x <= 4000; x += 80) projection.unproject(x, 625)];
+    final inland = projection.unproject(300, 200);
+    final features = RouteFeatures([...south, ...north, inland], water: [canal]);
+    double y(GeoPoint point) => projection.project(point).$2;
+
+    test('Uferpunkte nur nahe am Wasser; Schritte am selben Ufer, nie übers Wasser', () {
+      final course = WaterCourse.of(features, berlin)!;
+      expect(course.points, isNot(contains(inland)));
+      expect(course.points.length, south.length + north.length);
+      final anchors = course.anchors(berlin, within: 3500);
+      expect(anchors.first, course.points.indexOf(projection.unproject(0, 575)));
+      // Ufer verläuft Ost–West.
+      final axis = course.axis(anchors.first)!;
+      expect(math.min((axis - 90).abs(), (axis - 270).abs()), lessThan(5));
+      final east = course.walk(anchors.first, 90, 3000, {});
+      expect(course.stretch([anchors.first, ...east]), inInclusiveRange(2800, 3500));
+      for (final index in east) {
+        expect(y(course.points[index]), closeTo(575, 1), reason: 'am südlichen Ufer geblieben');
+      }
+      // Ohne Gewässerlinien gibt es keine Ufer-Prüfung (alle Punkte zählen).
+      expect(WaterCourse.of(RouteFeatures([inland]), berlin)!.points, [inland]);
+      expect(WaterCourse.of(RouteFeatures([inland], water: [canal]), berlin), isNull);
+    });
+
+    test('Rundweg folgt dem Kanal statt nur einen Punkt am Wasser zu berühren', () async {
+      // Umwegfaktor 1: Die gespeicherte Strecke ist so lang wie die vom Router gemeldete.
+      final backend = FakeBackend(factor: 1);
+      final routes = await RoutePlanner(backend, features: FakeFeatures(features.attractors, water: [canal])).generate(
+        const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.loop,
+          start: berlin,
+          distanceMeters: 10000,
+          preferences: {RoutePreference.water},
+        ),
+        username: 'anna',
+      );
+      expect(routes, isNotEmpty);
+      for (final route in routes) {
+        expect(route.request.withinTolerance(route.stats.distanceMeters), isTrue);
+        // Gut die Hälfte der Runde am Wasser (Hin- und Rückweg zum Kanal zählen nicht).
+        expect(route.preferenceShare, greaterThan(0.45));
+      }
+      // Kein Wegpunkt am anderen Ufer: Die Runde bleibt auf der Seite des Starts.
+      for (final call in backend.calls) {
+        for (final point in call) {
+          expect(y(point), lessThan(600));
+        }
+      }
+    });
+
+    test('Ufer zu weit weg: Hinweis und Runde wie bisher', () async {
+      final far = RouteFeatures([for (final point in south) Geo.destination(point, 0, 5000)]);
+      final notices = <String>[];
+      final routes = await RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(far.attractors)).generate(
+        const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.loop,
+          start: berlin,
+          distanceMeters: 5000,
+          preferences: {RoutePreference.water},
+        ),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+        onNotice: notices.add,
+      );
+      expect(routes.single.request.withinTolerance(routes.single.stats.distanceMeters), isTrue);
+      expect(notices.single, contains('Das nächste Ufer liegt für 5 km zu weit weg'));
     });
   });
 

@@ -118,14 +118,16 @@ final class FakeFeatures implements RouteFeatureSource {
   int requests = 0;
 
   @override
-  Future<List<GeoPoint>> attractors(
+  Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
     RouteDiscipline discipline = RouteDiscipline.run,
   }) async {
     requests++;
-    return [for (var angle = 0; angle < 360; angle += 30) Geo.destination(center, angle.toDouble(), 1500)];
+    return RouteFeatures([
+      for (var angle = 0; angle < 360; angle += 30) Geo.destination(center, angle.toDouble(), 1500),
+    ]);
   }
 }
 
@@ -143,7 +145,7 @@ final class FakePois implements RoutePoiSource {
 /// Overpass gestört.
 final class FailingFeatures extends FakeFeatures {
   @override
-  Future<List<GeoPoint>> attractors(
+  Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
