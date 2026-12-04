@@ -2227,3 +2227,36 @@ Das Datenfeld behielt die zuletzt geladene Route für immer; auch eine leere Lis
 - Verworfen: Ablaufdatum je Route (eine am Vorabend gesendete Route soll am Morgen noch da sein; „ein Lauf“ deckt den
   Fall ab) und Abfrage auf der Uhr beim Start (Datenfelder haben auf der FR265 keine Eingabe vor dem Start).
 
+## 2026-12-04 – „Am Wasser“: Runde folgt dem Ufer
+
+Rückmeldung: Mit *Am Wasser* geplante Runden führten nicht an den nahen Kanal und auch sonst an kein Gewässer.
+Ursachen in der bisherigen Umsetzung (Abschnitt „Wegarten“ oben):
+
+1. **Abfrage abgeschnitten:** `out skel qt 2000` sortiert nach Kacheln; die Höchstzahl schnitt damit eine Ecke des
+   Suchgebiets ab, oft nicht die am Start. Jetzt ohne `qt` (Sortierung nach Kennung, über das Gebiet verstreut) und
+   höchstens 4000 Knoten.
+2. **Punkte weit weg vom Wasser:** Gewählt wurden ganze Wege, die irgendwo 40 m ans Wasser reichen, mit **allen**
+   Knoten – auch Brücken und lange Wege, die das Wasser nur kreuzen. Jetzt nur Knoten bis 60 m neben dem Wasser
+   (`node(w.ws)(around.w:60)`), ohne Brücken (`[!"bridge"]`).
+3. **Uferwege fehlten:** Betriebswege an Kanälen sind oft `highway=service`, Uferstraßen `residential`; breite Flüsse
+   und große Seen sind Multipolygone (ihre Mittellinie liegt zu weit vom Ufer). Jetzt zählen alle begehbaren Wege
+   außer Parkplatzgassen und Zufahrten, dazu die Außenlinien von `natural=water`-Relationen. Teiche, Becken,
+   Brunnen und Gräben (`water=pond|basin|…`) zählen nicht.
+4. **Nur ein Punkt am Wasser:** Der Planer zog einzelne Punkte einer Runde mit zufälliger Richtung ans Wasser; lag
+   das Ufer auf der anderen Seite, blieb die Runde ganz ohne Wasser.
+
+**Neu für Rundwege** (`WaterCourse`, `WaterLoop` in `coach_core`): Die Abfrage liefert auch die Gewässer als Linien
+(`out skel geom`). Der Planer geht vom Start zum nächsten Ufer (höchstens 35 % der Wunschdistanz entfernt), folgt
+ihm Schritt für Schritt (150–450 m je Schritt, je Schritt höchstens 70° Richtungsänderung) und kehrt dann zum Start
+zurück. Kein Schritt schneidet eine Gewässerlinie, so bleibt die Route am selben Ufer und springt nicht über den Kanal.
+Die Länge am Ufer wird wie bisher bis ±2,5 % der Wunschdistanz nachgeführt; der letzte Schritt ist nur so lang wie
+nötig. Endet das Ufer, geht es vom Einstieg aus in die andere Richtung, sonst über einen Bogen landeinwärts.
+Varianten: Ausgewogen in die eine, Höhenmeter-Fokus in die andere Richtung, Im Grünen in beide; „Neu würfeln“ wählt
+einen anderen Einstieg. Ist das Ufer zu weit weg, steht ein Hinweis da und die Runde wird wie bisher geplant; ist nur
+ein Stückchen Ufer erreichbar (unter 1 km bzw. 30 % der Uferlänge), ebenfalls. „Zum Ziel“ und „Richtung“ bleiben beim
+bisherigen Verfahren, jetzt mit den saubereren Punkten.
+
+Nicht live geprüft: Die öffentlichen Overpass-Server waren aus der Entwicklungsumgebung nicht erreichbar. Die
+Abfrage folgt der dokumentierten Overpass-QL; scheitert sie, zeigt der Planer wie bisher den Hinweis „Die Wegdaten
+… sind gerade nicht erreichbar“.
+

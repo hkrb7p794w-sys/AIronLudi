@@ -293,12 +293,12 @@ final class OverpassFeatureSource implements RouteFeatureSource {
 
   /// Hauptserver und Spiegel in dieser Reihenfolge; ein gestörter Server wird einige Minuten übersprungen.
   final List<Uri> servers;
-  final Map<String, List<GeoPoint>> _cache = {};
+  final Map<String, RouteFeatures> _cache = {};
   final Map<String, DateTime> _disabledUntil = {};
 
-  /// Leere Liste: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet.
+  /// Leer: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet.
   @override
-  Future<List<GeoPoint>> attractors(
+  Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
@@ -323,7 +323,7 @@ final class OverpassFeatureSource implements RouteFeatureSource {
                 'User-Agent': _HttpEngine.userAgent,
               },
               body: utf8.encode('data=${Uri.encodeQueryComponent(query)}'),
-              timeout: const Duration(seconds: 30),
+              timeout: const Duration(seconds: 40),
             ),
           ),
         );
@@ -331,9 +331,9 @@ final class OverpassFeatureSource implements RouteFeatureSource {
           _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
           continue;
         }
-        final points = OverpassFormat.parse(_HttpEngine.decode(response));
+        final found = OverpassFormat.parse(_HttpEngine.decode(response));
         if (_cache.length >= 20) _cache.remove(_cache.keys.first);
-        return _cache[query] = points;
+        return _cache[query] = found;
       } on HttpTransportException {
         _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
       } on RoutingUnavailable {

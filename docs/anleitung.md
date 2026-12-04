@@ -170,8 +170,8 @@ von Hand: denselben Link wieder öffnen.
    und zentriert die Karte – den Start ändert er nicht. Mit dem **Stern** neben der Adresse merkst du einen Ort als
    Favorit (z. B. Zuhause); Favoriten erscheinen beim Antippen der Adresszeile und lassen sich unter *Routen ›
    Favorisierte Orte* umbenennen oder löschen. **Disziplin:** Laufen (Fuß- und Waldwege, Parks), Rennrad (Asphalt), Gravel
-   (Schotter, Feld- und Waldwege) oder Spazieren (ruhige Wege und Parks, z. B. Gassi mit dem Hund). **Umgebung:** *Wald & Natur*, *Am Wasser* (Kanäle, Flüsse, Seen),
-   *Straße & Asphalt* oder *Ausgewogener Mix*.
+   (Schotter, Feld- und Waldwege) oder Spazieren (ruhige Wege und Parks, z. B. Gassi mit dem Hund). **Umgebung:** *Wald & Natur*, *Am Wasser* (Kanäle, Flüsse, Seen;
+   ein Rundweg führt zum nächsten Ufer und ein Stück daran entlang), *Straße & Asphalt* oder *Ausgewogener Mix*.
 2. **Strecke:** *Rundweg*, *Zum Ziel* (Zieladresse eingeben oder Ziel-Pin setzen; ist es näher als die Wunschdistanz, gibt es einen Umweg – oder *Mit Wunschdistanz* ausschalten: dann der beste Weg direkt zum Ziel, z. B. Lauf zur Arbeit; beim Laufen bevorzugt auf Fuß-, Park- und Uferwegen)
    oder *Richtung* (Himmelsrichtung, offenes Ziel, genau auf die Distanz gekürzt). **Distanz** wählen (der Planer
    trifft sie auf ±2,5 %), optional **Höhenmeter vorgeben**.

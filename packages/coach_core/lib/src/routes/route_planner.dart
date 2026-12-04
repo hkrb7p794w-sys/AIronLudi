@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:uuid/uuid.dart';
 
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 import 'route_planning.dart';
 import 'route_tools.dart';
 import 'routing_formats.dart';
+import 'water_course.dart';
 
 /// Router und Höhendaten hinter dem Planer (in der App: Valhalla mit BRouter als Ausweich, Rate-Limit).
 abstract interface class RoutingBackend {
@@ -28,7 +30,8 @@ abstract interface class RoutingBackend {
 /// Erzeugt 2–3 Vorschläge zu den Vorgaben. Je Variante höchstens [maxAttempts] Router-Anfragen: Die Größe der
 /// Wegpunkte wird nach jeder Antwort nachgeführt (erst proportional, dann zwischen der besten zu kurzen und der besten
 /// zu langen Strecke interpoliert), bis die Distanz in ±2,5 % liegt. Offene Ziele werden exakt gekürzt. Mit
-/// gewählten Wegearten (Wald, Wasser, Radwege) zieht der Planer die Wegpunkte auf passende OSM-Wege.
+/// gewählten Wegearten (Wald, Wasser, Radwege) zieht der Planer die Wegpunkte auf passende OSM-Wege; Rundwege „Am
+/// Wasser“ führen zum nächsten Ufer und folgen ihm ([WaterLoop]).
 final class RoutePlanner {
   RoutePlanner(this.backend, {this.features, this.roundTrips, String Function()? newID, DateTime Function()? now})
     : _newID = newID ?? const Uuid().v4,
@@ -62,6 +65,7 @@ final class RoutePlanner {
     if (request.shape == RouteShape.drawn) throw ArgumentError('Frei geplante Routen erzeugt der Planer nicht.');
     var attractors = const <GeoPoint>[];
     var dogParks = const <GeoPoint>[];
+    WaterCourse? course;
     final wayPreferences = {...request.preferences}..remove(RoutePreference.dogPark);
     final area = searchArea(request);
     if (features != null && OverpassFormat.needed(wayPreferences, request.discipline)) {
@@ -71,16 +75,28 @@ final class RoutePlanner {
           if (preference != RoutePreference.paved || request.discipline.isBike) preference,
       });
       try {
-        attractors = await features!.attractors(
+        final found = await features!.features(
           area.center,
           area.radius,
           wayPreferences,
           discipline: request.discipline,
         );
+        attractors = found.attractors;
         if (attractors.isEmpty) {
           onNotice?.call(
             'In der Nähe gibt es kaum passende Wege für „$wanted“ – geplant mit der Wegbewertung des Routers.',
           );
+        } else if (request.shape == RouteShape.loop && wayPreferences.contains(RoutePreference.water)) {
+          // Rundweg am Wasser: zum Ufer und daran entlang statt einzelner Punkte am Wasser.
+          course = WaterCourse.of(found, request.start);
+          if (course != null &&
+              course.anchors(request.start, within: request.distanceMeters * WaterLoop.reachShare).isEmpty) {
+            course = null;
+            onNotice?.call(
+              'Das nächste Ufer liegt für ${GermanFormat.decimal(request.distanceMeters / 1000)} km zu weit weg – '
+              'geplant mit Wegen am Wasser, soweit sie auf der Runde liegen.',
+            );
+          }
         }
       } on Object {
         // Ohne Overpass: nur die Wegbewertung des Routers – aber nicht still.
@@ -96,9 +112,9 @@ final class RoutePlanner {
         request.discipline == RouteDiscipline.walk) {
       onProgress?.call('Hundewiesen werden gesucht …');
       try {
-        dogParks = await features!.attractors(area.center, area.radius, {
+        dogParks = (await features!.features(area.center, area.radius, {
           RoutePreference.dogPark,
-        }, discipline: request.discipline);
+        }, discipline: request.discipline)).attractors;
         if (dogParks.isEmpty) onNotice?.call('In der Nähe ist keine Hundewiese eingetragen – geplant ohne.');
       } on Object {
         onNotice?.call('Hundewiesen sind gerade nicht abrufbar – geplant ohne.');
@@ -119,6 +135,7 @@ final class RoutePlanner {
             seed: seed,
             attractors: attractors,
             dogParks: dogParks,
+            course: course,
             onProgress: onProgress,
           );
         } on RoutingUnavailable catch (error) {
@@ -200,6 +217,7 @@ final class RoutePlanner {
     required int seed,
     required List<GeoPoint> attractors,
     List<GeoPoint> dogParks = const [],
+    WaterCourse? course,
     void Function(String message)? onProgress,
   }) async {
     if (request.isDirect) {
@@ -215,7 +233,11 @@ final class RoutePlanner {
       bearing = (request.bearingDegrees! + (variant.index - 1) * 12 + 360) % 360;
     }
     final target = request.distanceMeters;
-    final initial = RouteWaypointPlanner.initialLength(request);
+    // Am Wasser: [length] ist die Strecke am Ufer, sonst die Größe der Runde.
+    final water = course == null
+        ? null
+        : WaterLoop.plan(course, start: request.start, distanceMeters: target, variant: variant.index, seed: seed);
+    final initial = water?.initialLength(target) ?? RouteWaypointPlanner.initialLength(request);
     var length = initial;
     RoutedPath? best;
     var bestScore = double.infinity;
@@ -226,6 +248,7 @@ final class RoutePlanner {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) onProgress?.call('${variant.label}: Distanz wird angepasst ($attempt/${maxAttempts - 1}) …');
       var waypoints = switch (request.shape) {
+        _ when water != null => water.waypoints(length),
         RouteShape.loop => RouteWaypointPlanner.loop(
           start: request.start,
           geometricLength: length,
@@ -246,7 +269,7 @@ final class RoutePlanner {
           seed: variantSeed + attempt,
         ),
       };
-      if (attractors.isNotEmpty) {
+      if (attractors.isNotEmpty && water == null) {
         // Wegpunkte auf passende Wege ziehen; nicht zu weit, sonst stimmt die Form nicht mehr.
         final shift = switch (request.shape) {
           RouteShape.loop => length / (2 * math.pi) * 0.45,
@@ -266,8 +289,9 @@ final class RoutePlanner {
           preferences: request.preferences,
         );
       } on NoRouteFound {
-        // Wegpunkt lag z. B. im Wasser: etwas gedreht noch einmal.
+        // Wegpunkt lag z. B. im Wasser: etwas gedreht (am Ufer: etwas kürzer) noch einmal.
         bearing = (bearing + 35) % 360;
+        if (water != null) length *= 0.8;
         continue;
       }
       // Offenes Ziel: Endpunkt ist frei – lange Strecken exakt auf die Wunschdistanz kürzen.

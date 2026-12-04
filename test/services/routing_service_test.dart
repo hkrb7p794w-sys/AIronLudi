@@ -161,43 +161,50 @@ void main() {
       expect(transport.requests.last.url.queryParameters['profile'], 'mtb');
     });
 
-    test(
-      'Overpass: POST mit Abfrage, Knoten, Zwischenspeicher, Ausweichen auf Spiegel, Ausfall meldet Fehler',
-      () async {
-        final down = <String>{};
-        final transport = FakeHttpTransport((request) {
-          if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
-          return json({
-            'elements': [
-              {'type': 'node', 'id': 7, 'lat': 52.521, 'lon': 13.41},
-            ],
-          });
+    test('Overpass: POST mit Abfrage, Knoten und Gewässer, Zwischenspeicher, Ausweichen auf Spiegel, Ausfall meldet Fehler', () async {
+      final down = <String>{};
+      final transport = FakeHttpTransport((request) {
+        if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
+        return json({
+          'elements': [
+            {'type': 'node', 'id': 7, 'lat': 52.521, 'lon': 13.41},
+            {
+              'type': 'way',
+              'id': 8,
+              'nodes': [1, 2],
+              'geometry': [
+                {'lat': 52.5212, 'lon': 13.40},
+                {'lat': 52.5212, 'lon': 13.42},
+              ],
+            },
+          ],
         });
-        final source = OverpassFeatureSource(transport, gate: instantGate());
-        final points = await source.attractors(start, 3000, {RoutePreference.water});
-        expect(points, [const GeoPoint(52.521, 13.41)]);
-        final request = transport.requests.single;
-        expect(request.method, 'POST');
-        expect(request.url, OverpassFormat.uri);
-        final query = Uri.splitQueryString(utf8.decode(request.body!))['data']!;
-        expect(query, contains('waterway'));
-        expect(query, contains('node(w.all)'));
-        await source.attractors(start, 3000, {RoutePreference.water});
-        expect(transport.requests.length, 1);
-        // Hauptserver gestört: der erste Spiegel antwortet.
-        down.add(OverpassFormat.uris.first.host);
-        expect(await source.attractors(start, 3000, {RoutePreference.nature}), isNotEmpty);
-        expect(transport.requests.last.url, OverpassFormat.uris[1]);
-        // Alle gestört: Fehler statt still leerer Liste (der Planer zeigt dann einen Hinweis).
-        down.addAll([for (final uri in OverpassFormat.uris) uri.host]);
-        await expectLater(source.attractors(start, 4000, {RoutePreference.nature}), throwsA(isA<RoutingUnavailable>()));
-        final offline = OverpassFeatureSource(
-          FakeHttpTransport((request) => throw const HttpTransportException('offline')),
-          gate: instantGate(),
-        );
-        await expectLater(offline.attractors(start, 3000, {RoutePreference.water}), throwsA(isA<RoutingUnavailable>()));
-      },
-    );
+      });
+      final source = OverpassFeatureSource(transport, gate: instantGate());
+      final found = await source.features(start, 3000, {RoutePreference.water});
+      expect(found.attractors, [const GeoPoint(52.521, 13.41)]);
+      expect(found.water.single, [const GeoPoint(52.5212, 13.40), const GeoPoint(52.5212, 13.42)]);
+      final request = transport.requests.single;
+      expect(request.method, 'POST');
+      expect(request.url, OverpassFormat.uri);
+      final query = Uri.splitQueryString(utf8.decode(request.body!))['data']!;
+      expect(query, contains('waterway'));
+      expect(query, contains('node(w.ws)(around.w:60)'));
+      await source.features(start, 3000, {RoutePreference.water});
+      expect(transport.requests.length, 1);
+      // Hauptserver gestört: der erste Spiegel antwortet.
+      down.add(OverpassFormat.uris.first.host);
+      expect((await source.features(start, 3000, {RoutePreference.nature})).attractors, isNotEmpty);
+      expect(transport.requests.last.url, OverpassFormat.uris[1]);
+      // Alle gestört: Fehler statt still leerer Liste (der Planer zeigt dann einen Hinweis).
+      down.addAll([for (final uri in OverpassFormat.uris) uri.host]);
+      await expectLater(source.features(start, 4000, {RoutePreference.nature}), throwsA(isA<RoutingUnavailable>()));
+      final offline = OverpassFeatureSource(
+        FakeHttpTransport((request) => throw const HttpTransportException('offline')),
+        gate: instantGate(),
+      );
+      await expectLater(offline.features(start, 3000, {RoutePreference.water}), throwsA(isA<RoutingUnavailable>()));
+    });
 
     test('Adresssuche: Photon zuerst, bei Ausfall Nominatim – beim Tippen nie Nominatim', () async {
       var photonDown = false;
