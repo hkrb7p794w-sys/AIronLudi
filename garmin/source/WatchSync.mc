@@ -3,6 +3,10 @@
 //
 // Ablauf: POST /v1/watch/hello (Geräteschlüssel) → Code anzeigen, bis die App gekoppelt hat →
 // GET /v1/watch/index → neueste Route in Teilen laden (GET /v1/watch/chunk) → speichern.
+//
+// Eine Route gilt für einen Lauf: Nach einer Aktivität mit Route merkt sich die Uhr sie als gelaufen (finish) und
+// lädt sie nicht wieder; erst eine neu gesendete Route erscheint. Steht die Route nicht mehr beim Worker (in der App
+// „Von der Uhr nehmen“), vergisst die Uhr sie bei der nächsten Abfrage.
 
 import Toybox.Application;
 import Toybox.Communications;
@@ -31,6 +35,8 @@ class WatchSync {
     private var _updatedAt as String = "";
     private var _chunkCount as Number = 0;
     private var _chunks as Array<String> = [];
+
+    private const NO_ROUTE = "Keine Route.\nIn AIronLudi „Karte auf die Uhr“ tippen";
 
     public function initialize() {
         load();
@@ -176,19 +182,24 @@ class WatchSync {
             status = "Routen nicht abrufbar (" + responseCode + ")";
             return;
         }
+        _checkedAt = System.getTimer();
         var routes = data["routes"];
         if (!(routes instanceof Array) || routes.size() == 0) {
-            _checkedAt = System.getTimer();
-            if (routePackage == null) {
-                status = "Keine Route.\nIn AIronLudi „Karte auf die Uhr“ tippen";
-            }
+            // In der App von der Uhr genommen (oder abgelaufen).
+            forget();
+            status = NO_ROUTE;
             return;
         }
         var newest = routes[0] as Dictionary;
         var id = newest["id"] as String;
         var updatedAt = newest["updatedAt"] as String;
+        if ((id + "|" + updatedAt).equals(Storage.getValue("done"))) {
+            // Schon gelaufen: erst eine neu gesendete Route zählt.
+            forget();
+            status = NO_ROUTE;
+            return;
+        }
         if (id.equals(Storage.getValue("routeId")) && updatedAt.equals(Storage.getValue("updatedAt"))) {
-            _checkedAt = System.getTimer();
             return;
         }
         _routeId = id;
@@ -196,6 +207,33 @@ class WatchSync {
         _chunkCount = newest["chunks"] as Number;
         _chunks = [];
         fetchChunk();
+    }
+
+    // Nach einer Aktivität mit dieser Route: als gelaufen merken und vergessen.
+    public function finish() as Void {
+        var id = Storage.getValue("routeId");
+        var updatedAt = Storage.getValue("updatedAt");
+        if (id instanceof String && updatedAt instanceof String) {
+            Storage.setValue("done", id + "|" + updatedAt);
+        }
+        forget();
+        status = NO_ROUTE;
+        // Gleich wieder nachfragen, falls schon eine neue Route bereitliegt.
+        _checkedAt = null;
+    }
+
+    // Gespeicherte Route löschen.
+    private function forget() as Void {
+        var count = Storage.getValue("chunks");
+        if (count instanceof Number) {
+            for (var i = 0; i < count; i++) {
+                Storage.deleteValue("chunk" + i);
+            }
+        }
+        Storage.deleteValue("chunks");
+        Storage.deleteValue("routeId");
+        Storage.deleteValue("updatedAt");
+        routePackage = null;
     }
 
     private function fetchChunk() as Void {
@@ -219,6 +257,8 @@ class WatchSync {
             fetchChunk();
             return;
         }
+        // Erst die alte Route ganz löschen (sie kann mehr Teile gehabt haben).
+        forget();
         for (var i = 0; i < _chunks.size(); i++) {
             Storage.setValue("chunk" + i, _chunks[i]);
         }

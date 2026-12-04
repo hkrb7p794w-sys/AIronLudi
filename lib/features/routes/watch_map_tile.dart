@@ -11,7 +11,8 @@ import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 
 /// „Karte auf die Uhr“ (Garmin-Datenfeld `garmin/`): Route mit Varianten und Wegenetz für die Uhr bereitlegen, damit
-/// sie unterwegs ohne Handy navigiert. Dazu einmalig die Uhr mit dem Code aus dem Datenfeld koppeln.
+/// sie unterwegs ohne Handy navigiert. Dazu einmalig die Uhr mit dem Code aus dem Datenfeld koppeln. Die Route gilt
+/// für den nächsten Lauf; „Von der Uhr nehmen“ löscht sie vorher.
 class WatchMapTile extends ConsumerStatefulWidget {
   const WatchMapTile({super.key, required this.route});
 
@@ -48,7 +49,8 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
         () => _message =
             'Liegt für die Uhr bereit (${(result.bytes / 1024).ceil()} KB'
             '${result.variants > 0 ? ', ${result.variants} Varianten' : ''}). Öffne auf der Uhr „Laufen“ mit dem '
-            'AIronLudi-Datenfeld, solange das Handy in der Nähe ist – danach brauchst du es nicht mehr.'
+            'AIronLudi-Datenfeld, solange das Handy in der Nähe ist – danach brauchst du es nicht mehr. Die Route '
+            'gilt für den nächsten Lauf, danach vergisst die Uhr sie.'
             '${result.withoutNetwork ? ' Das Wegenetz war gerade nicht erreichbar: Die Uhr zeigt nur die Route, '
                       'ohne Wege drumherum. Später noch einmal senden, dann kommt es dazu.' : ''}',
       );
@@ -87,6 +89,31 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
     }
   }
 
+  Future<void> _clear() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+      _failed = false;
+    });
+    try {
+      final removed = await ref.read(watchExportProvider).clear();
+      if (!mounted) return;
+      setState(
+        () => _message = removed == 0
+            ? 'Auf der Uhr liegt keine Route.'
+            : 'Von der Uhr genommen. Sie vergisst die Route, sobald das Datenfeld offen und das Handy in der Nähe ist.',
+      );
+    } on WatchExportFailed catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = error.message;
+        _failed = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final available = ref.watch(watchExportProvider).isAvailable;
@@ -102,7 +129,8 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
           subtitle: Text(
             _progress ??
                 (available
-                    ? 'Route, Varianten und Wegenetz für das AIronLudi-Datenfeld – unterwegs ohne Handy.'
+                    ? 'Route, Varianten und Wegenetz für den nächsten Lauf mit dem AIronLudi-Datenfeld – unterwegs '
+                          'ohne Handy.'
                     : 'Dafür ist der eigene Worker nötig (Ich › KI › Worker).'),
           ),
           isThreeLine: true,
@@ -125,15 +153,21 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
             ),
           ),
         if (available)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: TextButton.icon(
-                onPressed: _busy ? null : () => unawaited(_pair()),
-                icon: const Icon(Icons.link),
-                label: const Text('Uhr koppeln'),
-              ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 8),
+            child: Wrap(
+              children: [
+                TextButton.icon(
+                  onPressed: _busy ? null : () => unawaited(_pair()),
+                  icon: const Icon(Icons.link),
+                  label: const Text('Uhr koppeln'),
+                ),
+                TextButton.icon(
+                  onPressed: _busy ? null : () => unawaited(_clear()),
+                  icon: const Icon(Icons.layers_clear_outlined),
+                  label: const Text('Von der Uhr nehmen'),
+                ),
+              ],
             ),
           ),
         const Divider(indent: 16, endIndent: 16),

@@ -193,7 +193,8 @@ hinzufügen* › Layout mit **einem** Feld › Feld *Connect IQ* › *AIronLudi-
 
 **Koppeln:** Laufen öffnen, zur Karte blättern (Handy in der Nähe) – sie zeigt einen Code. In AIronLudi: Route ›
 *An Uhr senden* › *Uhr koppeln*, Code eingeben. Danach *Karte auf die Uhr* tippen; beim nächsten Öffnen von Laufen
-mit Handy in der Nähe lädt die Uhr die Route.
+mit Handy in der Nähe lädt die Uhr die Route. Sie gilt für einen Lauf: Danach vergisst die Uhr sie (für dieselbe
+Route noch einmal senden). *Von der Uhr nehmen* löscht sie schon vorher.
 
 **AIronLudi-Watt (virtueller Wattmesser, Edge 540, Edge Explore 2, FR 265):** kommt aus demselben Lauf, im selben
 Artefakt (`AIronLudiWatt-edge540.prg`, `-edgeexplore2.prg`, `-fr265.prg`); nichts weiter einzurichten. Gerät per USB
