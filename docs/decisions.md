@@ -2209,3 +2209,21 @@ Wochenplan meldete sie danach als verpasst. Außerdem sah eine befreundete Perso
   steht mit Freunden und ausgeschaltetem Teilen der Hinweis „Freunde sehen deine Trainings nicht“ mit „Automatisch
   teilen“ und „Nicht jetzt“ (`social.autoShareHintDismissed`). Der Text unter dem Schalter im Konto nennt den Reiter
   jetzt „Verlauf“ statt „Aktivitäten“.
+
+## 2026-12-04 – Garmin-Karte: Route gilt für einen Lauf
+
+Rückmeldung: Eine irgendwann gesendete Route startete mit jeder Laufeinheit, auch ohne Absicht, sie zu laufen. Ursache:
+Das Datenfeld behielt die zuletzt geladene Route für immer; auch eine leere Liste beim Worker ließ sie stehen.
+
+- **Ein Lauf** (`MapField.onTimerReset`, `WatchSync.finish`): Endet eine Aktivität (gespeichert oder verworfen), in
+  der die Route geladen war, und war man wirklich unterwegs (ab 1 km oder 10 Minuten), merkt sich die Uhr die Route
+  als gelaufen (Kennung und Sendezeit, `done`) und löscht sie. Sie lädt sie danach nicht wieder; erst eine neu
+  gesendete Route erscheint – auch dieselbe Route, noch einmal gesendet (neue Sendezeit). Gezählt wird jede Aktivität,
+  nicht nur eine, die der Route gefolgt ist: Wer die Route nicht wollte, ist ihr gerade nicht gefolgt.
+- **Von der Uhr nehmen** (App, *An Uhr senden*): löscht alle für die Uhr bereitliegenden Routen beim Worker (alle,
+  damit keine ältere nachrückt). Steht beim Worker keine Route mehr, vergisst die Uhr ihre bei der nächsten Abfrage
+  (Datenfeld offen, Handy in der Nähe, nicht während einer Aktivität mit Route).
+- **Ohne Route** zeigt die Seite Pace und Distanz wie ein normales Datenfeld, darüber „Keine Route“.
+- Verworfen: Ablaufdatum je Route (eine am Vorabend gesendete Route soll am Morgen noch da sein; „ein Lauf“ deckt den
+  Fall ab) und Abfrage auf der Uhr beim Start (Datenfelder haben auf der FR265 keine Eingabe vor dem Start).
+

@@ -1,6 +1,7 @@
 // Datenseite „Karte“: Wegenetz grau, Route blau (Gelaufenes blasser), eigene Position als gelber Pfeil, Karte dreht
 // sich in Laufrichtung. Oben die Restdistanz, unten Pace und Distanz, vor Abzweigungen ein Hinweis, abseits der Route
-// ein roter Rand mit Entfernung. Antippen (wo die Uhr es an Datenfelder gibt) wechselt den Maßstab.
+// ein roter Rand mit Entfernung. Antippen (wo die Uhr es an Datenfelder gibt) wechselt den Maßstab. Ohne Route zeigt die
+// Seite Pace und Distanz. Nach einem Lauf mit Route vergisst die Uhr sie (WatchSync.finish).
 
 import Toybox.Activity;
 import Toybox.Graphics;
@@ -25,6 +26,10 @@ class MapField extends WatchUi.DataField {
     private const MAX_EDGES = 600;
     private const PREPARE_BUDGET = 300;
 
+    // Ab hier zählt eine beendete Aktivität als gelaufen (Meter bzw. Millisekunden auf der Uhr).
+    private const RUN_DONE_METERS = 1000.0;
+    private const RUN_DONE_MS = 600000;
+
     // Maßstäbe in Pixel je Meter (Antippen wechselt).
     private const SCALES = [0.25, 0.5, 1.0];
 
@@ -36,6 +41,7 @@ class MapField extends WatchUi.DataField {
     private var _heading as Float = 0.0;
     private var _speed as Float = 0.0;
     private var _elapsed as Float = 0.0;
+    private var _timerMs as Number = 0;
 
     // Abschnitt der Route, auf dem man gerade ist, Fortschritt und Abstand zur Route.
     private var _segment as Number = 0;
@@ -55,6 +61,8 @@ class MapField extends WatchUi.DataField {
         _speed = speed != null ? speed : 0.0;
         var elapsed = info.elapsedDistance;
         _elapsed = elapsed != null ? elapsed : 0.0;
+        var timer = info.timerTime;
+        _timerMs = timer != null ? timer : 0;
         var heading = info.currentHeading;
         if (heading == null) {
             heading = info.track;
@@ -136,6 +144,19 @@ class MapField extends WatchUi.DataField {
         _offRoute = best.toFloat();
     }
 
+    // Aktivität beendet (gespeichert oder verworfen). Wer wirklich unterwegs war, hat die Route gelaufen: Beim nächsten
+    // Lauf startet sie nicht wieder von selbst, erst eine neu gesendete Route erscheint.
+    public function onTimerReset() as Void {
+        if (_sync.routePackage != null && (_elapsed >= RUN_DONE_METERS || _timerMs >= RUN_DONE_MS)) {
+            _sync.finish();
+        }
+        _segment = 0;
+        _progress = 0.0;
+        _offRoute = 0.0;
+        _x = null;
+        _y = null;
+    }
+
     public function onTap(event as WatchUi.ClickEvent) as Boolean {
         _scaleIndex = (_scaleIndex + 1) % SCALES.size();
         WatchUi.requestUpdate();
@@ -167,18 +188,21 @@ class MapField extends WatchUi.DataField {
         var width = dc.getWidth();
         var height = dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, height / 4, Graphics.FONT_SMALL, "AIronLudi-Karte", Graphics.TEXT_JUSTIFY_CENTER);
         var code = _sync.code;
         if (code != null) {
+            dc.drawText(width / 2, height / 4, Graphics.FONT_SMALL, "AIronLudi-Karte", Graphics.TEXT_JUSTIFY_CENTER);
             dc.setColor(COLOR_ME, Graphics.COLOR_TRANSPARENT);
             dc.drawText(width / 2, height / 2 - 30, Graphics.FONT_NUMBER_MEDIUM, code, Graphics.TEXT_JUSTIFY_CENTER);
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(width / 2, height * 2 / 3, Graphics.FONT_XTINY, "Code in AIronLudi eingeben:\nAn Uhr senden › Uhr koppeln", Graphics.TEXT_JUSTIFY_CENTER);
             return;
         }
+        dc.drawText(width / 2, height / 6, Graphics.FONT_SMALL, "AIronLudi-Karte", Graphics.TEXT_JUSTIFY_CENTER);
         var text = routePackage != null ? routePackage.routeName + "\nGPS wird gesucht …" : _sync.status;
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        drawWrapped(dc, text, Graphics.FONT_TINY, width * 3 / 4, height / 2);
+        drawWrapped(dc, text, Graphics.FONT_TINY, width * 3 / 4, height * 2 / 5);
+        // Ohne Route ist die Seite trotzdem nützlich: Pace und Distanz wie ein normales Datenfeld.
+        drawPaceDistance(dc);
     }
 
     // Text mittig, umgebrochen und notfalls gekürzt, damit er auf dem runden Bildschirm ganz zu sehen ist.
@@ -333,7 +357,14 @@ class MapField extends WatchUi.DataField {
             dc.drawText(width / 2, height / 10 + 6, Graphics.FONT_SMALL, remainingText(routePackage), center);
         }
 
-        // Unten: Pace und gelaufene Distanz.
+        drawPaceDistance(dc);
+    }
+
+    // Unten: Pace und gelaufene Distanz.
+    private function drawPaceDistance(dc as Graphics.Dc) as Void {
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        var center = Graphics.TEXT_JUSTIFY_CENTER;
         var pace = "--:--";
         if (_speed > 0.5) {
             var secondsPerKm = (1000.0 / _speed).toNumber();

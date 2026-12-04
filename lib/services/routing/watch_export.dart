@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 
@@ -162,13 +161,27 @@ final class WatchExportService {
     }
   }
 
-  /// Wie viele Routen gerade für die Uhr bereitliegen (höchstens fünf).
-  Future<int> routesOnWatch() async {
+  /// Alle Routen für die Uhr löschen („Von der Uhr nehmen“): Die Uhr vergisst ihre Route bei der nächsten Abfrage
+  /// (Datenfeld geöffnet, Handy in der Nähe). Liefert, wie viele gelöscht wurden. Wirft [WatchExportFailed].
+  Future<int> clear() async {
+    if (!ai.isConfigured) {
+      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › KI › Worker).');
+    }
     try {
       final body = jsonDecode(utf8.decode(await ai.send('v1/watch/routes', method: 'GET')));
-      return body is Map && body['routes'] is List ? math.min(5, (body['routes'] as List).length) : 0;
-    } on Object {
-      return 0;
+      final routes = body is Map && body['routes'] is List ? body['routes'] as List : const <Object?>[];
+      var removed = 0;
+      for (final route in routes) {
+        if (route case {'id': final String id}) {
+          await ai.send('v1/watch/routes/${Uri.encodeComponent(id)}', method: 'DELETE');
+          removed++;
+        }
+      }
+      return removed;
+    } on AIClientError catch (error) {
+      throw WatchExportFailed('Löschen hat nicht geklappt: ${error.message}');
+    } on FormatException {
+      throw const WatchExportFailed('Antwort des Workers unlesbar – später noch einmal versuchen.');
     }
   }
 }

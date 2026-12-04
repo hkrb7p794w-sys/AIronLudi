@@ -3,7 +3,8 @@
 Connect-IQ-**Datenfeld** für die Laufaktivität der Uhr (Forerunner 265/265S): Route aus AIronLudi mit dem Wegenetz
 rundherum, eigene Position (Karte in Laufrichtung), Restdistanz, nächste Abbiegung, Pace und Distanz; abseits der
 Route roter Rand mit Entfernung und Linie zurück. Unterwegs ohne Handy – das Paket kommt vorher über den eigenen
-Worker. Format: `FORMAT.md`; Entscheidungen: `docs/decisions.md` („Karte auf der Garmin-Uhr“).
+Worker. Eine Route gilt für einen Lauf: Nach der Aktivität vergisst die Uhr sie (ohne Route zeigt die Seite Pace und
+Distanz). Format: `FORMAT.md`; Entscheidungen: `docs/decisions.md` („Karte auf der Garmin-Uhr“).
 
 | Datei | Inhalt |
 |---|---|

@@ -131,6 +131,32 @@ void main() {
     expect(package.routes.length, 1 + result.variants);
   });
 
+  test('Von der Uhr nehmen: alle bereitliegenden Routen werden gelöscht', () async {
+    handler = (request) => request.method == 'GET'
+        ? (
+            200,
+            {
+              'routes': [
+                {'id': 'r-2', 'name': 'Kanal'},
+                {'id': 'r-1', 'name': 'Runde'},
+              ],
+            },
+          )
+        : (200, {'routes': <Object?>[]});
+    final service = WatchExportService(ai: ai, backend: FakeRouting(), network: GridNetwork());
+    expect(await service.clear(), 2);
+    expect(
+      [for (final request in requests) '${request.method} ${request.url.path}'],
+      ['GET /v1/watch/routes', 'DELETE /v1/watch/routes/r-2', 'DELETE /v1/watch/routes/r-1'],
+    );
+
+    handler = (_) => (200, {'routes': <Object?>[]});
+    expect(await service.clear(), 0);
+
+    handler = (_) => (500, {'error': 'kaputt'});
+    await expectLater(service.clear(), throwsA(isA<WatchExportFailed>()));
+  });
+
   test('Ohne Worker: verständlicher Hinweis; Kopplung prüft den Code', () async {
     final service = WatchExportService(ai: ai, backend: FakeRouting(), network: GridNetwork());
     await expectLater(service.pair('abc'), throwsA(isA<WatchExportFailed>()));
