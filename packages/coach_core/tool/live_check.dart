@@ -183,15 +183,23 @@ Future<void> main(List<String> arguments) async {
   ]) {
     for (final uri in OverpassFormat.uris) {
       await _check('Overpass ${preferences.first.rawValue} (${uri.host})', () async {
-        final query = OverpassFormat.query(start, 2500, preferences, discipline: RouteDiscipline.roadBike);
         final watch = Stopwatch()..start();
-        final (status, text) = await _post(
-          uri,
-          'data=${Uri.encodeQueryComponent(query)}',
-          type: 'application/x-www-form-urlencoded',
+        // Am Wasser zwei Abfragen (Gewässer, dann Wege an den Ufern).
+        final found = await OverpassFormat.load(
+          (query) async {
+            final (status, text) = await _post(
+              uri,
+              'data=${Uri.encodeQueryComponent(query)}',
+              type: 'application/x-www-form-urlencoded',
+            );
+            if (status != 200) throw 'Status $status ${_head(text)}';
+            return OverpassFormat.parse(jsonDecode(text));
+          },
+          start,
+          2500,
+          preferences,
+          discipline: RouteDiscipline.roadBike,
         );
-        if (status != 200) throw 'Status $status ${_head(text)}';
-        final found = OverpassFormat.parse(jsonDecode(text));
         if (found.attractors.isEmpty) throw 'keine Punkte';
         final water = found.water.isEmpty ? '' : ', ${found.water.length} Gewässerlinien';
         return '${found.attractors.length} Punkte$water in ${watch.elapsedMilliseconds} ms';

@@ -46,6 +46,10 @@ abstract final class ValhallaFormat {
   /// Höchstens so viele Punkte je Höhenanfrage.
   static const maxHeightPoints = 400;
 
+  /// Höchstens so viele Wegpunkte (mit Start und Ende) je Route; mehr lehnt der Server ab („Exceeded max locations:
+  /// 10“, Fehler 150 – gemessen am 5.12.2026).
+  static const maxLocations = 10;
+
   /// Kosten und Vorlieben je Disziplin und Variante. Werte 0…1; `use_hills` hoch = Hügel willkommen.
   static ({String costing, Map<String, Object?> options}) costing(
     RouteDiscipline discipline,

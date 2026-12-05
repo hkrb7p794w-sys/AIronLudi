@@ -2260,3 +2260,31 @@ Nicht live geprüft: Die öffentlichen Overpass-Server waren aus der Entwicklung
 Abfrage folgt der dokumentierten Overpass-QL; scheitert sie, zeigt der Planer wie bisher den Hinweis „Die Wegdaten
 … sind gerade nicht erreichbar“.
 
+## 2026-12-05 – „Am Wasser“: Abfrage in zwei Schritten, höchstens 10 Wegpunkte
+
+Rückmeldung nach der Änderung vom 4.12.: Auch eine 10-km-Runde führte nicht an den nahen Kanal. Gemessen am
+5.12.2026 (Schweizer Overpass-Server mit gleicher Software, Werkzeug `packages/coach_core/tool/water_check.dart`;
+den Hauptserver erreichen weder die Entwicklungsumgebung noch GitHub, die beiden Spiegel lieferten Datenbankfehler):
+
+1. **Abfrage brach ab:** Der Abstand zu einer *Menge* von Wegen (`way(around.w:50)`, `node(around.w:60)`) rechnet
+   Overpass so langsam, dass die Abfrage nach über 90 s noch lief (trotz `[timeout:25]`). Die App gab nach 40 s auf;
+   ein Abbruch mit Status 200 galt bis #185 sogar als „keine Wege am Wasser“. Damit plante der Planer ohne Wasser.
+   **Jetzt zwei Abfragen** (`OverpassFormat.load`): erst die Gewässer als Linien (gut 1 s), dann Knoten begehbarer
+   Wege bis 70 m neben diesen Linien, die Linien als Koordinaten in `around` (vereinfacht auf 15 m, nächstes Ufer
+   zuerst, höchstens 1500 Punkte bzw. 60 km Uferlinie; gut 5 s). Weiterhin ohne Brücken.
+2. **Zu viele Wegpunkte:** Valhalla (FOSSGIS) nimmt höchstens 10 Wegpunkte je Route (Fehler 150). Die Uferrunde
+   schickte bis zu 26; jede Ablehnung galt als „kein Weg“ und kürzte die Runde um 20 % (6 statt 10 km). Jetzt
+   höchstens 10 mit Start und Ende (`ValhallaFormat.maxLocations`); die Testattrappe lehnt mehr ab wie der Server.
+3. **Hauptserver unter Last:** Aus GitHub gemessen brauchte overpass-api.de je Schritt 35–57 s (Warteschlange; zum
+   Teil „at capacity“, Status 502), die App wartete nur 40 s. Jetzt 75 s je Anfrage; bei 429/502–504 oder einer
+   Fehlerseite statt JSON nach 4 s bis zu zwei weitere Versuche beim selben Server (Spiegel wie kumi.systems verteilen
+   auf mehrere Rechner, am 5.12. antwortete nur etwa jeder sechste ohne Datenbankfehler), und jede Abfrage meldet
+   nur 64 MB Speicher an (`[maxsize]`, sonst 512 MB) – solche Abfragen nimmt der Server unter Last eher an; beide
+   Schritte brauchen auch bei 12 km Umkreis unter 32 MB. Höchstens 1000 Uferpunkte in der zweiten Abfrage.
+
+Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 % am Wasser; Bern Aare 10,0–10,2 km,
+89–92 %; Basel Rhein 9,9–10,0 km, 68–83 %; Luzern Reuss 9,9–10,4 km, 86–100 %. Vorher (zweite Abfrage schon neu,
+26 Wegpunkte) 4,6–7,0 km. Aus GitHub gegen den Hauptserver: Münster Dortmund-Ems-Kanal 9,8–10,1 km, 53–79 % am
+Wasser; Hannover Leine 9,8–11,2 km, 65–84 % (Berlin und Gelsenkirchen: Server ausgelastet, daher Punkt 3).
+`routing-live.yml` prüft jetzt zusätzlich Zürich und Bern gegen den Schweizer Server.
+

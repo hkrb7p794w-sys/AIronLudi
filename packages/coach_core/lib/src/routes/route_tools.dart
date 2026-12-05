@@ -53,8 +53,7 @@ abstract final class OverpassFormat {
   static const maxAttractors = 400;
   static const spreadMeters = 80.0;
 
-  /// Wege am Wasser: alles Begehbare außer Brücken (sonst zöge ein Wegpunkt quer übers Wasser); Betriebswege an
-  /// Kanälen sind oft `service`, Uferstraßen `residential`.
+  /// Wege am Wasser ([shoreQuery]).
   static const waterPaths =
       'path|track|footway|cycleway|bridleway|pedestrian|service|living_street|residential|unclassified';
 
@@ -71,9 +70,9 @@ abstract final class OverpassFormat {
   /// Overpass-QL: Knoten **auf** passenden Wegen im Umkreis. Bewusst nicht `out center`: Der Mittelpunkt des
   /// umgebenden Rechtecks eines gebogenen Uferwegs liegt oft im Wasser – ein Wegpunkt dort hieße „durch den Kanal“.
   ///
-  /// Am Wasser: Kanäle und Flüsse (Mittellinie), Seen und breite Flüsse (Uferlinie, auch als Multipolygon); davon nur
-  /// Knoten bis 60 m neben dem Wasser (ein Weg, der das Wasser nur einmal berührt, zählt nicht ganz). Die Gewässer
-  /// kommen als Linien mit (`out skel geom`), damit der Planer am selben Ufer bleibt.
+  /// Am Wasser ist das der erste von zwei Schritten ([load]): nur die Gewässer als Linien (`out skel geom`) –
+  /// Kanäle und Flüsse (Mittellinie), Seen und breite Flüsse (Uferlinie, auch als Multipolygon). Die Wege daneben holt
+  /// [shoreQuery].
   static String query(
     GeoPoint center,
     double radiusMeters,
@@ -86,18 +85,12 @@ abstract final class OverpassFormat {
     var sets = 0;
     final water = preferences.contains(RoutePreference.water);
     if (water) {
-      parts
-        ..add(
-          '(way["waterway"~"^(canal|river)\$"]$around;'
-          'way["natural"="water"]["water"!~"^($smallWater)\$"]$around;)->.wa;',
-        )
-        ..add('relation["natural"="water"]["water"!~"^($smallWater)\$"]$around->.wr;')
-        ..add('way(r.wr)$around->.wm;(.wa;.wm;)->.w;')
-        ..add(
-          'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](around.w:50)->.ws;',
-        )
-        ..add('node(w.ws)(around.w:60)->.n$sets;');
-      sets++;
+      parts.add(
+        '(way["waterway"~"^(canal|river)\$"]$around;'
+        'way["natural"="water"]["water"!~"^($smallWater)\$"]$around;)->.wa;'
+        'relation["natural"="water"]["water"!~"^($smallWater)\$"]$around->.wr;'
+        'way(r.wr)$around->.wm;(.wa;.wm;)->.w;',
+      );
     }
     if (preferences.contains(RoutePreference.nature)) {
       // Unbefestigte Wald- und Feldwege, Pfade; dazu Parks.
@@ -116,12 +109,116 @@ abstract final class OverpassFormat {
       sets++;
     }
     final union = [for (var index = 0; index < sets; index++) '.n$index;'].join();
-    return '[out:json][timeout:25];${parts.join()}($union);out skel $maxResults;${water ? '.w out skel geom;' : ''}';
+    return '$settings${parts.join()}'
+        '${sets > 0 ? '($union);out skel $maxResults;' : ''}${water ? '.w out skel geom;' : ''}';
+  }
+
+  /// Kopf jeder Abfrage. Wenig Speicher angemeldet (64 MB statt 512 MB): Unter Last nimmt der Server solche Abfragen
+  /// eher an („at capacity“); beide Schritte brauchen auch bei 12 km Umkreis unter 32 MB (gemessen am 5.12.2026).
+  static const settings = '[out:json][timeout:25][maxsize:67108864];';
+
+  /// Wie weit ein Knoten höchstens neben einer (vereinfachten) Gewässerlinie liegen darf.
+  static const shoreReach = 70;
+
+  /// Gewässerlinien für [shoreQuery] auf diese Genauigkeit vereinfacht (Meter) …
+  static const shoreTolerance = 15.0;
+
+  /// … und höchstens so viele Punkte bzw. so viel Uferlinie (die nächste zuerst) – die Dauer wächst mit der Länge.
+  static const maxShorePoints = 1000;
+  static const maxShoreMeters = 60000.0;
+
+  /// Am Wasser, zweiter Schritt: Knoten begehbarer Wege (ohne Brücken – sonst zöge ein Wegpunkt quer übers Wasser;
+  /// Betriebswege an Kanälen sind oft `service`, Uferstraßen `residential`) bis [shoreReach] neben den Gewässern aus
+  /// dem ersten Schritt. Die Gewässer gehen als Linienzüge in die Abfrage (`around` mit Koordinaten): Der Abstand zu
+  /// einer Menge von Wegen (`around.w`) rechnet der Server so langsam, dass die Abfrage abbricht (gemessen am
+  /// 5.12.2026: über 90 s statt 6 s). Null, wenn im Umkreis kein Gewässer liegt.
+  static String? shoreQuery(List<List<GeoPoint>> water, GeoPoint center, double radiusMeters) {
+    final radius = radiusMeters.clamp(500, maxRadius) + 150;
+    // Nur die Teile im Umkreis, das nächste Ufer zuerst. Vorher verdichtet: Ein gerader Kanal hat nach dem
+    // Vereinfachen oft nur Punkte kilometerweit links und rechts – er läuft trotzdem am Start vorbei.
+    final runs = <(double, List<GeoPoint>)>[];
+    for (final line in water.map(_densify)) {
+      var run = <GeoPoint>[];
+      void close() {
+        if (run.length >= 2) {
+          runs.add((run.map((point) => Geo.distance(center, point)).reduce(math.min), run));
+        }
+        run = <GeoPoint>[];
+      }
+
+      for (final point in line) {
+        if (Geo.distance(center, point) <= radius) {
+          run.add(point);
+        } else {
+          close();
+        }
+      }
+      close();
+    }
+    if (runs.isEmpty) return null;
+    runs.sort((a, b) => a.$1.compareTo(b.$1));
+    final lines = <List<GeoPoint>>[];
+    var meters = 0.0;
+    var points = 0;
+    for (final (_, run) in runs) {
+      final line = Geo.simplify(run, shoreTolerance);
+      if (lines.isNotEmpty && (meters > maxShoreMeters || points + line.length > maxShorePoints)) break;
+      lines.add(line);
+      meters += Geo.length(line);
+      points += line.length;
+    }
+    String coordinates(List<GeoPoint> line) =>
+        [for (final point in line) '${point.latitude.toStringAsFixed(5)},${point.longitude.toStringAsFixed(5)}']
+            .join(',');
+    final near = [for (final line in lines) 'node(around:$shoreReach,${coordinates(line)});'].join();
+    return '$settings($near)->.s;'
+        'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](bn.s)->.ws;'
+        'node.s(w.ws);out skel $maxResults;';
+  }
+
+  /// Zwischenpunkte, sodass kein Abschnitt länger als [maxGap] Meter ist.
+  static List<GeoPoint> _densify(List<GeoPoint> line, {double maxGap = 200}) {
+    if (line.length < 2) return line;
+    final result = [line.first];
+    for (var index = 1; index < line.length; index++) {
+      final (a, b) = (line[index - 1], line[index]);
+      final steps = (Geo.distance(a, b) / maxGap).ceil();
+      for (var step = 1; step < steps; step++) {
+        final share = step / steps;
+        result.add(
+          GeoPoint(a.latitude + (b.latitude - a.latitude) * share, a.longitude + (b.longitude - a.longitude) * share),
+        );
+      }
+      result.add(b);
+    }
+    return result;
+  }
+
+  /// Lädt die Punkte für [preferences]; [ask] schickt eine Abfrage an Overpass und liest die Antwort ([parse]).
+  /// Am Wasser in zwei Schritten: erst die Gewässer (mit allen anderen Wegarten), dann die Wege an deren Ufern.
+  static Future<RouteFeatures> load(
+    Future<RouteFeatures> Function(String query) ask,
+    GeoPoint center,
+    double radiusMeters,
+    Set<RoutePreference> preferences, {
+    RouteDiscipline discipline = RouteDiscipline.run,
+  }) async {
+    final first = await ask(query(center, radiusMeters, preferences, discipline: discipline));
+    if (!preferences.contains(RoutePreference.water)) return first;
+    final shore = shoreQuery(first.water, center, radiusMeters);
+    if (shore == null) return first;
+    final second = await ask(shore);
+    return RouteFeatures([...second.attractors, ...first.attractors], water: first.water);
   }
 
   /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien.
   static RouteFeatures parse(Object? json) {
     if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
+    // Abbruch auf dem Server (Zeit oder Speicher überschritten) kommt mit Status 200 und leerer oder halber Liste –
+    // das ist kein „hier gibt es nichts“, sondern ein Fehler (nächster Server, nicht zwischenspeichern).
+    if (json['remark'] case final String remark when remark.contains('runtime error')) {
+      throw RoutingUnavailable('Overpass hat die Abfrage abgebrochen: $remark');
+    }
     final elements = json['elements'];
     if (elements is! List) return RouteFeatures.empty;
     final points = <GeoPoint>[];

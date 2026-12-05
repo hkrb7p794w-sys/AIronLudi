@@ -284,27 +284,43 @@ final class FallbackRoutingBackend implements RoutingBackend {
 /// Wege der gewünschten Art aus OpenStreetMap über die Overpass-API (ohne Schlüssel, höchstens eine Anfrage je zwei
 /// Sekunden). Fehler ergeben eine leere Liste: Der Planer routet dann nur mit der Wegbewertung.
 final class OverpassFeatureSource implements RouteFeatureSource {
-  OverpassFeatureSource(this.transport, {RateGate? gate, List<Uri>? servers})
-    : gate = gate ?? RateGate(const Duration(seconds: 2)),
-      servers = servers ?? OverpassFormat.uris;
+  OverpassFeatureSource(
+    this.transport, {
+    RateGate? gate,
+    List<Uri>? servers,
+    this.busyPause = const Duration(seconds: 4),
+  }) : gate = gate ?? RateGate(const Duration(seconds: 2)),
+       servers = servers ?? OverpassFormat.uris;
 
   final HttpTransport transport;
   final RateGate gate;
+
+  /// Pause vor einem weiteren Versuch beim selben Server, wenn er ausgelastet ist (429, 502–504: „at capacity“ ist
+  /// oft nach Sekunden vorbei) oder eine Fehlerseite statt JSON schickt; höchstens [busyRetries] weitere Versuche.
+  final Duration busyPause;
+  static const busyRetries = 2;
+
+  /// Wartezeit je Anfrage: Unter Last stellt der Hauptserver Abfragen in eine Warteschlange – gemessen am 5.12.2026
+  /// dauerten beide Schritte am Wasser je 35–57 s.
+  static const timeout = Duration(seconds: 75);
 
   /// Hauptserver und Spiegel in dieser Reihenfolge; ein gestörter Server wird einige Minuten übersprungen.
   final List<Uri> servers;
   final Map<String, RouteFeatures> _cache = {};
   final Map<String, DateTime> _disabledUntil = {};
 
-  /// Leer: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet.
+  /// Leer: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet. Am Wasser zwei
+  /// Abfragen ([OverpassFormat.load]).
   @override
   Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
     RouteDiscipline discipline = RouteDiscipline.run,
-  }) async {
-    final query = OverpassFormat.query(center, radiusMeters, preferences, discipline: discipline);
+  }) => OverpassFormat.load(_ask, center, radiusMeters, preferences, discipline: discipline);
+
+  /// Eine Abfrage an den ersten Server, der antwortet; gleiche Abfragen aus dem Zwischenspeicher.
+  Future<RouteFeatures> _ask(String query) async {
     if (_cache[query] case final cached?) return cached;
     final now = DateTime.now();
     final available = [
@@ -313,7 +329,7 @@ final class OverpassFeatureSource implements RouteFeatureSource {
     ];
     for (final server in available.isEmpty ? servers : available) {
       try {
-        final response = await gate.run(
+        Future<HttpResponse> send() => gate.run(
           () => transport.send(
             HttpRequest(
               method: 'POST',
@@ -323,15 +339,24 @@ final class OverpassFeatureSource implements RouteFeatureSource {
                 'User-Agent': _HttpEngine.userAgent,
               },
               body: utf8.encode('data=${Uri.encodeQueryComponent(query)}'),
-              timeout: const Duration(seconds: 40),
+              timeout: timeout,
             ),
           ),
         );
+        var response = await send();
+        var json = response.isSuccess ? _HttpEngine.decode(response) : null;
+        // Ausgelastet oder eine Fehlerseite statt JSON (Spiegel verteilen auf mehrere Rechner, von denen am 5.12.2026
+        // die meisten einen Datenbankfehler meldeten): kurz warten und noch einmal beim selben Server.
+        for (var retry = 0; retry < busyRetries && _busy(response, json); retry++) {
+          await Future<void>.delayed(busyPause);
+          response = await send();
+          json = response.isSuccess ? _HttpEngine.decode(response) : null;
+        }
         if (!response.isSuccess) {
           _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
           continue;
         }
-        final found = OverpassFormat.parse(_HttpEngine.decode(response));
+        final found = OverpassFormat.parse(json);
         if (_cache.length >= 20) _cache.remove(_cache.keys.first);
         return _cache[query] = found;
       } on HttpTransportException {
@@ -342,6 +367,11 @@ final class OverpassFeatureSource implements RouteFeatureSource {
     }
     throw const RoutingUnavailable('Die Wegdaten (Overpass) sind gerade nicht erreichbar.');
   }
+
+  static bool _busy(HttpResponse response, Object? json) =>
+      response.status == 429 ||
+      (response.status >= 502 && response.status <= 504) ||
+      (response.isSuccess && json == null);
 }
 
 /// Adresssuche: Photon (Vorschläge beim Tippen, nach Nähe sortiert), bei ausdrücklicher Suche ersatzweise Nominatim

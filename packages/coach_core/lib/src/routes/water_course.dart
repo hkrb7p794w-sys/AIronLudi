@@ -4,9 +4,10 @@ import 'dart:math' as math;
 
 import 'geo.dart';
 import 'route_tools.dart';
+import 'routing_formats.dart';
 import 'watch_package.dart' show LocalProjection;
 
-/// Uferpunkte (Knoten von Wegen bis 60 m neben dem Wasser) mit den Gewässerlinien. Von einem Uferpunkt aus geht es
+/// Uferpunkte (Knoten von Wegen bis 70 m neben dem Wasser) mit den Gewässerlinien. Von einem Uferpunkt aus geht es
 /// Schritt für Schritt (150–450 m) zum nächsten Uferpunkt in Laufrichtung – nie quer übers Wasser: Die Verbindung
 /// darf keine Gewässerlinie schneiden, so bleibt die Route am selben Ufer.
 final class WaterCourse {
@@ -267,8 +268,9 @@ final class WaterLoop {
   /// Höchstens so weit (Anteil der Wunschdistanz) darf das Ufer vom Start entfernt sein.
   static const reachShare = 0.35;
 
-  /// Höchstzahl der Wegpunkte (Router-Grenzen).
-  static const maxWaypoints = 26;
+  /// Höchstzahl der Wegpunkte mit Start und Ende: Grenze des Routers (mehr lehnt Valhalla ab, und jede Ablehnung
+  /// kürzte die Runde – 6 statt 10 km).
+  static const maxWaypoints = ValhallaFormat.maxLocations;
 
   /// Einstieg ans Wasser je Variante und Würfel: [seed] wählt unter den nächsten Einstiegen, die Variante die
   /// Richtung (die dritte geht in beide). `null`, wenn kein Ufer mit genug Länge erreichbar ist.
@@ -300,9 +302,11 @@ final class WaterLoop {
   List<GeoPoint> waypoints(double length) {
     final shore = _shore(length);
     var inner = [for (final index in shore) course.points[index]];
-    if (inner.length > maxWaypoints - 2) inner = Geo.thin(inner, maxWaypoints - 2);
     final missing = length - course.stretch(shore);
     final detour = missing > 300 ? _detour(inner.last, missing) : null;
+    // Ausdünnen behält Anfang und Ende der Uferstrecke.
+    final room = maxWaypoints - 2 - (detour == null ? 0 : 1);
+    if (inner.length > room) inner = Geo.thin(inner, room);
     return [start, ...inner, ?detour, start];
   }
 
