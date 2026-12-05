@@ -163,8 +163,13 @@ void main() {
 
     test('Overpass: POST mit Abfrage, Knoten und Gewässer, Zwischenspeicher, Ausweichen auf Spiegel, Ausfall meldet Fehler', () async {
       final down = <String>{};
+      var busy = 0;
       final transport = FakeHttpTransport((request) {
         if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
+        if (busy > 0) {
+          busy--;
+          return json({'error': 'at capacity'}, status: 502);
+        }
         // Am Wasser zweiter Schritt: Knoten an den Ufern.
         if (utf8.decode(request.body!).contains('.ws')) {
           return json({
@@ -188,7 +193,7 @@ void main() {
           ],
         });
       });
-      final source = OverpassFeatureSource(transport, gate: instantGate());
+      final source = OverpassFeatureSource(transport, gate: instantGate(), busyPause: Duration.zero);
       final found = await source.features(start, 3000, {RoutePreference.water});
       expect(found.attractors, [const GeoPoint(52.5213, 13.405), const GeoPoint(52.521, 13.41)]);
       expect(found.water.single, [const GeoPoint(52.5212, 13.40), const GeoPoint(52.5212, 13.42)]);
@@ -200,8 +205,14 @@ void main() {
       String query(HttpRequest request) => Uri.splitQueryString(utf8.decode(request.body!))['data']!;
       expect(query(request), contains('waterway'));
       expect(query(transport.requests.last), contains('node(around:70,52.52120,13.40000,52.52120,13.42000);'));
+      expect(query(request), contains('[maxsize:67108864]'));
       await source.features(start, 3000, {RoutePreference.water});
       expect(transport.requests.length, 2);
+      // Hauptserver kurz ausgelastet („at capacity“): zweiter Versuch beim selben Server statt bei den Spiegeln.
+      busy = 1;
+      expect((await source.features(start, 2500, {RoutePreference.nature})).attractors, isNotEmpty);
+      expect(transport.requests.length, 4);
+      expect(transport.requests.skip(2).map((request) => request.url), everyElement(OverpassFormat.uri));
       // Hauptserver gestört: der erste Spiegel antwortet.
       down.add(OverpassFormat.uris.first.host);
       expect((await source.features(start, 3000, {RoutePreference.nature})).attractors, isNotEmpty);
@@ -212,6 +223,7 @@ void main() {
       final offline = OverpassFeatureSource(
         FakeHttpTransport((request) => throw const HttpTransportException('offline')),
         gate: instantGate(),
+        busyPause: Duration.zero,
       );
       await expectLater(offline.features(start, 3000, {RoutePreference.water}), throwsA(isA<RoutingUnavailable>()));
     });
@@ -264,8 +276,13 @@ void main() {
 
     test('Punkte unterwegs über Overpass: nur nahe der Strecke, Ausweichen, Ausfall meldet Fehler', () async {
       final down = <String>{};
+      var busy = 0;
       final transport = FakeHttpTransport((request) {
         if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
+        if (busy > 0) {
+          busy--;
+          return json({'error': 'at capacity'}, status: 502);
+        }
         return json({
           'elements': [
             {

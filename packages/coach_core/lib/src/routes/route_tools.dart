@@ -109,9 +109,13 @@ abstract final class OverpassFormat {
       sets++;
     }
     final union = [for (var index = 0; index < sets; index++) '.n$index;'].join();
-    return '[out:json][timeout:25];${parts.join()}'
+    return '$settings${parts.join()}'
         '${sets > 0 ? '($union);out skel $maxResults;' : ''}${water ? '.w out skel geom;' : ''}';
   }
+
+  /// Kopf jeder Abfrage. Wenig Speicher angemeldet (64 MB statt 512 MB): Unter Last nimmt der Server solche Abfragen
+  /// eher an („at capacity“); beide Schritte brauchen auch bei 12 km Umkreis unter 32 MB (gemessen am 5.12.2026).
+  static const settings = '[out:json][timeout:25][maxsize:67108864];';
 
   /// Wie weit ein Knoten höchstens neben einer (vereinfachten) Gewässerlinie liegen darf.
   static const shoreReach = 70;
@@ -120,7 +124,7 @@ abstract final class OverpassFormat {
   static const shoreTolerance = 15.0;
 
   /// … und höchstens so viele Punkte bzw. so viel Uferlinie (die nächste zuerst) – die Dauer wächst mit der Länge.
-  static const maxShorePoints = 1500;
+  static const maxShorePoints = 1000;
   static const maxShoreMeters = 60000.0;
 
   /// Am Wasser, zweiter Schritt: Knoten begehbarer Wege (ohne Brücken – sonst zöge ein Wegpunkt quer übers Wasser;
@@ -167,7 +171,7 @@ abstract final class OverpassFormat {
         [for (final point in line) '${point.latitude.toStringAsFixed(5)},${point.longitude.toStringAsFixed(5)}']
             .join(',');
     final near = [for (final line in lines) 'node(around:$shoreReach,${coordinates(line)});'].join();
-    return '[out:json][timeout:25];($near)->.s;'
+    return '$settings($near)->.s;'
         'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](bn.s)->.ws;'
         'node.s(w.ws);out skel $maxResults;';
   }

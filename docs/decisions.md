@@ -2275,10 +2275,15 @@ den Hauptserver erreichen weder die Entwicklungsumgebung noch GitHub, die beiden
 2. **Zu viele Wegpunkte:** Valhalla (FOSSGIS) nimmt höchstens 10 Wegpunkte je Route (Fehler 150). Die Uferrunde
    schickte bis zu 26; jede Ablehnung galt als „kein Weg“ und kürzte die Runde um 20 % (6 statt 10 km). Jetzt
    höchstens 10 mit Start und Ende (`ValhallaFormat.maxLocations`); die Testattrappe lehnt mehr ab wie der Server.
+3. **Hauptserver unter Last:** Aus GitHub gemessen brauchte overpass-api.de je Schritt 35–57 s (Warteschlange; zum
+   Teil „at capacity“, Status 502), die App wartete nur 40 s. Jetzt 75 s je Anfrage, bei 429/502–504 nach 4 s ein
+   zweiter Versuch beim selben Server (die Spiegel lieferten am 5.12. nur Datenbankfehler), und jede Abfrage meldet
+   nur 64 MB Speicher an (`[maxsize]`, sonst 512 MB) – solche Abfragen nimmt der Server unter Last eher an; beide
+   Schritte brauchen auch bei 12 km Umkreis unter 32 MB. Höchstens 1000 Uferpunkte in der zweiten Abfrage.
 
 Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 % am Wasser; Bern Aare 10,0–10,2 km,
 89–92 %; Basel Rhein 9,9–10,0 km, 68–83 %; Luzern Reuss 9,9–10,4 km, 86–100 %. Vorher (zweite Abfrage schon neu,
-26 Wegpunkte) 4,6–7,0 km. Ein deutscher Kanal ließ sich mangels erreichbarem Server mit deutschen Daten nicht messen;
-Kanäle sind wie Flüsse als Mittellinie (und oft zusätzlich als Fläche) eingetragen. `routing-live.yml` prüft jetzt
-zusätzlich Zürich und Bern gegen den Schweizer Server.
+26 Wegpunkte) 4,6–7,0 km. Aus GitHub gegen den Hauptserver: Münster Dortmund-Ems-Kanal 9,8–10,1 km, 53–79 % am
+Wasser; Hannover Leine 9,8–11,2 km, 65–84 % (Berlin und Gelsenkirchen: Server ausgelastet, daher Punkt 3).
+`routing-live.yml` prüft jetzt zusätzlich Zürich und Bern gegen den Schweizer Server.
 

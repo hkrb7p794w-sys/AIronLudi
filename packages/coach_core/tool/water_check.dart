@@ -16,7 +16,8 @@ const _userAgent = 'AIronLudi-Routenplaner/1.0 (CI-Pruefung)';
 final _client = HttpClient()
   ..userAgent = _userAgent
   ..connectionTimeout = const Duration(seconds: 20);
-const _timeout = Duration(seconds: 60);
+// Wie die App (`OverpassFeatureSource.timeout`).
+const _timeout = Duration(seconds: 75);
 
 const _places = [
   ('Berlin Landwehrkanal', GeoPoint(52.4960, 13.4180)),
@@ -52,11 +53,15 @@ Future<RouteFeatures> _overpass(Uri server, String query, List<String> lines) as
       '${server.host} $step: ${status ?? '–'}, ${(watch.elapsedMilliseconds / 100).round() / 10} s'
       '${text == null ? '' : ', ${(text.length / 1024).round()} KB, Abfrage ${(query.length / 1024).round()} KB'}';
   try {
-    final (status, text) = await _post(
-      server,
-      'data=${Uri.encodeQueryComponent(query)}',
-      type: 'application/x-www-form-urlencoded',
-    );
+    Future<(int, String)> send() =>
+        _post(server, 'data=${Uri.encodeQueryComponent(query)}', type: 'application/x-www-form-urlencoded');
+    var (status, text) = await send();
+    // Wie die App: ausgelastet („at capacity“) – nach kurzer Pause noch einmal beim selben Server.
+    if (status == 429 || (status >= 502 && status <= 504)) {
+      lines.add('${head(status, text)} – ausgelastet, zweiter Versuch');
+      await _pause(4000);
+      (status, text) = await send();
+    }
     if (status != 200) throw '${head(status, text)} – ${_short(text)}';
     Object? json;
     try {

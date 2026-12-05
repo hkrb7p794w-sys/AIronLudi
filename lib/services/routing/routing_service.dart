@@ -284,12 +284,24 @@ final class FallbackRoutingBackend implements RoutingBackend {
 /// Wege der gewünschten Art aus OpenStreetMap über die Overpass-API (ohne Schlüssel, höchstens eine Anfrage je zwei
 /// Sekunden). Fehler ergeben eine leere Liste: Der Planer routet dann nur mit der Wegbewertung.
 final class OverpassFeatureSource implements RouteFeatureSource {
-  OverpassFeatureSource(this.transport, {RateGate? gate, List<Uri>? servers})
-    : gate = gate ?? RateGate(const Duration(seconds: 2)),
-      servers = servers ?? OverpassFormat.uris;
+  OverpassFeatureSource(
+    this.transport, {
+    RateGate? gate,
+    List<Uri>? servers,
+    this.busyPause = const Duration(seconds: 4),
+  }) : gate = gate ?? RateGate(const Duration(seconds: 2)),
+       servers = servers ?? OverpassFormat.uris;
 
   final HttpTransport transport;
   final RateGate gate;
+
+  /// Pause vor dem zweiten Versuch beim selben Server, wenn er ausgelastet ist (429, 502–504: „at capacity“ ist
+  /// oft nach Sekunden vorbei; die Spiegel sind nicht immer eine Hilfe).
+  final Duration busyPause;
+
+  /// Wartezeit je Anfrage: Unter Last stellt der Hauptserver Abfragen in eine Warteschlange – gemessen am 5.12.2026
+  /// dauerten beide Schritte am Wasser je 35–57 s.
+  static const timeout = Duration(seconds: 75);
 
   /// Hauptserver und Spiegel in dieser Reihenfolge; ein gestörter Server wird einige Minuten übersprungen.
   final List<Uri> servers;
@@ -316,7 +328,7 @@ final class OverpassFeatureSource implements RouteFeatureSource {
     ];
     for (final server in available.isEmpty ? servers : available) {
       try {
-        final response = await gate.run(
+        Future<HttpResponse> send() => gate.run(
           () => transport.send(
             HttpRequest(
               method: 'POST',
@@ -326,10 +338,15 @@ final class OverpassFeatureSource implements RouteFeatureSource {
                 'User-Agent': _HttpEngine.userAgent,
               },
               body: utf8.encode('data=${Uri.encodeQueryComponent(query)}'),
-              timeout: const Duration(seconds: 40),
+              timeout: timeout,
             ),
           ),
         );
+        var response = await send();
+        if (response.status == 429 || (response.status >= 502 && response.status <= 504)) {
+          await Future<void>.delayed(busyPause);
+          response = await send();
+        }
         if (!response.isSuccess) {
           _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
           continue;
