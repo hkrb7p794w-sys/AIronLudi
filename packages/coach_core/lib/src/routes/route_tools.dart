@@ -122,6 +122,11 @@ abstract final class OverpassFormat {
   /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien.
   static RouteFeatures parse(Object? json) {
     if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
+    // Abbruch auf dem Server (Zeit oder Speicher überschritten) kommt mit Status 200 und leerer oder halber Liste –
+    // das ist kein „hier gibt es nichts“, sondern ein Fehler (nächster Server, nicht zwischenspeichern).
+    if (json['remark'] case final String remark when remark.contains('runtime error')) {
+      throw RoutingUnavailable('Overpass hat die Abfrage abgebrochen: $remark');
+    }
     final elements = json['elements'];
     if (elements is! List) return RouteFeatures.empty;
     final points = <GeoPoint>[];

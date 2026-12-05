@@ -818,6 +818,14 @@ void main() {
         ],
       });
       expect(found.attractors, [const GeoPoint(52.5, 13.4), const GeoPoint(52.6, 13.5)]);
+      // Zeitüberschreitung auf dem Server: Fehler statt „nichts gefunden“.
+      expect(
+        () => OverpassFormat.parse({
+          'elements': <Object?>[],
+          'remark': 'runtime error: Query timed out in "query" at line 1 after 26 seconds.',
+        }),
+        throwsA(isA<RoutingUnavailable>()),
+      );
       expect(found.water, [
         [const GeoPoint(52.51, 13.41), const GeoPoint(52.51, 13.43)],
       ]);
