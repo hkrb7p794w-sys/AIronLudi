@@ -1,6 +1,7 @@
 # Echttest „Am Wasser“ gegen die öffentlichen Kartendienste (Overpass, Valhalla) an Kanälen und Flüssen
 # (packages/coach_core/tool/water_check.dart). Nur zur Diagnose: Ergebnisse als Annotationen des Laufs, der Job
-# schlägt nie fehl (öffentliche Dienste sind wechselhaft) und blockiert keinen Merge.
+# schlägt nie fehl (öffentliche Dienste sind wechselhaft) und blockiert keinen Merge. Zusätzlich gegen den Schweizer
+# Overpass-Server (nur Daten der Schweiz): Den Hauptserver erreichen die GitHub-Rechner nicht (Stand 5.12.2026).
 name: Routing live
 
 on:
@@ -33,3 +34,5 @@ jobs:
         run: |
           dart pub get
           dart run tool/water_check.dart || true
+          dart run tool/water_check.dart --server https://overpass.osm.ch/api/interpreter \
+            --place "Zürich Limmat,47.3780,8.5320" --place "Bern Aare,46.9480,7.4474" || true

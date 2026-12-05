@@ -1,10 +1,12 @@
 // Echttest „Am Wasser“ gegen die öffentlichen Dienste (Overpass, Valhalla), läuft in CI (`routing-live.yml`) und von
 // Hand:
 //   cd packages/coach_core && dart run tool/water_check.dart
-// Je Ort (öffentliche Orte an Kanälen und Flüssen, nicht der Wohnort von jemandem): Abfrage an alle Overpass-Server
-// mit Dauer, Größe und Fehlermeldung, Uferpunkte und Einstiege ans Wasser, dann drei 10-km-Rundwege mit Valhalla und
-// ihr Anteil am Wasser. Ergebnisse als GitHub-Annotationen (`::notice`), damit sie ohne Actions-API lesbar sind.
+//   dart run tool/water_check.dart --server https://overpass.osm.ch/api/interpreter --place Zürich,47.378,8.532
+// Je Ort (öffentliche Orte an Kanälen und Flüssen, nicht der Wohnort von jemandem): beide Overpass-Abfragen
+// (Gewässer, dann Wege an den Ufern) mit Dauer, Größe und Fehlermeldung, beim ersten Server, der antwortet;
+// Uferpunkte und Einstiege ans Wasser, dann drei 10-km-Rundwege mit Valhalla und ihr Anteil am Wasser. Ergebnisse als GitHub-Annotationen (`::notice`), damit sie ohne Actions-API lesbar sind.
 // Schlägt nie fehl (öffentliche Dienste sind wechselhaft) – es geht um die Zahlen.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,36 +44,39 @@ String _short(String text) {
   return plain.length > 160 ? plain.substring(0, 160) : plain;
 }
 
-/// Overpass-Abfrage an einen Server: (Zusammenfassung, Ergebnis oder null).
-Future<(String, RouteFeatures?)> _overpass(Uri server, String query) async {
+/// Overpass-Abfrage an einen Server; schreibt Dauer, Größe und Inhalt nach [lines], wirft bei Fehlern.
+Future<RouteFeatures> _overpass(Uri server, String query, List<String> lines) async {
   final watch = Stopwatch()..start();
+  final step = query.contains('->.ws;') ? 'Ufer' : 'Gewässer';
+  String head([int? status, String? text]) =>
+      '${server.host} $step: ${status ?? '–'}, ${(watch.elapsedMilliseconds / 100).round() / 10} s'
+      '${text == null ? '' : ', ${(text.length / 1024).round()} KB, Abfrage ${(query.length / 1024).round()} KB'}';
   try {
     final (status, text) = await _post(
       server,
       'data=${Uri.encodeQueryComponent(query)}',
       type: 'application/x-www-form-urlencoded',
     );
-    final seconds = (watch.elapsedMilliseconds / 100).round() / 10;
-    final head = '${server.host}: $status, $seconds s, ${(text.length / 1024).round()} KB';
-    if (status != 200) return ('$head – ${_short(text)}', null);
+    if (status != 200) throw '${head(status, text)} – ${_short(text)}';
     Object? json;
     try {
       json = jsonDecode(text);
     } on FormatException {
-      return ('$head – kein JSON: ${_short(text)}', null);
+      throw '${head(status, text)} – kein JSON: ${_short(text)}';
     }
-    final remark = json is Map ? json['remark'] : null;
     final elements = json is Map && json['elements'] is List ? json['elements'] as List : const <Object?>[];
     final nodes = elements.where((element) => element is Map && element['type'] == 'node').length;
     final ways = elements.where((element) => element is Map && element['type'] == 'way').length;
     final found = OverpassFormat.parse(json);
-    return (
-      '$head, $nodes Knoten, $ways Gewässerlinien → ${found.attractors.length} Punkte'
-          '${remark != null ? ' – Hinweis: ${_short('$remark')}' : ''}',
-      remark != null && '$remark'.contains('error') ? null : found,
-    );
-  } on Object catch (error) {
-    return ('${server.host}: Fehler nach ${watch.elapsed.inSeconds} s – $error', null);
+    lines.add('${head(status, text)}, $nodes Knoten, $ways Gewässerlinien → ${found.attractors.length} Punkte');
+    await _pause(2000);
+    return found;
+  } on RoutingUnavailable catch (error) {
+    throw '${head()} – ${error.message}';
+  } on TimeoutException {
+    throw '${head()} – Zeitüberschreitung';
+  } on SocketException catch (error) {
+    throw '${head()} – ${error.message}';
   }
 }
 
@@ -122,8 +127,20 @@ final class _Fixed implements RouteFeatureSource {
   }) async => found;
 }
 
-Future<void> main() async {
-  for (final (name, start) in _places) {
+/// Ohne Argumente die Orte oben gegen [OverpassFormat.uris]; sonst `--server <URL>` und `--place <Name>,<Breite>,<Länge>`
+/// (z. B. ein Spiegel mit Teildaten wie overpass.osm.ch und ein Ort in dessen Gebiet).
+Future<void> main(List<String> args) async {
+  final servers = [
+    for (var index = 0; index < args.length - 1; index++)
+      if (args[index] == '--server') Uri.parse(args[index + 1]),
+  ];
+  final places = [
+    for (var index = 0; index < args.length - 1; index++)
+      if (args[index] == '--place')
+        if (args[index + 1].split(',') case [final name, final latitude, final longitude])
+          (name, GeoPoint(double.parse(latitude), double.parse(longitude))),
+  ];
+  for (final (name, start) in places.isEmpty ? _places : places) {
     final request = RouteRequest(
       discipline: RouteDiscipline.run,
       shape: RouteShape.loop,
@@ -132,20 +149,24 @@ Future<void> main() async {
       preferences: const {RoutePreference.water},
     );
     final area = RoutePlanner.searchArea(request);
-    final query = OverpassFormat.query(area.center, area.radius, request.preferences);
     final lines = <String>[];
     RouteFeatures? found;
-    for (final server in OverpassFormat.uris) {
-      final (summary, result) = await _overpass(server, query);
-      lines.add(summary);
-      stdout.writeln('$name · $summary');
-      await _pause(3000);
-      if (result != null) {
-        found = result;
+    for (final server in servers.isEmpty ? OverpassFormat.uris : servers) {
+      try {
+        found = await OverpassFormat.load(
+          (query) => _overpass(server, query, lines),
+          area.center,
+          area.radius,
+          request.preferences,
+        );
         break;
+      } on Object catch (error) {
+        lines.add('$error');
+        await _pause(3000);
       }
     }
     if (found == null) {
+      lines.forEach(stdout.writeln);
       _notice('Wasser $name', [...lines, 'Kein Server lieferte Daten.'].join('\n'));
       continue;
     }

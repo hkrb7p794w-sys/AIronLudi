@@ -37,6 +37,8 @@ final class FakeBackend implements RoutingBackend {
     this.preferences.add(preferences);
     variants.add(variant);
     if (unavailable) throw const RoutingUnavailable('Dienst gestört');
+    // Wie Valhalla (FOSSGIS): mehr Wegpunkte lehnt der Server ab.
+    if (waypoints.length > ValhallaFormat.maxLocations) throw const NoRouteFound('Exceeded max locations: 10');
     if (failFirst > 0) {
       failFirst--;
       throw const NoRouteFound('Punkt im See');
@@ -781,15 +783,13 @@ void main() {
       expect(query, contains('relation["natural"="water"]'));
       expect(query, contains('way(r.wr)'));
       expect(query, contains('["water"!~"^(pond|basin|'));
-      // Wege ohne Brücken (sonst ginge es quer übers Wasser), Betriebswege an Kanälen (`service`) zählen mit.
-      expect(query, contains('[!"bridge"]'));
-      expect(query, contains('|service|'));
-      expect(query, contains('(around.w:50)->.ws;'));
-      // Nur Knoten nahe am Wasser, nicht der ganze Weg, der das Wasser einmal berührt.
-      expect(query, contains('node(w.ws)(around.w:60)->.n0;'));
+      // Erster Schritt am Wasser: nur die Gewässer als Linien; die Wege daneben holt der zweite Schritt. Der Abstand
+      // zu einer Menge von Wegen (`around.w`) ist auf den Servern zu langsam (Abbruch nach über 90 s).
+      expect(query, isNot(contains('around.w')));
       // Knoten auf den Wegen statt Mittelpunkt des Rechtecks (der läge bei Flussbiegungen im Wasser); ohne `qt`, sonst
       // schnitte die Höchstzahl eine Ecke des Gebiets ab. Gewässer als Linien.
-      expect(query, contains('(.n0;.n1;);out skel 4000;.w out skel geom;'));
+      expect(query, contains('(.n0;);out skel 4000;.w out skel geom;'));
+      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.water}), endsWith('(.wa;.wm;)->.w;.w out skel geom;'));
       expect(query, isNot(contains('out center')));
       expect(query, isNot(contains(' qt')));
       expect(OverpassFormat.query(berlin, 3000, {RoutePreference.nature}), isNot(contains('out skel geom')));
@@ -834,6 +834,87 @@ void main() {
       final spread = OverpassFormat.spread(dense);
       expect(spread.length, inInclusiveRange(12, 14));
       expect(OverpassFormat.spread(dense, max: 5).length, 5);
+    });
+
+    test('Overpass am Wasser: zweiter Schritt holt Wege an den Ufern, nächstes Ufer zuerst, begrenzt', () async {
+      // Kanal 300 m nördlich (ost-west), dazu ein Stück weit außerhalb des Umkreises.
+      final canal = [
+        for (var meters = -2000.0; meters <= 2000; meters += 20)
+          Geo.destination(Geo.destination(berlin, 0, 300), 90, meters),
+      ];
+      final far = [Geo.destination(berlin, 180, 9000), Geo.destination(berlin, 180, 9500)];
+      expect(OverpassFormat.shoreQuery(const [], berlin, 3000), isNull);
+      expect(OverpassFormat.shoreQuery([far], berlin, 3000), isNull);
+      final shore = OverpassFormat.shoreQuery([far, canal], berlin, 3000)!;
+      // Gerade Linie: auf Anfang und Ende vereinfacht, als Linienzug in `around`.
+      final ends = [
+        canal.first,
+        canal.last,
+      ].map((point) => '${point.latitude.toStringAsFixed(5)},${point.longitude.toStringAsFixed(5)}').join(',');
+      expect(shore, contains('(node(around:70,$ends);)->.s;'));
+      expect(shore, contains('[!"bridge"]'));
+      expect(shore, contains('|service|'));
+      expect(shore, contains('(bn.s)->.ws;node.s(w.ws);out skel 4000;'));
+      expect(shore, isNot(contains('around.w')));
+      // Gerader Kanal, nur mit Punkten 8 km links und rechts: läuft trotzdem am Start vorbei.
+      final straight = [
+        Geo.destination(Geo.destination(berlin, 0, 300), 270, 8000),
+        Geo.destination(Geo.destination(berlin, 0, 300), 90, 8000),
+      ];
+      final passing = OverpassFormat.shoreQuery([straight], berlin, 3000)!;
+      final corners = RegExp(r'(\d+\.\d{5}),(\d+\.\d{5})')
+          .allMatches(passing)
+          .map((match) => GeoPoint(double.parse(match[1]!), double.parse(match[2]!)));
+      expect(corners.length, 2);
+      for (final corner in corners) {
+        expect(Geo.distance(berlin, corner), lessThan(3150));
+      }
+      // Viele Gewässer: nur das nächste bis zur Höchstzahl an Punkten.
+      final wiggly = [
+        for (var row = 0; row < 40; row++)
+          [
+            for (var step = 0; step < 60; step++)
+              Geo.destination(
+                Geo.destination(berlin, 0, 200.0 + row * 60),
+                90,
+                -1500.0 + step * 50 + (step.isEven ? 0 : 30),
+              ),
+          ],
+      ];
+      final limited = OverpassFormat.shoreQuery(wiggly, berlin, 3000)!;
+      final points = RegExp(r'\d+\.\d{5},\d+\.\d{5}').allMatches(limited).length;
+      expect(points, lessThanOrEqualTo(OverpassFormat.maxShorePoints));
+      expect(limited, contains(Geo.destination(berlin, 0, 200).latitude.toStringAsFixed(5)));
+
+      // Laden: erst Gewässer (und andere Wegarten), dann die Ufer; Uferpunkte zuerst.
+      final asked = <String>[];
+      Future<RouteFeatures> ask(String query) async {
+        asked.add(query);
+        if (query.contains('->.ws;')) return RouteFeatures([canal[100]]);
+        return RouteFeatures([berlin], water: [canal]);
+      }
+
+      final found = await OverpassFormat.load(ask, berlin, 3000, {RoutePreference.water, RoutePreference.nature});
+      expect(asked.length, 2);
+      expect(asked.first, contains('.w out skel geom;'));
+      expect(found.attractors, [canal[100], berlin]);
+      expect(found.water, [canal]);
+      // Ohne Wasser oder ohne Gewässer im Umkreis: eine Abfrage.
+      asked.clear();
+      await OverpassFormat.load(ask, berlin, 3000, {RoutePreference.nature});
+      expect(asked.length, 1);
+      asked.clear();
+      final none = await OverpassFormat.load(
+        (query) async {
+          asked.add(query);
+          return RouteFeatures.empty;
+        },
+        berlin,
+        3000,
+        {RoutePreference.water},
+      );
+      expect(asked.length, 1);
+      expect(none.attractors, isEmpty);
     });
 
     test('Nie übers Wasser: Routen mit Fähre werden verworfen', () {
@@ -1070,6 +1151,8 @@ void main() {
         // Gut die Hälfte der Runde am Wasser (Hin- und Rückweg zum Kanal zählen nicht).
         expect(route.preferenceShare, greaterThan(0.45));
       }
+      // Nie mehr Wegpunkte, als der Router annimmt (jede Ablehnung kürzte die Runde).
+      expect(backend.calls.map((call) => call.length), everyElement(lessThanOrEqualTo(ValhallaFormat.maxLocations)));
       // Kein Wegpunkt am anderen Ufer: Die Runde bleibt auf der Seite des Starts.
       for (final call in backend.calls) {
         for (final point in call) {

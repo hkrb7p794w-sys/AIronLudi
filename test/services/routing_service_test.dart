@@ -165,6 +165,14 @@ void main() {
       final down = <String>{};
       final transport = FakeHttpTransport((request) {
         if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
+        // Am Wasser zweiter Schritt: Knoten an den Ufern.
+        if (utf8.decode(request.body!).contains('.ws')) {
+          return json({
+            'elements': [
+              {'type': 'node', 'id': 9, 'lat': 52.5213, 'lon': 13.405},
+            ],
+          });
+        }
         return json({
           'elements': [
             {'type': 'node', 'id': 7, 'lat': 52.521, 'lon': 13.41},
@@ -182,16 +190,18 @@ void main() {
       });
       final source = OverpassFeatureSource(transport, gate: instantGate());
       final found = await source.features(start, 3000, {RoutePreference.water});
-      expect(found.attractors, [const GeoPoint(52.521, 13.41)]);
+      expect(found.attractors, [const GeoPoint(52.5213, 13.405), const GeoPoint(52.521, 13.41)]);
       expect(found.water.single, [const GeoPoint(52.5212, 13.40), const GeoPoint(52.5212, 13.42)]);
-      final request = transport.requests.single;
+      // Zwei Schritte: Gewässer, dann Wege an deren Ufern (Linienzug in `around`).
+      expect(transport.requests.length, 2);
+      final request = transport.requests.first;
       expect(request.method, 'POST');
       expect(request.url, OverpassFormat.uri);
-      final query = Uri.splitQueryString(utf8.decode(request.body!))['data']!;
-      expect(query, contains('waterway'));
-      expect(query, contains('node(w.ws)(around.w:60)'));
+      String query(HttpRequest request) => Uri.splitQueryString(utf8.decode(request.body!))['data']!;
+      expect(query(request), contains('waterway'));
+      expect(query(transport.requests.last), contains('node(around:70,52.52120,13.40000,52.52120,13.42000);'));
       await source.features(start, 3000, {RoutePreference.water});
-      expect(transport.requests.length, 1);
+      expect(transport.requests.length, 2);
       // Hauptserver gestört: der erste Spiegel antwortet.
       down.add(OverpassFormat.uris.first.host);
       expect((await source.features(start, 3000, {RoutePreference.nature})).attractors, isNotEmpty);

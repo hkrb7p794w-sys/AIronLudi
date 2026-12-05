@@ -2260,3 +2260,25 @@ Nicht live geprüft: Die öffentlichen Overpass-Server waren aus der Entwicklung
 Abfrage folgt der dokumentierten Overpass-QL; scheitert sie, zeigt der Planer wie bisher den Hinweis „Die Wegdaten
 … sind gerade nicht erreichbar“.
 
+## 2026-12-05 – „Am Wasser“: Abfrage in zwei Schritten, höchstens 10 Wegpunkte
+
+Rückmeldung nach der Änderung vom 4.12.: Auch eine 10-km-Runde führte nicht an den nahen Kanal. Gemessen am
+5.12.2026 (Schweizer Overpass-Server mit gleicher Software, Werkzeug `packages/coach_core/tool/water_check.dart`;
+den Hauptserver erreichen weder die Entwicklungsumgebung noch GitHub, die beiden Spiegel lieferten Datenbankfehler):
+
+1. **Abfrage brach ab:** Der Abstand zu einer *Menge* von Wegen (`way(around.w:50)`, `node(around.w:60)`) rechnet
+   Overpass so langsam, dass die Abfrage nach über 90 s noch lief (trotz `[timeout:25]`). Die App gab nach 40 s auf;
+   ein Abbruch mit Status 200 galt bis #185 sogar als „keine Wege am Wasser“. Damit plante der Planer ohne Wasser.
+   **Jetzt zwei Abfragen** (`OverpassFormat.load`): erst die Gewässer als Linien (gut 1 s), dann Knoten begehbarer
+   Wege bis 70 m neben diesen Linien, die Linien als Koordinaten in `around` (vereinfacht auf 15 m, nächstes Ufer
+   zuerst, höchstens 1500 Punkte bzw. 60 km Uferlinie; gut 5 s). Weiterhin ohne Brücken.
+2. **Zu viele Wegpunkte:** Valhalla (FOSSGIS) nimmt höchstens 10 Wegpunkte je Route (Fehler 150). Die Uferrunde
+   schickte bis zu 26; jede Ablehnung galt als „kein Weg“ und kürzte die Runde um 20 % (6 statt 10 km). Jetzt
+   höchstens 10 mit Start und Ende (`ValhallaFormat.maxLocations`); die Testattrappe lehnt mehr ab wie der Server.
+
+Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 % am Wasser; Bern Aare 10,0–10,2 km,
+89–92 %; Basel Rhein 9,9–10,0 km, 68–83 %; Luzern Reuss 9,9–10,4 km, 86–100 %. Vorher (zweite Abfrage schon neu,
+26 Wegpunkte) 4,6–7,0 km. Ein deutscher Kanal ließ sich mangels erreichbarem Server mit deutschen Daten nicht messen;
+Kanäle sind wie Flüsse als Mittellinie (und oft zusätzlich als Fläche) eingetragen. `routing-live.yml` prüft jetzt
+zusätzlich Zürich und Bern gegen den Schweizer Server.
+

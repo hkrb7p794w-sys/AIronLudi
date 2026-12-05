@@ -296,15 +296,18 @@ final class OverpassFeatureSource implements RouteFeatureSource {
   final Map<String, RouteFeatures> _cache = {};
   final Map<String, DateTime> _disabledUntil = {};
 
-  /// Leer: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet.
+  /// Leer: keine passenden Wege in der Nähe. Wirft [RoutingUnavailable], wenn kein Server antwortet. Am Wasser zwei
+  /// Abfragen ([OverpassFormat.load]).
   @override
   Future<RouteFeatures> features(
     GeoPoint center,
     double radiusMeters,
     Set<RoutePreference> preferences, {
     RouteDiscipline discipline = RouteDiscipline.run,
-  }) async {
-    final query = OverpassFormat.query(center, radiusMeters, preferences, discipline: discipline);
+  }) => OverpassFormat.load(_ask, center, radiusMeters, preferences, discipline: discipline);
+
+  /// Eine Abfrage an den ersten Server, der antwortet; gleiche Abfragen aus dem Zwischenspeicher.
+  Future<RouteFeatures> _ask(String query) async {
     if (_cache[query] case final cached?) return cached;
     final now = DateTime.now();
     final available = [
