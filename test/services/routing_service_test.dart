@@ -164,11 +164,16 @@ void main() {
     test('Overpass: POST mit Abfrage, Knoten und Gewässer, Zwischenspeicher, Ausweichen auf Spiegel, Ausfall meldet Fehler', () async {
       final down = <String>{};
       var busy = 0;
+      var broken = 0;
       final transport = FakeHttpTransport((request) {
         if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
         if (busy > 0) {
           busy--;
           return json({'error': 'at capacity'}, status: 502);
+        }
+        if (broken > 0) {
+          broken--;
+          return HttpResponse(200, utf8.encode('<html>Error: runtime error: open64: 2 No such file</html>'));
         }
         // Am Wasser zweiter Schritt: Knoten an den Ufern.
         if (utf8.decode(request.body!).contains('.ws')) {
@@ -213,6 +218,11 @@ void main() {
       expect((await source.features(start, 2500, {RoutePreference.nature})).attractors, isNotEmpty);
       expect(transport.requests.length, 4);
       expect(transport.requests.skip(2).map((request) => request.url), everyElement(OverpassFormat.uri));
+      // Fehlerseite statt JSON (Datenbankfehler eines Rechners des Spiegels): bis zu zwei weitere Versuche.
+      broken = 2;
+      expect((await source.features(start, 2600, {RoutePreference.nature})).attractors, isNotEmpty);
+      expect(transport.requests.length, 7);
+      expect(transport.requests.skip(4).map((request) => request.url), everyElement(OverpassFormat.uri));
       // Hauptserver gestört: der erste Spiegel antwortet.
       down.add(OverpassFormat.uris.first.host);
       expect((await source.features(start, 3000, {RoutePreference.nature})).attractors, isNotEmpty);
@@ -277,11 +287,16 @@ void main() {
     test('Punkte unterwegs über Overpass: nur nahe der Strecke, Ausweichen, Ausfall meldet Fehler', () async {
       final down = <String>{};
       var busy = 0;
+      var broken = 0;
       final transport = FakeHttpTransport((request) {
         if (down.contains(request.url.host)) return json({'error': 'busy'}, status: 504);
         if (busy > 0) {
           busy--;
           return json({'error': 'at capacity'}, status: 502);
+        }
+        if (broken > 0) {
+          broken--;
+          return HttpResponse(200, utf8.encode('<html>Error: runtime error: open64: 2 No such file</html>'));
         }
         return json({
           'elements': [

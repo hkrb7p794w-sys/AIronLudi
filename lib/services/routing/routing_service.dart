@@ -295,9 +295,10 @@ final class OverpassFeatureSource implements RouteFeatureSource {
   final HttpTransport transport;
   final RateGate gate;
 
-  /// Pause vor dem zweiten Versuch beim selben Server, wenn er ausgelastet ist (429, 502–504: „at capacity“ ist
-  /// oft nach Sekunden vorbei; die Spiegel sind nicht immer eine Hilfe).
+  /// Pause vor einem weiteren Versuch beim selben Server, wenn er ausgelastet ist (429, 502–504: „at capacity“ ist
+  /// oft nach Sekunden vorbei) oder eine Fehlerseite statt JSON schickt; höchstens [busyRetries] weitere Versuche.
   final Duration busyPause;
+  static const busyRetries = 2;
 
   /// Wartezeit je Anfrage: Unter Last stellt der Hauptserver Abfragen in eine Warteschlange – gemessen am 5.12.2026
   /// dauerten beide Schritte am Wasser je 35–57 s.
@@ -343,15 +344,19 @@ final class OverpassFeatureSource implements RouteFeatureSource {
           ),
         );
         var response = await send();
-        if (response.status == 429 || (response.status >= 502 && response.status <= 504)) {
+        var json = response.isSuccess ? _HttpEngine.decode(response) : null;
+        // Ausgelastet oder eine Fehlerseite statt JSON (Spiegel verteilen auf mehrere Rechner, von denen am 5.12.2026
+        // die meisten einen Datenbankfehler meldeten): kurz warten und noch einmal beim selben Server.
+        for (var retry = 0; retry < busyRetries && _busy(response, json); retry++) {
           await Future<void>.delayed(busyPause);
           response = await send();
+          json = response.isSuccess ? _HttpEngine.decode(response) : null;
         }
         if (!response.isSuccess) {
           _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
           continue;
         }
-        final found = OverpassFormat.parse(_HttpEngine.decode(response));
+        final found = OverpassFormat.parse(json);
         if (_cache.length >= 20) _cache.remove(_cache.keys.first);
         return _cache[query] = found;
       } on HttpTransportException {
@@ -362,6 +367,11 @@ final class OverpassFeatureSource implements RouteFeatureSource {
     }
     throw const RoutingUnavailable('Die Wegdaten (Overpass) sind gerade nicht erreichbar.');
   }
+
+  static bool _busy(HttpResponse response, Object? json) =>
+      response.status == 429 ||
+      (response.status >= 502 && response.status <= 504) ||
+      (response.isSuccess && json == null);
 }
 
 /// Adresssuche: Photon (Vorschläge beim Tippen, nach Nähe sortiert), bei ausdrücklicher Suche ersatzweise Nominatim

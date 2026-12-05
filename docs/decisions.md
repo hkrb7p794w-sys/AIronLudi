@@ -2276,8 +2276,9 @@ den Hauptserver erreichen weder die Entwicklungsumgebung noch GitHub, die beiden
    schickte bis zu 26; jede Ablehnung galt als „kein Weg“ und kürzte die Runde um 20 % (6 statt 10 km). Jetzt
    höchstens 10 mit Start und Ende (`ValhallaFormat.maxLocations`); die Testattrappe lehnt mehr ab wie der Server.
 3. **Hauptserver unter Last:** Aus GitHub gemessen brauchte overpass-api.de je Schritt 35–57 s (Warteschlange; zum
-   Teil „at capacity“, Status 502), die App wartete nur 40 s. Jetzt 75 s je Anfrage, bei 429/502–504 nach 4 s ein
-   zweiter Versuch beim selben Server (die Spiegel lieferten am 5.12. nur Datenbankfehler), und jede Abfrage meldet
+   Teil „at capacity“, Status 502), die App wartete nur 40 s. Jetzt 75 s je Anfrage; bei 429/502–504 oder einer
+   Fehlerseite statt JSON nach 4 s bis zu zwei weitere Versuche beim selben Server (Spiegel wie kumi.systems verteilen
+   auf mehrere Rechner, am 5.12. antwortete nur etwa jeder sechste ohne Datenbankfehler), und jede Abfrage meldet
    nur 64 MB Speicher an (`[maxsize]`, sonst 512 MB) – solche Abfragen nimmt der Server unter Last eher an; beide
    Schritte brauchen auch bei 12 km Umkreis unter 32 MB. Höchstens 1000 Uferpunkte in der zweiten Abfrage.
 

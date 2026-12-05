@@ -56,9 +56,12 @@ Future<RouteFeatures> _overpass(Uri server, String query, List<String> lines) as
     Future<(int, String)> send() =>
         _post(server, 'data=${Uri.encodeQueryComponent(query)}', type: 'application/x-www-form-urlencoded');
     var (status, text) = await send();
-    // Wie die App: ausgelastet („at capacity“) – nach kurzer Pause noch einmal beim selben Server.
-    if (status == 429 || (status >= 502 && status <= 504)) {
-      lines.add('${head(status, text)} – ausgelastet, zweiter Versuch');
+    // Wie die App: ausgelastet („at capacity“) oder Fehlerseite statt JSON – nach kurzer Pause bis zu zweimal
+    // noch einmal beim selben Server.
+    bool busy() =>
+        status == 429 || (status >= 502 && status <= 504) || (status == 200 && !text.trimLeft().startsWith('{'));
+    for (var retry = 0; retry < 2 && busy(); retry++) {
+      lines.add('${head(status, text)} – ${status == 200 ? 'Fehlerseite' : 'ausgelastet'}, noch ein Versuch');
       await _pause(4000);
       (status, text) = await send();
     }
