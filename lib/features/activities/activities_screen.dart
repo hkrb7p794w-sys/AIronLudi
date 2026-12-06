@@ -215,9 +215,19 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
                   },
                   child: const Text('Trainings automatisch teilen'),
                 ),
-                const PopupMenuItem(
+                CheckedPopupMenuItem(
+                  checked: social.sharesDetails,
+                  onTap: () => social.setSharesDetails(!social.sharesDetails),
+                  child: const Text('Alle Werte teilen'),
+                ),
+                PopupMenuItem(
                   enabled: false,
-                  child: Text('Ohne Körperwerte: Puls, Kalorien, Gewicht und Schlaf bleiben auf deinem Gerät.'),
+                  child: Text(
+                    social.sharesDetails
+                        ? 'Freunde sehen deine Trainings wie du – mit Puls, Kalorien, Verlauf und Karte (ohne Start und '
+                              'Ziel). Gewicht, HRV und Schlaf bleiben auf deinem Gerät.'
+                        : 'Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.',
+                  ),
                 ),
               ],
             ),
@@ -349,7 +359,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         title: const Text('Freunde sehen deine Trainings nicht', style: TextStyle(fontWeight: FontWeight.w600)),
         subtitle: const Text(
           'Bei Freunden erscheint nur, was du teilst. Mit „Automatisch teilen“ kommen neue Trainings von selbst dazu – '
-          'ohne Puls, Kalorien, Gewicht und Schlaf.',
+          'mit allen Werten wie bei dir; Gewicht, HRV und Schlaf bleiben privat.',
         ),
       ),
       ListTile(

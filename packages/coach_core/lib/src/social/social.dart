@@ -8,6 +8,7 @@ import '../nutrition/nutrient.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/text_prefix.dart';
+import 'social_detail.dart';
 
 /// Beziehung zu einer anderen Person (wie `worker/src/social.ts`).
 enum SocialRelation implements RawEnum {
@@ -220,6 +221,7 @@ final class SocialPost {
     this.myReaction,
     required this.topReactions,
     required this.comments,
+    this.hasDetail = false,
   });
 
   final String id;
@@ -232,6 +234,9 @@ final class SocialPost {
   final String? myReaction;
   final String topReactions;
   final int comments;
+
+  /// Der Worker hat alle Werte des Trainings (`WorkoutDetail`); sie kommen beim Öffnen des Beitrags.
+  final bool hasDetail;
 
   DateTime? get date => SocialFormat.date(createdAt);
 
@@ -248,6 +253,7 @@ final class SocialPost {
     myReaction: myReaction == null ? this.myReaction : myReaction(),
     topReactions: topReactions,
     comments: comments ?? this.comments,
+    hasDetail: hasDetail,
   );
 
   /// Überschrift im Feed, z. B. „Lockerer Lauf“ oder „Overnight Oats“.
@@ -313,6 +319,7 @@ final class SocialPost {
     final author = SocialPerson.fromJson(json['author']);
     final payload = SocialPayload.fromJson(json['payload']);
     final (reactionOk, myReaction) = _optional<String>(json['myReaction']);
+    final (detailOk, hasDetail) = _optional<bool>(json['hasDetail']);
     if (id is! String ||
         kind == null ||
         createdAt is! String ||
@@ -321,6 +328,7 @@ final class SocialPost {
         payload == null ||
         reactions is! int ||
         !reactionOk ||
+        !detailOk ||
         topReactions is! String ||
         comments is! int) {
       return null;
@@ -336,6 +344,7 @@ final class SocialPost {
       myReaction: myReaction,
       topReactions: topReactions,
       comments: comments,
+      hasDetail: hasDetail ?? false,
     );
   }
 
@@ -350,6 +359,7 @@ final class SocialPost {
     'myReaction': ?myReaction,
     'topReactions': topReactions,
     'comments': comments,
+    if (hasDetail) 'hasDetail': true,
   };
 }
 
@@ -377,7 +387,9 @@ final class SocialComment {
   }
 }
 
-/// Was beim Teilen eines Trainings an Freunde geht – bewusst ohne Körperwerte (Puls, Gewicht, HRV, Schlaf, Kalorien).
+/// Was beim Teilen eines Trainings an Freunde geht: Eckdaten für den Feed (Sportart, Dauer, Strecke, Höhenmeter, Sätze,
+/// Übungen) und – sofern „Alle Werte teilen“ an ist – in [detail] alles, was die eigene Detailseite zeigt (Puls,
+/// Kalorien, Verlauf, Runden, Strecke, Sätze). Gewicht, HRV und Schlaf gehen nie mit.
 final class WorkoutShare {
   WorkoutShare({required this.sport, required this.title});
 
@@ -393,6 +405,9 @@ final class WorkoutShare {
   List<String>? records;
   String? note;
 
+  /// Alle Werte; `null` = nur die Eckdaten.
+  WorkoutDetail? detail;
+
   Map<String, Object?> toJson() => {
     'kind': kind,
     'sport': sport,
@@ -405,9 +420,11 @@ final class WorkoutShare {
     'exercises': ?exercises,
     'records': ?records,
     'note': ?note,
+    if (detail case final detail? when !detail.isEmpty) 'detail': detail.toJson(),
   };
 
-  /// Krafteinheit: Dauer, Sätze, bewegtes Gewicht, Übungen (höchstens 12) und neue Bestleistungen.
+  /// Krafteinheit: Dauer, Sätze, bewegtes Gewicht, Übungen (höchstens 12) und neue Bestleistungen; die einzelnen Sätze
+  /// nur über [detail].
   static WorkoutShare gym(GymSession session, {List<String> records = const [], DateTime? now}) {
     final share = WorkoutShare(sport: 'strength', title: session.title.isEmpty ? 'Krafttraining' : session.title);
     final end = session.end ?? now ?? DateTime.now();
@@ -424,7 +441,7 @@ final class WorkoutShare {
     return share;
   }
 
-  /// Ausdaueraktivität: Sportart, Dauer, Strecke, Höhenmeter – Puls und Kalorien bleiben auf dem Gerät.
+  /// Ausdaueraktivität: Sportart, Dauer, Strecke, Höhenmeter; alle weiteren Werte nur über [detail].
   static WorkoutShare activity(GarminActivity activity) {
     final key = activity.typeKey?.toLowerCase() ?? '';
     final sport = switch (activity.sport) {

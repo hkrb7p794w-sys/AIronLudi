@@ -6,7 +6,9 @@
  *   benachrichtigt wird.
  * - Beiträge sieht nur, wer mit der Person befreundet ist (und sie selbst). Geteilt wird nur, was die Person in der App
  *   ausdrücklich teilt: Training (Sportart, Dauer, Strecke, Übungen, Bestleistungen), Mahlzeit (Positionen mit
- *   Nährwerten zum Übernehmen) oder ein Meilenstein. Keine Körperwerte (Gewicht, Puls, HRV, Schlaf).
+ *   Nährwerten zum Übernehmen) oder ein Meilenstein. Zu einem Training auf Wunsch alle Werte der Aufzeichnung
+ *   (`detail`: Puls, Kalorien, Verlauf, Runden, Strecke ohne Start und Ziel, Sätze) – getrennt gespeichert in
+ *   `post_details` und nur einzeln abrufbar. Gewicht, HRV und Schlaf nie.
  * - Beiträge verfallen nach 90 Tagen; Reaktionen und Kommentare gehen mit.
  *
  * GET    /v1/social/search?q=…                – bis 10 Konten, deren Benutzername so beginnt
@@ -21,6 +23,7 @@
  * DELETE /v1/social/posts/<id>                – eigenen Beitrag löschen
  * PUT    /v1/social/posts/<id>/reaction {emoji} / DELETE – eigene Reaktion
  * GET    /v1/social/posts/<id>/comments / POST {text}   – Kommentare
+ * GET    /v1/social/posts/<id>/detail         – alle Werte eines Trainings ({detail} oder {detail: null})
  * DELETE /v1/social/comments/<id>             – eigenen Kommentar oder Kommentar unter eigenem Beitrag löschen
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
@@ -33,7 +36,11 @@ export const MAX_PENDING_REQUESTS = 30;
 export const MAX_COMMENTS_PER_POST = 100;
 export const FEED_PAGE = 30;
 export const REACTIONS = ["👏", "🔥", "💪", "😋", "❤️"] as const;
-const MAX_BODY = 32_000;
+const MAX_BODY = 96_000;
+/** Obergrenze der Werte eines Trainings (JSON-Zeichen); die App kürzt vorher auf 60 000. */
+export const MAX_DETAIL = 64_000;
+/** Strecke als Polyline (Genauigkeit 5): nur die Zeichen der Kodierung. */
+const POLYLINE = /^[\x3f-\x7e]*$/;
 const DAY_MS = 24 * 3600 * 1000;
 const SPORTS = new Set(["run", "bike", "swim", "strength", "walk", "hike", "yoga", "mobility", "other"]);
 const KINDS = new Set(["workout", "meal", "milestone"]);
@@ -81,10 +88,43 @@ function strings(value: unknown, count: number, max: number): string[] {
     .slice(0, count);
 }
 
-/** Nur bekannte Felder je Art; alles andere (z. B. Puls, Gewicht) fällt weg. */
+/**
+ * Werte eines Trainings: nur Zahlen, Wahrheitswerte, kurze Texte, Listen und Objekte mit einfachen Schlüsseln, flach
+ * genug und begrenzt; die Strecke (`route`) als Polyline. Zu groß oder leer: `null` (der Beitrag bleibt ohne).
+ */
+export function sanitizeDetail(value: unknown): string | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const clean = (item: unknown, depth: number, key = ""): unknown => {
+    if (typeof item === "number") return Number.isFinite(item) ? item : undefined;
+    if (typeof item === "boolean") return item;
+    if (typeof item === "string") {
+      if (key === "route") return item.length <= 40_000 && POLYLINE.test(item) ? item : undefined;
+      return text(item, 120) || undefined;
+    }
+    if (depth >= 6 || !item || typeof item !== "object") return undefined;
+    if (Array.isArray(item)) {
+      return item
+        .slice(0, 500)
+        .map((entry) => clean(entry, depth + 1))
+        .filter((entry) => entry !== undefined);
+    }
+    const result: Record<string, unknown> = {};
+    for (const [name, entry] of Object.entries(item).slice(0, 80)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name)) continue;
+      const cleaned = clean(entry, depth + 1, depth === 0 ? name : "");
+      if (cleaned !== undefined) result[name] = cleaned;
+    }
+    return result;
+  };
+  const cleaned = clean(value, 0);
+  const raw = JSON.stringify(cleaned);
+  return raw !== "{}" && raw.length <= MAX_DETAIL ? raw : null;
+}
+
+/** Nur bekannte Felder je Art; alles andere (z. B. Puls, Gewicht) fällt weg – Werte eines Trainings nur in `detail`. */
 export function sanitizePost(
   body: Record<string, unknown>,
-): { kind: string; payload: Record<string, unknown> } | string {
+): { kind: string; payload: Record<string, unknown>; detail?: string } | string {
   const kind = typeof body.kind === "string" ? body.kind : "";
   if (!KINDS.has(kind)) return "Unbekannte Art von Beitrag";
   const note = text(body.note, 280);
@@ -109,7 +149,8 @@ export function sanitizePost(
     const records = strings(body.records, 10, 80);
     if (records.length) payload.records = records;
     if (note) payload.note = note;
-    return { kind, payload };
+    const detail = sanitizeDetail(body.detail);
+    return detail ? { kind, payload, detail } : { kind, payload };
   }
   if (kind === "meal") {
     const meal = sanitizeMeal(body.meal);
@@ -187,6 +228,7 @@ interface PostRow {
   mine: string | null;
   comments: number;
   top: string | null;
+  has_detail: number;
 }
 
 const POST_SELECT = `SELECT p.id, p.author, p.kind, p.created_at, p.payload, a.username, a.display_name,
@@ -194,7 +236,8 @@ const POST_SELECT = `SELECT p.id, p.author, p.kind, p.created_at, p.payload, a.u
     (SELECT emoji FROM reactions r WHERE r.post_id = p.id AND r.account_id = ?1) AS mine,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments,
     (SELECT GROUP_CONCAT(emoji, '') FROM (SELECT emoji FROM reactions r WHERE r.post_id = p.id
-       GROUP BY emoji ORDER BY COUNT(*) DESC LIMIT 3)) AS top
+       GROUP BY emoji ORDER BY COUNT(*) DESC LIMIT 3)) AS top,
+    EXISTS (SELECT 1 FROM post_details d WHERE d.post_id = p.id) AS has_detail
   FROM posts p JOIN accounts a ON a.id = p.author`;
 
 function publicPost(row: PostRow, me: string) {
@@ -215,6 +258,7 @@ function publicPost(row: PostRow, me: string) {
     myReaction: row.mine,
     topReactions: row.top ?? "",
     comments: row.comments,
+    ...(row.has_detail ? { hasDetail: true } : {}),
   };
 }
 
@@ -254,6 +298,8 @@ export const SOCIAL_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] =
         "DELETE FROM comments WHERE author = ?1 OR post_id IN (SELECT id FROM posts WHERE author = ?1)",
       )
       .bind(id),
+  (db, id) =>
+    db.prepare("DELETE FROM post_details WHERE post_id IN (SELECT id FROM posts WHERE author = ?1)").bind(id),
   (db, id) => db.prepare("DELETE FROM posts WHERE author = ?").bind(id),
 ];
 
@@ -431,6 +477,9 @@ export async function handleSocial(
       db
         .prepare("INSERT INTO posts (id, author, kind, created_at, payload) VALUES (?, ?, ?, ?, ?)")
         .bind(id, me.id, post.kind, now, JSON.stringify(post.payload)),
+      ...(post.detail
+        ? [db.prepare("INSERT INTO post_details (post_id, detail) VALUES (?, ?)").bind(id, post.detail)]
+        : []),
       // Eigene alte Beiträge mit Reaktionen und Kommentaren aufräumen.
       db
         .prepare(
@@ -440,6 +489,11 @@ export async function handleSocial(
       db
         .prepare(
           "DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE author = ? AND created_at < ?)",
+        )
+        .bind(me.id, old),
+      db
+        .prepare(
+          "DELETE FROM post_details WHERE post_id IN (SELECT id FROM posts WHERE author = ? AND created_at < ?)",
         )
         .bind(me.id, old),
       db.prepare("DELETE FROM posts WHERE author = ? AND created_at < ?").bind(me.id, old),
@@ -456,9 +510,23 @@ export async function handleSocial(
       await db.batch([
         db.prepare("DELETE FROM reactions WHERE post_id = ?").bind(target),
         db.prepare("DELETE FROM comments WHERE post_id = ?").bind(target),
+        db.prepare("DELETE FROM post_details WHERE post_id = ?").bind(target),
         db.prepare("DELETE FROM posts WHERE id = ?").bind(target),
       ]);
       return json(200, { ok: true });
+    }
+    if (sub === "detail" && method === "GET") {
+      const row = await db
+        .prepare("SELECT detail FROM post_details WHERE post_id = ?")
+        .bind(target)
+        .first<{ detail: string }>();
+      let detail: unknown = null;
+      try {
+        detail = row ? JSON.parse(row.detail) : null;
+      } catch {
+        detail = null;
+      }
+      return json(200, { detail });
     }
     if (sub === "reaction" && method === "PUT") {
       const body = await readBody(request);

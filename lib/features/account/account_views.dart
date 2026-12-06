@@ -543,10 +543,14 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
             ),
           if (info != null)
             FormSection(
-              footer:
-                  'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“ – '
-                  'Sportart, Dauer, Strecke, Höhenmeter, Sätze. Puls, Kalorien, Gewicht und Schlaf bleiben auf deinem '
-                  'Gerät. Ältere Trainings werden nicht nachträglich geteilt.',
+              footer: ref.watch(socialServiceProvider).sharesDetails
+                  ? 'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“. '
+                        'Mit „Alle Werte teilen“ sehen sie sie wie du: Puls, Zonen, Kalorien, Verlauf, Runden, die Karte '
+                        '(ohne Start und Ziel) und alle Sätze. Gewicht, HRV und Schlaf bleiben auf deinem Gerät. Ältere '
+                        'Trainings werden nicht nachträglich geteilt.'
+                  : 'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“ – nur '
+                        'Sportart, Dauer, Strecke, Höhenmeter und Sätze. Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf '
+                        'bleiben auf deinem Gerät. Ältere Trainings werden nicht nachträglich geteilt.',
               children: [
                 SwitchListTile.adaptive(
                   title: const Text('Trainings automatisch teilen'),
@@ -555,6 +559,11 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                     await ref.read(socialAutoShareProvider).setEnabled(on);
                     if (mounted) setState(() {});
                   },
+                ),
+                SwitchListTile.adaptive(
+                  title: const Text('Alle Werte teilen'),
+                  value: ref.watch(socialServiceProvider).sharesDetails,
+                  onChanged: (on) => ref.read(socialServiceProvider).setSharesDetails(on),
                 ),
               ],
             ),
