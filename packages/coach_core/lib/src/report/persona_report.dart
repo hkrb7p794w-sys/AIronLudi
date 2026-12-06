@@ -246,7 +246,7 @@ abstract final class PersonaReport {
     final body = persona.body;
     // Kopie wie bei einer Swift-Struktur: Die Einstellungen der Person bleiben unverändert.
     final settings = persona.nutrition.copy();
-    final assessment = GoalRules.assess(profile, body);
+    final assessment = GoalRules.assess(profile, body, today: monday);
     if (profile.mode == ProfileMode.personal) GoalRules.apply(assessment, settings);
     final issues = [
       ...InputCheck.body(body),

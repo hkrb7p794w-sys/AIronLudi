@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
+import '../nutrition/nutrition_settings.dart';
 import '../util/enum_codec.dart';
 import 'personalization.dart';
 import 'week_schedule.dart';
@@ -161,6 +162,8 @@ final class ImprovementTargets {
     this.restingHeartRate,
     this.targetWeightKilograms,
     this.weeksToTargetWeight,
+    this.targetWeightDate,
+    this.weightPace,
   });
 
   /// Strecke, die am Stück gelaufen werden soll (km).
@@ -171,8 +174,14 @@ final class ImprovementTargets {
   final int? restingHeartRate;
   final double? targetWeightKilograms;
 
-  /// In wie vielen Wochen das Zielgewicht erreicht sein soll.
+  /// In wie vielen Wochen das Zielgewicht erreicht sein soll (Einrichtung; [targetWeightDate] geht vor).
   final int? weeksToTargetWeight;
+
+  /// Bis wann das Zielgewicht erreicht sein soll (Ernährungsziel; neu in AIronLudi).
+  final CalendarDay? targetWeightDate;
+
+  /// Gewünschtes Tempo ohne Zieldatum (Ernährungsziel; neu in AIronLudi).
+  final WeightPace? weightPace;
 
   bool get isEmpty =>
       runDistanceKilometers == null &&
@@ -180,12 +189,41 @@ final class ImprovementTargets {
       restingHeartRate == null &&
       targetWeightKilograms == null;
 
+  /// Wochen bis zum Zielgewicht: aus [targetWeightDate] (ab [today], aufgerundet), sonst [weeksToTargetWeight].
+  /// `null`, wenn kein Zeitraum gilt oder das Datum vorbei ist.
+  int? weeksToTarget(CalendarDay? today) {
+    final date = targetWeightDate;
+    if (date != null && today != null) {
+      final days = today.daysUntil(date);
+      return days > 0 ? (days / 7).ceil() : null;
+    }
+    return weeksToTargetWeight;
+  }
+
   ImprovementTargets copyWith({double? targetWeightKilograms, int? weeksToTargetWeight}) => ImprovementTargets(
     runDistanceKilometers: runDistanceKilometers,
     runPaceSecondsPerKilometer: runPaceSecondsPerKilometer,
     restingHeartRate: restingHeartRate,
     targetWeightKilograms: targetWeightKilograms ?? this.targetWeightKilograms,
     weeksToTargetWeight: weeksToTargetWeight ?? this.weeksToTargetWeight,
+    targetWeightDate: targetWeightDate,
+    weightPace: weightPace,
+  );
+
+  /// Ersetzt Zielgewicht, Zeitraum und Tempo vollständig (`null` löscht); die Laufziele bleiben.
+  ImprovementTargets withWeightPlan({
+    required double? targetWeightKilograms,
+    int? weeksToTargetWeight,
+    CalendarDay? targetWeightDate,
+    WeightPace? weightPace,
+  }) => ImprovementTargets(
+    runDistanceKilometers: runDistanceKilometers,
+    runPaceSecondsPerKilometer: runPaceSecondsPerKilometer,
+    restingHeartRate: restingHeartRate,
+    targetWeightKilograms: targetWeightKilograms,
+    weeksToTargetWeight: weeksToTargetWeight,
+    targetWeightDate: targetWeightDate,
+    weightPace: weightPace,
   );
 
   Map<String, Object?> toJson() => {
@@ -194,6 +232,8 @@ final class ImprovementTargets {
     'restingHeartRate': ?restingHeartRate,
     'targetWeightKilograms': ?targetWeightKilograms,
     'weeksToTargetWeight': ?weeksToTargetWeight,
+    'targetWeightDate': ?targetWeightDate?.toJson(),
+    'weightPace': ?weightPace?.rawValue,
   };
 
   static ImprovementTargets fromJson(Object? json) {
@@ -213,15 +253,24 @@ final class ImprovementTargets {
       restingHeartRate: jsonInt(json['restingHeartRate']),
       targetWeightKilograms: jsonDouble(json['targetWeightKilograms']),
       weeksToTargetWeight: jsonInt(json['weeksToTargetWeight']),
+      // Neue Felder (nicht in Swift) einzeln tolerant: Unlesbares fällt weg, der Rest bleibt.
+      targetWeightDate: _day(json['targetWeightDate']),
+      weightPace: WeightPace.fromRaw(json['weightPace']),
     );
+  }
+
+  static CalendarDay? _day(Object? raw) {
+    if (raw is! Map) return null;
+    final (year, month, day) = (raw['year'], raw['month'], raw['day']);
+    return year is int && month is int && day is int ? CalendarDay(year, month, day) : null;
   }
 
   @override
   bool operator ==(Object other) =>
-      other is ImprovementTargets && const MapEquality<String, Object?>().equals(other.toJson(), toJson());
+      other is ImprovementTargets && const DeepCollectionEquality().equals(other.toJson(), toJson());
 
   @override
-  int get hashCode => const MapEquality<String, Object?>().hash(toJson());
+  int get hashCode => const DeepCollectionEquality().hash(toJson());
 }
 
 /// Angaben, bei denen die App vorsichtiger ist oder zum Arztbesuch rät.
@@ -264,6 +313,7 @@ final class UserProfile {
     this.goals,
     this.goalHistory = const [],
     this.tracker = const TrackerSetup(),
+    this.nutritionGoal,
   }) : levels = levels ?? {},
        schedule = schedule ?? WeekSchedule();
 
@@ -292,6 +342,29 @@ final class UserProfile {
 
   /// Fitness-Tracker laut Onboarding.
   TrackerSetup tracker;
+
+  /// Selbst gewählte Richtung der Ernährung („Ernährungsziel“; `null` = aus [goal] abgeleitet). Unabhängig von den
+  /// Trainingszielen: Wer für einen Wettkampf trainiert, kann trotzdem zunehmen wollen (neu in AIronLudi).
+  NutritionGoal? nutritionGoal;
+
+  /// Gewünschte Richtung der Ernährung: [nutritionGoal], sonst aus [goal] (vor Schutzgrenzen und erreichtem Ziel).
+  NutritionGoal get intendedNutritionGoal =>
+      nutritionGoal ??
+      switch (goal) {
+        FitnessGoal.loseWeight => NutritionGoal.lose,
+        FitnessGoal.loseAndBuild => NutritionGoal.recomposition,
+        FitnessGoal.buildMuscle || FitnessGoal.gainWeight => NutritionGoal.gain,
+        FitnessGoal.improveFitness || FitnessGoal.maintain => NutritionGoal.maintain,
+      };
+
+  /// Ziel für Gewicht und Ernährung: [goal], überschrieben von [nutritionGoal].
+  FitnessGoal get weightGoal => switch (nutritionGoal) {
+    null => goal,
+    NutritionGoal.lose => FitnessGoal.loseWeight,
+    NutritionGoal.recomposition => FitnessGoal.loseAndBuild,
+    NutritionGoal.gain => goal.gainsWeight ? goal : FitnessGoal.gainWeight,
+    NutritionGoal.maintain => goal.losesWeight || goal.gainsWeight ? FitnessGoal.maintain : goal,
+  };
 
   ExperienceLevel level(TrainingSport sport) => levels[sport.rawValue] ?? ExperienceLevel.beginner;
 
@@ -365,6 +438,7 @@ final class UserProfile {
     'goals': ?goals?.toJson(),
     'goalHistory': [for (final entry in goalHistory) entry.toJson()],
     'tracker': tracker.toJson(),
+    'nutritionGoal': ?nutritionGoal?.rawValue,
   };
 
   /// Tolerantes Dekodieren wie in Swift: Jedes Feld fällt für sich auf den Standard zurück, wenn es fehlt oder nicht
@@ -385,6 +459,7 @@ final class UserProfile {
       goals: PersonalGoals.fromJson(json['goals']),
       goalHistory: listStrict(json['goalHistory'], PersonalGoals.fromJson) ?? const [],
       tracker: TrackerSetup.fromJson(json['tracker']),
+      nutritionGoal: enumFromRaw(NutritionGoal.values, json['nutritionGoal']),
     );
   }
 

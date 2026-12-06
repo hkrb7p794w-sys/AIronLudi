@@ -77,7 +77,13 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(WeightTrendScreen)));
     final settings = container.read(coachSettingsProvider);
     expect(settings.nutrition.lastCheckInDay, CalendarDay.today());
-    expect(find.text('Noch keine Wägungen.'), findsOneWidget);
+    // Unter der Prognose mit den Tageszielen: nach unten blättern und wieder zurück.
+    final weightList = find.descendant(of: find.byType(WeightTrendScreen), matching: find.byType(Scrollable)).first;
+    final empty = find.text('Noch keine Wägungen.');
+    await tester.scrollUntilVisible(empty, 200, scrollable: weightList);
+    expect(empty, findsOneWidget);
+    await tester.drag(weightList, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     final enter = find.widgetWithText(ListTile, 'Eintragen');
     expect(tester.widget<ListTile>(enter).enabled, isFalse);
     await tester.enterText(find.widgetWithText(TextField, 'Gewicht'), '20');
@@ -88,7 +94,10 @@ void main() {
     await tester.tap(enter);
     await tester.pumpAndSettle();
     expect(settings.weights.single.kilograms, 72.4);
-    expect(find.text('72,4 kg'), findsOneWidget);
+    // In der Liste der Wägungen (die Prognose zeigt das Gewicht auch).
+    final logged = find.descendant(of: find.byType(Dismissible), matching: find.text('72,4 kg'));
+    await tester.scrollUntilVisible(logged, 200, scrollable: weightList);
+    expect(logged, findsOneWidget);
   });
 
   testWidgets('empfangene Mahlzeit: als neuer Eintrag ins Tagebuch', (tester) async {

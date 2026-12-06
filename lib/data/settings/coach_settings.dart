@@ -94,7 +94,7 @@ final class CoachSettings extends ChangeNotifier {
         _profile.goal = direction;
         _persist(SettingsKeys.profile, _profile.toJson());
         final updated = _nutrition.copy();
-        GoalRules.apply(GoalRules.assess(_profile, updated.profile(null, on: today)), updated);
+        GoalRules.apply(GoalRules.assess(_profile, updated.profile(null, on: today), today: today), updated);
         _nutrition = updated;
         _persist(SettingsKeys.nutrition, updated.toJson());
       }
@@ -525,7 +525,7 @@ final class CoachSettings extends ChangeNotifier {
   /// Saisonplan bleibt die Ernährung unverändert.
   GoalAssessment applyProfileToNutrition(GarminProfile? garmin, {CalendarDay? day}) {
     final body = nutrition.profile(garmin, on: day ?? _today);
-    final assessment = GoalRules.assess(profile, body);
+    final assessment = GoalRules.assess(profile, body, today: day ?? _today);
     if (profile.mode != ProfileMode.personal) return assessment;
     final updated = nutrition.copy();
     GoalRules.apply(assessment, updated);
@@ -545,7 +545,7 @@ final class CoachSettings extends ChangeNotifier {
     if (withheld) updated.energyAdjustmentKilocalories = 0;
     GoalRules.updateWeight(updated, entries, today: today);
     if (profile.mode == ProfileMode.personal) {
-      final assessment = GoalRules.assess(profile, updated.profile(garmin, on: today));
+      final assessment = GoalRules.assess(profile, updated.profile(garmin, on: today), today: today);
       if (GoalRules.holdChanged(assessment, updated)) GoalRules.apply(assessment, updated);
     }
     if (updated != nutrition) nutrition = updated;

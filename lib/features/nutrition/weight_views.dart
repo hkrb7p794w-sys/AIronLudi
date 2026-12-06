@@ -14,6 +14,8 @@ import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
+import 'nutrition_controller.dart';
+import 'nutrition_goal_screen.dart';
 
 String _signed(double value) => (value > 0 ? '+' : (value < 0 ? '−' : '')) + GermanFormat.number(value.abs());
 
@@ -92,19 +94,24 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     final safety = GoalRules.weightGuard(nutrition, body);
     final result = WeightTrend.trend(entries, today: today);
     final expenditure = _expenditure(settings, garmin, entries, body);
-    // Geplantes Tempo in % pro Woche; ohne Tempo bei Ab- oder Zunehmen gibt es keinen Vergleich.
-    final planKnown = nutrition.weeklyWeightChangePercent != null || nutrition.goal == NutritionGoal.maintain;
-    final plannedPercent = nutrition.weeklyWeightChangePercent;
-    final forecast = plannedPercent != null && plannedPercent < 0
-        ? WeightForecast.compute(
-            currentKilograms: entries.lastOrNull?.kilograms ?? body.weightKilograms,
-            weeklyChangePercent: plannedPercent,
+    final currentWeight = entries.lastOrNull?.kilograms ?? body.weightKilograms;
+    // Prognose aus den Tageszielen der kommenden Woche – dieselben Zahlen wie im Reiter Ernährung, deshalb in beiden
+    // Richtungen stimmig mit dem Ziel (zählt auch Trainingstage ohne Defizit mit).
+    final forecast = safety == WeightGoalGuard.noTargets
+        ? null
+        : GoalForecast.compute(
+            goal: nutrition.goal,
+            week: NutritionController.weekFrom(today, activities: _activities, settings: settings, profile: garmin),
+            currentKilograms: currentWeight,
             heightCentimeters: body.heightCentimeters,
-            maintenanceKilocalories: NutritionPlanner.mifflinStJeor(body) * nutrition.activityFactor,
-            target: settings.profile.targets.targetWeightKilograms,
+            targetKilograms: nutrition.goal.hasPace ? settings.profile.targets.targetWeightKilograms : null,
             today: today,
-          )
-        : null;
+          );
+    // Verglichen wird mit dem Tempo, das die Tagesziele tatsächlich ergeben (nicht mit dem Wunschtempo).
+    final planKnown = nutrition.goal == NutritionGoal.maintain || forecast != null;
+    final plannedPercent = nutrition.goal == NutritionGoal.maintain
+        ? null
+        : forecast?.weeklyPercent ?? nutrition.weeklyWeightChangePercent;
     final theme = Theme.of(context);
     TextStyle? secondary([Color? color]) =>
         theme.textTheme.bodyMedium?.copyWith(color: color ?? theme.colorScheme.onSurfaceVariant);
@@ -171,15 +178,19 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             ),
           if (forecast != null) _forecastSection(forecast),
           if (safety != WeightGoalGuard.noTargets)
-            if (_intakeForecast(
-                  settings,
-                  garmin,
-                  body,
-                  expenditure,
-                  entries.lastOrNull?.kilograms ?? body.weightKilograms,
-                )
-                case final intakeForecast?)
-              _intakeForecastSection(intakeForecast, measured: expenditure?.$1.plausible ?? false),
+            if (_intakeForecast(settings, garmin, body, expenditure, currentWeight) case final intakeForecast?)
+              _intakeForecastSection(
+                intakeForecast,
+                measured: expenditure?.$1.plausible ?? false,
+                hint: forecast == null
+                    ? null
+                    : GoalForecast.intakeHint(
+                        goal: nutrition.goal,
+                        averageIntake: intakeForecast.averageIntake,
+                        averageTarget: forecast.averageTarget,
+                        maintenance: intakeForecast.maintenance,
+                      ),
+              ),
           if (expenditure != null && safety != WeightGoalGuard.noTargets)
             _expenditureSection(expenditure.$1, expenditure.$2, settings, safety),
           if (nutrition.energyAdjustmentKilocalories != 0)
@@ -296,13 +307,15 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     final intake = _intake();
     final measured = expenditure != null && expenditure.$1.plausible ? expenditure.$1.kilocalories : null;
     final start = today.adding(-IntakeForecast.windowDays);
+    // Ohne gemessenen Verbrauch: Formel plus Anpassung aus dem Verlauf – derselbe Bedarf wie in den Tageszielen.
+    final formula = _formulaMaintenance(settings, garmin, intake.keys.where((day) => day >= start && day < today));
     final maintenance =
-        measured ?? _formulaMaintenance(settings, garmin, intake.keys.where((day) => day >= start && day < today));
+        measured ?? (formula == null ? null : formula + settings.nutrition.energyAdjustmentKilocalories);
     if (maintenance == null) return null;
     return IntakeForecast.compute(intake: intake, maintenance: maintenance, weightKilograms: weight, today: today);
   }
 
-  Widget _intakeForecastSection(IntakeForecastResult result, {required bool measured}) {
+  Widget _intakeForecastSection(IntakeForecastResult result, {required bool measured, String? hint}) {
     final balance = result.dailyBalance.round();
     return FormSection(
       header: 'Wenn du weiter so isst',
@@ -313,6 +326,12 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           'mehr oder weniger als hier. Der Körper passt sich an; die App rechnet nicht weiter als 4 Wochen.',
       children: [
         ListTile(title: Text(IntakeForecast.sentence(result))),
+        // Essen und Ziel passen nicht zusammen (z. B. Zunehmen, aber unter dem Bedarf): sagen, was fehlt.
+        if (hint != null)
+          ListTile(
+            leading: Icon(Icons.info_outline, color: AppColors.of(context).info),
+            title: Text(hint),
+          ),
         LabeledRow(label: 'Im Schnitt gegessen', value: '${result.averageIntake.round()} kcal'),
         LabeledRow(label: 'Bedarf', value: '${result.maintenance.round()} kcal'),
         LabeledRow(
@@ -400,7 +419,8 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
       advice = [
         ListTile(
           title: Text(
-            'Lege im Profil ein Zieltempo fest, dann vergleicht die App deinen Verlauf damit und schlägt Anpassungen vor.',
+            'Lege unter „Ernährungsziel“ ein Tempo fest, dann vergleicht die App deinen Verlauf damit und schlägt '
+            'Anpassungen vor.',
             style: secondary,
           ),
         ),
@@ -466,30 +486,56 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     );
   }
 
-  /// Prognose beim Abnehmen aus dem geplanten Tempo (gesund: 0,5–1 % pro Woche, höchstens 25 % Defizit).
-  Widget _forecastSection(WeightForecastResult forecast) => FormSection(
-    header: 'Prognose',
-    footer:
-        'Gesund und nachhaltig: etwa 0,5 % des Körpergewichts pro Woche, höchstens 1 %, das Defizit höchstens ein '
-        'Viertel des Bedarfs und nie unter BMI 18,5 (${GermanFormat.number(forecast.floorKilograms)} kg). 7.700 kcal '
-        'je kg sind eine Näherung – Wasser und Anpassung des Stoffwechsels verschieben den Verlauf, deshalb steuert die '
-        'App anhand deiner Wägungen nach.'
-        '${forecast.deficitCapped ? ' Dein Wunschtempo wurde auf ein Viertel des Bedarfs begrenzt.' : ''}',
-    children: [
-      LabeledRow(label: 'Tempo', value: '${GermanFormat.number(forecast.weeklyKilograms)} kg pro Woche'),
-      LabeledRow(label: 'Geschätztes Defizit', value: 'etwa ${forecast.dailyDeficit.toInt()} kcal pro Tag'),
-      for (final point in forecast.points)
+  /// Prognose aus den Tageszielen der kommenden Woche (Ab- und Zunehmen, Halten).
+  Widget _forecastSection(GoalForecastResult forecast) {
+    final balance = forecast.dailyBalance;
+    final colors = AppColors.of(context);
+    return FormSection(
+      header: 'Prognose mit deinen Tageszielen',
+      footer:
+          'Ø Tagesziel der kommenden 7 Tage gegen deinen Bedarf. Gesund: höchstens 1 % des Körpergewichts pro Woche '
+          'ab, 0,5 % zu, nie unter BMI 18,5 (${GermanFormat.number(forecast.floorKilograms)} kg). 7.700 kcal je kg '
+          'sind eine Näherung – Wasser und Anpassung des Stoffwechsels verschieben den Verlauf, deshalb steuert die App '
+          'anhand deiner Wägungen nach.'
+          '${forecast.reducedDays > 0 ? ' An ${forecast.reducedDays} Tagen mit Training ist das Defizit kleiner oder '
+                    'entfällt.' : ''}',
+      children: [
+        ListTile(title: Text(GoalForecast.sentence(forecast))),
+        LabeledRow(label: 'Ziel', value: forecast.goal.shortLabel),
         LabeledRow(
-          label: 'In ${point.weeks} Wochen (${_shortDate(point.day)})',
-          value: '${GermanFormat.number(point.kilograms)} kg',
+          label: balance >= 0 ? 'Überschuss' : 'Defizit',
+          value: 'etwa ${formatKilocalories(balance.abs())} kcal pro Tag',
         ),
-      if ((forecast.target, forecast.weeksToTarget, forecast.targetDay) case (final target?, final weeks?, final day?))
-        LabeledRow(
-          label: 'Ziel ${GermanFormat.number(target)} kg',
-          value: 'in etwa $weeks Wochen (${DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate)})',
+        for (final point in forecast.points)
+          LabeledRow(
+            label: 'In ${point.weeks} Wochen (${_shortDate(point.day)})',
+            value: '${GermanFormat.number(point.kilograms)} kg',
+          ),
+        if ((forecast.target, forecast.weeksToTarget, forecast.targetDay) case (
+          final target?,
+          final weeks?,
+          final day?,
+        ))
+          LabeledRow(
+            label: 'Ziel ${GermanFormat.number(target)} kg',
+            value: 'in etwa $weeks Wochen (${DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate)})',
+          ),
+        if (forecast.safetyLimited)
+          ListTile(
+            leading: Icon(Icons.info_outline, color: colors.info),
+            title: const Text(
+              'An manchen Tagen hebt eine Untergrenze (Grundumsatz, Energie fürs Training) das Ziel auf den Bedarf.',
+            ),
+          ),
+        ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Ernährungsziel anpassen'),
+          trailing: const DisclosureChevron(),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
         ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _expenditureSection(ExpenditureResult result, double formula, CoachSettings settings, WeightGoalGuard safety) {
     final current = settings.nutrition.energyAdjustmentKilocalories;

@@ -86,6 +86,7 @@ class _BudgetSection extends StatelessWidget {
     required this.intake,
     required this.adjustment,
     required this.onAdjust,
+    required this.onOpen,
   });
 
   final NutritionTargets targets;
@@ -95,6 +96,17 @@ class _BudgetSection extends StatelessWidget {
   /// Anpassung für den angezeigten Tag (Refeed, Ruhetag, eigene kcal).
   final DayAdjustment? adjustment;
   final ValueChanged<DayAdjustment?> onAdjust;
+
+  /// Öffnet einen Bildschirm und rechnet danach die Tagesziele neu.
+  final void Function(Widget Function(BuildContext context) builder) onOpen;
+
+  /// Richtung des Tages in einem Satz: Das Tagesziel liegt immer auf der Seite des Ziels.
+  String get _balanceText {
+    final balance = targets.balanceKilocalories;
+    final need = '${formatKilocalories(targets.adjustedMaintenanceKilocalories)} kcal';
+    if (balance.abs() < 25) return 'Heute wie dein Bedarf ($need)';
+    return 'Heute ${formatKilocalories(balance.abs())} kcal ${balance > 0 ? 'über' : 'unter'} deinem Bedarf ($need)';
+  }
 
   String get _adjustmentText => switch (adjustment) {
     null => 'Normal',
@@ -134,6 +146,19 @@ class _BudgetSection extends StatelessWidget {
           ),
         ),
         ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Ernährungsziel'),
+          subtitle: Text(_balanceText),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(targets.goal.shortLabel, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const DisclosureChevron(),
+            ],
+          ),
+          onTap: () => onOpen((_) => const NutritionGoalScreen()),
+        ),
+        ListTile(
           leading: const Icon(Icons.tune),
           title: const Text('Tagesziel anpassen'),
           trailing: Row(
@@ -166,8 +191,7 @@ class _BudgetSection extends StatelessWidget {
               const DisclosureChevron(),
             ],
           ),
-          onTap: () =>
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionSettingsScreen())),
+          onTap: () => onOpen((_) => const NutritionSettingsScreen()),
         ),
       ],
     );
@@ -192,7 +216,9 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
     null => 'Ziele nach Training, Plan und deinem Ziel.',
     DayAdjustmentKind.refeed => 'Heute ohne Defizit, das Plus als Kohlenhydrate – z. B. vor einem langen Training.',
     DayAdjustmentKind.rest => 'Wie ein Tag ohne Training, auch wenn eine Einheit geplant ist.',
-    DayAdjustmentKind.custom => 'Eigene Änderung um bis zu ±500 kcal.',
+    DayAdjustmentKind.custom =>
+      'Eigene Änderung um bis zu ±500 kcal. Das Tagesziel bleibt auf der Seite deines Ziels – beim Zunehmen nicht '
+          'unter dem Bedarf, beim Abnehmen nicht darüber.',
   };
 
   @override

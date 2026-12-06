@@ -2288,3 +2288,54 @@ Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 %
 Wasser; Hannover Leine 9,8–11,2 km, 65–84 % (Berlin und Gelsenkirchen: Server ausgelastet, daher Punkt 3).
 `routing-live.yml` prüft jetzt zusätzlich Zürich und Bern gegen den Schweizer Server.
 
+
+## 2026-12-06 – Ernährungsziel: Richtung, Korridor, Zeitplan und Prognose passen zusammen
+
+Rückmeldung: Ein Tester mit dem Ziel „Zunehmen“ sah bei 3.400 kcal am Tag „−1,3 kg in 8 Wochen“. Ursachen laut Audit:
+„Wenn du weiter so isst“ verglich das Gegessene mit dem Formelbedarf (Grundumsatz × Alltagsfaktor bis 2,0 plus
+Training aus der Uhr), ohne Anpassung aus dem Verlauf und ohne Bezug zum Ziel – 3.400 kcal lagen unter diesem Bedarf.
+Eine Zielprognose gab es nur fürs Abnehmen (`WeightForecast`). Die Anpassung aus dem Verlauf (bis −500 kcal) blieb beim
+Wechsel der Richtung stehen, eigene Makros konnten das Ziel umdrehen, ein realistischer Zeitraum fehlte, und das Ziel
+ließ sich nur im Profil-Assistenten ändern. Neu (Abweichung von Swift, alles in `coach_core`, getestet in
+`goal_plan_test.dart`):
+
+- **Rechenweg** (`NutritionPlanner`): Bedarf = Grundumsatz (Mifflin-St Jeor) × Alltagsfaktor + Training netto;
+  kalibrierter Bedarf = Bedarf + Anpassung aus dem Verlauf (`NutritionTargets.adjustedMaintenanceKilocalories`). Die
+  tägliche Bilanz des Ziels kommt aus `EnergyCorridor`: Zunehmen +200 bis +500 kcal (höchstens 0,5 % des Gewichts pro
+  Woche), Abnehmen −300 bis −700 kcal (höchstens 1 % pro Woche und ein Viertel des Bedarfs; bei leichten Personen
+  mindestens 0,5 % statt 300 kcal), Umformen −100 bis −300 kcal, Halten 0. Die pauschalen −15 %/+10 % gelten nur
+  noch ohne Tempo, begrenzt auf den Korridor. Defizit wie bisher voll an Ruhe- und leichten Tagen, halb an moderaten,
+  keins an harten.
+- **Richtungsregel:** Zunehmen liegt nie unter dem kalibrierten Bedarf, Abnehmen und Umformen nie darüber – außer eine
+  Untergrenze (Grundumsatz, Energieverfügbarkeit) hebt das Ziel (`safetyLimited`, wird angezeigt). Eigene Makroziele
+  bleiben im Korridor des Ziels; beim Halten höchstens ±10 % um den Bedarf je Tag (feste Gramm gelten an Tagen mit und
+  ohne Training, deren Bedarf 15–20 % auseinanderliegt). Wechselt die Richtung, beginnt die Anpassung aus dem Verlauf
+  bei 0 (`GoalRules.apply`).
+- **Tempo und Zeitraum** (`GoalRules.assess`, `GoalTimeline`): aus Zielgewicht und Zieldatum bzw. Wochen (Tempo in % des
+  jeweils aktuellen Gewichts), sonst aus der Tempo-Stufe (Abnehmen langsam/moderat/ambitioniert 0,25/0,5/0,75 %,
+  Zunehmen 0,25/0,35/0,5 % pro Woche), sonst Standard – immer im Korridor, damit der Verlauf mit dem tatsächlich
+  geplanten Tempo vergleicht. Zu schnell: Hinweis mit nötigem Defizit bzw. Überschuss, realistischem Zeitraum (moderates
+  Tempo) mit Datum und frühestem Zeitraum; zu langsam: Mindesttempo. Folgen: 68 kg, 10 kg in 4 Wochen → 0,94 statt
+  1,0 % (700-kcal-Grenze); 4 kg in 10 Wochen → 0,60 statt 0,59 %; Muskelaufbau bei 68 kg 0,27 statt 0,25 %
+  (Mindestüberschuss 200 kcal).
+- **Profil:** `UserProfile.nutritionGoal` ist die selbst gewählte Richtung, unabhängig von den Trainingszielen (`null` =
+  abgeleitet; neue Trainingsziele im Assistenten setzen sie zurück). `weightGoal` gilt für Gewicht, Eingabeprüfung und
+  KI (`coachingProfile` entfernt dann widersprechende Ziele wie Fettabbau beim Zunehmen). `ImprovementTargets` bekommt
+  `targetWeightDate` und `weightPace`; beide optional und einzeln tolerant gelesen, ältere Stände und Sicherungen der
+  Swift-App bleiben lesbar.
+- **Prognose** (`GoalForecast`): aus den Tageszielen der kommenden 7 Tage (Ø Ziel gegen Ø kalibrierten Bedarf), für
+  alle Richtungen, mit Verlauf nach 4, 8 und 12 Wochen und Datum am Zielgewicht. Sie zählt Trainingstage ohne Defizit
+  mit und kann deshalb dem Ziel nicht widersprechen. Sie ersetzt im Gewichtsverlauf `WeightForecast` (bleibt mit Tests
+  in `coach_core`); der Vorschlag aus dem Gewichtstrend vergleicht mit ihrem Tempo. „Wenn du weiter so isst“ rechnet mit
+  Bedarf plus Anpassung und sagt, wenn das Essen dem Ziel widerspricht (`GoalForecast.intakeHint`, z. B. „Dein Ziel ist
+  Zunehmen, du isst aber im Schnitt 3.400 kcal – weniger als dein Bedarf … etwa 550 kcal mehr am Tag“).
+- **Oberfläche:** neuer Bildschirm „Ernährungsziel“ (`NutritionGoalScreen`): Ziel, Zielgewicht, Tempo oder Zieldatum
+  (8/12/16/24 Wochen), Prüfung mit „Realistisches Datum übernehmen“, Vorschau mit Bedarf, Ø Tagesziel, Bilanz, Makros
+  und Verlauf, Alltagsfaktor mit Hinweis auf doppelt gezähltes Training (über 1,6), Anpassung zurücksetzen, Link zu
+  Makrozielen und Körperwerten; erst „Übernehmen“ speichert. Erreichbar über die Fahne in der Kopfzeile des Reiters
+  Ernährung, die erste Zeile der Tagesziel-Karte („Heute 300 kcal über deinem Bedarf“), Einstellungen › Ernährung und
+  den Gewichtsverlauf. Im Saisonplan schreibt er Ziel und Tempo direkt in die Ernährung (bisher Auswahlliste).
+- `NutritionGoal.gain` heißt in der Anzeige „Zunehmen“ wie im Profil (Rohwert `aufbauen` bleibt).
+
+Nicht geändert: Doppelte Aktivitäten aus mehreren Quellen werden schon zusammengeführt (`ActivityMerge`,
+`StrengthDuplicates`); der Alltagsfaktor bleibt zwischen 1,2 und 2,0.
