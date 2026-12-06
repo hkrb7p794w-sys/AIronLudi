@@ -237,6 +237,22 @@ Nur auf deinem eigenen Gerät (alle anderen nutzen den Einladungs- bzw. Android-
 3. Ab dann gibt es dort **„SideStore-Quelle teilen“** und **„Android-Link erstellen“**; Einladungslinks unter
    *Ich › Begleiter & Rangliste*.
 
+## Optional: Claude mit eigenem Anthropic-Key
+
+Wer ein eigenes Konto in der Claude Console hat, kann die KI-Funktionen über Claude laufen lassen – bezahlt über das
+eigene Konto, für niemanden sonst nutzbar. Ohne eigenen Key ändert sich nichts.
+
+1. In der Claude Console (platform.claude.com) unter **API Keys** einen Key nur für AIronLudi anlegen und unter
+   *Billing* Guthaben aufladen; am besten ein monatliches Ausgabenlimit setzen.
+2. AIronLudi › *Ich › KI und Automatisierung › KI › Eigener Claude-Key*: Key einfügen › **Speichern und prüfen**. Die
+   App testet beide gewählten Modelle und schaltet den Key beim ersten Mal ein.
+3. Modelle wählen: *Einfache Aufgaben* (Standard Claude Haiku 5.5, rund 0,1 Cent je Anfrage) und *Anspruchsvolle
+   Analysen* (Standard Claude Opus 5.5, etwa 2–5 Cent). Kosten je Anfrage: *KI › Anbieter und Nutzung*.
+4. Ausschalten mit dem Schalter oben, **Key löschen** entfernt ihn vom Gerät (bei Anthropic bleibt er gültig).
+
+Der Key liegt nur im Schlüsselbund bzw. Keystore dieses Geräts und nur für dein Profil, nicht in Sicherungen. Bei
+jeder Anfrage geht er verschlüsselt an den KI-Worker, der ihn nur für diese Anfrage an Anthropic weitergibt.
+
 ## Wenn etwas hakt
 
 | Problem | Lösung |
@@ -247,3 +263,5 @@ Nur auf deinem eigenen Gerät (alle anderen nutzen den Einladungs- bzw. Android-
 | Android: „App nicht installiert“ | Auf dem Handy ist noch die alte Kotlin-App (anderer Signaturschlüssel): erst sichern, dann deinstallieren (Abschnitt B2). Kommt die Meldung bei einem Update der **neuen** App, fehlten beim Build die Secrets `ANDROID_KEYSTORE_*` – Betreiber:in fragen |
 | Foto-Analyse meldet „KI nicht erreichbar … (Fehlercode 502)“ | Kein Bildmodell hat geantwortet. Betreiber:in: Unter *Settings › Secrets and variables › Actions* alle KI-Keys anlegen (`GROQ_API_KEY`, `MISTRAL_API_KEY`, `CEREBRAS_API_KEY`, `GH_MODELS_TOKEN`, `GEMINI_API_KEY` – dieselben Werte wie bisher), dann *Actions › Worker › Run workflow*. `…/v1/health` zeigt, welche Anbieter aktiv sind |
 | Kühlschrank-Rezepte melden einen Fehler | Der Worker ist noch nicht neu bereitgestellt (*Actions › Worker › Run workflow*) |
+| „Der KI-Worker unterstützt eigene Claude-Keys noch nicht“ | Worker neu bereitstellen (*Actions › Worker › Run workflow*, ab Version 0.7.0) |
+| „Anthropic hat deinen Claude-API-Key abgelehnt“ / „Guthaben aufgebraucht“ | Key bzw. Guthaben in der Claude Console prüfen; bis dahin den eigenen Key ausschalten |

@@ -2288,3 +2288,44 @@ Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 %
 Wasser; Hannover Leine 9,8–11,2 km, 65–84 % (Berlin und Gelsenkirchen: Server ausgelastet, daher Punkt 3).
 `routing-live.yml` prüft jetzt zusätzlich Zürich und Bern gegen den Schweizer Server.
 
+## 2026-12-06 – Eigener Claude-Key (Bring Your Own Key)
+
+Wunsch des Nutzers: Claude für die KI-Funktionen mit dem **eigenen** Anthropic-Key nutzen, ohne dass Key oder
+Kontingent anderen zur Verfügung stehen; ohne Key bleibt für alle der bisherige Weg.
+
+- **Weg über den Worker, nicht direkt aus der App.** Prompts, Belegprüfungen (`grounding.ts`) und Aufgaben liegen im
+  Worker (`src/tasks.ts`). Ein direkter Aufruf aus der App hätte alle Prompts nach Dart kopieren müssen (zwei
+  Stände, die auseinanderlaufen) und die Regel „KI-Aufrufe nur im Worker“ gebrochen. Stattdessen schickt die App den
+  Key **pro Anfrage** im JSON-Körper (`ownKey: {provider, apiKey, model}`) an `POST /v1/ai/generate`; der Worker
+  ruft damit nur für diese Anfrage die Anthropic Messages API auf (`worker/src/anthropic.ts`). Der Key wird nicht
+  gespeichert, nicht protokolliert, nicht zurückgegeben und nie für eine andere Person verwendet. Im Körper statt im
+  Header, weil die Cloudflare-Protokollierung (`observability`) Körper nicht erfasst. Weiter nur mit Anmeldung am
+  Worker (kein offener Proxy).
+- **App:** Key im sicheren Speicher (`SecretKey.anthropicApiKey`, je Benutzer, nicht in Sicherungen, nicht im
+  Export), Einstellungen `coach.aiClaude` (`ClaudeSettings`: aktiv, Modell für einfache bzw. anspruchsvolle
+  Aufgaben, ohne Key). Aktiv wirkt nur mit hinterlegtem Key. Wechselt die Worker-Adresse, schaltet sich der eigene Key
+  aus (wie App-Token und Sitzung, die dann verworfen werden), damit er nicht unbemerkt an einen anderen Server geht.
+  Ein älterer Worker übergeht `ownKey`; die App erkennt das am Anbieter der Antwort und meldet „Worker aktualisieren“.
+- **Kein Ausweichen, kein Tageslimit:** Mit eigenem Key nur Claude – Fehler und Kosten bleiben nachvollziehbar.
+  Diese Anfragen zählen nicht zum Gast-Tageslimit und nicht in der Kostenübersicht des Betreibers (bezahlt wird über
+  das eigene Anthropic-Konto); das Nutzungsprotokoll der App zeigt sie mit Listenpreis.
+- **Modelle:** Claude Haiku 5.5 (Standard für einfache Aufgaben: Tagesnotiz, Gym-Tipps, Etiketten, Korrekturen,
+  „Was jetzt?“, Verbindungstest), Claude Opus 5.5 (Standard für Analysen, Chat, Mahlzeit-Fotos, Pläne, Rezepte),
+  Claude Sonnet 5.5 wählbar. Zuordnung in `ClaudeRouting` (`coach_core`); unbekannte Aufgaben gelten als
+  anspruchsvoll. Denktiefe `output_config.effort`: `low` für Haiku und große JSON-Antworten (`lowThinking`), sonst
+  `medium`; `max_tokens` = Antwortlimit der Aufgabe + Platz fürs Denken, höchstens 20 000 (ohne Streaming, die App
+  wartet 120 s). Keine `temperature` (API-Version `2026-10-21` lehnt Sampling-Parameter ab). Bei Opus und Sonnet
+  `fallbacks: "default"` (Beta `server-side-fallback-2026-07-01`): Lehnt die Sicherheitsprüfung ab, antwortet
+  serverseitig das empfohlene Ausweichmodell; die App zeigt dann dessen Namen.
+- **Fehler:** Unterschieden nach HTTP-Status, `error.type` und `error.details.error_code`, nie nach dem
+  Meldungstext: ungültiger Key (`claude_key_invalid`), Guthaben/Zahlung (`claude_billing`), Rechte
+  (`claude_forbidden`), Modell nicht verfügbar, Rate-Limit (`claude_rate_limited`, 429, ohne Wiederholung),
+  Ausgabenlimit (`claude_spend_limit`), abgelehnt (`claude_rejected` – auch ein selbst gesetztes Ausgabenlimit kommt
+  als 400), Sicherheitsablehnung (`claude_refused`), abgeschnitten (`claude_truncated`), Überlastung
+  (`claude_unavailable`, 502, bis zu zwei Wiederholungen solange die App wartet). Bleibende Fehler kommen als 422,
+  nie als 401 – 401 bedeutet in der App „Worker-Token abgelehnt“. `AIErrorText` reicht Meldungen mit Code
+  `claude_*` unverändert durch.
+- **Einstieg:** *Ich › KI und Automatisierung › KI › Eigener Claude-Key* (Key einfügen › „Speichern und prüfen“,
+  „Verbindung prüfen“ mit beiden gewählten Modellen, Schalter, Modelle, „Key löschen“ mit Rückfrage). Ist der Key
+  aktiv, entfällt dort die Anbieterwahl. Worker-Version 0.7.0; `/v1/health` meldet `ownKeys.anthropic`.
+

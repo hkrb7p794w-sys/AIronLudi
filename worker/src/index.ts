@@ -7,7 +7,8 @@
  * GET  /v1/app/android   – neueste Android-Version für den Update-Hinweis (siehe android.ts), mit Anmeldung
  * GET  /v1/health        – ohne Anmeldung, zeigt Version und welche Anbieter konfiguriert sind
  * /v1/league/…          – Rangliste (siehe league.ts), Authorization: Bearer <COACH_APP_TOKEN>
- * POST /v1/ai/generate   – Authorization: Bearer <COACH_APP_TOKEN> oder Gast-Token (siehe auth.ts)
+ * POST /v1/ai/generate   – Authorization: Bearer <COACH_APP_TOKEN> oder Gast-Token (siehe auth.ts); optional
+ *                          `ownKey` mit dem eigenen Claude-Key der Person (nur für diese Anfrage, siehe anthropic.ts)
  * POST /v1/invite        – nur Haupt-Token: Gast-Token für eine Einladung
  * GET  /v1/usage         – eigene KI-Nutzung heute (mit Limit) und letzte Tage (siehe usage.ts)
  * GET  /v1/usage/all     – nur Haupt-Token: Nutzung und geschätzte Kosten je Person
@@ -29,6 +30,14 @@
 import { handleAccount, invitePage, isSessionToken } from "./accounts";
 import { AllProvidersFailed, generate, parseJsonOutput } from "./ai";
 import { androidUpdateInfo, handleAndroid } from "./android";
+import {
+  CLAUDE_MODELS,
+  claudePriceUsd,
+  generateWithOwnKey,
+  type OwnKey,
+  OwnKeyError,
+  parseOwnKey,
+} from "./anthropic";
 import { authenticate, bearerToken, guestToken, newGuestID, principalKey, tokensMatch } from "./auth";
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
@@ -38,7 +47,7 @@ import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
-import { findTask } from "./tasks";
+import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
 import { type Deps, defaultDeps, type Env, type ImageInput } from "./types";
 import {
@@ -54,7 +63,7 @@ import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -118,6 +127,8 @@ export async function handle(
         github: Boolean(env.GH_MODELS_TOKEN),
       },
       providerList: providerInfo(env),
+      // Eigene Keys, die die App pro Anfrage mitschicken darf (anthropic.ts); ältere Worker kennen das Feld nicht.
+      ownKeys: { anthropic: Object.keys(CLAUDE_MODELS) },
       configured: Boolean(env.COACH_APP_TOKEN),
       whoop: whoopConfigured(env),
       maps: mapsInfo(env),
@@ -298,6 +309,16 @@ export async function handle(
   if (images.length > 0 && !task.allowImages)
     return json(400, { error: "Diese Aufgabe nimmt keine Bilder an" });
 
+  // Eigener Claude-Key der Person (anthropic.ts): nur für diese Anfrage, ohne Tageslimit und ohne Ausweichen.
+  let ownKey: OwnKey | undefined;
+  try {
+    ownKey = parseOwnKey(body.ownKey);
+  } catch (error) {
+    if (error instanceof OwnKeyError) return json(error.status, { error: error.message, code: error.code });
+    throw error;
+  }
+  if (ownKey) return generateOwnKey(ownKey, body, task, input as Record<string, unknown>, images, deps);
+
   // Tageslimit je Person (Gäste); der Verbindungstest „ping“ zählt nicht.
   const usageStore = env.LEAGUE as unknown as UsageStore | undefined;
   const counted = body.task !== "ping";
@@ -314,12 +335,7 @@ export async function handle(
 
   const { system, prompt } = task.build(input as Record<string, unknown>, images.length);
   // Unbrauchbare Antworten (kein JSON, nichts belegt) gelten als Ausfall des Anbieters: Der nächste kommt dran.
-  const accept = (text: string): unknown => {
-    const output: unknown = task.json ? parseJsonOutput(text) : text;
-    return task.ground
-      ? task.ground(output, `${system ?? ""}\n${prompt}`, input as Record<string, unknown>)
-      : output;
-  };
+  const accept = acceptFor(task, system, prompt, input as Record<string, unknown>);
   try {
     const result = await generate(
       {
@@ -374,6 +390,74 @@ export async function handle(
       });
     }
     deps.log(`[worker] Unerwarteter Fehler: ${String(error)}`);
+    return json(500, { error: "Interner Fehler" });
+  }
+}
+
+/** Prüft eine Modellantwort: JSON lesen und, wo vorgesehen, gegen die Anfrage belegen (grounding.ts). */
+function acceptFor(
+  task: TaskDefinition,
+  system: string | undefined,
+  prompt: string,
+  input: Record<string, unknown>,
+): (text: string) => unknown {
+  return (text) => {
+    const output: unknown = task.json ? parseJsonOutput(text) : text;
+    return task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+  };
+}
+
+/**
+ * KI-Aufgabe mit dem eigenen Claude-Key der Person. Gleiche Prompts und Prüfungen wie sonst, aber nur Claude: kein
+ * Ausweichen auf die Anbieter des Workers, kein Tageslimit, keine Zählung in der Nutzung des Workers (bezahlt wird
+ * über das eigene Anthropic-Konto). Der Key steht nur in `ownKey` und verlässt diese Funktion nicht.
+ */
+async function generateOwnKey(
+  ownKey: OwnKey,
+  body: Record<string, unknown>,
+  task: TaskDefinition,
+  input: Record<string, unknown>,
+  images: ImageInput[],
+  deps: Deps,
+): Promise<Response> {
+  const { system, prompt } = task.build(input, images.length);
+  const accept = acceptFor(task, system, prompt, input);
+  const name = String(body.task);
+  try {
+    const result = await generateWithOwnKey(
+      ownKey,
+      {
+        system,
+        prompt,
+        json: task.json,
+        images,
+        maxOutputTokens: task.maxOutputTokens,
+        lowThinking: task.lowThinking,
+        deadline: deps.now() + AI_DEADLINE_MS,
+        task: name,
+      },
+      deps,
+    );
+    let output: unknown;
+    try {
+      output = accept(result.text);
+    } catch (error) {
+      deps.log(
+        `[claude] ${name} (${result.model}): Antwort unbrauchbar: ${error instanceof Error ? error.name : "?"}`,
+      );
+      return json(502, { error: "Die Antwort von Claude war nicht brauchbar.", code: "ai_invalid" });
+    }
+    return json(200, {
+      output,
+      model: result.model,
+      provider: result.provider,
+      ...(result.usage
+        ? { usage: { ...result.usage, listPriceUsd: claudePriceUsd(result.model, result.usage) } }
+        : {}),
+    });
+  } catch (error) {
+    if (error instanceof OwnKeyError) return json(error.status, { error: error.message, code: error.code });
+    deps.log(`[claude] ${name}: unerwarteter Fehler (${error instanceof Error ? error.name : "?"})`);
     return json(500, { error: "Interner Fehler" });
   }
 }

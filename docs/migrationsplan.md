@@ -523,3 +523,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Heute-Widget: Überschrift wählbar (Standard Tagesampel); Anzeige „Ruhepuls“ für alle Plätze | erledigt |
 | Belastungsring: Krafttraining im Strain aus dem Puls, Rot nur bei echtem Zuviel; „Jetzt dran“ zeigt Erledigtes und „Grund:“ | erledigt |
 | Trainings verschwinden nicht mehr: WHOOP-Abruf ab Mitternacht mit Löschabstand, unvollständige Seiten löschen nichts, einmalige Wiederherstellung (90 Tage); leerer Abruf löscht nichts; ersetzte Doppelte kommen zurück, wenn das Original fehlt; Verlauf-Hinweis „Freunde sehen deine Trainings nicht“ | erledigt |
+| Eigener Claude-Key (BYOK): Anthropic-Key je Benutzer im sicheren Speicher, pro Anfrage über den Worker an die Messages API (ohne Speichern/Protokoll), Modellwahl Haiku/Sonnet/Opus 5.5 für einfache bzw. anspruchsvolle Aufgaben, Verbindungstest, verständliche Fehler; ohne Key Standardweg | erledigt |

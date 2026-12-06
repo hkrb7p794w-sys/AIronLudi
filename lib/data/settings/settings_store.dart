@@ -13,6 +13,9 @@ abstract final class SettingsKeys {
   static const season = 'coach.season';
   static const privacy = 'coach.privacy';
   static const ai = 'coach.ai';
+
+  /// Eigener Claude-Key: aktiv und Modellwahl (neu in AIronLudi). Der Key selbst nur im sicheren Speicher.
+  static const claude = 'coach.aiClaude';
   static const aiUsage = 'coach.aiUsage';
   static const insights = 'coach.insights';
   static const customPrompts = 'coach.customPrompts';

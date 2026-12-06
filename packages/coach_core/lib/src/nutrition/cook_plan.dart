@@ -921,6 +921,8 @@ abstract final class RecipeBatches {
 /// Verständliche Meldung statt technischer Fehlertexte. Der Statuscode bleibt für Rückfragen sichtbar.
 abstract final class AIErrorText {
   static String message({required int status, required String? code, required String detail}) {
+    // Eigener Claude-Key: Der Worker meldet Key-, Guthaben- und Limitfehler mit eigenem Code und klarem Text.
+    if (code != null && code.startsWith('claude_') && detail.isNotEmpty) return detail;
     switch (status) {
       case 429:
         // Eigene Grenzen des Workers (Tageslimit, Sperre nach Fehlversuchen …) kommen mit Code und klarem Text.

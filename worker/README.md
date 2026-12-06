@@ -12,6 +12,12 @@ getrennt).
 | `POST /v1/invite` | nur Haupt-Token: neues Gast-Token `{id, token}` für einen Einladungslink |
 | `POST /v1/ai/generate` | `{ "task": "ping", "input": {…}, "images": [{ "mimeType": "image/jpeg", "data": "<base64>" }] }` |
 
+**Eigener Claude-Key (optional):** Schickt die App zusätzlich `"ownKey": { "provider": "anthropic", "apiKey": "sk-ant-…",
+"model": "claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-opus-5-5" }`, läuft die Aufgabe mit genau diesem Key über die
+Anthropic Messages API (`src/anthropic.ts`): nur für diese Anfrage, ohne Speichern oder Protokollieren des Keys, ohne
+Ausweichen auf die Worker-Anbieter und ohne Tageslimit. Fehler kommen als `{ "error": "…", "code": "claude_…" }`
+(422 bleibend, 429 Limit, 502/504 vorübergehend). Der Worker selbst braucht dafür kein Secret.
+
 Die Prompts liegen in `src/tasks.ts`. Eine Prompt-Änderung braucht nur einen Worker-Deploy, keine neue App-Version.
 
 ## Entwicklung
