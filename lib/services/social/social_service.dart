@@ -68,13 +68,26 @@ final class SocialProfile {
 }
 
 /// Freunde und Feed über den Worker (`worker/src/social.ts`). Nur mit eigenem Konto; geteilt wird nur, was die Person
-/// ausdrücklich teilt (Training ohne Körperwerte, Mahlzeit, Meilenstein).
-final class SocialService extends ChangeNotifier {
-  SocialService({required this._ai, required this._account, required this._sharedPosts});
+/// ausdrücklich teilt (Training – auf Wunsch mit allen Werten –, Mahlzeit, Meilenstein). `base`: Tests leiten ab, um den
+/// Worker zu ersetzen.
+base class SocialService extends ChangeNotifier {
+  SocialService({required this._ai, required this._account, required this._sharedPosts, this._settings});
 
   final AIClient _ai;
   final AccountService _account;
   final SharedPostStore _sharedPosts;
+  final SettingsStore? _settings;
+
+  /// Alle Werte geladener Beiträge (nur im Arbeitsspeicher; je Benutzer ein eigener Dienst).
+  final Map<String, WorkoutDetail?> _details = {};
+
+  /// Trainings mit allen Werten teilen (Puls, Kalorien, Verlauf, Runden, Strecke, Sätze); aus = nur Eckdaten.
+  bool get sharesDetails => !(_settings?.boolValue(SettingsKeys.socialShareSummaryOnly) ?? false);
+
+  Future<void> setSharesDetails(bool on) async {
+    await _settings?.setBool(SettingsKeys.socialShareSummaryOnly, !on);
+    notifyListeners();
+  }
 
   SocialFriends friends = SocialFriends();
   List<SocialPost> feed = [];
@@ -231,6 +244,7 @@ final class SocialService extends ChangeNotifier {
   Future<void> delete(SocialPost post) async {
     await _send('posts/${post.id}', method: 'DELETE');
     feed = feed.where((other) => other.id != post.id).toList();
+    _details.remove(post.id);
     // Die Zuordnung bleibt: Ein gelöschter Beitrag soll nicht automatisch erneut geteilt werden.
     notifyListeners();
   }
@@ -272,6 +286,17 @@ final class SocialService extends ChangeNotifier {
       lastError = _message(error);
       notifyListeners();
     }
+  }
+
+  /// Alle Werte eines Trainings; `null`, wenn der Beitrag keine hat. Einmal geladen, bleibt das Ergebnis im Speicher.
+  Future<WorkoutDetail?> detail(SocialPost post) async {
+    if (!post.hasDetail) return null;
+    if (_details.containsKey(post.id)) return _details[post.id];
+    final detail = await _get('posts/${post.id}/detail', (json) {
+      if (json is! Map || !json.containsKey('detail')) return null;
+      return (value: WorkoutDetail.fromJson(json['detail']));
+    });
+    return _details[post.id] = detail.value;
   }
 
   Future<List<SocialComment>> comments(SocialPost post) => _get('posts/${post.id}/comments', (json) {

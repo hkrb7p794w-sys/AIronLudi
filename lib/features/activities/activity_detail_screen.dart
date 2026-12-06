@@ -136,11 +136,6 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final current = _current;
-    final fit = _fit;
-    final report = _report;
-    final sport = current.sport;
-    final sections = ActivityDetails.sections(current);
-    final route = fit == null ? const <({double latitude, double longitude})>[] : ActivityDetails.route(fit);
     return Scaffold(
       appBar: AppBar(
         title: Text(current.name ?? 'Aktivität'),
@@ -152,7 +147,10 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
               MaterialPageRoute<void>(
                 fullscreenDialog: true,
                 builder: (_) => ShareWithFriendsScreen(
-                  content: ShareWorkout(WorkoutShare.activity(current)),
+                  content: ShareWorkout(
+                    WorkoutShare.activity(current)
+                      ..detail = WorkoutDetail.activityDetail(current, report: _report, fit: _fit),
+                  ),
                   localKeys: ['a${current.id}'],
                 ),
               ),
@@ -163,37 +161,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          _Header(activity: current, overview: sections.firstOrNull?.rows ?? const []),
-          if (sport == ActivitySport.strength) _LinkedGymSection(activity: current),
-          if (report != null) _FindingsSection(report: report),
-          if (fit != null) ...[
-            if (route.length > 1) FormSection(children: [RouteMap(route: route)]),
-            _ChartsSection(
-              samples: ActivityDetails.samples(fit, sport),
-              sport: sport,
-              byDistance: fit.records.any((record) => (record.distance ?? 0) > 0),
-            ),
-            if (fit.laps.length > 1) _LapsSection(laps: fit.laps, sport: sport),
-          ] else if (report != null) ...[
-            // Datei der Uhr nicht (mehr) da: Verlauf und Runden aus dem gespeicherten Bericht.
-            _ChartsSection(samples: report.samples, sport: sport, byDistance: report.byDistance),
-            if (report.laps.length > 1) _LapsSection(laps: report.laps, sport: sport),
-          ] else if (_loading)
-            const FormSection(
-              children: [
-                ListTile(
-                  leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                  title: Text('Verlauf wird geladen …'),
-                ),
-              ],
-            ),
-          if (report != null && report.splits.length > 1) _SplitsSection(report: report, sport: sport),
-          for (final section in sections.skip(1))
-            FormSection(
-              header: section.title,
-              children: [for (final row in section.rows) LabeledRow(label: row.label, value: row.value)],
-            ),
-          MissingDataSection(notes: ActivityFeed.missing(current)),
+          ActivityDetailContent(
+            activity: current,
+            report: _report,
+            fit: _fit,
+            effort: ref.watch(coachSettingsProvider).efforts['${current.id}'],
+            loading: _loading,
+            afterHeader: [if (current.sport == ActivitySport.strength) _LinkedGymSection(activity: current)],
+          ),
           if (_problem case final problem?)
             FormSection(
               children: [
@@ -211,16 +186,98 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   }
 }
 
-class _Header extends ConsumerWidget {
-  const _Header({required this.activity, required this.overview});
+/// Inhalt der Detailseite: Übersicht, Auswertung, Karte, Verlauf, Runden, Abschnitte und alle Kennzahlen. Dieselbe
+/// Darstellung für eigene Aktivitäten und für Trainings, die Freunde mit allen Werten geteilt haben.
+class ActivityDetailContent extends StatelessWidget {
+  const ActivityDetailContent({
+    super.key,
+    required this.activity,
+    this.report,
+    this.fit,
+    this.route,
+    this.effort,
+    this.loading = false,
+    this.afterHeader = const [],
+    this.showsMissing = true,
+  });
+
+  final GarminActivity activity;
+  final ActivityReport? report;
+
+  /// Datei der Uhr; ohne sie kommen Verlauf und Runden aus [report].
+  final FitActivity? fit;
+
+  /// Strecke; ohne Angabe aus [fit].
+  final List<({double latitude, double longitude})>? route;
+
+  /// Eigene Anstrengung (1–10).
+  final int? effort;
+  final bool loading;
+
+  /// Unter der Übersicht, z. B. die Sätze einer Krafteinheit.
+  final List<Widget> afterHeader;
+
+  /// Hinweise auf fehlende Werte – nur bei eigenen Aktivitäten sinnvoll.
+  final bool showsMissing;
+
+  @override
+  Widget build(BuildContext context) {
+    final fit = this.fit;
+    final report = this.report;
+    final sport = activity.sport;
+    final sections = ActivityDetails.sections(activity);
+    final route =
+        this.route ?? (fit == null ? const <({double latitude, double longitude})>[] : ActivityDetails.route(fit));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(activity: activity, overview: sections.firstOrNull?.rows ?? const [], effort: effort),
+        ...afterHeader,
+        if (report != null) _FindingsSection(report: report),
+        if (route.length > 1) FormSection(children: [RouteMap(route: route)]),
+        if (fit != null) ...[
+          _ChartsSection(
+            samples: ActivityDetails.samples(fit, sport),
+            sport: sport,
+            byDistance: fit.records.any((record) => (record.distance ?? 0) > 0),
+          ),
+          if (fit.laps.length > 1) _LapsSection(laps: fit.laps, sport: sport),
+        ] else if (report != null) ...[
+          // Datei der Uhr nicht (mehr) da: Verlauf und Runden aus dem gespeicherten Bericht.
+          _ChartsSection(samples: report.samples, sport: sport, byDistance: report.byDistance),
+          if (report.laps.length > 1) _LapsSection(laps: report.laps, sport: sport),
+        ] else if (loading)
+          const FormSection(
+            children: [
+              ListTile(
+                leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                title: Text('Verlauf wird geladen …'),
+              ),
+            ],
+          ),
+        if (report != null && report.splits.length > 1) _SplitsSection(report: report, sport: sport),
+        for (final section in sections.skip(1))
+          FormSection(
+            header: section.title,
+            children: [for (final row in section.rows) LabeledRow(label: row.label, value: row.value)],
+          ),
+        if (showsMissing) MissingDataSection(notes: ActivityFeed.missing(activity)),
+      ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.activity, required this.overview, this.effort});
 
   final GarminActivity activity;
   final List<DetailRow> overview;
+  final int? effort;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    final effort = ref.watch(coachSettingsProvider).efforts['${activity.id}'];
+    final effort = this.effort;
     final start = activity.startLocal;
     final shares = ActivityFeed.zoneShares(activity);
     return FormSection(

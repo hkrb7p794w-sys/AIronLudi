@@ -2288,3 +2288,29 @@ Ergebnis 10-km-Rundlauf (Valhalla echt): Zürich Limmat 9,6–10,0 km, 71–76 %
 Wasser; Hannover Leine 9,8–11,2 km, 65–84 % (Berlin und Gelsenkirchen: Server ausgelastet, daher Punkt 3).
 `routing-live.yml` prüft jetzt zusätzlich Zürich und Bern gegen den Schweizer Server.
 
+
+## 2026-12-06 – Freunde sehen Trainings mit allen Werten
+
+Wunsch des Nutzers: Bei Freunden soll man zu einer Aktivität alle Daten sehen wie bei eigenen Einheiten, nicht nur
+„Spin · WHOOP, 67 min“. Bisher ging beim Teilen bewusst nur Sportart, Dauer, Strecke, Höhenmeter und bei Krafteinheiten
+Sätze und Übungsnamen mit; der Worker verwarf alles andere (Swift-Stand, `WorkoutShare`).
+
+- **Was mitgeht** (`WorkoutDetail` in `coach_core/src/social/social_detail.dart`): die Aktivität mit allen Kennzahlen
+  (Puls, Zonen, Kalorien, Tempo, Leistung, Trainingseffekt, WHOOP-Strain …; ohne fremde Kennung `externalID`), die
+  gespeicherte Auswertung der Uhr (`ActivityReport`: Verlauf, Runden, Abschnitte), die Strecke aus der Datei der Uhr
+  und bei Krafteinheiten jeder abgehakte Satz mit Gewicht, Wiederholungen, Art und RIR. **Nie:** Gewicht, HRV, Schlaf.
+- **Strecke ohne Haustür:** Die ersten und letzten 200 m um Start und Ziel fallen weg, der Rest wird vereinfacht
+  (höchstens 800 Punkte, Polyline mit 5 Stellen). Das JSON ist auf 60 000 Zeichen begrenzt; passt es nicht, wird erst
+  die Strecke gröber, dann fallen die Runden, zuletzt die Auswertung weg.
+- **Getrennt gespeichert:** Der Worker legt die Werte in der neuen Tabelle `post_details` ab (generisch geprüft: nur
+  Zahlen, Wahrheitswerte, kurze Texte, begrenzte Listen und Tiefe, höchstens 64 000 Zeichen) und meldet im Feed nur
+  `hasDetail`. Die App lädt sie erst beim Öffnen des Beitrags (`GET /v1/social/posts/<id>/detail`), damit eine
+  Feed-Seite mit 30 Beiträgen klein bleibt. Anfragen dürfen dafür 96 KB groß sein (vorher 32 KB). Löschen, Ablauf nach
+  90 Tagen und Kontolöschung nehmen die Werte mit.
+- **Darstellung:** Die eigene Detailseite ist jetzt ein Baustein (`ActivityDetailContent`), den die Beitragsseite
+  der Freunde mit denselben Abschnitten nutzt (ohne eigene Anstrengung und ohne Hinweise auf fehlende Werte).
+  Beiträge aus älteren Versionen zeigen „… hat für dieses Training nur die Eckdaten geteilt“.
+- **Einwilligung:** Puls und Kalorien sind Gesundheitsdaten, und wer „Automatisch teilen“ eingeschaltet hatte, las
+  bisher „Puls, Kalorien … bleiben auf deinem Gerät“. Deshalb ein eigener Schalter **„Alle Werte teilen“**
+  (`social.shareSummaryOnly`, Standard an, wie gewünscht) beim Teilen, in Konto unter „Trainings automatisch teilen“
+  und im Menü des Verlaufs; alle Texte sagen jetzt, was Freunde sehen. Aus = nur Eckdaten wie bisher.

@@ -175,6 +175,7 @@ export 'src/routes/watch_package.dart';
 export 'src/routes/water_course.dart';
 export 'src/settings/app_settings.dart';
 export 'src/social/social.dart';
+export 'src/social/social_detail.dart';
 export 'src/social/social_timeline.dart';
 export 'src/util/enum_codec.dart';
 export 'src/util/fnv.dart';

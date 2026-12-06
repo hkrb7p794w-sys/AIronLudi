@@ -102,6 +102,40 @@ void main() {
     expect(store.load(), {'activity:7': 'neu'});
   });
 
+  test('Alle Werte: einmal vom Worker, danach aus dem Speicher; ohne Werte kein Abruf', () async {
+    final social = SocialService(ai: ai, account: account, sharedPosts: SharedPostStore(settings), settings: settings);
+    expect(social.sharesDetails, isTrue);
+    await social.setSharesDetails(false);
+    expect(social.sharesDetails, isFalse);
+    expect(settings.boolValue(SettingsKeys.socialShareSummaryOnly), isTrue);
+    await social.setSharesDetails(true);
+
+    var calls = 0;
+    handler = (request) {
+      calls += 1;
+      expect(request.url.path, '/v1/social/posts/p1/detail');
+      return (
+        200,
+        {
+          'detail': {
+            'activity': {'id': 3, 'typeKey': 'cycling', 'averageHeartRate': 141, 'calories': 720},
+          },
+        },
+      );
+    };
+    final withDetail = SocialPost.fromJson({...post('p1'), 'hasDetail': true})!;
+    final detail = await social.detail(withDetail);
+    expect(detail!.activity!.averageHeartRate, 141);
+    expect((await social.detail(withDetail))!.activity!.calories, 720);
+    expect(calls, 1);
+
+    expect(await social.detail(SocialPost.fromJson(post('p2'))!), isNull);
+    expect(calls, 1);
+
+    handler = (_) => (200, {'detail': null});
+    expect(await social.detail(SocialPost.fromJson({...post('p3'), 'hasDetail': true})!), isNull);
+  });
+
   test('Spielstand wird nur bei Änderung gemeldet', () async {
     final game = GameService(ai: ai, account: account);
     handler = (request) => switch (request.url.path) {

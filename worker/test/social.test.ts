@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handle } from "../src/index";
-import { MAX_POSTS_PER_DAY, POST_TTL_MS, sanitizePost } from "../src/social";
+import { MAX_DETAIL, MAX_POSTS_PER_DAY, POST_TTL_MS, sanitizeDetail, sanitizePost } from "../src/social";
 import type { Env } from "../src/types";
 import { env, fakeDeps } from "./helpers";
 import { memoryDatabase } from "./sqlite";
@@ -67,6 +67,55 @@ describe("Beiträge prüfen", () => {
       meal: { title: "Bowl", items: [{ name: "Reis", grams: 150, per100g: { kcal: 130, protein: 2.7 } }] },
     });
     expect(meal).toMatchObject({ kind: "meal", payload: { note: "Lecker!", meal: { title: "Bowl" } } });
+  });
+
+  it("alle Werte eines Trainings nur in detail, geprüft und begrenzt", () => {
+    const detail = {
+      activity: {
+        id: 42,
+        name: "Morgenlauf",
+        averageHeartRate: 150,
+        calories: 600,
+        secondsInZones: [300, 900],
+      },
+      report: { laps: [{ timerSeconds: 300, averageHeartRate: 148 }], samples: [{ x: 0.1, heartRate: 140 }] },
+      route: "_p~iF~ps|U_ulLnnqC",
+      exercises: [
+        {
+          name: "Bankdrücken",
+          sets: [
+            { reps: 8, weightKg: 80 },
+            { reps: 10, weightKg: -20 },
+          ],
+        },
+      ],
+      "böse-schlüssel": 1,
+      script: "<script>".repeat(40),
+      nested: { a: { b: { c: { d: { e: { f: 1 } } } } } },
+    };
+    const post = sanitizePost({ ...workout, detail });
+    expect(typeof post).toBe("object");
+    if (typeof post === "string") return;
+    expect(post.payload).toEqual({ sport: "run", title: "Lockerer Lauf", durationMin: 45, distanceKm: 8.2 });
+    const stored = JSON.parse(post.detail ?? "{}");
+    expect(stored.activity).toEqual(detail.activity);
+    expect(stored.report).toEqual(detail.report);
+    expect(stored.route).toBe(detail.route);
+    expect(stored.exercises[0].sets[1]).toEqual({ reps: 10, weightKg: -20 });
+    expect(stored["böse-schlüssel"]).toBeUndefined();
+    expect(stored.script).toHaveLength(120);
+    expect(JSON.stringify(stored.nested)).not.toContain('"f"');
+
+    expect(sanitizeDetail({ route: "keine Polyline { }" })).toBeNull();
+    expect(sanitizeDetail([1, 2])).toBeNull();
+    expect(sanitizeDetail({})).toBeNull();
+    expect(
+      sanitizeDetail({ samples: Array.from({ length: 500 }, (_, x) => ({ x, heartRate: 150.123456789 })) }),
+    ).not.toBeNull();
+    const huge = { route: "a".repeat(MAX_DETAIL) };
+    expect(sanitizeDetail(huge)).toBeNull();
+    // Nur bei Trainings.
+    expect(sanitizePost({ kind: "milestone", title: "10 km", detail })).not.toHaveProperty("detail");
   });
 });
 
@@ -249,6 +298,53 @@ describe("Feed", () => {
     await app.call("/v1/social/posts", { body: workout, token: lena });
     const rows = app.db.raw.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
     expect(rows.n).toBe(1);
+  });
+
+  it("alle Werte eines Trainings: getrennt gespeichert, nur für Freunde abrufbar, mit dem Beitrag gelöscht", async () => {
+    const app = setup();
+    const lena = await app.person("lena", "Lena");
+    const tom = await app.person("tom");
+    const fremd = await app.person("fremd");
+    await app.befriend(lena, tom, "tom", "lena");
+    const detail = { activity: { id: 7, averageHeartRate: 151, calories: 640 }, route: "_p~iF~ps|U_ulLnnqC" };
+    const created = await app.call("/v1/social/posts", { body: { ...workout, detail }, token: lena });
+    expect(created.status).toBe(201);
+    expect(created.body.post.hasDetail).toBe(true);
+    const id = created.body.post.id;
+
+    const feed = await app.call("/v1/social/feed", { token: tom });
+    expect(feed.body.posts[0].hasDetail).toBe(true);
+    expect(JSON.stringify(feed.body.posts[0])).not.toContain("151");
+    expect((await app.call(`/v1/social/posts/${id}/detail`, { token: tom })).body).toEqual({ detail });
+    expect((await app.call(`/v1/social/posts/${id}/detail`, { token: fremd })).status).toBe(404);
+
+    const plain = await app.call("/v1/social/posts", { body: workout, token: lena });
+    expect(plain.body.post).not.toHaveProperty("hasDetail");
+    expect((await app.call(`/v1/social/posts/${plain.body.post.id}/detail`, { token: tom })).body).toEqual({
+      detail: null,
+    });
+
+    await app.call(`/v1/social/posts/${id}`, { method: "DELETE", token: lena });
+    expect(app.db.raw.prepare("SELECT COUNT(*) AS n FROM post_details").get()).toEqual({ n: 0 });
+
+    // Größere Anfragen als früher (32 KB) gehen durch.
+    const big = {
+      activity: { id: 8 },
+      report: {
+        samples: Array.from({ length: 150 }, (_, x) => ({
+          x,
+          heartRate: 150.5,
+          pace: 300.25,
+          altitude: 51.5,
+          cadence: 170,
+        })),
+      },
+    };
+    expect(
+      (await app.call("/v1/social/posts", { body: { ...workout, detail: big }, token: lena })).status,
+    ).toBe(201);
+    await app.call("/v1/account/delete", { body: { password: PASSWORD }, token: lena });
+    expect(app.db.raw.prepare("SELECT COUNT(*) AS n FROM post_details").get()).toEqual({ n: 0 });
   });
 
   it("Konto löschen entfernt Freundschaften, Beiträge, Reaktionen und Kommentare", async () => {
