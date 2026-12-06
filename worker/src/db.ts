@@ -76,6 +76,12 @@ const SCHEMA = [
     payload TEXT NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS posts_author_time ON posts(author, created_at)",
+  // Alle Werte eines geteilten Trainings (seit 06.12.2026), getrennt vom Beitrag: Der Feed bleibt klein, die App lädt
+  // sie erst beim Öffnen des Beitrags.
+  `CREATE TABLE IF NOT EXISTS post_details (
+    post_id TEXT PRIMARY KEY,
+    detail TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS reactions (
     post_id TEXT NOT NULL,
     account_id TEXT NOT NULL,

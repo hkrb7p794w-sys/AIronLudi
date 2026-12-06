@@ -728,7 +728,7 @@ final class GymController extends ChangeNotifier {
         session,
         previous: SessionComparison.previous(session, sessions: sessions),
       ),
-      share: WorkoutShare.gym(session, records: records, now: time),
+      share: WorkoutShare.gym(session, records: records, now: time)..detail = WorkoutDetail.gymDetail(session),
       shareKeys: ['g${session.id}'],
       shareText: GymShareText.session(session, custom: gym.customExercises, now: time),
     );

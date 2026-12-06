@@ -29,7 +29,7 @@ final class FinishedWorkout {
   /// Volumen gegenüber der letzten gleichen Einheit in %.
   final int? volumeChange;
 
-  /// Was „Mit Freunden teilen“ senden würde (ohne Körperwerte).
+  /// Was „Mit Freunden teilen“ senden würde (mit allen Sätzen, sofern „Alle Werte teilen“ an ist).
   final WorkoutShare? share;
 
   /// Schlüssel der Einheit im Reiter „Aktivitäten“ (`SocialTimeline.keys`).
