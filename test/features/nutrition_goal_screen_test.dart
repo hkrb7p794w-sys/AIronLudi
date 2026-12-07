@@ -1,4 +1,4 @@
-// Ernährungsziel: Richtung, Tempo oder Zieldatum, Vorschau und Übernehmen (Rückmeldung vom 06.12.2026: Ziel
+// Ernährungsziel: Richtung, Tempo oder Zieldatum, Vorschau und Sichern (Rückmeldung vom 06.12.2026: Ziel
 // „Zunehmen“, aber Prognose mit Abnahme).
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/services/providers.dart';
@@ -43,7 +43,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('Zunehmen langsam: Vorschau mit Überschuss, Übernehmen speichert Richtung und Tempo', (tester) async {
+  testWidgets('Zunehmen langsam: Vorschau mit Überschuss, Sichern speichert Richtung und Tempo', (tester) async {
     final container = await _openGoal(tester);
     await _tap(tester, find.text('Zunehmen'));
     await _tap(tester, find.text('Langsam'));
@@ -51,7 +51,7 @@ void main() {
     await tester.scrollUntilVisible(surplus, 150, scrollable: _list);
     expect(surplus, findsOneWidget);
     expect(find.textContaining('Etwa +'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Übernehmen'));
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
     await tester.pumpAndSettle();
     final settings = container.read(coachSettingsProvider);
     expect(settings.nutrition.goal, NutritionGoal.gain);
@@ -76,7 +76,7 @@ void main() {
     final fine = find.textContaining('Passt: etwa');
     await tester.scrollUntilVisible(fine, -150, scrollable: _list);
     expect(fine, findsOneWidget);
-    await _tap(tester, find.widgetWithText(FilledButton, 'Übernehmen'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Sichern'));
     final settings = container.read(coachSettingsProvider);
     expect(settings.nutrition.goal, NutritionGoal.lose);
     expect(settings.nutrition.weeklyWeightChangePercent!, closeTo(-0.5, 0.01));

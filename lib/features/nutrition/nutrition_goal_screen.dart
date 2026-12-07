@@ -18,7 +18,7 @@ enum _Horizon { pace, date }
 
 /// Ernährungsziel an einer Stelle (neu in AIronLudi, Rückmeldung vom 06.12.2026): Richtung, Zielgewicht mit Tempo
 /// oder Zieldatum, Alltag und Anpassung aus dem Verlauf. Die Vorschau rechnet mit denselben Regeln wie die Tagesziele
-/// (Korridor, Richtungsregel, Schutzgrenzen) – was hier steht, gilt danach im Reiter Ernährung.
+/// (Korridor, Richtungsregel, Schutzgrenzen) – was hier steht, gilt nach „Sichern“ im Reiter Ernährung.
 class NutritionGoalScreen extends ConsumerStatefulWidget {
   const NutritionGoalScreen({super.key});
 
@@ -158,7 +158,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ernährungsziel'),
-        actions: [if (!withheld) BarTextButton('Übernehmen', onPressed: () => _apply(draft))],
+        // Kurz, damit der Titel auch bei großer Schrift auf kleinen Geräten ganz bleibt.
+        actions: [if (!withheld) BarTextButton('Sichern', onPressed: () => _apply(draft))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -192,7 +193,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: FilledButton(onPressed: () => _apply(draft), child: const Text('Übernehmen')),
+                  child: FilledButton(onPressed: () => _apply(draft), child: const Text('Sichern')),
                 ),
               ],
       ),
@@ -213,7 +214,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     return FormSection(
       header: 'Ziel',
       footer: personal && _goal != derived
-          ? 'Deine Trainingsziele würden „${derived.shortLabel}“ ergeben. Hier gewählt gilt für die Ernährung, '
+          ? 'Deine Trainingsziele würden „${derived.shortLabel}“ ergeben. Deine Wahl hier gilt nur für die Ernährung; '
                 'das Training bleibt, wie es ist.'
           : 'Die Tagesziele liegen immer auf der Seite deines Ziels: beim Zunehmen über dem Bedarf, beim Abnehmen '
                 'darunter – auch mit eigenen Makros.',
@@ -433,27 +434,34 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     }
     double average(Nutrient nutrient) => week.fold(0.0, (sum, day) => sum + (day.values[nutrient] ?? 0)) / week.length;
     final balance = result.dailyBalance;
-    // Der Zeitplan-Hinweis steht schon beim Zieldatum.
+    // Der Zeitplan-Hinweis steht schon beim Zieldatum. Ist das Ziel „Passt“, kommt aber laut Tageszielen deutlich
+    // später, sagt die Vorschau es – sonst widersprächen sich die beiden Daten.
+    final chosen = draft.profile.targets.targetWeightDate;
+    final late = check != null && check.verdict != TimelineVerdict.tooFast && chosen != null
+        ? GoalForecast.lateNote(result, chosen: chosen)
+        : null;
     final notes = [
+      ?late,
       for (final note in draft.assessment.notes)
         if (note != check?.message) note,
     ];
     final colors = AppColors.of(context);
+    final reduced = GoalForecast.reducedNote(result);
     return FormSection(
       header: 'So rechnet die App (nächste 7 Tage)',
       footer:
           'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan'
           '${draft.nutrition.energyAdjustmentKilocalories != 0 ? ', mit der Anpassung aus deinem Verlauf' : ''}. '
           '7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.'
-          '${result.reducedDays > 0 ? ' An ${result.reducedDays} Tagen mit Training ist das Defizit kleiner oder entfällt '
-                    '(Energie für die Einheit) – deshalb liegt der Schnitt unter dem gewählten Tempo.' : ''}',
+          '${reduced == null ? '' : ' $reduced'}',
       children: [
         LabeledRow(label: 'Bedarf (Ø)', value: '${formatKilocalories(result.averageMaintenance)} kcal'),
         LabeledRow(label: 'Tagesziel (Ø)', value: '${formatKilocalories(result.averageTarget)} kcal'),
         LabeledRow(
-          label: balance >= 0 ? 'Überschuss' : 'Defizit',
-          value:
-              '${balance.abs() < 5 ? '' : (balance > 0 ? '+' : '−')}${formatKilocalories(balance.abs())} kcal am Tag',
+          label: balance.abs() < 5 ? 'Bilanz' : (balance > 0 ? 'Überschuss' : 'Defizit'),
+          value: balance.abs() < 5
+              ? 'ausgeglichen'
+              : '${balance > 0 ? '+' : '−'}${formatKilocalories(balance.abs())} kcal am Tag',
         ),
         LabeledRow(
           label: 'Protein · Kohlenhydrate · Fett',
@@ -462,11 +470,13 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
               '${average(Nutrient.fat).round()} g',
         ),
         ListTile(title: Text(GoalForecast.sentence(result), style: AppText.headline(context))),
-        for (final point in result.points)
-          LabeledRow(
-            label: 'In ${point.weeks} Wochen (${DateFormat('d. MMM', 'de_DE').format(point.day.referenceDate)})',
-            value: '${GermanFormat.decimal(point.kilograms)} kg',
-          ),
+        // Bleibt das Gewicht gleich, sagt der Satz alles; die Zeilen wären dreimal dieselbe Zahl.
+        if (result.weeklyKilograms.abs() >= 0.05)
+          for (final point in result.points)
+            LabeledRow(
+              label: 'In ${point.weeks} Wochen (${DateFormat('d. MMM', 'de_DE').format(point.day.referenceDate)})',
+              value: '${GermanFormat.decimal(point.kilograms)} kg',
+            ),
         if ((result.target, result.targetDay) case (final target?, final day?))
           LabeledRow(label: 'Ziel ${GermanFormat.decimal(target)} kg', value: 'etwa ${GermanFormat.date(day)}'),
         if (result.safetyLimited)
