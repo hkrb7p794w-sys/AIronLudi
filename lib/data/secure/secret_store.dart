@@ -14,6 +14,10 @@ enum SecretKey {
 
   /// WHOOP-Zugang (JSON, `WhoopToken`: Access- und Refresh-Token mit Ablauf).
   whoopToken,
+
+  /// Eigener Anthropic-API-Key (Claude, „Bring Your Own Key“). Nur auf diesem Gerät und je Benutzer; geht pro
+  /// Anfrage an den Worker und von dort an Anthropic, wird nirgends sonst gespeichert.
+  anthropicApiKey,
 }
 
 /// Ablage für Geheimnisse; im Test durch [InMemorySecretStore] ersetzt.

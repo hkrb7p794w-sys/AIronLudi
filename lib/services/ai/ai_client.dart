@@ -65,6 +65,18 @@ sealed class AIClientError implements Exception {
   static const invalidURL = _AIPlain('invalidURL', 'Die Worker-Adresse muss mit https:// beginnen.');
   static const unauthorized = _AIPlain('unauthorized', 'Der Worker hat das App-Token abgelehnt.');
 
+  /// Eigener Claude-Key soll genutzt werden, ist aber nicht hinterlegt.
+  static const claudeKeyMissing = _AIPlain(
+    'claudeKeyMissing',
+    'Kein eigener Claude-Key hinterlegt (Einstellungen › KI › Eigener Claude-Key).',
+  );
+
+  /// Der Worker hat die Anfrage nicht an Claude gegeben (ältere Worker-Version ohne eigene Keys).
+  static const claudeUnsupported = _AIPlain(
+    'claudeUnsupported',
+    'Der KI-Worker unterstützt eigene Claude-Keys noch nicht. Bitte den Worker aktualisieren (ab Version 0.7.0).',
+  );
+
   /// Die Sitzung des Kontos gilt nicht mehr (abgemeldet, Passwort geändert, abgelaufen).
   static const signedOut = _AIPlain(
     'signedOut',
@@ -184,6 +196,12 @@ final class AIClient {
   /// KI-Stufe und Anbieter (aus den Einstellungen); gilt für jede Aufgabe.
   AISettings Function() settings = () => const AISettings();
 
+  /// Eigener Claude-Key: aktiv und Modellwahl (aus den Einstellungen). Der Key selbst liegt im sicheren Speicher.
+  ClaudeSettings Function() claude = () => const ClaudeSettings();
+
+  /// Die Worker-Adresse hat sich geändert (Einstellungen schalten dann den eigenen Claude-Key aus).
+  void Function() onServerChanged = () {};
+
   /// Meldet jede Anfrage für das interne Nutzungsprotokoll (ohne Inhalte).
   void Function(AIUsageEntry entry) onUsage = (_) {};
 
@@ -198,6 +216,22 @@ final class AIClient {
   String? get sessionToken => _nonEmpty(_secrets.string(SecretKey.accountSession));
 
   bool get hasSession => sessionToken != null;
+
+  /// Eigener Anthropic-API-Key dieses Benutzers auf diesem Gerät (nur sicherer Speicher, nie in Sicherungen).
+  String? get claudeKey => _nonEmpty(_secrets.string(SecretKey.anthropicApiKey));
+
+  bool get hasClaudeKey => claudeKey != null;
+
+  /// Leer oder `null` löscht den Key.
+  Future<void> setClaudeKey(String? key) => _secrets.set(SecretKey.anthropicApiKey, key?.trim());
+
+  /// Modell, mit dem eine Aufgabe über den eigenen Claude-Key läuft; `null` = Standardweg über die Anbieter des
+  /// Workers (eigener Key aus oder nicht hinterlegt).
+  ClaudeModel? claudeModelFor(String task) {
+    final current = claude();
+    if (!current.enabled || !hasClaudeKey) return null;
+    return current.modelFor(task);
+  }
 
   Future<void> setSession(String? token) => _secrets.set(SecretKey.accountSession, token);
 
@@ -258,8 +292,12 @@ final class AIClient {
     } else if (serverChanged) {
       await _secrets.set(SecretKey.aiAppToken, null);
     }
-    // Eine Sitzung gehört zu genau einem Server.
-    if (serverChanged) await _secrets.set(SecretKey.accountSession, null);
+    // Eine Sitzung gehört zu genau einem Server. Der eigene Claude-Key bleibt gespeichert, geht aber erst wieder mit,
+    // wenn er für den neuen Server bewusst eingeschaltet wird.
+    if (serverChanged) {
+      await _secrets.set(SecretKey.accountSession, null);
+      onServerChanged();
+    }
   }
 
   /// `https://…` mit Host, ohne abschließende Schrägstriche; sonst `null`.
@@ -284,11 +322,15 @@ final class AIClient {
       isConfigured && AIPolicy.allows(settings().mode, task: task, trigger: trigger);
 
   /// `trigger: automatic` für alles, was ohne Antippen startet (z. B. Notiz beim Öffnen).
+  ///
+  /// [claudeModel] erzwingt den eigenen Claude-Key mit diesem Modell (Verbindungstest), auch wenn er nicht aktiv ist;
+  /// sonst entscheiden die Einstellungen ([claudeModelFor]).
   Future<AIResponse> run(
     String task, {
     Map<String, Object?> input = const {},
     List<AIImage> images = const [],
     AITrigger trigger = AITrigger.user,
+    ClaudeModel? claudeModel,
   }) async {
     final current = settings();
     if (!AIPolicy.allows(current.mode, task: task, trigger: trigger)) {
@@ -296,7 +338,8 @@ final class AIClient {
     }
     final started = _clock();
     try {
-      final response = await _generate(task, input, images, current.provider);
+      final model = claudeModel ?? claudeModelFor(task);
+      final response = await _generate(task, input, images, current.provider, model);
       onUsage(
         AIUsageEntry(
           date: started,
@@ -338,11 +381,16 @@ final class AIClient {
     Map<String, Object?> input,
     List<AIImage> images,
     AIProviderChoice provider,
+    ClaudeModel? claudeModel,
   ) async {
+    final key = claudeKey;
+    if (claudeModel != null && key == null) throw AIClientError.claudeKeyMissing;
     final body = <String, Object?>{
       'task': task,
       'input': UserSources.inject(userSources(), input, task: task),
       'provider': provider.rawValue,
+      // Der Key geht nur im Anfragekörper an den eigenen Worker und nur für diese Anfrage (worker/src/anthropic.ts).
+      if (claudeModel != null) 'ownKey': {'provider': 'anthropic', 'apiKey': key, 'model': claudeModel.rawValue},
       if (images.isNotEmpty)
         'images': [
           for (final image in images) {'mimeType': image.mimeType, 'data': base64Encode(image.data)},
@@ -356,6 +404,8 @@ final class AIClient {
     );
     final response = AIResponse.fromJson(_decode(data));
     if (response == null) throw AIClientError.network('Unerwartete Antwort des Workers.');
+    // Ein älterer Worker übergeht `ownKey` und antwortet mit seinen eigenen Anbietern: nicht stillschweigend annehmen.
+    if (claudeModel != null && response.provider != 'anthropic') throw AIClientError.claudeUnsupported;
     return response;
   }
 

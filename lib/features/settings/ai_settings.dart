@@ -9,8 +9,9 @@ import 'package:intl/intl.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import 'claude_key_screen.dart';
 
-/// KI-Stufe und bevorzugter Anbieter; darunter Anbieter im Worker und das Nutzungsprotokoll.
+/// KI-Stufe und bevorzugter Anbieter (bzw. eigener Claude-Key); darunter Anbieter im Worker und das Nutzungsprotokoll.
 class AISettingsSection extends ConsumerWidget {
   const AISettingsSection({super.key});
 
@@ -18,6 +19,8 @@ class AISettingsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
     final ai = settings.ai;
+    final hasClaudeKey = ref.watch(aiClientProvider).hasClaudeKey;
+    final claudeActive = settings.claude.enabled && hasClaudeKey;
     return FormSection(
       header: 'KI',
       footer:
@@ -33,15 +36,30 @@ class AISettingsSection extends ConsumerWidget {
           detail: ai.mode.detail,
           onChanged: (mode) => settings.ai = ai.copyWith(mode: mode),
         ),
-        if (ai.mode != AIMode.off)
-          MenuPickerTile<AIProviderChoice>(
-            title: 'Anbieter',
-            value: ai.provider,
-            values: AIProviderChoice.values,
-            label: (provider) => provider.label,
-            detail: ai.provider.detail,
-            onChanged: (provider) => settings.ai = ai.copyWith(provider: provider),
+        if (ai.mode != AIMode.off) ...[
+          if (!claudeActive)
+            MenuPickerTile<AIProviderChoice>(
+              title: 'Anbieter',
+              value: ai.provider,
+              values: AIProviderChoice.values,
+              label: (provider) => provider.label,
+              detail: ai.provider.detail,
+              onChanged: (provider) => settings.ai = ai.copyWith(provider: provider),
+            ),
+          ListTile(
+            title: const Text('Eigener Claude-Key'),
+            subtitle: Text(
+              claudeActive
+                  ? 'Aktiv: ${settings.claude.simpleModel.label} für Einfaches, '
+                        '${settings.claude.complexModel.label} für Analysen'
+                  : hasClaudeKey
+                  ? 'Hinterlegt, ausgeschaltet'
+                  : 'Optional: Claude über dein eigenes Anthropic-Konto',
+            ),
+            trailing: const DisclosureChevron(),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaudeKeyScreen())),
           ),
+        ],
         ListTile(
           title: const Text('Anbieter und Nutzung'),
           trailing: const DisclosureChevron(),
@@ -182,8 +200,9 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
             footer:
                 'Listenpreis = was die Anfragen bei bezahlter Nutzung kosten würden. In den kostenlosen Kontingenten '
                 '(Gemini, Cerebras, Groq, Mistral, GitHub Models, Workers AI bis 10.000 Neurons am Tag) und auf dem '
-                'eigenen Server zahlst du nichts je Anfrage. Protokolliert werden nur Aufgabe, Anbieter, Modell, '
-                'Tokens und Dauer – keine Inhalte.',
+                'eigenen Server zahlst du nichts je Anfrage. Mit eigenem Claude-Key ist der Listenpreis das, was '
+                'Anthropic deinem Konto berechnet. Protokolliert werden nur Aufgabe, Anbieter, Modell, Tokens und '
+                'Dauer – keine Inhalte.',
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
