@@ -14,6 +14,11 @@ final class CoachSettings extends ChangeNotifier {
     _season = _store.read(SettingsKeys.season, SeasonConfig.fromJson, SeasonConfig.standard);
     _ai = _store.read(SettingsKeys.ai, AISettings.fromJson, const AISettings());
     _claude = _store.read(SettingsKeys.claude, ClaudeSettings.fromJson, const ClaudeSettings());
+    _weeklyAnalysis = _store.read(
+      SettingsKeys.weeklyAnalysis,
+      WeeklyAnalysisSettings.fromJson,
+      const WeeklyAnalysisSettings(),
+    );
     _aiUsage = _store.read(SettingsKeys.aiUsage, (json) => listStrict(json, AIUsageEntry.fromJson), <AIUsageEntry>[]);
     _insights = _store.read(SettingsKeys.insights, (json) => listStrict(json, Insight.fromJson), <Insight>[]);
     _nutritionDashboard = _store.read(
@@ -231,6 +236,15 @@ final class CoachSettings extends ChangeNotifier {
   set claude(ClaudeSettings v) {
     _claude = v;
     _changed(SettingsKeys.claude, v.toJson());
+  }
+
+  late WeeklyAnalysisSettings _weeklyAnalysis;
+
+  /// Wochenanalyse: automatisch einmal je Kalenderwoche (Einstellungen › KI).
+  WeeklyAnalysisSettings get weeklyAnalysis => _weeklyAnalysis;
+  set weeklyAnalysis(WeeklyAnalysisSettings v) {
+    _weeklyAnalysis = v;
+    _changed(SettingsKeys.weeklyAnalysis, v.toJson());
   }
 
   late List<AIUsageEntry> _aiUsage;

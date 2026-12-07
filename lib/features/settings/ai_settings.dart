@@ -46,6 +46,14 @@ class AISettingsSection extends ConsumerWidget {
               detail: ai.provider.detail,
               onChanged: (provider) => settings.ai = ai.copyWith(provider: provider),
             ),
+          SwitchListTile.adaptive(
+            title: const Text('Wochenanalyse'),
+            subtitle: Text(_weeklySubtitle(settings.weeklyAnalysis, ai.mode)),
+            value: settings.weeklyAnalysis.enabled && ai.mode == AIMode.full,
+            onChanged: ai.mode == AIMode.full
+                ? (on) => settings.weeklyAnalysis = settings.weeklyAnalysis.copyWith(enabled: on)
+                : null,
+          ),
           ListTile(
             title: const Text('Eigener Claude-Key'),
             subtitle: Text(
@@ -68,6 +76,18 @@ class AISettingsSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Erklärung unter dem Schalter „Wochenanalyse“: was passiert, wann zuletzt, und warum er gesperrt ist.
+String _weeklySubtitle(WeeklyAnalysisSettings weekly, AIMode mode) {
+  if (mode != AIMode.full) return 'Nur mit „KI nutzen: Vollständig“ – sie startet ohne Antippen.';
+  const what =
+      'Jeden Montag (beim ersten Öffnen oder im Hintergrund) wertet die KI deine Woche aus; neue Empfehlungen '
+      'kommen per Mitteilung. Kostenlos über die Anbieter im Worker.';
+  return switch (weekly.lastRun) {
+    final last? when weekly.enabled => '$what Zuletzt: ${DateFormat('d. MMM, HH:mm', 'de_DE').format(last)}.',
+    _ => what,
+  };
 }
 
 /// Ein im Worker eingerichteter Anbieter (`/v1/health`).

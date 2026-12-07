@@ -363,7 +363,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.chat_outlined),
-                  title: const Text('Prompt-Bibliothek für externe KI'),
+                  title: const Text('Mit Claude auswerten'),
+                  subtitle: const Text(
+                    'Prompt wählen, in Claude öffnen, Antwort übernehmen – kostenlos über dein Konto',
+                  ),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PromptLibraryScreen())),

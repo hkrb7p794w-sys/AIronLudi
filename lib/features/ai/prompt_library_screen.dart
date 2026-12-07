@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import 'coach_exchange.dart';
+import 'external_chat_section.dart';
 
 /// Prompt-Bibliothek für externe KI: fertige Vorlagen und eigene Prompts. Jeder Prompt wird mit Zeitraum, Ziel und den
 /// passenden Daten ergänzt und lässt sich kopieren oder als Datei teilen (Port von `PromptLibraryView`).
@@ -204,7 +205,20 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
               ),
             ],
           ),
+          ExternalChatSection(
+            compose: () => input == null
+                ? null
+                : PromptLibrary.compose(
+                    prompt,
+                    input: input,
+                    from: _range.start,
+                    to: _range.end,
+                    format: _format,
+                    withImportFormat: true,
+                  ),
+          ),
           FormSection(
+            header: 'Selbst einfügen',
             footer: 'In ChatGPT, Gemini, Claude oder ein lokales Modell einfügen. Enthält Gesundheitsdaten.',
             children: [
               ListTile(

@@ -83,7 +83,8 @@ sealed class AIClientError implements Exception {
     'Deine Anmeldung gilt nicht mehr. Bitte unter Einstellungen › Konto neu anmelden.',
   );
 
-  const factory AIClientError.http(int status, String message) = AIHttpError;
+  /// [code]: Fehlercode des Workers (z. B. `claude_billing`), sofern er einen mitschickt.
+  const factory AIClientError.http(int status, String message, {String? code}) = AIHttpError;
   const factory AIClientError.network(String detail) = AINetworkError;
 
   /// Die KI-Stufe in den Einstellungen erlaubt diese Anfrage nicht.
@@ -111,9 +112,13 @@ final class _AIPlain extends AIClientError {
 }
 
 final class AIHttpError extends AIClientError {
-  const AIHttpError(this.status, this.message);
+  const AIHttpError(this.status, this.message, {this.code});
 
   final int status;
+
+  /// Fehlercode des Workers (`code` in der Antwort); gehört nicht zur Gleichheit, entscheidet aber z. B., ob eine
+  /// Anfrage mit eigenem Claude-Key über den kostenlosen Standardweg wiederholt wird.
+  final String? code;
 
   @override
   final String message;
@@ -339,7 +344,16 @@ final class AIClient {
     final started = _clock();
     try {
       final model = claudeModel ?? claudeModelFor(task);
-      final response = await _generate(task, input, images, current.provider, model);
+      final response = await _generateOrFallBack(
+        task,
+        input,
+        images,
+        current.provider,
+        model,
+        trigger: trigger,
+        started: started,
+        forced: claudeModel != null,
+      );
       onUsage(
         AIUsageEntry(
           date: started,
@@ -375,6 +389,41 @@ final class AIClient {
   }
 
   int _milliseconds(DateTime start) => _clock().difference(start).inMilliseconds;
+
+  /// Mit eigenem Claude-Key: Ist das Guthaben leer, ein Limit erreicht oder Anthropic nicht erreichbar, und ist
+  /// „kostenlos weiter“ an, dieselbe Anfrage ohne Key über die Anbieter des Workers wiederholen. Der Claude-Versuch steht
+  /// als Fehler im Nutzungsprotokoll. Ein erzwungenes Modell (Verbindungstest) weicht nie aus.
+  Future<AIResponse> _generateOrFallBack(
+    String task,
+    Map<String, Object?> input,
+    List<AIImage> images,
+    AIProviderChoice provider,
+    ClaudeModel? model, {
+    required AITrigger trigger,
+    required DateTime started,
+    required bool forced,
+  }) async {
+    try {
+      return await _generate(task, input, images, provider, model);
+    } on AIHttpError catch (error) {
+      if (model == null || forced || !claude().fallbackToFree || !ClaudeRouting.fallsBack(error.code)) {
+        rethrow;
+      }
+      onUsage(
+        AIUsageEntry(
+          date: started,
+          task: task,
+          trigger: trigger,
+          provider: 'anthropic',
+          model: model.rawValue,
+          ok: false,
+          milliseconds: _milliseconds(started),
+          error: '${error.message} Weiter über den kostenlosen Standardweg.',
+        ),
+      );
+      return _generate(task, input, images, provider, null);
+    }
+  }
 
   Future<AIResponse> _generate(
     String task,
@@ -487,6 +536,7 @@ final class AIClient {
     throw AIClientError.http(
       status,
       AIErrorText.message(status: status, code: code, detail: detail ?? 'Unbekannter Fehler (Fehlercode $status).'),
+      code: code,
     );
   }
 }

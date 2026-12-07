@@ -1,16 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import 'ai_controller.dart';
 
 /// Lädt Tageswerte, Aktivitäten, Mahlzeiten, Krafteinheiten und Gewichte für Regeln, Chat und Analyse.
-Future<AIData> loadAIData(WidgetRef ref) async {
+Future<AIData> loadAIData(WidgetRef ref) => loadAIDataWith(ref.read);
+
+/// Wie [loadAIData], aber mit beliebigem `read` (z. B. `Ref.read` für die Wochenanalyse ohne Bildschirm).
+Future<AIData> loadAIDataWith(T Function<T>(ProviderListenable<T> provider) read) async {
   final results = await (
-    ref.read(metricsRepositoryProvider).all(),
-    ref.read(activityRepositoryProvider).all(),
-    ref.read(mealRepositoryProvider).all(),
-    ref.read(gymRepositoryProvider).all(),
+    read(metricsRepositoryProvider).all(),
+    read(activityRepositoryProvider).all(),
+    read(mealRepositoryProvider).all(),
+    read(gymRepositoryProvider).all(),
   ).wait;
   final metrics = [...results.$1]..sort((a, b) => a.day.compareTo(b.day));
   return (
@@ -18,6 +22,6 @@ Future<AIData> loadAIData(WidgetRef ref) async {
     activities: results.$2,
     meals: results.$3,
     gym: [for (final record in results.$4) record.session],
-    weights: ref.read(appModelProvider).allWeights,
+    weights: read(appModelProvider).allWeights,
   );
 }

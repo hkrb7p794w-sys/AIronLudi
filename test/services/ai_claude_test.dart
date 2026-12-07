@@ -125,6 +125,43 @@ void main() {
       await expectLater(ai.run('ai_insights'), throwsA(const AIClientError.http(429, 'Zu viele Anfragen an Claude.')));
     });
 
+    test('leeres Guthaben: kostenlos über den Standardweg weiter, Claude-Versuch im Protokoll', () async {
+      final ai = await client(claudeKey: key);
+      final usage = <AIUsageEntry>[];
+      ai.onUsage = usage.add;
+      coach.claude = const ClaudeSettings(enabled: true);
+      handler = (request) {
+        final body = jsonDecode(utf8.decode(request.body!)) as Map<String, Object?>;
+        if (body.containsKey('ownKey')) {
+          return (422, '{"error": "Dein Anthropic-Guthaben ist aufgebraucht.", "code": "claude_billing"}');
+        }
+        return (200, '{"output": {"ok": true}, "model": "gemini-3.6-flash", "provider": "gemini"}');
+      };
+      final response = await ai.run('ai_insights');
+      expect(response.provider, 'gemini');
+      expect(transport.requests, hasLength(2));
+      expect(sentBody(0), contains('ownKey'));
+      expect(sentBody(1), isNot(contains('ownKey')));
+      expect([for (final entry in usage) (entry.provider, entry.ok)], [('anthropic', false), ('gemini', true)]);
+      expect(usage.first.error, contains('kostenlosen Standardweg'));
+    });
+
+    test('kein Ausweichen: abgeschaltet, Verbindungstest oder Fehler der Anfrage', () async {
+      final ai = await client(claudeKey: key);
+      handler = (_) => (429, '{"error": "Zu viele Anfragen an Claude.", "code": "claude_rate_limited"}');
+      coach.claude = const ClaudeSettings(enabled: true, fallbackToFree: false);
+      await expectLater(ai.run('ai_insights'), throwsA(isA<AIHttpError>()));
+      expect(transport.requests, hasLength(1));
+
+      coach.claude = const ClaudeSettings(enabled: true);
+      await expectLater(ai.run('ping', claudeModel: ClaudeModel.haiku), throwsA(isA<AIHttpError>()));
+      expect(transport.requests, hasLength(2));
+
+      handler = (_) => (422, '{"error": "Claude hat die Anfrage abgelehnt.", "code": "claude_refused"}');
+      await expectLater(ai.run('ai_insights'), throwsA(isA<AIHttpError>()));
+      expect(transport.requests, hasLength(3));
+    });
+
     test('Key speichern, kürzen und löschen', () async {
       final ai = await client();
       await ai.setClaudeKey('  $key\n');

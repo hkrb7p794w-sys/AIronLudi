@@ -16,6 +16,9 @@ abstract final class SettingsKeys {
 
   /// Eigener Claude-Key: aktiv und Modellwahl (neu in AIronLudi). Der Key selbst nur im sicheren Speicher.
   static const claude = 'coach.aiClaude';
+
+  /// Wochenanalyse: automatisch einmal je Kalenderwoche (neu in AIronLudi).
+  static const weeklyAnalysis = 'coach.aiWeekly';
   static const aiUsage = 'coach.aiUsage';
   static const insights = 'coach.insights';
   static const customPrompts = 'coach.customPrompts';

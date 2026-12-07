@@ -63,6 +63,23 @@ abstract final class ClaudeRouting {
       'Tagesnotiz, Gym-Tipps, Etiketten, Korrekturen an Mahlzeiten, „Was jetzt?“, Verbindungstest',
     ClaudeTaskTier.complex => 'KI-Analyse, Chat, Mahlzeit-Fotos, Ernährungsauswertung, Trainingspläne, Rezepte',
   };
+
+  /// Fehler des eigenen Keys (`code` des Workers, `worker/src/anthropic.ts`), bei denen die Anfrage auf Wunsch über den
+  /// kostenlosen Standardweg wiederholt wird: Guthaben leer, Ausgaben- oder Ratenlimit, Key ungültig oder gesperrt,
+  /// Modell oder Anthropic nicht erreichbar. Nicht dabei: Ablehnung, abgeschnittene oder zu große Anfrage und falsches
+  /// Bildformat (das läge an der Anfrage, nicht am Konto) sowie Zeitüberschreitung (sonst wartet man doppelt so lange).
+  static const fallbackCodes = {
+    'claude_billing',
+    'claude_spend_limit',
+    'claude_rate_limited',
+    'claude_key_invalid',
+    'claude_forbidden',
+    'claude_model_unavailable',
+    'claude_unavailable',
+    'claude_unreachable',
+  };
+
+  static bool fallsBack(String? code) => code != null && fallbackCodes.contains(code);
 }
 
 /// Einstellungen für den eigenen Claude-Key. Der Key selbst liegt nur im sicheren Speicher des Geräts und je Benutzer
@@ -72,11 +89,16 @@ final class ClaudeSettings {
     this.enabled = false,
     this.simpleModel = ClaudeModel.haiku,
     this.complexModel = ClaudeModel.opus,
+    this.fallbackToFree = true,
   });
 
   final bool enabled;
   final ClaudeModel simpleModel;
   final ClaudeModel complexModel;
+
+  /// Ist das Guthaben leer, ein Limit erreicht oder Anthropic nicht erreichbar ([ClaudeRouting.fallbackCodes]): die
+  /// Anfrage über den kostenlosen Standardweg des Workers wiederholen statt mit einem Fehler abzubrechen.
+  final bool fallbackToFree;
 
   ClaudeModel model(ClaudeTaskTier tier) => switch (tier) {
     ClaudeTaskTier.simple => simpleModel,
@@ -85,16 +107,19 @@ final class ClaudeSettings {
 
   ClaudeModel modelFor(String task) => model(ClaudeRouting.tier(task));
 
-  ClaudeSettings copyWith({bool? enabled, ClaudeModel? simpleModel, ClaudeModel? complexModel}) => ClaudeSettings(
-    enabled: enabled ?? this.enabled,
-    simpleModel: simpleModel ?? this.simpleModel,
-    complexModel: complexModel ?? this.complexModel,
-  );
+  ClaudeSettings copyWith({bool? enabled, ClaudeModel? simpleModel, ClaudeModel? complexModel, bool? fallbackToFree}) =>
+      ClaudeSettings(
+        enabled: enabled ?? this.enabled,
+        simpleModel: simpleModel ?? this.simpleModel,
+        complexModel: complexModel ?? this.complexModel,
+        fallbackToFree: fallbackToFree ?? this.fallbackToFree,
+      );
 
   Map<String, Object?> toJson() => {
     'enabled': enabled,
     'simpleModel': simpleModel.rawValue,
     'complexModel': complexModel.rawValue,
+    'fallbackToFree': fallbackToFree,
   };
 
   /// Tolerant: unbekannte Modelle (z. B. aus einer neueren Version) fallen auf die Standards zurück.
@@ -104,6 +129,8 @@ final class ClaudeSettings {
       enabled: json['enabled'] == true,
       simpleModel: enumFromRaw(ClaudeModel.values, json['simpleModel']) ?? ClaudeModel.haiku,
       complexModel: enumFromRaw(ClaudeModel.values, json['complexModel']) ?? ClaudeModel.opus,
+      // Fehlt der Schlüssel (gespeichert vor dieser Einstellung), gilt der Standard „ausweichen“.
+      fallbackToFree: json['fallbackToFree'] != false,
     );
   }
 
@@ -112,13 +139,15 @@ final class ClaudeSettings {
       other is ClaudeSettings &&
       other.enabled == enabled &&
       other.simpleModel == simpleModel &&
-      other.complexModel == complexModel;
+      other.complexModel == complexModel &&
+      other.fallbackToFree == fallbackToFree;
 
   @override
-  int get hashCode => Object.hash(enabled, simpleModel, complexModel);
+  int get hashCode => Object.hash(enabled, simpleModel, complexModel, fallbackToFree);
 
   @override
-  String toString() => 'ClaudeSettings($enabled, ${simpleModel.rawValue}, ${complexModel.rawValue})';
+  String toString() =>
+      'ClaudeSettings($enabled, ${simpleModel.rawValue}, ${complexModel.rawValue}, fallback: $fallbackToFree)';
 }
 
 /// Form eines Anthropic-API-Keys (wie der Worker prüft): `sk-ant-…`, keine Leer- oder Steuerzeichen, kein Admin-Key.

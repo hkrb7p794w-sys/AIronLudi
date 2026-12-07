@@ -321,6 +321,50 @@ Hier meine Analyse … Dein Ruhepuls ist stabil.
       expect(PromptLibrary.filled(custom, profile: data().profile, from: from, to: to).startsWith('Ziel '), isTrue);
       expect(PromptTemplate.fromJson(jsonDecode(jsonEncode(custom.toJson()))), custom);
     });
+
+    test('„In Claude öffnen“: Antwortformat beigelegt, die Antwort lässt sich übernehmen', () {
+      final template = PromptLibrary.builtIn.firstWhere((prompt) => prompt.id == 'recovery');
+      for (final format in [ExportFormat.markdown, ExportFormat.json]) {
+        final text = PromptLibrary.compose(
+          template,
+          input: data(),
+          from: from,
+          to: to,
+          format: format,
+          withImportFormat: true,
+        );
+        expect(text, contains(PromptLibrary.answerForImport), reason: format.name);
+        expect(text, contains('```ironludi'), reason: format.name);
+        expect(text.indexOf('Arbeitsweise:'), lessThan(text.indexOf('---')), reason: format.name);
+      }
+      // Ohne Antwortformat wie bisher.
+      final plain = PromptLibrary.compose(template, input: data(), from: from, to: to);
+      expect(plain, isNot(contains('ironludi')));
+
+      // Typische Antwort aus der Claude-App: Text, dann der Block.
+      const answer = '''1. Kernaussagen
+- An zwei harten Tagen war die HRV niedrig.
+
+```ironludi
+{"empfehlungen": [{"thema": "erholung", "betreff": "schlaf", "titel": "Vor harten Tagen früher schlafen",
+  "text": "Vor Intervallen 8 Stunden Schlaf einplanen.", "richtung": "mehr", "prioritaet": 1, "gueltig_tage": 14,
+  "begruendung": "HRV an harten Tagen niedrig"}], "modell": "Claude"}
+```''';
+      final preview = CoachImport.preview(answer, profile: data().profile, equipment: Equipment.gym, custom: []);
+      expect(preview.insights, hasLength(1));
+      expect(preview.model, 'Claude');
+    });
+
+    test('Rückweg: Zwischenablage leer, noch der Prompt oder die Antwort', () {
+      expect(ExternalChat.answer(null, sent: 'Prompt'), ExternalAnswer.empty);
+      expect(ExternalChat.answer('  ', sent: 'Prompt'), ExternalAnswer.empty);
+      expect(ExternalChat.answer('Prompt\n', sent: 'Prompt'), ExternalAnswer.ownPrompt);
+      expect(ExternalChat.answer('Antwort', sent: 'Prompt'), ExternalAnswer.answer);
+      expect(ExternalChat.answer('Antwort', sent: null), ExternalAnswer.answer);
+      expect(ExternalChat.hint(ExternalAnswer.ownPrompt), contains('noch der Prompt'));
+      expect(ExternalChat.hint(ExternalAnswer.answer), isNull);
+      expect(ExternalChat.claudeNewChat.toString(), 'https://claude.ai/new');
+    });
   });
 
   group('Musterpersonen', () {

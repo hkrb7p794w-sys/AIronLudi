@@ -119,6 +119,12 @@ final class ClaudeKeyController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bei leerem Guthaben, erreichtem Limit oder Ausfall von Anthropic über den kostenlosen Standardweg weiter.
+  void setFallbackToFree(bool value) {
+    _settings.claude = settings.copyWith(fallbackToFree: value);
+    notifyListeners();
+  }
+
   void setModel(ClaudeTaskTier tier, ClaudeModel model) {
     _settings.claude = switch (tier) {
       ClaudeTaskTier.simple => settings.copyWith(simpleModel: model),

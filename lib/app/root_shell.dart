@@ -30,6 +30,7 @@ import '../features/plan/my_week_screen.dart';
 import '../features/recipes/cook_plan_views.dart';
 import '../features/today/plan_day_actions.dart';
 import '../services/activities/live_activities.dart';
+import '../services/ai/weekly_analysis_service.dart';
 import '../services/background/background_refresh.dart';
 import '../services/providers.dart';
 import '../services/reminders/reminder_service.dart';
@@ -187,6 +188,8 @@ class _RootShellState extends ConsumerState<RootShell> {
     await ref.read(socialAutoShareProvider).run(isDemo: model.isDemo);
     // Android: neuere Version auf der Download-Seite des Workers?
     await ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo);
+    // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
+    if (!model.isDemo) await ref.read(weeklyAnalysisProvider).runIfDue();
   }
 
   /// Link von außen: Konto-Einladung. Vorher entscheiden: Meldet sich die Person im Fenster an, darf es nicht mitten

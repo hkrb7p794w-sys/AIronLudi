@@ -73,9 +73,14 @@ void main() {
   testWidgets('ohne Key: Schalter gesperrt, Modelle mit Standardwahl', (tester) async {
     await open(tester);
     expect(find.text('Eigenen Claude-Key nutzen'), findsOneWidget);
-    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile).first);
     expect(toggle.value, isFalse);
     expect(toggle.onChanged, isNull);
+    // Kostenlos weiter ist Standard und lässt sich auch ohne Key schon einstellen.
+    final fallback = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Bei leerem Guthaben kostenlos weiter'),
+    );
+    expect(fallback.value, isTrue);
     expect(find.text('Claude Haiku 5.5'), findsOneWidget);
     expect(find.text('Claude Opus 5.5'), findsOneWidget);
     expect(find.text('Verbindung prüfen'), findsNothing);

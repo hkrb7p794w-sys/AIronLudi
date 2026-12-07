@@ -185,20 +185,44 @@ abstract final class PromptLibrary {
       .replaceAll('{ziel}', profile.goal.label)
       .replaceAll('{sportarten}', profile.sports.map((sport) => sport.label).join(', '));
 
+  /// Bitte an die KI, wenn die Antwort zurück in die App soll („In Claude öffnen“, `ExternalChat`).
+  static const answerForImport =
+      'Gib am Ende immer genau einen Codeblock `ironludi` im Antwortformat unten aus – mindestens mit deinen '
+      'wichtigsten Empfehlungen (`empfehlungen`), damit ich sie in die App übernehmen kann.';
+
   /// Prompt, Arbeitsregeln und Daten in einem Text – zum Einfügen in ChatGPT, Gemini, Claude oder ein lokales Modell.
+  /// [withImportFormat]: Antwortformat der App (`CoachImport`) beilegen und um den `ironludi`-Block bitten.
   static String compose(
     PromptTemplate template, {
     required CoachExportInput input,
     required CalendarDay from,
     required CalendarDay to,
     ExportFormat format = ExportFormat.markdown,
+    bool withImportFormat = false,
   }) {
     final categories = template.categories.toSet();
     final data = switch (format) {
-      ExportFormat.json => '```json\n${DataExport.json(input, from: from, to: to, categories: categories)}\n```',
-      ExportFormat.markdown ||
-      ExportFormat.csv => DataExport.markdown(input, from: from, to: to, categories: categories),
+      ExportFormat.json => [
+        if (withImportFormat) ...[...CoachExport.instructions(input), ...CoachExport.recommendations(input)],
+        '```json\n${DataExport.json(input, from: from, to: to, categories: categories)}\n```',
+      ].join('\n'),
+      ExportFormat.markdown || ExportFormat.csv => DataExport.markdown(
+        input,
+        from: from,
+        to: to,
+        categories: categories,
+        withImportFormat: withImportFormat,
+      ),
     };
-    return [filled(template, profile: input.profile, from: from, to: to), '', rules, '', '---', '', data].join('\n');
+    return [
+      filled(template, profile: input.profile, from: from, to: to),
+      '',
+      rules,
+      if (withImportFormat) ...['', answerForImport],
+      '',
+      '---',
+      '',
+      data,
+    ].join('\n');
   }
 }
