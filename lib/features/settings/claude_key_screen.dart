@@ -78,15 +78,24 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                 child: ListView(
                   children: [
                     FormSection(
-                      footer: controller.isActive
-                          ? 'KI-Anfragen laufen über dein Anthropic-Konto und werden dort abgerechnet. Es gibt '
-                                'kein Ausweichen auf andere Anbieter und kein Tageslimit des Workers.'
-                          : 'Aus: Die KI läuft über den Standardweg (Anbieter im Worker), wie für alle anderen.',
+                      footer: !controller.isActive
+                          ? 'Aus: Die KI läuft über den Standardweg (Anbieter im Worker), wie für alle anderen.'
+                          : settings.fallbackToFree
+                          ? 'KI-Anfragen laufen über dein Anthropic-Konto und werden dort abgerechnet, ohne '
+                                'Tageslimit des Workers. Ist das Guthaben leer, ein Limit erreicht oder Anthropic nicht '
+                                'erreichbar, geht es kostenlos über den Standardweg weiter.'
+                          : 'KI-Anfragen laufen nur über dein Anthropic-Konto und werden dort abgerechnet, ohne '
+                                'Tageslimit des Workers und ohne Ausweichen auf andere Anbieter.',
                       children: [
                         SwitchListTile.adaptive(
                           title: const Text('Eigenen Claude-Key nutzen'),
                           value: controller.isActive,
                           onChanged: controller.hasKey ? controller.setEnabled : null,
+                        ),
+                        SwitchListTile.adaptive(
+                          title: const Text('Bei leerem Guthaben kostenlos weiter'),
+                          value: settings.fallbackToFree,
+                          onChanged: controller.setFallbackToFree,
                         ),
                         if (controller.maskedKey case final masked?)
                           ListTile(

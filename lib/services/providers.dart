@@ -32,6 +32,7 @@ import 'nutrition/open_food_facts_client.dart';
 import 'nutrition/pending_analysis.dart';
 import 'nutrition/pending_meal_service.dart';
 import 'reminders/reminder_service.dart';
+import 'share/external_chat_launcher.dart';
 import 'social/game_service.dart';
 import 'social/league_service.dart';
 import 'social/social_auto_share.dart';
@@ -245,6 +246,9 @@ final whoopServiceProvider = ChangeNotifierProvider<WhoopService>(
 );
 
 final mealShareServiceProvider = Provider<MealShareService>((ref) => MealShareService(ref.watch(aiClientProvider)));
+
+/// „In Claude öffnen“: Claude-App bzw. claude.ai mit neuem Chat.
+final externalChatLauncherProvider = Provider<ExternalChatLauncher>((ref) => ExternalChatLauncher());
 
 final cookShareServiceProvider = Provider<CookShareService>((ref) => CookShareService(ref.watch(aiClientProvider)));
 

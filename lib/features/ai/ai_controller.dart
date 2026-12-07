@@ -30,6 +30,9 @@ final class AIController extends ChangeNotifier {
   String? note;
   List<String> missing = const [];
 
+  /// Neue Empfehlungen der letzten Analyse.
+  int added = 0;
+
   /// Gleiche Tagesbewertung wie unter „Heute“ (für Regeln, Chat und Fakten).
   TodaySnapshot? snapshot;
 
@@ -103,12 +106,14 @@ final class AIController extends ChangeNotifier {
     required AIClient ai,
     required AIData data,
     DateTime? now,
+    AITrigger trigger = AITrigger.user,
   }) async {
     if (isAnalyzing) return;
     final time = now ?? DateTime.now();
     isAnalyzing = true;
     error = null;
     note = null;
+    added = 0;
     notifyListeners();
     try {
       final facts = InsightAnalysis.facts(
@@ -139,11 +144,11 @@ final class AIController extends ChangeNotifier {
         ruleInsights: rules,
         closed: settings.insights,
       );
-      final response = await ai.run('ai_insights', input: input);
+      final response = await ai.run('ai_insights', input: input, trigger: trigger);
       final insights = InsightAnalysis.insights(response.output, facts: facts, model: response.model, now: time);
       final before = settings.insights.length;
       settings.insights = InsightInbox.merge(settings.insights, insights, now: time);
-      final added = settings.insights.length - before;
+      added = settings.insights.length - before;
       note = added > 0
           ? '$added neue Empfehlung${added == 1 ? '' : 'en'}.'
           : 'Keine neuen Empfehlungen – die bisherigen gelten weiter.';

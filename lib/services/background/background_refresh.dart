@@ -8,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../app/bootstrap.dart';
 import '../../data/storage.dart';
 import '../../platform/notifications.dart';
+import '../ai/weekly_analysis_service.dart';
 import '../providers.dart';
 import '../widgets/widget_providers.dart';
 
@@ -114,6 +115,8 @@ abstract final class BackgroundRefresh {
       await model.syncIfDue();
       // Neue Nacht- und Tageswerte auch auf dem Homescreen.
       await container.read(widgetPublisherProvider).publish();
+      // Wochenanalyse mit den frischen Werten, falls eingeschaltet und fällig; meldet sich per Mitteilung.
+      await container.read(weeklyAnalysisProvider).runIfDue();
       return true;
     } finally {
       final database = container.read(databaseProvider);

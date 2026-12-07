@@ -237,6 +237,21 @@ Nur auf deinem eigenen Gerät (alle anderen nutzen den Einladungs- bzw. Android-
 3. Ab dann gibt es dort **„SideStore-Quelle teilen“** und **„Android-Link erstellen“**; Einladungslinks unter
    *Ich › Begleiter & Rangliste*.
 
+## KI kostenlos nutzen
+
+Ohne eigenen Key läuft die KI über die kostenlosen Anbieter im Worker (Gemini, Cerebras, Groq, Mistral, GitHub Models,
+Workers AI). Für dich als Betreiber:in gibt es dort kein Tageslimit (Gäste: 60 Anfragen am Tag).
+
+- **Mit Claude auswerten** (*Ich › KI › Mit Claude auswerten*): Vorlage wählen › **In Claude öffnen**. Prompt, Daten
+  und Antwortformat liegen dann in der Zwischenablage; in Claude ins Eingabefeld tippen › *Einfügen* › senden. Die
+  Antwort kopieren (Kopieren-Symbol), zurück in AIronLudi › **Antwort übernehmen** – die App prüft sie und zeigt, was
+  übernommen wird. Kostenlos über dein Claude-Konto (auch im Free-Plan, im Rahmen seiner Nutzungsgrenzen). Ist das
+  Kontingent erschöpft: **An andere KI-App senden** (ChatGPT, Gemini …), gleicher Ablauf. Dasselbe geht nach
+  *Daten für eine externe KI exportieren* › *Export erstellen*.
+- **Wochenanalyse** (*Ich › KI und Automatisierung › KI*, Schalter *Wochenanalyse*, nur mit *KI nutzen: Vollständig*):
+  Jeden Montag beim ersten Öffnen oder im Hintergrund wertet die KI die Woche aus; neue Empfehlungen stehen unter
+  *Heute › KI-Empfehlungen*, eine Mitteilung meldet sie. Regeln, Ziele und Pläne ändert sie nicht.
+
 ## Optional: Claude mit eigenem Anthropic-Key
 
 Wer ein eigenes Konto in der Claude Console hat, kann die KI-Funktionen über Claude laufen lassen – bezahlt über das
@@ -248,7 +263,12 @@ eigene Konto, für niemanden sonst nutzbar. Ohne eigenen Key ändert sich nichts
    App testet beide gewählten Modelle und schaltet den Key beim ersten Mal ein.
 3. Modelle wählen: *Einfache Aufgaben* (Standard Claude Haiku 5.5, rund 0,1 Cent je Anfrage) und *Anspruchsvolle
    Analysen* (Standard Claude Opus 5.5, etwa 2–5 Cent). Kosten je Anfrage: *KI › Anbieter und Nutzung*.
-4. Ausschalten mit dem Schalter oben, **Key löschen** entfernt ihn vom Gerät (bei Anthropic bleibt er gültig).
+4. **Bei leerem Guthaben kostenlos weiter** (Standard an): Ist das Guthaben leer, ein Limit erreicht oder Anthropic
+   nicht erreichbar, läuft dieselbe Anfrage automatisch über die kostenlosen Anbieter im Worker.
+5. Ausschalten mit dem Schalter oben, **Key löschen** entfernt ihn vom Gerät (bei Anthropic bleibt er gültig).
+
+Mit Claude Max, Ultra oder Team gibt es monatliches API-Guthaben ohne Zusatzkosten (claude.ai › *Einstellungen ›
+Abrechnung › API credits*, eine Console-Organisation verknüpfen, dort den Key anlegen). Pro und Free enthalten keins.
 
 Der Key liegt nur im Schlüsselbund bzw. Keystore dieses Geräts und nur für dein Profil, nicht in Sicherungen. Bei
 jeder Anfrage geht er verschlüsselt an den KI-Worker, der ihn nur für diese Anfrage an Anthropic weitergibt.
@@ -264,4 +284,6 @@ jeder Anfrage geht er verschlüsselt an den KI-Worker, der ihn nur für diese An
 | Foto-Analyse meldet „KI nicht erreichbar … (Fehlercode 502)“ | Kein Bildmodell hat geantwortet. Betreiber:in: Unter *Settings › Secrets and variables › Actions* alle KI-Keys anlegen (`GROQ_API_KEY`, `MISTRAL_API_KEY`, `CEREBRAS_API_KEY`, `GH_MODELS_TOKEN`, `GEMINI_API_KEY` – dieselben Werte wie bisher), dann *Actions › Worker › Run workflow*. `…/v1/health` zeigt, welche Anbieter aktiv sind |
 | Kühlschrank-Rezepte melden einen Fehler | Der Worker ist noch nicht neu bereitgestellt (*Actions › Worker › Run workflow*) |
 | „Der KI-Worker unterstützt eigene Claude-Keys noch nicht“ | Worker neu bereitstellen (*Actions › Worker › Run workflow*, ab Version 0.7.0) |
-| „Anthropic hat deinen Claude-API-Key abgelehnt“ / „Guthaben aufgebraucht“ | Key bzw. Guthaben in der Claude Console prüfen; bis dahin den eigenen Key ausschalten |
+| „Anthropic hat deinen Claude-API-Key abgelehnt“ / „Guthaben aufgebraucht“ | Key bzw. Guthaben in der Claude Console prüfen; mit *Bei leerem Guthaben kostenlos weiter* läuft die KI bis dahin über die kostenlosen Anbieter |
+| „In der Zwischenablage steht noch der Prompt“ | In Claude die Antwort kopieren (Kopieren-Symbol unter der Antwort), dann erneut *Antwort übernehmen* |
+| Claude öffnet sich nicht | Der Prompt liegt trotzdem in der Zwischenablage: Claude selbst öffnen und einfügen, oder *An andere KI-App senden* |

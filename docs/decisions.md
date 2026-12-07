@@ -2405,3 +2405,35 @@ Kontingent anderen zur Verfügung stehen; ohne Key bleibt für alle der bisherig
 - **Einstieg:** *Ich › KI und Automatisierung › KI › Eigener Claude-Key* (Key einfügen › „Speichern und prüfen“,
   „Verbindung prüfen“ mit beiden gewählten Modellen, Schalter, Modelle, „Key löschen“ mit Rückfrage). Ist der Key
   aktiv, entfällt dort die Anbieterwahl. Worker-Version 0.7.0; `/v1/health` meldet `ownKeys.anthropic`.
+
+## 2026-12-07 – KI kostenlos: Ausweichen, „Mit Claude auswerten“, Wochenanalyse
+
+Wunsch des Nutzers: Claude bzw. KI-Auswertungen **kostenlos und ohne Nutzungslimit**. Geprüft wurden zwei Varianten:
+ein Job, der wöchentlich alle Daten holt, extern auswertet und zurückspielt, und ein Export-Knopf mit Prompt, der direkt
+in der Claude-App landet.
+
+- **Kein Server-Job, der Daten abholt.** Die Daten liegen je Benutzer nur auf dem Gerät; ein Worker kann sie nicht
+  holen, ohne dass die App sie hochlädt und der Server sie speichert. Claude automatisch zu nutzen geht nur über die
+  (kostenpflichtige) API; die Claude-App bzw. ein Pro-/Free-Abo per Automatik zu steuern, erlauben die
+  Nutzungsbedingungen nicht. Stattdessen **Wochenanalyse in der App** (`WeeklyAnalysis`, `WeeklyAnalysisService`):
+  einmal je Kalenderwoche dieselbe Analyse wie „Analyse starten“ (`ai_insights`), beim ersten Öffnen ab Montag
+  (`RootShell`) oder im Hintergrundabruf (`BackgroundRefresh`), über die kostenlosen Anbieter des Workers (Betreiber
+  ohne Tageslimit) bzw. den eigenen Claude-Key. Ergebnisse landen als Empfehlungen im Eingang (`InsightInbox`), eine
+  Mitteilung meldet neue; Regeln, Ziele und Pläne ändert sie nicht („Regeln entscheiden, KI formuliert“). Schalter
+  unter KI, Standard aus, nur mit „KI nutzen: Vollständig“ (automatischer Auslöser, `AIPolicy`). Nach einem
+  Fehlschlag frühestens nach 6 Stunden ein neuer Versuch.
+- **„Mit Claude auswerten“** (`ExternalChat`, `ExternalChatSection`): In der Prompt-Bibliothek und nach dem Export legt
+  „In Claude öffnen“ Prompt, Daten und Antwortformat (`PromptLibrary.compose(withImportFormat: true)`, mit der Bitte
+  um den `ironludi`-Block) in die Zwischenablage und öffnet `https://claude.ai/new` – zuerst als App (Universal Link
+  bzw. App Link), sonst im Browser. „Antwort übernehmen“ fügt die kopierte Antwort ein und prüft sie sofort mit
+  `CoachImport` (Vorschau, Auswahl, Regelprüfung wie bisher); steht noch der eigene Prompt in der Zwischenablage, sagt
+  die App, dass die Antwort fehlt. Bewusst **ohne** vorausgefüllten Link (`?q=`): Mit Daten ist der Text zu lang für
+  eine Adresse, und ob die Apps den Parameter übernehmen, ist nicht zugesichert. Kosten: keine API-Kosten, es gelten
+  nur die Grenzen des eigenen Claude-Plans; „An andere KI-App senden“ (Teilen-Menü mit Text) nimmt jede andere App.
+- **Kostenlos weiter bei leerem Guthaben** (`ClaudeSettings.fallbackToFree`, Standard an): Scheitert eine Anfrage mit
+  eigenem Key an Guthaben, Ausgaben- oder Ratenlimit, ungültigem oder gesperrtem Key, nicht verfügbarem Modell oder
+  nicht erreichbarem Anthropic (`ClaudeRouting.fallbackCodes`), wiederholt der `AIClient` sie ohne Key über den
+  Standardweg; der Claude-Versuch steht als Fehler im Nutzungsprotokoll. Nicht bei Ablehnung, abgeschnittener oder zu
+  großer Anfrage, falschem Bildformat und Zeitüberschreitung (das läge an der Anfrage bzw. hieße doppelt warten), nie
+  beim Verbindungstest. Das ersetzt für diesen Fall „kein Ausweichen“ aus „Eigener Claude-Key“; wer nur Claude will,
+  schaltet es aus.

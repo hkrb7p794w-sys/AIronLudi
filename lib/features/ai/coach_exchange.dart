@@ -20,6 +20,7 @@ import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
 import '../plan/my_week_screen.dart';
+import 'external_chat_section.dart';
 
 part 'coach_import_screen.dart';
 
@@ -319,6 +320,9 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                 ),
             ],
           ),
+          // Ein Text (Markdown oder JSON): direkt in Claude bzw. einer anderen KI-App auswerten.
+          if (_files.length == 1 && _format != ExportFormat.csv)
+            ExternalChatSection(compose: () => _files.isEmpty ? null : _files.first.content),
         ],
       ),
     );

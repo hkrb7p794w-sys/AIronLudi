@@ -3,7 +3,13 @@ part of 'coach_exchange.dart';
 /// Manueller KI-Coach, Teil 2: die Antwort der KI einfügen, von den Regeln prüfen lassen und übernehmen (Port von
 /// `CoachImportView`).
 class CoachImportScreen extends ConsumerStatefulWidget {
-  const CoachImportScreen({super.key});
+  const CoachImportScreen({super.key, this.pasteOnOpen = false, this.sentText});
+
+  /// Beim Öffnen die Zwischenablage einfügen und prüfen („Antwort übernehmen“ nach „In Claude öffnen“).
+  final bool pasteOnOpen;
+
+  /// Was an die KI-App ging: Steht das noch in der Zwischenablage, fehlt die Antwort ([ExternalChat.answer]).
+  final String? sentText;
 
   @override
   ConsumerState<CoachImportScreen> createState() => _CoachImportScreenState();
@@ -24,6 +30,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.pasteOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_pasteAnswer());
+      });
+    }
     _text.addListener(() {
       if (_preview != null || _error != null || _applied) {
         setState(() {
@@ -73,6 +84,20 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     if (path == null || !mounted) return;
     final bytes = await File(path).readAsBytes();
     _text.text = utf8.decode(bytes, allowMalformed: true);
+    _check();
+  }
+
+  /// Antwort aus der Zwischenablage übernehmen und gleich prüfen; steht dort nichts Neues, sagen, was fehlt.
+  Future<void> _pasteAnswer() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = data?.text;
+    final answer = ExternalChat.answer(text, sent: widget.sentText);
+    if (ExternalChat.hint(answer) case final hint?) {
+      setState(() => _error = hint);
+      return;
+    }
+    _text.text = text!;
     _check();
   }
 
