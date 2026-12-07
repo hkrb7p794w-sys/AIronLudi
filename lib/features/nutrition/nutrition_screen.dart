@@ -28,6 +28,7 @@ import 'meal_editor.dart';
 import 'meal_share_views.dart';
 import 'meal_shortcuts.dart';
 import 'nutrition_controller.dart';
+import 'nutrition_goal_screen.dart';
 import 'nutrition_plan_views.dart';
 import 'product_search_screen.dart';
 import 'weight_views.dart';
@@ -307,6 +308,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
               )
             : CollapsingTitle(child: Text(title)),
         actions: [
+          if (!_searching)
+            IconButton(
+              tooltip: 'Ernährungsziel anpassen',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => _push((_) => const NutritionGoalScreen()),
+            ),
           IconButton(
             tooltip: _searching ? 'Suche schließen' : 'Suchen',
             icon: Icon(_searching ? Icons.close : Icons.search),
@@ -601,6 +608,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                 settings.nutrition = settings.nutrition.copy()..setAdjustment(adjustment, day: controller.day);
                 unawaited(_reload());
               },
+              onOpen: (builder) => unawaited(_push(builder)),
             ),
         ];
       case NutritionCard.summary:

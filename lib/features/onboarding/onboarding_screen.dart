@@ -185,7 +185,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   GoalAssessment? get _assessment {
     final body = _body;
     if (!_bodyIsValid || body == null) return null;
-    return GoalRules.assess(_draft, body);
+    return GoalRules.assess(_draft, body, today: CalendarDay.today());
   }
 
   /// Übernimmt die Eingaben eines Schritts ins Profil.
@@ -200,12 +200,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 targetSeconds: TimeText.seconds(_eventTarget.text),
               )
             : null;
+        final previous = _draft.targets;
+        final weeks = int.tryParse(_weeks.text.trim());
         _draft.targets = ImprovementTargets(
           runDistanceKilometers: _eventEnabled ? null : parseNumber(_runDistance.text),
           runPaceSecondsPerKilometer: _eventEnabled ? null : TimeText.seconds(_runPace.text),
           restingHeartRate: int.tryParse(_restingHeartRate.text.trim()),
           targetWeightKilograms: parseNumber(_targetWeight.text),
-          weeksToTargetWeight: int.tryParse(_weeks.text.trim()),
+          weeksToTargetWeight: weeks,
+          // Zieldatum und Tempo aus dem Ernährungsziel bleiben, bis hier ein neuer Zeitraum eingetragen wird.
+          targetWeightDate: weeks == null || weeks == previous.weeksToTargetWeight ? previous.targetWeightDate : null,
+          weightPace: previous.weightPace,
         );
       case OnboardingStep.level:
         _draft.currentRunKilometersPerWeek = parseNumber(_currentRunKilometers.text);
@@ -351,8 +356,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         goals: _goals,
         onChanged: (goals) => setState(() {
           _goals = goals;
-          // Ernährungs- und Gewichtsrichtung folgt den Zielen (bleibt in den Einstellungen änderbar).
-          _draft.goal = Personalization.fitnessGoal(goals);
+          // Ernährungs- und Gewichtsrichtung folgt den Zielen (bleibt unter „Ernährungsziel“ änderbar); ein dort
+          // früher gewähltes Ziel weicht, sobald hier neue Ziele gewählt werden.
+          _draft
+            ..goal = Personalization.fitnessGoal(goals)
+            ..nutritionGoal = null;
           if (goals.has(TrainingGoal.competition)) _eventEnabled = true;
         }),
       ),
@@ -445,7 +453,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               _field(_runPace, 'Wunschtempo in min/km (z. B. 5:45)', keyboard: _time),
             ],
             _field(_restingHeartRate, 'Ruhepuls senken auf … bpm', keyboard: _digits),
-            if (_draft.goal.losesWeight || _draft.goal.gainsWeight) ...[
+            if (_draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight) ...[
               _field(_targetWeight, 'Zielgewicht in kg', keyboard: _decimal),
               _field(_weeks, 'In wie vielen Wochen? (optional)', keyboard: _digits),
             ],

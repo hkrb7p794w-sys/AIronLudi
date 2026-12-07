@@ -61,18 +61,32 @@ enum DayType implements RawEnum {
 }
 
 enum NutritionGoal implements RawEnum {
-  maintain('halten', 'Gewicht halten'),
-  lose('abnehmen', 'Abnehmen'),
-  gain('aufbauen', 'Aufbauen'),
-  recomposition('umformen', 'Umformen (Fett ab, Muskeln auf)');
+  maintain('halten', 'Gewicht halten', 'Halten'),
+  lose('abnehmen', 'Abnehmen', 'Abnehmen'),
+  // Rohwert „aufbauen“ bleibt (Sicherungen, Einstellungen); angezeigt wie im Profil: „Zunehmen“.
+  gain('aufbauen', 'Zunehmen', 'Zunehmen'),
+  recomposition('umformen', 'Umformen (Fett ab, Muskeln auf)', 'Umformen');
 
-  const NutritionGoal(this.rawValue, this.label);
+  const NutritionGoal(this.rawValue, this.label, this.shortLabel);
 
   @override
   final String rawValue;
   final String label;
 
+  /// Kurzform für Auswahlknöpfe.
+  final String shortLabel;
+
   static NutritionGoal? fromRaw(Object? raw) => enumFromRaw(values, raw);
+
+  /// Richtung der Gewichtsänderung: −1 abnehmen (auch Umformen), 0 halten, +1 zunehmen.
+  int get direction => switch (this) {
+    maintain => 0,
+    lose || recomposition => -1,
+    gain => 1,
+  };
+
+  /// Ziele mit wählbarem Tempo bzw. Zielgewicht (Umformen hat ein festes, kleines Defizit).
+  bool get hasPace => this == lose || this == gain;
 
   double get adjustPercent => switch (this) {
     maintain => 0,
@@ -88,6 +102,36 @@ enum NutritionGoal implements RawEnum {
     lose => 2.2,
     recomposition => 2.0,
   };
+}
+
+/// Gewünschtes Tempo beim Ab- oder Zunehmen (Ernährungsziel). Ohne Wahl gilt der Standard des Ziels (`GoalRules`).
+enum WeightPace implements RawEnum {
+  slow('langsam', 'Langsam'),
+  moderate('moderat', 'Moderat'),
+  ambitious('ambitioniert', 'Ambitioniert');
+
+  const WeightPace(this.rawValue, this.label);
+
+  @override
+  final String rawValue;
+  final String label;
+
+  static WeightPace? fromRaw(Object? raw) => enumFromRaw(values, raw);
+
+  /// Tempo in % des Körpergewichts pro Woche (Betrag). Abnehmen 0,25 / 0,5 / 0,75 – ab etwa 0,7 % behielten
+  /// Athleten weniger Muskelmasse (Garthe et al. 2011); Zunehmen 0,25 / 0,35 / 0,5 (Iraki et al. 2019: 0,25–0,5 %).
+  /// Halten und Umformen haben kein wählbares Tempo (`null`).
+  double? percent(NutritionGoal goal) => switch (goal) {
+    NutritionGoal.lose => const [0.25, 0.5, 0.75][index],
+    NutritionGoal.gain => const [0.25, 0.35, 0.5][index],
+    NutritionGoal.maintain || NutritionGoal.recomposition => null,
+  };
+
+  /// Mit Vorzeichen (negativ = abnehmen), wie `NutritionSettings.weeklyWeightChangePercent`.
+  double? weeklyChangePercent(NutritionGoal goal) {
+    final value = percent(goal);
+    return value == null ? null : value * goal.direction;
+  }
 }
 
 enum Diet implements RawEnum {

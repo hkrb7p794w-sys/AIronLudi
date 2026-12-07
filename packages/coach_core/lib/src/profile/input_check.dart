@@ -79,7 +79,7 @@ abstract final class InputCheck {
     final issues = <InputIssue>[];
     final targets = profile.targets;
     if (targets.targetWeightKilograms case final target?) {
-      if (profile.goal.losesWeight && target >= body.weightKilograms) {
+      if (profile.weightGoal.losesWeight && target >= body.weightKilograms) {
         issues.add(
           InputIssue(
             id: 'target-weight-direction',
@@ -90,7 +90,7 @@ abstract final class InputCheck {
           ),
         );
       }
-      if (profile.goal.gainsWeight && target <= body.weightKilograms) {
+      if (profile.weightGoal.gainsWeight && target <= body.weightKilograms) {
         issues.add(
           InputIssue(
             id: 'target-weight-direction',

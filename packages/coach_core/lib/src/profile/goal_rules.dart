@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../nutrition/goal_plan.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../nutrition/weight_trend.dart';
 import 'personalization.dart';
@@ -127,8 +128,11 @@ abstract final class GoalRules {
     return (percent: math.min(math.max(perWeek, 0.1), maxGainPercentPerWeek), capped: perWeek > maxGainPercentPerWeek);
   }
 
-  static GoalAssessment assess(UserProfile profile, BodyProfile body) {
-    final goal = profile.goal;
+  /// Was die App aus dem Ziel macht. Richtung: [UserProfile.weightGoal] (selbst gewähltes Ernährungsziel vor dem
+  /// abgeleiteten). Tempo: aus Zielgewicht und Zeitraum ([GoalTimeline], ab [today]), sonst aus der Tempo-Stufe, sonst
+  /// der Standard – immer im Korridor ([EnergyCorridor]), damit Ziel, Tagesziel und Prognose zusammenpassen.
+  static GoalAssessment assess(UserProfile profile, BodyProfile body, {CalendarDay? today}) {
+    final goal = profile.weightGoal;
     final notes = <String>[];
     final evidence = <String>[];
     GoalAssessment hold(List<String> reasons, [List<String> ids = const []]) => GoalAssessment(
@@ -189,11 +193,37 @@ abstract final class GoalRules {
     }
 
     final target = profile.targets.targetWeightKilograms;
-    final weeks = profile.targets.weeksToTargetWeight;
+    final weeks = profile.targets.weeksToTarget(today);
+    final pace = profile.targets.weightPace;
+    // Tempo im Korridor halten: Was hier steht, plant der Planer auch (sonst vergliche der Verlauf mit einem Tempo,
+    // das nie geplant war).
+    double withinCorridor(NutritionGoal nutritionGoal, double rate) {
+      final paces = EnergyCorridor.paceRange(nutritionGoal, body.weightKilograms);
+      if (rate > paces.max + 1e-9) return paces.max;
+      if (rate < paces.min - 1e-9) return paces.min;
+      return rate;
+    }
+
+    // Zielgewicht mit Zeitraum: Tempo aus dem Zeitplan, Hinweis, wenn er zu schnell oder zu langsam ist.
+    double? timelineRate(NutritionGoal nutritionGoal) {
+      if (target == null || weeks == null) return null;
+      final check = GoalTimeline.check(
+        goal: nutritionGoal,
+        currentKilograms: body.weightKilograms,
+        targetKilograms: target,
+        weeks: weeks,
+        heightCentimeters: body.heightCentimeters,
+        today: today ?? CalendarDay.today(),
+      );
+      if (check == null || check.verdict == TimelineVerdict.wrongDirection) return null;
+      if (check.message.isNotEmpty) notes.add(check.message);
+      return check.plannedWeeklyPercent.abs();
+    }
+
     switch (goal) {
       case FitnessGoal.loseWeight:
         if (target != null && target >= body.weightKilograms) return reachedTarget();
-        var rate = defaultLossPercentPerWeek;
+        var rate = pace?.percent(NutritionGoal.lose) ?? defaultLossPercentPerWeek;
         if (target != null && weeks != null) {
           final targetBody = BodyProfile(
             weightKilograms: target,
@@ -206,20 +236,10 @@ abstract final class GoalRules {
               'Dein Zielgewicht läge unter BMI 18,5. Die App plant daher mit dem Standardtempo und stoppt bei BMI 18,5.',
             );
           } else {
-            final result = weeklyLossPercent(
-              currentKilograms: body.weightKilograms,
-              targetKilograms: target,
-              weeks: weeks,
-            );
-            rate = result.percent;
-            if (result.capped) {
-              notes.add(
-                'Dein Wunschtempo wäre schneller als ${maxLossPercentPerWeek.toInt()} % des Körpergewichts pro Woche. '
-                'Die App begrenzt darauf; das Ziel dauert entsprechend länger.',
-              );
-            }
+            rate = timelineRate(NutritionGoal.lose) ?? rate;
           }
         }
+        rate = withinCorridor(NutritionGoal.lose, rate);
         if (rate > slowLossLimitPercentPerWeek) {
           notes.add(
             'Ab etwa 0,7 % pro Woche behielten Athleten in einer Studie weniger Muskelmasse als bei langsamerem Tempo. '
@@ -249,22 +269,11 @@ abstract final class GoalRules {
         );
       case FitnessGoal.buildMuscle || FitnessGoal.gainWeight:
         if (target != null && target <= body.weightKilograms) return reachedTarget();
-        var rate = goal == FitnessGoal.gainWeight ? maxGainPercentPerWeek : defaultGainPercentPerWeek;
-        if (target != null && weeks != null) {
-          final result = weeklyGainPercent(
-            currentKilograms: body.weightKilograms,
-            targetKilograms: target,
-            weeks: weeks,
-          );
-          rate = result.percent;
-          if (result.capped) {
-            notes.add(
-              'Dein Wunschtempo ist schneller, als der Körper Muskeln aufbaut. Die App begrenzt auf höchstens 0,5 % '
-              'pro Woche.',
-            );
-          }
-        }
-        notes.add('Ein kleiner Überschuss genügt: etwa 300–500 kcal pro Tag zusammen mit konsequentem Krafttraining.');
+        var rate =
+            pace?.percent(NutritionGoal.gain) ??
+            (goal == FitnessGoal.gainWeight ? maxGainPercentPerWeek : defaultGainPercentPerWeek);
+        rate = withinCorridor(NutritionGoal.gain, timelineRate(NutritionGoal.gain) ?? rate);
+        notes.add('Ein kleiner Überschuss genügt: etwa 200–500 kcal pro Tag zusammen mit konsequentem Krafttraining.');
         evidence.addAll(['gain.surplus', 'weightloss.protein']);
         return GoalAssessment(
           nutritionGoal: NutritionGoal.gain,
@@ -301,8 +310,10 @@ abstract final class GoalRules {
         'Studien nach einem Jahr (etwa 7). Es ist ambitioniert; die App zeigt dir den Fortschritt.';
   }
 
-  /// Überträgt das Ergebnis in die Ernährungseinstellungen.
+  /// Überträgt das Ergebnis in die Ernährungseinstellungen. Wechselt die Richtung (z. B. von Abnehmen zu Zunehmen),
+  /// beginnt die Anpassung aus dem Verlauf neu: Sie wurde am alten Tempo gemessen und würde das neue Ziel verfälschen.
   static void apply(GoalAssessment assessment, NutritionSettings settings) {
+    if (assessment.nutritionGoal.direction != settings.goal.direction) settings.energyAdjustmentKilocalories = 0;
     settings
       ..goal = assessment.nutritionGoal
       ..weeklyWeightChangePercent = assessment.weeklyChangePercent
@@ -335,26 +346,36 @@ abstract final class GoalRules {
 
   /// Profil für KI, Export und Anzeige: Ist das Gewichtsziel gesperrt oder erreicht, darf nirgends mehr „Abnehmen“
   /// oder „Überschuss“ als Auftrag stehen.
+  /// Ein selbst gewähltes Ernährungsziel ([UserProfile.weightGoal]) ersetzt das abgeleitete Ziel; ohne Abnehmen
+  /// verschwindet „Fettabbau“ aus den Zielen.
   static UserProfile coachingProfile(UserProfile profile, NutritionSettings nutrition) {
-    final changesWeight = profile.goal.losesWeight || profile.goal.gainsWeight;
+    final weightGoal = profile.weightGoal;
+    final changesWeight = weightGoal.losesWeight || weightGoal.gainsWeight;
     final held =
         profile.mode == ProfileMode.personal &&
         changesWeight &&
         nutrition.goal == NutritionGoal.maintain &&
         nutrition.weeklyWeightChangePercent == null;
-    if (!nutrition.weightTargetsWithheld && !held) return profile;
-    final result = profile.copy()..goal = FitnessGoal.maintain;
+    if (!nutrition.weightTargetsWithheld && !held && weightGoal == profile.goal) return profile;
+    final finalGoal = nutrition.weightTargetsWithheld || held ? FitnessGoal.maintain : weightGoal;
+    final result = profile.copy()..goal = finalGoal;
     final goals = result.goals;
     if (goals != null) {
+      // Ziele, die der Richtung widersprechen, weichen: Fettabbau ohne Abnehmen, Muskelaufbau (Überschuss) ohne
+      // Zunehmen oder Umformen.
+      final keepsFatLoss = finalGoal.losesWeight;
+      final keepsMuscleGain = finalGoal.gainsWeight || finalGoal == FitnessGoal.loseAndBuild;
       var primary = goals.primary;
-      if (primary == TrainingGoal.fatLoss) {
+      if (primary == TrainingGoal.fatLoss && !keepsFatLoss) {
         primary = TrainingGoal.health;
-      } else if (primary == TrainingGoal.muscleGain) {
+      } else if (primary == TrainingGoal.muscleGain && !keepsMuscleGain) {
         primary = TrainingGoal.strength;
       }
       result.goals = goals.copyWith(
         primary: primary,
-        secondary: goals.secondary.where((goal) => goal != TrainingGoal.fatLoss && goal != primary).toList(),
+        secondary: goals.secondary
+            .where((goal) => (keepsFatLoss || goal != TrainingGoal.fatLoss) && goal != primary)
+            .toList(),
       );
     }
     return result;

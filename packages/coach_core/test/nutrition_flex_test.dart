@@ -143,13 +143,13 @@ void main() {
     test('Gramm: genau übernommen, Energie ergibt sich daraus', () {
       final custom = settings(goal: NutritionGoal.maintain)
         ..macroMode = MacroMode.grams
-        ..macros = const MacroGoal(protein: 160, carbs: 300, fat: 80);
+        ..macros = const MacroGoal(protein: 160, carbs: 340, fat: 80);
       final result = targets(custom, plan: run);
       expect(result.customMacros, isTrue);
       expect(result.values[Nutrient.protein], 160);
-      expect(result.values[Nutrient.carbs], 300);
+      expect(result.values[Nutrient.carbs], 340);
       expect(result.values[Nutrient.fat], 80);
-      expect(result.values[Nutrient.kcal], 4 * 160 + 4 * 300 + 9 * 80);
+      expect(result.values[Nutrient.kcal], 4 * 160 + 4 * 340 + 9 * 80);
       expect(result.macroNotes, isEmpty);
     });
 
@@ -169,12 +169,12 @@ void main() {
     test('Ruhetage mit eigenen Werten, sonst gelten die Trainingswerte', () {
       final custom = settings(goal: NutritionGoal.maintain)
         ..macroMode = MacroMode.grams
-        ..macros = const MacroGoal(protein: 160, carbs: 350, fat: 80)
-        ..restDayMacros = const MacroGoal(protein: 160, carbs: 200, fat: 80);
-      expect(targets(custom, plan: run).values[Nutrient.carbs], 350);
-      expect(targets(custom).values[Nutrient.carbs], 200);
+        ..macros = const MacroGoal(protein: 160, carbs: 340, fat: 80)
+        ..restDayMacros = const MacroGoal(protein: 160, carbs: 250, fat: 80);
+      expect(targets(custom, plan: run).values[Nutrient.carbs], 340);
+      expect(targets(custom).values[Nutrient.carbs], 250);
       custom.restDayMacros = null;
-      expect(targets(custom).values[Nutrient.carbs], 350);
+      expect(targets(custom).values[Nutrient.carbs], 340);
     });
 
     test('Schutzgrenzen: Mindestenergie und 20 % Fett bleiben, ohne Gewichtsziele automatisch', () {
@@ -191,10 +191,10 @@ void main() {
       // Genug Energie, aber kaum Fett: Fett auf 20 %, dafür weniger Kohlenhydrate.
       final lowFat = settings(goal: NutritionGoal.maintain)
         ..macroMode = MacroMode.grams
-        ..macros = const MacroGoal(protein: 150, carbs: 450, fat: 20);
+        ..macros = const MacroGoal(protein: 150, carbs: 480, fat: 20);
       final fat = targets(lowFat, plan: run);
       expect(fat.values[Nutrient.fat]! * 9 / fat.values[Nutrient.kcal]!, closeTo(0.2, 0.01));
-      expect(fat.values[Nutrient.carbs]!, lessThan(450));
+      expect(fat.values[Nutrient.carbs]!, lessThan(480));
       expect(fat.macroNotes.single, startsWith('Fett auf '));
 
       final withheld = settings()
