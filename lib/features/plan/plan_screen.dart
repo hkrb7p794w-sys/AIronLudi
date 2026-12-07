@@ -81,6 +81,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
       gymDays: [for (final record in results.$2) record.session.day],
       config: settings.season,
       decisions: settings.competitionDecisions,
+      routines: settings.gym.routines,
     );
   }
 
@@ -380,6 +381,15 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     return reps + weight;
   }
 
+  /// Ziel einer Übung aus dem eigenen Trainingsplan: „2 × 10–12“, „2 × 60 s“, mit Startgewicht.
+  static String routineTarget(RoutineItem item, {List<ExerciseInfo> custom = const []}) {
+    final isTime = ExerciseLibrary.info(item.exerciseID, custom: custom)?.tracking == ExerciseTracking.time;
+    final range = item.lowerReps == item.upperReps ? '${item.upperReps}' : '${item.lowerReps}–${item.upperReps}';
+    final kg = item.weightKg;
+    final weight = kg == null || kg == 0 ? '' : ' · ${GermanFormat.number(kg)} kg';
+    return '${item.sets} × $range${isTime ? ' s' : ''}$weight';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
@@ -387,6 +397,8 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
     final workout = unit.gymWorkout;
+    // Eigener Trainingsplan gleichen Namens ersetzt die Vorlage – aktuell aus den Einstellungen, nicht vom Öffnen.
+    final routine = workout == null ? null : settings.gym.routines.forWorkout(workout);
     final sport = watchSport(unit.kind);
     final loggedIn = ref.watch(garminConnectProvider).isLoggedIn;
     final equipment = SwimStepText.equipment(unit.swimSteps);
@@ -454,6 +466,18 @@ class PlanUnitDetailScreen extends ConsumerWidget {
                     ListTile(dense: true, leading: const Icon(Icons.shopping_bag_outlined), title: Text(item)),
                 ],
               ),
+          ] else if (routine != null) ...[
+            FormSection(
+              header: 'Übungen',
+              footer: 'Aus deinem Trainingsplan „${routine.name}“ (Gym › Trainingspläne).',
+              children: [
+                for (final item in routine.items)
+                  LabeledRow(
+                    label: item.name,
+                    value: routineTarget(item, custom: settings.gym.customExercises),
+                  ),
+              ],
+            ),
           ] else if (workout != null) ...[
             FormSection(
               header: 'Übungen',

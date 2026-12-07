@@ -19,6 +19,9 @@ final class PlanController extends ChangeNotifier {
   SeasonConfig _config = SeasonConfig.standard;
   CompetitionDecisions _decisions = const {};
 
+  /// Eigene Trainingspläne: ersetzen gleichnamige Krafteinheiten des Plans (`PlanRoutines`).
+  List<Routine> _routines = const [];
+
   PlanWeek? get week {
     final weeks = schedule?.weeks ?? const <PlanWeek>[];
     return weekIndex >= 0 && weekIndex < weeks.length ? weeks[weekIndex] : null;
@@ -70,6 +73,7 @@ final class PlanController extends ChangeNotifier {
     required List<CalendarDay> gymDays,
     required SeasonConfig config,
     required CompetitionDecisions decisions,
+    List<Routine> routines = const [],
     DateTime? now,
   }) {
     today = CalendarDay.fromDate(now ?? DateTime.now());
@@ -77,6 +81,7 @@ final class PlanController extends ChangeNotifier {
     _gymDays = gymDays;
     _config = config;
     _decisions = decisions;
+    _routines = routines;
     _rebuild();
   }
 
@@ -95,7 +100,7 @@ final class PlanController extends ChangeNotifier {
     if (schedule == null || week == null) {
       units = const [];
     } else {
-      final planned = schedule.units(week, config: _config, decisions: _decisions);
+      final planned = schedule.units(week, config: _config, routines: _routines, decisions: _decisions);
       units = PlanProgress.mark(planned, week: week, activities: _activities, gymDays: _gymDays);
     }
     notifyListeners();

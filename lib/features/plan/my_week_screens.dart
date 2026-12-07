@@ -304,7 +304,12 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
         const FormSection(children: [ListTile(title: Text('Für die nächste Woche gibt es keinen Saisonplan mehr.'))]),
       ];
     }
-    final units = plan.units(week, config: settings.season, decisions: settings.competitionDecisions);
+    final units = plan.units(
+      week,
+      config: settings.season,
+      routines: settings.gym.routines,
+      decisions: settings.competitionDecisions,
+    );
     final equipment = SwimStepText.equipment(week.ss ?? const []);
     return [
       FormSection(

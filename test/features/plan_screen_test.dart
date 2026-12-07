@@ -74,6 +74,35 @@ void main() {
     expect(find.byType(SeasonOverviewSheet), findsNothing);
   });
 
+  testWidgets('Krafteinheit zeigt den geänderten Trainingsplan statt der Vorlage', (tester) async {
+    final container = await _openPlan(tester, UserProfile.seasonPlan);
+    final push = RoutineTemplates.gymBook.firstWhere((routine) => routine.name == WorkoutNames.push);
+    push.items
+      ..removeWhere((item) => item.exerciseID == 'plank')
+      ..add(RoutineItem.fromExercise(ExerciseLibrary.byID['beinheben']!, sets: 2));
+    final settings = container.read(coachSettingsProvider);
+    settings.gym = settings.gym..routines = [push];
+    final week = _schedule.weeks.firstWhere((week) => week.w == '2026-10-26');
+    // Einheit ohne Routinen aufgebaut: Die Ansicht liest den aktuellen Plan aus den Einstellungen.
+    final unit = _schedule
+        .units(week, config: settings.season)
+        .firstWhere((unit) => unit.kind == PlannedUnitKind.gym && unit.title == WorkoutNames.push);
+    await tester.runAsync(() async {
+      Navigator.of(tester.element(find.byType(PlanScreen))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PlanUnitDetailScreen(unit: unit, week: week),
+        ),
+      );
+    });
+    await tester.pumpAndSettle();
+    final detail = find.byType(PlanUnitDetailScreen);
+    expect(find.descendant(of: detail, matching: find.text('Beinheben')), findsOneWidget);
+    expect(find.descendant(of: detail, matching: find.text('Planks')), findsNothing);
+    expect(find.descendant(of: detail, matching: find.text('2 × 10–15')), findsOneWidget);
+    expect(find.textContaining('Aus deinem Trainingsplan „Push“'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Meine Woche: Tage, Erklärung, Training nachtragen', (tester) async {
     const easyRun = SessionSlot(TrainingSport.run);
     final container = await _openPlan(

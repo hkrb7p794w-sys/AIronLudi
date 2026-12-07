@@ -4,6 +4,7 @@ import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
 import '../gym/gym_plan.dart';
+import '../gym/routine.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 
@@ -282,6 +283,7 @@ final class SeasonSchedule {
     PlanWeek week, {
     required SeasonConfig config,
     GymPlan? gym,
+    List<Routine> routines = const [],
     CompetitionDecisions decisions = const {},
   }) {
     final plan = gym ?? GymPlan.standard;
@@ -335,12 +337,21 @@ final class SeasonSchedule {
     for (final key in const ['push', 'legs', 'pull', 'pp']) {
       final workout = plan.workout(key);
       if (workout == null) continue;
+      // Angepasster Trainingsplan gleichen Namens statt der Vorlage (`PlanRoutines`).
+      final routine = routines.forWorkout(workout);
       units.add(
         PlannedUnit(
-          kind: PlannedUnitKind.gym,
-          title: workout.name,
-          detail: workout.exercises.map((exercise) => exercise.name).join(' · '),
-        )..gymWorkout = workout,
+            kind: PlannedUnitKind.gym,
+            title: workout.name,
+            detail: [
+              if (routine != null)
+                for (final item in routine.items) item.name
+              else
+                for (final exercise in workout.exercises) exercise.name,
+            ].join(' · '),
+          )
+          ..gymWorkout = workout
+          ..gymRoutine = routine,
       );
     }
     return units;
@@ -514,6 +525,9 @@ final class PlannedUnit {
   /// Kürzel des Zwift-Workouts (`Z01` … `Z15`, `RAMP`)
   String? zwiftCode;
   Workout? gymWorkout;
+
+  /// Eigener Trainingsplan, der die Einheit des Plans ersetzt (gleicher Name, siehe `PlanRoutines`).
+  Routine? gymRoutine;
   bool done = false;
 
   String get id => '${kind.rawValue}-$title';
@@ -533,6 +547,7 @@ final class PlannedUnit {
     ..swimMeters = swimMeters
     ..zwiftCode = zwiftCode
     ..gymWorkout = gymWorkout
+    ..gymRoutine = gymRoutine
     ..done = done;
 
   @override
