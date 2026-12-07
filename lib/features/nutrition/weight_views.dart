@@ -490,6 +490,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
   Widget _forecastSection(GoalForecastResult forecast) {
     final balance = forecast.dailyBalance;
     final colors = AppColors.of(context);
+    final reduced = GoalForecast.reducedNote(forecast);
     return FormSection(
       header: 'Prognose mit deinen Tageszielen',
       footer:
@@ -497,8 +498,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           'ab, 0,5 % zu, nie unter BMI 18,5 (${GermanFormat.number(forecast.floorKilograms)} kg). 7.700 kcal je kg '
           'sind eine Näherung – Wasser und Anpassung des Stoffwechsels verschieben den Verlauf, deshalb steuert die App '
           'anhand deiner Wägungen nach.'
-          '${forecast.reducedDays > 0 ? ' An ${forecast.reducedDays} Tagen mit Training ist das Defizit kleiner oder '
-                    'entfällt.' : ''}',
+          '${reduced == null ? '' : ' $reduced'}',
       children: [
         ListTile(title: Text(GoalForecast.sentence(forecast))),
         LabeledRow(label: 'Ziel', value: forecast.goal.shortLabel),

@@ -22,6 +22,7 @@ import 'package:aironludi/features/game/game_views.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
+import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
@@ -316,6 +317,38 @@ final shots = <Shot>[
     await tab(t, 'Ernährung');
     await push(t, find.byType(NutritionScreen), const NutritionSettingsScreen());
   }),
+  // Ernährungsziel über die Fahne in der Kopfzeile (Rückmeldung vom 06.12.2026).
+  Shot('57-ernaehrungsziel', (t) async {
+    await tab(t, 'Ernährung');
+    await t.tap(find.byTooltip('Ernährungsziel anpassen').first);
+    await settle(t);
+    await settle(t);
+  }, long: true),
+  // Zieldatum zu knapp: Hinweis mit realistischem Zeitraum.
+  Shot('58-ernaehrungsziel-zieldatum', (t) async {
+    await tab(t, 'Ernährung');
+    await t.tap(find.byTooltip('Ernährungsziel anpassen').first);
+    await settle(t);
+    final list = find.descendant(of: find.byType(NutritionGoalScreen), matching: find.byType(Scrollable)).first;
+    Future<void> tapIn(Finder target) async {
+      await t.scrollUntilVisible(target, 150, scrollable: list, maxScrolls: 40);
+      // Mittig statt an die Oberkante: dort läge das Ziel unter der durchscheinenden Kopfzeile.
+      await Scrollable.ensureVisible(t.element(target), alignment: 0.5);
+      await t.pump();
+      await t.tap(target, warnIfMissed: false);
+      await settle(t);
+    }
+
+    await tapIn(find.text('Abnehmen'));
+    final field = find.widgetWithText(TextField, 'optional');
+    await t.scrollUntilVisible(field, 150, scrollable: list, maxScrolls: 40);
+    await t.enterText(field, '66');
+    await tapIn(find.text('Zieldatum'));
+    await tapIn(find.text('8 Wochen'));
+    // Zurück zum Anfang des Abschnitts.
+    await t.drag(list, const Offset(0, 3000));
+    await settle(t);
+  }, long: true),
 ];
 
 String _path(Device device, Look look, String name) =>

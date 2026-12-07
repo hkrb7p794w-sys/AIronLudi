@@ -232,9 +232,8 @@ abstract final class GoalTimeline {
                 '(${GermanFormat.number(_round2(paces.max))} % pro Woche) baut vor allem Fett auf';
       message =
           '$need $limit. Realistisch sind etwa ${realistic ?? fastest} Wochen'
-          '${realistic == null ? '' : ' (bis ${GermanFormat.date(today.adding(realistic * 7))})'}'
-          '${fastest != null && fastest != realistic ? ', frühestens $fastest Wochen' : ''}. Die App begrenzt auf das '
-          'höchste gesunde Tempo.';
+          '${realistic == null ? '' : ' (bis ${GermanFormat.date(today.adding(realistic * 7))})'}. Die App begrenzt auf '
+          'das höchste gesunde Tempo; wann du damit am Ziel bist, zeigt die Vorschau.';
     } else if (magnitude < paces.min - 1e-9) {
       verdict = TimelineVerdict.tooSlow;
       message =
@@ -317,7 +316,8 @@ final class GoalForecastResult {
   /// Untergrenze (BMI 18,5).
   final double floorKilograms;
 
-  /// Tage der Woche mit kleinerem oder ohne Defizit (moderate und harte Trainingstage, „fuel for the work“).
+  /// Tage der Woche mit kleinerem oder ohne Defizit: moderate und harte Trainingstage („fuel for the work“) und Tage,
+  /// an denen eine Untergrenze (Grundumsatz, 30 kcal/kg fettfreie Masse) das Defizit verkleinert.
   final int reducedDays;
 
   /// Eine Untergrenze (Grundumsatz, Energieverfügbarkeit) hob das Ziel über den Bedarf: kein Defizit möglich.
@@ -386,7 +386,9 @@ abstract final class GoalForecast {
       weeksToTarget: weeksToTarget,
       targetDay: weeksToTarget == null ? null : today.adding(weeksToTarget * 7),
       floorKilograms: floor,
-      reducedDays: goal.direction < 0 ? week.where((day) => day.dayType.goalScale < 1).length : 0,
+      reducedDays: goal.direction < 0
+          ? week.where((day) => day.dayType.goalScale < 1 || day.energyAvailabilityFloorApplied).length
+          : 0,
       safetyLimited: week.any((day) => day.safetyLimited),
     );
   }
@@ -425,6 +427,23 @@ abstract final class GoalForecast {
   }
 
   /// Ein Satz zum Verlauf, z. B. „Etwa +0,3 kg pro Woche – in 8 Wochen etwa 87,4 kg.“
+  /// Warum der Schnitt unter dem gewählten Tempo liegt (nur beim Ab-/Umformen), sonst `null`.
+  static String? reducedNote(GoalForecastResult result) {
+    final days = result.reducedDays;
+    if (days == 0) return null;
+    return '${days >= 7 ? 'An allen Tagen' : 'An $days ${days == 1 ? 'Tag' : 'Tagen'}'} ist das Defizit kleiner oder '
+        'entfällt (Energie fürs Training, Mindestenergie) – deshalb liegt der Schnitt unter dem gewählten Tempo.';
+  }
+
+  /// Hinweis, wenn die Tagesziele das Zielgewicht deutlich später erreichen als am gewählten Zieldatum [chosen] – damit
+  /// „Passt“ beim Zieldatum und das Datum der Vorschau sich nicht widersprechen. `null`, wenn es zusammenpasst.
+  static String? lateNote(GoalForecastResult result, {required CalendarDay chosen}) {
+    final (target, day) = (result.target, result.targetDay);
+    if (target == null || day == null || chosen.daysUntil(day) <= 7) return null;
+    return 'Mit diesen Tageszielen bist du etwa am ${GermanFormat.date(day)} bei ${GermanFormat.decimal(target)} kg – '
+        'später als gewählt: Energie fürs Training und Untergrenzen verkleinern das Defizit an manchen Tagen.';
+  }
+
   static String sentence(GoalForecastResult result) {
     final change = result.weeklyKilograms;
     final eight = result.points.firstWhere((point) => point.weeks == 8, orElse: () => result.points.last);
