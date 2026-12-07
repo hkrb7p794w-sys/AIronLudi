@@ -6,6 +6,7 @@ import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import 'exercise_catalog.dart';
 import 'exercise_library.dart';
+import 'gym_plan.dart';
 import 'gym_tools.dart';
 import 'workout_names.dart';
 
@@ -199,6 +200,22 @@ extension RoutineRanges on List<Routine> {
     for (final item in expand((routine) => routine.items)) item.exerciseID: item.repRange,
   };
 }
+
+/// Eigene Trainingspläne vor dem eingebauten Saisonplan: Wer eine Einheit des Plans (z. B. „Push“) unter
+/// „Trainingspläne“ anpasst, bekommt beim Start, in der Vorschau und im Wochenplan genau diesen Plan – nicht mehr die
+/// Vorlage. Zugeordnet wird über den Namen (Groß-/Kleinschreibung und frühere Namen wie „Push A“ egal); der erste
+/// passende Plan mit Übungen gilt.
+extension PlanRoutines on List<Routine> {
+  Routine? forWorkout(Workout workout) {
+    final name = _planName(workout.name);
+    for (final routine in this) {
+      if (routine.items.isNotEmpty && _planName(routine.name) == name) return routine;
+    }
+    return null;
+  }
+}
+
+String _planName(String name) => WorkoutNames.canonical(name.trim()).trim().toLowerCase();
 
 /// Vorschläge für Routinen nach Profil, Anzahl der Krafttage und Ausstattung.
 ///

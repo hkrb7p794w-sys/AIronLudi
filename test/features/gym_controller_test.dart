@@ -78,6 +78,46 @@ void main() {
     expect(curl.sets.first.reps, 12);
   });
 
+  test('angepasster Trainingsplan ersetzt die Vorlage beim Start (Push ohne Planks, mit Beinheben)', () {
+    // Montag, 19.10.2026: laut Plan Push.
+    final monday = DateTime(2026, 10, 19, 12);
+    final gym = controller();
+    gym.update(sessions: const [], activities: const [], days: const [], now: monday);
+    final workout = gym.todayWorkout!;
+    expect(workout.key, 'push');
+
+    // Ohne eigenen Plan: Vorlage mit Planks.
+    gym.startWorkout(workout, now: monday);
+    expect(gym.active!.exercises.map((exercise) => exercise.exerciseID), contains('plank'));
+    gym.cancelActive();
+
+    // Push unter „Trainingspläne“ geändert: Planks raus, Beinheben als letzte Übung.
+    final push = RoutineTemplates.gymBook.firstWhere((routine) => routine.name == WorkoutNames.push);
+    push.items
+      ..removeWhere((item) => item.exerciseID == 'plank')
+      ..add(RoutineItem.fromExercise(ExerciseLibrary.byID['beinheben']!, sets: 2));
+    final pull = RoutineTemplates.gymBook.firstWhere((routine) => routine.name == WorkoutNames.pull);
+    final settings = GymSettings()..routines = [pull, push];
+    gym.update(sessions: const [], activities: const [], days: const [], gym: settings, now: monday);
+    expect(gym.routineFor(workout), same(push));
+
+    gym.startWorkout(gym.todayWorkout!, now: monday);
+    final active = gym.active!;
+    expect(active.exercises.map((exercise) => exercise.exerciseID), [for (final item in push.items) item.exerciseID]);
+    expect(active.exercises.map((exercise) => exercise.exerciseID), isNot(contains('plank')));
+    expect(active.exercises.last.exerciseID, 'beinheben');
+    expect(active.exercises.last.sets, hasLength(2));
+    // Schlüssel des Plans: Vergleich mit dem letzten Push und Wochenplan passen weiter.
+    expect(active.workoutKey, 'push');
+    expect(active.title, WorkoutNames.push);
+    gym.cancelActive();
+
+    // Andere Einheiten ohne eigenen Plan gleichen Namens bleiben die Vorlage.
+    gym.startWorkout(gym.plan.workout('legs')!, now: monday);
+    expect(gym.active!.workoutKey, 'legs');
+    expect(gym.active!.exercises.first.exerciseID, 'beinbeugen');
+  });
+
   test('Beenden speichert erledigte Sätze und trägt in Health ein', () async {
     final gym = controller();
     gym.update(sessions: const [], activities: const [], days: const [], now: now);

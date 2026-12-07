@@ -337,6 +337,8 @@ class _TodaySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final workout = gym.todayWorkout;
+    // Angepasster Trainingsplan gleichen Namens: dessen Übungen zeigen und starten (`GymController.startWorkout`).
+    final routine = workout == null ? null : gym.routineFor(workout);
     final theme = Theme.of(context);
     final week = [for (final item in gym.weekPlan) '${_day(item.day)}: ${item.workout.name}${item.done ? ' ✓' : ''}'];
     return FormSection(
@@ -352,7 +354,12 @@ class _TodaySection extends StatelessWidget {
               children: [
                 Text(workout.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                 Text(
-                  workout.exercises.map((exercise) => exercise.name).join(' · '),
+                  [
+                    if (routine != null)
+                      for (final item in routine.items) item.name
+                    else
+                      for (final exercise in workout.exercises) exercise.name,
+                  ].join(' · '),
                   style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 if (gym.recovered == false)

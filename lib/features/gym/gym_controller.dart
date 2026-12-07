@@ -178,8 +178,18 @@ final class GymController extends ChangeNotifier {
 
   // Laufende Einheit
 
-  /// Startet eine Einheit aus dem Plan, vorbefüllt mit den letzten Werten bzw. der Progression.
+  /// Eigener Trainingsplan, der die Einheit des Plans ersetzt (gleicher Name, siehe `PlanRoutines`): Wer z. B. „Push“
+  /// unter „Trainingspläne“ anpasst, trainiert genau diesen Plan, nicht die Vorlage.
+  Routine? routineFor(Workout workout) => gym.routines.forWorkout(workout);
+
+  /// Startet eine Einheit aus dem Plan, vorbefüllt mit den letzten Werten bzw. der Progression. Gibt es einen
+  /// angepassten Trainingsplan gleichen Namens, startet dieser (Übungen, Sätze, Pausen, Supersätze); der Schlüssel
+  /// bleibt der des Plans, damit der Vergleich mit der letzten gleichen Einheit weiter passt.
   void startWorkout(Workout workout, {DateTime? now}) {
+    if (routineFor(workout) case final routine?) {
+      startRoutine(routine, now: now, workoutKey: workout.key);
+      return;
+    }
     final exercises = [
       for (final planned in workout.exercises)
         () {
@@ -208,8 +218,9 @@ final class GymController extends ChangeNotifier {
     _setActive(GymSession(workoutKey: workout.key, title: workout.name, start: _now(now), exercises: exercises));
   }
 
-  /// Startet eine eigene Routine, vorbefüllt mit den letzten Werten bzw. der Progression.
-  void startRoutine(Routine routine, {DateTime? now}) {
+  /// Startet eine eigene Routine, vorbefüllt mit den letzten Werten bzw. der Progression. [workoutKey]: Schlüssel
+  /// der Einheit, wenn die Routine eine Einheit des Plans ersetzt (sonst der der Routine).
+  void startRoutine(Routine routine, {DateTime? now, String? workoutKey}) {
     final exercises = [
       for (final item in routine.items)
         () {
@@ -244,7 +255,12 @@ final class GymController extends ChangeNotifier {
       }
     }
     _setActive(
-      GymSession(workoutKey: 'routine-${routine.id}', title: routine.name, start: _now(now), exercises: exercises),
+      GymSession(
+        workoutKey: workoutKey ?? RoutineRotation.key(routine),
+        title: routine.name,
+        start: _now(now),
+        exercises: exercises,
+      ),
     );
   }
 

@@ -15,8 +15,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 
+/// „Push“ wie aus GymBook übernommen, unter „Trainingspläne“ geändert: Planks raus, Beinheben als letzte Übung.
+Routine editedPush() {
+  final push = RoutineTemplates.gymBook.firstWhere((routine) => routine.name == WorkoutNames.push);
+  push.items
+    ..removeWhere((item) => item.exerciseID == 'plank')
+    ..add(RoutineItem.fromExercise(ExerciseLibrary.byID['beinheben']!, sets: 2));
+  return push;
+}
+
 void main() {
-  Future<ProviderContainer> openGym(WidgetTester tester, {List<GymSession> sessions = const []}) async {
+  Future<ProviderContainer> openGym(
+    WidgetTester tester, {
+    List<GymSession> sessions = const [],
+    ProfileMode mode = ProfileMode.personal,
+    List<Routine>? routines,
+  }) async {
     // Bildschirm in iPhone-Größe, damit Ziffernblock und Pausenfeld ganz sichtbar sind.
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -30,11 +44,9 @@ void main() {
     }
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
-    container.read(coachSettingsProvider).profile = UserProfile(
-      mode: ProfileMode.personal,
-      onboardingDone: true,
-      sports: const [TrainingSport.strength],
-    );
+    final settings = container.read(coachSettingsProvider);
+    settings.profile = UserProfile(mode: mode, onboardingDone: true, sports: const [TrainingSport.strength]);
+    if (routines != null) settings.gym = settings.gym..routines = routines;
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.pumpAndSettle();
@@ -45,6 +57,26 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
+
+  testWidgets('Saisonplan: Push startet mit dem geänderten Trainingsplan, nicht mit der Vorlage', (tester) async {
+    final container = await openGym(tester, mode: ProfileMode.season, routines: [editedPush()]);
+    expect(find.byType(GymScreen), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Andere Einheit starten'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Andere Einheit starten'));
+    await tester.pumpAndSettle();
+    // Eintrag im Menü (liegt über der Liste, die heute vielleicht auch „Push“ zeigt).
+    await tester.tap(find.text(WorkoutNames.push).last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+    final active = container.read(gymControllerProvider).active!;
+    expect(active.workoutKey, 'push');
+    expect(active.exercises.map((exercise) => exercise.exerciseID), isNot(contains('plank')));
+    expect(active.exercises.last.exerciseID, 'beinheben');
+    expect(tester.takeException(), isNull);
+    container.read(gymControllerProvider).cancelActive();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('laufende Einheit: Satz erledigt, Pause mit RIR, Ziffernblock, Liste, beenden', (tester) async {
     final container = await openGym(tester);

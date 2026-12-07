@@ -2455,3 +2455,21 @@ in der Claude-App landet.
   großer Anfrage, falschem Bildformat und Zeitüberschreitung (das läge an der Anfrage bzw. hieße doppelt warten), nie
   beim Verbindungstest. Das ersetzt für diesen Fall „kein Ausweichen“ aus „Eigener Claude-Key“; wer nur Claude will,
   schaltet es aus.
+
+## 2026-12-07 – Geänderter Trainingsplan gilt auch beim Start aus dem Saisonplan
+
+Rückmeldung des Nutzers: Unter „Trainingspläne“ war „Push“ geändert (Planks raus, Beinheben als letzte Übung), beim
+Start kam aber immer wieder die alte Einheit mit Planks. Ursache: Im Saisonplan-Modus starteten „Einheit starten“
+(Gym), „Andere Einheit starten“, die Schnellaktion „Training starten“, Widget und Link die eingebaute Vorlage aus
+`GymPlan.standard`; die eigenen Trainingspläne (`gym.routines`) galten nur beim Start aus der Liste „Trainingspläne“
+und im persönlichen Modus. Die Abweichung vom bisherigen (portierten) Verhalten ist gewollt.
+
+- **Eigener Plan vor Vorlage** (`PlanRoutines.forWorkout`): Gibt es einen Trainingsplan mit dem Namen einer Einheit
+  des Plans (Push, Pull, Lower, Pull & Push; Groß-/Kleinschreibung und frühere Namen wie „Push A“ egal), startet
+  `GymController.startWorkout` diesen – mit seinen Übungen, Sätzen, Pausen und Supersätzen. Der erste passende Plan
+  mit Übungen gilt; andere Namen (z. B. „Push (Brust, Schultern, Trizeps)“ aus den Vorschlägen) ersetzen nichts.
+- **Schlüssel bleibt der des Plans** (`workoutKey` `push` usw. statt `routine-<id>`): So vergleicht der Abschluss
+  weiter mit dem letzten Push, und der Wochenplan bleibt wie bisher.
+- **Anzeige passt dazu:** Die Karte „Heute“ im Gym, die Wochenübersicht („Meine Woche“, Saisonplan, über
+  `SeasonSchedule.units(routines:)` und `PlannedUnit.gymRoutine`) und das Detail einer Krafteinheit zeigen die Übungen
+  des eigenen Plans (Detail mit dem Hinweis „Aus deinem Trainingsplan …“), sonst wie bisher die Vorlage.
