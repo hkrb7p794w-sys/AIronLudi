@@ -242,7 +242,7 @@ abstract final class GoalRules {
         rate = withinCorridor(NutritionGoal.lose, rate);
         if (rate > slowLossLimitPercentPerWeek) {
           notes.add(
-            'Ab etwa 0,7 % pro Woche behielten Athleten in einer Studie weniger Muskelmasse als bei langsamerem Tempo. '
+            'Ab etwa 0,7 % pro Woche geht beim Abnehmen eher Muskelmasse verloren als bei langsamerem Tempo. '
             'Etwa 0,5 % pro Woche sind ein guter Standard.',
           );
         }

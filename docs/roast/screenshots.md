@@ -256,3 +256,19 @@ Ganze Seite: <img src="screenshots/iphone15/hell/51-fuel-planner-lang.png" width
 |---|---|---|---|---|---|
 | <img src="screenshots/iphone15/hell/56-ernaehrung-uebersicht.png" width="140"> | <img src="screenshots/iphone15/dunkel/56-ernaehrung-uebersicht.png" width="140"> | <img src="screenshots/iphone15/grossschrift/56-ernaehrung-uebersicht.png" width="140"> | <img src="screenshots/android-klein/hell/56-ernaehrung-uebersicht.png" width="140"> | <img src="screenshots/android-klein/dunkel/56-ernaehrung-uebersicht.png" width="140"> | <img src="screenshots/android-klein/grossschrift/56-ernaehrung-uebersicht.png" width="140"> |
 
+## 57-ernaehrungsziel
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/57-ernaehrungsziel.png" width="140"> | <img src="screenshots/iphone15/dunkel/57-ernaehrungsziel.png" width="140"> | <img src="screenshots/iphone15/grossschrift/57-ernaehrungsziel.png" width="140"> | <img src="screenshots/android-klein/hell/57-ernaehrungsziel.png" width="140"> | <img src="screenshots/android-klein/dunkel/57-ernaehrungsziel.png" width="140"> | <img src="screenshots/android-klein/grossschrift/57-ernaehrungsziel.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/57-ernaehrungsziel-lang.png" width="220">
+
+## 58-ernaehrungsziel-zieldatum
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/58-ernaehrungsziel-zieldatum.png" width="140"> | <img src="screenshots/iphone15/dunkel/58-ernaehrungsziel-zieldatum.png" width="140"> | <img src="screenshots/iphone15/grossschrift/58-ernaehrungsziel-zieldatum.png" width="140"> | <img src="screenshots/android-klein/hell/58-ernaehrungsziel-zieldatum.png" width="140"> | <img src="screenshots/android-klein/dunkel/58-ernaehrungsziel-zieldatum.png" width="140"> | <img src="screenshots/android-klein/grossschrift/58-ernaehrungsziel-zieldatum.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/58-ernaehrungsziel-zieldatum-lang.png" width="220">
+

@@ -212,7 +212,10 @@ void main() {
       expect(check.realisticDay, monday.adding(25 * 7));
       expect(check.fastestWeeks, lessThan(25));
       expect(check.message, contains('Realistisch sind etwa 25 Wochen (bis 24.05.2027)'));
-      expect(check.message, contains('begrenzt'));
+      expect(check.message, contains('begrenzt auf das höchste gesunde Tempo'));
+      // Kein „frühestens“: Untergrenzen und Trainingstage können das Defizit verkleinern – wann die Person ankommt,
+      // sagt die Vorschau aus den echten Tageszielen.
+      expect(check.message, isNot(contains('frühestens')));
     });
 
     test('zu langsam: Mindesttempo, früher am Ziel', () {
@@ -302,6 +305,31 @@ void main() {
       final training = forecast(NutritionGoal.lose, days);
       final resting = forecast(NutritionGoal.lose, rest);
       expect(training.weeklyKilograms, greaterThanOrEqualTo(resting.weeklyKilograms));
+    });
+
+    test('Untergrenze verkleinert das Defizit: zählt mit, Hinweis und späteres Ankommen als gewählt', () {
+      // Sitzend (1,4) und höchstes Tempo: 30 kcal/kg fettfreie Masse lassen weniger als 700 kcal Defizit zu.
+      final days = week(tester(goal: NutritionGoal.lose, weeklyChange: -1, activityFactor: 1.4), training: false);
+      expect(days.every((day) => day.energyAvailabilityFloorApplied), isTrue);
+      final result = forecast(NutritionGoal.lose, days, target: 80);
+      expect(result.dailyBalance, greaterThan(-700));
+      expect(result.reducedDays, 7);
+      expect(GoalForecast.reducedNote(result), startsWith('An allen Tagen ist das Defizit kleiner'));
+      final late = GoalForecast.lateNote(result, chosen: monday.adding(8 * 7));
+      expect(late, contains('später als gewählt'));
+      expect(late, contains(GermanFormat.date(result.targetDay!)));
+      // Kommt die Person rechtzeitig an, gibt es keinen Hinweis.
+      expect(GoalForecast.lateNote(result, chosen: result.targetDay!), isNull);
+      expect(GoalForecast.lateNote(result, chosen: monday.adding(52 * 7)), isNull);
+    });
+
+    test('ohne verkleinerte Tage kein Hinweis; Halten zählt nie', () {
+      final days = week(tester(goal: NutritionGoal.lose, weeklyChange: -0.5), training: false);
+      final result = forecast(NutritionGoal.lose, days);
+      expect(result.reducedDays, 0);
+      expect(GoalForecast.reducedNote(result), isNull);
+      final maintain = forecast(NutritionGoal.maintain, week(tester(goal: NutritionGoal.maintain, weeklyChange: null)));
+      expect(maintain.reducedDays, 0);
     });
   });
 

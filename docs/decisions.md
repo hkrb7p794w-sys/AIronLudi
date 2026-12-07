@@ -2358,10 +2358,28 @@ ließ sich nur im Profil-Assistenten ändern. Neu (Abweichung von Swift, alles i
 - **Oberfläche:** neuer Bildschirm „Ernährungsziel“ (`NutritionGoalScreen`): Ziel, Zielgewicht, Tempo oder Zieldatum
   (8/12/16/24 Wochen), Prüfung mit „Realistisches Datum übernehmen“, Vorschau mit Bedarf, Ø Tagesziel, Bilanz, Makros
   und Verlauf, Alltagsfaktor mit Hinweis auf doppelt gezähltes Training (über 1,6), Anpassung zurücksetzen, Link zu
-  Makrozielen und Körperwerten; erst „Übernehmen“ speichert. Erreichbar über die Fahne in der Kopfzeile des Reiters
+  Makrozielen und Körperwerten; erst „Sichern“ speichert. Erreichbar über die Fahne in der Kopfzeile des Reiters
   Ernährung, die erste Zeile der Tagesziel-Karte („Heute 300 kcal über deinem Bedarf“), Einstellungen › Ernährung und
   den Gewichtsverlauf. Im Saisonplan schreibt er Ziel und Tempo direkt in die Ernährung (bisher Auswahlliste).
 - `NutritionGoal.gain` heißt in der Anzeige „Zunehmen“ wie im Profil (Rohwert `aufbauen` bleibt).
 
 Nicht geändert: Doppelte Aktivitäten aus mehreren Quellen werden schon zusammengeführt (`ActivityMerge`,
 `StrengthDuplicates`); der Alltagsfaktor bleibt zwischen 1,2 und 2,0.
+
+## 2026-12-07 – Ernährungsziel: Die Vorschau bestimmt das Datum
+
+Die Sichtprüfung des neuen Bildschirms (Prüfstand 57/58) zeigte einen Widerspruch: Bei zu knappem Zieldatum versprach
+die Zeitplan-Prüfung „frühestens 14 Wochen“ mit 700 kcal Defizit, die Vorschau darunter kam mit Ø 490 kcal aber erst
+nach etwa 20 Wochen an. Ursache: Die Untergrenze für die Energieverfügbarkeit (30 kcal/kg fettfreie Masse, Grundumsatz)
+und Trainingstage („fuel for the work“) verkleinern das Defizit; `GoalTimeline` rechnet nur mit dem Korridor.
+
+- Die Vorschau aus den echten Tageszielen (`GoalForecast`) ist die einzige Quelle für Termine. Der Hinweis „zu schnell“
+  nennt den realistischen Zeitraum (moderates Tempo), aber kein „frühestens“ mehr und verweist für das Ankommen auf die
+  Vorschau.
+- `GoalForecastResult.reducedDays` zählt auch Tage, an denen eine Untergrenze das Defizit verkleinert;
+  `GoalForecast.reducedNote` erklärt es in Vorschau und Gewichtsverlauf.
+- „Passt“ beim Zieldatum, aber die Tagesziele kommen mehr als eine Woche später an: `GoalForecast.lateNote` sagt es in
+  der Vorschau („… später als gewählt …“).
+- Kleinigkeiten: Knopf und Kopfzeile heißen „Sichern“ (der Titel bleibt bei großer Schrift ganz), beim Halten steht
+  „Bilanz – ausgeglichen“ ohne drei gleiche Verlaufszeilen, und der Hinweis zum Abnehmtempo nennt keine Studie mehr
+  (keine Quellen in der UI).
