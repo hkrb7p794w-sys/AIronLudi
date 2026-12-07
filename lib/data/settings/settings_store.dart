@@ -108,6 +108,9 @@ abstract final class SettingsKeys {
 
   /// Hinweis „Freunde sehen deine Trainings nicht“ im Verlauf weggeklickt.
   static const socialAutoShareHintDismissed = 'social.autoShareHintDismissed';
+
+  /// „Alle Werte teilen“ aus: Freunde sehen nur die Eckdaten eines Trainings (Standard: alle Werte, seit 06.12.2026).
+  static const socialShareSummaryOnly = 'social.shareSummaryOnly';
   static const backupLastAuto = 'backup.lastAuto';
   static const backupLastError = 'backup.lastError';
   static const backupFolder = 'backup.folder';

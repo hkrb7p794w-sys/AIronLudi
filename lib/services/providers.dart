@@ -35,6 +35,7 @@ import 'reminders/reminder_service.dart';
 import 'social/game_service.dart';
 import 'social/league_service.dart';
 import 'social/social_auto_share.dart';
+import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
 import 'speech/dictation.dart';
 import 'update/app_update_service.dart';
@@ -122,6 +123,7 @@ final socialServiceProvider = ChangeNotifierProvider<SocialService>(
     ai: ref.watch(aiClientProvider),
     account: ref.watch(accountServiceProvider),
     sharedPosts: SharedPostStore(ref.watch(settingsStoreProvider)),
+    settings: ref.watch(settingsStoreProvider),
   ),
 );
 
@@ -132,6 +134,7 @@ final socialAutoShareProvider = Provider<SocialAutoShare>(
     social: ref.watch(socialServiceProvider),
     activities: ref.watch(activityRepositoryProvider),
     gym: ref.watch(gymRepositoryProvider),
+    details: SocialDetailSource(ref.watch(garminSyncServiceProvider).reportStore),
   ),
 );
 

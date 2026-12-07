@@ -12,6 +12,7 @@ import '../../ui/components.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../account/account_views.dart';
+import '../activities/activity_detail_screen.dart';
 import '../game/game_views.dart';
 import '../nutrition/meal_share_views.dart';
 
@@ -356,21 +357,145 @@ class ReactionSummary extends StatelessWidget {
   }
 }
 
-/// Ein Beitrag mit allen Reaktionen und dem Weg zu den Kommentaren.
-class PostDetailScreen extends ConsumerWidget {
+/// Ein Beitrag mit allen Reaktionen und dem Weg zu den Kommentaren. Hat die Person ein Training mit allen Werten geteilt,
+/// folgt darunter dieselbe Detailansicht wie bei eigenen Aktivitäten (Übersicht, Karte, Verlauf, Runden, Kennzahlen)
+/// bzw. bei Krafteinheiten alle Sätze.
+class PostDetailScreen extends ConsumerStatefulWidget {
   const PostDetailScreen({super.key, required this.post});
 
   final SocialPost post;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PostDetailScreen> createState() => _PostDetailScreenState();
+}
+
+class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
+  WorkoutDetail? _detail;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (!widget.post.hasDetail) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final detail = await ref.read(socialServiceProvider).detail(widget.post);
+      if (mounted) setState(() => _detail = detail);
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = _errorText(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = widget.post;
     // Nach einer Reaktion aktualisiert der Dienst den Beitrag im Feed: den aktuellen Stand anzeigen.
     final current = ref.watch(socialServiceProvider).feed.where((item) => item.id == post.id).firstOrNull ?? post;
     return Scaffold(
       appBar: AppBar(title: Text(current.mine ? 'Dein Beitrag' : current.author.displayName)),
-      body: ListView(children: [PostCard(post: current)]),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          PostCard(post: current),
+          if (current.kind == SocialPostKind.workout) ..._details(current),
+        ],
+      ),
     );
   }
+
+  List<Widget> _details(SocialPost post) {
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    if (_loading) {
+      return const [
+        FormSection(
+          children: [
+            ListTile(
+              leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              title: Text('Werte werden geladen …'),
+            ),
+          ],
+        ),
+      ];
+    }
+    if (_error case final error?) {
+      return [
+        FormSection(
+          footer: 'Die Werte des Trainings konnten nicht geladen werden ($error). Prüfe die Verbindung.',
+          children: [
+            ListTile(
+              leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
+              title: const Text('Erneut versuchen'),
+              textColor: Theme.of(context).colorScheme.primary,
+              onTap: _load,
+            ),
+          ],
+        ),
+      ];
+    }
+    final detail = _detail;
+    if (detail == null || detail.isEmpty) {
+      return [
+        FormSection(
+          children: [
+            ListTile(
+              leading: Icon(Icons.info_outline, color: secondary),
+              title: Text(
+                post.mine
+                    ? 'Für diesen Beitrag hast du nur die Eckdaten geteilt.'
+                    : '${post.author.displayName} hat für dieses Training nur die Eckdaten geteilt. Alle Werte '
+                          'erscheinen bei Trainings, die mit einer aktuellen App-Version geteilt werden.',
+                style: AppText.footnote(context).copyWith(color: secondary),
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
+    final exercises = [for (final exercise in detail.exercises) SharedExercisesSection(exercise: exercise)];
+    final activity = detail.activity;
+    if (activity == null) return exercises;
+    return [
+      ActivityDetailContent(
+        activity: activity,
+        report: detail.report,
+        route: [for (final point in detail.route) (latitude: point.latitude, longitude: point.longitude)],
+        afterHeader: exercises,
+        showsMissing: false,
+      ),
+    ];
+  }
+}
+
+/// Sätze einer geteilten Übung wie in der eigenen Einheit (`SessionDetailScreen`).
+class SharedExercisesSection extends StatelessWidget {
+  const SharedExercisesSection({super.key, required this.exercise});
+
+  final SharedExercise exercise;
+
+  @override
+  Widget build(BuildContext context) => FormSection(
+    header: exercise.name,
+    children: [
+      for (final (index, set) in exercise.sets.indexed)
+        LabeledRow(
+          label: set.kind == SetKind.working ? 'Satz ${index + 1}' : 'Satz ${index + 1} · ${set.kind.label}',
+          value: [
+            if (set.weightKg > 0) '${GermanFormat.number(set.weightKg)} kg × ${set.reps}' else '${set.reps} Wdh.',
+            if (set.rir case final rir?) 'RIR $rir',
+          ].join(' · '),
+        ),
+    ],
+  );
 }
 
 /// Reaktionen und Kommentare unter einem Beitrag (Port von `ReactionBar`).

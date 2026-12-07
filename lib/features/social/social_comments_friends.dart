@@ -340,7 +340,8 @@ class _FriendListState extends ConsumerState<FriendList> {
             ),
           FormSection(
             footer:
-                'Freunde sehen nur, was du ausdrücklich teilst – nie Gewicht, Puls, Schlaf oder andere Körperwerte.',
+                'Freunde sehen nur, was du ausdrücklich teilst – Trainings auf Wunsch mit allen Werten wie bei dir, '
+                'nie Gewicht, HRV oder Schlaf.',
             children: [
               ListTile(
                 leading: const Icon(Icons.person_add_alt),
@@ -528,6 +529,12 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
   bool _sending = false;
   String? _error;
 
+  /// Alle Werte, die mitgehen können; ob sie mitgehen, entscheidet „Alle Werte teilen“ beim Senden.
+  late final WorkoutDetail? _detail = switch (widget.content) {
+    ShareWorkout(:final workout) => workout.detail,
+    ShareMeal() => null,
+  };
+
   @override
   void dispose() {
     _note.dispose();
@@ -544,7 +551,9 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
     try {
       switch (widget.content) {
         case ShareWorkout(:final workout):
-          workout.note = note;
+          workout
+            ..note = note
+            ..detail = social.sharesDetails ? _detail : null;
           await social.shareWorkout(workout, localKeys: widget.localKeys);
         case ShareMeal(:final meal):
           await social.shareMeal(MealPostShare(meal: meal, note: note));
@@ -557,8 +566,14 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
     }
   }
 
-  List<Widget> _preview() => switch (widget.content) {
+  List<Widget> _preview(SocialService social) => switch (widget.content) {
     ShareWorkout(:final workout) => [
+      if (_hasDetail)
+        SwitchListTile.adaptive(
+          title: const Text('Alle Werte teilen'),
+          value: social.sharesDetails,
+          onChanged: (on) => social.setSharesDetails(on),
+        ),
       LabeledRow(label: 'Training', value: workout.title),
       if (workout.durationMin case final minutes?) LabeledRow(label: 'Dauer', value: '$minutes min'),
       if (workout.distanceKm case final km?) LabeledRow(label: 'Strecke', value: '${GermanFormat.decimal(km)} km'),
@@ -567,6 +582,9 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
       if (workout.exercises case final exercises?) ListTile(dense: true, title: Text(exercises.join(' · '))),
       for (final record in workout.records ?? const <String>[])
         ListTile(dense: true, leading: const Icon(Icons.emoji_events), title: Text(record)),
+      if (social.sharesDetails)
+        for (final line in _detailLines(_detail))
+          ListTile(dense: true, leading: const Icon(Icons.check), title: Text(line)),
     ],
     ShareMeal(:final meal) => [
       LabeledRow(label: meal.title, value: '${meal.kilocalories.round()} kcal'),
@@ -575,6 +593,23 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
         title: Text('${meal.items.length} Positionen mit Mengen und Nährwerten – deine Freunde können sie übernehmen.'),
       ),
     ],
+  };
+
+  static List<String> _detailLines(WorkoutDetail? detail) => [
+    if (detail?.activity != null) 'Alle Kennzahlen: Puls, Zonen, Kalorien, Tempo, Trainingseffekt …',
+    if (detail?.report != null) 'Verlauf, Runden und Abschnitte',
+    if ((detail?.route.length ?? 0) > 1) 'Karte – ohne die ersten und letzten ${WorkoutDetail.hiddenMeters.round()} m',
+    if (detail?.exercises.isNotEmpty ?? false) 'Alle Sätze mit Gewicht und Wiederholungen',
+  ];
+
+  bool get _hasDetail => !(_detail?.isEmpty ?? true);
+
+  String get _footer => switch (widget.content) {
+    ShareWorkout() when _hasDetail && ref.read(socialServiceProvider).sharesDetails =>
+      'Deine Freunde sehen das Training wie du. Gewicht, HRV und Schlaf bleiben auf deinem Gerät. Die Einstellung gilt '
+          'auch für „Automatisch teilen“.',
+    ShareWorkout() => 'Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.',
+    ShareMeal() => 'Keine Körperwerte: Gewicht und Schlaf bleiben auf deinem Gerät.',
   };
 
   @override
@@ -590,11 +625,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
           ? ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
-                FormSection(
-                  header: 'Das sehen deine Freunde',
-                  footer: 'Keine Körperwerte: Puls, Kalorienverbrauch, Gewicht und Schlaf bleiben auf deinem Gerät.',
-                  children: _preview(),
-                ),
+                FormSection(header: 'Das sehen deine Freunde', footer: _footer, children: _preview(social)),
                 FormSection(
                   header: 'Notiz (optional)',
                   children: [
