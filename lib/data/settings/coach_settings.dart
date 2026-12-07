@@ -13,6 +13,7 @@ final class CoachSettings extends ChangeNotifier {
     final today = CalendarDay.fromDate(_clock());
     _season = _store.read(SettingsKeys.season, SeasonConfig.fromJson, SeasonConfig.standard);
     _ai = _store.read(SettingsKeys.ai, AISettings.fromJson, const AISettings());
+    _claude = _store.read(SettingsKeys.claude, ClaudeSettings.fromJson, const ClaudeSettings());
     _aiUsage = _store.read(SettingsKeys.aiUsage, (json) => listStrict(json, AIUsageEntry.fromJson), <AIUsageEntry>[]);
     _insights = _store.read(SettingsKeys.insights, (json) => listStrict(json, Insight.fromJson), <Insight>[]);
     _nutritionDashboard = _store.read(
@@ -221,6 +222,15 @@ final class CoachSettings extends ChangeNotifier {
   set ai(AISettings v) {
     _ai = v;
     _changed(SettingsKeys.ai, v.toJson());
+  }
+
+  late ClaudeSettings _claude;
+
+  /// Eigener Claude-Key: aktiv und Modellwahl (Einstellungen › KI › Eigener Claude-Key).
+  ClaudeSettings get claude => _claude;
+  set claude(ClaudeSettings v) {
+    _claude = v;
+    _changed(SettingsKeys.claude, v.toJson());
   }
 
   late List<AIUsageEntry> _aiUsage;

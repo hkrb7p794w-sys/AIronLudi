@@ -89,7 +89,9 @@ export type ProviderId =
   | "mistral"
   | "github"
   | "workers_ai"
-  | "openai_compat";
+  | "openai_compat"
+  /** Nur mit eigenem Claude-Key der Person (anthropic.ts), nie aus den Worker-Secrets. */
+  | "anthropic";
 
 /** Verbrauch einer Anfrage, so wie der Anbieter ihn meldet (fehlt, wenn er nichts meldet). */
 export interface Usage {

@@ -238,5 +238,10 @@ abstract final class AIUsageLog {
 
   /// Anzeigename des Anbieters aus der Worker-Kennung.
   static String providerLabel(String id) =>
-      enumFromRaw(AIProviderChoice.values, id)?.label ?? (id == '–' ? 'ohne Antwort' : id);
+      enumFromRaw(AIProviderChoice.values, id)?.label ??
+      switch (id) {
+        'anthropic' => 'Claude (eigener Key)',
+        '–' => 'ohne Antwort',
+        _ => id,
+      };
 }

@@ -74,6 +74,10 @@ final aiClientProvider = Provider<AIClient>((ref) {
       transport: ref.watch(workerTransportProvider),
     )
     ..settings = (() => coach().ai)
+    ..claude = (() => coach().claude)
+    ..onServerChanged = (() {
+      if (coach().claude.enabled) coach().claude = coach().claude.copyWith(enabled: false);
+    })
     ..userSources = (() => coach().userSources)
     ..onUsage = ((entry) => coach().aiUsage = AIUsageLog.appending(entry, coach().aiUsage));
 });
