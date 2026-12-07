@@ -10,6 +10,7 @@ import '../garmin/garmin_profile.dart';
 import '../garmin/strength_duplicates.dart';
 import '../profile/goal_rules.dart';
 import '../util/german_format.dart';
+import 'goal_plan.dart';
 import 'nutrient.dart';
 import 'nutrition_settings.dart';
 
@@ -47,6 +48,10 @@ final class NutritionTargets {
     required this.basalMetabolicRate,
     required this.exerciseKilocalories,
     this.maintenanceKilocalories = 0,
+    this.adjustedMaintenanceKilocalories = 0,
+    this.goal = NutritionGoal.maintain,
+    this.weeklyChangePercent,
+    this.safetyLimited = false,
     required this.proteinPerKilogram,
     required this.referenceWeightKilograms,
     required this.energyAvailabilityFloorApplied,
@@ -65,6 +70,24 @@ final class NutritionTargets {
   /// Bedarf des Tages ohne Ziel, Anpassungen und eigene Makros: Grundumsatz × PAL + Training (netto). Vergleichswert
   /// für den gemessenen Verbrauch (`Expenditure`).
   final double maintenanceKilocalories;
+
+  /// Bedarf mit der übernommenen Anpassung aus dem Verlauf (gemessener Verbrauch bzw. Abweichung vom Plan): der
+  /// Bedarf, auf den sich Ziel, Bilanz und Prognose beziehen. Ohne Anpassung gleich [maintenanceKilocalories].
+  final double adjustedMaintenanceKilocalories;
+
+  /// Ziel nach den Schutzgrenzen (z. B. „Halten“ statt „Abnehmen“ unter BMI 18,5).
+  final NutritionGoal goal;
+
+  /// Wochentempo nach den Schutzgrenzen (negativ = abnehmen), `null` = Standard des Ziels.
+  final double? weeklyChangePercent;
+
+  /// Eine Untergrenze (Grundumsatz, Energieverfügbarkeit) hob das Ziel beim Ab-/Umformen über den Bedarf: an diesem
+  /// Tag ist kein Defizit möglich. Die Anzeige sagt das, statt still „Abnehmen“ zu versprechen.
+  final bool safetyLimited;
+
+  /// Tägliche Bilanz des Tagesziels gegen den Bedarf mit Anpassung (kcal, + = Überschuss).
+  double get balanceKilocalories => (values[Nutrient.kcal] ?? 0) - adjustedMaintenanceKilocalories;
+
   final double proteinPerKilogram;
 
   /// Gewicht, auf das sich Protein und Kohlenhydrate beziehen (ab BMI 30 weniger als das Körpergewicht).
@@ -83,8 +106,10 @@ final class NutritionTargets {
 /// Tagesziele der Ernährung (Port von `NutritionPlanner`, ursprünglich `ernaehrung/app/targets.py`).
 ///
 /// - Energie: Grundumsatz nach Mifflin-St Jeor (1990) × PAL ohne Sport + Netto-kcal der Aktivitäten (abzüglich
-///   Grundbedarf × PAL für deren Dauer). Defizit nach Tagestyp, höchstens ein Viertel, nie unter Grundumsatz und
-///   30 kcal/kg fettfreier Masse; Überschuss als fester Betrag an jedem Tag.
+///   Grundbedarf × PAL für deren Dauer) = Bedarf; dazu die übernommene Anpassung aus dem Verlauf. Die Bilanz des Ziels
+///   liegt im Korridor (`EnergyCorridor`): Zunehmen +200 bis +500 kcal an jedem Tag, Abnehmen −300 bis −700 kcal
+///   nach Tagestyp, höchstens ein Viertel, nie unter Grundumsatz und 30 kcal/kg fettfreier Masse. Die Richtung des
+///   Ziels gilt an jedem Tag: Zunehmen nie unter, Ab-/Umformen nie über dem Bedarf (außer die Untergrenze verlangt es).
 /// - Kohlenhydrate je kg nach Tagestyp (Thomas, Erdman & Burke 2016), Protein je Ziel, Fett als Rest (20–35 % der
 ///   Energie, ACSM 2016). Die kcal sind genau 4 × Protein + 4 × Kohlenhydrate + 9 × Fett (ganze Gramm).
 /// - Mikronährstoffe, Ballaststoffe: DGE-Referenzwerte 25 bis < 51 Jahre; Jod 150 µg (DGE/ÖGE 2025); Omega-3
@@ -212,6 +237,9 @@ abstract final class NutritionPlanner {
         }
         adjustment = math.max(adjustment, 0);
     }
+    // Die Anpassung aus dem Verlauf kalibriert den Bedarf (gemessener Verbrauch bzw. Abweichung vom Plan): Ziel,
+    // Bilanz und Prognose beziehen sich auf „Bedarf + Anpassung“, nicht auf die Formel allein.
+    final calibration = adjustment;
     final dayAdjustment = settings.adjustmentOn(day);
     final classification = classify(activities);
     var dayType = classification.type;
@@ -253,25 +281,31 @@ abstract final class NutritionPlanner {
       }
     }
     final dayEnergy = baseKcal + exerciseKcal;
-    var adjustPercent = goal.adjustPercent;
-    // Überschuss (Aufbauen) als fester Betrag je Tag: Anteil am Bedarf ohne Sport, damit er weder an Trainingstagen
-    // verschwindet noch an langen Tagen auf mehrere hundert kcal wächst (+10 % ≈ 190–350 kcal).
-    var surplus = adjustPercent > 0 ? adjustPercent / 100 * baseKcal : 0.0;
-    if (weeklyChange != null && dayEnergy > 0) {
-      // 7.700 kcal je kg Körpergewicht; Grenzen: höchstens 25 % Defizit bzw. 15 % Überschuss.
-      final dailyKilocalories = weeklyChange / 100 * weight * 7700 / 7;
-      adjustPercent = math.max(-25, math.min(15, dailyKilocalories / dayEnergy * 100));
-      surplus = dailyKilocalories > 0 ? math.min(dailyKilocalories, 0.15 * baseKcal) : 0;
-    }
+    final adjustedMaintenance = dayEnergy + calibration;
+    // Bilanz des Ziels im Korridor (`EnergyCorridor`): aus dem Wochentempo (7.700 kcal je kg) oder – ohne Tempo –
+    // −15 % (Abnehmen) bzw. −5 % (Umformen) des Tagesbedarfs, +10 % des Bedarfs ohne Sport (Zunehmen). Der Überschuss
+    // ist ein fester Betrag je Tag, damit er weder an Trainingstagen verschwindet noch an langen Tagen wächst.
+    final fallback = goal.adjustPercent > 0
+        ? goal.adjustPercent / 100 * baseKcal
+        : goal.adjustPercent / 100 * dayEnergy;
+    var goalBalance = EnergyCorridor.balance(
+      goal,
+      weeklyChangePercent: weeklyChange,
+      weightKilograms: weight,
+      fallbackKilocalories: fallback,
+    );
+    // Höchstens ein Viertel Defizit.
+    if (goalBalance < 0) goalBalance = math.max(goalBalance, -EnergyCorridor.maximumDeficitShare * dayEnergy);
     // Defizit nach Tagestyp („fuel for the work“): an harten Tagen keins. Ein Überschuss gilt an jedem Tag.
-    var goalPercent = adjustPercent < 0 ? adjustPercent * dayType.goalScale : 0.0;
+    var dayBalance = goalBalance < 0 ? goalBalance * dayType.goalScale : goalBalance;
     // Refeed: an diesem Tag kein Defizit (Überschuss-Ziele bleiben), die Anpassung aus dem Verlauf nur nach oben.
-    if (dayAdjustment?.kind == DayAdjustmentKind.refeed) {
-      goalPercent = math.max(goalPercent, 0);
+    final refeed = dayAdjustment?.kind == DayAdjustmentKind.refeed;
+    if (refeed) {
+      dayBalance = math.max(dayBalance, 0);
       adjustment = math.max(adjustment, 0);
     }
     if (dayAdjustment?.kind == DayAdjustmentKind.custom) adjustment += dayAdjustment!.kilocalories;
-    var energy = dayEnergy * (1 + goalPercent / 100) + surplus + adjustment;
+    var energy = dayEnergy + dayBalance + adjustment;
     // Höchstens ein Viertel Defizit, auch zusammen mit der Anpassung aus dem Gewichtsverlauf.
     energy = math.max(energy, 0.75 * dayEnergy);
     // Energieverfügbarkeit nie unter 30 kcal/kg fettfreie Masse (IOC-Konsensus REDs 2023) und die Energie nie unter
@@ -283,6 +317,21 @@ abstract final class NutritionPlanner {
     if (energy < energyFloor) {
       energy = energyFloor;
       floorApplied = true;
+    }
+    // Die Richtung des Ziels gilt an jedem Tag, auch mit eigener Tagesänderung: Zunehmen nie unter dem Bedarf,
+    // Ab-/Umformen nie darüber (am Refeed-Tag höchstens der Bedarf laut Formel). Verlangt eine Untergrenze mehr,
+    // gilt die Untergrenze – und die Anzeige sagt es (`safetyLimited`).
+    final deficitGoal = goal.direction < 0;
+    final directionCap = refeed ? math.max(adjustedMaintenance, dayEnergy) : adjustedMaintenance;
+    var safetyLimited = false;
+    if (goal == NutritionGoal.gain) {
+      energy = math.max(energy, adjustedMaintenance);
+    } else if (deficitGoal && energy > directionCap) {
+      if (floorApplied) {
+        safetyLimited = energy > adjustedMaintenance + 0.5;
+      } else {
+        energy = directionCap;
+      }
     }
     final proteinPerKilogram = settings.proteinPerKilogram ?? goal.proteinPerKilogram;
     final referenceWeight = GoalRules.referenceWeightKilograms(profile);
@@ -310,10 +359,12 @@ abstract final class NutritionPlanner {
     fat = math.max(math.max(fat, (protein + carbs) / 9), fatFloor);
     var total = 4 * protein + 4 * carbs + 9 * fat;
     // Bei einem Defizit dürfen die Mindestmengen das Ziel nicht über den Bedarf heben: Kohlenhydrate zuerst kürzen,
-    // Protein nur, wenn das nicht reicht. Bei Fett = (P + K) / 9 ist die Summe 5 × (P + K).
-    if (energy < dayEnergy && total > dayEnergy) {
-      protein = math.min(protein, dayEnergy / 5);
-      carbs = math.max(0, dayEnergy / 5 - protein);
+    // Protein nur, wenn das nicht reicht. Bei Fett = (P + K) / 9 ist die Summe 5 × (P + K). Beim Ab-/Umformen gilt der
+    // Bedarf mit Anpassung (Richtung des Ziels), sonst der Bedarf laut Formel.
+    final macroCap = deficitGoal ? math.max(energy, directionCap) : dayEnergy;
+    if (energy < macroCap && total > macroCap) {
+      protein = math.min(protein, macroCap / 5);
+      carbs = math.max(0, macroCap / 5 - protein);
       fat = (protein + carbs) / 9;
       total = 4 * protein + 4 * carbs + 9 * fat;
     }
@@ -339,8 +390,22 @@ abstract final class NutritionPlanner {
           fat = kcal * custom.fat / sum / 9;
         }
       }
-      var lower = math.max(0.75 * dayEnergy, math.min(energyFloor, dayEnergy));
-      if (GoalRules.weightGuard(settings, profile) == WeightGoalGuard.noDeficit) lower = dayEnergy;
+      var safetyLower = math.max(0.75 * dayEnergy, math.min(energyFloor, dayEnergy));
+      if (GoalRules.weightGuard(settings, profile) == WeightGoalGuard.noDeficit) safetyLower = dayEnergy;
+      // Korridor des Ziels um den Bedarf mit Anpassung: Auch eigene Makros dürfen dem Ziel nicht widersprechen
+      // (Zunehmen unter dem Bedarf, Abnehmen darüber, Halten weit daneben).
+      final corridor = EnergyCorridor.range(goal, weight);
+      final band = EnergyCorridor.maintainBandPercent / 100 * adjustedMaintenance;
+      final scale = refeed ? 0.0 : dayType.goalScale;
+      final (goalLower, goalUpper) = switch (goal) {
+        NutritionGoal.gain => (adjustedMaintenance + corridor.min, adjustedMaintenance + corridor.max),
+        NutritionGoal.lose || NutritionGoal.recomposition => (0.0, directionCap + corridor.max * scale),
+        NutritionGoal.maintain => (adjustedMaintenance - band, adjustedMaintenance + band),
+      };
+      final lower = math.max(safetyLower, goalLower);
+      // Die Schutzgrenze geht vor: Liegt sie über dem Korridor, gilt sie.
+      final upper = math.max(goalUpper, lower);
+      final need = '(Bedarf heute ${adjustedMaintenance.round()} kcal)';
       var customTotal = 4 * protein + 4 * carbs + 9 * fat;
       if (customTotal < lower) {
         // Kohlenhydrate und Fett anteilig anheben, Protein bleibt.
@@ -353,7 +418,35 @@ abstract final class NutritionPlanner {
           carbs += missing / 4;
         }
         customTotal = lower;
-        macroNotes.add('Auf ${lower.round()} kcal angehoben – darunter wäre das Defizit zu groß.');
+        macroNotes.add(switch (goal) {
+          _ when safetyLower >= goalLower => 'Auf ${lower.round()} kcal angehoben – darunter wäre das Defizit zu groß.',
+          NutritionGoal.gain => 'Auf ${lower.round()} kcal angehoben – darunter würdest du nicht zunehmen $need.',
+          _ =>
+            'Auf ${lower.round()} kcal angehoben – zum Halten höchstens '
+                '${EnergyCorridor.maintainBandPercent.round()} % unter dem Bedarf $need.',
+        });
+      } else if (customTotal > upper + 0.5) {
+        // Kohlenhydrate und Fett anteilig senken, Protein bleibt (reicht das nicht, sinkt auch Protein).
+        final rest = 4 * carbs + 9 * fat;
+        final surplus = customTotal - upper;
+        if (rest >= surplus) {
+          carbs -= surplus * (4 * carbs / rest) / 4;
+          fat -= surplus * (9 * fat / rest) / 9;
+        } else {
+          carbs = 0;
+          fat = 0;
+          protein = upper / 4;
+        }
+        customTotal = upper;
+        macroNotes.add(switch (goal) {
+          NutritionGoal.gain =>
+            'Auf ${upper.round()} kcal gesenkt – mehr als ${corridor.max.round()} kcal Überschuss baut vor allem '
+                'Fett auf.',
+          NutritionGoal.maintain =>
+            'Auf ${upper.round()} kcal gesenkt – zum Halten höchstens '
+                '${EnergyCorridor.maintainBandPercent.round()} % über dem Bedarf $need.',
+          _ => 'Auf ${upper.round()} kcal gesenkt – darüber hättest du kein Defizit $need.',
+        });
       }
       final neededFat = math.max(0.2 * customTotal / 9, fatFloor);
       if (fat < neededFat - 0.5) {
@@ -401,6 +494,10 @@ abstract final class NutritionPlanner {
       basalMetabolicRate: bmr.roundToDouble(),
       exerciseKilocalories: exerciseKcal.roundToDouble(),
       maintenanceKilocalories: dayEnergy.roundToDouble(),
+      adjustedMaintenanceKilocalories: adjustedMaintenance.roundToDouble(),
+      goal: goal,
+      weeklyChangePercent: weeklyChange,
+      safetyLimited: safetyLimited,
       proteinPerKilogram: proteinPerKilogram,
       referenceWeightKilograms: referenceWeight,
       energyAvailabilityFloorApplied: floorApplied,

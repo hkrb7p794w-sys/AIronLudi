@@ -34,8 +34,9 @@ class MacroGoalsSection extends StatelessWidget {
         MacroMode.auto =>
           'Automatisch: Die App rechnet Kalorien, Protein, Kohlenhydrate und Fett aus Ziel, Körperwerten und Training.',
         _ =>
-          'Die Schutzgrenzen bleiben: nicht weniger Energie als das größte erlaubte Defizit und mindestens 20 % Fett. '
-              'Die App passt dann an und sagt es im Reiter Ernährung. Ohne Gewichtsziele (Schutzeinstellung) gilt '
+          'Eigene Werte bleiben auf der Seite deines Ziels: beim Zunehmen 200–500 kcal über dem Bedarf, beim Abnehmen '
+              'darunter (nie mehr als das größte erlaubte Defizit), beim Halten höchstens 10 % daneben; mindestens 20 % '
+              'Fett. Die App passt dann an und sagt es im Reiter Ernährung. Ohne Gewichtsziele (Schutzeinstellung) gilt '
               'weiter die automatische Rechnung.',
       },
       children: [

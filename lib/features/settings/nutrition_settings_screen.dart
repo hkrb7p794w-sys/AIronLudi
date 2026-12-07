@@ -6,6 +6,7 @@ import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../nutrition/nutrition_goal_screen.dart';
 import 'lock_screen_settings.dart';
 import 'macro_goals_section.dart';
 import 'settings_sections.dart';
@@ -20,7 +21,6 @@ class NutritionSettingsScreen extends ConsumerWidget {
     final store = ref.watch(settingsStoreProvider);
     final garmin = ref.watch(appModelProvider).sync.profile;
     final nutrition = settings.nutrition;
-    final personal = settings.profile.mode == ProfileMode.personal;
     void change(void Function(NutritionSettings value) update) {
       final copy = nutrition.copy();
       update(copy);
@@ -39,28 +39,17 @@ class NutritionSettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           FormSection(
-            footer: personal
-                ? 'Das Ziel änderst du im Profil (Einstellungen). Defizit und Überschuss gelten voll an Ruhe- und '
-                      'leichten Tagen, halb an moderaten, an harten Tagen nicht.'
-                : 'Abnehmen: −15 % an Ruhe- und leichten Tagen, halb so viel an moderaten, keins an harten Tagen.',
+            footer:
+                'Ziel, Zielgewicht, Tempo oder Zieldatum und Alltag stellst du unter „Ernährungsziel“ ein – mit Vorschau. '
+                'Defizit gilt voll an Ruhe- und leichten Tagen, halb an moderaten, an harten Tagen nicht.',
             children: [
-              if (personal) ...[
-                // Ziel und Tempo kommen aus dem Profil (mit Schutzgrenzen), nicht von Hand.
-                LabeledRow(label: 'Ziel', value: nutrition.goal.label),
-                if (nutrition.weeklyWeightChangePercent case final rate?)
-                  LabeledRow(label: 'Tempo', value: '${GermanFormat.decimal(rate)} % pro Woche'),
-              ] else
-                ListTile(
-                  title: const Text('Ziel'),
-                  trailing: DropdownButton<NutritionGoal>(
-                    value: nutrition.goal,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      for (final goal in NutritionGoal.values) DropdownMenuItem(value: goal, child: Text(goal.label)),
-                    ],
-                    onChanged: (goal) => change((value) => value.goal = goal ?? value.goal),
-                  ),
-                ),
+              ListTile(
+                title: const Text('Ernährungsziel'),
+                subtitle: Text(_goalSummary(nutrition)),
+                trailing: const DisclosureChevron(),
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
+              ),
               ListTile(
                 title: const Text('Ernährungsweise'),
                 trailing: DropdownButton<Diet>(
@@ -248,6 +237,13 @@ class NutritionSettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// „Zunehmen · +0,35 % pro Woche“.
+String _goalSummary(NutritionSettings nutrition) {
+  final rate = nutrition.weeklyWeightChangePercent;
+  if (rate == null || !nutrition.goal.hasPace) return nutrition.goal.label;
+  return '${nutrition.goal.shortLabel} · ${rate > 0 ? '+' : '−'}${GermanFormat.number(rate.abs())} % pro Woche';
 }
 
 class _OptionalNumberField extends StatefulWidget {

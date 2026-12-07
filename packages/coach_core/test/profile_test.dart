@@ -173,11 +173,13 @@ void main() {
       final person = profile(goal: FitnessGoal.loseWeight)
         ..targets = const ImprovementTargets(targetWeightKilograms: 58, weeksToTargetWeight: 4);
       final result = GoalRules.assess(person, woman);
-      expect(result.weeklyChangePercent, -1.0);
+      // Höchstens 700 kcal Defizit pro Tag (Korridor): bei 68 kg ≈ 0,94 % pro Woche, unter der 1-%-Grenze.
+      expect(result.weeklyChangePercent!, closeTo(-0.936, 0.001));
       expect(result.notes.any((note) => note.contains('begrenzt')), isTrue);
-      // Mittleres Tempo: 68 → 64 kg in 10 Wochen ≈ 0,59 % pro Woche.
+      expect(result.notes.any((note) => note.contains('Realistisch sind etwa')), isTrue);
+      // Mittleres Tempo: 68 → 64 kg in 10 Wochen ≈ 0,6 % pro Woche (vom jeweils aktuellen Gewicht gerechnet).
       person.targets = const ImprovementTargets(targetWeightKilograms: 64, weeksToTargetWeight: 10);
-      expect((GoalRules.assess(person, woman).weeklyChangePercent! + 0.588).abs(), lessThan(0.01));
+      expect(GoalRules.assess(person, woman).weeklyChangePercent!, closeTo(-0.604, 0.001));
     });
 
     test('sperrt Gewichtsziele für Risikogruppen', () {
@@ -215,7 +217,8 @@ void main() {
       expect(recomposition.weeklyChangePercent, -0.25);
       final muscle = GoalRules.assess(profile(goal: FitnessGoal.buildMuscle), woman);
       expect(muscle.nutritionGoal, NutritionGoal.gain);
-      expect(muscle.weeklyChangePercent, 0.25);
+      // 0,25 % wären bei 68 kg nur 187 kcal: Der Korridor verlangt mindestens 200 kcal Überschuss (≈ 0,27 %).
+      expect(muscle.weeklyChangePercent!, closeTo(0.267, 0.001));
       expect(GoalRules.assess(profile(goal: FitnessGoal.gainWeight), woman).weeklyChangePercent, 0.5);
       expect(GoalRules.assess(profile(goal: FitnessGoal.maintain), woman).weeklyChangePercent, isNull);
     });

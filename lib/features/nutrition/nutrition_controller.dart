@@ -185,6 +185,7 @@ final class NutritionController extends ChangeNotifier {
   }
 
   /// Tagesziele für einen Tag: Saisonplan aus der Musterwoche, persönliches Profil aus den eigenen Einheiten.
+  /// [nutrition] ersetzt die gespeicherten Ernährungseinstellungen (Vorschau im Ernährungsziel).
   static NutritionTargets targetsFor(
     CalendarDay day, {
     required List<GarminActivity> activities,
@@ -192,6 +193,7 @@ final class NutritionController extends ChangeNotifier {
     required GarminProfile? profile,
     required bool hasGarminData,
     RecoveryLevel? recovery,
+    NutritionSettings? nutrition,
   }) {
     final dayActivities = activities.where((activity) => activity.day == day).toList();
     final List<TemplateItem> planItems;
@@ -215,13 +217,32 @@ final class NutritionController extends ChangeNotifier {
     return NutritionPlanner.compute(
       activities: dayActivities,
       planItems: planItems,
-      settings: settings.nutrition,
+      settings: nutrition ?? settings.nutrition,
       garminProfile: profile,
       day: day,
       hasGarminData: hasGarminData,
       recovery: isSick ? RecoveryLevel.pause : recovery,
     );
   }
+
+  /// Tagesziele der kommenden sieben Tage ab [from] (für Zielprognose und Ernährungsziel).
+  static List<NutritionTargets> weekFrom(
+    CalendarDay from, {
+    required List<GarminActivity> activities,
+    required CoachSettings settings,
+    required GarminProfile? profile,
+    NutritionSettings? nutrition,
+  }) => [
+    for (var offset = 0; offset < 7; offset++)
+      targetsFor(
+        from.adding(offset),
+        activities: activities,
+        settings: settings,
+        profile: profile,
+        hasGarminData: activities.isNotEmpty,
+        nutrition: nutrition,
+      ),
+  ];
 
   // Was jetzt?
 
