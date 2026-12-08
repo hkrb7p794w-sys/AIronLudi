@@ -8,6 +8,7 @@ import '../json/json_value.dart';
 import '../plan/bike_workouts.dart';
 import '../plan/season_adjustments.dart';
 import '../plan/season_schedule.dart';
+import '../plan/season_transfer.dart';
 import '../plan/swim_budget.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -15,13 +16,43 @@ import '../util/text_prefix.dart';
 
 /// Was Export und Import vom Saisonplan brauchen.
 final class SeasonExchange {
-  const SeasonExchange({required this.base, required this.config, required this.settings, required this.today});
+  const SeasonExchange({
+    required this.base,
+    required this.config,
+    required this.settings,
+    required this.today,
+    this.done = const {},
+  });
 
   /// Plan aus `season-plan.json` (ohne Anpassungen); Grundlage der Regeln.
   final SeasonSchedule base;
   final SeasonConfig config;
   final SeasonPlanSettings settings;
   final CalendarDay today;
+
+  /// Schon erledigte Einheiten der laufenden Woche (`SeasonTransfer.id`): Die KI ändert sie nicht mehr.
+  final Set<String> done;
+
+  /// Erledigte Einheiten der laufenden Woche aus Aktivitäten und Gym-Tagen (für [done]).
+  static Set<String> doneThisWeek(
+    SeasonSchedule schedule, {
+    required SeasonConfig config,
+    required CalendarDay today,
+    required List<GarminActivity> activities,
+    required Iterable<CalendarDay> gymDays,
+  }) {
+    final week = schedule.week(today);
+    if (week == null) return const {};
+    return {
+      for (final unit in PlanProgress.mark(
+        schedule.units(week, config: config),
+        week: week,
+        activities: activities,
+        gymDays: gymDays.toList(),
+      ))
+        if (unit.done) SeasonTransfer.id(week, unit.kind),
+    };
+  }
 
   /// Wirksamer Plan mit Anpassungen und Zeitrahmen.
   SeasonSchedule get effective => SeasonPlanRules.apply(base, config: config, settings: settings);
@@ -108,23 +139,20 @@ abstract final class SeasonPlanImport {
   static const longRunMaxGrowth = 1.10;
   static const longRunMaxKm = 35.0;
 
+  /// Art der Einheit aus dem Text der KI – auch mit den Namen aus dem Export („Rad (Zwift)“, „Lauf locker“,
+  /// „Qualitätslauf“) und Varianten („Laufintervalle“, „lockerer Lauf“, „Zone 2“, „Long Run“).
   static PlannedUnitKind? kind(String? text) {
-    final value = (text ?? '').toLowerCase().replaceAll(RegExp('[^a-zäöüß]'), '');
-    return switch (value) {
-      'schwimmen' || 'swim' || 'schwimm' || 'swimming' => PlannedUnitKind.swim,
-      'rad' || 'bike' || 'zwift' || 'radfahren' || 'cycling' || 'ride' => PlannedUnitKind.bike,
-      'qualitaet' ||
-      'qualität' ||
-      'qualitaetslauf' ||
-      'qualitätslauf' ||
-      'quality' ||
-      'intervall' ||
-      'intervalle' ||
-      'intervals' => PlannedUnitKind.quality,
-      'lauflocker' || 'locker' || 'easy' || 'easyrun' || 'z2' || 'zone2' || 'z2lauf' => PlannedUnitKind.easyRun,
-      'longrun' || 'long' || 'langerlauf' || 'langerdauerlauf' => PlannedUnitKind.longRun,
-      _ => null,
-    };
+    final value = (text ?? '').toLowerCase().replaceAll(RegExp('[^a-z0-9äöüß]'), '');
+    if (value.isEmpty) return null;
+    bool has(List<String> parts) => parts.any(value.contains);
+    if (has(['schwimm', 'swim'])) return PlannedUnitKind.swim;
+    if (has(['rad', 'bike', 'zwift', 'ride', 'cycl'])) return PlannedUnitKind.bike;
+    if (has(['longrun', 'long', 'langerlauf', 'langerdauerlauf', 'langer'])) return PlannedUnitKind.longRun;
+    if (has(['qualit', 'intervall', 'interval', 'tempo', 'schwelle', 'threshold', 'quality'])) {
+      return PlannedUnitKind.quality;
+    }
+    if (has(['locker', 'easy', 'zone2', 'z2', 'grundlage', 'dauerlauf', 'recovery'])) return PlannedUnitKind.easyRun;
+    return null;
   }
 
   /// Montag der Woche aus „2027-01-11“ oder „11.01.2027“ (jeder Tag der Woche zählt).
@@ -206,6 +234,14 @@ abstract final class SeasonPlanImport {
         );
         continue;
       }
+      if (season.done.contains(SeasonTransfer.id(base, kind))) {
+        corrections.add('Saisonplan $label: schon erledigt – geändert werden nur offene Einheiten.');
+        continue;
+      }
+      if (isTest(base, kind)) {
+        corrections.add('Saisonplan $label: Test-Einheit – sie bleibt, weil sich Tempi und Watt danach richten.');
+        continue;
+      }
       if (!_exists(base, kind)) {
         corrections.add(
           'Saisonplan $label: Diese Woche hat keine solche Einheit – neue Einheiten fügt die App nicht hinzu.',
@@ -217,6 +253,10 @@ abstract final class SeasonPlanImport {
       final reset = entry['zuruecksetzen']?.boolValue ?? entry['reset']?.boolValue ?? false;
       if (reset) {
         final change = SeasonUnitChange(week: day.iso, kind: kind, title: '', text: '', reason: reason, model: model);
+        if (!season.settings.changes.any((existing) => existing.id == change.id)) {
+          corrections.add('Saisonplan $label: keine Anpassung der KI zum Zurücksetzen.');
+          continue;
+        }
         result[change.id] = SeasonChangeProposal(
           change: change,
           before: before,
@@ -255,6 +295,19 @@ abstract final class SeasonPlanImport {
         config: season.config,
         settings: SeasonPlanSettings(limitSwim: season.settings.limitSwim, changes: changes),
       ).weeks.single;
+
+  static final _testWord = RegExp(r'\w*[Tt]est\b');
+
+  /// Test-Einheiten (CSS-Test, 30-min-Lauftest, FTP-Rampentest, Halbmarathon-Test und die Lockerung davor): Sie
+  /// bestimmen die Tempi und Watt der folgenden Wochen und bleiben deshalb, wie sie sind.
+  static bool isTest(PlanWeek week, PlannedUnitKind kind) => switch (kind) {
+    PlannedUnitKind.swim => SwimBudget.isTest(week.ss ?? const []) || _testWord.hasMatch(week.s),
+    PlannedUnitKind.bike => week.zc == ZwiftLibrary.ramp || _testWord.hasMatch(week.z),
+    PlannedUnitKind.quality => _testWord.hasMatch(week.q),
+    PlannedUnitKind.easyRun => _testWord.hasMatch(week.e),
+    PlannedUnitKind.longRun => _testWord.hasMatch(week.l),
+    _ => false,
+  };
 
   static bool _exists(PlanWeek week, PlannedUnitKind kind) => switch (kind) {
     PlannedUnitKind.swim => week.s.isNotEmpty,
@@ -308,6 +361,82 @@ abstract final class SeasonPlanImport {
     }
   }
 
+  static const _swimKinds = {
+    'warmup': ['warmup', 'warm', 'einschwimm', 'aufwaerm', 'aufwärm'],
+    'cool': ['cool', 'ausschwimm', 'abschwimm', 'ausklang'],
+    'rest': ['rest', 'pause'],
+    'rec': ['rec', 'erholung', 'locker'],
+    'rep': ['rep', 'wiederhol', 'serie', 'set', 'block'],
+    'int': ['int', 'haupt', 'main', 'technik', 'drill', 'swim', 'schwimm', 'belastung'],
+  };
+
+  static Object? _firstOf(Map<dynamic, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      if (json[key] case final value?) return value;
+    }
+    return null;
+  }
+
+  static int? _int(Object? value) => switch (value) {
+    num() => value.round(),
+    String() => switch (RegExp(r'-?\d+').firstMatch(value)) {
+      final match? => int.tryParse(match.group(0)!),
+      null => null,
+    },
+    _ => null,
+  };
+
+  /// Schwimmschritt der KI ins Format des Plans: auch `typ`/`type`, `meter`/`distance`, `sekunden`, `wdh`/`count`,
+  /// verschachtelte `schritte` und Zahlen als Text.
+  static Object? _swimJson(Object? json) {
+    if (json is! Map) return json;
+    final type = '${_firstOf(json, const ['t', 'typ', 'type', 'art', 'kind']) ?? ''}'.toLowerCase();
+    final t =
+        _swimKinds.entries.where((entry) => entry.key == type).firstOrNull?.key ??
+        _swimKinds.entries.where((entry) => entry.value.any(type.startsWith)).firstOrNull?.key ??
+        (type.isEmpty ? null : type);
+    final inner = _firstOf(json, const ['steps', 'schritte', 'liste']);
+    final n = _int(
+      _firstOf(json, const ['n', 'wdh_min', 'saetze', 'anzahl', 'count', 'repeat', 'repeats', 'mal', 'x']),
+    );
+    // Mit Unterschritten ist es immer eine Wiederholung („Hauptserie“ mit 6×…).
+    final rep = t == 'rep' || inner is List;
+    return {
+      't': rep ? 'rep' : t,
+      'm': ?_int(_firstOf(json, const ['m', 'meter', 'distanz', 'distance', 'strecke', 'dist'])),
+      's': ?_int(_firstOf(json, const ['s', 'sek', 'sekunden', 'seconds', 'pause', 'dauer'])),
+      'n': ?n,
+      'lo': ?_int(json['lo']),
+      'hi': ?_int(json['hi']),
+      if (_firstOf(json, const ['note', 'notiz', 'hinweis', 'hinweise', 'beschreibung']) case final String note)
+        'note': note,
+      if (_firstOf(json, const ['eq', 'ausruestung', 'equipment']) case final String eq) 'eq': eq,
+      if (inner is List) 'steps': [for (final item in inner) _swimJson(item)],
+    };
+  }
+
+  /// Titel aus der Hauptserie, wenn die KI keinen mitschickt („CSS 8×100“), damit kein alter Titel über neuem
+  /// Inhalt steht. Ohne Serie mit Strecke bleibt [fallback].
+  static String swimTitle(List<SwimStep> steps, {required String fallback}) {
+    SwimStep? main;
+    SwimStep? work;
+    var best = 0;
+    for (final step in steps) {
+      final inner = (step.steps ?? const <SwimStep>[]).where((item) => item.t == 'int' && item.m != null).firstOrNull;
+      if (step.t != 'rep' || inner == null) continue;
+      final meters = SwimEstimate.meters([step]);
+      if (meters > best) (best, main, work) = (meters, step, inner);
+    }
+    if (main == null || work == null) return fallback;
+    final kind = switch (work.lo) {
+      null => 'Serie',
+      final low when low < 0 => 'Tempo',
+      final low when low <= 3 => 'CSS',
+      _ => 'Ausdauer',
+    };
+    return '$kind ${main.n}×${work.m}';
+  }
+
   static SeasonUnitChange? _swim(
     JsonValue entry,
     PlanWeek base,
@@ -320,7 +449,7 @@ abstract final class SeasonPlanImport {
     List<String> notes,
   ) {
     final raw = entry['schritte']?.raw ?? entry['steps']?.raw ?? entry['ss']?.raw;
-    final steps = raw is List ? listStrict(raw, SwimStep.fromJson) : null;
+    final steps = raw is List ? listStrict(raw, (item) => SwimStep.fromJson(_swimJson(item))) : null;
     if (steps == null || steps.isEmpty) {
       corrections.add('Saisonplan $label: Schwimmen braucht „schritte“ im Format der Export-Datei.');
       return null;
@@ -344,7 +473,7 @@ abstract final class SeasonPlanImport {
         notes.add('Auf den Zeitrahmen der Phase gekürzt (${fit.budgetMinutes} min): ${fit.changes.join(', ')}.');
       }
     }
-    final title = textPrefix(_text(entry, ['titel', 'name']) ?? base.sc, 40);
+    final title = textPrefix(_text(entry, ['titel', 'name']) ?? swimTitle(fitted, fallback: base.sc), 40);
     return SeasonUnitChange(
       week: base.w,
       kind: PlannedUnitKind.swim,
@@ -369,7 +498,8 @@ abstract final class SeasonPlanImport {
     DateTime now,
     List<String> corrections,
   ) {
-    final code = _text(entry, ['zwift', 'workout', 'code'])?.toUpperCase();
+    final named = _text(entry, ['zwift', 'workout', 'code'])?.toUpperCase();
+    final code = named == null ? null : RegExp(r'\b(Z\d{2}|RAMP)\b').firstMatch(named)?.group(1) ?? named;
     final raw = entry['schritte']?.raw ?? entry['steps']?.raw;
     List<BikeBlock>? blocks;
     String title;
@@ -492,6 +622,21 @@ abstract final class SeasonPlanImport {
     return null;
   }
 
+  /// Titel aus dem Text, wenn die KI keinen mitschickt: „Titel: …“ am Anfang, sonst Art nach Platzhalter und die
+  /// Wiederholungen („Schwelle 5×1 km“), damit kein alter Titel über neuem Inhalt steht.
+  static String qualityTitle(String text) {
+    if (RegExp(r'^([^:§@]{3,40}):').firstMatch(text) case final match?) return match.group(1)!.trim();
+    final kind = text.contains('§MP§')
+        ? 'Marathontempo'
+        : text.contains('§R§')
+        ? 'Renntempo'
+        : text.contains('§T§')
+        ? 'Schwelle'
+        : 'Intervall';
+    final repeats = RegExp(r'(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*(km|m|min)\b').firstMatch(text);
+    return repeats == null ? kind : '$kind ${repeats.group(1)}×${repeats.group(2)} ${repeats.group(3)}';
+  }
+
   static SeasonUnitChange? _run(
     JsonValue entry,
     PlannedUnitKind kind,
@@ -536,7 +681,7 @@ abstract final class SeasonPlanImport {
       return null;
     }
     final title = kind == PlannedUnitKind.quality
-        ? textPrefix(_text(entry, ['titel', 'name']) ?? base.qc, 40)
+        ? textPrefix(_text(entry, ['titel', 'name']) ?? qualityTitle(clean), 40)
         : 'Lauf Zone 2';
     final body = kind == PlannedUnitKind.quality && clean.startsWith('$title:')
         ? clean.substring(title.length + 1).trim()
@@ -658,8 +803,17 @@ abstract final class SeasonPlanExport {
       );
     }
     if (done.isNotEmpty) lines.addAll(['### Planerfüllung der letzten Wochen (✓ erledigt, ✗ offen)', ...done, '']);
+    // Laufende Woche: Erledigtes markieren, damit die KI es nicht mehr ändert.
+    final current = SeasonExchange.doneThisWeek(
+      schedule,
+      config: config,
+      today: season.today,
+      activities: activities,
+      gymDays: gymDays,
+    ).union(season.done);
     for (var index = start; index < schedule.weeks.length && index < start + weeksAhead; index++) {
       final week = schedule.weeks[index];
+      final base = season.base.weeks.where((item) => item.w == week.w).firstOrNull ?? week;
       final phase = schedule.phases[week.ph];
       lines.add(
         '### Woche ab ${week.w} – ${week.ph}${week.f.isEmpty ? '' : ' – ${week.f}'}'
@@ -671,23 +825,37 @@ abstract final class SeasonPlanExport {
       }
       for (final unit in schedule.units(week, config: config)) {
         if (!adjustableKinds.contains(unit.kind)) continue;
-        final competition = unit.isCompetition ? ' 🏁 Wettkampf-Einheit (nicht ändern)' : '';
+        final competition = [
+          if (unit.isCompetition) ' 🏁 Wettkampf-Einheit (nicht ändern)',
+          if (SeasonPlanImport.isTest(base, unit.kind)) ' – Test (nicht ändern)',
+          if (current.contains(SeasonTransfer.id(week, unit.kind))) ' – ✓ erledigt (nicht ändern)',
+        ].join();
         switch (unit.kind) {
           case PlannedUnitKind.swim:
             final steps = week.ss ?? const <SwimStep>[];
             lines.add(
               '- Schwimmen: ${unit.title} – ${unit.detail} (${SwimEstimate.meters(steps)} m, ≈ '
-              '${SwimEstimate.minutes(steps, css: config.cssSecondsPer100m)} min, Rahmen ${SwimBudget.minutes(week)} min)',
+              '${SwimEstimate.minutes(steps, css: config.cssSecondsPer100m)} min, Rahmen ${SwimBudget.minutes(week)} min)'
+              '$competition',
             );
             lines.add('  - schritte: `${jsonEncode([for (final step in steps) step.toJson()])}`');
           case PlannedUnitKind.bike:
             final blocks = unit.bikeBlocks;
             lines.add(
               '- Rad (Zwift${unit.zwiftCode == null ? ', eigenes Workout' : ' ${unit.zwiftCode}'}): ${unit.title} – '
-              '${unit.detail}${blocks == null ? '' : ' (${BikeWorkouts.minutes(blocks)} min)'}',
+              '${unit.detail}${blocks == null || unit.detail.endsWith(' min') ? '' : ' (${BikeWorkouts.minutes(blocks)} min)'}'
+              '$competition',
             );
           default:
             lines.add('- ${unit.kind.label}: ${unit.title} – ${unit.detail}$competition');
+            // Vorlage mit Platzhaltern: So bleiben geänderte Läufe nach einem neuen Test richtig.
+            final template = switch (unit.kind) {
+              PlannedUnitKind.quality => week.q,
+              PlannedUnitKind.easyRun => week.e,
+              PlannedUnitKind.longRun => week.l,
+              _ => '',
+            };
+            if (template.contains('§') && competition.isEmpty) lines.add('  - vorlage: `$template`');
         }
         if (unit.adjustment case final note?) lines.add('  - $note');
       }
@@ -720,7 +888,7 @@ abstract final class SeasonPlanExport {
     '      {"woche": "2027-01-18", "einheit": "qualitaet", "titel": "Schwelle 3×2 km", '
         '"text": "3×2 km @ §T§ /km, 2 min Trab"},',
     '      {"woche": "2027-01-18", "einheit": "lauf_locker", "text": "45 min Zone 2 (Richtwert §E§ /km)"},',
-    '      {"woche": "2027-01-25", "einheit": "longrun", "km": 16, "text": "16 km locker (§E§ bzw. HF Zone 2)"},',
+    '      {"woche": "2027-01-25", "einheit": "longrun", "km": 15, "text": "15 km locker (§E§ bzw. HF Zone 2)"},',
     '      {"woche": "2027-02-01", "einheit": "schwimmen", "zuruecksetzen": true}',
     '    ]',
     '  },',
@@ -731,12 +899,14 @@ abstract final class SeasonPlanExport {
       '- `saisonplan.aenderungen`: Prüfe Schwimmen, Laufintervalle (Qualitätslauf), lockere Läufe, Longrun und '
       'Rad/Zwift der kommenden Wochen anhand aller Daten (Erholung, Belastung, erledigte Einheiten, Auswertungen) und '
       'ändere nur, was sich begründen lässt – sonst nichts. Je Eintrag `woche` (Montag, JJJJ-MM-TT), `einheit` '
-      '(schwimmen, rad, qualitaet, lauf_locker, longrun) und `begruendung`. Schwimmen mit `schritte` im Format oben '
+      '(schwimmen, rad, qualitaet, lauf_locker, longrun), `begruendung` und ein kurzer `titel`. Schwimmen mit `schritte` im Format oben '
       '(t: warmup, int, rest, rec, rep, cool; m in Metern, s in Sekunden, lo/hi = Sekunden je 100 m relativ zur CSS). '
       'Rad mit `zwift` (Kürzel aus der Liste) oder eigenen `schritte` (art, min, ftp als Anteil der FTP, ftp_bis; '
-      'Wiederholung mit n). Laufen mit `text` und Platzhaltern statt fester Zeiten; Longrun zusätzlich `km`. '
+      'Wiederholung mit n). Laufen mit `text` und Platzhaltern statt fester Zeiten (siehe `vorlage`); Longrun '
+      'zusätzlich `km`. '
       '`zuruecksetzen: true` stellt den ursprünglichen Plan wieder her. Regeln der App: nur kommende Wochen, keine '
-      'Rennwochen und keine 🏁-Einheiten, keine neuen Einheiten, Laufumfang höchstens +25 %, Longrun höchstens +10 % '
+      'Rennwochen, keine 🏁-Einheiten, keine Tests und nichts Erledigtes, keine neuen Einheiten, Laufumfang höchstens '
+      '+25 %, Longrun höchstens +10 % '
       '(im Taper nicht länger), Rad 20–180 min und höchstens 40 min ab 95 % FTP, Schwimmen im Zeitrahmen der Phase. '
       'Geänderte Rad- und Schwimmeinheiten überträgt die App automatisch an Zwift bzw. die Uhr.';
 }

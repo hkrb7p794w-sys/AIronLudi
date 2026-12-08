@@ -30,9 +30,13 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   /// Ergebnis der Übertragung an Uhr und Zwift nach übernommenen Saisonplan-Änderungen.
   String? _transferMessage;
 
+  /// Schon erledigte Einheiten der laufenden Woche (Saisonplan): Änderungen daran lehnt die Prüfung ab.
+  Set<String> _seasonDone = const {};
+
   @override
   void initState() {
     super.initState();
+    unawaited(_loadSeasonDone());
     if (widget.pasteOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_pasteAnswer());
@@ -104,6 +108,22 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     _check();
   }
 
+  Future<void> _loadSeasonDone() async {
+    final schedule = ref.read(seasonScheduleProvider);
+    if (schedule == null || ref.read(coachSettingsProvider).profile.mode != ProfileMode.season) return;
+    final log = await ref.read(appModelProvider).trainingLog();
+    if (!mounted) return;
+    _seasonDone = SeasonExchange.doneThisWeek(
+      schedule,
+      config: ref.read(coachSettingsProvider).season,
+      today: CalendarDay.today(),
+      activities: log.activities,
+      gymDays: log.gymDays,
+    );
+    // Schon geprüft, bevor die Aktivitäten da waren: erneut prüfen, wenn es Erledigtes betrifft.
+    if (_preview?.seasonChanges.any((proposal) => _seasonDone.contains(proposal.id)) ?? false) _check();
+  }
+
   void _check() {
     final settings = ref.read(coachSettingsProvider);
     try {
@@ -112,7 +132,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         profile: settings.profile,
         equipment: settings.gym.equipment,
         custom: settings.gym.customExercises,
-        season: seasonExchange(ref),
+        season: seasonExchange(ref, done: _seasonDone),
         now: DateTime.now(),
       );
       setState(() {

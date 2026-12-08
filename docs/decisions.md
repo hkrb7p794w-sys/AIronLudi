@@ -2541,3 +2541,29 @@ einer übernommenen KI-Änderung und beim Verlassen der Saisonplan-Einstellungen
 - **Gleich bleiben, nichts doppelt:** Jede übertragene Einheit merkt sich ID und Fingerabdruck (Inhalt und Tag). Bei
   Änderungen (KI, Zeitrahmen, FTP, CSS) wird sie ersetzt, entfällt sie, wird sie gelöscht; erledigte und vergangene
   Einheiten bleiben. Beim ersten Fehler bricht der Lauf ab und meldet, was passiert ist („Uhr: hat nicht geklappt: …“).
+
+## 2026-12-08 – KI-Import Saisonplan: Tests geschützt, Antworten großzügiger gelesen
+
+Prüfung nach der Frage des Nutzers, ob Export und Import „perfekt“ sind: Der echte Export vom 08.12.2026 und
+Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Von 17 sinnvollen Varianten scheiterten
+10 an zu strenger Lesart, und zwei hätten abgelehnt werden müssen (Lauftest und FTP-Test ersetzt):
+
+- **Tests waren nicht geschützt:** Die KI konnte den FTP-Rampentest, den 30-min-Lauftest und den CSS-Test durch normale
+  Einheiten ersetzen; danach stimmen Tempi und Watt der folgenden Wochen nicht mehr. Jetzt bleiben Test-Einheiten
+  (`SeasonPlanImport.isTest`: CSS-Test im Plan, Zwift `RAMP`, „…test“/„…-Test“ im Text, auch die Lockerung vor dem
+  HM-Test), der Export markiert sie mit „Test (nicht ändern)“.
+- **Erledigtes der laufenden Woche:** Der Export zeigte nur für vergangene Wochen, was erledigt ist. Jetzt markiert er
+  auch die laufende Woche („✓ erledigt (nicht ändern)“), und der Import lehnt Änderungen daran ab
+  (`SeasonExchange.done`, aus Aktivitäten und Gym-Tagen wie die Planerfüllung).
+- **Namen aus dem Export:** „Rad (Zwift)“ (wie im Export) wurde nicht erkannt, „Zone 2“ nie (Ziffern fielen weg).
+  Die Art wird jetzt über Wortteile erkannt (auch „Laufintervalle“, „lockerer Lauf“, „Long Run“).
+- **Zwift-Kürzel mit Namen** („Z07 Schwelle 3×10“, wie in der Liste) zählt als Z07.
+- **Schritte großzügiger gelesen:** Schwimmen auch mit `type`/`typ`, `meter`/`distance`, `sekunden`, `sets`/`wdh`,
+  verschachtelten `schritte` und Zahlen als Text („100 m“); Arten auf Deutsch und Englisch („Einschwimmen“, „Pause“,
+  „Hauptserie“ mit Unterschritten = Wiederholung). Rad auch mit `type`, `minutes`, `power`/`power_high`, „88 %“ als
+  Text; unbekannte Abschnittsarten gelten als Belastung. Die Grenzen prüfen danach unverändert.
+- **Titel folgt dem Inhalt:** Ohne `titel` blieb der alte Titel über neuem Inhalt stehen („Schwelle 2×4 km“ über 5×1
+  km). Jetzt wird er aus dem Inhalt gebildet („Intervall 5×1 km“, „CSS 6×100“).
+- **Kleinigkeiten:** Laufeinheiten zusätzlich als `vorlage` mit Platzhaltern (damit geänderte Läufe nach einem neuen
+  Test richtig bleiben), keine doppelte Raddauer, „zurücksetzen“ nur bei vorhandener Anpassung, das Beispiel im
+  Antwortformat besteht die eigenen Regeln (Longrun 15 statt 16 km).
