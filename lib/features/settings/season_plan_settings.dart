@@ -1,0 +1,237 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../services/providers.dart';
+import '../../ui/components.dart';
+import '../../ui/tokens.dart';
+
+/// Einstellungen › Saisonplan: Zeitrahmen fürs Schwimmen, automatische Übertragung an Uhr und Zwift (über
+/// intervals.icu) und die übernommenen Anpassungen der KI.
+class SeasonPlanSettingsScreen extends ConsumerStatefulWidget {
+  const SeasonPlanSettingsScreen({super.key});
+
+  @override
+  ConsumerState<SeasonPlanSettingsScreen> createState() => _SeasonPlanSettingsScreenState();
+}
+
+class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScreen> {
+  final _key = TextEditingController();
+  late final _athlete = TextEditingController(text: ref.read(coachSettingsProvider).seasonPlan.intervalsAthlete);
+  String? _status;
+  bool _statusOk = false;
+  bool _changed = false;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _athlete.dispose();
+    super.dispose();
+  }
+
+  void _update(void Function(SeasonPlanSettings settings) change) {
+    final settings = ref.read(coachSettingsProvider);
+    final updated = settings.seasonPlan.copy();
+    change(updated);
+    settings.seasonPlan = updated;
+    _changed = true;
+  }
+
+  Future<void> _transfer() async {
+    final model = ref.read(appModelProvider)..seasonSchedule = ref.read(seasonScheduleProvider);
+    final message = await model.transferSeasonPlan();
+    if (!mounted) return;
+    setState(() {
+      _status = message ?? 'Nichts zu übertragen: Garmin-Konto oder intervals.icu fehlt, oder alles ist aus.';
+      _statusOk = message != null && !message.contains('nicht geklappt') && !message.contains('fehlgeschlagen');
+    });
+  }
+
+  Future<void> _saveKey() async {
+    final transfer = ref.read(seasonTransferProvider);
+    await transfer.setIntervalsKey(_key.text);
+    _key.clear();
+    final message = await transfer.checkIntervals();
+    if (!mounted) return;
+    setState(() {
+      _status = message;
+      _statusOk = message.startsWith('Verbunden');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(coachSettingsProvider);
+    final transfer = ref.watch(seasonTransferProvider);
+    final plan = settings.seasonPlan;
+    final colors = AppColors.of(context);
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        // Geänderte Schalter gleich anwenden (ausgeschaltet: kommende Workouts entfernen).
+        if (didPop && _changed) unawaited(ref.read(appModelProvider).transferSeasonPlan());
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Saisonplan')),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            FormSection(
+              header: 'Schwimmen',
+              footer:
+                  'Rahmen je Phase: ${SwimBudget.phaseMinutes.entries.map((entry) => '${entry.key} ${entry.value} min').join(', ')}; '
+                  'Entlastungswochen 80 %. Die Dauer schätzt die App aus deiner CSS. Gekürzt wird zuerst der '
+                  'Hauptteil, die Technikserie bleibt am längsten; Tests bleiben, wie sie sind.',
+              children: [
+                SwitchListTile.adaptive(
+                  title: const Text('Zeitrahmen je Phase'),
+                  subtitle: const Text('Lange Einheiten auf die Phase kürzen'),
+                  value: plan.limitSwim,
+                  onChanged: (on) => _update((settings) => settings.limitSwim = on),
+                ),
+              ],
+            ),
+            FormSection(
+              header: 'Automatisch übertragen',
+              footer: transfer.garminConnected
+                  ? 'Immer die nächsten 14 Tage, mit KI-Anpassungen und Zeitrahmen. Erledigtes bleibt stehen, '
+                        'Verpasstes rückt auf den nächsten passenden Tag (Schwimmen Di, sonst Do).'
+                  : 'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Einstellungen › Garmin).',
+              children: [
+                SwitchListTile.adaptive(
+                  title: const Text('Schwimmen an die Uhr'),
+                  subtitle: const Text('Über den Garmin-Kalender'),
+                  value: plan.syncSwim,
+                  onChanged: (on) => _update((settings) => settings.syncSwim = on),
+                ),
+                SwitchListTile.adaptive(
+                  title: const Text('Qualitätsläufe an die Uhr'),
+                  subtitle: const Text('Intervalle mit Pace; 🏁-Einheiten erst nach deiner Entscheidung'),
+                  value: plan.syncRuns,
+                  onChanged: (on) => _update((settings) => settings.syncRuns = on),
+                ),
+                SwitchListTile.adaptive(
+                  title: const Text('Rad an Zwift'),
+                  subtitle: const Text('Über intervals.icu'),
+                  value: plan.syncZwift,
+                  onChanged: (on) => _update((settings) => settings.syncZwift = on),
+                ),
+              ],
+            ),
+            FormSection(
+              header: 'intervals.icu (für Zwift)',
+              footer:
+                  'API-Key und Athleten-ID stehen bei intervals.icu unter Settings › Developer Settings. Dort unter '
+                  'Connections Zwift verbinden und das Senden geplanter Workouts einschalten – Zwift zeigt sie dann '
+                  'bei den Workouts. Die Watt rechnen mit deiner FTP aus Einstellungen › Disziplinen; in Zwift '
+                  'dieselbe FTP eintragen. Ramp-Tests startest du in Zwift selbst.',
+              children: [
+                if (transfer.hasIntervalsKey)
+                  ListTile(
+                    leading: Icon(Icons.key, color: colors.good, semanticLabel: 'Key hinterlegt'),
+                    title: const Text('API-Key hinterlegt'),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: TextField(
+                    controller: _key,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    keyboardType: TextInputType.visiblePassword,
+                    decoration: InputDecoration(
+                      labelText: transfer.hasIntervalsKey ? 'Neuen API-Key einfügen' : 'API-Key von intervals.icu',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: TextField(
+                    controller: _athlete,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Athleten-ID (0 = eigenes Konto)'),
+                    onChanged: (text) => _update((settings) => settings.intervalsAthlete = text.trim()),
+                  ),
+                ),
+                ListTile(
+                  title: const Text('Speichern und prüfen'),
+                  enabled: _key.text.trim().isNotEmpty,
+                  onTap: () => unawaited(_saveKey()),
+                ),
+                if (transfer.hasIntervalsKey) ...[
+                  ListTile(
+                    title: const Text('Verbindung prüfen'),
+                    onTap: () async {
+                      final message = await transfer.checkIntervals();
+                      if (mounted) {
+                        setState(() {
+                          _status = message;
+                          _statusOk = message.startsWith('Verbunden');
+                        });
+                      }
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.delete_outline, color: colors.alert, semanticLabel: 'Löschen'),
+                    title: const Text('API-Key löschen'),
+                    onTap: () => unawaited(transfer.setIntervalsKey(null)),
+                  ),
+                ],
+              ],
+            ),
+            FormSection(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.sync),
+                  title: Text(transfer.isRunning ? 'Wird übertragen …' : 'Jetzt übertragen'),
+                  enabled: !transfer.isRunning,
+                  onTap: () => unawaited(_transfer()),
+                ),
+                if (_status ?? transfer.lastResult case final status?)
+                  ListTile(
+                    leading: Icon(
+                      _status == null || _statusOk ? Icons.check_circle : Icons.info_outline,
+                      color: _status == null || _statusOk ? colors.good : colors.caution,
+                      semanticLabel: _status == null || _statusOk ? 'Erfolg' : 'Hinweis',
+                    ),
+                    title: Text(status, style: AppText.footnote(context)),
+                  ),
+              ],
+            ),
+            FormSection(
+              header: 'Anpassungen der KI',
+              footer: plan.changes.isEmpty
+                  ? 'Noch keine. Die KI schlägt sie über Ich › KI › Export und Import vor; du übernimmst sie in der '
+                        'Vorschau.'
+                  : 'Zurücksetzen stellt die Einheit aus dem ursprünglichen Plan wieder her.',
+              children: [
+                for (final change in plan.changes)
+                  ListTile(
+                    title: Text(
+                      '${CalendarDay.tryParse(change.week) == null ? change.week : GermanFormat.date(CalendarDay.tryParse(change.week)!)}'
+                      ' · ${change.kind.label}',
+                    ),
+                    subtitle: Text(
+                      [
+                        change.title.isEmpty ? change.text : change.title,
+                        if (change.reason.isNotEmpty) change.reason,
+                      ].join(' – '),
+                      style: AppText.footnote(context).copyWith(color: secondary),
+                    ),
+                    trailing: TextButton(
+                      onPressed: () =>
+                          _update((settings) => settings.changes.removeWhere((item) => item.id == change.id)),
+                      child: const Text('Zurücksetzen'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

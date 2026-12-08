@@ -48,6 +48,7 @@ final class CoachSettings extends ChangeNotifier {
     _healthDashboard = _store.read(SettingsKeys.healthDashboard, HealthDashboard.fromJson, HealthDashboard());
     _todayDashboard = _store.read(SettingsKeys.todayDashboard, TodayDashboard.fromJson, TodayDashboard());
     _sentWorkouts = _store.read(SettingsKeys.sentWorkouts, SentWorkouts.fromJson, SentWorkouts());
+    _seasonPlan = _store.read(SettingsKeys.seasonPlan, SeasonPlanSettings.fromJson, SeasonPlanSettings());
     _mobility = _store.read(SettingsKeys.mobility, MobilitySettings.fromJson, MobilitySettings());
     _sources = _store.read(SettingsKeys.sources, SourcePreferences.fromJson, SourcePreferences());
     _userSources = _store.read(
@@ -397,6 +398,16 @@ final class CoachSettings extends ChangeNotifier {
   set sentWorkouts(SentWorkouts v) {
     _sentWorkouts = v;
     _changed(SettingsKeys.sentWorkouts, v.toJson());
+  }
+
+  late SeasonPlanSettings _seasonPlan;
+
+  /// Saisonplan: übernommene KI-Anpassungen, Zeitrahmen fürs Schwimmen, automatische Übertragung an Uhr und Zwift.
+  /// Nur über den Setter ändern (Kopie mit `copy()`), damit gespeichert und benachrichtigt wird.
+  SeasonPlanSettings get seasonPlan => _seasonPlan;
+  set seasonPlan(SeasonPlanSettings v) {
+    _seasonPlan = v;
+    _changed(SettingsKeys.seasonPlan, v.toJson());
   }
 
   late MobilitySettings _mobility;

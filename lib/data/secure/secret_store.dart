@@ -18,6 +18,10 @@ enum SecretKey {
   /// Eigener Anthropic-API-Key (Claude, „Bring Your Own Key“). Nur auf diesem Gerät und je Benutzer; geht pro
   /// Anfrage an den Worker und von dort an Anthropic, wird nirgends sonst gespeichert.
   anthropicApiKey,
+
+  /// API-Key von intervals.icu (Einstellungen › Developer Settings dort). Damit legt die App die Rad-Einheiten des
+  /// Saisonplans in den intervals.icu-Kalender, von dem Zwift sie holt. Nur auf diesem Gerät und je Benutzer.
+  intervalsApiKey,
 }
 
 /// Ablage für Geheimnisse; im Test durch [InMemorySecretStore] ersetzt.

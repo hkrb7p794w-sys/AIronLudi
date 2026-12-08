@@ -70,11 +70,15 @@ abstract final class WorkoutExport {
 
 /// Rad-Workout für Zwift (`.zwo`, Zwift Workout XML). Leistung als Anteil der FTP, daher auch ohne bekannte FTP
 /// richtig: Zwift setzt die eigene FTP ein. Die Datei kommt in `Dokumente/Zwift/Workouts/<Zwift-ID>/` – eine
-/// offizielle Schnittstelle zum direkten Übertragen bietet Zwift nicht.
+/// offizielle Schnittstelle zum direkten Übertragen bietet Zwift nicht (automatisch geht es über intervals.icu).
+///
+/// Mit [ftpWatts] gelten die Leistungsziele der Schritte (Watt ÷ FTP) statt der Zonenmitte – so bleiben Vorgaben wie
+/// „88–90 % FTP“ genau.
 abstract final class ZwiftWorkoutFile {
   static bool supports(EnduranceWorkout workout) => workout.sport == EnduranceSport.bike && !workout.isRest;
 
-  static String xml(EnduranceWorkout workout, {String author = 'AIronLudi'}) {
+  static String xml(EnduranceWorkout workout, {String author = 'AIronLudi', int? ftpWatts}) {
+    final ftp = ftpWatts != null && ftpWatts > 0 ? ftpWatts : null;
     if (!supports(workout)) throw ArgumentError('Zwift-Export gibt es nur für Rad-Einheiten.');
     final buffer = StringBuffer()
       ..writeln('<workout_file>')
@@ -89,19 +93,20 @@ abstract final class ZwiftWorkoutFile {
     for (final block in workout.steps) {
       switch (block) {
         case EnduranceStep():
-          buffer.writeln('        ${_step(block)}');
+          buffer.writeln('        ${_step(block, ftp)}');
         case EnduranceRepeat(:final count, :final steps):
           if (steps.length == 2 && steps.every((step) => step.seconds != null)) {
             final on = steps[0];
             final off = steps[1];
             buffer.writeln(
               '        <IntervalsT Repeat="$count" OnDuration="${on.seconds}" OffDuration="${off.seconds}" '
-              'OnPower="${_power(on.zone)}" OffPower="${_power(off.zone)}"/>',
+              'OnPower="${_level(on, ftp)}" OffPower="${_level(off, ftp)}"${_cadence(on)}'
+              '${_cadence(off, attribute: 'CadenceResting')}/>',
             );
           } else {
             for (var index = 0; index < count; index++) {
               for (final step in steps) {
-                buffer.writeln('        ${_step(step)}');
+                buffer.writeln('        ${_step(step, ftp)}');
               }
             }
           }
@@ -116,15 +121,29 @@ abstract final class ZwiftWorkoutFile {
   static String _description(EnduranceWorkout workout) =>
       [workout.summary, if (workout.note.isNotEmpty) workout.note].join(' – ');
 
-  static String _step(EnduranceStep step) {
+  static String _step(EnduranceStep step, int? ftp) {
     final seconds = step.seconds ?? 0;
+    final power = ftp != null && step.target.kind == TargetKind.power;
+    final low = power ? _fraction(step.target.low, ftp) : '0.45';
+    final high = power ? _fraction(step.target.high, ftp) : _power(step.zone, high: true);
     return switch (step.kind) {
-      WorkoutStepKind.warmup =>
-        '<Warmup Duration="$seconds" PowerLow="0.45" PowerHigh="${_power(step.zone, high: true)}"/>',
-      WorkoutStepKind.cooldown =>
-        '<Cooldown Duration="$seconds" PowerLow="${_power(step.zone, high: true)}" PowerHigh="0.45"/>',
-      _ => '<SteadyState Duration="$seconds" Power="${_power(step.zone)}"/>',
+      WorkoutStepKind.warmup => '<Warmup Duration="$seconds" PowerLow="$low" PowerHigh="$high"/>',
+      WorkoutStepKind.cooldown => '<Cooldown Duration="$seconds" PowerLow="$high" PowerHigh="$low"/>',
+      _ => '<SteadyState Duration="$seconds" Power="${_level(step, ftp)}"${_cadence(step)}/>',
     };
+  }
+
+  /// Leistung eines gleichmäßigen Schritts: Mitte des Ziels (mit FTP) bzw. der Zone.
+  static String _level(EnduranceStep step, int? ftp) => ftp != null && step.target.kind == TargetKind.power
+      ? _fraction(((step.target.low + step.target.high) / 2).round(), ftp)
+      : _power(step.zone);
+
+  static String _fraction(int watts, int ftp) => (watts / ftp).toStringAsFixed(2);
+
+  /// Trittfrequenz aus der Notiz („105 U/min“); in Intervallen für die Erholung `CadenceResting`.
+  static String _cadence(EnduranceStep step, {String attribute = 'Cadence'}) {
+    final match = RegExp(r'(\d+) U/min').firstMatch(step.note);
+    return match == null ? '' : ' $attribute="${match.group(1)}"';
   }
 
   /// Mitte (bzw. Obergrenze) der Zone als Anteil der FTP mit zwei Nachkommastellen.

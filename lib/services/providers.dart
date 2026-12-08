@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -16,6 +18,7 @@ import '../platform/notifications.dart';
 import 'account/account_service.dart';
 import 'ai/ai_client.dart';
 import 'alarm/wake_alarm_service.dart';
+import 'endurance/season_transfer_service.dart';
 import 'garmin/activity_stores.dart';
 import 'garmin/garmin_client.dart';
 import 'garmin/garmin_connect_session.dart';
@@ -202,17 +205,48 @@ final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWrit
 
 final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) => Dictation());
 
-/// Saisonplan aus `season-plan.json`; wird in `main` geladen.
 /// Wecker zur Aufstehzeit (Systemwecker über die Plattformbrücke).
 final wakeAlarmServiceProvider = ChangeNotifierProvider<WakeAlarmService>(
   (ref) => WakeAlarmService(store: ref.watch(settingsStoreProvider)),
 );
 
-final seasonScheduleProvider = Provider<SeasonSchedule?>((ref) => null);
+/// Saisonplan aus `season-plan.json` ohne Anpassungen; wird in `main` geladen.
+final seasonPlanDataProvider = Provider<SeasonSchedule?>((ref) => null);
+
+/// Wirksamer Saisonplan: übernommene KI-Anpassungen und Zeitrahmen fürs Schwimmen (`SeasonPlanRules`). Neu berechnet
+/// nur, wenn sich CSS, Zeitrahmen-Schalter oder Anpassungen ändern – nicht beim Übertragungsstand.
+final seasonScheduleProvider = Provider<SeasonSchedule?>((ref) {
+  final base = ref.watch(seasonPlanDataProvider);
+  if (base == null) return null;
+  ref.watch(
+    coachSettingsProvider.select(
+      (settings) => (
+        settings.season.cssSecondsPer100m,
+        settings.seasonPlan.limitSwim,
+        jsonEncode([for (final change in settings.seasonPlan.changes) change.toJson()]),
+      ),
+    ),
+  );
+  final settings = ref.read(coachSettingsProvider);
+  return SeasonPlanRules.apply(base, config: settings.season, settings: settings.seasonPlan);
+});
+
+/// Transport zu intervals.icu: `null` = echte Verbindung; Tests setzen einen nachgebauten Server ein.
+final intervalsTransportProvider = Provider<HttpTransport?>((ref) => null);
+
+/// Automatische Übertragung des Saisonplans an Uhr (Garmin) und Zwift (über intervals.icu).
+final seasonTransferProvider = ChangeNotifierProvider<SeasonTransferService>(
+  (ref) => SeasonTransferService(
+    settings: ref.read(coachSettingsProvider),
+    connect: ref.watch(garminConnectProvider),
+    secrets: ref.watch(secretsProvider),
+    intervalsTransport: ref.watch(intervalsTransportProvider),
+  ),
+);
 
 final appModelProvider = ChangeNotifierProvider<AppModel>((ref) {
   final db = ref.watch(databaseProvider);
-  return AppModel(
+  final model = AppModel(
     // Demo-Benutzer (Ich › Technik › Demo ansehen): nichts abrufen, sichern oder teilen.
     isDemo: ref.read(settingsStoreProvider).boolValue(SettingsKeys.demo),
     settings: ref.read(coachSettingsProvider),
@@ -226,9 +260,13 @@ final appModelProvider = ChangeNotifierProvider<AppModel>((ref) {
     activities: ActivityRepository(db),
     meals: MealRepository(db),
     gymRepository: GymRepository(db),
-    seasonSchedule: ref.watch(seasonScheduleProvider),
+    seasonSchedule: ref.read(seasonScheduleProvider),
+    seasonTransfer: ref.read(seasonTransferProvider),
     whoop: ref.read(whoopServiceProvider),
   );
+  // Der wirksame Saisonplan ändert sich mit übernommenen Anpassungen: nachführen statt das Modell neu zu bauen.
+  ref.listen(seasonScheduleProvider, (_, schedule) => model.seasonSchedule = schedule);
+  return model;
 });
 
 /// Transport zur WHOOP-API: `null` = echte Verbindung; Tests setzen eine nachgebaute API ein.

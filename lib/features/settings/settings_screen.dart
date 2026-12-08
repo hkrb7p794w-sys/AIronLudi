@@ -30,6 +30,7 @@ import 'diagnostics_screens.dart';
 import 'discipline_settings.dart';
 import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
+import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_sections.dart';
 import 'users_screen.dart';
@@ -209,6 +210,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           title: const Text('Saison & Rennen'),
                           trailing: const DisclosureChevron(),
                           onTap: () => _push(const SeasonSettingsScreen()),
+                        ),
+                        ListTile(
+                          title: const Text('Saisonplan'),
+                          subtitle: const Text('Zeitrahmen Schwimmen, Übertragung an Uhr und Zwift, KI-Anpassungen'),
+                          trailing: const DisclosureChevron(),
+                          onTap: () => _push(const SeasonPlanSettingsScreen()),
                         ),
                       ],
                     ),

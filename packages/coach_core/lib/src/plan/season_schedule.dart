@@ -7,6 +7,7 @@ import '../gym/gym_plan.dart';
 import '../gym/routine.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
+import 'bike_workouts.dart';
 
 String? _optionalString(Object? value) => value is String ? value : null;
 
@@ -98,6 +99,8 @@ final class PlanWeek {
     this.la,
     this.ss,
     this.sm,
+    this.zb,
+    this.changes = const {},
   });
 
   final String w;
@@ -142,7 +145,54 @@ final class PlanWeek {
   final List<SwimStep>? ss;
   final int? sm;
 
+  /// Eigenes Rad-Workout statt eines aus der Bibliothek (aus einer übernommenen KI-Anpassung, nicht im JSON).
+  final List<BikeBlock>? zb;
+
+  /// Was die App an Einheiten dieser Woche geändert hat (KI-Anpassung, Zeitrahmen), je Art; nicht im JSON.
+  final Map<PlannedUnitKind, String> changes;
+
   String get id => w;
+
+  /// Kopie mit geänderten Einheiten (Anpassungen der App, `SeasonPlanRules`).
+  PlanWeek copyWith({
+    String? z,
+    String? zc,
+    String? s,
+    String? sc,
+    String? q,
+    String? qc,
+    String? e,
+    String? l,
+    double? lr,
+    List<SwimStep>? ss,
+    int? sm,
+    List<BikeBlock>? Function()? zb,
+    Map<PlannedUnitKind, String>? changes,
+  }) => PlanWeek(
+    w: w,
+    ph: ph,
+    f: f,
+    z: z ?? this.z,
+    zc: zc ?? this.zc,
+    z2: z2,
+    s: s ?? this.s,
+    sc: sc ?? this.sc,
+    q: q ?? this.q,
+    qc: qc ?? this.qc,
+    e: e ?? this.e,
+    l: l ?? this.l,
+    lr: lr ?? this.lr,
+    key: key,
+    qw: qw,
+    qa: qa,
+    qca: qca,
+    lw: lw,
+    la: la,
+    ss: ss ?? this.ss,
+    sm: sm ?? this.sm,
+    zb: zb == null ? this.zb : zb(),
+    changes: changes ?? this.changes,
+  );
   CalendarDay? get monday => CalendarDay.tryParse(w);
 
   static PlanWeek? fromJson(Object? json) {
@@ -292,7 +342,12 @@ final class SeasonSchedule {
 
     if (week.z.isNotEmpty) {
       final (title, detail) = split(tokens.fill(week.z), fallbackTitle: week.zc);
-      units.add(PlannedUnit(kind: PlannedUnitKind.bike, title: title, detail: detail)..zwiftCode = week.zc);
+      units.add(
+        PlannedUnit(kind: PlannedUnitKind.bike, title: title, detail: detail)
+          ..zwiftCode = week.zb == null ? week.zc : null
+          ..bikeBlocks = week.zb ?? ZwiftLibrary.blocks(week.zc)
+          ..adjustment = week.changes[PlannedUnitKind.bike],
+      );
     }
     if (week.z2.isNotEmpty) {
       units.add(PlannedUnit(kind: PlannedUnitKind.bikeOptional, title: 'Zweite Zwift-Einheit', detail: week.z2));
@@ -302,7 +357,8 @@ final class SeasonSchedule {
       units.add(
         PlannedUnit(kind: PlannedUnitKind.swim, title: title, detail: detail)
           ..swimSteps = week.ss ?? const []
-          ..swimMeters = week.sm,
+          ..swimMeters = week.sm
+          ..adjustment = week.changes[PlannedUnitKind.swim],
       );
     }
     if (week.q.isNotEmpty) {
@@ -319,7 +375,10 @@ final class SeasonSchedule {
       );
     }
     if (week.e.isNotEmpty) {
-      units.add(PlannedUnit(kind: PlannedUnitKind.easyRun, title: 'Lauf Zone 2', detail: tokens.fill(week.e)));
+      units.add(
+        PlannedUnit(kind: PlannedUnitKind.easyRun, title: 'Lauf Zone 2', detail: tokens.fill(week.e))
+          ..adjustment = week.changes[PlannedUnitKind.easyRun],
+      );
     }
     if (week.l.isNotEmpty) {
       units.add(
@@ -389,7 +448,8 @@ final class SeasonSchedule {
     return PlannedUnit(kind: kind, title: title, detail: detail)
       ..isCompetition = isCompetition
       ..decision = decision
-      ..alternative = alternative == null ? null : tokens.fill(alternative);
+      ..alternative = alternative == null ? null : tokens.fill(alternative)
+      ..adjustment = week.changes[kind];
   }
 }
 
@@ -522,8 +582,14 @@ final class PlannedUnit {
   List<SwimStep> swimSteps = const [];
   int? swimMeters;
 
-  /// Kürzel des Zwift-Workouts (`Z01` … `Z15`, `RAMP`)
+  /// Kürzel des Zwift-Workouts (`Z01` … `Z15`, `RAMP`); `null` bei einem eigenen Rad-Workout.
   String? zwiftCode;
+
+  /// Abschnitte des Rad-Workouts (Bibliothek oder eigenes), `null` beim Ramp-Test.
+  List<BikeBlock>? bikeBlocks;
+
+  /// Was die App an der Einheit geändert hat (KI-Anpassung, Zeitrahmen fürs Schwimmen).
+  String? adjustment;
   Workout? gymWorkout;
 
   /// Eigener Trainingsplan, der die Einheit des Plans ersetzt (gleicher Name, siehe `PlanRoutines`).
@@ -546,6 +612,8 @@ final class PlannedUnit {
     ..swimSteps = swimSteps
     ..swimMeters = swimMeters
     ..zwiftCode = zwiftCode
+    ..bikeBlocks = bikeBlocks
+    ..adjustment = adjustment
     ..gymWorkout = gymWorkout
     ..gymRoutine = gymRoutine
     ..done = done;
@@ -655,6 +723,66 @@ abstract final class SwimStepText {
         if (step.eq case final equipment?) parts.add('(${equipmentNames[equipment] ?? equipment})');
         return ['$prefix${parts.join(' · ')}'];
     }
+  }
+
+  /// Platzhalter für die Pace relativ zur CSS (`§S0§`, `§S+2§`, `§S-4§`), wie im Plantext.
+  static String token(int offset) => offset == 0 ? '§S0§' : '§S${offset > 0 ? '+' : ''}$offset§';
+
+  static String _target(SwimStep step) => switch ((step.lo, step.hi)) {
+    (final low?, final high?) when low == high => '@ ${token(low)} /100 m',
+    (final low?, final high?) => '@ ${token(low)}–${token(high)} /100 m',
+    _ => '',
+  };
+
+  /// Strecke eines Wiederholungsblocks („100 m“, „50 + 50 m“).
+  static String repeatSize(SwimStep step) {
+    final swims = [
+      for (final inner in step.steps ?? const <SwimStep>[])
+        if (inner.m != null) inner.m,
+    ];
+    return swims.isEmpty ? '' : '${swims.join(' + ')} m';
+  }
+
+  /// Kurzfassung der Schritte als Plantext mit Platzhaltern (für angepasste Einheiten, Export an die KI).
+  static String summary(List<SwimStep> steps) {
+    String described(SwimStep step) {
+      final parts = [
+        if (_target(step) case final target when target.isNotEmpty) target,
+        if (step.note case final note? when note.isNotEmpty) note,
+        if (step.eq case final eq?) '(${equipmentNames[eq] ?? eq})',
+      ];
+      return parts.join(' ');
+    }
+
+    final parts = <String>[];
+    for (final step in steps) {
+      switch (step.t) {
+        case 'warmup':
+          parts.add('Ein ${step.m ?? 0} m${step.note == null ? '' : ' ${step.note}'}');
+        case 'cool':
+          parts.add('Aus ${step.m ?? 0} m');
+        case 'rest':
+          parts.add('${step.s ?? 0} s Pause');
+        case 'rec':
+          parts.add(step.note ?? 'locker bis zur Runden-Taste');
+        case 'rep':
+          final inner = step.steps ?? const <SwimStep>[];
+          final work = inner.where((item) => item.m != null).toList();
+          final rest = inner.where((item) => item.t == 'rest' && item.s != null).firstOrNull;
+          final text = work.length == 1 ? described(work.single) : '';
+          parts.add(
+            [
+              '${step.n ?? 1}×${repeatSize(step)}',
+              if (text.isNotEmpty) ' $text',
+              if (rest != null) ', ${rest.s} s P',
+            ].join(),
+          );
+        default:
+          final text = described(step);
+          parts.add('${step.m ?? 0} m${text.isEmpty ? '' : ' $text'}');
+      }
+    }
+    return parts.join(' · ');
   }
 
   static List<String> equipment(List<SwimStep> steps) {

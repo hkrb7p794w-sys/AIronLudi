@@ -1,5 +1,6 @@
 // Externe KI: Export erstellen, Antwort importieren (Hinweise), Prompt-Bibliothek mit eigenem Prompt.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/ai/prompt_library_screen.dart';
@@ -8,16 +9,19 @@ import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
 
-Future<ProviderContainer> _open(WidgetTester tester, Widget screen) async {
+final _schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
+
+Future<ProviderContainer> _open(WidgetTester tester, Widget screen, {List<Override> overrides = const []}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
   await tester.pumpAndSettle();
   final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
   unawaited(
@@ -66,6 +70,41 @@ void main() {
     await tester.pump();
     await _tap(tester, find.text('Prüfen'));
     expect(find.textContaining('Kein Plan im App-Format'), findsOneWidget);
+  });
+
+  testWidgets('Import: Saisonplan-Änderung prüfen, übernehmen, wirksamer Plan folgt', (tester) async {
+    // Nächste Woche mit Zwift, die keine Rennwoche ist (der Test läuft mit dem echten Datum). Z04 (60 min Zone 2)
+    // erlauben die Regeln in jeder Phase.
+    final today = CalendarDay.today();
+    final week = _schedule.weeks.where((week) {
+      final monday = week.monday;
+      return monday != null && monday > today && week.z.isNotEmpty && week.zc != 'Z04' && (week.key ?? '').isEmpty;
+    }).firstOrNull;
+    if (week == null) return; // Saison vorbei.
+    final container = await _open(
+      tester,
+      const CoachImportScreen(),
+      overrides: [seasonPlanDataProvider.overrideWithValue(_schedule)],
+    );
+    container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.season, onboardingDone: true);
+    await tester.enterText(
+      find.byType(TextField),
+      '```ironludi\n{"modell": "Claude", "saisonplan": {"aenderungen": [{"woche": "${week.w}", "einheit": "rad", '
+      '"zwift": "Z04", "begruendung": "Mehr Grundlage"}]}}\n```',
+    );
+    await tester.pump();
+    await _tap(tester, find.text('Prüfen'));
+    await tester.scrollUntilVisible(find.text('SAISONPLAN'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('SAISONPLAN'), findsOneWidget);
+    expect(find.textContaining('Neu: Z04 Z2 und Kadenz'), findsOneWidget);
+    expect(find.text('Begründung: Mehr Grundlage'), findsOneWidget);
+    await _tap(tester, find.text('Auswahl übernehmen'));
+    expect(find.text('Saisonplan ansehen'), findsOneWidget);
+    final changes = container.read(coachSettingsProvider).seasonPlan.changes;
+    expect(changes.single.zwiftCode, 'Z04');
+    expect(changes.single.model, 'Claude');
+    expect(container.read(seasonScheduleProvider)!.weeks.firstWhere((item) => item.w == week.w).zc, 'Z04');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Import: Empfehlungen einer externen KI wählen, überschreiben und verwerfen', (tester) async {

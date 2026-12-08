@@ -6,6 +6,7 @@ import '../data/repositories/meal_repository.dart';
 import '../data/repositories/metrics_repository.dart';
 import '../data/repositories/source_store.dart';
 import '../data/settings/coach_settings.dart';
+import '../services/endurance/season_transfer_service.dart';
 import '../services/garmin/garmin_client.dart';
 import '../services/garmin/garmin_connect_session.dart';
 import '../services/garmin/garmin_sync_service.dart';
@@ -53,6 +54,7 @@ final class AppModel extends ChangeNotifier {
     required this.meals,
     required this.gymRepository,
     this.seasonSchedule,
+    this.seasonTransfer,
     this.whoop,
     this.gym = const NoActiveGym(),
     this.isDemo = false,
@@ -71,8 +73,12 @@ final class AppModel extends ChangeNotifier {
   final MealRepository meals;
   final GymRepository gymRepository;
 
-  /// Saisonplan (aus `season-plan.json`), nur im Modus Saison genutzt.
-  final SeasonSchedule? seasonSchedule;
+  /// Wirksamer Saisonplan (aus `season-plan.json` mit Anpassungen), nur im Modus Saison genutzt. Der Provider führt
+  /// ihn nach, wenn KI-Anpassungen übernommen werden.
+  SeasonSchedule? seasonSchedule;
+
+  /// Automatische Übertragung des Saisonplans an Uhr und Zwift; `null` in Tests ohne Übertragung.
+  final SeasonTransferService? seasonTransfer;
 
   /// WHOOP (offizielle API); `null` in Tests ohne WHOOP.
   final WhoopService? whoop;
@@ -269,9 +275,25 @@ final class AppModel extends ChangeNotifier {
         await strength.reconcile(garmin: garmin.connect!, gym: settings.gym);
       }
       await refreshReminders();
+      // Mit den neuen Aktivitäten: Erledigtes bleibt, Verpasstes rückt auf den nächsten passenden Tag.
+      await transferSeasonPlan();
     } finally {
       isSyncing = false;
       notifyListeners();
+    }
+  }
+
+  /// Saisonplan an Uhr und Zwift übertragen (nach jedem Abruf und nach übernommenen KI-Anpassungen). Liefert die
+  /// Zusammenfassung oder `null`, wenn nichts eingerichtet ist.
+  Future<String?> transferSeasonPlan() async {
+    final transfer = seasonTransfer;
+    final season = _season;
+    if (transfer == null || season == null || isDemo) return null;
+    try {
+      final log = await trainingLog();
+      return await transfer.run(schedule: season, activities: log.activities, gymDays: log.gymDays);
+    } on Object catch (error) {
+      return 'Übertragung hat nicht geklappt: $error';
     }
   }
 }

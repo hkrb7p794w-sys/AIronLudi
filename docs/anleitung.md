@@ -162,6 +162,34 @@ von Hand: denselben Link wieder öffnen.
    `Dokumente\Zwift\Workouts\<Zwift-ID>\` kopieren. In Zwift unter
    *Plan › Eigene Workouts*. **FIT-Datei teilen** gibt es für alle Einheiten.
 
+## Saisonplan: Schwimmen, Laufintervalle und Zwift
+
+*Ich › Training und Fitness › Saison › Saisonplan* (nur im Modus Saisonplan):
+
+1. **Zeitrahmen je Phase** (Standard an): Lange Schwimmeinheiten werden auf die Phase gekürzt (Grundlage 50 min,
+   Marathon-Aufbau 45 min, Taper und Regeneration 35 min, Almere 60 min, Entlastungswochen weniger). Tests und
+   Technik bleiben; die Einheit zeigt unter **Angepasst**, was gekürzt wurde.
+2. **KI prüft den Plan:** *Ich › KI › Daten für eine externe KI exportieren* (oder *Mit Claude auswerten*) enthält die
+   letzten 4 und die nächsten 8 Wochen des Saisonplans. Die KI kann Schwimmen, Qualitätslauf, lockere Läufe, Longrun
+   und Rad/Zwift einzelner Wochen ändern; beim Übernehmen prüft die App jede Änderung (Grenzen für Umfang und
+   Intensität, keine Rennwochen) und zeigt *Bisher*, *Neu* und die Begründung zum Ankreuzen. Unter *Anpassungen der
+   KI* stehen alle Änderungen, **Zurücksetzen** stellt den ursprünglichen Plan wieder her.
+3. **Automatisch übertragen** (nach jedem Abruf und nach jeder Änderung, immer die nächsten 14 Tage):
+   - *Schwimmen an die Uhr* (Standard an): Garmin-Konto unter *Ich › Training und Fitness › Garmin-Konto* nötig.
+     Legt das Home-Assistant-Add-on die Schwimmeinheiten noch an, eines von beiden ausschalten.
+   - *Qualitätsläufe an die Uhr* (Standard aus).
+   - *Rad an Zwift* über **intervals.icu** (kostenloses Konto):
+     1. intervals.icu › *Settings* › Feld **Zwift** › **Connect**, mit dem richtigen Zwift-Konto anmelden und
+        zustimmen. Geplante Rad-Workouts der jeweils nächsten Woche gehen dann automatisch an Zwift.
+     2. intervals.icu › *Settings* › unten *Developer Settings* › **API Key** erzeugen und kopieren.
+     3. In AIronLudi unter *intervals.icu (für Zwift)* einfügen › **Speichern und prüfen** („Verbunden als …“).
+        Athleten-ID 0 lassen (eigenes Konto).
+     4. Die FTP in Zwift, in intervals.icu und unter *Einstellungen › Disziplinen* gleich halten – die Workouts
+        stehen in Prozent der FTP. In Zwift steht das heutige Workout auf der Startseite, die kommenden unter
+        *Workouts › Custom › Intervals.icu*.
+   Der API-Key liegt nur im sicheren Speicher des Geräts (nicht in Sicherungen); **API-Key löschen** entfernt ihn.
+   **Jetzt übertragen** startet die Übertragung sofort und zeigt das Ergebnis.
+
 ## Routen planen: Laufen und Rad (OpenStreetMap)
 
 1. *Plan › Routen › Neue Route planen:* Start als **Adresse** eingeben (Vorschläge erscheinen beim Tippen,

@@ -66,6 +66,10 @@ abstract final class SettingsKeys {
   /// Adaptiver Ausdauerplan (Laufen, Rad, Schwimmen) des Benutzers, neu in AIronLudi.
   static const endurancePlan = 'coach.endurancePlan';
 
+  /// Saisonplan (neu in AIronLudi): übernommene KI-Anpassungen, Zeitrahmen fürs Schwimmen und automatische
+  /// Übertragung an Uhr und Zwift samt Stand (`SeasonPlanSettings`).
+  static const seasonPlan = 'coach.seasonPlan';
+
   /// Routenplaner (neu in AIronLudi): gespeicherte Routen, Erkundung/Gebiete und Planer-Einstellungen des Benutzers.
   static const routes = 'coach.routes';
   static const exploration = 'coach.exploration';

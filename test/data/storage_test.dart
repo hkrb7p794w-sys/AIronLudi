@@ -149,6 +149,7 @@ void main() {
         // Neu in der Flutter-App (kein Gegenstück in der Swift-App).
         'whoopToken',
         'anthropicApiKey',
+        'intervalsApiKey',
       ]);
     });
   });

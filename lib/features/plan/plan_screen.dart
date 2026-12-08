@@ -360,7 +360,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
   final PlannedUnit unit;
   final PlanWeek week;
 
-  /// Lauf- und Radeinheiten lassen sich an die Uhr senden; Schwimmen legt das Add-on wöchentlich an.
+  /// Sportart für „An Uhr senden“ aus dem Text; Schwimmen kommt mit seinen Schritten (`GarminWorkout.swimPlan`).
   static WorkoutSport? watchSport(PlannedUnitKind kind) => switch (kind) {
     PlannedUnitKind.quality || PlannedUnitKind.easyRun || PlannedUnitKind.longRun => WorkoutSport.run,
     PlannedUnitKind.bike || PlannedUnitKind.bikeOptional => WorkoutSport.bike,
@@ -402,6 +402,23 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     final sport = watchSport(unit.kind);
     final loggedIn = ref.watch(garminConnectProvider).isLoggedIn;
     final equipment = SwimStepText.equipment(unit.swimSteps);
+    final css = settings.season.cssSecondsPer100m;
+    // Schwimmen mit den Schritten (Pace als Notiz), sonst aus dem Text.
+    final watchPlan = unit.kind == PlannedUnitKind.swim && unit.swimSteps.isNotEmpty
+        ? GarminWorkout.swimPlan(
+            name: 'Schwimmen: ${unit.title}',
+            text: unit.detail,
+            steps: SeasonTransfer.swimSteps(unit.swimSteps, css: css),
+          )
+        : sport == null
+        ? null
+        : GarminWorkout.plan(name: unit.title, sport: sport, text: unit.detail.isEmpty ? unit.title : unit.detail);
+    final automatic = switch (unit.kind) {
+      PlannedUnitKind.swim => settings.seasonPlan.syncSwim,
+      PlannedUnitKind.quality => settings.seasonPlan.syncRuns,
+      _ => false,
+    };
+    final bikeBlocks = unit.bikeBlocks;
     return Scaffold(
       appBar: AppBar(title: Text(unit.kind.label)),
       body: ListView(
@@ -444,12 +461,24 @@ class PlanUnitDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (unit.adjustment case final adjustment?)
+            FormSection(
+              header: 'Angepasst',
+              footer: 'Ändern oder zurücksetzen: Einstellungen › Saisonplan.',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.edit_calendar_outlined),
+                  title: Text(adjustment, style: AppText.footnote(context)),
+                ),
+              ],
+            ),
           if (unit.kind == PlannedUnitKind.swim && unit.swimSteps.isNotEmpty) ...[
             FormSection(
               header: 'Ablauf',
               footer: unit.swimMeters == null
                   ? null
-                  : 'Gesamt ${unit.swimMeters} m · CSS ${PlanTokens.mmss(settings.season.cssSecondsPer100m)} /100 m',
+                  : 'Gesamt ${unit.swimMeters} m · ≈ ${SwimEstimate.minutes(unit.swimSteps, css: css)} min · CSS '
+                        '${PlanTokens.mmss(css)} /100 m',
               children: [
                 for (final line in SwimStepText.lines(unit.swimSteps, tokens: tokens))
                   Padding(
@@ -498,28 +527,33 @@ class PlanUnitDetailScreen extends ConsumerWidget {
               header: 'Ablauf',
               children: [ListTile(title: Text(unit.detail))],
             ),
-          if (unit.zwiftCode case final code?)
+          if (unit.kind == PlannedUnitKind.bike && (unit.zwiftCode != null || bikeBlocks != null))
             FormSection(
-              footer: 'Watt-Angaben aus der FTP unter Einstellungen › Saison & Ziele.',
+              footer: settings.seasonPlan.syncZwift
+                  ? 'Watt-Angaben aus der FTP unter Einstellungen › Disziplinen. An Zwift überträgt die App '
+                        'automatisch über intervals.icu (Einstellungen › Saisonplan).'
+                  : 'Watt-Angaben aus der FTP unter Einstellungen › Disziplinen.',
               children: [
-                LabeledRow(label: 'Zwift-Workout', value: code == 'RAMP' ? 'FTP Ramp Test Lite' : 'GAC $code'),
+                LabeledRow(
+                  label: 'Zwift-Workout',
+                  value: switch (unit.zwiftCode) {
+                    null => 'Eigenes Workout',
+                    'RAMP' => 'FTP Ramp Test Lite',
+                    final code => 'GAC $code',
+                  },
+                ),
+                if (bikeBlocks != null) LabeledRow(label: 'Dauer', value: '${BikeWorkouts.minutes(bikeBlocks)} min'),
                 LabeledRow(label: 'FTP', value: '${settings.season.ftpWatts} W'),
               ],
             ),
           if (unit.isCompetition) _CompetitionSection(unit: unit, week: week),
-          if (sport != null && loggedIn && !unit.done)
+          if (watchPlan != null && loggedIn && !unit.done)
             FormSection(
-              footer: 'Tag im nächsten Schritt wählen. Nur diese Einheit, nichts wird automatisch gesendet.',
-              children: [
-                SendToWatchButton(
-                  plan: GarminWorkout.plan(
-                    name: unit.title,
-                    sport: sport,
-                    text: unit.detail.isEmpty ? unit.title : unit.detail,
-                  ),
-                  day: defaultDay(week),
-                ),
-              ],
+              footer: automatic
+                  ? 'Kommt automatisch auf die Uhr (Einstellungen › Saisonplan). Hier nur, um die Einheit sofort oder '
+                        'für einen anderen Tag zu senden.'
+                  : 'Tag im nächsten Schritt wählen. Nur diese Einheit, nichts wird automatisch gesendet.',
+              children: [SendToWatchButton(plan: watchPlan, day: defaultDay(week))],
             ),
           ...unitGuideSections(UnitGuides.guide(unit)),
         ],
