@@ -16,6 +16,7 @@ import '../nutrition/nutrient.dart';
 import '../nutrition/weight_trend.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
+import 'season_plan_exchange.dart';
 
 /// Eine Mahlzeit, wie sie exportiert wird (die App liest sie aus der Datenbank).
 final class ExportMeal {
@@ -43,6 +44,7 @@ final class CoachExportInput {
     this.userSources = const [],
     this.reports = const [],
     this.insights = const [],
+    this.season,
     this.now,
   });
 
@@ -64,8 +66,14 @@ final class CoachExportInput {
   /// Empfehlungen aus dem Bereich „KI“ (Regeln und KI), die die externe KI prüfen und verbessern soll.
   final List<Insight> insights;
 
+  /// Saisonplan mit Anpassungen (nur im Modus Saisonplan): Abschnitt zum Prüfen und Anpassen durch die KI.
+  final SeasonExchange? season;
+
   /// Zeitpunkt des Exports (welche Empfehlungen noch gelten); ohne Angabe gibt es keinen Abschnitt dazu.
   final DateTime? now;
+
+  /// Saisonplan nur, wenn die Person ihn nutzt.
+  SeasonExchange? get seasonPlan => profile.mode == ProfileMode.season ? season : null;
 
   /// Offene, noch gültige Empfehlungen (neu oder gelesen), wichtigste zuerst.
   List<Insight> get openInsights {
@@ -116,6 +124,7 @@ abstract final class CoachExport {
       ...instructions(input),
       ...recommendations(input),
       ...profile(input),
+      ...seasonPlan(input),
       ...metrics(sorted(input.metrics.where((m) => inRange(m.day)), (a, b) => a.day.compareTo(b.day))),
       ...activities(
         sorted(
@@ -141,6 +150,7 @@ abstract final class CoachExport {
 
   static List<String> instructions(CoachExportInput input) {
     final personal = input.profile.mode == ProfileMode.personal;
+    final season = input.seasonPlan != null;
     return [
       '## Anleitung für die KI',
       '',
@@ -170,6 +180,7 @@ abstract final class CoachExport {
             '[{"sport": "run", "intensitaet": "easy"}]}',
         '  },',
       ],
+      if (season) ...SeasonPlanExport.example,
       '  "hinweise": ["Kurzer Hinweis, der in der App angezeigt wird"],',
       '  "empfehlungen": [',
       '    {"id": "erholung.schlaf", "thema": "erholung", "betreff": "schlaf", "titel": "Vor harten Tagen 8 h schlafen",',
@@ -188,6 +199,8 @@ abstract final class CoachExport {
       if (personal)
         '- `wochenplan.gilt_fuer`: `dauerhaft` oder `naechste_woche`. Tage `mo`–`so`; `sport`: run, bike, swim, '
             'strength, other; `intensitaet`: easy, hard, long. Nicht genannte Tage bleiben unverändert, `[]` = frei.'
+      else if (season)
+        SeasonPlanExport.rules
       else
         '- Mein Ausdauerplan ist ein fester Saisonplan; schlage dafür keine Wochenplan-Änderungen vor.',
       '- Ernährungsziele berechnet die App selbst (mit Schutzgrenzen); Vorschläge dazu bitte nur als Text.',
@@ -223,6 +236,17 @@ abstract final class CoachExport {
       ],
       '',
     ];
+  }
+
+  /// Saisonplan der kommenden Wochen zum Prüfen (Abschnitt von [SeasonPlanExport]).
+  static List<String> seasonPlan(CoachExportInput input) {
+    final season = input.seasonPlan;
+    if (season == null) return const [];
+    return SeasonPlanExport.section(
+      season,
+      activities: input.activities,
+      gymDays: {for (final session in input.gym) session.day},
+    );
   }
 
   static List<String> profile(CoachExportInput input) {

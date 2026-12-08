@@ -10,7 +10,15 @@ import 'dart:convert';
 /// - Schlüssel auf Deutsch oder Englisch, mit oder ohne Umlaute (`routines`, `übungen`, `sets`, `reps: "8-10"` …).
 abstract final class ImportJson {
   /// Schlüssel, an denen ein Block als Antwort für die App erkannt wird (nach [normalize]).
-  static const knownKeys = {'routinen', 'wochenplan', 'diese_woche', 'hinweise', 'empfehlungen', 'verwerfen'};
+  static const knownKeys = {
+    'routinen',
+    'wochenplan',
+    'diese_woche',
+    'hinweise',
+    'empfehlungen',
+    'verwerfen',
+    'saisonplan',
+  };
 
   /// Kandidaten in Reihenfolge: ironludi-Blöcke, andere Blöcke, ganzer Text, größtes Objekt im Text.
   static List<({String tag, String body})> candidates(String text) {
@@ -156,6 +164,12 @@ abstract final class ImportJson {
     'tipps': 'hinweise',
     'recommendations': 'empfehlungen',
     'dismiss': 'verwerfen',
+    'season_plan': 'saisonplan',
+    'seasonplan': 'saisonplan',
+    'season': 'saisonplan',
+    'saison': 'saisonplan',
+    'changes': 'aenderungen',
+    'adjustments': 'aenderungen',
     'model': 'modell',
     'monday': 'mo',
     'montag': 'mo',

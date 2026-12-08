@@ -14,6 +14,7 @@ import '../util/enum_codec.dart';
 import '../util/text_prefix.dart';
 import 'import_json.dart';
 import 'markdown_plan.dart';
+import 'season_plan_exchange.dart';
 
 enum RoutineMode implements RawEnum {
   add('ergaenzen'),
@@ -64,19 +65,23 @@ final class ImportPreview {
   /// Hinweise der Regeln zum Ergebnis (z. B. Wochenvolumen, Plan-Prüfung).
   List<String> ruleNotes = [];
 
+  /// Geprüfte Änderungen am Saisonplan (Schwimmen, Rad/Zwift, Laufeinheiten einzelner Wochen).
+  List<SeasonChangeProposal> seasonChanges = [];
+
   bool get isEmpty =>
       routines.isEmpty &&
       schedule == null &&
       currentWeek.isEmpty &&
       notes.isEmpty &&
       insights.isEmpty &&
-      dismiss.isEmpty;
+      dismiss.isEmpty &&
+      seasonChanges.isEmpty;
 }
 
 /// Fehler beim Lesen der KI-Antwort.
 enum ImportError implements Exception {
   noBlock(
-    'Kein Plan im App-Format gefunden (Trainingspläne, Wochenplan oder Hinweise). Bitte die ganze Antwort der KI '
+    'Kein Plan im App-Format gefunden (Trainingspläne, Wochenplan, Saisonplan oder Hinweise). Bitte die ganze Antwort der KI '
     'einfügen. Hilft das nicht: die KI bitten, das Ergebnis „als ironludi-Block wie in der Export-Datei“ auszugeben.',
   ),
   invalidJSON(
@@ -138,6 +143,9 @@ final class ImportSelection {
   /// IDs bestehender Empfehlungen, die als verworfen markiert werden.
   Set<String> dismiss = {};
 
+  /// IDs der übernommenen Saisonplan-Änderungen (`SeasonChangeProposal.id`).
+  Set<String> seasonChanges = {};
+
   /// Vorschlag: gleichnamige Routinen ersetzen, neue hinzufügen; Wochenplan und Hinweise wie von der KI.
   static ImportSelection defaults(
     ImportPreview preview, {
@@ -170,6 +178,7 @@ final class ImportSelection {
       for (final id in preview.dismiss)
         if (byID[id] case final existing? when existing.origin == InsightOrigin.ai) id,
     };
+    selection.seasonChanges = {for (final proposal in preview.seasonChanges) proposal.id};
     return selection;
   }
 
@@ -197,12 +206,13 @@ abstract final class CoachImport {
     throw ImportError.noBlock;
   }
 
-  /// Wirft [ImportError].
+  /// Wirft [ImportError]. [season] nur im Modus Saisonplan: dann werden Änderungen im Block `saisonplan` geprüft.
   static ImportPreview preview(
     String text, {
     required UserProfile profile,
     required Set<Equipment> equipment,
     required List<ExerciseInfo> custom,
+    SeasonExchange? season,
     DateTime? now,
   }) {
     final json = block(text);
@@ -326,6 +336,19 @@ abstract final class CoachImport {
       for (final entry in json['verwerfen']?.arrayValue ?? const <JsonValue>[])
         if (entry.stringValue case final id? when id.contains('.')) id.trim(),
     }.take(30).toList();
+    if (json['saisonplan'] != null) {
+      if (season == null || profile.mode != ProfileMode.season) {
+        preview.corrections.add('Saisonplan-Änderungen ignoriert: Es gibt sie nur im Modus Saisonplan.');
+      } else {
+        preview.seasonChanges = SeasonPlanImport.read(
+          json,
+          season: season,
+          model: preview.model,
+          now: now ?? DateTime.now(),
+          corrections: preview.corrections,
+        );
+      }
+    }
     return preview;
   }
 
@@ -695,5 +718,6 @@ abstract final class CoachImport {
       (selection.currentWeek && preview.currentWeek.isNotEmpty) ||
       selection.notes.isNotEmpty ||
       preview.insights.any((insight) => selection.insights.contains(insight.id)) ||
-      preview.dismiss.any(selection.dismiss.contains);
+      preview.dismiss.any(selection.dismiss.contains) ||
+      preview.seasonChanges.any((proposal) => selection.seasonChanges.contains(proposal.id));
 }
