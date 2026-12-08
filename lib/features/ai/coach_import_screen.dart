@@ -25,7 +25,10 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   final _scroll = ScrollController();
 
   /// Was beim letzten Übernehmen dabei war (für die Wege dorthin).
-  ({bool routines, bool schedule, bool notes, bool insights})? _appliedParts;
+  ({bool routines, bool schedule, bool notes, bool insights, bool season})? _appliedParts;
+
+  /// Ergebnis der Übertragung an Uhr und Zwift nach übernommenen Saisonplan-Änderungen.
+  String? _transferMessage;
 
   @override
   void initState() {
@@ -109,6 +112,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         profile: settings.profile,
         equipment: settings.gym.equipment,
         custom: settings.gym.customExercises,
+        season: seasonExchange(ref),
         now: DateTime.now(),
       );
       setState(() {
@@ -145,6 +149,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
       insights:
           preview.insights.any((insight) => _selection.insights.contains(insight.id)) ||
           preview.dismiss.any(_selection.dismiss.contains),
+      season: preview.seasonChanges.any((proposal) => _selection.seasonChanges.contains(proposal.id)),
     );
     if (preview.routines.isNotEmpty) {
       final gym = settings.gym;
@@ -177,11 +182,29 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
       );
       if (!listEquals(updated, settings.insights)) settings.insights = updated;
     }
-    setState(() => _applied = true);
+    if (_appliedParts?.season ?? false) {
+      settings.seasonPlan = SeasonPlanImport.apply(
+        settings.seasonPlan,
+        preview.seasonChanges,
+        selected: _selection.seasonChanges,
+      );
+      unawaited(_transfer());
+    }
+    setState(() {
+      _applied = true;
+      _transferMessage = null;
+    });
     // Nach oben zu „Übernommen“ mit den Wegen zum Plan.
     if (_scroll.hasClients) {
       unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
     }
+  }
+
+  /// Geänderte Rad- und Schwimmeinheiten gleich an Zwift und die Uhr übertragen.
+  Future<void> _transfer() async {
+    final model = ref.read(appModelProvider)..seasonSchedule = ref.read(seasonScheduleProvider);
+    final message = await model.transferSeasonPlan();
+    if (mounted && message != null) setState(() => _transferMessage = message);
   }
 
   @override
@@ -304,6 +327,12 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               leading: Icon(Icons.auto_awesome),
               title: Text('Empfehlungen'),
               subtitle: Text('Heute › KI-Empfehlungen'),
+            ),
+          if (parts?.season ?? false)
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Saisonplan ansehen'),
+              subtitle: Text(_transferMessage ?? 'Training › Plan'),
             ),
         ],
       ),
@@ -440,6 +469,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               ),
           ],
         ),
+      if (preview.seasonChanges.isNotEmpty) _seasonSection(preview),
       if (preview.insights.isNotEmpty) _insightSection(preview, settings.insights),
       if (preview.dismiss.isNotEmpty) _dismissSection(preview, settings.insights),
       if (preview.corrections.isNotEmpty || preview.ruleNotes.isNotEmpty)
@@ -460,6 +490,41 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         children: const [],
       ),
     ];
+  }
+
+  /// Änderungen am Saisonplan: je Einheit bisher und neu, mit Begründung und Hinweisen der Regeln.
+  Widget _seasonSection(ImportPreview preview) {
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final caption = AppText.caption(context).copyWith(color: secondary);
+    return FormSection(
+      header: 'Saisonplan',
+      footer:
+          'Angehakte Änderungen gelten für die genannte Woche; die Regeln haben sie geprüft. Rad- und '
+          'Schwimmeinheiten überträgt die App danach an Zwift bzw. die Uhr, sofern unter Einstellungen › Saison & '
+          'Ziele eingerichtet.',
+      children: [
+        for (final proposal in preview.seasonChanges)
+          CheckboxListTile(
+            value: _selection.seasonChanges.contains(proposal.id),
+            onChanged: (on) => setState(
+              () => on ?? false
+                  ? _selection.seasonChanges.add(proposal.id)
+                  : _selection.seasonChanges.remove(proposal.id),
+            ),
+            title: Text(proposal.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text('Bisher: ${proposal.before}', style: caption),
+                Text(proposal.reset ? 'Zurück ${proposal.after}' : 'Neu: ${proposal.after}'),
+                if (proposal.change.reason.isNotEmpty) Text('Begründung: ${proposal.change.reason}', style: caption),
+                for (final note in proposal.notes) Text(note, style: caption),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   static String _origin(Insight insight) => insight.origin == InsightOrigin.rules

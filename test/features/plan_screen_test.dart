@@ -103,6 +103,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Schwimmen gekürzt mit Hinweis und Dauer, Rad mit Zwift-Workout', (tester) async {
+    final container = await _openPlan(tester, UserProfile.seasonPlan);
+    final settings = container.read(coachSettingsProvider);
+    final effective = SeasonPlanRules.apply(_schedule, config: settings.season, settings: settings.seasonPlan);
+    final week = effective.weeks.firstWhere((week) => week.w == '2027-03-15');
+    final units = effective.units(week, config: settings.season);
+    final swim = units.firstWhere((unit) => unit.kind == PlannedUnitKind.swim);
+    expect(swim.adjustment, isNotNull);
+
+    Future<void> open(PlannedUnit unit) async {
+      await tester.runAsync(() async {
+        Navigator.of(tester.element(find.byType(PlanScreen))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PlanUnitDetailScreen(unit: unit, week: week),
+          ),
+        );
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await open(swim);
+    expect(find.text('ANGEPASST'), findsOneWidget);
+    expect(find.textContaining('Gekürzt auf den Zeitrahmen der Phase'), findsOneWidget);
+    expect(find.textContaining('Gesamt 1600 m · ≈ '), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.byType(PlanUnitDetailScreen))).pop();
+    await tester.pumpAndSettle();
+
+    final bike = units.firstWhere((unit) => unit.kind == PlannedUnitKind.bike && unit.zwiftCode != null);
+    await open(bike);
+    expect(find.text('Zwift-Workout'), findsOneWidget);
+    expect(find.text('GAC ${bike.zwiftCode}'), findsOneWidget);
+    expect(find.text('${settings.season.ftpWatts} W'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Meine Woche: Tage, Erklärung, Training nachtragen', (tester) async {
     const easyRun = SessionSlot(TrainingSport.run);
     final container = await _openPlan(

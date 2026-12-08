@@ -25,6 +25,15 @@ import 'external_chat_section.dart';
 part 'coach_import_screen.dart';
 
 /// Daten der App für Export und Prompts (Port von `ExportInput.make`).
+/// Saisonplan für Export und Import der KI (nur im Modus Saisonplan): Plan ohne Anpassungen, Testwerte, übernommene
+/// Anpassungen.
+SeasonExchange? seasonExchange(WidgetRef ref) {
+  final settings = ref.read(coachSettingsProvider);
+  final base = ref.read(seasonPlanDataProvider);
+  if (base == null || settings.profile.mode != ProfileMode.season) return null;
+  return SeasonExchange(base: base, config: settings.season, settings: settings.seasonPlan, today: CalendarDay.today());
+}
+
 Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
   final settings = ref.read(coachSettingsProvider);
   final results = await (
@@ -55,6 +64,7 @@ Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
     userSources: settings.userSources,
     reports: ref.read(garminSyncServiceProvider).reportStore.load().values.toList(),
     insights: settings.insights,
+    season: seasonExchange(ref),
     now: DateTime.now(),
   );
 }

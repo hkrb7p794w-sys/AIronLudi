@@ -64,7 +64,7 @@ Future<ProviderContainer> createAppContainer({
         support: location.support(folders.support),
         cache: location.cache(folders.cache),
       )),
-      seasonScheduleProvider.overrideWithValue(season),
+      seasonPlanDataProvider.overrideWithValue(season),
       notificationCenterProvider.overrideWithValue(notificationCenter),
     ],
   );

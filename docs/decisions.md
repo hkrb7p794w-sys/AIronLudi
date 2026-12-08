@@ -2473,3 +2473,71 @@ und im persönlichen Modus. Die Abweichung vom bisherigen (portierten) Verhalten
 - **Anzeige passt dazu:** Die Karte „Heute“ im Gym, die Wochenübersicht („Meine Woche“, Saisonplan, über
   `SeasonSchedule.units(routines:)` und `PlannedUnit.gymRoutine`) und das Detail einer Krafteinheit zeigen die Übungen
   des eigenen Plans (Detail mit dem Hinweis „Aus deinem Trainingsplan …“), sonst wie bisher die Vorlage.
+
+## 2026-12-08 – Saisonplan: KI prüft Schwimmen, Laufintervalle und Rad; Zeitrahmen fürs Schwimmen; automatische Übertragung an Uhr und Zwift
+
+Auftrag des Nutzers: Über Export und Import der KI sollen die Trainingspläne fürs Schwimmen, Laufen (Intervalle) und
+Radfahren (Zwift) auf Basis aller Daten geprüft und bei Bedarf angepasst werden; geplante Rad- und Schwimmeinheiten
+sollen passend zum Plan automatisch an Zwift bzw. die Garmin-Uhr gehen. Außerdem: Die Schwimmeinheiten sind relativ
+lang – prüfen, ob das sinnvoll ist, und bei Bedarf anpassen. Neue Funktion, kein Swift-Vorbild.
+
+**Prüfung der Schwimmdauer** (CSS 2:10 /100 m, Dauer mit Pausen nach `SwimEstimate`): Die Einheiten des Saisonplans
+dauern 31–66 min, in Grundlage und Marathon-Aufbau meist 51–58 min (2000–2300 m), auch in Entlastungswochen und im
+Marathon-Taper bis 51 min. Bei einer Schwimmeinheit je Woche, die dienstags mit einer Zwift-Einheit zusammenfällt,
+und dem Marathon als Saisonhöhepunkt im Frühjahr ist das mehr Schwimmzeit, als die Priorität der Phase hergibt: Lange
+Hauptserien bei CSS 2:10 bringen vor allem Ermüdung, die Technik leidet in der zweiten Hälfte, und die Zeit fehlt
+Laufen und Erholung. Kürzer und regelmäßig ist für Technik und Wassergefühl wirksamer als selten und lang; Tests und
+Technikteile bleiben unverändert. Deshalb **Zeitrahmen je Phase** (`SwimBudget`, Schalter „Zeitrahmen je Phase“,
+Standard an):
+
+| Phase | Rahmen | Wirkung (Beispiele) |
+|---|---|---|
+| Grundlage | 50 min | 2300 m ≈ 57 min → 1900 m ≈ 47 min |
+| Marathon-Aufbau | 45 min | 2300 m ≈ 58 min → 1700 m ≈ 43 min |
+| Marathon-Taper, Regeneration | 35 min | 2000 m ≈ 51 min → 1300 m ≈ 34 min |
+| Almere-Aufbau, Almere-Peak | 60 min | 2700 m ≈ 66 min → 2300 m ≈ 57 min (Triathlon-Vorbereitung bleibt lang) |
+| Almere-Taper | 40 min | kaum Änderung |
+
+Entlastungswochen 80 % des Rahmens. Gekürzt wird schrittweise und nachvollziehbar (`SwimBudget.fit`): zuerst die
+Hauptserie bis auf 75 %, dann Technik bis 6 Wiederholungen, dann Hauptserie bis 50 %, zuletzt Technik bis 4 – jeweils
+eine Wiederholung weniger oder kürzere Strecken (z. B. „4×400 m → 3×300 m“), Einschwimmen und Ausschwimmen bleiben,
+Tests (CSS-Test) nie. Die Einheit zeigt „Angepasst“ mit der alten Dauer und den Kürzungen.
+
+**KI prüft und passt an** (`SeasonPlanExport`, `SeasonPlanImport`, `SeasonPlanRules`):
+
+- Der Export enthält im Modus Saisonplan einen Abschnitt „Saisonplan“: die letzten 4 Wochen mit Erledigtem und die
+  kommenden 8 Wochen mit Schwimmschritten (strukturiert, Tempi relativ zur CSS), Qualitätslauf, Longrun, Rad als
+  Zwift-Workout (Kürzel, Dauer, Schritte in % FTP), dazu die Zwift-Bibliothek des Plans (Z01–Z15) und die Regeln. Alle
+  übrigen Daten (Erholung, Belastung, Aktivitäten, Auswertungen) wie bisher.
+- Der Import liest `saisonplan.aenderungen` (Woche, Einheit, Begründung; Schwimmen mit Schritten, Rad mit
+  Zwift-Kürzel oder eigenen Schritten, Laufen mit Text und Platzhaltern, `zuruecksetzen`). **Regeln entscheiden:** nur
+  kommende Wochen, keine Rennwochen und keine 🏁-Einheiten, keine neuen Einheiten, Laufumfang höchstens +25 %,
+  Longrun höchstens +10 % (im Taper nicht länger, höchstens 35 km), Rad 20–180 min, höchstens +25 % gegenüber dem
+  Plan, höchstens 40 min ab 95 % und 25 min ab 106 % FTP, in der Regeneration höchstens 75 % FTP, im Taper höchstens
+  30 min ab 88 %; Schwimmen 300–4000 m und im Zeitrahmen der Phase (sonst gekürzt, mit Hinweis). Abgelehntes steht
+  mit Grund in der Vorschau; übernommen wird nur, was die Person dort ankreuzt.
+- Gespeichert werden nur die Änderungen (`coach.seasonPlan`, `SeasonPlanSettings`), nicht ein zweiter Plan: Der
+  wirksame Plan entsteht bei jedem Start aus dem mitgelieferten Plan, den Änderungen und dem Zeitrahmen
+  (`seasonScheduleProvider`). Jede Änderung zeigt in der Einheit „Angepasst von <Modell> am <Datum>: <Begründung>“;
+  *Einstellungen › Saisonplan* listet alle und setzt sie zurück. Sicherungen enthalten den Schlüssel wie alle
+  `coach.*`-Einstellungen.
+
+**Automatische Übertragung** (`SeasonTransfer`, `syncTransfers`, `SeasonTransferService`): nach jedem Abruf, nach
+einer übernommenen KI-Änderung und beim Verlassen der Saisonplan-Einstellungen; immer die nächsten 14 Tage.
+
+- **Schwimmen → Garmin-Uhr** (Standard an): als strukturiertes Schwimm-Workout (Pool, Schritte mit Strecken, Pausen
+  und Zieltempo als Notiz) über dieselbe inoffizielle Schnittstelle wie „An Uhr senden“, eingeplant dienstags
+  (sonst donnerstags). Damit übernimmt die App, was bisher das Home-Assistant-Add-on wöchentlich angelegt hat; wer
+  das Add-on weiter nutzt, schaltet den Schalter aus, sonst stehen zwei Einheiten im Kalender.
+- **Qualitätsläufe → Garmin-Uhr** (Standard aus, wie bisher nur auf Wunsch): Mittwoch bis Freitag;
+  Wettkampf-Einheiten (🏁) erst, wenn die Person über die Teilnahme entschieden hat.
+- **Rad → Zwift über intervals.icu** (Standard an, wirksam erst mit API-Key): Zwift bietet keine offene
+  Schnittstelle für geplante Workouts; intervals.icu überträgt geplante Rad-Workouts (`.zwo`) in Zwifts Kalender
+  („Zwift-Workouts synchronisieren“ in intervals.icu). Die App legt sie als Ereignis an (`POST
+  /api/v1/athlete/{id}/events`, Basic Auth mit `API_KEY`), Wochenende bzw. in den Almere-Phasen Dienstag bis
+  Freitag. Der API-Key liegt nur im sicheren Speicher (`SecretKey.intervalsApiKey`, je Benutzer, nicht in
+  Sicherungen), die Athleten-ID (Standard „0“ = eigenes Konto) in den Einstellungen. FTP-Test (RAMP) wird nicht
+  übertragen (Zwift hat ihn selbst).
+- **Gleich bleiben, nichts doppelt:** Jede übertragene Einheit merkt sich ID und Fingerabdruck (Inhalt und Tag). Bei
+  Änderungen (KI, Zeitrahmen, FTP, CSS) wird sie ersetzt, entfällt sie, wird sie gelöscht; erledigte und vergangene
+  Einheiten bleiben. Beim ersten Fehler bricht der Lauf ab und meldet, was passiert ist („Uhr: hat nicht geklappt: …“).
