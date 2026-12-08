@@ -18,19 +18,35 @@ sealed class BikeBlock {
 
   static BikeBlock? fromJson(Object? json) {
     if (json is! Map) return null;
-    final count = json['n'] ?? json['wdh'] ?? json['wdh_min'] ?? json['anzahl'] ?? json['repeat'];
+    final count = _first(json, const ['n', 'wdh', 'wdh_min', 'anzahl', 'repeat', 'repeats', 'count', 'mal']);
     if (count != null) {
-      final raw = json['schritte'] ?? json['steps'];
-      if (count is! num || raw is! List) return null;
+      final raw = json['schritte'] ?? json['steps'] ?? json['liste'];
+      final times = _number(count);
+      if (times == null || raw is! List) return null;
       final steps = <BikeStep>[];
       for (final item in raw) {
         final step = BikeStep.fromJson(item);
         if (step == null) return null;
         steps.add(step);
       }
-      return BikeRepeat(count.toInt(), steps);
+      return BikeRepeat(times.round(), steps);
     }
     return BikeStep.fromJson(json);
+  }
+
+  static Object? _first(Map<dynamic, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      if (json[key] case final value?) return value;
+    }
+    return null;
+  }
+
+  /// Zahl aus JSON, großzügig für Antworten der KI: auch als Text („88 %“, „0,88“, „10 min“).
+  static num? _number(Object? value) {
+    if (value is num) return value;
+    if (value is! String) return null;
+    final match = RegExp(r'-?\d+(?:[.,]\d+)?').firstMatch(value);
+    return match == null ? null : num.tryParse(match.group(0)!.replaceAll(',', '.'));
   }
 }
 
@@ -46,6 +62,16 @@ enum BikeStepKind implements RawEnum {
   @override
   final String rawValue;
   final WorkoutStepKind workoutKind;
+
+  /// Wie [fromRaw], dazu englische und deutsche Varianten; Unbekanntes gilt als Belastung.
+  static BikeStepKind lenient(Object? raw) {
+    if (fromRaw(raw) case final kind?) return kind;
+    final text = '$raw'.toLowerCase().replaceAll('ä', 'ae').replaceAll(RegExp('[^a-z]'), '');
+    if (text.startsWith('warm') || text.startsWith('aufwaerm') || text.startsWith('einroll')) return warmup;
+    if (text.startsWith('cool') || text.startsWith('ausroll') || text.startsWith('ausklang')) return cooldown;
+    if (const {'rest', 'off', 'pause', 'easy', 'erholung', 'recovery', 'locker'}.contains(text)) return recovery;
+    return interval;
+  }
 
   static BikeStepKind? fromRaw(Object? raw) => switch (raw) {
     'warmup' || 'aufwaermen' || 'einrollen' => warmup,
@@ -86,15 +112,17 @@ final class BikeStep extends BikeBlock {
 
   static BikeStep? fromJson(Object? json) {
     if (json is! Map) return null;
-    final kind = BikeStepKind.fromRaw(json['art'] ?? json['kind']);
-    final minutes = json['min'] ?? json['minuten'];
-    final seconds = json['sek'] ?? json['s'];
-    final low = json['ftp'] ?? json['power'];
-    final high = json['ftp_bis'] ?? json['power_high'];
-    final cadence = json['kadenz'] ?? json['cadence'];
+    // Antworten der KI: auch englische Schlüssel, Zahlen als Text und unbekannte Arten (gelten als Belastung).
+    final kind = BikeStepKind.lenient(BikeBlock._first(json, const ['art', 'kind', 'type', 'typ']));
+    final minutes = BikeBlock._number(BikeBlock._first(json, const ['min', 'minuten', 'minutes', 'dauer_min']));
+    final seconds = BikeBlock._number(BikeBlock._first(json, const ['sek', 's', 'sekunden', 'seconds', 'duration']));
+    final low = BikeBlock._number(BikeBlock._first(json, const ['ftp', 'power', 'leistung', 'ftp_von', 'power_low']));
+    final rawHigh = BikeBlock._first(json, const ['ftp_bis', 'power_high', 'leistung_bis', 'ftp_max']);
+    final high = BikeBlock._number(rawHigh);
+    final cadence = BikeBlock._number(BikeBlock._first(json, const ['kadenz', 'cadence', 'rpm']));
     final note = json['notiz'] ?? json['note'];
-    final duration = minutes is num ? (minutes * 60).round() : (seconds is num ? seconds.round() : null);
-    if (kind == null || duration == null || low is! num || (high != null && high is! num)) return null;
+    final duration = minutes != null ? (minutes * 60).round() : seconds?.round();
+    if (duration == null || low == null || (rawHigh != null && high == null)) return null;
     // Prozentangaben (88 statt 0,88) großzügig lesen.
     double fraction(num value) => value > 3 ? value / 100 : value.toDouble();
     final first = fraction(low);
@@ -105,7 +133,7 @@ final class BikeStep extends BikeBlock {
       duration,
       math.min(first, second),
       math.max(first, second),
-      cadence is num ? cadence.round() : null,
+      cadence?.round(),
       note is String ? note : '',
     );
   }

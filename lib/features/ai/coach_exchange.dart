@@ -27,11 +27,17 @@ part 'coach_import_screen.dart';
 /// Daten der App für Export und Prompts (Port von `ExportInput.make`).
 /// Saisonplan für Export und Import der KI (nur im Modus Saisonplan): Plan ohne Anpassungen, Testwerte, übernommene
 /// Anpassungen.
-SeasonExchange? seasonExchange(WidgetRef ref) {
+SeasonExchange? seasonExchange(WidgetRef ref, {Set<String> done = const {}}) {
   final settings = ref.read(coachSettingsProvider);
   final base = ref.read(seasonPlanDataProvider);
   if (base == null || settings.profile.mode != ProfileMode.season) return null;
-  return SeasonExchange(base: base, config: settings.season, settings: settings.seasonPlan, today: CalendarDay.today());
+  return SeasonExchange(
+    base: base,
+    config: settings.season,
+    settings: settings.seasonPlan,
+    today: CalendarDay.today(),
+    done: done,
+  );
 }
 
 Future<CoachExportInput> loadExportInput(WidgetRef ref) async {

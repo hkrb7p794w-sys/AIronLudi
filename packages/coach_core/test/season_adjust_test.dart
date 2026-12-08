@@ -261,6 +261,100 @@ void main() {
       ]);
     });
 
+    test('Antworten der KI großzügig lesen: Namen aus dem Export, andere Schlüssel, Zahlen als Text', () {
+      final result = preview(
+        '{"woche": "2027-01-18", "einheit": "Rad (Zwift)", "zwift": "Z07 Schwelle 3×10"}, '
+        '{"woche": "2027-01-18", "einheit": "Laufintervalle", "text": "5×1 km @ §I§ /km, 2 min Trab"}, '
+        '{"woche": "2027-01-18", "einheit": "lockerer Lauf", "text": "40 min Zone 2 (§E§ /km)"}, '
+        '{"woche": "2027-01-18", "einheit": "Long Run", "km": "21", "text": "21 km locker (§E§ /km)"}, '
+        '{"woche": "2027-01-18", "einheit": "Schwimmen", "schritte": [{"type": "Einschwimmen", "meter": 300}, '
+        '{"type": "Hauptserie", "sets": 6, "schritte": [{"type": "swim", "distance": "100 m", "lo": 1, "hi": 3}, '
+        '{"type": "Pause", "sekunden": "20 s"}]}, {"type": "Ausschwimmen", "meter": 200}]}, '
+        '{"week": "2027-01-11", "unit": "bike", "steps": [{"type": "warmup", "minutes": 10, "power": "50%", '
+        '"power_high": "75%"}, {"repeat": 4, "steps": [{"minutes": 8, "power": 0.9}, {"type": "recovery", '
+        '"minutes": 4, "power": 0.55}]}, {"type": "cooldown", "minutes": 5, "power": 0.5}]}',
+      );
+      expect(result.corrections, isEmpty);
+      final changes = {
+        for (final proposal in result.seasonChanges) '${proposal.change.week} ${proposal.change.kind.name}': proposal,
+      };
+      expect(changes['2027-01-18 bike']!.change.zwiftCode, 'Z07');
+      expect(changes['2027-01-18 bike']!.change.title, 'Z07 Schwelle 3×10');
+      // Ohne Titel folgt er dem neuen Inhalt statt „Schwelle 3×2,5 km“.
+      expect(changes['2027-01-18 quality']!.change.title, 'Intervall 5×1 km');
+      expect(changes['2027-01-18 easyRun']!.change.text, '40 min Zone 2 (§E§ /km)');
+      expect(changes['2027-01-18 longRun']!.change.longRunKm, 21);
+      final swim = changes['2027-01-18 swim']!.change;
+      expect(swim.swim, const [
+        SwimStep(t: 'warmup', m: 300),
+        SwimStep(
+          t: 'rep',
+          n: 6,
+          steps: [
+            SwimStep(t: 'int', m: 100, lo: 1, hi: 3),
+            SwimStep(t: 'rest', s: 20),
+          ],
+        ),
+        SwimStep(t: 'cool', m: 200),
+      ]);
+      expect(swim.title, 'CSS 6×100');
+      expect(changes['2027-01-11 bike']!.change.bike, const [
+        BikeStep(BikeStepKind.warmup, 600, 0.5, 0.75),
+        BikeRepeat(4, [BikeStep(BikeStepKind.interval, 480, 0.9), BikeStep(BikeStepKind.recovery, 240, 0.55)]),
+        BikeStep(BikeStepKind.cooldown, 300, 0.5),
+      ]);
+    });
+
+    test('Das Beispiel im Antwortformat besteht die Regeln', () {
+      final block = SeasonPlanExport.example.join('\n').replaceFirst(RegExp(r',\s*$'), '');
+      final result = CoachImport.preview(
+        '```ironludi\n{"modell": "Claude",\n$block\n}\n```',
+        profile: season,
+        equipment: Equipment.gym,
+        custom: [],
+        season: exchange(),
+        now: DateTime(2027, 1, 5, 12),
+      );
+      expect(result.seasonChanges, hasLength(6));
+      // Zurücksetzen nur, wenn es eine Anpassung gibt.
+      expect(result.corrections, ['Saisonplan 2027-02-01 · Schwimmen: keine Anpassung der KI zum Zurücksetzen.']);
+    });
+
+    test('Art der Einheit auch aus den Namen im Export', () {
+      expect(SeasonPlanImport.kind('Rad (Zwift)'), PlannedUnitKind.bike);
+      expect(SeasonPlanImport.kind('Qualitätslauf'), PlannedUnitKind.quality);
+      expect(SeasonPlanImport.kind('Lauf locker'), PlannedUnitKind.easyRun);
+      expect(SeasonPlanImport.kind('Zone 2'), PlannedUnitKind.easyRun);
+      expect(SeasonPlanImport.kind('Langer Lauf'), PlannedUnitKind.longRun);
+      expect(SeasonPlanImport.kind('swim'), PlannedUnitKind.swim);
+      expect(SeasonPlanImport.kind('tanzen'), isNull);
+    });
+
+    test('Tests und schon Erledigtes bleiben', () {
+      final result = preview(
+        '{"woche": "2027-01-25", "einheit": "schwimmen", "schritte": [{"t": "warmup", "m": 400}, '
+        '{"t": "cool", "m": 200}]}, '
+        '{"woche": "2027-02-01", "einheit": "rad", "zwift": "Z04"}, '
+        '{"woche": "2027-06-07", "einheit": "qualitaet", "text": "5×1 km @ §I§ /km"}, '
+        '{"woche": "2027-01-04", "einheit": "schwimmen", "schritte": [{"t": "warmup", "m": 400}, '
+        '{"t": "cool", "m": 200}]}',
+        with_: SeasonExchange(
+          base: schedule,
+          config: config,
+          settings: SeasonPlanSettings(),
+          today: today,
+          done: {'2027-01-04|swim'},
+        ),
+      );
+      expect(result.seasonChanges, isEmpty);
+      expect(result.corrections, [
+        contains('Test-Einheit'),
+        contains('Test-Einheit'),
+        contains('Test-Einheit'),
+        contains('schon erledigt'),
+      ]);
+    });
+
     test('Nur im Modus Saisonplan', () {
       final result = preview('{"woche": "2027-01-11", "einheit": "rad", "zwift": "Z07"}', profile: UserProfile());
       expect(result.seasonChanges, isEmpty);
@@ -323,7 +417,10 @@ void main() {
       custom: [],
       equipment: Equipment.gym,
       metrics: [],
-      activities: [activity(1, 'lap_swimming', CalendarDay(2027, 1, 5))],
+      activities: [
+        activity(1, 'lap_swimming', CalendarDay(2027, 1, 5)),
+        activity(2, 'lap_swimming', CalendarDay(2027, 1, 12)),
+      ],
       gym: [],
       meals: [],
       weights: [],
@@ -350,6 +447,11 @@ void main() {
       expect(text, contains('  - schritte: `[{"t":"warmup"'));
       expect(text, contains('- Rad (Zwift Z06): Z06 Sweet Spot 2×20+'));
       expect(text, contains('🏁 Wettkampf-Einheit (nicht ändern)'));
+      expect(text, contains('Rahmen 45 min) – ✓ erledigt (nicht ändern)'));
+      expect(text, contains('- Rad (Zwift RAMP): RAMP FTP Ramp Test Lite'));
+      expect(RegExp(r'Schwimmen: CSS-Test .* – Test \(nicht ändern\)').hasMatch(text), isTrue);
+      expect(text, contains('  - vorlage: `Schwelle 3×2,5 km: 3×2,5 km @ §T§ /km'));
+      expect(text, contains('keine Tests und nichts Erledigtes'));
       expect(text, contains('### Zwift-Workouts der App'));
       expect(text, contains('- Z07 Schwelle 3×10: 3×10 min @ 174 W'));
       expect(text, contains('"saisonplan": {'));

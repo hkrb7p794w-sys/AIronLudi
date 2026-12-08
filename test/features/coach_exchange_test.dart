@@ -73,12 +73,17 @@ void main() {
   });
 
   testWidgets('Import: Saisonplan-Änderung prüfen, übernehmen, wirksamer Plan folgt', (tester) async {
-    // Nächste Woche mit Zwift, die keine Rennwoche ist (der Test läuft mit dem echten Datum). Z04 (60 min Zone 2)
-    // erlauben die Regeln in jeder Phase.
+    // Nächste Woche mit Zwift, die weder Renn- noch Testwoche ist (der Test läuft mit dem echten Datum). Z04
+    // (60 min Zone 2) erlauben die Regeln in jeder Phase.
     final today = CalendarDay.today();
     final week = _schedule.weeks.where((week) {
       final monday = week.monday;
-      return monday != null && monday > today && week.z.isNotEmpty && week.zc != 'Z04' && (week.key ?? '').isEmpty;
+      return monday != null &&
+          monday > today &&
+          week.z.isNotEmpty &&
+          week.zc != 'Z04' &&
+          (week.key ?? '').isEmpty &&
+          !SeasonPlanImport.isTest(week, PlannedUnitKind.bike);
     }).firstOrNull;
     if (week == null) return; // Saison vorbei.
     final container = await _open(
