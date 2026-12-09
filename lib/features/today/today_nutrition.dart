@@ -64,7 +64,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
   Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
     final today = CalendarDay.today();
-    final targets = NutritionController.targetsFor(
+    final targets = DayTargets.forDay(
       today,
       activities: widget.activities,
       settings: settings,

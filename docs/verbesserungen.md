@@ -22,7 +22,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | erledigt |
 | 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | erledigt |
 | 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
-| 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | offen |
+| 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | erledigt |
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | offen |
 | 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | offen |
 | 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |

@@ -11,7 +11,7 @@ import '../../ui/tokens.dart';
 import '../endurance/endurance_screens.dart';
 import '../health/mobility_screen.dart';
 import '../plan/my_week_screen.dart';
-import '../plan/plan_screen.dart';
+import '../plan/send_to_watch_screen.dart';
 import 'plan_day_actions.dart';
 import 'today_controller.dart';
 

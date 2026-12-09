@@ -183,7 +183,7 @@ final class WidgetPublisher {
     );
 
     // Ernährung: Ziele wie im Reiter, Summen ohne Schätzung.
-    final targets = NutritionController.targetsFor(
+    final targets = DayTargets.forDay(
       today,
       activities: recentActivities,
       settings: settings,

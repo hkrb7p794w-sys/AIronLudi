@@ -10,38 +10,11 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/nutrition/pending_analysis.dart';
 import '../../services/nutrition/pending_meal_service.dart';
+import 'day_targets.dart';
+import 'meal_draft.dart';
 
-/// Entwurf einer Mahlzeit, der im Editor geprüft und dann gespeichert wird.
-final class MealDraft {
-  MealDraft({
-    this.record,
-    required this.title,
-    required this.category,
-    required this.hint,
-    required this.items,
-    this.date,
-    this.photo,
-    this.possiblyMissing = const [],
-  }) : id = newUuid();
-
-  final String id;
-
-  /// Bearbeitete Mahlzeit; `null` = neue.
-  final StoredMeal? record;
-  String title;
-  MealCategory category;
-  String hint;
-  List<MealItem> items;
-
-  /// Zeitpunkt; `null` = gewählter Tag zur aktuellen Uhrzeit.
-  DateTime? date;
-
-  /// Foto der KI-Analyse (verkleinert), damit Ergänzungen dieselbe Mahlzeit sehen.
-  Uint8List? photo;
-
-  /// Oft übersehene Bestandteile laut KI („Bratöl“, „Soße“) zum Antippen.
-  List<String> possiblyMissing;
-}
+export 'day_targets.dart';
+export 'meal_draft.dart';
 
 /// Tagesziele, Summen und die Wege, eine Mahlzeit zu erfassen (Foto, Text, Barcode, manuell). Port von
 /// `NutritionViewModel`.
@@ -168,7 +141,7 @@ final class NutritionController extends ChangeNotifier {
     today = CalendarDay.fromDate(now ?? _clock());
     if (selectedDay == today) selectedDay = null;
     final day = this.day;
-    targets = targetsFor(
+    targets = DayTargets.forDay(
       day,
       activities: activities,
       settings: _settings,
@@ -183,66 +156,6 @@ final class NutritionController extends ChangeNotifier {
     totals = intake.totals;
     _changed();
   }
-
-  /// Tagesziele für einen Tag: Saisonplan aus der Musterwoche, persönliches Profil aus den eigenen Einheiten.
-  /// [nutrition] ersetzt die gespeicherten Ernährungseinstellungen (Vorschau im Ernährungsziel).
-  static NutritionTargets targetsFor(
-    CalendarDay day, {
-    required List<GarminActivity> activities,
-    required CoachSettings settings,
-    required GarminProfile? profile,
-    required bool hasGarminData,
-    RecoveryLevel? recovery,
-    NutritionSettings? nutrition,
-  }) {
-    final dayActivities = activities.where((activity) => activity.day == day).toList();
-    final List<TemplateItem> planItems;
-    if (settings.profile.mode == ProfileMode.season) {
-      final week = WeeklyVolume.from(activities, weekContaining: day);
-      planItems = SeasonPlan.state(today: day, config: settings.season, week: week).todayFixed;
-    } else {
-      final schedule = settings.schedule(day);
-      final weekday = Weekday.of(day);
-      final runs = RunPlanner.week(
-        profile: settings.profile,
-        schedule: schedule,
-        monday: PlanAdjustments.monday(day),
-        activities: activities,
-      )?.sessions.where((session) => session.weekday == weekday).map((session) => session.minutes).toList();
-      planItems = schedule.templateItems(weekday, runMinutes: runs ?? const []);
-    }
-    // Krankheit zählt wie „Pause“: Die geplante Einheit findet nicht statt.
-    final sick = settings.illnessDay;
-    final isSick = sick != null && sick <= day && sick.daysUntil(day) <= MissedSessions.illnessEasyDays;
-    return NutritionPlanner.compute(
-      activities: dayActivities,
-      planItems: planItems,
-      settings: nutrition ?? settings.nutrition,
-      garminProfile: profile,
-      day: day,
-      hasGarminData: hasGarminData,
-      recovery: isSick ? RecoveryLevel.pause : recovery,
-    );
-  }
-
-  /// Tagesziele der kommenden sieben Tage ab [from] (für Zielprognose und Ernährungsziel).
-  static List<NutritionTargets> weekFrom(
-    CalendarDay from, {
-    required List<GarminActivity> activities,
-    required CoachSettings settings,
-    required GarminProfile? profile,
-    NutritionSettings? nutrition,
-  }) => [
-    for (var offset = 0; offset < 7; offset++)
-      targetsFor(
-        from.adding(offset),
-        activities: activities,
-        settings: settings,
-        profile: profile,
-        hasGarminData: activities.isNotEmpty,
-        nutrition: nutrition,
-      ),
-  ];
 
   // Was jetzt?
 
