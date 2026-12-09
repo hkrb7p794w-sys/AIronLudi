@@ -49,6 +49,10 @@ class ActivitiesScreen extends ConsumerStatefulWidget {
   /// So viele eigene Trainings stehen höchstens unter „Alle“; der ganze Verlauf steht unter „Meine“.
   static const ownLimit = 300;
 
+  /// Zählt, wie oft der Feed neu gerechnet wurde (Test: nicht bei jedem Tastendruck).
+  @visibleForTesting
+  static int debugFeedBuilds = 0;
+
   /// So viele Wochen bekommen den Bezug zum Plan (ältere ohne, damit die Liste schnell bleibt).
   static const plannedWeeks = 6;
 
@@ -93,6 +97,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     final results = await (ref.read(activityRepositoryProvider).all(), ref.read(gymRepositoryProvider).all()).wait;
     if (!mounted) return;
     setState(() {
+      _feedCache = null;
       _activities = [...results.$1]..sort((a, b) => (b.startLocal ?? '').compareTo(a.startLocal ?? ''));
       _gym = [...results.$2]..sort((a, b) => b.session.start.compareTo(a.session.start));
     });
@@ -132,11 +137,26 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     await _reload();
   }
 
+  /// Feed (mit Plan-Bezug der letzten Wochen) nur bei neuen Daten, geänderten Einstellungen oder neuem Tag neu
+  /// rechnen – nicht bei jedem Neuaufbau, etwa bei jedem Tastendruck in der Suche.
+  ({CalendarDay day, List<FeedEntry> entries})? _feedCache;
+
+  /// Gefiltert und nach Wochen gruppiert, solange Feed und Filter gleich bleiben.
+  ({List<FeedEntry> feed, FeedFilter filter, List<FeedEntry> entries, List<FeedWeek> weeks})? _weeksCache;
+
   List<FeedEntry> _feed(CoachSettings settings) {
+    final today = CalendarDay.today();
+    if (_feedCache case (:final day, :final entries) when day == today) return entries;
+    final entries = _computeFeed(settings, today);
+    _feedCache = (day: today, entries: entries);
+    return entries;
+  }
+
+  List<FeedEntry> _computeFeed(CoachSettings settings, CalendarDay today) {
+    ActivitiesScreen.debugFeedBuilds++;
     final sessions = [for (final record in _gym) record.session];
     final results = <SessionResult>[];
     if (settings.profile.mode == ProfileMode.personal) {
-      final today = CalendarDay.today();
       final gymDays = [for (final session in sessions) session.day];
       for (var week = 0; week < ActivitiesScreen.plannedWeeks; week++) {
         results.addAll(
@@ -161,6 +181,8 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   Widget build(BuildContext context) {
     listenPendingRoutes();
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
+    // Profil, Plan oder Anpassungen geändert: Plan-Bezug neu rechnen.
+    ref.listen(coachSettingsProvider, (_, _) => _feedCache = null);
     final settings = ref.watch(coachSettingsProvider);
     final social = ref.watch(socialServiceProvider);
     final incoming = social.incomingCount;
@@ -282,64 +304,86 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     search: search ?? filter.search,
   );
 
-  Widget _mine(CoachSettings settings) {
-    final all = _feed(settings);
+  (List<FeedEntry>, List<FeedWeek>) _filtered(List<FeedEntry> all) {
+    if (_weeksCache case (:final feed, :final filter, :final entries, :final weeks)
+        when identical(feed, all) && identical(filter, _filter)) {
+      return (entries, weeks);
+    }
     final entries = _filter.apply(all, today: CalendarDay.today());
     // Nach Wochen mit Anzahl und Dauer (Roast Stufe 4 / PR 21; vorher nach Monaten).
     final weeks = FeedWeek.group(entries);
+    _weeksCache = (feed: all, filter: _filter, entries: entries, weeks: weeks);
+    return (entries, weeks);
+  }
+
+  Widget _mine(CoachSettings settings) {
+    final all = _feed(settings);
+    final (entries, weeks) = _filtered(all);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    return ListView(
+    // Wochen erst beim Hineinscrollen bauen: mit „Jahr“ oder „Alles“ sind das schnell Tausende Zeilen.
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 32),
-      children: [
-        FormSection(
-          footer: _filter.narrows || _filter.search.isNotEmpty
-              ? '${entries.length} von ${all.length} Aktivitäten · Filter oben rechts'
-                    '${_filter.onlyPlanned ? ' · Plan-Bezug der letzten ${ActivitiesScreen.plannedWeeks} Wochen' : ''}'
-              : null,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<FeedPeriod>(
-                  segments: [
-                    for (final period in FeedPeriod.values)
-                      ButtonSegment(
-                        value: period,
-                        label: FittedBox(child: Text(period.label)),
-                      ),
-                  ],
-                  selected: {_filter.period},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selection) => setState(() => _filter = _copy(_filter, period: selection.first)),
+      slivers: [
+        SliverToBoxAdapter(
+          child: FormSection(
+            footer: _filter.narrows || _filter.search.isNotEmpty
+                ? '${entries.length} von ${all.length} Aktivitäten · Filter oben rechts'
+                      '${_filter.onlyPlanned ? ' · Plan-Bezug der letzten ${ActivitiesScreen.plannedWeeks} Wochen' : ''}'
+                : null,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<FeedPeriod>(
+                    segments: [
+                      for (final period in FeedPeriod.values)
+                        ButtonSegment(
+                          value: period,
+                          label: FittedBox(child: Text(period.label)),
+                        ),
+                    ],
+                    selected: {_filter.period},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) =>
+                        setState(() => _filter = _copy(_filter, period: selection.first)),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        if (all.isEmpty)
-          _Empty(
-            title: 'Noch keine Aktivitäten',
-            text: 'Ziehe unter „Heute“ nach unten, um deine Daten abzurufen, oder trage ein Training nach.',
-            color: secondary,
-          )
-        else if (entries.isEmpty)
-          _Empty(
-            title: 'Keine Treffer',
-            text: _filter.search.isEmpty
-                ? 'Kein Training passt zum Filter.'
-                : 'Nichts gefunden für „${_filter.search}“.',
-            color: secondary,
-          ),
-        for (final week in weeks)
-          FormSection(
-            header: week.header,
-            children: [
-              for (final entry in week.entries)
-                FeedRow(entry: entry, onTap: entry.activity != null || entry.gym != null ? () => _open(entry) : null),
             ],
           ),
+        ),
+        if (all.isEmpty)
+          SliverToBoxAdapter(
+            child: _Empty(
+              title: 'Noch keine Aktivitäten',
+              text: 'Ziehe unter „Heute“ nach unten, um deine Daten abzurufen, oder trage ein Training nach.',
+              color: secondary,
+            ),
+          )
+        else if (entries.isEmpty)
+          SliverToBoxAdapter(
+            child: _Empty(
+              title: 'Keine Treffer',
+              text: _filter.search.isEmpty
+                  ? 'Kein Training passt zum Filter.'
+                  : 'Nichts gefunden für „${_filter.search}“.',
+              color: secondary,
+            ),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.only(bottom: 32),
+          sliver: SliverList.builder(
+            itemCount: weeks.length,
+            itemBuilder: (context, index) => FormSection(
+              header: weeks[index].header,
+              children: [
+                for (final entry in weeks[index].entries)
+                  FeedRow(entry: entry, onTap: entry.activity != null || entry.gym != null ? () => _open(entry) : null),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

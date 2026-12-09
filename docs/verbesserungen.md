@@ -20,7 +20,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | erledigt |
 | 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | erledigt |
 | 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | erledigt |
-| 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | offen |
+| 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | erledigt |
 | 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
 | 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | offen |
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | offen |
@@ -123,6 +123,9 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   neu berechnen, Filter auf dem Ergebnis.
 - **Akzeptanz:** Widget-Test mit 2 000 Aktivitäten: erster Aufbau baut höchstens die sichtbaren Zeilen (Zählung über
   `find`), Suche und Wochenköpfe stimmen.
+- **Umgesetzt:** Genauer hingesehen baute `ListView(children: …)` die Elemente schon erst beim Scrollen; teuer war das
+  Neurechnen des Feeds (Plan-Bezug über mehrere Wochen) und das Anlegen aller Zeilen-Widgets bei jedem Neuaufbau. Der
+  Test zählt deshalb zusätzlich, dass Tippen in der Suche den Feed nicht neu rechnet.
 
 ## 8. Prüfstand aktuell und mit Live-Einheit
 

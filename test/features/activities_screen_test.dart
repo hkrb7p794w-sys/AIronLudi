@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/activities/activity_detail_screen.dart';
+import 'package:aironludi/features/activities/activity_parts.dart';
 import 'package:aironludi/features/activities/post_workout_section.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -39,6 +40,44 @@ Future<ProviderContainer> _start(WidgetTester tester, List<GarminActivity> activ
 }
 
 void main() {
+  testWidgets('Meine mit 2 000 Aktivitäten: nur sichtbare Wochen gebaut, Suche rechnet den Feed nicht neu', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final container = await _start(tester, const []);
+    final runs = [
+      for (var index = 0; index < 2000; index++)
+        _run(
+          1000 + index,
+          now.subtract(Duration(hours: 12 * index + 1)),
+          name: index == 1500 ? 'Seltener Lauf' : 'Lauf $index',
+        ),
+    ];
+    await tester.runAsync(() => container.read(activityRepositoryProvider).upsertAll(runs));
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meine'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lauf 0'), findsOneWidget);
+    expect(find.textContaining('KW '), findsWidgets);
+    expect(find.byType(FeedRow, skipOffstage: false).evaluate().length, lessThan(100));
+
+    final builds = ActivitiesScreen.debugFeedBuilds;
+    await tester.tap(find.byTooltip('Suchen'));
+    await tester.pumpAndSettle();
+    for (final text in ['S', 'Se', 'Seltener']) {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(ActivitiesScreen.debugFeedBuilds, builds);
+    expect(find.text('Seltener Lauf'), findsOneWidget);
+    expect(find.byType(FeedRow), findsOneWidget);
+    expect(find.text('1 von 2000 Aktivitäten · Filter oben rechts'), findsOneWidget);
+  });
+
   // Ein Health- oder WHOOP-Import, eine gespeicherte Gym-Einheit oder ein nachgetragenes Training schreibt nur in die
   // Datenbank, ohne Garmin-Abruf: Der geöffnete Reiter Verlauf zeigt es trotzdem sofort.
   testWidgets('Verlauf lädt bei neuen Trainingsdaten ohne Garmin-Abruf neu', (tester) async {
