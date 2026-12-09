@@ -272,3 +272,23 @@ Ganze Seite: <img src="screenshots/iphone15/hell/57-ernaehrungsziel-lang.png" wi
 
 Ganze Seite: <img src="screenshots/iphone15/hell/58-ernaehrungsziel-zieldatum-lang.png" width="220">
 
+## 60-gym-live
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/60-gym-live.png" width="140"> | <img src="screenshots/iphone15/dunkel/60-gym-live.png" width="140"> | <img src="screenshots/iphone15/grossschrift/60-gym-live.png" width="140"> | <img src="screenshots/android-klein/hell/60-gym-live.png" width="140"> | <img src="screenshots/android-klein/dunkel/60-gym-live.png" width="140"> | <img src="screenshots/android-klein/grossschrift/60-gym-live.png" width="140"> |
+
+## 61-gym-pause
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/61-gym-pause.png" width="140"> | <img src="screenshots/iphone15/dunkel/61-gym-pause.png" width="140"> | <img src="screenshots/iphone15/grossschrift/61-gym-pause.png" width="140"> | <img src="screenshots/android-klein/hell/61-gym-pause.png" width="140"> | <img src="screenshots/android-klein/dunkel/61-gym-pause.png" width="140"> | <img src="screenshots/android-klein/grossschrift/61-gym-pause.png" width="140"> |
+
+## 62-gym-abschluss
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/62-gym-abschluss.png" width="140"> | <img src="screenshots/iphone15/dunkel/62-gym-abschluss.png" width="140"> | <img src="screenshots/iphone15/grossschrift/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/hell/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/dunkel/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/grossschrift/62-gym-abschluss.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/62-gym-abschluss-lang.png" width="220">
+

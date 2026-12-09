@@ -21,7 +21,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | erledigt |
 | 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | erledigt |
 | 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | erledigt |
-| 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
+| 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | erledigt |
 | 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | erledigt |
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | erledigt |
 | 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | erledigt |
@@ -135,6 +135,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 - **Vorschlag:** Prüfstand neu erzeugen; neue Bilder `60-gym-live` (Satz), `61-gym-pause`, `62-gym-abschluss` mit
   Demo-Daten.
 - **Akzeptanz:** `screenshots/layoutfehler.md` leer; neue Bilder in `docs/roast/screenshots.md`.
+- **Umgesetzt:** Alle 272 Bilder neu (nach den Punkten 1–14, u. a. Suche unter „Ich“, Wochenstreifen der Ernährung,
+  zweizeilige Aktivitätsnamen). Die Live-Einheit startet über „Freies Training“, weil die Demo keinen Gym-Plan hat.
 
 ## 9. Regel „keine Datei über 800 Zeilen“ als Test
 
