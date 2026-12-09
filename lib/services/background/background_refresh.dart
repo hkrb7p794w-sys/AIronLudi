@@ -2,10 +2,12 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../app/bootstrap.dart';
+import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../platform/notifications.dart';
 import '../ai/weekly_analysis_service.dart';
@@ -89,9 +91,20 @@ abstract final class BackgroundRefresh {
       if (Platform.isIOS) await scheduleMeals();
       return !Platform.isAndroid;
     } finally {
+      await _markRun(container);
       final database = container.read(databaseProvider);
       container.dispose();
       await database.close();
+    }
+  }
+
+  /// Marke für die App im Vordergrund: Sie hält ihre Einstellungen im eigenen Isolate und liest sie beim Zurückkehren
+  /// neu ein, wenn der Hintergrund etwas geschrieben hat (`CoachSettings.reloadIfChangedElsewhere`).
+  static Future<void> _markRun(ProviderContainer container) async {
+    try {
+      await container.read(settingsStoreProvider).setDate(SettingsKeys.backgroundRun, DateTime.now());
+    } on Object {
+      // Ohne Marke liest die App beim nächsten Öffnen ohnehin alles neu.
     }
   }
 
@@ -119,6 +132,7 @@ abstract final class BackgroundRefresh {
       await container.read(weeklyAnalysisProvider).runIfDue();
       return true;
     } finally {
+      await _markRun(container);
       final database = container.read(databaseProvider);
       container.dispose();
       await database.close();

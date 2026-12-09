@@ -133,6 +133,10 @@ abstract final class SettingsKeys {
 
   /// Erinnerung an Mahlzeiten auf dem Sperrbildschirm („Mahlzeiten heute“) statt als Mitteilung.
   static const mealsLiveReminders = 'mealsLiveReminders';
+
+  /// Ende des letzten Hintergrundlaufs (eigenes Isolate mit eigenem Speicher). Ist der Wert in der Datenbank neuer als
+  /// im Speicher der App, liest sie beim Zurückkehren alle Einstellungen neu ein. Gerätestand, nicht in der Sicherung.
+  static const backgroundRun = 'background.lastRun';
 }
 
 /// Einstellungen in der Datenbank, wie die UserDefaults der Swift-App: je Schlüssel ein typisierter Wert
@@ -227,18 +231,69 @@ final class SettingsStore {
 
   // Schreiben
 
-  Future<void> setValue(String key, BackupValue? value) async {
+  Future<void> setValue(String key, BackupValue? value) {
     // Nach einem Benutzerwechsel: späte Schreibvorgänge des alten Benutzers landen nirgends.
-    if (_closed) return;
+    if (_closed) return Future.value();
+    _writtenDuringReload?.add(key);
     if (value == null) {
       _values.remove(key);
       _changes.add(key);
-      await (_db.delete(_db.settingRecords)..where((row) => row.key.equals(key))).go();
-      return;
+      return _track((_db.delete(_db.settingRecords)..where((row) => row.key.equals(key))).go());
     }
     _values[key] = value;
     _changes.add(key);
-    await _db.into(_db.settingRecords).insertOnConflictUpdate(_encode(key, value));
+    return _track(_db.into(_db.settingRecords).insertOnConflictUpdate(_encode(key, value)));
+  }
+
+  /// Laufende Schreibvorgänge: [reload] wartet auf sie, damit es nichts Eigenes mit dem alten Stand überschreibt.
+  final Set<Future<void>> _inFlight = {};
+
+  /// Während [reload]: Schlüssel, die die App in der Zwischenzeit selbst geschrieben hat (ihr Wert gilt).
+  Set<String>? _writtenDuringReload;
+
+  Future<void> _track(Future<Object?> write) {
+    late final Future<void> tracked;
+    tracked = write.then<void>((_) {}).whenComplete(() => _inFlight.remove(tracked));
+    _inFlight.add(tracked);
+    return tracked;
+  }
+
+  /// Wert eines Schlüssels, wie er gerade in der Datenbank steht (nicht aus dem Zwischenspeicher).
+  Future<BackupValue?> storedValue(String key) async {
+    final row = await (_db.select(_db.settingRecords)..where((row) => row.key.equals(key))).getSingleOrNull();
+    return row == null ? null : _decode(row);
+  }
+
+  /// Alle Werte neu aus der Datenbank lesen, wenn ein anderer Teil der App (der Hintergrundabruf in seinem eigenen
+  /// Isolate) dort geschrieben hat; dieser Speicher sieht das sonst nicht. Wartet auf eigene laufende Schreibvorgänge;
+  /// was die App während des Lesens schreibt, bleibt. Meldet geänderte Schlüssel über [changes] und liefert sie.
+  Future<Set<String>> reload() async {
+    if (_closed) return const {};
+    final written = _writtenDuringReload = {};
+    try {
+      while (_inFlight.isNotEmpty) {
+        await Future.wait(_inFlight.toList());
+      }
+      final rows = await _db.select(_db.settingRecords).get();
+      if (_closed) return const {};
+      final stored = <String, BackupValue>{for (final row in rows) row.key: ?_decode(row)};
+      final changed = <String>{};
+      for (final key in {..._values.keys, ...stored.keys}) {
+        if (written.contains(key)) continue;
+        final value = stored[key];
+        if (value == _values[key]) continue;
+        changed.add(key);
+        if (value == null) {
+          _values.remove(key);
+        } else {
+          _values[key] = value;
+        }
+      }
+      changed.forEach(_changes.add);
+      return changed;
+    } finally {
+      _writtenDuringReload = null;
+    }
   }
 
   Future<void> setString(String key, String? value) => setValue(key, value == null ? null : BackupString(value));

@@ -1,4 +1,5 @@
 // Port der App-Tests zu `CoachSettings` (Personalisierung, Testwerte, Begleiter/Rangliste, Erinnerungen).
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:aironludi/data/db/database.dart';
@@ -273,5 +274,63 @@ void main() {
       expect(put.headers['Authorization'], 'Bearer tok-123');
       expect(transport.requests.last.url.query, contains('week='));
     });
+  });
+
+  // Hintergrundabruf: eigenes Isolate mit eigenem Speicher auf derselben Datenbank. Die App im Vordergrund muss danach
+  // neu einlesen, sonst läuft z. B. die Wochenanalyse doppelt und überschreibt die Empfehlungen aus dem Hintergrund.
+  group('Hintergrundlauf', () {
+    test('Speicher liest neu: Werte von außen kommen an, eigene Schreibvorgänge bleiben', () async {
+      await store.setString('test.a', 'vorher');
+      await store.setString('test.d', 'weg');
+      final background = await SettingsStore.open(db);
+      await background.setString('test.a', 'außen');
+      await background.setString('test.b', 'neu');
+      await background.remove('test.d');
+      expect(store.string('test.a'), 'vorher');
+
+      // Noch nicht gespeicherter eigener Wert und einer, der während des Neulesens dazukommt.
+      unawaited(store.setString('test.c', 'eigen'));
+      final reloading = store.reload();
+      unawaited(store.setString('test.b', 'eigen später'));
+      final changed = await reloading;
+
+      expect(store.string('test.a'), 'außen');
+      expect(store.string('test.b'), 'eigen später');
+      expect(store.string('test.c'), 'eigen');
+      expect(store.contains('test.d'), isFalse);
+      expect(changed, containsAll(['test.a', 'test.d']));
+      expect(changed, isNot(contains('test.b')));
+      expect(await store.storedValue('test.c'), BackupString('eigen'));
+      await background.close();
+    });
+
+    test(
+      'Einstellungen: Wochenanalyse und Vorrat aus dem Hintergrund gelten in der App, neu gelesen nur einmal',
+      () async {
+        final app = CoachSettings(store);
+        var notified = 0;
+        app.addListener(() => notified++);
+        expect(await app.reloadIfChangedElsewhere(), isFalse);
+
+        final run = DateTime(2026, 12, 9, 6, 30);
+        final backgroundStore = await SettingsStore.open(db);
+        final background = CoachSettings(backgroundStore)
+          ..weeklyAnalysis = WeeklyAnalysisSettings(enabled: true, lastRun: run, lastAttempt: run)
+          ..pantry = ['Reis'];
+        await backgroundStore.setDate(SettingsKeys.backgroundRun, run);
+        expect(background.pantry, ['Reis']);
+        expect(app.weeklyAnalysis.lastRun, isNull);
+
+        expect(await app.reloadIfChangedElsewhere(), isTrue);
+        expect(app.weeklyAnalysis.lastRun, run);
+        expect(app.pantry, ['Reis']);
+        expect(notified, greaterThan(0));
+        // Gleiche Woche: kein zweiter Lauf in der App.
+        expect(WeeklyAnalysis.isDue(app.weeklyAnalysis, now: run.add(const Duration(hours: 3))), isFalse);
+        // Marke unverändert: nichts neu zu lesen.
+        expect(await app.reloadIfChangedElsewhere(), isFalse);
+        await backgroundStore.close();
+      },
+    );
   });
 }

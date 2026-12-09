@@ -10,6 +10,30 @@ import 'settings_store.dart';
 /// ändert, weist es danach erneut zu (`settings.league = settings.league..code = 'x'`).
 final class CoachSettings extends ChangeNotifier {
   CoachSettings(this._store, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
+    _load();
+  }
+
+  /// Nach [SettingsStore.reload] (z. B. wenn der Hintergrundabruf in einem eigenen Isolate Einstellungen geschrieben
+  /// hat): alle Werte neu aus dem Speicher lesen und die Ansichten benachrichtigen.
+  void reload() {
+    _load();
+    notifyListeners();
+  }
+
+  /// Hat ein Hintergrundlauf seit dem letzten Lesen Einstellungen geschrieben ([SettingsKeys.backgroundRun] in der
+  /// Datenbank weicht vom Zwischenspeicher ab), alles neu einlesen – vor dem nächsten Abruf und der Wochenanalyse,
+  /// sonst liefen sie doppelt und überschrieben, was der Hintergrund eingetragen hat. `true`, wenn neu gelesen wurde.
+  Future<bool> reloadIfChangedElsewhere() async {
+    if (_store.isClosed) return false;
+    final stored = await _store.storedValue(SettingsKeys.backgroundRun);
+    if (stored == null || stored == _store.raw(SettingsKeys.backgroundRun)) return false;
+    await _store.reload();
+    reload();
+    return true;
+  }
+
+  /// Alle Werte aus dem Speicher lesen (beim Anlegen und bei [reload]).
+  void _load() {
     final today = CalendarDay.fromDate(_clock());
     _season = _store.read(SettingsKeys.season, SeasonConfig.fromJson, SeasonConfig.standard);
     _ai = _store.read(SettingsKeys.ai, AISettings.fromJson, const AISettings());

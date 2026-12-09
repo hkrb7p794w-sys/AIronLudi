@@ -169,6 +169,10 @@ class _RootShellState extends ConsumerState<RootShell> {
   /// Wasser aus dem Homescreen-Widget übernehmen, Widgets versorgen, abrufen, Widgets mit neuem Stand versorgen.
   Future<void> _refresh() async {
     ref.read(currentDayProvider.notifier).check();
+    // Hat der Hintergrundabruf (eigenes Isolate) inzwischen Einstellungen geschrieben – Abrufzeit, Wochenanalyse,
+    // Empfehlungen –, zuerst neu einlesen; sonst liefe alles noch einmal und überschriebe seine Ergebnisse.
+    await ref.read(coachSettingsProvider).reloadIfChangedElsewhere();
+    if (!mounted) return;
     final model = ref.read(appModelProvider);
     final widgets = ref.read(widgetPublisherProvider);
     // Android: Knöpfe der laufenden Mitteilung, während die App nicht lief.
