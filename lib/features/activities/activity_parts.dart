@@ -164,9 +164,10 @@ class FeedRow extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
+                        // Zwei Zeilen: Namen wie „Intervalle 6 × 800 m“ passen so auch bei großer Schrift.
                         child: Text(
                           entry.title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),

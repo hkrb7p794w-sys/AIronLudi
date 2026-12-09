@@ -231,6 +231,8 @@ class _AddressFieldState extends ConsumerState<AddressField> {
             onSubmitted: (text) => unawaited(_search(text, typing: false)),
             decoration: InputDecoration(
               hintText: widget.hint,
+              // Bei großer Schrift umbrechen statt „Startadresse oder …“.
+              hintMaxLines: 2,
               border: InputBorder.none,
               prefixIcon: Icon(widget.icon, color: widget.color),
               suffixIcon: Row(

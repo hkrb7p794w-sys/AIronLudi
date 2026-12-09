@@ -26,7 +26,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | erledigt |
 | 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | erledigt |
 | 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |
-| 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | offen |
+| 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | erledigt |
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | offen |
 | 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | **Freigabe nötig** |
@@ -181,6 +181,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   Schrift) und „Startadresse oder Ort“ (Routenplaner).
 - **Vorschlag:** Zeilen umbrechen lassen bzw. Platzhalter kürzen.
 - **Akzeptanz:** Prüfstand meldet beide nicht mehr.
+- **Umgesetzt:** Aktivitätsnamen zweizeilig, Platzhalter umbrechend; Test mit der Schrift des Prüfstands. Die dritte
+  Meldung (KI-Vorschau auf „Heute“, zwei Zeilen) ist gewollt: Der ganze Text steht unter „KI-Empfehlungen“.
 
 ## 14. Kleinkram
 
