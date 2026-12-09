@@ -27,7 +27,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | erledigt |
 | 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |
 | 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | erledigt |
-| 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | offen |
+| 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | erledigt |
 | 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | **Freigabe nötig** |
 
@@ -190,6 +190,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   nutzen `Colors.orange` und feste Schriftgrößen (die Token-Regel prüft nur `lib/features`).
 - `worker/biome.json`: `linter.rules.recommended` ist veraltet (Biome schlägt `biome migrate` vor).
 - **Akzeptanz:** Token-Test deckt auch `lib/app` ab; `npm run lint` ohne Hinweis.
+- **Umgesetzt:** Die Kommentare nannten schon die fünf Reiter (inzwischen nachgeführt). Lint meldete zusätzlich ein
+  `any` in `test/usage.test.ts`; es ist durch einen Typ ersetzt.
 
 ## 15. Live-Puls per Bluetooth – Freigabe nötig
 

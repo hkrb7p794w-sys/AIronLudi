@@ -54,7 +54,17 @@ const get = (path: string, token: string) =>
   });
 
 const ok = () => geminiText('{"punkte": ["Heute locker bleiben."]}');
-const bodyOf = async (response: Response) => (await response.json()) as any;
+/** Felder der JSON-Antworten, die diese Tests lesen. */
+interface UsageBody {
+  quota?: { used: number; limit: number };
+  days: { day: string; n: number }[];
+  total: { n: number; usd: number; people: number };
+  averageUsdPerActivePerson: number;
+  people: { person: string; tasks: Record<string, number> }[];
+  perDay: { day: string; n: number }[];
+  note: string;
+}
+const bodyOf = async (response: Response) => (await response.json()) as UsageBody;
 
 describe("Grenzen", () => {
   it("Standard: Gäste 60 am Tag, Betreiber unbegrenzt, eigene Werte aus den Variablen", () => {
@@ -218,7 +228,7 @@ describe("Übersicht", () => {
     expect(body.total).toEqual({ n: 4, usd: 0.051, people: 2 });
     expect(body.averageUsdPerActivePerson).toBe(0.0255);
     expect(body.people[0]).toMatchObject({ person: "guest:aaaaaaaaaaaa", n: 3, usd: 0.05, activeDays: 2 });
-    expect(body.people[0].tasks).toEqual({ meal_analyze: 1, coach_chat: 2 });
+    expect(body.people[0]?.tasks).toEqual({ meal_analyze: 1, coach_chat: 2 });
     expect(body.perDay[0]).toMatchObject({ day: "2026-11-11", n: 3, people: 2 });
     expect(body.note).toContain("Listenpreis");
   });
