@@ -16,8 +16,8 @@ import '../../ui/components.dart';
 import '../../ui/large_title.dart';
 import '../../ui/liquid.dart';
 import '../../ui/sport_style.dart';
+import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
-import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
 import '../health/body_battery_screen.dart';
 import '../health/health_screen.dart';
@@ -435,9 +435,15 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               ],
             )
           else if (social.lastError case final error?)
-            ListTile(
-              leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
-              title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution)),
+            FormSection(
+              children: [
+                ErrorNotice(
+                  title: 'Trainings deiner Freunde nicht geladen',
+                  message: error,
+                  busy: social.isLoading,
+                  onRetry: () => unawaited(_refreshSocial()),
+                ),
+              ],
             ),
           if (_showsShareHint(social)) _shareHint(),
           if (items.isEmpty && !social.isLoading)

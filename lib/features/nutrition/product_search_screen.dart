@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/providers.dart';
 import '../../ui/kpi_ring.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'capture_views.dart';
 
@@ -268,10 +269,10 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                           title: Text('Suche bei Open Food Facts …'),
                         )
                       else if (_error case final error?)
-                        ListTile(
-                          leading: Icon(Icons.wifi_off, color: AppColors.of(context).caution),
-                          title: Text(error, style: AppText.footnote(context)),
-                          trailing: TextButton(onPressed: () => unawaited(_search(key)), child: const Text('Erneut')),
+                        ErrorNotice(
+                          title: 'Markenprodukte nicht geladen',
+                          message: error,
+                          onRetry: () => unawaited(_search(key)),
                         )
                       else if (_online.containsKey(key) && online.isEmpty)
                         const ListTile(title: Text('Keine Markenprodukte gefunden.'))

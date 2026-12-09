@@ -10,6 +10,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_parts.dart';
 import '../nutrition/meal_editor.dart';
@@ -72,11 +73,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     meals: _meals,
   );
 
+  /// Letzte Anfrage („Fehlende Tage“ oder alles), damit „Erneut versuchen“ dieselbe wiederholt.
+  bool _lastMissingOnly = false;
+
   Future<void> _generate({bool missingOnly = false}) => _controller.generate(
     ai: ref.read(aiClientProvider),
     settings: ref.read(coachSettingsProvider),
     favorites: [for (final food in _foods.take(15)) food.name],
-    missingOnly: missingOnly,
+    missingOnly: _lastMissingOnly = missingOnly,
   );
 
   Future<void> _pickStart() async {
@@ -206,8 +210,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     ),
                   ),
                   if (controller.errorMessage case final error?)
-                    ListTile(
-                      title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
+                    ErrorNotice(
+                      title: 'Rezeptideen nicht erstellt',
+                      message: error,
+                      busy: controller.isWorking,
+                      onRetry: () => unawaited(_generate(missingOnly: _lastMissingOnly)),
                     ),
                 ],
               ),
@@ -262,7 +269,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     spacing: 12,
                     children: [
                       const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                      Text('Rezepte werden erstellt …', style: TextStyle(color: secondary)),
+                      // Große Schrift: umbrechen statt über den Rand laufen.
+                      Flexible(
+                        child: Text('Rezepte werden erstellt …', style: TextStyle(color: secondary)),
+                      ),
                     ],
                   ),
                 ),

@@ -179,6 +179,10 @@ class AppChip extends StatelessWidget {
   );
 }
 
+/// Zeile mit Symbol am Anfang, die kein [ListTile] ist (z. B. [ErrorNotice]): die Trennlinie im [FormSection] beginnt
+/// hinter dem Symbol.
+abstract interface class LeadingFormRow {}
+
 /// Gruppierter Abschnitt wie `Section` in einem `Form`: Überschrift, Inhalt auf einer Glasfläche ([LiquidSurface]) mit
 /// Trennlinien zwischen den Zeilen (eingerückt bis zum Text, wie bei iOS), Fußnote.
 class FormSection extends StatelessWidget {
@@ -195,10 +199,14 @@ class FormSection extends StatelessWidget {
       SwitchListTile(:final secondary) => secondary != null,
       CheckboxListTile(:final secondary) => secondary != null,
       RadioListTile(:final secondary) => secondary != null,
+      LeadingFormRow() => true,
       _ => false,
     };
     return hasLeading ? 58 : 16;
   }
+
+  /// Trennlinie zwischen zwei Zeilen, für Bausteine mit mehreren Zeilen (bis zum Text bzw. hinter das Symbol).
+  static Widget rowDivider({bool leading = false}) => Divider(indent: leading ? 58 : 16, height: 0.5, thickness: 0.5);
 
   @override
   Widget build(BuildContext context) {

@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../nutrition/capture_views.dart';
 import 'pantry_controller.dart';
@@ -111,9 +112,11 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
               if (controller.errorMessage case final message?)
                 FormSection(
                   children: [
-                    ListTile(
-                      leading: Icon(Icons.error_outline, color: AppColors.of(context).caution),
-                      title: Text(message),
+                    ErrorNotice(
+                      title: 'Keine Vorschläge erhalten',
+                      message: message,
+                      busy: controller.isWorking,
+                      onRetry: () => unawaited(controller.suggest()),
                     ),
                   ],
                 ),

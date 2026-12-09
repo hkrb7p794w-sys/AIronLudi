@@ -12,6 +12,7 @@ import '../../services/providers.dart';
 import '../../services/social/game_service.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
+import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../motivation/motivation_views.dart';
@@ -327,6 +328,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          // Oben, damit man es sieht: Rangliste oder Challenges nicht geladen bzw. Aktion fehlgeschlagen.
+          if (game.lastError case final error?)
+            FormSection(
+              children: [
+                ErrorNotice(
+                  title: 'Wettkampf nicht aktualisiert',
+                  message: error,
+                  onRetry: () => unawaited(game.refresh()),
+                ),
+              ],
+            ),
           if (snapshot != null)
             FormSection(
               footer:
@@ -446,10 +458,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ],
           ),
           if (snapshot != null) BadgeGrid(stats: snapshot.stats),
-          if (game.lastError case final error?)
-            ListTile(
-              title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution)),
-            ),
         ],
       ),
     );

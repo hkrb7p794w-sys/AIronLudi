@@ -18,8 +18,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 2 | Einstellungen nach dem Hintergrundabruf neu einlesen (doppelte Wochenanalyse, verlorene Empfehlungen) | Fehler | M | erledigt |
 | 3 | Start- und Rückkehrkette robust: ein Fehler bricht nicht alle weiteren Schritte ab | Fehler | S | erledigt (mit 4) |
 | 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | erledigt |
-| 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | offen |
-| 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | offen |
+| 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | erledigt |
+| 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | erledigt |
 | 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | offen |
 | 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
 | 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | offen |
