@@ -20,57 +20,75 @@ class _DayStripState extends State<_DayStrip> {
     final scheme = Theme.of(context).colorScheme;
     final today = widget.today;
     final monday = today.adding(-today.weekdayIndex + _weekOffset * 7);
+    // Wochenwechsel in eigener Zeile: So bleibt jeder Tag auch auf schmalen iPhones mindestens 44 pt breit (vorher
+    // teilten sich die Pfeile die Zeile mit den sieben Tagen, je Tag knapp 40 pt).
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
         children: [
-          IconButton(
-            tooltip: 'Vorige Woche',
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => setState(() => _weekOffset -= 1),
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Vorige Woche',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => setState(() => _weekOffset -= 1),
+              ),
+              Expanded(
+                child: Text(
+                  _weekOffset == 0 ? 'Diese Woche' : FeedWeek(monday: monday, entries: const []).title,
+                  textAlign: TextAlign.center,
+                  style: AppText.footnote(context).copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Nächste Woche',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: _weekOffset >= 0 ? null : () => setState(() => _weekOffset += 1),
+              ),
+            ],
           ),
-          for (var offset = 0; offset < 7; offset++)
-            Expanded(
-              child: () {
-                final day = monday.adding(offset);
-                final future = today < day;
-                return Semantics(
-                  label: DateFormat('EEEE, d. MMMM', 'de_DE').format(day.referenceDate),
-                  selected: day == widget.selected,
-                  button: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: future ? null : () => widget.onSelect(day),
-                    child: Container(
-                      // Mindesthöhe statt fester Höhe: wächst mit großer Schrift mit.
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      decoration: BoxDecoration(
-                        color: day == widget.selected ? scheme.primary.withValues(alpha: 0.2) : null,
+          Row(
+            children: [
+              for (var offset = 0; offset < 7; offset++)
+                Expanded(
+                  child: () {
+                    final day = monday.adding(offset);
+                    final future = today < day;
+                    return Semantics(
+                      label: DateFormat('EEEE, d. MMMM', 'de_DE').format(day.referenceDate),
+                      selected: day == widget.selected,
+                      button: true,
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(Weekday.of(day).short, style: AppText.caption(context)),
-                          Text(
-                            '${day.day}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: future ? scheme.onSurfaceVariant.withValues(alpha: 0.5) : null,
-                            ),
+                        onTap: future ? null : () => widget.onSelect(day),
+                        child: Container(
+                          // Mindesthöhe statt fester Höhe: wächst mit großer Schrift mit.
+                          constraints: const BoxConstraints(minHeight: 48),
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            color: day == widget.selected ? scheme.primary.withValues(alpha: 0.2) : null,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        ],
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(Weekday.of(day).short, style: AppText.caption(context)),
+                              Text(
+                                '${day.day}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: future ? scheme.onSurfaceVariant.withValues(alpha: 0.5) : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              }(),
-            ),
-          IconButton(
-            tooltip: 'Nächste Woche',
-            icon: const Icon(Icons.chevron_right),
-            onPressed: _weekOffset >= 0 ? null : () => setState(() => _weekOffset += 1),
+                    );
+                  }(),
+                ),
+            ],
           ),
         ],
       ),
