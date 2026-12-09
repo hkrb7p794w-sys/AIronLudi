@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -28,6 +29,28 @@ Future<void> main() async {
         : current.container.read(reminderServiceProvider).handle(value);
   }
 
+  // Fehler, die sonst spurlos verschwänden (Widgets, nicht abgefangene `unawaited`-Aufrufe): ins Fehlerprotokoll des
+  // aktiven Benutzers (Ich › Technik › Diagnose). Die Standardbehandlung (Konsole) bleibt.
+  void logError(Object error, StackTrace? stack, String context) {
+    final current = session;
+    if (current == null || current.isSwitching) return;
+    try {
+      current.container.read(errorLogProvider).record(error, stack, context: context);
+    } on Object {
+      // Vor dem ersten Container oder beim Benutzerwechsel: nicht protokollieren.
+    }
+  }
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    // Stille Fehler (z. B. ein Bild, das nicht lädt) gehören nicht ins Protokoll.
+    if (details.silent) return;
+    logError(details.exception, details.stack, [details.library, details.context?.toDescription()].nonNulls.join(': '));
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    logError(error, stack, 'Nicht abgefangen');
+    return false;
+  };
   final center = await DeviceNotificationCenter.create(onAnswer: answer)
       .then<NotificationCenterBridge?>((center) => center, onError: (Object _) => null);
   unawaited(AssetRestSoundPlayer.installNotificationSounds());

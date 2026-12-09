@@ -28,6 +28,7 @@ import 'data_sources_screen.dart';
 import 'demo_section.dart';
 import 'diagnostics_screens.dart';
 import 'discipline_settings.dart';
+import 'error_log_screen.dart';
 import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
 import 'season_plan_settings.dart';
@@ -311,6 +312,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         title: Text(healthStoreName),
                         trailing: const DisclosureChevron(),
                         onTap: () => _push(const HealthDiagnosticsScreen()),
+                      ),
+                      Consumer(
+                        builder: (context, ref, _) => ListTile(
+                          title: const Text('Fehlerprotokoll'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 6,
+                            children: [
+                              Text(
+                                errorLogSummary(ref.watch(errorLogProvider).entries),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              ),
+                              const DisclosureChevron(),
+                            ],
+                          ),
+                          onTap: () => _push(const ErrorLogScreen()),
+                        ),
                       ),
                     ],
                   ),

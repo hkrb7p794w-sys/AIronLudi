@@ -16,8 +16,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 |---|---|---|---|---|
 | 1 | Abruffehler bleibt stehen (WHOOP/Health ohne Garmin); Fehler auf Heute mit „Erneut versuchen“ | Fehler | S | erledigt |
 | 2 | Einstellungen nach dem Hintergrundabruf neu einlesen (doppelte Wochenanalyse, verlorene Empfehlungen) | Fehler | M | erledigt |
-| 3 | Start- und Rückkehrkette robust: ein Fehler bricht nicht alle weiteren Schritte ab | Fehler | S | offen |
-| 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | offen |
+| 3 | Start- und Rückkehrkette robust: ein Fehler bricht nicht alle weiteren Schritte ab | Fehler | S | erledigt (mit 4) |
+| 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | erledigt |
 | 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | offen |
 | 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | offen |
 | 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | offen |
@@ -75,10 +75,11 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   `EnduranceController.refresh` (`lib/features/endurance/endurance_controller.dart:75-107`) fängt Fehler des
   Garmin-Kalenderabgleichs nicht ab. Schlägt ein Schritt fehl, entfallen alle folgenden, und der Fehler geht ins
   Leere (`unawaited`).
-- **Vorschlag:** Jeden Schritt einzeln absichern (Fehler ins Fehlerprotokoll aus Punkt 4), Kalenderabgleich im
-  Ausdauerplan mit Meldung „Garmin-Kalender nicht erreichbar“ statt Abbruch.
-- **Akzeptanz:** Test: Wirft der Ausdauerplan, laufen Freunde-Abruf und Update-Prüfung trotzdem; der Ausdauerplan
-  zeigt die Meldung.
+- **Vorschlag:** Jeden Schritt einzeln absichern (Fehler ins Fehlerprotokoll aus Punkt 4). Nachtrag bei der
+  Umsetzung: Der Kalenderabgleich selbst fängt Netzfehler schon ab (`syncCalendar`), unsicher sind vor allem
+  Plattformteile (Widgets, Mitteilungen) und Datenbankzugriffe.
+- **Akzeptanz:** Test: Scheitert ein früher Schritt (Widgets), laufen die späteren (Update-Prüfung) trotzdem, der
+  Fehler steht im Protokoll.
 
 ## 4. Fehlerprotokoll auf dem Gerät
 

@@ -41,8 +41,8 @@ import '../ui/liquid.dart';
 import 'day_change.dart';
 import 'deep_links.dart';
 
-/// Vier Reiter wie in der iPhone-App: Heute · Aktivitäten · Training · Ernährung. Beim ersten Anzeigen startet der
-/// App-Zustand und ruft bei Bedarf Daten ab (wie `.task { await model.syncIfDue() }` in `RootView`).
+/// Fünf Reiter: Heute · Training · Verlauf · Ernährung · Ich. Beim ersten Anzeigen startet der App-Zustand und ruft bei
+/// Bedarf Daten ab (wie `.task { await model.syncIfDue() }` in `RootView`).
 class RootShell extends ConsumerStatefulWidget {
   const RootShell({super.key, required this.shell});
 
@@ -114,13 +114,26 @@ class _RootShellState extends ConsumerState<RootShell> {
   Future<void> _leave() async {
     final model = ref.read(appModelProvider);
     if (!model.isDemo) {
-      await BackgroundRefresh.schedule();
+      await _step('Verlassen: Hintergrundabruf planen', BackgroundRefresh.schedule);
       // Fotos, die automatisch eingetragen werden sollen: Auswertung im Hintergrund planen.
-      if (ref.read(pendingMealServiceProvider).hasAutoLog) await BackgroundRefresh.scheduleMeals();
-      await ref.read(backupServiceProvider).backupToFolder();
+      await _step('Verlassen: Fotos planen', () async {
+        if (ref.read(pendingMealServiceProvider).hasAutoLog) await BackgroundRefresh.scheduleMeals();
+      });
+      await _step('Verlassen: Sicherung', () => ref.read(backupServiceProvider).backupToFolder());
     }
-    await ref.read(widgetPublisherProvider).publish();
-    await _updateQuickActions();
+    await _step('Verlassen: Widgets', () => ref.read(widgetPublisherProvider).publish());
+    await _step('Verlassen: Schnellaktionen', _updateQuickActions);
+  }
+
+  /// Ein Schritt beim Öffnen, Zurückkehren oder Verlassen: Scheitert er, laufen die übrigen trotzdem (vorher entfielen
+  /// dann z. B. Freunde, Update-Prüfung und Wochenanalyse). Der Fehler geht ins Fehlerprotokoll.
+  Future<void> _step(String name, Future<void> Function() run) async {
+    if (!mounted) return;
+    try {
+      await run();
+    } on Object catch (error, stack) {
+      if (mounted) ref.read(errorLogProvider).record(error, stack, context: name);
+    }
   }
 
   Future<void> _updateQuickActions() {
@@ -171,29 +184,31 @@ class _RootShellState extends ConsumerState<RootShell> {
     ref.read(currentDayProvider.notifier).check();
     // Hat der Hintergrundabruf (eigenes Isolate) inzwischen Einstellungen geschrieben – Abrufzeit, Wochenanalyse,
     // Empfehlungen –, zuerst neu einlesen; sonst liefe alles noch einmal und überschriebe seine Ergebnisse.
-    await ref.read(coachSettingsProvider).reloadIfChangedElsewhere();
+    await _step('Zurückkehren: Einstellungen', () => ref.read(coachSettingsProvider).reloadIfChangedElsewhere());
     if (!mounted) return;
     final model = ref.read(appModelProvider);
     final widgets = ref.read(widgetPublisherProvider);
     // Android: Knöpfe der laufenden Mitteilung, während die App nicht lief.
-    final gym = ref.read(gymControllerProvider);
-    for (final action in await ref.read(liveActivityHostProvider).takePendingActions()) {
-      gym.perform(action);
-    }
-    await widgets.takeQueuedActions();
-    await widgets.publish();
-    await model.syncIfDue();
-    await model.refreshReminders();
-    await widgets.publish();
+    await _step('Zurückkehren: Live-Aktivität', () async {
+      final gym = ref.read(gymControllerProvider);
+      for (final action in await ref.read(liveActivityHostProvider).takePendingActions()) {
+        gym.perform(action);
+      }
+    });
+    await _step('Zurückkehren: Widget-Aktionen', widgets.takeQueuedActions);
+    await _step('Zurückkehren: Widgets', widgets.publish);
+    await _step('Zurückkehren: Abruf', model.syncIfDue);
+    await _step('Zurückkehren: Erinnerungen', model.refreshReminders);
+    await _step('Zurückkehren: Widgets', widgets.publish);
     // Ausdauerplan an neue Aktivitäten und Erholungswerte anpassen, Garmin-Kalender abgleichen (falls eingeschaltet).
-    await ref.read(enduranceControllerProvider).refresh();
-    // Freundschaftsanfragen (Zahl am Reiter „Aktivitäten“) und neue Trainings für den Feed.
-    await ref.read(socialServiceProvider).refresh();
-    await ref.read(socialAutoShareProvider).run(isDemo: model.isDemo);
+    await _step('Zurückkehren: Ausdauerplan', () => ref.read(enduranceControllerProvider).refresh());
+    // Freundschaftsanfragen (Zahl am Reiter „Ich“) und neue Trainings für den Feed.
+    await _step('Zurückkehren: Freunde', () => ref.read(socialServiceProvider).refresh());
+    await _step('Zurückkehren: Automatisch teilen', () => ref.read(socialAutoShareProvider).run(isDemo: model.isDemo));
     // Android: neuere Version auf der Download-Seite des Workers?
-    await ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo);
+    await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
-    if (!model.isDemo) await ref.read(weeklyAnalysisProvider).runIfDue();
+    if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }
 
   /// Link von außen: Konto-Einladung. Vorher entscheiden: Meldet sich die Person im Fenster an, darf es nicht mitten
@@ -335,7 +350,7 @@ class _RootShellState extends ConsumerState<RootShell> {
               ],
             )
           : shell,
-      // Schwebende Glas-Leiste mit den vier Reitern (`TabView`): Symbol über kleiner Beschriftung, gleitende Auswahl.
+      // Schwebende Glas-Leiste mit den fünf Reitern (`TabView`): Symbol über kleiner Beschriftung, gleitende Auswahl.
       bottomNavigationBar: LiquidTabBar(
         currentIndex: shell.currentIndex,
         // Erneutes Tippen auf den aktiven Reiter springt an den Anfang seines Stapels.
