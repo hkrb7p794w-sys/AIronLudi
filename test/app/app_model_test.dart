@@ -11,6 +11,7 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/platform/notifications.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/garmin/activity_stores.dart';
 import 'package:aironludi/services/garmin/garmin_client.dart';
 import 'package:aironludi/services/garmin/garmin_sync_service.dart';
@@ -18,6 +19,7 @@ import 'package:aironludi/services/gym/garmin_strength_service.dart';
 import 'package:aironludi/services/health/health_import_service.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/reminders/reminder_service.dart';
+import 'package:aironludi/services/whoop/whoop_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +42,7 @@ void main() {
     await db.close();
   });
 
-  AppModel model({String? garminKey, FakeNotificationCenter? center}) {
+  AppModel model({String? garminKey, FakeNotificationCenter? center, WhoopService? whoop}) {
     final settings = CoachSettings(store);
     final profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true, sports: const [TrainingSport.run]);
     for (final weekday in Weekday.values) {
@@ -86,6 +88,30 @@ void main() {
       activities: activities,
       meals: MealRepository(db),
       gymRepository: GymRepository(db),
+      whoop: whoop,
+    );
+  }
+
+  /// WHOOP ohne Garmin: verbunden, Abruf scheitert, solange [offline] stimmt.
+  WhoopService whoop({required bool Function() offline}) {
+    final secrets = Secrets.memory({
+      SecretKey.whoopToken: jsonEncode(
+        WhoopToken(
+          accessToken: 'a1',
+          refreshToken: 'r1',
+          expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        ).toJson(),
+      ),
+    });
+    return WhoopService(
+      ai: AIClient(secrets: secrets, settings: store, transport: FakeHttpTransport((_) => HttpResponse(404, []))),
+      secrets: secrets,
+      settings: store,
+      activities: ActivityRepository(db),
+      transport: FakeHttpTransport((_) {
+        if (offline()) throw const HttpTransportException('Keine Verbindung zum Server.');
+        return HttpResponse(200, utf8.encode(jsonEncode({'records': <Object>[]})));
+      }),
     );
   }
 
@@ -129,5 +155,31 @@ void main() {
     final summary = app.motivation({today}, today: today);
     expect(summary.week.planned, 7);
     expect(summary.week.done, 1);
+  });
+
+  test('Abruffehler je Quelle: WHOOP ohne Garmin – nach erfolgreichem Abruf kein alter Fehler mehr', () async {
+    var offline = true;
+    final app = model(whoop: whoop(offline: () => offline));
+    await app.start();
+    await app.syncNow();
+    expect(app.lastError, 'WHOOP nicht erreichbar: Keine Verbindung zum Server.');
+    expect(app.syncErrors.keys, [DataProvider.whoop]);
+    offline = false;
+    await app.syncNow();
+    expect(app.lastError, isNull);
+  });
+
+  test('Abruffehler je Quelle: getrennte Quelle verliert ihren Fehler, Meldung nennt die Quelle', () async {
+    final app = model(whoop: whoop(offline: () => false));
+    await app.start();
+    // Garmin inzwischen getrennt: sein alter Fehler gehört nicht mehr auf „Heute“.
+    app.syncErrors[DataProvider.garmin] = 'Zeitüberschreitung';
+    await app.syncNow();
+    expect(app.lastError, isNull);
+    app.syncErrors[DataProvider.garmin] = 'Zeitüberschreitung';
+    expect(app.lastError, 'Garmin: Zeitüberschreitung');
+    app.syncErrors[DataProvider.garmin] = 'Garmin-Anmeldung abgelaufen.';
+    app.syncErrors[DataProvider.whoop] = 'WHOOP-Abruflimit erreicht.';
+    expect(app.lastError, 'Garmin-Anmeldung abgelaufen.\nWHOOP-Abruflimit erreicht.');
   });
 }

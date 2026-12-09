@@ -33,6 +33,7 @@ import '../plan/my_week_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
 import 'now_views.dart';
+import 'sync_status_section.dart';
 import 'today_controller.dart';
 import 'today_dashboard_editor.dart';
 import 'today_nutrition.dart';
@@ -242,32 +243,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             const LargeTitleHeader('Heute'),
-            // Abrufstatus.
-            if (model.isSyncing || model.lastError != null || (model.lastReport?.errors.isNotEmpty ?? false))
-              FormSection(
-                children: [
-                  if (model.isSyncing)
-                    const ListTile(
-                      leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                      title: Text('Daten werden abgerufen …'),
-                    ),
-                  if (model.lastError case final error?)
-                    ListTile(
-                      leading: Icon(Icons.warning_amber, color: AppColors.of(context).caution),
-                      title: Text(
-                        error,
-                        style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
-                      ),
-                    ),
-                  if (model.lastReport case final report? when report.errors.isNotEmpty)
-                    ListTile(
-                      title: Text(
-                        '${report.errors.length} Endpunkte ohne Daten – Details unter Einstellungen › Garmin-Diagnose.',
-                        style: secondary,
-                      ),
-                    ),
-                ],
-              ),
+            // Abrufstatus: was ist passiert, was kann ich tun (erneut abrufen, Garmin-Diagnose).
+            SyncStatusSection(model: model),
             // Nur ohne Quelle und ohne Tageswerte der letzten sieben Tage (z. B. aus einer Sicherung oder Hand-Eingabe);
             // mit direktem Weg zu den Datenquellen statt nur einem Text.
             if (showsConnectSourceHint(

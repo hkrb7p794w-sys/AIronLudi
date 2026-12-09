@@ -1,0 +1,198 @@
+# Verbesserungen – Bestandsaufnahme vom 09.12.2026
+
+Die Migration aus Coach-App ist abgeschlossen (Abschnitt 8 des Migrationsplans: alle Zeilen erledigt, die
+„Offen:“-Einträge sind in späteren Phasen umgesetzt bis auf Live-Puls per Bluetooth). Diese Liste sammelt, was die App
+im Alltag besser macht: Fehler, Robustheit, Zustände, Leistung und Absicherung durch Tests. Abgearbeitet wird von oben
+nach unten, eine PR je Punkt (kleine Punkte am selben Screen zusammen), nach den Regeln aus `AGENTS.md`.
+
+**Grundlage:** `flutter analyze` ohne Befund, `dart test` in `coach_core` 1159 Tests grün, Worker 248 Tests grün
+(Lint: ein Hinweis auf eine veraltete Einstellung), `flutter test` 435 Tests grün (253 Prüfstand-Varianten übersprungen), Prüfstand-Bilder der Kernscreens vom
+25.11.2026, dazu Durchsicht von Heute, Verlauf, Ernährung, Ich, Start/Rückkehr und Hintergrundabruf im Code.
+
+**Freigabe nötig** steht bei Punkten, die sichtbares Verhalten, Regeln, Datenformate oder Abhängigkeiten ändern. Sie
+bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umgesetzt.
+
+| # | Punkt | Art | Aufwand | Stand |
+|---|---|---|---|---|
+| 1 | Abruffehler bleibt stehen (WHOOP/Health ohne Garmin); Fehler auf Heute mit „Erneut versuchen“ | Fehler | S | erledigt |
+| 2 | Einstellungen nach dem Hintergrundabruf neu einlesen (doppelte Wochenanalyse, verlorene Empfehlungen) | Fehler | M | offen |
+| 3 | Start- und Rückkehrkette robust: ein Fehler bricht nicht alle weiteren Schritte ab | Fehler | S | offen |
+| 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | offen |
+| 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | offen |
+| 6 | Gemeinsame Bausteine Laden/Leer/Fehler und „Erneut versuchen“ überall | Zustände | M | offen |
+| 7 | Verlauf: lange Listen flüssig („Jahr“, „Alles“) | Leistung | S | offen |
+| 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
+| 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | offen |
+| 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | offen |
+| 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | offen |
+| 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |
+| 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | offen |
+| 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | offen |
+| 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
+| 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | **Freigabe nötig** |
+
+---
+
+## 1. Abruffehler bleibt stehen; Fehler auf Heute mit „Erneut versuchen“
+
+- **Befund:** `AppModel.syncNow` setzt `lastError = null` nur nach einem erfolgreichen Garmin-Abruf
+  (`lib/app/app_model.dart:245`). Wer nur WHOOP (oder WHOOP und Health) nutzt, sieht nach einem einzigen
+  fehlgeschlagenen Abruf (z. B. ohne Netz) die Fehlermeldung auf „Heute“, bis die App neu startet, auch wenn alle
+  späteren Abrufe klappen. Der Fehlerhinweis auf „Heute“ (`lib/features/today/today_screen.dart:246-270`) ist reiner
+  Text: kein „Erneut versuchen“, kein Weg zur Diagnose („Details unter Einstellungen › Garmin-Diagnose“ – der Weg heißt
+  heute Ich › Technik › Diagnose).
+- **Warum es stört:** Ein veralteter Fehler lässt glauben, die Werte seien nicht aktuell; ohne Knopf bleibt nur
+  „nach unten ziehen“, das nirgends steht.
+- **Vorschlag:** Fehler je Quelle merken und bei Erfolg derselben Quelle löschen; Meldung mit Quelle („WHOOP: Keine
+  Verbindung zum Server.“). Auf „Heute“: „Erneut versuchen“ (ruft `syncNow`) und bei Garmin-Endpunkten ein Link zur
+  Garmin-Diagnose.
+- **Akzeptanz:** Test im `AppModel`: WHOOP-Fehler, danach WHOOP-Erfolg → kein Fehler; Garmin-Fehler bleibt bei
+  WHOOP-Erfolg stehen. Widget-Test: Fehlerkarte zeigt „Erneut versuchen“, Tippen startet den Abruf.
+
+## 2. Einstellungen nach dem Hintergrundabruf neu einlesen
+
+- **Befund:** Der Hintergrundabruf (`lib/services/background/background_refresh.dart:103`) öffnet über
+  `createAppContainer` einen eigenen `SettingsStore` in einem eigenen Isolate. `SettingsStore` liest die Datenbank nur
+  beim Öffnen (`lib/data/settings/settings_store.dart:149`), `CoachSettings` dekodiert alle Werte nur im Konstruktor
+  (`lib/data/settings/coach_settings.dart:12`). Lebt die App im Hintergrund weiter (Android: WorkManager im selben
+  Prozess; iOS: BGAppRefresh weckt den Prozess), behält sie nach der Rückkehr die alten Werte.
+- **Folgen:** Die Wochenanalyse läuft im Hintergrund, schreibt `lastRun` und neue Empfehlungen; nach der Rückkehr hält
+  die App sie für fällig (`lib/services/ai/weekly_analysis_service.dart:31`), läuft ein zweites Mal (KI-Anfrage,
+  zweite Mitteilung) und überschreibt die Empfehlungen mit ihrem alten Stand. Gleiches gilt für Abrufzeitpunkte und
+  alles, was der Hintergrund in die Einstellungen schreibt.
+- **Vorschlag:** `SettingsStore.reload()` (wartet auf laufende Schreibvorgänge, liest alle Zeilen neu) und
+  `CoachSettings.reload()` (Konstruktor-Teil als `_loadAll`, danach `notifyListeners`). Der Hintergrund setzt nach
+  seinem Lauf eine Marke in der Datenbank; die App liest beim Zurückkehren neu ein, wenn die Marke neuer ist als ihr
+  Stand, und zwar vor `syncIfDue` und der Wochenanalyse.
+- **Akzeptanz:** Test mit zwei Speichern auf derselben SQLite-Datei: Schreiben im einen, `reload` im anderen zeigt den
+  neuen Wert; eigener noch nicht geschriebener Wert geht nicht verloren. Test: Nach einem Hintergrundlauf mit
+  Wochenanalyse läuft sie in der App nicht noch einmal. Label `device-test` (Start, Speicher).
+
+## 3. Start- und Rückkehrkette robust
+
+- **Befund:** `_RootShellState._refresh` (`lib/app/root_shell.dart:170-193`) führt nacheinander Abruf, Erinnerungen,
+  Ausdauerplan, Freunde, automatisches Teilen, Update-Prüfung und Wochenanalyse aus, ohne Fehlerbehandlung.
+  `EnduranceController.refresh` (`lib/features/endurance/endurance_controller.dart:75-107`) fängt Fehler des
+  Garmin-Kalenderabgleichs nicht ab. Schlägt ein Schritt fehl, entfallen alle folgenden, und der Fehler geht ins
+  Leere (`unawaited`).
+- **Vorschlag:** Jeden Schritt einzeln absichern (Fehler ins Fehlerprotokoll aus Punkt 4), Kalenderabgleich im
+  Ausdauerplan mit Meldung „Garmin-Kalender nicht erreichbar“ statt Abbruch.
+- **Akzeptanz:** Test: Wirft der Ausdauerplan, laufen Freunde-Abruf und Update-Prüfung trotzdem; der Ausdauerplan
+  zeigt die Meldung.
+
+## 4. Fehlerprotokoll auf dem Gerät
+
+- **Befund:** `lib/main.dart` setzt weder `FlutterError.onError` noch `PlatformDispatcher.instance.onError`. Fehler
+  in `unawaited`-Aufrufen und Widgets verschwinden in Release-Builds spurlos. Der Nutzer hat keinen Mac und kein
+  Debugging am Gerät; Fehlerberichte sind heute nur Beschreibungen.
+- **Vorschlag:** Kleines Protokoll je Benutzer im App-Support-Ordner (höchstens 200 Einträge oder 256 KB, rollierend):
+  Zeit, Art, Meldung, gekürzter Stack, App-Version; **keine** Gesundheits- oder Ernährungsdaten, keine Tokens (Texte
+  werden auf bekannte Muster wie `token=`, `Bearer` geprüft und geschwärzt). Ansicht unter Ich › Technik › Diagnose ›
+  „Fehlerprotokoll“ mit Kopieren, Teilen und Leeren. Nichts geht automatisch an den Worker.
+- **Akzeptanz:** Tests: Ein Fehler in `unawaited` landet im Protokoll; Begrenzung greift; Schwärzung greift;
+  Benutzerwechsel zeigt das Protokoll des neuen Benutzers.
+
+## 5. Heute: Lade- und Fehlerzustand
+
+- **Befund:** Bis `_reload` fertig ist, zeigt „Heute“ nur die Überschrift (`lib/features/today/today_screen.dart:300-307`).
+  Wirft eine der drei Abfragen (`ParallelWaitError`), bleibt die Seite dauerhaft leer, ohne Hinweis.
+- **Vorschlag:** Platzhalter für Ringe und „Jetzt dran“ während des Ladens; bei Fehler Karte mit „Daten konnten nicht
+  geladen werden“ und „Erneut versuchen“ (Fehler ins Protokoll).
+- **Akzeptanz:** Widget-Tests für Laden (Platzhalter sichtbar) und Fehler (Repository wirft → Karte, Tippen lädt neu).
+
+## 6. Gemeinsame Bausteine Laden/Leer/Fehler
+
+- **Befund:** Die UI-Regel „Laden, Leer (ein Satz + ein Knopf), Fehler (was, was tun, ‚Erneut versuchen‘)“ ist je
+  Screen selbst gebaut. „Erneut versuchen“ gibt es in 5 Dateien; viele datengetriebene Fehler zeigen nur Text, z. B.
+  Liga (`motivation_views.dart:216`), Spiel (`game_views.dart:449`), KI (`ai_screen.dart:274`), Rezeptideen
+  (`recipe_views.dart:208`), Vorrat (`pantry_views.dart:111`), Produktsuche (`product_search_screen.dart:270`), Wecker
+  (`wake_alarm_section.dart:147`), Freunde im Verlauf (`activities_screen.dart:437`).
+- **Vorschlag:** `lib/ui/state_views.dart` mit `LoadingNotice`, `EmptyNotice`, `ErrorNotice` (Titel, Satz, Knopf) im
+  Clean Liquid Design; die genannten Stellen umstellen. Formularfehler (Anmelden, Import) bleiben, wie sie sind.
+- **Akzeptanz:** Widget-Test je Baustein (Beschriftung, 44-pt-Knopf, große Schrift); an jeder genannten Stelle löst
+  „Erneut versuchen“ das Neuladen aus (Tests für Liga, KI, Rezeptideen).
+
+## 7. Verlauf: lange Listen flüssig
+
+- **Befund:** Der Verlauf baut alle Zeilen auf einmal (`ListView(children: …)`,
+  `lib/features/activities/activities_screen.dart:285-340`); `_feed` rechnet bei jedem Neuaufbau alles neu, auch bei
+  jedem Tastendruck in der Suche. Mit „Jahr“ oder „Alles“ sind das bei Garmin plus WHOOP schnell Hunderte bis Tausende
+  Zeilen.
+- **Vorschlag:** `CustomScrollView` mit `SliverList.builder` je Woche (Kopf + Zeilen), Feed nur bei geänderten Daten
+  neu berechnen, Filter auf dem Ergebnis.
+- **Akzeptanz:** Widget-Test mit 2 000 Aktivitäten: erster Aufbau baut höchstens die sichtbaren Zeilen (Zählung über
+  `find`), Suche und Wochenköpfe stimmen.
+
+## 8. Prüfstand aktuell und mit Live-Einheit
+
+- **Befund:** Die Bilder der Kernscreens stammen vom 25.11.2026 (Tab-Leiste noch mit „Plan“ statt „Training“); seither
+  kamen Widgets, Saisonplan mit KI, Ernährungsziel u. a. dazu. Die Live-Einheit im Gym – im Training der meistbenutzte
+  Screen – hat kein Bild.
+- **Vorschlag:** Prüfstand neu erzeugen; neue Bilder `60-gym-live` (Satz), `61-gym-pause`, `62-gym-abschluss` mit
+  Demo-Daten.
+- **Akzeptanz:** `screenshots/layoutfehler.md` leer; neue Bilder in `docs/roast/screenshots.md`.
+
+## 9. Regel „keine Datei über 800 Zeilen“ als Test
+
+- **Befund:** Roast-PR 22 hatte alle Dateien in `lib/features` unter 800 Zeilen gebracht; heute liegen wieder drei
+  darüber: `nutrition/nutrition_controller.dart` (835), `gym/gym_controller.dart` (821), `plan/plan_screen.dart` (815).
+  Kein Test hält die Regel.
+- **Vorschlag:** Test in `test/ui/` (wie `ui_tokens_test.dart`), die drei Dateien sinnvoll teilen (z. B. Mahlzeiten-
+  bzw. Satz-Aktionen in eigene `part`-Dateien oder Erweiterungen).
+- **Akzeptanz:** Test grün, keine Verhaltensänderung (bestehende Tests grün).
+
+## 10. Barrierefreiheit mit Daten prüfen
+
+- **Befund:** `test/a11y/accessibility_test.dart` prüft Tap-Flächen, Beschriftungen und Kontrast nur auf den fünf
+  Reitern einer frischen App ohne Daten. Ringe, „Jetzt dran“, Mahlzeiten, die Live-Einheit und „Erfassen“ werden nie
+  geprüft (Roast-PR 12 nannte die Live-Einheit ausdrücklich).
+- **Vorschlag:** Dieselben Richtlinien mit den Demo-Daten des Prüfstands auf Heute, Ernährung, Erfassen und der
+  Live-Einheit (Satz und Pause).
+- **Akzeptanz:** Tests grün; gefundene Mängel im selben PR behoben.
+
+## 11. Durchlauf Gym
+
+- **Befund:** `test/walkthrough/` hat Durchläufe für Heute, Plan, Verlauf, Ernährung, Rezepte, Ich, Freunde und
+  Quellen, aber keinen für Gym. Die Live-Einheit hat einen einzigen Widget-Test.
+- **Vorschlag:** `gym_walkthrough_test.dart`: Einheit aus „Jetzt dran“ starten, Sätze eintragen und abhaken, Pause
+  überspringen, Übung ersetzen, beenden; danach „Heute erledigt“, Verlauf und Wochenfortschritt prüfen; Neustart
+  mitten in der Einheit.
+- **Akzeptanz:** Durchlauf grün; gefundene Fehler im selben PR behoben.
+
+## 12. Suche unter „Ich“
+
+- **Befund:** Unter „Ich“ liegen in sieben Bereichen rund 150 Einstellungszeilen; eine Suche gibt es nicht. Wer z. B.
+  „Pausenton“ oder „Sperrbildschirm“ sucht, muss raten, unter welchem Bereich es liegt.
+- **Vorschlag:** Suchfeld oben unter „Ich“; Treffer mit Weg („Training und Fitness › Gym › Pausenton“) öffnen den
+  Bereich. Grundlage ist ein Verzeichnis der Einträge (Titel, Stichwörter, Ziel), das ein Test gegen die Bereiche
+  abgleicht.
+- **Akzeptanz:** Widget-Test: „pause“ findet „Pausenton“ und öffnet den Bereich; Test, dass jeder Eintrag ein
+  existierendes Ziel hat.
+
+## 13. Abgeschnittene Texte bei großer Schrift
+
+- **Befund:** `docs/roast/screenshots/abgeschnitten.md` meldet „Intervalle 6 × 800 m“ (Verlauf, kleines Android, große
+  Schrift) und „Startadresse oder Ort“ (Routenplaner).
+- **Vorschlag:** Zeilen umbrechen lassen bzw. Platzhalter kürzen.
+- **Akzeptanz:** Prüfstand meldet beide nicht mehr.
+
+## 14. Kleinkram
+
+- `lib/app/root_shell.dart`: Kommentare nennen „vier Reiter“ und den Reiter „Aktivitäten“; Warn- und Update-Leiste
+  nutzen `Colors.orange` und feste Schriftgrößen (die Token-Regel prüft nur `lib/features`).
+- `worker/biome.json`: `linter.rules.recommended` ist veraltet (Biome schlägt `biome migrate` vor).
+- **Akzeptanz:** Token-Test deckt auch `lib/app` ab; `npm run lint` ohne Hinweis.
+
+## 15. Live-Puls per Bluetooth – Freigabe nötig
+
+- **Befund:** Seit der neuen Live-Aktivität offen (Abschnitt 8); Voraussetzung für Puls- und Lauf-Karten auf dem
+  Sperrbildschirm und für Puls in der Live-Einheit.
+- **Warum Freigabe:** neue Abhängigkeit (BLE), Bluetooth-Berechtigung auf beiden Plattformen, Akkuverbrauch, Test nur
+  am Gerät möglich.
+
+## 16. Standard-Ernährungsweise abfragen – Freigabe nötig
+
+- **Befund:** Standard ist „Pescetarisch“ (`coach_core/lib/src/nutrition/nutrition_settings.dart`), eine persönliche
+  Vorgabe für alle neuen Benutzer (Roast B-22, F-5 bewusst offen gelassen).
+- **Vorschlag:** In der Einrichtung fragen; bestehende Benutzer behalten ihren Wert (gespeichert oder bisheriger
+  Standard).

@@ -157,4 +157,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(routerProvider).routerDelegate.currentConfiguration.uri.path, '/ernaehrung');
   });
+
+  testWidgets('Abruffehler: Quelle, „Erneut versuchen“ ruft ab, danach verschwindet der Fehler', (tester) async {
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+    final model = container.read(appModelProvider);
+    expect(find.text('Abruf hat nicht geklappt'), findsNothing);
+
+    model.syncErrors[DataProvider.whoop] = 'WHOOP nicht erreichbar: Keine Verbindung zum Server.';
+    // „Heute“ neu aufbauen (geänderte Einstellungen tun das ebenso wie ein Abruf).
+    final settings = container.read(coachSettingsProvider);
+    settings.todayDashboard = settings.todayDashboard;
+    await tester.pumpAndSettle();
+    expect(find.text('Abruf hat nicht geklappt'), findsOneWidget);
+    expect(find.text('WHOOP nicht erreichbar: Keine Verbindung zum Server.'), findsOneWidget);
+
+    // WHOOP ist hier nicht (mehr) verbunden: Der neue Abruf räumt den alten Fehler ab.
+    await tester.tap(find.text('Erneut versuchen'));
+    // Während des Abrufs dreht sich die Anzeige: schrittweise warten statt `pumpAndSettle`.
+    for (var step = 0; step < 50 && (step == 0 || model.isSyncing); step++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(model.isSyncing, isFalse);
+    await tester.pumpAndSettle();
+    expect(model.syncErrors, isEmpty);
+    expect(find.text('Abruf hat nicht geklappt'), findsNothing);
+    expect(find.text('Erneut versuchen'), findsNothing);
+  });
 }
