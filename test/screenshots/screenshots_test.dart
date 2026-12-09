@@ -19,6 +19,7 @@ import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/game/game_views.dart';
+import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
@@ -35,6 +36,7 @@ import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -224,6 +226,16 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
+/// Live-Einheit wie im Alltag: Training › Gym › „Freies Training“, dann Bankdrücken (die Demo hat keinen Gym-Plan).
+Future<void> _startGym(WidgetTester tester) async {
+  await tab(tester, 'Training');
+  await tapText(tester, 'Gym');
+  await tapText(tester, 'Freies Training');
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  container.read(gymControllerProvider).addExercise(ExerciseLibrary.byID['bankdruecken']!);
+  await settle(tester);
+}
+
 final shots = <Shot>[
   Shot('01-heute', (t) async {}, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
@@ -348,6 +360,23 @@ final shots = <Shot>[
     // Zurück zum Anfang des Abschnitts.
     await t.drag(list, const Offset(0, 3000));
     await settle(t);
+  }, long: true),
+  // Gym: Live-Einheit (Verbesserungen Punkt 8) – Satz, Pause, Abschluss.
+  Shot('60-gym-live', _startGym),
+  Shot('61-gym-pause', (t) async {
+    await _startGym(t);
+    await t.tap(find.text('Satz erledigt'));
+    await settle(t);
+  }),
+  Shot('62-gym-abschluss', (t) async {
+    await _startGym(t);
+    for (var set = 0; set < 2; set++) {
+      await t.tap(find.text('Satz erledigt'));
+      await settle(t);
+      await tapText(t, 'Weiter');
+    }
+    await tapText(t, 'Beenden');
+    await tapText(t, 'Nur abgehakte speichern');
   }, long: true),
 ];
 
