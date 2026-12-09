@@ -400,7 +400,14 @@ class ExerciseSettingsDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsDetailScreen> {
-  late final _note = TextEditingController(text: ref.read(coachSettingsProvider).gym.notes[widget.exercise.id] ?? '');
+  // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
+  late final TextEditingController _note;
+
+  @override
+  void initState() {
+    super.initState();
+    _note = TextEditingController(text: ref.read(coachSettingsProvider).gym.notes[widget.exercise.id] ?? '');
+  }
 
   @override
   void dispose() {

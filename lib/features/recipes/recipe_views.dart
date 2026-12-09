@@ -633,7 +633,14 @@ class RecipePreferencesScreen extends ConsumerStatefulWidget {
 }
 
 class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScreen> {
-  late final _dislikes = TextEditingController(text: ref.read(coachSettingsProvider).recipes.dislikes);
+  // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
+  late final TextEditingController _dislikes;
+
+  @override
+  void initState() {
+    super.initState();
+    _dislikes = TextEditingController(text: ref.read(coachSettingsProvider).recipes.dislikes);
+  }
 
   @override
   void dispose() {

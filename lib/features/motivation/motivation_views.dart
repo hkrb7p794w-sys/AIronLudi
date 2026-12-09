@@ -244,8 +244,10 @@ class MotivationSettingsScreen extends ConsumerStatefulWidget {
 class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScreen> {
   Uint8List? _photo;
   final _joinCode = TextEditingController();
-  late final _companionName = TextEditingController(text: ref.read(coachSettingsProvider).companion.name);
-  late final _leagueName = TextEditingController(text: ref.read(coachSettingsProvider).league.name);
+  // Gleich in initState anlegen: Lazy angelegt hätte dispose sie erst erzeugt (ref nach dem Abbau – Fehler beim
+  // Schließen, wenn die Felder nie sichtbar waren).
+  late final TextEditingController _companionName;
+  late final TextEditingController _leagueName;
   Uri? _invite;
   String? _inviteError;
   bool _creatingInvite = false;
@@ -254,6 +256,9 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
   @override
   void initState() {
     super.initState();
+    final settings = ref.read(coachSettingsProvider);
+    _companionName = TextEditingController(text: settings.companion.name);
+    _leagueName = TextEditingController(text: settings.league.name);
     _joinCode.addListener(() => setState(() {}));
     unawaited(_loadPhoto());
   }
@@ -509,9 +514,16 @@ class JoinLeagueScreen extends ConsumerStatefulWidget {
 }
 
 class _JoinLeagueScreenState extends ConsumerState<JoinLeagueScreen> {
-  late final _name = TextEditingController(text: ref.read(coachSettingsProvider).league.name)
-    ..addListener(() => setState(() {}));
+  // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
+  late final TextEditingController _name;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: ref.read(coachSettingsProvider).league.name)
+      ..addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {

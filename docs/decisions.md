@@ -2638,3 +2638,20 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Verworfen:** Pfeile kleiner machen (reicht rechnerisch nicht für sieben Tage à 44 pt) oder nur Wischen zum
   Wochenwechsel (für VoiceOver schlecht auffindbar).
 
+## 2026-12-09 – Suche unter „Ich“
+
+- **Warum:** Unter „Ich“ liegen in sieben Bereichen rund 150 Einstellungszeilen; wer „Pausenton“ oder „Sperrbildschirm“
+  sucht, musste raten, unter welchem Bereich es steht. Die Swift-App hat keine Suche – neue Funktion.
+- **Lösung:** Suchfeld unter dem großen Titel. Während der Suche ersetzt die Trefferliste den übrigen Inhalt; jeder
+  Treffer zeigt Titel und Weg und öffnet die Seite, auf der die Einstellung steht (bei Unterseiten wie „Gym“ direkt die
+  Unterseite statt des Bereichs). Umlaute und Groß-/Kleinschreibung zählen nicht, alle Wörter müssen passen, Treffer im
+  Titel stehen vorn. Seiten, die es für das Profil nicht gibt (Gym ohne Kraft, Saisonplan im persönlichen Profil),
+  bleiben aus den Treffern.
+- **Verzeichnis statt Durchsuchen der Widgets:** `settings_index.dart` listet Titel, Seite und Stichwörter von Hand. Die
+  Zeilen entstehen erst beim Öffnen einer Seite und hängen von Zuständen ab (angemeldet, Anzahl Geräte); ein
+  Verzeichnis ist berechenbar und kann Stichwörter tragen, die nicht im Titel stehen. Damit es nicht veraltet, öffnet
+  ein Test jeden Eintrag über die Suche und prüft, dass der Titel auf der Zielseite steht.
+- **Nicht aufgenommen:** Zeilen, die nur in bestimmten Zuständen erscheinen (z. B. „Demo ansehen“ nur mit Benutzer,
+  „Primäres Gerät“ nur mit mehreren Geräten); stattdessen der stets sichtbare Abschnitt bzw. die Seite mit passenden
+  Stichwörtern.
+
