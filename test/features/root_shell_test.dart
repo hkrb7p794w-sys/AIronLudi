@@ -1,5 +1,6 @@
 // Wurzel der App: Speicherwarnung, Update-Hinweis, Schnellaktionen am App-Icon, Bildschirm an während einer Einheit.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/day_change.dart';
@@ -14,6 +15,8 @@ import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/update/app_update_service.dart';
+import 'package:aironludi/services/widgets/widget_providers.dart';
+import 'package:aironludi/services/widgets/widget_store.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +34,7 @@ void main() {
   Future<(Widget, ProviderContainer, FakeQuickActionsService, List<bool>)> build({
     bool temporary = false,
     String? update,
+    bool failingWidgets = false,
   }) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
       const EventChannel('com.llfbandit.app_links/events'),
@@ -69,6 +73,7 @@ void main() {
         midnightTimerProvider.overrideWithValue(false),
         quickActionsProvider.overrideWithValue(quick),
         screenAwakeProvider.overrideWithValue((on) async => awake.add(on)),
+        if (failingWidgets) widgetHostProvider.overrideWithValue(_FailingWidgetHost()),
         if (update != null)
           appUpdateServiceProvider.overrideWith(
             (ref) => AppUpdateService(
@@ -130,6 +135,25 @@ void main() {
     expect(find.textContaining('Neue Version'), findsNothing);
   });
 
+  testWidgets('Zurückkehren: scheitert ein Schritt, laufen die übrigen; der Fehler steht im Fehlerprotokoll', (
+    tester,
+  ) async {
+    final (app, container, _, _) = await tester.runAsync(
+      () => build(update: '2.0.57', failingWidgets: true),
+    ) as (Widget, ProviderContainer, FakeQuickActionsService, List<bool>);
+    await tester.pumpWidget(app);
+    for (var i = 0; i < 40 && find.textContaining('Neue Version').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    // Die Update-Prüfung kommt nach den Widgets: Sie lief trotz des Fehlers.
+    expect(find.text('Neue Version 2.0.57 verfügbar'), findsOneWidget);
+    final log = container.read(errorLogProvider).entries;
+    expect(log, isNotEmpty);
+    expect(log.map((entry) => entry.context), contains(startsWith('Zurückkehren: Widget')));
+    expect(log.first.message, contains('Widget-Ordner nicht erreichbar'));
+  });
+
   testWidgets('Speicher nicht geöffnet: Warnung oben', (tester) async {
     final (app, _, _, _) = await tester.runAsync(
       () => build(temporary: true),
@@ -164,3 +188,15 @@ void main() {
 
 /// Liefert einen `Ref` für `openRoute` im Test.
 final _refProbe = Provider<Ref>((ref) => ref);
+
+/// Widget-Ordner, der nie erreichbar ist (wie ein Fehler im Plattformteil).
+final class _FailingWidgetHost implements WidgetHost {
+  @override
+  Future<Directory?> container() async => throw StateError('Widget-Ordner nicht erreichbar');
+
+  @override
+  Future<bool> removeQueueEntries(File file, Set<String> ids) async => false;
+
+  @override
+  Future<void> reloadWidgets() async {}
+}

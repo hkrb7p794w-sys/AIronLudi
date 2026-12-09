@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_model.dart';
@@ -18,6 +21,7 @@ import '../platform/notifications.dart';
 import 'account/account_service.dart';
 import 'ai/ai_client.dart';
 import 'alarm/wake_alarm_service.dart';
+import 'diagnostics/error_log_service.dart';
 import 'endurance/season_transfer_service.dart';
 import 'garmin/activity_stores.dart';
 import 'garmin/garmin_client.dart';
@@ -332,3 +336,14 @@ final screenAwakeProvider = Provider<Future<void> Function(bool on)>(
     }
   },
 );
+
+/// Fehlerprotokoll des Benutzers (`fehlerprotokoll.json` in seinem App-Support-Ordner; in Tests nur im Speicher).
+final errorLogProvider = ChangeNotifierProvider<ErrorLogService>((ref) {
+  final folder = ref.watch(userFolderProvider);
+  final service = ErrorLogService(file: folder == null ? null : File(p.join(folder, 'fehlerprotokoll.json')));
+  unawaited(service.load());
+  unawaited(
+    ref.read(appVersionProvider.future).then<void>((version) => service.version = version, onError: (Object _) {}),
+  );
+  return service;
+});

@@ -20,6 +20,7 @@ export 'src/analysis/pace_check.dart';
 export 'src/analysis/session_kind.dart';
 export 'src/app/app_appearance.dart';
 export 'src/app/app_route.dart';
+export 'src/app/error_log.dart';
 export 'src/calendar/calendar_day.dart';
 export 'src/coach/chat_context.dart';
 export 'src/coach/coaching_note.dart';

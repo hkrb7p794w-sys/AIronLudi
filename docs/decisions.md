@@ -2595,3 +2595,19 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   zurücksetzen. Immer neu einlesen: jede Rückkehr baute alle Ansichten neu auf, obwohl meist nichts geschehen ist.
 - **Bleibt:** Schreibt die App einen Schlüssel, während der Hintergrund läuft, und der Hintergrund danach denselben,
   gilt der Wert des Hintergrunds (selten; betrifft nur ganze Schlüssel wie die Empfehlungsliste).
+
+## 2026-12-09 – Fehlerprotokoll auf dem Gerät, abgesicherte Rückkehrkette
+
+- **Warum neu:** Ohne Mac und Debugger am iPhone gingen Fehler aus Widgets und `unawaited`-Aufrufen in Release-Builds
+  spurlos verloren; Fehlerberichte waren nur Beschreibungen. Swift hatte dafür die Xcode-Konsole.
+- **Was aufgenommen wird:** Zeit, Ort (z. B. „Zurückkehren: Freunde“), Art, Meldung (höchstens 400 Zeichen), die
+  ersten 12 Zeilen des Stacks, App-Version. Geschwärzt (`ErrorRedaction`): Bearer-Tokens, JWTs, JSON-Felder und
+  Parameter mit Token/Schlüssel/Passwort/Code, Abfrageparameter von Adressen, die eigene Worker-Adresse
+  (`….workers.dev`), E-Mail-Adressen, Zeichenketten ab 32 Zeichen ohne Leerzeichen. Stille Flutter-Fehler (Bilder,
+  die nicht laden) bleiben draußen.
+- **Grenzen:** je Benutzer eine Datei im App-Support-Ordner (Benutzerwechsel zeigt das eigene Protokoll), höchstens
+  200 Einträge bzw. etwa 256 KB, gleiche Fehler direkt hintereinander zählen hoch. Nichts geht automatisch an den
+  Worker; Teilen und Kopieren nur auf Wunsch.
+- **Rückkehrkette:** Beim Öffnen, Zurückkehren und Verlassen läuft jeder Schritt (Widgets, Abruf, Erinnerungen,
+  Ausdauerplan, Freunde, automatisches Teilen, Update-Prüfung, Wochenanalyse, Sicherung …) für sich; scheitert einer,
+  laufen die übrigen weiter, der Fehler steht im Protokoll.
