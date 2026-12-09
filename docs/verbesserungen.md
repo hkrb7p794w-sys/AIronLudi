@@ -24,7 +24,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 8 | Prüfstand aktuell und mit Live-Einheit | Tests | S | offen |
 | 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | erledigt |
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | erledigt |
-| 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | offen |
+| 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | erledigt |
 | 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |
 | 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | offen |
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | offen |
@@ -162,6 +162,8 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   überspringen, Übung ersetzen, beenden; danach „Heute erledigt“, Verlauf und Wochenfortschritt prüfen; Neustart
   mitten in der Einheit.
 - **Akzeptanz:** Durchlauf grün; gefundene Fehler im selben PR behoben.
+- **Umgesetzt:** Die Demo-Daten haben keinen Trainingsplan und heute keine Krafteinheit; der Durchlauf startet deshalb
+  mit „Freies Training“ statt aus „Jetzt dran“. Fehler fand er keine.
 
 ## 12. Suche unter „Ich“
 
