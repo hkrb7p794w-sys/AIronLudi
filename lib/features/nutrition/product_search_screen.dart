@@ -322,27 +322,38 @@ class _CategoryChip extends StatelessWidget {
     itemBuilder: (_) => [
       for (final value in MealCategory.values) PopupMenuItem(value: value, child: Text(value.label)),
     ],
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(99),
-      ),
+    // Tap-Fläche mindestens 44 pt hoch, die Kapsel selbst bleibt schmal.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 4,
         children: [
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                category.label,
-                maxLines: 1,
-                style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        category.label,
+                        maxLines: 1,
+                        style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 18),
+                ],
               ),
             ),
           ),
-          const Icon(Icons.expand_more, size: 18),
         ],
       ),
     ),
@@ -391,6 +402,8 @@ class _Ways extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    // Gewählter Reiter: Text dunkler als der Akzent, auf der getönten Leiste sonst unter 4,5 : 1.
+    final selectedText = Theme.of(context).colorScheme.onPrimaryContainer;
     Widget way(String label, IconData icon, CaptureOther? other, {bool selected = false}) => Semantics(
       button: true,
       selected: selected,
@@ -406,10 +419,10 @@ class _Ways extends StatelessWidget {
           child: Row(
             spacing: 6,
             children: [
-              Icon(icon, size: 20, color: selected ? primary : null),
+              Icon(icon, size: 20, color: selected ? selectedText : null),
               Text(
                 label,
-                style: TextStyle(fontWeight: FontWeight.w600, color: selected ? primary : null),
+                style: TextStyle(fontWeight: FontWeight.w600, color: selected ? selectedText : null),
               ),
             ],
           ),

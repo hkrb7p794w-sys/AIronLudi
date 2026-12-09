@@ -2626,3 +2626,15 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Unverändert:** Formularfehler (Anmelden, Import, Schlüssel) und Fehler mit eigenem Ablauf (Foto-Auswertung,
   Abruf auf „Heute“) behalten ihre Darstellung; Meldungen der Dienste bleiben im Wortlaut.
 
+## 2026-12-09 – Barrierefreiheit mit Daten: Wochenstreifen und getönte Knöpfe
+
+- **Befund:** Die Barrierefreiheitstests liefen nur auf leeren Reitern. Mit Demo-Daten fielen auf: Im Wochenstreifen
+  der Ernährung teilten sich die Pfeile „Vorige/Nächste Woche“ die Zeile mit den sieben Tagen, je Tag blieben auf einem
+  390-pt-iPhone 39,7 pt (Richtlinie 44 pt). Akzentblau auf den getönten Flächen (15 % Akzent) erreichte nur 4,1 : 1.
+- **Lösung:** Wochenwechsel in eigener Zeile über den Tagen („Diese Woche“ bzw. „KW 50 · 7.–13.12.“), jeder Tag
+  bekommt ein Siebtel der Breite (auf 375 pt gut 50 pt). Getönte Knöpfe (`OutlinedButton`, `ElevatedButton`) nutzen
+  im hellen Modus `onPrimaryContainer` (#00509E) statt des Akzents, wie schon andere Texte auf getönten Flächen; dunkler
+  Modus unverändert. Ebenso der gewählte Reiter beim Erfassen und die Textknöpfe in der Live-Einheit.
+- **Verworfen:** Pfeile kleiner machen (reicht rechnerisch nicht für sieben Tage à 44 pt) oder nur Wischen zum
+  Wochenwechsel (für VoiceOver schlecht auffindbar).
+

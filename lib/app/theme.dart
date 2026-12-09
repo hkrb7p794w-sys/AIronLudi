@@ -231,7 +231,8 @@ abstract final class AppTheme {
           shape: buttonShape,
           textStyle: buttonText,
           backgroundColor: ios.accent.withValues(alpha: 0.15),
-          foregroundColor: ios.accent,
+          // Auf der getönten Fläche dunkler als der Akzent (4,5 : 1), wie `onPrimaryContainer`.
+          foregroundColor: scheme.onPrimaryContainer,
           elevation: 0,
           shadowColor: Colors.transparent,
           minimumSize: const Size(44, 44),
@@ -243,7 +244,7 @@ abstract final class AppTheme {
           shape: buttonShape,
           textStyle: plainButtonText,
           backgroundColor: ios.accent.withValues(alpha: 0.15),
-          foregroundColor: ios.accent,
+          foregroundColor: scheme.onPrimaryContainer,
           side: BorderSide.none,
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),

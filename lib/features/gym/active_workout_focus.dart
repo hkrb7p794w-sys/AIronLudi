@@ -52,6 +52,8 @@ class FocusCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final label = WorkoutFlow.supersetLabels(session)[exercise.id];
     final secondary = theme.colorScheme.onSurfaceVariant;
+    // Auf der getönten Liquid-Fläche reicht das Akzentblau nicht für 4,5 : 1 – dunkler wie auf getönten Knöpfen.
+    final linkOnTint = TextButton.styleFrom(foregroundColor: theme.colorScheme.onPrimaryContainer);
     return Column(
       spacing: 4,
       children: [
@@ -97,6 +99,7 @@ class FocusCard extends ConsumerWidget {
               ),
               if (exercise.skipped)
                 TextButton.icon(
+                  style: linkOnTint,
                   onPressed: () => gym.resume(exercise.id),
                   icon: const Icon(Icons.undo),
                   label: const Text('Wieder aufnehmen'),
@@ -105,6 +108,7 @@ class FocusCard extends ConsumerWidget {
                 Semantics(
                   hint: 'Weiter mit der nächsten Übung, offene Sätze werden nicht gespeichert',
                   child: TextButton.icon(
+                    style: linkOnTint,
                     onPressed: () => gym.skip(exercise.id),
                     icon: const Icon(Icons.skip_next),
                     label: const Text('Überspringen'),
