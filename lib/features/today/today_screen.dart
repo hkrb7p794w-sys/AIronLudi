@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async' as dart_async show AsyncError;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../../ui/kpi_ring.dart';
 import '../../ui/large_title.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
+import '../../ui/state_views.dart';
 import '../../ui/strain_card.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_detail_screen.dart';
@@ -76,6 +78,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   List<StoredGymSession> _gym = const [];
   bool _loaded = false;
 
+  /// Gespeicherte Tageswerte, Aktivitäten oder Gym-Einheiten ließen sich nicht lesen: Fehlerkarte statt leerer Seite.
+  Object? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -103,12 +108,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Future<void> _reload({bool loadNote = false}) async {
     final today = CalendarDay.today();
-    final results = await (
-      ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
-      ref.read(activityRepositoryProvider).all(),
-      ref.read(gymRepositoryProvider).all(),
-    ).wait;
+    final (List<DailyMetrics>, List<GarminActivity>, List<StoredGymSession>) results;
+    try {
+      results = await (
+        ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
+        ref.read(activityRepositoryProvider).all(),
+        ref.read(gymRepositoryProvider).all(),
+      ).wait;
+    } on Object catch (error, stack) {
+      final (cause, trace) = _cause(error, stack);
+      if (!mounted) return;
+      ref.read(errorLogProvider).record(cause, trace, context: 'Heute laden');
+      setState(() => _loadError = cause);
+      return;
+    }
     if (!mounted) return;
+    _loadError = null;
     _days = [...results.$1]..sort((a, b) => b.day.compareTo(a.day));
     _activities = results.$2;
     _gym = results.$3;
@@ -117,6 +132,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     if (loadNote) {
       unawaited(_controller.loadNote(ref.read(aiClientProvider), settings: ref.read(coachSettingsProvider)));
     }
+  }
+
+  /// Erste Ursache aus dem gemeinsamen Warten auf die drei Abfragen (`AsyncError` aus `dart:async`, nicht Riverpods).
+  static (Object, StackTrace) _cause(Object error, StackTrace stack) {
+    if (error case ParallelWaitError(errors: (final Object? a, final Object? b, final Object? c))) {
+      for (final part in [a, b, c]) {
+        if (part case dart_async.AsyncError(error: final cause, :final stackTrace)) return (cause, stackTrace);
+      }
+    }
+    return (error, stack);
   }
 
   /// Neu rechnen mit den geladenen Daten (Einstellungen, laufende Einheit).
@@ -273,6 +298,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   ),
                 ],
               ),
+            if (_loadError != null)
+              FormSection(
+                children: [
+                  ErrorNotice(
+                    title: 'Deine Daten konnten nicht geladen werden',
+                    message:
+                        'Tageswerte und Aktivitäten auf diesem Gerät ließen sich nicht lesen. Versuche es erneut; '
+                        'bleibt der Fehler, stehen Einzelheiten unter „Ich“ im Fehlerprotokoll.',
+                    onRetry: () => unawaited(_reload(loadNote: true)),
+                  ),
+                ],
+              )
+            else if (!_loaded)
+              const _LoadingPlaceholder(),
             // Module erscheinen nacheinander mit einer weichen Feder.
             if (snapshot != null)
               for (final (index, section) in _sections(context, snapshot, settings, today, lastSync).indexed)
@@ -594,6 +633,43 @@ class _DoneTodaySection extends StatelessWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+/// Platzhalter, bis die Daten gelesen sind: Ringe ohne Wert an ihrem späteren Platz, damit nichts springt. Ohne
+/// Dauer-Animation (meist ist alles nach Sekundenbruchteilen da).
+class _LoadingPlaceholder extends StatelessWidget {
+  const _LoadingPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final track = AppColors.muted(context).withValues(alpha: 0.25);
+    Widget ring(String title) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(
+          spacing: 6,
+          children: [
+            Text(title, style: LiquidText.label(context).copyWith(fontWeight: FontWeight.w600)),
+            ProgressRing(fraction: 0, color: track),
+            Text('…', style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      label: 'Heute wird geladen',
+      liveRegion: true,
+      excludeSemantics: true,
+      child: FormSection(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(children: [ring('Schlaf'), ring('Erholung'), ring('Belastung')]),
+          ),
+        ],
+      ),
     );
   }
 }

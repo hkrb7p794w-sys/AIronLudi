@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/alarm/wake_alarm_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 
 /// Wecker zur Aufstehzeit stellen: Weckzeit aus dem Schlaf-Coach oder „jetzt ins Bett“ plus Schlafbedarf (Port von
@@ -28,6 +29,9 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
   WakeRepeat _repeats = WakeRepeat.once;
   bool _busy = false;
   String? _confirmation;
+
+  /// Letzter Versuch (Uhrzeit, Wiederholung), damit „Erneut versuchen“ denselben Wecker stellt.
+  (WakeTime, WakeRepeat?)? _lastAttempt;
 
   @override
   void initState() {
@@ -58,6 +62,7 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
   }
 
   Future<void> _set(WakeTime time, {WakeRepeat? repeats}) async {
+    _lastAttempt = (time, repeats);
     setState(() {
       _busy = true;
       _confirmation = null;
@@ -144,7 +149,14 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
             leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
             title: Text(confirmation, style: TextStyle(color: AppColors.of(context).good)),
           ),
-        if (alarms.lastError case final error?)
+        if ((alarms.lastError, _lastAttempt) case (final error?, (final time, final repeats)?))
+          ErrorNotice(
+            title: 'Wecker nicht gestellt',
+            message: error,
+            busy: _busy,
+            onRetry: () => unawaited(_set(time, repeats: repeats)),
+          )
+        else if (alarms.lastError case final error?)
           ListTile(
             title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
           ),

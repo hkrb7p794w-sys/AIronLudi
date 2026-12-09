@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import 'daisy_avatar.dart';
@@ -214,9 +215,14 @@ class _LeagueSectionState extends ConsumerState<LeagueSection> {
             ),
           ),
         if (league.lastError case final error?)
-          ListTile(
-            title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution)),
-          ),
+          ErrorNotice(
+            title: 'Rangliste nicht aktualisiert',
+            message: error,
+            busy: league.isLoading,
+            onRetry: () => unawaited(league.sync(summary)),
+          )
+        else if (league.isLoading && league.members.isEmpty)
+          const LoadingNotice(text: 'Rangliste wird geladen …'),
         if (league.members.isEmpty && !league.isLoading && league.lastError == null)
           ListTile(
             dense: true,

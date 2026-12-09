@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_library.dart';
@@ -272,9 +273,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                     ),
                   ),
                 if (controller.error case final error?)
-                  ListTile(
-                    leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
-                    title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).caution)),
+                  ErrorNotice(
+                    title: 'Analyse hat nicht geklappt',
+                    message: error,
+                    busy: controller.isAnalyzing,
+                    onRetry: () => unawaited(_analyze()),
                   ),
                 if (controller.note case final note?)
                   ListTile(

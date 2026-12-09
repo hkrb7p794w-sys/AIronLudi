@@ -1,5 +1,7 @@
 // Reiter „Heute“: Jetzt dran, Regel-Notiz, Wochenübersicht mit eigenen Zielen, Auslassen für diese Woche.
 import 'package:aironludi/app/router.dart';
+import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
@@ -8,13 +10,58 @@ import 'package:aironludi/features/today/week_overview.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor, ApplyInterceptor;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 
+/// Datenbank, deren Tageswerte sich nicht lesen lassen, solange [fail] gesetzt ist.
+final class _FailingMetrics extends QueryInterceptor {
+  bool fail = true;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) {
+    if (fail && statement.contains('daily_metrics_records')) throw StateError('Datenbank gesperrt');
+    return super.runSelect(executor, statement, args);
+  }
+}
+
 void main() {
+  testWidgets('Laden und Fehler: Platzhalter, dann Karte mit „Erneut versuchen“; der neue Versuch lädt', (
+    tester,
+  ) async {
+    final failing = _FailingMetrics();
+    final db = CoachDatabase(NativeDatabase.memory().interceptWith(failing));
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () => app(onboarded: true, overrides: [metricsRepositoryProvider.overrideWithValue(MetricsRepository(db))]),
+      ) as Widget,
+    );
+    await tester.pump();
+    // Bis die Daten gelesen sind: Ringe ohne Wert statt leerer Seite.
+    expect(find.bySemanticsLabel('Heute wird geladen'), findsOneWidget);
+
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Heute wird geladen'), findsNothing);
+    expect(find.text('Deine Daten konnten nicht geladen werden'), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+    final entry = container.read(errorLogProvider).entries.first;
+    expect(entry.context, 'Heute laden');
+    expect(entry.message, 'Bad state: Datenbank gesperrt');
+
+    failing.fail = false;
+    await tester.tap(find.text('Erneut versuchen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.text('Deine Daten konnten nicht geladen werden'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'^Belastung: ')), findsOneWidget);
+    await tester.runAsync(db.close);
+  });
+
   testWidgets('Belastung läuft über den Tag mit: neue Aktivität ohne Garmin-Abruf zählt sofort', (tester) async {
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
     await tester.pumpAndSettle();

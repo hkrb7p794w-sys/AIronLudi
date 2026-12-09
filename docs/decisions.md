@@ -2611,3 +2611,18 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Rückkehrkette:** Beim Öffnen, Zurückkehren und Verlassen läuft jeder Schritt (Widgets, Abruf, Erinnerungen,
   Ausdauerplan, Freunde, automatisches Teilen, Update-Prüfung, Wochenanalyse, Sicherung …) für sich; scheitert einer,
   laufen die übrigen weiter, der Fehler steht im Protokoll.
+
+## 2026-12-09 – Bausteine für Laden, Leer und Fehler; „Heute“ mit Lade- und Fehlerzustand
+
+- **Warum:** Die UI-Regel „Laden, Leer (ein Satz + ein Knopf), Fehler (was, was tun, ‚Erneut versuchen‘)“ war je Screen
+  selbst gebaut; viele Fehler zeigten nur einen Text ohne Weg weiter. „Heute“ blieb ohne Hinweis leer, wenn die
+  Datenbank nicht lesbar war, und zeigte bis zum Laden nur die Überschrift.
+- **Lösung:** `LoadingNotice`, `EmptyNotice`, `ErrorNotice` als Zeilen eines `FormSection` (dieselbe Optik wie die
+  übrigen Zeilen, Knopf als volle Zeile ≥ 44 pt). „Erneut versuchen“ wiederholt genau den fehlgeschlagenen Schritt
+  (Rezeptideen: dieselbe Anfrage, Wecker: dieselbe Uhrzeit). Der Fehler des Wettkampfs steht jetzt oben statt am Ende
+  der Liste.
+- **„Heute“ lädt ohne Kreisel:** Der Platzhalter zeigt die drei Ringe ohne Wert an ihrem späteren Platz und bewegt sich
+  nicht. Meist ist alles nach Sekundenbruchteilen da; ein Kreisel würde nur aufblitzen und das Layout springen lassen.
+- **Unverändert:** Formularfehler (Anmelden, Import, Schlüssel) und Fehler mit eigenem Ablauf (Foto-Auswertung,
+  Abruf auf „Heute“) behalten ihre Darstellung; Meldungen der Dienste bleiben im Wortlaut.
+
