@@ -19,10 +19,17 @@ class SeasonPlanSettingsScreen extends ConsumerStatefulWidget {
 
 class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScreen> {
   final _key = TextEditingController();
-  late final _athlete = TextEditingController(text: ref.read(coachSettingsProvider).seasonPlan.intervalsAthlete);
+  // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
+  late final TextEditingController _athlete;
   String? _status;
   bool _statusOk = false;
   bool _changed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _athlete = TextEditingController(text: ref.read(coachSettingsProvider).seasonPlan.intervalsAthlete);
+  }
 
   @override
   void dispose() {

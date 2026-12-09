@@ -25,7 +25,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 9 | Regel „keine Datei über 800 Zeilen“ als Test; drei Dateien teilen | Code | S | erledigt |
 | 10 | Barrierefreiheit mit Daten prüfen: Live-Einheit, Erfassen, Heute mit Inhalt | Tests | M | erledigt |
 | 11 | Durchlauf Gym: von „Jetzt dran“ bis „Heute erledigt“ | Tests | M | erledigt |
-| 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | offen |
+| 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | erledigt |
 | 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | erledigt |
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | erledigt |
 | 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
@@ -174,6 +174,10 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   abgleicht.
 - **Akzeptanz:** Widget-Test: „pause“ findet „Pausenton“ und öffnet den Bereich; Test, dass jeder Eintrag ein
   existierendes Ziel hat.
+- **Umgesetzt:** „pause“ findet „Ton am Pausenende“ (Stichwort „Pausenton“) mit Weg „Training und Fitness › Gym“ und
+  öffnet die Gym-Einstellungen direkt. Der Test öffnet alle Einträge im Saisonplan-Profil (dort gibt es alle Seiten).
+  Nebenbei gefunden: Wer „Begleiter & Rangliste“ schloss, ohne bis zu den Namensfeldern zu scrollen, bekam einen Fehler
+  beim Schließen; die Textfelder entstehen jetzt beim Öffnen (auch in vier Screens mit demselben Muster).
 
 ## 13. Abgeschnittene Texte bei großer Schrift
 

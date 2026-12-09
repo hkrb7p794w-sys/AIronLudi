@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));
     await tester.pumpAndSettle();
     expect(find.byType(MeScreen), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Ziele & Prioritäten'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('Ziele & Prioritäten'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Ziele & Prioritäten'), findsOneWidget);
     // Über den Bereichen steht der Kontoabschnitt.
     await tester.scrollUntilVisible(find.text('Allgemein'), 200, scrollable: find.byType(Scrollable).first);

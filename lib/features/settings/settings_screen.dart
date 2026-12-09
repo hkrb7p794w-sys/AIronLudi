@@ -15,12 +15,15 @@ import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../account/account_views.dart';
+import '../ai/ai_screen.dart';
 import '../ai/coach_exchange.dart';
 import '../evidence/evidence_views.dart';
+import '../gym/gym_library.dart';
 import '../me/me_screen.dart';
 import '../motivation/motivation_views.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../onboarding/schedule_editor.dart';
+import '../social/social_views.dart';
 import '../training/sleep_coach_screen.dart';
 import 'ai_settings.dart';
 import 'backup_screen.dart';
@@ -33,6 +36,7 @@ import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
 import 'season_plan_settings.dart';
 import 'settings_controller.dart';
+import 'settings_index.dart';
 import 'settings_sections.dart';
 import 'users_screen.dart';
 import 'whoop_section.dart';
@@ -50,6 +54,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final SettingsController _controller;
+  final _search = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -64,6 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -71,12 +78,183 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: fullscreen, builder: (_) => screen));
 
   /// Eine Kategorie: eigene Seite mit denselben Abschnitten wie zuvor.
-  Widget _area(String title, String symbol, IconData icon, List<Widget> Function() sections) => ListTile(
+  Widget _area(SettingsPage area, IconData icon) => ListTile(
     leading: Icon(icon),
-    title: Text(title),
+    title: Text(area.title),
     trailing: const DisclosureChevron(),
-    onTap: () => _push(_AreaScreen(title: title, controller: _controller, sections: sections)),
+    onTap: () => _push(_destination(area)),
   );
+
+  /// Abschnitte eines Bereichs.
+  List<Widget> _sections(SettingsPage area) => switch (area) {
+    SettingsPage.general => [
+      const AppearanceSettingsSection(),
+      const ReminderSettingsSection(),
+      const PrivacySettingsSection(),
+      // Sicherung unter „Allgemein“ wie bei iOS (vorher versteckt unter „KI und Automatisierung“).
+      FormSection(
+        header: 'Daten',
+        footer: 'Alles dieses Benutzers sichern oder einspielen, z. B. beim Wechsel auf ein neues Gerät.',
+        children: [
+          ListTile(
+            title: const Text('Datensicherung'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const BackupScreen()),
+          ),
+        ],
+      ),
+      FormSection(
+        header: 'Motivation',
+        children: [
+          ListTile(
+            title: const Text('Begleiter & Rangliste'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const MotivationSettingsScreen()),
+          ),
+        ],
+      ),
+    ],
+    SettingsPage.training => [
+      const DisciplineSettingsSection(),
+      const TrainingBreakSection(),
+      if (ref.read(coachSettingsProvider).profile.mode == ProfileMode.season)
+        FormSection(
+          header: 'Saison',
+          children: [
+            ListTile(
+              title: const Text('Saison & Rennen'),
+              trailing: const DisclosureChevron(),
+              onTap: () => _push(const SeasonSettingsScreen()),
+            ),
+            ListTile(
+              title: const Text('Saisonplan'),
+              subtitle: const Text('Zeitrahmen Schwimmen, Übertragung an Uhr und Zwift, KI-Anpassungen'),
+              trailing: const DisclosureChevron(),
+              onTap: () => _push(const SeasonPlanSettingsScreen()),
+            ),
+          ],
+        ),
+      _ConnectSection(controller: _controller),
+      const WhoopSection(),
+    ],
+    SettingsPage.health => [
+      FormSection(
+        children: [
+          ListTile(
+            title: const Text('Schlaf'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const SleepCoachScreen()),
+          ),
+        ],
+      ),
+      const HealthImportSection(),
+      FormSection(
+        footer: 'Mehrere Geräte: welche Quelle für Schlaf, HRV, Aktivitäten usw. zählt.',
+        children: [
+          ListTile(
+            title: const Text('Datenquellen und Vorrang'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const DataSourcesScreen()),
+          ),
+        ],
+      ),
+    ],
+    SettingsPage.ai => [
+      const AISettingsSection(),
+      FormSection(
+        header: 'Eigene Quellen und Austausch',
+        children: [
+          ListTile(
+            title: const Text('Eigene Quellen'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const UserSourcesScreen()),
+          ),
+          ListTile(
+            title: const Text('Daten für KI exportieren'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const CoachExportScreen()),
+          ),
+          ListTile(
+            title: const Text('KI-Antwort importieren'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const CoachImportScreen()),
+          ),
+        ],
+      ),
+    ],
+    SettingsPage.technik => [
+      _AISection(controller: _controller),
+      _GarminKeySection(controller: _controller),
+      const DemoSection(),
+      FormSection(
+        header: 'Diagnose',
+        children: [
+          ListTile(
+            title: const Text('Garmin-Diagnose'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const GarminDiagnosticsScreen()),
+          ),
+          ListTile(
+            title: Text(healthStoreName),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const HealthDiagnosticsScreen()),
+          ),
+          Consumer(
+            builder: (context, ref, _) => ListTile(
+              title: const Text('Fehlerprotokoll'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Text(
+                    errorLogSummary(ref.watch(errorLogProvider).entries),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  const DisclosureChevron(),
+                ],
+              ),
+              onTap: () => _push(const ErrorLogScreen()),
+            ),
+          ),
+        ],
+      ),
+    ],
+    _ => const [],
+  };
+
+  /// Seite zu einem Treffer der Suche (bzw. einem Bereich).
+  Widget _destination(SettingsPage page) => switch (page) {
+    SettingsPage.general ||
+    SettingsPage.training ||
+    SettingsPage.health ||
+    SettingsPage.ai ||
+    SettingsPage.technik => _AreaScreen(title: page.title, controller: _controller, sections: () => _sections(page)),
+    SettingsPage.backup => const BackupScreen(),
+    SettingsPage.motivation => const MotivationSettingsScreen(),
+    SettingsPage.gym => const GymSettingsScreen(),
+    SettingsPage.exercises => const ExerciseSettingsScreen(),
+    SettingsPage.equipment => const EquipmentSettingsScreen(),
+    SettingsPage.run => const EnduranceSettingsScreen(sport: TrainingSport.run),
+    SettingsPage.bike => const EnduranceSettingsScreen(sport: TrainingSport.bike),
+    SettingsPage.swim => const EnduranceSettingsScreen(sport: TrainingSport.swim),
+    SettingsPage.season => const SeasonSettingsScreen(),
+    SettingsPage.seasonPlan => const SeasonPlanSettingsScreen(),
+    SettingsPage.nutrition => const NutritionSettingsScreen(),
+    SettingsPage.lockScreen => const LockScreenSettingsScreen(),
+    SettingsPage.sleep => const SleepCoachScreen(),
+    SettingsPage.dataSources => const DataSourcesScreen(),
+    SettingsPage.aiUsage => const AIUsageScreen(),
+    SettingsPage.userSources => const UserSourcesScreen(),
+    SettingsPage.coachExport => const CoachExportScreen(),
+    SettingsPage.coachImport => const CoachImportScreen(),
+    SettingsPage.garminDiagnostics => const GarminDiagnosticsScreen(),
+    SettingsPage.healthDiagnostics => const HealthDiagnosticsScreen(),
+    SettingsPage.errorLog => const ErrorLogScreen(),
+    SettingsPage.goals => const PersonalGoalsSettingsScreen(),
+    SettingsPage.users => const UsersScreen(),
+    SettingsPage.friends => const FriendsScreen(),
+    SettingsPage.aiHub => const AIScreen(),
+  };
 
   List<InputIssue> _profileIssues(AppModel model) {
     final today = CalendarDay.today();
@@ -108,238 +286,152 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (widget.isTab) ...[const LargeTitleHeader('Ich'), const MeShortcutsSection()],
-          FormSection(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.switch_account),
-                title: Text(ref.watch(currentUserProvider).title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Benutzer dieses Geräts: wechseln, hinzufügen'),
-                trailing: const DisclosureChevron(),
-                onTap: () => _push(const UsersScreen()),
-              ),
-            ],
-          ),
-          const AccountSettingsSection(),
-          FormSection(
-            header: 'Profil',
-            footer: season
-                ? 'Mit einem persönlichen Profil wählst du Sportarten, Ziel und Wochenplan selbst; der Saisonplan wird '
-                      'dann nicht mehr verwendet. Werte deiner Datenquellen, Gym-Einheiten und Mahlzeiten bleiben erhalten.'
-                : 'Plan, Ernährung und Empfehlungen passen sich an dein Profil an.',
-            children: [
-              if (season) ...[
+          if (widget.isTab) const LargeTitleHeader('Ich'),
+          _searchField(),
+          if (_query.trim().isNotEmpty)
+            ..._results(profile)
+          else ...[
+            if (widget.isTab) const MeShortcutsSection(),
+            FormSection(
+              children: [
                 ListTile(
-                  leading: Icon(AppSymbols.of('flag.checkered')),
-                  title: Text('Du nutzt den Saisonplan (${settings.season.mainRaceName}).'),
-                ),
-                ListTile(
-                  title: const Text('Zu persönlichem Profil wechseln'),
-                  onTap: () => _push(
-                    OnboardingScreen(isEditing: true, initial: UserProfile.personalDraft(settings.season)),
-                    fullscreen: true,
+                  leading: const Icon(Icons.switch_account),
+                  title: Text(
+                    ref.watch(currentUserProvider).title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                ),
-              ] else ...[
-                ListTile(
-                  leading: Icon(AppSymbols.of(profile.goal == FitnessGoal.loseWeight ? 'flame.fill' : 'heart.fill')),
-                  title: Text('Ernährung: ${settings.coachingProfile.goal.label}'),
-                ),
-                ListTile(
-                  leading: Icon(AppSymbols.of('figure.mixed.cardio')),
-                  title: Text(profile.sports.map((sport) => sport.shortLabel).join(', ')),
-                ),
-                ListTile(
-                  title: const Text('Sportarten, Ziel, Körperdaten ändern'),
-                  onTap: () => _push(OnboardingScreen(isEditing: true, initial: profile), fullscreen: true),
+                  subtitle: const Text('Benutzer dieses Geräts: wechseln, hinzufügen'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => _push(const UsersScreen()),
                 ),
               ],
-              ListTile(
-                title: const Text('Ziele & Prioritäten'),
-                trailing: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
-                onTap: () => _push(const PersonalGoalsSettingsScreen()),
-              ),
-            ],
-          ),
-          if (!season) InputIssuesSection(issues: _profileIssues(model)),
-          FormSection(
-            children: [
-              _area(
-                'Allgemein',
-                'gearshape',
-                Icons.settings_outlined,
-                () => [
-                  const AppearanceSettingsSection(),
-                  const ReminderSettingsSection(),
-                  const PrivacySettingsSection(),
-                  // Sicherung unter „Allgemein“ wie bei iOS (vorher versteckt unter „KI und Automatisierung“).
-                  FormSection(
-                    header: 'Daten',
-                    footer: 'Alles dieses Benutzers sichern oder einspielen, z. B. beim Wechsel auf ein neues Gerät.',
-                    children: [
-                      ListTile(
-                        title: const Text('Datensicherung'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const BackupScreen()),
-                      ),
-                    ],
+            ),
+            const AccountSettingsSection(),
+            FormSection(
+              header: 'Profil',
+              footer: season
+                  ? 'Mit einem persönlichen Profil wählst du Sportarten, Ziel und Wochenplan selbst; der Saisonplan wird '
+                        'dann nicht mehr verwendet. Werte deiner Datenquellen, Gym-Einheiten und Mahlzeiten bleiben erhalten.'
+                  : 'Plan, Ernährung und Empfehlungen passen sich an dein Profil an.',
+              children: [
+                if (season) ...[
+                  ListTile(
+                    leading: Icon(AppSymbols.of('flag.checkered')),
+                    title: Text('Du nutzt den Saisonplan (${settings.season.mainRaceName}).'),
                   ),
-                  FormSection(
-                    header: 'Motivation',
-                    children: [
-                      ListTile(
-                        title: const Text('Begleiter & Rangliste'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const MotivationSettingsScreen()),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              _area(
-                'Training und Fitness',
-                'figure.strengthtraining.traditional',
-                Icons.sports_gymnastics,
-                () => [
-                  const DisciplineSettingsSection(),
-                  const TrainingBreakSection(),
-                  if (ref.read(coachSettingsProvider).profile.mode == ProfileMode.season)
-                    FormSection(
-                      header: 'Saison',
-                      children: [
-                        ListTile(
-                          title: const Text('Saison & Rennen'),
-                          trailing: const DisclosureChevron(),
-                          onTap: () => _push(const SeasonSettingsScreen()),
-                        ),
-                        ListTile(
-                          title: const Text('Saisonplan'),
-                          subtitle: const Text('Zeitrahmen Schwimmen, Übertragung an Uhr und Zwift, KI-Anpassungen'),
-                          trailing: const DisclosureChevron(),
-                          onTap: () => _push(const SeasonPlanSettingsScreen()),
-                        ),
-                      ],
+                  ListTile(
+                    title: const Text('Zu persönlichem Profil wechseln'),
+                    onTap: () => _push(
+                      OnboardingScreen(isEditing: true, initial: UserProfile.personalDraft(settings.season)),
+                      fullscreen: true,
                     ),
-                  _ConnectSection(controller: _controller),
-                  const WhoopSection(),
-                ],
-              ),
-              ListTile(
-                leading: const Icon(Icons.restaurant),
-                title: const Text('Ernährung'),
-                trailing: const DisclosureChevron(),
-                onTap: () => _push(const NutritionSettingsScreen()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.phone_iphone),
-                title: const Text('Sperrbildschirm'),
-                subtitle: const Text('Live-Aktivitäten für Gym und Ernährung'),
-                trailing: const DisclosureChevron(),
-                onTap: () => _push(const LockScreenSettingsScreen()),
-              ),
-              _area(
-                'Health und Erholung',
-                'heart.text.square',
-                Icons.monitor_heart_outlined,
-                () => [
-                  FormSection(
-                    children: [
-                      ListTile(
-                        title: const Text('Schlaf'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const SleepCoachScreen()),
-                      ),
-                    ],
                   ),
-                  const HealthImportSection(),
-                  FormSection(
-                    footer: 'Mehrere Geräte: welche Quelle für Schlaf, HRV, Aktivitäten usw. zählt.',
-                    children: [
-                      ListTile(
-                        title: const Text('Datenquellen und Vorrang'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const DataSourcesScreen()),
-                      ),
-                    ],
+                ] else ...[
+                  ListTile(
+                    leading: Icon(AppSymbols.of(profile.goal == FitnessGoal.loseWeight ? 'flame.fill' : 'heart.fill')),
+                    title: Text('Ernährung: ${settings.coachingProfile.goal.label}'),
+                  ),
+                  ListTile(
+                    leading: Icon(AppSymbols.of('figure.mixed.cardio')),
+                    title: Text(profile.sports.map((sport) => sport.shortLabel).join(', ')),
+                  ),
+                  ListTile(
+                    title: const Text('Sportarten, Ziel, Körperdaten ändern'),
+                    onTap: () => _push(OnboardingScreen(isEditing: true, initial: profile), fullscreen: true),
                   ),
                 ],
-              ),
-              _area(
-                'KI und Automatisierung',
-                'sparkles',
-                Icons.auto_awesome,
-                () => [
-                  const AISettingsSection(),
-                  FormSection(
-                    header: 'Eigene Quellen und Austausch',
-                    children: [
-                      ListTile(
-                        title: const Text('Eigene Quellen'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const UserSourcesScreen()),
-                      ),
-                      ListTile(
-                        title: const Text('Daten für KI exportieren'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const CoachExportScreen()),
-                      ),
-                      ListTile(
-                        title: const Text('KI-Antwort importieren'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const CoachImportScreen()),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              _area(
-                'Technik',
-                'wrench.and.screwdriver',
-                Icons.build_outlined,
-                () => [
-                  _AISection(controller: _controller),
-                  _GarminKeySection(controller: _controller),
-                  const DemoSection(),
-                  FormSection(
-                    header: 'Diagnose',
-                    children: [
-                      ListTile(
-                        title: const Text('Garmin-Diagnose'),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const GarminDiagnosticsScreen()),
-                      ),
-                      ListTile(
-                        title: Text(healthStoreName),
-                        trailing: const DisclosureChevron(),
-                        onTap: () => _push(const HealthDiagnosticsScreen()),
-                      ),
-                      Consumer(
-                        builder: (context, ref, _) => ListTile(
-                          title: const Text('Fehlerprotokoll'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 6,
-                            children: [
-                              Text(
-                                errorLogSummary(ref.watch(errorLogProvider).entries),
-                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                              ),
-                              const DisclosureChevron(),
-                            ],
-                          ),
-                          onTap: () => _push(const ErrorLogScreen()),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+                ListTile(
+                  title: const Text('Ziele & Prioritäten'),
+                  trailing: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  onTap: () => _push(const PersonalGoalsSettingsScreen()),
+                ),
+              ],
+            ),
+            if (!season) InputIssuesSection(issues: _profileIssues(model)),
+            FormSection(
+              children: [
+                _area(SettingsPage.general, Icons.settings_outlined),
+                _area(SettingsPage.training, Icons.sports_gymnastics),
+                ListTile(
+                  leading: const Icon(Icons.restaurant),
+                  title: const Text('Ernährung'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => _push(const NutritionSettingsScreen()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.phone_iphone),
+                  title: const Text('Sperrbildschirm'),
+                  subtitle: const Text('Live-Aktivitäten für Gym und Ernährung'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => _push(const LockScreenSettingsScreen()),
+                ),
+                _area(SettingsPage.health, Icons.monitor_heart_outlined),
+                _area(SettingsPage.ai, Icons.auto_awesome),
+                _area(SettingsPage.technik, Icons.build_outlined),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
         ],
       ),
     );
+  }
+
+  /// Suchfeld über allen Einstellungen (Verbesserungen Punkt 12).
+  Widget _searchField() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    child: TextField(
+      key: const ValueKey('einstellungen-suche'),
+      controller: _search,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Einstellungen durchsuchen',
+        prefixIcon: const Icon(Icons.search),
+        isDense: true,
+        // Wie die Suche beim Erfassen: gefüllte Pille.
+        filled: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Suche leeren',
+                icon: const Icon(Icons.cancel),
+                onPressed: () => setState(() {
+                  _search.clear();
+                  _query = '';
+                }),
+              ),
+      ),
+      onChanged: (text) => setState(() => _query = text),
+    ),
+  );
+
+  /// Treffer mit Weg; Antippen öffnet die Seite, auf der die Einstellung steht.
+  List<Widget> _results(UserProfile profile) {
+    final hits = SettingsSearch.find(_query, profile: profile);
+    if (hits.isEmpty) {
+      return [
+        FormSection(children: [ListTile(title: Text('Keine Einstellung zu „${_query.trim()}“ gefunden.'))]),
+      ];
+    }
+    return [
+      FormSection(
+        header: hits.length == 1 ? '1 Treffer' : '${hits.length} Treffer',
+        children: [
+          for (final entry in hits)
+            ListTile(
+              key: ValueKey('suche:$entry'),
+              title: Text(entry.title),
+              subtitle: Text(entry.trail),
+              trailing: const DisclosureChevron(),
+              onTap: () {
+                FocusScope.of(context).unfocus();
+                _push(_destination(entry.page));
+              },
+            ),
+        ],
+      ),
+    ];
   }
 }
 

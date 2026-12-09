@@ -409,8 +409,8 @@ class AccountDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
-  late final _displayName = TextEditingController(text: ref.read(accountServiceProvider).account?.displayName ?? '')
-    ..addListener(() => setState(() {}));
+  // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
+  late final TextEditingController _displayName;
   String? _error;
   AccountInvite? _newInvite;
   bool _working = false;
@@ -418,6 +418,8 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _displayName = TextEditingController(text: ref.read(accountServiceProvider).account?.displayName ?? '')
+      ..addListener(() => setState(() {}));
     unawaited(_refresh());
   }
 
