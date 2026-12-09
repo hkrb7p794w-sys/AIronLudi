@@ -1,4 +1,4 @@
-// Designsystem (Roast B-05): In `lib/features` keine rohen Farben (`Colors.*` außer `transparent`, `Color(0x…)`) und
+// Designsystem (Roast B-05): In `lib/features` und `lib/app` keine rohen Farben (`Colors.*` außer `transparent`, `Color(0x…)`) und
 // keine festen Schriftgrößen (`fontSize: <Zahl>`). Stattdessen `AppColors`, `AppPalette`, `AppText` und
 // `LiquidText`/`LiquidSpacing` (lib/ui/tokens.dart, lib/ui/liquid.dart). Bis 25.11.2026 war das eine Sperrklinke mit
 // Bestandsliste; seit dem Abbau des Bestands gilt die Regel ohne Ausnahme außer den unten begründeten Dateien.
@@ -19,15 +19,17 @@ const _allowed = {
   'lib/features/motivation/daisy_avatar.dart',
   // Vorschau des Sperrbildschirms: bildet die immer dunklen iOS-Karten in festen Größen nach.
   'lib/features/settings/lock_screen_settings.dart',
+  // Das Theme legt die Farben und Schriftgrößen fest, aus denen die Tokens entstehen.
+  'lib/app/theme.dart',
 };
 
 void main() {
-  test('keine rohen Farben und festen Schriftgrößen in lib/features', () {
+  test('keine rohen Farben und festen Schriftgrößen in lib/features und lib/app', () {
     final found = <String>[];
-    final files = Directory('lib/features')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((file) => file.path.endsWith('.dart'));
+    final files = [
+      for (final dir in ['lib/features', 'lib/app'])
+        ...Directory(dir).listSync(recursive: true).whereType<File>().where((file) => file.path.endsWith('.dart')),
+    ];
     for (final file in files) {
       final path = p.posix.joinAll(p.split(p.normalize(file.path)));
       if (_allowed.contains(path)) continue;

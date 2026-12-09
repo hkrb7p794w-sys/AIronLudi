@@ -38,6 +38,7 @@ import '../services/update/app_update_service.dart';
 import '../services/whoop/whoop_service.dart';
 import '../services/widgets/widget_providers.dart';
 import '../ui/liquid.dart';
+import '../ui/tokens.dart';
 import 'day_change.dart';
 import 'deep_links.dart';
 
@@ -377,18 +378,18 @@ class _StorageWarningBanner extends StatelessWidget {
     bottom: false,
     child: Container(
       width: double.infinity,
-      color: Colors.orange.withValues(alpha: 0.25),
+      color: AppColors.of(context).caution.withValues(alpha: 0.25),
       padding: const EdgeInsets.all(10),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          Icon(Icons.warning_amber_rounded, size: 18),
+          const Icon(Icons.warning_amber_rounded, size: 18),
           Expanded(
             child: Text(
               'Gespeicherte Daten konnten nicht geöffnet werden. Neue Einträge gehen beim Schließen verloren – bitte '
               'nichts erfassen und auf ein Update warten. Deine bisherigen Daten bleiben erhalten.',
-              style: TextStyle(fontSize: 13),
+              style: AppText.footnote(context),
             ),
           ),
         ],
@@ -435,7 +436,7 @@ class _UpdateBanner extends ConsumerWidget {
                   notes,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: scheme.onPrimaryContainer),
+                  style: AppText.footnote(context).copyWith(color: scheme.onPrimaryContainer),
                 ),
               ),
             Row(
