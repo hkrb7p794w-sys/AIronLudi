@@ -2579,3 +2579,19 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   fünf Reitern nicht mehr gibt. Jetzt nach der UI-Regel „was ist passiert, was kann ich tun“: „Abruf hat nicht
   geklappt“ mit der Meldung und „Erneut versuchen“; fehlende Endpunkte öffnen die Garmin-Diagnose. Während eines
   Abrufs steht nur „Daten werden abgerufen …“.
+
+## 2026-12-09 – Einstellungen nach dem Hintergrundabruf neu einlesen
+
+- **Problem:** Der Hintergrundabruf (WorkManager bzw. BGAppRefresh) läuft in einem eigenen Isolate mit eigenem
+  `SettingsStore`. Die App im Vordergrund liest Einstellungen nur beim Start; lebte sie im Hintergrund weiter, kannte
+  sie nach der Rückkehr nicht, was der Hintergrund geschrieben hatte. Folge: Die Wochenanalyse galt als fällig, lief
+  ein zweites Mal (zweite KI-Anfrage, zweite Mitteilung) und schrieb ihre Empfehlungen über die aus dem Hintergrund;
+  ebenso Abrufzeiten und KI-Nutzung. In Swift gab es das Problem nicht (ein Prozess, `UserDefaults` gemeinsam).
+- **Lösung:** Der Hintergrundlauf setzt am Ende die Marke `background.lastRun` (Gerätestand, nicht in der Sicherung).
+  Beim Zurückkehren liest die App sie aus der Datenbank; weicht sie vom eigenen Stand ab, liest sie alle Einstellungen
+  neu (`SettingsStore.reload`, `CoachSettings.reload`) – vor dem Abruf und der Wochenanalyse. `reload` wartet auf
+  eigene laufende Schreibvorgänge und behält Schlüssel, die die App während des Lesens schreibt.
+- **Verworfen:** Container bei der Rückkehr neu öffnen (wie beim Benutzerwechsel): würde Navigation und offene Sheets
+  zurücksetzen. Immer neu einlesen: jede Rückkehr baute alle Ansichten neu auf, obwohl meist nichts geschehen ist.
+- **Bleibt:** Schreibt die App einen Schlüssel, während der Hintergrund läuft, und der Hintergrund danach denselben,
+  gilt der Wert des Hintergrunds (selten; betrifft nur ganze Schlüssel wie die Empfehlungsliste).

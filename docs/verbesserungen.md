@@ -15,7 +15,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | # | Punkt | Art | Aufwand | Stand |
 |---|---|---|---|---|
 | 1 | Abruffehler bleibt stehen (WHOOP/Health ohne Garmin); Fehler auf Heute mit „Erneut versuchen“ | Fehler | S | erledigt |
-| 2 | Einstellungen nach dem Hintergrundabruf neu einlesen (doppelte Wochenanalyse, verlorene Empfehlungen) | Fehler | M | offen |
+| 2 | Einstellungen nach dem Hintergrundabruf neu einlesen (doppelte Wochenanalyse, verlorene Empfehlungen) | Fehler | M | erledigt |
 | 3 | Start- und Rückkehrkette robust: ein Fehler bricht nicht alle weiteren Schritte ab | Fehler | S | offen |
 | 4 | Fehlerprotokoll auf dem Gerät (Diagnose, Teilen) statt stiller Abstürze | Robustheit | M | offen |
 | 5 | Heute: Lade- und Fehlerzustand statt leerer Seite | Zustände | S | offen |
