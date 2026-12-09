@@ -2567,3 +2567,15 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Kleinigkeiten:** Laufeinheiten zusätzlich als `vorlage` mit Platzhaltern (damit geänderte Läufe nach einem neuen
   Test richtig bleiben), keine doppelte Raddauer, „zurücksetzen“ nur bei vorhandener Anpassung, das Beispiel im
   Antwortformat besteht die eigenen Regeln (Longrun 15 statt 16 km).
+
+## 2026-12-09 – Abruffehler je Quelle, „Erneut versuchen“ auf Heute
+
+- **Abweichung von Swift:** `AppModel.lastError` war ein einzelner Text, den nur ein erfolgreicher Garmin-Abruf
+  löschte. Wer nur WHOOP (oder WHOOP und Health) nutzt, sah nach einem einzigen Fehlschlag (z. B. ohne Netz) die
+  Meldung bis zum Neustart der App, auch wenn alle folgenden Abrufe klappten. Jetzt merkt sich die App den Fehler je
+  Quelle (`syncErrors`); Erfolg derselben Quelle oder eine getrennte Quelle löscht ihn. `lastError` bleibt als
+  zusammengesetzter Text (eine Zeile je Quelle, Quelle vorangestellt, wenn die Meldung sie nicht schon nennt).
+- **Heute:** Der Fehler war reiner Text, der Hinweis auf fehlende Garmin-Endpunkte nannte einen Weg, den es seit den
+  fünf Reitern nicht mehr gibt. Jetzt nach der UI-Regel „was ist passiert, was kann ich tun“: „Abruf hat nicht
+  geklappt“ mit der Meldung und „Erneut versuchen“; fehlende Endpunkte öffnen die Garmin-Diagnose. Während eines
+  Abrufs steht nur „Daten werden abgerufen …“.

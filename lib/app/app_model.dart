@@ -92,7 +92,18 @@ final class AppModel extends ChangeNotifier {
 
   bool isSyncing = false;
   SyncReport? lastReport;
-  String? lastError;
+
+  /// Fehler des letzten Abrufs je Quelle. Ein erfolgreicher Abruf derselben Quelle löscht ihren Eintrag, eine getrennte
+  /// Quelle ebenso – sonst bliebe z. B. bei WHOOP ohne Garmin ein alter Fehler stehen, obwohl längst alles klappt.
+  final Map<DataProvider, String> syncErrors = {};
+
+  /// Alle Abruffehler als Text, je Zeile eine Quelle (für „Heute“ und die Einstellungen); `null` ohne Fehler.
+  String? get lastError => syncErrors.isEmpty
+      ? null
+      : [
+          for (final MapEntry(key: provider, value: message) in syncErrors.entries)
+            message.toLowerCase().contains(provider.label.toLowerCase()) ? message : '${provider.label}: $message',
+        ].join('\n');
 
   /// Einmalig beim Start (wie im Initialisierer von `AppModel`): Altbestand der Tageswerte gilt als Garmin.
   Future<void> start() async {
@@ -242,23 +253,28 @@ final class AppModel extends ChangeNotifier {
       if (garmin.isConfigured) {
         try {
           lastReport = await sync.sync();
-          lastError = null;
+          syncErrors.remove(DataProvider.garmin);
           await sources.recordSuccess(DataProvider.garmin);
         } on Object catch (error) {
-          lastError = _message(error);
+          syncErrors[DataProvider.garmin] = _message(error);
           await sources.recordFailure(DataProvider.garmin, error: _message(error));
         }
+      } else {
+        syncErrors.remove(DataProvider.garmin);
       }
       // WHOOP nach Garmin: Vorrang je Datenart regeln die Quellen-Einstellungen (WHOOP-Stärken: Schlaf, HRV, Recovery).
       final whoop = this.whoop;
       if (whoop != null && whoop.isConnected) {
         try {
           await whoop.sync();
+          syncErrors.remove(DataProvider.whoop);
           await sources.recordSuccess(DataProvider.whoop);
         } on Object catch (error) {
-          lastError = '$error';
+          syncErrors[DataProvider.whoop] = '$error';
           await sources.recordFailure(DataProvider.whoop, error: '$error');
         }
+      } else {
+        syncErrors.remove(DataProvider.whoop);
       }
       await health.importNow(garminConnected: garmin.isConfigured);
       refreshGoalGuards();
