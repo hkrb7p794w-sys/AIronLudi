@@ -405,7 +405,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
         children: [ListTile(leading: Icon(Icons.hourglass_empty), title: Text('Vorschau wird berechnet …'))],
       );
     }
-    final week = NutritionController.weekFrom(
+    final week = DayTargets.week(
       _today,
       activities: activities,
       settings: settings,

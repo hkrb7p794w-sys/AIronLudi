@@ -85,7 +85,7 @@ abstract final class CoachFacts {
     ];
     facts.sleep = SleepCoach.report(days: metrics, settings: settings.sleep, goal: settings.profile.goal, today: today);
     // Dieselben Ziele wie im Reiter Ernährung und im Widget.
-    facts.targets = NutritionController.targetsFor(
+    facts.targets = DayTargets.forDay(
       today,
       activities: activities,
       settings: settings,

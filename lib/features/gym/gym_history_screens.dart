@@ -86,7 +86,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
                   title: Text('In $healthStoreName speichern'),
                   enabled: !_working,
                   onTap: () => _run(
-                    () => GymController.saveToHealth(
+                    () => GymExport.saveToHealth(
                       session,
                       repository: _repository,
                       writer: ref.read(workoutWriterProvider),
@@ -197,7 +197,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               title: const Text('Als eigene Aktivität hochladen'),
               enabled: !_working,
               onTap: () => _run(() async {
-                final text = await GymController.uploadToGarmin(session, repository: _repository, garmin: connect);
+                final text = await GymExport.uploadToGarmin(session, repository: _repository, garmin: connect);
                 if ((await _repository.byID(session.id))?.uploadedToGarmin ?? false) {
                   await _repository.setGarmin(
                     session.id,

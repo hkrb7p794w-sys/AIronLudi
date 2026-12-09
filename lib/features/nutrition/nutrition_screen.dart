@@ -675,7 +675,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       monday: monday,
       targets: {
         for (var offset = 0; offset < 7; offset++)
-          monday.adding(offset): NutritionController.targetsFor(
+          monday.adding(offset): DayTargets.forDay(
             monday.adding(offset),
             activities: _activities,
             settings: settings,

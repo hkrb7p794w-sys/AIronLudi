@@ -101,7 +101,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         ? null
         : GoalForecast.compute(
             goal: nutrition.goal,
-            week: NutritionController.weekFrom(today, activities: _activities, settings: settings, profile: garmin),
+            week: DayTargets.week(today, activities: _activities, settings: settings, profile: garmin),
             currentKilograms: currentWeight,
             heightCentimeters: body.heightCentimeters,
             targetKilograms: nutrition.goal.hasPace ? settings.profile.targets.targetWeightKilograms : null,
