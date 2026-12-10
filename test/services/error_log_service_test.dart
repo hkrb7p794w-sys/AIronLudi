@@ -28,6 +28,8 @@ void main() {
     // Vor dem Lesen aufgenommen: bleibt hinter den gespeicherten Einträgen.
     reopened.record(const FormatException('neu'), null);
     await reopened.load();
+    // Der Eintrag von eben wird noch geschrieben; ohne Warten liefe das Schreiben in das Aufräumen des Ordners.
+    await reopened.settled;
     expect([for (final entry in reopened.entries) entry.type], ['StateError', 'FormatException']);
     expect(reopened.text(platform: 'ios 18.2'), startsWith('AIronLudi-Fehlerprotokoll · ios 18.2\n\n'));
     expect(file().readAsStringSync(), isNot(contains('abc123')));
