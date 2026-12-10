@@ -137,15 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       FormSection(
         header: 'Geräte',
-        children: [
-          ListTile(
-            leading: const Icon(Icons.monitor_heart_outlined),
-            title: const Text('Pulssender'),
-            subtitle: Text(ref.read(heartRateMonitorProvider).paired?.name ?? 'Brustgurt oder Uhr per Bluetooth'),
-            trailing: const DisclosureChevron(),
-            onTap: () => _push(const HeartRateSensorScreen()),
-          ),
-        ],
+        children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
       ),
       _ConnectSection(controller: _controller),
       const WhoopSection(),
@@ -446,6 +438,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     ];
+  }
+}
+
+/// Zeile „Pulssender“ mit dem gekoppelten Sender; aktualisiert sich nach dem Koppeln oder Vergessen (nur der Name,
+/// nicht jeder Pulswert).
+class _HeartRateSensorTile extends ConsumerWidget {
+  const _HeartRateSensorTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired?.name));
+    return ListTile(
+      leading: const Icon(Icons.monitor_heart_outlined),
+      title: const Text('Pulssender'),
+      subtitle: Text(name ?? 'Brustgurt oder Uhr per Bluetooth'),
+      trailing: const DisclosureChevron(),
+      onTap: onTap,
+    );
   }
 }
 

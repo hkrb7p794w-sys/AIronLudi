@@ -173,6 +173,43 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Einstellungen: nach dem Koppeln zeigt die Zeile den Sender, nach dem Vergessen wieder den Hinweis', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Training und Fitness'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Training und Fitness'));
+    await tester.pumpAndSettle();
+    final row = find.text('Pulssender');
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Brustgurt oder Uhr per Bluetooth'), findsOneWidget);
+
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    transport.found(strap);
+    await tester.pump();
+    await tester.tap(find.text('HRM-Pro'));
+    await tester.pump();
+    await tester.pump();
+    await pop(tester);
+    expect(find.text('HRM-Pro'), findsOneWidget, reason: 'Zeile zeigt den gekoppelten Sender');
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vergessen'));
+    await tester.pumpAndSettle();
+    await pop(tester);
+    expect(find.text('HRM-Pro'), findsNothing);
+    expect(find.text('Brustgurt oder Uhr per Bluetooth'), findsOneWidget);
+    await pop(tester);
+  });
+
   testWidgets('Einstellungen › Training und Fitness zeigt den gekoppelten Sender', (tester) async {
     final container = await open(tester, paired: true);
     expect(container.read(appStorageProvider), isNotNull);
