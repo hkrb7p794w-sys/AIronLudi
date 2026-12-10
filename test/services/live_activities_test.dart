@@ -70,6 +70,30 @@ void main() {
     expect(gym.liveState(now: now)!.setStartedAt, now);
   });
 
+  test('Puls für den Sperrbildschirm: im Stand, im Kanal, bleibt beim Wechsel der Ansicht', () {
+    const state = WorkoutLiveState(
+      exercise: 'Bankdrücken',
+      detail: 'Satz 2 von 4',
+      restEndsAt: null,
+      doneSets: 1,
+      allDone: false,
+    );
+    expect(state.toChannel(), containsPair('tracksHeartRate', false));
+    expect(state.toChannel()['heartRate'], isNull);
+
+    final pulse = state.withHeartRate((bpm: 132, zone: 3), tracking: true);
+    expect(pulse.toChannel(), allOf(containsPair('heartRate', 132), containsPair('heartRateZone', 3)));
+    expect(pulse.toChannel(), containsPair('tracksHeartRate', true));
+    expect(pulse, isNot(state));
+    expect(pulse.withLayout(WorkoutActivityLayout.timer).heartRate, 132);
+    expect(pulse.withLayout(WorkoutActivityLayout.timer).tracksHeartRate, isTrue);
+    // Sender verbunden, aber gerade kein Puls: Dienst bleibt, Wert verschwindet.
+    final waiting = pulse.withHeartRate(null, tracking: true);
+    expect((waiting.heartRate, waiting.heartRateZone, waiting.tracksHeartRate), (null, null, true));
+    expect(state.withHeartRate((bpm: 132, zone: 3), tracking: true), pulse);
+    expect(state.withHeartRate((bpm: 132, zone: 3), tracking: true).hashCode, pulse.hashCode);
+  });
+
   test('Knöpfe aus dem Kanal', () {
     expect(WorkoutAction.fromChannel({'action': 'completeSet'}), isA<CompleteSetAction>());
     expect(WorkoutAction.fromChannel({'action': 'skipRest'}), isA<SkipRestAction>());

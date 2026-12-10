@@ -200,3 +200,35 @@ final class HeartRateRestWatch {
   /// Kein gültiger Puls (Verbindung weg, kein Hautkontakt): erneut abwarten.
   void interrupt() => _belowSince = null;
 }
+
+/// Puls für den Sperrbildschirm (Verbesserung 21): Live-Aktivität und Mitteilung werden nicht bei jedem Schlag neu
+/// gezeichnet (Akku; iOS drosselt häufige Aktualisierungen). Ein neuer Wert erscheint höchstens alle [interval] und nur
+/// bei einer Änderung um mindestens [minimumChange] bpm oder einem Wechsel der Zone; fällt der Puls weg, sofort.
+final class LockScreenPulse {
+  static const interval = Duration(seconds: 5);
+  static const minimumChange = 2;
+
+  ({int bpm, int? zone})? _shown;
+  DateTime? _shownAt;
+
+  /// Was gerade angezeigt wird.
+  ({int bpm, int? zone})? get shown => _shown;
+
+  /// Neuer Stand vom Pulssender ([bpm] `null` = kein gültiger Puls); Ergebnis: was angezeigt werden soll.
+  ({int bpm, int? zone})? update(int? bpm, {int? zone, required DateTime now}) {
+    if (bpm == null) {
+      _shown = null;
+      _shownAt = null;
+      return null;
+    }
+    final shown = _shown;
+    final at = _shownAt;
+    final due = shown == null || at == null || now.difference(at) >= interval;
+    final changed = shown == null || (bpm - shown.bpm).abs() >= minimumChange || zone != shown.zone;
+    if (due && changed) {
+      _shown = (bpm: bpm, zone: zone);
+      _shownAt = now;
+    }
+    return _shown;
+  }
+}

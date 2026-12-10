@@ -48,7 +48,12 @@ struct WorkoutLiveActivity: Widget {
           }
         }
       } compactLeading: {
-        Image(systemName: "dumbbell.fill")
+        // Mit Pulssender der Puls statt der Hantel (Verbesserung 21).
+        if let heartRate = context.state.heartRate {
+          PulseLabel(heartRate: heartRate, zone: context.state.heartRateZone, showsZone: false)
+        } else {
+          Image(systemName: "dumbbell.fill")
+        }
       } compactTrailing: {
         if Layout(context.state).showsTimer {
           SetClock(state: context.state).frame(maxWidth: 48)
@@ -133,6 +138,9 @@ private struct Header: View {
           .accessibilityLabel(next)
       }
       Spacer(minLength: 4)
+      if let heartRate = state.heartRate {
+        PulseLabel(heartRate: heartRate, zone: state.heartRateZone, showsZone: true)
+      }
       Text(state.allDone ? "FERTIG" : resting ? "PAUSE" : "SATZ")
         .font(.caption2.weight(.heavy))
         .tracking(1)
@@ -142,6 +150,33 @@ private struct Header: View {
         .background(
           (resting ? Color.white.opacity(0.18) : CardStyle.active.opacity(0.2)), in: RoundedRectangle(cornerRadius: 4))
     }
+  }
+}
+
+/// Puls vom Pulssender: Herz, Schläge pro Minute und (im Kopf der Karte) die Zone klein daneben. Die App schickt den
+/// Wert gedrosselt (höchstens alle 5 s, nur bei Änderung um 2 bpm oder neuer Zone).
+private struct PulseLabel: View {
+  let heartRate: Int
+  let zone: Int?
+  let showsZone: Bool
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 3) {
+      Image(systemName: "heart.fill").font(.caption2).foregroundStyle(.red)
+      Text("\(heartRate)").font(.subheadline.weight(.bold)).monospacedDigit()
+      if showsZone, let zone, zone > 0 {
+        Text("Z\(zone)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+      }
+    }
+    .lineLimit(1)
+    .fixedSize()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibility)
+  }
+
+  private var accessibility: String {
+    let zoneText = zone.map { $0 == 0 ? ", unter Zone 1" : ", Zone \($0)" } ?? ""
+    return "Puls \(heartRate) Schläge pro Minute\(zoneText)"
   }
 }
 

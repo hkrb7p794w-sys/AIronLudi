@@ -35,7 +35,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 18 | Gerätetest nach jedem Merge, Zeitlimit und Simulator-Protokoll | Tests | S | erledigt |
 | 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
 | 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
-| 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | offen (freigegeben 10.12.2026) |
+| 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
 | 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | offen (freigegeben 10.12.2026) |
 | 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | offen (freigegeben 10.12.2026) |
@@ -278,10 +278,17 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
   Vibration wie nach Ablauf. Schwelle automatisch 60 % der maximalen Herzfrequenz (auf 5 bpm gerundet, ohne HFmax
   110 bpm) oder eigener Wert. Die Pulsleiste zeigt in der Pause „bereit unter …“.
 
-## 21., 23., 24. Freigegeben am 10.12.2026, offen
+## 21. Puls auf dem Sperrbildschirm – erledigt
 
-- **21. Puls auf dem Sperrbildschirm:** Live-Aktivität (iOS) bzw. Mitteilung (Android). Braucht Bluetooth im Hintergrund
-  (iOS-Hintergrundmodus `bluetooth-central`), also mehr Akku und eine weitere Berechtigung.
+- **Umsetzung:** Mit gekoppeltem Pulssender steht der Puls in der Live-Aktivität (iOS: Kopf der Karte mit Zone, in der
+  Dynamic Island statt der Hantel) bzw. in der Mitteilung der laufenden Einheit (Android: „♥ 128 · Zone 3“ vor dem
+  Text). Gedrosselt: höchstens alle 5 s und nur bei 2 bpm Änderung oder neuer Zone; fällt der Puls weg, sofort.
+- **Hintergrund:** iOS mit Hintergrundmodus `bluetooth-central` (ohne Wiederherstellung durch das System), Android mit
+  einem Vordergrunddienst `connectedDevice`, solange die Einheit mit Pulssender läuft. Damit laufen auch Aufzeichnung
+  (Punkt 20) und „Pause nach Puls“ (Punkt 22) bei gesperrtem Bildschirm weiter.
+
+## 23., 24. Freigegeben am 10.12.2026, offen
+
 - **23. HRV-Messung am Morgen:** Die RR-Intervalle liest die App schon (Punkt 15). Eine Messung von 1–2 Minuten ergäbe
   eine Erholung für Nutzer ohne WHOOP oder Garmin-HRV.
 - **24. Abhängigkeiten:** 62 Pakete haben neuere Hauptversionen (u. a. `health` 14, `go_router`); einzeln mit vollem

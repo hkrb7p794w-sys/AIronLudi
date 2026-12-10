@@ -23,6 +23,9 @@ final class WorkoutLiveState {
     this.setNumber,
     this.setCount,
     this.setStartedAt,
+    this.heartRate,
+    this.heartRateZone,
+    this.tracksHeartRate = false,
   });
 
   /// Übung des nächsten offenen Satzes.
@@ -55,23 +58,43 @@ final class WorkoutLiveState {
   /// Seit wann der aktuelle Satz dran ist (Ende der Pause bzw. letzter Satz) – die Uhr zählt dann hoch.
   final DateTime? setStartedAt;
 
+  /// Puls vom Pulssender (Verbesserung 21), gedrosselt (`LockScreenPulse`); `null` ohne gültigen Puls.
+  final int? heartRate;
+
+  /// Zone 0–5 zum Puls; `null` ohne maximale Herzfrequenz.
+  final int? heartRateZone;
+
+  /// Ein Pulssender ist für diese Einheit in Gebrauch: Android hält die App dann mit einem Vordergrunddienst wach,
+  /// damit der Puls auch bei gesperrtem Bildschirm weiterläuft.
+  final bool tracksHeartRate;
+
   /// Gleicher Stand mit anderer Ansicht (die Einstellung kann sich während der Einheit ändern).
-  WorkoutLiveState withLayout(WorkoutActivityLayout layout) => WorkoutLiveState(
-    exercise: exercise,
-    detail: detail,
-    restEndsAt: restEndsAt,
-    doneSets: doneSets,
-    allDone: allDone,
-    weight: weight,
-    reps: reps,
-    weightStep: weightStep,
-    repsStep: repsStep,
-    next: next,
-    layout: layout,
-    setNumber: setNumber,
-    setCount: setCount,
-    setStartedAt: setStartedAt,
-  );
+  WorkoutLiveState withLayout(WorkoutActivityLayout layout) => _copy(layout: layout);
+
+  /// Gleicher Stand mit Puls.
+  WorkoutLiveState withHeartRate(({int bpm, int? zone})? pulse, {required bool tracking}) =>
+      _copy(pulse: pulse, tracking: tracking);
+
+  WorkoutLiveState _copy({WorkoutActivityLayout? layout, ({int bpm, int? zone})? pulse, bool? tracking}) =>
+      WorkoutLiveState(
+        exercise: exercise,
+        detail: detail,
+        restEndsAt: restEndsAt,
+        doneSets: doneSets,
+        allDone: allDone,
+        weight: weight,
+        reps: reps,
+        weightStep: weightStep,
+        repsStep: repsStep,
+        next: next,
+        layout: layout ?? this.layout,
+        setNumber: setNumber,
+        setCount: setCount,
+        setStartedAt: setStartedAt,
+        heartRate: tracking == null ? heartRate : pulse?.bpm,
+        heartRateZone: tracking == null ? heartRateZone : pulse?.zone,
+        tracksHeartRate: tracking ?? tracksHeartRate,
+      );
 
   /// Für den Kanal: Zeitpunkte in Sekunden seit 1970.
   Map<String, Object?> toChannel() => {
@@ -89,6 +112,9 @@ final class WorkoutLiveState {
     'setNumber': setNumber,
     'setCount': setCount,
     'setStartedAt': setStartedAt == null ? null : setStartedAt!.millisecondsSinceEpoch / 1000,
+    'heartRate': heartRate,
+    'heartRateZone': heartRateZone,
+    'tracksHeartRate': tracksHeartRate,
   };
 
   @override
@@ -107,7 +133,10 @@ final class WorkoutLiveState {
       other.next == next &&
       other.setNumber == setNumber &&
       other.setCount == setCount &&
-      other.setStartedAt == setStartedAt;
+      other.setStartedAt == setStartedAt &&
+      other.heartRate == heartRate &&
+      other.heartRateZone == heartRateZone &&
+      other.tracksHeartRate == tracksHeartRate;
 
   @override
   int get hashCode => Object.hash(
@@ -125,6 +154,9 @@ final class WorkoutLiveState {
     setNumber,
     setCount,
     setStartedAt,
+    heartRate,
+    heartRateZone,
+    tracksHeartRate,
   );
 }
 
