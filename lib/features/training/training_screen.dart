@@ -84,6 +84,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
   List<GarminActivity> _activities = const [];
   List<StoredGymSession> _gym = const [];
 
+  /// Zonen der Uhr (für die maximale Herzfrequenz der Belastung).
+  JsonValue? _watchZones;
+
   @override
   void initState() {
     super.initState();
@@ -132,12 +135,15 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     // Gebiete (falls eingeschaltet): schon geladene Strecken still übernehmen – ohne die Aktivität zu öffnen.
     unawaited(_explore(_activities));
     _gym = results.$3;
+    _watchZones = results.$4;
+    final settings = ref.read(coachSettingsProvider);
     _controller.update(
       days: _days,
       activities: _activities,
       profile: sync.profile,
       watchZones: results.$4,
-      overrides: ref.read(coachSettingsProvider).heartRate,
+      overrides: settings.heartRate,
+      age: settings.nutrition.knownAge(sync.profile, on: today),
       analyses: sync.analysisStore.load().values.toList(),
     );
   }
@@ -168,11 +174,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
       // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
       todayMetrics: _days.where((metrics) => metrics.day == today).firstOrNull,
+      // HFmax nach der gemeinsamen Regel (wie Herzfrequenz-Seite und Live-Puls).
       maxHeartRate: HeartRateStrain.maxHeartRate(
         overrides: settings.heartRate,
         activities: _activities,
+        watchZonesJSON: _watchZones,
         today: today,
-        age: ref.read(appModelProvider).sync.profile?.ageOn(today),
+        age: settings.nutrition.knownAge(ref.read(appModelProvider).sync.profile, on: today),
       ),
     );
   }

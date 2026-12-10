@@ -172,7 +172,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final bpm = base == null ? null : monitor.beatsPerMinute;
     final pulse = _lockScreenPulse.update(
       bpm,
-      zone: bpm == null ? null : LiveHeartRateZone.zone(bpm, ref.read(liveMaxHeartRateProvider).value?.value),
+      zone: bpm == null ? null : LiveHeartRateZone.zone(bpm, ref.read(maxHeartRateProvider).value?.value),
       now: DateTime.now(),
     );
     final state = base?.withHeartRate(pulse, tracking: monitor.paired != null);

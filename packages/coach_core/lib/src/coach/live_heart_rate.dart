@@ -82,17 +82,6 @@ final class HeartRateMeasurement {
   }
 }
 
-/// Woher die maximale Herzfrequenz für die Live-Zone stammt.
-enum MaxHeartRateSource {
-  own('eigener Wert'),
-  watch('Einstellung der Uhr'),
-  estimate('geschätzt aus dem Alter');
-
-  const MaxHeartRateSource(this.label);
-
-  final String label;
-}
-
 /// Zone des Live-Pulses nach Prozent der maximalen Herzfrequenz – wie die Standardzonen der Garmin-Uhren
 /// (Zone 1 ab 50 %, dann je 10 Prozentpunkte). Die schwellenbasierten Coach-Zonen (`HeartRateZoneCalculator`) brauchen
 /// die Aktivitäten der letzten Monate; für die Anzeige während einer Einheit genügt die einfache Einteilung.
@@ -109,18 +98,6 @@ abstract final class LiveHeartRateZone {
       if (percent >= floor) zone += 1;
     }
     return zone;
-  }
-
-  /// Maximale Herzfrequenz: eigener Wert aus den Einstellungen, sonst der Wert der Uhr, sonst geschätzt aus dem Alter
-  /// (208 − 0,7 × Alter, Tanaka 2001; genauer als 220 − Alter, besonders ab 40). `null` ohne jede Angabe.
-  static ({int value, MaxHeartRateSource source})? maxHeartRate({int? own, int? watch, int? age}) {
-    bool plausible(int? value) => value != null && value >= 100 && value <= 230;
-    if (plausible(own)) return (value: own!, source: MaxHeartRateSource.own);
-    if (plausible(watch)) return (value: watch!, source: MaxHeartRateSource.watch);
-    if (age != null && age >= 10 && age <= 100) {
-      return (value: (208 - 0.7 * age).round(), source: MaxHeartRateSource.estimate);
-    }
-    return null;
   }
 }
 

@@ -83,7 +83,7 @@ void main() {
         onboarded: true,
         overrides: [
           heartRateTransportProvider.overrideWithValue(transport),
-          liveMaxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
+          maxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
           hrvMeasurementControllerProvider.overrideWith(
             (ref) => HrvMeasurementController(
               monitor: ref.watch(heartRateMonitorProvider.notifier),

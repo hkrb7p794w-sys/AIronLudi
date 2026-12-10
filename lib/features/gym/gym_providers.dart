@@ -31,13 +31,13 @@ final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
     gym: controller,
     monitor: ref.watch(heartRateMonitorProvider.notifier),
     settings: () => ref.read(coachSettingsProvider).gym,
-    maxHeartRate: () => ref.read(liveMaxHeartRateProvider).value?.value,
+    maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
   );
   ref
     ..onDispose(recording.dispose)
     ..onDispose(rest.dispose);
   controller.heartRateFor = (session) =>
-      recording.finish(session, () async => (await ref.read(liveMaxHeartRateProvider.future))?.value);
+      recording.finish(session, () async => (await ref.read(maxHeartRateProvider.future))?.value);
   return controller;
 });
 

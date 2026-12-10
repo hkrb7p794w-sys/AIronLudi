@@ -142,7 +142,7 @@ void main() {
         today: today,
       );
       expect(automatic.maxHeartRate, 188);
-      expect(automatic.maxHeartRateSource, 'bestätigter Messwert (12 Monate)');
+      expect(automatic.maxHeartRateSource?.label, 'bestätigter Messwert (12 Monate)');
       expect(automatic.run.lactateThreshold, 168);
       expect(automatic.run.source, 'Uhr (Laktatschwelle)');
       expect(automatic.bike.isApproximate, isTrue);
@@ -171,6 +171,31 @@ void main() {
       expect(report.run.lactateThreshold, 171);
       expect(report.run.isApproximate, isTrue);
       expect(report.run.source, 'Schätzung (90 % HFmax)');
+    });
+
+    test('Altersschätzung nur zur Anzeige, nicht für Zonen', () {
+      final report = HeartRateZoneCalculator.report(
+        activities: [],
+        watchZonesJSON: null,
+        profile: null,
+        overrides: const HeartRateOverrides(),
+        today: today,
+        age: 40,
+      );
+      expect(report.maxHeartRate, 180);
+      expect(report.maxHeartRateSource, MaxHeartRateSource.estimate);
+      expect(report.measuredMaxHeartRate, isNull);
+      expect(report.run.lactateThreshold, isNull);
+      expect(report.run.source, 'unbekannt');
+      final unknown = HeartRateZoneCalculator.report(
+        activities: [],
+        watchZonesJSON: null,
+        profile: null,
+        overrides: const HeartRateOverrides(),
+        today: today,
+      );
+      expect(unknown.maxHeartRate, isNull);
+      expect(unknown.maxHeartRateSource, isNull);
     });
 
     test('Verteilung und Hinweis zum lockeren Anteil', () {

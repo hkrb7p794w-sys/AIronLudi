@@ -103,6 +103,10 @@ void main() {
         await tester.runAsync(build) as (Widget, ProviderContainer, FakeQuickActionsService, List<bool>);
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
+    // Erst den Start fertig laden lassen (echte Zeit für die Datenbank): sonst lädt „Heute“ die KI-Notiz erst mit dem
+    // neuen Zugang, und deren Anfrage liefe über das Testende hinaus.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
     container
         .read(incomingLinkProvider.notifier)
         .open(Uri.parse('ironludi://connect?worker=https%3A%2F%2Fw.example.dev&token=g1.abcdefghijk2.0f'));

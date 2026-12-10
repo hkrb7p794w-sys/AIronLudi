@@ -78,25 +78,6 @@ void main() {
       expect(LiveHeartRateZone.zone(140, null), isNull);
       expect(LiveHeartRateZone.zone(140, 0), isNull);
     });
-
-    test('HFmax: eigener Wert vor Uhr vor Schätzung aus dem Alter', () {
-      expect(LiveHeartRateZone.maxHeartRate(own: 195, watch: 188, age: 40), (
-        value: 195,
-        source: MaxHeartRateSource.own,
-      ));
-      expect(LiveHeartRateZone.maxHeartRate(watch: 188, age: 40), (value: 188, source: MaxHeartRateSource.watch));
-      // 208 − 0,7 × 40 = 180
-      expect(LiveHeartRateZone.maxHeartRate(age: 40), (value: 180, source: MaxHeartRateSource.estimate));
-      // 208 − 0,7 × 35 = 183,5 → 184
-      expect(LiveHeartRateZone.maxHeartRate(age: 35)?.value, 184);
-    });
-
-    test('unplausible Angaben zählen nicht', () {
-      // 0 = „automatisch“ in den Einstellungen; 60 ist kein Höchstpuls.
-      expect(LiveHeartRateZone.maxHeartRate(own: 0, watch: 60, age: 30)?.source, MaxHeartRateSource.estimate);
-      expect(LiveHeartRateZone.maxHeartRate(age: 5), isNull);
-      expect(LiveHeartRateZone.maxHeartRate(), isNull);
-    });
   });
 }
 

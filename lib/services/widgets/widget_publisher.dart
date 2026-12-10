@@ -27,6 +27,7 @@ final class WidgetPublisher {
     required this.gym,
     required this.garminProfile,
     required this.schedule,
+    this.watchZones,
     this.endurancePlan,
     this.liveActivities,
     this.isDemo = false,
@@ -42,6 +43,9 @@ final class WidgetPublisher {
   final GymController gym;
   final GarminProfile? Function() garminProfile;
   final SeasonSchedule? schedule;
+
+  /// Zonen der Uhr (Garmin `heartRateZones`) für die maximale Herzfrequenz der Belastung; `null` ohne Garmin.
+  final Future<JsonValue?> Function()? watchZones;
 
   /// Adaptiver Ausdauerplan (Geplantes und Schwellen für die Belastung); `null` ohne Plan.
   final EndurancePlan? Function()? endurancePlan;
@@ -128,12 +132,18 @@ final class WidgetPublisher {
     final since = today.adding(-120);
     final results = await (
       metrics.range(from: since, to: today),
-      activities.range(from: since, to: today),
+      // Ein Jahr: die maximale Herzfrequenz der Belastung wertet wie im Reiter die letzten 12 Monate aus.
+      activities.range(from: today.adding(-365), to: today),
       gymSessions.sessions(),
       meals.range(from: since, to: today),
+      watchZones?.call() ?? Future<JsonValue?>.value(),
     ).wait;
     final days = results.$1;
-    final recentActivities = results.$2;
+    final yearActivities = results.$2;
+    final recentActivities = [
+      for (final activity in yearActivities)
+        if (activity.day == null || activity.day! >= since) activity,
+    ];
     final sessions = [...results.$3]..sort((a, b) => b.start.compareTo(a.start));
     final recentMeals = results.$4;
     final todayMeals = [
@@ -266,11 +276,13 @@ final class WidgetPublisher {
       final strain = TodayController.strain(
         snapshot: todaySnapshot,
         settings: settings,
-        activities: recentActivities,
+        // Ein Jahr wie im Reiter: HFmax nach der gemeinsamen Regel (Messwerte, Zonen der Uhr, Alter).
+        activities: yearActivities,
         days: days,
         gym: sessions,
         endurance: endurancePlan?.call(),
-        age: garminProfile()?.ageOn(today),
+        watchZones: results.$5,
+        age: settings.nutrition.knownAge(garminProfile(), on: today),
       );
       final metrics = todaySnapshot.metrics;
       final todayMetrics = days.where((item) => item.day == today).firstOrNull;
