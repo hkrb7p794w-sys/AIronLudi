@@ -87,16 +87,11 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
                     Text('$bpm', style: LiquidText.kpi(context, size: 24)),
                     const SizedBox(width: 4),
                     Text('bpm', style: muted),
+                    // Bei großer Schrift bricht die Schwelle um, statt abgeschnitten zu werden.
                     if (readyBelow != null)
-                      Flexible(
-                        child: Text(
-                          ' · bereit unter $readyBelow',
-                          style: muted,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    const Spacer(),
+                      Expanded(child: Text(' · bereit unter $readyBelow', style: muted))
+                    else
+                      const Spacer(),
                     if (zone != null) Text(zone == 0 ? 'unter Zone 1' : 'Zone $zone', style: AppText.headline(context)),
                   ],
                   if (canReconnect) ...[

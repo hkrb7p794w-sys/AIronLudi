@@ -2807,3 +2807,16 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   auf Uri bleibt der Pfad (mit Hinweis im Code).
 - **geolocator 14.2** lässt sich mit den übrigen Paketen noch nicht auflösen; bleibt auf 14.0.
 
+## 2026-12-10 – Kontrast Rot und Nebentexte (Verbesserung 25)
+
+- **Anlass:** Der neue Barrierefreiheitstest der Puls-Funktionen misst mit der Prüfstand-Schrift Inter statt der
+  Testschrift. Dabei fielen Werte auf, die die bisherigen Tests nicht sahen.
+- **Rot im hellen Modus `#D70015` statt `#FF3B30`:** Systemrot erreicht als Text auf Weiß nur ~3,5 : 1; das betrifft
+  rund 20 Zeilen wie „Löschen“, „Vergessen“ und Fehlermeldungen. `#D70015` ist Apples Systemrot bei „Kontrast
+  erhöhen“ (~5,4 : 1) und gilt wie beim Akzentblau (2026-11-24) für Text und Flächen gemeinsam – ein Rot in der App.
+  Weißer Text auf roten Flächen gewinnt ebenso (3,5 → 5,4 : 1). Dunkel bleibt `#FF453A` unverändert – wie am
+  2026-11-24 prüfen die Tests nur den hellen Modus. Die Ampel bleibt erkennbar rot.
+- **Nebentexte 78 % statt 74 % Deckkraft:** Direkt auf den getönten Lichtflecken des Hintergrunds (nicht auf Glas)
+  lagen 74 % knapp unter 4,5 : 1 (gemessen 4,46). 78 % ergeben dort ~5 : 1 und bleiben sichtbar zweitrangig.
+- **„Fokus/Liste“ ohne eigene Dichte:** Die Theme-Dichte ergibt mit dem Polster 44 pt; „kompakt“ zog 8 pt ab.
+

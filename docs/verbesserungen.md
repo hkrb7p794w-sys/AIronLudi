@@ -39,6 +39,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
 | 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | erledigt (freigegeben 10.12.2026) |
+| 25 | Barrierefreiheit der Puls-Funktionen (Pulssender, HRV-Messung, Pulsleiste) | Tests | S | erledigt |
 
 ---
 
@@ -307,3 +308,18 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
   bleiben still, Puls zu Workouts optional) und `cupertino_icons` 2. `geolocator` 14.2 lässt sich mit den übrigen
   Paketen noch nicht auflösen; die übrigen der 62 Pakete sind indirekte Abhängigkeiten, die mit ihren Paketen
   kommen.
+
+## 25. Barrierefreiheit der Puls-Funktionen – erledigt
+
+- **Befund:** Die neuen Seiten aus 15–23 standen in keinem Test für Barrierefreiheit oder große Schrift. Ein neuer
+  Test (`test/a11y/accessibility_pulse_test.dart`) prüft Pulssender, HRV-Messung (Start, läuft, Ergebnis,
+  Fehlschlag) und die Pulsleiste der Live-Einheit (Satz, Pause nach Puls) auf dem iPhone und auf einem kleinen
+  Android-Gerät mit großer Schrift, mit der Prüfstand-Schrift Inter. Er fand vier Fehler:
+  - Rote Texte („Vergessen“, „Löschen“, „Konto löschen“ …) hatten im hellen Modus nur ~3,5 : 1 → kontrastreiches
+    Systemrot `#D70015` (~5,4 : 1), wie 2026-11-24 beim Akzentblau.
+  - Umschalter „Fokus/Liste“ der Live-Einheit mit echter Schrift nur 40 pt hoch (Dichte „kompakt“) → Dichte aus dem
+    Theme, 44 pt.
+  - „bereit unter 115“ in der Pulsleiste bei großer Schrift abgeschnitten → bricht um.
+  - Nebentexte direkt auf den getönten Lichtflecken des Hintergrunds 4,46 : 1 → Deckkraft 78 % statt 74 %.
+- **Prüfstand:** Bleibt ohne Puls-Bilder; der Test deckt Überlauf und Abschneiden mit derselben Schrift in jeder CI
+  ab.
