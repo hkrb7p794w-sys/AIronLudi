@@ -46,7 +46,7 @@ class RouteMap extends StatelessWidget {
                 ),
               ],
             ),
-            const SimpleAttributionWidget(source: Text('© OpenStreetMap-Mitwirkende')),
+            SimpleAttributionLayer.singleLink(text: '© OpenStreetMap-Mitwirkende'),
           ],
         ),
       ),

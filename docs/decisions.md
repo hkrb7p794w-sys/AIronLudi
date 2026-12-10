@@ -2792,3 +2792,18 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Bildschirm an:** Während der 2 Minuten bleibt der Bildschirm an (wie in der Live-Einheit), sonst sperrt er sich
   mitten in der Messung.
 
+## 2026-12-10 – Abhängigkeiten: health 14 und Updates (Verbesserung 24)
+
+- **Freigabe:** Teil der Freigabe vom 10.12.2026.
+- **health 14:** Lesefehler kommen jetzt als `HealthPlatformException` statt als leere Liste. Der Import zählt sie je
+  Datenart als Problem (wie andere Fehler). Zwei Fälle bleiben still wie mit 13.x, weil der nächste Abruf im
+  Vordergrund die Daten holt: `deviceLocked` (iPhone gesperrt, Hintergrundabruf) und `permissionDenied` (Health
+  Connect liest im Hintergrund nur mit eigener Erlaubnis, die die App nicht anfordert). Sonst stünde nach jedem
+  Hintergrundabruf ein Abruffehler auf „Heute“. Puls zu den Workouts ist optional: Scheitert er, kommen die
+  Workouts ohne Puls. Weitere Brüche treffen die App nicht (keine Intervall-, Schritt- oder Kalorien-Gesamtabfragen;
+  AGP 9.1 und compileSdk 37 waren schon gesetzt).
+- **Ordnerwahl der Sicherung:** `FilePicker.getDirectoryPath` ist veraltet; `pickDirectory` liefert unter Android eine
+  content://-Adresse, in die die Sicherung (schreibt mit Dateipfaden) so nicht schreiben kann. Bis zu einer Umstellung
+  auf Uri bleibt der Pfad (mit Hinweis im Code).
+- **geolocator 14.2** lässt sich mit den übrigen Paketen noch nicht auflösen; bleibt auf 14.0.
+
