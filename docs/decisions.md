@@ -236,6 +236,7 @@
 - **Übersicht:** Wert und Erklärung stehen rechts, kürzen aber bei Platzmangel (statt umzubrechen wie bei sehr großer
   Schrift in Swift).
 
+
 ## 2026-11-14 – Disziplinseiten (Phase 3g-3)
 
 - Swift-Charts der Testverläufe, Kilometer, VO2max und Kopplung sind `fl_chart`-Diagramme; bei Paces (kleiner ist
@@ -476,6 +477,7 @@
 - Körperwerte (Größe, Gewicht, Max-HF) werden angezeigt, aber nicht in Profil oder Gewichtsverlauf übernommen (keine
   Datierung, die eigenen Angaben haben Vorrang).
 
+
 ## 2026-11-15 – Sperrbildschirm, Teilen, Kühlschrank-Rezepte (Erweiterungen ohne Swift-Gegenstück)
 
 Neue Funktionen auf Wunsch des Nutzers; die Swift-App hat sie nicht. Datenformate bleiben kompatibel (neue Felder sind
@@ -640,6 +642,7 @@ Auf Wunsch des Nutzers; die Swift-App kennt nur einen Benutzer. Tests: `packages
 - Verglichen wird `versionCode` (CI: 10000 + Laufnummer) mit `PackageInfo.buildNumber`. Prüfzeitpunkt und ausgeblendete
   Version (`update.lastCheck`, `update.dismissedVersion`) sind Gerätestand und gehören nicht zur Sicherung.
 - iPhone: nichts Neues, Updates meldet weiterhin SideStore. Fehler (kein Netz, alter Worker, keine Version) bleiben still.
+
 
 ## 2026-11-16 – Adaptiver Ausdauerplan (Laufen, Rad/Zwift, Schwimmen)
 
@@ -1280,6 +1283,7 @@ Punkt 13 der Verbesserungsliste.
 - **Bewusst nicht:** Laden im Hintergrund bei geschlossener App und ohne Wunsch ältere Monate – Garmin drosselt den
   inoffiziellen Zugang, und die Gebiete sind optional.
 
+
 ## 2026-11-23 – Fuel Planner (Verpflegung vor, während und nach dem Training)
 
 Neu in AIronLudi (keine Entsprechung in der Swift-App). **Research-First:** Die Regeln stehen mit Quellen in
@@ -1481,6 +1485,7 @@ planen; dazu Joggen von Start zu Ziel.
   Anfrage direkt von Start zum Ziel (Varianten unterscheiden sich nur in der Gewichtung), keine ±2,5 %-Regel; die
   Distanz ist nur eine Schätzung (Luftlinie × 1,25). Mit Wegart ein Zwischenpunkt auf einem passenden Weg nahe der
   Mitte (höchstens 20 % der Luftlinie abseits). Grenze: Luftlinie höchstens Höchstdistanz / 1,25.
+
 
 ## 2026-11-24 – Glas dosieren (Roast F-3 nach Empfehlung)
 
@@ -1816,6 +1821,7 @@ Rückfrage des Nutzers zu Lizenz-Hash und Garmin-Passwort in GitHub.
   die das Werkzeug nicht kann), damit das Konto der Uhr nicht in GitHub liegt. Das Werkzeug ist auf v0.8.4 festgelegt
   statt `master`. Korrektur: der Parameter heißt `--agreement-hash`.
 - **Entwicklerschlüssel optional:** Zum Kopieren per USB reicht ein Schlüssel je Lauf.
+
 
 ## 2026-11-27 – Garmin: Worker-Adresse fest im Code statt nur als Einstellung
 
