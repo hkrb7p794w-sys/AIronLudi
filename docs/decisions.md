@@ -2655,3 +2655,15 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   „Primäres Gerät“ nur mit mehreren Geräten); stattdessen der stets sichtbare Abschnitt bzw. die Seite mit passenden
   Stichwörtern.
 
+## 2026-12-10 – Ernährungsweise in der Einrichtung (Roast F-5)
+
+- **Freigabe:** Der Nutzer hat Punkt 16 der Verbesserungsliste am 10.12.2026 freigegeben. Damit ist die Entscheidung
+  vom 24.11.2026 („F-5 bewusst nicht umgesetzt“) für die Einrichtung überholt.
+- **Lösung:** „Über dich“ fragt die Ernährungsweise als eigene Frage („Wie isst du?“, Alles/Pescetarisch/Vegetarisch/
+  Vegan) statt als Auswahlliste „Ernährung“ zwischen Gewicht und Alter; die Zusammenfassung zeigt die Wahl. Neue
+  Benutzer starten mit „Alles“, beim Bearbeiten und bei Bestandsnutzern steht ihr bisheriger Wert.
+- **Unverändert:** Fehlt der Wert in gespeicherten Einstellungen oder Sicherungen, gilt weiter „Pescetarisch“
+  (`NutritionSettings.fromJson`). Ein anderer Lese-Standard würde Bestandsnutzer ohne gespeicherten Wert still
+  umstellen – der Grund von damals gilt weiter.
+- **Nebenbei:** Jeder Schritt des Assistenten bekommt einen eigenen Schlüssel; vorher übernahm die Liste des nächsten
+  Schritts die Scrollposition des vorigen.

@@ -29,7 +29,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | erledigt |
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | erledigt |
 | 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
-| 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | **Freigabe nötig** |
+| 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | erledigt (freigegeben 10.12.2026) |
 
 ---
 
@@ -206,9 +206,15 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 - **Warum Freigabe:** neue Abhängigkeit (BLE), Bluetooth-Berechtigung auf beiden Plattformen, Akkuverbrauch, Test nur
   am Gerät möglich.
 
-## 16. Standard-Ernährungsweise abfragen – Freigabe nötig
+## 16. Standard-Ernährungsweise abfragen – erledigt (freigegeben am 10.12.2026)
 
 - **Befund:** Standard ist „Pescetarisch“ (`coach_core/lib/src/nutrition/nutrition_settings.dart`), eine persönliche
   Vorgabe für alle neuen Benutzer (Roast B-22, F-5 bewusst offen gelassen).
 - **Vorschlag:** In der Einrichtung fragen; bestehende Benutzer behalten ihren Wert (gespeichert oder bisheriger
   Standard).
+- **Genauer Befund bei der Umsetzung:** Die Einrichtung fragte bereits – als Auswahlliste „Ernährung“ zwischen Gewicht,
+  Größe und Alter, vorbelegt mit „Alles“. Neue Benutzer bekamen also schon „Alles“, sahen die Wahl aber leicht nicht.
+- **Umsetzung:** Eigene Frage „Wie isst du?“ unter „Über dich“ mit den vier Möglichkeiten zum Antippen und dem Hinweis,
+  wofür sie gilt; die Zusammenfassung zeigt die Wahl. Der Standard beim Lesen bleibt „Pescetarisch“ (alte Sicherungen,
+  Bestandsnutzer). Dabei gefunden: Jeder Schritt übernahm die Scrollposition des vorigen – nach „Über dich“ lag im
+  Wochenplan die Tagesauswahl außerhalb des Bildes; behoben.
