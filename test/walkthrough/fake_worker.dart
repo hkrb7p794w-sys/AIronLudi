@@ -39,6 +39,10 @@ final class FakeWorker {
 
   late final transport = FakeHttpTransport(_handle);
 
+  /// Eine andere Person reagiert auf den zuletzt geteilten Beitrag.
+  void reactToLatest({required String by, required String emoji}) =>
+      (_reactions[_posts.last['id']! as String] ??= {})[by] = emoji;
+
   HttpResponse _json(Object body, {int status = 200}) => HttpResponse(status, utf8.encode(jsonEncode(body)));
   HttpResponse _error(int status, String message) => _json({'error': message}, status: status);
 

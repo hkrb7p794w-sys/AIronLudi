@@ -107,14 +107,17 @@ void main() {
     await reveal(tester, find.text('Novemberduell'));
     await back(tester);
 
-    step('Verlauf: Hinweis, dass Freunde die eigenen Trainings nicht sehen');
+    step('Verlauf › Freunde: Hinweis, dass Freunde die eigenen Trainings nicht sehen');
     await tab(tester, 'Verlauf');
+    await tester.tap(find.text('Freunde'));
     await settle(tester, milliseconds: 600);
     expect(find.text('Freunde sehen deine Trainings nicht'), findsOneWidget);
     await tapText(tester, 'Automatisch teilen');
     await settle(tester, milliseconds: 600);
     expect(container.read(socialAutoShareProvider).isEnabled, isTrue);
     expect(find.text('Freunde sehen deine Trainings nicht'), findsNothing);
+    // Unter „Freunde“ die Beiträge der Freunde.
+    expect(await reveal(tester, find.textContaining('Morgenlauf am See')), findsWidgets);
     await tab(tester, 'Ich');
 
     step('Abmelden');
@@ -172,5 +175,12 @@ void main() {
     await container.read(socialAutoShareProvider).run();
     await settle(tester);
     expect(worker.postedBodies, hasLength(1));
+
+    step('Reaktion von Tom steht unter „Meine“ beim geteilten Training');
+    worker.reactToLatest(by: 'tom', emoji: '🔥');
+    await container.read(socialServiceProvider).refresh();
+    await settle(tester, milliseconds: 600);
+    expect(find.text('Alle'), findsNothing);
+    expect(await reveal(tester, find.text('🔥 1')), findsOneWidget);
   });
 }

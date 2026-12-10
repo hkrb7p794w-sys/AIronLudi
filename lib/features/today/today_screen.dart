@@ -141,8 +141,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   /// Erste Ursache aus dem gemeinsamen Warten auf die drei Abfragen (`AsyncError` aus `dart:async`, nicht Riverpods).
   static (Object, StackTrace) _cause(Object error, StackTrace stack) {
-    if (error case ParallelWaitError(errors: (final Object? a, final Object? b, final Object? c))) {
-      for (final part in [a, b, c]) {
+    if (error case ParallelWaitError(errors: (final Object? a, final Object? b, final Object? c, final Object? d))) {
+      for (final part in [a, b, c, d]) {
         if (part case dart_async.AsyncError(error: final cause, :final stackTrace)) return (cause, stackTrace);
       }
     }
