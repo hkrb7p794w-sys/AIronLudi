@@ -143,8 +143,9 @@ bash test/screenshots/make_index.sh
   Beschreibung aus `garmin/ci/devices`; `.prg` immer als Artefakt (ohne Zugang `aironludi-karte-test`). Die
   Lizenz bestätigt nur der Nutzer (der Lauf zeigt den aktuellen Hash in der Zusammenfassung).
 - `device-test.yml`: Gerätetests (`integration_test/device_test.dart`) auf Android-Emulator und iOS-Simulator per
-  Label `device-test` (läuft dann bei jedem Push des PRs), „Run workflow“ und montags; Bildschirmfotos als Artefakt.
-  Vor Änderungen an nativen Brücken, Start, Speicher oder Benutzerwechsel setzen.
+  Label `device-test` (läuft dann bei jedem Push des PRs), nach jedem Merge nach `main` mit Änderungen an der App,
+  „Run workflow“ und montags; Bildschirmfotos als Artefakt, bei Fehlschlag im iOS-Lauf das Simulator-Protokoll. Label
+  vor Änderungen an nativen Brücken, Start, Speicher oder Benutzerwechsel setzen.
 - **PRs merged der Agent selbst und automatisch** (Auftrag des Nutzers vom 13.11.2026): sobald `check` und `apk`
   grün sind (bei Änderungen an `ios/` zusätzlich der iOS-Build per Label), per Merge-Commit. Gestapelte PRs danach
   auf `main` umstellen.

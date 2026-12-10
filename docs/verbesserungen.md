@@ -30,6 +30,14 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | erledigt |
 | 15 | Live-Puls per Bluetooth | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | erledigt (freigegeben 10.12.2026) |
+| 17 | Zeile „Pulssender“ zeigt den Sender erst nach erneutem Öffnen | Fehler | S | erledigt (mit 15) |
+| 18 | Gerätetest nach jedem Merge, Zeitlimit und Simulator-Protokoll | Tests | S | erledigt |
+| 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
+| 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | **Freigabe nötig** |
+| 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | **Freigabe nötig** |
+| 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | **Freigabe nötig** |
+| 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | **Freigabe nötig** |
+| 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | **Freigabe nötig** |
 
 ---
 
@@ -226,3 +234,41 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
   wofür sie gilt; die Zusammenfassung zeigt die Wahl. Der Standard beim Lesen bleibt „Pescetarisch“ (alte Sicherungen,
   Bestandsnutzer). Dabei gefunden: Jeder Schritt übernahm die Scrollposition des vorigen – nach „Über dich“ lag im
   Wochenplan die Tagesauswahl außerhalb des Bildes; behoben.
+
+---
+
+Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
+
+## 17. Zeile „Pulssender“ – erledigt (mit Punkt 15)
+
+- **Befund:** Die Zeile unter *Ich › Training und Fitness* las den gekoppelten Sender nur beim Aufbau der Seite; nach dem
+  Koppeln stand bis zum nächsten Öffnen „Brustgurt oder Uhr per Bluetooth“.
+- **Umsetzung:** Eigene Zeile, die nur den Namen beobachtet; Test koppelt, kehrt zurück und vergisst.
+
+## 18. Gerätetest nach jedem Merge – erledigt
+
+- **Befund:** Der Gerätetest lief nur mit Label und montags. Nach den PRs #194–#205 (ohne Label) scheiterte der iOS-Lauf
+  unbemerkt am Testhelfer `reveal` (zwei Treffer für „Haferflocken“); weil `main` die Fehlerbehandlung des Testgerüsts
+  ersetzt, hing er dabei ohne Meldung bis zum Zeitlimit (beides mit Punkt 15 behoben).
+- **Umsetzung:** Gerätetest auch nach jedem Merge nach `main`, der die App ändert; eigenes Zeitlimit von 30 min für den
+  iOS-Testschritt und bei Fehlschlag das Protokoll des Simulators (App und Absturzberichte) im Lauf;
+  `upload-artifact@v7` wie in den anderen Workflows (keine Node-20-Warnung mehr).
+
+## 19. iOS-Gerätetest: App startet im Simulator manchmal nicht – offen
+
+- **Befund:** In drei von sechs Läufen (7.12. auf `main` ohne Bluetooth, 10.12. zweimal) verband sich der Treiber nach
+  dem Bau nie mit der App; keine Zeile der App im Protokoll. Ursache unbekannt (Absturz beim Start oder Werkzeug).
+- **Vorgehen:** Mit dem Protokoll aus Punkt 18 beim nächsten Hänger die Ursache suchen.
+
+## 20.–24. Freigabe nötig
+
+- **20. Puls in der gespeicherten Gym-Einheit:** Ø- und Maximalpuls, Zeit je Zone; im Verlauf und an Apple Health bzw.
+  Health Connect. Neue optionale Felder in `GymSession`, Sicherung bleibt lesbar.
+- **21. Puls auf dem Sperrbildschirm:** Live-Aktivität (iOS) bzw. Mitteilung (Android). Braucht Bluetooth im Hintergrund
+  (iOS-Hintergrundmodus `bluetooth-central`), also mehr Akku und eine weitere Berechtigung.
+- **22. Pause nach Puls:** Der Pausen-Timer meldet „bereit“, sobald der Puls unter eine Schwelle fällt; als Option neben
+  der Zeit.
+- **23. HRV-Messung am Morgen:** Die RR-Intervalle liest die App schon (Punkt 15). Eine Messung von 1–2 Minuten ergäbe
+  eine Erholung für Nutzer ohne WHOOP oder Garmin-HRV.
+- **24. Abhängigkeiten:** 62 Pakete haben neuere Hauptversionen (u. a. `health` 14, `go_router`); einzeln mit vollem
+  Testlauf.
