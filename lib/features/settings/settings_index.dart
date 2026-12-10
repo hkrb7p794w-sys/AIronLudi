@@ -157,6 +157,11 @@ final _rows = <SettingsEntry>[
     SettingsPage.heartRateSensor,
     'Bluetooth Brustgurt Herzfrequenz übertragen Live-Puls Zone',
   ),
+  const SettingsEntry(
+    'HRV am Morgen messen',
+    SettingsPage.heartRateSensor,
+    'Herzratenvariabilität RMSSD Erholung Morgenmessung Brustgurt',
+  ),
   const SettingsEntry('Testwerte', SettingsPage.bike, 'FTP Watt Leistung'),
   const SettingsEntry('Testwerte', SettingsPage.swim, 'CSS Schwellentempo'),
   const SettingsEntry('Erinnerung', SettingsPage.swim, 'Ausrüstung am Vorabend Badesachen packen'),

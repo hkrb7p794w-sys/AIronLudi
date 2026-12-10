@@ -26,6 +26,9 @@ abstract final class SettingsKeys {
   static const nutritionDashboard = 'coach.nutritionDashboard';
   static const nutrition = 'coach.nutrition';
   static const heartRate = 'coach.heartRate';
+
+  /// HRV-Messungen am Morgen mit Pulssender (`HrvMeasurementLog`, Verbesserung 23); mit der Sicherung.
+  static const hrvMeasurements = 'coach.hrvMeasurements';
   static const competition = 'coach.competitionDecisions';
   static const tests = 'coach.tests';
   static const profile = 'coach.profile';

@@ -59,8 +59,12 @@ class FakeHeartRateLink implements HeartRateLink {
   final _connection = StreamController<bool>.broadcast(sync: true);
   bool closed = false;
 
-  /// Messung mit 8-Bit-Puls; `contact: false` meldet fehlenden Hautkontakt.
-  void beat(int bpm, {bool? contact}) => _values.add([contact == null ? 0x00 : (contact ? 0x06 : 0x04), bpm]);
+  /// Messung mit 8-Bit-Puls; `contact: false` meldet fehlenden Hautkontakt; [rr] RR-Intervalle in 1/1024 s.
+  void beat(int bpm, {bool? contact, List<int> rr = const []}) => _values.add([
+    (contact == null ? 0x00 : (contact ? 0x06 : 0x04)) | (rr.isEmpty ? 0 : 0x10),
+    bpm,
+    for (final value in rr) ...[value & 0xFF, value >> 8],
+  ]);
 
   void drop() => _connection.add(false);
 

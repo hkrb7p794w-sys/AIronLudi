@@ -92,6 +92,10 @@ class HeartRateMonitor extends ChangeNotifier {
   /// vom gleichen Wert in einer anderen Benachrichtigung (Verbindungsstatus).
   DateTime? get measuredAt => beatsPerMinute == null ? null : _latestAt;
 
+  /// RR-Intervalle (ms) der Messung in [beatsPerMinute] – für die HRV-Messung (Verbesserung 23); leer ohne gültigen
+  /// Puls oder wenn der Sender keine liefert. Je Benachrichtigung neu, erkennbar an [measuredAt].
+  List<double> get rrIntervals => beatsPerMinute == null ? const [] : _latest!.rrIntervalsMilliseconds;
+
   /// Verbunden, aber der Sender meldet keinen Hautkontakt oder keinen Schlag (Gurt nicht angelegt).
   bool get waitsForContact =>
       _state == HeartRateLinkState.connected && (_latest == null || !_isFresh || !_latest!.isUsable);
