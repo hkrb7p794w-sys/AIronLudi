@@ -1,5 +1,6 @@
 // Barrierefreiheit mit Daten (Verbesserungen Punkt 10): dieselben Richtlinien wie `accessibility_test.dart`, aber mit
 // den Demo-Daten des Prüfstands – Ringe, „Jetzt dran“, Mahlzeiten, „Erfassen“ und die Live-Einheit (Satz und Pause).
+// Jeder Fall läuft hell und dunkel (Kontrast im Dunkelmodus war vorher ungeprüft).
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/services/demo/demo_seed.dart';
@@ -13,6 +14,8 @@ import '../app_test.dart' show app;
 
 /// App mit Demo-Daten in iPhone-Größe; die Daten liegen vor dem ersten Bild in der Datenbank.
 Future<ProviderContainer> _demo(WidgetTester tester) async {
+  tester.platformDispatcher.platformBrightnessTestValue = _brightness;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -42,7 +45,19 @@ Future<void> _meetsGuidelines(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(textContrastGuideline));
 }
 
+/// Erscheinungsbild des laufenden Falls (die App folgt dem System).
+Brightness _brightness = Brightness.light;
+
 void main() {
+  for (final brightness in Brightness.values) {
+    group(brightness == Brightness.dark ? 'dunkel' : 'hell', () {
+      setUp(() => _brightness = brightness);
+      _cases();
+    });
+  }
+}
+
+void _cases() {
   testWidgets('Heute mit Daten: Ringe, Jetzt dran, Ernährung heute', (tester) async {
     final handle = tester.ensureSemantics();
     await _demo(tester);

@@ -1,6 +1,6 @@
 // Barrierefreiheit und große Schrift der Puls-Funktionen (Verbesserungen Punkt 25): Seite „Pulssender“, HRV-Messung
 // (Start, läuft, Ergebnis, Fehlschlag) und Pulsleiste der Live-Einheit. Je zweimal: iPhone mit normaler Schrift und
-// kleines Android-Gerät (360 × 640 dp) mit großer Schrift (1,3). Geprüft werden dieselben Richtlinien wie in
+// kleines Android-Gerät (360 × 640 dp) mit großer Schrift (1,3), dazu das iPhone im Dunkelmodus. Geprüft werden dieselben Richtlinien wie in
 // `accessibility_test.dart`, dazu Überläufe und abgeschnittene Texte (gemessen mit der Prüfstand-Schrift Inter).
 import 'dart:io';
 
@@ -25,12 +25,14 @@ import '../support/fake_heart_rate_transport.dart';
 
 enum _Device {
   iPhone(Size(1170, 2532), 3, 1),
+  iPhoneDark(Size(1170, 2532), 3, 1, Brightness.dark),
   smallLargeText(Size(720, 1280), 2, 1.3);
 
-  const _Device(this.size, this.ratio, this.textScale);
+  const _Device(this.size, this.ratio, this.textScale, [this.brightness = Brightness.light]);
   final Size size;
   final double ratio;
   final double textScale;
+  final Brightness brightness;
 }
 
 Future<void> _loadInter() async {
@@ -74,6 +76,7 @@ void main() {
     tester.view.physicalSize = device.size;
     tester.view.devicePixelRatio = device.ratio;
     tester.platformDispatcher.textScaleFactorTestValue = device.textScale;
+    tester.platformDispatcher.platformBrightnessTestValue = device.brightness;
     addTearDown(() {
       tester.view.reset();
       tester.platformDispatcher.clearAllTestValues();

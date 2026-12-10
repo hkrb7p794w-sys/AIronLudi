@@ -513,7 +513,7 @@ class _DoneButton extends ConsumerWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(60),
         shape: shape,
-        backgroundColor: AppColors.of(context).good,
+        backgroundColor: AppColors.of(context).goodFill,
       ),
       onPressed: () => gym.complete(set: set, of: exercise.id),
       icon: const Icon(Icons.check),

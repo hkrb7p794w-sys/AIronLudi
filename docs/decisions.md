@@ -2892,3 +2892,23 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   Anfrage im Hintergrund) ändern nichts am bisherigen Verhalten.
 - **Wegangaben** zur Health-Freigabe nennen den Weg aus iOS 18: *Einstellungen des Geräts › Apps › Health ›
   Datenzugriff & Geräte › AIronLudi*.
+
+## 2026-12-10 – Kontrast im Dunkelmodus
+
+- **Anlass:** offener Punkt aus der Rückfrage „Sonst noch was?“: Die Tests in `test/a11y/` liefen bisher nur hell.
+  Dunkel scheiterten fünf Stellen, alle mit den iOS-Systemfarben, die Swift übernommen hatte.
+- **Gewählter Reiter und Text auf getönten Flächen** (`onPrimaryContainer`, `onSecondaryContainer`): dunkel #409CFF
+  (Apples Blau für „Kontrast erhöhen“) statt #0A84FF – 3,7 : 1 → rund 5 : 1.
+- **Gefüllte Knöpfe** (weiße Schrift): dunkel mit dem Blau des hellen Modus (#0066D6, 5,4 : 1) statt #0A84FF
+  (3,65 : 1). Als Text- und Symbolfarbe bleibt #0A84FF, auf dunklem Grund liest es sich besser. Tonale Knöpfe erben
+  die Fläche des Themes und tragen ihre Farben deshalb ausdrücklich (`tonalButtonStyle`, Wächter
+  `test/ui/tonal_button_test.dart`).
+- **Knöpfe auf Ampelfarbe** („Satz erledigt“, „Stoppuhr starten“, „Stopp – Zeit übernehmen“, „Löschen“, KI-Zähler):
+  `AppColors.goodFill` (#1E7B34, 5,3 : 1) und `alertFill` (#D70015, 5,4 : 1) statt Ampelgrün (2,0–2,2 : 1) bzw. dem
+  dunklen Ampelrot (3,4 : 1). Die Ampelfarben selbst bleiben für Bewertungen unverändert.
+- **Abweichung von Swift:** SwiftUI nutzt die Systemfarben ohne diese Anpassungen; iOS selbst unterschreitet 4,5 : 1
+  bei gefüllten Knöpfen im Dunkelmodus. Die Regel der App (≥ 4,5 : 1, große Schrift ≥ 3 : 1) gilt aber für beide
+  Erscheinungsbilder; `accessibility_test.dart` und `accessibility_data_test.dart` laufen jetzt hell und dunkel,
+  `accessibility_pulse_test.dart` zusätzlich auf dem iPhone dunkel.
+- **Nebenbei:** Der Hinweis „Gesundheitsdaten … nicht verfügbar (siehe Diagnose)“ unter *Ich › Health und Erholung*
+  verwies auf eine Seite, die so nicht heißt; die Zeile führt jetzt direkt zur Prüfung.

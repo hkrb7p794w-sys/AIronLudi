@@ -417,11 +417,14 @@ class _WaterSection extends StatelessWidget {
             hint: 'Gedrückt halten für andere Mengen',
             child: FilledButton.tonal(
               onPressed: () => onAdd(250),
-              style: FilledButton.styleFrom(
-                // Sichtbar kompakt, Tap-Fläche trotzdem 44 pt hoch.
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+              style: tonalButtonStyle(
+                context,
+                FilledButton.styleFrom(
+                  // Sichtbar kompakt, Tap-Fläche trotzdem 44 pt hoch.
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
               child: const Text('+250 ml'),
             ),

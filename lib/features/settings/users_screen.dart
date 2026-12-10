@@ -113,7 +113,7 @@ class _UserList extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.of(context).alert),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.of(context).alertFill),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Löschen'),
           ),

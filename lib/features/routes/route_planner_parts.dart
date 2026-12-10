@@ -111,6 +111,7 @@ class _Results extends StatelessWidget {
               runSpacing: 8,
               children: [
                 FilledButton.tonalIcon(
+                  style: tonalButtonStyle(context),
                   onPressed: () => onAssign(route),
                   icon: const Icon(Icons.event_available),
                   label: const Text('In Einheit übernehmen'),
