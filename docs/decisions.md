@@ -2742,6 +2742,29 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   `GymController` – die gilt erst, wenn der Gym-Reiter geladen hat, und eine Einheit kann auch über die Live-Aktivität
   weiterlaufen.
 
+## 2026-12-10 – Puls auf dem Sperrbildschirm (Verbesserung 21)
+
+- **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App; nur mit gekoppeltem
+  Pulssender und eingeschalteter Live-Aktivität (Gym-Einstellung).
+- **Drosselung:** Live-Aktivitäten werden von iOS bei häufigen Aktualisierungen gebremst, und jede Aktualisierung kostet
+  Akku. Der Puls wird deshalb höchstens alle 5 s neu geschickt und nur bei mindestens 2 bpm Änderung oder einer neuen
+  Zone; fällt der Puls weg (Gurt ab, Verbindung weg), verschwindet er sofort, damit kein alter Wert stehen bleibt.
+- **iOS im Hintergrund:** Ohne den Hintergrundmodus `bluetooth-central` schläft die App bei gesperrtem Bildschirm, und
+  es kommen keine Messwerte mehr – weder für die Live-Aktivität noch für die Aufzeichnung (Verbesserung 20) oder
+  „Pause nach Puls“ (Verbesserung 22). Mit ihm weckt iOS die App für jede Messung. Verbunden ist nur, solange eine
+  Einheit offen ist; sonst ändert der Modus nichts. Die Wiederherstellung durch das System (universal_ble startet sonst
+  beim App-Start einen `CBCentralManager` mit Wiederherstellungskennung) ist mit `UniversalBleCentralStateRestoration`
+  = NO aus: Sie bräuchten wir nur, wenn iOS die beendete App für Bluetooth neu starten soll, und sie verändert den
+  Start (offener Punkt 19).
+- **Android im Hintergrund:** Ein Vordergrunddienst vom Typ `connectedDevice` (`WorkoutPulseService`) zeigt die
+  Mitteilung der laufenden Einheit (gleiche Nummer), solange Dart `tracksHeartRate` meldet; ohne ihn friert Android
+  die App ein. Er startet mit `startService` nur aus dem Vordergrund (Android verbietet den Start aus dem Hintergrund)
+  und prüft vorher die Bluetooth-Erlaubnis (Voraussetzung ab Android 14). Scheitert `startForeground`, beendet er sich
+  ohne Absturz – mit `startForegroundService` wäre das ein Absturz nach wenigen Sekunden. Der bisher deklarierte,
+  ungenutzte Dienst von flutter_local_notifications bleibt unverändert.
+- **Nur mit Live-Aktivität:** Der Dienst braucht eine Mitteilung; ist die Live-Aktivität in den Gym-Einstellungen aus,
+  gibt es keine, und der Puls läuft bei gesperrtem Bildschirm unter Android nicht weiter. So bleibt der Schalter, was er
+  war: keine dauerhafte Mitteilung.
 
 ## 2026-12-10 – Verlauf nur noch „Meine“ und „Freunde“
 

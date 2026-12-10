@@ -267,6 +267,11 @@ Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
    Connect gehen die Werte je Minute dorthin mit; beim ersten Mal fragt das Telefon nach der Erlaubnis für
    Herzfrequenz. Unter einer Minute Messung wird kein Puls gespeichert.
 
+**Bei gesperrtem Bildschirm:** Der Puls steht auch auf dem Sperrbildschirm – in der Live-Aktivität (iPhone, auch in
+der Dynamic Island) bzw. in der Mitteilung der laufenden Einheit (Android). Er wird etwa alle 5 Sekunden aktualisiert.
+Aufzeichnung und „Pause nach Puls“ laufen weiter; unter Android braucht das die Live-Aktivität (*Ich › Training und
+Fitness › Gym*), weil die Mitteilung die App wach hält.
+
 **Pause nach Puls:** Unter *Ich › Training und Fitness › Gym › Pause nach Puls* endet die Satzpause, sobald dein Puls
 unter die Schwelle gesunken ist (frühestens nach 30 Sekunden, spätestens nach der eingestellten Zeit). In der Pause
 steht neben dem Puls „bereit unter …“.

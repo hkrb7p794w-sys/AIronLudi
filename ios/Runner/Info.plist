@@ -80,10 +80,13 @@
 	<!-- Hintergrundabruf (workmanager → BGTaskScheduler); Ortung im Hintergrund nur bei „Route folgen“. -->
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>bluetooth-central</string>
 		<string>fetch</string>
 		<string>location</string>
 		<string>processing</string>
 	</array>
+	<key>UniversalBleCentralStateRestoration</key>
+	<false/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>io.github.hkrb7p794w.coach.refresh</string>

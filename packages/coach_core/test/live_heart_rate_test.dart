@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 void main() {
   pairedSensorTests();
+  lockScreenPulseTests();
 
   group('HeartRateMeasurement.parse', () {
     test('8-Bit-Puls ohne weitere Felder (typischer Brustgurt)', () {
@@ -108,5 +109,42 @@ void pairedSensorTests() {
     expect(PairedHeartRateSensor.fromJson({'id': ''}), isNull);
     expect(PairedHeartRateSensor.fromJson('AA:BB'), isNull);
     expect(PairedHeartRateSensor.fromJson(null), isNull);
+  });
+}
+
+/// Puls für den Sperrbildschirm (Verbesserung 21): gedrosselt, ein Wegfall sofort.
+void lockScreenPulseTests() {
+  group('LockScreenPulse', () {
+    final start = DateTime(2026, 12, 10, 18);
+    DateTime at(int seconds) => start.add(Duration(seconds: seconds));
+
+    test('erster Wert sofort, danach höchstens alle 5 s und nur bei Änderung um 2 bpm', () {
+      final pulse = LockScreenPulse();
+      expect(pulse.update(120, zone: 2, now: at(0)), (bpm: 120, zone: 2));
+      // Innerhalb von 5 s bleibt der alte Wert, auch bei großer Änderung.
+      expect(pulse.update(130, zone: 2, now: at(4)), (bpm: 120, zone: 2));
+      // Nach 5 s: ±1 bpm ist kein neuer Stand (spart Aktualisierungen).
+      expect(pulse.update(121, zone: 2, now: at(5)), (bpm: 120, zone: 2));
+      expect(pulse.update(122, zone: 2, now: at(6)), (bpm: 122, zone: 2));
+      expect(pulse.shown, (bpm: 122, zone: 2));
+      // Die 5 s zählen ab dem letzten gezeigten Wert.
+      expect(pulse.update(140, zone: 3, now: at(10)), (bpm: 122, zone: 2));
+      expect(pulse.update(140, zone: 3, now: at(11)), (bpm: 140, zone: 3));
+    });
+
+    test('Zonenwechsel zählt auch bei kleiner Änderung', () {
+      final pulse = LockScreenPulse()..update(113, zone: 1, now: at(0));
+      expect(pulse.update(114, zone: 2, now: at(5)), (bpm: 114, zone: 2));
+      // Ohne maximale Herzfrequenz keine Zone.
+      final plain = LockScreenPulse()..update(100, now: at(0));
+      expect(plain.update(101, now: at(9)), (bpm: 100, zone: null));
+    });
+
+    test('ohne Puls sofort leer, danach wieder sofort ein Wert', () {
+      final pulse = LockScreenPulse()..update(120, zone: 2, now: at(0));
+      expect(pulse.update(null, now: at(1)), isNull);
+      expect(pulse.shown, isNull);
+      expect(pulse.update(121, zone: 2, now: at(2)), (bpm: 121, zone: 2));
+    });
   });
 }

@@ -31,6 +31,8 @@
     <!-- Laufende Gym-Einheit als dauerhafte Mitteilung (Gegenstück zur Live-Aktivität). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Gym-Einheit mit Pulssender: Bluetooth-Verbindung bei gesperrtem Bildschirm halten (WorkoutPulseService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- „Route folgen“ bei gesperrtem Bildschirm: Ortung als Vordergrunddienst (geolocator). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Hintergrundabruf (WorkManager). -->
@@ -143,6 +145,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Laufende Krafteinheit: Pausentimer und nächster Satz" />
         </service>
+
+        <!-- Gym-Einheit mit Pulssender: hält die App bei gesperrtem Bildschirm wach (Verbesserung 21). -->
+        <service
+            android:name=".WorkoutPulseService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <meta-data
             android:name="flutterEmbedding"
