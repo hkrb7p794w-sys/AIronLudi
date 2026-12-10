@@ -260,8 +260,12 @@ Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
    vom Uhrenmodell ab).
 2. *Ich › Training und Fitness › Pulssender › Suchen*, den Sender antippen. Beim ersten Mal fragt das Telefon nach
    der Erlaubnis für Bluetooth.
-3. In der Live-Einheit steht dann über den Satzknöpfen dein Puls mit Zone. Verbunden wird nur, solange die
-   Live-Einheit offen ist; reißt die Verbindung ab, verbindet die App von selbst neu oder zeigt **Verbinden**.
+3. In der Live-Einheit steht dann über den Satzknöpfen dein Puls mit Zone. Verbunden wird nur, solange eine Einheit
+   offen ist; reißt die Verbindung ab, verbindet die App von selbst neu oder zeigt **Verbinden**.
+4. Beim Beenden speichert die App den Puls mit der Einheit: Durchschnitt, Maximum, Zeit je Zone und Verlauf stehen im
+   Abschluss und später unter *Training › Gym* in der Einheit (Abschnitt **Puls**). Mit Apple Health bzw. Health
+   Connect gehen die Werte je Minute dorthin mit; beim ersten Mal fragt das Telefon nach der Erlaubnis für
+   Herzfrequenz. Unter einer Minute Messung wird kein Puls gespeichert.
 
 Die Zonen richten sich nach deiner maximalen Herzfrequenz: eigener Wert unter *Ich › Training und Fitness › Laufen ›
 Herzfrequenz*, sonst der Wert der Uhr, sonst geschätzt aus dem Alter. Welcher gerade gilt, steht auf der Seite „Pulssender“.

@@ -54,6 +54,8 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
+    <!-- Puls vom Pulssender zur Gym-Einheit (Verbesserung 20). -->
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
 
     <application
         android:label="AIronLudi"

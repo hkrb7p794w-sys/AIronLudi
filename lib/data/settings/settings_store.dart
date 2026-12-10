@@ -109,6 +109,10 @@ abstract final class SettingsKeys {
 
   /// Gekoppelter Pulssender per Bluetooth (`PairedHeartRateSensor`); die Kennung gilt nur auf diesem Telefon.
   static const heartRateSensor = 'bluetooth.heartRateSensor';
+
+  /// Zwischenstand des Pulses der laufenden Gym-Einheit (`HeartRateRecorder`); wie `gym.activeSession` nur für den
+  /// Fall, dass das System die App beendet.
+  static const heartRateRecording = 'bluetooth.heartRateRecording';
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

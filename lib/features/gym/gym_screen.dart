@@ -18,6 +18,7 @@ import '../../ui/tokens.dart';
 import 'active_workout_screen.dart';
 import 'gym_controller.dart';
 import 'gym_export.dart';
+import 'gym_heart_rate_view.dart';
 import 'gym_library.dart';
 import 'gym_providers.dart';
 import 'gym_share_views.dart';

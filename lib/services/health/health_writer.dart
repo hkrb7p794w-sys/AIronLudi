@@ -55,6 +55,33 @@ final class HealthWorkoutWriter implements WorkoutSaving {
       title: session.title,
     );
     if (!saved) throw WorkoutWriterError.notAuthorized;
+    await _saveHeartRate(session);
+  }
+
+  /// Minutenwerte vom Pulssender (Verbesserung 20) als Herzfrequenz. Das Workout ist zu diesem Zeitpunkt schon
+  /// gespeichert; fehlt die Berechtigung oder klappt ein Wert nicht, bleibt es ohne Puls.
+  Future<void> _saveHeartRate(GymSession session) async {
+    final samples = session.heartRate?.samples(session.start) ?? const [];
+    if (samples.isEmpty) return;
+    try {
+      const types = [HealthDataType.HEART_RATE];
+      const access = [HealthDataAccess.WRITE];
+      if (await _health.hasPermissions(types, permissions: access) != true &&
+          !await _health.requestAuthorization(types, permissions: access)) {
+        return;
+      }
+      for (final sample in samples) {
+        await _health.writeHealthData(
+          value: sample.bpm.toDouble(),
+          unit: HealthDataUnit.BEATS_PER_MINUTE,
+          type: HealthDataType.HEART_RATE,
+          startTime: sample.at,
+          endTime: sample.at,
+        );
+      }
+    } on Object {
+      // Puls ist eine Zugabe; das Workout steht.
+    }
   }
 }
 
