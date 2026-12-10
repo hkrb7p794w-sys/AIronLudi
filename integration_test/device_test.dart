@@ -21,7 +21,17 @@ void main() {
 
   testWidgets('Erster Start, Einrichtung, alle Reiter, Datensicherung, Demo mit Benutzerwechsel', (tester) async {
     step('Start');
+    final testHandler = FlutterError.onError;
     await app.main();
+    // `main` setzt eine eigene Fehlerbehandlung (Fehlerprotokoll) und ersetzt damit die des Testgerüsts. Ein
+    // Fehlschlag des Tests selbst (z. B. „Nicht erschienen: …“) blieb dann ohne Meldung und der Lauf hing bis zum
+    // Zeitlimit. Solche Fehlschläge gehen daher zusätzlich an das Testgerüst; alle anderen Fehler wie bisher nur an
+    // die App.
+    final appHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      appHandler?.call(details);
+      if (details.library == 'Flutter test framework') testHandler?.call(details);
+    };
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
     await waitFor(tester, find.text('Weiter'), timeout: const Duration(seconds: 60));
     await shot(binding, tester, '00-einrichtung');
