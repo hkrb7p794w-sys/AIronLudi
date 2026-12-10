@@ -13,6 +13,7 @@ final class FinishedWorkout {
     this.share,
     this.shareKeys = const [],
     this.shareText,
+    this.heartRate,
   });
 
   final String title;
@@ -37,6 +38,9 @@ final class FinishedWorkout {
 
   /// Text mit Link für „Teilen …“ über das System (`GymShareText`).
   final String? shareText;
+
+  /// Puls vom Pulssender (Verbesserung 20).
+  final HeartRateSummary? heartRate;
 }
 
 /// Abfragen ohne Zustandsänderung: Vorbelegung, Aufwärmen, letzte Leistungen, Live-Aktivität, Verlauf.

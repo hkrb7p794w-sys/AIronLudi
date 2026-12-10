@@ -14,6 +14,7 @@ import '../../ui/tokens.dart';
 import '../social/social_views.dart';
 import 'exercise_picker.dart';
 import 'gym_controller.dart';
+import 'gym_heart_rate_view.dart';
 import 'gym_library.dart';
 import 'gym_share_views.dart';
 import 'muscle_views.dart';

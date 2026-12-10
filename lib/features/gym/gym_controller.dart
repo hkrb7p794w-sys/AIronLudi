@@ -100,6 +100,9 @@ final class GymController extends ChangeNotifier {
   /// Laufende Stoppuhr einer Halteübung: Satz und Startzeit.
   ({String exercise, int set, DateTime start})? hold;
 
+  /// Puls der Einheit beim Beenden (Verbesserung 20); gesetzt vom Provider, wenn ein Pulssender gekoppelt sein kann.
+  Future<HeartRateSummary?> Function(GymSession session)? heartRateFor;
+
   /// Pause, die bei abgeschaltetem Automatismus auf „Pause starten“ wartet.
   int? pendingRest;
 
@@ -723,6 +726,8 @@ final class GymController extends ChangeNotifier {
     if (syncsGarmin) session.garmin = GarminLink(status: GarminLinkStatus.pending, updatedAt: time);
     isSaving = true;
     notifyListeners();
+    // Puls der Einheit; ein Fehler dabei darf das Speichern nicht verhindern.
+    session.heartRate = await heartRateFor?.call(session).catchError((Object _) => null);
     try {
       await repository.save(session);
     } on Object catch (error) {
@@ -747,6 +752,7 @@ final class GymController extends ChangeNotifier {
       share: WorkoutShare.gym(session, records: records, now: time)..detail = WorkoutDetail.gymDetail(session),
       shareKeys: ['g${session.id}'],
       shareText: GymShareText.session(session, custom: gym.customExercises, now: time),
+      heartRate: session.heartRate,
     );
     finished = summary;
     _resetFlow();

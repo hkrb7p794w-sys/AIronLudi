@@ -26,6 +26,7 @@ export 'src/coach/chat_context.dart';
 export 'src/coach/coaching_note.dart';
 export 'src/coach/daily_strain.dart';
 export 'src/coach/fitness_form.dart';
+export 'src/coach/heart_rate_recording.dart';
 export 'src/coach/heart_rate_strain.dart';
 export 'src/coach/heart_rate_zones.dart';
 export 'src/coach/hrv_trend.dart';

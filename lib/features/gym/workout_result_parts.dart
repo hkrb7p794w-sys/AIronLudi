@@ -188,6 +188,12 @@ class WorkoutResultView extends StatelessWidget {
             leading: Icon(change >= 0 ? Icons.north_east : Icons.south_east),
             title: Text('${change.abs()} % ${change >= 0 ? 'mehr' : 'weniger'} Volumen als beim letzten Mal'),
           ),
+        if (finished.heartRate case final heartRate?) ...[
+          const SizedBox(height: 12),
+          Text('Puls', style: heading),
+          const SizedBox(height: 8),
+          GymHeartRateView(summary: heartRate),
+        ],
         if (finished.records.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text('Bestleistungen', style: heading),

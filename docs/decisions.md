@@ -2698,3 +2698,30 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Noch nicht:** Puls auf dem Sperrbildschirm (Live-Aktivität bzw. Benachrichtigung) und Puls in der gespeicherten
   Einheit (`GymSession`, Health). Beides baut auf dem Monitor auf und ist als nächster Schritt vorgemerkt. Mit echten
   Sendern lässt sich das nur am Gerät prüfen (Label `device-test`; der Gerätetest koppelt keinen Sender).
+
+## 2026-12-10 – Puls in der Gym-Einheit (Verbesserung 20)
+
+- **Freigabe:** Der Nutzer hat am 10.12.2026 alle Punkte freigegeben, die der Agent für verbesserungswürdig hält.
+  Neue Funktion, nicht aus der Swift-App.
+- **Aufzeichnung solange die Einheit offen ist:** Abweichend von Verbesserung 15 („nur solange die Live-Einheit
+  angezeigt wird“) hält `GymHeartRateRecording` die Verbindung, solange eine Einheit offen und ein Sender gekoppelt ist –
+  sonst fehlte der Puls, sobald man zwischendurch in den Plan oder die Ernährung wechselt. Im Hintergrund trennt iOS
+  ohne Hintergrundmodus weiterhin (das ist Punkt 21); die Lücke zählt dann nicht.
+- **Zeitgewichtet, ohne Einzelwerte:** Ein Wert gilt bis zum nächsten, höchstens 5 s (Sender setzt aus); meldet der
+  Monitor keinen gültigen Wert mehr (Verbindung weg, kein Hautkontakt), zählt der letzte noch 1 s. Gespeichert werden
+  Zeit je Schlagzahl und Summen je Minute, nicht jede Sekunde: Durchschnitt und Zonen werden erst beim Beenden mit der
+  dann gültigen HFmax berechnet, und der Zwischenstand bleibt auch bei zwei Stunden klein. Weniger als eine Minute
+  Messung ergibt keinen Puls; Minuten mit weniger als 10 s Messung bleiben im Verlauf leer.
+- **Datenformat:** neues optionales Feld `heartRate` in `GymSession` (`averageBpm`, `maximumBpm`, `seconds`,
+  `maxHeartRate`, `zoneSeconds` mit Index 0 = unter Zone 1, `minutes`). Ältere Einheiten und die Swift-App (ignoriert
+  unbekannte Schlüssel) bleiben kompatibel; ein unlesbares Feld macht die Einheit nicht unlesbar, sie gilt dann als
+  ohne Puls. Der Zwischenstand `bluetooth.heartRateRecording` ist wie der Sender kein `coach.*`-Schlüssel und kommt
+  nicht in die Sicherung.
+- **Zonen in der Anzeige:** Der Balken zeigt die Anteile der Zonen 1–5 an der Zeit in Zonen (wie bei Aktivitäten der
+  Uhr); die Zeit unter Zone 1 – im Gym vor allem Satzpausen – steht als eigener Satz darunter, sonst wäre der Balken von
+  Pausen dominiert.
+- **Health:** Nach dem Workout gehen die Minutenwerte als Herzfrequenz-Proben (Mitte der Minute) an Apple Health bzw.
+  Health Connect. Eigene Berechtigung (Android `WRITE_HEART_RATE`, iOS fragt beim ersten Mal); fehlt sie oder klappt
+  ein Wert nicht, bleibt das Workout ohne Puls – der Status meldet trotzdem „eingetragen“. Garmin bekommt den Puls
+  nicht: Die Uhr zeichnet ihn selbst auf, wenn sie die Einheit mitschreibt.
+

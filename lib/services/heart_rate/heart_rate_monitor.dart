@@ -88,6 +88,10 @@ class HeartRateMonitor extends ChangeNotifier {
     return latest.beatsPerMinute;
   }
 
+  /// Empfangszeit des Werts in [beatsPerMinute]; `null`, wenn es keinen gültigen gibt. Unterscheidet einen neuen Wert
+  /// vom gleichen Wert in einer anderen Benachrichtigung (Verbindungsstatus).
+  DateTime? get measuredAt => beatsPerMinute == null ? null : _latestAt;
+
   /// Verbunden, aber der Sender meldet keinen Hautkontakt oder keinen Schlag (Gurt nicht angelegt).
   bool get waitsForContact =>
       _state == HeartRateLinkState.connected && (_latest == null || !_isFresh || !_latest!.isUsable);

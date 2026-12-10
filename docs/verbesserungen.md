@@ -10,7 +10,8 @@ nach unten, eine PR je Punkt (kleine Punkte am selben Screen zusammen), nach den
 25.11.2026, dazu Durchsicht von Heute, Verlauf, Ernährung, Ich, Start/Rückkehr und Hintergrundabruf im Code.
 
 **Freigabe nötig** steht bei Punkten, die sichtbares Verhalten, Regeln, Datenformate oder Abhängigkeiten ändern. Sie
-bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umgesetzt.
+bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umgesetzt. Am 10.12.2026 hat der Nutzer alle
+Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und weitere).
 
 | # | Punkt | Art | Aufwand | Stand |
 |---|---|---|---|---|
@@ -33,11 +34,11 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 17 | Zeile „Pulssender“ zeigt den Sender erst nach erneutem Öffnen | Fehler | S | erledigt (mit 15) |
 | 18 | Gerätetest nach jedem Merge, Zeitlimit und Simulator-Protokoll | Tests | S | erledigt |
 | 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
-| 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | **Freigabe nötig** |
-| 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | **Freigabe nötig** |
-| 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | **Freigabe nötig** |
-| 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | **Freigabe nötig** |
-| 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | **Freigabe nötig** |
+| 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
+| 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | offen (freigegeben 10.12.2026) |
+| 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | offen (freigegeben 10.12.2026) |
+| 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | offen (freigegeben 10.12.2026) |
+| 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | offen (freigegeben 10.12.2026) |
 
 ---
 
@@ -260,10 +261,18 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
   dem Bau nie mit der App; keine Zeile der App im Protokoll. Ursache unbekannt (Absturz beim Start oder Werkzeug).
 - **Vorgehen:** Mit dem Protokoll aus Punkt 18 beim nächsten Hänger die Ursache suchen.
 
-## 20.–24. Freigabe nötig
+## 20. Puls in der gespeicherten Gym-Einheit – erledigt
 
-- **20. Puls in der gespeicherten Gym-Einheit:** Ø- und Maximalpuls, Zeit je Zone; im Verlauf und an Apple Health bzw.
-  Health Connect. Neue optionale Felder in `GymSession`, Sicherung bleibt lesbar.
+- **Umsetzung:** Mit gekoppeltem Pulssender zeichnet die App den Puls auf, solange eine Einheit offen ist – auch wenn
+  die Live-Einheit gerade nicht angezeigt wird. Beim Beenden kommen Durchschnitt, Maximum, gemessene Zeit, Zeit je Zone
+  und der Durchschnitt je Minute in die Einheit (neues optionales Feld `heartRate`). Anzeige im Abschluss und in der
+  gespeicherten Einheit (Abschnitt „Puls“ mit Zonenbalken und Verlauf); an Apple Health bzw. Health Connect gehen die
+  Minutenwerte als Herzfrequenz zum Workout.
+- **Robust:** Zwischenstand alle 30 s auf dem Gerät (übersteht einen Neustart der App); Lücken ohne Puls zählen nicht;
+  weniger als eine Minute Messung speichert keinen Puls; ein Fehler beim Puls verhindert weder Speichern noch Health.
+
+## 21.–24. Freigegeben am 10.12.2026, offen
+
 - **21. Puls auf dem Sperrbildschirm:** Live-Aktivität (iOS) bzw. Mitteilung (Android). Braucht Bluetooth im Hintergrund
   (iOS-Hintergrundmodus `bluetooth-central`), also mehr Akku und eine weitere Berechtigung.
 - **22. Pause nach Puls:** Der Pausen-Timer meldet „bereit“, sobald der Puls unter eine Schwelle fällt; als Option neben

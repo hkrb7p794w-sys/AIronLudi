@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../coach/heart_rate_recording.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
@@ -295,6 +296,7 @@ final class GymSession {
     this.end,
     required this.exercises,
     this.garmin,
+    this.heartRate,
   }) : id = id ?? newUuid();
 
   String id;
@@ -306,6 +308,9 @@ final class GymSession {
 
   /// Abgleich mit Garmin; fehlt bei älteren Einheiten.
   GarminLink? garmin;
+
+  /// Puls vom Pulssender (Live-Puls); fehlt ohne gekoppelten Sender und bei älteren Einheiten.
+  HeartRateSummary? heartRate;
 
   /// Kalendertag in der Zeitzone des Geräts.
   CalendarDay get day => CalendarDay.fromDate(start.toLocal());
@@ -324,6 +329,7 @@ final class GymSession {
     end: end,
     exercises: [for (final exercise in exercises) exercise.copy()],
     garmin: garmin,
+    heartRate: heartRate,
   );
 
   Map<String, Object?> toJson() => {
@@ -334,6 +340,7 @@ final class GymSession {
     if (end case final end?) 'end': swiftDateToJson(end),
     'exercises': [for (final exercise in exercises) exercise.toJson()],
     'garmin': ?garmin?.toJson(),
+    'heartRate': ?heartRate?.toJson(),
   };
 
   static GymSession? fromJson(Object? json) {
@@ -359,6 +366,8 @@ final class GymSession {
       end: end,
       exercises: exercises,
       garmin: garmin,
+      // Neues Feld der Flutter-App: unlesbar = ohne Puls, die Einheit selbst bleibt erhalten.
+      heartRate: HeartRateSummary.fromJson(json['heartRate']),
     );
   }
 
@@ -371,7 +380,8 @@ final class GymSession {
       other.start.isAtSameMomentAs(start) &&
       other.end?.microsecondsSinceEpoch == end?.microsecondsSinceEpoch &&
       _listEquals(other.exercises, exercises) &&
-      other.garmin == garmin;
+      other.garmin == garmin &&
+      other.heartRate == heartRate;
 
   @override
   int get hashCode => Object.hash(
@@ -382,6 +392,7 @@ final class GymSession {
     end?.microsecondsSinceEpoch,
     Object.hashAll(exercises),
     garmin,
+    heartRate,
   );
 
   @override

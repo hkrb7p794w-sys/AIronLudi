@@ -96,6 +96,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               if (_message case final message?) ListTile(title: Text(message, style: AppText.footnote(context))),
             ],
           ),
+          if (session.heartRate case final heartRate?) GymHeartRateSection(summary: heartRate),
           if (connect.isLoggedIn) _garminSection(connect),
           for (final exercise in session.exercises)
             FormSection(
