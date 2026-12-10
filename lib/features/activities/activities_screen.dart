@@ -545,11 +545,9 @@ class _Empty extends StatelessWidget {
       children: [
         Icon(Icons.directions_run, size: 44, color: color),
         Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: color),
-        ),
+        // Text in Grundfarbe: Er steht ohne Karte auf dem Verlauf des Hintergrunds, dort reicht die gedämpfte Farbe
+        // nicht überall für 4,5 : 1 (unter „Meine“ 4,38 : 1).
+        Text(text, textAlign: TextAlign.center),
       ],
     ),
   );

@@ -2755,3 +2755,5 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   seines Beitrags. Diese dezente Zeile steht jetzt unter „Meine“ beim Training (`SocialTimeline.postFor`, gleiche
   Zuordnung wie `merge`); antippen öffnet den Beitrag. Ohne Konto oder ohne Reaktionen bleibt „Meine“ unverändert.
 - Die Begrenzung auf 300 eigene Trainings unter „Alle“ (`ActivitiesScreen.ownLimit`) entfällt mit der Ansicht.
+- Der leere Verlauf („Noch keine Aktivitäten“) steht jetzt unter „Meine“ weiter unten auf dem Hintergrundverlauf; der
+  Text in gedämpfter Farbe kam dort nur auf 4,38 : 1 (`test/a11y`). Er steht jetzt in der Grundfarbe.
