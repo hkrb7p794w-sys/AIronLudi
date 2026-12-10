@@ -235,7 +235,7 @@ Woche. **Nachher:** eine Woche, Tage als Zeilen, je Tag alle Einheiten (Quelle a
 
 **Vorher** (`02-aktivitaeten-lang.png`): flache Liste über Wochen hinweg, oben eine Werbekarte für Freunde.
 **Nachher:** Kopf mit 4 Kacheln (Woche: Zeit, Belastung, Kraft-Sätze, Distanz) → Abschnitte je Woche mit Summe →
-Aktivitäten. Filter: Alle · Meine · Freunde · Sportart. Unten „Auswertungen“: Trends, Erholung, Herzfrequenz, Schlaf,
+Aktivitäten. Filter: Meine · Freunde · Sportart (seit 10.12.2026 ohne „Alle“). Unten „Auswertungen“: Trends, Erholung, Herzfrequenz, Schlaf,
 Fitness & Form, Wochenbericht, Gesundheit.
 
 ### 6.4 Ernährung

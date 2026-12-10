@@ -17,10 +17,10 @@ void main() {
     await back(tester);
 
     step('Meine mit Filter');
-    await tester.tap(find.text('Meine'));
-    await settle(tester);
-    await tester.tap(find.text('4 Wochen'));
-    await settle(tester);
+    // Nur noch „Meine“ (Standard) und „Freunde“; „Alle“ gibt es nicht mehr.
+    expect(find.text('Alle'), findsNothing);
+    // Nach dem Öffnen der Aktivität steht die Liste weiter unten: Zeitraum wieder in die Sicht holen.
+    await tapText(tester, '4 Wochen');
     expect(find.textContaining('KW '), findsWidgets);
     await tester.tap(find.text('Freunde'));
     await settle(tester);

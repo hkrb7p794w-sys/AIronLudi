@@ -67,7 +67,7 @@ abstract final class SocialTimeline {
     for (final entry in entries) {
       final when = date(entry);
       if (oldest != null && when.isBefore(oldest)) continue;
-      final post = keys(entry).map((key) => shared[key]).nonNulls.map((id) => byID[id]).nonNulls.firstOrNull;
+      final post = postFor(entry, posts: byID, shared: shared);
       if (post != null) used.add(post.id);
       items.add(TimelineItem(id: entry.id, date: when, entry: entry, post: post));
     }
@@ -80,6 +80,13 @@ abstract final class SocialTimeline {
       return b.date.compareTo(a.date);
     });
   }
+
+  /// Eigener Beitrag zu einem Training (für dessen Reaktionen im Verlauf „Meine“). [posts]: Beiträge nach ID.
+  static SocialPost? postFor(
+    FeedEntry entry, {
+    required Map<String, SocialPost> posts,
+    required Map<String, String> shared,
+  }) => keys(entry).map((key) => shared[key]).nonNulls.map((id) => posts[id]).nonNulls.firstOrNull;
 
   /// Trainings, die „automatisch teilen“ jetzt teilt: nach dem Einschalten begonnen, höchstens drei Tage alt, noch
   /// nicht geteilt. Älteste zuerst, damit der Feed die richtige Reihenfolge behält; begrenzt je Durchlauf.

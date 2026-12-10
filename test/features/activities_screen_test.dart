@@ -1,4 +1,4 @@
-// Aktivitäten: Reiter mit Alle/Meine/Freunde, Filter, Detailseite; „Nach dem Training“ auf Heute.
+// Verlauf: Meine/Freunde, Filter, Detailseite; „Nach dem Training“ auf Heute.
 import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
@@ -57,8 +57,6 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Meine'));
-    await tester.pumpAndSettle();
 
     expect(find.text('Lauf 0'), findsOneWidget);
     expect(find.textContaining('KW '), findsWidgets);
@@ -110,7 +108,10 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(find.byType(ActivitiesScreen), findsOneWidget);
-    // „Alle“: eigene Trainings auch ohne Konto, nach Wochen; der Hinweis auf Freunde steht nur unter „Freunde“.
+    // Standard „Meine“, „Alle“ gibt es nicht mehr (zu unübersichtlich); der Hinweis auf Freunde steht nur unter
+    // „Freunde“.
+    expect(find.text('Alle'), findsNothing);
+    expect(find.text('Meine'), findsOneWidget);
     expect(find.text('Morgenlauf'), findsOneWidget);
     expect(find.textContaining('KW '), findsWidgets);
     expect(find.text('Mit Freunden wird daraus ein Feed'), findsNothing);

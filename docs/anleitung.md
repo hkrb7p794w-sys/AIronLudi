@@ -143,7 +143,7 @@ von Hand: denselben Link wieder öffnen.
 |---|---|
 | **Heute** | Erholung, Belastung, „Jetzt dran“ (Wochen-, Saison- und Ausdauerplan), Ernährung heute, KI-Empfehlungen |
 | **Plan** | Woche, Ausdauerplan, Gym, Routen, Verpflegung (Fuel Planner), Saison |
-| **Verlauf** | Aktivitäten nach Wochen (Alle · Meine · Freunde); oben rechts **Auswertungen**: Gesundheit, Erholung, Herzfrequenz, Trends, Schlaf, Fitness & Form, Wochenbericht |
+| **Verlauf** | Aktivitäten nach Wochen (Meine · Freunde); oben rechts **Auswertungen**: Gesundheit, Erholung, Herzfrequenz, Trends, Schlaf, Fitness & Form, Wochenbericht |
 | **Ernährung** | Tag, Erfassen, Rezepte, Verpflegung, Woche, Gewicht |
 | **Ich** | Benutzer, Konto, Freunde & Liga, KI, alle Einstellungen; unter *Technik* auch „Demo ansehen“ |
 

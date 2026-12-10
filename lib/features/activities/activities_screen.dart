@@ -28,8 +28,8 @@ import '../training/training_screen.dart';
 import 'activity_detail_screen.dart';
 import 'activity_parts.dart';
 
+/// „Alle“ (eigene und Freunde gemischt) entfällt seit 10.12.2026: zu unübersichtlich (`docs/decisions.md`).
 enum ActivitiesScope {
-  all('Alle'),
   mine('Meine'),
   friends('Freunde');
 
@@ -38,16 +38,12 @@ enum ActivitiesScope {
   final String label;
 }
 
-/// Reiter „Aktivitäten“: eigene Trainings und die Beiträge der Freunde in einer Liste, neueste oben. „Meine“ ist der
-/// vollständige eigene Verlauf mit Suche und Filter, „Freunde“ nur deren Beiträge (Port von `ActivitiesView`).
+/// Reiter „Verlauf“: „Meine“ ist der vollständige eigene Verlauf mit Suche und Filter (Reaktionen der Freunde unter
+/// geteilten Trainings), „Freunde“ nur deren Beiträge, neueste oben (Port von `ActivitiesView`).
 class ActivitiesScreen extends ConsumerStatefulWidget {
-  const ActivitiesScreen({super.key, this.initialScope = ActivitiesScope.all});
+  const ActivitiesScreen({super.key, this.initialScope = ActivitiesScope.mine});
 
-  /// „Alle Aktivitäten“ aus der Wochenübersicht öffnet direkt „Meine“.
   final ActivitiesScope initialScope;
-
-  /// So viele eigene Trainings stehen höchstens unter „Alle“; der ganze Verlauf steht unter „Meine“.
-  static const ownLimit = 300;
 
   /// Zählt, wie oft der Feed neu gerechnet wurde (Test: nicht bei jedem Tastendruck).
   @visibleForTesting
@@ -277,9 +273,8 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
             child: RefreshIndicator(
               onRefresh: _refresh,
               child: switch (_scope) {
-                ActivitiesScope.mine => _mine(settings),
-                ActivitiesScope.all => _timeline(social, friendsOnly: false),
-                ActivitiesScope.friends => _timeline(social, friendsOnly: true),
+                ActivitiesScope.mine => _mine(settings, social),
+                ActivitiesScope.friends => _friends(social),
               },
             ),
           ),
@@ -316,10 +311,20 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     return (entries, weeks);
   }
 
-  Widget _mine(CoachSettings settings) {
+  Widget _mine(CoachSettings settings, SocialService social) {
     final all = _feed(settings);
     final (entries, weeks) = _filtered(all);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    // Eigene geteilte Trainings: Reaktionen und Kommentare der Freunde als dezente Zeile unter der Aktivität.
+    final ownPosts = social.isAvailable
+        ? {
+            for (final post in social.feed)
+              if (post.mine) post.id: post,
+          }
+        : const <String, SocialPost>{};
+    final shared = ownPosts.isEmpty
+        ? const <String, String>{}
+        : SharedPostStore(ref.read(settingsStoreProvider)).load();
     // Wochen erst beim Hineinscrollen bauen: mit „Jahr“ oder „Alles“ sind das schnell Tausende Zeilen.
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -379,10 +384,26 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               header: weeks[index].header,
               children: [
                 for (final entry in weeks[index].entries)
-                  FeedRow(entry: entry, onTap: entry.activity != null || entry.gym != null ? () => _open(entry) : null),
+                  _ownRow(entry, SocialTimeline.postFor(entry, posts: ownPosts, shared: shared)),
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ownRow(FeedEntry entry, SocialPost? post) {
+    final row = FeedRow(entry: entry, onTap: entry.activity != null || entry.gym != null ? () => _open(entry) : null);
+    if (post == null || (post.reactions == 0 && post.comments == 0)) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        // Bündig mit dem Titel: Abstand der Zeile (16) + Symbol (32) + Lücke (12).
+        Padding(
+          padding: const EdgeInsets.fromLTRB(60, 0, 16, 6),
+          child: ReactionSummary(post: post),
         ),
       ],
     );
@@ -426,30 +447,16 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     ],
   );
 
-  Widget _timeline(SocialService social, {required bool friendsOnly}) {
-    final List<TimelineItem> items;
-    if (friendsOnly) {
-      items = SocialTimeline.merge(
-        entries: const [],
-        posts: [
-          for (final post in social.feed)
-            if (!post.mine) post,
-        ],
-        shared: const {},
-      );
-    } else {
-      final entries = ActivityFeed.entries(
-        activities: _activities.take(ActivitiesScreen.ownLimit).toList(),
-        gym: [for (final record in _gym.take(ActivitiesScreen.ownLimit)) GymItem.fromSession(record.session)],
-      );
-      final oldest = social.isAvailable && social.hasMore ? social.feed.lastOrNull?.date : null;
-      items = SocialTimeline.merge(
-        entries: entries,
-        posts: social.isAvailable ? social.feed : const [],
-        shared: SharedPostStore(ref.read(settingsStoreProvider)).load(),
-        oldest: oldest,
-      );
-    }
+  /// Nur Beiträge der Freunde, neueste oben, mit Wochen-Zwischenüberschrift (ohne Summen: die gelten nur für eigene).
+  Widget _friends(SocialService social) {
+    final items = SocialTimeline.merge(
+      entries: const [],
+      posts: [
+        for (final post in social.feed)
+          if (!post.mine) post,
+      ],
+      shared: const {},
+    );
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return NotificationListener<ScrollEndNotification>(
       onNotification: (notification) {
@@ -460,8 +467,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // Werbung für Freunde nur im Filter „Freunde“, nicht über den eigenen Aktivitäten.
-          if (!social.isAvailable && friendsOnly)
+          if (!social.isAvailable)
             FormSection(
               children: [
                 ListTile(
@@ -492,32 +498,20 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           if (_showsShareHint(social)) _shareHint(),
           if (items.isEmpty && !social.isLoading)
             _Empty(
-              title: friendsOnly ? 'Noch nichts von Freunden' : 'Noch keine Aktivitäten',
-              text: friendsOnly
-                  ? 'Hier erscheint, was deine Freunde teilen. Freunde findest du über den Benutzernamen.'
-                  : 'Deine Trainings von Uhr und Gym erscheinen hier, dazu alles, was deine Freunde teilen.',
+              title: 'Noch nichts von Freunden',
+              text: 'Hier erscheint, was deine Freunde teilen. Freunde findest du über den Benutzernamen.',
               color: secondary,
             ),
-          for (final (index, item) in items.indexed) ...[
-            // Wochen-Zwischenüberschrift (Roast Stufe 4 / PR 21).
-            if (index == 0 || _monday(items[index - 1].date) != _monday(item.date))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Text(
-                  FeedWeek.timelineHeader(_monday(item.date), items).toUpperCase(),
-                  style: LiquidText.sectionHeader(context),
-                ),
-              ),
-            if (item.entry case final entry?) ...[
-              FeedRow(entry: entry, onTap: entry.activity != null || entry.gym != null ? () => _open(entry) : null),
-              // Eigener geteilter Beitrag: nur eine dezente Zeile, wenn Freunde reagiert oder kommentiert haben.
-              if (item.post case final post?)
+          for (final (index, item) in items.indexed)
+            if (item.post case final post?) ...[
+              if (index == 0 || _monday(items[index - 1].date) != _monday(item.date))
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(60, 0, 8, 4),
-                  child: ReactionSummary(post: post),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    FeedWeek.timelineHeader(_monday(item.date), items).toUpperCase(),
+                    style: LiquidText.sectionHeader(context),
+                  ),
                 ),
-              const Divider(height: 1, indent: 60),
-            ] else if (item.post case final post?) ...[
               InkWell(
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostDetailScreen(post: post))),
@@ -525,7 +519,6 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               ),
               const Divider(height: 1),
             ],
-          ],
           if (social.isLoading)
             const Padding(
               padding: EdgeInsets.all(16),
