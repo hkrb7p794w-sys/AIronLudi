@@ -265,7 +265,7 @@ enum GymWidgetFocus: String, AppEnum {
 
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Anzeige"
   static let caseDisplayRepresentations: [GymWidgetFocus: DisplayRepresentation] = [
-    .next: "Nächstes Training",
+    .next: "Nächste Einheit",
     .last: "Letzte Einheit",
     .week: "Wochenfortschritt",
   ]
@@ -367,7 +367,7 @@ struct HealthHomeWidget: Widget {
         .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Health")
-    .description("Body Battery, Schlaf, HRV, Recovery, Ruhepuls oder Stress der letzten Nacht.")
+    .description("Body Battery, Schlaf, HRV, Erholung, Ruhepuls oder Stress der letzten Nacht.")
     .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -385,7 +385,7 @@ struct GymHomeWidget: Widget {
         .widgetBackground(entry.config.style)
     }
     .configurationDisplayName("Gym")
-    .description("Nächstes Training, letzte Einheit oder Wochenfortschritt.")
+    .description("Nächste Einheit, letzte Einheit oder Wochenfortschritt.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
   }
 }

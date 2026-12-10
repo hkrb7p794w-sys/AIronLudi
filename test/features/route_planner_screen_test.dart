@@ -384,7 +384,8 @@ void main() {
     expect(find.textContaining('Training › Strecken'), findsOneWidget);
     expect(find.text('In Garmin Connect öffnen'), findsOneWidget);
     expect(store.routes.single.garminCourseID, 42);
-    Navigator.of(tester.element(find.text('Garmin'))).pop();
+    // Das Blatt ist nach unten gescrollt (Ergebnis unter dem Knopf): Kontext über den sichtbaren Text.
+    Navigator.of(tester.element(find.text('In Garmin Connect öffnen'))).pop();
     await tester.pumpAndSettle();
 
     // Von Hand abschließen: ins Archiv, nicht mehr „für heute“.

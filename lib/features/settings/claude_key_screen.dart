@@ -9,7 +9,7 @@ import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'claude_key_controller.dart';
 
-/// Einstellungen › KI › Eigener Claude-Key: eigenen Anthropic-API-Key hinterlegen, prüfen, ein- und ausschalten,
+/// Ich › KI und Automatisierung › Eigener Claude-Key: eigenen Anthropic-API-Key hinterlegen, prüfen, ein- und ausschalten,
 /// Modelle wählen, löschen. Ohne aktiven Key läuft die KI wie bisher über die Anbieter des Workers.
 class ClaudeKeyScreen extends ConsumerStatefulWidget {
   const ClaudeKeyScreen({super.key});
@@ -108,7 +108,7 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                           ListTile(
                             leading: Icon(Icons.info_outline, color: colors.caution, semanticLabel: 'Hinweis'),
                             title: const Text(
-                              'Zuerst den KI-Worker einrichten (Einstellungen › Technik › KI-Worker): Der eigene Key '
+                              'Zuerst den KI-Worker einrichten (Ich › Technik › KI-Worker): Der eigene Key '
                               'läuft über ihn.',
                             ),
                           ),
@@ -164,7 +164,7 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                       footer:
                           'Listenpreis je Million Tokens (Eingabe/Ausgabe): Haiku 0,10/0,50 \$, Sonnet 2/10 \$, '
                           'Opus 4/20 \$. Eine typische Anfrage kostet mit Haiku rund 0,1 Cent, mit Opus etwa 2 bis 5 '
-                          'Cent. Was angefallen ist, steht unter KI › Anbieter und Nutzung.',
+                          'Cent. Was angefallen ist, steht unter Ich › KI und Automatisierung › KI-Anbieter und Nutzung.',
                       children: [
                         for (final tier in ClaudeTaskTier.values)
                           MenuPickerTile<ClaudeModel>(

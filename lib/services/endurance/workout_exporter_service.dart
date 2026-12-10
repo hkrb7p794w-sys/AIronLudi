@@ -74,7 +74,8 @@ final class WorkoutExporterService {
   /// So viele Tage im Voraus hält der automatische Abgleich den Garmin-Kalender aktuell.
   static const syncDays = 14;
 
-  static const loginHint = 'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Einstellungen › Garmin).';
+  static const loginHint =
+      'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).';
 
   bool get canSend => _isLoggedIn();
 

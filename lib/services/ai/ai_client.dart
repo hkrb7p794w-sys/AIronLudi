@@ -68,7 +68,7 @@ sealed class AIClientError implements Exception {
   /// Eigener Claude-Key soll genutzt werden, ist aber nicht hinterlegt.
   static const claudeKeyMissing = _AIPlain(
     'claudeKeyMissing',
-    'Kein eigener Claude-Key hinterlegt (Einstellungen › KI › Eigener Claude-Key).',
+    'Kein eigener Claude-Key hinterlegt (Ich › KI und Automatisierung › Eigener Claude-Key).',
   );
 
   /// Der Worker hat die Anfrage nicht an Claude gegeben (ältere Worker-Version ohne eigene Keys).
@@ -80,7 +80,7 @@ sealed class AIClientError implements Exception {
   /// Die Sitzung des Kontos gilt nicht mehr (abgemeldet, Passwort geändert, abgelaufen).
   static const signedOut = _AIPlain(
     'signedOut',
-    'Deine Anmeldung gilt nicht mehr. Bitte unter Einstellungen › Konto neu anmelden.',
+    'Deine Anmeldung gilt nicht mehr. Bitte unter Ich › Konto neu anmelden.',
   );
 
   /// [code]: Fehlercode des Workers (z. B. `claude_billing`), sofern er einen mitschickt.

@@ -54,7 +54,7 @@ abstract final class ActivityDetails {
       row('Zeit', activity.durationSeconds, duration),
       row(speedLabel(sport), activity.averageSpeed, (value) => speed(value, sport)),
       row('Ø Herzfrequenz', activity.averageHeartRate, bpm),
-      row('Kalorien', activity.calories, (value) => '${value.round()} kcal'),
+      row('Kalorien', activity.calories, (value) => '${GermanFormat.grouped(value)} kcal'),
       row('Anstieg', activity.elevationGain, meters),
     ]);
     add('Zeit', [
@@ -112,7 +112,7 @@ abstract final class ActivityDetails {
       row('VO2max', activity.vo2Max, GermanFormat.decimal),
     ]);
     add('Sonstiges', [
-      row('Aktive Kalorien', activity.activeKilocalories, (value) => '${value.round()} kcal'),
+      row('Aktive Kalorien', activity.activeKilocalories, (value) => '${GermanFormat.grouped(value)} kcal'),
       if (activity.minTemperature case final value?) DetailRow('Min. Temperatur', '${value.round()} °C'),
       if (activity.maxTemperature case final value?) DetailRow('Max. Temperatur', '${value.round()} °C'),
       row('Runden', activity.lapCount, rounded),

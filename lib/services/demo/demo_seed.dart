@@ -1,4 +1,4 @@
-// Demo-Daten für den Demo-Modus (Ich › Technik › Demo ansehen) und den Screenshot-Prüfstand: eine erfundene Person
+// Demo-Daten für den Demo-Modus (Ich › Technik, „Demo ansehen“) und den Screenshot-Prüfstand: eine erfundene Person
 // („Demo“), 35 Tage Tageswerte, Läufe, Radfahrten, Gym-Einheiten, Mahlzeiten und Gewicht. Alles relativ zu heute,
 // damit „Heute“, Woche und Verläufe immer gefüllt sind. Keine echten Personendaten.
 import 'dart:math' as math;

@@ -587,7 +587,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
           ListTile(dense: true, leading: const Icon(Icons.check), title: Text(line)),
     ],
     ShareMeal(:final meal) => [
-      LabeledRow(label: meal.title, value: '${meal.kilocalories.round()} kcal'),
+      LabeledRow(label: meal.title, value: '${GermanFormat.grouped(meal.kilocalories)} kcal'),
       ListTile(
         dense: true,
         title: Text('${meal.items.length} Positionen mit Mengen und Nährwerten – deine Freunde können sie übernehmen.'),

@@ -673,11 +673,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               for (final provider in _tracker.providers)
                 if (switch (provider) {
                       DataProvider.garmin when !model.garmin.isConfigured =>
-                        'Garmin: nach dem Start unter Einstellungen › Garmin anmelden.',
+                        'Garmin: nach dem Start unter Ich › Training und Fitness › Garmin-Konto anmelden.',
                       DataProvider.appleHealth =>
                         '$healthStoreName: Der Import wird eingeschaltet; das Gerät fragt gleich nach den Daten.',
                       DataProvider.whoop when !model.isWhoopConnected =>
-                        'WHOOP: nach dem Start unter Einstellungen › Training und Fitness › WHOOP verbinden. Bis dahin '
+                        'WHOOP: nach dem Start unter Ich › Training und Fitness › WHOOP verbinden. Bis dahin '
                             'kommen Schlaf, Ruhepuls und Trainings über $healthStoreName.',
                       DataProvider.polar =>
                         '${provider.label}: kommt über $healthStoreName – schalte dort die Weitergabe ein.',

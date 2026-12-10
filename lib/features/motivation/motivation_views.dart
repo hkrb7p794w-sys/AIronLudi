@@ -429,7 +429,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
           FormSection(
             header: 'Rangliste',
             footer: !league.canUse
-                ? 'Für die Rangliste muss der KI-Worker eingerichtet sein (Einstellungen › KI-Worker).'
+                ? 'Für die Rangliste muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).'
                 : league.canInvite
                 ? 'Geteilt werden nur Name, Symbol und Punkte – keine Gesundheitsdaten. Jeder Einladungslink enthält '
                       'einen eigenen Gastzugang zu deinem Worker (KI, Rangliste, geteilte Mahlzeiten), nicht dein '

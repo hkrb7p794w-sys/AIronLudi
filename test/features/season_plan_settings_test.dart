@@ -1,4 +1,4 @@
-// Einstellungen › Saisonplan: Zeitrahmen, automatische Übertragung, intervals.icu, Anpassungen der KI.
+// Ich › Training und Fitness › Saisonplan: Zeitrahmen, automatische Übertragung, intervals.icu, Anpassungen der KI.
 import 'dart:async';
 import 'dart:convert';
 

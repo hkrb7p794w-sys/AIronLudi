@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'preferences.dart';
 
-/// Gewählte Darstellung (Einstellungen › Darstellung): Wie System, Hell oder Dunkel.
+/// Gewählte Darstellung (Ich › Allgemein): Wie System, Hell oder Dunkel.
 final appearanceProvider = NotifierProvider<AppearanceController, AppAppearance>(AppearanceController.new);
 
 class AppearanceController extends Notifier<AppAppearance> {

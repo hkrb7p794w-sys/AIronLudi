@@ -119,4 +119,15 @@ void main() {
     expect(GermanFormat.date(const CalendarDay(2026, 3, 7)), '07.03.2026');
     expect(GermanFormat.minutesSeconds(305), '5:05');
   });
+
+  test('Tausenderpunkt für Kalorien (Inkonsistenz I-5)', () {
+    expect(GermanFormat.grouped(950), '950');
+    expect(GermanFormat.grouped(1000), '1.000');
+    expect(GermanFormat.grouped(2399.6), '2.400');
+    expect(GermanFormat.grouped(12345678), '12.345.678');
+    expect(GermanFormat.grouped(-1250.4), '-1.250');
+    expect(GermanFormat.grouped(0), '0');
+    // Wie die Zielplanung: auf 10 gerundet.
+    expect(formatKilocalories(2394), '2.390');
+  });
 }

@@ -183,7 +183,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'Ziel je Tag: ${first.kcal.toInt()} kcal, ${first.protein.toInt()} g Protein, '
+                        'Ziel je Tag: ${GermanFormat.grouped(first.kcal)} kcal, ${first.protein.toInt()} g Protein, '
                         '${first.carbs.toInt()} g KH – der Durchschnitt deiner Woche, an jedem Tag gleich. Die KI '
                         'schlägt Gerichte vor; die App prüft Ernährungsweise und Allergene und passt die Mengen an.',
                       ),
@@ -309,7 +309,7 @@ class _RecipeDaySection extends StatelessWidget {
             ListTile(
               title: Text(recipe.title, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
-                '${recipe.meal.label} · ${recipe.minutes} min · ${_rounded(recipe.totals[Nutrient.kcal])} kcal · '
+                '${recipe.meal.label} · ${recipe.minutes} min · ${GermanFormat.grouped(recipe.totals[Nutrient.kcal] ?? 0)} kcal · '
                 '${_rounded(recipe.totals[Nutrient.protein])} g Protein',
               ),
               trailing: const DisclosureChevron(),
@@ -320,7 +320,7 @@ class _RecipeDaySection extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text(
-              'Summe: ${_rounded(day.totals[Nutrient.kcal])} kcal, ${_rounded(day.totals[Nutrient.protein])} g Protein'
+              'Summe: ${GermanFormat.grouped(day.totals[Nutrient.kcal] ?? 0)} kcal, ${_rounded(day.totals[Nutrient.protein])} g Protein'
               '${day.scale == 1 ? '' : ' · Mengen ×${GermanFormat.number(day.scale)}'}',
               style: TextStyle(color: secondary),
             ),
@@ -392,7 +392,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             children: [
               LabeledRow(label: 'Mahlzeit', value: recipe.meal.label),
               LabeledRow(label: 'Zubereitung', value: '${recipe.minutes} min'),
-              LabeledRow(label: 'Energie', value: '${_rounded(totals[Nutrient.kcal])} kcal'),
+              LabeledRow(label: 'Energie', value: '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal'),
               LabeledRow(
                 label: 'Protein · KH · Fett',
                 value: [

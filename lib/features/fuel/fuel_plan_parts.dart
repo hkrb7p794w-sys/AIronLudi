@@ -98,7 +98,7 @@ class _LogSheetState extends State<_LogSheet> {
 
   String _subtitle(FuelDiaryEntry entry) {
     final values =
-        '${(entry.totals[Nutrient.kcal] ?? 0).round()} kcal · ${(entry.totals[Nutrient.carbs] ?? 0).round()} g KH · '
+        '${GermanFormat.grouped((entry.totals[Nutrient.kcal] ?? 0))} kcal · ${(entry.totals[Nutrient.carbs] ?? 0).round()} g KH · '
         '${Hydration.total(entry.items).total.round()} ml';
     final conflict = widget.conflicts[entry.phase];
     if (conflict != null) {

@@ -146,7 +146,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       FormSection(
         children: [
           ListTile(
-            title: const Text('Schlaf'),
+            title: const Text('Schlaf-Coach'),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const SleepCoachScreen()),
           ),

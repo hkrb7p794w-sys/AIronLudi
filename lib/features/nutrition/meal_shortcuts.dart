@@ -65,7 +65,7 @@ class _CaptureShortcutsSectionState extends State<CaptureShortcutsSection> {
     return ShortcutTab.frequent;
   }
 
-  static int _kcal(List<MealItem> items) => (NutritionSummary.totals(items)[Nutrient.kcal] ?? 0).round();
+  static String _kcal(List<MealItem> items) => GermanFormat.grouped(NutritionSummary.totals(items)[Nutrient.kcal] ?? 0);
 
   List<Widget> _rows(List<(String, List<MealItem>)> meals, {String? empty}) => [
     if (meals.isEmpty && empty != null) _Hint(empty),

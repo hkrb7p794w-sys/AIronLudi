@@ -17,7 +17,7 @@ abstract final class GarminWorkoutService {
     DateTime? now,
   }) async {
     if (connect == null || !connect.isLoggedIn) {
-      return 'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Einstellungen › Garmin).';
+      return 'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).';
     }
     final key = SentWorkouts.key(name: plan.name, day: day);
     try {

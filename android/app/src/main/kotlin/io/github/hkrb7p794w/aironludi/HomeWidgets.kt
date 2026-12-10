@@ -1401,7 +1401,7 @@ class WidgetConfigActivity : Activity() {
                     "focus",
                     "next",
                     "Anzeige",
-                    listOf("next" to "Nächstes Training", "last" to "Letzte Einheit", "week" to "Wochenfortschritt"),
+                    listOf("next" to "Nächste Einheit", "last" to "Letzte Einheit", "week" to "Wochenfortschritt"),
                 ),
                 style,
             )

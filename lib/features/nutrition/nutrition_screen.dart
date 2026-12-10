@@ -40,7 +40,7 @@ part 'nutrition_sections.dart';
 String mealSummary(List<MealItem> items) {
   final totals = NutritionSummary.totals(items);
   final grams = items.length == 1 ? '${GermanFormat.number(items[0].grams)} ${items[0].isDrink ? 'ml' : 'g'} · ' : '';
-  return '$grams${(totals[Nutrient.kcal] ?? 0).round()} kcal · ${(totals[Nutrient.protein] ?? 0).round()} g Protein';
+  return '$grams${GermanFormat.grouped((totals[Nutrient.kcal] ?? 0))} kcal · ${(totals[Nutrient.protein] ?? 0).round()} g Protein';
 }
 
 /// Ernährung des Tages: Ziele nach Training, Mahlzeiten, Erfassen und die gemeinsame KI-Auswertung von Ernährung und
@@ -354,7 +354,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                   children: [
                     ListTile(
                       leading: const Icon(Icons.soup_kitchen_outlined),
-                      title: const Text('Rezeptideen für die kommende Woche'),
+                      title: const Text('Rezeptideen für die Woche'),
                       trailing: const DisclosureChevron(),
                       onTap: () => _push((_) => const RecipesScreen()),
                     ),
@@ -764,7 +764,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         if (shown.where((meal) => meal.category == category).toList() case final items when items.isNotEmpty)
           FormSection(
             header:
-                '${category.label} · ${(NutritionSummary.totals([for (final meal in items) ...meal.items])[Nutrient.kcal] ?? 0).round()} kcal',
+                '${category.label} · ${GermanFormat.grouped((NutritionSummary.totals([for (final meal in items) ...meal.items])[Nutrient.kcal] ?? 0))} kcal',
             children: [
               for (final meal in items)
                 Dismissible(

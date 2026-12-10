@@ -423,7 +423,7 @@ abstract final class NutrientCheck {
     if (kcal == null || computed == null) return null;
     final larger = kcal > computed ? kcal : computed;
     if (larger < 20 || (kcal - computed).abs() / larger <= 0.15) return null;
-    return 'Laut Makros etwa ${computed.round()} kcal je 100 g, eingetragen ${kcal.round()}. Bitte Etikett prüfen.';
+    return 'Laut Makros etwa ${GermanFormat.grouped(computed)} kcal je 100 g, eingetragen ${kcal.round()}. Bitte Etikett prüfen.';
   }
 }
 

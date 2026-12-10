@@ -103,7 +103,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                     ListTile(
                       title: Text(
                         'Dafür muss der KI-Worker eingerichtet und die KI für Pläne und Rezepte erlaubt sein '
-                        '(Einstellungen › KI).',
+                        '(Ich › KI und Automatisierung).',
                         style: secondary,
                       ),
                     ),
@@ -228,7 +228,7 @@ class _RecipeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final kcal = PantryRecipes.kilocalories(recipe).round();
-    final base = '${recipe.recipe.minutes} min · $kcal kcal';
+    final base = '${recipe.recipe.minutes} min · ${GermanFormat.grouped(kcal)} kcal';
     final (icon, color, detail) = switch (status) {
       PantryRecipeStatus.ready => (Icons.check_circle, AppColors.of(context).good, base),
       PantryRecipeStatus.waiting => (

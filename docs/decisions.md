@@ -2853,3 +2853,24 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Alter:** überall „Körperdaten“ (Ernährung) vor dem Garmin-Profil (`NutritionSettings.knownAge`), wie zuvor nur
   beim Live-Puls und beim Energiebedarf.
 
+## 2026-12-10 – Einheitliche Namen und Wegangaben (Inkonsistenzen I-2, I-3, I-4, I-6)
+
+- **Freigabe:** Prüfung auf Inkonsistenzen (Auftrag vom 10.12.2026), `docs/inkonsistenzen.md`.
+- **Wegangaben:** Hinweise nennen Seiten unter „Ich“ immer als „Ich › Bereich › Seite oder Zeile“ mit den Namen, die
+  dort stehen; „Einstellungen ›“ gibt es nur noch für fremde Apps (Garmin Connect, intervals.icu) und als
+  „Einstellungen des Geräts ›“. `test/features/settings_path_hints_test.dart` prüft jede Angabe gegen
+  `settings_index.dart` – wer eine Seite umbenennt, sieht veraltete Hinweise sofort.
+- **Abweichungen von Swift-Texten:** Titel „Woche“ statt „Plan“ (wie die Kachel unter Training), Zeilen „Schlaf-Coach“,
+  „KI-Anbieter und Nutzung“, „Daten für KI exportieren“ und „KI-Antwort importieren“ wie die Seitentitel, „Rezeptideen
+  für die Woche“, „Erholungszeit“ statt „Regenerationszeit“ (Glossar: Erholung), Widgets „Nächste Einheit“ statt
+  „Nächstes Training“ (Glossar: geplant = Einheit). Gespeicherte Werte und Schlüssel bleiben unverändert.
+
+## 2026-12-10 – Kalorien mit Tausenderpunkt (Inkonsistenz I-5)
+
+- **Freigabe:** Prüfung auf Inkonsistenzen (Auftrag vom 10.12.2026), `docs/inkonsistenzen.md`.
+- **Vorher:** Training-Seiten (`de_DE`), Widgets und Zielplanung schrieben „2.400 kcal“, Ernährung und die übrigen
+  Seiten „2400 kcal“ – auch in Swift.
+- **Jetzt:** Kalorien überall mit `GermanFormat.grouped` (kaufmännisch gerundet; vorher teils abgeschnitten mit
+  `toInt`). Texte für die KI (`chat_context`, Export) und das Teilen-Format von Mahlzeiten bleiben ohne Punkt, damit
+  ältere Versionen und die KI sie unverändert lesen.
+

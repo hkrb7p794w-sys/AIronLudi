@@ -20,6 +20,19 @@ abstract final class GermanFormat {
     return text.replaceAll('.', ',');
   }
 
+  /// Ganze Zahl mit Tausenderpunkt, kaufmännisch gerundet: 2.400 / 950 / -1.250 (wie `GermanFormat.grouped` der
+  /// Widgets und die Training-Seiten mit `de_DE`). Für Kalorien überall in der App (Inkonsistenz I-5).
+  static String grouped(num value) {
+    final number = value.round();
+    final digits = number.abs().toString();
+    final buffer = StringBuffer(number < 0 ? '-' : '');
+    for (var index = 0; index < digits.length; index++) {
+      if (index > 0 && (digits.length - index) % 3 == 0) buffer.write('.');
+      buffer.write(digits[index]);
+    }
+    return buffer.toString();
+  }
+
   /// `dd.MM.yyyy`
   static String date(CalendarDay day) => '${_two(day.day)}.${_two(day.month)}.${day.year.toString().padLeft(4, '0')}';
 

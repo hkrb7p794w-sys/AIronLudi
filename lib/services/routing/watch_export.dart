@@ -98,7 +98,7 @@ final class WatchExportService {
   /// Paket bauen und hochladen. Wirft [WatchExportFailed] mit verständlicher Meldung.
   Future<WatchExportResult> export(PlannedRoute route, {void Function(String message)? onProgress}) async {
     if (!ai.isConfigured) {
-      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › KI › Worker).');
+      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).');
     }
     final variants = await this.variants(route, onProgress: onProgress);
     onProgress?.call('Wegenetz wird geladen …');
@@ -165,7 +165,7 @@ final class WatchExportService {
   /// (Datenfeld geöffnet, Handy in der Nähe). Liefert, wie viele gelöscht wurden. Wirft [WatchExportFailed].
   Future<int> clear() async {
     if (!ai.isConfigured) {
-      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › KI › Worker).');
+      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).');
     }
     try {
       final body = jsonDecode(utf8.decode(await ai.send('v1/watch/routes', method: 'GET')));

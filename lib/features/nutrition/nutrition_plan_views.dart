@@ -101,7 +101,7 @@ class _MealNowScreenState extends State<MealNowScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${recipe.minutes} min · ${(recipe.totals[Nutrient.kcal] ?? 0).round()} kcal · '
+                        '${recipe.minutes} min · ${GermanFormat.grouped((recipe.totals[Nutrient.kcal] ?? 0))} kcal · '
                         '${(recipe.totals[Nutrient.protein] ?? 0).round()} g Protein',
                         style: secondary,
                       ),
@@ -239,7 +239,7 @@ class OwnRecipesScreen extends ConsumerWidget {
                       title: Text(recipe.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
                         '${recipe.portions} Portionen à ${GermanFormat.number(recipe.item().grams.roundToDouble())} g · '
-                        '${(recipe.item().amounts[Nutrient.kcal] ?? 0).round()} kcal'
+                        '${GermanFormat.grouped((recipe.item().amounts[Nutrient.kcal] ?? 0))} kcal'
                         '${recipe.remainingPortions == null ? '' : ' · noch ${PortionGuess.format(recipe.remainingPortions!)}'}',
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                       ),
@@ -590,7 +590,7 @@ class NutritionWeekScreen extends StatelessWidget {
                 LabeledRow(
                   label: 'Schnitt',
                   value:
-                      '${average.toInt()} kcal'
+                      '${GermanFormat.grouped(average)} kcal'
                       '${summary.averageTargetKilocalories == null ? '' : ' / ${summary.averageTargetKilocalories!.toInt()}'}',
                 ),
               if (summary.averageProtein case final protein?)

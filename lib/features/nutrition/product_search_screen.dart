@@ -376,7 +376,7 @@ class _KilocaloriePill extends StatelessWidget {
         ? AppColors.of(context).caution
         : Theme.of(context).colorScheme.primary;
     return Semantics(
-      label: '${_number(eaten)} von ${_number(goal)} kcal',
+      label: '${GermanFormat.grouped(eaten)} von ${GermanFormat.grouped(goal)} kcal',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -586,7 +586,7 @@ class _BottomBar extends StatelessWidget {
                 ),
                 Text(
                   '${basket.length} ${basket.length == 1 ? 'Position' : 'Positionen'} · '
-                  '${_number(totals[Nutrient.kcal] ?? 0)} kcal · ${_number(totals[Nutrient.protein] ?? 0)} g Protein · '
+                  '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal · ${_number(totals[Nutrient.protein] ?? 0)} g Protein · '
                   '${_number(totals[Nutrient.carbs] ?? 0)} g KH · ${_number(totals[Nutrient.fat] ?? 0)} g Fett',
                   style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),

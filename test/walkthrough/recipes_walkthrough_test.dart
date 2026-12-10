@@ -56,7 +56,7 @@ void main() {
   walk('Rezeptideen: Kochplan, Vorrat aus dem Kühlschrank', (tester, device) async {
     await startDemo(tester, device: device);
     await tab(tester, 'Ernährung');
-    await tapText(tester, 'Rezeptideen für die kommende Woche');
+    await tapText(tester, 'Rezeptideen für die Woche');
     await scrollToEnd(tester);
 
     step('Kochen planen');

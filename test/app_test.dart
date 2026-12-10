@@ -41,7 +41,7 @@ Future<Widget> app({required bool onboarded, List<Override> overrides = const []
 }
 
 void main() {
-  testWidgets('vier Reiter wie in der iPhone-App, Wechsel per Tippen', (tester) async {
+  testWidgets('fünf Reiter, Wechsel per Tippen', (tester) async {
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
     await tester.pumpAndSettle();
 
@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Nur Einordnungen (empfohlen)'), findsOneWidget);
   });
 
-  testWidgets('Einstellungen › Ernährung: Erinnerung ans Frühstück einschalten', (tester) async {
+  testWidgets('Ich › Ernährung: Erinnerung ans Frühstück einschalten', (tester) async {
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
     await tester.pumpAndSettle();
     // Einstellungen liegen im Reiter „Ich“ (vorher Zahnrad auf „Heute“).

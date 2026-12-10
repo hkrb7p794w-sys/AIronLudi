@@ -242,8 +242,8 @@ class _ZoneInfo extends ConsumerWidget {
     final max = ref.watch(maxHeartRateProvider).value;
     final text = switch (max) {
       null =>
-        'Für die Zone fehlt deine maximale Herzfrequenz: Trag sie unter Training und Fitness › Laufen › Herzfrequenz '
-            'ein oder dein Alter unter „Sportarten, Ziel, Körperdaten ändern“.',
+        'Für die Zone fehlt deine maximale Herzfrequenz: Trag sie unter Ich › Training und Fitness › Laufen › Herzfrequenz '
+            'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
       (:final value, :final source) =>
         'Zonen nach Prozent deiner maximalen Herzfrequenz – $value bpm, ${source.label}. Zone 1 ab 50 %, dann je '
             '10 Prozentpunkte.',

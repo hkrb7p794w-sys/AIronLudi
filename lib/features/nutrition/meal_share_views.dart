@@ -71,7 +71,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
             children: [
               ListTile(
                 title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${_meal.items.length} Positionen · ${_meal.kilocalories.round()} kcal'),
+                subtitle: Text('${_meal.items.length} Positionen · ${GermanFormat.grouped(_meal.kilocalories)} kcal'),
               ),
             ],
           ),
@@ -275,7 +275,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
             ),
           if (meal != null) ...[
             FormSection(
-              header: '${meal.title} · ${meal.kilocalories.round()} kcal',
+              header: '${meal.title} · ${GermanFormat.grouped(meal.kilocalories)} kcal',
               footer: 'Mengen und Nährwerte so, wie sie geteilt wurden – nach dem Übernehmen kannst du alles anpassen.',
               children: [
                 for (final item in meal.mealItems)
@@ -283,7 +283,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
                     label: item.name,
                     value:
                         '${GermanFormat.number(item.grams.roundToDouble())} ${item.isDrink ? 'ml' : 'g'} · '
-                        '${(item.amounts[Nutrient.kcal] ?? 0).round()} kcal',
+                        '${GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0))} kcal',
                   ),
               ],
             ),

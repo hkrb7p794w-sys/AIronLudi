@@ -323,7 +323,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                     if (isMix) ...[
                       Text(
                         '${GermanFormat.decimal(mix.concentration)} % Kohlenhydrate · ${mix.powderGrams.round()} g '
-                        'Pulver je Flasche · ${product.kilocalories.round()} kcal',
+                        'Pulver je Flasche · ${GermanFormat.grouped(product.kilocalories)} kcal',
                         style: LiquidText.label(context),
                       ),
                       if (mix.concentration > FuelMix.highConcentration)

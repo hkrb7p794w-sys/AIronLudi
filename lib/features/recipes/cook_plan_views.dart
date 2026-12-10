@@ -22,7 +22,7 @@ part 'cook_partners_screen.dart';
 int _rounded(double? value) => (value ?? 0).round();
 
 String _macros(NutrientValues values) =>
-    '${_rounded(values[Nutrient.kcal])} kcal · ${_rounded(values[Nutrient.protein])} g Protein · '
+    '${GermanFormat.grouped(values[Nutrient.kcal] ?? 0)} kcal · ${_rounded(values[Nutrient.protein])} g Protein · '
     '${_rounded(values[Nutrient.carbs])} g KH · ${_rounded(values[Nutrient.fat])} g Fett';
 
 String _amount(double grams) =>
@@ -31,7 +31,7 @@ String _amount(double grams) =>
 /// Kurzfassung einer Freigabe: genau das, was die andere Person sieht.
 String cookShareSummary(CookShare share) => [
   if (share.kcal case final kcal?)
-    '${kcal.toInt()} kcal, ${(share.protein ?? 0).toInt()} g Protein am Tag'
+    '${GermanFormat.grouped(kcal)} kcal, ${(share.protein ?? 0).toInt()} g Protein am Tag'
   else
     'keine Kalorienziele',
   ?share.diet?.label,
@@ -439,7 +439,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
                     Text('Je Teller: ${_macros(portion.nutrients)}', style: secondary),
                     if (portion.target case final target?)
                       Text(
-                        'Ziel: ${target.kcal.round()} kcal, ${(target.protein ?? 0).round()} g Protein',
+                        'Ziel: ${GermanFormat.grouped(target.kcal)} kcal, ${(target.protein ?? 0).round()} g Protein',
                         style: secondary,
                       ),
                     for (final note in portion.notes)

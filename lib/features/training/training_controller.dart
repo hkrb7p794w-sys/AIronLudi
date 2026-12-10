@@ -202,7 +202,7 @@ final class TrainingController extends ChangeNotifier {
       ('Schritte', text(metrics?.steps)),
       ('Ruhekalorien', text(metrics?.restingKilocalories, 'kcal')),
       ('Puls tief / hoch', heart),
-      ('Regenerationszeit', text(metrics?.recoveryHours, 'h')),
+      ('Erholungszeit', text(metrics?.recoveryHours, 'h')),
       ('Belastung akut / chronisch', load),
     ];
     return [

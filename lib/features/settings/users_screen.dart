@@ -123,8 +123,15 @@ class _UserList extends StatelessWidget {
     if (ok != true) return;
     try {
       await session.remove(user.id);
-    } on Object catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    } on UserDirectoryError catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } on Object {
+      // Ordner oder Zugänge ließen sich nicht ganz entfernen: ein Satz statt der rohen Ausnahme.
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Der Benutzer ließ sich nicht ganz löschen. Bitte erneut versuchen.')),
+        );
+      }
     }
   }
 

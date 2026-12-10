@@ -8,7 +8,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 
-/// Einstellungen › Saisonplan: Zeitrahmen fürs Schwimmen, automatische Übertragung an Uhr und Zwift (über
+/// Ich › Training und Fitness › Saisonplan: Zeitrahmen fürs Schwimmen, automatische Übertragung an Uhr und Zwift (über
 /// intervals.icu) und die übernommenen Anpassungen der KI.
 class SeasonPlanSettingsScreen extends ConsumerStatefulWidget {
   const SeasonPlanSettingsScreen({super.key});
@@ -105,7 +105,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
               footer: transfer.garminConnected
                   ? 'Immer die nächsten 14 Tage, mit KI-Anpassungen und Zeitrahmen. Erledigtes bleibt stehen, '
                         'Verpasstes rückt auf den nächsten passenden Tag (Schwimmen Di, sonst Do).'
-                  : 'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Einstellungen › Garmin).',
+                  : 'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).',
               children: [
                 SwitchListTile.adaptive(
                   title: const Text('Schwimmen an die Uhr'),
@@ -132,7 +132,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
               footer:
                   'API-Key und Athleten-ID stehen bei intervals.icu unter Settings › Developer Settings. Dort unter '
                   'Connections Zwift verbinden und das Senden geplanter Workouts einschalten – Zwift zeigt sie dann '
-                  'bei den Workouts. Die Watt rechnen mit deiner FTP aus Einstellungen › Disziplinen; in Zwift '
+                  'bei den Workouts. Die Watt rechnen mit deiner FTP (Ich › Training und Fitness › Disziplinen); in Zwift '
                   'dieselbe FTP eintragen. Ramp-Tests startest du in Zwift selbst.',
               children: [
                 if (transfer.hasIntervalsKey)
@@ -211,8 +211,8 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
             FormSection(
               header: 'Anpassungen der KI',
               footer: plan.changes.isEmpty
-                  ? 'Noch keine. Die KI schlägt sie über Ich › KI › Export und Import vor; du übernimmst sie in der '
-                        'Vorschau.'
+                  ? 'Noch keine. Die KI schlägt sie vor, wenn du ihr unter Ich › KI und Automatisierung › Daten für KI '
+                        'exportieren den Plan mitgibst; du übernimmst sie in der Vorschau.'
                   : 'Zurücksetzen stellt die Einheit aus dem ursprünglichen Plan wieder her.',
               children: [
                 for (final change in plan.changes)

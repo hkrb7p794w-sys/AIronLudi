@@ -184,7 +184,7 @@ final class PendingMealService {
         LocalNotification(
           id: '$notificationPrefix${meal.id}',
           title: 'Mahlzeit nachgetragen',
-          body: '${meal.title} · $kcal kcal · ${meal.category.label} um $time',
+          body: '${meal.title} · ${GermanFormat.grouped(kcal)} kcal · ${meal.category.label} um $time',
           day: CalendarDay.fromDate(at),
           hour: at.hour,
           minute: at.minute,

@@ -290,7 +290,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
             if (_known.isNotEmpty)
               FormSection(
                 header: 'Deine Wettkämpfe',
-                footer: 'Aus der Einrichtung bzw. deinem Saisonplan. Ändern unter Einstellungen › Profil.',
+                footer: 'Aus der Einrichtung bzw. deinem Saisonplan. Ändern unter Ich › Profil.',
                 children: [
                   for (final goal in _known)
                     ListTile(
