@@ -2,8 +2,10 @@
 # das Betriebssystem zeigt: echter Start, Datenbank, Ordner, Schlüsselbund, native Brücken, Benutzerwechsel mit Dateien.
 #
 # - Pull Request: Label „device-test“ setzen; danach läuft er bei jedem Push des PRs erneut.
+# - Nach jedem Merge nach main, der die App ändert (sonst fällt ein Fehler erst am Montag auf).
 # - „Run workflow“ und wöchentlich am Montag.
-# Bildschirmfotos liegen als Artefakt am Lauf.
+# Bildschirmfotos liegen als Artefakt am Lauf. Hängt der iOS-Test (z. B. weil die App im Simulator nicht startet),
+# bricht der Schritt nach 30 min ab und das Protokoll des Simulators steht im Lauf.
 name: Device Test
 
 on:
@@ -12,6 +14,18 @@ on:
     - cron: "0 3 * * 1"
   pull_request:
     types: [labeled, synchronize]
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "packages/coach_core/lib/**"
+      - "ios/**"
+      - "android/**"
+      - "integration_test/**"
+      - "test_driver/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/device-test.yml"
 
 permissions:
   contents: read
@@ -66,7 +80,7 @@ jobs:
 
       - name: Bildschirmfotos
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: device-android
           path: screenshots/android
@@ -117,11 +131,25 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Gerätetest im Simulator
+        # Bau etwa 7 min, Test etwa 2 min; ohne eigenes Limit hing ein Lauf bis zum Job-Limit (60 min).
+        timeout-minutes: 30
         run: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/device_test.dart -d "$UDID"
+
+      - name: Simulator-Protokoll bei Fehler
+        if: failure()
+        run: |
+          echo "::group::Protokoll der App (letzte 40 min)"
+          xcrun simctl spawn "$UDID" log show --last 40m --style compact --predicate 'process == "Runner"' | tail -n 400 || true
+          echo "::endgroup::"
+          echo "::group::Absturzberichte"
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -n 10 || true
+          latest=$(ls -t ~/Library/Logs/DiagnosticReports/Runner* 2>/dev/null | head -n 1)
+          if [ -n "$latest" ]; then head -n 80 "$latest"; fi
+          echo "::endgroup::"
 
       - name: Bildschirmfotos
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: device-ios
           path: screenshots/ios
