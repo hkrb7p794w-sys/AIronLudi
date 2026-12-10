@@ -241,7 +241,7 @@ class DraftSummary extends StatelessWidget {
             spacing: 12,
             children: [
               Text(
-                '${kcal.round()} kcal',
+                '${GermanFormat.grouped(kcal)} kcal',
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               if (after != null)
@@ -426,7 +426,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
           FormSection(
-            header: 'Menge · ${(item.amounts[Nutrient.kcal] ?? 0).round()} kcal',
+            header: 'Menge · ${GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0))} kcal',
             children: [
               if (portion != null)
                 Padding(
@@ -718,7 +718,7 @@ class _AmendSectionState extends State<AmendSection> {
       draft.items = [...draft.items, ...result.items];
       final kcal = (NutritionSummary.totals(result.items)[Nutrient.kcal] ?? 0).round();
       _note =
-          'Ergänzt: ${result.items.map((item) => item.name).join(', ')} ($kcal kcal, geschätzt).'
+          'Ergänzt: ${result.items.map((item) => item.name).join(', ')} (${GermanFormat.grouped(kcal)} kcal, geschätzt).'
           '${result.hint.isEmpty ? '' : ' ${result.hint}'}';
       final added = {for (final item in result.items) FoodSearch.normalized(item.name)};
       draft.possiblyMissing = draft.possiblyMissing

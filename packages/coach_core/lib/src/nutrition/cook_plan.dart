@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import '../json/json_value.dart';
 import '../profile/goal_rules.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
 import 'hydration.dart';
@@ -567,7 +568,7 @@ final class CookPlan {
     final kcal = nutrients[Nutrient.kcal];
     if (target != null && kcal != null && kcal > 0 && (kcal - target.kcal).abs() / target.kcal > 0.1) {
       result.add(
-        '${person.name}: ${kcal.round()} statt ${target.kcal.round()} kcal, weil die Portion sonst '
+        '${person.name}: ${GermanFormat.grouped(kcal)} statt ${GermanFormat.grouped(target.kcal)} kcal, weil die Portion sonst '
         'unverhältnismäßig klein oder groß würde.',
       );
     }

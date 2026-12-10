@@ -129,7 +129,7 @@ class _BudgetSection extends StatelessWidget {
   String get _adjustmentText => switch (adjustment) {
     null => 'Normal',
     DayAdjustment(kind: DayAdjustmentKind.custom, :final kilocalories) =>
-      '${kilocalories >= 0 ? '+' : '−'}${kilocalories.abs().round()} kcal',
+      '${kilocalories >= 0 ? '+' : '−'}${GermanFormat.grouped(kilocalories.abs())} kcal',
     final value => value.kind.label,
   };
 
@@ -256,7 +256,7 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
             ),
           if (_kind == DayAdjustmentKind.custom)
             ListTile(
-              title: Text('${_kcal >= 0 ? '+' : '−'}${_kcal.abs().round()} kcal'),
+              title: Text('${_kcal >= 0 ? '+' : '−'}${GermanFormat.grouped(_kcal.abs())} kcal'),
               subtitle: Slider(
                 value: _kcal,
                 min: -DayAdjustment.maxKilocalories,
@@ -444,9 +444,13 @@ class _DaySummarySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final remaining = summary.remaining;
     final tiles = [
-      ('Gegessen', '${summary.eaten.round()}', 'kcal'),
-      ('Ziel', summary.goal == null ? '–' : '${summary.goal!.round()}', 'kcal'),
-      ((remaining ?? 0) >= 0 ? 'Übrig' : 'Drüber', remaining == null ? '–' : '${remaining.abs().round()}', 'kcal'),
+      ('Gegessen', GermanFormat.grouped(summary.eaten), 'kcal'),
+      ('Ziel', summary.goal == null ? '–' : GermanFormat.grouped(summary.goal!), 'kcal'),
+      (
+        (remaining ?? 0) >= 0 ? 'Übrig' : 'Drüber',
+        remaining == null ? '–' : GermanFormat.grouped(remaining.abs()),
+        'kcal',
+      ),
       ('Fortschritt', summary.percent?.toString() ?? '–', '%'),
       ('Mahlzeiten', '${summary.meals}', 'erfasst'),
       for (final nutrient in const [Nutrient.protein, Nutrient.carbs, Nutrient.fat])
@@ -517,7 +521,7 @@ class _TargetsSection extends StatelessWidget {
         : '.';
     return FormSection(
       footer:
-          'Grundumsatz ${targets.basalMetabolicRate.toInt()} kcal, Training ${targets.exerciseKilocalories.toInt()} kcal, '
+          'Grundumsatz ${GermanFormat.grouped(targets.basalMetabolicRate)} kcal, Training ${GermanFormat.grouped(targets.exerciseKilocalories)} kcal, '
           'Protein ${GermanFormat.decimal(targets.proteinPerKilogram)} g/kg$reference'
           '${targets.energyAvailabilityFloorApplied ? ' Energie auf Mindestverfügbarkeit angehoben.' : ''}',
       children: [

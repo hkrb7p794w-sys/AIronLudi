@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../nutrition/hydration.dart';
 import '../nutrition/meal_category.dart';
+import '../util/german_format.dart';
 import 'widget_snapshot.dart';
 
 /// Kopfzeile der Mahlzeiten-Anzeigen (Homescreen-Widget, Karte auf dem Sperrbildschirm): ein Satz, der zum Stand
@@ -50,8 +51,8 @@ abstract final class MealHeadline {
       }
       final tolerance = math.max((kcalTarget ?? 2000) * 0.07, 100);
       if (kcalRemaining.abs() <= tolerance) return 'Tagesziel getroffen – stark!';
-      if (kcalRemaining > 0) return 'Alles eingetragen · noch ${kcalRemaining.round()} kcal frei';
-      return 'Alles eingetragen · ${(-kcalRemaining).round()} kcal über Ziel';
+      if (kcalRemaining > 0) return 'Alles eingetragen · noch ${GermanFormat.grouped(kcalRemaining)} kcal frei';
+      return 'Alles eingetragen · ${GermanFormat.grouped((-kcalRemaining))} kcal über Ziel';
     }
 
     // Dazwischen: die nächste offene Hauptmahlzeit nach der zuletzt eingetragenen, sonst die erste offene.
@@ -71,7 +72,9 @@ abstract final class MealHeadline {
     final next = name(open.category);
     if (loggedMains.isEmpty) return 'Snack notiert – $next eintragen?';
     if (loggedMains.length == mains.length - 1) {
-      if (kcalRemaining != null && kcalRemaining > 0) return 'Noch ${kcalRemaining.round()} kcal – $next fehlt';
+      if (kcalRemaining != null && kcalRemaining > 0) {
+        return 'Noch ${GermanFormat.grouped(kcalRemaining)} kcal – $next fehlt';
+      }
       return 'Fast komplett – $next fehlt noch';
     }
     if (streak != null && streak.isRunning) return 'Tag ${streak.days} der Serie – $next steht an';

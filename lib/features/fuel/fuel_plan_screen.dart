@@ -450,7 +450,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                   : 'Empfohlen: ${ratio.label} (${(ratio.fructoseShare * 100).round()} % Fruktose)',
             ),
           FuelDonut(
-            title: 'Makros gesamt (${all.kilocalories.round()} kcal)',
+            title: 'Makros gesamt (${GermanFormat.grouped(all.kilocalories)} kcal)',
             slices: [
               FuelSlice(
                 'Kohlenhydrate',

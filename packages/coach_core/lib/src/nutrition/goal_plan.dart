@@ -260,20 +260,9 @@ abstract final class GoalTimeline {
     );
   }
 
-  static String _kcal(double value) => _thousands((value / 10).round() * 10);
+  static String _kcal(double value) => GermanFormat.grouped((value / 10).round() * 10);
 
   static double _round2(double value) => (value * 100).roundToDouble() / 100;
-}
-
-/// Ganze Zahl mit Tausenderpunkt (3.400).
-String _thousands(int value) {
-  final digits = value.abs().toString();
-  final buffer = StringBuffer(value < 0 ? '-' : '');
-  for (var index = 0; index < digits.length; index++) {
-    if (index > 0 && (digits.length - index) % 3 == 0) buffer.write('.');
-    buffer.write(digits[index]);
-  }
-  return buffer.toString();
 }
 
 /// Ergebnis der Zielprognose.
@@ -457,4 +446,4 @@ abstract final class GoalForecast {
 }
 
 /// Ganze kcal mit Tausenderpunkt, gerundet auf 10 (für Texte).
-String formatKilocalories(double value) => _thousands((value / 10).round() * 10);
+String formatKilocalories(double value) => GermanFormat.grouped((value / 10).round() * 10);

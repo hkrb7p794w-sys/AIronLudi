@@ -201,7 +201,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                   label: 'Aktuelle Anpassung',
                   value:
                       '${nutrition.energyAdjustmentKilocalories > 0 ? '+' : '−'}'
-                      '${nutrition.energyAdjustmentKilocalories.abs().toInt()} kcal pro Tag',
+                      '${GermanFormat.grouped(nutrition.energyAdjustmentKilocalories.abs())} kcal pro Tag',
                 ),
                 ListTile(
                   title: Text('Zurücksetzen', style: TextStyle(color: AppColors.of(context).alert)),
@@ -332,8 +332,8 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             leading: Icon(Icons.info_outline, color: AppColors.of(context).info),
             title: Text(hint),
           ),
-        LabeledRow(label: 'Im Schnitt gegessen', value: '${result.averageIntake.round()} kcal'),
-        LabeledRow(label: 'Bedarf', value: '${result.maintenance.round()} kcal'),
+        LabeledRow(label: 'Im Schnitt gegessen', value: '${GermanFormat.grouped(result.averageIntake)} kcal'),
+        LabeledRow(label: 'Bedarf', value: '${GermanFormat.grouped(result.maintenance)} kcal'),
         LabeledRow(
           label: 'Bilanz',
           value:
@@ -410,7 +410,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           ListTile(
             leading: const Icon(Icons.check),
             title: Text(
-              'Übernehmen (${value.kilocalories > 0 ? '+' : '−'}${value.kilocalories.abs().toInt()} kcal pro Tag)',
+              'Übernehmen (${value.kilocalories > 0 ? '+' : '−'}${GermanFormat.grouped(value.kilocalories.abs())} kcal pro Tag)',
             ),
             onTap: () => _change(settings, (nutrition) => nutrition.energyAdjustmentKilocalories += value.kilocalories),
           ),
@@ -549,9 +549,9 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           '${result.excludedDays > 0 ? ' (${result.excludedDays} unvollständige Tage nicht gezählt)' : ''}'
           ' und dem Gewichtstrend. Nur so genau wie deine Erfassung.',
       children: [
-        LabeledRow(label: 'Verbrauch laut Verlauf', value: '${GermanFormat.number(result.kilocalories)} kcal'),
-        LabeledRow(label: 'Laut Formel', value: '${GermanFormat.number((formula / 10).roundToDouble() * 10)} kcal'),
-        LabeledRow(label: 'Im Schnitt gegessen', value: '${GermanFormat.number(result.averageIntake)} kcal'),
+        LabeledRow(label: 'Verbrauch laut Verlauf', value: '${GermanFormat.grouped(result.kilocalories)} kcal'),
+        LabeledRow(label: 'Laut Formel', value: '${formatKilocalories(formula)} kcal'),
+        LabeledRow(label: 'Im Schnitt gegessen', value: '${GermanFormat.grouped(result.averageIntake)} kcal'),
         if (!result.plausible)
           ListTile(
             leading: Icon(Icons.warning, color: AppColors.of(context).caution),
@@ -567,7 +567,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             title: Text(
               proposal == 0
                   ? 'Anpassung zurücksetzen (Formel passt)'
-                  : 'Tagesziele um ${proposal > 0 ? '+' : '−'}${proposal.abs().toInt()} kcal anpassen',
+                  : 'Tagesziele um ${proposal > 0 ? '+' : '−'}${GermanFormat.grouped(proposal.abs())} kcal anpassen',
             ),
             onTap: () => _change(settings, (nutrition) => nutrition.energyAdjustmentKilocalories = proposal),
           )

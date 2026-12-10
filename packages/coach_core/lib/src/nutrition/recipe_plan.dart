@@ -7,6 +7,7 @@ import '../coach/coaching_note.dart';
 import '../json/json_value.dart';
 import '../profile/week_schedule.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
 import 'food_search.dart';
@@ -560,7 +561,7 @@ abstract final class RecipePlanner {
     final kcal = result.totals[Nutrient.kcal] ?? 0;
     if ((kcal - target.kcal).abs() / target.kcal > tolerance) {
       notes.add(
-        '${Weekday.of(target.day).long}: Rezepte ergeben ca. ${kcal.round()} statt ${target.kcal.round()} kcal – '
+        '${Weekday.of(target.day).long}: Rezepte ergeben ca. ${GermanFormat.grouped(kcal)} statt ${GermanFormat.grouped(target.kcal)} kcal – '
         'Portionen anpassen.',
       );
     }

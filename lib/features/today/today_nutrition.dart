@@ -92,8 +92,8 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
           ListTile(
             title: Text(
               kcal.remaining >= 0
-                  ? '${GermanFormat.number(kcal.remaining.roundToDouble())} kcal übrig'
-                  : '${GermanFormat.number(-kcal.remaining.roundToDouble())} kcal drüber',
+                  ? '${GermanFormat.grouped(kcal.remaining)} kcal übrig'
+                  : '${GermanFormat.grouped(-kcal.remaining)} kcal drüber',
               style: theme.textTheme.titleMedium,
             ),
             subtitle: Column(

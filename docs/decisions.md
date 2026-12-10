@@ -2865,3 +2865,12 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   für die Woche“, „Erholungszeit“ statt „Regenerationszeit“ (Glossar: Erholung), Widgets „Nächste Einheit“ statt
   „Nächstes Training“ (Glossar: geplant = Einheit). Gespeicherte Werte und Schlüssel bleiben unverändert.
 
+## 2026-12-10 – Kalorien mit Tausenderpunkt (Inkonsistenz I-5)
+
+- **Freigabe:** Prüfung auf Inkonsistenzen (Auftrag vom 10.12.2026), `docs/inkonsistenzen.md`.
+- **Vorher:** Training-Seiten (`de_DE`), Widgets und Zielplanung schrieben „2.400 kcal“, Ernährung und die übrigen
+  Seiten „2400 kcal“ – auch in Swift.
+- **Jetzt:** Kalorien überall mit `GermanFormat.grouped` (kaufmännisch gerundet; vorher teils abgeschnitten mit
+  `toInt`). Texte für die KI (`chat_context`, Export) und das Teilen-Format von Mahlzeiten bleiben ohne Punkt, damit
+  ältere Versionen und die KI sie unverändert lesen.
+

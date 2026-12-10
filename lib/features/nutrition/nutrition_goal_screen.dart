@@ -537,7 +537,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
 
   Widget _adjustmentSection(_Draft draft) {
     final applied = draft.nutrition.energyAdjustmentKilocalories;
-    final value = '${applied > 0 ? '+' : (applied < 0 ? '−' : '')}${applied.abs().round()} kcal am Tag';
+    final value = '${applied > 0 ? '+' : (applied < 0 ? '−' : '')}${GermanFormat.grouped(applied.abs())} kcal am Tag';
     return FormSection(
       header: 'Anpassung aus dem Verlauf',
       footer: applied != _adjustment

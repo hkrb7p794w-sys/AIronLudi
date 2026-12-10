@@ -11,7 +11,7 @@ bzw. den Nutzer; behoben wird eine PR je Gruppe nach den Regeln aus `AGENTS.md`.
 | I-2 | Wegangaben in Hinweisen führen ins Leere oder nennen den Weg verschieden | Text | mittel | erledigt |
 | I-3 | Dieselbe Seite heißt an Einstieg und Titel verschieden | Text | mittel | erledigt |
 | I-4 | Begriffe abweichend vom Glossar (Regenerationszeit, Recovery, Nächstes Training) | Text | niedrig | erledigt |
-| I-5 | Tausendertrennzeichen: Training und Widgets „2.400“, Ernährung „2400 kcal“ | Format | niedrig | offen |
+| I-5 | Tausendertrennzeichen: Training und Widgets „2.400“, Ernährung „2400 kcal“ | Format | niedrig | erledigt |
 | I-6 | Kleinkram: Testnamen „vier Reiter“, rohe Fehlermeldung beim Löschen eines Benutzers, „Wdh“ in der Vorschau | Pflege | niedrig | erledigt |
 
 ## I-1. Drei Regeln für die maximale Herzfrequenz
@@ -104,6 +104,12 @@ gespeicherte Wert `next` bleibt, eingerichtete Widgets behalten ihre Auswahl).
 Training (`NumberFormat` mit `de_DE`) und die Widgets (`GermanFormat.grouped`) schreiben „2.400“, die Ernährung und
 die übrigen Seiten „2400 kcal“ (rund 25 Stellen). `GermanFormat` in `coach_core` hat keine Gruppierung.
 **Lösung:** `GermanFormat.grouped` wie in den Widgets und für Kalorien überall verwenden.
+
+**Umgesetzt:** `GermanFormat.grouped` in `coach_core` (vorher nur intern in der Zielplanung), rund 50 Stellen in
+Ernährung, Rezepten, Verpflegung, Gewicht, Heute, Mitteilungen und den Texten aus `coach_core` (Tagesziel-Hinweise,
+Rezept- und Kochplan, Aktivitätsdetails, Widget-Überschrift). Schritte hatten den Punkt schon überall
+(`formatNumber`). Ausgenommen sind Texte für die KI und das Teilen-Format von Mahlzeiten (`meal_share`), damit
+ältere Versionen sie weiter lesen. Wächter: `test/ui/kcal_format_test.dart`.
 
 ## I-6. Kleinkram
 

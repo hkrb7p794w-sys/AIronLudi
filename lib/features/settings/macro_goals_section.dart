@@ -191,7 +191,7 @@ class _MacroGoalEditorState extends State<_MacroGoalEditor> {
             ),
           ] else
             Text(
-              'Ergibt ${GermanFormat.number(4 * goal.protein + 4 * goal.carbs + 9 * goal.fat)} kcal.',
+              'Ergibt ${GermanFormat.grouped(4 * goal.protein + 4 * goal.carbs + 9 * goal.fat)} kcal.',
               style: secondary,
             ),
         ],

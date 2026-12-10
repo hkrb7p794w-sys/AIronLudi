@@ -35,7 +35,7 @@ class _MealRow extends StatelessWidget {
     final totals = NutritionSummary.totals(meal.items);
     return ListTile(
       title: Text(meal.title, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: Text('${(totals[Nutrient.kcal] ?? 0).round()} kcal'),
+      trailing: Text('${GermanFormat.grouped((totals[Nutrient.kcal] ?? 0))} kcal'),
       subtitle: Text(
         '${meal.category.label} · Protein ${(totals[Nutrient.protein] ?? 0).round()} g · '
         'KH ${(totals[Nutrient.carbs] ?? 0).round()} g · Fett ${(totals[Nutrient.fat] ?? 0).round()} g',

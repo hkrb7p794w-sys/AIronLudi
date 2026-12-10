@@ -405,7 +405,7 @@ abstract final class NutritionPlanner {
       final lower = math.max(safetyLower, goalLower);
       // Die Schutzgrenze geht vor: Liegt sie über dem Korridor, gilt sie.
       final upper = math.max(goalUpper, lower);
-      final need = '(Bedarf heute ${adjustedMaintenance.round()} kcal)';
+      final need = '(Bedarf heute ${GermanFormat.grouped(adjustedMaintenance)} kcal)';
       var customTotal = 4 * protein + 4 * carbs + 9 * fat;
       if (customTotal < lower) {
         // Kohlenhydrate und Fett anteilig anheben, Protein bleibt.
@@ -419,10 +419,12 @@ abstract final class NutritionPlanner {
         }
         customTotal = lower;
         macroNotes.add(switch (goal) {
-          _ when safetyLower >= goalLower => 'Auf ${lower.round()} kcal angehoben – darunter wäre das Defizit zu groß.',
-          NutritionGoal.gain => 'Auf ${lower.round()} kcal angehoben – darunter würdest du nicht zunehmen $need.',
+          _ when safetyLower >= goalLower =>
+            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – darunter wäre das Defizit zu groß.',
+          NutritionGoal.gain =>
+            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – darunter würdest du nicht zunehmen $need.',
           _ =>
-            'Auf ${lower.round()} kcal angehoben – zum Halten höchstens '
+            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – zum Halten höchstens '
                 '${EnergyCorridor.maintainBandPercent.round()} % unter dem Bedarf $need.',
         });
       } else if (customTotal > upper + 0.5) {
@@ -440,12 +442,12 @@ abstract final class NutritionPlanner {
         customTotal = upper;
         macroNotes.add(switch (goal) {
           NutritionGoal.gain =>
-            'Auf ${upper.round()} kcal gesenkt – mehr als ${corridor.max.round()} kcal Überschuss baut vor allem '
+            'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – mehr als ${GermanFormat.grouped(corridor.max)} kcal Überschuss baut vor allem '
                 'Fett auf.',
           NutritionGoal.maintain =>
-            'Auf ${upper.round()} kcal gesenkt – zum Halten höchstens '
+            'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – zum Halten höchstens '
                 '${EnergyCorridor.maintainBandPercent.round()} % über dem Bedarf $need.',
-          _ => 'Auf ${upper.round()} kcal gesenkt – darüber hättest du kein Defizit $need.',
+          _ => 'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – darüber hättest du kein Defizit $need.',
         });
       }
       final neededFat = math.max(0.2 * customTotal / 9, fatFloor);
