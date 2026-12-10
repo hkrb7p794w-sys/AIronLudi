@@ -33,7 +33,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | erledigt (freigegeben 10.12.2026) |
 | 17 | Zeile „Pulssender“ zeigt den Sender erst nach erneutem Öffnen | Fehler | S | erledigt (mit 15) |
 | 18 | Gerätetest nach jedem Merge, Zeitlimit und Simulator-Protokoll | Tests | S | erledigt |
-| 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
+| 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | beobachtet (seit 18 sieben Läufe ohne Hänger) |
 | 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
 | 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
@@ -261,6 +261,9 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
 - **Befund:** In drei von sechs Läufen (7.12. auf `main` ohne Bluetooth, 10.12. zweimal) verband sich der Treiber nach
   dem Bau nie mit der App; keine Zeile der App im Protokoll. Ursache unbekannt (Absturz beim Start oder Werkzeug).
 - **Vorgehen:** Mit dem Protokoll aus Punkt 18 beim nächsten Hänger die Ursache suchen.
+- **Stand 10.12.2026:** Seit dem Protokoll (Punkt 18) sieben iOS-Läufe ohne Hänger, auch mit Bluetooth im Hintergrund
+  (21) und den neuen Health-Pods (24). Abgebrochene Läufe sind von neueren Pushes ersetzt, keine Hänger. Der Punkt
+  bleibt zur Beobachtung offen; beim nächsten Fehlschlag liegt das Simulator-Protokoll als Artefakt bei.
 
 ## 20. Puls in der gespeicherten Gym-Einheit – erledigt
 
