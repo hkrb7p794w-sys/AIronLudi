@@ -17,6 +17,7 @@ import '../gym/gym_library.dart';
 import '../gym/gym_providers.dart';
 import '../routes/route_parts.dart';
 import 'lock_screen_settings.dart';
+import 'rest_heart_rate_section.dart';
 
 void _push(BuildContext context, Widget screen) =>
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
@@ -155,6 +156,7 @@ class GymSettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const RestHeartRateSection(),
           FormSection(
             header: 'Nach dem Eintippen',
             footer:

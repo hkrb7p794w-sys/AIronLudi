@@ -647,6 +647,13 @@ final class GymController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pause nach Puls (Verbesserung 22): Puls gesunken – die Pause endet jetzt, mit Ton und Vibration wie nach Ablauf.
+  void restReady({DateTime? now}) {
+    if (restEndsAt == null) return;
+    final time = _now(now);
+    restFinished(time, now: time);
+  }
+
   /// ±15 s während der Pause: gilt für die laufende Pause, die weiteren Sätze dieser Übung und – über den
   /// Rückgabewert, den die Ansicht in den Einstellungen speichert – für das nächste Mal.
   ({String exerciseID, int seconds})? adjustRestAndRemember(int seconds, {DateTime? now}) {

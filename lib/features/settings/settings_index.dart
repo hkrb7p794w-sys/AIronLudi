@@ -141,6 +141,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Pausen und Notizen je Übung', SettingsPage.gym, 'Übung Pause Notiz'),
   const SettingsEntry('Ton am Pausenende', SettingsPage.gym, 'Pausenton Klang Sound Signal'),
   const SettingsEntry('Vibration am Pausenende', SettingsPage.gym, 'Haptik Pausenende'),
+  const SettingsEntry('Pause nach Puls', SettingsPage.gym, 'Herzfrequenz Pulssender Erholung bereit Schwelle'),
   const SettingsEntry('Satz abhaken', SettingsPage.gym, 'Eintippen Ziffernblock automatisch abhaken'),
   const SettingsEntry('Aufwärmsätze vorschlagen', SettingsPage.gym, 'Aufwärmen'),
   const SettingsEntry('Gewichte automatisch anpassen', SettingsPage.gym, 'Progression Steigerung'),

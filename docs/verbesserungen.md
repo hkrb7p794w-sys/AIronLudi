@@ -36,7 +36,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
 | 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
 | 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | offen (freigegeben 10.12.2026) |
-| 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | offen (freigegeben 10.12.2026) |
+| 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
 | 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | offen (freigegeben 10.12.2026) |
 | 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | offen (freigegeben 10.12.2026) |
 
@@ -271,12 +271,17 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
 - **Robust:** Zwischenstand alle 30 s auf dem Gerät (übersteht einen Neustart der App); Lücken ohne Puls zählen nicht;
   weniger als eine Minute Messung speichert keinen Puls; ein Fehler beim Puls verhindert weder Speichern noch Health.
 
-## 21.–24. Freigegeben am 10.12.2026, offen
+## 22. Pause nach Puls – erledigt
+
+- **Umsetzung:** Option unter *Ich › Training und Fitness › Gym › Pause nach Puls*. Mit Pulssender endet die Satzpause,
+  sobald der Puls 3 s unter der Schwelle liegt – frühestens nach 30 s, spätestens nach der eingestellten Zeit; Ton und
+  Vibration wie nach Ablauf. Schwelle automatisch 60 % der maximalen Herzfrequenz (auf 5 bpm gerundet, ohne HFmax
+  110 bpm) oder eigener Wert. Die Pulsleiste zeigt in der Pause „bereit unter …“.
+
+## 21., 23., 24. Freigegeben am 10.12.2026, offen
 
 - **21. Puls auf dem Sperrbildschirm:** Live-Aktivität (iOS) bzw. Mitteilung (Android). Braucht Bluetooth im Hintergrund
   (iOS-Hintergrundmodus `bluetooth-central`), also mehr Akku und eine weitere Berechtigung.
-- **22. Pause nach Puls:** Der Pausen-Timer meldet „bereit“, sobald der Puls unter eine Schwelle fällt; als Option neben
-  der Zeit.
 - **23. HRV-Messung am Morgen:** Die RR-Intervalle liest die App schon (Punkt 15). Eine Messung von 1–2 Minuten ergäbe
   eine Erholung für Nutzer ohne WHOOP oder Garmin-HRV.
 - **24. Abhängigkeiten:** 62 Pakete haben neuere Hauptversionen (u. a. `health` 14, `go_router`); einzeln mit vollem

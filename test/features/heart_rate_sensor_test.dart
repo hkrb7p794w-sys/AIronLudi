@@ -3,6 +3,7 @@ import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/live_pulse.dart';
+import 'package:aironludi/features/settings/discipline_settings.dart';
 import 'package:aironludi/features/settings/heart_rate_sensor_screen.dart';
 import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
 import 'package:aironludi/services/providers.dart';
@@ -228,6 +229,51 @@ void main() {
     expect(find.byType(HeartRateSensorScreen), findsOneWidget);
     expect(find.text('GEKOPPELT'), findsOneWidget);
     await pop(tester);
+    await pop(tester);
+  });
+
+  testWidgets('Gym-Einstellungen: Pause nach Puls einschalten und Schwelle wählen', (tester) async {
+    final container = await open(tester, paired: true);
+    await push(tester, const GymSettingsScreen());
+    final toggle = find.text('Pause endet, wenn der Puls gesunken ist');
+    await tester.scrollUntilVisible(toggle, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('60 % deiner maximalen Herzfrequenz.'), findsOneWidget);
+    expect(find.text('Bereit unter'), findsNothing);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).gym.restByHeartRate, isTrue);
+    // HFmax 190 (eigener Wert) → 60 % = 114, gerundet 115.
+    expect(find.text('Automatisch (115 bpm)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Automatisch (115 bpm)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automatisch (115 bpm)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('125 bpm').last);
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).gym.restReadyHeartRate, 125);
+    await pop(tester);
+  });
+
+  testWidgets('Live-Einheit: in der Pause steht die Schwelle neben dem Puls', (tester) async {
+    final container = await open(tester, paired: true);
+    final settings = container.read(coachSettingsProvider);
+    settings.gym = settings.gym..restByHeartRate = true;
+    final gym = container.read(gymControllerProvider)
+      ..startEmpty()
+      ..addExercise(ExerciseLibrary.byID['bankdruecken']!);
+    await push(tester, const ActiveWorkoutScreen());
+    transport.link!.beat(140);
+    await tester.pump();
+    expect(find.text(' · bereit unter 115'), findsNothing, reason: 'nur während der Pause');
+    gym.complete(set: 0, of: gym.active!.exercises.first.id);
+    await tester.pump();
+    transport.link!.beat(138);
+    await tester.pump();
+    expect(find.text(' · bereit unter 115'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Pause endet unter 115')), findsOneWidget);
+    gym.cancelActive();
     await pop(tester);
   });
 }

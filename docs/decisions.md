@@ -2725,3 +2725,20 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   ein Wert nicht, bleibt das Workout ohne Puls – der Status meldet trotzdem „eingetragen“. Garmin bekommt den Puls
   nicht: Die Uhr zeichnet ihn selbst auf, wenn sie die Einheit mitschreibt.
 
+## 2026-12-10 – Pause nach Puls (Verbesserung 22)
+
+- **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App; aus, bis man sie einschaltet.
+- **Erste von beiden Grenzen:** Die Pause endet, wenn der Puls gesunken ist oder die Zeit abgelaufen ist – was zuerst
+  kommt. Länger als eingestellt wird sie nicht: Für Kraftaufbau sind längere Pausen eher besser, und eine Pause, die
+  wegen eines hohen Pulses nie endet, wäre schlimmer als eine zu kurze. Wer länger pausieren will, stellt die Zeit
+  höher.
+- **Regeln:** frühestens nach 30 s (direkt nach dem Satz liegt der Puls oft noch niedrig, bevor er nachzieht); der Puls
+  muss 3 s ununterbrochen auf oder unter der Schwelle liegen (ein einzelner Messwert genügt nicht); ohne gültigen Puls
+  wird neu abgewartet.
+- **Schwelle:** automatisch 60 % der HFmax (Untergrenze von Zone 2, gleiche HFmax wie die Live-Zone), auf 5 bpm
+  gerundet; ohne HFmax 110 bpm. Eigener Wert 90–150 bpm in 5er-Schritten. Gespeichert in `GymSettings`
+  (`restByHeartRate`, `restReadyHeartRate`), also mit der Sicherung; die Swift-App ignoriert die Felder.
+- **Einstellungen direkt lesen:** `GymHeartRateRest` liest die Gym-Einstellungen aus `CoachSettings`, nicht die Kopie im
+  `GymController` – die gilt erst, wenn der Gym-Reiter geladen hat, und eine Einheit kann auch über die Live-Aktivität
+  weiterlaufen.
+

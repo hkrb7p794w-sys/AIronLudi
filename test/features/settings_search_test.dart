@@ -94,11 +94,18 @@ void main() {
     expect(find.text('Ton am Pausenende'), findsOneWidget);
     expect(find.text('Training und Fitness › Gym'), findsWidgets);
 
+    // Mehr Treffer als auf den Bildschirm passen (u. a. „Pause nach Puls“): erst in den sichtbaren Bereich holen.
+    await tester.ensureVisible(find.text('Ton am Pausenende'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ton am Pausenende'));
     await _settle(tester);
     expect(find.byType(GymSettingsScreen), findsOneWidget);
 
-    await _back(tester);
+    // Zurück und wieder nach oben: Das Suchfeld ist beim Scrollen zum Treffer aus der Liste gefallen.
+    Navigator.of(tester.element(find.byType(GymSettingsScreen))).pop();
+    await _settle(tester);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
     await tester.enterText(_searchField, 'xyzzy');
     await tester.pump();
     expect(find.text('Keine Einstellung zu „xyzzy“ gefunden.'), findsOneWidget);

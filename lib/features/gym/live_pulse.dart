@@ -7,6 +7,7 @@ import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
+import 'gym_providers.dart';
 
 /// Live-Puls in der Live-Einheit (Verbesserung 15): erscheint nur mit gekoppeltem Pulssender. Solange die Leiste
 /// sichtbar ist, hält sie die Verbindung offen; danach trennt der Monitor (Akku).
@@ -39,6 +40,14 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
     final bpm = monitor.beatsPerMinute;
     final max = ref.watch(liveMaxHeartRateProvider).value?.value;
     final zone = bpm == null ? null : LiveHeartRateZone.zone(bpm, max);
+    // Pause nach Puls (Verbesserung 22): Schwelle zeigen, solange die Pause läuft.
+    final resting = ref.watch(gymControllerProvider.select((gym) => gym.restEndsAt != null));
+    final restSettings = ref.watch(
+      coachSettingsProvider.select((settings) => (settings.gym.restByHeartRate, settings.gym.restReadyHeartRate)),
+    );
+    final readyBelow = resting && restSettings.$1
+        ? HeartRateRestWatch.thresholdFor(own: restSettings.$2, maxHeartRate: max)
+        : null;
     final muted = AppText.callout(context).copyWith(color: AppColors.muted(context));
     final (String status, bool canReconnect) = switch (monitor.state) {
       HeartRateLinkState.connected when bpm == null => ('Puls: Gurt anlegen', false),
@@ -53,7 +62,7 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
               ? ''
               : zone == 0
               ? ', unter Zone 1'
-              : ', Zone $zone'}';
+              : ', Zone $zone'}${readyBelow == null ? '' : ', Pause endet unter $readyBelow'}';
     return Semantics(
       label: label,
       button: canReconnect,
@@ -78,6 +87,15 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
                     Text('$bpm', style: LiquidText.kpi(context, size: 24)),
                     const SizedBox(width: 4),
                     Text('bpm', style: muted),
+                    if (readyBelow != null)
+                      Flexible(
+                        child: Text(
+                          ' · bereit unter $readyBelow',
+                          style: muted,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     const Spacer(),
                     if (zone != null) Text(zone == 0 ? 'unter Zone 1' : 'Zone $zone', style: AppText.headline(context)),
                   ],
