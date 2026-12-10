@@ -33,7 +33,7 @@ void main() {
         onboarded: true,
         overrides: [
           heartRateTransportProvider.overrideWithValue(transport),
-          liveMaxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
+          maxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
           if (activities != null) liveActivityHostProvider.overrideWithValue(activities),
         ],
       ),

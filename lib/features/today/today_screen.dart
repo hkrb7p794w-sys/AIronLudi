@@ -75,6 +75,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   );
   List<DailyMetrics> _days = const [];
   List<GarminActivity> _activities = const [];
+
+  /// Zonen der Uhr (für die maximale Herzfrequenz der Belastung).
+  JsonValue? _watchZones;
   List<StoredGymSession> _gym = const [];
   bool _loaded = false;
 
@@ -108,12 +111,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Future<void> _reload({bool loadNote = false}) async {
     final today = CalendarDay.today();
-    final (List<DailyMetrics>, List<GarminActivity>, List<StoredGymSession>) results;
+    final (List<DailyMetrics>, List<GarminActivity>, List<StoredGymSession>, JsonValue?) results;
     try {
       results = await (
         ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
         ref.read(activityRepositoryProvider).all(),
         ref.read(gymRepositoryProvider).all(),
+        ref.read(garminSyncServiceProvider).raw(GarminEndpoint.heartRateZones),
       ).wait;
     } on Object catch (error, stack) {
       final (cause, trace) = _cause(error, stack);
@@ -127,6 +131,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     _days = [...results.$1]..sort((a, b) => b.day.compareTo(a.day));
     _activities = results.$2;
     _gym = results.$3;
+    _watchZones = results.$4;
     _loaded = true;
     _update();
     if (loadNote) {
@@ -188,7 +193,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     days: _days,
     gym: [for (final record in _gym) record.session],
     endurance: ref.read(enduranceControllerProvider).plan,
-    age: ref.read(appModelProvider).sync.profile?.ageOn(snapshot.plan.today),
+    watchZones: _watchZones,
+    age: ref
+        .read(coachSettingsProvider)
+        .nutrition
+        .knownAge(ref.read(appModelProvider).sync.profile, on: snapshot.plan.today),
   );
 
   /// Vorschläge für diese Woche (nur eigener Wochenplan): Tagesform und Wochenbelastung.

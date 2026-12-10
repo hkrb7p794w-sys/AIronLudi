@@ -5,6 +5,7 @@ import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_profile.dart';
 import '../json/json_value.dart';
 import '../util/enum_codec.dart';
+import 'max_heart_rate.dart';
 
 /// Eine Herzfrequenzzone mit Grenzen in Schlägen pro Minute (`null` = offen).
 final class HeartRateZone {
@@ -162,8 +163,16 @@ final class HeartRateZoneReport {
     required this.hints,
   });
 
+  /// HFmax nach der gemeinsamen Regel [MaxHeartRate.resolve] – dieselbe Zahl wie für Belastung und Live-Puls.
   final int? maxHeartRate;
-  final String maxHeartRateSource;
+
+  /// Herkunft von [maxHeartRate]; `null` = unbekannt.
+  final MaxHeartRateSource? maxHeartRateSource;
+
+  /// HFmax ohne Altersschätzung: Grundlage für Coach-Zonen, Hinweise und Bewertungen (Altersformeln weichen um ±11
+  /// Schläge ab und taugen dafür nicht).
+  int? get measuredMaxHeartRate => maxHeartRateSource == MaxHeartRateSource.estimate ? null : maxHeartRate;
+
   final int? observedConfirmedMax;
   final int? observedPeak;
   final int observedCount;
@@ -182,7 +191,10 @@ final class HeartRateOverrides {
   final int? thresholdRun;
   final int? thresholdBike;
 
-  int? valid(int? value) => value != null && value >= 40 ? value : null;
+  /// Kleinster Wert, der als eigener Wert zählt.
+  static const minimum = 40;
+
+  int? valid(int? value) => value != null && value >= minimum ? value : null;
 
   Map<String, Object?> toJson() => {
     'maxHeartRate': ?maxHeartRate,
@@ -214,8 +226,9 @@ final class HeartRateOverrides {
 ///
 /// - Uhr-Zonen: unverändert aus Garmin Connect.
 /// - Coach-Zonen: Friel (% der Laktatschwellen-HF), Anker Schwelle statt HFmax (Esteve-Lanao 2007).
-/// - HFmax: eigener Wert > bestätigter Messwert (zweite Einheit höchstens 3 Schläge darunter) > Garmin.
-///   Altersformeln weichen um ±11 Schläge ab (Nes 2013) und werden nicht benutzt.
+/// - HFmax: eigener Wert > bestätigter Messwert (zweite Einheit höchstens 3 Schläge darunter) > Garmin, gemeinsame
+///   Regel in [MaxHeartRate]. Altersformeln weichen um ±11 Schläge ab (Nes 2013): Die Schätzung wird nur angezeigt
+///   (wie bei Belastung und Live-Puls), Zonen und Hinweise rechnen ohne sie.
 /// - Verteilung: Zeit in den Uhr-Zonen der letzten 4 Wochen; Richtwert ca. 80 % locker (Seiler).
 abstract final class HeartRateZoneCalculator {
   static const confirmTolerance = 3;
@@ -362,35 +375,20 @@ abstract final class HeartRateZoneCalculator {
     required GarminProfile? profile,
     required HeartRateOverrides overrides,
     required CalendarDay today,
+    int? age,
   }) {
     final watch = watchZonesJSON == null ? <WatchZones>[] : watchZones(watchZonesJSON);
     final observed = observedMax(activities, today: today);
-    final garminMax = watch.map((zones) => zones.maxHeartRate).nonNulls.firstOrNull;
-    int? maxHR;
-    var maxSource = 'unbekannt';
-    final own = overrides.valid(overrides.maxHeartRate);
-    if (own != null) {
-      maxHR = own;
-      maxSource = 'eigener Wert';
-    } else {
-      // Der größere Wert gewinnt; bei Gleichstand der Messwert (erster Kandidat, wie `max(by:)` in Swift).
-      (int, String)? best;
-      for (final candidate in [
-        (observed.confirmed, 'bestätigter Messwert (12 Monate)'),
-        (garminMax, 'Einstellung der Uhr'),
-      ]) {
-        final value = candidate.$1;
-        if (value == null) continue;
-        if (best == null || value > best.$1) best = (value, candidate.$2);
-      }
-      if (best != null) {
-        maxHR = best.$1;
-        maxSource = best.$2;
-      } else if (observed.peak != null) {
-        maxHR = observed.peak;
-        maxSource = 'unbestätigter Höchstwert';
-      }
-    }
+    final garminMax = MaxHeartRate.watchMax(watch);
+    final resolved = MaxHeartRate.resolve(
+      own: overrides.valid(overrides.maxHeartRate),
+      confirmed: observed.confirmed,
+      watch: garminMax,
+      peak: observed.peak,
+      age: age,
+    );
+    // Zonen und Hinweise ohne Altersschätzung (siehe oben).
+    final maxHR = resolved?.source == MaxHeartRateSource.estimate ? null : resolved?.value;
     final profileThreshold = profile?.lactateThresholdHeartRate?.round();
     final garminThreshold = (profileThreshold != null && profileThreshold >= 80 && profileThreshold <= 220)
         ? profileThreshold
@@ -426,8 +424,8 @@ abstract final class HeartRateZoneCalculator {
     final bike = coach(ActivitySport.bike);
     final zoneDistribution = distribution(activities, today: today);
     return HeartRateZoneReport(
-      maxHeartRate: maxHR,
-      maxHeartRateSource: maxSource,
+      maxHeartRate: resolved?.value,
+      maxHeartRateSource: resolved?.source,
       observedConfirmedMax: observed.confirmed,
       observedPeak: observed.peak,
       observedCount: observed.count,

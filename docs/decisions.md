@@ -2820,3 +2820,21 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   lagen 74 % knapp unter 4,5 : 1 (gemessen 4,46). 78 % ergeben dort ~5 : 1 und bleiben sichtbar zweitrangig.
 - **„Fokus/Liste“ ohne eigene Dichte:** Die Theme-Dichte ergibt mit dem Polster 44 pt; „kompakt“ zog 8 pt ab.
 
+## 2026-12-10 – Eine Regel für die maximale Herzfrequenz (Inkonsistenz I-1)
+
+- **Freigabe:** Prüfung auf Inkonsistenzen (Auftrag vom 10.12.2026), `docs/inkonsistenzen.md`.
+- **Vorher:** Drei Regeln. Herzfrequenz-Seite (Swift): eigener Wert, größerer von bestätigtem Messwert und
+  Uhr-Einstellung, unbestätigter Höchstwert. Belastung: eigener Wert, Messwert, Alter – ohne Uhr. Live-Puls: eigener
+  Wert, Uhr, Alter – ohne Messwerte. Dieselbe Person sah je Stelle eine andere HFmax.
+- **Jetzt:** `MaxHeartRate.resolve`/`.of` in `coach_core` für alle drei: die Swift-Regel der Herzfrequenz-Seite, mit
+  dem Alter (Tanaka, 208 − 0,7 × Alter) als letztem Rückfall. `maxHeartRateProvider` (vorher
+  `liveMaxHeartRateProvider`) liest dafür die Aktivitäten der letzten 12 Monate; Heute, Training und das Widget geben
+  die Zonen der Uhr an die Belastung.
+- **Abweichung von Swift:** Die Herzfrequenz-Seite zeigt ohne andere Angabe die Altersschätzung („geschätzt aus dem
+  Alter“) statt „unbekannt“ – sie nennt damit die Zahl, mit der Belastung und Live-Puls rechnen. Coach-Zonen,
+  Hinweise und der Pace-Check nutzen die Schätzung weiterhin nicht (`measuredMaxHeartRate`), wie in Swift begründet
+  (Altersformeln ±11 Schläge). Werte der Uhr außerhalb 100–230 zählen nicht (Garmin schickt teils 0); in Swift wurde
+  der Wert ungeprüft übernommen.
+- **Alter:** überall „Körperdaten“ (Ernährung) vor dem Garmin-Profil (`NutritionSettings.knownAge`), wie zuvor nur
+  beim Live-Puls und beim Energiebedarf.
+

@@ -14,7 +14,7 @@ class RestHeartRateSection extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final gym = settings.gym;
     final paired = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired != null));
-    final max = ref.watch(liveMaxHeartRateProvider).value?.value;
+    final max = ref.watch(maxHeartRateProvider).value?.value;
     final automatic = HeartRateRestWatch.thresholdFor(maxHeartRate: max);
     void change(void Function(GymSettings gym) edit) {
       edit(gym);

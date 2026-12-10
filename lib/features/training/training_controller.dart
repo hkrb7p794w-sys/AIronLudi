@@ -61,6 +61,7 @@ final class TrainingController extends ChangeNotifier {
     required JsonValue? watchZones,
     required HeartRateOverrides overrides,
     List<ActivityAnalysis> analyses = const [],
+    int? age,
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
@@ -111,6 +112,7 @@ final class TrainingController extends ChangeNotifier {
       profile: profile,
       overrides: overrides,
       today: today,
+      age: age,
     );
     notifyListeners();
   }
@@ -122,7 +124,8 @@ final class TrainingController extends ChangeNotifier {
     ActivityAnalysisPlanner.paceSessions(analyses, today: today),
     thresholdPace: thresholdPace,
     lthr: zones?.run.lactateThreshold?.toDouble(),
-    maxHeartRate: zones?.maxHeartRate?.toDouble(),
+    // Ohne Altersschätzung: sie weicht für eine Bewertung der Intervalle zu weit ab.
+    maxHeartRate: zones?.measuredMaxHeartRate?.toDouble(),
     restingHeartRate: restingHeartRate ?? 50,
   );
 

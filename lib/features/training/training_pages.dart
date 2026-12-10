@@ -318,7 +318,7 @@ class HeartRateScreen extends StatelessWidget {
                     LabeledRow(label: 'HFmax', value: report.maxHeartRate == null ? '–' : '${report.maxHeartRate} bpm'),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text(report.maxHeartRateSource, style: secondary),
+                      child: Text(report.maxHeartRateSource?.label ?? 'unbekannt', style: secondary),
                     ),
                   ],
                 ),

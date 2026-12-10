@@ -38,7 +38,7 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
     final monitor = ref.watch(heartRateMonitorProvider);
     if (monitor.paired == null) return const SizedBox.shrink();
     final bpm = monitor.beatsPerMinute;
-    final max = ref.watch(liveMaxHeartRateProvider).value?.value;
+    final max = ref.watch(maxHeartRateProvider).value?.value;
     final zone = bpm == null ? null : LiveHeartRateZone.zone(bpm, max);
     // Pause nach Puls (Verbesserung 22): Schwelle zeigen, solange die Pause läuft.
     final resting = ref.watch(gymControllerProvider.select((gym) => gym.restEndsAt != null));

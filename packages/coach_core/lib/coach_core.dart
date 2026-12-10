@@ -32,6 +32,7 @@ export 'src/coach/heart_rate_zones.dart';
 export 'src/coach/hrv_measurement.dart';
 export 'src/coach/hrv_trend.dart';
 export 'src/coach/live_heart_rate.dart';
+export 'src/coach/max_heart_rate.dart';
 export 'src/coach/personal_note.dart';
 export 'src/coach/recommendation.dart';
 export 'src/coach/recovery_level.dart';

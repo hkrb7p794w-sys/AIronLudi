@@ -84,32 +84,35 @@ void main() {
     expect(curves[const CalendarDay(2026, 11, 19)], const [HeartRateSample(minute: 1438, bpm: 60)]);
   });
 
-  test('HFmax: eigener Wert, sonst gemessen, sonst nach Alter', () {
+  test('HFmax: gemeinsame Regel mit Uhr, sonst gemessen, sonst nach Alter', () {
     const today = CalendarDay(2026, 11, 20);
     GarminActivity run(int id, int max) => GarminActivity(id)
       ..typeKey = 'running'
       ..startLocal = '2026-10-0$id 07:00:00'
       ..maxHeartRate = max.toDouble();
-    expect(
-      HeartRateStrain.maxHeartRate(
-        overrides: const HeartRateOverrides(maxHeartRate: 186),
-        activities: [run(1, 192)],
-        today: today,
-      ),
-      186,
+    double? max({
+      HeartRateOverrides overrides = const HeartRateOverrides(),
+      List<GarminActivity> activities = const [],
+      JsonValue? watch,
+      int? age,
+    }) => HeartRateStrain.maxHeartRate(
+      overrides: overrides,
+      activities: activities,
+      watchZonesJSON: watch,
+      today: today,
+      age: age,
     );
-    expect(
-      HeartRateStrain.maxHeartRate(overrides: const HeartRateOverrides(), activities: [run(1, 192)], today: today),
-      192,
+    expect(max(overrides: const HeartRateOverrides(maxHeartRate: 186), activities: [run(1, 192)]), 186);
+    expect(max(activities: [run(1, 192)]), 192);
+    // Vorher fehlte die Uhr: jetzt wie auf der Herzfrequenz-Seite und beim Live-Puls.
+    final watch = JsonValue.parse(
+      '[{"sport": "DEFAULT", "zone1Floor": 95, "zone2Floor": 114, "zone3Floor": 133, "zone4Floor": 152, '
+      '"zone5Floor": 171, "maxHeartRateUsed": 195}]',
     );
-    expect(
-      HeartRateStrain.maxHeartRate(overrides: const HeartRateOverrides(), activities: const [], today: today, age: 40),
-      180,
-    );
-    expect(
-      HeartRateStrain.maxHeartRate(overrides: const HeartRateOverrides(), activities: const [], today: today),
-      isNull,
-    );
+    expect(max(activities: [run(1, 192)], watch: watch, age: 40), 195);
+    expect(max(watch: watch, age: 40), 195);
+    expect(max(age: 40), 180);
+    expect(max(), isNull);
   });
 
   test('Garmin dailyHeartRate: Minuten ab Mitternacht Ortszeit, Lücken ohne Wert übersprungen', () {

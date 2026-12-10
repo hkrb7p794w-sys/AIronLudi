@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/storage.dart';
@@ -28,6 +29,7 @@ final widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
     meals: ref.watch(mealRepositoryProvider),
     gym: ref.read(gymControllerProvider),
     garminProfile: () => sync.profile,
+    watchZones: () => sync.raw(GarminEndpoint.heartRateZones),
     schedule: ref.watch(seasonScheduleProvider),
     endurancePlan: () => ref.read(enduranceControllerProvider).plan,
     liveActivities: ref.watch(liveActivityHostProvider),

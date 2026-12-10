@@ -64,6 +64,7 @@ final class TodayController extends ChangeNotifier {
     required List<DailyMetrics> days,
     required List<GymSession> gym,
     required EndurancePlan? endurance,
+    required JsonValue? watchZones,
     int? age,
   }) {
     final today = snapshot.plan.today;
@@ -87,9 +88,11 @@ final class TodayController extends ChangeNotifier {
       thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
       // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
       todayMetrics: days.where((metrics) => metrics.day == today).firstOrNull,
+      // HFmax nach der gemeinsamen Regel (wie Herzfrequenz-Seite und Live-Puls).
       maxHeartRate: HeartRateStrain.maxHeartRate(
         overrides: settings.heartRate,
         activities: activities,
+        watchZonesJSON: watchZones,
         today: today,
         age: age,
       ),

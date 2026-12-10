@@ -357,13 +357,17 @@ final class NutritionSettings {
   /// Letzter Wochen-Check-in (Gewichtsverlauf angesehen bzw. übersprungen), siehe `NutritionCheckIn`.
   CalendarDay? lastCheckInDay;
 
+  /// Alter aus den Einstellungen, sonst aus dem Garmin-Profil; `null` ohne Angabe (kein Standardwert – etwa für die
+  /// Schätzung der maximalen Herzfrequenz).
+  int? knownAge(GarminProfile? garmin, {required CalendarDay on}) => age ?? garmin?.ageOn(on);
+
   /// Einstellungen haben Vorrang, dann Garmin-Profil, dann Standardwerte.
   BodyProfile profile(GarminProfile? garmin, {required CalendarDay on}) {
     const fallback = BodyProfile.fallback;
     return BodyProfile(
       weightKilograms: weightKilograms ?? garmin?.weightKilograms ?? fallback.weightKilograms,
       heightCentimeters: heightCentimeters ?? garmin?.heightCentimeters ?? fallback.heightCentimeters,
-      age: age ?? garmin?.ageOn(on) ?? fallback.age,
+      age: knownAge(garmin, on: on) ?? fallback.age,
       isFemale: isFemale ?? (garmin == null ? null : garmin.gender == 'FEMALE') ?? fallback.isFemale,
     );
   }

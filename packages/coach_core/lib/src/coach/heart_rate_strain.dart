@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../json/json_value.dart';
 import 'heart_rate_zones.dart';
+import 'max_heart_rate.dart';
 
 /// Woher der Strain des Tages stammt.
 enum StrainSource {
@@ -99,21 +101,21 @@ abstract final class HeartRateStrain {
   /// Bereich 0–5 eines Anteils der Herzfrequenzreserve.
   static int zone(double reserve) => zones.lastIndexWhere((entry) => reserve >= entry.$1) + 1;
 
-  /// HFmax für die Herzfrequenzreserve: eigener Wert (Einstellungen), sonst der höchste bestätigte bzw. höchste
-  /// gemessene Puls aus Lauf- und Radeinheiten der letzten 12 Monate, sonst nach Alter (Tanaka: 208 − 0,7 × Alter),
-  /// sonst `null` (dann [defaultMaxHeartRate]).
+  /// HFmax für die Herzfrequenzreserve nach der gemeinsamen Regel [MaxHeartRate.of] (eigener Wert, bestätigter
+  /// Messwert bzw. Uhr, unbestätigter Höchstwert, Alter); `null` ohne jede Angabe (dann [defaultMaxHeartRate]).
   static double? maxHeartRate({
     required HeartRateOverrides overrides,
     required List<GarminActivity> activities,
+    required JsonValue? watchZonesJSON,
     required CalendarDay today,
     int? age,
-  }) {
-    if (overrides.valid(overrides.maxHeartRate) case final own?) return own.toDouble();
-    final observed = HeartRateZoneCalculator.observedMax(activities, today: today);
-    if ((observed.confirmed ?? observed.peak) case final measured?) return measured.toDouble();
-    if (age != null && age >= 10 && age <= 100) return (208 - 0.7 * age).roundToDouble();
-    return null;
-  }
+  }) => MaxHeartRate.of(
+    overrides: overrides,
+    activities: activities,
+    watchZonesJSON: watchZonesJSON,
+    today: today,
+    age: age,
+  )?.value.toDouble();
 
   /// Raster der Pulsverläufe (Minuten), wie Garmin `dailyHeartRate`.
   static const bucketMinutes = 2;

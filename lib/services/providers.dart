@@ -216,17 +216,25 @@ final heartRateMonitorProvider = ChangeNotifierProvider<HeartRateMonitor>(
   (ref) => HeartRateMonitor(transport: ref.watch(heartRateTransportProvider), store: ref.watch(settingsStoreProvider)),
 );
 
-/// Maximale Herzfrequenz für die Live-Zone: eigener Wert, sonst Uhr, sonst geschätzt aus dem Alter.
-final liveMaxHeartRateProvider = FutureProvider<({int value, MaxHeartRateSource source})?>((ref) async {
+/// Maximale Herzfrequenz nach der gemeinsamen Regel (`MaxHeartRate`, wie Herzfrequenz-Seite und Belastung): eigener
+/// Wert, bestätigter Messwert bzw. Uhr, unbestätigter Höchstwert, sonst geschätzt aus dem Alter. Für Live-Zone, Pause
+/// nach Puls und die Aufzeichnung der Gym-Einheit; nach jedem Abruf neu.
+final maxHeartRateProvider = FutureProvider<ResolvedMaxHeartRate?>((ref) async {
+  ref.watch(appModelProvider.select((model) => model.lastSync));
   final settings = ref.watch(coachSettingsProvider);
   final sync = ref.watch(garminSyncServiceProvider);
-  final own = settings.heartRate.maxHeartRate;
-  final zones = await sync.raw(GarminEndpoint.heartRateZones);
-  final watch = zones == null
-      ? null
-      : HeartRateZoneCalculator.watchZones(zones).map((zones) => zones.maxHeartRate).nonNulls.firstOrNull;
-  final age = settings.nutrition.age ?? sync.profile?.ageOn(CalendarDay.today());
-  return LiveHeartRateZone.maxHeartRate(own: own, watch: watch, age: age);
+  final today = CalendarDay.today();
+  final results = await (
+    ref.watch(activityRepositoryProvider).range(from: today.adding(-365), to: today),
+    sync.raw(GarminEndpoint.heartRateZones),
+  ).wait;
+  return MaxHeartRate.of(
+    overrides: settings.heartRate,
+    activities: results.$1,
+    watchZonesJSON: results.$2,
+    today: today,
+    age: settings.nutrition.knownAge(sync.profile, on: today),
+  );
 });
 
 final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWriter());
