@@ -236,7 +236,6 @@
 - **Übersicht:** Wert und Erklärung stehen rechts, kürzen aber bei Platzmangel (statt umzubrechen wie bei sehr großer
   Schrift in Swift).
 
-
 ## 2026-11-14 – Disziplinseiten (Phase 3g-3)
 
 - Swift-Charts der Testverläufe, Kilometer, VO2max und Kopplung sind `fl_chart`-Diagramme; bei Paces (kleiner ist
@@ -477,7 +476,6 @@
 - Körperwerte (Größe, Gewicht, Max-HF) werden angezeigt, aber nicht in Profil oder Gewichtsverlauf übernommen (keine
   Datierung, die eigenen Angaben haben Vorrang).
 
-
 ## 2026-11-15 – Sperrbildschirm, Teilen, Kühlschrank-Rezepte (Erweiterungen ohne Swift-Gegenstück)
 
 Neue Funktionen auf Wunsch des Nutzers; die Swift-App hat sie nicht. Datenformate bleiben kompatibel (neue Felder sind
@@ -642,7 +640,6 @@ Auf Wunsch des Nutzers; die Swift-App kennt nur einen Benutzer. Tests: `packages
 - Verglichen wird `versionCode` (CI: 10000 + Laufnummer) mit `PackageInfo.buildNumber`. Prüfzeitpunkt und ausgeblendete
   Version (`update.lastCheck`, `update.dismissedVersion`) sind Gerätestand und gehören nicht zur Sicherung.
 - iPhone: nichts Neues, Updates meldet weiterhin SideStore. Fehler (kein Netz, alter Worker, keine Version) bleiben still.
-
 
 ## 2026-11-16 – Adaptiver Ausdauerplan (Laufen, Rad/Zwift, Schwimmen)
 
@@ -1283,7 +1280,6 @@ Punkt 13 der Verbesserungsliste.
 - **Bewusst nicht:** Laden im Hintergrund bei geschlossener App und ohne Wunsch ältere Monate – Garmin drosselt den
   inoffiziellen Zugang, und die Gebiete sind optional.
 
-
 ## 2026-11-23 – Fuel Planner (Verpflegung vor, während und nach dem Training)
 
 Neu in AIronLudi (keine Entsprechung in der Swift-App). **Research-First:** Die Regeln stehen mit Quellen in
@@ -1485,7 +1481,6 @@ planen; dazu Joggen von Start zu Ziel.
   Anfrage direkt von Start zum Ziel (Varianten unterscheiden sich nur in der Gewichtung), keine ±2,5 %-Regel; die
   Distanz ist nur eine Schätzung (Luftlinie × 1,25). Mit Wegart ein Zwischenpunkt auf einem passenden Weg nahe der
   Mitte (höchstens 20 % der Luftlinie abseits). Grenze: Luftlinie höchstens Höchstdistanz / 1,25.
-
 
 ## 2026-11-24 – Glas dosieren (Roast F-3 nach Empfehlung)
 
@@ -1821,7 +1816,6 @@ Rückfrage des Nutzers zu Lizenz-Hash und Garmin-Passwort in GitHub.
   die das Werkzeug nicht kann), damit das Konto der Uhr nicht in GitHub liegt. Das Werkzeug ist auf v0.8.4 festgelegt
   statt `master`. Korrektur: der Parameter heißt `--agreement-hash`.
 - **Entwicklerschlüssel optional:** Zum Kopieren per USB reicht ein Schlüssel je Lauf.
-
 
 ## 2026-11-27 – Garmin: Worker-Adresse fest im Code statt nur als Einstellung
 
@@ -2765,6 +2759,32 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Nur mit Live-Aktivität:** Der Dienst braucht eine Mitteilung; ist die Live-Aktivität in den Gym-Einstellungen aus,
   gibt es keine, und der Puls läuft bei gesperrtem Bildschirm unter Android nicht weiter. So bleibt der Schalter, was er
   war: keine dauerhafte Mitteilung.
+
+## 2026-12-10 – HRV-Messung am Morgen (Verbesserung 23)
+
+- **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App. Die Zeile auf der Seite
+  *Pulssender* steht immer da (auch für die Suche), ohne gekoppelten Sender gesperrt mit Hinweis; im Morgenbericht
+  erscheint sie nur mit Sender.
+- **Ablauf:** 1 Minute zur Ruhe kommen, 1 Minute messen. RMSSD aus 60 s stimmt für den Vergleich von Tag zu Tag gut
+  mit längeren Messungen überein (Esco & Flatt 2014; Plews et al. 2017 mit Brustgurt als Referenz); die Minute davor
+  lässt den Puls nach dem Hinlegen sinken. Länger würde die Messung im Alltag seltener gemacht.
+- **Filter:** RR außerhalb 300–2000 ms oder mehr als 20 % vom letzten gültigen entfernt fallen weg (übliche
+  Prozentregel gegen Extraschläge und verlorene Schläge); Differenzen nur zwischen direkt aufeinanderfolgenden gültigen
+  Intervallen. Mindestens 40 gültige Intervalle, höchstens 20 % verworfen – sonst kein Ergebnis mit Grund („keine
+  Schlagabstände“, „zu wenige“, „zu unruhig“). Fünf Abweichungen in Folge setzen den Bezug neu (echter Pulswechsel).
+- **Vergleich:** üblicher Bereich wie beim HRV-Trend (ln RMSSD, Mittel ± 1 SD), aber über die letzten 30 Tage mit
+  Messung und schon ab 5 Messungen, damit die Einordnung früh kommt. Unter dem Bereich in Warnfarbe, im Bereich gut,
+  darüber neutral (eine hohe HRV ist nicht schlecht, aber auch kein Ziel).
+- **Als HRV des Tages nur ohne Anbieter:** Garmin, WHOOP und Health messen die ganze Nacht; ihre Werte haben Vorrang,
+  die Messung füllt nur Lücken (`MorningHrv.fill` nach `MetricsMerge`). Sie ist keine eigene `DataProvider`-Quelle:
+  Ein neuer Anbieter hätte Quellen-Einstellungen, Einrichtung und Sicherungsformat berührt. Ein Morgenwert im Sitzen
+  oder Liegen liegt anders als der Nachtschnitt; wer zwischen Quellen wechselt, mischt Werte – wie schon bei Apple
+  Health (SDNN) und WHOOP (RMSSD).
+- **Speicher:** `coach.hrvMeasurements` (eine Messung je Tag, die neueste gilt, höchstens 120 Tage) in den
+  Einstellungen des Benutzers – damit in der Sicherung, ohne neue Tabelle. Eine neue Messung am selben Tag ersetzt
+  die alte; so lässt sich eine misslungene korrigieren.
+- **Bildschirm an:** Während der 2 Minuten bleibt der Bildschirm an (wie in der Live-Einheit), sonst sperrt er sich
+  mitten in der Messung.
 
 ## 2026-12-10 – Verlauf nur noch „Meine“ und „Freunde“
 
