@@ -126,8 +126,20 @@ final class PluginHealthSource implements HealthSource {
     await _configure();
     final available = types.where(_health.isDataTypeAvailable).toList();
     if (available.isEmpty) return const [];
-    return _health.getHealthDataFromTypes(types: available, startTime: from, endTime: to);
+    try {
+      return await _health.getHealthDataFromTypes(types: available, startTime: from, endTime: to);
+    } on HealthException catch (error) {
+      if (isSilentGap(error)) return const [];
+      rethrow;
+    }
   }
+
+  /// Seit health 14 melden Lesefehler sich als Ausnahme (vorher eine leere Liste). Zwei Fälle bleiben wie bisher still,
+  /// weil der nächste Abruf im Vordergrund die Daten holt: gesperrtes iPhone (Health gibt erst nach dem Entsperren
+  /// Daten heraus) und fehlende Erlaubnis im Hintergrund (Health Connect liest im Hintergrund nur mit eigener
+  /// Erlaubnis). Alles andere zählt als Fehler der Quelle.
+  static bool isSilentGap(HealthException error) =>
+      error.errorCode == HealthErrorCode.deviceLocked || error.errorCode == HealthErrorCode.permissionDenied;
 
   static double? _number(HealthDataPoint point) => switch (point.value) {
     NumericHealthValue(:final numericValue) => numericValue.toDouble(),
@@ -159,8 +171,9 @@ final class PluginHealthSource implements HealthSource {
   Future<List<HealthWorkout>> workouts({required DateTime from, required DateTime to}) async {
     final points = await _points([HealthDataType.WORKOUT], from, to);
     if (points.isEmpty) return const [];
-    // Puls je Workout aus den Pulswerten im Zeitraum (das Paket liefert keine Workout-Statistik).
-    final heart = await _points([HealthDataType.HEART_RATE], from, to);
+    // Puls je Workout aus den Pulswerten im Zeitraum (das Paket liefert keine Workout-Statistik). Ohne Puls (Fehler
+    // beim Lesen) kommen die Workouts trotzdem.
+    final heart = await _points([HealthDataType.HEART_RATE], from, to).catchError((Object _) => <HealthDataPoint>[]);
     return [
       for (final point in points)
         if (point.value case final WorkoutHealthValue workout) _workout(point, workout, heart),

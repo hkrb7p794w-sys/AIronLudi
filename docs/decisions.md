@@ -2725,6 +2725,21 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   ein Wert nicht, bleibt das Workout ohne Puls – der Status meldet trotzdem „eingetragen“. Garmin bekommt den Puls
   nicht: Die Uhr zeichnet ihn selbst auf, wenn sie die Einheit mitschreibt.
 
+## 2026-12-10 – Verlauf nur noch „Meine“ und „Freunde“
+
+- **Wunsch des Nutzers vom 10.12.2026:** „Alle“ (eigene Aktivitäten und Beiträge der Freunde in einer Liste) war zu
+  unübersichtlich – zwei Arten von Zeilen mit unterschiedlichem Aufbau, Schriftgrößen und Trennlinien wechselten sich
+  ab, die Wochensummen zählten nur die eigenen. Abweichung von der Swift-App (`ActivitiesView` mit Alle/Meine/Freunde).
+- **Standard ist „Meine“** (vollständiger eigener Verlauf mit Zeitraum, Suche und Filter). „Freunde“ zeigt wie bisher
+  nur deren Beiträge mit Wochen-Zwischenüberschrift; dort stehen jetzt auch der Hinweis „Freunde sehen deine Trainings
+  nicht“ und die Teilen-Einstellungen oben rechts.
+- **Keine Funktion geht verloren:** Unter „Alle“ trug ein eigenes geteiltes Training die Reaktionen und Kommentare
+  seines Beitrags. Diese dezente Zeile steht jetzt unter „Meine“ beim Training (`SocialTimeline.postFor`, gleiche
+  Zuordnung wie `merge`); antippen öffnet den Beitrag. Ohne Konto oder ohne Reaktionen bleibt „Meine“ unverändert.
+- Die Begrenzung auf 300 eigene Trainings unter „Alle“ (`ActivitiesScreen.ownLimit`) entfällt mit der Ansicht.
+- Der leere Verlauf („Noch keine Aktivitäten“) steht jetzt unter „Meine“ weiter unten auf dem Hintergrundverlauf; der
+  Text in gedämpfter Farbe kam dort nur auf 4,38 : 1 (`test/a11y`). Er steht jetzt in der Grundfarbe.
+
 ## 2026-12-10 – Pause nach Puls (Verbesserung 22)
 
 - **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App; aus, bis man sie einschaltet.
@@ -2792,17 +2807,18 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Bildschirm an:** Während der 2 Minuten bleibt der Bildschirm an (wie in der Live-Einheit), sonst sperrt er sich
   mitten in der Messung.
 
-## 2026-12-10 – Verlauf nur noch „Meine“ und „Freunde“
+## 2026-12-10 – Abhängigkeiten: health 14 und Updates (Verbesserung 24)
 
-- **Wunsch des Nutzers vom 10.12.2026:** „Alle“ (eigene Aktivitäten und Beiträge der Freunde in einer Liste) war zu
-  unübersichtlich – zwei Arten von Zeilen mit unterschiedlichem Aufbau, Schriftgrößen und Trennlinien wechselten sich
-  ab, die Wochensummen zählten nur die eigenen. Abweichung von der Swift-App (`ActivitiesView` mit Alle/Meine/Freunde).
-- **Standard ist „Meine“** (vollständiger eigener Verlauf mit Zeitraum, Suche und Filter). „Freunde“ zeigt wie bisher
-  nur deren Beiträge mit Wochen-Zwischenüberschrift; dort stehen jetzt auch der Hinweis „Freunde sehen deine Trainings
-  nicht“ und die Teilen-Einstellungen oben rechts.
-- **Keine Funktion geht verloren:** Unter „Alle“ trug ein eigenes geteiltes Training die Reaktionen und Kommentare
-  seines Beitrags. Diese dezente Zeile steht jetzt unter „Meine“ beim Training (`SocialTimeline.postFor`, gleiche
-  Zuordnung wie `merge`); antippen öffnet den Beitrag. Ohne Konto oder ohne Reaktionen bleibt „Meine“ unverändert.
-- Die Begrenzung auf 300 eigene Trainings unter „Alle“ (`ActivitiesScreen.ownLimit`) entfällt mit der Ansicht.
-- Der leere Verlauf („Noch keine Aktivitäten“) steht jetzt unter „Meine“ weiter unten auf dem Hintergrundverlauf; der
-  Text in gedämpfter Farbe kam dort nur auf 4,38 : 1 (`test/a11y`). Er steht jetzt in der Grundfarbe.
+- **Freigabe:** Teil der Freigabe vom 10.12.2026.
+- **health 14:** Lesefehler kommen jetzt als `HealthPlatformException` statt als leere Liste. Der Import zählt sie je
+  Datenart als Problem (wie andere Fehler). Zwei Fälle bleiben still wie mit 13.x, weil der nächste Abruf im
+  Vordergrund die Daten holt: `deviceLocked` (iPhone gesperrt, Hintergrundabruf) und `permissionDenied` (Health
+  Connect liest im Hintergrund nur mit eigener Erlaubnis, die die App nicht anfordert). Sonst stünde nach jedem
+  Hintergrundabruf ein Abruffehler auf „Heute“. Puls zu den Workouts ist optional: Scheitert er, kommen die
+  Workouts ohne Puls. Weitere Brüche treffen die App nicht (keine Intervall-, Schritt- oder Kalorien-Gesamtabfragen;
+  AGP 9.1 und compileSdk 37 waren schon gesetzt).
+- **Ordnerwahl der Sicherung:** `FilePicker.getDirectoryPath` ist veraltet; `pickDirectory` liefert unter Android eine
+  content://-Adresse, in die die Sicherung (schreibt mit Dateipfaden) so nicht schreiben kann. Bis zu einer Umstellung
+  auf Uri bleibt der Pfad (mit Hinweis im Code).
+- **geolocator 14.2** lässt sich mit den übrigen Paketen noch nicht auflösen; bleibt auf 14.0.
+
