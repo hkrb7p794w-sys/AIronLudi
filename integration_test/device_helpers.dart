@@ -41,10 +41,12 @@ Future<Finder> reveal(WidgetTester tester, Finder finder) async {
     final vertical = find.byWidgetPredicate(
       (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
     );
+    // `scrollUntilVisible` braucht genau einen Treffer; erscheinen beim Scrollen mehrere (in der Demo „Haferflocken
+    // mit Skyr und Beeren“ und darin „Haferflocken“), scheiterte es mit „Too many elements“. Daher bis zum ersten.
     try {
-      await tester.scrollUntilVisible(finder, 300, scrollable: vertical.last, maxScrolls: 40);
+      await tester.scrollUntilVisible(_FirstOrNone(finder), 300, scrollable: vertical.last, maxScrolls: 40);
     } on Object {
-      await tester.scrollUntilVisible(finder, -300, scrollable: vertical.last, maxScrolls: 80);
+      await tester.scrollUntilVisible(_FirstOrNone(finder), -300, scrollable: vertical.last, maxScrolls: 80);
     }
   }
   await tester.ensureVisible(finder.last);
@@ -75,4 +77,19 @@ Future<void> back(WidgetTester tester) async {
 Future<void> shot(IntegrationTestWidgetsFlutterBinding binding, WidgetTester tester, String name) async {
   await idle(tester, const Duration(milliseconds: 300));
   await binding.takeScreenshot(name);
+}
+
+/// Höchstens der erste Treffer von [parent], ohne Treffer leer. `Finder.first` scheitert ohne Treffer, taugt also
+/// nicht für `scrollUntilVisible`, das so lange sucht, bis etwas erscheint.
+class _FirstOrNone extends ChainedFinder {
+  _FirstOrNone(super.parent);
+
+  @override
+  Iterable<Element> filter(Iterable<Element> parentCandidates) => parentCandidates.take(1);
+
+  @override
+  String describeMatch(Plurality plurality) => '${parent.describeMatch(plurality)} (nur der erste)';
+
+  @override
+  String get description => describeMatch(Plurality.many);
 }

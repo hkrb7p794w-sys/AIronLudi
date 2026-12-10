@@ -1,0 +1,99 @@
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../services/heart_rate/heart_rate_monitor.dart';
+import '../../services/providers.dart';
+import '../../ui/liquid.dart';
+import '../../ui/symbols.dart';
+import '../../ui/tokens.dart';
+
+/// Live-Puls in der Live-Einheit (Verbesserung 15): erscheint nur mit gekoppeltem Pulssender. Solange die Leiste
+/// sichtbar ist, hält sie die Verbindung offen; danach trennt der Monitor (Akku).
+class LivePulseBar extends ConsumerStatefulWidget {
+  const LivePulseBar({super.key});
+
+  @override
+  ConsumerState<LivePulseBar> createState() => _LivePulseBarState();
+}
+
+class _LivePulseBarState extends ConsumerState<LivePulseBar> {
+  late final HeartRateMonitor _monitor = ref.read(heartRateMonitorProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _monitor.acquire();
+  }
+
+  @override
+  void dispose() {
+    _monitor.release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monitor = ref.watch(heartRateMonitorProvider);
+    if (monitor.paired == null) return const SizedBox.shrink();
+    final bpm = monitor.beatsPerMinute;
+    final max = ref.watch(liveMaxHeartRateProvider).value?.value;
+    final zone = bpm == null ? null : LiveHeartRateZone.zone(bpm, max);
+    final muted = AppText.callout(context).copyWith(color: AppColors.muted(context));
+    final (String status, bool canReconnect) = switch (monitor.state) {
+      HeartRateLinkState.connected when bpm == null => ('Puls: Gurt anlegen', false),
+      HeartRateLinkState.connected => ('', false),
+      HeartRateLinkState.connecting => ('Puls verbindet …', false),
+      HeartRateLinkState.reconnecting => ('Puls: verbindet erneut …', false),
+      HeartRateLinkState.disconnected => ('Puls nicht verbunden', true),
+    };
+    final label = bpm == null
+        ? status
+        : 'Puls $bpm Schläge pro Minute${zone == null
+              ? ''
+              : zone == 0
+              ? ', unter Zone 1'
+              : ', Zone $zone'}';
+    return Semantics(
+      label: label,
+      button: canReconnect,
+      excludeSemantics: true,
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(LiquidRadii.inner),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LiquidRadii.inner),
+          onTap: canReconnect ? monitor.connectPaired : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  Icon(AppSymbols.of('heart.fill'), size: 20, color: AppPalette.red),
+                  const SizedBox(width: 8),
+                  if (bpm == null)
+                    Expanded(child: Text(status, style: muted))
+                  else ...[
+                    Text('$bpm', style: LiquidText.kpi(context, size: 24)),
+                    const SizedBox(width: 4),
+                    Text('bpm', style: muted),
+                    const Spacer(),
+                    if (zone != null) Text(zone == 0 ? 'unter Zone 1' : 'Zone $zone', style: AppText.headline(context)),
+                  ],
+                  if (canReconnect) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'Verbinden',
+                      style: AppText.callout(context).copyWith(color: Theme.of(context).colorScheme.primary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

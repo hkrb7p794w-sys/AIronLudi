@@ -1,0 +1,75 @@
+import 'dart:async';
+
+import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
+
+/// Attrappe der Bluetooth-Schicht für den Live-Puls: Tests steuern Bluetooth-Zustand, Berechtigung, Suchergebnisse,
+/// Messwerte und Verbindungsabbrüche.
+class FakeHeartRateTransport implements HeartRateTransport {
+  BleAvailability state = BleAvailability.poweredOn;
+  bool permissionGranted = true;
+
+  /// So viele der nächsten Verbindungsversuche schlagen fehl.
+  int failConnects = 0;
+  final connectedIds = <String>[];
+  bool scanning = false;
+  FakeHeartRateLink? link;
+
+  // Synchron: ein Ereignis gilt sofort, dann zeichnet schon das nächste `pump()` die Änderung.
+  final _availability = StreamController<BleAvailability>.broadcast(sync: true);
+  final _scan = StreamController<FoundHeartRateSensor>.broadcast(sync: true);
+
+  void found(FoundHeartRateSensor sensor) => _scan.add(sensor);
+
+  void switchBluetooth({required bool on}) {
+    state = on ? BleAvailability.poweredOn : BleAvailability.poweredOff;
+    _availability.add(state);
+  }
+
+  @override
+  Future<BleAvailability> availability() async => state;
+
+  @override
+  Stream<BleAvailability> get availabilityChanges => _availability.stream;
+
+  @override
+  Future<bool> requestPermissions() async => permissionGranted;
+
+  @override
+  Stream<FoundHeartRateSensor> get scanResults => _scan.stream;
+
+  @override
+  Future<void> startScan() async => scanning = true;
+
+  @override
+  Future<void> stopScan() async => scanning = false;
+
+  @override
+  Future<HeartRateLink> connect(String id, {required Duration timeout}) async {
+    connectedIds.add(id);
+    if (failConnects > 0) {
+      failConnects -= 1;
+      throw StateError('Pulssender nicht erreichbar');
+    }
+    return link = FakeHeartRateLink();
+  }
+}
+
+class FakeHeartRateLink implements HeartRateLink {
+  final _values = StreamController<List<int>>.broadcast(sync: true);
+  final _connection = StreamController<bool>.broadcast(sync: true);
+  bool closed = false;
+
+  /// Messung mit 8-Bit-Puls; `contact: false` meldet fehlenden Hautkontakt.
+  void beat(int bpm, {bool? contact}) => _values.add([contact == null ? 0x00 : (contact ? 0x06 : 0x04), bpm]);
+
+  void drop() => _connection.add(false);
+
+  @override
+  Stream<List<int>> get values => _values.stream;
+
+  @override
+  Stream<bool> get connection => _connection.stream;
+
+  @override
+  Future<void> close() async => closed = true;
+}

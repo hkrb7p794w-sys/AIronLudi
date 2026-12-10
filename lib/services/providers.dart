@@ -31,6 +31,9 @@ import 'gym/garmin_strength_service.dart';
 import 'health/health_import_service.dart';
 import 'health/health_source.dart';
 import 'health/health_writer.dart';
+import 'heart_rate/heart_rate_monitor.dart';
+import 'heart_rate/heart_rate_transport.dart';
+import 'heart_rate/universal_ble_transport.dart';
 import 'http/http_transport.dart';
 import 'motivation/companion_photo.dart';
 import 'nutrition/cook_share_service.dart';
@@ -203,6 +206,27 @@ final healthImportServiceProvider = ChangeNotifierProvider<HealthImportService>(
     sources: ref.watch(sourceStoreProvider),
     reportStore: ActivityReportStore(folder: folders.support, cacheFolder: folders.cache),
   );
+});
+
+/// Bluetooth für den Live-Puls (Verbesserung 15); Tests setzen eine Attrappe ein.
+final heartRateTransportProvider = Provider<HeartRateTransport?>((ref) => UniversalBleHeartRateTransport());
+
+/// Live-Puls vom gekoppelten Pulssender, je Benutzer (der gekoppelte Sender steht in dessen Einstellungen).
+final heartRateMonitorProvider = ChangeNotifierProvider<HeartRateMonitor>(
+  (ref) => HeartRateMonitor(transport: ref.watch(heartRateTransportProvider), store: ref.watch(settingsStoreProvider)),
+);
+
+/// Maximale Herzfrequenz für die Live-Zone: eigener Wert, sonst Uhr, sonst geschätzt aus dem Alter.
+final liveMaxHeartRateProvider = FutureProvider<({int value, MaxHeartRateSource source})?>((ref) async {
+  final settings = ref.watch(coachSettingsProvider);
+  final sync = ref.watch(garminSyncServiceProvider);
+  final own = settings.heartRate.maxHeartRate;
+  final zones = await sync.raw(GarminEndpoint.heartRateZones);
+  final watch = zones == null
+      ? null
+      : HeartRateZoneCalculator.watchZones(zones).map((zones) => zones.maxHeartRate).nonNulls.firstOrNull;
+  final age = settings.nutrition.age ?? sync.profile?.ageOn(CalendarDay.today());
+  return LiveHeartRateZone.maxHeartRate(own: own, watch: watch, age: age);
 });
 
 final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWriter());

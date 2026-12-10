@@ -106,6 +106,9 @@ abstract final class SettingsKeys {
   static const whoopWorkoutsRestored = 'whoop.workoutsRestored';
   static const healthRecordingFailures = 'health.recordingFailures';
   static const gymActiveSession = 'gym.activeSession';
+
+  /// Gekoppelter Pulssender per Bluetooth (`PairedHeartRateSensor`); die Kennung gilt nur auf diesem Telefon.
+  static const heartRateSensor = 'bluetooth.heartRateSensor';
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

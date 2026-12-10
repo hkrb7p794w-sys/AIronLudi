@@ -15,6 +15,7 @@ import '../../ui/tokens.dart';
 import 'exercise_picker.dart';
 import 'gym_controller.dart';
 import 'gym_providers.dart';
+import 'live_pulse.dart';
 import 'workout_parts.dart';
 
 part 'active_workout_focus.dart';
@@ -280,6 +281,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       mainAxisSize: MainAxisSize.min,
                       spacing: 10,
                       children: [
+                        const LivePulseBar(),
                         _HoldCorrection(session: session, gym: gym),
                         _RestPanel(gym: gym, store: _store),
                         if (!_showsList) _DoneButton(session: session, gym: gym, finish: _showFinish),

@@ -2667,3 +2667,34 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   umstellen – der Grund von damals gilt weiter.
 - **Nebenbei:** Jeder Schritt des Assistenten bekommt einen eigenen Schlüssel; vorher übernahm die Liste des nächsten
   Schritts die Scrollposition des vorigen.
+
+## 2026-12-10 – Live-Puls per Bluetooth (Verbesserung 15)
+
+- **Freigabe:** Der Nutzer hat Punkt 15 der Verbesserungsliste am 10.12.2026 freigegeben. Neue Funktion, nicht aus
+  der Swift-App (die nutzte kein Bluetooth); löst den offenen Punkt aus „Live-Aktivität Krafteinheit“ für die
+  Live-Einheit selbst.
+- **Bibliothek:** `universal_ble` (Navideck, BSD-3, iOS über Swift Package Manager, Android ab API 21). Verworfen:
+  `flutter_blue_plus` (keine Standard-Open-Source-Lizenz). Nur `lib/services/heart_rate/universal_ble_transport.dart`
+  kennt die Bibliothek; alles andere spricht mit der
+  Schnittstelle `HeartRateTransport`, damit Tests ohne Bluetooth laufen und ein Wechsel eine Datei betrifft.
+- **Standard-Dienst statt Garmin-Protokoll:** Gesucht wird nur nach dem Bluetooth-Dienst „Heart Rate“ (0x180D,
+  Messwert 0x2A37). Den senden Brustgurte, Armbänder und Garmin-Uhren mit „Herzfrequenz übertragen“. Der Messwert wird
+  in `coach_core` gelesen (8/16 Bit, Hautkontakt, Energie, RR-Intervalle) und mit den Fällen der Spezifikation getestet.
+- **Nur im Vordergrund:** Verbunden wird, solange die Live-Einheit oder die Seite „Pulssender“ offen ist (Zähler der
+  Nutzer im `HeartRateMonitor`); danach wird getrennt. Kein Hintergrundmodus auf iOS, kein Dienst im Vordergrund auf
+  Android – das schont Akku und kommt ohne weitere Berechtigungen aus. Abbrüche: drei neue Versuche nach 2, 5 und
+  10 s, danach „Puls nicht verbunden“ mit „Verbinden“. Ein Wert ohne neue Messung gilt nach 5 s als veraltet.
+- **Gekoppelter Sender nur auf diesem Gerät:** Schlüssel `bluetooth.heartRateSensor` (Kennung und Name) liegt in den
+  Einstellungen des Benutzers, ist aber kein `coach.*`-Schlüssel und kommt daher nicht in die Sicherung – Kennungen von
+  Bluetooth-Geräten gelten nur für das Telefon, mit dem gekoppelt wurde (iOS vergibt eigene).
+- **Zonen:** fünf Zonen in Prozent der HFmax (50/60/70/80/90 %, wie Garmins Standard). HFmax in dieser Reihenfolge:
+  eigener Wert (Training und Fitness › Laufen › Herzfrequenz), Wert der Uhr (Garmin-Herzfrequenzzonen), Schätzung
+  208 − 0,7 × Alter (Tanaka). Die Seite „Pulssender“ nennt Wert und Herkunft; ohne Alter und ohne Wert zeigt die
+  Live-Einheit den Puls ohne Zone.
+- **Berechtigungen:** Android `BLUETOOTH_SCAN` (mit `neverForLocation`) und `BLUETOOTH_CONNECT`, Bluetooth LE als
+  optionale Hardware. Für Android 8–11 bringt die Bibliothek die alten Bluetooth-Rechte mit und fragt den Standort ab,
+  den Android dort zum Suchen verlangt (steht für den Routenplaner schon im Manifest). iOS
+  `NSBluetoothAlwaysUsageDescription`. Gefragt wird erst beim ersten Suchen.
+- **Noch nicht:** Puls auf dem Sperrbildschirm (Live-Aktivität bzw. Benachrichtigung) und Puls in der gespeicherten
+  Einheit (`GymSession`, Health). Beides baut auf dem Monitor auf und ist als nächster Schritt vorgemerkt. Mit echten
+  Sendern lässt sich das nur am Gerät prüfen (Label `device-test`; der Gerätetest koppelt keinen Sender).

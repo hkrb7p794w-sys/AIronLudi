@@ -95,6 +95,8 @@
 	<string>AIronLudi speichert deine Krafttrainings als Workouts in Health.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>AIronLudi stellt auf deinen Wunsch einen Wecker zur empfohlenen Aufstehzeit.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“) und zeigt deinen Puls in der Live-Einheit.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>AIronLudi nutzt die Kamera für Fotos von Mahlzeiten und zum Scannen von Barcodes.</string>
 	<key>NSMicrophoneUsageDescription</key>
