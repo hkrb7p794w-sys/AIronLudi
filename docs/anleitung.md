@@ -337,6 +337,7 @@ jeder Anfrage geht er verschlüsselt an den KI-Worker, der ihn nur für diese An
 | Problem | Lösung |
 |---|---|
 | iloader sieht das iPhone nicht | anderes Kabel, iPhone entsperren, „Vertrauen“ erneut bestätigen; Windows: iTunes bzw. „Apple-Geräte“ installiert? |
+| AIronLudi fehlt unter *Einstellungen › Apps › Health › Datenzugriff & Geräte* | iOS zeigt die App dort erst, wenn sie Health nutzen darf: *Ich › Health und Erholung* › **Daten aus Apple Health übernehmen** einschalten und erlauben. Schaltet sich der Schalter mit einem Hinweis auf SideStore wieder aus, fehlt der Installation die Health-Berechtigung (SideStore mit kostenloser Apple-ID entfernt sie). Dann geht es ohne Apple Health weiter – Garmin, WHOOP und eigene Einträge funktionieren wie gewohnt. *Ich › Technik › Apple Health* › **Apple Health prüfen** zeigt den Stand |
 | AIronLudi öffnet nicht mehr („nicht verfügbar“) | 7 Tage abgelaufen: LocalDevVPN verbinden › SideStore › My Apps › Refresh |
 | „KI-Worker ist nicht eingerichtet“ | Einladungslink erneut antippen bzw. *Ich › Technik › KI-Worker* prüfen |
 | Android: „App nicht installiert“ | Auf dem Handy ist noch die alte Kotlin-App (anderer Signaturschlüssel): erst sichern, dann deinstallieren (Abschnitt B2). Kommt die Meldung bei einem Update der **neuen** App, fehlten beim Build die Secrets `ANDROID_KEYSTORE_*` – Betreiber:in fragen |

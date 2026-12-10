@@ -91,6 +91,13 @@ final class HealthImportService extends ChangeNotifier {
     final problems = <String>[];
     try {
       await _source.requestAccess();
+    } on HealthNotEntitled catch (error) {
+      // Kann in dieser Installation nie klappen: abschalten und erklären, statt bei jedem Abruf einen Fehler zu melden
+      // (wie `HealthAccessDiagnosis` es verlangt). Wer neu installiert, schaltet Health wieder ein.
+      lastResult = '$error';
+      lastProblem = null;
+      isEnabled = false;
+      return;
     } on Object catch (error) {
       lastResult = 'Keine Berechtigung: $error';
       lastProblem = lastResult;

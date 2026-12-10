@@ -56,11 +56,40 @@ final class HealthAccessDenied implements Exception {
   String toString() => 'Zugriff auf die Gesundheitsdaten wurde nicht erlaubt.';
 }
 
+/// HealthKit nimmt keine Anfrage an, weil der installierten App das HealthKit-Entitlement fehlt (SideStore mit
+/// kostenloser Apple-ID entfernt es, siehe `HealthAccessDiagnosis`). iOS trägt die App dann auch nicht unter
+/// Health › Datenzugriff & Geräte ein, und daran ändert in der App nichts etwas.
+final class HealthNotEntitled implements Exception {
+  const HealthNotEntitled();
+
+  @override
+  String toString() =>
+      'Dieser Installation fehlt die Berechtigung für Apple Health (SideStore mit kostenloser Apple-ID entfernt sie). '
+      'Deshalb steht AIronLudi auch nicht in den Health-Einstellungen des Geräts. Die App funktioniert ohne Apple '
+      'Health weiter.';
+}
+
+/// Ob HealthKit Anfragen abweist, weil der Installation das Entitlement fehlt. Nur für iOS nach einem `false` von
+/// `requestAuthorization`: Das Paket verschluckt dort den Fehler, die Statusabfrage (ohne Fenster) gibt ihn weiter.
+Future<bool> lacksHealthKitEntitlement(
+  Health health,
+  List<HealthDataType> types,
+  List<HealthDataAccess> permissions,
+) async {
+  try {
+    await health.getRequestStatusForAuthorization(types, permissions: permissions);
+    return false;
+  } on Object catch (error) {
+    return HealthErrorInfo(domain: '${error.runtimeType}', code: 0, message: '$error').isMissingEntitlement;
+  }
+}
+
 /// Umsetzung mit dem Paket `health` (HealthKit auf iOS, Health Connect auf Android).
 final class PluginHealthSource implements HealthSource {
-  PluginHealthSource({Health? health}) : _health = health ?? Health();
+  PluginHealthSource({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
+  final bool _isIOS;
   bool _configured = false;
 
   static const _quantityTypes = {
@@ -114,12 +143,13 @@ final class PluginHealthSource implements HealthSource {
   Future<void> requestAccess() async {
     await _configure();
     final types = _readTypes;
-    final granted = await _health.requestAuthorization(
-      types,
-      permissions: [for (final _ in types) HealthDataAccess.READ],
-    );
-    // iOS meldet aus Datenschutzgründen nicht, ob Lesen erlaubt wurde; nur Android lehnt erkennbar ab.
-    if (!granted && Platform.isAndroid) throw const HealthAccessDenied();
+    final permissions = [for (final _ in types) HealthDataAccess.READ];
+    if (await _health.requestAuthorization(types, permissions: permissions)) return;
+    // Nur Android lehnt erkennbar ab. iOS meldet aus Datenschutzgründen nie, ob Lesen erlaubt wurde: `false` heißt
+    // dort, HealthKit hat die Anfrage gar nicht angenommen. Ohne Entitlement klappt nie etwas; sonst (etwa eine
+    // Anfrage im Hintergrund) bleibt es beim bisherigen Weg, die Abfragen melden dann selbst, was fehlt.
+    if (!_isIOS) throw const HealthAccessDenied();
+    if (await lacksHealthKitEntitlement(_health, types, permissions)) throw const HealthNotEntitled();
   }
 
   Future<List<HealthDataPoint>> _points(List<HealthDataType> types, DateTime from, DateTime to) async {

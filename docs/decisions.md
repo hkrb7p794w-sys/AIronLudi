@@ -2874,3 +2874,21 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   `toInt`). Texte für die KI (`chat_context`, Export) und das Teilen-Format von Mahlzeiten bleiben ohne Punkt, damit
   ältere Versionen und die KI sie unverändert lesen.
 
+## 2026-12-10 – Fehlende Health-Berechtigung erkennen und erklären
+
+- **Anlass:** Rückmeldung vom 10.12.2026: AIronLudi steht nicht unter *Einstellungen › Apps › Health › Datenzugriff
+  & Geräte*. iOS trägt eine App dort erst ein, wenn HealthKit eine Anfrage von ihr angenommen hat. Bei einer
+  Installation über SideStore mit kostenloser Apple-ID fehlt das HealthKit-Entitlement (siehe
+  `HealthAccessDiagnosis`), HealthKit weist jede Anfrage ab, und die App erscheint dort nie – in der App lässt sich
+  das nicht ändern.
+- **Vorher:** Das Paket `health` gibt auf iOS bei abgewiesener Anfrage nur `false` zurück und verschluckt den Fehler;
+  die App ging darüber hinweg. Folge: „nicht lesbar: Schritte, …“ bei jedem Abruf, und beim Speichern einer
+  Krafteinheit der Hinweis, die Freigabe unter Health zu prüfen – wo die App gar nicht steht.
+- **Jetzt:** Nach `false` fragt die App auf iOS den Anfragestatus ab (`getRequestStatusForAuthorization`, ohne
+  Fenster); nennt der Fehler das Entitlement, gilt die Installation als ohne Health-Berechtigung
+  (`HealthNotEntitled`). Der Import schaltet sich dann ab und erklärt den Grund unter *Ich › Health und Erholung*,
+  statt bei jedem Abruf einen Fehler zu melden (so verlangt es schon `HealthAccessDiagnosis`); das Speichern einer
+  Krafteinheit meldet „Dieser Installation fehlt die Berechtigung dafür …“. Andere Gründe für `false` (etwa eine
+  Anfrage im Hintergrund) ändern nichts am bisherigen Verhalten.
+- **Wegangaben** zur Health-Freigabe nennen den Weg aus iOS 18: *Einstellungen des Geräts › Apps › Health ›
+  Datenzugriff & Geräte › AIronLudi*.
