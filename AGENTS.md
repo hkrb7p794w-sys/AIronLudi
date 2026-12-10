@@ -95,9 +95,10 @@ Grundlage: `docs/roast/design-konzept.md` (Abschnitt 3 und Glossar).
 - Ampelfarben nur für Bewertungen, nie für Mengen ohne Bewertung (Belastung 0,0 ist neutral).
 - Jeder datengetriebene Baustein hat die Zustände Laden, Leer (ein Satz + ein Knopf) und Fehler (was ist passiert,
   was kann ich tun, „Erneut versuchen“).
-- **Barrierefreiheit:** Tap-Flächen ≥ 44 pt, jede Tap-Fläche beschriftet, Kontrast ≥ 4,5 : 1, nichts unter 12 pt,
-  Ringe und Balken mit `Semantics(label: …)`, große Schrift ohne Abschneiden (geprüft in `test/a11y/` und
-  `test/features/layout_overflow_test.dart`).
+- **Barrierefreiheit:** Tap-Flächen ≥ 44 pt, jede Tap-Fläche beschriftet, Kontrast ≥ 4,5 : 1 hell und dunkel, nichts
+  unter 12 pt, Ringe und Balken mit `Semantics(label: …)`, große Schrift ohne Abschneiden (geprüft in `test/a11y/`
+  und `test/features/layout_overflow_test.dart`). Knöpfe mit weißer Schrift auf Ampelfarbe nutzen
+  `AppColors.goodFill`/`alertFill`, tonale Knöpfe `tonalButtonStyle` (`test/ui/tonal_button_test.dart`).
 - **Begriffe** (eine Schreibweise je Sache): KI, Belastung (0–21), Erholung, Einheit (geplant) / Aktivität
   (aufgezeichnet), Kraft (Sportart) / Gym (Live-Einheit), Verpflegung, Morgenbericht. Krafteinheiten heißen Push, Pull,
   Lower und Pull & Push (`WorkoutNames`).

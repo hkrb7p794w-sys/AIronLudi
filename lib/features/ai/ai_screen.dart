@@ -429,7 +429,7 @@ class _CategoryChips extends StatelessWidget {
         spacing: 4,
         children: [
           Text(label),
-          if (count > 0) Badge(label: Text('$count'), backgroundColor: AppColors.of(context).alert),
+          if (count > 0) Badge(label: Text('$count'), backgroundColor: AppColors.of(context).alertFill),
         ],
       ),
       onSelected: (_) => onSelect(category),

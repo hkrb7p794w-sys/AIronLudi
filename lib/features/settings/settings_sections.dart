@@ -17,6 +17,7 @@ import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import '../onboarding/personalization_widgets.dart';
 import 'data_sources_screen.dart';
+import 'diagnostics_screens.dart';
 
 final _dateFormat = DateFormat('d. MMM y', 'de_DE');
 
@@ -277,8 +278,14 @@ class HealthImportSection extends ConsumerWidget {
                     ListTile(title: Text(result, style: Theme.of(context).textTheme.bodySmall)),
                 ]
               : [
-                  const ListTile(
-                    title: Text('Gesundheitsdaten sind in dieser Installation nicht verfügbar (siehe Diagnose).'),
+                  // Vorher „(siehe Diagnose)“ – eine Seite dieses Namens gibt es nicht; die Zeile führt jetzt hin.
+                  ListTile(
+                    title: Text('$healthStoreName ist in dieser Installation nicht verfügbar.'),
+                    subtitle: const Text('Die Prüfung zeigt den Grund.'),
+                    trailing: const DisclosureChevron(),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const HealthDiagnosticsScreen())),
                   ),
                 ],
         );

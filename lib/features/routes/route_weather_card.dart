@@ -116,6 +116,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: FilledButton.tonalIcon(
+                  style: tonalButtonStyle(context),
                   onPressed: () => widget.onReverse!(route.reversed()),
                   icon: const Icon(Icons.swap_horiz),
                   label: const Text('Richtung umkehren'),

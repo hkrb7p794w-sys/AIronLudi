@@ -105,12 +105,13 @@ abstract final class AppTheme {
       primary: ios.accent,
       onPrimary: Colors.white,
       primaryContainer: ios.accent.withValues(alpha: 0.15),
-      // Text auf getönten Flächen (z. B. „+250 ml“): im hellen Modus dunkler als der Akzent, sonst < 4,5 : 1.
-      onPrimaryContainer: dark ? ios.accent : const Color(0xFF00509E),
+      // Text auf getönten Flächen (z. B. „+250 ml“, gewählter Reiter): hell dunkler, dunkel heller als der Akzent
+      // (Apples Blau für erhöhten Kontrast), sonst < 4,5 : 1 (dunkel vorher 3,7 : 1, `accessibility_dark_test.dart`).
+      onPrimaryContainer: dark ? const Color(0xFF409CFF) : const Color(0xFF00509E),
       secondary: ios.accent,
       onSecondary: Colors.white,
       secondaryContainer: ios.accent.withValues(alpha: 0.18),
-      onSecondaryContainer: dark ? ios.accent : const Color(0xFF00509E),
+      onSecondaryContainer: dark ? const Color(0xFF409CFF) : const Color(0xFF00509E),
       tertiary: ios.green,
       onTertiary: Colors.white,
       error: ios.red,
@@ -221,6 +222,9 @@ abstract final class AppTheme {
       iconTheme: IconThemeData(color: ios.accent),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          // Weiß auf dem dunklen Akzent (#0A84FF) ergibt nur 3,65 : 1; das Blau des hellen Modus 5,4 : 1. Als Textfarbe
+          // bleibt der helle Akzent, auf Schwarz liest er sich besser (`accessibility_pulse_test.dart`, iPhoneDark).
+          backgroundColor: dark ? IOSColors.light.accent : null,
           shape: buttonShape,
           textStyle: buttonText,
           minimumSize: const Size(44, 50),

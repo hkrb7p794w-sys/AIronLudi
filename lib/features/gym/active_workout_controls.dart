@@ -50,7 +50,7 @@ class _HoldControlsState extends State<_HoldControls> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(60),
               shape: shape,
-              backgroundColor: AppColors.of(context).alert,
+              backgroundColor: AppColors.of(context).alertFill,
             ),
             onPressed: () {
               _reached = false;
@@ -80,7 +80,7 @@ class _HoldControlsState extends State<_HoldControls> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(60),
               shape: shape,
-              backgroundColor: AppColors.of(context).good,
+              backgroundColor: AppColors.of(context).goodFill,
             ),
             onPressed: () => gym.startHold(set: widget.set, of: widget.exercise.id),
             icon: const Icon(Icons.timer),
@@ -265,6 +265,7 @@ class _RestPanel extends ConsumerWidget {
                 ),
                 Expanded(
                   child: FilledButton.tonal(
+                    style: tonalButtonStyle(context),
                     onPressed: gym.skipRest,
                     child: const Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),

@@ -140,6 +140,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                               child: const Text('Nein'),
                             ),
                             FilledButton.tonal(
+                              style: tonalButtonStyle(context),
                               onPressed: () => controller.answer(ingredient, available: true),
                               child: const Text('Ja'),
                             ),

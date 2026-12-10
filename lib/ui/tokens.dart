@@ -23,6 +23,14 @@ final class AppColors {
   /// Neutral hervorgehoben, Information (= Akzent).
   final Color info;
 
+  /// Fläche für Knöpfe mit weißer Schrift in der Bedeutung von [good] („Satz erledigt“): Das Ampelgrün erreicht mit
+  /// Weiß nur 2,0–2,2 : 1, dieses dunklere Grün 5,3 : 1 – hell wie dunkel (`accessibility_data_test.dart`).
+  Color get goodFill => const Color(0xFF1E7B34);
+
+  /// Fläche für Knöpfe und Zähler mit weißer Schrift in der Bedeutung von [alert] („Löschen“): das kontrastreiche
+  /// Systemrot (5,4 : 1); das dunkle Ampelrot erreicht mit Weiß nur 3,4 : 1.
+  Color get alertFill => const Color(0xFFD70015);
+
   static const light = AppColors._(
     good: Color(0xFF34C759),
     caution: Color(0xFFFF9500),
@@ -42,6 +50,18 @@ final class AppColors {
 
   /// Nebeninformation (Fußtexte, Unterzeilen) mit ausreichendem Kontrast.
   static Color muted(BuildContext context) => Theme.of(context).colorScheme.onSurfaceVariant;
+}
+
+/// Stil für `FilledButton.tonal` (getönte Fläche, Akzent als Schrift). Die Farben stehen ausdrücklich darin, weil das
+/// Theme gefüllte Knöpfe im Dunkelmodus dunkler füllt (weiße Schrift auf #0A84FF ergäbe nur 3,65 : 1) und tonale
+/// Knöpfe dieselbe Vorgabe erben. [style] ergänzt eigene Maße; `test/ui/tonal_button_test.dart` achtet darauf.
+ButtonStyle tonalButtonStyle(BuildContext context, [ButtonStyle? style]) {
+  final scheme = Theme.of(context).colorScheme;
+  final colors = FilledButton.styleFrom(
+    backgroundColor: scheme.secondaryContainer,
+    foregroundColor: scheme.onSecondaryContainer,
+  );
+  return style?.merge(colors) ?? colors;
 }
 
 /// Textrollen (iOS-Größen bei Dynamic Type „Groß“). Alle skalieren mit der Systemschrift; nichts unter 12 pt.
