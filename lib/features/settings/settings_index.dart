@@ -34,7 +34,8 @@ enum SettingsPage {
   goals,
   users,
   friends,
-  aiHub;
+  aiHub,
+  heartRateSensor;
 
   List<String> get path => switch (this) {
     general => const ['Allgemein'],
@@ -67,6 +68,7 @@ enum SettingsPage {
     users => const ['Benutzer'],
     friends => const ['Freunde'],
     aiHub => const ['KI'],
+    heartRateSensor => const ['Training und Fitness', 'Pulssender'],
   };
 
   /// Titel der Seite (letztes Stück des Wegs).
@@ -149,6 +151,11 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Mit Garmin Connect abgleichen', SettingsPage.gym, 'Garmin hochladen Upload'),
   const SettingsEntry('Verlauf aus Backup importieren', SettingsPage.gym, 'GymBook Import'),
   const SettingsEntry('Herzfrequenz', SettingsPage.run, 'HFmax Puls Schwelle Zonen'),
+  const SettingsEntry(
+    'Pulssender',
+    SettingsPage.heartRateSensor,
+    'Bluetooth Brustgurt Herzfrequenz übertragen Live-Puls Zone',
+  ),
   const SettingsEntry('Testwerte', SettingsPage.bike, 'FTP Watt Leistung'),
   const SettingsEntry('Testwerte', SettingsPage.swim, 'CSS Schwellentempo'),
   const SettingsEntry('Erinnerung', SettingsPage.swim, 'Ausrüstung am Vorabend Badesachen packen'),

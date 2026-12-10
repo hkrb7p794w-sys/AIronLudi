@@ -28,7 +28,7 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 | 12 | Suche unter „Ich“: Einstellungen finden | Bedienung | M | erledigt |
 | 13 | Abgeschnittene Texte bei großer Schrift (Verlauf, Routenplaner) | Layout | S | erledigt |
 | 14 | Kleinkram: veraltete Kommentare, Rohfarben in `lib/app`, Biome-Einstellung | Pflege | S | erledigt |
-| 15 | Live-Puls per Bluetooth | Funktion | L | **Freigabe nötig** |
+| 15 | Live-Puls per Bluetooth | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | erledigt (freigegeben 10.12.2026) |
 
 ---
@@ -199,12 +199,20 @@ bleiben liegen, bis der Nutzer zustimmt. Alles andere wird ohne Rückfrage umges
 - **Umgesetzt:** Die Kommentare nannten schon die fünf Reiter (inzwischen nachgeführt). Lint meldete zusätzlich ein
   `any` in `test/usage.test.ts`; es ist durch einen Typ ersetzt.
 
-## 15. Live-Puls per Bluetooth – Freigabe nötig
+## 15. Live-Puls per Bluetooth – erledigt (freigegeben am 10.12.2026)
 
 - **Befund:** Seit der neuen Live-Aktivität offen (Abschnitt 8); Voraussetzung für Puls- und Lauf-Karten auf dem
   Sperrbildschirm und für Puls in der Live-Einheit.
 - **Warum Freigabe:** neue Abhängigkeit (BLE), Bluetooth-Berechtigung auf beiden Plattformen, Akkuverbrauch, Test nur
   am Gerät möglich.
+- **Umsetzung:** Neue Seite *Ich › Training und Fitness › Pulssender*: suchen, koppeln, Verbindung und Puls sehen,
+  trennen, vergessen; dazu die HFmax, nach der die Zonen gerechnet werden. In der Live-Einheit zeigt eine Leiste über
+  den Satzknöpfen Puls und Zone (nur mit gekoppeltem Sender). Verbunden wird nur, solange Live-Einheit oder
+  Einstellungsseite offen sind; bricht die Verbindung ab, versucht die App es nach 2, 5 und 10 s erneut, danach
+  „Verbinden“ zum Antippen. Bibliothek `universal_ble` (BSD-3); die Bluetooth-Schicht steckt hinter einer eigenen
+  Schnittstelle, Tests laufen mit einer Attrappe.
+- **Noch nicht:** Puls auf dem Sperrbildschirm (Live-Aktivität/Benachrichtigung) und Puls in der gespeicherten
+  Einheit. Ob Kopplung und Empfang mit echten Sendern klappen, zeigt erst der Gerätetest.
 
 ## 16. Standard-Ernährungsweise abfragen – erledigt (freigegeben am 10.12.2026)
 

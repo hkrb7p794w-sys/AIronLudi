@@ -79,6 +79,8 @@ dependencies:
   image: ^4.12.0
   # Routenplaner: aktueller Standort als Startpunkt.
   geolocator: ^14.0.1
+  # Live-Puls: Pulssender per Bluetooth LE (Dienst „Heart Rate“). BSD-3, iOS per SwiftPM, Android ab API 21.
+  universal_ble: ^3.4.2
 
 dev_dependencies:
   flutter_test:

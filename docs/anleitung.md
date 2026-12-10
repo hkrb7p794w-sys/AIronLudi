@@ -254,6 +254,18 @@ Die Routen kommen von öffentlichen, kostenlosen OSM-Diensten (Valhalla der FOSS
 Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
 überlastet, hilft es, kurz zu warten.
 
+## Live-Puls im Gym (Pulssender)
+
+1. Brustgurt anlegen oder an der Garmin-Uhr **Herzfrequenz übertragen** einschalten (wo die Funktion steht, hängt
+   vom Uhrenmodell ab).
+2. *Ich › Training und Fitness › Pulssender › Suchen*, den Sender antippen. Beim ersten Mal fragt das Telefon nach
+   der Erlaubnis für Bluetooth.
+3. In der Live-Einheit steht dann über den Satzknöpfen dein Puls mit Zone. Verbunden wird nur, solange die
+   Live-Einheit offen ist; reißt die Verbindung ab, verbindet die App von selbst neu oder zeigt **Verbinden**.
+
+Die Zonen richten sich nach deiner maximalen Herzfrequenz: eigener Wert unter *Ich › Training und Fitness › Laufen ›
+Herzfrequenz*, sonst der Wert der Uhr, sonst geschätzt aus dem Alter. Welcher gerade gilt, steht auf der Seite „Pulssender“.
+
 ## Für dich als Betreiber:in: KI-Worker in der App eintragen
 
 Nur auf deinem eigenen Gerät (alle anderen nutzen den Einladungs- bzw. Android-Link):

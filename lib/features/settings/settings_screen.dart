@@ -32,6 +32,7 @@ import 'demo_section.dart';
 import 'diagnostics_screens.dart';
 import 'discipline_settings.dart';
 import 'error_log_screen.dart';
+import 'heart_rate_sensor_screen.dart';
 import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
 import 'season_plan_settings.dart';
@@ -134,6 +135,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ),
+      FormSection(
+        header: 'Geräte',
+        children: [
+          ListTile(
+            leading: const Icon(Icons.monitor_heart_outlined),
+            title: const Text('Pulssender'),
+            subtitle: Text(ref.read(heartRateMonitorProvider).paired?.name ?? 'Brustgurt oder Uhr per Bluetooth'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const HeartRateSensorScreen()),
+          ),
+        ],
+      ),
       _ConnectSection(controller: _controller),
       const WhoopSection(),
     ],
@@ -247,6 +260,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.userSources => const UserSourcesScreen(),
     SettingsPage.coachExport => const CoachExportScreen(),
     SettingsPage.coachImport => const CoachImportScreen(),
+    SettingsPage.heartRateSensor => const HeartRateSensorScreen(),
     SettingsPage.garminDiagnostics => const GarminDiagnosticsScreen(),
     SettingsPage.healthDiagnostics => const HealthDiagnosticsScreen(),
     SettingsPage.errorLog => const ErrorLogScreen(),

@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- Live-Puls: Pulssender per Bluetooth LE suchen und verbinden. Ab Android 12 ohne Standortbezug; bis Android 11
+         braucht die Suche die Standort-Erlaubnis (oben, für den Routenplaner). BLUETOOTH/BLUETOOTH_ADMIN bis Android 11
+         bringt universal_ble mit. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Haptik und Pausenende. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Erinnerungen: Mitteilungen, genaue Uhrzeit, nach Neustart neu planen. -->

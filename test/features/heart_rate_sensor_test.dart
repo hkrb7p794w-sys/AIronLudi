@@ -1,0 +1,196 @@
+import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/gym/active_workout_screen.dart';
+import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/live_pulse.dart';
+import 'package:aironludi/features/settings/heart_rate_sensor_screen.dart';
+import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
+import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/liquid.dart';
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../app_test.dart' show app;
+import '../support/fake_heart_rate_transport.dart';
+
+/// Live-Puls per Bluetooth (Verbesserung 15): Seite „Pulssender“ und Puls in der Live-Einheit.
+void main() {
+  late FakeHeartRateTransport transport;
+  const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
+
+  Future<ProviderContainer> open(WidgetTester tester, {bool paired = false}) async {
+    transport = FakeHeartRateTransport();
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final root = await tester.runAsync(
+      () => app(
+        onboarded: true,
+        overrides: [
+          heartRateTransportProvider.overrideWithValue(transport),
+          liveMaxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
+        ],
+      ),
+    ) as UncontrolledProviderScope;
+    if (paired) {
+      // Gilt sofort im Speicher; das Schreiben in die Datenbank läuft nebenher.
+      root.container
+          .read(settingsStoreProvider)
+          .setJson(SettingsKeys.heartRateSensor, const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson())
+          .ignore();
+    }
+    await tester.pumpWidget(root);
+    await tester.pumpAndSettle();
+    return root.container;
+  }
+
+  Future<void> push(WidgetTester tester, Widget screen) async {
+    Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen));
+    await tester.pumpAndSettle();
+  }
+
+  /// Schließt die oberste Seite (die Reiterleiste liegt dann verdeckt darunter und ist nicht auffindbar).
+  Future<void> pop(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Pulssender: suchen, koppeln, Puls sehen, vergessen', (tester) async {
+    await open(tester);
+    await push(tester, const HeartRateSensorScreen());
+    expect(find.text('Pulssender'), findsOneWidget);
+    expect(find.textContaining('190 bpm, eigener Wert'), findsOneWidget);
+
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    expect(find.text('Suche läuft …'), findsOneWidget);
+    expect(transport.scanning, isTrue);
+    transport.found(strap);
+    await tester.pump();
+    expect(find.text('HRM-Pro'), findsOneWidget);
+    expect(find.text('Empfang gut'), findsOneWidget);
+
+    await tester.tap(find.text('HRM-Pro'));
+    await tester.pump();
+    await tester.pump();
+    expect(transport.scanning, isFalse);
+    expect(find.text('GEKOPPELT'), findsOneWidget);
+    expect(find.text('Verbunden – wartet auf Puls (Gurt anlegen)'), findsOneWidget);
+
+    transport.link!.beat(72);
+    await tester.pump();
+    expect(find.text('72'), findsOneWidget);
+    expect(find.text('Verbunden'), findsOneWidget);
+
+    await tester.tap(find.text('Vergessen'));
+    await tester.pumpAndSettle();
+    expect(find.text('GEKOPPELT'), findsNothing);
+    expect(transport.link!.closed, isTrue);
+    await pop(tester);
+  });
+
+  testWidgets('Pulssender: nichts gefunden, Bluetooth aus, keine Erlaubnis', (tester) async {
+    await open(tester);
+    await push(tester, const HeartRateSensorScreen());
+
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 16));
+    expect(find.text('Kein Pulssender gefunden.'), findsOneWidget);
+    expect(find.text('Erneut suchen'), findsOneWidget);
+
+    transport.state = BleAvailability.poweredOff;
+    await tester.tap(find.text('Erneut suchen'));
+    await tester.pump();
+    expect(find.text('Bluetooth ist aus'), findsOneWidget);
+    expect(find.text('Erneut versuchen'), findsOneWidget);
+    transport.switchBluetooth(on: true);
+    await tester.pump();
+    expect(find.text('Bluetooth ist aus'), findsNothing);
+
+    transport.permissionGranted = false;
+    await tester.tap(find.text('Erneut suchen'));
+    await tester.pump();
+    expect(find.text('Keine Erlaubnis für Bluetooth'), findsOneWidget);
+    await pop(tester);
+  });
+
+  testWidgets('Live-Einheit: ohne gekoppelten Sender keine Pulsleiste', (tester) async {
+    final container = await open(tester);
+    container.read(gymControllerProvider).startEmpty();
+    await push(tester, const ActiveWorkoutScreen());
+    expect(find.byType(LivePulseBar), findsOneWidget);
+    expect(find.textContaining('Puls'), findsNothing);
+    expect(transport.connectedIds, isEmpty, reason: 'ohne Sender kein Bluetooth');
+    container.read(gymControllerProvider).cancelActive();
+    await pop(tester);
+  });
+
+  testWidgets('Live-Einheit: Puls mit Zone, Abbruch, Wiederverbinden, „Verbinden“', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester, paired: true);
+    container.read(gymControllerProvider).startEmpty();
+    await push(tester, const ActiveWorkoutScreen());
+    expect(transport.connectedIds, ['AA:01'], reason: 'die Live-Einheit verbindet den gekoppelten Sender');
+    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+
+    transport.link!.beat(140);
+    await tester.pump();
+    expect(find.text('140'), findsOneWidget);
+    expect(find.text('Zone 3'), findsOneWidget); // 140 von 190 = 74 %
+    expect(find.bySemanticsLabel('Puls 140 Schläge pro Minute, Zone 3'), findsOneWidget);
+
+    // Kurzer Abbruch: verbindet nach 2 s von selbst wieder.
+    transport.link!.drop();
+    await tester.pump();
+    expect(find.text('Puls: verbindet erneut …'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+
+    // Sender bleibt weg: nach drei Versuchen „nicht verbunden“ mit „Verbinden“.
+    transport.failConnects = 5;
+    transport.link!.drop();
+    for (final seconds in [2, 5, 10]) {
+      await tester.pump();
+      await tester.pump(Duration(seconds: seconds));
+    }
+    await tester.pump();
+    expect(find.text('Puls nicht verbunden'), findsOneWidget);
+    transport.failConnects = 0;
+    await tester.tap(find.text('Verbinden'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+
+    // Einheit schließen trennt (Akku).
+    final link = transport.link!;
+    container.read(gymControllerProvider).cancelActive();
+    await pop(tester);
+    expect(link.closed, isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('Einstellungen › Training und Fitness zeigt den gekoppelten Sender', (tester) async {
+    final container = await open(tester, paired: true);
+    expect(container.read(appStorageProvider), isNotNull);
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Training und Fitness'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Training und Fitness'));
+    await tester.pumpAndSettle();
+    final row = find.text('Pulssender');
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('HRM-Pro'), findsOneWidget);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(HeartRateSensorScreen), findsOneWidget);
+    expect(find.text('GEKOPPELT'), findsOneWidget);
+    await pop(tester);
+    await pop(tester);
+  });
+}
