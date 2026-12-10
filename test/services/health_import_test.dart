@@ -8,6 +8,7 @@ import 'package:aironludi/services/health/health_source.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:health/health.dart' show HealthDataType, HealthErrorCode, HealthException;
 
 final class FakeHealthSource implements HealthSource {
   final Map<HealthQuantity, List<HealthQuantitySample>> samples = {};
@@ -128,6 +129,15 @@ void main() {
     await service.importNow(garminConnected: false, now: now);
     expect(await MetricsRepository(db).all(), isEmpty);
     expect(service.lastResult, isNull);
+  });
+
+  test('health 14: gesperrtes iPhone und fehlende Hintergrund-Erlaubnis bleiben still, andere Lesefehler nicht', () {
+    HealthException error(HealthErrorCode code) => HealthException(HealthDataType.STEPS, 'Test', errorCode: code);
+    expect(PluginHealthSource.isSilentGap(error(HealthErrorCode.deviceLocked)), isTrue);
+    expect(PluginHealthSource.isSilentGap(error(HealthErrorCode.permissionDenied)), isTrue);
+    expect(PluginHealthSource.isSilentGap(error(HealthErrorCode.rateLimitExceeded)), isFalse);
+    expect(PluginHealthSource.isSilentGap(error(HealthErrorCode.unavailable)), isFalse);
+    expect(PluginHealthSource.isSilentGap(error(HealthErrorCode.unknown)), isFalse);
   });
 
   test('Kennungen ohne UUID-Form werden stabil umgewandelt', () {

@@ -40,6 +40,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   );
 
   Future<void> _chooseFolder() async {
+    // Die Sicherung schreibt mit Dateipfaden; das neue `pickDirectory` liefert unter Android eine content://-Adresse,
+    // die sich so nicht beschreiben lässt. Bis zur Umstellung auf Uri bleibt der Pfad (file_picker 13.6).
+    // ignore: deprecated_member_use
     final path = await FilePicker.getDirectoryPath(dialogTitle: 'Ordner für die Sicherung');
     if (path == null || !mounted) return;
     final settings = ref.read(settingsStoreProvider);

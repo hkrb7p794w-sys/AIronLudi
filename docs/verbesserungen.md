@@ -38,7 +38,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
 | 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | erledigt (freigegeben 10.12.2026) |
-| 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | offen (freigegeben 10.12.2026) |
+| 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | erledigt (freigegeben 10.12.2026) |
 
 ---
 
@@ -297,7 +297,13 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
 - **Erholung:** Liefert kein Anbieter eine HRV des Tages, gilt die Messung als HRV des Tages – damit rechnen
   Morgenbericht, HRV-Trend und Erholung auch ohne WHOOP oder Garmin-HRV.
 
-## 24. Freigegeben am 10.12.2026, offen
+## 24. Abhängigkeiten – erledigt
 
-- **24. Abhängigkeiten:** 62 Pakete haben neuere Hauptversionen (u. a. `health` 14, `go_router`); einzeln mit vollem
-  Testlauf.
+- **Im erlaubten Rahmen:** `flutter pub upgrade` und `dart pub upgrade` (u. a. drift 2.36, go_router 18.2, flutter_map
+  8.4, file_picker 13.6, flutter_local_notifications 23.0.4, sqlite3 3.9); der erzeugte Datenbankcode bleibt gleich.
+  Zwei neue Hinweise auf veraltete Aufrufe: Kartenquelle mit `SimpleAttributionLayer`, Ordnerwahl der Sicherung
+  bewusst weiter mit Pfad.
+- **Hauptversionen:** `health` 14 (Lesefehler werfen jetzt; gesperrtes iPhone und fehlende Hintergrund-Erlaubnis
+  bleiben still, Puls zu Workouts optional) und `cupertino_icons` 2. `geolocator` 14.2 lässt sich mit den übrigen
+  Paketen noch nicht auflösen; die übrigen der 62 Pakete sind indirekte Abhängigkeiten, die mit ihren Paketen
+  kommen.
