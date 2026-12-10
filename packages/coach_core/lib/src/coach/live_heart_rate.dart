@@ -151,3 +151,52 @@ final class PairedHeartRateSensor {
   @override
   int get hashCode => Object.hash(id, name);
 }
+
+/// Pause nach Puls (Verbesserung 22): Die Satzpause endet, sobald der Puls lange genug unter einer Schwelle liegt –
+/// frühestens nach [minimumRest]; die eingestellte Zeit bleibt die Obergrenze. Eine Instanz je Pause.
+final class HeartRateRestWatch {
+  HeartRateRestWatch({required this.threshold, required this.restStart});
+
+  /// Puls in bpm, ab dem (einschließlich) die Pause als erholt gilt.
+  final int threshold;
+
+  /// Beginn der Pause.
+  final DateTime restStart;
+
+  /// Kürzeste Pause: Direkt nach dem Satz liegt der Puls oft noch niedrig, bevor er nachzieht.
+  static const minimumRest = Duration(seconds: 30);
+
+  /// So lange muss der Puls ununterbrochen unter der Schwelle liegen; ein einzelner Messwert genügt nicht.
+  static const steadyFor = Duration(seconds: 3);
+
+  /// Schwelle ohne eigenen Wert: 60 % der maximalen Herzfrequenz (Untergrenze von Zone 2), auf 5 bpm gerundet.
+  static const automaticPercent = 60;
+
+  /// Schwelle ohne eigenen Wert und ohne maximale Herzfrequenz.
+  static const fallbackThreshold = 110;
+
+  /// Wählbare eigene Schwellen.
+  static const options = [90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150];
+
+  /// Eigener Wert, sonst automatisch aus der maximalen Herzfrequenz.
+  static int thresholdFor({int? own, int? maxHeartRate}) {
+    if (own != null && own > 0) return own;
+    if (maxHeartRate != null && maxHeartRate > 0) return (maxHeartRate * automaticPercent / 100 / 5).round() * 5;
+    return fallbackThreshold;
+  }
+
+  DateTime? _belowSince;
+
+  /// Neuer Puls während der Pause; `true`, sobald die Pause nach Puls enden darf.
+  bool add(int beatsPerMinute, DateTime at) {
+    if (beatsPerMinute > threshold) {
+      _belowSince = null;
+      return false;
+    }
+    final since = _belowSince ??= at;
+    return at.difference(restStart) >= minimumRest && at.difference(since) >= steadyFor;
+  }
+
+  /// Kein gültiger Puls (Verbindung weg, kein Hautkontakt): erneut abwarten.
+  void interrupt() => _belowSince = null;
+}

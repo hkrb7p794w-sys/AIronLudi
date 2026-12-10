@@ -601,6 +601,13 @@ final class GymSettings {
   /// Vibration am Ende der Satzpause.
   bool restHaptic = true;
 
+  /// Pause nach Puls (Verbesserung 22): mit Pulssender endet die Satzpause, sobald der Puls gesunken ist
+  /// (`HeartRateRestWatch`).
+  bool restByHeartRate = false;
+
+  /// Eigene Schwelle in bpm; `null` = automatisch aus der maximalen Herzfrequenz.
+  int? restReadyHeartRate;
+
   /// Vorlagenwerte der Pläne. Sie sagen nichts über einen Wunsch aus und dürfen die Einstellungen nicht überdecken.
   static const templateRestCompound = 120;
   static const templateRestIsolation = 90;
@@ -653,6 +660,8 @@ final class GymSettings {
     'completeOnEdit': completeOnEdit.rawValue,
     'restSound': restSound.rawValue,
     'restHaptic': restHaptic,
+    'restByHeartRate': restByHeartRate,
+    'restReadyHeartRate': ?restReadyHeartRate,
   };
 
   /// Wie der eigene Swift-Decoder: jedes Feld einzeln, Unlesbares fällt auf den Standard zurück.
@@ -700,7 +709,12 @@ final class GymSettings {
       ..adjustsWeights = flag('adjustsWeights', true)
       ..completeOnEdit = CompleteOnEdit.fromRaw(json['completeOnEdit']) ?? CompleteOnEdit.off
       ..restSound = RestSound.fromRaw(json['restSound']) ?? RestSound.chime
-      ..restHaptic = flag('restHaptic', true);
+      ..restHaptic = flag('restHaptic', true)
+      ..restByHeartRate = flag('restByHeartRate', false)
+      ..restReadyHeartRate = switch (json['restReadyHeartRate']) {
+        final int bpm when bpm >= 60 && bpm <= 200 => bpm,
+        _ => null,
+      };
     return settings;
   }
 

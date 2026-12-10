@@ -267,6 +267,10 @@ Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
    Connect gehen die Werte je Minute dorthin mit; beim ersten Mal fragt das Telefon nach der Erlaubnis für
    Herzfrequenz. Unter einer Minute Messung wird kein Puls gespeichert.
 
+**Pause nach Puls:** Unter *Ich › Training und Fitness › Gym › Pause nach Puls* endet die Satzpause, sobald dein Puls
+unter die Schwelle gesunken ist (frühestens nach 30 Sekunden, spätestens nach der eingestellten Zeit). In der Pause
+steht neben dem Puls „bereit unter …“.
+
 Die Zonen richten sich nach deiner maximalen Herzfrequenz: eigener Wert unter *Ich › Training und Fitness › Laufen ›
 Herzfrequenz*, sonst der Wert der Uhr, sonst geschätzt aus dem Alter. Welcher gerade gilt, steht auf der Seite „Pulssender“.
 
