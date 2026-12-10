@@ -294,17 +294,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
           ],
         ),
-        body: switch (_step) {
-          OnboardingStep.sports => _sportsStep(),
-          OnboardingStep.goal => _goalStep(),
-          OnboardingStep.priorities => _prioritiesStep(),
-          OnboardingStep.tracker => _trackerStep(),
-          OnboardingStep.focus => _focusStep(),
-          OnboardingStep.level => _levelStep(),
-          OnboardingStep.body => _bodyStep(),
-          OnboardingStep.schedule => _scheduleStep(),
-          OnboardingStep.summary => _summaryStep(),
-        },
+        // Je Schritt ein eigener Schlüssel: Sonst übernimmt die Liste des nächsten Schritts die Scrollposition des
+        // vorigen, und z. B. die Tagesauswahl oben im Wochenplan läge außerhalb des Bildes.
+        body: KeyedSubtree(
+          key: ValueKey(_step),
+          child: switch (_step) {
+            OnboardingStep.sports => _sportsStep(),
+            OnboardingStep.goal => _goalStep(),
+            OnboardingStep.priorities => _prioritiesStep(),
+            OnboardingStep.tracker => _trackerStep(),
+            OnboardingStep.focus => _focusStep(),
+            OnboardingStep.level => _levelStep(),
+            OnboardingStep.body => _bodyStep(),
+            OnboardingStep.schedule => _scheduleStep(),
+            OnboardingStep.summary => _summaryStep(),
+          },
+        ),
         bottomNavigationBar: _bottomBar(),
       ),
     );
@@ -513,13 +518,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 onSelectionChanged: (selection) => setState(() => _isFemale = selection.first),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: DropdownButtonFormField<Diet>(
-                initialValue: _diet,
-                decoration: const InputDecoration(labelText: 'Ernährung'),
-                items: [for (final diet in Diet.values) DropdownMenuItem(value: diet, child: Text(diet.label))],
-                onChanged: (diet) => setState(() => _diet = diet ?? _diet),
+          ],
+        ),
+        // Eigene Frage statt einer Auswahlliste zwischen den Körperdaten: Die Ernährungsweise wirkt auf Rezepte und
+        // Vorschläge und soll bewusst gewählt werden. Neue Benutzer starten mit „Alles“, bestehende mit ihrem Wert.
+        FormSection(
+          header: 'Wie isst du?',
+          footer: 'Danach richten sich Rezepte, Kochplan und Essensvorschläge. Später unter Ich › Ernährung änderbar.',
+          children: [
+            RadioGroup<Diet>(
+              groupValue: _diet,
+              onChanged: (diet) => setState(() => _diet = diet ?? _diet),
+              child: Column(
+                children: [
+                  for (final diet in Diet.values)
+                    RadioListTile(key: ValueKey('ernaehrung:${diet.rawValue}'), value: diet, title: Text(diet.label)),
+                ],
               ),
             ),
           ],
@@ -643,6 +657,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             if (event != null)
               LabeledRow(label: 'Wettkampf', value: '${event.name} · ${GermanFormat.date(event.date)}'),
             LabeledRow(label: 'Trainingstage', value: '${_draft.schedule.trainingDays.length} pro Woche'),
+            LabeledRow(label: 'Ernährung', value: _diet.label),
           ],
         ),
         if (assessment != null && assessment.notes.isNotEmpty)
