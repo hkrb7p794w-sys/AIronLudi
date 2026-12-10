@@ -3,16 +3,26 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:health/health.dart';
 
+import 'health_source.dart';
+
 /// Fehler beim Speichern eines Workouts in Health.
 enum WorkoutWriterError implements Exception {
-  unavailable('Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.'),
-  notAuthorized(
-    'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Health › Datenzugriff › AIronLudi prüfen.',
-  );
+  unavailable,
+  notAuthorized,
 
-  const WorkoutWriterError(this.message);
+  /// Der Installation fehlt das HealthKit-Entitlement (siehe `HealthNotEntitled`).
+  notEntitled;
 
-  final String message;
+  String get message => switch (this) {
+    unavailable => 'Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.',
+    notAuthorized when Platform.isAndroid =>
+      'Keine Schreibberechtigung für Trainings. In Health Connect die Berechtigungen von AIronLudi prüfen.',
+    notAuthorized =>
+      'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Apps › Health › Datenzugriff & '
+          'Geräte › AIronLudi prüfen.',
+    notEntitled =>
+      'Dieser Installation fehlt die Berechtigung dafür (SideStore mit kostenloser Apple-ID entfernt sie).',
+  };
 
   @override
   String toString() => message;
@@ -27,13 +37,14 @@ abstract interface class WorkoutSaving {
 
 /// Health ist optional (SideStore kann das Entitlement entfernen); Fehler landen als Text in der App.
 final class HealthWorkoutWriter implements WorkoutSaving {
-  HealthWorkoutWriter({Health? health}) : _health = health ?? Health();
+  HealthWorkoutWriter({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
+  final bool _isIOS;
 
   @override
   Future<bool> get isAvailable async {
-    if (!Platform.isIOS && !Platform.isAndroid) return false;
+    if (!_isIOS && !Platform.isAndroid) return false;
     try {
       await _health.configure();
       return await _health.isHealthConnectAvailable();
@@ -47,15 +58,28 @@ final class HealthWorkoutWriter implements WorkoutSaving {
     if (!await isAvailable) throw WorkoutWriterError.unavailable;
     const types = [HealthDataType.WORKOUT];
     const access = [HealthDataAccess.READ_WRITE];
-    if (await _health.hasPermissions(types, permissions: access) != true) {
-      await _health.requestAuthorization(types, permissions: access);
+    // Auf iOS heißt `false` aus `requestAuthorization`, dass HealthKit die Anfrage nicht angenommen hat (siehe
+    // `PluginHealthSource.requestAccess`).
+    if (await _health.hasPermissions(types, permissions: access) != true &&
+        !await _health.requestAuthorization(types, permissions: access) &&
+        _isIOS &&
+        await lacksHealthKitEntitlement(_health, types, access)) {
+      throw WorkoutWriterError.notEntitled;
     }
-    final saved = await _health.writeWorkoutData(
-      activityType: HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
-      start: session.start,
-      end: session.end ?? DateTime.now(),
-      title: session.title,
-    );
+    final bool saved;
+    try {
+      saved = await _health.writeWorkoutData(
+        activityType: HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
+        start: session.start,
+        end: session.end ?? DateTime.now(),
+        title: session.title,
+      );
+    } on Object catch (error) {
+      if (HealthErrorInfo(domain: '${error.runtimeType}', code: 0, message: '$error').isMissingEntitlement) {
+        throw WorkoutWriterError.notEntitled;
+      }
+      rethrow;
+    }
     if (!saved) throw WorkoutWriterError.notAuthorized;
     await _saveHeartRate(session);
   }

@@ -15,12 +15,15 @@ final class FakeHealthSource implements HealthSource {
   List<SleepSample> nights = [];
   List<HealthWorkout> workoutList = [];
   final Set<HealthQuantity> failing = {};
+  Object? accessError;
 
   @override
   Future<bool> get isAvailable async => true;
 
   @override
-  Future<void> requestAccess() async {}
+  Future<void> requestAccess() async {
+    if (accessError case final error?) throw error;
+  }
 
   @override
   Future<List<HealthQuantitySample>> quantities(
@@ -129,6 +132,37 @@ void main() {
     await service.importNow(garminConnected: false, now: now);
     expect(await MetricsRepository(db).all(), isEmpty);
     expect(service.lastResult, isNull);
+  });
+
+  test('ohne HealthKit-Entitlement: abschalten und erklären statt Fehler bei jedem Abruf', () async {
+    final service = HealthImportService(
+      source: FakeHealthSource()
+        ..accessError = const HealthNotEntitled()
+        ..samples[HealthQuantity.steps] = [sample(yesterday, 8000)],
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: false, now: now);
+    expect(service.isEnabled, isFalse);
+    expect(settings.boolValue(HealthImportService.enabledKey), isFalse);
+    expect(service.lastResult, contains('SideStore'));
+    expect(service.lastResult, contains('Health-Einstellungen'));
+    expect(service.lastProblem, isNull);
+    expect(service.lastImport, isNull);
+    expect(await MetricsRepository(db).all(), isEmpty);
+  });
+
+  test('andere Fehler bei der Anfrage: bleibt an und meldet das Problem', () async {
+    final service = HealthImportService(
+      source: FakeHealthSource()..accessError = const HealthAccessDenied(),
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: false, now: now);
+    expect(service.isEnabled, isTrue);
+    expect(service.lastProblem, 'Keine Berechtigung: Zugriff auf die Gesundheitsdaten wurde nicht erlaubt.');
   });
 
   test('health 14: gesperrtes iPhone und fehlende Hintergrund-Erlaubnis bleiben still, andere Lesefehler nicht', () {
