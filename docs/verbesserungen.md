@@ -33,12 +33,13 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 16 | Standard-Ernährungsweise in der Einrichtung abfragen (F-5 aus dem Roast) | Verhalten | S | erledigt (freigegeben 10.12.2026) |
 | 17 | Zeile „Pulssender“ zeigt den Sender erst nach erneutem Öffnen | Fehler | S | erledigt (mit 15) |
 | 18 | Gerätetest nach jedem Merge, Zeitlimit und Simulator-Protokoll | Tests | S | erledigt |
-| 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | offen (Protokoll aus 18 abwarten) |
+| 19 | iOS-Gerätetest: App startet im Simulator manchmal nicht | Tests | M | beobachtet (seit 18 sieben Läufe ohne Hänger) |
 | 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
 | 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
 | 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | erledigt (freigegeben 10.12.2026) |
+| 25 | Barrierefreiheit der Puls-Funktionen (Pulssender, HRV-Messung, Pulsleiste) | Tests | S | erledigt |
 
 ---
 
@@ -260,6 +261,9 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
 - **Befund:** In drei von sechs Läufen (7.12. auf `main` ohne Bluetooth, 10.12. zweimal) verband sich der Treiber nach
   dem Bau nie mit der App; keine Zeile der App im Protokoll. Ursache unbekannt (Absturz beim Start oder Werkzeug).
 - **Vorgehen:** Mit dem Protokoll aus Punkt 18 beim nächsten Hänger die Ursache suchen.
+- **Stand 10.12.2026:** Seit dem Protokoll (Punkt 18) sieben iOS-Läufe ohne Hänger, auch mit Bluetooth im Hintergrund
+  (21) und den neuen Health-Pods (24). Abgebrochene Läufe sind von neueren Pushes ersetzt, keine Hänger. Der Punkt
+  bleibt zur Beobachtung offen; beim nächsten Fehlschlag liegt das Simulator-Protokoll als Artefakt bei.
 
 ## 20. Puls in der gespeicherten Gym-Einheit – erledigt
 
@@ -307,3 +311,18 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
   bleiben still, Puls zu Workouts optional) und `cupertino_icons` 2. `geolocator` 14.2 lässt sich mit den übrigen
   Paketen noch nicht auflösen; die übrigen der 62 Pakete sind indirekte Abhängigkeiten, die mit ihren Paketen
   kommen.
+
+## 25. Barrierefreiheit der Puls-Funktionen – erledigt
+
+- **Befund:** Die neuen Seiten aus 15–23 standen in keinem Test für Barrierefreiheit oder große Schrift. Ein neuer
+  Test (`test/a11y/accessibility_pulse_test.dart`) prüft Pulssender, HRV-Messung (Start, läuft, Ergebnis,
+  Fehlschlag) und die Pulsleiste der Live-Einheit (Satz, Pause nach Puls) auf dem iPhone und auf einem kleinen
+  Android-Gerät mit großer Schrift, mit der Prüfstand-Schrift Inter. Er fand vier Fehler:
+  - Rote Texte („Vergessen“, „Löschen“, „Konto löschen“ …) hatten im hellen Modus nur ~3,5 : 1 → kontrastreiches
+    Systemrot `#D70015` (~5,4 : 1), wie 2026-11-24 beim Akzentblau.
+  - Umschalter „Fokus/Liste“ der Live-Einheit mit echter Schrift nur 40 pt hoch (Dichte „kompakt“) → Dichte aus dem
+    Theme, 44 pt.
+  - „bereit unter 115“ in der Pulsleiste bei großer Schrift abgeschnitten → bricht um.
+  - Nebentexte direkt auf den getönten Lichtflecken des Hintergrunds 4,46 : 1 → Deckkraft 78 % statt 74 %.
+- **Prüfstand:** Bleibt ohne Puls-Bilder; der Test deckt Überlauf und Abschneiden mit derselben Schrift in jeder CI
+  ab.

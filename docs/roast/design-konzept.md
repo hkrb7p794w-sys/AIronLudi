@@ -124,7 +124,7 @@ Karte 12/16.
 |---|---|---|
 | `good` | gut, erledigt | Systemgrün |
 | `caution` | eingeschränkt, Hinweis | Systemorange |
-| `alert` | handeln (Pause, Fehler, Löschen) | Systemrot |
+| `alert` | handeln (Pause, Fehler, Löschen) | Systemrot, hell kontrastreich `#D70015` (Text ≥ 4,5 : 1) |
 | `info` / `accent` | Interaktion, Neutral-Hervorhebung | Systemblau |
 | `muted` | Nebeninfo | `onSurfaceVariant`, Kontrast ≥ 4,5 : 1 |
 | Sportfarben | Laufen grün, Rad orange, Kraft violett, Schwimmen blau, sonst grau | wie heute in den Diagrammen |

@@ -26,7 +26,8 @@ final class AppColors {
   static const light = AppColors._(
     good: Color(0xFF34C759),
     caution: Color(0xFFFF9500),
-    alert: Color(0xFFFF3B30),
+    // Kontrastreiches Systemrot (iOS „Kontrast erhöhen“): #FF3B30 erreicht auf Weiß nur ~3,5 : 1, als Text zu wenig.
+    alert: Color(0xFFD70015),
     info: Color(0xFF007AFF),
   );
 

@@ -60,7 +60,8 @@ final class IOSColors {
     opaqueSeparator: Color(0xFFC6C6C8),
     fill: Color(0xFFE3E3E8),
     tabBar: Color(0xF0F9F9F9),
-    red: Color(0xFFFF3B30),
+    // Wie `AppColors.light.alert`: kontrastreiches Systemrot, damit roter Text 4,5 : 1 erreicht.
+    red: Color(0xFFD70015),
     green: Color(0xFF34C759),
     orange: Color(0xFFFF9500),
   );
@@ -118,9 +119,10 @@ abstract final class AppTheme {
       onErrorContainer: ios.red,
       surface: liquid.base,
       onSurface: ios.label,
-      // Nebentexte: iOS-„secondaryLabel“ (60 % Deckkraft) erreicht auf dem hellen Glas nur ~3,3 : 1; 74 % ergeben
-      // ≥ 4,5 : 1. Im Dunkeln reicht der iOS-Wert.
-      onSurfaceVariant: dark ? ios.secondaryLabel : const Color(0xBD3C3C43),
+      // Nebentexte: iOS-„secondaryLabel“ (60 % Deckkraft) erreicht auf dem hellen Glas nur ~3,3 : 1. 78 % ergeben
+      // ≥ 4,5 : 1 auch direkt auf den getönten Lichtflecken des Hintergrunds (74 % lagen dort knapp darunter). Im
+      // Dunkeln reicht der iOS-Wert.
+      onSurfaceVariant: dark ? ios.secondaryLabel : const Color(0xC73C3C43),
       surfaceContainerLowest: liquid.glassFill,
       surfaceContainerLow: liquid.glassFill,
       surfaceContainer: liquid.glassFill,

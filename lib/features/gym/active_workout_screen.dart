@@ -231,8 +231,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         title: session == null
             ? null
             : SegmentedButton<bool>(
+                // Dichte aus dem Theme: „kompakt“ machte die Tap-Fläche mit echter Schrift nur 40 pt hoch.
                 showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 segments: const [
                   ButtonSegment(value: false, label: Text('Fokus')),
                   ButtonSegment(value: true, label: Text('Liste')),
