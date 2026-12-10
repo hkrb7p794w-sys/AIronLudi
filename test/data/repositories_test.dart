@@ -82,6 +82,39 @@ void main() {
       );
     });
 
+    test('HRV-Messung am Morgen füllt die HRV nur ohne Anbieter, auch an Tagen ohne Herkunft', () async {
+      final store = SourceStore(db, settings);
+      HrvMeasurement measurement(CalendarDay on, double rmssd) => HrvMeasurement(
+        at: on.referenceDate.add(const Duration(hours: 7)),
+        rmssd: rmssd,
+        heartRate: 55,
+        intervals: 60,
+        artifactShare: 0,
+      );
+      // Tag ohne Herkunft: die Messung legt ihn an.
+      await store.addHrvMeasurement(measurement(day, 48.5), now: now);
+      expect((await MetricsRepository(db).day(day))?.hrvLastNightAverage, 48.5);
+      expect(settings.json(SettingsKeys.hrvMeasurements), isA<List<Object?>>());
+      expect(store.hrvMeasurements.entries, hasLength(1));
+
+      // Neue Messung am selben Tag ersetzt die alte.
+      await store.addHrvMeasurement(measurement(day, 52), now: now);
+      expect(store.hrvMeasurements.entries.single.rmssd, 52);
+      expect((await MetricsRepository(db).day(day))?.hrvLastNightAverage, 52);
+
+      // Andere Werte des Tages bleiben; liefert ein Anbieter HRV, gewinnt er.
+      await store.ingestDays({day: DailyMetrics(day)..steps = 4000}, from: DataProvider.appleHealth, now: now);
+      expect((await MetricsRepository(db).day(day))?.hrvLastNightAverage, 52);
+      expect((await MetricsRepository(db).day(day))?.steps, 4000);
+      await store.ingestDays({day: DailyMetrics(day)..hrvLastNightAverage = 61}, from: DataProvider.garmin, now: now);
+      expect((await MetricsRepository(db).day(day))?.hrvLastNightAverage, 61);
+      // Neuberechnen aller Tage lässt die Messung an ihrem Tag.
+      final other = day.adding(1);
+      await store.addHrvMeasurement(measurement(other, 44), now: now);
+      expect(await store.rebuild(now: now), 0);
+      expect((await MetricsRepository(db).day(other))?.hrvLastNightAverage, 44);
+    });
+
     test('Altbestand gilt einmalig als Garmin', () async {
       await MetricsRepository(db).replace(DailyMetrics(day)..steps = 3000, at: now);
       final store = SourceStore(db, settings);

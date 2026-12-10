@@ -2766,3 +2766,29 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   gibt es keine, und der Puls läuft bei gesperrtem Bildschirm unter Android nicht weiter. So bleibt der Schalter, was er
   war: keine dauerhafte Mitteilung.
 
+## 2026-12-10 – HRV-Messung am Morgen (Verbesserung 23)
+
+- **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App. Die Zeile auf der Seite
+  *Pulssender* steht immer da (auch für die Suche), ohne gekoppelten Sender gesperrt mit Hinweis; im Morgenbericht
+  erscheint sie nur mit Sender.
+- **Ablauf:** 1 Minute zur Ruhe kommen, 1 Minute messen. RMSSD aus 60 s stimmt für den Vergleich von Tag zu Tag gut
+  mit längeren Messungen überein (Esco & Flatt 2014; Plews et al. 2017 mit Brustgurt als Referenz); die Minute davor
+  lässt den Puls nach dem Hinlegen sinken. Länger würde die Messung im Alltag seltener gemacht.
+- **Filter:** RR außerhalb 300–2000 ms oder mehr als 20 % vom letzten gültigen entfernt fallen weg (übliche
+  Prozentregel gegen Extraschläge und verlorene Schläge); Differenzen nur zwischen direkt aufeinanderfolgenden gültigen
+  Intervallen. Mindestens 40 gültige Intervalle, höchstens 20 % verworfen – sonst kein Ergebnis mit Grund („keine
+  Schlagabstände“, „zu wenige“, „zu unruhig“). Fünf Abweichungen in Folge setzen den Bezug neu (echter Pulswechsel).
+- **Vergleich:** üblicher Bereich wie beim HRV-Trend (ln RMSSD, Mittel ± 1 SD), aber über die letzten 30 Tage mit
+  Messung und schon ab 5 Messungen, damit die Einordnung früh kommt. Unter dem Bereich in Warnfarbe, im Bereich gut,
+  darüber neutral (eine hohe HRV ist nicht schlecht, aber auch kein Ziel).
+- **Als HRV des Tages nur ohne Anbieter:** Garmin, WHOOP und Health messen die ganze Nacht; ihre Werte haben Vorrang,
+  die Messung füllt nur Lücken (`MorningHrv.fill` nach `MetricsMerge`). Sie ist keine eigene `DataProvider`-Quelle:
+  Ein neuer Anbieter hätte Quellen-Einstellungen, Einrichtung und Sicherungsformat berührt. Ein Morgenwert im Sitzen
+  oder Liegen liegt anders als der Nachtschnitt; wer zwischen Quellen wechselt, mischt Werte – wie schon bei Apple
+  Health (SDNN) und WHOOP (RMSSD).
+- **Speicher:** `coach.hrvMeasurements` (eine Messung je Tag, die neueste gilt, höchstens 120 Tage) in den
+  Einstellungen des Benutzers – damit in der Sicherung, ohne neue Tabelle. Eine neue Messung am selben Tag ersetzt
+  die alte; so lässt sich eine misslungene korrigieren.
+- **Bildschirm an:** Während der 2 Minuten bleibt der Bildschirm an (wie in der Live-Einheit), sonst sperrt er sich
+  mitten in der Messung.
+

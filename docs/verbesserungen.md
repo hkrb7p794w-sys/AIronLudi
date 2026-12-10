@@ -37,7 +37,7 @@ Punkte freigegeben, die der Agent für verbesserungswürdig hält (20–24 und w
 | 20 | Puls in der gespeicherten Gym-Einheit (Ø, max, Zeit je Zone; Health) | Funktion | M | erledigt (freigegeben 10.12.2026) |
 | 21 | Puls auf dem Sperrbildschirm (Live-Aktivität, Mitteilung) | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 22 | Pause nach Puls: „bereit“, wenn der Puls gesunken ist | Funktion | S | erledigt (freigegeben 10.12.2026) |
-| 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | offen (freigegeben 10.12.2026) |
+| 23 | HRV-Messung am Morgen mit Brustgurt | Funktion | L | erledigt (freigegeben 10.12.2026) |
 | 24 | Abhängigkeiten auf neue Hauptversionen | Pflege | M | offen (freigegeben 10.12.2026) |
 
 ---
@@ -287,9 +287,17 @@ Die Punkte 17–24 kamen am 10.12.2026 bei der Arbeit an Punkt 15 dazu.
   einem Vordergrunddienst `connectedDevice`, solange die Einheit mit Pulssender läuft. Damit laufen auch Aufzeichnung
   (Punkt 20) und „Pause nach Puls“ (Punkt 22) bei gesperrtem Bildschirm weiter.
 
-## 23., 24. Freigegeben am 10.12.2026, offen
+## 23. HRV-Messung am Morgen – erledigt
 
-- **23. HRV-Messung am Morgen:** Die RR-Intervalle liest die App schon (Punkt 15). Eine Messung von 1–2 Minuten ergäbe
-  eine Erholung für Nutzer ohne WHOOP oder Garmin-HRV.
+- **Umsetzung:** Seite „HRV-Messung“ (aus *Pulssender*, dort ohne gekoppelten Sender gesperrt, und mit Sender aus dem
+  Morgenbericht): 1 Minute zur
+  Ruhe kommen, 1 Minute messen, RMSSD aus den RR-Intervallen mit Filter für Extraschläge und verlorene Schläge.
+  Ergebnis mit Puls und üblichem Bereich (ab 5 Messungen), eine Messung je Tag, gespeichert unter
+  `coach.hrvMeasurements` (mit der Sicherung).
+- **Erholung:** Liefert kein Anbieter eine HRV des Tages, gilt die Messung als HRV des Tages – damit rechnen
+  Morgenbericht, HRV-Trend und Erholung auch ohne WHOOP oder Garmin-HRV.
+
+## 24. Freigegeben am 10.12.2026, offen
+
 - **24. Abhängigkeiten:** 62 Pakete haben neuere Hauptversionen (u. a. `health` 14, `go_router`); einzeln mit vollem
   Testlauf.

@@ -129,7 +129,8 @@ final class SourceStore {
   }
 
   /// Tageswerte der Tage aus den Werten aller Anbieter neu berechnen (`null` = alle Tage mit Herkunft, z. B. nach
-  /// geänderten Einstellungen). Tage ohne Herkunft (Beispieldaten) bleiben unberührt.
+  /// geänderten Einstellungen). Tage ohne Herkunft (Beispieldaten) bleiben unberührt. Die HRV-Messung am Morgen
+  /// (Verbesserung 23) gilt als Herkunft und füllt die HRV, wenn kein Anbieter eine liefert.
   Future<int> rebuild({Set<String>? days, DateTime? now}) async {
     final at = now ?? DateTime.now();
     final query = _db.select(_db.sourceRecords)
@@ -139,6 +140,11 @@ final class SourceStore {
     for (final row in await query.get()) {
       (grouped[row.dayKey] ??= []).add(row);
     }
+    final measurements = hrvMeasurements;
+    for (final measurement in measurements.entries) {
+      final key = measurement.day.iso;
+      if (days == null || days.contains(key)) grouped.putIfAbsent(key, () => []);
+    }
     final prefs = preferences();
     var changed = 0;
     await _db.transaction(() async {
@@ -146,12 +152,25 @@ final class SourceStore {
         final day = CalendarDay.tryParse(dayKey);
         if (day == null) continue;
         final merged = MetricsMerge.merge(_perProvider(rows), day: day, preferences: prefs).metrics;
+        MorningHrv.fill(merged, measurements.on(day));
         if (await _metrics.day(day) == merged) continue;
         await _metrics.replace(merged, at: at);
         changed += 1;
       }
     });
     return changed;
+  }
+
+  // HRV-Messung am Morgen
+
+  /// Gespeicherte Messungen (je Benutzer, mit der Sicherung).
+  HrvMeasurementLog get hrvMeasurements => HrvMeasurementLog.fromJson(_settings.json(SettingsKeys.hrvMeasurements));
+
+  /// Messung speichern (ersetzt eine frühere vom selben Tag, so lässt sich eine misslungene korrigieren) und den Tag neu
+  /// berechnen.
+  Future<void> addHrvMeasurement(HrvMeasurement measurement, {DateTime? now}) async {
+    await _settings.setJson(SettingsKeys.hrvMeasurements, hrvMeasurements.adding(measurement).toJson());
+    await rebuild(days: {measurement.day.iso}, now: now);
   }
 
   /// Welche Quelle je Datenart an einem Tag gewonnen hat (für „Herkunft“ in den Einstellungen).

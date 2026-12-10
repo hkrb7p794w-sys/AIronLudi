@@ -9,6 +9,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../health/hrv_measurement_screen.dart';
 
 /// Texte zu den Gründen, warum kein Puls kommt (auch für die Live-Einheit).
 extension HeartRateProblemText on HeartRateProblem {
@@ -123,6 +124,21 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
                   trailing: const Text('Koppeln'),
                   onTap: () => monitor.connect(sensor),
                 ),
+            ],
+          ),
+          // HRV-Messung (Verbesserung 23): immer sichtbar, ohne gekoppelten Sender gesperrt mit Hinweis.
+          FormSection(
+            footer: 'Mit Brustgurt: 2 Minuten ruhig liegen, die App misst die Herzratenvariabilität für die Erholung.',
+            children: [
+              ListTile(
+                enabled: paired != null,
+                leading: const Icon(Icons.monitor_heart_outlined),
+                title: const Text('HRV am Morgen messen'),
+                subtitle: paired == null ? const Text('Erst einen Brustgurt koppeln') : null,
+                trailing: paired == null ? null : const DisclosureChevron(),
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HrvMeasurementScreen())),
+              ),
             ],
           ),
           const _ZoneInfo(),

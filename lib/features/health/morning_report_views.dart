@@ -12,6 +12,7 @@ import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 import '../training/sleep_coach_screen.dart';
+import 'hrv_measurement_screen.dart';
 import 'wake_alarm_section.dart';
 
 /// Baut den Morning Report aus den Tageswerten, dem Schlaf-Coach und den Einheiten von heute (Port von
@@ -294,6 +295,7 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       focus: widget.focus ?? _computedFocus,
     );
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final paired = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired != null));
     return Scaffold(
       appBar: AppBar(title: const Text('Morgenbericht')),
       body: RefreshIndicator(
@@ -337,7 +339,22 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
               footer:
                   'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
                   'den Normalbereich deiner Uhr. Stress vom Vortag.',
-              children: [for (final item in report.items) MorningReportRow(item: item)],
+              children: [
+                for (final item in report.items) MorningReportRow(item: item),
+                // Mit Pulssender: HRV selbst messen (Verbesserung 23), z. B. ohne Uhr mit nächtlicher HRV.
+                if (paired) ...[
+                  FormSection.rowDivider(),
+                  ListTile(
+                    title: const Text('HRV mit Pulssender messen'),
+                    textColor: Theme.of(context).colorScheme.primary,
+                    trailing: const DisclosureChevron(),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const HrvMeasurementScreen()))
+                            .then((_) => _reload()),
+                  ),
+                ],
+              ],
             ),
             FormSection(
               header: 'Heute geplant',

@@ -276,6 +276,12 @@ Fitness › Gym*), weil die Mitteilung die App wach hält.
 unter die Schwelle gesunken ist (frühestens nach 30 Sekunden, spätestens nach der eingestellten Zeit). In der Pause
 steht neben dem Puls „bereit unter …“.
 
+**HRV am Morgen:** Mit Brustgurt unter *Ich › Training und Fitness › Pulssender › HRV am Morgen messen* (oder im
+Morgenbericht). Morgens nach dem Aufwachen ruhig liegen oder sitzen, **Messung starten**, 2 Minuten normal atmen.
+Die App zeigt die Herzratenvariabilität (RMSSD) und ab 5 Messungen deinen üblichen Bereich. Liefert keine Uhr eine
+HRV der Nacht, rechnen Morgenbericht und Erholung mit deiner Messung. Viele Uhren senden beim Übertragen der
+Herzfrequenz keine Schlagabstände – dann meldet die App das.
+
 Die Zonen richten sich nach deiner maximalen Herzfrequenz: eigener Wert unter *Ich › Training und Fitness › Laufen ›
 Herzfrequenz*, sonst der Wert der Uhr, sonst geschätzt aus dem Alter. Welcher gerade gilt, steht auf der Seite „Pulssender“.
 
