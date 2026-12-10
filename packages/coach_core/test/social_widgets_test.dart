@@ -134,6 +134,31 @@ void main() {
       expect(items[1].entry, isNull);
     });
 
+    test('eigener Beitrag zu einem Training (Reaktionen unter „Meine“)', () {
+      final gym = GymItem(
+        id: newUuid(),
+        title: 'Pull',
+        start: now.subtract(const Duration(hours: 3)),
+        minutes: 45,
+        sets: 10,
+        volumeKg: 3000,
+      );
+      final entries = ActivityFeed.entries(activities: [run(1, '2026-11-09 18:00:00')], gym: [gym]);
+      final feed = posts([
+        (id: 'lauf', at: DateTime(2026, 11, 9, 18, 30), mine: true),
+        (id: 'gym', at: DateTime(2026, 11, 10, 9), mine: true),
+      ]);
+      final byID = {for (final post in feed) post.id: post};
+      final run1 = entries.firstWhere((entry) => entry.id == 'a1');
+      final gymEntry = entries.firstWhere((entry) => entry.gym != null);
+      expect(SocialTimeline.postFor(run1, posts: byID, shared: {'a1': 'lauf'})?.id, 'lauf');
+      // Gym-Einheit unter ihrem eigenen Schlüssel geteilt.
+      expect(SocialTimeline.postFor(gymEntry, posts: byID, shared: {'g${gym.id}': 'gym'})?.id, 'gym');
+      // Nicht geteilt oder Beitrag nicht (mehr) im Feed: nichts.
+      expect(SocialTimeline.postFor(run1, posts: byID, shared: const {}), isNull);
+      expect(SocialTimeline.postFor(run1, posts: byID, shared: {'a1': 'geloescht'}), isNull);
+    });
+
     test('eigene Einträge enden am ältesten geladenen Beitrag', () {
       final entries = ActivityFeed.entries(
         activities: [run(1, '2026-11-09 18:00:00'), run(2, '2026-10-01 07:00:00')],

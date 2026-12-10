@@ -2725,6 +2725,21 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   ein Wert nicht, bleibt das Workout ohne Puls – der Status meldet trotzdem „eingetragen“. Garmin bekommt den Puls
   nicht: Die Uhr zeichnet ihn selbst auf, wenn sie die Einheit mitschreibt.
 
+## 2026-12-10 – Verlauf nur noch „Meine“ und „Freunde“
+
+- **Wunsch des Nutzers vom 10.12.2026:** „Alle“ (eigene Aktivitäten und Beiträge der Freunde in einer Liste) war zu
+  unübersichtlich – zwei Arten von Zeilen mit unterschiedlichem Aufbau, Schriftgrößen und Trennlinien wechselten sich
+  ab, die Wochensummen zählten nur die eigenen. Abweichung von der Swift-App (`ActivitiesView` mit Alle/Meine/Freunde).
+- **Standard ist „Meine“** (vollständiger eigener Verlauf mit Zeitraum, Suche und Filter). „Freunde“ zeigt wie bisher
+  nur deren Beiträge mit Wochen-Zwischenüberschrift; dort stehen jetzt auch der Hinweis „Freunde sehen deine Trainings
+  nicht“ und die Teilen-Einstellungen oben rechts.
+- **Keine Funktion geht verloren:** Unter „Alle“ trug ein eigenes geteiltes Training die Reaktionen und Kommentare
+  seines Beitrags. Diese dezente Zeile steht jetzt unter „Meine“ beim Training (`SocialTimeline.postFor`, gleiche
+  Zuordnung wie `merge`); antippen öffnet den Beitrag. Ohne Konto oder ohne Reaktionen bleibt „Meine“ unverändert.
+- Die Begrenzung auf 300 eigene Trainings unter „Alle“ (`ActivitiesScreen.ownLimit`) entfällt mit der Ansicht.
+- Der leere Verlauf („Noch keine Aktivitäten“) steht jetzt unter „Meine“ weiter unten auf dem Hintergrundverlauf; der
+  Text in gedämpfter Farbe kam dort nur auf 4,38 : 1 (`test/a11y`). Er steht jetzt in der Grundfarbe.
+
 ## 2026-12-10 – Pause nach Puls (Verbesserung 22)
 
 - **Freigabe:** Teil der Freigabe vom 10.12.2026. Neue Funktion, nicht aus der Swift-App; aus, bis man sie einschaltet.
