@@ -5,8 +5,10 @@ import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/live_pulse.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
 import 'package:aironludi/features/settings/heart_rate_sensor_screen.dart';
+import 'package:aironludi/services/activities/live_activities.dart';
 import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/widgets/widget_providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +23,7 @@ void main() {
   late FakeHeartRateTransport transport;
   const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool paired = false}) async {
+  Future<ProviderContainer> open(WidgetTester tester, {bool paired = false, LiveActivityHost? activities}) async {
     transport = FakeHeartRateTransport();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -32,6 +34,7 @@ void main() {
         overrides: [
           heartRateTransportProvider.overrideWithValue(transport),
           liveMaxHeartRateProvider.overrideWith((ref) async => (value: 190, source: MaxHeartRateSource.own)),
+          if (activities != null) liveActivityHostProvider.overrideWithValue(activities),
         ],
       ),
     ) as UncontrolledProviderScope;
@@ -275,5 +278,40 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Pause endet unter 115')), findsOneWidget);
     gym.cancelActive();
     await pop(tester);
+  });
+
+  testWidgets('Sperrbildschirm: Puls in der Live-Aktivität, gedrosselt, ohne geöffnete Live-Einheit', (tester) async {
+    final activities = FakeLiveActivityHost();
+    final container = await open(tester, paired: true, activities: activities);
+    // Die Live-Einheit ist nicht geöffnet (Bildschirm gesperrt): Die Aufzeichnung hält den Sender trotzdem verbunden.
+    final gym = container.read(gymControllerProvider)
+      ..startEmpty()
+      ..addExercise(ExerciseLibrary.byID['bankdruecken']!);
+    gym.complete(set: 0, of: gym.active!.exercises.first.id);
+    await tester.pump();
+    expect(transport.connectedIds, ['AA:01']);
+    expect(activities.workout.last?.tracksHeartRate, isTrue, reason: 'Android hält die App mit einem Dienst wach');
+    expect(activities.workout.last?.heartRate, isNull, reason: 'noch kein Puls');
+
+    transport.link!.beat(140);
+    await tester.pump();
+    expect((activities.workout.last?.heartRate, activities.workout.last?.heartRateZone), (140, 3));
+    final updates = activities.workout.length;
+    // Gleich danach ein neuer Wert: gedrosselt, keine neue Aktualisierung.
+    transport.link!.beat(150);
+    await tester.pump();
+    expect(activities.workout.length, updates);
+    expect(activities.workout.last?.heartRate, 140);
+
+    // Verbindung weg: der Puls verschwindet sofort, der Dienst bleibt (verbindet erneut).
+    transport.link!.drop();
+    await tester.pump();
+    expect(activities.workout.last?.heartRate, isNull);
+    expect(activities.workout.last?.tracksHeartRate, isTrue);
+
+    gym.cancelActive();
+    await tester.pump();
+    expect(activities.workout.last, isNull);
+    await tester.pump(const Duration(seconds: 3));
   });
 }

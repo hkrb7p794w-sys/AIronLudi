@@ -29,6 +29,9 @@ nonisolated struct WorkoutActivityAttributes: ActivityAttributes {
     var setCount: Int? = nil
     /// Seit wann der Satz dran ist (in der Pause: deren Ende) – die Uhr zählt danach hoch.
     var setStartedAt: Date? = nil
+    /// Puls vom Pulssender (Verbesserung 21) und seine Zone (0 = unter Zone 1); fehlen ohne Sender oder Messung.
+    var heartRate: Int? = nil
+    var heartRateZone: Int? = nil
   }
 
   var title: String

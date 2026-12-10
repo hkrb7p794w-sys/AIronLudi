@@ -9,6 +9,8 @@ import 'package:coach_core/coach_core.dart'
         CookReleaseLink,
         InviteDecision,
         LeagueInvite,
+        LiveHeartRateZone,
+        LockScreenPulse,
         MealShare,
         RoutineLink,
         SyncPlan,
@@ -159,11 +161,21 @@ class _RootShellState extends ConsumerState<RootShell> {
 
   WorkoutLiveState? _workoutState;
   bool _workoutShown = false;
+  final _lockScreenPulse = LockScreenPulse();
 
-  /// Live-Aktivität der laufenden Einheit: Pause und nächster Satz auf dem Sperrbildschirm (wie `RootView`).
+  /// Live-Aktivität der laufenden Einheit: Pause und nächster Satz auf dem Sperrbildschirm (wie `RootView`), mit
+  /// gekoppeltem Pulssender auch der Puls (Verbesserung 21, gedrosselt).
   void _updateWorkoutActivity(GymController gym) {
     final settings = ref.read(coachSettingsProvider).gym;
-    final state = settings.liveActivity ? gym.liveState()?.withLayout(settings.liveActivityLayout) : null;
+    final base = settings.liveActivity ? gym.liveState()?.withLayout(settings.liveActivityLayout) : null;
+    final monitor = ref.read(heartRateMonitorProvider);
+    final bpm = base == null ? null : monitor.beatsPerMinute;
+    final pulse = _lockScreenPulse.update(
+      bpm,
+      zone: bpm == null ? null : LiveHeartRateZone.zone(bpm, ref.read(liveMaxHeartRateProvider).value?.value),
+      now: DateTime.now(),
+    );
+    final state = base?.withHeartRate(pulse, tracking: monitor.paired != null);
     if (state == _workoutState && _workoutShown == (state != null)) return;
     final changed = _workoutShown != (state != null);
     _workoutState = state;
@@ -338,6 +350,8 @@ class _RootShellState extends ConsumerState<RootShell> {
     });
     // Ansicht oder Schalter der Live-Aktivität geändert: sofort übernehmen.
     ref.listen(coachSettingsProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
+    // Neuer Puls: auf den Sperrbildschirm (gedrosselt in `_updateWorkoutActivity`).
+    ref.listen(heartRateMonitorProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
     final storage = ref.watch(appStorageProvider);
     final showsStorageWarning = storage.isTemporary && !ref.read(appModelProvider).isDemo;
     final update = ref.watch(appUpdateServiceProvider).available;

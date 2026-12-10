@@ -23,7 +23,7 @@ import org.json.JSONObject
  */
 object WorkoutNotification {
     private const val CHANNEL_ID = "workout"
-    private const val NOTIFICATION_ID = 4711
+    const val NOTIFICATION_ID = 4711
     private const val PREFERENCES = "aironludi.activities"
     private const val PENDING_KEY = "pendingWorkoutActions"
     const val ACTION = "io.github.hkrb7p794w.aironludi.WORKOUT_ACTION"
@@ -49,6 +49,8 @@ object WorkoutNotification {
     private fun update(context: Context, state: Map<*, *>?) {
         val manager = manager(context)
         if (state == null) {
+            // Erst den Dienst beenden (seine Mitteilung lässt sich nicht mit `cancel` entfernen), dann aufräumen.
+            WorkoutPulseService.stop(context, removeNotification = true)
             manager.cancel(NOTIFICATION_ID)
             return
         }
@@ -70,19 +72,27 @@ object WorkoutNotification {
         val setStartedAt = (state["setStartedAt"] as? Number)?.toDouble()?.let { (it * 1000).toLong() }
         val setNumber = state["setNumber"] as? Int
         val setCount = state["setCount"] as? Int
+        // Puls vom Pulssender (Verbesserung 21), von Dart gedrosselt: „♥ 128 · Zone 3“ vor dem Text.
+        val heartRate = state["heartRate"] as? Int
+        val heartRateZone = state["heartRateZone"] as? Int
+        val pulse = heartRate?.let { bpm ->
+            listOfNotNull("♥ $bpm", heartRateZone?.let { if (it == 0) "unter Zone 1" else "Zone $it" })
+                .joinToString(" · ")
+        }
         // Ansicht aus den Einstellungen: nur Pause, nur Übung und Satz oder beides (Standard).
         val layout = state["layout"] as? String ?: "combined"
         val showsTimer = layout != "exercise"
         val showsExercise = layout != "timer"
         val resting = showsTimer && restEndsAt != null && restEndsAt > System.currentTimeMillis()
         val values = listOfNotNull(weight, reps).joinToString(" × ")
-        val text = if (showsExercise) {
+        val body = if (showsExercise) {
             listOf(detail, values).filter { it.isNotEmpty() }.joinToString(" · ")
         } else if (resting) {
             "Gleich: $exercise"
         } else {
             detail
         }
+        val text = listOfNotNull(pulse, body.ifEmpty { null }).joinToString(" · ")
 
         val open = PendingIntent.getActivity(
             context,
@@ -118,7 +128,10 @@ object WorkoutNotification {
         if (!allDone && showsExercise && (weight != null || reps != null)) {
             val big = RemoteViews(context.packageName, R.layout.notification_workout)
             big.setTextViewText(R.id.workout_title, if (resting) "Pause · $exercise" else exercise)
-            big.setTextViewText(R.id.workout_detail, listOfNotNull(detail.ifEmpty { null }, next).joinToString(" · "))
+            big.setTextViewText(
+                R.id.workout_detail,
+                listOfNotNull(pulse, detail.ifEmpty { null }, next).joinToString(" · "),
+            )
             stepper(context, big, weight, state["weightStep"] as? String, "kg", "weight",
                 R.id.workout_weight_row, R.id.workout_weight, R.id.workout_weight_minus, R.id.workout_weight_plus)
             val repsStep = state["repsStep"] as? String ?: "1"
@@ -126,7 +139,14 @@ object WorkoutNotification {
                 R.id.workout_reps_row, R.id.workout_reps, R.id.workout_reps_minus, R.id.workout_reps_plus)
             builder.setStyle(Notification.DecoratedCustomViewStyle()).setCustomBigContentView(big)
         }
-        manager.notify(NOTIFICATION_ID, builder.build())
+        val notification = builder.build()
+        manager.notify(NOTIFICATION_ID, notification)
+        // Pulssender in Gebrauch: Vordergrunddienst hält die Verbindung bei gesperrtem Bildschirm (Verbesserung 21).
+        if (state["tracksHeartRate"] as? Boolean == true) {
+            WorkoutPulseService.start(context, notification)
+        } else {
+            WorkoutPulseService.stop(context, removeNotification = false)
+        }
     }
 
     /** Zeile „− Schritt · Wert · + Schritt“; ohne Wert ausgeblendet. */
