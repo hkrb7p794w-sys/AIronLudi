@@ -1,4 +1,4 @@
-// Barrierefreiheit der vier Reiter (Roast, Stufe 2 / PR 12): Tap-Flächen ≥ 44 pt (iOS-Richtlinie), jede Tap-Fläche
+// Barrierefreiheit der fünf Reiter (Roast, Stufe 2 / PR 12): Tap-Flächen ≥ 44 pt (iOS-Richtlinie), jede Tap-Fläche
 // mit Beschriftung, Textkontrast ≥ 4,5 : 1 (bzw. 3 : 1 für große Schrift). Androids 48-dp-Richtlinie gilt bewusst
 // nicht: Die App nutzt auf beiden Plattformen iOS-Zeilenhöhen von 44 pt (docs/decisions.md, „Clean Liquid Design“).
 import 'package:aironludi/ui/liquid.dart';

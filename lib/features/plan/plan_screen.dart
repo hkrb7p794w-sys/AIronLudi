@@ -95,7 +95,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
     final info = controller.phaseInfo;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Plan'),
+        title: const Text('Woche'),
         actions: [
           if (!controller.isCurrentWeek)
             TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: const Text('Heute')),
@@ -464,7 +464,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           if (unit.adjustment case final adjustment?)
             FormSection(
               header: 'Angepasst',
-              footer: 'Ändern oder zurücksetzen: Einstellungen › Saisonplan.',
+              footer: 'Ändern oder zurücksetzen: Ich › Training und Fitness › Saisonplan.',
               children: [
                 ListTile(
                   leading: const Icon(Icons.edit_calendar_outlined),
@@ -530,9 +530,9 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           if (unit.kind == PlannedUnitKind.bike && (unit.zwiftCode != null || bikeBlocks != null))
             FormSection(
               footer: settings.seasonPlan.syncZwift
-                  ? 'Watt-Angaben aus der FTP unter Einstellungen › Disziplinen. An Zwift überträgt die App '
-                        'automatisch über intervals.icu (Einstellungen › Saisonplan).'
-                  : 'Watt-Angaben aus der FTP unter Einstellungen › Disziplinen.',
+                  ? 'Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen. An Zwift überträgt die App '
+                        'automatisch über intervals.icu (Ich › Training und Fitness › Saisonplan).'
+                  : 'Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen.',
               children: [
                 LabeledRow(
                   label: 'Zwift-Workout',
@@ -550,7 +550,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           if (watchPlan != null && loggedIn && !unit.done)
             FormSection(
               footer: automatic
-                  ? 'Kommt automatisch auf die Uhr (Einstellungen › Saisonplan). Hier nur, um die Einheit sofort oder '
+                  ? 'Kommt automatisch auf die Uhr (Ich › Training und Fitness › Saisonplan). Hier nur, um die Einheit sofort oder '
                         'für einen anderen Tag zu senden.'
                   : 'Tag im nächsten Schritt wählen. Nur diese Einheit, nichts wird automatisch gesendet.',
               children: [SendToWatchButton(plan: watchPlan, day: defaultDay(week))],

@@ -131,7 +131,7 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
                 (available
                     ? 'Route, Varianten und Wegenetz für den nächsten Lauf mit dem AIronLudi-Datenfeld – unterwegs '
                           'ohne Handy.'
-                    : 'Dafür ist der eigene Worker nötig (Ich › KI › Worker).'),
+                    : 'Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).'),
           ),
           isThreeLine: true,
           enabled: available && !_busy,

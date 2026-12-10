@@ -61,7 +61,7 @@ final class CookPlanController extends ChangeNotifier {
     required List<String> favorites,
   }) async {
     if (!ai.isConfigured) {
-      cookError = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Einstellungen › KI-Worker).';
+      cookError = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
       notifyListeners();
       return;
     }

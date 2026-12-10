@@ -130,7 +130,7 @@ final class RecipeController extends ChangeNotifier {
     bool missingOnly = false,
   }) async {
     if (!ai.isConfigured) {
-      errorMessage = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Einstellungen › KI-Worker).';
+      errorMessage = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
       notifyListeners();
       return;
     }

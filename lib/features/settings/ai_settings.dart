@@ -69,7 +69,7 @@ class AISettingsSection extends ConsumerWidget {
           ),
         ],
         ListTile(
-          title: const Text('Anbieter und Nutzung'),
+          title: const Text('KI-Anbieter und Nutzung'),
           trailing: const DisclosureChevron(),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AIUsageScreen())),
         ),

@@ -138,9 +138,7 @@ class _BudgetSection extends StatelessWidget {
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: totals, intake: intake);
     return FormSection(
       header: '${targets.dayType.label} · ${targets.source.rawValue}',
-      footer: targets.customMacros
-          ? ['Eigene Makroziele (Einstellungen › Ernährung).', ...targets.macroNotes].join(' ')
-          : null,
+      footer: targets.customMacros ? ['Eigene Makroziele (Ich › Ernährung).', ...targets.macroNotes].join(' ') : null,
       children: [
         Padding(
           padding: const EdgeInsets.all(16),

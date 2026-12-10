@@ -46,7 +46,7 @@ abstract final class GarminCourseService {
   }) async {
     if (!isLoggedIn) {
       return const GarminCourseFailed(
-        'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Einstellungen › Garmin). Alternativ den FIT-Kurs teilen.',
+        'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto). Alternativ den FIT-Kurs teilen.',
         needsLogin: true,
       );
     }

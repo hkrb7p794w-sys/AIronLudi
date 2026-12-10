@@ -82,7 +82,7 @@ final class WhoopService extends ChangeNotifier {
   /// Anmelde-Adresse bei WHOOP (vom Worker, mit Zufalls-`state`). Öffnet die Oberfläche im Browser.
   Future<Uri> beginConnect() async {
     if (!_ai.isConfigured) {
-      throw const WhoopError('Für WHOOP muss der KI-Worker eingerichtet sein (Einstellungen › KI-Worker).');
+      throw const WhoopError('Für WHOOP muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).');
     }
     final Object? json;
     try {

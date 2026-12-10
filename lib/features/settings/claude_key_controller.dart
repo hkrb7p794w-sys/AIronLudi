@@ -79,7 +79,7 @@ final class ClaudeKeyController extends ChangeNotifier {
     }
     if (!workerConfigured) {
       status = const ClaudeKeyStatus(
-        'Der KI-Worker ist noch nicht eingerichtet (Einstellungen › Technik › KI-Worker). Der eigene Key läuft über '
+        'Der KI-Worker ist noch nicht eingerichtet (Ich › Technik › KI-Worker). Der eigene Key läuft über '
         'ihn.',
       );
       notifyListeners();

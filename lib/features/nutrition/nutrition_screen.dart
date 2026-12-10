@@ -354,7 +354,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                   children: [
                     ListTile(
                       leading: const Icon(Icons.soup_kitchen_outlined),
-                      title: const Text('Rezeptideen für die kommende Woche'),
+                      title: const Text('Rezeptideen für die Woche'),
                       trailing: const DisclosureChevron(),
                       onTap: () => _push((_) => const RecipesScreen()),
                     ),

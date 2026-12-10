@@ -214,7 +214,7 @@ void main() {
     await pop(tester);
   });
 
-  testWidgets('Einstellungen › Training und Fitness zeigt den gekoppelten Sender', (tester) async {
+  testWidgets('Ich › Training und Fitness zeigt den gekoppelten Sender', (tester) async {
     final container = await open(tester, paired: true);
     expect(container.read(appStorageProvider), isNotNull);
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));

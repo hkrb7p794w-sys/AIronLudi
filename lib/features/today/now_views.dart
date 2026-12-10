@@ -192,7 +192,7 @@ class NowSection extends ConsumerWidget {
               _ => null,
             },
           ),
-          // Auf Wunsch an die Uhr; Schwimmen des Saisonplans überträgt die App automatisch (Einstellungen › Saisonplan).
+          // Auf Wunsch an die Uhr; Schwimmen des Saisonplans überträgt die App automatisch (Ich › Training und Fitness › Saisonplan).
           if (watchPlan(item, season: season) case final plan? when loggedIn && item.status != SessionStatus.done)
             SendToWatchButton(plan: plan, day: snapshot.plan.today),
         ],

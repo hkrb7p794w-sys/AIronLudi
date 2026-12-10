@@ -87,7 +87,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Plan'),
+        title: const Text('Woche'),
         actions: [
           IconButton(
             tooltip: 'Nächste Woche',

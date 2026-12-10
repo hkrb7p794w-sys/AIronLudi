@@ -69,7 +69,7 @@ final class Dictation extends ChangeNotifier {
       return;
     }
     if (!ready) {
-      error = 'Mikrofon oder Spracherkennung nicht erlaubt – in den Einstellungen › AIronLudi einschalten.';
+      error = 'Mikrofon oder Spracherkennung nicht erlaubt – in den Einstellungen des Geräts › AIronLudi einschalten.';
       notifyListeners();
       return;
     }

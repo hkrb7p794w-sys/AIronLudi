@@ -351,8 +351,7 @@ class SeasonSettingsScreen extends ConsumerWidget {
             ],
           ),
           const FormSection(
-            footer:
-                'FTP, CSS, Paces und Herzfrequenz stehen unter Einstellungen › Disziplinen (Laufen, Rad, Schwimmen).',
+            footer: 'FTP, CSS, Paces und Herzfrequenz stehen unter Ich › Training und Fitness › Disziplinen (Laufen, Rad, Schwimmen).',
             children: [],
           ),
           FormSection(
@@ -369,7 +368,7 @@ class SeasonSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Einstellungen › Ziele & Prioritäten: jederzeit änderbar, gilt ab heute (frühere Zeiträume behalten ihre Ziele).
+/// Ich › Ziele & Prioritäten: jederzeit änderbar, gilt ab heute (frühere Zeiträume behalten ihre Ziele).
 class PersonalGoalsSettingsScreen extends ConsumerStatefulWidget {
   const PersonalGoalsSettingsScreen({super.key});
 
@@ -427,7 +426,7 @@ class _PersonalGoalsSettingsScreenState extends ConsumerState<PersonalGoalsSetti
             ),
             FormSection(
               header: 'Fitness-Tracker',
-              footer: 'Uhr, WHOOP und $healthStoreName verbindest du unter Einstellungen › Training und Fitness.',
+              footer: 'Uhr, WHOOP und $healthStoreName verbindest du unter Ich › Training und Fitness.',
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),

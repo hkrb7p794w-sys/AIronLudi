@@ -247,7 +247,7 @@ final class CoachSettings extends ChangeNotifier {
 
   late AISettings _ai;
 
-  /// KI-Stufe und bevorzugter Anbieter (Einstellungen › KI).
+  /// KI-Stufe und bevorzugter Anbieter (Ich › KI und Automatisierung).
   AISettings get ai => _ai;
   set ai(AISettings v) {
     _ai = v;
@@ -256,7 +256,7 @@ final class CoachSettings extends ChangeNotifier {
 
   late ClaudeSettings _claude;
 
-  /// Eigener Claude-Key: aktiv und Modellwahl (Einstellungen › KI › Eigener Claude-Key).
+  /// Eigener Claude-Key: aktiv und Modellwahl (Ich › KI und Automatisierung › Eigener Claude-Key).
   ClaudeSettings get claude => _claude;
   set claude(ClaudeSettings v) {
     _claude = v;
@@ -265,7 +265,7 @@ final class CoachSettings extends ChangeNotifier {
 
   late WeeklyAnalysisSettings _weeklyAnalysis;
 
-  /// Wochenanalyse: automatisch einmal je Kalenderwoche (Einstellungen › KI).
+  /// Wochenanalyse: automatisch einmal je Kalenderwoche (Ich › KI und Automatisierung).
   WeeklyAnalysisSettings get weeklyAnalysis => _weeklyAnalysis;
   set weeklyAnalysis(WeeklyAnalysisSettings v) {
     _weeklyAnalysis = v;

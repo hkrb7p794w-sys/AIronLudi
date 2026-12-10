@@ -332,7 +332,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                     ? 'Plan der nächsten Woche ansehen'
                     : 'Wochenplan ansehen',
               ),
-              subtitle: const Text('Training › Plan'),
+              subtitle: const Text('Training › Woche'),
               trailing: const DisclosureChevron(),
               onTap: () => open(const MyWeekScreen()),
             ),
@@ -352,7 +352,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
             ListTile(
               leading: const Icon(Icons.flag_outlined),
               title: const Text('Saisonplan ansehen'),
-              subtitle: Text(_transferMessage ?? 'Training › Plan'),
+              subtitle: Text(_transferMessage ?? 'Training › Woche'),
             ),
         ],
       ),
@@ -520,8 +520,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
       header: 'Saisonplan',
       footer:
           'Angehakte Änderungen gelten für die genannte Woche; die Regeln haben sie geprüft. Rad- und '
-          'Schwimmeinheiten überträgt die App danach an Zwift bzw. die Uhr, sofern unter Einstellungen › Saison & '
-          'Ziele eingerichtet.',
+          'Schwimmeinheiten überträgt die App danach an Zwift bzw. die Uhr, sofern unter Ich › Training und Fitness › '
+          'Saisonplan eingerichtet.',
       children: [
         for (final proposal in preview.seasonChanges)
           CheckboxListTile(

@@ -1,4 +1,4 @@
-// Einstellungen › KI › Eigener Claude-Key: Darstellung, Prüfen, Barrierefreiheit und große Schrift.
+// Ich › KI und Automatisierung › Eigener Claude-Key: Darstellung, Prüfen, Barrierefreiheit und große Schrift.
 import 'dart:async';
 import 'dart:convert';
 

@@ -41,8 +41,8 @@ class GymHeartRateView extends StatelessWidget {
           final max? when below > 0 => 'Zonen aus maximaler Herzfrequenz $max bpm. Unter Zone 1: $below min (Pausen).',
           final max? => 'Zonen aus maximaler Herzfrequenz $max bpm.',
           null =>
-            'Ohne maximale Herzfrequenz keine Zonen: Trag sie unter Training und Fitness › Laufen › Herzfrequenz ein '
-                'oder dein Alter in den Körperdaten.',
+            'Ohne maximale Herzfrequenz keine Zonen: Trag sie unter Ich › Training und Fitness › Laufen › Herzfrequenz '
+                'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
         }, style: secondary),
       ],
     );

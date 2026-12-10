@@ -376,14 +376,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Daten für eine externe KI exportieren'),
+                  title: const Text('Daten für KI exportieren'),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CoachExportScreen())),
                 ),
                 ListTile(
                   leading: const Icon(Icons.download),
-                  title: const Text('Antwort einer externen KI übernehmen'),
+                  title: const Text('KI-Antwort importieren'),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CoachImportScreen())),
@@ -560,9 +560,9 @@ class InsightBasisSheet extends StatelessWidget {
                   dense: true,
                   leading: Icon(Icons.fact_check_outlined),
                   title: Text(
-                    'Tipp: Ein stärkeres Modell (Claude, ChatGPT) kann diese Empfehlung prüfen. „KI“ › „Daten für '
-                    'eine externe KI exportieren“ legt sie mit Prüfauftrag bei; die Antwort übernimmst du über '
-                    '„Antwort einer externen KI übernehmen“.',
+                    'Tipp: Ein stärkeres Modell (Claude, ChatGPT) kann diese Empfehlung prüfen. „Daten für KI '
+                    'exportieren“ unter Ich › KI legt sie mit Prüfauftrag bei; die Antwort übernimmst du über '
+                    '„KI-Antwort importieren“.',
                   ),
                 ),
               ],

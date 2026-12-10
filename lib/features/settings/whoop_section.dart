@@ -11,7 +11,7 @@ import '../../services/whoop/whoop_service.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 
-/// WHOOP verbinden, Stand und Trennen (Einstellungen › Training und Fitness).
+/// WHOOP verbinden, Stand und Trennen (Ich › Training und Fitness).
 class WhoopSection extends ConsumerStatefulWidget {
   const WhoopSection({super.key, this.openUrl});
 
@@ -74,7 +74,7 @@ class _WhoopSectionState extends ConsumerState<WhoopSection> {
       header: 'WHOOP',
       footer:
           'Erholung (Recovery), HRV, Ruhepuls, Schlaf mit Phasen, Kalorien, Schritte und Trainings über die offizielle WHOOP-API. '
-          'Welche Quelle bei Schlaf, HRV usw. zählt, steht unter Health und Erholung › Datenquellen und Vorrang. '
+          'Welche Quelle bei Schlaf, HRV usw. zählt, steht unter Ich › Health und Erholung › Datenquellen und Vorrang. '
           'Die WHOOP-Anbindung richtet ein, wer den Worker betreibt; du meldest dich nur mit deinem WHOOP-Konto an.',
       children: [
         if (whoop.isConnected) ...[

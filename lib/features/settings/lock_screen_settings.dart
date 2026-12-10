@@ -116,8 +116,8 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
           FormSection(
             header: 'Erinnerung an Mahlzeiten',
             footer:
-                'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Einstellungen '
-                '› Ernährung) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
+                'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
+                '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
                 'entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App '
                 'länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine '
                 'Erinnerung.',
@@ -234,7 +234,7 @@ class LiveActivityPreview extends StatelessWidget {
                   ),
                 ],
               ),
-            if (layout.showsExercise) Row(spacing: 8, children: [control('80', 'kg'), control('8', 'Wdh')]),
+            if (layout.showsExercise) Row(spacing: 8, children: [control('80', 'kg'), control('8', 'Wdh.')]),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(

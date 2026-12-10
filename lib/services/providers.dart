@@ -283,7 +283,7 @@ final seasonTransferProvider = ChangeNotifierProvider<SeasonTransferService>(
 final appModelProvider = ChangeNotifierProvider<AppModel>((ref) {
   final db = ref.watch(databaseProvider);
   final model = AppModel(
-    // Demo-Benutzer (Ich › Technik › Demo ansehen): nichts abrufen, sichern oder teilen.
+    // Demo-Benutzer (Ich › Technik, „Demo ansehen“): nichts abrufen, sichern oder teilen.
     isDemo: ref.read(settingsStoreProvider).boolValue(SettingsKeys.demo),
     settings: ref.read(coachSettingsProvider),
     garmin: ref.watch(garminClientProvider),

@@ -191,7 +191,7 @@ final _rows = <SettingsEntry>[
   // KI und Automatisierung
   const SettingsEntry('KI nutzen', SettingsPage.ai, 'künstliche Intelligenz an aus Modus'),
   const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API'),
-  const SettingsEntry('Anbieter und Nutzung', SettingsPage.ai, 'Kosten Anfragen Limit'),
+  const SettingsEntry('KI-Anbieter und Nutzung', SettingsPage.aiUsage, 'Kosten Anfragen Limit'),
   // Technik
   const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare'),
   const SettingsEntry('Garmin Personal API (Rückfall)', SettingsPage.technik, 'Garmin Key Schlüssel'),

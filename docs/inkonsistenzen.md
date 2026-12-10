@@ -8,11 +8,11 @@ bzw. den Nutzer; behoben wird eine PR je Gruppe nach den Regeln aus `AGENTS.md`.
 | # | Inkonsistenz | Art | Wirkung | Stand |
 |---|---|---|---|---|
 | I-1 | Drei Regeln für die maximale Herzfrequenz (Belastung, Herzfrequenz-Seite, Live-Puls) | Rechnung | hoch | erledigt |
-| I-2 | Wegangaben in Hinweisen führen ins Leere oder nennen den Weg verschieden | Text | mittel | offen |
-| I-3 | Dieselbe Seite heißt an Einstieg und Titel verschieden | Text | mittel | offen |
-| I-4 | Begriffe abweichend vom Glossar (Regenerationszeit, Recovery, Nächstes Training) | Text | niedrig | offen |
+| I-2 | Wegangaben in Hinweisen führen ins Leere oder nennen den Weg verschieden | Text | mittel | erledigt |
+| I-3 | Dieselbe Seite heißt an Einstieg und Titel verschieden | Text | mittel | erledigt |
+| I-4 | Begriffe abweichend vom Glossar (Regenerationszeit, Recovery, Nächstes Training) | Text | niedrig | erledigt |
 | I-5 | Tausendertrennzeichen: Training und Widgets „2.400“, Ernährung „2400 kcal“ | Format | niedrig | offen |
-| I-6 | Kleinkram: Testnamen „vier Reiter“, rohe Fehlermeldung beim Löschen eines Benutzers, „Wdh“ in der Vorschau | Pflege | niedrig | offen |
+| I-6 | Kleinkram: Testnamen „vier Reiter“, rohe Fehlermeldung beim Löschen eines Benutzers, „Wdh“ in der Vorschau | Pflege | niedrig | erledigt |
 
 ## I-1. Drei Regeln für die maximale Herzfrequenz
 
@@ -69,6 +69,11 @@ liegen. Angaben für fremde Apps (Garmin Connect, intervals.icu, Systemeinstellu
 **Absicherung:** Ein Test liest alle „Ich › …“-Angaben aus `lib/` und prüft sie gegen die Seiten und Zeilen der Suche
 unter „Ich“ – so veraltet keine Angabe mehr unbemerkt.
 
+**Umgesetzt:** alle Angaben wie in der Tabelle, dazu zwei, die erst der Test fand („Einstellungen › Ernährung“ über
+einen Zeilenumbruch auf der Seite *Sperrbildschirm*, „Saison & Ziele“ beim KI-Import), der Hinweis zum Alter überall
+„Ich › Ernährung › Körperwerte“ und Wege in den Geräteeinstellungen einheitlich „Einstellungen des Geräts › …“.
+Wächter: `test/features/settings_path_hints_test.dart`.
+
 ## I-3. Dieselbe Seite, zwei Namen
 
 | Einstieg | Seitentitel bzw. anderer Einstieg | Lösung |
@@ -81,12 +86,18 @@ unter „Ich“ – so veraltet keine Angabe mehr unbemerkt.
 
 Beschreibende Einstiege („Ernährungsziel anpassen“ → „Ernährungsziel“) sind gewollt und bleiben.
 
+**Umgesetzt** wie in der Spalte „Lösung“; „Rezeptideen für die Woche“ an beiden Stellen. Der Sucheintrag
+„KI-Anbieter und Nutzung“ zeigt jetzt auf die Seite selbst.
+
 ## I-4. Begriffe
 
 - „Regenerationszeit“ (Training › Erholung, Garmin-Wert) – im Glossar heißt es Erholung, bei Garmin „Erholungszeit“.
 - iOS-Widget „Werte der Nacht“: Beschreibung nennt „Recovery“, die Auswahl im selben Widget heißt „Erholung“.
 - Widgets (iOS und Android): „Nächstes Training“ neben „Gym (nächste Einheit)“ und „Letzte Einheit“ – geplant heißt
   Einheit.
+
+**Umgesetzt:** „Erholungszeit“, „Erholung“ in der Widget-Beschreibung, „Nächste Einheit“ in beiden Widgets (der
+gespeicherte Wert `next` bleibt, eingerichtete Widgets behalten ihre Auswahl).
 
 ## I-5. Tausendertrennzeichen
 
@@ -100,6 +111,9 @@ die übrigen Seiten „2400 kcal“ (rund 25 Stellen). `GermanFormat` in `coach_
   Reitern; es sind fünf.
 - *Benutzer* › Löschen zeigt bei einem Fehler die rohe Ausnahme (`Bad state: …`) statt eines Satzes.
 - Vorschau der Live-Aktivität (Ich › Sperrbildschirm) schreibt „Wdh“, die Live-Aktivität selbst „Wdh.“.
+
+**Umgesetzt:** „fünf Reiter“, beim Löschen ein Satz („Der Benutzer ließ sich nicht ganz löschen. Bitte erneut
+versuchen.“; Fehler des Verzeichnisses wie bisher mit ihrem eigenen Satz), „Wdh.“ in der Vorschau.
 
 ## Geprüft und einheitlich
 
