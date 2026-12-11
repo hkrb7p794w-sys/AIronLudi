@@ -198,6 +198,7 @@ void main() {
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'offer_scan', trigger: AITrigger.user), isTrue);
       // Angebote suchen gehört zu den Rezeptideen: automatisch nur bei „Vollständig“.
       expect(AIPolicy.kind('offer_search'), AITaskKind.planning);
+      expect(AIPolicy.kind('weekly_menu'), AITaskKind.planning);
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'offer_search', trigger: AITrigger.user), isFalse);
       expect(AIPolicy.allows(AIMode.onRequest, task: 'offer_search', trigger: AITrigger.automatic), isFalse);
       expect(AIPolicy.allows(AIMode.onRequest, task: 'offer_search', trigger: AITrigger.user), isTrue);

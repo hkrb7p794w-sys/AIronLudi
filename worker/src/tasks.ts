@@ -31,11 +31,13 @@ import { athleteProfile } from "./profile";
 import {
   checkCookPlan,
   checkMealNow,
+  checkMenu,
   checkPantryRecipes,
   checkRecipes,
   cookPlanPrompt,
   mealNowPrompt,
   pantryRecipesPrompt,
+  weeklyMenuPrompt,
   weeklyRecipesPrompt,
 } from "./recipes";
 import { list, text, USER_TEXT_RULE } from "./tasks-util";
@@ -244,6 +246,16 @@ export const TASKS: Record<string, TaskDefinition> = {
     lowThinking: true,
     build: (input) => ({ system: USER_TEXT_RULE, prompt: mealNowPrompt(input) }),
     ground: checkMealNow,
+  },
+  /** Wochenmenü (nur Titel und Hauptzutaten) vor den Rezepten: Abwechslung und gemeinsamer Einkauf. */
+  weekly_menu: {
+    json: true,
+    allowImages: false,
+    temperature: 0.7,
+    maxOutputTokens: 6000,
+    lowThinking: true,
+    build: (input) => ({ system: USER_TEXT_RULE, prompt: weeklyMenuPrompt(input) }),
+    ground: checkMenu,
   },
   /** Rezeptideen für die kommende Woche zu den Tageszielen der App. */
   weekly_recipes: {

@@ -12,16 +12,16 @@ import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_parts.dart';
-import '../nutrition/meal_editor.dart';
-import '../nutrition/nutrition_controller.dart';
 import '../today/now_views.dart';
 import 'cook_plan_views.dart';
 import 'offer_controller.dart';
 import 'offer_views.dart';
 import 'pantry_views.dart';
 import 'recipe_controller.dart';
+import 'recipe_detail_screen.dart';
 import 'shopping_list_views.dart';
 
+export 'recipe_detail_screen.dart';
 export 'shopping_list_views.dart';
 
 int _rounded(double? value) => (value ?? 0).round();
@@ -275,7 +275,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         ListTile(dense: true, leading: const Icon(Icons.verified_user_outlined), title: Text(note)),
                     ],
                   ),
-                for (final target in controller.targets) _RecipeDaySection(target: target, day: plan.day(target.day)),
+                for (final target in controller.targets)
+                  _RecipeDaySection(
+                    target: target,
+                    day: plan.day(target.day),
+                    controller: controller,
+                    offers: _offers,
+                    favorites: [for (final food in _foods.take(15)) food.name],
+                  ),
                 FormSection(
                   footer:
                       'Quelle: ${plan.source}. Nährwerte der Zutaten sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.',
@@ -316,7 +323,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                       // Große Schrift: umbrechen statt über den Rand laufen.
                       Flexible(
-                        child: Text('Rezepte werden erstellt …', style: TextStyle(color: secondary)),
+                        child: Text(
+                          controller.progress ?? 'Rezepte werden erstellt …',
+                          style: TextStyle(color: secondary),
+                        ),
                       ),
                     ],
                   ),
@@ -330,10 +340,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 }
 
 class _RecipeDaySection extends StatelessWidget {
-  const _RecipeDaySection({required this.target, required this.day});
+  const _RecipeDaySection({
+    required this.target,
+    required this.day,
+    required this.controller,
+    required this.offers,
+    required this.favorites,
+  });
 
   final RecipeDayTarget target;
   final RecipeDay? day;
+  final RecipeController controller;
+  final OfferController offers;
+  final List<String> favorites;
 
   @override
   Widget build(BuildContext context) {
@@ -357,10 +376,18 @@ class _RecipeDaySection extends StatelessWidget {
                 '${recipe.meal.label} · ${recipe.minutes} min · ${GermanFormat.grouped(recipe.totals[Nutrient.kcal] ?? 0)} kcal · '
                 '${_rounded(recipe.totals[Nutrient.protein])} g Protein',
               ),
-              trailing: const DisclosureChevron(),
-              onTap: () =>
-                  Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => RecipeDetailScreen(recipe: recipe))),
+              trailing: controller.logged.contains(recipe.id)
+                  ? Semantics(
+                      label: 'Eingetragen',
+                      child: Icon(Icons.check_circle, color: AppColors.of(context).good),
+                    )
+                  : const DisclosureChevron(),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      RecipeDetailScreen(recipe: recipe, controller: controller, offers: offers, favorites: favorites),
+                ),
+              ),
             ),
           ListTile(
             dense: true,
@@ -372,115 +399,6 @@ class _RecipeDaySection extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Ein Rezept mit Zutaten und Schritten; „Als Mahlzeit eintragen …“ öffnet den Entwurf (Port von `RecipeDetailView`).
-class RecipeDetailScreen extends ConsumerStatefulWidget {
-  const RecipeDetailScreen({super.key, required this.recipe});
-
-  final Recipe recipe;
-
-  @override
-  ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
-}
-
-class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
-  /// Erst beim Eintragen angelegt (nicht in `dispose`, dort ist `ref` nicht mehr nutzbar).
-  NutritionController? _nutritionController;
-
-  NutritionController get _nutrition => _nutritionController ??= NutritionController(
-    meals: ref.read(mealRepositoryProvider),
-    settings: ref.read(coachSettingsProvider),
-    ai: ref.read(aiClientProvider),
-    openFoodFacts: ref.read(openFoodFactsProvider),
-  );
-  bool _logged = false;
-
-  @override
-  void dispose() {
-    _nutritionController?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _log() async {
-    final recipe = widget.recipe;
-    final draft = MealDraft(
-      title: recipe.title,
-      category: NutritionController.category(DateTime.now()),
-      hint: 'Aus Rezeptidee (Nährwerte KI-geschätzt)',
-      items: recipe.ingredients,
-    );
-    _nutrition.present(draft);
-    final foods = await ref.read(mealRepositoryProvider).foods();
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => MealEditorScreen(draft: draft, controller: _nutrition, foods: foods),
-      ),
-    );
-    if (_nutrition.lastSaved != null && mounted) setState(() => _logged = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final recipe = widget.recipe;
-    final totals = recipe.totals;
-    return Scaffold(
-      appBar: AppBar(title: Text(recipe.title)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          FormSection(
-            children: [
-              LabeledRow(label: 'Mahlzeit', value: recipe.meal.label),
-              LabeledRow(label: 'Zubereitung', value: '${recipe.minutes} min'),
-              LabeledRow(label: 'Energie', value: '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal'),
-              LabeledRow(
-                label: 'Protein · KH · Fett',
-                value: [
-                  for (final nutrient in const [Nutrient.protein, Nutrient.carbs, Nutrient.fat])
-                    '${_rounded(totals[nutrient])} g',
-                ].join(' · '),
-              ),
-              if (totals[Nutrient.fiber] case final fiber?)
-                LabeledRow(label: 'Ballaststoffe', value: '${fiber.round()} g'),
-            ],
-          ),
-          FormSection(
-            header: 'Zutaten (1 Person)',
-            children: [
-              for (final item in recipe.ingredients)
-                LabeledRow(label: item.name, value: '${GermanFormat.number(item.grams)} g'),
-            ],
-          ),
-          if (recipe.steps.isNotEmpty)
-            FormSection(
-              header: 'Zubereitung',
-              children: [
-                for (final (index, step) in recipe.steps.indexed)
-                  ListTile(
-                    leading: CircleAvatar(radius: 10, child: Text('${index + 1}', style: AppText.caption(context))),
-                    title: Text(step),
-                  ),
-              ],
-            ),
-          FormSection(
-            footer: 'Öffnet den Entwurf: Menge (½, 2 Portionen), Zutaten und Zeitpunkt anpassen, dann speichern.',
-            children: [
-              // Erst prüfen: Portion, Zutaten tauschen, Zeitpunkt – nichts landet ungefragt im Tagebuch.
-              ListTile(
-                leading: Icon(_logged ? Icons.check : Icons.add),
-                title: Text(_logged ? 'Eingetragen' : 'Als Mahlzeit eintragen …'),
-                textColor: Theme.of(context).colorScheme.primary,
-                onTap: _log,
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

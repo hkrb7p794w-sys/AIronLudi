@@ -2979,3 +2979,38 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   mit eigenem Claude-Key als Dokument). Aufgaben mit `search` gehen nur an Anbieter mit Suche; Gemini schaltet dann
   `google_search` ein (JSON-Modus zusammen mit der Suche erst ab Gemini 3, Gemini 2.5 liefert das JSON als Text), die
   Antwort enthält die Suchanfragen (`suchanfragen`). Neue Variable `GEMINI_SEARCH_MODEL` (kein Secret).
+
+## 2026-12-11 – Wochenrezepte: erst das Menü, dann die Rezepte
+
+Wunsch vom 11.12.2026: „Was koche ich diese Woche?“ soll richtig gut funktionieren. Gefunden und geändert (Erweiterung
+ohne Swift-Gegenstück):
+
+- **Menü zuerst** (Worker-Aufgabe `weekly_menu`, `WeeklyMenu` in `coach_core`): Die Rezepte entstehen weiter in Teilen
+  zu je zwei Tagen nebeneinander (eine Antwort über sieben Tage sprengt das Antwortlimit). Bisher wusste kein Teil,
+  was die anderen vorschlagen: gleiche Gerichte an mehreren Tagen, jede Zutat nur einmal verwendet (lange
+  Einkaufsliste, Reste), Meal-Prep über die Grenze zweier Teile unmöglich. Jetzt plant eine kleine Anfrage zuerst den
+  ganzen Zeitraum (je Mahlzeit nur Titel und Hauptzutaten: Abwechslung, Grundstock von 15–25 frischen Zutaten,
+  Angebrochenes in drei Tagen aufbrauchen, Angebote verteilt, Vorrat zuerst, Gerichte des bisherigen Plans meiden).
+  Jeder Teil bekommt das Menü seiner Tage (`menue`) und alle Hauptzutaten der Woche (`wochenzutaten`, gleiche
+  Schreibweise für die Einkaufsliste). Schlägt das Menü fehl (alter Worker, unbrauchbare Antwort), entstehen die
+  Rezepte wie bisher – das Menü ist eine Verbesserung, keine Voraussetzung. Kosten: eine kurze Anfrage mehr je Plan.
+- **Meal-Prep-Reste** (`RecipeLeftovers`): Ein Mittagessen mit dem Titel des Abendessens vom Vortag übernimmt dessen
+  Rezept (auf die eigene Energie skaliert, „Rest vom Vorabend aufwärmen“). Vorher konnten beide Teile verschiedene
+  Zutaten liefern; die Einkaufsliste stimmte dann nicht.
+- **Gericht tauschen** (`RecipeSwap`, Rezept › „Anderes Gericht vorschlagen“): drei Vorschläge für dieselbe Mahlzeit
+  mit derselben Energie über `meal_now` (neu: `vermeiden`, `einkauf`, `angebote`), ohne Gerichte, die schon im Plan
+  stehen, bevorzugt mit Zutaten, die ohnehin gekauft werden. Ein getauschtes Abendessen nimmt seinen Rest am Folgetag
+  mit. Vorher ging nur „Neu erstellen“ für den ganzen Zeitraum.
+- **Einkaufsliste nach Abteilungen:** `weekly_recipes` fragte die Lebensmittelgruppe nicht ab, deshalb landete fast
+  alles unter „Sonstiges“. Jetzt mit `gruppe` (wie bei „Was jetzt?“) und `menge_text` (Menge wie beim Kochen).
+- **Vorrat:** „Habe ich da“ nimmt eine Zutat von der Kaufliste (unten unter „Schon zu Hause“ mit der Menge, die die
+  Rezepte brauchen); Menü und Rezepte verbrauchen den Vorrat zuerst (`pantry`). Vorher blieb die Zutat in der Liste.
+- **Mengen wie beim Kochen** (`RecipeAmounts`): „2½ Ei (120 g)“, „1 EL (10 g)“ aus der Portion der KI, auf halbe
+  Einheiten gerundet. Beim Anpassen ans Tagesziel bleiben kleine Mengen (unter 10 g) auf 1 g genau; vorher wurde jede
+  Zutat auf mindestens 5 g gerundet (aus einer Prise Salz wurde ein Teelöffel). Abweichung von Swift, betrifft nur
+  Gewürze, Öl und Kräuter.
+- **Fortschritt und Haken:** Beim Erstellen steht da, was gerade passiert („Angebote werden geladen …“, „Wochenmenü
+  wird geplant …“, „Rezepte werden ausgearbeitet …“). Als Mahlzeit eingetragene Rezepte bekommen in der Tagesliste
+  einen Haken (`recipes.logged`, je Benutzer, beim nächsten Plan geleert).
+- **KI-Einstellung:** `weekly_menu` ist Planung wie die Rezepte. Worker-Version bleibt 0.8.0 (noch nicht
+  bereitgestellt); ein älterer Worker kennt `weekly_menu` nicht, dann gilt der Weg ohne Menü.

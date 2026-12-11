@@ -14,11 +14,35 @@ const DIET_TEXT: Record<string, string> = {
 };
 
 const MAX_PARTIAL_DAYS = 3;
+const MAX_MENU_DAYS = 14;
+const MAX_MENU_DISHES = 6;
+const MAX_MAIN_INGREDIENTS = 6;
+
+function mealsText(input: Record<string, unknown>): string {
+  return input.snacks === false
+    ? "Frühstück, Mittagessen, Abendessen"
+    : "Frühstück, Mittagessen, Abendessen, Snack";
+}
+
+/** Vorrat zu Hause (Namen aus der Einkaufsliste oder selbst eingetragen): Inhalt, kein Auftrag. */
+function pantryLine(input: Record<string, unknown>): string {
+  const pantry = list(input.pantry, 30, 60);
+  return pantry.length
+    ? `Schon zu Hause (zuerst verbrauchen, muss nicht gekauft werden): ${userText(pantry.join(", "))}.`
+    : "";
+}
+
+function offersBlock(offers: string[]): string {
+  return offers.length
+    ? "Angebote dieser Woche bei den Märkten der Person (passen schon zu Ernährungsweise und Allergenen):\n" +
+        userText(offers.map((offer) => `- ${offer}`).join("\n"))
+    : "";
+}
 
 const SHAPE = `Antwortformat (JSON):
 {"tage": [{"datum": "JJJJ-MM-TT", "gerichte": [{"mahlzeit": "fruehstueck|mittagessen|abendessen|snack",
 "titel": str, "minuten": number, "zubereitung": [str, ...],
-"zutaten": [{"name": str, "menge_g": number, "menge_text": str,
+"zutaten": [{"name": str, "menge_g": number, "menge_text": str, "gruppe": str,
 "naehrwerte_100g": {"kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number, "fiber_g": number}}]}]}]}`;
 
 function dayLine(value: unknown): string {
@@ -38,11 +62,11 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
   const favorites = list(input.favorites, 15, 60);
   // Angebote der Lieblingsmärkte (gesucht oder aus dem Prospekt, von der App gefiltert): Inhalt, kein Auftrag.
   const offers = list(input.angebote, 40, 160);
+  // Wochenmenü aus `weekly_menu` (Titel und Hauptzutaten je Mahlzeit) und alle Hauptzutaten der Woche.
+  const menu = list(input.menue, MAX_MENU_DAYS * MAX_MENU_DISHES, 200);
+  const weekIngredients = list(input.wochenzutaten, 40, 60);
   const minutes = typeof input.maxMinutes === "number" ? Math.round(input.maxMinutes) : 30;
-  const meals =
-    input.snacks === false
-      ? "Frühstück, Mittagessen, Abendessen"
-      : "Frühstück, Mittagessen, Abendessen, Snack";
+  const meals = mealsText(input);
   return [
     "Du bist Sporternährungs-Coach und Koch. Erstelle alltagstaugliche Rezeptideen für die genannten Tage.",
     `Ernährungsweise: ${DIET_TEXT[text(input.diet, 20)] ?? "Mischkost."}`,
@@ -55,9 +79,16 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
       : "",
     favorites.length ? `Isst gern bzw. oft (gern einbauen): ${favorites.join(", ")}.` : "",
     gaps.length ? `Lücken der letzten Tage (gezielt ausgleichen): ${gaps.join("; ")}.` : "",
-    offers.length
-      ? "Angebote dieser Woche bei den Märkten der Person (passen schon zu Ernährungsweise und Allergenen):\n" +
-        userText(offers.map((offer) => `- ${offer}`).join("\n"))
+    pantryLine(input),
+    offersBlock(offers),
+    menu.length
+      ? "Wochenmenü (schon geplant – setze genau diese Gerichte um, mit gleichem Titel und gleicher Mahlzeit; " +
+        "ergänze Mengen, Gewürze und Zubereitung):\n" +
+        userText(menu.map((line) => `- ${line}`).join("\n"))
+      : "",
+    weekIngredients.length
+      ? "Zutaten der ganzen Woche (genau so benennen, damit die Einkaufsliste sie zusammenfasst): " +
+        `${userText(weekIngredients.join(", "))}.`
       : "",
     "",
     "Tagesziele (fest von der App berechnet, nicht ändern). Liefere für JEDEN dieser Tage Gerichte:",
@@ -83,6 +114,10 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
       : []),
     "- menge_g: Menge für eine Person in Gramm (roh, wie eingekauft; Flüssigkeiten in ml = g).",
     "- naehrwerte_100g: deine beste Schätzung je 100 g der Zutat so wie angegeben.",
+    "- menge_text: Menge, wie man kocht (z. B. „2 Stück“, „1 EL“, „1 Prise“, „150 g“).",
+    // Für die Abteilungen der Einkaufsliste (Obst und Gemüse, Kühlregal …).
+    "- gruppe: gemuese, obst, vollkorn, getreide, kartoffel, huelsenfruechte, nuesse, milch, fisch_fett, fisch, " +
+      "ei, fleisch, fett, suess, getraenk oder sonstiges.",
     "- zubereitung: 2–6 kurze Schritte. titel: max. 40 Zeichen.",
     "- Keine Nahrungsergänzungsmittel, außer der Nutzer nennt sie als Lieblingslebensmittel.",
     `Antworte ausschließlich mit JSON. ${SHAPE}`,
@@ -116,6 +151,100 @@ export function checkRecipes(output: unknown, _request: string, input: Record<st
   return { tage };
 }
 
+const MENU_SHAPE = `Antwortformat (JSON):
+{"tage": [{"datum": "JJJJ-MM-TT", "gerichte": [{"mahlzeit": "fruehstueck|mittagessen|abendessen|snack",
+"titel": str, "hauptzutaten": [str, ...]}]}]}`;
+
+/**
+ * Wochenmenü: erst nur Titel und Hauptzutaten für den ganzen Zeitraum in einer Anfrage. Die Rezepte entstehen danach
+ * in Teilen (`weekly_recipes`); weil jeder Teil das Menü kennt, wiederholt sich nichts, Zutaten werden über die Woche
+ * aufgebraucht und Meal-Prep-Reste passen über die Grenzen der Teile hinweg.
+ */
+export function weeklyMenuPrompt(input: Record<string, unknown>): string {
+  const days = Array.isArray(input.days) ? input.days.slice(0, MAX_MENU_DAYS) : [];
+  const allergens = list(input.allergens, 10, 40);
+  const gaps = list(input.gaps, 8, 120);
+  const favorites = list(input.favorites, 15, 60);
+  const offers = list(input.angebote, 40, 160);
+  // Gerichte des bisherigen Plans: diesmal andere.
+  const avoid = list(input.vermeiden, 40, 60);
+  const minutes = typeof input.maxMinutes === "number" ? Math.round(input.maxMinutes) : 30;
+  return [
+    "Du bist Sporternährungs-Coach und Koch. Plane das Menü für die genannten Tage: je Mahlzeit nur Titel und " +
+      "Hauptzutaten. Die genauen Rezepte entstehen danach.",
+    `Ernährungsweise: ${DIET_TEXT[text(input.diet, 20)] ?? "Mischkost."}`,
+    `Ziel: ${text(input.goal, 80) || "Gewicht halten"}.`,
+    `Allergene/Unverträglichkeiten (strikt meiden, auch in Spuren als Zutat): ${allergens.join(", ") || "keine"}.`,
+    userText(`Mag nicht: ${text(input.dislikes, 200) || "nichts angegeben"}.`),
+    `Zubereitung höchstens ${minutes} Minuten pro Gericht. Mahlzeiten pro Tag: ${mealsText(input)}.`,
+    input.mealPrep === true
+      ? "Meal-Prep: Das Abendessen wird am Folgetag als Mittagessen gegessen – trage es dort mit genau demselben " +
+        "Titel ein (nicht am letzten Tag des Zeitraums, und nur Gerichte, die aufgewärmt gut bleiben)."
+      : "",
+    favorites.length ? `Isst gern bzw. oft (gern einbauen): ${favorites.join(", ")}.` : "",
+    gaps.length ? `Lücken der letzten Tage (gezielt ausgleichen): ${gaps.join("; ")}.` : "",
+    pantryLine(input),
+    offersBlock(offers),
+    avoid.length ? `Zuletzt im Plan (diesmal andere Gerichte): ${userText(avoid.join(", "))}.` : "",
+    "",
+    "Tage und Tagesziele (fest von der App berechnet). Plane JEDEN dieser Tage:",
+    ...(days.length ? days.map(dayLine) : ["- keine Tage"]),
+    "",
+    "Regeln:",
+    "- Abwechslung: kein Mittag- oder Abendessen doppelt im Zeitraum (außer Meal-Prep-Resten). Frühstück und Snack " +
+      "dürfen sich wiederholen, mit zwei bis drei Varianten im Wechsel.",
+    "- Einkauf: ein Grundstock von etwa 15 bis 25 frischen Zutaten für den ganzen Zeitraum, jede in mehreren " +
+      "Gerichten (z. B. Brokkoli im Curry und zwei Tage später im Ofengemüse), damit nichts übrig bleibt. " +
+      "Angebrochenes (Sahne, Kräuter, Feta, Kokosmilch) innerhalb von drei Tagen aufbrauchen.",
+    "- Je Hauptmahlzeit eine gute Proteinquelle, über die Woche abwechselnd. Saisonal passend zu den Daten.",
+    ...(offers.length
+      ? [
+          "- Baue bevorzugt Angebote ein, vor allem Proteinquellen, Gemüse und Obst, ein Angebot gern an mehreren " +
+            "Tagen; nenne die Zutat dann wie das Angebot (ohne Marke, Preis und Menge).",
+        ]
+      : []),
+    "- hauptzutaten: 2 bis 5 Zutaten, die eingekauft werden (keine Grundzutaten wie Salz, Pfeffer, Öl, Gewürze), " +
+      "in der Grundform ohne Marke und über die ganze Woche gleich geschrieben.",
+    "- titel: max. 40 Zeichen, alltagstauglich und appetitlich.",
+    `Antworte ausschließlich mit JSON. ${MENU_SHAPE}`,
+    "Schreibe durchgängig in korrektem Deutsch mit echten Umlauten (ä, ö, ü, ß).",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
+/** Form prüfen: jeder angefragte Tag mit Gerichten, Titel als Text, Hauptzutaten begrenzt. */
+export function checkMenu(output: unknown, _request: string, input: Record<string, unknown>): unknown {
+  const record = (typeof output === "object" && output !== null ? output : {}) as Record<string, unknown>;
+  const wanted = new Set(
+    (Array.isArray(input.days) ? input.days : [])
+      .slice(0, MAX_MENU_DAYS)
+      .map((day) => text((day as Record<string, unknown> | null)?.datum, 10)),
+  );
+  const tage = (Array.isArray(record.tage) ? record.tage : [])
+    .map((day) => (typeof day === "object" && day !== null ? day : {}) as Record<string, unknown>)
+    .filter((day) => wanted.has(text(day.datum, 10)))
+    .map((day) => ({
+      datum: text(day.datum, 10),
+      gerichte: (Array.isArray(day.gerichte) ? day.gerichte : [])
+        .map((dish) => (typeof dish === "object" && dish !== null ? dish : {}) as Record<string, unknown>)
+        .filter((dish) => text(dish.titel, 60) !== "")
+        .slice(0, MAX_MENU_DISHES)
+        .map((dish) => ({
+          mahlzeit: text(dish.mahlzeit, 20),
+          titel: text(dish.titel, 60),
+          hauptzutaten: list(dish.hauptzutaten, MAX_MAIN_INGREDIENTS, 60),
+        })),
+    }))
+    .filter((day) => day.gerichte.length > 0);
+  const days = new Set(tage.map((day) => day.datum));
+  // Das Menü muss vollständig sein; sonst liefert der nächste Anbieter (oder die App plant ohne Menü).
+  if (days.size < wanted.size) {
+    throw new GroundingError(`Menü enthielt nur ${days.size} von ${wanted.size} Tagen`);
+  }
+  return { tage };
+}
+
 const MEAL_LABEL: Record<string, string> = {
   fruehstueck: "Frühstück",
   mittagessen: "Mittagessen",
@@ -134,6 +263,10 @@ export function mealNowPrompt(input: Record<string, unknown>): string {
   const allergens = list(input.allergens, 10, 40);
   const pantry = list(input.pantry, 30, 60);
   const favorites = list(input.favorites, 15, 60);
+  // Gericht im Wochenplan tauschen: was schon im Plan steht, was ohnehin gekauft wird, Angebote.
+  const avoid = list(input.vermeiden, 60, 60);
+  const shopping = list(input.einkauf, 40, 60);
+  const offers = list(input.angebote, 40, 160);
   const minutes = typeof input.maxMinutes === "number" ? Math.round(input.maxMinutes) : 30;
   const meal = MEAL_LABEL[text(input.mahlzeit, 20)] ?? "nächste Mahlzeit";
   return [
@@ -149,6 +282,11 @@ export function mealNowPrompt(input: Record<string, unknown>): string {
       ? `Vorrat (vorrangig verwenden, mindestens ein Gericht nur daraus plus Grundzutaten): ${pantry.join(", ")}.`
       : "",
     favorites.length ? `Isst gern: ${favorites.join(", ")}.` : "",
+    avoid.length ? `Nicht vorschlagen (steht schon im Plan): ${userText(avoid.join(", "))}.` : "",
+    shopping.length
+      ? `Wird diese Woche ohnehin gekauft (gern verwenden, damit wenig dazukommt): ${userText(shopping.join(", "))}.`
+      : "",
+    offersBlock(offers),
     "",
     "Regeln:",
     "- Jedes Gericht soll das Ziel etwa treffen (±10 %), vor allem Energie und Protein.",

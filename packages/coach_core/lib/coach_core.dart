@@ -138,6 +138,7 @@ export 'src/nutrition/pantry_recipes.dart';
 export 'src/nutrition/product_search.dart';
 export 'src/nutrition/quick_log.dart';
 export 'src/nutrition/recipe_plan.dart';
+export 'src/nutrition/recipe_week.dart';
 export 'src/nutrition/weight_trend.dart';
 export 'src/plan/bike_workouts.dart';
 export 'src/plan/disciplines.dart';

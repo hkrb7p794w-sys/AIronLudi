@@ -137,6 +137,9 @@ abstract final class SettingsKeys {
   static const sourcesMigrated = 'sources.migrated';
   static const sourcesSyncStates = 'sources.syncStates';
   static const recipesChecked = 'recipes.checked';
+
+  /// Als Mahlzeit eingetragene Rezepte des aktuellen Plans (Haken in der Tagesliste).
+  static const recipesLogged = 'recipes.logged';
   static const recipesPeriodDays = 'recipes.periodDays';
   static const recipesPeriodStart = 'recipes.periodStart';
 

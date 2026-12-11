@@ -143,6 +143,7 @@ export const TASK_ROUTES: Record<string, ProviderId[]> = {
   meal_analyze: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
   meal_amend: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
   nutrition_label: ["gemini", "github", "mistral", "groq", "workers_ai"],
+  weekly_menu: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],
   weekly_recipes: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],
   cook_plan: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],
   gym_plan: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],

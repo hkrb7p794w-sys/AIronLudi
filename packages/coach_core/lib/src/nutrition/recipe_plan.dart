@@ -17,6 +17,7 @@ import 'meal_category.dart';
 import 'nutrient.dart';
 import 'nutrition_planner.dart';
 import 'nutrition_settings.dart';
+import 'recipe_week.dart';
 
 final _nonLetter = RegExp(r'[^\p{L}]+', unicode: true);
 
@@ -436,6 +437,13 @@ abstract final class RecipePlanner {
     required List<String> gaps,
     required List<String> favorites,
     List<String> offers = const [],
+
+    /// Vorrat zu Hause (zuerst verbrauchen).
+    List<String> pantry = const [],
+
+    /// Wochenmenü für diese Tage (`WeeklyMenu.lines`) und alle Hauptzutaten der Woche (`WeeklyMenu.ingredients`).
+    List<String> menu = const [],
+    List<String> weekIngredients = const [],
   }) => {
     'days': [
       for (final target in days)
@@ -463,6 +471,9 @@ abstract final class RecipePlanner {
     'favorites': favorites.take(15).toList(),
     // Angebote der Woche (`GroceryOffers.recipeLines`), schon nach Ernährungsweise gefiltert.
     if (offers.isNotEmpty) 'angebote': offers.take(GroceryOffers.maxForRecipes).toList(),
+    if (pantry.isNotEmpty) 'pantry': pantry.take(30).toList(),
+    if (menu.isNotEmpty) 'menue': menu,
+    if (weekIngredients.isNotEmpty) 'wochenzutaten': weekIngredients.take(WeeklyMenu.maxIngredients).toList(),
     'evidence': CoachingNote.evidenceInput(evidence),
   };
 
@@ -550,9 +561,14 @@ abstract final class RecipePlanner {
     );
   }
 
-  /// Mengen auf 5 g gerundet, mindestens 5 g.
+  /// Mengen auf 5 g gerundet, mindestens 5 g. Kleine Mengen (unter 10 g: Gewürze, Öl, Kräuter) auf 1 g genau – sonst
+  /// würde aus einer Prise Salz ein Teelöffel.
   static List<MealItem> scaledItems(List<MealItem> items, double factor) => [
-    for (final item in items) item.copy()..grams = math.max(5, (item.grams * factor / 5).roundToDouble() * 5),
+    for (final item in items)
+      item.copy()
+        ..grams = item.grams < 10
+            ? math.max(1, (item.grams * factor).roundToDouble())
+            : math.max(5, (item.grams * factor / 5).roundToDouble() * 5),
   ];
 
   /// Mengen so skalieren, dass die Tagesenergie zum Ziel passt (in Grenzen), auf 5 g gerundet.

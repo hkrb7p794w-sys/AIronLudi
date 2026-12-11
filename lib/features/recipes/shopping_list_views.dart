@@ -71,9 +71,19 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final first = _from ?? days.firstOrNull ?? today;
     final candidate = _to ?? days.lastOrNull ?? first;
     final last = candidate < first ? first : candidate;
-    final items = plan == null
+    final all = plan == null
         ? const <ShoppingItem>[]
         : RecipePlanner.shoppingList(plan, servings: servings, from: first, to: last);
+    // „Habe ich da“: nicht kaufen, sondern unten unter „Schon zu Hause“.
+    final pantry = settings.pantry.toSet();
+    final items = [
+      for (final item in all)
+        if (!pantry.contains(item.name)) item,
+    ];
+    final needed = {
+      for (final item in all)
+        if (pantry.contains(item.name)) item.name: item.grams,
+    };
     final groups = <ShoppingAisle, List<ShoppingItem>>{};
     for (final item in items) {
       (groups[item.aisle] ??= []).add(item);
@@ -196,11 +206,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                         children: [
                           Text(ShoppingListScreen.amount(item.grams), style: TextStyle(color: secondary)),
                           IconButton(
-                            tooltip: settings.pantry.contains(item.name) ? 'Nicht mehr da' : 'Habe ich da',
-                            icon: Icon(
-                              settings.pantry.contains(item.name) ? Icons.inventory_2 : Icons.inventory_2_outlined,
-                              color: AppPalette.teal,
-                            ),
+                            tooltip: 'Habe ich da',
+                            icon: const Icon(Icons.inventory_2_outlined, color: AppPalette.teal),
                             onPressed: () => _togglePantry(item.name),
                           ),
                         ],
@@ -210,24 +217,32 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                 ],
               ),
           FormSection(
-            header: 'Vorrat',
-            footer: 'Mengen für $servings ${servings == 1 ? 'Person' : 'Personen'}, roh bzw. wie eingekauft.',
+            header: 'Schon zu Hause',
+            footer:
+                'Mengen für $servings ${servings == 1 ? 'Person' : 'Personen'}, roh bzw. wie eingekauft. Was zu Hause '
+                'ist, steht nicht auf der Liste; die nächsten Rezeptideen und „Was jetzt?“ verbrauchen es zuerst.',
             children: [
               if (settings.pantry.isEmpty)
                 ListTile(
                   title: Text(
-                    'Bei einer Zutat auf das Kisten-Symbol tippen › „Habe ich da“. „Was jetzt?“ kocht dann bevorzugt mit '
-                    'deinem Vorrat.',
+                    'Bei einer Zutat auf das Kisten-Symbol tippen › „Habe ich da“. Sie wandert dann hierher.',
                     style: TextStyle(color: secondary),
                   ),
                 )
               else
                 for (final name in settings.pantry)
                   ListTile(
+                    leading: const Icon(Icons.inventory_2, color: AppPalette.teal),
                     title: Text(name),
+                    subtitle: needed[name] == null
+                        ? null
+                        : Text(
+                            'Für die Rezepte: ${ShoppingListScreen.amount(needed[name]!)}',
+                            style: AppText.footnote(context).copyWith(color: secondary),
+                          ),
                     trailing: IconButton(
-                      tooltip: 'Entfernen',
-                      icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Nicht mehr da',
+                      icon: const Icon(Icons.remove_shopping_cart_outlined),
                       onPressed: () => _togglePantry(name),
                     ),
                   ),

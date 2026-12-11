@@ -71,6 +71,7 @@ abstract final class AIPolicy {
     'meal_analyze' || 'meal_amend' || 'nutrition_label' || 'offer_scan' => AITaskKind.capture,
     // Angebote suchen gehört zu den Rezeptideen (Planung), nicht zum Erfassen.
     'gym_plan' ||
+    'weekly_menu' ||
     'weekly_recipes' ||
     'meal_now' ||
     'cook_plan' ||

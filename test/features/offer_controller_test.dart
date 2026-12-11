@@ -232,8 +232,12 @@ void main() {
       (store: 'Lidl', offer: GroceryOffer(name: 'Rispentomaten', price: 1.49)),
     ];
     await recipes.generate(ai: client, settings: settings, favorites: const [], offers: offers);
-    final input = bodies.single['input']! as Map;
-    expect(input['angebote'], ['Lachs (3,99 € statt 5,99 € (−33 %)) bei Lidl', 'Rispentomaten (1,49 €) bei Lidl']);
+    // Erst das Wochenmenü, dann die Rezepte – beide kennen die Angebote.
+    expect([for (final body in bodies) body['task']], ['weekly_menu', 'weekly_recipes']);
+    final lines = ['Lachs (3,99 € statt 5,99 € (−33 %)) bei Lidl', 'Rispentomaten (1,49 €) bei Lidl'];
+    expect((bodies.first['input']! as Map)['angebote'], lines);
+    final input = bodies.last['input']! as Map;
+    expect(input['angebote'], lines);
     expect(recipes.plan!.notes, contains('Angebote: 2 Zutaten im Angebot bei Lidl.'));
 
     // Neu erstellen ohne Angebote: kein alter Hinweis.
@@ -497,7 +501,7 @@ void main() {
           );
         },
       );
-      expect([for (final body in bodies) body['task']], ['offer_search', 'weekly_recipes']);
+      expect([for (final body in bodies) body['task']], ['offer_search', 'weekly_menu', 'weekly_recipes']);
       expect((bodies.last['input']! as Map)['angebote'], ['Lachsfilet Lidl (3,99 € statt 5,99 € (−33 %)) bei Lidl']);
     });
   });
