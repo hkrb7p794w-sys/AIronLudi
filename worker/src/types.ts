@@ -60,6 +60,9 @@ export interface WorkersAiBinding {
   run(model: string, input: unknown, options?: unknown): Promise<unknown>;
 }
 
+/** Prospekt als PDF (nur Aufgaben mit `allowPdf`, nur Anbieter mit PDF-Eingabe). */
+export const PDF_TYPE = "application/pdf";
+
 export interface ImageInput {
   mimeType: string;
   /** Base64 ohne `data:`-Präfix. */

@@ -120,6 +120,7 @@ export 'src/nutrition/cook_plan.dart';
 export 'src/nutrition/food_aggregation.dart';
 export 'src/nutrition/food_search.dart';
 export 'src/nutrition/goal_plan.dart';
+export 'src/nutrition/grocery_offers.dart';
 export 'src/nutrition/hydration.dart';
 export 'src/nutrition/meal.dart';
 export 'src/nutrition/meal_category.dart';

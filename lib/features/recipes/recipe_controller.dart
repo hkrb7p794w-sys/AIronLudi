@@ -122,12 +122,17 @@ final class RecipeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Hinweise zu den Angeboten beginnen so (beim Neuerstellen überholt).
+  static const offerNotePrefix = 'Angebote: ';
+
   /// Rezepte für den Zeitraum erstellen. [missingOnly]: nur Tage ohne Rezepte ergänzen, vorhandene bleiben.
+  /// [offers]: Angebote der Woche aus dem Prospekt (schon nach Ernährungsweise und Allergenen gefiltert).
   Future<void> generate({
     required AIClient ai,
     required CoachSettings settings,
     required List<String> favorites,
     bool missingOnly = false,
+    List<StoreOffer> offers = const [],
   }) async {
     if (!ai.isConfigured) {
       errorMessage = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
@@ -139,13 +144,28 @@ final class RecipeController extends ChangeNotifier {
     isWorking = true;
     notifyListeners();
     final now = _clock();
+    final offerLines = GroceryOffers.recipeLines(offers);
     try {
-      final first = await _requestDays(wanted, ai: ai, settings: settings, favorites: favorites, now: now);
+      final first = await _requestDays(
+        wanted,
+        ai: ai,
+        settings: settings,
+        favorites: favorites,
+        offers: offerLines,
+        now: now,
+      );
       var result = first.plan;
       // Tage ohne brauchbare Rezepte (Antwort unvollständig oder alle Gerichte verworfen) genau einmal nachfordern.
       final open = RecipePlanner.missing(wanted, plan: result);
       if (open.isNotEmpty && result != null) {
-        final second = (await _requestDays(open, ai: ai, settings: settings, favorites: favorites, now: now)).plan;
+        final second = (await _requestDays(
+          open,
+          ai: ai,
+          settings: settings,
+          favorites: favorites,
+          offers: offerLines,
+          now: now,
+        )).plan;
         if (second != null) result = result.adding(second);
       }
       if (result == null) {
@@ -157,12 +177,20 @@ final class RecipeController extends ChangeNotifier {
       if (missingOnly && plan != null) merged = plan!.adding(merged);
       // Hinweise zu fehlenden Tagen sind nach dem zweiten Anlauf überholt; unten steht der aktuelle Stand.
       final stillOpen = RecipePlanner.missing(targets, plan: merged);
+      final matched = offers.isEmpty ? 0 : GroceryOffers.matchedIngredients(merged, offers);
+      final stores = {for (final entry in offers) entry.store}.where((store) => store != 'Prospekt').join(', ');
       merged.notes = [
         for (final note in merged.notes)
-          if (!note.endsWith('keine Rezepte erhalten.') && !note.endsWith('versucht es noch einmal.')) note,
+          if (!note.endsWith('keine Rezepte erhalten.') &&
+              !note.endsWith('versucht es noch einmal.') &&
+              !note.startsWith(offerNotePrefix))
+            note,
         if (stillOpen.isNotEmpty)
           'Für ${stillOpen.length} ${stillOpen.length == 1 ? 'Tag' : 'Tage'} gab es keine passenden Rezepte. '
               '„Fehlende Tage erstellen“ versucht es noch einmal.',
+        if (offers.isNotEmpty)
+          '$offerNotePrefix$matched ${matched == 1 ? 'Zutat' : 'Zutaten'} aus dem Prospekt'
+              '${stores.isEmpty ? '' : ' von $stores'}.',
       ];
       await _storePlan(merged, keepChecked: missingOnly);
       errorMessage = null;
@@ -178,11 +206,12 @@ final class RecipeController extends ChangeNotifier {
     required AIClient ai,
     required CoachSettings settings,
     required List<String> favorites,
+    required List<String> offers,
     required DateTime now,
   }) async {
     final results = await Future.wait([
       for (final batch in RecipeBatches.batches(days))
-        _requestBatch(batch, ai: ai, settings: settings, favorites: favorites, now: now),
+        _requestBatch(batch, ai: ai, settings: settings, favorites: favorites, offers: offers, now: now),
     ]);
     final parts = [for (final result in results) ?result.plan];
     final failures = [for (final result in results) ?result.failure];
@@ -195,6 +224,7 @@ final class RecipeController extends ChangeNotifier {
     required AIClient ai,
     required CoachSettings settings,
     required List<String> favorites,
+    required List<String> offers,
     required DateTime now,
   }) async {
     final nutrition = settings.nutrition;
@@ -205,6 +235,7 @@ final class RecipeController extends ChangeNotifier {
       goal: settings.coachingProfile.goal.label,
       gaps: gaps,
       favorites: favorites,
+      offers: offers,
     );
     for (var attempt = 0; attempt < 2; attempt++) {
       try {

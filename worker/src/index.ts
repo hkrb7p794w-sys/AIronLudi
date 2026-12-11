@@ -49,7 +49,7 @@ import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
-import { type Deps, defaultDeps, type Env, type ImageInput } from "./types";
+import { type Deps, defaultDeps, type Env, type ImageInput, PDF_TYPE } from "./types";
 import {
   checkQuota,
   nextReset,
@@ -63,7 +63,7 @@ import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.7.0";
+export const VERSION = "0.8.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -77,14 +77,17 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function parseImages(value: unknown): ImageInput[] | string {
+/** Bilder bzw. bei Aufgaben mit `allowPdf` auch ein PDF (Prospekt). */
+function parseImages(value: unknown, allowPdf = false): ImageInput[] | string {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return "images muss eine Liste sein";
   if (value.length > MAX_IMAGES) return `höchstens ${MAX_IMAGES} Bilder`;
   const images: ImageInput[] = [];
   for (const item of value) {
     const { mimeType, data } = (item ?? {}) as Record<string, unknown>;
-    if (typeof mimeType !== "string" || !IMAGE_TYPES.has(mimeType)) return "ungültiger Bildtyp";
+    const allowed =
+      typeof mimeType === "string" && (IMAGE_TYPES.has(mimeType) || (allowPdf && mimeType === PDF_TYPE));
+    if (typeof mimeType !== "string" || !allowed) return "ungültiger Bildtyp";
     if (typeof data !== "string" || data.length === 0) return "Bilddaten fehlen";
     images.push({ mimeType, data });
   }
@@ -304,7 +307,7 @@ export async function handle(
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return json(400, { error: "input muss ein Objekt sein" });
   }
-  const images = parseImages(body.images);
+  const images = parseImages(body.images, task.allowPdf === true);
   if (typeof images === "string") return json(400, { error: images });
   if (images.length > 0 && !task.allowImages)
     return json(400, { error: "Diese Aufgabe nimmt keine Bilder an" });

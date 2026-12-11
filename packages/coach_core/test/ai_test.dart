@@ -193,6 +193,9 @@ void main() {
       // Keine Empfehlungen: nur Erfassung auf Anfrage.
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'meal_analyze', trigger: AITrigger.user), isTrue);
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'nutrition_label', trigger: AITrigger.user), isTrue);
+      // Prospekt lesen ist Erfassen; Rezepte daraus sind Planung.
+      expect(AIPolicy.kind('offer_scan'), AITaskKind.capture);
+      expect(AIPolicy.allows(AIMode.captureOnly, task: 'offer_scan', trigger: AITrigger.user), isTrue);
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'coach_chat', trigger: AITrigger.user), isFalse);
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'gym_plan', trigger: AITrigger.user), isFalse);
       expect(AIPolicy.allows(AIMode.captureOnly, task: 'meal_analyze', trigger: AITrigger.automatic), isFalse);

@@ -139,6 +139,12 @@ abstract final class SettingsKeys {
   static const recipesChecked = 'recipes.checked';
   static const recipesPeriodDays = 'recipes.periodDays';
   static const recipesPeriodStart = 'recipes.periodStart';
+
+  /// Lieblingsmarkt für Prospekte („Lidl“), vorbelegt beim nächsten Einlesen.
+  static const recipesOfferStore = 'recipes.offerStore';
+
+  /// Angebote bei den Rezeptideen nicht berücksichtigen (Standard: berücksichtigen).
+  static const recipesOffersIgnored = 'recipes.offersIgnored';
   static const mealsLiveActivity = 'mealsLiveActivity';
 
   /// Erinnerung an Mahlzeiten auf dem Sperrbildschirm („Mahlzeiten heute“) statt als Mitteilung.

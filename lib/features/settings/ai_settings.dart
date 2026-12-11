@@ -142,6 +142,7 @@ class AIUsageScreen extends ConsumerStatefulWidget {
     'weekly_recipes' => 'Rezeptideen',
     'cook_plan' => 'Gemeinsam kochen',
     'pantry_recipes' => 'Aus dem Kühlschrank',
+    'offer_scan' => 'Prospekt lesen',
     'ai_insights' => 'KI-Analyse',
     'ping' => 'Verbindungstest',
     _ => task,

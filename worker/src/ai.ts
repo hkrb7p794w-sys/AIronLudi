@@ -1,5 +1,5 @@
 import { type Preference, providerOrder } from "./providers";
-import type { Deps, Env, GenerateRequest, GenerateResult } from "./types";
+import { type Deps, type Env, type GenerateRequest, type GenerateResult, PDF_TYPE } from "./types";
 
 export class AllProvidersFailed extends Error {
   constructor(
@@ -31,7 +31,13 @@ export async function generate(
 ): Promise<AcceptedResult> {
   const attempts: string[] = [];
   let invalid = false;
-  const providers = providerOrder(env, preference, request.images.length > 0, request.task);
+  const providers = providerOrder(
+    env,
+    preference,
+    request.images.length > 0,
+    request.task,
+    request.images.some((image) => image.mimeType === PDF_TYPE),
+  );
   for (const provider of providers) {
     if (!provider.enabled(env)) {
       attempts.push(`${provider.label}: nicht eingerichtet`);

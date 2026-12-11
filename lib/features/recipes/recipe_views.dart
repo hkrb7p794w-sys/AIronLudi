@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../app/user_providers.dart';
 import '../../data/repositories/meal_repository.dart';
@@ -17,8 +16,13 @@ import '../nutrition/meal_editor.dart';
 import '../nutrition/nutrition_controller.dart';
 import '../today/now_views.dart';
 import 'cook_plan_views.dart';
+import 'offer_controller.dart';
+import 'offer_views.dart';
 import 'pantry_views.dart';
 import 'recipe_controller.dart';
+import 'shopping_list_views.dart';
+
+export 'shopping_list_views.dart';
 
 int _rounded(double? value) => (value ?? 0).round();
 
@@ -36,6 +40,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     store: ref.read(settingsStoreProvider),
     folder: ref.read(userDirectoryProvider),
   )..addListener(_changed);
+  late final OfferController _offers = OfferController(
+    store: ref.read(settingsStoreProvider),
+    folder: ref.read(userDirectoryProvider),
+  )..addListener(_changed);
   List<StoredMeal> _meals = const [];
   List<StoredFood> _foods = const [];
 
@@ -43,12 +51,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   void initState() {
     super.initState();
     unawaited(_controller.load());
+    unawaited(_offers.load());
     unawaited(_reload());
   }
 
   @override
   void dispose() {
     _controller
+      ..removeListener(_changed)
+      ..dispose();
+    _offers
       ..removeListener(_changed)
       ..dispose();
     super.dispose();
@@ -76,12 +88,21 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   /// Letzte Anfrage („Fehlende Tage“ oder alles), damit „Erneut versuchen“ dieselbe wiederholt.
   bool _lastMissingOnly = false;
 
-  Future<void> _generate({bool missingOnly = false}) => _controller.generate(
-    ai: ref.read(aiClientProvider),
-    settings: ref.read(coachSettingsProvider),
-    favorites: [for (final food in _foods.take(15)) food.name],
-    missingOnly: _lastMissingOnly = missingOnly,
-  );
+  Future<void> _generate({bool missingOnly = false}) {
+    final settings = ref.read(coachSettingsProvider);
+    return _controller.generate(
+      ai: ref.read(aiClientProvider),
+      settings: settings,
+      favorites: [for (final food in _foods.take(15)) food.name],
+      missingOnly: _lastMissingOnly = missingOnly,
+      offers: _offers.forRecipes(
+        from: _controller.start,
+        to: _controller.start.adding(_controller.length - 1),
+        diet: settings.nutrition.diet,
+        allergens: settings.recipes.allergens,
+      ),
+    );
+  }
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
@@ -150,6 +171,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     ),
                   ),
                 ],
+              ),
+              OfferSummarySection(
+                controller: _offers,
+                onOpen: () =>
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => OfferScreen(controller: _offers))),
               ),
               FormSection(
                 children: [
@@ -242,8 +269,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       leading: const Icon(Icons.shopping_cart_outlined),
                       title: const Text('Einkaufsliste für den Zeitraum'),
                       trailing: const DisclosureChevron(),
-                      onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute<void>(builder: (_) => ShoppingListScreen(controller: controller))),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ShoppingListScreen(controller: controller, offers: _offers),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -432,190 +462,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: _log,
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Einkaufsliste nach Abteilungen mit Vorrat (Port von `ShoppingListView`).
-class ShoppingListScreen extends ConsumerStatefulWidget {
-  const ShoppingListScreen({super.key, required this.controller});
-
-  final RecipeController controller;
-
-  static String amount(double grams) =>
-      grams >= 1000 ? '${GermanFormat.number((grams / 100).round() / 10)} kg' : '${grams.toInt()} g';
-
-  @override
-  ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
-}
-
-class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
-  /// Gewählter Ausschnitt; `null` = erster bzw. letzter Tag mit Rezepten.
-  CalendarDay? _from;
-  CalendarDay? _to;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_changed);
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_changed);
-    super.dispose();
-  }
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
-
-  void _togglePantry(String name) {
-    final settings = ref.read(coachSettingsProvider);
-    settings.pantry = settings.pantry.contains(name)
-        ? [
-            for (final item in settings.pantry)
-              if (item != name) item,
-          ]
-        : [...settings.pantry, name];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = ref.watch(coachSettingsProvider);
-    final controller = widget.controller;
-    final plan = controller.plan;
-    final servings = settings.recipes.servings;
-    final days = [
-      for (final day in plan?.days ?? const <RecipeDay>[])
-        if (day.recipes.isNotEmpty) day.day,
-    ]..sort();
-    final today = CalendarDay.today();
-    final first = _from ?? days.firstOrNull ?? today;
-    final candidate = _to ?? days.lastOrNull ?? first;
-    final last = candidate < first ? first : candidate;
-    final items = plan == null
-        ? const <ShoppingItem>[]
-        : RecipePlanner.shoppingList(plan, servings: servings, from: first, to: last);
-    final groups = <ShoppingAisle, List<ShoppingItem>>{};
-    for (final item in items) {
-      (groups[item.aisle] ??= []).add(item);
-    }
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    final count = days.where((day) => day >= first && day <= last).length;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Einkaufsliste'),
-        actions: [
-          IconButton(
-            tooltip: 'Teilen',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                subject: 'Einkaufsliste',
-                text: items.map((item) => '${item.name}: ${ShoppingListScreen.amount(item.grams)}').join('\n'),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          if (days.length > 1)
-            FormSection(
-              header: 'Zeitraum',
-              footer: 'Alle Rezepte von $count ${count == 1 ? 'Tag' : 'Tagen'} zusammengeführt.',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButtonFormField<CalendarDay>(
-                    initialValue: first,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Von'),
-                    items: [for (final day in days) DropdownMenuItem(value: day, child: Text(formatDay(day)))],
-                    onChanged: (day) => setState(() => _from = day),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButtonFormField<CalendarDay>(
-                    key: ValueKey(first),
-                    initialValue: last,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Bis'),
-                    items: [
-                      for (final day in days)
-                        if (day >= first) DropdownMenuItem(value: day, child: Text(formatDay(day))),
-                    ],
-                    onChanged: (day) => setState(() => _to = day),
-                  ),
-                ),
-              ],
-            ),
-          // Nach Supermarkt-Abteilung, damit man den Laden einmal durchläuft statt hin und her.
-          for (final aisle in ShoppingAisle.values)
-            if (groups[aisle] case final list?)
-              FormSection(
-                header: aisle.label,
-                children: [
-                  for (final item in list)
-                    ListTile(
-                      minTileHeight: 44,
-                      leading: Icon(
-                        controller.checked.contains(item.id) ? Icons.check_circle : Icons.circle_outlined,
-                        color: controller.checked.contains(item.id) ? AppColors.of(context).good : secondary,
-                      ),
-                      title: Text(
-                        item.name,
-                        style: TextStyle(
-                          decoration: controller.checked.contains(item.id) ? TextDecoration.lineThrough : null,
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(ShoppingListScreen.amount(item.grams), style: TextStyle(color: secondary)),
-                          IconButton(
-                            tooltip: settings.pantry.contains(item.name) ? 'Nicht mehr da' : 'Habe ich da',
-                            icon: Icon(
-                              settings.pantry.contains(item.name) ? Icons.inventory_2 : Icons.inventory_2_outlined,
-                              color: AppPalette.teal,
-                            ),
-                            onPressed: () => _togglePantry(item.name),
-                          ),
-                        ],
-                      ),
-                      onTap: () => controller.toggle(item),
-                    ),
-                ],
-              ),
-          FormSection(
-            header: 'Vorrat',
-            footer: 'Mengen für $servings ${servings == 1 ? 'Person' : 'Personen'}, roh bzw. wie eingekauft.',
-            children: [
-              if (settings.pantry.isEmpty)
-                ListTile(
-                  title: Text(
-                    'Bei einer Zutat auf das Kisten-Symbol tippen › „Habe ich da“. „Was jetzt?“ kocht dann bevorzugt mit '
-                    'deinem Vorrat.',
-                    style: TextStyle(color: secondary),
-                  ),
-                )
-              else
-                for (final name in settings.pantry)
-                  ListTile(
-                    title: Text(name),
-                    trailing: IconButton(
-                      tooltip: 'Entfernen',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _togglePantry(name),
-                    ),
-                  ),
             ],
           ),
         ],

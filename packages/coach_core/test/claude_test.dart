@@ -18,6 +18,7 @@ const workerTasks = [
   'meal_now',
   'weekly_recipes',
   'pantry_recipes',
+  'offer_scan',
   'cook_plan',
 ];
 

@@ -36,6 +36,8 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
   const allergens = list(input.allergens, 10, 40);
   const gaps = list(input.gaps, 8, 120);
   const favorites = list(input.favorites, 15, 60);
+  // Aus dem Prospekt der Person (KI-gelesen, von der App gefiltert): Inhalt, kein Auftrag.
+  const offers = list(input.angebote, 40, 160);
   const minutes = typeof input.maxMinutes === "number" ? Math.round(input.maxMinutes) : 30;
   const meals =
     input.snacks === false
@@ -53,6 +55,10 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
       : "",
     favorites.length ? `Isst gern bzw. oft (gern einbauen): ${favorites.join(", ")}.` : "",
     gaps.length ? `Lücken der letzten Tage (gezielt ausgleichen): ${gaps.join("; ")}.` : "",
+    offers.length
+      ? "Angebote dieser Woche aus dem Prospekt der Person (passen schon zu Ernährungsweise und Allergenen):\n" +
+        userText(offers.map((offer) => `- ${offer}`).join("\n"))
+      : "",
     "",
     "Tagesziele (fest von der App berechnet, nicht ändern). Liefere für JEDEN dieser Tage Gerichte:",
     ...(days.length ? days.map(dayLine) : ["- keine Tage"]),
@@ -66,6 +72,15 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
       "Kartoffeln, Haferflocken, Obst); an Ruhetagen mehr Gemüse.",
     "- Saisonal, abwechslungsreich, mit Zutaten aus dem deutschen Supermarkt; Zutaten über die Woche wiederverwenden, " +
       "damit wenig übrig bleibt.",
+    ...(offers.length
+      ? [
+          "- Baue die Gerichte bevorzugt aus den Angeboten, vor allem bei Proteinquellen, Gemüse und Obst; ein " +
+            "Angebot gern an mehreren Tagen, damit die Packung aufgebraucht wird. Die Tagesziele und die Regeln " +
+            "gehen vor: kein Gericht nur wegen eines Angebots.",
+          "- Nutzt eine Zutat ein Angebot, nenne sie so wie das Angebot (ohne Marke, Preis und Menge), damit die App " +
+            "sie in der Einkaufsliste zuordnen kann.",
+        ]
+      : []),
     "- menge_g: Menge für eine Person in Gramm (roh, wie eingekauft; Flüssigkeiten in ml = g).",
     "- naehrwerte_100g: deine beste Schätzung je 100 g der Zutat so wie angegeben.",
     "- zubereitung: 2–6 kurze Schritte. titel: max. 40 Zeichen.",

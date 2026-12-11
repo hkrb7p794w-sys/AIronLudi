@@ -2912,3 +2912,36 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   `accessibility_pulse_test.dart` zusätzlich auf dem iPhone dunkel.
 - **Nebenbei:** Der Hinweis „Gesundheitsdaten … nicht verfügbar (siehe Diagnose)“ unter *Ich › Health und Erholung*
   verwies auf eine Seite, die so nicht heißt; die Zeile führt jetzt direkt zur Prüfung.
+
+## 2026-12-11 – Angebote der Woche aus dem Prospekt
+
+- **Anlass:** Wunsch vom 11.12.2026: Gerichte und Wochenplan sollen auf die Angebote des Lieblingssupermarkts
+  aufbauen – Prospekt hochladen oder, noch besser, die Prospekte von Lidl, Edeka & Co. selbst abrufen.
+- **Neue Funktion, kein Swift-Vorbild.** *Ernährung › Rezeptideen › Angebote der Woche*: Prospekt als Fotos bzw.
+  Screenshots (bis 12 Seiten auf einmal, je vier eine Anfrage), Kamera, PDF (bis 5 MB) oder eingefügter Text. Die
+  KI liest die Lebensmittel-Angebote ab (Worker-Aufgabe `offer_scan`), die Regeln in `coach_core`
+  (`GroceryOffers`) prüfen Preise (0–500 €, Streichpreis nur, wenn höher), Gültigkeit (ohne lesbares oder
+  glaubhaftes Datum eine Woche ab heute, höchstens 31 Tage) und doppelte Angebote. Gleicher Markt mit
+  überschneidender Gültigkeit wird zusammengeführt, damit sich lange Prospekte in mehreren Schritten einlesen lassen.
+- **Regeln entscheiden, KI formuliert:** Welche Angebote in die Rezeptanfrage gehen, entscheidet die App – nur
+  gültige, nur passend zu Ernährungsweise und Allergenen (dieselben Prüfungen wie bei den Rezepten), ohne Süßes,
+  Getränke und Alkohol, Eiweißquellen und Gemüse zuerst, dann nach Ersparnis, höchstens 40. Die KI soll sie
+  bevorzugt verwenden; Tagesziele und Regeln gehen vor („kein Gericht nur wegen eines Angebots“). Die Zuordnung in
+  der Einkaufsliste ist deterministisch (`GroceryOffers.matches`: Wortende wie „Rispentomaten“ → „Tomaten“,
+  Teilstücke wie „Lachs“ → „Lachsfilet“, Plural; bewusst vorsichtig, „Hafermilch“ ist keine „Milch“) und zeigt
+  immer den Namen des Angebots. Die Summe in der Einkaufsliste rechnet je passender Zutat eine Packung („ca.“).
+- **Kein automatischer Abruf der Prospekte.** Lidl, Edeka, Rewe, Aldi & Co. bieten keine öffentliche Schnittstelle
+  für ihre Angebote. Die inoffiziellen Endpunkte ihrer Websites und Apps sind gegen automatische Zugriffe gesperrt,
+  ihre Nutzung widerspräche den Nutzungsbedingungen, und Prospekt-Portale (kaufDA, marktguru …) geben ihre Daten nur
+  per Vertrag ab. Deshalb bringt die Person den Prospekt selbst mit; am schnellsten sind Screenshots aus der App des
+  Markts. Ein lizenzierter Datenanbieter ließe sich später als weitere Quelle (`OfferSource`) ergänzen, ohne die
+  Prüfung und die Rezepte zu ändern.
+- **Datenschutz:** An die KI gehen nur die Prospektseiten (verkleinert, ohne Metadaten), der eingegebene Markt und
+  das Datum; in die Rezeptanfrage nur die ausgewählten Angebotszeilen. Prospekttext gilt als Inhalt, nicht als
+  Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
+  abgelaufene Prospekte fallen beim Laden weg. Lieblingsmarkt und Schalter „Bei Rezeptideen berücksichtigen“ liegen
+  unter `recipes.offerStore` bzw. `recipes.offersIgnored`.
+- **KI-Einstellung:** `offer_scan` zählt als Erfassen (`AIPolicy`), läuft also auch bei „Keine KI-Empfehlungen“ – die
+  KI liest nur ab, was im Prospekt steht. Rezepte daraus bleiben Planung.
+- **Worker 0.8.0:** Aufgaben können ein PDF annehmen (`allowPdf`); PDFs gehen nur an Anbieter, die sie lesen (Gemini,
+  mit eigenem Claude-Key als Dokument). Andere Aufgaben lehnen PDFs weiter ab.

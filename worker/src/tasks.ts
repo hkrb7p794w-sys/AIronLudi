@@ -25,6 +25,7 @@ import {
   mealPrompt,
   nutritionReviewPrompt,
 } from "./nutrition";
+import { checkOfferScan, offerScanPrompt } from "./offers";
 import { personalNotePrompt } from "./personal";
 import { athleteProfile } from "./profile";
 import {
@@ -44,6 +45,8 @@ export { list, text } from "./tasks-util";
 export interface TaskDefinition {
   json: boolean;
   allowImages: boolean;
+  /** Zusätzlich ein PDF statt Bildern (nur Anbieter, die PDFs lesen). */
+  allowPdf?: boolean;
   /** Niedrig für sachliche Texte: weniger Ausschmückung, weniger Erfundenes. */
   temperature?: number;
   /** Mehr Platz für lange Antworten (Standard 4096 Tokens). */
@@ -256,6 +259,17 @@ export const TASKS: Record<string, TaskDefinition> = {
     lowThinking: true,
     build: (input, images) => ({ system: USER_TEXT_RULE, prompt: pantryRecipesPrompt(input, images) }),
     ground: checkPantryRecipes,
+  },
+  /** Angebote aus einem Prospekt (Fotos, Screenshots, PDF oder Text) für die Rezeptideen. Prüfen macht die App. */
+  offer_scan: {
+    json: true,
+    allowImages: true,
+    allowPdf: true,
+    temperature: 0,
+    maxOutputTokens: 14000,
+    lowThinking: true,
+    build: (input, images) => ({ system: USER_TEXT_RULE, prompt: offerScanPrompt(input, images) }),
+    ground: checkOfferScan,
   },
   /** Kochen für eine oder zwei Personen, auch zum Vorkochen. Teller und Mengen rechnet die App. */
   cook_plan: {

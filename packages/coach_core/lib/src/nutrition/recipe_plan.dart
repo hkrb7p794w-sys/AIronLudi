@@ -11,6 +11,7 @@ import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
 import 'food_search.dart';
+import 'grocery_offers.dart';
 import 'meal.dart';
 import 'meal_category.dart';
 import 'nutrient.dart';
@@ -434,6 +435,7 @@ abstract final class RecipePlanner {
     required String goal,
     required List<String> gaps,
     required List<String> favorites,
+    List<String> offers = const [],
   }) => {
     'days': [
       for (final target in days)
@@ -459,6 +461,8 @@ abstract final class RecipePlanner {
     'mealPrep': preferences.mealPrep,
     'gaps': gaps,
     'favorites': favorites.take(15).toList(),
+    // Angebote der Woche aus dem Prospekt (`GroceryOffers.recipeLines`), schon nach Ernährungsweise gefiltert.
+    if (offers.isNotEmpty) 'angebote': offers.take(GroceryOffers.maxForRecipes).toList(),
     'evidence': CoachingNote.evidenceInput(evidence),
   };
 
