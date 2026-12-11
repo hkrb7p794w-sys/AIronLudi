@@ -404,29 +404,20 @@ class _CatalogSection extends StatelessWidget {
               ),
             );
           }(),
-        // Suchvorschläge der Google-Suche (Bedingung für Antworten mit der Google-Suche; docs/decisions.md).
+        // Suchvorschläge der Google-Suche (Bedingung für Antworten mit der Google-Suche; docs/decisions.md). Als
+        // Zeilen statt Chips, damit lange Suchbegriffe und große Schrift umbrechen statt überzulaufen.
         if (catalog.searchQueries.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text('Gefunden mit der Google-Suche', style: AppText.footnote(context).copyWith(color: muted)),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final query in catalog.searchQueries)
-                      ActionChip(
-                        avatar: const Icon(Icons.search, size: 18),
-                        label: Text(query),
-                        tooltip: '„$query“ in der Google-Suche öffnen',
-                        onPressed: () => onSearch(query),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text('Gefunden mit der Google-Suche', style: AppText.footnote(context).copyWith(color: muted)),
+          ),
+        for (final query in catalog.searchQueries)
+          ListTile(
+            minTileHeight: 44,
+            leading: const Icon(Icons.search),
+            title: Text(query),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => onSearch(query),
           ),
         ListTile(
           leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),

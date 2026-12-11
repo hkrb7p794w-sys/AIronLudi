@@ -123,6 +123,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Angebote-Bildschirm läuft auf 360 dp mit doppelter Schrift nicht über', (tester) async {
+    final container = await start(tester);
+    tester.view.physicalSize = const Size(720, 8000);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final today = CalendarDay.today();
+    final controller = OfferController(store: container.read(settingsStoreProvider), folder: () async => folder)
+      ..setStore('Edeka Südwest, Lidl, Netto Marken-Discount')
+      ..searchError = 'Für Netto Marken-Discount wurden gerade keine aktuellen Angebote gefunden.'
+      ..catalogs = [
+        OfferCatalog(
+          store: 'Edeka Südwest',
+          validFrom: today,
+          validTo: today.adding(3),
+          created: DateTime.now(),
+          source: OfferSource.web,
+          offers: [
+            GroceryOffer(
+              name: 'Hähnchenbrustfilet aus Deutschland, frisch, Teilstück',
+              brand: 'Gut & Günstig',
+              price: 6.99,
+              regularPrice: 9.99,
+              quantity: '1 kg',
+              condition: 'nur Freitag und Samstag, mit App',
+            ),
+          ],
+          searchQueries: const ['Edeka Südwest Angebote diese Woche Prospekt KW 51 Freiburg im Breisgau Innenstadt'],
+        ),
+      ];
+    await push(tester, OfferScreen(controller: controller, openSearch: (_) async {}));
+    // Bis ans Ende scrollen, damit jede Zeile einmal gebaut und gemessen wird.
+    final list = find.descendant(of: find.byType(OfferScreen), matching: find.byType(Scrollable)).first;
+    for (final text in ['Gefunden mit der Google-Suche', 'Angebote entfernen']) {
+      await tester.scrollUntilVisible(find.text(text), 300, scrollable: list);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Prospekt-Bildschirm: Angebote prüfen, entfernen, Fehler beim Einlesen', (tester) async {
     final container = await start(tester);
     final controller = OfferController(store: container.read(settingsStoreProvider), folder: () async => folder)

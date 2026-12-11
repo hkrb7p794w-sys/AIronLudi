@@ -2953,15 +2953,19 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   Ernährungsweise, Allergene), höchstens 80 Angebote. Suchergebnisse zeigen selten den ganzen Prospekt; für die
   Rezepte reicht eine Auswahl. Preise können abweichen (Hinweis in der App), Falsches lässt sich entfernen.
 - **Suchvorschläge:** Die Bedingungen der Google-Suche verlangen, zu Ergebnissen aus der Suche die Suchvorschläge
-  anzuzeigen. Die App zeigt die Suchanfragen unter den automatisch gefundenen Angeboten als Chips, die die Google-Suche
-  öffnen („Gefunden mit der Google-Suche“). Das ist keine Quellenangabe im Sinne der UI-Regel „Keine Quellen“ (Wunsch
+  anzuzeigen. Die App zeigt die Suchanfragen unter den automatisch gefundenen Angeboten als Zeilen, die die
+  Google-Suche öffnen („Gefunden mit der Google-Suche“; Zeilen statt Chips, damit lange Anfragen bei großer Schrift
+  umbrechen). Das ist keine Quellenangabe im Sinne der UI-Regel „Keine Quellen“ (Wunsch
   vom 25.11.2026), sondern eine Bedingung des Dienstes. Das von Google gelieferte HTML (`searchEntryPoint`) stellt die
   App nicht 1:1 dar (keine WebView); verlangt Google das ausdrücklich, ist hier nachzubessern.
 - **Anbieter und Kosten:** Nur Gemini hat eine Suche (`ProviderDefinition.search`). Bei „Datenschutz zuerst“ oder ohne
   Gemini-Key gibt es keine automatische Suche (verständlicher Hinweis), der Prospekt geht weiter von Hand. Mit eigenem
-  Claude-Key läuft `offer_search` über die Anbieter des Workers (Claude sucht dort nicht). Die Gemini-API berechnet
-  die Google-Suche je Suchanfrage mit einem monatlichen Freikontingent (laut Preisliste 5.000 Anfragen, Stand 12/2026);
-  zwei Suchen je Woche und Markt fallen kaum ins Gewicht.
+  Claude-Key läuft `offer_search` über die Anbieter des Workers (Claude sucht dort nicht). Im kostenlosen
+  Gemini-Kontingent gibt es die Google-Suche nur für Gemini 2.5 (laut Preisliste bis 500 Anfragen am Tag, Stand
+  12/2026); für Gemini 3 nur mit Abrechnung (5.000 im Monat frei, danach je Suchanfrage). Deshalb sucht der Worker
+  zuerst mit `GEMINI_SEARCH_MODEL` (Standard `gemini-2.5-flash`, in `wrangler.jsonc`) und erst danach mit dem
+  Hauptmodell (`GEMINI_MODEL`); mit Abrechnung lässt sich das Suchmodell dort umstellen. Zwei Suchen je Woche und Markt
+  fallen kaum ins Gewicht.
 - **Datenschutz:** An die KI gehen nur Prospektseiten (verkleinert, ohne Metadaten) bzw. bei der Suche nur Marktname
   und Datum; in die Rezeptanfrage nur die ausgewählten Angebotszeilen. Prospekttext und Marktname gelten als Inhalt,
   nicht als Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
@@ -2973,5 +2977,5 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   „Vollständig“, beim Erstellen der Rezepte (angetippt) auch bei „Nur auf Anfrage“.
 - **Worker 0.8.0:** Aufgaben können ein PDF annehmen (`allowPdf`); PDFs gehen nur an Anbieter, die sie lesen (Gemini,
   mit eigenem Claude-Key als Dokument). Aufgaben mit `search` gehen nur an Anbieter mit Suche; Gemini schaltet dann
-  `google_search` ein (JSON-Modus zusammen mit der Suche erst ab Gemini 3, ältere Ausweichmodelle liefern das JSON als
-  Text), die Antwort enthält die Suchanfragen (`suchanfragen`).
+  `google_search` ein (JSON-Modus zusammen mit der Suche erst ab Gemini 3, Gemini 2.5 liefert das JSON als Text), die
+  Antwort enthält die Suchanfragen (`suchanfragen`). Neue Variable `GEMINI_SEARCH_MODEL` (kein Secret).

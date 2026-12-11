@@ -17,6 +17,11 @@ import {
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 export const DEFAULT_MODEL = "gemini-3.6-flash";
+/**
+ * Websuche (Google-Suche): Im kostenlosen Kontingent bietet Google sie nur für die 2.5-Modelle an (500 Anfragen am Tag),
+ * für Gemini 3 erst im bezahlten Kontingent. Deshalb zuerst dieses Modell, danach das Hauptmodell.
+ */
+export const DEFAULT_SEARCH_MODEL = "gemini-2.5-flash";
 export const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 export const RETRY_DELAYS_MS = [0, 1500, 4000];
 export const PRIMARY_COOLDOWN_MS = 30 * 60 * 1000;
@@ -233,6 +238,7 @@ export async function generateWithGemini(
 ): Promise<GenerateResult> {
   if (!env.GEMINI_API_KEY) throw new ProviderError("GEMINI_API_KEY ist nicht gesetzt", false);
   const primary = env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  if (request.search) return generateSearch(primary, request, env, deps);
 
   if (deps.now() < state.primaryDownUntil) {
     const fallback = await pickFallback(primary, env, deps);
@@ -259,4 +265,27 @@ export async function generateWithGemini(
     state.primaryDownUntil = deps.now() + PRIMARY_COOLDOWN_MS;
     return tryModel(fallback, request, env, deps);
   }
+}
+
+/**
+ * Websuche: zuerst das Suchmodell (auch kostenlos nutzbar), dann das Hauptmodell (Gemini 3, nur mit bezahltem
+ * Kontingent). Ohne den Ausweichzustand der übrigen Aufgaben, damit eine fehlende Suche dort nichts umstellt.
+ */
+async function generateSearch(
+  primary: string,
+  request: GenerateRequest,
+  env: Env,
+  deps: Deps,
+): Promise<GenerateResult> {
+  const models = [...new Set([env.GEMINI_SEARCH_MODEL?.trim() || DEFAULT_SEARCH_MODEL, primary])];
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      return await tryModel(model, request, env, deps);
+    } catch (error) {
+      lastError = error;
+      deps.log(`[gemini] Suche mit ${model} fehlgeschlagen: ${String(error)}`);
+    }
+  }
+  throw lastError;
 }

@@ -28,6 +28,8 @@
   },
   "vars": {
     "GEMINI_MODEL": "gemini-3.6-flash",
+    // Google-Suche (Angebote der Woche): im kostenlosen Kontingent nur mit Gemini 2.5, Gemini 3 erst bezahlt.
+    "GEMINI_SEARCH_MODEL": "gemini-2.5-flash",
     "GROQ_MODEL": "llama-3.3-70b-versatile",
     "GROQ_VISION_MODEL": "meta-llama/llama-4-scout-17b-16e-instruct",
     "WORKERS_AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",

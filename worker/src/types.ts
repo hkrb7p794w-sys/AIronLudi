@@ -20,6 +20,8 @@ export interface Env {
   /** Variablen aus wrangler.jsonc. */
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
+  /** Modell für Aufgaben mit Websuche (Google-Suche); Standard siehe gemini.ts `DEFAULT_SEARCH_MODEL`. */
+  GEMINI_SEARCH_MODEL?: string;
   GROQ_MODEL?: string;
   GROQ_VISION_MODEL?: string;
   CEREBRAS_MODEL?: string;

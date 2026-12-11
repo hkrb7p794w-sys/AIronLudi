@@ -30,7 +30,7 @@ Alle optional – der Worker nutzt, was eingerichtet ist. Mindestens einer ist n
 
 | Anbieter | Wofür | Key holen |
 |---|---|---|
-| **Gemini** (Google) | Fotos, Gespräche, Auswertungen | <https://aistudio.google.com> › Get API key › Create API key |
+| **Gemini** (Google) | Fotos, Gespräche, Auswertungen, Angebote der Woche (Google-Suche, im kostenlosen Kontingent mit Gemini 2.5) | <https://aistudio.google.com> › Get API key › Create API key |
 | **Cerebras** | Pläne und Rezepte (lange Antworten) | <https://cloud.cerebras.ai> › API Keys › Generate (verlangt Kreditkarte) |
 | **Groq** | kurze Hinweise, Ausweichstufe | <https://console.groq.com/keys> › Create API Key |
 | **Mistral** | zweites Bildmodell, sehr gutes Deutsch | <https://console.mistral.ai> › Plan „Experiment“ › API Keys |

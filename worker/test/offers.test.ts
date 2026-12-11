@@ -13,7 +13,7 @@ import { providerOrder, TASK_ROUTES } from "../src/providers";
 import { weeklyRecipesPrompt } from "../src/recipes";
 import { findTask } from "../src/tasks";
 import type { GenerateRequest } from "../src/types";
-import { env, fakeDeps, geminiText, jsonResponse } from "./helpers";
+import { env, fakeDeps, geminiText, jsonResponse, textResponse } from "./helpers";
 
 const scan = {
   markt: "Lidl",
@@ -204,47 +204,66 @@ describe("offer_search", () => {
     expect(() => checkOfferSearch({ angebote: [] })).toThrow("keine Angebote");
   });
 
-  it("schaltet die Google-Suche ein und gibt die Suchanfragen mit", async () => {
+  it("schaltet die Google-Suche ein (Gemini 2.5, auch kostenlos) und gibt die Suchanfragen mit", async () => {
     const queries = ["Lidl Angebote 14.12.2026", "Lidl Prospekt KW 51"];
+    // Gemini 2.5 kann JSON-Modus und Suche nicht zusammen: Das JSON kommt als Text, auch eingepackt.
+    const fenced = `Hier die Angebote:\n\`\`\`json\n${JSON.stringify(scan)}\n\`\`\``;
     const { deps, response } = generate(
       { task: "offer_search", input: { heute: "2026-12-11", markt: "Lidl" } },
-      fakeDeps([() => geminiSearched(JSON.stringify(scan), queries)]),
+      fakeDeps([() => geminiSearched(fenced, queries)]),
     );
     const result = await response;
     expect(result.status).toBe(200);
     const output = ((await result.json()) as { output: { markt: string; suchanfragen: string[] } }).output;
     expect(output.markt).toBe("Lidl");
     expect(output.suchanfragen).toEqual(queries);
+    expect(deps.calls[0]?.url).toContain("/models/gemini-2.5-flash:generateContent");
     const body = deps.calls[0]?.body as {
       tools?: unknown[];
-      generationConfig: { responseMimeType?: string };
+      generationConfig: { responseMimeType?: string; temperature?: number };
     };
     expect(body.tools).toEqual([{ google_search: {} }]);
-    // Gemini 3 kann JSON-Modus und Suche zusammen.
-    expect(body.generationConfig.responseMimeType).toBe("application/json");
+    expect(body.generationConfig.responseMimeType).toBeUndefined();
+    expect(body.generationConfig.temperature).toBeUndefined();
   });
 
-  it("ältere Modelle: Suche ohne JSON-Modus, das JSON kommt als Text", async () => {
-    const fenced = `Hier die Angebote:\n\`\`\`json\n${JSON.stringify(scan)}\n\`\`\``;
-    const deps = fakeDeps([() => geminiSearched(fenced)]);
+  it("ohne Suche im Kontingent: weiter mit dem Hauptmodell (Gemini 3, JSON-Modus)", async () => {
+    const deps = fakeDeps([
+      () => textResponse(400, "Search grounding is not supported for this tier"),
+      () => geminiSearched(JSON.stringify(scan)),
+    ]);
     const result = await handle(
       new Request("https://x/v1/ai/generate", {
         method: "POST",
         headers: { authorization: `Bearer ${env.COACH_APP_TOKEN}` },
         body: JSON.stringify({ task: "offer_search", input: { markt: "Lidl" } }),
       }),
-      { ...env, GEMINI_MODEL: "gemini-2.5-flash" },
+      env,
       deps,
     );
     expect(result.status).toBe(200);
-    const output = ((await result.json()) as { output: { suchanfragen: string[] } }).output;
-    expect(output.suchanfragen).toEqual(["Lidl Angebote diese Woche"]);
-    const body = deps.calls[0]?.body as {
-      tools?: unknown[];
-      generationConfig: { responseMimeType?: string };
-    };
-    expect(body.tools).toEqual([{ google_search: {} }]);
-    expect(body.generationConfig.responseMimeType).toBeUndefined();
+    expect(deps.calls.map((call) => call.url.match(/models\/([^:]+)/)?.[1])).toEqual([
+      "gemini-2.5-flash",
+      "gemini-3.6-flash",
+    ]);
+    const body = deps.calls[1]?.body as { generationConfig: { responseMimeType?: string } };
+    expect(body.generationConfig.responseMimeType).toBe("application/json");
+  });
+
+  it("Suchmodell einstellbar", async () => {
+    const deps = fakeDeps([() => geminiSearched(JSON.stringify(scan))]);
+    const result = await handle(
+      new Request("https://x/v1/ai/generate", {
+        method: "POST",
+        headers: { authorization: `Bearer ${env.COACH_APP_TOKEN}` },
+        body: JSON.stringify({ task: "offer_search", input: { markt: "Lidl" } }),
+      }),
+      { ...env, GEMINI_SEARCH_MODEL: "gemini-3.6-flash" },
+      deps,
+    );
+    expect(result.status).toBe(200);
+    expect(deps.calls).toHaveLength(1);
+    expect(deps.calls[0]?.url).toContain("/models/gemini-3.6-flash:generateContent");
   });
 
   it("Suchanfrage gestellt, aber keine Webseite gefunden: unbrauchbar", async () => {
