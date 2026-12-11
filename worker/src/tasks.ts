@@ -25,7 +25,7 @@ import {
   mealPrompt,
   nutritionReviewPrompt,
 } from "./nutrition";
-import { checkOfferScan, offerScanPrompt } from "./offers";
+import { checkOfferScan, checkOfferSearch, offerScanPrompt, offerSearchPrompt } from "./offers";
 import { personalNotePrompt } from "./personal";
 import { athleteProfile } from "./profile";
 import {
@@ -47,6 +47,11 @@ export interface TaskDefinition {
   allowImages: boolean;
   /** Zusätzlich ein PDF statt Bildern (nur Anbieter, die PDFs lesen). */
   allowPdf?: boolean;
+  /**
+   * Braucht die Websuche (nur Anbieter mit Suche, nicht mit dem eigenen Claude-Key). Eine Antwort ohne gestellte
+   * Suchanfrage ist unbrauchbar; die Suchanfragen gehen als `suchanfragen` mit zurück (Suchvorschläge in der App).
+   */
+  search?: boolean;
   /** Niedrig für sachliche Texte: weniger Ausschmückung, weniger Erfundenes. */
   temperature?: number;
   /** Mehr Platz für lange Antworten (Standard 4096 Tokens). */
@@ -270,6 +275,17 @@ export const TASKS: Record<string, TaskDefinition> = {
     lowThinking: true,
     build: (input, images) => ({ system: USER_TEXT_RULE, prompt: offerScanPrompt(input, images) }),
     ground: checkOfferScan,
+  },
+  /** Angebote eines Markts ohne Zutun der Person: Gemini sucht mit der Google-Suche. Prüfen macht die App. */
+  offer_search: {
+    json: true,
+    allowImages: false,
+    search: true,
+    temperature: 0,
+    maxOutputTokens: 12000,
+    lowThinking: true,
+    build: (input) => ({ system: USER_TEXT_RULE, prompt: offerSearchPrompt(input) }),
+    ground: checkOfferSearch,
   },
   /** Kochen für eine oder zwei Personen, auch zum Vorkochen. Teller und Mengen rechnet die App. */
   cook_plan: {

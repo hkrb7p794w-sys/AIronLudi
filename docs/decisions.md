@@ -2913,7 +2913,7 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
 - **Nebenbei:** Der Hinweis „Gesundheitsdaten … nicht verfügbar (siehe Diagnose)“ unter *Ich › Health und Erholung*
   verwies auf eine Seite, die so nicht heißt; die Zeile führt jetzt direkt zur Prüfung.
 
-## 2026-12-11 – Angebote der Woche aus dem Prospekt
+## 2026-12-11 – Angebote der Woche: automatisch und aus dem Prospekt
 
 - **Anlass:** Wunsch vom 11.12.2026: Gerichte und Wochenplan sollen auf die Angebote des Lieblingssupermarkts
   aufbauen – Prospekt hochladen oder, noch besser, die Prospekte von Lidl, Edeka & Co. selbst abrufen.
@@ -2930,18 +2930,45 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   der Einkaufsliste ist deterministisch (`GroceryOffers.matches`: Wortende wie „Rispentomaten“ → „Tomaten“,
   Teilstücke wie „Lachs“ → „Lachsfilet“, Plural; bewusst vorsichtig, „Hafermilch“ ist keine „Milch“) und zeigt
   immer den Namen des Angebots. Die Summe in der Einkaufsliste rechnet je passender Zutat eine Packung („ca.“).
-- **Kein automatischer Abruf der Prospekte.** Lidl, Edeka, Rewe, Aldi & Co. bieten keine öffentliche Schnittstelle
-  für ihre Angebote. Die inoffiziellen Endpunkte ihrer Websites und Apps sind gegen automatische Zugriffe gesperrt,
-  ihre Nutzung widerspräche den Nutzungsbedingungen, und Prospekt-Portale (kaufDA, marktguru …) geben ihre Daten nur
-  per Vertrag ab. Deshalb bringt die Person den Prospekt selbst mit; am schnellsten sind Screenshots aus der App des
-  Markts. Ein lizenzierter Datenanbieter ließe sich später als weitere Quelle (`OfferSource`) ergänzen, ohne die
-  Prüfung und die Rezepte zu ändern.
-- **Datenschutz:** An die KI gehen nur die Prospektseiten (verkleinert, ohne Metadaten), der eingegebene Markt und
-  das Datum; in die Rezeptanfrage nur die ausgewählten Angebotszeilen. Prospekttext gilt als Inhalt, nicht als
-  Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
-  abgelaufene Prospekte fallen beim Laden weg. Lieblingsmarkt und Schalter „Bei Rezeptideen berücksichtigen“ liegen
-  unter `recipes.offerStore` bzw. `recipes.offersIgnored`.
+- **Automatisch, ohne Zutun** (Nachtrag vom selben Tag, Wunsch: „Ich will nichts tun müssen“): Die Person trägt
+  einmal ihre Märkte ein (bis zu drei, „Lidl, Edeka“; mit Region, z. B. „Edeka Südwest“). Danach sucht die KI die
+  Angebote selbst: Worker-Aufgabe `offer_search`, Gemini mit der Google-Suche (Grounding). Gesucht wird beim Öffnen der
+  Rezeptideen und spätestens beim Erstellen der Rezepte, nach jedem Angebotswechsel neu (montags und donnerstags,
+  `GroceryOffers.needsSearch`); nach einem Fehlschlag wartet die App sechs Stunden je Markt. Eine neue Suche ersetzt
+  die alte desselben Markts, selbst eingelesene Prospekte bleiben daneben bestehen und werden nicht mit ihr
+  zusammengeführt. Schalter „Angebote automatisch suchen“ (Standard an) und „Jetzt suchen“ im Bildschirm *Angebote der
+  Woche*.
+- **Warum über die Google-Suche und nicht direkt bei den Märkten:** Lidl, Edeka, Rewe, Aldi & Co. bieten keine
+  öffentliche Schnittstelle für ihre Angebote. Die internen Endpunkte ihrer Websites und Apps sind gegen automatische
+  Zugriffe gesperrt (beim Test 403/401), sie zu umgehen widerspräche den Nutzungsbedingungen, und Prospekt-Portale
+  (kaufDA, marktguru …) geben ihre Daten nur per Vertrag ab. Die Daten einer anderen App (z. B. der App des Markts)
+  kann eine App weder auf iOS noch auf Android lesen. Die Google-Suche der Gemini-API ist ein offizieller Dienst; der
+  Worker ruft selbst keine Seiten oder Schnittstellen der Märkte ab. Ein lizenzierter Datenanbieter ließe sich später
+  als weitere Quelle (`OfferSource`) ergänzen, ohne Prüfung und Rezepte zu ändern.
+- **Prüfung der Suche:** Eine Antwort ohne gestellte Suchanfrage (das Modell hätte aus dem Gedächtnis geantwortet)
+  verwirft der Worker als unbrauchbar. Danach gelten dieselben Regeln wie beim Prospekt (Preise, Gültigkeit,
+  Ernährungsweise, Allergene), höchstens 80 Angebote. Suchergebnisse zeigen selten den ganzen Prospekt; für die
+  Rezepte reicht eine Auswahl. Preise können abweichen (Hinweis in der App), Falsches lässt sich entfernen.
+- **Suchvorschläge:** Die Bedingungen der Google-Suche verlangen, zu Ergebnissen aus der Suche die Suchvorschläge
+  anzuzeigen. Die App zeigt die Suchanfragen unter den automatisch gefundenen Angeboten als Chips, die die Google-Suche
+  öffnen („Gefunden mit der Google-Suche“). Das ist keine Quellenangabe im Sinne der UI-Regel „Keine Quellen“ (Wunsch
+  vom 25.11.2026), sondern eine Bedingung des Dienstes. Das von Google gelieferte HTML (`searchEntryPoint`) stellt die
+  App nicht 1:1 dar (keine WebView); verlangt Google das ausdrücklich, ist hier nachzubessern.
+- **Anbieter und Kosten:** Nur Gemini hat eine Suche (`ProviderDefinition.search`). Bei „Datenschutz zuerst“ oder ohne
+  Gemini-Key gibt es keine automatische Suche (verständlicher Hinweis), der Prospekt geht weiter von Hand. Mit eigenem
+  Claude-Key läuft `offer_search` über die Anbieter des Workers (Claude sucht dort nicht). Die Gemini-API berechnet
+  die Google-Suche je Suchanfrage mit einem monatlichen Freikontingent (laut Preisliste 5.000 Anfragen, Stand 12/2026);
+  zwei Suchen je Woche und Markt fallen kaum ins Gewicht.
+- **Datenschutz:** An die KI gehen nur Prospektseiten (verkleinert, ohne Metadaten) bzw. bei der Suche nur Marktname
+  und Datum; in die Rezeptanfrage nur die ausgewählten Angebotszeilen. Prospekttext und Marktname gelten als Inhalt,
+  nicht als Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
+  abgelaufene Prospekte fallen beim Laden weg. Einstellungen: `recipes.offerStore` (Märkte), `recipes.offersIgnored`
+  („Bei Rezeptideen berücksichtigen“), `recipes.offersAutoOff` („Angebote automatisch suchen“) und
+  `recipes.offerSearchFailed` (letzter Fehlschlag je Markt).
 - **KI-Einstellung:** `offer_scan` zählt als Erfassen (`AIPolicy`), läuft also auch bei „Keine KI-Empfehlungen“ – die
-  KI liest nur ab, was im Prospekt steht. Rezepte daraus bleiben Planung.
+  KI liest nur ab, was im Prospekt steht. `offer_search` ist Planung wie die Rezepte: beim Öffnen nur bei
+  „Vollständig“, beim Erstellen der Rezepte (angetippt) auch bei „Nur auf Anfrage“.
 - **Worker 0.8.0:** Aufgaben können ein PDF annehmen (`allowPdf`); PDFs gehen nur an Anbieter, die sie lesen (Gemini,
-  mit eigenem Claude-Key als Dokument). Andere Aufgaben lehnen PDFs weiter ab.
+  mit eigenem Claude-Key als Dokument). Aufgaben mit `search` gehen nur an Anbieter mit Suche; Gemini schaltet dann
+  `google_search` ein (JSON-Modus zusammen mit der Suche erst ab Gemini 3, ältere Ausweichmodelle liefern das JSON als
+  Text), die Antwort enthält die Suchanfragen (`suchanfragen`).

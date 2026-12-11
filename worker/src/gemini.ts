@@ -85,14 +85,18 @@ function requestBody(request: GenerateRequest, model: string): unknown {
   for (const image of request.images) {
     parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
   }
+  // JSON-Modus zusammen mit der Google-Suche können erst die Gemini-3-Modelle; ältere Ausweichmodelle liefern das
+  // JSON dann als Text (parseJsonOutput liest es trotzdem).
+  const jsonMode = request.json && (!request.search || model.startsWith("gemini-3"));
   return {
     contents: [{ role: "user", parts }],
     ...(request.system ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
+    ...(request.search ? { tools: [{ google_search: {} }] } : {}),
     // Thinking-Modelle zählen Denk-Tokens mit; ein knappes Budget liefert sonst leere Antworten.
     generationConfig: {
       maxOutputTokens: request.maxOutputTokens ?? 4096,
       ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
-      ...(request.json ? { responseMimeType: "application/json" } : {}),
+      ...(jsonMode ? { responseMimeType: "application/json" } : {}),
       // Nur Gemini 3 kennt die Stufe; ältere Ausweichmodelle würden die Anfrage ablehnen.
       ...(request.lowThinking && model.startsWith("gemini-3")
         ? { thinkingConfig: { thinkingLevel: "low" } }
@@ -109,6 +113,23 @@ export function geminiUsage(body: unknown): Usage | undefined {
     inputTokens: meta.promptTokenCount ?? 0,
     outputTokens: (meta.candidatesTokenCount ?? 0) + (meta.thoughtsTokenCount ?? 0),
   };
+}
+
+/** Websuche: gestellte Suchanfragen und Zahl der Webseiten aus `groundingMetadata` (fehlt ohne Suche). */
+export function geminiSearch(body: unknown): { searchQueries: string[]; searchSources: number } | undefined {
+  const meta = (
+    body as {
+      candidates?: { groundingMetadata?: { webSearchQueries?: unknown; groundingChunks?: unknown } }[];
+    }
+  ).candidates?.[0]?.groundingMetadata;
+  if (!meta) return undefined;
+  const queries = Array.isArray(meta.webSearchQueries)
+    ? meta.webSearchQueries.filter(
+        (query): query is string => typeof query === "string" && query.trim() !== "",
+      )
+    : [];
+  const sources = Array.isArray(meta.groundingChunks) ? meta.groundingChunks.length : 0;
+  return { searchQueries: queries, searchSources: sources };
 }
 
 /** `json`: Eine abgeschnittene JSON-Antwort (Budget aufgebraucht, Denk-Tokens zählen mit) ist unbrauchbar. */
@@ -192,6 +213,7 @@ async function tryModel(
         model,
         provider: "gemini",
         usage: geminiUsage(body),
+        ...(request.search ? geminiSearch(body) : {}),
       };
     } catch (error) {
       if (error instanceof ProviderError && error.retryable) {

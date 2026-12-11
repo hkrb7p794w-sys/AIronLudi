@@ -17,7 +17,10 @@ import 'recipe_plan.dart';
 enum OfferSource implements RawEnum {
   photo('Foto'),
   pdf('PDF'),
-  text('Text');
+  text('Text'),
+
+  /// Ohne Zutun: Die KI sucht die Angebote mit der Google-Suche (Worker-Aufgabe `offer_search`).
+  web('automatisch');
 
   const OfferSource(this.label);
 
@@ -143,9 +146,13 @@ final class OfferCatalog {
     required this.created,
     required this.source,
     required this.offers,
+    this.searchQueries = const [],
   }) : id = id ?? newUuid();
 
   final String id;
+
+  /// Nur bei [OfferSource.web]: Suchanfragen der Google-Suche (als Suchvorschläge angezeigt).
+  final List<String> searchQueries;
 
   /// Name des Supermarkts, z. B. „Lidl“; leer, wenn unbekannt.
   String store;
@@ -171,6 +178,7 @@ final class OfferCatalog {
     'created': swiftDateToJson(created),
     'source': source.rawValue,
     'offers': [for (final offer in offers) offer.toJson()],
+    if (searchQueries.isNotEmpty) 'searchQueries': searchQueries,
   };
 
   static OfferCatalog? fromJson(Object? json) {
@@ -201,6 +209,9 @@ final class OfferCatalog {
       created: created,
       source: source,
       offers: offers,
+      searchQueries: json['searchQueries'] is List
+          ? (json['searchQueries'] as List).whereType<String>().toList()
+          : const [],
     );
   }
 
@@ -217,7 +228,8 @@ final class OfferCatalog {
       other.validTo == validTo &&
       other.created.isAtSameMomentAs(created) &&
       other.source == source &&
-      const ListEquality<GroceryOffer>().equals(other.offers, offers);
+      const ListEquality<GroceryOffer>().equals(other.offers, offers) &&
+      const ListEquality<String>().equals(other.searchQueries, searchQueries);
 
   @override
   int get hashCode => Object.hash(id, store, validFrom, validTo, source);
@@ -231,6 +243,15 @@ typedef StoreOffer = ({String store, GroceryOffer offer});
 /// (Ernährungsweise, Allergene, Lebensmittelgruppe, Ersparnis) und ordnen die Zutaten der Einkaufsliste zu.
 abstract final class GroceryOffers {
   static const task = 'offer_scan';
+
+  /// Angebote ohne Zutun suchen (Gemini mit Google-Suche, siehe [needsSearch]).
+  static const searchTask = 'offer_search';
+
+  /// So viele Märkte sucht die App höchstens automatisch („Lidl, Edeka, Aldi“).
+  static const maxStores = 3;
+
+  /// So viele Suchanfragen werden als Suchvorschläge gespeichert.
+  static const maxSearchQueries = 5;
 
   /// Bilder je Anfrage (Grenze des Workers) und insgesamt je Prospekt.
   static const imagesPerRequest = 4;
@@ -273,6 +294,53 @@ abstract final class GroceryOffers {
     if (store.trim().isNotEmpty) 'markt': textPrefix(store.trim(), 40),
     if (text != null && text.trim().isNotEmpty) 'text': textPrefix(text.trim(), maxTextLength),
   };
+
+  static Map<String, Object?> searchInput({required CalendarDay today, required String store}) => {
+    'heute': today.iso,
+    'markt': textPrefix(store.trim(), 40),
+  };
+
+  // Automatisch suchen
+
+  /// Vergleichsschlüssel für Märkte: „EDEKA“, „Edeka“ und „edeka “ sind derselbe.
+  static String storeKey(String store) => FoodSearch.normalized(store).replaceAll(RegExp('[^a-z0-9]'), '');
+
+  /// Märkte aus der Eingabe der Person: „Lidl, Edeka“, „Lidl und Aldi“, „Rewe / Penny“. Gleiche nur einmal, höchstens
+  /// [maxStores]. „Edeka Südwest“ bleibt ein Markt (Region gehört dazu).
+  static List<String> storeList(String text) {
+    final seen = <String>{};
+    return [
+      for (final part in text.split(RegExp(r'\s*(?:[,;/+&]|\bund\b)\s*')))
+        if (part.trim() case final store when store.isNotEmpty && seen.add(storeKey(store))) textPrefix(store, 40),
+    ].take(maxStores).toList();
+  }
+
+  /// Letzter Angebotswechsel: Die Märkte wechseln die Angebote montags (Wochenprospekt) und donnerstags (zweite
+  /// Wochenhälfte).
+  static CalendarDay lastOfferChange(CalendarDay today) {
+    final index = today.weekdayIndex;
+    return today.adding(index >= 3 ? 3 - index : -index);
+  }
+
+  /// Muss für [store] neu gesucht werden? Ja, solange seit dem letzten Angebotswechsel keine gültige automatische
+  /// Suche für diesen Markt gespeichert ist. Selbst eingelesene Prospekte ersetzen die Suche nicht: Sie decken oft
+  /// nur einen Teil ab und werden zusammen mit ihr genutzt.
+  static bool needsSearch(List<OfferCatalog> catalogs, {required String store, required DateTime now}) {
+    final today = CalendarDay.fromDate(now);
+    final change = lastOfferChange(today);
+    final key = storeKey(store);
+    if (key.isEmpty) return false;
+    return !catalogs.any(
+      (catalog) =>
+          catalog.source == OfferSource.web &&
+          storeKey(catalog.store) == key &&
+          !catalog.isExpired(today) &&
+          !(CalendarDay.fromDate(catalog.created) < change),
+    );
+  }
+
+  /// Link zur Google-Suche für einen Suchvorschlag.
+  static String searchUrl(String query) => Uri.https('www.google.com', '/search', {'q': query}).toString();
 
   // Antwort prüfen
 
@@ -323,7 +391,7 @@ abstract final class GroceryOffers {
 
   static String _key(GroceryOffer offer) => '${FoodSearch.normalized(offer.name)}|${offer.price}';
 
-  /// Liest die Antwort der Worker-Aufgabe `offer_scan`. Datum: aus dem Prospekt, sonst eine Woche ab [today];
+  /// Liest die Antwort der Worker-Aufgaben `offer_scan` und `offer_search`. Datum: aus dem Prospekt, sonst eine Woche ab [today];
   /// [store] (vom Nutzer eingegeben) hat Vorrang vor dem erkannten Markt. Ohne Angebote `null`.
   static OfferCatalog? catalog(
     JsonValue output, {
@@ -352,6 +420,9 @@ abstract final class GroceryOffers {
       created: created,
       source: source,
       offers: offers,
+      searchQueries: [
+        for (final query in output['suchanfragen']?.arrayValue ?? const <JsonValue>[]) ?_optionalText(query, 120),
+      ].take(maxSearchQueries).toList(),
     );
   }
 

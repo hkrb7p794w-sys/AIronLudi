@@ -37,7 +37,7 @@ Einrichtungsassistent (`/einrichtung`, `features/onboarding`). Hintergrund: `doc
 | Heute | `today` | Ringe Schlaf/Erholung/Belastung, Tagesampel, „Jetzt dran“, Ernährung heute, Wochenüberblick, anpassbares Dashboard |
 | Training (Pfad `/plan`) | `TrainingScreen` (`TrainingSection.plan`); `plan`, `endurance`, `gym`, `routes`, `fuel` | Belastung heute, Wochenplan, Saison, adaptiver Ausdauerplan, Gym-Logging (Live-Einheit), Routenplaner, Verpflegung (Fuel Planner), Gesundheit |
 | Verlauf | `activities`; Auswertungen über `TrainingSection.history` (`training`, `health`) | Aktivitäten aus Garmin, Health, WHOOP, Nachgetragenem und Gym; Gesundheit, Erholung, Herzfrequenz, Trends, Schlaf, Fitness & Form, Wochenbericht, Disziplinen |
-| Ernährung | `nutrition`, `recipes` | Tagebuch, Erfassen (Suche, Foto, Barcode, Text/Diktat), BLS und Open Food Facts, Tagesziele, Gewicht, Rezepte, Angebote der Woche (Prospekt), Vorrat, Kochplan, Teilen |
+| Ernährung | `nutrition`, `recipes` | Tagebuch, Erfassen (Suche, Foto, Barcode, Text/Diktat), BLS und Open Food Facts, Tagesziele, Gewicht, Rezepte, Angebote der Woche (automatisch per Google-Suche oder Prospekt), Vorrat, Kochplan, Teilen |
 | Ich | `me` (Einstellungen als Reiter); `settings`, `account`, `social`, `game`, `ai` | Profil und Ziele, Datenquellen, Konto, Freunde & Liga (Feed, Rangliste, Challenges), KI (Empfehlungen, Chat, Export/Import), alle Einstellungen |
 
 Querschnitt: `motivation` (Begleiter), `evidence` (eigene Quellen für die KI; angezeigt werden keine Quellen). Logik dazu liegt in

@@ -10,8 +10,10 @@ import 'package:path_provider/path_provider.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
 
-/// Angebote der Woche aus Supermarkt-Prospekten: Fotos, Screenshots, ein PDF oder eingefügter Text gehen an die KI
-/// (Worker-Aufgabe `offer_scan`), die Regeln prüfen die Antwort (`GroceryOffers`). Gespeichert wird je Benutzer in
+/// Angebote der Woche aus Supermarkt-Prospekten. Ohne Zutun sucht die KI die Angebote der Lieblingsmärkte mit der
+/// Google-Suche (Worker-Aufgabe `offer_search`, nach jedem Angebotswechsel montags und donnerstags neu, siehe
+/// [refreshAuto]). Zusätzlich lassen sich Prospekte selbst einlesen: Fotos, Screenshots, ein PDF oder eingefügter Text
+/// gehen an die KI (`offer_scan`). Die Regeln prüfen jede Antwort (`GroceryOffers`). Gespeichert wird je Benutzer in
 /// `offers.json`; abgelaufene Prospekte fallen beim Laden weg. Gleicher Markt mit überschneidender Gültigkeit wird
 /// zusammengeführt, damit sich ein langer Prospekt in mehreren Schritten einlesen lässt.
 final class OfferController extends ChangeNotifier {
@@ -20,7 +22,21 @@ final class OfferController extends ChangeNotifier {
       _clock = clock ?? DateTime.now {
     store = _store.string(SettingsKeys.recipesOfferStore) ?? '';
     use = !_store.boolValue(SettingsKeys.recipesOffersIgnored);
+    auto = !_store.boolValue(SettingsKeys.recipesOffersAutoOff);
+    try {
+      final failed = jsonDecode(_store.string(SettingsKeys.recipesOfferSearchFailed) ?? '{}');
+      if (failed is Map) {
+        for (final MapEntry(:key, :value) in failed.entries) {
+          if (DateTime.tryParse('$value') case final time?) _failed['$key'] = time;
+        }
+      }
+    } on FormatException {
+      // Unlesbar: wie nie gesucht.
+    }
   }
+
+  /// Nach einer erfolglosen automatischen Suche so lange nicht erneut (Kosten, Kontingent).
+  static const retryAfter = Duration(hours: 6);
 
   final SettingsStore _store;
   final Future<Directory> Function() _folder;
@@ -28,12 +44,37 @@ final class OfferController extends ChangeNotifier {
 
   List<OfferCatalog> catalogs = [];
 
-  /// Lieblingsmarkt, vorbelegt beim Einlesen.
+  /// Lieblingsmärkte („Lidl, Edeka“); automatisch gesucht und beim Einlesen vorbelegt.
   late String store;
 
   /// Angebote bei den Rezeptideen berücksichtigen.
   late bool use;
+
+  /// Angebote der Lieblingsmärkte automatisch suchen.
+  late bool auto;
   bool isWorking = false;
+
+  /// Automatische Suche läuft.
+  bool isSearching = false;
+
+  /// Letzter Fehler der automatischen Suche (je Markt eine Zeile).
+  String? searchError;
+  Future<void>? _searching;
+  final Map<String, DateTime> _failed = {};
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  /// Eine Suche kann den Bildschirm überdauern (Rezeptideen verlassen): Ergebnis speichern, aber niemanden mehr
+  /// benachrichtigen.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   /// „Seiten 1–4 von 9“ während des Einlesens.
   String? progress;
@@ -64,8 +105,139 @@ final class OfferController extends ChangeNotifier {
 
   void setStore(String value) {
     store = value;
+    searchError = null;
     unawaited(_store.setString(SettingsKeys.recipesOfferStore, value.trim().isEmpty ? null : value.trim()));
   }
+
+  void setAuto(bool value) {
+    auto = value;
+    unawaited(_store.setBool(SettingsKeys.recipesOffersAutoOff, !value));
+    notifyListeners();
+  }
+
+  /// Märkte für die automatische Suche („Lidl, Edeka“ → zwei).
+  List<String> get stores => GroceryOffers.storeList(store);
+
+  /// Markt beim Einlesen eines Prospekts: nur, wenn genau einer eingetragen ist; sonst erkennt ihn die KI.
+  String get _scanStore => stores.length == 1 ? stores.single : '';
+
+  bool _waiting(String store) {
+    final failed = _failed[GroceryOffers.storeKey(store)];
+    return failed != null && _clock().difference(failed) < retryAfter;
+  }
+
+  /// Märkte, für die jetzt gesucht werden müsste (ohne die nach einem Fehlschlag wartenden).
+  List<String> get dueStores => [
+    for (final store in stores)
+      if (GroceryOffers.needsSearch(catalogs, store: store, now: _clock()) && !_waiting(store)) store,
+  ];
+
+  /// Sucht die Angebote der Lieblingsmärkte, wenn seit dem letzten Angebotswechsel noch nicht gesucht wurde
+  /// (`force`: sofort, alle Märkte). Läuft schon eine Suche, wartet der Aufruf auf sie. Fehler landen in [searchError],
+  /// die Rezeptideen gehen dann ohne die gesuchten Angebote weiter. Die KI-Stufe in den Einstellungen gilt: Beim
+  /// Öffnen (`automatic`) nur bei „Vollständig“, beim Erstellen der Rezepte (`user`) auch bei „Nur auf Anfrage“.
+  Future<void> refreshAuto(AIClient ai, {AITrigger trigger = AITrigger.automatic, bool force = false}) {
+    if (_searching case final running?) return running;
+    if (!force && !auto) return Future.value();
+    final due = force ? stores : dueStores;
+    if (due.isEmpty) return Future.value();
+    if (!ai.allows(GroceryOffers.searchTask, trigger: trigger)) {
+      if (force) {
+        searchError = ai.isConfigured
+            ? AIPolicy.blockedMessage(ai.settings().mode)
+            : AIClientError.notConfigured.message;
+        notifyListeners();
+      }
+      return Future.value();
+    }
+    return _searching = _search(ai, due, trigger).whenComplete(() => _searching = null);
+  }
+
+  Future<void> _search(AIClient ai, List<String> due, AITrigger trigger) async {
+    isSearching = true;
+    searchError = null;
+    notifyListeners();
+    try {
+      final created = _clock();
+      final today = _today;
+      final results = await Future.wait([
+        for (final store in due) _searchStore(ai, store, today: today, created: created, trigger: trigger),
+      ]);
+      final errors = <String>[];
+      for (final (index, result) in results.indexed) {
+        final key = GroceryOffers.storeKey(due[index]);
+        if (result.catalog case final catalog?) {
+          // Die neue Suche ersetzt die alte für diesen Markt; selbst eingelesene Prospekte bleiben.
+          catalogs = [
+            catalog,
+            ...catalogs.where((old) => !(old.source == OfferSource.web && GroceryOffers.storeKey(old.store) == key)),
+          ];
+          _failed.remove(key);
+        } else {
+          _failed[key] = created;
+          errors.add(result.failure ?? 'Für ${due[index]} wurden gerade keine Angebote gefunden.');
+        }
+      }
+      searchError = errors.isEmpty ? null : errors.join('\n');
+      unawaited(
+        _store.setString(
+          SettingsKeys.recipesOfferSearchFailed,
+          _failed.isEmpty
+              ? null
+              : jsonEncode({for (final MapEntry(:key, :value) in _failed.entries) key: value.toIso8601String()}),
+        ),
+      );
+      await _save();
+    } finally {
+      isSearching = false;
+      notifyListeners();
+    }
+  }
+
+  Future<({OfferCatalog? catalog, String? failure})> _searchStore(
+    AIClient ai,
+    String store, {
+    required CalendarDay today,
+    required DateTime created,
+    required AITrigger trigger,
+  }) async {
+    try {
+      final response = await ai.run(
+        GroceryOffers.searchTask,
+        input: GroceryOffers.searchInput(today: today, store: store),
+        trigger: trigger,
+      );
+      final catalog = GroceryOffers.catalog(
+        response.output,
+        today: today,
+        created: created,
+        source: OfferSource.web,
+        store: store,
+      );
+      return catalog == null || catalog.isExpired(today)
+          ? (catalog: null, failure: 'Für $store wurden gerade keine aktuellen Angebote gefunden.')
+          : (catalog: catalog, failure: null);
+    } on AIHttpError catch (error) {
+      return (catalog: null, failure: searchFailure(store, status: error.status, code: error.code) ?? error.message);
+    } on AIClientError catch (error) {
+      return (catalog: null, failure: error.message);
+    } on Object catch (error) {
+      return (catalog: null, failure: '$error');
+    }
+  }
+
+  /// Verständlicher Text für Fehler, die bei der Suche eine eigene Ursache haben.
+  @visibleForTesting
+  static String? searchFailure(String store, {required int status, required String? code}) => switch ((status, code)) {
+    // Ältere Worker kennen die Aufgabe nicht („Unbekannte Aufgabe“).
+    (400, _) =>
+      'Der KI-Worker kennt die automatische Suche noch nicht. Bitte den Worker aktualisieren (ab Version 0.8.0).',
+    (502, 'ai_invalid') => 'Für $store wurden gerade keine aktuellen Angebote gefunden.',
+    (502, 'ai_unavailable') =>
+      'Die automatische Suche braucht Google Gemini im KI-Worker (nicht mit „Datenschutz zuerst“). Den Prospekt '
+          'kannst du auch selbst hinzufügen.',
+    _ => null,
+  };
 
   void setUse(bool value) {
     use = value;
@@ -156,7 +328,7 @@ final class OfferController extends ChangeNotifier {
     try {
       final today = _today;
       final created = _clock();
-      final input = GroceryOffers.scanInput(today: today, store: store, text: text);
+      final input = GroceryOffers.scanInput(today: today, store: _scanStore, text: text);
       final results = await Future.wait([
         for (final batch in batches) _request(ai, input: input, images: batch, source: source, created: created),
       ]);
@@ -199,7 +371,7 @@ final class OfferController extends ChangeNotifier {
           today: _today,
           created: created,
           source: source,
-          store: store,
+          store: _scanStore,
         );
         return catalog == null
             ? (catalog: null, failure: 'Im Prospekt wurden keine Lebensmittel-Angebote gefunden.')
@@ -219,16 +391,16 @@ final class OfferController extends ChangeNotifier {
     return (catalog: null, failure: AIErrorText.message(status: 502, code: null, detail: ''));
   }
 
-  static String _storeKey(String store) => FoodSearch.normalized(store).replaceAll(RegExp('[^a-z0-9]'), '');
-
   /// Neuer Prospekt oder – gleicher Markt, überschneidende Gültigkeit – Ergänzung eines vorhandenen.
   OfferCatalog _add(OfferCatalog scanned) {
-    final key = _storeKey(scanned.store);
+    final key = GroceryOffers.storeKey(scanned.store);
     final index = key.isEmpty
         ? -1
         : catalogs.indexWhere(
             (catalog) =>
-                _storeKey(catalog.store) == key &&
+                GroceryOffers.storeKey(catalog.store) == key &&
+                // Die automatische Suche bleibt getrennt: Sie wird beim nächsten Wechsel ganz ersetzt.
+                catalog.source != OfferSource.web &&
                 catalog.overlaps(scanned.validFrom, scanned.validTo) &&
                 !catalog.isExpired(_today),
           );

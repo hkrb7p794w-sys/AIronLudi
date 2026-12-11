@@ -51,8 +51,15 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   void initState() {
     super.initState();
     unawaited(_controller.load());
-    unawaited(_offers.load());
+    unawaited(_loadOffers());
     unawaited(_reload());
+  }
+
+  /// Gespeicherte Angebote laden und, wenn ein Angebotswechsel war, die der Lieblingsmärkte suchen (beim Öffnen nur
+  /// bei KI-Stufe „Vollständig“; sonst beim Erstellen der Rezepte).
+  Future<void> _loadOffers() async {
+    await _offers.load();
+    if (mounted) await _offers.refreshAuto(ref.read(aiClientProvider));
   }
 
   @override
@@ -90,17 +97,22 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Future<void> _generate({bool missingOnly = false}) {
     final settings = ref.read(coachSettingsProvider);
+    final ai = ref.read(aiClientProvider);
     return _controller.generate(
-      ai: ref.read(aiClientProvider),
+      ai: ai,
       settings: settings,
       favorites: [for (final food in _foods.take(15)) food.name],
       missingOnly: _lastMissingOnly = missingOnly,
-      offers: _offers.forRecipes(
-        from: _controller.start,
-        to: _controller.start.adding(_controller.length - 1),
-        diet: settings.nutrition.diet,
-        allergens: settings.recipes.allergens,
-      ),
+      // Angebote der Lieblingsmärkte vorher suchen, falls noch nicht geschehen (angetippt: auch bei „Nur auf Anfrage“).
+      loadOffers: () async {
+        if (_offers.use) await _offers.refreshAuto(ai, trigger: AITrigger.user);
+        return _offers.forRecipes(
+          from: _controller.start,
+          to: _controller.start.adding(_controller.length - 1),
+          diet: settings.nutrition.diet,
+          allergens: settings.recipes.allergens,
+        );
+      },
     );
   }
 
@@ -174,9 +186,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ),
               OfferSummarySection(
                 controller: _offers,
-                onOpen: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => OfferScreen(controller: _offers))),
+                onOpen: () async {
+                  await Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => OfferScreen(controller: _offers)));
+                  // Neu eingetragene Märkte gleich suchen (nach der KI-Stufe, wie beim Öffnen).
+                  if (mounted) unawaited(_offers.refreshAuto(ref.read(aiClientProvider)));
+                },
               ),
               FormSection(
                 children: [

@@ -19,6 +19,7 @@ const workerTasks = [
   'weekly_recipes',
   'pantry_recipes',
   'offer_scan',
+  'offer_search',
   'cook_plan',
 ];
 

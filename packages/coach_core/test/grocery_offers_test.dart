@@ -419,4 +419,98 @@ void main() {
       expect(GroceryOffers.matchedIngredients(plan, offers), 2);
     });
   });
+
+  group('Automatisch suchen', () {
+    OfferCatalog searched({String store = 'Lidl', DateTime? at, CalendarDay? to}) => OfferCatalog(
+      store: store,
+      validFrom: CalendarDay.fromDate(at ?? created),
+      validTo: to ?? CalendarDay.fromDate(at ?? created).adding(5),
+      created: at ?? created,
+      source: OfferSource.web,
+      offers: [offer('Lachsfilet', price: 3.99)],
+      searchQueries: const ['Lidl Angebote diese Woche'],
+    );
+
+    test('Märkte aus der Eingabe: getrennt, ohne doppelte, höchstens drei', () {
+      expect(GroceryOffers.storeList('Lidl, Edeka'), ['Lidl', 'Edeka']);
+      expect(GroceryOffers.storeList('Lidl und Aldi Süd'), ['Lidl', 'Aldi Süd']);
+      expect(GroceryOffers.storeList('Rewe / Penny; Netto & Kaufland'), ['Rewe', 'Penny', 'Netto']);
+      expect(GroceryOffers.storeList('Edeka Südwest'), ['Edeka Südwest']);
+      expect(GroceryOffers.storeList('LIDL, lidl , Lidl'), ['LIDL']);
+      expect(GroceryOffers.storeList('  '), isEmpty);
+      expect(GroceryOffers.storeKey(' Netto Marken-Discount'), 'nettomarkendiscount');
+    });
+
+    test('Angebotswechsel montags und donnerstags', () {
+      // 11.12.2026 ist ein Freitag.
+      expect(GroceryOffers.lastOfferChange(today), const CalendarDay(2026, 12, 10));
+      expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 10)), const CalendarDay(2026, 12, 10));
+      expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 9)), const CalendarDay(2026, 12, 7));
+      expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 7)), const CalendarDay(2026, 12, 7));
+      expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 13)), const CalendarDay(2026, 12, 10));
+    });
+
+    test('neu suchen ohne gültige Suche seit dem letzten Wechsel', () {
+      final now = DateTime(2026, 12, 11, 18);
+      expect(GroceryOffers.needsSearch(const [], store: 'Lidl', now: now), isTrue);
+      expect(GroceryOffers.needsSearch([searched()], store: 'Lidl', now: now), isFalse);
+      expect(GroceryOffers.needsSearch([searched()], store: ' lidl', now: now), isFalse);
+      expect(GroceryOffers.needsSearch([searched()], store: 'Edeka', now: now), isTrue);
+      // Vor dem Donnerstag gesucht: neue Angebote seit Donnerstag.
+      expect(
+        GroceryOffers.needsSearch(
+          [searched(at: DateTime.utc(2026, 12, 9, 9))],
+          store: 'Lidl',
+          now: now,
+        ),
+        isTrue,
+      );
+      // Abgelaufen.
+      expect(
+        GroceryOffers.needsSearch(
+          [searched(to: const CalendarDay(2026, 12, 10))],
+          store: 'Lidl',
+          now: now,
+        ),
+        isTrue,
+      );
+      // Ein selbst eingelesener Prospekt ersetzt die Suche nicht.
+      expect(
+        GroceryOffers.needsSearch(
+          [
+            catalogOf([offer('Butter')]),
+          ],
+          store: 'Lidl',
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(GroceryOffers.needsSearch(const [], store: '  ', now: now), isFalse);
+    });
+
+    test('Eingabe und Suchvorschläge', () {
+      expect(GroceryOffers.searchInput(today: today, store: ' Lidl '), {'heute': '2026-12-11', 'markt': 'Lidl'});
+      expect(GroceryOffers.searchUrl('Lidl Angebote KW 51'), 'https://www.google.com/search?q=Lidl+Angebote+KW+51');
+      final catalog = GroceryOffers.catalog(
+        const JsonValue({
+          'markt': 'Lidl',
+          'angebote': [
+            {'name': 'Lachsfilet', 'preis': 3.99},
+          ],
+          'suchanfragen': ['Lidl Angebote diese Woche', '', 'Lidl Prospekt KW 51', 'a', 'b', 'c', 'd'],
+        }),
+        today: today,
+        created: created,
+        source: OfferSource.web,
+        store: 'Lidl',
+      )!;
+      expect(catalog.searchQueries, ['Lidl Angebote diese Woche', 'Lidl Prospekt KW 51', 'a', 'b', 'c']);
+      expect(catalog.source.label, 'automatisch');
+      final decoded = OfferCatalog.fromJson(catalog.toJson())!;
+      expect(decoded, catalog);
+      expect(decoded.searchQueries, hasLength(5));
+      // Ältere gespeicherte Prospekte ohne Suchanfragen bleiben lesbar.
+      expect(OfferCatalog.fromJson(catalogOf([offer('Butter')]).toJson())!.searchQueries, isEmpty);
+    });
+  });
 }

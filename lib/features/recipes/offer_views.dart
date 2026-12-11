@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/nutrition/meal_photo.dart';
 import '../../services/providers.dart';
@@ -38,7 +40,7 @@ Future<Uint8List?> pickOfferPdf() async {
   return path == null ? null : File(path).readAsBytes();
 }
 
-/// Kurzfassung für die Rezeptideen: Prospekt hinzufügen bzw. gültige Angebote und der Schalter „berücksichtigen“.
+/// Kurzfassung für die Rezeptideen: Lieblingsmarkt eintragen bzw. gültige Angebote und der Schalter „berücksichtigen“.
 class OfferSummarySection extends StatelessWidget {
   const OfferSummarySection({super.key, required this.controller, required this.onOpen});
 
@@ -48,24 +50,37 @@ class OfferSummarySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = controller.current;
+    final stores = controller.stores;
     final count = current.fold(0, (sum, catalog) => sum + catalog.offers.length);
+    final String? subtitle;
+    if (controller.isSearching) {
+      subtitle = 'Angebote werden gesucht …';
+    } else if (current.isNotEmpty) {
+      subtitle =
+          '$count ${count == 1 ? 'Angebot' : 'Angebote'} · ${current.map(GroceryOffers.validUntil).toSet().join(', ')}';
+    } else if (stores.isEmpty) {
+      subtitle = 'Die Angebote kommen dann jede Woche von selbst';
+    } else {
+      subtitle = controller.auto ? 'Angebote werden beim Erstellen gesucht' : 'Prospekt hinzufügen';
+    }
     return FormSection(
       header: 'Angebote der Woche',
       footer: current.isEmpty
-          ? 'Prospekt deines Supermarkts als Foto, Screenshot, PDF oder Text – die Rezeptideen bauen dann auf den '
-                'Angeboten auf, die Einkaufsliste zeigt die Preise.'
+          ? 'Trag deinen Supermarkt ein: Die App sucht seine Angebote jede Woche selbst, die Rezeptideen bauen darauf '
+                'auf und die Einkaufsliste zeigt die Preise.'
           : 'Die Rezeptideen nutzen bevorzugt Angebote, die zu Ernährungsweise und Allergenen passen. Die Tagesziele '
                 'gehen vor.',
       children: [
         ListTile(
           leading: const Icon(Icons.local_offer_outlined),
-          title: Text(current.isEmpty ? 'Prospekt hinzufügen' : GroceryOffers.stores(current)),
-          subtitle: current.isEmpty
-              ? null
-              : Text(
-                  '$count ${count == 1 ? 'Angebot' : 'Angebote'} · '
-                  '${current.map(GroceryOffers.validUntil).toSet().join(', ')}',
-                ),
+          title: Text(
+            current.isNotEmpty
+                ? GroceryOffers.stores(current)
+                : stores.isEmpty
+                ? 'Lieblingsmarkt eintragen'
+                : stores.join(', '),
+          ),
+          subtitle: Text(subtitle),
           trailing: const DisclosureChevron(),
           onTap: onOpen,
         ),
@@ -80,8 +95,14 @@ class OfferSummarySection extends StatelessWidget {
   }
 }
 
-/// Angebote der Woche: Prospekt einlesen (Fotos/Screenshots, Kamera, PDF, Text), gelesene Angebote prüfen und falsch
-/// gelesene entfernen. Die KI liest ab, die App prüft Preise, Gültigkeit, Ernährungsweise und Allergene.
+/// Suchvorschlag in der Google-Suche öffnen.
+Future<void> openOfferSearch(String query) async {
+  await launchUrl(Uri.parse(GroceryOffers.searchUrl(query)), mode: LaunchMode.externalApplication);
+}
+
+/// Angebote der Woche: Lieblingsmärkte eintragen (die KI sucht ihre Angebote selbst), zusätzlich Prospekte einlesen
+/// (Fotos/Screenshots, Kamera, PDF, Text), Angebote prüfen und falsch gelesene entfernen. Die KI sucht bzw. liest ab,
+/// die App prüft Preise, Gültigkeit, Ernährungsweise und Allergene.
 class OfferScreen extends ConsumerStatefulWidget {
   const OfferScreen({
     super.key,
@@ -89,12 +110,14 @@ class OfferScreen extends ConsumerStatefulWidget {
     this.pickPages = pickOfferPages,
     this.takePage = takeOfferPage,
     this.pickPdf = pickOfferPdf,
+    this.openSearch = openOfferSearch,
   });
 
   final OfferController controller;
   final Future<List<Uint8List>> Function() pickPages;
   final Future<List<Uint8List>> Function() takePage;
   final Future<Uint8List?> Function() pickPdf;
+  final Future<void> Function(String query) openSearch;
 
   @override
   ConsumerState<OfferScreen> createState() => _OfferScreenState();
@@ -142,6 +165,12 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
     await _run(() => widget.controller.scanPdf(ai, data));
   }
 
+  /// Angebote der eingetragenen Märkte suchen (`force`: auch, wenn schon gesucht wurde).
+  Future<void> _search({bool force = false}) async {
+    FocusScope.of(context).unfocus();
+    await widget.controller.refreshAuto(ref.read(aiClientProvider), trigger: AITrigger.user, force: force);
+  }
+
   Future<void> _text() async {
     final text = await showDialog<String>(context: context, builder: (_) => const _OfferTextDialog());
     if (text == null || text.trim().isEmpty || !mounted) return;
@@ -157,7 +186,11 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
     final allergens = settings.recipes.allergens;
     final current = controller.current;
     final muted = AppColors.muted(context);
-    final busy = controller.isWorking;
+    final busy = controller.isWorking || controller.isSearching;
+    final lastSearch = current
+        .where((catalog) => catalog.source == OfferSource.web)
+        .map((catalog) => catalog.created)
+        .maxOrNull;
     return Scaffold(
       appBar: AppBar(title: const Text('Angebote der Woche')),
       body: Stack(
@@ -166,21 +199,54 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               FormSection(
-                header: 'Prospekt hinzufügen',
+                header: 'Automatisch',
                 footer:
-                    'Bis zu ${GroceryOffers.maxImages} Seiten auf einmal; weitere Seiten einfach danach hinzufügen – '
-                    'gleicher Markt wird zusammengeführt. PDF bis ${GroceryOffers.maxPdfBytes ~/ (1024 * 1024)} MB. '
-                    'Die KI liest die Angebote ab; kurz prüfen und Falsches entfernen.',
+                    'Die KI sucht die Angebote deiner Märkte mit der Google-Suche, nach jedem Angebotswechsel '
+                    '(montags und donnerstags) neu. Bis zu ${GroceryOffers.maxStores} Märkte, durch Komma getrennt. '
+                    'Preise können abweichen; Falsches einfach entfernen.',
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: TextField(
                       controller: _store,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: 'Markt, z. B. Lidl, Edeka oder Rewe'),
-                      onChanged: controller.setStore,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration(labelText: 'Deine Märkte, z. B. Lidl, Edeka'),
+                      onChanged: (value) {
+                        controller.setStore(value);
+                        setState(() {});
+                      },
+                      onSubmitted: (_) => unawaited(_search()),
                     ),
                   ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Angebote automatisch suchen'),
+                    value: controller.auto,
+                    onChanged: controller.setAuto,
+                  ),
+                  ListTile(
+                    enabled: !busy && controller.stores.isNotEmpty,
+                    leading: const Icon(Icons.travel_explore),
+                    title: const Text('Jetzt suchen'),
+                    subtitle: lastSearch == null ? null : Text('Zuletzt gesucht: ${_formatTime(lastSearch)}'),
+                    onTap: () => unawaited(_search(force: true)),
+                  ),
+                  if (controller.searchError case final error?)
+                    ErrorNotice(
+                      title: 'Angebote nicht gefunden',
+                      message: error,
+                      busy: busy,
+                      onRetry: () => unawaited(_search(force: true)),
+                    ),
+                ],
+              ),
+              FormSection(
+                header: 'Prospekt selbst hinzufügen',
+                footer:
+                    'Bis zu ${GroceryOffers.maxImages} Seiten auf einmal; weitere Seiten einfach danach hinzufügen – '
+                    'gleicher Markt wird zusammengeführt. PDF bis ${GroceryOffers.maxPdfBytes ~/ (1024 * 1024)} MB. '
+                    'Die KI liest die Angebote ab; kurz prüfen und Falsches entfernen.',
+                children: [
                   ListTile(
                     enabled: !busy,
                     leading: const Icon(Icons.photo_library_outlined),
@@ -224,8 +290,9 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
                 Padding(
                   padding: const EdgeInsets.all(LiquidSpacing.page),
                   child: Text(
-                    'Noch keine Angebote. Am schnellsten: Screenshots der Prospektseiten in der App deines Markts '
-                    'machen und oben „Fotos oder Screenshots wählen“.',
+                    controller.stores.isEmpty
+                        ? 'Noch keine Angebote. Trag oben deinen Markt ein – die Angebote kommen dann von selbst.'
+                        : 'Noch keine Angebote. Tippe auf „Jetzt suchen“ oder füge einen Prospekt hinzu.',
                     textAlign: TextAlign.center,
                     style: AppText.footnote(context).copyWith(color: muted),
                   ),
@@ -237,6 +304,7 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
                   allergens: allergens,
                   onRemoveOffer: (offer) => unawaited(controller.removeOffer(catalog.id, offer.id)),
                   onRemove: () => unawaited(controller.removeCatalog(catalog.id)),
+                  onSearch: (query) => unawaited(widget.openSearch(query)),
                 ),
             ],
           ),
@@ -254,7 +322,9 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
                         child: Semantics(
                           liveRegion: true,
                           child: Text(
-                            ['Prospekt wird gelesen …', ?controller.progress].join('\n'),
+                            controller.isSearching
+                                ? 'Angebote werden gesucht …'
+                                : ['Prospekt wird gelesen …', ?controller.progress].join('\n'),
                             style: TextStyle(color: muted),
                           ),
                         ),
@@ -270,6 +340,15 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
   }
 }
 
+/// „heute 9:05“ bzw. „10.12. 18:30“.
+String _formatTime(DateTime time) {
+  final local = time.toLocal();
+  final now = DateTime.now();
+  final clock = '${local.hour}:${local.minute.toString().padLeft(2, '0')}';
+  final sameDay = local.year == now.year && local.month == now.month && local.day == now.day;
+  return sameDay ? 'heute $clock' : '${GermanFormat.date(CalendarDay.fromDate(local)).substring(0, 6)} $clock';
+}
+
 class _CatalogSection extends StatelessWidget {
   const _CatalogSection({
     required this.catalog,
@@ -277,6 +356,7 @@ class _CatalogSection extends StatelessWidget {
     required this.allergens,
     required this.onRemoveOffer,
     required this.onRemove,
+    required this.onSearch,
   });
 
   final OfferCatalog catalog;
@@ -284,6 +364,7 @@ class _CatalogSection extends StatelessWidget {
   final Set<Allergen> allergens;
   final void Function(GroceryOffer offer) onRemoveOffer;
   final VoidCallback onRemove;
+  final void Function(String query) onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -291,10 +372,12 @@ class _CatalogSection extends StatelessWidget {
     final unsuitable = catalog.offers
         .where((offer) => !GroceryOffers.suits(offer, diet: diet, allergens: allergens))
         .length;
+    final web = catalog.source == OfferSource.web;
     return FormSection(
       header: '${catalog.title} · ${GroceryOffers.validUntil(catalog)}',
       footer: [
-        '${catalog.offers.length} ${catalog.offers.length == 1 ? 'Angebot' : 'Angebote'} aus ${catalog.source.label}, '
+        '${catalog.offers.length} ${catalog.offers.length == 1 ? 'Angebot' : 'Angebote'} '
+            '${web ? 'automatisch gefunden' : 'aus ${catalog.source.label}'}, '
             'gültig ${GermanFormat.date(catalog.validFrom).substring(0, 6)}–${GermanFormat.date(catalog.validTo).substring(0, 6)}.',
         if (unsuitable > 0)
           '$unsuitable ${unsuitable == 1 ? 'passt' : 'passen'} nicht zu Ernährungsweise oder Allergenen und '
@@ -318,9 +401,36 @@ class _CatalogSection extends StatelessWidget {
               ),
             );
           }(),
+        // Suchvorschläge der Google-Suche (Bedingung für Antworten mit der Google-Suche; docs/decisions.md).
+        if (catalog.searchQueries.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text('Gefunden mit der Google-Suche', style: AppText.footnote(context).copyWith(color: muted)),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final query in catalog.searchQueries)
+                      ActionChip(
+                        avatar: const Icon(Icons.search, size: 18),
+                        label: Text(query),
+                        tooltip: '„$query“ in der Google-Suche öffnen',
+                        onPressed: () => onSearch(query),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ListTile(
           leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-          title: Text('Prospekt entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+          title: Text(
+            web ? 'Angebote entfernen' : 'Prospekt entfernen',
+            style: TextStyle(color: AppColors.of(context).alert),
+          ),
           onTap: onRemove,
         ),
       ],

@@ -133,6 +133,9 @@ final class RecipeController extends ChangeNotifier {
     required List<String> favorites,
     bool missingOnly = false,
     List<StoreOffer> offers = const [],
+
+    /// Statt [offers]: erst laden, wenn die Anfrage startet (automatische Angebotssuche mit Fortschrittsanzeige).
+    Future<List<StoreOffer>> Function()? loadOffers,
   }) async {
     if (!ai.isConfigured) {
       errorMessage = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
@@ -143,6 +146,13 @@ final class RecipeController extends ChangeNotifier {
     if (isWorking || wanted.isEmpty) return;
     isWorking = true;
     notifyListeners();
+    if (loadOffers != null) {
+      try {
+        offers = await loadOffers();
+      } on Object {
+        // Ohne Angebote weiter; die Rezepte gehen vor.
+      }
+    }
     final now = _clock();
     final offerLines = GroceryOffers.recipeLines(offers);
     try {

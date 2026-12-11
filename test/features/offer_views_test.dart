@@ -25,7 +25,8 @@ void main() {
   tearDown(() => folder.deleteSync(recursive: true));
 
   Future<ProviderContainer> start(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1170, 3600);
+    // Hoch genug, dass Suche, Prospekt und Angebote ohne Scrollen sichtbar sind.
+    tester.view.physicalSize = const Size(1170, 6000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
@@ -56,14 +57,68 @@ void main() {
     );
   }
 
-  testWidgets('Rezeptideen: Prospekt hinzufügen öffnet die Angebote; ohne Worker ein Hinweis', (tester) async {
+  testWidgets('Rezeptideen: Lieblingsmarkt eintragen, „Jetzt suchen“; ohne Worker ein Hinweis', (tester) async {
     await start(tester);
     await push(tester, const RecipesScreen());
     expect(find.text('ANGEBOTE DER WOCHE'), findsOneWidget);
-    await tester.tap(find.text('Prospekt hinzufügen'));
+    expect(find.text('Die Angebote kommen dann jede Woche von selbst'), findsOneWidget);
+    await tester.tap(find.text('Lieblingsmarkt eintragen'));
     await tester.pumpAndSettle();
     expect(find.byType(OfferScreen), findsOneWidget);
-    expect(find.textContaining('Noch keine Angebote'), findsOneWidget);
+    expect(find.text('AUTOMATISCH'), findsOneWidget);
+    expect(find.text('PROSPEKT SELBST HINZUFÜGEN'), findsOneWidget);
+    expect(find.textContaining('Trag oben deinen Markt ein'), findsOneWidget);
+    ListTile searchTile() => tester.widget<ListTile>(find.widgetWithText(ListTile, 'Jetzt suchen'));
+    expect(searchTile().enabled, isFalse);
+
+    await tester.enterText(find.byType(TextField), 'Lidl, Edeka');
+    await tester.pumpAndSettle();
+    expect(searchTile().enabled, isTrue);
+    expect(find.textContaining('Tippe auf „Jetzt suchen“'), findsOneWidget);
+    await tester.tap(find.text('Jetzt suchen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('Angebote nicht gefunden'), findsOneWidget);
+    expect(find.textContaining('KI-Worker ist nicht eingerichtet'), findsOneWidget);
+
+    // Zurück in den Rezeptideen: die eingetragenen Märkte.
+    Navigator.of(tester.element(find.byType(OfferScreen))).pop();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('Lidl, Edeka'), findsOneWidget);
+    expect(find.text('Angebote werden beim Erstellen gesucht'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Automatisch gefundene Angebote mit Suchvorschlägen der Google-Suche', (tester) async {
+    final container = await start(tester);
+    final today = CalendarDay.today();
+    final controller = OfferController(store: container.read(settingsStoreProvider), folder: () async => folder)
+      ..setStore('Lidl')
+      ..catalogs = [
+        OfferCatalog(
+          store: 'Lidl',
+          validFrom: today,
+          validTo: today.adding(3),
+          created: DateTime.now(),
+          source: OfferSource.web,
+          offers: [GroceryOffer(name: 'Lachsfilet', price: 3.99, group: 'fisch')],
+          searchQueries: const ['Lidl Angebote diese Woche'],
+        ),
+      ];
+    final opened = <String>[];
+    await push(tester, OfferScreen(controller: controller, openSearch: (query) async => opened.add(query)));
+    expect(find.textContaining('automatisch gefunden'), findsOneWidget);
+    expect(find.textContaining('Zuletzt gesucht: heute'), findsOneWidget);
+    expect(find.text('Gefunden mit der Google-Suche'), findsOneWidget);
+    await tester.tap(find.text('Lidl Angebote diese Woche'));
+    await tester.pumpAndSettle();
+    expect(opened, ['Lidl Angebote diese Woche']);
+
+    await tester.tap(find.text('Angebote entfernen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(controller.current, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

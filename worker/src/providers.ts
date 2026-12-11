@@ -30,6 +30,8 @@ export interface ProviderDefinition {
   vision: boolean;
   /** PDFs (Prospekt) als Anhang möglich. */
   pdf?: boolean;
+  /** Websuche möglich (Gemini: Google-Suche). */
+  search?: boolean;
   /** Listenpreis in US-Dollar je Million Tokens (Eingabe, Ausgabe) – Schätzung, falls bezahlt würde. */
   pricePerMillion(model: string): [number, number];
   run(request: GenerateRequest, env: Env, deps: Deps): Promise<GenerateResult>;
@@ -55,6 +57,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     usesInputsForTraining: true,
     vision: true,
     pdf: true,
+    search: true,
     // Im kostenlosen Kontingent 0 €; Listenpreis grob wie Gemini Flash.
     pricePerMillion: () => [0.3, 2.5],
     run: generateWithGemini,
@@ -148,6 +151,8 @@ export const TASK_ROUTES: Record<string, ProviderId[]> = {
   pantry_recipes: ["gemini", "github", "mistral", "groq", "workers_ai"],
   // Prospekt: Bilder und PDF liest Gemini am besten; eingefügter Text geht auch an Cerebras.
   offer_scan: ["gemini", "github", "mistral", "cerebras", "groq", "workers_ai"],
+  // Angebote im Web suchen: nur Gemini hat eine Suche (Google), die übrigen fallen beim Filtern weg.
+  offer_search: ["gemini"],
   coach_chat: ["gemini", "cerebras", "github", "mistral", "groq", "workers_ai"],
   ai_insights: ["gemini", "cerebras", "github", "mistral", "groq", "workers_ai"],
   daily_note: ["gemini", "cerebras", "github", "mistral", "groq", "workers_ai"],
@@ -191,7 +196,7 @@ export function parsePreference(value: unknown): Preference {
  *   (Gemini, Cerebras, Groq, GitHub Models, Workers AI, Mistral, eigener Server).
  * - `privat`: nur Anbieter, die Eingaben nicht zum Training nutzen (eigener Server zuerst).
  * - ein Anbieter: dieser zuerst, danach die übrigen wie bei `auto` (bzw. `privat`, wenn er privat ist).
- * Bilder nur an Anbieter mit Bild-Eingabe, PDFs nur an Anbieter, die PDFs lesen.
+ * Bilder nur an Anbieter mit Bild-Eingabe, PDFs nur an Anbieter, die PDFs lesen, Websuche nur an Anbieter mit Suche.
  */
 export function providerOrder(
   env: Env,
@@ -199,6 +204,7 @@ export function providerOrder(
   hasImages = false,
   task?: string,
   hasPdf = false,
+  needsSearch = false,
 ): ProviderDefinition[] {
   const configured = [...taskRoute(env, task), ...idList(env.AI_PROVIDER_ORDER)];
   const byId = new Map(PROVIDERS.map((provider) => [provider.id, provider]));
@@ -219,6 +225,7 @@ export function providerOrder(
   if (privateOnly) ordered = ordered.filter((provider) => !provider.usesInputsForTraining);
   if (hasImages) ordered = ordered.filter((provider) => provider.vision);
   if (hasPdf) ordered = ordered.filter((provider) => provider.pdf === true);
+  if (needsSearch) ordered = ordered.filter((provider) => provider.search === true);
   return ordered;
 }
 

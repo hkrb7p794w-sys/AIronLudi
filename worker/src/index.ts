@@ -41,6 +41,7 @@ import {
 import { authenticate, bearerToken, guestToken, newGuestID, principalKey, tokensMatch } from "./auth";
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
+import { GroundingError } from "./grounding";
 import { handleLeague, type LeagueStore } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
@@ -49,7 +50,7 @@ import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
-import { type Deps, defaultDeps, type Env, type ImageInput, PDF_TYPE } from "./types";
+import { type Deps, defaultDeps, type Env, type GenerateResult, type ImageInput, PDF_TYPE } from "./types";
 import {
   checkQuota,
   nextReset,
@@ -313,6 +314,7 @@ export async function handle(
     return json(400, { error: "Diese Aufgabe nimmt keine Bilder an" });
 
   // Eigener Claude-Key der Person (anthropic.ts): nur für diese Anfrage, ohne Tageslimit und ohne Ausweichen.
+  // Aufgaben mit Websuche laufen immer über die Anbieter des Workers (Claude sucht hier nicht).
   let ownKey: OwnKey | undefined;
   try {
     ownKey = parseOwnKey(body.ownKey);
@@ -320,7 +322,8 @@ export async function handle(
     if (error instanceof OwnKeyError) return json(error.status, { error: error.message, code: error.code });
     throw error;
   }
-  if (ownKey) return generateOwnKey(ownKey, body, task, input as Record<string, unknown>, images, deps);
+  if (ownKey && !task.search)
+    return generateOwnKey(ownKey, body, task, input as Record<string, unknown>, images, deps);
 
   // Tageslimit je Person (Gäste); der Verbindungstest „ping“ zählt nicht.
   const usageStore = env.LEAGUE as unknown as UsageStore | undefined;
@@ -351,6 +354,7 @@ export async function handle(
         lowThinking: task.lowThinking,
         deadline: deps.now() + AI_DEADLINE_MS,
         task: String(body.task),
+        ...(task.search ? { search: true } : {}),
       },
       env,
       deps,
@@ -397,16 +401,30 @@ export async function handle(
   }
 }
 
-/** Prüft eine Modellantwort: JSON lesen und, wo vorgesehen, gegen die Anfrage belegen (grounding.ts). */
+/** Höchstens so viele Suchanfragen gehen als Suchvorschläge an die App. */
+export const MAX_SEARCH_QUERIES = 5;
+
+/**
+ * Prüft eine Modellantwort: JSON lesen und, wo vorgesehen, gegen die Anfrage belegen (grounding.ts). Aufgaben mit
+ * Websuche: ohne gestellte Suchanfrage hat das Modell aus dem Gedächtnis geantwortet – unbrauchbar für aktuelle
+ * Angebote. Die Suchanfragen gehen als `suchanfragen` mit (Suchvorschläge, Bedingung der Google-Suche).
+ */
 function acceptFor(
   task: TaskDefinition,
   system: string | undefined,
   prompt: string,
   input: Record<string, unknown>,
-): (text: string) => unknown {
-  return (text) => {
+): (text: string, result?: GenerateResult) => unknown {
+  return (text, result) => {
     const output: unknown = task.json ? parseJsonOutput(text) : text;
-    return task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+    const grounded = task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+    if (!task.search) return grounded;
+    const queries = result?.searchQueries ?? [];
+    if (queries.length === 0) throw new GroundingError("ohne Websuche beantwortet");
+    return {
+      ...(typeof grounded === "object" && grounded !== null ? grounded : {}),
+      suchanfragen: queries.slice(0, MAX_SEARCH_QUERIES).map((query) => query.slice(0, 120)),
+    };
   };
 }
 

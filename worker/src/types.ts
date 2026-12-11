@@ -83,6 +83,8 @@ export interface GenerateRequest {
   deadline?: number;
   /** Aufgabe (z. B. `meal_analyze`): bestimmt die Reihenfolge der Anbieter. */
   task?: string;
+  /** Websuche nötig (aktuelle Angebote): nur Anbieter mit Suche, z. B. Gemini mit der Google-Suche. */
+  search?: boolean;
 }
 
 export type ProviderId =
@@ -107,6 +109,9 @@ export interface GenerateResult {
   model: string;
   provider: ProviderId;
   usage?: Usage;
+  /** Nur bei `search`: Suchanfragen, die das Modell gestellt hat, und Zahl der gefundenen Webseiten. */
+  searchQueries?: string[];
+  searchSources?: number;
 }
 
 /** Abhängigkeiten, die Tests ersetzen. */

@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { anthropicBody } from "../src/anthropic";
 import { handle } from "../src/index";
-import { checkOfferScan, MAX_OFFERS, offerScanPrompt } from "../src/offers";
+import {
+  checkOfferScan,
+  checkOfferSearch,
+  MAX_OFFERS,
+  MAX_SEARCH_OFFERS,
+  offerScanPrompt,
+  offerSearchPrompt,
+} from "../src/offers";
 import { providerOrder, TASK_ROUTES } from "../src/providers";
 import { weeklyRecipesPrompt } from "../src/recipes";
 import { findTask } from "../src/tasks";
 import type { GenerateRequest } from "../src/types";
-import { env, fakeDeps, geminiText } from "./helpers";
+import { env, fakeDeps, geminiText, jsonResponse } from "./helpers";
 
 const scan = {
   markt: "Lidl",
@@ -148,5 +155,124 @@ describe("weekly_recipes mit Angeboten", () => {
     });
     expect(prompt).toContain("Angebot Nr. 39");
     expect(prompt).not.toContain("Angebot Nr. 40");
+  });
+});
+
+/** Gemini-Antwort mit Google-Suche: Text plus `groundingMetadata`. */
+const geminiSearched = (text: string, queries: string[] = ["Lidl Angebote diese Woche"]) =>
+  jsonResponse(200, {
+    candidates: [
+      {
+        content: { parts: [{ text }] },
+        finishReason: "STOP",
+        groundingMetadata: {
+          webSearchQueries: queries,
+          groundingChunks: [{ web: { uri: "https://example.org/a", title: "a" } }],
+        },
+      },
+    ],
+  });
+
+describe("offer_search", () => {
+  it("sucht mit der Google-Suche, erfindet nichts und markiert den Markt", () => {
+    const prompt = offerSearchPrompt({ heute: "2026-12-11", markt: "Edeka Südwest" });
+    expect(prompt).toContain("Google-Suche");
+    expect(prompt).toContain("Markt laut Person: <nutzertext>Edeka Südwest</nutzertext>");
+    expect(prompt).toContain("Heute ist 2026-12-11.");
+    expect(prompt).toContain("Erfinde nichts");
+    expect(prompt).toContain("Ältere Wochen");
+    expect(prompt).toContain("Nur Lebensmittel");
+  });
+
+  it("ist registriert: ohne Bilder, nur Anbieter mit Suche", () => {
+    const task = findTask("offer_search");
+    expect(task?.search).toBe(true);
+    expect(task?.allowImages).toBe(false);
+    expect(findTask("offer_scan")?.search).toBeFalsy();
+    const withAll = { ...env, MISTRAL_API_KEY: "m", CEREBRAS_API_KEY: "c" };
+    const ids = (preference: "auto" | "privat" | "cerebras") =>
+      providerOrder(withAll, preference, false, "offer_search", false, true).map((provider) => provider.id);
+    expect(ids("auto")).toEqual(["gemini"]);
+    expect(ids("cerebras")).toEqual([]);
+    expect(ids("privat")).toEqual([]);
+    expect(TASK_ROUTES.offer_search).toEqual(["gemini"]);
+  });
+
+  it("begrenzt die Liste", () => {
+    const many = { angebote: Array.from({ length: 120 }, (_, i) => ({ name: `Angebot ${i}` })) };
+    expect((checkOfferSearch(many) as { angebote: unknown[] }).angebote).toHaveLength(MAX_SEARCH_OFFERS);
+    expect(() => checkOfferSearch({ angebote: [] })).toThrow("keine Angebote");
+  });
+
+  it("schaltet die Google-Suche ein und gibt die Suchanfragen mit", async () => {
+    const queries = ["Lidl Angebote 14.12.2026", "Lidl Prospekt KW 51"];
+    const { deps, response } = generate(
+      { task: "offer_search", input: { heute: "2026-12-11", markt: "Lidl" } },
+      fakeDeps([() => geminiSearched(JSON.stringify(scan), queries)]),
+    );
+    const result = await response;
+    expect(result.status).toBe(200);
+    const output = ((await result.json()) as { output: { markt: string; suchanfragen: string[] } }).output;
+    expect(output.markt).toBe("Lidl");
+    expect(output.suchanfragen).toEqual(queries);
+    const body = deps.calls[0]?.body as {
+      tools?: unknown[];
+      generationConfig: { responseMimeType?: string };
+    };
+    expect(body.tools).toEqual([{ google_search: {} }]);
+    // Gemini 3 kann JSON-Modus und Suche zusammen.
+    expect(body.generationConfig.responseMimeType).toBe("application/json");
+  });
+
+  it("ältere Modelle: Suche ohne JSON-Modus, das JSON kommt als Text", async () => {
+    const fenced = `Hier die Angebote:\n\`\`\`json\n${JSON.stringify(scan)}\n\`\`\``;
+    const deps = fakeDeps([() => geminiSearched(fenced)]);
+    const result = await handle(
+      new Request("https://x/v1/ai/generate", {
+        method: "POST",
+        headers: { authorization: `Bearer ${env.COACH_APP_TOKEN}` },
+        body: JSON.stringify({ task: "offer_search", input: { markt: "Lidl" } }),
+      }),
+      { ...env, GEMINI_MODEL: "gemini-2.5-flash" },
+      deps,
+    );
+    expect(result.status).toBe(200);
+    const output = ((await result.json()) as { output: { suchanfragen: string[] } }).output;
+    expect(output.suchanfragen).toEqual(["Lidl Angebote diese Woche"]);
+    const body = deps.calls[0]?.body as {
+      tools?: unknown[];
+      generationConfig: { responseMimeType?: string };
+    };
+    expect(body.tools).toEqual([{ google_search: {} }]);
+    expect(body.generationConfig.responseMimeType).toBeUndefined();
+  });
+
+  it("ohne Websuche beantwortet: unbrauchbar", async () => {
+    const { response } = generate(
+      { task: "offer_search", input: { heute: "2026-12-11", markt: "Lidl" } },
+      fakeDeps([() => geminiText(JSON.stringify(scan))]),
+    );
+    const result = await response;
+    expect(result.status).toBe(502);
+    expect(await result.json()).toMatchObject({ code: "ai_invalid" });
+  });
+
+  it("nimmt keine Bilder an und läuft auch mit eigenem Claude-Key über Gemini", async () => {
+    const images = generate({
+      task: "offer_search",
+      input: { markt: "Lidl" },
+      images: [{ mimeType: "image/jpeg", data: "abc" }],
+    });
+    expect((await images.response).status).toBe(400);
+    const { deps, response } = generate(
+      {
+        task: "offer_search",
+        input: { markt: "Lidl" },
+        ownKey: { provider: "anthropic", apiKey: `sk-ant-${"x".repeat(40)}`, model: "claude-sonnet-5-5" },
+      },
+      fakeDeps([() => geminiSearched(JSON.stringify(scan))]),
+    );
+    expect((await response).status).toBe(200);
+    expect(deps.calls[0]?.url).toContain("generativelanguage.googleapis.com");
   });
 });

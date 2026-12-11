@@ -240,4 +240,221 @@ void main() {
     expect(recipes.plan!.notes.where((note) => note.startsWith(RecipeController.offerNotePrefix)), isEmpty);
     expect((bodies.last['input']! as Map).containsKey('angebote'), isFalse);
   });
+
+  group('Automatisch suchen', () {
+    /// Worker-Attrappe mit Status: [respond] liefert (Status, Antwort).
+    AIClient aiWith(
+      List<Map<String, Object?>> bodies,
+      (int, Map<String, Object?>) Function(Map<String, Object?>) respond,
+    ) => AIClient(
+      secrets: Secrets.memory({SecretKey.aiAppToken: 'app'}),
+      settings: store,
+      transport: FakeHttpTransport((request) {
+        final body = (jsonDecode(utf8.decode(request.body!)) as Map).cast<String, Object?>();
+        bodies.add(body);
+        final (status, response) = respond(body);
+        return HttpResponse(status, utf8.encode(jsonEncode(response)));
+      }),
+    );
+
+    Map<String, Object?> found(String store) => {
+      'output': {
+        'markt': store,
+        'gueltig_von': '2026-12-10',
+        'gueltig_bis': '2026-12-12',
+        'angebote': [
+          {'name': 'Lachsfilet $store', 'preis': 3.99, 'preis_vorher': 5.99, 'gruppe': 'fisch'},
+        ],
+        'suchanfragen': ['$store Angebote diese Woche'],
+      },
+      'model': 'test',
+      'provider': 'gemini',
+    };
+
+    test('sucht jeden Markt einmal je Angebotswechsel und ersetzt die alte Suche', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(bodies, (body) => (200, found('${(body['input']! as Map)['markt']}')));
+      final offers = controller()..setStore('Lidl, Edeka');
+      await offers.refreshAuto(client);
+      expect([for (final body in bodies) body['task']], ['offer_search', 'offer_search']);
+      expect(
+        [for (final body in bodies) body['input']],
+        [
+          {'heute': '2026-12-11', 'markt': 'Lidl'},
+          {'heute': '2026-12-11', 'markt': 'Edeka'},
+        ],
+      );
+      expect(offers.current.map((catalog) => catalog.store), unorderedEquals(['Lidl', 'Edeka']));
+      final lidl = offers.current.firstWhere((catalog) => catalog.store == 'Lidl');
+      expect(lidl.source, OfferSource.web);
+      expect(lidl.searchQueries, ['Lidl Angebote diese Woche']);
+      expect(offers.searchError, isNull);
+
+      // Schon gesucht: keine neue Anfrage, auch nicht nach dem Neuladen.
+      await offers.refreshAuto(client);
+      final reloaded = controller();
+      await reloaded.load();
+      await reloaded.refreshAuto(client);
+      expect(bodies, hasLength(2));
+      expect(reloaded.current, hasLength(2));
+
+      // „Jetzt suchen“: neu, die alte Suche desselben Markts fällt weg.
+      await reloaded.refreshAuto(client, trigger: AITrigger.user, force: true);
+      expect(bodies, hasLength(4));
+      expect(reloaded.current, hasLength(2));
+    });
+
+    test('Bildschirm verlassen während der Suche: Ergebnis wird trotzdem gespeichert', () async {
+      final client = aiWith([], (body) => (200, found('Lidl')));
+      final offers = controller()..setStore('Lidl');
+      final search = offers.refreshAuto(client);
+      offers.dispose();
+      await search;
+      final reloaded = controller();
+      await reloaded.load();
+      expect(reloaded.current.single.store, 'Lidl');
+    });
+
+    test('gleichzeitige Aufrufe warten auf dieselbe Suche', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(bodies, (body) => (200, found('Lidl')));
+      final offers = controller()..setStore('Lidl');
+      await Future.wait([offers.refreshAuto(client), offers.refreshAuto(client, trigger: AITrigger.user)]);
+      expect(bodies, hasLength(1));
+    });
+
+    test('ausgeschaltet, ohne Markt oder bei „Nur auf Anfrage“ beim Öffnen: keine Anfrage', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(bodies, (body) => (200, found('Lidl')));
+      await controller().refreshAuto(client);
+      final off = controller()
+        ..setStore('Lidl')
+        ..setAuto(false);
+      await off.refreshAuto(client);
+      expect(controller().auto, isFalse);
+      expect(bodies, isEmpty);
+
+      final onRequest = controller()..setAuto(true);
+      client.settings = () => const AISettings(mode: AIMode.onRequest);
+      await onRequest.refreshAuto(client);
+      expect(bodies, isEmpty);
+      // Beim Erstellen der Rezepte (angetippt) schon.
+      await onRequest.refreshAuto(client, trigger: AITrigger.user);
+      expect(bodies, hasLength(1));
+    });
+
+    test('nichts gefunden: Hinweis, sechs Stunden Pause, dann erneut', () async {
+      final bodies = <Map<String, Object?>>[];
+      var clock = now;
+      final client = aiWith(bodies, (body) => (502, {'error': 'KI-Antwort war nicht brauchbar', 'code': 'ai_invalid'}));
+      OfferController make() => OfferController(store: store, folder: () async => folder, clock: () => clock);
+      final offers = make()..setStore('Lidl');
+      await offers.refreshAuto(client);
+      expect(bodies, hasLength(1));
+      expect(offers.searchError, 'Für Lidl wurden gerade keine aktuellen Angebote gefunden.');
+      expect(offers.current, isEmpty);
+
+      // Auch nach einem Neustart erst nach der Pause.
+      clock = now.add(const Duration(hours: 5));
+      await make().refreshAuto(client);
+      expect(bodies, hasLength(1));
+      clock = now.add(OfferController.retryAfter);
+      await make().refreshAuto(client);
+      expect(bodies, hasLength(2));
+    });
+
+    test('verständliche Fehler', () {
+      expect(OfferController.searchFailure('Lidl', status: 400, code: null), contains('ab Version 0.8.0'));
+      expect(OfferController.searchFailure('Lidl', status: 502, code: 'ai_unavailable'), contains('Google Gemini'));
+      expect(OfferController.searchFailure('Lidl', status: 429, code: null), isNull);
+    });
+
+    test('eingelesener Prospekt bleibt neben der Suche, Markt nur bei genau einem', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(
+        bodies,
+        (body) => body['task'] == 'offer_search'
+            ? (200, found('Lidl'))
+            : (
+                200,
+                {
+                  'output': {
+                    'markt': 'Edeka',
+                    'angebote': [
+                      {'name': 'Butter', 'preis': 1.99},
+                    ],
+                  },
+                  'model': 'test',
+                  'provider': 'test',
+                },
+              ),
+      );
+      final offers = controller()..setStore('Lidl, Edeka');
+      await offers.refreshAuto(client);
+      expect(await offers.scanText(client, 'Butter 250 g 1,99 €'), isTrue);
+      // Zwei Märkte eingetragen: die KI erkennt den Markt des Prospekts.
+      expect((bodies.last['input']! as Map).containsKey('markt'), isFalse);
+      expect(offers.current.map((catalog) => (catalog.store, catalog.source)), contains(('Edeka', OfferSource.text)));
+      expect(offers.current.where((catalog) => catalog.source == OfferSource.web), hasLength(2));
+    });
+
+    test('Rezepte: gesucht wird erst, wenn die Anfrage startet', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(bodies, (body) {
+        if (body['task'] == 'offer_search') return (200, found('Lidl'));
+        final day = (((body['input']! as Map)['days'] as List).first as Map).cast<String, Object?>();
+        return (
+          200,
+          {
+            'output': {
+              'tage': [
+                {
+                  'datum': day['datum'],
+                  'gerichte': [
+                    {
+                      'titel': 'Lachs mit Reis',
+                      'mahlzeit': 'abendessen',
+                      'minuten': 20,
+                      'zubereitung': ['Garen.'],
+                      'zutaten': [
+                        {
+                          'name': 'Lachsfilet',
+                          'menge_g': 400,
+                          'naehrwerte_100g': {'kcal': 200, 'protein_g': 20, 'carbs_g': 0, 'fat_g': 13},
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            'model': 'test',
+            'provider': 'test',
+          },
+        );
+      });
+      final settings = CoachSettings(store);
+      final recipes = RecipeController(store: store, folder: () async => folder, clock: () => now)
+        ..setPeriod(start: today, days: 1);
+      recipes.update(settings: settings, garminProfile: null, meals: const []);
+      final offers = controller()..setStore('Lidl');
+      await recipes.generate(
+        ai: client,
+        settings: settings,
+        favorites: const [],
+        loadOffers: () async {
+          expect(recipes.isWorking, isTrue);
+          await offers.refreshAuto(client, trigger: AITrigger.user);
+          return offers.forRecipes(
+            from: today,
+            to: today,
+            diet: settings.nutrition.diet,
+            allergens: settings.recipes.allergens,
+          );
+        },
+      );
+      expect([for (final body in bodies) body['task']], ['offer_search', 'weekly_recipes']);
+      expect((bodies.last['input']! as Map)['angebote'], ['Lachsfilet Lidl (3,99 € statt 5,99 € (−33 %)) bei Lidl']);
+    });
+  });
 }

@@ -140,8 +140,15 @@ abstract final class SettingsKeys {
   static const recipesPeriodDays = 'recipes.periodDays';
   static const recipesPeriodStart = 'recipes.periodStart';
 
-  /// Lieblingsmarkt für Prospekte („Lidl“), vorbelegt beim nächsten Einlesen.
+  /// Lieblingsmärkte („Lidl, Edeka“): Ihre Angebote sucht die App selbst; vorbelegt beim Einlesen eines Prospekts.
   static const recipesOfferStore = 'recipes.offerStore';
+
+  /// Angebote nicht automatisch suchen (Standard: automatisch).
+  static const recipesOffersAutoOff = 'recipes.offersAutoOff';
+
+  /// Letzte erfolglose automatische Suche je Markt (JSON: Schlüssel des Markts → ISO-Zeit), damit nicht bei jedem
+  /// Öffnen erneut gesucht wird.
+  static const recipesOfferSearchFailed = 'recipes.offerSearchFailed';
 
   /// Angebote bei den Rezeptideen nicht berücksichtigen (Standard: berücksichtigen).
   static const recipesOffersIgnored = 'recipes.offersIgnored';
