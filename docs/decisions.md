@@ -2934,7 +2934,8 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   einmal ihre Märkte ein (bis zu drei, „Lidl, Edeka“; mit Region, z. B. „Edeka Südwest“). Danach sucht die KI die
   Angebote selbst: Worker-Aufgabe `offer_search`, Gemini mit der Google-Suche (Grounding). Gesucht wird beim Öffnen der
   Rezeptideen und spätestens beim Erstellen der Rezepte, nach jedem Angebotswechsel neu (montags und donnerstags,
-  `GroceryOffers.needsSearch`); nach einem Fehlschlag wartet die App sechs Stunden je Markt. Eine neue Suche ersetzt
+  `GroceryOffers.needsSearch`, Tag der Suche in Ortszeit); nach einem Fehlschlag wartet die App sechs Stunden je
+  Markt, nach dem Entfernen der gefundenen Angebote bis zum nächsten Angebotswechsel. Eine neue Suche ersetzt
   die alte desselben Markts, selbst eingelesene Prospekte bleiben daneben bestehen und werden nicht mit ihr
   zusammengeführt. Schalter „Angebote automatisch suchen“ (Standard an) und „Jetzt suchen“ im Bildschirm *Angebote der
   Woche*.
@@ -2945,8 +2946,10 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   kann eine App weder auf iOS noch auf Android lesen. Die Google-Suche der Gemini-API ist ein offizieller Dienst; der
   Worker ruft selbst keine Seiten oder Schnittstellen der Märkte ab. Ein lizenzierter Datenanbieter ließe sich später
   als weitere Quelle (`OfferSource`) ergänzen, ohne Prüfung und Rezepte zu ändern.
-- **Prüfung der Suche:** Eine Antwort ohne gestellte Suchanfrage (das Modell hätte aus dem Gedächtnis geantwortet)
-  verwirft der Worker als unbrauchbar. Danach gelten dieselben Regeln wie beim Prospekt (Preise, Gültigkeit,
+- **Prüfung der Suche:** Eine Antwort ohne gestellte Suchanfrage oder ohne gefundene Webseite (das Modell hätte aus
+  dem Gedächtnis geantwortet) verwirft der Worker als unbrauchbar. `offer_search` setzt keine Temperatur: Gemini 3
+  soll laut Google beim Standardwert bleiben, niedrigere Werte können bei langen Listen zu Wiederholungsschleifen
+  führen. Danach gelten dieselben Regeln wie beim Prospekt (Preise, Gültigkeit,
   Ernährungsweise, Allergene), höchstens 80 Angebote. Suchergebnisse zeigen selten den ganzen Prospekt; für die
   Rezepte reicht eine Auswahl. Preise können abweichen (Hinweis in der App), Falsches lässt sich entfernen.
 - **Suchvorschläge:** Die Bedingungen der Google-Suche verlangen, zu Ergebnissen aus der Suche die Suchvorschläge
@@ -2964,7 +2967,7 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   nicht als Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
   abgelaufene Prospekte fallen beim Laden weg. Einstellungen: `recipes.offerStore` (Märkte), `recipes.offersIgnored`
   („Bei Rezeptideen berücksichtigen“), `recipes.offersAutoOff` („Angebote automatisch suchen“) und
-  `recipes.offerSearchFailed` (letzter Fehlschlag je Markt).
+  `recipes.offerSearchPaused` (Pause der Suche je Markt).
 - **KI-Einstellung:** `offer_scan` zählt als Erfassen (`AIPolicy`), läuft also auch bei „Keine KI-Empfehlungen“ – die
   KI liest nur ab, was im Prospekt steht. `offer_search` ist Planung wie die Rezepte: beim Öffnen nur bei
   „Vollständig“, beim Erstellen der Rezepte (angetippt) auch bei „Nur auf Anfrage“.

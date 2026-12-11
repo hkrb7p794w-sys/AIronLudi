@@ -126,7 +126,7 @@ final class RecipeController extends ChangeNotifier {
   static const offerNotePrefix = 'Angebote: ';
 
   /// Rezepte für den Zeitraum erstellen. [missingOnly]: nur Tage ohne Rezepte ergänzen, vorhandene bleiben.
-  /// [offers]: Angebote der Woche aus dem Prospekt (schon nach Ernährungsweise und Allergenen gefiltert).
+  /// [offers]: Angebote der Woche (gesucht oder aus dem Prospekt, schon nach Ernährungsweise und Allergenen gefiltert).
   Future<void> generate({
     required AIClient ai,
     required CoachSettings settings,
@@ -199,8 +199,8 @@ final class RecipeController extends ChangeNotifier {
           'Für ${stillOpen.length} ${stillOpen.length == 1 ? 'Tag' : 'Tage'} gab es keine passenden Rezepte. '
               '„Fehlende Tage erstellen“ versucht es noch einmal.',
         if (offers.isNotEmpty)
-          '$offerNotePrefix$matched ${matched == 1 ? 'Zutat' : 'Zutaten'} aus dem Prospekt'
-              '${stores.isEmpty ? '' : ' von $stores'}.',
+          '$offerNotePrefix$matched ${matched == 1 ? 'Zutat' : 'Zutaten'} im Angebot'
+              '${stores.isEmpty ? '' : ' bei $stores'}.',
       ];
       await _storePlan(merged, keepChecked: missingOnly);
       errorMessage = null;

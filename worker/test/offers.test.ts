@@ -136,7 +136,7 @@ describe("weekly_recipes mit Angeboten", () => {
       days,
       angebote: ["Lachsfilet (250 g · 3,99 € statt 5,99 € (−33 %)) bei Lidl", "Rispentomaten (1,49 €)"],
     });
-    expect(prompt).toContain("Angebote dieser Woche aus dem Prospekt der Person");
+    expect(prompt).toContain("Angebote dieser Woche bei den Märkten der Person");
     expect(prompt).toContain("<nutzertext>- Lachsfilet (250 g · 3,99 € statt 5,99 € (−33 %)) bei Lidl\n");
     expect(prompt).toContain("- Rispentomaten (1,49 €)</nutzertext>");
     expect(prompt).toContain("kein Gericht nur wegen eines Angebots");
@@ -245,6 +245,29 @@ describe("offer_search", () => {
     };
     expect(body.tools).toEqual([{ google_search: {} }]);
     expect(body.generationConfig.responseMimeType).toBeUndefined();
+  });
+
+  it("Suchanfrage gestellt, aber keine Webseite gefunden: unbrauchbar", async () => {
+    const noSources = jsonResponse(200, {
+      candidates: [
+        {
+          content: { parts: [{ text: JSON.stringify(scan) }] },
+          finishReason: "STOP",
+          groundingMetadata: { webSearchQueries: ["Lidl Angebote"], groundingChunks: [] },
+        },
+      ],
+    });
+    const { response } = generate(
+      { task: "offer_search", input: { heute: "2026-12-11", markt: "Lidl" } },
+      fakeDeps([() => noSources]),
+    );
+    const result = await response;
+    expect(result.status).toBe(502);
+    expect(await result.json()).toMatchObject({ code: "ai_invalid" });
+  });
+
+  it("ohne eigene Temperatur (Gemini 3 soll beim Standard bleiben)", () => {
+    expect(findTask("offer_search")?.temperature).toBeUndefined();
   });
 
   it("ohne Websuche beantwortet: unbrauchbar", async () => {

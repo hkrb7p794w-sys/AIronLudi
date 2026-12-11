@@ -86,7 +86,8 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
     expect(find.text('Lidl, Edeka'), findsOneWidget);
-    expect(find.text('Angebote werden beim Erstellen gesucht'), findsOneWidget);
+    // Die Suche ist eben fehlgeschlagen (kein Worker): Die Kurzfassung sagt es.
+    expect(find.text('Angebote nicht gefunden – tippen für Details'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -1,4 +1,5 @@
 // Angebote der Woche: Prospekt einlesen (Bilder in Teilen, PDF, Text), zusammenführen, speichern, in den Rezepten.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -233,7 +234,7 @@ void main() {
     await recipes.generate(ai: client, settings: settings, favorites: const [], offers: offers);
     final input = bodies.single['input']! as Map;
     expect(input['angebote'], ['Lachs (3,99 € statt 5,99 € (−33 %)) bei Lidl', 'Rispentomaten (1,49 €) bei Lidl']);
-    expect(recipes.plan!.notes, contains('Angebote: 2 Zutaten aus dem Prospekt von Lidl.'));
+    expect(recipes.plan!.notes, contains('Angebote: 2 Zutaten im Angebot bei Lidl.'));
 
     // Neu erstellen ohne Angebote: kein alter Hinweis.
     await recipes.generate(ai: client, settings: settings, favorites: const []);
@@ -313,6 +314,49 @@ void main() {
       final reloaded = controller();
       await reloaded.load();
       expect(reloaded.current.single.store, 'Lidl');
+    });
+
+    test('gefundene Angebote entfernt: bis zum nächsten Angebotswechsel keine neue Suche', () async {
+      final bodies = <Map<String, Object?>>[];
+      var clock = now;
+      final client = aiWith(bodies, (body) => (200, found('Lidl')));
+      OfferController make() => OfferController(store: store, folder: () async => folder, clock: () => clock);
+      final offers = make()..setStore('Lidl');
+      await offers.refreshAuto(client);
+      expect(bodies, hasLength(1));
+      await offers.removeCatalog(offers.current.single.id);
+      await offers.refreshAuto(client);
+      // Auch nach einem Neustart nicht vor Montag.
+      clock = DateTime(2026, 12, 13, 20);
+      await make().refreshAuto(client);
+      expect(bodies, hasLength(1));
+      clock = DateTime(2026, 12, 14, 7);
+      final monday = make();
+      await monday.refreshAuto(client);
+      expect(bodies, hasLength(2));
+
+      // Letztes Angebot einzeln entfernt: wie den ganzen Katalog.
+      final catalog = monday.current.single;
+      await monday.removeOffer(catalog.id, catalog.offers.single.id);
+      await monday.refreshAuto(client);
+      expect(bodies, hasLength(2));
+      // „Jetzt suchen“ geht trotzdem.
+      await monday.refreshAuto(client, trigger: AITrigger.user, force: true);
+      expect(bodies, hasLength(3));
+    });
+
+    test('wartet auf das Laden: Gespeichertes wird nicht noch einmal gesucht', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = aiWith(bodies, (body) => (200, found('Lidl')));
+      final first = controller()..setStore('Lidl');
+      await first.refreshAuto(client);
+      expect(bodies, hasLength(1));
+      // Neuer Bildschirm: Laden und Suchen fast gleichzeitig (z. B. sofort „Rezepte erstellen“).
+      final second = controller();
+      unawaited(second.load());
+      await second.refreshAuto(client, trigger: AITrigger.user);
+      expect(bodies, hasLength(1));
+      expect(second.current, hasLength(1));
     });
 
     test('gleichzeitige Aufrufe warten auf dieselbe Suche', () async {

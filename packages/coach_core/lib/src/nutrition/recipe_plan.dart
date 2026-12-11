@@ -461,7 +461,7 @@ abstract final class RecipePlanner {
     'mealPrep': preferences.mealPrep,
     'gaps': gaps,
     'favorites': favorites.take(15).toList(),
-    // Angebote der Woche aus dem Prospekt (`GroceryOffers.recipeLines`), schon nach Ernährungsweise gefiltert.
+    // Angebote der Woche (`GroceryOffers.recipeLines`), schon nach Ernährungsweise gefiltert.
     if (offers.isNotEmpty) 'angebote': offers.take(GroceryOffers.maxForRecipes).toList(),
     'evidence': CoachingNote.evidenceInput(evidence),
   };

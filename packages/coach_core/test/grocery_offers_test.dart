@@ -448,6 +448,19 @@ void main() {
       expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 9)), const CalendarDay(2026, 12, 7));
       expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 7)), const CalendarDay(2026, 12, 7));
       expect(GroceryOffers.lastOfferChange(const CalendarDay(2026, 12, 13)), const CalendarDay(2026, 12, 10));
+      // Nächster Wechsel: Freitag → Montag, Montag → Donnerstag, Donnerstag → Montag, Sonntag → Montag.
+      expect(GroceryOffers.nextOfferChange(today), const CalendarDay(2026, 12, 14));
+      expect(GroceryOffers.nextOfferChange(const CalendarDay(2026, 12, 14)), const CalendarDay(2026, 12, 17));
+      expect(GroceryOffers.nextOfferChange(const CalendarDay(2026, 12, 17)), const CalendarDay(2026, 12, 21));
+      expect(GroceryOffers.nextOfferChange(const CalendarDay(2026, 12, 13)), const CalendarDay(2026, 12, 14));
+    });
+
+    test('der Tag der Suche zählt in Ortszeit, auch nach dem Speichern in UTC', () {
+      // Donnerstag kurz nach Mitternacht (Ortszeit) gesucht, wieder geladen: zählt als Donnerstag.
+      final local = DateTime(2026, 12, 10, 0, 30);
+      final reloaded = OfferCatalog.fromJson(searched(at: local).toJson())!;
+      expect(reloaded.created.isUtc, isTrue);
+      expect(GroceryOffers.needsSearch([reloaded], store: 'Lidl', now: DateTime(2026, 12, 10, 18)), isFalse);
     });
 
     test('neu suchen ohne gültige Suche seit dem letzten Wechsel', () {

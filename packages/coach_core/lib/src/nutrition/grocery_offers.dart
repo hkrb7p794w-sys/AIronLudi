@@ -322,6 +322,12 @@ abstract final class GroceryOffers {
     return today.adding(index >= 3 ? 3 - index : -index);
   }
 
+  /// Nächster Angebotswechsel nach [today] (Montag oder Donnerstag).
+  static CalendarDay nextOfferChange(CalendarDay today) {
+    final index = today.weekdayIndex;
+    return today.adding(index < 3 ? 3 - index : 7 - index);
+  }
+
   /// Muss für [store] neu gesucht werden? Ja, solange seit dem letzten Angebotswechsel keine gültige automatische
   /// Suche für diesen Markt gespeichert ist. Selbst eingelesene Prospekte ersetzen die Suche nicht: Sie decken oft
   /// nur einen Teil ab und werden zusammen mit ihr genutzt.
@@ -335,7 +341,8 @@ abstract final class GroceryOffers {
           catalog.source == OfferSource.web &&
           storeKey(catalog.store) == key &&
           !catalog.isExpired(today) &&
-          !(CalendarDay.fromDate(catalog.created) < change),
+          // Gespeichert wird in UTC: der Tag zählt in Ortszeit, sonst gälte eine Suche kurz nach Mitternacht als alt.
+          !(CalendarDay.fromDate(catalog.created.toLocal()) < change),
     );
   }
 

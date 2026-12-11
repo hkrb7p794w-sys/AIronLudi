@@ -419,8 +419,11 @@ function acceptFor(
     const output: unknown = task.json ? parseJsonOutput(text) : text;
     const grounded = task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
     if (!task.search) return grounded;
+    // Ohne Suchanfrage oder ohne gefundene Webseite hat das Modell nichts nachgeschlagen.
     const queries = result?.searchQueries ?? [];
-    if (queries.length === 0) throw new GroundingError("ohne Websuche beantwortet");
+    if (queries.length === 0 || (result?.searchSources ?? 0) === 0) {
+      throw new GroundingError("ohne Websuche beantwortet");
+    }
     return {
       ...(typeof grounded === "object" && grounded !== null ? grounded : {}),
       suchanfragen: queries.slice(0, MAX_SEARCH_QUERIES).map((query) => query.slice(0, 120)),

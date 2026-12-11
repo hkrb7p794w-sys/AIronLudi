@@ -60,6 +60,8 @@ class OfferSummarySection extends StatelessWidget {
           '$count ${count == 1 ? 'Angebot' : 'Angebote'} · ${current.map(GroceryOffers.validUntil).toSet().join(', ')}';
     } else if (stores.isEmpty) {
       subtitle = 'Die Angebote kommen dann jede Woche von selbst';
+    } else if (controller.searchError != null) {
+      subtitle = 'Angebote nicht gefunden – tippen für Details';
     } else {
       subtitle = controller.auto ? 'Angebote werden beim Erstellen gesucht' : 'Prospekt hinzufügen';
     }
@@ -202,8 +204,9 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
                 header: 'Automatisch',
                 footer:
                     'Die KI sucht die Angebote deiner Märkte mit der Google-Suche, nach jedem Angebotswechsel '
-                    '(montags und donnerstags) neu. Bis zu ${GroceryOffers.maxStores} Märkte, durch Komma getrennt. '
-                    'Preise können abweichen; Falsches einfach entfernen.',
+                    '(montags und donnerstags) neu. Bis zu ${GroceryOffers.maxStores} Märkte, durch Komma getrennt; '
+                    'bei Edeka und Rewe hilft die Stadt, z. B. „Edeka Köln“. Preise können abweichen; Falsches einfach '
+                    'entfernen.',
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

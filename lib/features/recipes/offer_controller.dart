@@ -24,14 +24,14 @@ final class OfferController extends ChangeNotifier {
     use = !_store.boolValue(SettingsKeys.recipesOffersIgnored);
     auto = !_store.boolValue(SettingsKeys.recipesOffersAutoOff);
     try {
-      final failed = jsonDecode(_store.string(SettingsKeys.recipesOfferSearchFailed) ?? '{}');
-      if (failed is Map) {
-        for (final MapEntry(:key, :value) in failed.entries) {
-          if (DateTime.tryParse('$value') case final time?) _failed['$key'] = time;
+      final paused = jsonDecode(_store.string(SettingsKeys.recipesOfferSearchPaused) ?? '{}');
+      if (paused is Map) {
+        for (final MapEntry(:key, :value) in paused.entries) {
+          if (DateTime.tryParse('$value') case final time?) _pausedUntil['$key'] = time;
         }
       }
     } on FormatException {
-      // Unlesbar: wie nie gesucht.
+      // Unlesbar: keine Pause.
     }
   }
 
@@ -60,7 +60,10 @@ final class OfferController extends ChangeNotifier {
   /// Letzter Fehler der automatischen Suche (je Markt eine Zeile).
   String? searchError;
   Future<void>? _searching;
-  final Map<String, DateTime> _failed = {};
+
+  /// Automatische Suche je Markt pausiert bis (Schlüssel aus `GroceryOffers.storeKey`).
+  final Map<String, DateTime> _pausedUntil = {};
+  Future<void>? _loading;
   bool _disposed = false;
 
   @override
@@ -90,7 +93,10 @@ final class OfferController extends ChangeNotifier {
 
   Future<File> _file() async => File(p.join((await _folder()).path, 'offers.json'));
 
-  Future<void> load() async {
+  /// Gespeicherte Angebote laden; [refreshAuto] wartet darauf, damit nicht gesucht wird, was schon gespeichert ist.
+  Future<void> load() => _loading = _load();
+
+  Future<void> _load() async {
     try {
       final file = await _file();
       if (!file.existsSync()) return;
@@ -121,26 +127,47 @@ final class OfferController extends ChangeNotifier {
   /// Markt beim Einlesen eines Prospekts: nur, wenn genau einer eingetragen ist; sonst erkennt ihn die KI.
   String get _scanStore => stores.length == 1 ? stores.single : '';
 
-  bool _waiting(String store) {
-    final failed = _failed[GroceryOffers.storeKey(store)];
-    return failed != null && _clock().difference(failed) < retryAfter;
+  bool _paused(String store) => _pausedUntil[GroceryOffers.storeKey(store)]?.isAfter(_clock()) ?? false;
+
+  void _pause(String key, DateTime? until) {
+    if (until == null) {
+      _pausedUntil.remove(key);
+    } else {
+      _pausedUntil[key] = until;
+    }
+    unawaited(
+      _store.setString(
+        SettingsKeys.recipesOfferSearchPaused,
+        _pausedUntil.isEmpty
+            ? null
+            : jsonEncode({for (final MapEntry(:key, :value) in _pausedUntil.entries) key: value.toIso8601String()}),
+      ),
+    );
   }
 
-  /// Märkte, für die jetzt gesucht werden müsste (ohne die nach einem Fehlschlag wartenden).
+  /// Gefundene Angebote eines Markts entfernt: bis zum nächsten Angebotswechsel nicht wieder suchen.
+  void _dismissed(OfferCatalog catalog) {
+    if (catalog.source != OfferSource.web) return;
+    final next = GroceryOffers.nextOfferChange(_today);
+    _pause(GroceryOffers.storeKey(catalog.store), DateTime(next.year, next.month, next.day));
+  }
+
+  /// Märkte, für die jetzt gesucht werden müsste (ohne pausierte).
   List<String> get dueStores => [
     for (final store in stores)
-      if (GroceryOffers.needsSearch(catalogs, store: store, now: _clock()) && !_waiting(store)) store,
+      if (GroceryOffers.needsSearch(catalogs, store: store, now: _clock()) && !_paused(store)) store,
   ];
 
   /// Sucht die Angebote der Lieblingsmärkte, wenn seit dem letzten Angebotswechsel noch nicht gesucht wurde
   /// (`force`: sofort, alle Märkte). Läuft schon eine Suche, wartet der Aufruf auf sie. Fehler landen in [searchError],
   /// die Rezeptideen gehen dann ohne die gesuchten Angebote weiter. Die KI-Stufe in den Einstellungen gilt: Beim
   /// Öffnen (`automatic`) nur bei „Vollständig“, beim Erstellen der Rezepte (`user`) auch bei „Nur auf Anfrage“.
-  Future<void> refreshAuto(AIClient ai, {AITrigger trigger = AITrigger.automatic, bool force = false}) {
+  Future<void> refreshAuto(AIClient ai, {AITrigger trigger = AITrigger.automatic, bool force = false}) async {
+    await _loading;
     if (_searching case final running?) return running;
-    if (!force && !auto) return Future.value();
+    if (!force && !auto) return;
     final due = force ? stores : dueStores;
-    if (due.isEmpty) return Future.value();
+    if (due.isEmpty) return;
     if (!ai.allows(GroceryOffers.searchTask, trigger: trigger)) {
       if (force) {
         searchError = ai.isConfigured
@@ -148,9 +175,14 @@ final class OfferController extends ChangeNotifier {
             : AIClientError.notConfigured.message;
         notifyListeners();
       }
-      return Future.value();
+      return;
     }
-    return _searching = _search(ai, due, trigger).whenComplete(() => _searching = null);
+    final search = _searching = _search(ai, due, trigger);
+    try {
+      await search;
+    } finally {
+      if (identical(_searching, search)) _searching = null;
+    }
   }
 
   Future<void> _search(AIClient ai, List<String> due, AITrigger trigger) async {
@@ -172,21 +204,13 @@ final class OfferController extends ChangeNotifier {
             catalog,
             ...catalogs.where((old) => !(old.source == OfferSource.web && GroceryOffers.storeKey(old.store) == key)),
           ];
-          _failed.remove(key);
+          _pause(key, null);
         } else {
-          _failed[key] = created;
+          _pause(key, created.add(retryAfter));
           errors.add(result.failure ?? 'Für ${due[index]} wurden gerade keine Angebote gefunden.');
         }
       }
       searchError = errors.isEmpty ? null : errors.join('\n');
-      unawaited(
-        _store.setString(
-          SettingsKeys.recipesOfferSearchFailed,
-          _failed.isEmpty
-              ? null
-              : jsonEncode({for (final MapEntry(:key, :value) in _failed.entries) key: value.toIso8601String()}),
-        ),
-      );
       await _save();
     } finally {
       isSearching = false;
@@ -424,6 +448,7 @@ final class OfferController extends ChangeNotifier {
   }
 
   Future<void> removeCatalog(String id) async {
+    catalogs.where((catalog) => catalog.id == id).forEach(_dismissed);
     catalogs = catalogs.where((catalog) => catalog.id != id).toList();
     notifyListeners();
     await _save();
@@ -431,6 +456,9 @@ final class OfferController extends ChangeNotifier {
 
   /// Falsch gelesenes Angebot entfernen; ein leerer Prospekt fällt ganz weg.
   Future<void> removeOffer(String catalogId, String offerId) async {
+    catalogs
+        .where((catalog) => catalog.id == catalogId && catalog.offers.every((offer) => offer.id == offerId))
+        .forEach(_dismissed);
     catalogs = [
       for (final catalog in catalogs)
         if (catalog.id != catalogId)

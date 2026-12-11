@@ -146,9 +146,9 @@ abstract final class SettingsKeys {
   /// Angebote nicht automatisch suchen (Standard: automatisch).
   static const recipesOffersAutoOff = 'recipes.offersAutoOff';
 
-  /// Letzte erfolglose automatische Suche je Markt (JSON: Schlüssel des Markts → ISO-Zeit), damit nicht bei jedem
-  /// Öffnen erneut gesucht wird.
-  static const recipesOfferSearchFailed = 'recipes.offerSearchFailed';
+  /// Automatische Suche je Markt pausiert bis (JSON: Schlüssel des Markts → ISO-Zeit): nach einem Fehlschlag sechs
+  /// Stunden, nach dem Entfernen der gefundenen Angebote bis zum nächsten Angebotswechsel.
+  static const recipesOfferSearchPaused = 'recipes.offerSearchPaused';
 
   /// Angebote bei den Rezeptideen nicht berücksichtigen (Standard: berücksichtigen).
   static const recipesOffersIgnored = 'recipes.offersIgnored';

@@ -277,11 +277,12 @@ export const TASKS: Record<string, TaskDefinition> = {
     ground: checkOfferScan,
   },
   /** Angebote eines Markts ohne Zutun der Person: Gemini sucht mit der Google-Suche. Prüfen macht die App. */
+  // Ohne eigene Temperatur: Die Aufgabe läuft nur über Gemini, und Gemini 3 soll laut Google beim Standardwert
+  // bleiben (niedrigere Werte können zu Wiederholungsschleifen führen – bei langen Listen besonders ungünstig).
   offer_search: {
     json: true,
     allowImages: false,
     search: true,
-    temperature: 0,
     maxOutputTokens: 12000,
     lowThinking: true,
     build: (input) => ({ system: USER_TEXT_RULE, prompt: offerSearchPrompt(input) }),
