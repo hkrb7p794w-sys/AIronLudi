@@ -341,7 +341,7 @@ final class WeeklyRecipePlan {
 
 /// Eine Zeile der Einkaufsliste.
 final class ShoppingItem {
-  const ShoppingItem({required this.name, required this.grams, this.group});
+  const ShoppingItem({required this.name, required this.grams, this.group, this.portion});
 
   final String name;
   final double grams;
@@ -349,15 +349,32 @@ final class ShoppingItem {
   /// Lebensmittelgruppe der KI (für die Supermarkt-Abteilung).
   final String? group;
 
+  /// Stück, in dem eingekauft wird (Ei, Banane, Dose …); Löffel und Prisen zählen nicht.
+  final Portion? portion;
+
+  /// Maßeinheiten der Küche: Darin kauft niemand ein.
+  static const kitchenUnits = {'el', 'tl', 'prise', 'handvoll', 'msp', 'msp.', 'messerspitze', 'schuss', 'spritzer'};
+
   String get id => name.toLowerCase();
   ShoppingAisle get aisle => ShoppingAisle.of(name: name, group: group);
 
-  @override
-  bool operator ==(Object other) =>
-      other is ShoppingItem && other.name == name && other.grams == grams && other.group == group;
+  /// Wie viele Stück zu kaufen sind (aufgerundet, 10 % Spielraum gegen Rundungsreste); `null` ohne Stück.
+  int? get count {
+    final portion = this.portion;
+    if (portion == null || portion.grams <= 0) return null;
+    return math.max(1, (grams / portion.grams - 0.1).ceil());
+  }
 
   @override
-  int get hashCode => Object.hash(name, grams, group);
+  bool operator ==(Object other) =>
+      other is ShoppingItem &&
+      other.name == name &&
+      other.grams == grams &&
+      other.group == group &&
+      other.portion == portion;
+
+  @override
+  int get hashCode => Object.hash(name, grams, group, portion);
 
   @override
   String toString() => 'ShoppingItem($name, $grams g)';
@@ -804,20 +821,28 @@ abstract final class RecipePlanner {
     CalendarDay? from,
     CalendarDay? to,
   }) {
-    final sums = <String, ({String name, double grams, String? group})>{};
+    final sums = <String, ({String name, double grams, String? group, Portion? portion})>{};
     final days = plan.days.where((day) => (from == null || day.day >= from) && (to == null || day.day <= to));
     for (final item in days.expand((day) => day.recipes).expand((recipe) => recipe.ingredients)) {
       final key = item.name.toLowerCase().trim();
-      final current = sums[key] ?? (name: item.name, grams: 0.0, group: item.group);
+      final current = sums[key] ?? (name: item.name, grams: 0.0, group: item.group, portion: null);
+      final portion = item.portion;
+      final countable = portion != null && !ShoppingItem.kitchenUnits.contains(portion.name.toLowerCase());
       sums[key] = (
         name: current.name,
         grams: current.grams + item.grams * math.max(servings, 1),
         group: current.group ?? item.group,
+        portion: current.portion ?? (countable ? portion : null),
       );
     }
     return [
       for (final sum in sums.values)
-        ShoppingItem(name: sum.name, grams: (sum.grams / 5).roundToDouble() * 5, group: sum.group),
+        ShoppingItem(
+          name: sum.name,
+          grams: (sum.grams / 5).roundToDouble() * 5,
+          group: sum.group,
+          portion: sum.portion,
+        ),
     ]..sort((a, b) => germanCompare(a.name, b.name));
   }
 

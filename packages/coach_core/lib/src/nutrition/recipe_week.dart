@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../profile/week_schedule.dart';
 import '../util/german_format.dart';
 import 'grocery_offers.dart';
 import 'meal.dart';
@@ -287,4 +288,30 @@ abstract final class RecipeAmounts {
     final count = math.max(0.5, (item.grams / portion.grams * 2).roundToDouble() / 2);
     return '${PortionGuess.format(count)} ${portion.name} ($grams)';
   }
+}
+
+/// Prüfungen des fertigen Plans, die über die Regeln der Swift-App hinausgehen.
+abstract final class RecipeChecks {
+  /// Unter diesem Anteil des Proteinziels gibt es einen Hinweis (die Mengen passen nur die Energie an).
+  static const proteinShare = 0.85;
+
+  static const _proteinAdvice = 'g Protein – Proteinquelle vergrößern oder eine eiweißreiche Beilage ergänzen.';
+
+  /// Tage, deren Rezepte deutlich weniger Protein liefern als das Tagesziel.
+  static List<String> protein(WeeklyRecipePlan plan, List<RecipeDayTarget> targets) => [
+    for (final target in targets)
+      if (plan.day(target.day) case final day? when day.recipes.isNotEmpty && target.protein > 0)
+        if (day.totals[Nutrient.protein] ?? 0 case final protein when protein < proteinShare * target.protein)
+          '${Weekday.of(target.day).long}: ca. ${protein.round()} statt ${target.protein.round()} $_proteinAdvice',
+  ];
+
+  /// Ein Hinweis aus [protein] (beim Neuberechnen ersetzt).
+  static bool isProteinNote(String note) => note.endsWith(_proteinAdvice);
+
+  /// Hinweise des Plans mit aktuellen Protein-Hinweisen (nach dem Tauschen oder Ergänzen).
+  static List<String> refreshed(WeeklyRecipePlan plan, List<RecipeDayTarget> targets) => [
+    for (final note in plan.notes)
+      if (!isProteinNote(note)) note,
+    ...protein(plan, targets),
+  ];
 }

@@ -3014,3 +3014,17 @@ ohne Swift-Gegenstück):
   einen Haken (`recipes.logged`, je Benutzer, beim nächsten Plan geleert).
 - **KI-Einstellung:** `weekly_menu` ist Planung wie die Rezepte. Worker-Version bleibt 0.8.0 (noch nicht
   bereitgestellt); ein älterer Worker kennt `weekly_menu` nicht, dann gilt der Weg ohne Menü.
+
+Nachtrag vom 12.12.2026 (weitere Schwächen):
+
+- **Eiweiß-Hinweis** (`RecipeChecks`): Die App passt die Mengen nur an die Energie an. Liefern die Rezepte eines Tages
+  weniger als 85 % des Proteinziels, steht im Plan „Montag: ca. 85 statt 135 g Protein – Proteinquelle vergrößern …“.
+  Nach dem Tauschen werden die Hinweise neu berechnet. Die Ziele selbst bleiben wie in Swift an jedem Tag gleich.
+- **Energie je Mahlzeit:** Der Prompt gibt eine grobe Verteilung vor (Frühstück 20–25 %, Mittag und Abend je 30–35 %,
+  Snack 10–15 %), damit nicht ein Gericht fast den ganzen Tag ausmacht.
+- **Einkauf in Stück:** Was man in Stück kauft (Eier, Paprika, Dosen), steht in der Einkaufsliste als „3 × Ei (120 g)“,
+  aufgerundet; Löffel, Prisen und Handvoll bleiben in Gramm. Die Einkaufsliste beginnt ohne Auswahl bei heute statt beim
+  ersten Plantag (Vergangenes kauft niemand mehr).
+- **Heute oben, Rückfrage:** Die Gerichte von heute stehen ganz oben in „Rezeptideen“. „Neu erstellen“ fragt vorher
+  nach, weil es getauschte Gerichte, Haken und die abgehakte Einkaufsliste verwirft. Bei mehreren Personen sagt das
+  Rezept, dass die Mengen für eine Person gelten.

@@ -99,6 +99,9 @@ export function weeklyRecipesPrompt(input: Record<string, unknown>): string {
     "Regeln:",
     "- Die Gerichte eines Tages zusammen sollen das Energie- und Proteinziel des Tages etwa treffen (±10 %).",
     "- Protein auf die Mahlzeiten verteilen (je Hauptmahlzeit eine gute Proteinquelle).",
+    // Die App passt nur die Mengen des ganzen Tages an; die Verteilung muss schon stimmen.
+    "- Energie grob verteilen: Frühstück 20–25 %, Mittagessen 30–35 %, Abendessen 30–35 %, Snack 10–15 % " +
+      "(ohne Snack die Hauptmahlzeiten etwas größer).",
     "- An Trainingstagen mit „Harter“ oder „Sehr harter Trainingstag“ mehr Kohlenhydrate (Reis, Nudeln, " +
       "Kartoffeln, Haferflocken, Obst); an Ruhetagen mehr Gemüse.",
     "- Saisonal, abwechslungsreich, mit Zutaten aus dem deutschen Supermarkt; Zutaten über die Woche wiederverwenden, " +

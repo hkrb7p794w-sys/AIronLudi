@@ -58,6 +58,7 @@ describe("weekly_recipes", () => {
     expect(prompt).toContain('"gruppe": str');
     expect(prompt).toContain("- gruppe: gemuese, obst");
     expect(prompt).toContain("„1 EL“");
+    expect(prompt).toContain("Frühstück 20–25 %");
   });
 
   it("behält nur angefragte Tage", () => {

@@ -301,4 +301,73 @@ void main() {
       expect(RecipePlanner.scaledItems([item('Testsalz', 1)], 0.75).single.grams, 1);
     });
   });
+
+  group('Protein und Einkauf in Stück', () {
+    test('Hinweis, wenn ein Tag deutlich unter dem Proteinziel liegt', () {
+      // 300 g à 10 g Protein je 100 g = 30 g; Ziel 120 g.
+      final value =
+          plan({
+              monday: [recipe('Gemüsepfanne', MealCategory.dinner)],
+              monday.adding(1): [
+                Recipe(
+                  meal: MealCategory.dinner,
+                  title: 'Linsen',
+                  minutes: 20,
+                  ingredients: [item('Testlinsen', 500, protein: 25)],
+                  steps: const [],
+                ),
+              ],
+            })
+            ..notes = [
+              'Alter Hinweis',
+              'Montag: ca. 10 statt 120 g Protein – Proteinquelle vergrößern oder eine eiweißreiche Beilage ergänzen.',
+            ];
+      final targets = [target(monday), target(monday.adding(1)), target(monday.adding(2))];
+      expect(RecipeChecks.protein(value, targets), [
+        'Montag: ca. 30 statt 120 g Protein – Proteinquelle vergrößern oder eine eiweißreiche Beilage ergänzen.',
+      ]);
+      expect(RecipeChecks.isProteinNote(RecipeChecks.protein(value, targets).single), isTrue);
+      expect(RecipeChecks.refreshed(value, targets), [
+        'Alter Hinweis',
+        'Montag: ca. 30 statt 120 g Protein – Proteinquelle vergrößern oder eine eiweißreiche Beilage ergänzen.',
+      ]);
+    });
+
+    test('Einkaufsliste zählt Stück, aber keine Löffel', () {
+      final value = plan({
+        monday: [
+          Recipe(
+            meal: MealCategory.breakfast,
+            title: 'Rührei',
+            minutes: 10,
+            ingredients: [
+              item('Testei', 120, portion: const Portion('Ei', 60)),
+              item('Testöl', 10, portion: const Portion('EL', 10)),
+            ],
+            steps: const [],
+          ),
+        ],
+        monday.adding(1): [
+          Recipe(
+            meal: MealCategory.breakfast,
+            title: 'Omelett',
+            minutes: 10,
+            ingredients: [item('Testei', 130)],
+            steps: const [],
+          ),
+        ],
+      });
+      final list = RecipePlanner.shoppingList(value, servings: 2);
+      final eggs = list.firstWhere((entry) => entry.name == 'Testei');
+      // (120 + 130) × 2 = 500 g → 500 / 60 = 8,3 → 9 Eier.
+      expect(eggs.grams, 500);
+      expect(eggs.portion, const Portion('Ei', 60));
+      expect(eggs.count, 9);
+      final oil = list.firstWhere((entry) => entry.name == 'Testöl');
+      expect(oil.portion, isNull);
+      expect(oil.count, isNull);
+      // Knapp über einem Vielfachen: nicht gleich ein Stück mehr.
+      expect(const ShoppingItem(name: 'x', grams: 122, portion: Portion('Ei', 60)).count, 2);
+    });
+  });
 }

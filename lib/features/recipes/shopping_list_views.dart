@@ -1,4 +1,5 @@
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -21,6 +22,12 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
 
   static String amount(double grams) =>
       grams >= 1000 ? '${GermanFormat.number((grams / 100).round() / 10)} kg' : '${grams.toInt()} g';
+
+  /// Menge zum Einkaufen: in Stück, wo man Stück kauft („9 × Ei (500 g)“), sonst Gramm.
+  static String label(ShoppingItem item) => switch ((item.count, item.portion)) {
+    (final count?, final portion?) => '$count × ${portion.name} (${amount(item.grams)})',
+    _ => amount(item.grams),
+  };
 
   @override
   ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
@@ -68,7 +75,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
         if (day.recipes.isNotEmpty) day.day,
     ]..sort();
     final today = CalendarDay.today();
-    final first = _from ?? days.firstOrNull ?? today;
+    // Ohne Auswahl ab heute: Vergangene Tage des Plans kauft niemand mehr ein.
+    final first = _from ?? days.firstWhereOrNull((day) => day >= today) ?? days.lastOrNull ?? today;
     final candidate = _to ?? days.lastOrNull ?? first;
     final last = candidate < first ? first : candidate;
     final all = plan == null
@@ -118,7 +126,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                 text: items
                     .map(
                       (item) =>
-                          '${item.name}: ${ShoppingListScreen.amount(item.grams)}'
+                          '${item.name}: ${ShoppingListScreen.label(item)}'
                           '${hits[item.id] == null ? '' : ' (Angebot: ${offerText(hits[item.id]!)})'}',
                     )
                     .join('\n'),
@@ -204,7 +212,15 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(ShoppingListScreen.amount(item.grams), style: TextStyle(color: secondary)),
+                          // Große Schrift: Menge umbricht, statt die Zeile zu sprengen.
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.3),
+                            child: Text(
+                              ShoppingListScreen.label(item),
+                              textAlign: TextAlign.end,
+                              style: TextStyle(color: secondary),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Habe ich da',
                             icon: const Icon(Icons.inventory_2_outlined, color: AppPalette.teal),

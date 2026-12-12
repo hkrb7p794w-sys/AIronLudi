@@ -134,6 +134,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final recipe = widget.recipe;
     final totals = recipe.totals;
     final primary = Theme.of(context).colorScheme.primary;
+    final servings = ref.watch(coachSettingsProvider).recipes.servings;
     return Scaffold(
       appBar: AppBar(title: Text(recipe.title)),
       body: ListView(
@@ -157,6 +158,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
           FormSection(
             header: 'Zutaten (1 Person)',
+            footer: servings > 1
+                ? 'Zum Kochen für $servings Personen alle Mengen mal $servings nehmen – die Einkaufsliste rechnet das '
+                      'schon.'
+                : null,
             children: [
               for (final item in recipe.ingredients) LabeledRow(label: item.name, value: RecipeAmounts.label(item)),
             ],

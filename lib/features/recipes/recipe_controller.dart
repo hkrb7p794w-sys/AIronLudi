@@ -208,8 +208,11 @@ final class RecipeController extends ChangeNotifier {
         for (final note in merged.notes)
           if (!note.endsWith('keine Rezepte erhalten.') &&
               !note.endsWith('versucht es noch einmal.') &&
-              !note.startsWith(offerNotePrefix))
+              !note.startsWith(offerNotePrefix) &&
+              !RecipeChecks.isProteinNote(note))
             note,
+        // Die Mengen passen nur die Energie an: Tage mit deutlich zu wenig Protein benennen.
+        ...RecipeChecks.protein(merged, targets),
         if (stillOpen.isNotEmpty)
           'Für ${stillOpen.length} ${stillOpen.length == 1 ? 'Tag' : 'Tage'} gab es keine passenden Rezepte. '
               '„Fehlende Tage erstellen“ versucht es noch einmal.',
@@ -381,6 +384,7 @@ final class RecipeController extends ChangeNotifier {
   Future<bool> replace(String recipeId, Recipe recipe) async {
     final plan = this.plan;
     if (plan == null || !RecipeSwap.replace(plan, recipeId: recipeId, recipe: recipe)) return false;
+    if (targets.isNotEmpty) plan.notes = RecipeChecks.refreshed(plan, targets);
     await _storePlan(plan, keepChecked: true);
     notifyListeners();
     return true;

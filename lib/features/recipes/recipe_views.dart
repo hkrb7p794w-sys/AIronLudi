@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -116,6 +117,29 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     );
   }
 
+  /// „Neu erstellen“ ersetzt den ganzen Plan: erst nachfragen, damit kein Tippen aus Versehen getauschte Gerichte,
+  /// Haken und die abgehakte Einkaufsliste verwirft.
+  Future<void> _regenerate() async {
+    if (_controller.plan != null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Plan neu erstellen?'),
+          content: const Text(
+            'Alle Gerichte werden ersetzt – diesmal andere. Getauschte Gerichte, Haken und die abgehakte Einkaufsliste '
+            'gehen verloren.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+            TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Neu erstellen')),
+          ],
+        ),
+      );
+      if (!(ok ?? false) || !mounted) return;
+    }
+    await _generate();
+  }
+
   Future<void> _pickStart() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -151,6 +175,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
+              // „Was koche ich heute?“ ohne Scrollen: die Gerichte von heute zuerst (unten steht die ganze Woche).
+              if (plan?.day(CalendarDay.today()) case final today? when today.recipes.isNotEmpty)
+                _RecipeDaySection(
+                  title: 'Heute',
+                  target: controller.targets.firstWhereOrNull((target) => target.day == today.day),
+                  day: today,
+                  controller: controller,
+                  offers: _offers,
+                  favorites: [for (final food in _foods.take(15)) food.name],
+                ),
               FormSection(
                 footer:
                     'Aus dem Kühlschrank: Foto machen, die KI schlägt passende Gerichte vor und fragt nach, wenn nur '
@@ -235,7 +269,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     leading: const Icon(Icons.auto_awesome),
                     title: Text(plan == null ? 'Rezeptideen erstellen' : 'Neu erstellen'),
                     textColor: Theme.of(context).colorScheme.primary,
-                    onTap: _generate,
+                    onTap: _regenerate,
                   ),
                   if (plan != null && controller.missing.isNotEmpty)
                     ListTile(
@@ -346,9 +380,12 @@ class _RecipeDaySection extends StatelessWidget {
     required this.controller,
     required this.offers,
     required this.favorites,
+    this.title,
   });
 
-  final RecipeDayTarget target;
+  /// Überschrift statt des Datums („Heute“).
+  final String? title;
+  final RecipeDayTarget? target;
   final RecipeDay? day;
   final RecipeController controller;
   final OfferController offers;
@@ -359,7 +396,7 @@ class _RecipeDaySection extends StatelessWidget {
     final day = this.day;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: formatDay(target.day),
+      header: title ?? formatDay(day?.day ?? target!.day),
       children: [
         if (day == null)
           ListTile(

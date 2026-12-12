@@ -110,6 +110,22 @@ void main() {
     expect(RecipeController(store: store, folder: () async => folder, clock: () => now).checked, {list.first.id});
   });
 
+  test('Eiweiß-Hinweis für Tage, an denen die Rezepte deutlich unter dem Proteinziel liegen', () async {
+    await store.setString(AIClient.urlKey, 'https://coach.example.workers.dev');
+    final settings = CoachSettings(store);
+    final controller = RecipeController(store: store, folder: () async => folder, clock: () => now)
+      ..setPeriod(start: CalendarDay.fromDate(now), days: 1);
+    controller.update(settings: settings, garminProfile: null, meals: const []);
+    await controller.generate(ai: ai(skipLastDay: false), settings: settings, favorites: const []);
+    final target = controller.targets.single;
+    final protein = controller.plan!.days.single.totals[Nutrient.protein]!;
+    expect(protein, lessThan(RecipeChecks.proteinShare * target.protein));
+    expect(controller.plan!.notes.where(RecipeChecks.isProteinNote), [
+      'Montag: ca. ${protein.round()} statt ${target.protein.round()} g Protein – Proteinquelle vergrößern oder eine '
+          'eiweißreiche Beilage ergänzen.',
+    ]);
+  });
+
   test('ohne Worker ein Hinweis', () async {
     final controller = RecipeController(store: store, folder: () async => folder, clock: () => now);
     controller.update(settings: CoachSettings(store), garminProfile: null, meals: const []);
