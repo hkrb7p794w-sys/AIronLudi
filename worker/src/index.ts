@@ -41,6 +41,7 @@ import {
 import { authenticate, bearerToken, guestToken, newGuestID, principalKey, tokensMatch } from "./auth";
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
+import { GroundingError } from "./grounding";
 import { handleLeague, type LeagueStore } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
@@ -49,7 +50,7 @@ import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
-import { type Deps, defaultDeps, type Env, type ImageInput } from "./types";
+import { type Deps, defaultDeps, type Env, type GenerateResult, type ImageInput, PDF_TYPE } from "./types";
 import {
   checkQuota,
   nextReset,
@@ -63,7 +64,7 @@ import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.7.0";
+export const VERSION = "0.8.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -77,14 +78,17 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function parseImages(value: unknown): ImageInput[] | string {
+/** Bilder bzw. bei Aufgaben mit `allowPdf` auch ein PDF (Prospekt). */
+function parseImages(value: unknown, allowPdf = false): ImageInput[] | string {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return "images muss eine Liste sein";
   if (value.length > MAX_IMAGES) return `höchstens ${MAX_IMAGES} Bilder`;
   const images: ImageInput[] = [];
   for (const item of value) {
     const { mimeType, data } = (item ?? {}) as Record<string, unknown>;
-    if (typeof mimeType !== "string" || !IMAGE_TYPES.has(mimeType)) return "ungültiger Bildtyp";
+    const allowed =
+      typeof mimeType === "string" && (IMAGE_TYPES.has(mimeType) || (allowPdf && mimeType === PDF_TYPE));
+    if (typeof mimeType !== "string" || !allowed) return "ungültiger Bildtyp";
     if (typeof data !== "string" || data.length === 0) return "Bilddaten fehlen";
     images.push({ mimeType, data });
   }
@@ -304,12 +308,13 @@ export async function handle(
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return json(400, { error: "input muss ein Objekt sein" });
   }
-  const images = parseImages(body.images);
+  const images = parseImages(body.images, task.allowPdf === true);
   if (typeof images === "string") return json(400, { error: images });
   if (images.length > 0 && !task.allowImages)
     return json(400, { error: "Diese Aufgabe nimmt keine Bilder an" });
 
   // Eigener Claude-Key der Person (anthropic.ts): nur für diese Anfrage, ohne Tageslimit und ohne Ausweichen.
+  // Aufgaben mit Websuche laufen immer über die Anbieter des Workers (Claude sucht hier nicht).
   let ownKey: OwnKey | undefined;
   try {
     ownKey = parseOwnKey(body.ownKey);
@@ -317,7 +322,8 @@ export async function handle(
     if (error instanceof OwnKeyError) return json(error.status, { error: error.message, code: error.code });
     throw error;
   }
-  if (ownKey) return generateOwnKey(ownKey, body, task, input as Record<string, unknown>, images, deps);
+  if (ownKey && !task.search)
+    return generateOwnKey(ownKey, body, task, input as Record<string, unknown>, images, deps);
 
   // Tageslimit je Person (Gäste); der Verbindungstest „ping“ zählt nicht.
   const usageStore = env.LEAGUE as unknown as UsageStore | undefined;
@@ -348,6 +354,7 @@ export async function handle(
         lowThinking: task.lowThinking,
         deadline: deps.now() + AI_DEADLINE_MS,
         task: String(body.task),
+        ...(task.search ? { search: true } : {}),
       },
       env,
       deps,
@@ -394,16 +401,33 @@ export async function handle(
   }
 }
 
-/** Prüft eine Modellantwort: JSON lesen und, wo vorgesehen, gegen die Anfrage belegen (grounding.ts). */
+/** Höchstens so viele Suchanfragen gehen als Suchvorschläge an die App. */
+export const MAX_SEARCH_QUERIES = 5;
+
+/**
+ * Prüft eine Modellantwort: JSON lesen und, wo vorgesehen, gegen die Anfrage belegen (grounding.ts). Aufgaben mit
+ * Websuche: ohne gestellte Suchanfrage hat das Modell aus dem Gedächtnis geantwortet – unbrauchbar für aktuelle
+ * Angebote. Die Suchanfragen gehen als `suchanfragen` mit (Suchvorschläge, Bedingung der Google-Suche).
+ */
 function acceptFor(
   task: TaskDefinition,
   system: string | undefined,
   prompt: string,
   input: Record<string, unknown>,
-): (text: string) => unknown {
-  return (text) => {
+): (text: string, result?: GenerateResult) => unknown {
+  return (text, result) => {
     const output: unknown = task.json ? parseJsonOutput(text) : text;
-    return task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+    const grounded = task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+    if (!task.search) return grounded;
+    // Ohne Suchanfrage oder ohne gefundene Webseite hat das Modell nichts nachgeschlagen.
+    const queries = result?.searchQueries ?? [];
+    if (queries.length === 0 || (result?.searchSources ?? 0) === 0) {
+      throw new GroundingError("ohne Websuche beantwortet");
+    }
+    return {
+      ...(typeof grounded === "object" && grounded !== null ? grounded : {}),
+      suchanfragen: queries.slice(0, MAX_SEARCH_QUERIES).map((query) => query.slice(0, 120)),
+    };
   };
 }
 

@@ -1,5 +1,5 @@
 import { type Preference, providerOrder } from "./providers";
-import type { Deps, Env, GenerateRequest, GenerateResult } from "./types";
+import { type Deps, type Env, type GenerateRequest, type GenerateResult, PDF_TYPE } from "./types";
 
 export class AllProvidersFailed extends Error {
   constructor(
@@ -27,11 +27,19 @@ export async function generate(
   env: Env,
   deps: Deps,
   preference: Preference = "auto",
-  accept: (text: string) => unknown = (text) => text,
+  /** Bekommt auch das Ergebnis (z. B. Suchanfragen der Websuche). */
+  accept: (text: string, result: GenerateResult) => unknown = (text) => text,
 ): Promise<AcceptedResult> {
   const attempts: string[] = [];
   let invalid = false;
-  const providers = providerOrder(env, preference, request.images.length > 0, request.task);
+  const providers = providerOrder(
+    env,
+    preference,
+    request.images.length > 0,
+    request.task,
+    request.images.some((image) => image.mimeType === PDF_TYPE),
+    request.search === true,
+  );
   for (const provider of providers) {
     if (!provider.enabled(env)) {
       attempts.push(`${provider.label}: nicht eingerichtet`);
@@ -51,7 +59,7 @@ export async function generate(
       continue;
     }
     try {
-      return { ...result, output: accept(result.text) };
+      return { ...result, output: accept(result.text, result) };
     } catch (error) {
       invalid = true;
       const message = error instanceof Error ? error.message : String(error);

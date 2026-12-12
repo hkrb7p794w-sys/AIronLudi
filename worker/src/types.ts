@@ -20,6 +20,8 @@ export interface Env {
   /** Variablen aus wrangler.jsonc. */
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
+  /** Modell für Aufgaben mit Websuche (Google-Suche); Standard siehe gemini.ts `DEFAULT_SEARCH_MODEL`. */
+  GEMINI_SEARCH_MODEL?: string;
   GROQ_MODEL?: string;
   GROQ_VISION_MODEL?: string;
   CEREBRAS_MODEL?: string;
@@ -60,6 +62,9 @@ export interface WorkersAiBinding {
   run(model: string, input: unknown, options?: unknown): Promise<unknown>;
 }
 
+/** Prospekt als PDF (nur Aufgaben mit `allowPdf`, nur Anbieter mit PDF-Eingabe). */
+export const PDF_TYPE = "application/pdf";
+
 export interface ImageInput {
   mimeType: string;
   /** Base64 ohne `data:`-Präfix. */
@@ -80,6 +85,8 @@ export interface GenerateRequest {
   deadline?: number;
   /** Aufgabe (z. B. `meal_analyze`): bestimmt die Reihenfolge der Anbieter. */
   task?: string;
+  /** Websuche nötig (aktuelle Angebote): nur Anbieter mit Suche, z. B. Gemini mit der Google-Suche. */
+  search?: boolean;
 }
 
 export type ProviderId =
@@ -104,6 +111,9 @@ export interface GenerateResult {
   model: string;
   provider: ProviderId;
   usage?: Usage;
+  /** Nur bei `search`: Suchanfragen, die das Modell gestellt hat, und Zahl der gefundenen Webseiten. */
+  searchQueries?: string[];
+  searchSources?: number;
 }
 
 /** Abhängigkeiten, die Tests ersetzen. */

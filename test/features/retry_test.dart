@@ -62,6 +62,8 @@ Future<void> _settle(WidgetTester tester) async {
 
 Future<void> _retry(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Erneut versuchen'));
+  // Erst nach dem nächsten Bild steht der Knopf an der neuen Stelle.
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Erneut versuchen'));
   await _settle(tester);
 }

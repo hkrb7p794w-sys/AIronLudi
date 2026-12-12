@@ -2912,3 +2912,119 @@ Antworten, wie KI-Apps sie typischerweise schreiben, liefen durch den Import. Vo
   `accessibility_pulse_test.dart` zusätzlich auf dem iPhone dunkel.
 - **Nebenbei:** Der Hinweis „Gesundheitsdaten … nicht verfügbar (siehe Diagnose)“ unter *Ich › Health und Erholung*
   verwies auf eine Seite, die so nicht heißt; die Zeile führt jetzt direkt zur Prüfung.
+
+## 2026-12-11 – Angebote der Woche: automatisch und aus dem Prospekt
+
+- **Anlass:** Wunsch vom 11.12.2026: Gerichte und Wochenplan sollen auf die Angebote des Lieblingssupermarkts
+  aufbauen – Prospekt hochladen oder, noch besser, die Prospekte von Lidl, Edeka & Co. selbst abrufen.
+- **Neue Funktion, kein Swift-Vorbild.** *Ernährung › Rezeptideen › Angebote der Woche*: Prospekt als Fotos bzw.
+  Screenshots (bis 12 Seiten auf einmal, je vier eine Anfrage), Kamera, PDF (bis 5 MB) oder eingefügter Text. Die
+  KI liest die Lebensmittel-Angebote ab (Worker-Aufgabe `offer_scan`), die Regeln in `coach_core`
+  (`GroceryOffers`) prüfen Preise (0–500 €, Streichpreis nur, wenn höher), Gültigkeit (ohne lesbares oder
+  glaubhaftes Datum eine Woche ab heute, höchstens 31 Tage) und doppelte Angebote. Gleicher Markt mit
+  überschneidender Gültigkeit wird zusammengeführt, damit sich lange Prospekte in mehreren Schritten einlesen lassen.
+- **Regeln entscheiden, KI formuliert:** Welche Angebote in die Rezeptanfrage gehen, entscheidet die App – nur
+  gültige, nur passend zu Ernährungsweise und Allergenen (dieselben Prüfungen wie bei den Rezepten), ohne Süßes,
+  Getränke und Alkohol, Eiweißquellen und Gemüse zuerst, dann nach Ersparnis, höchstens 40. Die KI soll sie
+  bevorzugt verwenden; Tagesziele und Regeln gehen vor („kein Gericht nur wegen eines Angebots“). Die Zuordnung in
+  der Einkaufsliste ist deterministisch (`GroceryOffers.matches`: Wortende wie „Rispentomaten“ → „Tomaten“,
+  Teilstücke wie „Lachs“ → „Lachsfilet“, Plural; bewusst vorsichtig, „Hafermilch“ ist keine „Milch“) und zeigt
+  immer den Namen des Angebots. Die Summe in der Einkaufsliste rechnet je passender Zutat eine Packung („ca.“).
+- **Automatisch, ohne Zutun** (Nachtrag vom selben Tag, Wunsch: „Ich will nichts tun müssen“): Die Person trägt
+  einmal ihre Märkte ein (bis zu drei, „Lidl, Edeka“; mit Region, z. B. „Edeka Südwest“). Danach sucht die KI die
+  Angebote selbst: Worker-Aufgabe `offer_search`, Gemini mit der Google-Suche (Grounding). Gesucht wird beim Öffnen der
+  Rezeptideen und spätestens beim Erstellen der Rezepte, nach jedem Angebotswechsel neu (montags und donnerstags,
+  `GroceryOffers.needsSearch`, Tag der Suche in Ortszeit); nach einem Fehlschlag wartet die App sechs Stunden je
+  Markt, nach dem Entfernen der gefundenen Angebote bis zum nächsten Angebotswechsel. Eine neue Suche ersetzt
+  die alte desselben Markts, selbst eingelesene Prospekte bleiben daneben bestehen und werden nicht mit ihr
+  zusammengeführt. Schalter „Angebote automatisch suchen“ (Standard an) und „Jetzt suchen“ im Bildschirm *Angebote der
+  Woche*.
+- **Warum über die Google-Suche und nicht direkt bei den Märkten:** Lidl, Edeka, Rewe, Aldi & Co. bieten keine
+  öffentliche Schnittstelle für ihre Angebote. Die internen Endpunkte ihrer Websites und Apps sind gegen automatische
+  Zugriffe gesperrt (beim Test 403/401), sie zu umgehen widerspräche den Nutzungsbedingungen, und Prospekt-Portale
+  (kaufDA, marktguru …) geben ihre Daten nur per Vertrag ab. Die Daten einer anderen App (z. B. der App des Markts)
+  kann eine App weder auf iOS noch auf Android lesen. Die Google-Suche der Gemini-API ist ein offizieller Dienst; der
+  Worker ruft selbst keine Seiten oder Schnittstellen der Märkte ab. Ein lizenzierter Datenanbieter ließe sich später
+  als weitere Quelle (`OfferSource`) ergänzen, ohne Prüfung und Rezepte zu ändern.
+- **Prüfung der Suche:** Eine Antwort ohne gestellte Suchanfrage oder ohne gefundene Webseite (das Modell hätte aus
+  dem Gedächtnis geantwortet) verwirft der Worker als unbrauchbar. `offer_search` setzt keine Temperatur: Gemini 3
+  soll laut Google beim Standardwert bleiben, niedrigere Werte können bei langen Listen zu Wiederholungsschleifen
+  führen. Danach gelten dieselben Regeln wie beim Prospekt (Preise, Gültigkeit,
+  Ernährungsweise, Allergene), höchstens 80 Angebote. Suchergebnisse zeigen selten den ganzen Prospekt; für die
+  Rezepte reicht eine Auswahl. Preise können abweichen (Hinweis in der App), Falsches lässt sich entfernen.
+- **Suchvorschläge:** Die Bedingungen der Google-Suche verlangen, zu Ergebnissen aus der Suche die Suchvorschläge
+  anzuzeigen. Die App zeigt die Suchanfragen unter den automatisch gefundenen Angeboten als Zeilen, die die
+  Google-Suche öffnen („Gefunden mit der Google-Suche“; Zeilen statt Chips, damit lange Anfragen bei großer Schrift
+  umbrechen). Das ist keine Quellenangabe im Sinne der UI-Regel „Keine Quellen“ (Wunsch
+  vom 25.11.2026), sondern eine Bedingung des Dienstes. Das von Google gelieferte HTML (`searchEntryPoint`) stellt die
+  App nicht 1:1 dar (keine WebView); verlangt Google das ausdrücklich, ist hier nachzubessern.
+- **Anbieter und Kosten:** Nur Gemini hat eine Suche (`ProviderDefinition.search`). Bei „Datenschutz zuerst“ oder ohne
+  Gemini-Key gibt es keine automatische Suche (verständlicher Hinweis), der Prospekt geht weiter von Hand. Mit eigenem
+  Claude-Key läuft `offer_search` über die Anbieter des Workers (Claude sucht dort nicht). Im kostenlosen
+  Gemini-Kontingent gibt es die Google-Suche nur für Gemini 2.5 (laut Preisliste bis 500 Anfragen am Tag, Stand
+  12/2026); für Gemini 3 nur mit Abrechnung (5.000 im Monat frei, danach je Suchanfrage). Deshalb sucht der Worker
+  zuerst mit `GEMINI_SEARCH_MODEL` (Standard `gemini-2.5-flash`, in `wrangler.jsonc`) und erst danach mit dem
+  Hauptmodell (`GEMINI_MODEL`); mit Abrechnung lässt sich das Suchmodell dort umstellen. Zwei Suchen je Woche und Markt
+  fallen kaum ins Gewicht.
+- **Datenschutz:** An die KI gehen nur Prospektseiten (verkleinert, ohne Metadaten) bzw. bei der Suche nur Marktname
+  und Datum; in die Rezeptanfrage nur die ausgewählten Angebotszeilen. Prospekttext und Marktname gelten als Inhalt,
+  nicht als Auftrag (`<nutzertext>`). Gespeichert wird je Benutzer in `offers.json` (kurzlebig, nicht in `AppBackup`);
+  abgelaufene Prospekte fallen beim Laden weg. Einstellungen: `recipes.offerStore` (Märkte), `recipes.offersIgnored`
+  („Bei Rezeptideen berücksichtigen“), `recipes.offersAutoOff` („Angebote automatisch suchen“) und
+  `recipes.offerSearchPaused` (Pause der Suche je Markt).
+- **KI-Einstellung:** `offer_scan` zählt als Erfassen (`AIPolicy`), läuft also auch bei „Keine KI-Empfehlungen“ – die
+  KI liest nur ab, was im Prospekt steht. `offer_search` ist Planung wie die Rezepte: beim Öffnen nur bei
+  „Vollständig“, beim Erstellen der Rezepte (angetippt) auch bei „Nur auf Anfrage“.
+- **Worker 0.8.0:** Aufgaben können ein PDF annehmen (`allowPdf`); PDFs gehen nur an Anbieter, die sie lesen (Gemini,
+  mit eigenem Claude-Key als Dokument). Aufgaben mit `search` gehen nur an Anbieter mit Suche; Gemini schaltet dann
+  `google_search` ein (JSON-Modus zusammen mit der Suche erst ab Gemini 3, Gemini 2.5 liefert das JSON als Text), die
+  Antwort enthält die Suchanfragen (`suchanfragen`). Neue Variable `GEMINI_SEARCH_MODEL` (kein Secret).
+
+## 2026-12-11 – Wochenrezepte: erst das Menü, dann die Rezepte
+
+Wunsch vom 11.12.2026: „Was koche ich diese Woche?“ soll richtig gut funktionieren. Gefunden und geändert (Erweiterung
+ohne Swift-Gegenstück):
+
+- **Menü zuerst** (Worker-Aufgabe `weekly_menu`, `WeeklyMenu` in `coach_core`): Die Rezepte entstehen weiter in Teilen
+  zu je zwei Tagen nebeneinander (eine Antwort über sieben Tage sprengt das Antwortlimit). Bisher wusste kein Teil,
+  was die anderen vorschlagen: gleiche Gerichte an mehreren Tagen, jede Zutat nur einmal verwendet (lange
+  Einkaufsliste, Reste), Meal-Prep über die Grenze zweier Teile unmöglich. Jetzt plant eine kleine Anfrage zuerst den
+  ganzen Zeitraum (je Mahlzeit nur Titel und Hauptzutaten: Abwechslung, Grundstock von 15–25 frischen Zutaten,
+  Angebrochenes in drei Tagen aufbrauchen, Angebote verteilt, Vorrat zuerst, Gerichte des bisherigen Plans meiden).
+  Jeder Teil bekommt das Menü seiner Tage (`menue`) und alle Hauptzutaten der Woche (`wochenzutaten`, gleiche
+  Schreibweise für die Einkaufsliste). Schlägt das Menü fehl (alter Worker, unbrauchbare Antwort), entstehen die
+  Rezepte wie bisher – das Menü ist eine Verbesserung, keine Voraussetzung. Kosten: eine kurze Anfrage mehr je Plan.
+- **Meal-Prep-Reste** (`RecipeLeftovers`): Ein Mittagessen mit dem Titel des Abendessens vom Vortag übernimmt dessen
+  Rezept (auf die eigene Energie skaliert, „Rest vom Vorabend aufwärmen“). Vorher konnten beide Teile verschiedene
+  Zutaten liefern; die Einkaufsliste stimmte dann nicht.
+- **Gericht tauschen** (`RecipeSwap`, Rezept › „Anderes Gericht vorschlagen“): drei Vorschläge für dieselbe Mahlzeit
+  mit derselben Energie über `meal_now` (neu: `vermeiden`, `einkauf`, `angebote`), ohne Gerichte, die schon im Plan
+  stehen, bevorzugt mit Zutaten, die ohnehin gekauft werden. Ein getauschtes Abendessen nimmt seinen Rest am Folgetag
+  mit. Vorher ging nur „Neu erstellen“ für den ganzen Zeitraum.
+- **Einkaufsliste nach Abteilungen:** `weekly_recipes` fragte die Lebensmittelgruppe nicht ab, deshalb landete fast
+  alles unter „Sonstiges“. Jetzt mit `gruppe` (wie bei „Was jetzt?“) und `menge_text` (Menge wie beim Kochen).
+- **Vorrat:** „Habe ich da“ nimmt eine Zutat von der Kaufliste (unten unter „Schon zu Hause“ mit der Menge, die die
+  Rezepte brauchen); Menü und Rezepte verbrauchen den Vorrat zuerst (`pantry`). Vorher blieb die Zutat in der Liste.
+- **Mengen wie beim Kochen** (`RecipeAmounts`): „2½ Ei (120 g)“, „1 EL (10 g)“ aus der Portion der KI, auf halbe
+  Einheiten gerundet. Beim Anpassen ans Tagesziel bleiben kleine Mengen (unter 10 g) auf 1 g genau; vorher wurde jede
+  Zutat auf mindestens 5 g gerundet (aus einer Prise Salz wurde ein Teelöffel). Abweichung von Swift, betrifft nur
+  Gewürze, Öl und Kräuter.
+- **Fortschritt und Haken:** Beim Erstellen steht da, was gerade passiert („Angebote werden geladen …“, „Wochenmenü
+  wird geplant …“, „Rezepte werden ausgearbeitet …“). Als Mahlzeit eingetragene Rezepte bekommen in der Tagesliste
+  einen Haken (`recipes.logged`, je Benutzer, beim nächsten Plan geleert).
+- **KI-Einstellung:** `weekly_menu` ist Planung wie die Rezepte. Worker-Version bleibt 0.8.0 (noch nicht
+  bereitgestellt); ein älterer Worker kennt `weekly_menu` nicht, dann gilt der Weg ohne Menü.
+
+Nachtrag vom 12.12.2026 (weitere Schwächen):
+
+- **Eiweiß-Hinweis** (`RecipeChecks`): Die App passt die Mengen nur an die Energie an. Liefern die Rezepte eines Tages
+  weniger als 85 % des Proteinziels, steht im Plan „Montag: ca. 85 statt 135 g Protein – Proteinquelle vergrößern …“.
+  Nach dem Tauschen werden die Hinweise neu berechnet. Die Ziele selbst bleiben wie in Swift an jedem Tag gleich.
+- **Energie je Mahlzeit:** Der Prompt gibt eine grobe Verteilung vor (Frühstück 20–25 %, Mittag und Abend je 30–35 %,
+  Snack 10–15 %), damit nicht ein Gericht fast den ganzen Tag ausmacht.
+- **Einkauf in Stück:** Was man in Stück kauft (Eier, Paprika, Dosen), steht in der Einkaufsliste als „3 × Ei (120 g)“,
+  aufgerundet; Löffel, Prisen und Handvoll bleiben in Gramm. Die Einkaufsliste beginnt ohne Auswahl bei heute statt beim
+  ersten Plantag (Vergangenes kauft niemand mehr).
+- **Heute oben, Rückfrage:** Die Gerichte von heute stehen ganz oben in „Rezeptideen“. „Neu erstellen“ fragt vorher
+  nach, weil es getauschte Gerichte, Haken und die abgehakte Einkaufsliste verwirft. Bei mehreren Personen sagt das
+  Rezept, dass die Mengen für eine Person gelten.

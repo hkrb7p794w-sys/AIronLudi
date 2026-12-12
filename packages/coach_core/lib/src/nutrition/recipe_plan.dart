@@ -11,11 +11,13 @@ import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
 import 'food_search.dart';
+import 'grocery_offers.dart';
 import 'meal.dart';
 import 'meal_category.dart';
 import 'nutrient.dart';
 import 'nutrition_planner.dart';
 import 'nutrition_settings.dart';
+import 'recipe_week.dart';
 
 final _nonLetter = RegExp(r'[^\p{L}]+', unicode: true);
 
@@ -339,7 +341,7 @@ final class WeeklyRecipePlan {
 
 /// Eine Zeile der Einkaufsliste.
 final class ShoppingItem {
-  const ShoppingItem({required this.name, required this.grams, this.group});
+  const ShoppingItem({required this.name, required this.grams, this.group, this.portion});
 
   final String name;
   final double grams;
@@ -347,15 +349,32 @@ final class ShoppingItem {
   /// Lebensmittelgruppe der KI (für die Supermarkt-Abteilung).
   final String? group;
 
+  /// Stück, in dem eingekauft wird (Ei, Banane, Dose …); Löffel und Prisen zählen nicht.
+  final Portion? portion;
+
+  /// Maßeinheiten der Küche: Darin kauft niemand ein.
+  static const kitchenUnits = {'el', 'tl', 'prise', 'handvoll', 'msp', 'msp.', 'messerspitze', 'schuss', 'spritzer'};
+
   String get id => name.toLowerCase();
   ShoppingAisle get aisle => ShoppingAisle.of(name: name, group: group);
 
-  @override
-  bool operator ==(Object other) =>
-      other is ShoppingItem && other.name == name && other.grams == grams && other.group == group;
+  /// Wie viele Stück zu kaufen sind (aufgerundet, 10 % Spielraum gegen Rundungsreste); `null` ohne Stück.
+  int? get count {
+    final portion = this.portion;
+    if (portion == null || portion.grams <= 0) return null;
+    return math.max(1, (grams / portion.grams - 0.1).ceil());
+  }
 
   @override
-  int get hashCode => Object.hash(name, grams, group);
+  bool operator ==(Object other) =>
+      other is ShoppingItem &&
+      other.name == name &&
+      other.grams == grams &&
+      other.group == group &&
+      other.portion == portion;
+
+  @override
+  int get hashCode => Object.hash(name, grams, group, portion);
 
   @override
   String toString() => 'ShoppingItem($name, $grams g)';
@@ -434,6 +453,14 @@ abstract final class RecipePlanner {
     required String goal,
     required List<String> gaps,
     required List<String> favorites,
+    List<String> offers = const [],
+
+    /// Vorrat zu Hause (zuerst verbrauchen).
+    List<String> pantry = const [],
+
+    /// Wochenmenü für diese Tage (`WeeklyMenu.lines`) und alle Hauptzutaten der Woche (`WeeklyMenu.ingredients`).
+    List<String> menu = const [],
+    List<String> weekIngredients = const [],
   }) => {
     'days': [
       for (final target in days)
@@ -459,6 +486,11 @@ abstract final class RecipePlanner {
     'mealPrep': preferences.mealPrep,
     'gaps': gaps,
     'favorites': favorites.take(15).toList(),
+    // Angebote der Woche (`GroceryOffers.recipeLines`), schon nach Ernährungsweise gefiltert.
+    if (offers.isNotEmpty) 'angebote': offers.take(GroceryOffers.maxForRecipes).toList(),
+    if (pantry.isNotEmpty) 'pantry': pantry.take(30).toList(),
+    if (menu.isNotEmpty) 'menue': menu,
+    if (weekIngredients.isNotEmpty) 'wochenzutaten': weekIngredients.take(WeeklyMenu.maxIngredients).toList(),
     'evidence': CoachingNote.evidenceInput(evidence),
   };
 
@@ -546,9 +578,14 @@ abstract final class RecipePlanner {
     );
   }
 
-  /// Mengen auf 5 g gerundet, mindestens 5 g.
+  /// Mengen auf 5 g gerundet, mindestens 5 g. Kleine Mengen (unter 10 g: Gewürze, Öl, Kräuter) auf 1 g genau – sonst
+  /// würde aus einer Prise Salz ein Teelöffel.
   static List<MealItem> scaledItems(List<MealItem> items, double factor) => [
-    for (final item in items) item.copy()..grams = math.max(5, (item.grams * factor / 5).roundToDouble() * 5),
+    for (final item in items)
+      item.copy()
+        ..grams = item.grams < 10
+            ? math.max(1, (item.grams * factor).roundToDouble())
+            : math.max(5, (item.grams * factor / 5).roundToDouble() * 5),
   ];
 
   /// Mengen so skalieren, dass die Tagesenergie zum Ziel passt (in Grenzen), auf 5 g gerundet.
@@ -784,20 +821,28 @@ abstract final class RecipePlanner {
     CalendarDay? from,
     CalendarDay? to,
   }) {
-    final sums = <String, ({String name, double grams, String? group})>{};
+    final sums = <String, ({String name, double grams, String? group, Portion? portion})>{};
     final days = plan.days.where((day) => (from == null || day.day >= from) && (to == null || day.day <= to));
     for (final item in days.expand((day) => day.recipes).expand((recipe) => recipe.ingredients)) {
       final key = item.name.toLowerCase().trim();
-      final current = sums[key] ?? (name: item.name, grams: 0.0, group: item.group);
+      final current = sums[key] ?? (name: item.name, grams: 0.0, group: item.group, portion: null);
+      final portion = item.portion;
+      final countable = portion != null && !ShoppingItem.kitchenUnits.contains(portion.name.toLowerCase());
       sums[key] = (
         name: current.name,
         grams: current.grams + item.grams * math.max(servings, 1),
         group: current.group ?? item.group,
+        portion: current.portion ?? (countable ? portion : null),
       );
     }
     return [
       for (final sum in sums.values)
-        ShoppingItem(name: sum.name, grams: (sum.grams / 5).roundToDouble() * 5, group: sum.group),
+        ShoppingItem(
+          name: sum.name,
+          grams: (sum.grams / 5).roundToDouble() * 5,
+          group: sum.group,
+          portion: sum.portion,
+        ),
     ]..sort((a, b) => germanCompare(a.name, b.name));
   }
 
