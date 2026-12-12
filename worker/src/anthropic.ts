@@ -10,7 +10,7 @@
  * Fehler kommen als verständliche deutsche Meldung mit Code `claude_*` in der App an. Unterschieden wird nur nach
  * HTTP-Status, `error.type` und `error.details.error_code` der API, nie nach dem Meldungstext.
  */
-import type { Deps, GenerateRequest, GenerateResult, Usage } from "./types";
+import { type Deps, type GenerateRequest, type GenerateResult, PDF_TYPE, type Usage } from "./types";
 
 export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_VERSION = "2026-10-21";
@@ -112,7 +112,7 @@ const JSON_RULE =
 /** Anfragekörper der Messages API. Keine `temperature`: API-Version 2026-10-21 lehnt Sampling-Parameter ab. */
 export function anthropicBody(model: string, request: GenerateRequest): Record<string, unknown> {
   for (const image of request.images) {
-    if (!IMAGE_TYPES.has(image.mimeType)) {
+    if (!IMAGE_TYPES.has(image.mimeType) && image.mimeType !== PDF_TYPE) {
       throw new OwnKeyError(
         422,
         "claude_image_type",
@@ -127,7 +127,8 @@ export function anthropicBody(model: string, request: GenerateRequest): Record<s
       : [
           // Bilder vor dem Text: So liest Claude sie am zuverlässigsten.
           ...request.images.map((image) => ({
-            type: "image",
+            // PDF (Prospekt) als Dokument, sonst als Bild.
+            type: image.mimeType === PDF_TYPE ? "document" : "image",
             source: { type: "base64", media_type: image.mimeType, data: image.data },
           })),
           { type: "text", text: request.prompt },

@@ -10,7 +10,16 @@ abstract final class MealPhoto {
 
   static Future<Uint8List?> jpeg(Uint8List data) => compute(jpegSync, data);
 
-  static Uint8List? jpegSync(Uint8List data) {
+  /// Seiten eines Prospekts: größer als Mahlzeitenfotos, damit Preise und Kleingedrucktes lesbar bleiben.
+  static const pagePixels = 2000;
+
+  static Future<Uint8List?> page(Uint8List data) => compute(pageSync, data);
+
+  static Uint8List? pageSync(Uint8List data) => _encode(data, maxPixels: pagePixels, quality: 75);
+
+  static Uint8List? jpegSync(Uint8List data) => _encode(data, maxPixels: maxPixels, quality: 70);
+
+  static Uint8List? _encode(Uint8List data, {required int maxPixels, required int quality}) {
     final decoded = img.decodeImage(data);
     if (decoded == null) return null;
     // Ausrichtung aus EXIF in die Pixel übernehmen, danach alle Metadaten verwerfen.
@@ -30,6 +39,6 @@ abstract final class MealPhoto {
     resized
       ..exif = img.ExifData()
       ..textData = null;
-    return img.encodeJpg(resized, quality: 70);
+    return img.encodeJpg(resized, quality: quality);
   }
 }

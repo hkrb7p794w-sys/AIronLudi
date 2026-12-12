@@ -137,8 +137,24 @@ abstract final class SettingsKeys {
   static const sourcesMigrated = 'sources.migrated';
   static const sourcesSyncStates = 'sources.syncStates';
   static const recipesChecked = 'recipes.checked';
+
+  /// Als Mahlzeit eingetragene Rezepte des aktuellen Plans (Haken in der Tagesliste).
+  static const recipesLogged = 'recipes.logged';
   static const recipesPeriodDays = 'recipes.periodDays';
   static const recipesPeriodStart = 'recipes.periodStart';
+
+  /// Lieblingsmärkte („Lidl, Edeka“): Ihre Angebote sucht die App selbst; vorbelegt beim Einlesen eines Prospekts.
+  static const recipesOfferStore = 'recipes.offerStore';
+
+  /// Angebote nicht automatisch suchen (Standard: automatisch).
+  static const recipesOffersAutoOff = 'recipes.offersAutoOff';
+
+  /// Automatische Suche je Markt pausiert bis (JSON: Schlüssel des Markts → ISO-Zeit): nach einem Fehlschlag sechs
+  /// Stunden, nach dem Entfernen der gefundenen Angebote bis zum nächsten Angebotswechsel.
+  static const recipesOfferSearchPaused = 'recipes.offerSearchPaused';
+
+  /// Angebote bei den Rezeptideen nicht berücksichtigen (Standard: berücksichtigen).
+  static const recipesOffersIgnored = 'recipes.offersIgnored';
   static const mealsLiveActivity = 'mealsLiveActivity';
 
   /// Erinnerung an Mahlzeiten auf dem Sperrbildschirm („Mahlzeiten heute“) statt als Mitteilung.

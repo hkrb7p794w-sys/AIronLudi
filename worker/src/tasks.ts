@@ -25,16 +25,19 @@ import {
   mealPrompt,
   nutritionReviewPrompt,
 } from "./nutrition";
+import { checkOfferScan, checkOfferSearch, offerScanPrompt, offerSearchPrompt } from "./offers";
 import { personalNotePrompt } from "./personal";
 import { athleteProfile } from "./profile";
 import {
   checkCookPlan,
   checkMealNow,
+  checkMenu,
   checkPantryRecipes,
   checkRecipes,
   cookPlanPrompt,
   mealNowPrompt,
   pantryRecipesPrompt,
+  weeklyMenuPrompt,
   weeklyRecipesPrompt,
 } from "./recipes";
 import { list, text, USER_TEXT_RULE } from "./tasks-util";
@@ -44,6 +47,13 @@ export { list, text } from "./tasks-util";
 export interface TaskDefinition {
   json: boolean;
   allowImages: boolean;
+  /** Zusätzlich ein PDF statt Bildern (nur Anbieter, die PDFs lesen). */
+  allowPdf?: boolean;
+  /**
+   * Braucht die Websuche (nur Anbieter mit Suche, nicht mit dem eigenen Claude-Key). Eine Antwort ohne gestellte
+   * Suchanfrage ist unbrauchbar; die Suchanfragen gehen als `suchanfragen` mit zurück (Suchvorschläge in der App).
+   */
+  search?: boolean;
   /** Niedrig für sachliche Texte: weniger Ausschmückung, weniger Erfundenes. */
   temperature?: number;
   /** Mehr Platz für lange Antworten (Standard 4096 Tokens). */
@@ -237,6 +247,16 @@ export const TASKS: Record<string, TaskDefinition> = {
     build: (input) => ({ system: USER_TEXT_RULE, prompt: mealNowPrompt(input) }),
     ground: checkMealNow,
   },
+  /** Wochenmenü (nur Titel und Hauptzutaten) vor den Rezepten: Abwechslung und gemeinsamer Einkauf. */
+  weekly_menu: {
+    json: true,
+    allowImages: false,
+    temperature: 0.7,
+    maxOutputTokens: 6000,
+    lowThinking: true,
+    build: (input) => ({ system: USER_TEXT_RULE, prompt: weeklyMenuPrompt(input) }),
+    ground: checkMenu,
+  },
   /** Rezeptideen für die kommende Woche zu den Tageszielen der App. */
   weekly_recipes: {
     json: true,
@@ -256,6 +276,29 @@ export const TASKS: Record<string, TaskDefinition> = {
     lowThinking: true,
     build: (input, images) => ({ system: USER_TEXT_RULE, prompt: pantryRecipesPrompt(input, images) }),
     ground: checkPantryRecipes,
+  },
+  /** Angebote aus einem Prospekt (Fotos, Screenshots, PDF oder Text) für die Rezeptideen. Prüfen macht die App. */
+  offer_scan: {
+    json: true,
+    allowImages: true,
+    allowPdf: true,
+    temperature: 0,
+    maxOutputTokens: 14000,
+    lowThinking: true,
+    build: (input, images) => ({ system: USER_TEXT_RULE, prompt: offerScanPrompt(input, images) }),
+    ground: checkOfferScan,
+  },
+  /** Angebote eines Markts ohne Zutun der Person: Gemini sucht mit der Google-Suche. Prüfen macht die App. */
+  // Ohne eigene Temperatur: Die Aufgabe läuft nur über Gemini, und Gemini 3 soll laut Google beim Standardwert
+  // bleiben (niedrigere Werte können zu Wiederholungsschleifen führen – bei langen Listen besonders ungünstig).
+  offer_search: {
+    json: true,
+    allowImages: false,
+    search: true,
+    maxOutputTokens: 12000,
+    lowThinking: true,
+    build: (input) => ({ system: USER_TEXT_RULE, prompt: offerSearchPrompt(input) }),
+    ground: checkOfferSearch,
   },
   /** Kochen für eine oder zwei Personen, auch zum Vorkochen. Teller und Mengen rechnet die App. */
   cook_plan: {

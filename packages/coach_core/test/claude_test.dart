@@ -16,8 +16,11 @@ const workerTasks = [
   'coach_chat',
   'ai_insights',
   'meal_now',
+  'weekly_menu',
   'weekly_recipes',
   'pantry_recipes',
+  'offer_scan',
+  'offer_search',
   'cook_plan',
 ];
 
