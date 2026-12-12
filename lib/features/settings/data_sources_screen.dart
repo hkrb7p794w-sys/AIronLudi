@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import 'background_refresh_screen.dart';
 
 /// „vor 3 Stunden“ wie `.relative(presentation: .named)`.
 String relativeTime(DateTime date, {DateTime? now}) {
@@ -65,8 +66,8 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           FormSection(
             header: 'Anbieter',
             footer:
-                'Automatisch beim Öffnen der App und im Hintergrund (das System entscheidet wann). Nach Fehlern wartet '
-                'der automatische Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
+                'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische '
+                'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
             children: [
               for (final provider in DataProvider.values)
                 _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
@@ -83,6 +84,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
               ),
             ],
           ),
+          const BackgroundRefreshSection(),
           if (connected.length > 1) ...[
             FormSection(
               footer:

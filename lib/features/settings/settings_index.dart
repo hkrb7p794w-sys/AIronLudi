@@ -188,6 +188,11 @@ final _rows = <SettingsEntry>[
   // Health und Erholung
   const SettingsEntry('Datenquellen und Vorrang', SettingsPage.health, 'Quelle Gerät Garmin WHOOP Health'),
   const SettingsEntry('Anbieter', SettingsPage.dataSources, 'Quelle Vorrang primäres Gerät Uhr'),
+  const SettingsEntry(
+    'Morgens automatisch aktualisieren',
+    SettingsPage.dataSources,
+    'Hintergrund Hintergrundabruf Widgets Kurzbefehl Automation Siri aufwachen',
+  ),
   // KI und Automatisierung
   const SettingsEntry('KI nutzen', SettingsPage.ai, 'künstliche Intelligenz an aus Modus'),
   const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API'),
