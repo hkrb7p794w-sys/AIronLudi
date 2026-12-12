@@ -117,7 +117,10 @@ class _RootShellState extends ConsumerState<RootShell> {
   Future<void> _leave() async {
     final model = ref.read(appModelProvider);
     if (!model.isDemo) {
-      await _step('Verlassen: Hintergrundabruf planen', BackgroundRefresh.schedule);
+      await _step(
+        'Verlassen: Hintergrundabruf planen',
+        () => BackgroundRefresh.schedule(ref.read(coachSettingsProvider).sleep),
+      );
       // Fotos, die automatisch eingetragen werden sollen: Auswertung im Hintergrund planen.
       await _step('Verlassen: Fotos planen', () async {
         if (ref.read(pendingMealServiceProvider).hasAutoLog) await BackgroundRefresh.scheduleMeals();

@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import Flutter
 import UIKit
 import UserNotifications
@@ -96,6 +97,127 @@ enum WidgetBridge {
         try? changed.write(to: url, options: .atomic)
       }
     }
+  }
+}
+
+// MARK: - Kurzbefehl „Daten aktualisieren“
+
+/// Holt neue Werte und versorgt die Widgets, ohne die App zu öffnen. Gedacht für eine Automation der Kurzbefehle-App
+/// (z. B. täglich kurz nach dem Aufstehen, „Sofort ausführen“): Den Hintergrundabruf startet iOS nach eigenem Ermessen,
+/// eine Automation dagegen zur gewählten Zeit. Läuft im Prozess der App; iOS startet sie dafür im Hintergrund.
+struct RefreshDataIntent: AppIntent {
+  static let title: LocalizedStringResource = "Daten aktualisieren"
+  static let description = IntentDescription(
+    "Holt neue Werte von Garmin, WHOOP und Health und aktualisiert die Widgets, ohne AIronLudi zu öffnen.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+    _ = await ShortcutRefresh.run()
+    return .result()
+  }
+}
+
+/// Stellt den Kurzbefehl ohne Einrichtung in der Kurzbefehle-App und für Siri bereit.
+struct AIronLudiShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: RefreshDataIntent(),
+      phrases: ["\(.applicationName) aktualisieren", "Daten in \(.applicationName) aktualisieren"],
+      shortTitle: "Daten aktualisieren",
+      systemImageName: "arrow.clockwise")
+  }
+}
+
+/// Abruf des Kurzbefehls in einer eigenen Flutter-Engine ohne Oberfläche (wie der Hintergrundabruf von workmanager):
+/// Dart (`shortcutRefresh` in `background_refresh.dart`) ruft ab, versorgt die Widgets und meldet sich über den Kanal
+/// `aironludi/refresh`. Kommt ein zweiter Aufruf, während einer läuft, wartet er auf denselben Lauf.
+@MainActor
+enum ShortcutRefresh {
+  /// So lange wartet der Kurzbefehl höchstens (iOS bricht zu lange Aktionen ab). Danach rechnet die Engine weiter,
+  /// solange iOS der App Zeit im Hintergrund lässt.
+  static let waitLimit: TimeInterval = 15
+  /// Ein Lauf, der so lange nicht fertig wurde, hing (App angehalten) und wird durch einen neuen ersetzt.
+  static let staleAfter: TimeInterval = 120
+
+  private static var engine: FlutterEngine?
+  private static var channel: FlutterMethodChannel?
+  private static var startedAt = Date.distantPast
+  private static var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+  private static var waiting: [UUID: CheckedContinuation<Bool, Never>] = [:]
+
+  /// `true`, wenn der Lauf innerhalb von [waitLimit] fertig wurde.
+  static func run() async -> Bool {
+    // Offene App: Sie ruft im Vordergrund selbst ab und versorgt die Widgets beim Verlassen; eine zweite Engine
+    // würde nur parallel dieselben Daten schreiben.
+    if UIApplication.shared.applicationState == .active { return true }
+    if engine != nil, Date().timeIntervalSince(startedAt) > staleAfter { stop() }
+    if engine == nil, !start() { return false }
+    let id = UUID()
+    return await withCheckedContinuation { continuation in
+      waiting[id] = continuation
+      DispatchQueue.main.asyncAfter(deadline: .now() + waitLimit) {
+        MainActor.assumeIsolated { waiting.removeValue(forKey: id)?.resume(returning: false) }
+      }
+    }
+  }
+
+  private static func start() -> Bool {
+    let engine = FlutterEngine(name: "aironludi.shortcut", project: nil, allowHeadlessExecution: true)
+    guard
+      engine.run(
+        withEntrypoint: "shortcutRefresh",
+        libraryURI: "package:aironludi/services/background/background_refresh.dart")
+    else { return false }
+    GeneratedPluginRegistrant.register(with: engine)
+    if let registrar = engine.registrar(forPlugin: "WidgetBridge") {
+      WidgetBridge.register(messenger: registrar.messenger())
+    }
+    let channel = FlutterMethodChannel(name: "aironludi/refresh", binaryMessenger: engine.binaryMessenger)
+    channel.setMethodCallHandler { call, result in
+      result(nil)
+      guard call.method == "finished" else { return }
+      let done = call.arguments as? Bool ?? false
+      // Erst nach der Antwort an Dart: Die Engine endet in `finish`.
+      DispatchQueue.main.async { MainActor.assumeIsolated { finish(done) } }
+    }
+    // Zeit im Hintergrund über das Ende der Aktion hinaus; läuft sie ab, bleibt die Engine angehalten stehen.
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AIronLudi: Daten aktualisieren") {
+      MainActor.assumeIsolated {
+        resumeWaiting(false)
+        endBackgroundTask()
+      }
+    }
+    self.engine = engine
+    self.channel = channel
+    startedAt = Date()
+    return true
+  }
+
+  private static func finish(_ done: Bool) {
+    resumeWaiting(done)
+    stop()
+  }
+
+  private static func resumeWaiting(_ done: Bool) {
+    let continuations = waiting.values
+    waiting.removeAll()
+    for continuation in continuations { continuation.resume(returning: done) }
+  }
+
+  private static func stop() {
+    channel?.setMethodCallHandler(nil)
+    channel = nil
+    engine?.destroyContext()
+    engine = nil
+    endBackgroundTask()
+  }
+
+  private static func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
   }
 }
 

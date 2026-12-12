@@ -59,6 +59,10 @@ Niemand sonst braucht ein Konto bei Cloudflare, GitHub oder einem KI-Anbieter. D
 5. *Empfohlen:* *Ich › Allgemein › Datensicherung* › Ordner in iCloud Drive wählen.
 6. *Optional:* Widgets (Homescreen lange drücken › **+** › AIronLudi) und *Ich › Sperrbildschirm*
    (Live-Aktivitäten für Gym und Ernährung).
+7. *Empfohlen mit Widgets:* Damit sie morgens ohne Öffnen der App die Nacht zeigen, in der **Kurzbefehle**-App unter
+   *Automation* › **+** › *Tageszeit* (etwa eine halbe Stunde nach dem Aufstehen, täglich, *Sofort ausführen*, ohne
+   Benachrichtigung) die Aktion **Daten aktualisieren** von AIronLudi wählen. Schritt für Schritt in der App unter
+   *Ich › Health und Erholung › Datenquellen › Morgens automatisch aktualisieren*.
 
 **Laufend:** Mit kostenloser Apple-ID läuft die App **7 Tage**. Mindestens einmal pro Woche SideStore öffnen
 (LocalDevVPN verbunden) › *My Apps* › **Refresh All**. Updates meldet SideStore; *My Apps* › **Update** – die Daten

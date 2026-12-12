@@ -3028,3 +3028,39 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Heute oben, Rückfrage:** Die Gerichte von heute stehen ganz oben in „Rezeptideen“. „Neu erstellen“ fragt vorher
   nach, weil es getauschte Gerichte, Haken und die abgehakte Einkaufsliste verwirft. Bei mehreren Personen sagt das
   Rezept, dass die Mengen für eine Person gelten.
+
+## 2026-12-12 – Widgets morgens ohne Antippen aktualisieren
+
+- **Anlass:** Wunsch vom 12.12.2026: Morgens zeigten die Widgets noch den Stand vom Vorabend, bis die App geöffnet oder
+  ein Widget angetippt wurde.
+- **Ursache:** Den Hintergrundabruf (`BGAppRefreshTask`) startet iOS nach eigenem Ermessen – nach der App-Nutzung,
+  nicht nach der Uhrzeit. Er war außerdem starr auf „frühestens in 2 Stunden“ geplant: Wer abends um 22 Uhr die App
+  verließ, bekam bestenfalls einen Abruf gegen Mitternacht und dann wieder einen in der Nacht – beide ohne die Nacht,
+  die die Uhr erst nach dem Aufwachen überträgt. Push-Mitteilungen zum Aufwecken (stiller Push) scheiden aus: Mit
+  SideStore und kostenloser Apple-ID gibt es kein `aps-environment`.
+- **Lösung iOS:** Kurzbefehl „Daten aktualisieren“ (App Intent `RefreshDataIntent`, `openAppWhenRun = false`, per
+  `AppShortcutsProvider` ohne Einrichtung in der Kurzbefehle-App und für Siri). Eine persönliche Automation („Tageszeit“,
+  „Sofort ausführen“) startet ihn zur gewählten Zeit ohne Rückfrage. iOS startet die App dafür im Hintergrund
+  (Health liefert bei gesperrtem iPhone nichts; das holt der nächste Abruf nach dem Entsperren). `ShortcutRefresh`
+  (im `AppDelegate`, damit das Xcode-Projekt unverändert bleibt) startet eine eigene Flutter-Engine ohne Oberfläche
+  mit dem Einstieg `shortcutRefresh` – wie workmanager für den Hintergrundabruf. Dart ruft ab wie „Jetzt abrufen“ (ohne Wartezeit nach Fehlern, höchstens alle 5 Minuten), versorgt
+  die Widgets, plant Erinnerungen samt Morgenbericht neu und meldet sich über `aironludi/refresh`; dann endet die Engine.
+- **Zeitrahmen:** Für Aktionen in Kurzbefehlen nennt Apple keine feste Grenze; Berichte sprechen von Abbrüchen nach
+  einigen zehn Sekunden. Die Aktion wartet deshalb höchstens 15 Sekunden; danach läuft der Abruf als Hintergrundaufgabe
+  (`beginBackgroundTask`) weiter, solange iOS lässt. Fotos und Wochenanalyse bleiben dem regelmäßigen Abruf und dem
+  Öffnen der App. Ist die App gerade offen, tut der Kurzbefehl nichts – sie ruft im Vordergrund selbst ab.
+- **Hintergrundabruf gezielter:** `BackgroundRefreshPlan` (`coach_core`) legt den frühesten Zeitpunkt fest: tagsüber
+  2 Stunden wie bisher, nachts (nächster Morgen höchstens 10 Stunden entfernt) Aufstehzeit des Schlaf-Coaches plus
+  20 Minuten, mit freien Tagen und gestelltem Wecker. Nach jedem Hintergrundlauf plant Dart neu und ersetzt den starren
+  Folgetermin von workmanager. Android behält den regelmäßigen Abruf und stellt zusätzlich eine einmalige
+  Morgenaufgabe (`io.github.hkrb7p794w.coach.morning`); aus ihr selbst heraus wird sie nicht ersetzt, sonst bräche
+  WorkManager sie ab.
+- **Anzeige:** Abschnitt „Im Hintergrund“ unter *Ich › Health und Erholung › Datenquellen*: letzter Hintergrundlauf (die
+  vorhandene Marke `background.lastRun`) und die Anleitung „Morgens aktualisieren“ mit vorgeschlagener Uhrzeit
+  (Aufstehzeit plus 30 Minuten, für freie Tage eine zweite) und weiteren Auslösern (Wecker gestoppt, Ladegerät
+  getrennt).
+- **Verworfen:** Abruf beim Stoppen des eigenen Weckers (AlarmKit `stopIntent`): Ein eigener Stopp-Intent muss den
+  Wecker selbst beenden; ohne Test auf dem Gerät wäre das Risiko eines Weckers, der nicht verstummt, zu groß. Widgets,
+  die selbst abrufen: Die ganze Rechnung liegt in Dart, die Widget-Erweiterung kann sie nicht ausführen. Knopf
+  „Aktualisieren“ im Widget: wieder ein Antippen.
+- **Abweichung von Swift:** Die Swift-App hatte nur den Hintergrundabruf mit festen 2 Stunden.
