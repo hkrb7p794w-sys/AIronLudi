@@ -223,16 +223,15 @@ void main() {
     expect(find.text('Strecke nicht geladen'), findsNothing);
     expect(find.text('Seerunde'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:rennen:challenge-roth')), 200);
+    // Hinweis „gespeichert“ ausblenden lassen (liegt sonst über Roth).
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:alle-rennen')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('rolle:rennen:challenge-roth')));
     await tester.pumpAndSettle();
     expect(store.downloads, ['challenge-roth']);
     expect(find.text('„Challenge Roth (Langdistanz)“ gespeichert'), findsOneWidget);
-    expect(find.byKey(const ValueKey('rolle:training:challenge-almere')), findsOneWidget);
-    expect(
-      find.text('Langdistanz · Die Datei gibt der Veranstalter erst am Renntag frei; bis dahin die Trainingsrunde.'),
-      findsOneWidget,
-    );
 
     // Hinweis ausblenden lassen (liegt sonst über dem Knopf unten).
     await tester.pump(const Duration(seconds: 5));
@@ -252,6 +251,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Seerunde'), findsNothing);
     expect(store.routes.keys.map((saved) => saved.courseId), ['challenge-roth']);
+    semantics.dispose();
+  });
+
+  testWidgets('Alle Rennen: Suche, Filter, Seite öffnen, die nächste Datei bekommt den Namen des Rennens', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final opened = <Uri>[];
+    var file = (name: 'bike.gpx', bytes: _gpx('Track 1', [120, 140, 130]));
+    await open(
+      tester,
+      screen: IndoorRoutesScreen(
+        pickFile: () async => file,
+        openUrl: (url) async {
+          opened.add(url);
+          return true;
+        },
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:alle-rennen')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rennen von Ironman, Ironman 70.3 und Challenge'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:alle-rennen')));
+    await tester.pumpAndSettle();
+    expect(find.text('Alle Rennen'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^EUROPA \(\d+\)$')), findsOneWidget);
+    await _guidelines(tester);
+
+    // Trainingsrunde von Almere öffnet die Seite des Veranstalters.
+    await tester.enterText(find.byKey(const ValueKey('rolle:rennen-suche')), 'almere');
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Langdistanz · Almere, Niederlande · Die Datei gibt der Veranstalter erst am Renntag frei; bis dahin die '
+        'Trainingsrunde.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('rolle:training:challenge-almere')));
+    await tester.pumpAndSettle();
+    expect(opened.single.host, 'afstandmeten.nl');
+
+    // Filter: Challenge mit 100er-Distanz; Ironman findet Walchsee nicht.
+    await tester.enterText(find.byKey(const ValueKey('rolle:rennen-suche')), 'walchsee');
+    await tester.pumpAndSettle();
+    expect(find.text('100er-Distanz · Walchsee, Österreich'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:filter:ironman')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kein Rennen gefunden.'), findsOneWidget);
+    await tester.tap(find.text('Im Web nach der Radstrecke suchen'));
+    await tester.pumpAndSettle();
+    expect(opened.last.queryParameters['q'], 'walchsee Bike Course GPX');
+
+    // Ironman 70.3 ohne Datei des Veranstalters: Suche öffnen, zurück zu den Strecken.
+    await tester.tap(find.byKey(const ValueKey('rolle:filter:ironman703')));
+    await tester.enterText(find.byKey(const ValueKey('rolle:rennen-suche')), 'Bad Schönborn');
+    await tester.pumpAndSettle();
+    expect(find.text('Ironman 70.3 Kraichgau'), findsOneWidget);
+    expect(find.text('Ironman Frankfurt'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('rolle:rennen:ironman-703-kraichgau')));
+    await tester.pumpAndSettle();
+    expect(opened.last.queryParameters['q'], 'IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX');
+    expect(find.text('Nächste Datei: Ironman 70.3 Kraichgau'), findsOneWidget);
+    await _guidelines(tester);
+
+    // Die geladene Datei heißt wie das Rennen; danach gilt die Zuordnung nicht mehr.
+    await tester.tap(find.byKey(const ValueKey('rolle:strecke-laden')));
+    await tester.pumpAndSettle();
+    expect(store.routes.keys.single.courseId, 'ironman-703-kraichgau');
+    expect(find.text('Ironman 70.3 Kraichgau (Mitteldistanz)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rolle:zuordnung')), findsNothing);
+
+    // Zuordnung aufheben: die nächste Datei behält ihren eigenen Namen.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:alle-rennen')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rolle:alle-rennen')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('rolle:rennen-suche')), 'kona');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rolle:rennen:ironman-kona')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nächste Datei: Ironman World Championship Kona'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:zuordnung-aufheben')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rolle:zuordnung')), findsNothing);
+    file = (name: 'eigene.gpx', bytes: _gpx('Track 2', [80, 90, 85], lat: 51));
+    await tester.tap(find.byKey(const ValueKey('rolle:strecke-laden')));
+    await tester.pumpAndSettle();
+    expect(store.routes.keys.map((saved) => saved.courseId), containsAll(['ironman-703-kraichgau', null]));
+    expect(find.text('Track 2'), findsOneWidget);
     semantics.dispose();
   });
 

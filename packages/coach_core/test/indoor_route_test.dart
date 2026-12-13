@@ -308,16 +308,60 @@ void main() {
   });
 
   group('RaceCourses', () {
-    test('jede Strecke hat eine Quelle, Kennungen eindeutig', () {
+    test('jede Strecke hat eine Quelle, Ort und Region, Kennungen eindeutig', () {
       final ids = {for (final course in RaceCourses.all) course.id};
       expect(ids, hasLength(RaceCourses.all.length));
       for (final course in RaceCourses.all) {
-        expect(course.page != null || course.searchQuery != null, isTrue, reason: course.id);
-        expect(course.source.scheme, 'https');
+        expect(course.id, matches(RegExp(r'^[a-z0-9-]+$')), reason: course.id);
+        expect(course.source.scheme, 'https', reason: course.id);
+        expect(course.place, isNotEmpty, reason: course.id);
+        expect(RaceRegion.of(course.country), isNotNull, reason: '${course.id}: ${course.country}');
+        expect(course.name, startsWith(course.series.label), reason: course.id);
       }
+      expect(RaceCourses.featured.every((id) => RaceCourses.byId(id) != null), isTrue);
     });
 
-    test('Challenge Roth lädt direkt, Almere nennt die Trainingsrunde, Ironman sucht', () {
+    test('alle Ironman, Ironman 70.3 und Challenge mit Lang- und Mitteldistanz', () {
+      int count(RaceFilter filter) => RaceCourses.all.where(filter.matches).length;
+      expect(count(RaceFilter.ironman), greaterThanOrEqualTo(40));
+      expect(count(RaceFilter.ironman703), greaterThanOrEqualTo(100));
+      expect(count(RaceFilter.challenge), greaterThanOrEqualTo(30));
+      expect(count(RaceFilter.all), RaceCourses.all.length);
+      final challenge = RaceCourses.all.where(RaceFilter.challenge.matches);
+      expect(challenge.where((course) => course.distance == RaceDistance.full).map((course) => course.place), {
+        'Roth',
+        'Almere',
+        'Eilat',
+        'Sir Bani Yas',
+        'Taitung',
+      });
+      expect(RaceCourses.byId('challenge-walchsee-hundred')!.distanceClass, '100er-Distanz');
+      expect(RaceCourses.byId('ironman-703-kraichgau')!.location, 'Bad Schönborn, Deutschland');
+      expect(RaceCourses.byId('ironman-703-kraichgau')!.region, RaceRegion.europe);
+      expect(RaceCourses.byId('ironman-kona')!.region, RaceRegion.northAmerica);
+      expect(RaceCourses.byId('ironman-703-bahrain')!.region, RaceRegion.africaMiddleEast);
+    });
+
+    test('Suche nach Name, Ort oder Land ohne Rücksicht auf Akzente', () {
+      List<String> ids(String text, [RaceFilter filter = RaceFilter.all]) => [
+        for (final course in RaceCourses.search(text, filter: filter)) course.id,
+      ];
+      expect(ids('jonkoping'), ['ironman-703-jonkoping']);
+      expect(ids('Jönköping'), ['ironman-703-jonkoping']);
+      expect(ids('nizza'), ['ironman-france', 'ironman-703-nice']);
+      expect(ids('klagenfurt'), ['ironman-austria']);
+      expect(ids('70.3 deutschland'), hasLength(4));
+      expect(ids('deutschland', RaceFilter.ironman), ['ironman-frankfurt', 'ironman-hamburg']);
+      expect(ids('almere'), ['challenge-almere', 'challenge-almere-middle']);
+      expect(RaceCourses.byId('ironman-703-kraichgau')!.shortName, 'Kraichgau');
+      expect(ids('gibt es nicht'), isEmpty);
+      expect(RaceCourses.search(''), hasLength(RaceCourses.all.length));
+      // Sortiert nach Name.
+      final names = [for (final course in RaceCourses.search('', filter: RaceFilter.ironman703)) course.name];
+      expect(names.first, 'Ironman 70.3 Agadir');
+    });
+
+    test('Challenge Roth lädt direkt, Almere nennt die Trainingsrunde, Ironman sucht die Radstrecke', () {
       final roth = RaceCourses.byId('challenge-roth')!;
       expect(Uri.parse(roth.download!).host, 'www.challenge-roth.com');
       final almere = RaceCourses.byId('challenge-almere')!;
@@ -325,7 +369,11 @@ void main() {
       expect(almere.source.host, 'afstandmeten.nl');
       final frankfurt = RaceCourses.byId('ironman-frankfurt')!;
       expect(frankfurt.source.host, 'www.google.com');
-      expect(frankfurt.source.queryParameters['q'], contains('Frankfurt'));
+      expect(frankfurt.source.queryParameters['q'], 'IRONMAN Frankfurt Bike Course GPX');
+      expect(RaceCourses.byId('ironman-703-kraichgau')!.query, 'IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX');
+      expect(RaceCourses.byId('ironman-kona')!.query, 'IRONMAN World Championship Kona Bike Course GPX');
+      expect(RaceCourses.byId('challenge-israman')!.query, 'Challenge Israman Eilat Bike Course GPX');
+      expect(RaceCourses.webSearch('Rennen X Radstrecke').queryParameters['q'], 'Rennen X Radstrecke');
       expect(RaceCourses.byId('gibt-es-nicht'), isNull);
     });
   });

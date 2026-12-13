@@ -12,8 +12,10 @@ import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
+import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import 'indoor_providers.dart';
+import 'indoor_race_catalog_screen.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 
@@ -31,12 +33,16 @@ Future<PickedRouteFile?> pickRouteFile() async {
   return (name: file.name, bytes: await File(path).readAsBytes());
 }
 
+/// Öffnet eine Seite im Browser des Systems.
+Future<bool> openExternalUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
 /// Rolle › Strecken: eigene GPX-Strecken und Rennstrecken von Ironman und Challenge. Gibt die gewählte Strecke mit Wind
 /// an die Rolle zurück (`Navigator.pop` mit [RouteRide]).
 class IndoorRoutesScreen extends ConsumerStatefulWidget {
-  const IndoorRoutesScreen({super.key, this.pickFile = pickRouteFile});
+  const IndoorRoutesScreen({super.key, this.pickFile = pickRouteFile, this.openUrl = openExternalUrl});
 
   final Future<PickedRouteFile?> Function() pickFile;
+  final Future<bool> Function(Uri url) openUrl;
 
   @override
   ConsumerState<IndoorRoutesScreen> createState() => _IndoorRoutesScreenState();
@@ -49,6 +55,17 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
 
   /// Letzter Versuch, für „Erneut versuchen“.
   VoidCallback? _retry;
+
+  /// Rennen, dessen Seite zuletzt geöffnet wurde: die nächste geladene Datei bekommt seinen Namen.
+  RaceCourse? _pending;
+
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   Future<void> _run(String busy, Future<SavedIndoorRoute?> Function(IndoorRouteStore store) action) async {
     setState(() {
@@ -92,7 +109,9 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   Future<void> _import() => _run('import', (store) async {
     final file = await widget.pickFile();
     if (file == null) return null;
-    return store.import(file.bytes, fileName: file.name);
+    final saved = await store.import(file.bytes, fileName: file.name, courseId: _pending?.id);
+    if (mounted) setState(() => _pending = null);
+    return saved;
   });
 
   Future<void> _course(RaceCourse course) async {
@@ -100,15 +119,30 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
       await _run(course.id, (store) => store.download(course));
       return;
     }
+    setState(() => _pending = course);
+    // Nach oben zu „Datei laden“, wo die Zuordnung steht.
+    if (_scroll.hasClients) {
+      unawaited(
+        _scroll.animateTo(0, duration: LiquidMotion.of(context, LiquidMotion.medium), curve: LiquidMotion.easeOut),
+      );
+    }
     await _open(course.source);
   }
 
   Future<void> _open(Uri url) async {
+    var opened = false;
     try {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+      opened = await widget.openUrl(url);
     } on Object {
-      if (mounted) setState(() => _error = 'Die Seite ließ sich nicht öffnen.');
+      opened = false;
     }
+    if (!opened && mounted) setState(() => _error = 'Die Seite ließ sich nicht öffnen.');
+  }
+
+  Future<void> _catalog() async {
+    final course = await Navigator.of(context)
+        .push<RaceCourse>(MaterialPageRoute(builder: (_) => IndoorRaceCatalogScreen(openUrl: _open)));
+    if (course != null && mounted) await _course(course);
   }
 
   Future<void> _openRoute(SavedIndoorRoute saved) async {
@@ -117,30 +151,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     if (ride != null && mounted) Navigator.of(context).pop(ride);
   }
 
-  List<Widget> _courseRows(RaceCourse course) => [
-    ListTile(
-      key: ValueKey('rolle:rennen:${course.id}'),
-      enabled: _busy == null,
-      leading: const Icon(Icons.emoji_events_outlined),
-      title: Text(course.name),
-      subtitle: Text([course.distanceClass, ?course.note].join(' · ')),
-      trailing: _busy == course.id
-          ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-          : Icon(
-              course.download != null ? Icons.download : Icons.open_in_new,
-              semanticLabel: course.download != null ? 'Laden' : 'Seite öffnen',
-            ),
-      onTap: () => _course(course),
-    ),
-    if (course.trainingLap case final lap?)
-      ListTile(
-        key: ValueKey('rolle:training:${course.id}'),
-        leading: const Icon(Icons.loop),
-        title: Text('Trainingsrunde ${course.name}'),
-        trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
-        onTap: () => _open(Uri.parse(lap)),
-      ),
-  ];
+  List<Widget> _courseRows(RaceCourse course) => raceCourseRows(
+    course,
+    onTap: _busy == null ? () => _course(course) : null,
+    onOpen: _open,
+    busy: _busy == course.id,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +165,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (_error case final error?)
@@ -193,6 +210,21 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 ],
                 _ => [const LoadingNotice()],
               },
+              if (_pending case final course?)
+                ListTile(
+                  key: const ValueKey('rolle:zuordnung'),
+                  leading: const Icon(Icons.flag_outlined),
+                  title: Text('Nächste Datei: ${course.name}'),
+                  subtitle: const Text(
+                    'Radstrecke auf der geöffneten Seite laden und hier unter „Datei laden“ wählen.',
+                  ),
+                  trailing: IconButton(
+                    key: const ValueKey('rolle:zuordnung-aufheben'),
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Zuordnung aufheben',
+                    onPressed: () => setState(() => _pending = null),
+                  ),
+                ),
               ListTile(
                 key: const ValueKey('rolle:strecke-laden'),
                 enabled: _busy == null,
@@ -207,20 +239,22 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
           ),
           FormSection(
             header: 'Deine Rennen',
+            footer:
+                'Die Dateien kommen von den Veranstaltern. Wo es keinen direkten Download gibt, öffnet sich die Seite '
+                'mit der Radstrecke bzw. die Suche danach: GPX dort laden und hier unter „Datei laden“ wählen. Hat die '
+                'Datei keine Höhen, holt die App sie aus dem Geländemodell.',
             children: [
               for (final course in RaceCourses.all)
                 if (RaceCourses.featured.contains(course.id)) ..._courseRows(course),
-            ],
-          ),
-          FormSection(
-            header: 'Weitere Rennen',
-            footer:
-                'Die Dateien kommen von den Veranstaltern. Wo es keinen direkten Download gibt, öffnet sich die Seite '
-                'mit der Radstrecke: GPX dort laden und hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, '
-                'holt die App sie aus dem Geländemodell.',
-            children: [
-              for (final course in RaceCourses.all)
-                if (!RaceCourses.featured.contains(course.id)) ..._courseRows(course),
+              ListTile(
+                key: const ValueKey('rolle:alle-rennen'),
+                enabled: _busy == null,
+                leading: const Icon(Icons.list_alt),
+                title: const Text('Alle Rennen'),
+                subtitle: Text('${RaceCourses.all.length} Rennen von Ironman, Ironman 70.3 und Challenge'),
+                trailing: const DisclosureChevron(),
+                onTap: _catalog,
+              ),
             ],
           ),
         ],

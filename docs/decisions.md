@@ -3191,3 +3191,26 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   „drinnen“ bzw. Health Connect als Ergometer, mit Kennung aus der Startzeit gegen Kopien; intervals.icu per
   Datei-Upload (`POST athlete/{id}/activities`, `multipart/form-data`, Teil `file`, Name und Gerät als Parameter;
   201 = neu, 200 = schon vorhanden); „FIT-Datei teilen“ für alle anderen Dienste.
+
+## 2026-12-13 – Rolle: Rennkatalog mit allen Ironman- und Challenge-Rennen
+
+- **Anlass:** Wunsch vom 13.12.2026: „Hinterlege alle Ironman und Ironman 70.3 Strecken und danach alle Challenge
+  Strecken (Mittel- und Langdistanz)“; es bleibt bei 2D, Street View (Phase 4) ist damit wie 3D zurückgestellt.
+- **Liste:** zusammengestellt aus öffentlichen Rennkalendern (Wikipedia, 26weeks.ai, triatlonnoticias.com,
+  Saisonübersichten 2026) und challengefamily.com, Stand 13.12.2026: 44 Ironman, 123 Ironman 70.3 und 32
+  Challenge-Einträge (3 davon mit Datei bzw. Seite des Veranstalters). ironman.com sperrt automatische Abrufe; Rennen,
+  die nur eine Quelle als eingestellt oder unklar führte, fehlen. Die 70.3-Weltmeisterschaft wechselt jedes Jahr den Ort
+  und steht deshalb nicht einzeln im Katalog. Kalender ändern sich jedes Jahr – „Rennen nicht dabei?“ sucht im Web.
+- **Challenge:** Langdistanz nur noch in Roth, Almere, Eilat (Israman), Sir Bani Yas und Taitung; Mitteldistanz in
+  Almere, Eilat, Sir Bani Yas, Taitung, Québec, Montréal, Turku, Sanremo, Canberra und Florianópolis. Die meisten
+  früheren Mitteldistanzen (Walchsee, Šamorín, Gdańsk, Gran Canaria …) richtet Challenge ab 2027 als „100er-Distanz“
+  aus (2 km, 80 km, 18 km); sie stehen mit dieser Distanz im Katalog, weil der Nutzer sie als Mitteldistanzen kennt.
+- **Quelle der Datei:** keine fremden GPX im Repo. Außer Roth (ZIP des Veranstalters) und Almere (afstandmeten.nl)
+  bieten die Seiten keine prüfbare Datei (challengefamily.com: nur Text oder Bild), deshalb öffnet die App die Suche nach
+  der Radstrecke. Das Rennen bleibt gemerkt, bis eine Datei geladen oder die Zuordnung aufgehoben ist; die Datei
+  bekommt dann den Namen des Rennens (`courseId` wie beim direkten Download).
+- **Kennungen:** `ironman-<ort>`, `ironman-703-<ort>`, `challenge-<ort>` (Langdistanz) bzw. mit `-middle`/`-hundred`;
+  die bisherigen Kennungen (u. a. `ironman-austria`, `challenge-almere-middle`) bleiben, gespeicherte Strecken behalten
+  ihre Zuordnung.
+- **Darstellung:** *Strecken* zeigt weiter „Deine Rennen“ oben; der ganze Katalog liegt auf einer eigenen Seite *Alle
+  Rennen* (Suche, Filter, Gruppen nach Region, sortiert nach dem Namen ohne Serie), damit die Strecken-Seite kurz bleibt.
