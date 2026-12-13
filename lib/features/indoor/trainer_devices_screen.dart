@@ -39,7 +39,7 @@ String trainerLinkText(TrainerLinkState state) => switch (state) {
   TrainerLinkState.disconnected => 'Nicht verbunden',
 };
 
-/// Rolle › Geräte: Smart-Trainer (FTMS) und Zwift Click koppeln. Solange die Seite offen ist, sind die gekoppelten
+/// AIronSquads › Geräte: Smart-Trainer (FTMS) und Zwift Click koppeln. Solange die Seite offen ist, sind die gekoppelten
 /// Geräte verbunden – zum Prüfen vor der Fahrt (Watt, Trittfrequenz, Tasten).
 class TrainerDevicesScreen extends ConsumerStatefulWidget {
   const TrainerDevicesScreen({super.key});
@@ -75,7 +75,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     final pairedIds = {devices.pairedTrainer?.id, devices.pairedController?.id};
     final others = devices.found.where((device) => !pairedIds.contains(device.id)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Geräte der Rolle')),
+      appBar: AppBar(title: const Text('Geräte für AIronSquads')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -135,7 +135,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                 )
               else
                 ListTile(
-                  key: const ValueKey('rolle:suchen'),
+                  key: const ValueKey('squads:suchen'),
                   leading: const Icon(Icons.bluetooth_searching),
                   title: const Text('Suchen'),
                   textColor: Theme.of(context).colorScheme.primary,
@@ -144,7 +144,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                 ),
               for (final device in others)
                 ListTile(
-                  key: ValueKey('rolle:${device.id}'),
+                  key: ValueKey('squads:${device.id}'),
                   leading: Icon(device.role == TrainerDeviceRole.trainer ? Icons.pedal_bike : Icons.gamepad_outlined),
                   title: Text(device.label),
                   subtitle: Text(

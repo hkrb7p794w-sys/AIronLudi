@@ -23,7 +23,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `docs/migrationsplan.md` | Audit und Checkliste – bei jeder PR den Stand (Abschnitt 8) nachführen |
 | `docs/decisions.md` | Begründete Abweichungen und Entscheidungen (ein Abschnitt `## JJJJ-MM-TT – Titel` je Entscheidung) |
 | `docs/FUEL_PLANNER_SCIENCE.md` | Wissenschaftliche Grundlage und Regeln des Fuel Planners (`coach_core/src/fuel`) – Zahlen nur dort und in den Tests ändern |
-| `docs/rolle-konzept.md` | Rolle ohne Zwift-Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
+| `docs/aironsquads-konzept.md` | AIronSquads (bis 13.12.2026 „Rolle“), Zwift-Funktionen ohne Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
 | `docs/roast/` | UI-Prüfung vom 24.11.2026: `design-konzept.md` (Designregeln, Glossar), `umsetzungsplan.md`, Screenshots |
 | `docs/einrichtung.md`, `docs/anleitung.md` | Einrichtung für die Betreiberin bzw. den Betreiber; Installationsanleitungen |
 
@@ -36,7 +36,7 @@ Einrichtungsassistent (`/einrichtung`, `features/onboarding`). Hintergrund: `doc
 | Reiter | Einstieg / Ordner unter `lib/features/` | Inhalt |
 |---|---|---|
 | Heute | `today` | Ringe Schlaf/Erholung/Belastung, Tagesampel, „Jetzt dran“, Ernährung heute, Wochenüberblick, anpassbares Dashboard |
-| Training (Pfad `/plan`) | `TrainingScreen` (`TrainingSection.plan`); `plan`, `endurance`, `gym`, `indoor`, `routes`, `fuel` | Belastung heute, Wochenplan, Saison, adaptiver Ausdauerplan, Gym-Logging (Live-Einheit), Rolle (Smart-Trainer, Zwift Click, ERG, FTP-Test, Strecken mit GPX, Katalog aller Ironman-, 70.3- und Challenge-Rennen, Höhen aus dem Geländemodell, Wind, Widerstand an Steigungen über die Grenze des Trainers, nächster Anstieg, Teilstücke, Navigationskarte, Aufzeichnung als FIT nach Verlauf, Garmin, Health und intervals.icu; `docs/rolle-konzept.md`), Routenplaner, Verpflegung (Fuel Planner), Gesundheit |
+| Training (Pfad `/plan`) | `TrainingScreen` (`TrainingSection.plan`); `plan`, `endurance`, `gym`, `indoor`, `routes`, `fuel` | Belastung heute, Wochenplan, Saison, adaptiver Ausdauerplan, Gym-Logging (Live-Einheit), AIronSquads (Smart-Trainer, Zwift Click, ERG, FTP-Test, Strecken mit GPX, Katalog aller Ironman-, 70.3- und Challenge-Rennen, Höhen aus dem Geländemodell, Wind, Widerstand an Steigungen über die Grenze des Trainers, nächster Anstieg, Teilstücke, Navigationskarte, Aufzeichnung als FIT nach Verlauf, Garmin, Health und intervals.icu; `docs/aironsquads-konzept.md`), Routenplaner, Verpflegung (Fuel Planner), Gesundheit |
 | Verlauf | `activities`; Auswertungen über `TrainingSection.history` (`training`, `health`) | Aktivitäten aus Garmin, Health, WHOOP, Nachgetragenem und Gym; Gesundheit, Erholung, Herzfrequenz, Trends, Schlaf, Fitness & Form, Wochenbericht, Disziplinen |
 | Ernährung | `nutrition`, `recipes` | Tagebuch, Erfassen (Suche, Foto, Barcode, Text/Diktat), BLS und Open Food Facts, Tagesziele, Gewicht, Rezepte, Angebote der Woche (automatisch per Google-Suche oder Prospekt), Vorrat, Kochplan, Teilen |
 | Ich | `me` (Einstellungen als Reiter); `settings`, `account`, `social`, `game`, `ai` | Profil und Ziele, Datenquellen, Konto, Freunde & Liga (Feed, Rangliste, Challenges), KI (Empfehlungen, Chat, Export/Import), alle Einstellungen |

@@ -1,4 +1,4 @@
-/// Aufzeichnung einer Fahrt auf der Rolle: FIT-Datei für Garmin Connect, intervals.icu und andere Dienste sowie der
+/// Aufzeichnung einer Fahrt in AIronSquads: FIT-Datei für Garmin Connect, intervals.icu und andere Dienste sowie der
 /// Eintrag im Verlauf.
 library;
 

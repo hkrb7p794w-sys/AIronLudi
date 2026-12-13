@@ -51,12 +51,12 @@ class IndoorRoutePartSection extends StatelessWidget {
                   part == null
                       ? 'Ganze Strecke'
                       : 'km ${_km(range.start)}–${_km(range.end)} · ${routeKilometers(range.end - range.start)}',
-                  key: const ValueKey('rolle:teilstueck-text'),
+                  key: const ValueKey('squads:teilstueck-text'),
                   style: AppText.body(context),
                 ),
               ),
               RangeSlider(
-                key: const ValueKey('rolle:teilstueck'),
+                key: const ValueKey('squads:teilstueck'),
                 max: length,
                 divisions: steps,
                 values: range,
@@ -73,7 +73,7 @@ class IndoorRoutePartSection extends StatelessWidget {
         ),
         if (part != null)
           ListTile(
-            key: const ValueKey('rolle:teilstueck-ganz'),
+            key: const ValueKey('squads:teilstueck-ganz'),
             leading: const Icon(Icons.restart_alt),
             title: const Text('Ganze Strecke fahren'),
             onTap: () => onPart(null),
@@ -89,7 +89,7 @@ class IndoorRoutePartSection extends StatelessWidget {
         for (final (index, climb) in climbs.indexed)
           if (shown.contains(climb))
             ListTile(
-              key: ValueKey('rolle:anstieg:$index'),
+              key: ValueKey('squads:anstieg:$index'),
               leading: const Icon(Icons.terrain),
               title: Text(
                 'Ab km ${_km(climb.start)}: ${routeKilometers(climb.length)} · '
@@ -134,7 +134,7 @@ class IndoorTrainerLimitSection extends ConsumerWidget {
           'rechnet die App die Leistung aus Gang, Trittfrequenz, Steigung und deinem Gewicht.',
       children: [
         MenuPickerTile<int>(
-          key: const ValueKey('rolle:steigungsgrenze'),
+          key: const ValueKey('squads:steigungsgrenze'),
           title: 'Steigung des Trainers',
           value: limit ?? 0,
           values: [for (final choice in TrainerGradeLimit.choices) choice ?? 0],

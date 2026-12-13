@@ -220,13 +220,13 @@ final heartRateMonitorProvider = ChangeNotifierProvider<HeartRateMonitor>(
   (ref) => HeartRateMonitor(transport: ref.watch(heartRateTransportProvider), store: ref.watch(settingsStoreProvider)),
 );
 
-/// Bluetooth für die Rolle (Smart-Trainer, Zwift-Controller); Tests setzen eine Attrappe ein.
+/// Bluetooth für AIronSquads (Smart-Trainer, Zwift-Controller); Tests setzen eine Attrappe ein.
 final trainerTransportProvider = Provider<TrainerTransport?>((ref) => UniversalBleTrainerTransport());
 
 /// Download der Rennstrecken: `null` = echter Transport (Dio). Tests setzen einen nachgebauten ein.
 final indoorRouteTransportProvider = Provider<HttpTransport?>((ref) => null);
 
-/// Eigene Strecken der Rolle im Ordner des Benutzers.
+/// Eigene Strecken in AIronSquads im Ordner des Benutzers.
 final indoorRouteStoreProvider = Provider<IndoorRouteStore>(
   (ref) => IndoorRouteStore(ref.watch(userDirectoryProvider), transport: ref.watch(indoorRouteTransportProvider)),
 );
@@ -259,7 +259,7 @@ final maxHeartRateProvider = FutureProvider<ResolvedMaxHeartRate?>((ref) async {
 
 final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWriter());
 
-/// Fahrten der Rolle in Health speichern (in Tests ersetzbar).
+/// Fahrten in AIronSquads in Health speichern (in Tests ersetzbar).
 final rideWriterProvider = Provider<RideSaving>((ref) => HealthWorkoutWriter());
 
 final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) => Dictation());

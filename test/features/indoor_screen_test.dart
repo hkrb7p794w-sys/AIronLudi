@@ -26,7 +26,7 @@ final class _RideWriter implements RideSaving {
   Future<void> saveRide(RideRecording ride) async => rides.add(ride);
 }
 
-/// Rolle (Entscheidung vom 13.12.2026): freie Fahrt mit Click, ERG und FTP-Rampentest.
+/// AIronSquads (Entscheidung vom 13.12.2026): freie Fahrt mit Click, ERG und FTP-Rampentest.
 /// Barrierefreiheit: Tap-Flächen, Beschriftung, Kontrast, kein Überlauf.
 Future<void> _guidelines(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
@@ -93,7 +93,7 @@ void main() {
     expect(find.text('Diese Woche ist keine Rad-Einheit geplant.'), findsOneWidget);
     await _guidelines(tester);
 
-    await tester.tap(find.byKey(const ValueKey('rolle:frei')));
+    await tester.tap(find.byKey(const ValueKey('squads:frei')));
     await tester.pump();
     final trainer = transport.links['T1']!;
     await second(tester);
@@ -114,7 +114,7 @@ void main() {
     expect(targets, isNotEmpty);
     expect(targets.last.first, 0x05);
 
-    await tester.tap(find.byKey(const ValueKey('rolle:runter')));
+    await tester.tap(find.byKey(const ValueKey('squads:runter')));
     await tester.pump();
     expect(find.bySemanticsLabel('Gang 12 von 24'), findsOneWidget);
 
@@ -129,8 +129,8 @@ void main() {
     for (var index = 0; index < 60; index++) {
       await second(tester);
     }
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:ende')), 200);
-    await tester.tap(find.byKey(const ValueKey('rolle:ende')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ende')), 200);
+    await tester.tap(find.byKey(const ValueKey('squads:ende')));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Ø Leistung: 200 W'), findsOneWidget);
     expect(find.bySemanticsLabel('Beste Minute: 200 W'), findsOneWidget);
@@ -142,41 +142,41 @@ void main() {
     final repository = container.read(activityRepositoryProvider);
     final saved = (await tester.runAsync(repository.all))!.where((activity) => activity.typeKey == 'indoor_cycling');
     expect(saved, hasLength(1));
-    expect(saved.single.name, 'Freie Fahrt auf der Rolle');
+    expect(saved.single.name, 'Freie Fahrt (AIronSquads)');
     expect(saved.single.durationSeconds, 61);
     expect(saved.single.averagePower, 200);
     expect(ManualActivity.isManual(saved.single.id), isTrue);
     expect(container.read(garminSyncServiceProvider).reportStore.report(saved.single.id), isNotNull);
-    expect(find.byKey(const ValueKey('rolle:export-intervals')), findsNothing, reason: 'ohne API-Key');
+    expect(find.byKey(const ValueKey('squads:export-intervals')), findsNothing, reason: 'ohne API-Key');
     expect(
-      tester.widget<ListTile>(find.byKey(const ValueKey('rolle:export-garmin'))).enabled,
+      tester.widget<ListTile>(find.byKey(const ValueKey('squads:export-garmin'))).enabled,
       isFalse,
       reason: 'nicht bei Garmin angemeldet',
     );
     await _guidelines(tester);
 
     // Löschen und wieder speichern.
-    await tester.tap(find.byKey(const ValueKey('rolle:verlauf-loeschen')));
+    await tester.tap(find.byKey(const ValueKey('squads:verlauf-loeschen')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.text('Nicht im Verlauf'), findsOneWidget);
     expect((await tester.runAsync(repository.all))!.where((activity) => activity.typeKey == 'indoor_cycling'), isEmpty);
-    await tester.tap(find.byKey(const ValueKey('rolle:verlauf-speichern')));
+    await tester.tap(find.byKey(const ValueKey('squads:verlauf-speichern')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.text('Im Verlauf gespeichert'), findsOneWidget);
 
     // Health: Rad drinnen mit Strecke und Energie.
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:export-health')), 200);
-    await tester.tap(find.byKey(const ValueKey('rolle:export-health')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:export-health')), 200);
+    await tester.tap(find.byKey(const ValueKey('squads:export-health')));
     await tester.pumpAndSettle();
     expect(health.rides.single.timerSeconds, 61);
     expect(find.textContaining('eingetragen.'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:fertig')), 200);
-    await tester.tap(find.byKey(const ValueKey('rolle:fertig')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:fertig')), 200);
+    await tester.tap(find.byKey(const ValueKey('squads:fertig')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('rolle:frei')), findsOneWidget);
+    expect(find.byKey(const ValueKey('squads:frei')), findsOneWidget);
     semantics.dispose();
   });
 
@@ -184,7 +184,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final container = await open(tester, season: true, pairController: false);
     final before = container.read(coachSettingsProvider).season.ftpWatts;
-    await tester.tap(find.byKey(const ValueKey('rolle:ftp')));
+    await tester.tap(find.byKey(const ValueKey('squads:ftp')));
     await tester.pump();
     final trainer = transport.links['T1']!;
     await second(tester, watts: 120);
@@ -206,7 +206,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Deine FTP: 225 W'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('rolle:ftp-uebernehmen')));
+    await tester.tap(find.byKey(const ValueKey('squads:ftp-uebernehmen')));
     await tester.pumpAndSettle();
     expect(container.read(coachSettingsProvider).season.ftpWatts, 225);
     expect(before, isNot(225));
@@ -233,18 +233,18 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.pumpAndSettle();
     expect(find.byType(TrainingScreen), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Rolle'), 200);
-    await tester.tap(find.text('Rolle'));
+    await tester.scrollUntilVisible(find.text('AIronSquads'), 200);
+    await tester.tap(find.text('AIronSquads'));
     await tester.pumpAndSettle();
     expect(find.text('Koppel deinen Smart-Trainer, um zu fahren.'), findsOneWidget);
     final free = tester.widget<ListTile>(
-      find.descendant(of: find.byKey(const ValueKey('rolle:frei')), matching: find.byType(ListTile)),
+      find.descendant(of: find.byKey(const ValueKey('squads:frei')), matching: find.byType(ListTile)),
     );
     expect(free.enabled, isFalse);
 
     await tester.tap(find.text('Trainer koppeln'));
     await tester.pumpAndSettle();
-    expect(find.text('Geräte der Rolle'), findsOneWidget);
+    expect(find.text('Geräte für AIronSquads'), findsOneWidget);
     await tester.tap(find.text('Suchen'));
     await tester.pump();
     transport.found(FoundTrainerDevice(id: 'T9', name: 'D100', rssi: -50, services: {fullBleUuid(Ftms.service)}));

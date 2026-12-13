@@ -3069,7 +3069,7 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 
 - **Anlass:** Wunsch vom 12./13.12.2026: Auf dem Van Rysel D100 mit Zwift Cog und Zwift Click v2 fahren wie in Zwift,
   ohne das Abo (etwa 20 € im Monat): schalten, Einheiten aus dem eigenen Plan, FTP-Test, Puls, Watt, Trittfrequenz,
-  Gang; später echte Strecken (Ironman, Challenge Almere). Konzept und Teilphasen: `docs/rolle-konzept.md`.
+  Gang; später echte Strecken (Ironman, Challenge Almere). Konzept und Teilphasen: `docs/aironsquads-konzept.md`.
 - **Eigener Bereich statt fremder App:** Incyclist (frei, quelloffen) kann vieles, war dem Nutzer aber zu umständlich
   und hat keinen FTP-Test; MyWhoosh braucht für den Click Zusatz-Apps, TrainingPeaks Virtual und Rouvy ein Abo. Die
   Rolle wird deshalb ein Bereich in AIronLudi (*Training › Rolle*), der Plan und FTP ohnehin kennt.
@@ -3098,7 +3098,7 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 ## 2026-12-13 – Rolle: Strecken (Teilphase 2)
 
 - **Anlass:** Wunsch vom 13.12.2026: echte Strecken auf der Rolle, ausdrücklich Ironman-Strecken und Challenge Almere.
-  Konzept: `docs/rolle-konzept.md`, Abschnitte „Rennstrecken“ und „Strecken fahren“.
+  Konzept: `docs/aironsquads-konzept.md`, Abschnitte „Rennstrecken“ und „Strecken fahren“.
 - **Übernommen aus Incyclist (`incyclist/services`, MIT):** GPX-Leser, Rundkurs-Erkennung, Schließen der Höhe auf
   Rundkursen, Steigung je Abschnitt und die Glättung (Stufen 1–5 mit festen Werten, Verzugsausgleich) – nach Dart
   übertragen mit den Testfällen aus `smoothing.unit.test.ts` (`coach_core/test/indoor_route_test.dart`).
@@ -3166,11 +3166,11 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Darstellung:** Gefahrenes in halber Deckkraft, der Rest kräftig mit weißem Rand; bei zwei Runden auf denselben
   Straßen (Roth) liegt die zweite Runde darüber. Auf einer Strecke steht die Karte (300 pt) oben über den Messwerten,
   darunter Steigung, Bergauf, Rest und Höhenprofil. Die Vorschau einer Strecke bleibt nach Norden ausgerichtet.
-- **3D** bleibt als Phase 5 zurückgestellt (`docs/rolle-konzept.md`); der Entwurf ist nicht im Repo.
+- **3D** bleibt als Phase 5 zurückgestellt (`docs/aironsquads-konzept.md`); der Entwurf ist nicht im Repo.
 
 ## 2026-12-13 – Rolle: Aufzeichnung der Fahrten (Teilphase 3)
 
-- **Anlass:** Teilphase 3 aus `docs/rolle-konzept.md` („danach die Aufzeichnungen“, Wunsch vom 13.12.2026).
+- **Anlass:** Teilphase 3 aus `docs/aironsquads-konzept.md` („danach die Aufzeichnungen“, Wunsch vom 13.12.2026).
 - **Messwerte:** Jede Sekunde ein `RideSample` mit Uhrzeit; die Uhrzeit läuft ab dem Start bzw. dem Ende einer Pause
   gleichmäßig weiter (Start + n Sekunden), damit ein schwankender Takt keine Lücken oder doppelten Zeitstempel erzeugt;
   nie vor dem letzten Messwert. Lücken über 1,5 s sind Pausen. Auf Strecken zusätzlich Position und Höhe der Strecke.
@@ -3233,3 +3233,20 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   nicht. Auf Rundkursen kommt nach dem letzten Anstieg der erste der nächsten Runde.
 - **Teilstück:** `IndoorRoute.part` baut aus den gelesenen Punkten eine eigene Strecke (gleiche Glättung, kein Rundkurs
   ohne geschlossene Runde); so gelten Ziel, Aufzeichnung und Anstiege ohne Sonderfälle im Controller. Mindestens 500 m.
+
+## 2026-12-13 – AIronSquads statt Rolle
+
+- **Anlass:** Auftrag vom 13.12.2026: Der Bereich „Rolle“ heißt durchgängig **AIronSquads** und bekommt Fahrten mit
+  Freunden, Teilstrecken nach Kilometern oder Zeit, eigene Workouts auf Strecken, den Fuel Planner und Bestzeiten.
+  Reihenfolge der PRs: Umbenennung, Teilstrecken, Workouts, Fuel Planner, Historie und Bestzeiten, zuletzt die Squads
+  (sie brauchen neue Endpunkte im Worker).
+- **Was umbenannt ist:** alle Texte, die den Bereich meinen (Kachel in *Training*, Titel, Geräte-Seite, Namen der
+  gespeicherten Fahrten „Freie Fahrt (AIronSquads)“ usw., Routenplaner „In AIronSquads fahren“, Bluetooth-Text in
+  `Info.plist`, Gerätename bei intervals.icu), Schlüssel der Bausteine (`squads:` statt `rolle:`), Kommentare, das
+  Konzept (`docs/aironsquads-konzept.md`).
+- **Was bleibt:** „Rolle“ als allgemeines Wort für den Heimtrainer, wo nicht der Bereich gemeint ist (Hinweise aus dem
+  Swift-Port wie „auf der Rolle schwitzt man stark“, Garmin-Aktivitäten „Laufband, Rolle ohne Sensor?“), sowie die
+  englischen Bezeichner im Code (`indoor`, `IndoorRideController`, `trainer.*`-Schlüssel der Einstellungen) – sie
+  umzubenennen würde gespeicherte Einstellungen und Dateien (`indoor_routes/`) brechen. Frühere Einträge in dieser Datei
+  und im Migrationsplan behalten das Wort „Rolle“ als Stand ihrer Zeit.
+- **Bisher gespeicherte Fahrten** behalten ihren Namen („Freie Fahrt auf der Rolle“); nur neue heißen anders.

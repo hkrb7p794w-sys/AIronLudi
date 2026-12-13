@@ -1,4 +1,4 @@
-/// Strukturierte Einheiten auf der Rolle im ERG: der Trainer hält die Wattzahl des aktuellen Abschnitts, egal wie
+/// Strukturierte Einheiten in AIronSquads im ERG: der Trainer hält die Wattzahl des aktuellen Abschnitts, egal wie
 /// schnell getreten wird – dafür braucht es keinen Gang.
 library;
 
@@ -67,7 +67,7 @@ final class TrainerPosition {
   double get progress => totalSeconds == 0 ? 1 : (elapsed / totalSeconds).clamp(0.0, 1.0);
 }
 
-/// Einheit für die Rolle.
+/// Einheit für AIronSquads.
 final class TrainerWorkout {
   const TrainerWorkout({required this.title, required this.segments});
 

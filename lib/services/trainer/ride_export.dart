@@ -7,7 +7,7 @@ import '../garmin/garmin_connect_session.dart';
 import '../health/health_writer.dart';
 import '../http/http_transport.dart';
 
-/// Fertige Fahrt der Rolle (Entscheidung vom 13.12.2026): in den Verlauf, nach Garmin Connect, in Apple Health bzw.
+/// Fertige Fahrt in AIronSquads (Entscheidung vom 13.12.2026): in den Verlauf, nach Garmin Connect, in Apple Health bzw.
 /// Health Connect und zu intervals.icu. Die Übertragungen geben eine Meldung für die Anzeige zurück.
 final class RideExport {
   RideExport({

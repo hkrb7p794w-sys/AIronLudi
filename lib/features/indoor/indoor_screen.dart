@@ -23,7 +23,7 @@ import 'trainer_devices_screen.dart';
 /// Zeit als „12:34“ bzw. „1:02:03“.
 String _clock(int seconds) => seconds >= 3600 ? TimeText.hms(seconds) : GermanFormat.minutesSeconds(seconds);
 
-/// Training › Rolle: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
+/// Training › AIronSquads: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
 /// virtuellen Gängen und Zwift Click, Einheiten aus dem Plan im ERG-Modus und der FTP-Rampentest.
 class IndoorScreen extends ConsumerStatefulWidget {
   const IndoorScreen({super.key});
@@ -93,7 +93,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(switch (ride.kind) {
-            _ when !riding && ride.phase != RidePhase.finished => 'Rolle',
+            _ when !riding && ride.phase != RidePhase.finished => 'AIronSquads',
             RideKind.free => 'Freie Fahrt',
             RideKind.workout => ride.workout?.title ?? 'Einheit',
             RideKind.rampTest => 'FTP-Test',
@@ -195,7 +195,7 @@ class _StartView extends ConsumerWidget {
           header: 'Fahren',
           children: [
             _StartRow(
-              key: const ValueKey('rolle:frei'),
+              key: const ValueKey('squads:frei'),
               icon: Icons.route_outlined,
               title: 'Freie Fahrt',
               caption: 'Schalten mit dem Click, Steigung selbst wählen',
@@ -203,7 +203,7 @@ class _StartView extends ConsumerWidget {
               onTap: ride.start,
             ),
             _StartRow(
-              key: const ValueKey('rolle:strecken'),
+              key: const ValueKey('squads:strecken'),
               icon: Icons.map_outlined,
               title: 'Strecke fahren',
               caption: 'Eigene GPX-Strecken, Ironman und Challenge',
@@ -215,7 +215,7 @@ class _StartView extends ConsumerWidget {
               },
             ),
             _StartRow(
-              key: const ValueKey('rolle:ftp'),
+              key: const ValueKey('squads:ftp'),
               icon: Icons.trending_up,
               title: 'FTP-Test (Rampe)',
               caption:
@@ -239,7 +239,7 @@ class _StartView extends ConsumerWidget {
               ),
             for (final (index, option) in options.indexed) ...[
               _StartRow(
-                key: ValueKey('rolle:plan:$index'),
+                key: ValueKey('squads:plan:$index'),
                 icon: option.rampTest ? Icons.trending_up : Icons.fitness_center,
                 title: option.title,
                 caption: option.caption,
@@ -347,7 +347,7 @@ class _RideView extends ConsumerWidget {
           children: [
             Expanded(
               child: FilledButton.tonalIcon(
-                key: const ValueKey('rolle:pause'),
+                key: const ValueKey('squads:pause'),
                 style: tonalButtonStyle(context),
                 onPressed: paused ? ride.resume : ride.pause,
                 icon: Icon(paused ? Icons.play_arrow : Icons.pause),
@@ -357,7 +357,7 @@ class _RideView extends ConsumerWidget {
             const SizedBox(width: LiquidSpacing.m),
             Expanded(
               child: FilledButton.icon(
-                key: const ValueKey('rolle:ende'),
+                key: const ValueKey('squads:ende'),
                 onPressed: ride.finish,
                 icon: const Icon(Icons.stop),
                 label: const Text('Beenden'),
@@ -552,7 +552,7 @@ class _GearCard extends StatelessWidget {
               style: AppText.headline(context),
             ),
             Slider(
-              key: const ValueKey('rolle:steigung'),
+              key: const ValueKey('squads:steigung'),
               min: -5,
               max: 15,
               divisions: 40,
@@ -602,7 +602,7 @@ class _StepButtons extends StatelessWidget {
       children: [
         Expanded(
           child: FilledButton.tonalIcon(
-            key: const ValueKey('rolle:runter'),
+            key: const ValueKey('squads:runter'),
             style: tonalButtonStyle(context, size),
             onPressed: onDown,
             icon: const Icon(Icons.remove),
@@ -618,7 +618,7 @@ class _StepButtons extends StatelessWidget {
           const SizedBox(width: LiquidSpacing.m),
         Expanded(
           child: FilledButton.tonalIcon(
-            key: const ValueKey('rolle:hoch'),
+            key: const ValueKey('squads:hoch'),
             style: tonalButtonStyle(context, size),
             onPressed: onUp,
             icon: const Icon(Icons.add),
@@ -697,7 +697,7 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
                           Text('Übernommen – Zonen und Einheiten rechnen jetzt damit.', style: AppText.callout(context))
                         else
                           FilledButton(
-                            key: const ValueKey('rolle:ftp-uebernehmen'),
+                            key: const ValueKey('squads:ftp-uebernehmen'),
                             onPressed: _saving || rampFtp == currentFtp ? null : () => _saveFtp(rampFtp),
                             child: Text(rampFtp == currentFtp ? 'FTP unverändert' : 'FTP übernehmen'),
                           ),
@@ -720,7 +720,7 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
         const SizedBox(height: LiquidSpacing.m),
         if (ride.recording case final recording?) RideRecordingCard(recording: recording),
         const SizedBox(height: LiquidSpacing.s),
-        FilledButton(key: const ValueKey('rolle:fertig'), onPressed: ride.reset, child: const Text('Fertig')),
+        FilledButton(key: const ValueKey('squads:fertig'), onPressed: ride.reset, child: const Text('Fertig')),
       ],
     );
   }

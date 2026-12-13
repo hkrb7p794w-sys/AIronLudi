@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:aironludi/services/trainer/indoor_route_store.dart';
 import 'package:coach_core/coach_core.dart';
 
-/// Strecken der Rolle im Speicher statt in Dateien (Datei-Ein-/Ausgabe läuft in Widget-Tests nicht von selbst weiter).
+/// Strecken in AIronSquads im Speicher statt in Dateien (Datei-Ein-/Ausgabe läuft in Widget-Tests nicht von selbst weiter).
 class MemoryIndoorRouteStore extends IndoorRouteStore {
   MemoryIndoorRouteStore() : super(() async => Directory.systemTemp);
 

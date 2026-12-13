@@ -1,4 +1,4 @@
-/// Blick der Karte während einer Fahrt auf der Rolle (Entscheidung vom 13.12.2026): wie eine Navigation zeigt die Karte
+/// Blick der Karte während einer Fahrt in AIronSquads (Entscheidung vom 13.12.2026): wie eine Navigation zeigt die Karte
 /// in Fahrtrichtung und folgt dem Fahrer.
 library;
 

@@ -18,11 +18,11 @@ import 'indoor_providers.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 
-/// Was „Losfahren“ an die Rolle gibt: Strecke und Wind.
+/// Was „Losfahren“ an AIronSquads gibt: Strecke und Wind.
 typedef RouteRide = ({IndoorRoute route, RideWind wind});
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
-/// „Losfahren“ gibt sie an die Rolle zurück.
+/// „Losfahren“ gibt sie an AIronSquads zurück.
 class IndoorRouteDetailScreen extends ConsumerStatefulWidget {
   const IndoorRouteDetailScreen({super.key, required this.saved});
 
@@ -215,7 +215,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FilledButton.icon(
-                      key: const ValueKey('rolle:losfahren'),
+                      key: const ValueKey('squads:losfahren'),
                       onPressed: ready && _terrain == null ? () => _start(route) : null,
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Losfahren'),
@@ -235,7 +235,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
               FormSection(
                 children: [
                   ListTile(
-                    key: const ValueKey('rolle:strecke-loeschen'),
+                    key: const ValueKey('squads:strecke-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                     title: Text('Strecke löschen', style: TextStyle(color: AppColors.of(context).alert)),
                     onTap: _delete,
@@ -304,7 +304,7 @@ class _SmoothingCard extends StatelessWidget {
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         Slider(
-          key: const ValueKey('rolle:glaettung'),
+          key: const ValueKey('squads:glaettung'),
           max: RouteSmoothing.maxLevel.toDouble(),
           divisions: RouteSmoothing.maxLevel,
           value: level.toDouble(),
@@ -336,7 +336,7 @@ class _HeightsSection extends StatelessWidget {
           'bei springenden GPS-Höhen.',
       children: [
         ListTile(
-          key: const ValueKey('rolle:hoehen'),
+          key: const ValueKey('squads:hoehen'),
           enabled: !loading,
           leading: loading
               ? SizedBox.square(
@@ -392,7 +392,7 @@ class _ConditionsSection extends StatelessWidget {
         FutureBuilder<RideWind?>(
           future: weather,
           builder: (context, snapshot) => MenuPickerTile<WindMode>(
-            key: const ValueKey('rolle:wind'),
+            key: const ValueKey('squads:wind'),
             title: 'Wind',
             value: wind.mode,
             values: WindMode.values,
@@ -414,7 +414,7 @@ class _ConditionsSection extends StatelessWidget {
           _SliderRow(
             title: 'Windstärke: ${wind.manual.speedKmh.round()} km/h',
             slider: Slider(
-              key: const ValueKey('rolle:windstaerke'),
+              key: const ValueKey('squads:windstaerke'),
               max: _maxManualKmh.toDouble(),
               divisions: _maxManualKmh ~/ 5,
               value: wind.manual.speedKmh.clamp(0, _maxManualKmh).toDouble(),
@@ -428,7 +428,7 @@ class _ConditionsSection extends StatelessWidget {
             ),
           ),
           MenuPickerTile<int>(
-            key: const ValueKey('rolle:windrichtung'),
+            key: const ValueKey('squads:windrichtung'),
             title: 'Richtung',
             value: (wind.manual.fromDegrees / 45).round() % 8,
             values: const [0, 1, 2, 3, 4, 5, 6, 7],
@@ -448,7 +448,7 @@ class _ConditionsSection extends StatelessWidget {
             _ => 'Anstiege fühlen sich flacher an.',
           },
           slider: Slider(
-            key: const ValueKey('rolle:steigungsgefuehl'),
+            key: const ValueKey('squads:steigungsgefuehl'),
             min: GradeFeel.min.toDouble(),
             max: GradeFeel.max.toDouble(),
             divisions: (GradeFeel.max - GradeFeel.min) ~/ GradeFeel.step,

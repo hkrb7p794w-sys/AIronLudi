@@ -1,4 +1,4 @@
-/// Höhen aus dem Geländemodell für Strecken auf der Rolle (Entscheidung vom 13.12.2026).
+/// Höhen aus dem Geländemodell für Strecken in AIronSquads (Entscheidung vom 13.12.2026).
 ///
 /// Viele Veranstalter-Dateien haben keine Höhen (Karten-Apps, manche Rennstrecken) oder springende GPS-Höhen. Dann
 /// holt die App die Höhen über den Höhendienst des Routenplaners (Valhalla, höchstens

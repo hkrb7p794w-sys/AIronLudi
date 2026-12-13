@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_trainer_transport.dart';
 
-/// Rolle (Entscheidung vom 13.12.2026): Trainer und Zwift Click suchen, koppeln, Werte lesen, Befehle senden.
+/// AIronSquads (Entscheidung vom 13.12.2026): Trainer und Zwift Click suchen, koppeln, Werte lesen, Befehle senden.
 void main() {
   late CoachDatabase db;
   late SettingsStore store;
@@ -126,7 +126,7 @@ void main() {
     rolle.dispose();
   });
 
-  test('Abbruch: verbindet erneut, solange die Rolle offen ist; Vergessen löscht die Kopplung', () async {
+  test('Abbruch: verbindet erneut, solange AIronSquads offen ist; Vergessen löscht die Kopplung', () async {
     final rolle = devices();
     await rolle.pair(d100);
     rolle.acquire();

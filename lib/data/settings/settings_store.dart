@@ -117,23 +117,23 @@ abstract final class SettingsKeys {
   /// Fall, dass das System die App beendet.
   static const heartRateRecording = 'bluetooth.heartRateRecording';
 
-  /// Gekoppelter Smart-Trainer und Zwift-Controller der Rolle (`PairedTrainerDevice`); nur auf diesem Telefon.
+  /// Gekoppelter Smart-Trainer und Zwift-Controller für AIronSquads (`PairedTrainerDevice`); nur auf diesem Telefon.
   static const trainerDevice = 'bluetooth.trainer';
   static const trainerController = 'bluetooth.controller';
 
-  /// Gewählte Schaltung der Rolle (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
+  /// Gewählte Schaltung in AIronSquads (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
   static const trainerShifting = 'trainer.shifting';
 
-  /// Glättung der Höhen auf Strecken der Rolle (0–5, `RouteSmoothing`).
+  /// Glättung der Höhen auf Strecken in AIronSquads (0–5, `RouteSmoothing`).
   static const trainerSmoothing = 'trainer.smoothing';
 
-  /// Steigungsgefühl der Rolle auf Strecken (50–150 %).
+  /// Steigungsgefühl in AIronSquads auf Strecken (50–150 %).
   static const trainerGradeFeel = 'trainer.gradeFeel';
 
   /// Steigung in Prozent, die der Trainer im SIM-Modus schafft (0 = keine Grenze; fehlt = Vorschlag je Trainer).
   static const trainerMaxGrade = 'trainer.maxGrade';
 
-  /// Wind auf Strecken der Rolle (`WindSetting`).
+  /// Wind auf Strecken in AIronSquads (`WindSetting`).
   static const trainerWind = 'trainer.wind';
 
   static const gymShowsList = 'gym.showsList';
