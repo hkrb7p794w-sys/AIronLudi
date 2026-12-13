@@ -17,6 +17,7 @@ import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
+import 'ride_recording_card.dart';
 import 'trainer_devices_screen.dart';
 
 /// Zeit als „12:34“ bzw. „1:02:03“.
@@ -716,7 +717,9 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
             (value: '${summary.kilojoules}', unit: 'kJ', label: 'Arbeit'),
           ],
         ),
-        const SizedBox(height: LiquidSpacing.l),
+        const SizedBox(height: LiquidSpacing.m),
+        if (ride.recording case final recording?) RideRecordingCard(recording: recording),
+        const SizedBox(height: LiquidSpacing.s),
         FilledButton(key: const ValueKey('rolle:fertig'), onPressed: ride.reset, child: const Text('Fertig')),
       ],
     );

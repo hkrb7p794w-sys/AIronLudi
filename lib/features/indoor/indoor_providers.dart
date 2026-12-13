@@ -6,6 +6,7 @@ import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
+import '../../services/trainer/ride_export.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
 
@@ -83,5 +84,18 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
         : store.setJson(SettingsKeys.trainerShifting, mode.name),
     gradeFeel: store.intValue(SettingsKeys.trainerGradeFeel) ?? GradeFeel.standard,
     onGradeFeelChanged: (percent) => store.setInt(SettingsKeys.trainerGradeFeel, percent),
+  );
+});
+
+/// Fertige Fahrt speichern und übertragen.
+final rideExportProvider = Provider<RideExport>((ref) {
+  final transfer = ref.watch(seasonTransferProvider);
+  return RideExport(
+    activities: ref.watch(activityRepositoryProvider),
+    reports: ref.watch(garminSyncServiceProvider).reportStore,
+    garmin: ref.watch(garminConnectProvider),
+    health: ref.watch(rideWriterProvider),
+    intervals: transfer.intervals,
+    intervalsAthlete: ref.watch(coachSettingsProvider).seasonPlan.intervalsAthlete,
   );
 });

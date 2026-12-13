@@ -30,18 +30,28 @@ final class IntervalsClient {
   static String _athlete(String athlete) => Uri.encodeComponent(athlete.trim().isEmpty ? '0' : athlete.trim());
 
   Future<JsonValue> _send(String method, String path, {Object? body}) async {
+    final (_, json) = await _sendRaw(
+      method,
+      base.resolve(path),
+      contentType: body == null ? null : 'application/json',
+      body: body == null ? null : utf8.encode(jsonEncode(body)),
+    );
+    return json;
+  }
+
+  Future<(int, JsonValue)> _sendRaw(String method, Uri url, {String? contentType, List<int>? body}) async {
     final key = _apiKey();
     if (key == null || key.isEmpty) throw const IntervalsError('Kein API-Key von intervals.icu hinterlegt.');
     final response = await _transport.send(
       HttpRequest(
         method: method,
-        url: base.resolve(path),
+        url: url,
         headers: {
           'Authorization': 'Basic ${base64Encode(utf8.encode('API_KEY:$key'))}',
           'Accept': 'application/json',
-          if (body != null) 'Content-Type': 'application/json',
+          'Content-Type': ?contentType,
         },
-        body: body == null ? null : utf8.encode(jsonEncode(body)),
+        body: body,
       ),
     );
     if (response.status == 401 || response.status == 403) {
@@ -49,12 +59,38 @@ final class IntervalsClient {
     }
     if (response.status == 404) throw const IntervalsError('Athleten-ID bei intervals.icu nicht gefunden.');
     if (!response.isSuccess) throw IntervalsError('intervals.icu antwortet mit Status ${response.status}.');
-    if (response.body.isEmpty) return const JsonValue(null);
+    if (response.body.isEmpty) return (response.status, const JsonValue(null));
     try {
-      return JsonValue(jsonDecode(utf8.decode(response.body)));
+      return (response.status, JsonValue(jsonDecode(utf8.decode(response.body))));
     } on FormatException {
-      return const JsonValue(null);
+      return (response.status, const JsonValue(null));
     }
+  }
+
+  /// Aktivität als Datei hochladen (FIT, `multipart/form-data` mit dem Teil `file`). `true` = neu angelegt, `false` =
+  /// war schon vorhanden (intervals.icu erkennt doppelte Dateien an ihrem Inhalt).
+  Future<bool> uploadActivity({
+    required String athlete,
+    required List<int> file,
+    required String fileName,
+    String? name,
+  }) async {
+    final boundary = 'aironludi-${DateTime.now().microsecondsSinceEpoch}';
+    final safeName = fileName.replaceAll(RegExp(r'["\r\n]'), '');
+    final body = [
+      ...utf8.encode(
+        '--$boundary\r\n'
+        'Content-Disposition: form-data; name="file"; filename="$safeName"\r\n'
+        'Content-Type: application/octet-stream\r\n\r\n',
+      ),
+      ...file,
+      ...utf8.encode('\r\n--$boundary--\r\n'),
+    ];
+    final url = base
+        .resolve('athlete/${_athlete(athlete)}/activities')
+        .replace(queryParameters: {'name': ?name, 'device_name': 'AIronLudi Rolle'});
+    final (status, _) = await _sendRaw('POST', url, contentType: 'multipart/form-data; boundary=$boundary', body: body);
+    return status == 201;
   }
 
   /// Name des Athleten (Verbindung prüfen).

@@ -3167,3 +3167,27 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Straßen (Roth) liegt die zweite Runde darüber. Auf einer Strecke steht die Karte (300 pt) oben über den Messwerten,
   darunter Steigung, Bergauf, Rest und Höhenprofil. Die Vorschau einer Strecke bleibt nach Norden ausgerichtet.
 - **3D** bleibt als Phase 5 zurückgestellt (`docs/rolle-konzept.md`); der Entwurf ist nicht im Repo.
+
+## 2026-12-13 – Rolle: Aufzeichnung der Fahrten (Teilphase 3)
+
+- **Anlass:** Teilphase 3 aus `docs/rolle-konzept.md` („danach die Aufzeichnungen“, Wunsch vom 13.12.2026).
+- **Messwerte:** Jede Sekunde ein `RideSample` mit Uhrzeit; die Uhrzeit läuft ab dem Start bzw. dem Ende einer Pause
+  gleichmäßig weiter (Start + n Sekunden), damit ein schwankender Takt keine Lücken oder doppelten Zeitstempel erzeugt;
+  nie vor dem letzten Messwert. Lücken über 1,5 s sind Pausen. Auf Strecken zusätzlich Position und Höhe der Strecke.
+- **FIT-Datei** (`RideRecording` in `coach_core/src/trainer/ride_recording.dart`, Felder laut FIT-SDK-Profil 21.x):
+  Datei-Kennung, Zeitnehmer-Ereignisse (Start, Stopp je Pause), ein `record` je Sekunde (Leistung, Trittfrequenz,
+  Puls, Tempo, Strecke, auf Strecken Position und Höhe), Runden (bei Einheiten je Abschnitt mit FIT-Intensität
+  Aufwärmen/aktiv/Erholung/Ausklang, sonst eine), Sitzung (Rad; Unterart Indoor-Radfahren bzw. virtuelle Aktivität,
+  NP, IF, TSS, FTP, Arbeit) und Aktivität. Hersteller „development“ wie beim Krafttraining.
+- **Verlauf:** Ab einer Minute speichert die App die Fahrt von selbst (wie Zwift; unter einer Minute nicht, damit
+  Ausprobieren den Verlauf nicht füllt); „Löschen“ und „Speichern“ machen das rückgängig. Kennung im Bereich
+  nachgetragener Aktivitäten (`ManualActivity`, eigener Unterbereich 1536–2047), Typ `indoor_cycling` bzw.
+  `virtual_ride`. Belastung = TSS (gleiche Größenordnung wie Garmins Belastung, bei unbekannter FTP leer); Kalorien ≈
+  Arbeit in kJ. Die FIT-Datei und der Bericht daraus liegen bei den Berichten der Aktivitäten, sodass die Detailseite
+  Verlauf, Runden und Abschnitte zeigt. Eine Kopie aus Garmin Connect (nach dem Hochladen) führt die bestehende
+  Zusammenführung über Sportart und Startzeit zusammen.
+- **Übertragen** (Knöpfe in der Auswertung, nicht automatisch – sonst entstünden bei verbundenem intervals.icu oder
+  Strava doppelte Einträge): Garmin Connect (gleicher Upload wie beim Krafttraining), Apple Health als Radfahren
+  „drinnen“ bzw. Health Connect als Ergometer, mit Kennung aus der Startzeit gegen Kopien; intervals.icu per
+  Datei-Upload (`POST athlete/{id}/activities`, `multipart/form-data`, Teil `file`, Name und Gerät als Parameter;
+  201 = neu, 200 = schon vorhanden); „FIT-Datei teilen“ für alle anderen Dienste.

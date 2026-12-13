@@ -174,6 +174,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rolle:fertig')), findsOneWidget);
+    expect(find.text('Nicht gespeichert'), findsOneWidget, reason: 'unter einer Minute nicht in den Verlauf');
     semantics.dispose();
   });
 

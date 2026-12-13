@@ -41,7 +41,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
 | 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
 | 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
-| 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
+| 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -84,6 +84,15 @@ danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei 
   Schaltung „Berechnet“: Dann gibt die App die Watt vor und ist nicht an die etwa 6 % gebunden, die der D100 im
   SIM-Modus schafft (bis etwa 600 W).
 - **Routenplaner → Rolle:** „Auf der Rolle fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
+
+## Aufzeichnung (Phase 3)
+
+- Jede Sekunde ein Messwert mit Uhrzeit (gleichmäßig ab Start bzw. nach jeder Pause), auf Strecken mit Position und
+  Höhe. Am Ende eine FIT-Aktivität (`RideRecording`): Rad, Unterart „Indoor-Radfahren“ bzw. auf Strecken „virtuelle
+  Aktivität“ mit GPS, Start/Stopp je Pause, Runden je Abschnitt einer Einheit, Sitzung mit NP, IF, TSS und FTP.
+- Ab einer Minute steht die Fahrt von selbst im Verlauf (wieder löschbar); die Detailseite zeigt Verlauf und Runden
+  aus der FIT-Datei. Von der Auswertung aus: Garmin Connect, Apple Health / Health Connect, intervals.icu (mit dem
+  API-Key aus dem Saisonplan) und „FIT-Datei teilen“ (Strava, TrainingPeaks und andere).
 
 ## Karten und 3D
 
