@@ -590,7 +590,12 @@ class _StepButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = FilledButton.styleFrom(minimumSize: const Size(64, 56));
+    // Wenig Innenabstand und eine Zeile: „Leichter“/„Schwerer“ sollen nie mitten im Wort umbrechen; bei großer Schrift
+    // wird der Text eher etwas kleiner.
+    final size = FilledButton.styleFrom(
+      minimumSize: const Size(64, 56),
+      padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.s),
+    );
     return Row(
       children: [
         Expanded(
@@ -599,7 +604,7 @@ class _StepButtons extends StatelessWidget {
             style: tonalButtonStyle(context, size),
             onPressed: onDown,
             icon: const Icon(Icons.remove),
-            label: Text(downLabel),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(downLabel, maxLines: 1)),
           ),
         ),
         if (center case final center?)
@@ -615,7 +620,7 @@ class _StepButtons extends StatelessWidget {
             style: tonalButtonStyle(context, size),
             onPressed: onUp,
             icon: const Icon(Icons.add),
-            label: Text(upLabel),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(upLabel, maxLines: 1)),
           ),
         ),
       ],

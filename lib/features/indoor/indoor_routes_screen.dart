@@ -174,7 +174,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                       key: ValueKey('rolle:strecke:${saved.id}'),
                       leading: const Icon(Icons.route_outlined),
                       title: Text(saved.title),
-                      subtitle: Text(routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop)),
+                      subtitle: Text(
+                        [
+                          routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+                          if (saved.heights == RouteHeights.none) 'ohne Höhen',
+                        ].join(' · '),
+                      ),
                       trailing: const DisclosureChevron(),
                       onTap: () => _openRoute(saved),
                     ),

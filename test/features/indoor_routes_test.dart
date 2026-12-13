@@ -323,5 +323,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('„Deich“ gespeichert, aber ohne Höhen'), findsOneWidget);
     expect(store.routes.keys.map((saved) => saved.heights), containsAll([RouteHeights.terrain, RouteHeights.none]));
+    // In der Liste steht, dass die Höhen fehlen (0 hm ist kein Messwert).
+    expect(find.textContaining(RegExp(r'km · 0 hm · ohne Höhen$')), findsOneWidget);
   });
 }
