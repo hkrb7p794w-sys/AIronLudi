@@ -90,6 +90,9 @@ abstract final class SettingsKeys {
   /// Bestzeiten in AIronSquads (`RideRecords`): je Strecke und Ziel, an Anstiegen, mit Spur für den Ghost.
   static const trainerRecords = 'coach.trainerRecords';
 
+  /// AIronSquads: W/kg mit dem Squad teilen (verrät mit den Watt ungefähr das Gewicht; Standard aus).
+  static const squadShareWkg = 'coach.squadShareWkg';
+
   /// Worker-Adresse (gehört zur Sicherung, `AppBackup.isBackedUp`).
   static const workerURL = 'ai.workerURL';
 

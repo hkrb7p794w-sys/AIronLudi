@@ -1,0 +1,436 @@
+/**
+ * AIronSquads: gemeinsam auf derselben Strecke fahren (nur mit Konto, siehe accounts.ts und social.ts).
+ *
+ * Wer einen Squad erstellt, schickt die Strecke mit (Polyline mit Genauigkeit 5, Höhen als eigene Polyline-Zahlen in
+ * Dezimetern, höchstens `MAX_ROUTE` Zeichen) und bekommt einen Code aus sechs Zeichen. Dazu kommt man über den Code,
+ * den Link `/q/<code>` oder eine Einladung aus der Freundesliste (nur Freunde). Wer gesperrt ist, sieht den Squad nicht.
+ *
+ * Während der Fahrt meldet jede App etwa alle 2 s ihren Stand (Meter, Watt, km/h, auf Wunsch W/kg, Fahrzeit) und
+ * bekommt dafür den Stand aller anderen zurück: eine Anfrage je Takt, kein offener Kanal (D1 statt Durable Objects,
+ * keine neue Bindung im Deploy). Zeiten gehen als Abstand zu „jetzt“ des Workers hinaus (`startsIn`, `age`), damit
+ * falsch gehende Uhren nichts verschieben. Squads verfallen nach `SQUAD_TTL_MS`; Puls, Gewicht und Position außerhalb
+ * der Strecke werden nie übertragen.
+ *
+ * GET    /v1/squads                       – offene Squads, in denen du dabei oder eingeladen bist
+ * POST   /v1/squads {title, route, limit, invite: [username]} – neuer Squad (höchstens 3 offene je Person)
+ * GET    /v1/squads/<code>                – Squad mit Strecke und Mitgliedern
+ * POST   /v1/squads/<code>/join           – beitreten (höchstens `MAX_MEMBERS`)
+ * POST   /v1/squads/<code>/invite {invite: [username]} – Freunde einladen (wer dabei ist)
+ * POST   /v1/squads/<code>/start {delay}  – gemeinsamer Start in `delay` Sekunden (nur wer erstellt hat)
+ * PUT    /v1/squads/<code>/state {meters, watts, speed, wkg?, elapsed, finished} – eigener Stand → alle Stände
+ * DELETE /v1/squads/<code>/membership     – verlassen
+ * DELETE /v1/squads/<code>                – beenden (nur wer erstellt hat)
+ */
+import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
+import { friendIdsSql, type Me } from "./social";
+import { readLimited } from "./tasks-util";
+
+export const SQUAD_TTL_MS = 10 * 3600 * 1000;
+export const MAX_MEMBERS = 10;
+export const MAX_OPEN_SQUADS = 3;
+export const MAX_ROUTE = 200_000;
+export const MAX_INVITES = 10;
+/** Code ohne leicht verwechselbare Zeichen (0/O, 1/I). */
+export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const CODE_LENGTH = 6;
+const CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+const POLYLINE = /^[\x3f-\x7e]+$/;
+const MAX_BODY = MAX_ROUTE + 8_000;
+
+export const SQUAD_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] = [
+  (db, id) => db.prepare("DELETE FROM squad_members WHERE account_id = ?").bind(id),
+  (db, id) =>
+    db.prepare("DELETE FROM squad_members WHERE squad_id IN (SELECT id FROM squads WHERE host = ?)").bind(id),
+  (db, id) => db.prepare("DELETE FROM squads WHERE host = ?").bind(id),
+];
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+function fail(status: number, error: string, code: string): Response {
+  return json(status, { error, code });
+}
+
+async function readBody(request: Request): Promise<Record<string, unknown> | Response> {
+  const raw = await readLimited(request, MAX_BODY);
+  if (raw === null) return fail(413, "Anfrage zu groß", "too_large");
+  if (!raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+      throw new Error("kein Objekt");
+    return parsed as Record<string, unknown>;
+  } catch {
+    return fail(400, "Ungültiges JSON", "invalid_json");
+  }
+}
+
+function number(value: unknown, max: number, digits = 1): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max) return null;
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+export function newCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
+  return [...bytes].map((byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
+}
+
+export function normalizeCode(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/** Strecke prüfen: Polyline, Höhen, Länge, Rundkurs und Ziel aus „Wie weit?“. */
+export function sanitizeRoute(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const route = value as Record<string, unknown>;
+  const { polyline, elevations } = route;
+  if (typeof polyline !== "string" || !POLYLINE.test(polyline)) return null;
+  if (typeof elevations !== "string" || (elevations !== "" && !POLYLINE.test(elevations))) return null;
+  if (polyline.length + elevations.length > MAX_ROUTE) return null;
+  const length = number(route.length, 2_000_000, 0);
+  if (length === null || length < 100) return null;
+  const limit =
+    typeof route.limit === "object" && route.limit !== null ? (route.limit as Record<string, unknown>) : {};
+  const meters = limit.meters === undefined ? undefined : number(limit.meters, 2_000_000, 0);
+  const seconds = limit.seconds === undefined ? undefined : number(limit.seconds, 24 * 3600, 0);
+  if (meters === null || seconds === null) return null;
+  return {
+    polyline,
+    elevations,
+    length,
+    loop: route.loop === true,
+    limit: { ...(meters === undefined ? {} : { meters }), ...(seconds === undefined ? {} : { seconds }) },
+  };
+}
+
+/** Eigener Stand während der Fahrt (Grenzen großzügig, unter Freunden gilt Vertrauen). */
+export function sanitizeState(value: Record<string, unknown>): Record<string, unknown> | null {
+  const meters = number(value.meters, 2_000_000);
+  const watts = number(value.watts, 3_000, 0);
+  const speed = number(value.speed, 150);
+  const elapsed = number(value.elapsed, 24 * 3600, 0);
+  const wkg = value.wkg === undefined || value.wkg === null ? undefined : number(value.wkg, 30);
+  if (meters === null || watts === null || speed === null || elapsed === null || wkg === null) return null;
+  return {
+    meters,
+    watts,
+    speed,
+    elapsed,
+    finished: value.finished === true,
+    ...(wkg === undefined ? {} : { wkg }),
+  };
+}
+
+interface SquadRow {
+  id: string;
+  code: string;
+  host: string;
+  title: string;
+  route: string;
+  created_at: number;
+  expires_at: number;
+  start_at: number | null;
+  ended: number;
+}
+
+interface MemberRow {
+  account_id: string;
+  status: string;
+  state: string | null;
+  updated_at: number;
+  username: string;
+  display_name: string;
+}
+
+async function squadByCode(db: SqlDatabase, code: string, now: number): Promise<SquadRow | null> {
+  const row = await db.prepare("SELECT * FROM squads WHERE code = ?").bind(code).first<SquadRow>();
+  if (!row || row.ended === 1 || row.expires_at <= now) return null;
+  return row;
+}
+
+async function members(db: SqlDatabase, squadId: string): Promise<MemberRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT m.account_id, m.status, m.state, m.updated_at, a.username, a.display_name FROM squad_members m
+       JOIN accounts a ON a.id = m.account_id WHERE m.squad_id = ? AND m.status != 'left'
+       ORDER BY a.display_name COLLATE NOCASE`,
+    )
+    .bind(squadId)
+    .all<MemberRow>();
+  return results;
+}
+
+async function blockedByOrBlocking(db: SqlDatabase, me: string, other: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 AS x FROM blocks WHERE (blocker = ?1 AND blocked = ?2) OR (blocker = ?2 AND blocked = ?1) LIMIT 1",
+    )
+    .bind(me, other)
+    .first();
+  return Boolean(row);
+}
+
+function memberView(row: MemberRow, host: string, now: number) {
+  let state: unknown = null;
+  if (row.status === "joined" && row.state) {
+    try {
+      state = JSON.parse(row.state);
+    } catch {
+      state = null;
+    }
+  }
+  return {
+    username: row.username,
+    displayName: row.display_name,
+    status: row.status,
+    host: row.account_id === host,
+    ...(state ? { state, age: Math.max(0, Math.round((now - row.updated_at) / 1000)) } : {}),
+  };
+}
+
+function startsIn(row: SquadRow, now: number): number | null {
+  return row.start_at === null ? null : Math.round((row.start_at - now) / 1000);
+}
+
+async function squadView(db: SqlDatabase, me: Me, row: SquadRow, now: number, withRoute: boolean) {
+  const list = await members(db, row.id);
+  const mine = list.find((member) => member.account_id === me.id);
+  const route = JSON.parse(row.route) as Record<string, unknown>;
+  const hostRow = list.find((member) => member.account_id === row.host);
+  return {
+    code: row.code,
+    title: row.title,
+    host: hostRow ? { username: hostRow.username, displayName: hostRow.display_name } : null,
+    isHost: row.host === me.id,
+    status: mine?.status ?? "none",
+    startsIn: startsIn(row, now),
+    expiresIn: Math.round((row.expires_at - now) / 1000),
+    length: route.length,
+    loop: route.loop === true,
+    limit: route.limit ?? {},
+    members: list.map((member) => memberView(member, row.host, now)),
+    ...(withRoute ? { route: { polyline: route.polyline, elevations: route.elevations } } : {}),
+  };
+}
+
+async function inviteFriends(db: SqlDatabase, me: Me, squadId: string, value: unknown, now: number) {
+  const usernames = (Array.isArray(value) ? value : [])
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim().toLowerCase().replace(/^@/, ""))
+    .slice(0, MAX_INVITES);
+  const statements: SqlStatement[] = [];
+  for (const username of usernames) {
+    const friend = await db
+      .prepare(`SELECT id FROM accounts WHERE username = ?2 AND id IN (${friendIdsSql("?1")})`)
+      .bind(me.id, username)
+      .first<{ id: string }>();
+    if (!friend) continue;
+    // Wer schon dabei ist oder eingeladen wurde, behält den Stand; wer gegangen ist, wird wieder eingeladen.
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO squad_members (squad_id, account_id, status, state, updated_at) VALUES (?, ?, 'invited', NULL, ?)
+           ON CONFLICT(squad_id, account_id) DO UPDATE SET status = 'invited', updated_at = excluded.updated_at
+           WHERE squad_members.status = 'left'`,
+        )
+        .bind(squadId, friend.id, now),
+    );
+  }
+  if (statements.length) await db.batch(statements);
+  return statements.length;
+}
+
+/** Seite für den geteilten Link: öffnet die App (iPhone `coach://`, Android `ironludi://`). */
+export function squadPage(pathname: string, origin: string): Response | null {
+  const match = new RegExp(`^/q/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`).exec(pathname);
+  if (!match) return null;
+  const code = match[1] as string;
+  const query = `worker=${encodeURIComponent(origin)}&code=${code}`;
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>AIronSquads</title></head>
+<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5;max-width:560px">
+<h1 style="font-size:22px">Fahr mit im Squad</h1>
+<p>Gemeinsam auf derselben Strecke, live auf Karte und Höhenprofil.</p>
+<p><a href="coach://squad?${query}" style="font-size:18px">Auf dem iPhone öffnen</a></p>
+<p><a href="ironludi://squad?${query}" style="font-size:18px">Auf Android öffnen</a></p>
+<p>Falls nichts passiert: App öffnen › Training › AIronSquads › „Squad beitreten“ und den Code
+<strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.</p></body></html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex",
+    },
+  });
+}
+
+export async function handleSquads(
+  request: Request,
+  db: SqlDatabase | undefined,
+  me: Me | null,
+  now: number,
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (url.pathname !== "/v1/squads" && !url.pathname.startsWith("/v1/squads/")) return null;
+  if (!db)
+    return fail(503, "Squads sind auf diesem Server nicht eingerichtet (D1 fehlt).", "squads_unavailable");
+  if (!me) return fail(401, "Für Squads brauchst du ein Konto. Bitte anmelden.", "account_required");
+  await ensureSchema(db);
+  const [rawCode, action] = url.pathname.slice("/v1/squads".length).split("/").filter(Boolean);
+  const method = request.method;
+
+  if (!rawCode && method === "GET") {
+    const { results } = await db
+      .prepare(
+        `SELECT s.* FROM squads s JOIN squad_members m ON m.squad_id = s.id
+         WHERE m.account_id = ? AND m.status IN ('joined', 'invited') AND s.ended = 0 AND s.expires_at > ?
+         ORDER BY s.created_at DESC LIMIT 20`,
+      )
+      .bind(me.id, now)
+      .all<SquadRow>();
+    const squads = [];
+    for (const row of results) squads.push(await squadView(db, me, row, now, false));
+    return json(200, { squads });
+  }
+
+  if (!rawCode && method === "POST") {
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
+    const route = sanitizeRoute(body.route);
+    if (!route) return fail(400, "Die Strecke fehlt oder ist zu groß.", "invalid_route");
+    const title =
+      typeof body.title === "string" && body.title.trim()
+        ? body.title.trim().replace(/\s+/g, " ").slice(0, 80)
+        : "Squad";
+    // Abgelaufene Squads aufräumen (selten genug, dass es hier nichts kostet).
+    await db.batch([
+      db
+        .prepare("DELETE FROM squad_members WHERE squad_id IN (SELECT id FROM squads WHERE expires_at <= ?)")
+        .bind(now),
+      db.prepare("DELETE FROM squads WHERE expires_at <= ?").bind(now),
+    ]);
+    const open = await db
+      .prepare("SELECT COUNT(*) AS n FROM squads WHERE host = ? AND ended = 0 AND expires_at > ?")
+      .bind(me.id, now)
+      .first<{ n: number }>();
+    if ((open?.n ?? 0) >= MAX_OPEN_SQUADS)
+      return fail(429, "Du hast schon drei offene Squads. Beende einen davon.", "too_many_squads");
+    const id = [...crypto.getRandomValues(new Uint8Array(12))]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    let code = newCode();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const taken = await db.prepare("SELECT 1 AS x FROM squads WHERE code = ?").bind(code).first();
+      if (!taken) break;
+      code = newCode();
+    }
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO squads (id, code, host, title, route, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(id, code, me.id, title, JSON.stringify(route), now, now + SQUAD_TTL_MS),
+      db
+        .prepare(
+          "INSERT INTO squad_members (squad_id, account_id, status, state, updated_at) VALUES (?, ?, 'joined', NULL, ?)",
+        )
+        .bind(id, me.id, now),
+    ]);
+    await inviteFriends(db, me, id, body.invite, now);
+    const row = await squadByCode(db, code, now);
+    return json(201, { squad: await squadView(db, me, row as SquadRow, now, true) });
+  }
+
+  const code = normalizeCode(rawCode ?? "");
+  if (!CODE.test(code)) return fail(404, "Diesen Squad gibt es nicht (mehr).", "squad_not_found");
+  const row = await squadByCode(db, code, now);
+  if (!row || (row.host !== me.id && (await blockedByOrBlocking(db, me.id, row.host))))
+    return fail(404, "Diesen Squad gibt es nicht (mehr).", "squad_not_found");
+  const membership = await db
+    .prepare("SELECT status FROM squad_members WHERE squad_id = ? AND account_id = ?")
+    .bind(row.id, me.id)
+    .first<{ status: string }>();
+  const joined = membership?.status === "joined";
+
+  if (!action && method === "GET") return json(200, { squad: await squadView(db, me, row, now, true) });
+
+  if (!action && method === "DELETE") {
+    if (row.host !== me.id) return fail(403, "Nur wer den Squad erstellt hat, kann ihn beenden.", "not_host");
+    await db.prepare("UPDATE squads SET ended = 1 WHERE id = ?").bind(row.id).run();
+    return json(200, { ok: true });
+  }
+
+  if (action === "join" && method === "POST") {
+    if (!joined) {
+      const count = await db
+        .prepare("SELECT COUNT(*) AS n FROM squad_members WHERE squad_id = ? AND status = 'joined'")
+        .bind(row.id)
+        .first<{ n: number }>();
+      if ((count?.n ?? 0) >= MAX_MEMBERS) return fail(409, "Der Squad ist voll (10 Personen).", "squad_full");
+      await db
+        .prepare(
+          `INSERT INTO squad_members (squad_id, account_id, status, state, updated_at) VALUES (?, ?, 'joined', NULL, ?)
+           ON CONFLICT(squad_id, account_id) DO UPDATE SET status = 'joined', state = NULL, updated_at = excluded.updated_at`,
+        )
+        .bind(row.id, me.id, now)
+        .run();
+    }
+    return json(200, { squad: await squadView(db, me, row, now, true) });
+  }
+
+  if (!joined) return fail(403, "Tritt dem Squad zuerst bei.", "not_member");
+
+  if (action === "invite" && method === "POST") {
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
+    const invited = await inviteFriends(db, me, row.id, body.invite, now);
+    if (invited === 0) return fail(400, "Lade mindestens eine befreundete Person ein.", "no_friends");
+    return json(200, { squad: await squadView(db, me, row, now, false) });
+  }
+
+  if (action === "start" && method === "POST") {
+    if (row.host !== me.id) return fail(403, "Den Start gibt, wer den Squad erstellt hat.", "not_host");
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
+    const delay = Math.min(Math.max(Math.round(Number(body.delay ?? 10)) || 10, 5), 60);
+    if (row.start_at === null) {
+      row.start_at = now + delay * 1000;
+      await db.prepare("UPDATE squads SET start_at = ? WHERE id = ?").bind(row.start_at, row.id).run();
+    }
+    return json(200, { squad: await squadView(db, me, row, now, false) });
+  }
+
+  if (action === "state" && method === "PUT") {
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
+    const state = sanitizeState(body);
+    if (!state) return fail(400, "Ungültiger Stand.", "invalid_state");
+    await db
+      .prepare("UPDATE squad_members SET state = ?, updated_at = ? WHERE squad_id = ? AND account_id = ?")
+      .bind(JSON.stringify(state), now, row.id, me.id)
+      .run();
+    const list = await members(db, row.id);
+    return json(200, {
+      startsIn: startsIn(row, now),
+      members: list.map((member) => memberView(member, row.host, now)),
+    });
+  }
+
+  if (action === "membership" && method === "DELETE") {
+    await db
+      .prepare(
+        "UPDATE squad_members SET status = 'left', state = NULL, updated_at = ? WHERE squad_id = ? AND account_id = ?",
+      )
+      .bind(now, row.id, me.id)
+      .run();
+    return json(200, { ok: true });
+  }
+
+  return fail(404, "Nicht gefunden", "not_found");
+}

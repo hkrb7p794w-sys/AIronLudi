@@ -12,6 +12,9 @@ import '../routes/route_parts.dart';
 import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
 
+/// Andere Person im Squad auf Karte und Profil: Anfangsbuchstabe, Farbe, gefahrene Meter.
+typedef RouteFriend = ({String name, String initial, double meters, Color color});
+
 /// Kilometer mit einer Nachkommastelle („12,3 km“).
 String routeKilometers(double meters) => '${GermanFormat.decimal(meters / 1000)} km';
 
@@ -24,10 +27,20 @@ String routeFacts({required double length, required double gain, required bool i
 /// (Entscheidung vom 13.12.2026): Fahrtrichtung oben, der Fahrer als Pfeil im unteren Drittel, und jede neue Stelle
 /// gleitet sie in einer Sekunde an – so lange wie der Takt der Fahrt.
 class IndoorRouteMap extends StatefulWidget {
-  const IndoorRouteMap({super.key, required this.route, this.distance, this.ghost, this.height = 220});
+  const IndoorRouteMap({
+    super.key,
+    required this.route,
+    this.distance,
+    this.ghost,
+    this.friends = const [],
+    this.height = 220,
+  });
 
   final IndoorRoute route;
   final double? distance;
+
+  /// Freunde im Squad.
+  final List<RouteFriend> friends;
 
   /// Wo der Ghost (Bestzeit) gerade ist (Meter ab Start); `null` ohne.
   final double? ghost;
@@ -213,6 +226,14 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
                       height: 22,
                       child: const Icon(Icons.circle, size: 18, color: AppPalette.mapGrey),
                     ),
+                  for (final friend in widget.friends)
+                    if (widget.route.at(friend.meters) case final at)
+                      Marker(
+                        point: LatLng(at.latitude, at.longitude),
+                        width: 26,
+                        height: 26,
+                        child: _FriendDot(friend: friend),
+                      ),
                   if (here != null) Marker(point: here, width: 34, height: 34, child: const _RiderArrow()),
                 ],
               ),
@@ -242,12 +263,47 @@ class _RiderArrow extends StatelessWidget {
   }
 }
 
+/// Freund im Squad auf der Karte: Anfangsbuchstabe im Kreis in seiner Farbe.
+class _FriendDot extends StatelessWidget {
+  const _FriendDot({required this.friend});
+
+  final RouteFriend friend;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: friend.name,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: friend.color,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppPalette.onColor, width: 2),
+      ),
+      child: Center(
+        child: Text(
+          friend.initial,
+          style: AppText.caption(context).copyWith(color: AppPalette.onColor, fontWeight: FontWeight.w700),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Höhenprofil der Strecke; mit [position] eine Linie an der aktuellen Stelle.
 class IndoorElevationProfile extends StatelessWidget {
-  const IndoorElevationProfile({super.key, required this.route, this.position, this.ghost, this.height = 120});
+  const IndoorElevationProfile({
+    super.key,
+    required this.route,
+    this.position,
+    this.ghost,
+    this.friends = const [],
+    this.height = 120,
+  });
 
   final IndoorRoute route;
   final RoutePosition? position;
+
+  /// Freunde im Squad.
+  final List<RouteFriend> friends;
 
   /// Position des Ghosts (Bestzeit); `null` ohne.
   final RoutePosition? ghost;
@@ -277,6 +333,7 @@ class IndoorElevationProfile extends StatelessWidget {
         'Höhenprofil: von ${low.round()} bis ${high.round()} Meter, ${route.elevationGain.round()} Höhenmeter',
         if (here != null) 'du bist bei ${routeKilometers(here)}',
         if (ghost case final ghost?) 'Ghost bei ${routeKilometers(ghost.lapDistance)}',
+        for (final friend in friends) '${friend.name} bei ${routeKilometers(route.at(friend.meters).lapDistance)}',
       ].join(', '),
       excludeSemantics: true,
       child: SizedBox(
@@ -303,6 +360,8 @@ class IndoorElevationProfile extends StatelessWidget {
                     strokeWidth: 2,
                     dashArray: const [4, 3],
                   ),
+                for (final friend in friends)
+                  VerticalLine(x: route.at(friend.meters).lapDistance / 1000, color: friend.color, strokeWidth: 2),
                 if (here != null) VerticalLine(x: here / 1000, color: AppPalette.mapOrange, strokeWidth: 2),
               ],
             ),
@@ -393,10 +452,13 @@ String? goalLabel(IndoorRideController ride) => switch ((ride.remainingSeconds, 
 };
 
 class IndoorRouteRideCard extends StatelessWidget {
-  const IndoorRouteRideCard({super.key, required this.ride, required this.route});
+  const IndoorRouteRideCard({super.key, required this.ride, required this.route, this.friends = const []});
 
   final IndoorRideController ride;
   final IndoorRoute route;
+
+  /// Freunde im Squad (Karte und Profil).
+  final List<RouteFriend> friends;
 
   @override
   Widget build(BuildContext context) {
@@ -430,7 +492,7 @@ class IndoorRouteRideCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IndoorRouteMap(route: route, distance: ride.distanceMeters, ghost: ghost, height: 300),
+            IndoorRouteMap(route: route, distance: ride.distanceMeters, ghost: ghost, friends: friends, height: 300),
             const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,
@@ -482,6 +544,7 @@ class IndoorRouteRideCard extends StatelessWidget {
               route: route,
               position: position,
               ghost: ghost == null ? null : route.at(ghost),
+              friends: friends,
               height: 100,
             ),
           ],

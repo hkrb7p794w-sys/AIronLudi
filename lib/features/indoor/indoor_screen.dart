@@ -21,6 +21,8 @@ import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
 import 'indoor_workout_views.dart';
 import 'ride_recording_card.dart';
+import 'squad_lobby_screen.dart';
+import 'squad_views.dart';
 import 'trainer_devices_screen.dart';
 
 /// Zeit als „12:34“ bzw. „1:02:03“.
@@ -214,7 +216,9 @@ class _StartView extends ConsumerWidget {
               onTap: () async {
                 final choice = await Navigator.of(context)
                     .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
-                if (choice != null) {
+                if (choice != null && choice.squad && context.mounted) {
+                  await openSquadLobby(context, ref, create: choice);
+                } else if (choice != null) {
                   ride.start(
                     kind: RideKind.route,
                     route: choice.route,
@@ -265,6 +269,7 @@ class _StartView extends ConsumerWidget {
             ],
           ],
         ),
+        const IndoorSquadSection(),
         CustomWorkoutsSection(
           enabled: ready && devices.canHoldPower,
           onStart: (workout) =>
@@ -345,7 +350,9 @@ class _RideView extends ConsumerWidget {
         // Fällige Verpflegung ganz oben, damit sie nicht unter der Karte verschwindet.
         if (ride.fuel case final fuel? when ride.fuelDue != null) FuelReminderCard(ride: ride, plan: fuel),
         // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
-        if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
+        if (ride.route case final route?)
+          IndoorRouteRideCard(ride: ride, route: route, friends: squadFriends(ref.watch(squadProvider))),
+        SquadBoard(ride: ride),
         if (position != null)
           WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
         if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),

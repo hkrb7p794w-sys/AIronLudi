@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../data/settings/settings_store.dart';
+import '../../services/ai/ai_client.dart';
+import '../../services/squads/squad_service.dart';
+import 'indoor_ride_controller.dart';
+
+/// Squad, in dem du gerade bist (je Benutzer): Wartebereich mit gemeinsamem Start und während der Fahrt der Abgleich
+/// mit allen anderen (eigener Stand hin, ihre Stände zurück).
+class SquadController extends ChangeNotifier {
+  SquadController({
+    required this.service,
+    required this.settings,
+    this.tick = const Duration(seconds: 1),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  final SquadService service;
+  final SettingsStore settings;
+
+  /// Takt des Wartebereichs (Countdown); der Worker wird jeden dritten Takt gefragt, während der Fahrt jeden zweiten.
+  final Duration tick;
+  final DateTime Function() _clock;
+
+  List<Squad> openSquads = const [];
+  Squad? _squad;
+  IndoorRoute? _route;
+  String? error;
+  bool busy = false;
+  DateTime? _startAt;
+  Timer? _timer;
+  var _ticks = 0;
+  var _inFlight = false;
+  IndoorRideController? _ride;
+  SquadRiderState Function()? _read;
+  var _disposed = false;
+
+  Squad? get squad => _squad;
+
+  /// Strecke des Squads, wie alle sie fahren.
+  IndoorRoute? get route => _route;
+
+  bool get isAvailable => service.isAvailable;
+
+  String? get me => service.username;
+
+  bool get shareWkg => settings.boolValue(SettingsKeys.squadShareWkg);
+
+  /// Fährst du gerade im Squad (Stand wird gemeldet)?
+  bool get isRiding => _read != null;
+
+  /// Sekunden bis zum gemeinsamen Start (negativ: läuft seit); `null` ohne Start.
+  int? get countdown => switch (_startAt) {
+    final start? => (start.difference(_clock()).inMilliseconds / 1000).ceil(),
+    null => null,
+  };
+
+  /// Alle anderen, die dabei sind.
+  List<SquadMember> get others => [
+    for (final member in _squad?.joined ?? const <SquadMember>[])
+      if (member.username != me) member,
+  ];
+
+  Uri? get shareURL => switch (_squad) {
+    final squad? => SquadLink.shareURL(workerURL: service.workerURL, code: squad.code),
+    null => null,
+  };
+
+  Future<void> setShareWkg(bool value) async {
+    await settings.setBool(SettingsKeys.squadShareWkg, value);
+    notifyListeners();
+  }
+
+  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _set(Squad squad) {
+    if (squad.route != null || _squad?.code != squad.code) {
+      _route = squad.decodeRoute() ?? (_squad?.code == squad.code ? _route : null);
+    }
+    _squad = squad;
+    _startAt = switch (squad.startsIn) {
+      final seconds? => _clock().add(Duration(seconds: seconds)),
+      null => null,
+    };
+  }
+
+  Future<bool> _run(Future<void> Function() action) async {
+    busy = true;
+    error = null;
+    _notify();
+    try {
+      await action();
+      return true;
+    } on Object catch (failure) {
+      error = _message(failure);
+      return false;
+    } finally {
+      busy = false;
+      _notify();
+    }
+  }
+
+  /// Offene Squads und Einladungen.
+  Future<void> refreshList() async {
+    if (!isAvailable) return;
+    try {
+      openSquads = await service.list();
+    } on Object catch (failure) {
+      error = _message(failure);
+    }
+    _notify();
+  }
+
+  /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“).
+  Future<bool> create({required IndoorRoute route, required RideLimit limit, List<String> invite = const []}) =>
+      _run(() async => _set(await service.create(route: route, limit: limit, invite: invite)));
+
+  /// Squad zum Code laden (vor dem Beitreten).
+  Future<bool> open(String code) => _run(() async => _set(await service.open(SquadCode.normalize(code))));
+
+  Future<bool> join() async {
+    final code = _squad?.code;
+    if (code == null) return false;
+    return _run(() async => _set(await service.join(code)));
+  }
+
+  Future<bool> invite(List<String> usernames) async {
+    final code = _squad?.code;
+    if (code == null || usernames.isEmpty) return false;
+    return _run(() async => _set(await service.invite(code, usernames)));
+  }
+
+  /// Gemeinsamer Start in zehn Sekunden (nur wer den Squad erstellt hat).
+  Future<bool> startTogether() async {
+    final code = _squad?.code;
+    if (code == null) return false;
+    return _run(() async => _set(await service.start(code)));
+  }
+
+  /// Verlassen bzw. beenden (wer ihn erstellt hat); danach ohne Squad.
+  Future<bool> leave() async {
+    final squad = _squad;
+    if (squad == null) return true;
+    final done = await _run(() async {
+      if (squad.isHost) {
+        await service.end(squad.code);
+      } else if (squad.status == SquadStatus.joined) {
+        await service.leave(squad.code);
+      }
+    });
+    if (done) close();
+    return done;
+  }
+
+  /// Squad schließen, ohne den Worker zu fragen (nach dem Verlassen oder wenn er nicht mehr existiert).
+  void close() {
+    final code = _squad?.code;
+    detach();
+    _timer?.cancel();
+    _timer = null;
+    _squad = null;
+    _route = null;
+    _startAt = null;
+    openSquads = [
+      for (final squad in openSquads)
+        if (squad.code != code) squad,
+    ];
+    _notify();
+  }
+
+  /// Wartebereich offen: Countdown im Sekundentakt, Mitglieder und Start alle drei Sekunden.
+  void watchLobby() {
+    if (_read != null) return;
+    _timer?.cancel();
+    _ticks = 0;
+    _timer = Timer.periodic(tick, (_) {
+      _ticks++;
+      if (_ticks % 3 == 0) unawaited(_pollLobby());
+      if (_startAt != null) _notify();
+    });
+  }
+
+  void stopLobby() {
+    if (_read != null) return;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  Future<void> _pollLobby() async {
+    final code = _squad?.code;
+    if (code == null || _inFlight || busy) return;
+    _inFlight = true;
+    try {
+      _set(await service.open(code));
+      error = null;
+    } on Object catch (failure) {
+      error = _message(failure);
+    } finally {
+      _inFlight = false;
+    }
+    _notify();
+  }
+
+  /// Fahrt im Squad: alle zwei Takte den eigenen Stand melden und die der anderen übernehmen, bis die Fahrt
+  /// zurückgesetzt wird.
+  void attach(IndoorRideController ride, SquadRiderState Function() read) {
+    _timer?.cancel();
+    _ride = ride;
+    _read = read;
+    _ticks = 0;
+    _timer = Timer.periodic(tick, (_) {
+      _ticks++;
+      if (_ticks.isEven) unawaited(_report());
+    });
+    unawaited(_report());
+  }
+
+  void detach() {
+    if (_read == null) return;
+    _read = null;
+    _ride = null;
+    _timer?.cancel();
+    _timer = null;
+    _notify();
+  }
+
+  Future<void> _report() async {
+    final (code, read, ride) = (_squad?.code, _read, _ride);
+    if (code == null || read == null || ride == null) return;
+    if (ride.phase == RidePhase.ready) {
+      detach();
+      return;
+    }
+    if (_inFlight) return;
+    _inFlight = true;
+    try {
+      final update = await service.report(code, read());
+      final squad = _squad;
+      if (squad != null && squad.code == code) {
+        _squad = squad.copyWith(startsIn: () => update.startsIn, members: update.members);
+      }
+      error = null;
+    } on Object catch (failure) {
+      error = _message(failure);
+    } finally {
+      _inFlight = false;
+    }
+    _notify();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    super.dispose();
+  }
+}

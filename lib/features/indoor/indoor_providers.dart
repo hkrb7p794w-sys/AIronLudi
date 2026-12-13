@@ -9,6 +9,7 @@ import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/ride_export.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
+import 'squad_controller.dart';
 
 /// FTP für AIronSquads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
 final indoorFtpProvider = Provider<int?>((ref) {
@@ -145,3 +146,8 @@ final rideExportProvider = Provider<RideExport>((ref) {
     intervalsAthlete: ref.watch(coachSettingsProvider).seasonPlan.intervalsAthlete,
   );
 });
+
+/// Squad mit Freunden (je Benutzer); lebt über den Bildschirm hinaus, damit Wartebereich und Fahrt nicht abreißen.
+final squadProvider = ChangeNotifierProvider<SquadController>(
+  (ref) => SquadController(service: ref.watch(squadServiceProvider), settings: ref.watch(settingsStoreProvider)),
+);

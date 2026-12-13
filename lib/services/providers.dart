@@ -49,6 +49,7 @@ import 'social/social_auto_share.dart';
 import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
 import 'speech/dictation.dart';
+import 'squads/squad_service.dart';
 import 'trainer/indoor_route_store.dart';
 import 'trainer/trainer_devices.dart';
 import 'trainer/trainer_transport.dart';
@@ -155,6 +156,12 @@ final socialAutoShareProvider = Provider<SocialAutoShare>(
 
 final gameServiceProvider = ChangeNotifierProvider<GameService>(
   (ref) => GameService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
+);
+
+/// AIronSquads mit Freunden (Worker `squads.ts`).
+final squadServiceProvider = Provider<SquadService>(
+  // Das Konto nur lesen: Ein Squad soll nicht bei jeder Änderung am Konto neu entstehen.
+  (ref) => SquadService(ai: ref.watch(aiClientProvider), account: ref.read(accountServiceProvider)),
 );
 
 final openFoodFactsProvider = Provider<OpenFoodFactsClient>((ref) => OpenFoodFactsClient());

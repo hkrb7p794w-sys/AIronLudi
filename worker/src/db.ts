@@ -126,6 +126,28 @@ const SCHEMA = [
     PRIMARY KEY (challenge_id, account_id)
   )`,
   "CREATE INDEX IF NOT EXISTS challenge_members_account ON challenge_members(account_id)",
+  // AIronSquads (squads.ts): gemeinsame Fahrten und der letzte Stand jedes Mitglieds.
+  `CREATE TABLE IF NOT EXISTS squads (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    host TEXT NOT NULL,
+    title TEXT NOT NULL,
+    route TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    start_at INTEGER,
+    ended INTEGER NOT NULL DEFAULT 0
+  )`,
+  "CREATE INDEX IF NOT EXISTS squads_host ON squads(host)",
+  `CREATE TABLE IF NOT EXISTS squad_members (
+    squad_id TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    state TEXT,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (squad_id, account_id)
+  )`,
+  "CREATE INDEX IF NOT EXISTS squad_members_account ON squad_members(account_id)",
 ];
 
 const ready = new WeakMap<SqlDatabase, Promise<void>>();

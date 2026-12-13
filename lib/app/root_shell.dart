@@ -13,6 +13,7 @@ import 'package:coach_core/coach_core.dart'
         LockScreenPulse,
         MealShare,
         RoutineLink,
+        SquadLink,
         SyncPlan,
         TrainingSport;
 import 'package:flutter/material.dart';
@@ -26,6 +27,8 @@ import '../features/endurance/endurance_controller.dart';
 import '../features/gym/gym_controller.dart';
 import '../features/gym/gym_providers.dart';
 import '../features/gym/gym_share_views.dart';
+import '../features/indoor/indoor_screen.dart';
+import '../features/indoor/squad_lobby_screen.dart';
 import '../features/motivation/motivation_views.dart';
 import '../features/nutrition/meal_share_views.dart';
 import '../features/plan/my_week_screen.dart';
@@ -267,6 +270,12 @@ class _RootShellState extends ConsumerState<RootShell> {
       unawaited(_connectWorker(connect));
       return;
     }
+    // Squad von Freunden: coach://squad?worker=…&code=… (Android ironludi://, über die Seite /q/<code> des Workers).
+    if (SquadLink.fromUri(uri) case final squad?) {
+      ref.read(incomingLinkProvider.notifier).consume();
+      unawaited(_openSquad(squad));
+      return;
+    }
     if (LeagueInvite.fromUri(uri) case final league?) {
       ref.read(incomingLinkProvider.notifier).consume();
       unawaited(
@@ -286,6 +295,24 @@ class _RootShellState extends ConsumerState<RootShell> {
     } else {
       unawaited(presentAccountAuth(context, AccountAuthMode.register, invite: invite));
     }
+  }
+
+  /// Squad aus einem Link: nur mit Konto auf demselben Server; AIronSquads liegt darunter, damit die Fahrt weiterläuft.
+  Future<void> _openSquad(SquadLink link) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (!link.matches(ref.read(aiClientProvider).workerURL)) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text('Dieser Squad liegt auf ${link.host}. Melde dich dort mit einem Konto an.')),
+      );
+      return;
+    }
+    if (!ref.read(accountServiceProvider).isSignedIn) {
+      messenger?.showSnackBar(const SnackBar(content: Text('Für Squads brauchst du ein Konto.')));
+      await presentAccountAuth(context, AccountAuthMode.login);
+      return;
+    }
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IndoorScreen())));
+    await openSquadLobby(context, ref, code: link.code);
   }
 
   Future<void> _connectWorker(AndroidConnectLink link) async {

@@ -51,7 +51,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | erledigt |
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | erledigt |
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | erledigt |
-| S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | geplant |
+| S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -194,6 +194,34 @@ App je Benutzer die Bestwerte (`RideRecords`, Einstellung `coach.trainerRecords`
 - **Auswertung:** neue Bestwerte als Liste („Neue Bestzeit: 52:10 (1:05 schneller)“, „Meiste Leistung: 231 W im
   Mittel (+12 W)“, „Anstieg 1,2 km mit 6 %: 4:05 (0:20 schneller)“); bei der ersten Fahrt der Hinweis, dass ab jetzt
   der Ghost mitfährt.
+
+## Squads (Phase S6)
+
+Ein Squad ist eine gemeinsame Fahrt auf derselben Strecke. Jede und jeder fährt auf dem eigenen Trainer zu Hause;
+die App tauscht nur den Stand. Voraussetzung ist ein Konto am Worker (wie bei Freunde & Liga), Health und Gewicht
+sind nicht nötig.
+
+- **Erstellen:** In der Vorschau einer Strecke „Mit Freunden fahren“. Strecke und Wahl unter „Wie weit?“ (ganze
+  Strecke, ab Kilometer, nach Zeit) gehen an den Worker, dazu ein Code aus sechs Zeichen (ohne 0/O und 1/I, angezeigt
+  als „ABC 234“). Strecken mit Höhen aus dem Geländemodell müssen erst fertig geladen sein.
+- **Beitreten auf drei Wegen:** Code eingeben (Bereich „Squads“ auf der Startseite, „Squad beitreten“), Link öffnen
+  (`https://<worker>/q/<code>` aus „Link teilen“; die Seite öffnet die App über `coach://squad?…` bzw.
+  `ironludi://squad?…`) oder eine Einladung an Freunde aus der Freundesliste („Freunde einladen“). Eingeladene sehen
+  den Squad in der Liste der Startseite. Zwischen Personen, von denen eine die andere blockiert hat, gibt es keinen Zugang zu den Squads der anderen.
+- **Wartebereich:** Karte der Strecke, Code, Mitglieder mit Status (hat den Squad erstellt, eingeladen, dabei),
+  Schalter „W/kg zeigen“ (aus; je Benutzer gespeichert in `coach.squadShareWkg`). Wer erstellt hat, startet
+  „Gemeinsam starten (in 10 s)“: Alle Bereiten fahren nach dem Countdown gleichzeitig los. „Schon losfahren“ geht
+  jederzeit; wer später dazukommt, fährt einfach los.
+- **Während der Fahrt:** Alle zwei Sekunden geht der eigene Stand an den Worker (Meter auf der Strecke, Watt, km/h,
+  Zeit, im Ziel; W/kg nur mit Schalter), zurück kommen die Stände der anderen. Freunde erscheinen als farbige Punkte
+  mit Anfangsbuchstaben auf der Karte und als Linie im Höhenprofil (für Bildschirmleser „Mia bei 1,2 km“). Die Liste
+  „Squad“ unter der Fahrt zeigt alle nach Platz: Abstand in Metern und Sekunden („120 m · 0:14 · vor dir“), Watt,
+  W/kg und km/h; im Ziel mit Zeit, ohne Meldung seit 15 s „Verbindung weg“.
+- **Ende:** Die eigene Fahrt endet wie sonst (Auswertung, Verlauf, Export). Wer erstellt hat, kann den Squad beenden,
+  alle anderen können ihn verlassen. Ein Squad verfällt nach zehn Stunden; höchstens zehn Mitglieder und drei offene
+  Squads je Konto.
+- **Daten:** Puls, Gewicht und Position außerhalb der Strecke gehen nie an den Worker. Mit dem Konto werden auch
+  seine Squads und Mitgliedschaften gelöscht.
 
 ## Aufzeichnung (Phase 3)
 
