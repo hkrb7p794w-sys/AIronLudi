@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../routes/route_parts.dart';
+import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
 
 /// Kilometer mit einer Nachkommastelle („12,3 km“).
@@ -23,10 +24,13 @@ String routeFacts({required double length, required double gain, required bool i
 /// (Entscheidung vom 13.12.2026): Fahrtrichtung oben, der Fahrer als Pfeil im unteren Drittel, und jede neue Stelle
 /// gleitet sie in einer Sekunde an – so lange wie der Takt der Fahrt.
 class IndoorRouteMap extends StatefulWidget {
-  const IndoorRouteMap({super.key, required this.route, this.distance, this.height = 220});
+  const IndoorRouteMap({super.key, required this.route, this.distance, this.ghost, this.height = 220});
 
   final IndoorRoute route;
   final double? distance;
+
+  /// Wo der Ghost (Bestzeit) gerade ist (Meter ab Start); `null` ohne.
+  final double? ghost;
   final double height;
 
   /// Zoomstufe beim Fahren (etwa 500 m Straße im Bild).
@@ -131,6 +135,10 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
   Widget build(BuildContext context) {
     final shown = _shown;
     final here = shown == null ? null : LatLng(shown.latitude, shown.longitude);
+    final ghost = switch (widget.ghost) {
+      final meters? => widget.route.at(meters),
+      null => null,
+    };
     final lap = _target?.lapDistance;
     final done = lap == null
         ? const <LatLng>[]
@@ -198,6 +206,13 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
                     point: _line.first.point,
                     child: const Icon(Icons.flag, color: AppPalette.mapGreen),
                   ),
+                  if (ghost != null)
+                    Marker(
+                      point: LatLng(ghost.latitude, ghost.longitude),
+                      width: 22,
+                      height: 22,
+                      child: const Icon(Icons.circle, size: 18, color: AppPalette.mapGrey),
+                    ),
                   if (here != null) Marker(point: here, width: 34, height: 34, child: const _RiderArrow()),
                 ],
               ),
@@ -229,10 +244,13 @@ class _RiderArrow extends StatelessWidget {
 
 /// Höhenprofil der Strecke; mit [position] eine Linie an der aktuellen Stelle.
 class IndoorElevationProfile extends StatelessWidget {
-  const IndoorElevationProfile({super.key, required this.route, this.position, this.height = 120});
+  const IndoorElevationProfile({super.key, required this.route, this.position, this.ghost, this.height = 120});
 
   final IndoorRoute route;
   final RoutePosition? position;
+
+  /// Position des Ghosts (Bestzeit); `null` ohne.
+  final RoutePosition? ghost;
   final double height;
 
   @override
@@ -258,6 +276,7 @@ class IndoorElevationProfile extends StatelessWidget {
       label: [
         'Höhenprofil: von ${low.round()} bis ${high.round()} Meter, ${route.elevationGain.round()} Höhenmeter',
         if (here != null) 'du bist bei ${routeKilometers(here)}',
+        if (ghost case final ghost?) 'Ghost bei ${routeKilometers(ghost.lapDistance)}',
       ].join(', '),
       excludeSemantics: true,
       child: SizedBox(
@@ -277,6 +296,13 @@ class IndoorElevationProfile extends StatelessWidget {
             ),
             extraLinesData: ExtraLinesData(
               verticalLines: [
+                if (ghost case final ghost?)
+                  VerticalLine(
+                    x: ghost.lapDistance / 1000,
+                    color: AppPalette.mapGrey,
+                    strokeWidth: 2,
+                    dashArray: const [4, 3],
+                  ),
                 if (here != null) VerticalLine(x: here / 1000, color: AppPalette.mapOrange, strokeWidth: 2),
               ],
             ),
@@ -397,13 +423,14 @@ class IndoorRouteRideCard extends StatelessWidget {
       if (atLimit) 'am Limit des Trainers (${ride.maxGrade} %)',
     ].join(' · ');
     final climb = ride.climbAhead;
+    final ghost = ride.ghost?.metersAt(ride.elapsed);
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IndoorRouteMap(route: route, distance: ride.distanceMeters, height: 300),
+            IndoorRouteMap(route: route, distance: ride.distanceMeters, ghost: ghost, height: 300),
             const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,
@@ -449,8 +476,14 @@ class IndoorRouteRideCard extends StatelessWidget {
                 ],
               ),
             ],
+            GhostRow(ride: ride),
             const SizedBox(height: LiquidSpacing.s),
-            IndoorElevationProfile(route: route, position: position, height: 100),
+            IndoorElevationProfile(
+              route: route,
+              position: position,
+              ghost: ghost == null ? null : route.at(ghost),
+              height: 100,
+            ),
           ],
         ),
       ),

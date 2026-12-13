@@ -245,6 +245,8 @@ void main() {
     // Ohne verbundenen Trainer kein Losfahren.
     await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:strecke-loeschen')), 200);
     expect(find.text('Verbinde zuerst den Trainer.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('squads:strecke-loeschen')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('squads:strecke-loeschen')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));

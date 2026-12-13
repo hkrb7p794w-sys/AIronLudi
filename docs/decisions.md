@@ -3311,3 +3311,24 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **SnackBar-Aktionen hell:** Die Leiste ist in beiden Modi dunkel; die Akzentfarbe erreichte dort nur 2,65 : 1. Das
   Theme setzt deshalb für alle SnackBar-Aktionen ein helles Blau (`actionTextColor`).
 
+## 2026-12-13 – AIronSquads: Bestzeiten und Ghost
+
+- **Anlass:** Auftrag vom 13.12.2026 (Punkt 6): jede Fahrt dem Benutzer zuordnen, Bestzeiten je Strecke und
+  Abschnitt (schnellste Zeit, meiste Watt), Vergleich mit früheren Fahrten als Ghost, Export als FIT, Health und
+  Uhren.
+- **Historie und Export vorhanden:** Fahrten stehen seit Phase 3 im Verlauf des Benutzers (eigene Datenbank) und gehen
+  als FIT an Garmin, Health und intervals.icu. Neu sind nur die Bestwerte.
+- **Schlüssel Strecke und Ziel:** Bestwerte gelten je Strecke (Prüfsumme der Punkte, `IndoorRoute.hash`) und Wahl
+  unter „Wie weit?“. Ein Teilstück ab km 20 ist eine andere Aufgabe als die ganze Strecke; nach Zeit gewinnt die
+  weiteste Strecke statt der kürzesten Zeit. Eine neu geladene, gleiche Datei behält ihre Bestzeiten.
+- **Nur bis zum Ziel:** Eine abgebrochene Fahrt wäre sonst die „weiteste“ oder setzte keinen vergleichbaren Wert. Ein
+  Workout, das vor dem Ziel endet, zählt deshalb nicht für die Strecke.
+- **Anstiege nach Lage:** Abschnitte im Sinne von Zwift sind hier die Anstiege aus der Anstiegsliste (gleiche Regeln
+  wie „Nächster Anstieg“). Ihr Schlüssel ist die Lage von Anfang und Ende auf etwa 10 m, damit dieselbe Rampe auf
+  einer anderen Strecke oder im Teilstück gleich zählt; sie zählen auch bei abgebrochenen Fahrten, wenn sie ganz
+  gefahren wurden.
+- **Ghost aus einer Spur:** Gespeichert wird von der besten Fahrt nur die Zeit je 100 m (bei 180 km 1 800 Zahlen),
+  nicht die ganze Aufzeichnung; die Lage ergibt sich aus der Strecke. Der Ghost ist eine Marke auf Karte und Profil
+  und eine Zeile mit dem Abstand, keine zweite Figur: Die Navigationsansicht bleibt ruhig.
+- **Speicher:** Einstellung `coach.trainerRecords` statt eigener Tabelle: je Benutzer und über `coach.*` in
+  `AppBackup` (kein neues Sicherungsformat).

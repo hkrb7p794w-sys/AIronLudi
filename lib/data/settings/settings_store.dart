@@ -87,6 +87,9 @@ abstract final class SettingsKeys {
   /// Eigene Workouts für AIronSquads (`CustomWorkout`, Liste); in der Sicherung.
   static const trainerWorkouts = 'coach.trainerWorkouts';
 
+  /// Bestzeiten in AIronSquads (`RideRecords`): je Strecke und Ziel, an Anstiegen, mit Spur für den Ghost.
+  static const trainerRecords = 'coach.trainerRecords';
+
   /// Worker-Adresse (gehört zur Sicherung, `AppBackup.isBackedUp`).
   static const workerURL = 'ai.workerURL';
 

@@ -14,6 +14,7 @@ import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_providers.dart';
+import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
@@ -222,6 +223,7 @@ class _StartView extends ConsumerWidget {
                     workout: choice.workout,
                     routeErg: choice.erg,
                     fuel: choice.fuel,
+                    ghost: choice.ghost,
                   );
                 }
               },
@@ -656,6 +658,7 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
               ],
             ),
           ),
+        RecordNewsCard(news: ride.recordNews),
         if (ride.fuel case final fuel? when fuel.intra.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
