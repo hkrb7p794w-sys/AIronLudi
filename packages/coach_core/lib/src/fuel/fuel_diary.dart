@@ -117,6 +117,10 @@ abstract final class FuelDiary {
     if (amounts.fluid > 0) MealItem.water(milliliters: amounts.fluid),
   ];
 
+  /// Einträge zu Einnahmen unterwegs: Produkte zusammengefasst mit ihren Werten, dazu das Wasser (auch für eine
+  /// einzelne abgehakte Einnahme während einer Fahrt).
+  static List<MealItem> intakeItems(List<FuelStep> steps) => _intraItems(steps);
+
   static List<MealItem> _intraItems(List<FuelStep> steps) {
     final servings = <FuelProduct, double>{};
     var water = 0.0;

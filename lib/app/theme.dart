@@ -378,6 +378,8 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: dark ? const Color(0xF22A2F3A) : const Color(0xF21C1F27),
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+        // Die Leiste ist in beiden Modi dunkel: Aktionen („Rückgängig“) in hellem Blau, sonst nur 2,7 : 1.
+        actionTextColor: const Color(0xFF7CC4FF),
         elevation: 0,
         shape: const StadiumBorder(),
       ),

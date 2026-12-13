@@ -3288,3 +3288,26 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   über `coach.*` automatisch in `AppBackup` (kein neues Sicherungsformat).
 - **Speichern-Knopf tonal:** Reine Akzentschrift in der Navigationsleiste erreicht auf dem Verlauf oben rechts nur
   4,27 : 1; der Editor nutzt deshalb `tonalButtonStyle`.
+
+## 2026-12-13 – AIronSquads: Verpflegung zur Fahrt
+
+- **Anlass:** Auftrag vom 13.12.2026 (Punkt 5): Verpflegung mit einem Klick bei der Planung einer Fahrt, Hinweise
+  alle 20–30 min während der Fahrt, abhaken und ins Ernährungstagebuch übernehmen.
+- **Fuel Planner statt eigener Rechnung:** Der Plan entsteht mit `FuelPlanner.plan` aus einem Szenario „Rad,
+  drinnen“ mit dem Profil des Benutzers (Verträglichkeit, Schweißrate, Takt 15/20/30 min, Produkte, Vorrat). So
+  gelten dieselben Regeln, Produkte und Warnungen wie im Fuel Planner; neu sind nur die Zuordnung von Workout zu
+  Intensität und die Schätzung der Dauer (`RideFuel`, Zahlen in `FUEL_PLANNER_SCIENCE.md`).
+- **Dauer geschätzt:** Ohne Zeitgrenze und ohne Workout kennt die App die Fahrzeit nicht. Sie rechnet mit 65 % FTP
+  (Grundlage) über die Steigungen der Strecke; mit Workout dessen mittlere Watt. Kurz unter 30 min gibt es keinen
+  Plan, weil der Fuel Planner dort nur Wasser nach Durst empfiehlt.
+- **Einzeln abhaken statt Plan übernehmen:** Unterwegs zählt, was wirklich gegessen wurde. Jede Einnahme wird beim
+  Abhaken zur Uhrzeit eingetragen; ausgelassene nicht. Vorher und danach bleiben im Fuel Planner („Plan ansehen“),
+  damit nichts doppelt im Tagebuch steht.
+- **Fällige Einnahme oben:** Die Karte füllt auf dem Telefon den ersten Bildschirm; eine Erinnerung darunter wäre
+  unsichtbar. Solange eine Einnahme dran ist, steht sie deshalb über der Karte, mit kurzer Vibration und als
+  Live-Bereich für Screenreader. Keine Mitteilung: Die App ist während der Fahrt offen.
+- **Kein Vorratsabzug beim Abhaken:** Der Vorrat wird wie bisher nur beim Übernehmen gespeicherter Pläne verbraucht;
+  das Abhaken auf der Rolle fasst ihn nicht an (sonst zöge „Rückgängig“ eine zweite Buchung nach sich).
+- **SnackBar-Aktionen hell:** Die Leiste ist in beiden Modi dunkel; die Akzentfarbe erreichte dort nur 2,65 : 1. Das
+  Theme setzt deshalb für alle SnackBar-Aktionen ein helles Blau (`actionTextColor`).
+
