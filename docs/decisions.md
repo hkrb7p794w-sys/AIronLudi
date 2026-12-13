@@ -3151,3 +3151,19 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Seitenhintergrund nur 4,3 : 1). Die Wetterkarte im Detail einer Route bleibt beim Scrollen erhalten
   (`AutomaticKeepAliveClientMixin`): Die Vorhersage wird nicht bei jedem Zurückscrollen neu geladen, die gewählte
   Startzeit bleibt.
+
+## 2026-12-13 – Rolle: Navigationsansicht statt 3D
+
+- **Anlass:** Auf die Frage nach einer 3D-Ansicht wie Zwift, Street View oder Google Earth folgten Entwürfe (MapLibre
+  mit Gelände, Satellit bzw. OpenStreetMap). Danach der Wunsch: „Vielleicht ist auch die 2D-Ansicht in Ordnung, solange
+  alles andere funktioniert … sowas wie bei Google Maps“.
+- **Entscheidung:** Keine WebView und keine neue Abhängigkeit. Die vorhandene Karte (flutter_map) wird während der
+  Fahrt zur Navigationsansicht: Fahrtrichtung oben, Fahrer als Pfeil 22 % unter der Mitte (mehr Strecke voraus im
+  Bild), Zoom 16, Pinch-Zoom bleibt. Die Richtung zeigt auf die Stelle 80 m voraus (`RideCamera` in
+  `coach_core/src/trainer/ride_camera.dart`), damit die Karte in Kurven ruhig bleibt und nicht jedem GPS-Knick folgt;
+  am Ende einer Strecke die letzte Richtung, auf Rundkursen über den Start hinaus. Zwischen den Sekundenwerten gleitet
+  sie 950 ms (Position linear, Drehung auf dem kürzeren Weg über 0°/360°).
+- **Darstellung:** Gefahrenes in halber Deckkraft, der Rest kräftig mit weißem Rand; bei zwei Runden auf denselben
+  Straßen (Roth) liegt die zweite Runde darüber. Auf einer Strecke steht die Karte (300 pt) oben über den Messwerten,
+  darunter Steigung, Bergauf, Rest und Höhenprofil. Die Vorschau einer Strecke bleibt nach Norden ausgerichtet.
+- **3D** bleibt als Phase 5 zurückgestellt (`docs/rolle-konzept.md`); der Entwurf ist nicht im Repo.

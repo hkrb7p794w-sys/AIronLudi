@@ -40,9 +40,10 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
 | 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
+| 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
-| 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | offen |
+| 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
 ## Rennstrecken (Phase 2)
 
@@ -90,7 +91,12 @@ danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei 
 - **Street View:** 5 000 Panoramen im Monat frei, danach kostenpflichtig; Namensnennung Pflicht, kein Zwischenspeichern.
   Nur mit eigenem Schlüssel des Nutzers.
 - **3D:** OpenStreetMap mit Geländemodell (frei); Cesium ion hat einen kostenlosen Plan für private, nicht kommerzielle
-  Nutzung.
+  Nutzung. Ein Entwurf mit MapLibre GL JS in einer WebView (Gelände aus den Terrarium-Kacheln, Kamera hinter dem
+  Fahrer) lief am 13.12.2026 als Vorschau; auf Wunsch des Nutzers zurückgestellt zugunsten der Navigationsansicht.
+- **Navigationsansicht (Phase 2c):** Die 2D-Karte der Fahrt ist wie in Karten-Apps ausgerichtet: Fahrtrichtung oben
+  (Richtung zu einem Punkt 80 m voraus, `RideCamera`), der Fahrer als Pfeil im unteren Drittel, Zoom 16; jede neue
+  Stelle gleitet sie in knapp einer Sekunde an (Position linear, Drehung auf dem kürzeren Weg). Gefahrenes hell, der
+  Rest kräftig mit weißem Rand. Auf einer Strecke steht die Karte oben über den Messwerten.
 
 ## Warum nicht Incyclist oder ein anderes Programm
 

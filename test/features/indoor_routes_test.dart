@@ -15,6 +15,7 @@ import 'package:aironludi/services/trainer/indoor_route_store.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,6 +70,16 @@ Uint8List _flat(String name, int count) => Uint8List.fromList(
   utf8.encode(
     '<gpx><trk><name>$name</name><trkseg>'
     '${[for (var i = 0; i < count; i++) '<trkpt lat="${50 + i * 0.001}" lon="8"/>'].join()}'
+    '</trkseg></trk></gpx>',
+  ),
+);
+
+/// GPX erst ≈ 540 m nach Osten, dann ≈ 550 m nach Norden.
+Uint8List _corner() => Uint8List.fromList(
+  utf8.encode(
+    '<gpx><trk><name>Ecke</name><trkseg>'
+    '${[for (var i = 0; i < 6; i++) '<trkpt lat="50" lon="${8 + i * 0.0015}"><ele>100</ele></trkpt>'].join()}'
+    '${[for (var i = 1; i < 6; i++) '<trkpt lat="${50 + i * 0.001}" lon="8.0075"><ele>100</ele></trkpt>'].join()}'
     '</trkseg></trk></gpx>',
   ),
 );
@@ -163,6 +174,33 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rolle:fertig')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Navigationskarte: Fahrtrichtung oben, folgt der Fahrt um die Ecke', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    final saved = await store.import(_corner(), fileName: 'ecke.gpx');
+    final ride = container.read(indoorRideProvider)..start(kind: RideKind.route, route: store.routes[saved]);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^Karte der Strecke in Fahrtrichtung')), findsOneWidget);
+    expect(find.byIcon(Icons.navigation), findsOneWidget, reason: 'Fahrer als Pfeil');
+    MapCamera camera() => tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera;
+    double heading() => (-camera().rotation % 360 + 360) % 360;
+    // Nach Osten: die Karte ist um 90° gedreht, damit die Fahrtrichtung oben liegt.
+    expect(heading(), closeTo(90, 1));
+    await _guidelines(tester);
+
+    // Um die Ecke: die Karte dreht sich mit, bis Norden wieder oben ist.
+    for (var second = 0; second < 120 && ride.distanceMeters < 800; second++) {
+      transport.links['T1']!.ride(watts: 250, cadence: 90);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(ride.distanceMeters, greaterThan(800));
+    expect(heading(), anyOf(closeTo(0, 1), closeTo(360, 1)));
+    ride.reset();
+    await tester.pumpAndSettle();
     semantics.dispose();
   });
 

@@ -18,54 +18,137 @@ String routeKilometers(double meters) => '${GermanFormat.decimal(meters / 1000)}
 String routeFacts({required double length, required double gain, required bool isLoop}) =>
     [routeKilometers(length), '${gain.round()} hm', if (isLoop) 'Runde'].join(' · ');
 
-/// Karte der Strecke (OpenStreetMap bzw. Kacheln des Workers). Mit [position] folgt sie der Fahrt.
+/// Karte der Strecke (OpenStreetMap bzw. Kacheln des Workers). Ohne [distance] zeigt sie die ganze Strecke nach Norden
+/// ausgerichtet. Mit [distance] (Meter seit dem Start) ist sie eine Navigationsansicht wie in Karten-Apps
+/// (Entscheidung vom 13.12.2026): Fahrtrichtung oben, der Fahrer als Pfeil im unteren Drittel, und jede neue Stelle
+/// gleitet sie in einer Sekunde an – so lange wie der Takt der Fahrt.
 class IndoorRouteMap extends StatefulWidget {
-  const IndoorRouteMap({super.key, required this.route, this.position, this.height = 220});
+  const IndoorRouteMap({super.key, required this.route, this.distance, this.height = 220});
 
   final IndoorRoute route;
-  final RoutePosition? position;
+  final double? distance;
   final double height;
+
+  /// Zoomstufe beim Fahren (etwa 500 m Straße im Bild).
+  static const rideZoom = 16.0;
+
+  /// Der Fahrer steht so weit unter der Mitte (Anteil der Höhe): mehr Strecke voraus im Bild.
+  static const riderBelowCenter = 0.22;
 
   @override
   State<IndoorRouteMap> createState() => _IndoorRouteMapState();
 }
 
-class _IndoorRouteMapState extends State<IndoorRouteMap> {
-  final _controller = MapController();
-  late List<LatLng> _line = _thinned(widget.route);
+typedef _LinePoint = ({LatLng point, double distance});
 
-  static List<LatLng> _thinned(IndoorRoute route) => [
-    for (final point in Geo.thin([for (final point in route.points) point.geo], 1500))
-      LatLng(point.latitude, point.longitude),
-  ];
+class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProviderStateMixin {
+  final _controller = MapController();
+  late List<_LinePoint> _line = _thinned(widget.route);
+  late final AnimationController _motion = AnimationController(vsync: this, duration: const Duration(milliseconds: 950))
+    ..addListener(_animate);
+  RideCameraPosition? _from;
+  RideCameraPosition? _shown;
+  RideCameraPosition? _target;
+  bool _mapReady = false;
+
+  static List<_LinePoint> _thinned(IndoorRoute route) {
+    final points = route.points;
+    const max = 1500;
+    final step = points.length <= max ? 1.0 : (points.length - 1) / (max - 1);
+    final count = points.length <= max ? points.length : max;
+    return [
+      for (var index = 0; index < count; index++)
+        if (points[(index * step).round()] case final point)
+          (point: LatLng(point.latitude, point.longitude), distance: point.distance),
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.distance case final distance?) _shown = _target = RideCamera.at(widget.route, distance);
+  }
 
   @override
   void didUpdateWidget(IndoorRouteMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.route, widget.route)) _line = _thinned(widget.route);
-    final position = widget.position;
-    if (position != null && position != oldWidget.position) {
-      try {
-        _controller.move(LatLng(position.latitude, position.longitude), _controller.camera.zoom);
-      } on Object {
-        // Karte noch nicht bereit; beim nächsten Wert erneut.
-      }
+    final distance = widget.distance;
+    if (distance == null || distance == oldWidget.distance) return;
+    final target = RideCamera.at(widget.route, distance);
+    if (_shown == null) {
+      _shown = _target = target;
+      _place();
+      return;
     }
+    _from = _shown;
+    _target = target;
+    _motion.forward(from: 0);
   }
 
   @override
   void dispose() {
+    _motion.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  void _animate() {
+    final from = _from;
+    final to = _target;
+    if (from == null || to == null) return;
+    final t = _motion.value;
+    double mix(double a, double b) => a + (b - a) * t;
+    setState(() {
+      _shown = (
+        latitude: mix(from.latitude, to.latitude),
+        longitude: mix(from.longitude, to.longitude),
+        bearing: RideCamera.turn(from.bearing, to.bearing, t),
+        lapDistance: to.lapDistance,
+      );
+    });
+    _place();
+  }
+
+  /// Karte in Fahrtrichtung drehen und so verschieben, dass der Fahrer unter der Mitte steht.
+  void _place() {
+    final shown = _shown;
+    if (shown == null || !_mapReady) return;
+    try {
+      _controller
+        ..rotate(-shown.bearing)
+        ..move(
+          LatLng(shown.latitude, shown.longitude),
+          _controller.camera.zoom,
+          offset: Offset(0, widget.height * IndoorRouteMap.riderBelowCenter),
+        );
+    } on Object {
+      // Karte noch nicht bereit; beim nächsten Wert erneut.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final position = widget.position;
-    final here = position == null ? null : LatLng(position.latitude, position.longitude);
+    final shown = _shown;
+    final here = shown == null ? null : LatLng(shown.latitude, shown.longitude);
+    final lap = _target?.lapDistance;
+    final done = lap == null
+        ? const <LatLng>[]
+        : [
+            for (final point in _line)
+              if (point.distance <= lap) point.point,
+            ?here,
+          ];
+    final ahead = lap == null
+        ? [for (final point in _line) point.point]
+        : [
+            ?here,
+            for (final point in _line)
+              if (point.distance > lap) point.point,
+          ];
     return Semantics(
       container: true,
-      label: 'Karte der Strecke',
+      label: here == null ? 'Karte der Strecke' : 'Karte der Strecke in Fahrtrichtung',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(LiquidRadii.card),
         child: SizedBox(
@@ -75,7 +158,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> {
             options: here == null
                 ? MapOptions(
                     initialCameraFit: CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(_line),
+                      bounds: LatLngBounds.fromPoints([for (final point in _line) point.point]),
                       padding: const EdgeInsets.all(24),
                     ),
                     interactionOptions: const InteractionOptions(
@@ -84,34 +167,38 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> {
                   )
                 : MapOptions(
                     initialCenter: here,
-                    initialZoom: 15,
+                    initialZoom: IndoorRouteMap.rideZoom,
+                    initialRotation: -(shown?.bearing ?? 0),
                     interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom),
+                    onMapReady: () {
+                      _mapReady = true;
+                      _place();
+                    },
                   ),
             children: [
               const BaseTiles(),
               PolylineLayer(
-                polylines: [Polyline(points: _line, color: AppPalette.mapBlue, strokeWidth: 4)],
+                polylines: [
+                  if (done.length >= 2)
+                    Polyline(points: done, color: AppPalette.mapBlue.withValues(alpha: 0.4), strokeWidth: 6),
+                  if (ahead.length >= 2)
+                    Polyline(
+                      points: ahead,
+                      color: AppPalette.mapBlue,
+                      strokeWidth: here == null ? 4 : 6,
+                      borderColor: AppPalette.onColor,
+                      borderStrokeWidth: here == null ? 0 : 2,
+                    ),
+                ],
               ),
               MarkerLayer(
+                rotate: true,
                 markers: [
                   Marker(
-                    point: _line.first,
+                    point: _line.first.point,
                     child: const Icon(Icons.flag, color: AppPalette.mapGreen),
                   ),
-                  if (here != null)
-                    Marker(
-                      point: here,
-                      width: 22,
-                      height: 22,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppPalette.mapOrange,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppPalette.onColor, width: 3),
-                          boxShadow: const [BoxShadow(color: AppPalette.mapShadowStrong, blurRadius: 4)],
-                        ),
-                      ),
-                    ),
+                  if (here != null) Marker(point: here, width: 34, height: 34, child: const _RiderArrow()),
                 ],
               ),
               osmAttribution(),
@@ -119,6 +206,23 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Fahrer als Pfeil in Fahrtrichtung (die Karte ist so gedreht, dass sie oben liegt).
+class _RiderArrow extends StatelessWidget {
+  const _RiderArrow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppPalette.onColor,
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: AppPalette.mapShadowStrong, blurRadius: 4)],
+      ),
+      child: Center(child: Icon(Icons.navigation, color: AppPalette.mapOrange, size: 24)),
     );
   }
 }
@@ -233,7 +337,7 @@ String? windLabel(RideWind wind, double headwind) {
   return '${headwind > 0 ? 'Gegenwind' : 'Rückenwind'} $kmh km/h';
 }
 
-/// Während der Fahrt auf einer Strecke: Steigung, Rest, Wind, Höhenprofil und Karte.
+/// Während der Fahrt auf einer Strecke: Navigationskarte, Steigung, Rest, Wind und Höhenprofil.
 class IndoorRouteRideCard extends StatelessWidget {
   const IndoorRouteRideCard({super.key, required this.ride, required this.route});
 
@@ -258,6 +362,8 @@ class IndoorRouteRideCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            IndoorRouteMap(route: route, distance: ride.distanceMeters, height: 300),
+            const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,
               label: 'Steigung ${GermanFormat.decimal(grade)} Prozent. $conditions',
@@ -282,8 +388,6 @@ class IndoorRouteRideCard extends StatelessWidget {
             Text(conditions, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
             const SizedBox(height: LiquidSpacing.s),
             IndoorElevationProfile(route: route, position: position, height: 100),
-            const SizedBox(height: LiquidSpacing.s),
-            IndoorRouteMap(route: route, position: position, height: 180),
           ],
         ),
       ),

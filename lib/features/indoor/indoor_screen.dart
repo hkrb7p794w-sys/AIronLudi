@@ -322,6 +322,8 @@ class _RideView extends ConsumerWidget {
               child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
             ),
           ),
+        // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
+        if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
         _MetricGrid(
           metrics: [
             (
@@ -338,7 +340,6 @@ class _RideView extends ConsumerWidget {
         ),
         const SizedBox(height: LiquidSpacing.m),
         if (position != null) _SegmentCard(ride: ride, position: position),
-        if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
         if (ride.isErg) _ErgCard(ride: ride) else _GearCard(ride: ride, devices: devices),
         const SizedBox(height: LiquidSpacing.l),
         Row(
