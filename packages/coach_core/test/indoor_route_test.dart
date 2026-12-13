@@ -171,7 +171,7 @@ void main() {
       expect(second.gain, closeTo(loop.elevationGain * 2, 1e-6));
     });
 
-    test('Steigung für die Rolle auf ±25 % begrenzt', () {
+    test('Steigung für AIronSquads auf ±25 % begrenzt', () {
       final steep = IndoorRoute.fromGpx(gpx([100, 140, 180]), fallbackTitle: 'T');
       expect(steep.at(5).slope, IndoorRoute.maxSlope);
       expect(steep.isLoop, isFalse);

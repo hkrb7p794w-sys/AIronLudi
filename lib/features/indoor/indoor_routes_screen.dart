@@ -36,8 +36,8 @@ Future<PickedRouteFile?> pickRouteFile() async {
 /// Öffnet eine Seite im Browser des Systems.
 Future<bool> openExternalUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Rolle › Strecken: eigene GPX-Strecken und Rennstrecken von Ironman und Challenge. Gibt die gewählte Strecke mit Wind
-/// an die Rolle zurück (`Navigator.pop` mit [RouteRide]).
+/// AIronSquads › Strecken: eigene GPX-Strecken und Rennstrecken von Ironman und Challenge. Gibt die gewählte Strecke mit Wind
+/// an AIronSquads zurück (`Navigator.pop` mit [RouteRide]).
 class IndoorRoutesScreen extends ConsumerStatefulWidget {
   const IndoorRoutesScreen({super.key, this.pickFile = pickRouteFile, this.openUrl = openExternalUrl});
 
@@ -188,7 +188,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 AsyncData(:final value) => [
                   for (final saved in value)
                     ListTile(
-                      key: ValueKey('rolle:strecke:${saved.id}'),
+                      key: ValueKey('squads:strecke:${saved.id}'),
                       leading: const Icon(Icons.route_outlined),
                       title: Text(saved.title),
                       subtitle: Text(
@@ -212,21 +212,21 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
               },
               if (_pending case final course?)
                 ListTile(
-                  key: const ValueKey('rolle:zuordnung'),
+                  key: const ValueKey('squads:zuordnung'),
                   leading: const Icon(Icons.flag_outlined),
                   title: Text('Nächste Datei: ${course.name}'),
                   subtitle: const Text(
                     'Radstrecke auf der geöffneten Seite laden und hier unter „Datei laden“ wählen.',
                   ),
                   trailing: IconButton(
-                    key: const ValueKey('rolle:zuordnung-aufheben'),
+                    key: const ValueKey('squads:zuordnung-aufheben'),
                     icon: const Icon(Icons.close),
                     tooltip: 'Zuordnung aufheben',
                     onPressed: () => setState(() => _pending = null),
                   ),
                 ),
               ListTile(
-                key: const ValueKey('rolle:strecke-laden'),
+                key: const ValueKey('squads:strecke-laden'),
                 enabled: _busy == null,
                 leading: importing
                     ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
@@ -247,7 +247,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
               for (final course in RaceCourses.all)
                 if (RaceCourses.featured.contains(course.id)) ..._courseRows(course),
               ListTile(
-                key: const ValueKey('rolle:alle-rennen'),
+                key: const ValueKey('squads:alle-rennen'),
                 enabled: _busy == null,
                 leading: const Icon(Icons.list_alt),
                 title: const Text('Alle Rennen'),

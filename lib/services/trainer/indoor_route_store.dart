@@ -102,7 +102,7 @@ final class IndoorRouteDownloadException implements Exception {
   String toString() => message;
 }
 
-/// Eigene Strecken der Rolle: GPX-Dateien im Ordner des Benutzers (`indoor_routes/<id>.gpx`) und ein Verzeichnis
+/// Eigene Strecken in AIronSquads: GPX-Dateien im Ordner des Benutzers (`indoor_routes/<id>.gpx`) und ein Verzeichnis
 /// `index.json`. Nicht in der Sicherung – die Dateien lassen sich jederzeit neu laden.
 class IndoorRouteStore {
   IndoorRouteStore(this.folder, {this._transport});

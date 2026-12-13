@@ -10,7 +10,7 @@ abstract final class ExportFolders {
   static const aiExport = 'ki-export';
   static const routeExport = 'routen-export';
 
-  /// FIT-Datei einer Fahrt auf der Rolle.
+  /// FIT-Datei einer Fahrt in AIronSquads.
   static const rideExport = 'fahrt-export';
 
   /// Datensicherung zum Teilen (enthält alle Daten des Benutzers).

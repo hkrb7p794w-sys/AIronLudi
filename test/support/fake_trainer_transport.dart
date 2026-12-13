@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:aironludi/services/trainer/trainer_transport.dart';
 import 'package:coach_core/coach_core.dart';
 
-/// Attrappe der Bluetooth-Schicht für die Rolle: Tests steuern Suche, Dienste, Meldungen und Abbrüche und lesen,
+/// Attrappe der Bluetooth-Schicht für AIronSquads: Tests steuern Suche, Dienste, Meldungen und Abbrüche und lesen,
 /// was die App an die Geräte schreibt.
 class FakeTrainerTransport implements TrainerTransport {
   BleAvailability state = BleAvailability.poweredOn;

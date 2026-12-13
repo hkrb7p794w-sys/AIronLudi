@@ -1,6 +1,8 @@
-# Rolle – Zwift-Funktionen ohne Abo
+# AIronSquads – Zwift-Funktionen ohne Abo
 
-Stand 13.12.2026. Begründung der Entscheidungen in `docs/decisions.md`, Abschnitt „2026-12-13 – Rolle ohne Zwift-Abo“.
+Stand 13.12.2026. Bis zum 13.12.2026 hieß der Bereich „Rolle“ (Umbenennung: `docs/decisions.md`, „2026-12-13 –
+AIronSquads statt Rolle“). Begründung der Entscheidungen in `docs/decisions.md`, Abschnitt „2026-12-13 – Rolle ohne
+Zwift-Abo“.
 
 ## Ziel
 
@@ -39,11 +41,17 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 |---|---|---|
 | 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
-| 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
+| 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → AIronSquads, Lieblingsrennen oben | erledigt |
 | 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
 | 2d | Rennkatalog: alle Ironman, Ironman 70.3 und Challenge (Lang-, Mittel- und 100er-Distanz) mit Suche, Filter und Regionen; geladene Datei bekommt den Namen des Rennens | erledigt |
 | 2e | Widerstand an Steigungen: Steigungsgrenze des Trainers, darüber berechnete Watt; Anzeige des Widerstands; nächster Anstieg; Teilstück und einzelne Anstiege fahren | erledigt |
+| S1 | Umbenennung: aus „Rolle“ wird AIronSquads (Texte, Titel, Schlüssel, Konzept) | erledigt |
+| S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | geplant |
+| S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | geplant |
+| S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | geplant |
+| S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | geplant |
+| S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | geplant |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -51,7 +59,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 
 GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App lädt sie beim Nutzer:
 direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
-danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
+danach; die geladene Datei wählt man unter *AIronSquads › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
 `coach_core/src/trainer/race_courses.dart`.
 
 **Rennkatalog (Phase 2d):** *Strecken › Alle Rennen* listet alle Ironman (Langdistanz), Ironman 70.3 und Challenge
@@ -76,7 +84,7 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
 - **Rundkurs:** Start und Ziel höchstens 50 m auseinander (wie Incyclist) und mindestens 500 m lang (eigene Ergänzung,
   sonst wäre jede sehr kurze Strecke eine Runde). Die Höhe wird linear geneigt, damit sich die Runde schließt; nach dem
   Ziel geht es in die nächste Runde.
-- **Steigung:** je Abschnitt bis zum nächsten Punkt, für die Rolle auf ±25 % begrenzt (GPS-Ausreißer); der Trainer
+- **Steigung:** je Abschnitt bis zum nächsten Punkt, für den Trainer auf ±25 % begrenzt (GPS-Ausreißer); der Trainer
   begrenzt im SIM-Modus selbst weiter (D100 etwa 6 %, darüber siehe Phase 2e). Das Tempo rechnet die App mit der echten
   Steigung.
 - **Glättung:** Stufen 0–5 wie Incyclist (Ausreißer, gleitender Mittelwert über Meter, Verzugsausgleich), voreingestellt
@@ -95,7 +103,7 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
 - **Steigungsgefühl 50–150 %:** Anstiege fühlen sich steiler oder flacher an, bergab bleibt. Am deutlichsten mit der
   Schaltung „Berechnet“: Dann gibt die App die Watt vor und ist nicht an die etwa 6 % gebunden, die der D100 im
   SIM-Modus schafft (bis etwa 600 W).
-- **Routenplaner → Rolle:** „Auf der Rolle fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
+- **Routenplaner → AIronSquads:** „In AIronSquads fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
 
 ## Widerstand an Steigungen (Phase 2e)
 

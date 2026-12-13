@@ -35,7 +35,7 @@ abstract interface class WorkoutSaving {
   Future<void> save(GymSession session);
 }
 
-/// Speichert eine Fahrt auf der Rolle als Workout in Health.
+/// Speichert eine Fahrt in AIronSquads als Workout in Health.
 abstract interface class RideSaving {
   Future<bool> get isAvailable;
 
@@ -74,7 +74,7 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
     await _saveHeartRate(session);
   }
 
-  /// Fahrt auf der Rolle: auf iOS Radfahren mit „drinnen“, in Health Connect Radfahren auf dem Ergometer; Strecke und
+  /// Fahrt in AIronSquads: auf iOS Radfahren mit „drinnen“, in Health Connect Radfahren auf dem Ergometer; Strecke und
   /// Energie aus der Aufzeichnung. Die Kennung aus der Startzeit verhindert eine Kopie, wenn dieselbe Fahrt noch einmal
   /// gespeichert wird.
   @override

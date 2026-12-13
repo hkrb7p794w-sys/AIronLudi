@@ -366,7 +366,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               if (s.sport != FuelSport.swim)
                 SwitchListTile(
                   title: const Text('Drinnen'),
-                  subtitle: const Text('Rolle, Laufband, Halle – kein Fahrtwind'),
+                  subtitle: const Text('Smart-Trainer, Laufband, Halle – kein Fahrtwind'),
                   value: s.indoor,
                   onChanged: (value) => _set(s.copyWith(indoor: value)),
                 ),

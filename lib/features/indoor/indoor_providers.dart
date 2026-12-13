@@ -10,7 +10,7 @@ import '../../services/trainer/ride_export.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
 
-/// FTP für die Rolle: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
+/// FTP für AIronSquads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
 final indoorFtpProvider = Provider<int?>((ref) {
   final settings = ref.watch(coachSettingsProvider);
   if (settings.profile.mode == ProfileMode.season) return settings.season.ftpWatts;
@@ -24,7 +24,7 @@ final indoorSetupProvider = Provider<RideSetup>((ref) {
   return RideSetup(riderKg: latest?.kilograms ?? 75);
 });
 
-/// Rad-Einheiten aus dem Plan für die Rolle.
+/// Rad-Einheiten aus dem Plan für AIronSquads.
 final indoorPlanOptionsProvider = Provider<List<IndoorPlanOption>>((ref) {
   final settings = ref.watch(coachSettingsProvider);
   final endurance = ref.watch(enduranceControllerProvider);
@@ -63,7 +63,7 @@ final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
   };
 });
 
-/// Gespeicherte Strecken der Rolle; nach Import oder Löschen neu laden (`ref.invalidate`).
+/// Gespeicherte Strecken in AIronSquads; nach Import oder Löschen neu laden (`ref.invalidate`).
 final indoorRoutesProvider = FutureProvider.autoDispose<List<SavedIndoorRoute>>(
   (ref) => ref.watch(indoorRouteStoreProvider).list(),
 );

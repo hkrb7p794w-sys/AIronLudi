@@ -422,7 +422,7 @@ class IndoorRouteRideCard extends StatelessWidget {
             if (resistance.isNotEmpty)
               Text(
                 resistance,
-                key: const ValueKey('rolle:widerstand'),
+                key: const ValueKey('squads:widerstand'),
                 style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
               ),
             if (climb != null) ...[
@@ -434,7 +434,7 @@ class IndoorRouteRideCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       climbLabel(climb, route, position),
-                      key: const ValueKey('rolle:anstieg'),
+                      key: const ValueKey('squads:anstieg'),
                       style: AppText.callout(context),
                     ),
                   ),

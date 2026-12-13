@@ -1,4 +1,4 @@
-/// Rennstrecken für die Rolle: alle Ironman-, Ironman-70.3- und Challenge-Rennen mit Lang- oder Mitteldistanz.
+/// Rennstrecken für AIronSquads: alle Ironman-, Ironman-70.3- und Challenge-Rennen mit Lang- oder Mitteldistanz.
 ///
 /// Fremde GPX-Dateien liegen nicht im Repo (öffentlich, Rechte der Veranstalter). Die App lädt sie beim Nutzer:
 /// direkt, wo der Veranstalter eine Datei anbietet, sonst öffnet sie die offizielle Seite bzw. die Suche nach der

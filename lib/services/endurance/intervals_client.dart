@@ -88,7 +88,7 @@ final class IntervalsClient {
     ];
     final url = base
         .resolve('athlete/${_athlete(athlete)}/activities')
-        .replace(queryParameters: {'name': ?name, 'device_name': 'AIronLudi Rolle'});
+        .replace(queryParameters: {'name': ?name, 'device_name': 'AIronSquads'});
     final (status, _) = await _sendRaw('POST', url, contentType: 'multipart/form-data; boundary=$boundary', body: body);
     return status == 201;
   }

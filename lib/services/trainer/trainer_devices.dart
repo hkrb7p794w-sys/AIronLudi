@@ -7,13 +7,13 @@ import 'package:flutter/services.dart';
 import '../../data/settings/settings_store.dart';
 import 'trainer_transport.dart';
 
-/// Verbindung zu einem Gerät der Rolle.
+/// Verbindung zu einem Gerät für AIronSquads.
 enum TrainerLinkState { disconnected, connecting, connected, reconnecting }
 
 /// Warum Trainer oder Controller gerade nicht verbunden sind (jeweils mit eigenem Text und Ausweg).
 enum TrainerProblem { unsupported, bluetoothOff, permissionDenied, unreachable, failed }
 
-/// Smart-Trainer und Zwift-Controller per Bluetooth für die Rolle (Entscheidung vom 13.12.2026). Verbunden wird nur,
+/// Smart-Trainer und Zwift-Controller per Bluetooth für AIronSquads (Entscheidung vom 13.12.2026). Verbunden wird nur,
 /// solange eine Ansicht die Geräte braucht ([acquire]/[release]). Bricht eine Verbindung ab, versucht es die
 /// Verwaltung dreimal wieder (nach 2, 5 und 10 s).
 ///
@@ -235,7 +235,7 @@ class TrainerDevices extends ChangeNotifier {
           await _zwift(link, ZwiftProtocol.gearRatio(ratio));
       }
     } catch (error) {
-      debugPrint('Rolle: Befehl $command nicht gesendet: $error');
+      debugPrint('AIronSquads: Befehl $command nicht gesendet: $error');
     }
   }
 
@@ -332,7 +332,7 @@ class TrainerDevices extends ChangeNotifier {
       slot.attempt = 0;
       _changed();
     } catch (error) {
-      debugPrint('Rolle: Verbindung zu $id: $error');
+      debugPrint('AIronSquads: Verbindung zu $id: $error');
       if (generation == slot.generation) _lost(slot, id);
     }
   }
@@ -365,7 +365,7 @@ class TrainerDevices extends ChangeNotifier {
         // Der Trainer antwortet mit Fahrdaten; erst dann gilt die Schaltung als aktiv.
         await _zwift(link, ZwiftProtocol.hubStart());
       } catch (error) {
-        debugPrint('Rolle: Zwift-Schaltung nicht verfügbar: $error');
+        debugPrint('AIronSquads: Zwift-Schaltung nicht verfügbar: $error');
       }
     }
   }
@@ -413,7 +413,7 @@ class TrainerDevices extends ChangeNotifier {
   void _onFtmsResponse(List<int> bytes) {
     final response = FtmsResponse.parse(bytes);
     if (response != null && response.result != FtmsResult.success) {
-      debugPrint('Rolle: FTMS ${response.opCode} → ${response.result}');
+      debugPrint('AIronSquads: FTMS ${response.opCode} → ${response.result}');
     }
   }
 
@@ -453,7 +453,7 @@ class TrainerDevices extends ChangeNotifier {
   }
 
   void _fail(Object error) {
-    debugPrint('Rolle: $error');
+    debugPrint('AIronSquads: $error');
     _problem = TrainerProblem.failed;
     _changed();
   }

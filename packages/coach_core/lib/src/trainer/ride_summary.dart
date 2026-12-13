@@ -1,4 +1,4 @@
-/// FTP-Rampentest, Aufzeichnung und Auswertung einer Fahrt auf der Rolle.
+/// FTP-Rampentest, Aufzeichnung und Auswertung einer Fahrt in AIronSquads.
 library;
 
 import 'dart:math' as math;
@@ -182,7 +182,7 @@ final class RideSummary {
   }
 }
 
-/// Gekoppeltes Gerät (Rolle oder Controller); die Kennung gilt nur auf diesem Telefon. [zwiftKind]: Art des
+/// Gekoppeltes Gerät (Trainer oder Controller); die Kennung gilt nur auf diesem Telefon. [zwiftKind]: Art des
 /// Zwift-Controllers (bestimmt den Verbindungsgruß).
 final class PairedTrainerDevice {
   const PairedTrainerDevice({required this.id, required this.name, this.zwiftKind});

@@ -1,4 +1,4 @@
-/// Strecke für die Rolle: Abstände, Steigung, Höhenmeter, Runden und Position auf der Strecke.
+/// Strecke für AIronSquads: Abstände, Steigung, Höhenmeter, Runden und Position auf der Strecke.
 ///
 /// Nach Incyclist (`services/src/routes/base/parsers/gpx.ts`, `utils/route.ts`, MIT, © Incyclist; siehe
 /// THIRD_PARTY_NOTICES.md): Punkte unter 1 m Abstand fallen weg, eine Strecke mit höchstens 50 m zwischen Start und
@@ -78,7 +78,7 @@ final class RoutePosition {
   final double heading;
 }
 
-/// Eine Strecke zum Nachfahren auf der Rolle.
+/// Eine Strecke zum Nachfahren in AIronSquads.
 final class IndoorRoute {
   IndoorRoute._({
     required this.title,
@@ -99,7 +99,7 @@ final class IndoorRoute {
   /// Näher beieinander liegende Punkte werden übersprungen (Incyclist: `MIN_DISTANCE`).
   static const minDistance = 1.0;
 
-  /// Steigung, mit der die Rolle höchstens angesteuert wird (Ausreißer in GPS-Höhen).
+  /// Steigung, mit der AIronSquads den Trainer höchstens ansteuert (Ausreißer in GPS-Höhen).
   static const maxSlope = 25.0;
 
   /// Baut die Strecke aus Punkten in Fahrtrichtung; fehlende Höhen übernehmen die vorige (sonst 0 m).
