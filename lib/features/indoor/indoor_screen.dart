@@ -12,6 +12,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
+import 'indoor_fuel_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
@@ -220,6 +221,7 @@ class _StartView extends ConsumerWidget {
                     limit: choice.limit,
                     workout: choice.workout,
                     routeErg: choice.erg,
+                    fuel: choice.fuel,
                   );
                 }
               },
@@ -338,10 +340,13 @@ class _RideView extends ConsumerWidget {
               child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
             ),
           ),
+        // Fällige Verpflegung ganz oben, damit sie nicht unter der Karte verschwindet.
+        if (ride.fuel case final fuel? when ride.fuelDue != null) FuelReminderCard(ride: ride, plan: fuel),
         // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
         if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
         if (position != null)
           WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
+        if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),
         _MetricGrid(
           metrics: [
             (
@@ -646,6 +651,23 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
                     'Ziel erreicht',
                     key: const ValueKey('squads:ziel-erreicht'),
                     style: AppText.headline(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (ride.fuel case final fuel? when fuel.intra.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+            child: Row(
+              spacing: LiquidSpacing.s,
+              children: [
+                Icon(Icons.restaurant, color: AppColors.muted(context)),
+                Expanded(
+                  child: Text(
+                    'Verpflegung: ${rideFuelSummary(fuel, ride.fuelStates)}',
+                    key: const ValueKey('squads:verpflegung-summe'),
+                    style: AppText.callout(context),
                   ),
                 ),
               ],

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
+import '../../services/fuel/fuel_store.dart';
 import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
@@ -14,14 +15,22 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import 'indoor_fuel_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
-/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt und ein
-/// Workout (im ERG oder in der Simulation).
-typedef RouteRide = ({IndoorRoute route, RideWind wind, RideLimit limit, TrainerWorkout? workout, bool erg});
+/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
+/// Workout (im ERG oder in der Simulation) und der Verpflegungsplan.
+typedef RouteRide = ({
+  IndoorRoute route,
+  RideWind wind,
+  RideLimit limit,
+  TrainerWorkout? workout,
+  bool erg,
+  FuelPlan? fuel,
+});
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
 /// „Losfahren“ gibt sie an AIronSquads zurück.
@@ -53,6 +62,10 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   /// Eigenes Workout auf der Strecke (`null` = ohne) und ob der Trainer dessen Watt hält (ERG).
   String? _workoutId;
   bool _erg = true;
+
+  /// Verpflegung planen (Fuel Planner) und gewählte Intensität (`null` = aus dem Workout).
+  late bool _fuel = _settings.boolValue(SettingsKeys.trainerFuel);
+  FuelIntensity? _fuelIntensity;
 
   /// Fortschritt beim Laden der Höhen (0–1); `null` = lädt nicht.
   double? _terrain;
@@ -134,12 +147,25 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         }
     }
     final plan = _goal.plan(route);
-    final custom = ref.read(customWorkoutsProvider).where((workout) => workout.id == _workoutId).firstOrNull;
-    final workout = custom == null ? null : ref.read(customTrainerWorkoutProvider)(custom);
+    final workout = _workout();
+    final fuel = _fuel
+        ? rideFuelPlan(ref, route: plan.route, limit: plan.limit, workout: workout, intensity: _fuelIntensity)
+        : null;
     if (mounted) {
       Navigator.of(context)
-          .pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit, workout: workout, erg: _erg));
+          .pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit, workout: workout, erg: _erg, fuel: fuel));
     }
+  }
+
+  /// Gewähltes eigenes Workout für den Trainer (mit FTP und Pulszonen); `null` ohne.
+  TrainerWorkout? _workout() {
+    final custom = ref.read(customWorkoutsProvider).where((workout) => workout.id == _workoutId).firstOrNull;
+    return custom == null ? null : ref.read(customTrainerWorkoutProvider)(custom);
+  }
+
+  void _setFuel(bool value) {
+    setState(() => _fuel = value);
+    unawaited(_settings.setBool(SettingsKeys.trainerFuel, value));
   }
 
   Future<void> _delete() async {
@@ -158,6 +184,14 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     await ref.read(indoorRouteStoreProvider).delete(_saved.id);
     ref.invalidate(indoorRoutesProvider);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Plan für die Vorschau (wie beim Losfahren, Start jetzt).
+  FuelPlan? _fuelPreview(IndoorRoute route) {
+    final plan = _goal.plan(route);
+    ref.watch(customWorkoutsProvider);
+    ref.watch(fuelStoreProvider);
+    return rideFuelPlan(ref, route: plan.route, limit: plan.limit, workout: _workout(), intensity: _fuelIntensity);
   }
 
   @override
@@ -223,6 +257,12 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)
                 IndoorRouteGoalSection(route: route, goal: _goal, onGoal: (goal) => setState(() => _goal = goal)),
+              IndoorRouteFuelSection(
+                enabled: _fuel,
+                plan: _fuel ? _fuelPreview(route) : null,
+                onEnabled: _setFuel,
+                onIntensity: (intensity) => setState(() => _fuelIntensity = intensity),
+              ),
               Padding(
                 padding: page.copyWith(top: LiquidSpacing.m),
                 child: Column(

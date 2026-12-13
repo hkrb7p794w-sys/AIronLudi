@@ -48,6 +48,12 @@ Ausdauerplan: Regeneration, Grundlage, Lange Einheit → *locker*; Tempo → *Te
 Wettkampf → *Schwelle* + Schalter *Wettkampf*. Wochenplan: locker und lang → *locker*, intensiv → *Schwelle*;
 Dauer aus dem Laufplan der Woche, sonst Standarddauer der Einheit (Kraft 45, locker 45, intensiv 50, lang 90 min).
 
+AIronSquads (`RideFuel`, Smart-Trainer drinnen): Sportart *Rad*, *drinnen*, Profilwerte, Start jetzt. Intensität aus
+dem Workout der Fahrt: Spitze ≥ 105 % FTP → *Schwelle*; Spitze ≥ 85 % oder Mittel ≥ 76 % → *Tempo*; sonst und ohne
+Workout *locker* (in der Vorschau änderbar). Dauer: Zeitgrenze, sonst Dauer des Workouts, sonst die Strecke (bzw.
+die Distanzgrenze) mit gleichmäßigen Watt (Mittel des Workouts, ohne Workout 65 % FTP) in 100-m-Schritten über die
+Steigungen; was zuerst endet, zählt. Unter 30 min kein Plan.
+
 ## 2. Kohlenhydrate während der Belastung
 
 ### 2.1 Grundwert in g/h – Stützstellen, dazwischen linear
@@ -183,6 +189,9 @@ Dosis = mg/kg (1–6, Standard 3) × Gewicht, höchstens 6 mg/kg und 400 mg. Bis
 - **Erneut übernehmen** ersetzt die bisherigen Einträge des Plans. Ein im Editor bearbeiteter Eintrag verliert die
   Markierung und gehört dann dir.
 - **Rückgängig** entfernt die neuen Einträge, stellt ersetzte wieder her und setzt den Plan auf den Stand davor.
+- **Während einer AIronSquads-Fahrt** wird jede Einnahme einzeln abgehakt: eine Mahlzeit „Snack“ zur Uhrzeit des
+  Abhakens mit den Produkten und dem Wasser dieser Einnahme, Markierung `[fuel:squads-<Start>:intra]`. „Auslassen“
+  trägt nichts ein; „Rückgängig“ entfernt den Eintrag wieder.
 
 ## 8. Wetter, Benutzer, veraltete Pläne
 

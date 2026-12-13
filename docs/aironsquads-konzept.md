@@ -49,7 +49,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | S1 | Umbenennung: aus „Rolle“ wird AIronSquads (Texte, Titel, Schlüssel, Konzept) | erledigt |
 | S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | erledigt |
 | S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | erledigt |
-| S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | geplant |
+| S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | erledigt |
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | geplant |
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | geplant |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
@@ -158,6 +158,22 @@ Unter AIronSquads › Eigene Workouts (`CustomWorkout` in `coach_core/src/traine
 - **Anzeige während der Fahrt:** aktueller Abschnitt mit Restzeit, Ziel und aktuelle Watt (grün innerhalb von 5 %),
   Pulsbereich bei Zonen, „Gesamt noch“ und der nächste Abschnitt; Profil des Workouts mit Position.
 - **Speicher:** Einstellung `coach.trainerWorkouts` (je Benutzer, in der Sicherung).
+
+## Verpflegung (Phase S4)
+
+In der Vorschau der Strecke schaltet „Verpflegung planen“ den Fuel Planner zur Fahrt ein (der Schalter merkt sich
+die Wahl):
+
+- **Plan:** Rad drinnen (kein Fahrtwind), Profil und Produkte aus dem Fuel Planner, Start jetzt. Dauer aus „Wie
+  weit?“, dem Workout oder der Strecke (mit FTP-Watt über die Steigungen geschätzt), Intensität aus dem Workout oder
+  gewählt (Locker, Tempo, Schwelle). Regeln in `docs/FUEL_PLANNER_SCIENCE.md`, Abschnitt 1. Unter 30 min kein Plan.
+- **Vorschau:** Dauer und Einnahmen („≈ 1:30 h · 4 Einnahmen alle 20 min“), Kohlenhydrate, Trinken und Natrium je
+  Stunde, „Plan ansehen“ öffnet den ganzen Plan (vorher, danach, Packliste, ins Tagebuch).
+- **Während der Fahrt:** Ist eine Einnahme dran, steht sie oben über der Karte („Zeit für 1 × Gel klassisch (25 g KH)
+  + 100 ml Wasser“), das Telefon vibriert kurz. „Erledigt“ trägt sie ins Ernährungstagebuch ein (mit „Rückgängig“),
+  „Auslassen“ nicht. Eine nicht abgehakte Einnahme bleibt dran, bis man sich entscheidet. Sonst steht unter der Karte
+  die nächste („In 12 min: …“) und der Stand („1 von 4 eingenommen“).
+- **Auswertung:** „Verpflegung: 3 von 4 Einnahmen · 75 g KH · 400 ml“.
 
 ## Aufzeichnung (Phase 3)
 

@@ -139,6 +139,9 @@ abstract final class SettingsKeys {
   /// Wind auf Strecken in AIronSquads (`WindSetting`).
   static const trainerWind = 'trainer.wind';
 
+  /// Verpflegung zur Fahrt planen (Schalter in der Vorschau einer Strecke, zuletzt gewählt).
+  static const trainerFuel = 'trainer.fuel';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

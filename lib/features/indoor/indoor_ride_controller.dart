@@ -79,6 +79,9 @@ class IndoorRideController extends ChangeNotifier {
   /// Verschiebung der Watt durch die Pulszone des laufenden Abschnitts ([HeartRateErg]).
   int _pulseOffset = 0;
   int? _pulseSegment;
+  FuelPlan? _fuel;
+  String? _fuelPlanID;
+  List<RideFuelState> _fuelStates = const [];
   RideWind _wind = RideWind.calm;
   double _headwind = 0;
   int _gradeFeel;
@@ -133,6 +136,34 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Verschiebung der Watt durch die Pulszone (0 ohne Pulszone).
   int get pulseOffset => _pulseOffset;
+
+  /// Verpflegungsplan zur Fahrt (Fuel Planner); `null` ohne.
+  FuelPlan? get fuel => _fuel;
+
+  /// Markierung der Einträge im Ernährungstagebuch (je Fahrt eine).
+  String? get fuelPlanID => _fuelPlanID;
+
+  /// Stand je Einnahme unterwegs (gleiche Reihenfolge wie `fuel.intra`).
+  List<RideFuelState> get fuelStates => List.unmodifiable(_fuelStates);
+
+  /// Fällige Einnahme (Index in `fuel.intra`); `null`, wenn gerade nichts dran ist.
+  int? get fuelDue => switch (_fuel) {
+    final plan? => RideFuel.due(plan, _elapsed, _fuelStates),
+    null => null,
+  };
+
+  /// Nächste Einnahme, die noch nicht dran ist.
+  int? get fuelNext => switch (_fuel) {
+    final plan? => RideFuel.next(plan, _elapsed),
+    null => null,
+  };
+
+  /// Einnahme abhaken oder auslassen (auch wieder öffnen, z. B. bei „Rückgängig“).
+  void markFuel(int index, RideFuelState state) {
+    if (index < 0 || index >= _fuelStates.length || _fuelStates[index] == state) return;
+    _fuelStates[index] = state;
+    notifyListeners();
+  }
 
   /// Wind auf der Strecke (wie im Wetterbericht).
   RideWind get wind => _wind;
@@ -205,6 +236,7 @@ class IndoorRideController extends ChangeNotifier {
     RideWind wind = RideWind.calm,
     RideLimit limit = _open,
     bool routeErg = true,
+    FuelPlan? fuel,
   }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
@@ -219,6 +251,9 @@ class IndoorRideController extends ChangeNotifier {
     _routeErg = routeErg && devices.canHoldPower;
     _pulseOffset = 0;
     _pulseSegment = null;
+    _fuel = fuel;
+    _fuelPlanID = fuel == null ? null : 'squads-${_clock().millisecondsSinceEpoch}';
+    _fuelStates = List.filled(fuel?.intra.length ?? 0, RideFuelState.open);
     _climbs = _route == null ? const [] : RouteClimbs.find(_route!);
     _wind = _route == null ? RideWind.calm : wind;
     _headwind = 0;
@@ -302,6 +337,9 @@ class IndoorRideController extends ChangeNotifier {
     _goalReached = false;
     _pulseOffset = 0;
     _pulseSegment = null;
+    _fuel = null;
+    _fuelPlanID = null;
+    _fuelStates = const [];
     _wind = RideWind.calm;
     _headwind = 0;
     _kind = RideKind.free;

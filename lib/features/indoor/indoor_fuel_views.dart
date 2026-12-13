@@ -1,0 +1,303 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/repositories/meal_repository.dart';
+import '../../data/storage.dart';
+import '../../services/fuel/fuel_diary_writer.dart';
+import '../../services/fuel/fuel_store.dart';
+import '../../ui/components.dart';
+import '../../ui/liquid.dart';
+import '../../ui/tokens.dart';
+import '../fuel/fuel_plan_screen.dart';
+import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
+
+/// Verpflegungsplan zur Fahrt (Fuel Planner): Dauer aus Grenze, Workout oder Strecke, Intensität aus dem Workout
+/// (oder gewählt), Rad drinnen, Profil und Produkte des Benutzers. `null` unter [RideFuel.minMinutes].
+FuelPlan? rideFuelPlan(
+  WidgetRef ref, {
+  required IndoorRoute route,
+  required RideLimit limit,
+  TrainerWorkout? workout,
+  FuelIntensity? intensity,
+  DateTime? now,
+}) {
+  final ftp = ref.read(indoorFtpProvider) ?? 200;
+  final minutes = RideFuel.estimateMinutes(
+    route: route,
+    limit: limit,
+    ftp: ftp,
+    setup: ref.read(indoorSetupProvider),
+    workout: workout,
+  );
+  if (minutes < RideFuel.minMinutes) return null;
+  final store = ref.read(fuelStoreProvider);
+  final body = ref.read(fuelBodyProvider);
+  final start = now ?? DateTime.now();
+  final scenario = RideFuel.scenario(
+    title: route.title,
+    minutes: minutes,
+    intensity: intensity ?? RideFuel.intensity(workout, ftp: ftp),
+    weightKilograms: body.weight,
+    start: start,
+    profile: store.profile,
+    distanceMeters: limit.meters?.round() ?? (route.isLoop ? null : route.length.round()),
+    age: body.age,
+  );
+  return FuelPlanner.plan(scenario, setup: store.setupWithStock(store.profile.setup, CalendarDay.fromDate(start)));
+}
+
+/// „1:30 h“ bzw. „45 min“.
+String _duration(int minutes) =>
+    minutes < 60 ? '$minutes min' : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
+
+/// Vorschau einer Strecke: Verpflegung mit einem Schalter planen, Ziele je Stunde, Intensität, ganzer Plan.
+class IndoorRouteFuelSection extends ConsumerWidget {
+  const IndoorRouteFuelSection({
+    super.key,
+    required this.enabled,
+    required this.plan,
+    required this.onEnabled,
+    required this.onIntensity,
+  });
+
+  final bool enabled;
+
+  /// Plan zur Fahrt; `null`, wenn die Fahrt zu kurz ist.
+  final FuelPlan? plan;
+  final ValueChanged<bool> onEnabled;
+  final ValueChanged<FuelIntensity> onIntensity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = this.plan;
+    final scenario = plan?.scenario;
+    final count = plan?.intra.length ?? 0;
+    return FormSection(
+      header: 'Verpflegung',
+      footer: enabled
+          ? 'Während der Fahrt erinnert AIronSquads an jede Einnahme. Abgehakt steht sie im Ernährungstagebuch.'
+          : null,
+      children: [
+        SwitchListTile(
+          key: const ValueKey('squads:verpflegung'),
+          value: enabled,
+          onChanged: onEnabled,
+          title: const Text('Verpflegung planen'),
+          subtitle: Text(switch ((plan, scenario)) {
+            _ when !enabled => 'Kohlenhydrate, Trinken und Natrium zur Fahrt, mit Erinnerungen',
+            (_?, final scenario?) =>
+              '≈ ${_duration(scenario.minutes)} · ${count == 1 ? '1 Einnahme' : '$count Einnahmen'}'
+                  '${count > 0 ? ' alle ${scenario.intervalMinutes} min' : ''}',
+            _ => 'Erst ab ${RideFuel.minMinutes} min Fahrt.',
+          }),
+        ),
+        if (enabled && plan != null && scenario != null) ...[
+          ListTile(
+            title: const Text('Pro Stunde'),
+            subtitle: Text(
+              [
+                '${plan.targets.carbsPerHour} g KH',
+                '${plan.targets.fluidPerHour} ml',
+                if (plan.targets.sodiumPerHour > 0) '${plan.targets.sodiumPerHour} mg Natrium',
+              ].join(' · '),
+              key: const ValueKey('squads:verpflegung-ziele'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LiquidSpacing.xs,
+              children: [
+                Text('Intensität', style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+                SegmentedButton<FuelIntensity>(
+                  key: const ValueKey('squads:verpflegung-intensitaet'),
+                  segments: [
+                    for (final intensity in FuelIntensity.values)
+                      ButtonSegment(value: intensity, label: Text(intensity.label)),
+                  ],
+                  selected: {scenario.intensity},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) => onIntensity(selection.first),
+                ),
+              ],
+            ),
+          ),
+          ListTile(
+            key: const ValueKey('squads:verpflegung-plan'),
+            leading: const Icon(Icons.restaurant),
+            title: const Text('Plan ansehen'),
+            subtitle: const Text('Vorher, unterwegs, danach und Packliste'),
+            trailing: const DisclosureChevron(),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    FuelPlanScreen(scenario: scenario, productIDs: ref.read(fuelStoreProvider).profile.setup),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Während der Fahrt: fällige Einnahme zum Abhaken (landet im Ernährungstagebuch) oder die nächste.
+class FuelReminderCard extends ConsumerStatefulWidget {
+  const FuelReminderCard({super.key, required this.ride, required this.plan});
+
+  final IndoorRideController ride;
+  final FuelPlan plan;
+
+  @override
+  ConsumerState<FuelReminderCard> createState() => _FuelReminderCardState();
+}
+
+class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
+  int? _lastDue;
+
+  @override
+  void initState() {
+    super.initState();
+    _notice();
+  }
+
+  @override
+  void didUpdateWidget(FuelReminderCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _notice();
+  }
+
+  /// Neue Einnahme fällig: kurz vibrieren (die Anzeige liest der Screenreader als Live-Bereich vor).
+  void _notice() {
+    final due = widget.ride.fuelDue;
+    if (due != null && due != _lastDue) unawaited(HapticFeedback.mediumImpact());
+    _lastDue = due;
+  }
+
+  Future<void> _take(int index) async {
+    final ride = widget.ride;
+    final step = widget.plan.intra[index];
+    ride.markFuel(index, RideFuelState.taken);
+    final meals = ref.read(mealRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final StoredMeal? meal;
+    try {
+      meal = await logFuelIntake(
+        meals,
+        step,
+        planID: ride.fuelPlanID ?? 'squads',
+        title: ride.route?.title ?? 'AIronSquads',
+        at: DateTime.now(),
+      );
+    } on Object {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Nicht ins Ernährungstagebuch geschrieben. Trag es später von Hand ein.')),
+      );
+      return;
+    }
+    if (meal == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Im Ernährungstagebuch: ${step.content}'),
+        action: SnackBarAction(
+          label: 'Rückgängig',
+          onPressed: () {
+            unawaited(meals.delete(meal!.id));
+            ride.markFuel(index, RideFuelState.open);
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ride = widget.ride;
+    final plan = widget.plan;
+    final colors = AppColors.of(context);
+    final states = ride.fuelStates;
+    final taken = states.where((state) => state == RideFuelState.taken).length;
+    final progress = '$taken von ${plan.intra.length} eingenommen';
+    final due = ride.fuelDue;
+    final next = ride.fuelNext;
+    if (due == null && next == null && taken == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+      child: LiquidCard(
+        tint: due == null ? null : colors.info,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: LiquidSpacing.s,
+          children: [
+            Row(
+              spacing: LiquidSpacing.s,
+              children: [
+                Icon(Icons.restaurant, color: due == null ? AppColors.muted(context) : colors.info),
+                Expanded(
+                  child: Text(
+                    due == null ? 'Verpflegung' : 'Verpflegung · ${plan.intra[due].timeLabel}',
+                    style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                  ),
+                ),
+                Text(progress, key: const ValueKey('squads:verpflegung-stand'), style: AppText.footnote(context)),
+              ],
+            ),
+            if (due != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  RideFuel.reminder(plan.intra[due]),
+                  key: const ValueKey('squads:verpflegung-jetzt'),
+                  style: AppText.headline(context),
+                ),
+              ),
+              Row(
+                spacing: LiquidSpacing.s,
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('squads:verpflegung-erledigt'),
+                      style: FilledButton.styleFrom(backgroundColor: colors.goodFill),
+                      onPressed: () => unawaited(_take(due)),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Erledigt'),
+                    ),
+                  ),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey('squads:verpflegung-auslassen'),
+                      onPressed: () => ride.markFuel(due, RideFuelState.skipped),
+                      child: const Text('Auslassen'),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (next != null)
+              Text(
+                'In ${((plan.intra[next].minute * 60 - ride.elapsed) / 60).ceil()} min: ${plan.intra[next].content}',
+                key: const ValueKey('squads:verpflegung-naechste'),
+                style: AppText.callout(context),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Auswertung: „3 von 4 Einnahmen · 75 g KH · 600 ml“.
+String rideFuelSummary(FuelPlan plan, List<RideFuelState> states) {
+  final taken = RideFuel.taken(plan, states);
+  final count = states.where((state) => state == RideFuelState.taken).length;
+  return [
+    '$count von ${plan.intra.length} Einnahmen',
+    if (taken.carbs > 0) '${taken.carbs.round()} g KH',
+    if (taken.fluid > 0) '${taken.fluid.round()} ml',
+  ].join(' · ');
+}

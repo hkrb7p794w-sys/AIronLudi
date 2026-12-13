@@ -100,3 +100,27 @@ Future<void> undoFuelDiary(MealRepository meals, FuelDiaryResult result) async {
     await meals.save(meal);
   }
 }
+
+/// Eine abgehakte Einnahme während einer Fahrt (AIronSquads) ins Ernährungstagebuch: Mahlzeit „Snack“ zur Uhrzeit
+/// [at] mit den Produkten und dem Wasser der Einnahme und der Markierung der Fahrt (für andere Pläne zählt sie als
+/// schon gegessen). `null`, wenn die Einnahme nichts enthält.
+Future<StoredMeal?> logFuelIntake(
+  MealRepository meals,
+  FuelStep step, {
+  required String planID,
+  required String title,
+  required DateTime at,
+}) async {
+  final items = RideFuel.items(step);
+  if (items.isEmpty) return null;
+  final meal = StoredMeal(
+    day: CalendarDay.fromDate(at),
+    createdAt: at,
+    category: MealCategory.snack,
+    title: '${FuelDiary.title(FuelPhase.intra)} · $title',
+    hint: FuelDiary.hint(planID, FuelPhase.intra),
+    items: items,
+  );
+  await meals.save(meal);
+  return meal;
+}
