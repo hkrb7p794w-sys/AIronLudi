@@ -3214,3 +3214,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   ihre Zuordnung.
 - **Darstellung:** *Strecken* zeigt weiter „Deine Rennen“ oben; der ganze Katalog liegt auf einer eigenen Seite *Alle
   Rennen* (Suche, Filter, Gruppen nach Region, sortiert nach dem Namen ohne Serie), damit die Strecken-Seite kurz bleibt.
+
+## 2026-12-13 – Rolle: Widerstand an Steigungen, nächster Anstieg, Teilstück
+
+- **Anlass:** Wunsch vom 13.12.2026: „Wichtig ist, dass bei Steigungen der Widerstand entsprechend angepasst wird, und
+  alles, was noch wichtig ist.“
+- **Grenze des Trainers:** Viele Trainer bilden im SIM-Modus nur eine begrenzte Steigung nach (D100 etwa 6 %); FTMS
+  meldet diese Grenze nicht. Deshalb eine Einstellung „Steigung des Trainers“ mit Vorschlag nach dem Gerätenamen
+  (D100/T110: 6 %, sonst keine Grenze). Darüber gibt die App die Leistung im ERG vor: Physik mit dem Gewicht aus dem
+  Profil, der Steigung (mit Steigungsgefühl), dem Wind und dem Tempo des Trainers (ohne Messwert das des mittleren
+  Gangs). Unter 30 U/min bleibt es bei der Steigung (kein ERG ohne Treten).
+- **Keine Mischung der Protokolle:** Bei der eingebauten Zwift-Schaltung rechnet der Trainer selbst; ein Wechsel zwischen
+  Zwift-Befehlen und FTMS-ERG mitten in der Fahrt ist ohne Gerät nicht prüfbar. Stattdessen wählt die automatische
+  Schaltung auf Strecken, die steiler als die Grenze sind, von vornherein „Berechnet“ (Gänge rechnet dann die App, der
+  Click schaltet weiter). Wer „Im Trainer“ ausdrücklich wählt, behält es und sieht den Hinweis „am Limit des Trainers“.
+- **Nächster Anstieg:** eigene Erkennung (`RouteClimbs`) auf den geglätteten Höhen: mindestens 20 hm, 300 m und Ø 2,5 %;
+  Senken bis 10 m und Flaches bis 200 m beenden einen Anstieg nicht, flacher Anlauf und flaches Ende (< 1 %) zählen
+  nicht. Auf Rundkursen kommt nach dem letzten Anstieg der erste der nächsten Runde.
+- **Teilstück:** `IndoorRoute.part` baut aus den gelesenen Punkten eine eigene Strecke (gleiche Glättung, kein Rundkurs
+  ohne geschlossene Runde); so gelten Ziel, Aufzeichnung und Anstiege ohne Sonderfälle im Controller. Mindestens 500 m.

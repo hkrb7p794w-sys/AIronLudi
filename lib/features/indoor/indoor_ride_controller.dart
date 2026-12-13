@@ -35,6 +35,8 @@ class IndoorRideController extends ChangeNotifier {
     this.onShiftingChanged,
     int gradeFeel = GradeFeel.standard,
     this.onGradeFeelChanged,
+    this._maxGrade,
+    this.onMaxGradeChanged,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
   }) : _chosenShifting = shifting,
@@ -53,6 +55,7 @@ class IndoorRideController extends ChangeNotifier {
   final int? ftp;
   final void Function(ShiftingMode? mode)? onShiftingChanged;
   final void Function(int percent)? onGradeFeelChanged;
+  final void Function(int? percent)? onMaxGradeChanged;
   final Duration tick;
   final DateTime Function() _clock;
 
@@ -68,6 +71,8 @@ class IndoorRideController extends ChangeNotifier {
   RideWind _wind = RideWind.calm;
   double _headwind = 0;
   int _gradeFeel;
+  int? _maxGrade;
+  List<RouteClimb> _climbs = const [];
   RidePhase _phase = RidePhase.ready;
   int _gear = VirtualGears.startGear;
   double _gradePercent = 0;
@@ -122,10 +127,29 @@ class IndoorRideController extends ChangeNotifier {
 
   bool get isErg => _kind == RideKind.workout || _kind == RideKind.rampTest;
 
-  /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App.
+  /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App – auch, wenn die
+  /// Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]).
   ShiftingMode get shifting =>
-      _chosenShifting ?? (devices.hasVirtualGears ? ShiftingMode.trainer : ShiftingMode.simulated);
+      _chosenShifting ??
+      (devices.hasVirtualGears && !routeBeyondTrainer ? ShiftingMode.trainer : ShiftingMode.simulated);
   bool get shiftingChosen => _chosenShifting != null;
+
+  /// Steigung in Prozent, die der Trainer im SIM-Modus schafft; `null` = keine Grenze bekannt.
+  int? get maxGrade => _maxGrade;
+
+  /// Die Strecke ist steiler, als der Trainer im SIM-Modus schafft.
+  bool get routeBeyondTrainer =>
+      _route != null && TrainerGradeLimit.exceeded(_route!, _maxGrade, gradeFeel: _gradeFeel);
+
+  /// Anstieg, in dem der Fahrer gerade ist, sonst der nächste (nur auf Strecken).
+  ClimbAhead? get climbAhead {
+    final route = _route;
+    if (route == null) return null;
+    return RouteClimbs.ahead(_climbs, route.at(_distance).lapDistance, isLoop: route.isLoop, lapLength: route.length);
+  }
+
+  /// Was der Trainer zuletzt bekommen hat (zur Anzeige des Widerstands).
+  TrainerCommand? get lastCommand => _lastCommand;
 
   TrainerPosition? get position => _workout?.at(_elapsed);
 
@@ -149,6 +173,7 @@ class IndoorRideController extends ChangeNotifier {
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
+    _climbs = _route == null ? const [] : RouteClimbs.find(_route!);
     _wind = _route == null ? RideWind.calm : wind;
     _headwind = 0;
     if (_route case final route?) _follow(route.at(0));
@@ -235,6 +260,15 @@ class IndoorRideController extends ChangeNotifier {
   }
 
   /// Steigungsgefühl (50–150 %): Anstiege fühlen sich steiler oder flacher an.
+  /// Steigungsgrenze des Trainers ändern (`null` = keine Grenze).
+  void setMaxGrade(int? percent) {
+    if (percent == _maxGrade) return;
+    _maxGrade = percent;
+    onMaxGradeChanged?.call(percent);
+    if (_phase == RidePhase.riding) _send(force: true);
+    notifyListeners();
+  }
+
   void setGradeFeel(int percent) {
     final value = GradeFeel.clamp(percent);
     if (value == _gradeFeel) return;
@@ -348,6 +382,9 @@ class IndoorRideController extends ChangeNotifier {
         cadence: devices.cadence,
         setup: setup,
         headwind: _headwind,
+        maxGrade: _maxGrade?.toDouble(),
+        trainerSpeed: devices.speedKmh == null ? null : devices.speedKmh! / 3.6,
+        gearsInTrainer: devices.hasVirtualGears,
       );
       if (next case SetTargetPower(:final watts)) {
         final previous = _lastCommand is SetTargetPower ? (_lastCommand! as SetTargetPower).watts : null;

@@ -338,6 +338,27 @@ String? windLabel(RideWind wind, double headwind) {
 }
 
 /// Während der Fahrt auf einer Strecke: Navigationskarte, Steigung, Rest, Wind und Höhenprofil.
+/// Was der Trainer gerade bekommt, z. B. „Trainer: 312 W (berechnet)“; `null` vor dem ersten Befehl.
+String? resistanceLabel(TrainerCommand? command) => switch (command) {
+  null => null,
+  SetTargetPower(:final watts) => 'Trainer: $watts W (berechnet)',
+  SetSimulation(:final gradePercent) => 'Trainer: ${GermanFormat.decimal(gradePercent)} %',
+  SetTrainerGear(:final ratio, :final gradePercent) =>
+    'Trainer: Gang ${GermanFormat.decimal(ratio)} bei ${GermanFormat.decimal(gradePercent)} %',
+};
+
+/// Anstieg, in dem der Fahrer ist, oder der nächste: Länge, mittlere Steigung, Höhenmeter.
+String climbLabel(ClimbAhead ahead, IndoorRoute route, RoutePosition position) {
+  final climb = ahead.climb;
+  final average = 'Ø ${GermanFormat.decimal(climb.averageGrade)} %';
+  if (ahead.inside) {
+    final left = math.max(0, route.at(climb.end).elevation - position.elevation).round();
+    return 'Anstieg: noch ${routeKilometers(ahead.ahead)} · $average · $left hm bis oben';
+  }
+  return 'Nächster Anstieg in ${routeKilometers(ahead.ahead)}: ${routeKilometers(climb.length)} · $average · '
+      '${climb.gain.round()} hm';
+}
+
 class IndoorRouteRideCard extends StatelessWidget {
   const IndoorRouteRideCard({super.key, required this.ride, required this.route});
 
@@ -351,11 +372,23 @@ class IndoorRouteRideCard extends StatelessWidget {
     final rest = route.isLoop
         ? 'Runde ${position.lap} · ${routeKilometers(position.lapDistance)} von ${routeKilometers(route.length)}'
         : 'Noch ${routeKilometers(math.max(0, route.length - position.lapDistance))}';
+    final felt = GradeFeel.apply(grade, ride.gradeFeel);
+    // Die Zwift-Schaltung im Trainer rechnet selbst: über seiner Grenze wird es dort nicht schwerer.
+    final atLimit =
+        ride.shifting == ShiftingMode.trainer &&
+        ride.devices.hasVirtualGears &&
+        ride.maxGrade != null &&
+        felt > ride.maxGrade!;
     final conditions = [
       rest,
       ?windLabel(ride.wind, ride.headwind),
       if (ride.gradeFeel != GradeFeel.standard) 'Steigungsgefühl ${ride.gradeFeel} %',
     ].join(' · ');
+    final resistance = [
+      ?resistanceLabel(ride.lastCommand),
+      if (atLimit) 'am Limit des Trainers (${ride.maxGrade} %)',
+    ].join(' · ');
+    final climb = ride.climbAhead;
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
@@ -386,6 +419,28 @@ class IndoorRouteRideCard extends StatelessWidget {
             ),
             const SizedBox(height: LiquidSpacing.xs),
             Text(conditions, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+            if (resistance.isNotEmpty)
+              Text(
+                resistance,
+                key: const ValueKey('rolle:widerstand'),
+                style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+              ),
+            if (climb != null) ...[
+              const SizedBox(height: LiquidSpacing.s),
+              Row(
+                children: [
+                  Icon(Icons.terrain, size: 20, color: AppColors.muted(context)),
+                  const SizedBox(width: LiquidSpacing.s),
+                  Expanded(
+                    child: Text(
+                      climbLabel(climb, route, position),
+                      key: const ValueKey('rolle:anstieg'),
+                      style: AppText.callout(context),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: LiquidSpacing.s),
             IndoorElevationProfile(route: route, position: position, height: 100),
           ],

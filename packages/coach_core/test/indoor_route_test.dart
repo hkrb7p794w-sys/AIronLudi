@@ -307,6 +307,86 @@ void main() {
     });
   });
 
+  group('Anstiege', () {
+    // Abschnitte je 10 m: flach, 1 km mit 6 %, flach, 500 m mit 2 % (zu flach), Abfahrt, 400 m mit 8 %.
+    List<double> course() {
+      final heights = <double>[100];
+      void stretch(int steps, double grade) {
+        for (var i = 0; i < steps; i++) {
+          heights.add(heights.last + 10 * grade);
+        }
+      }
+
+      stretch(50, 0);
+      stretch(100, 0.06);
+      stretch(30, 0);
+      stretch(50, 0.02);
+      stretch(80, -0.05);
+      stretch(40, 0.08);
+      stretch(20, 0);
+      return heights;
+    }
+
+    IndoorRoute route(List<double> heights) => IndoorRoute.fromPoints([
+      for (final (i, height) in heights.indexed) GeoPoint(50 + i * 10 / 111195, 8, elevation: height),
+    ], title: 'Berg');
+
+    test('findet Anstiege mit Länge, Höhenmetern und mittlerer Steigung', () {
+      final climbs = RouteClimbs.find(route(course()));
+      expect(climbs, hasLength(2));
+      expect(climbs.first.start, closeTo(500, 15));
+      expect(climbs.first.length, closeTo(1000, 30));
+      expect(climbs.first.gain, closeTo(60, 1));
+      expect(climbs.first.averageGrade, closeTo(6, 0.2));
+      expect(climbs.last.gain, closeTo(32, 1));
+      expect(climbs.last.averageGrade, closeTo(8, 0.3));
+    });
+
+    test('kleine Wellen und kurze Senken', () {
+      // Zwei Hälften mit 5 % und 8 m Senke dazwischen: ein Anstieg.
+      final heights = <double>[100];
+      for (var i = 0; i < 40; i++) {
+        heights.add(heights.last + 0.5);
+      }
+      for (var i = 0; i < 4; i++) {
+        heights.add(heights.last - 2);
+      }
+      for (var i = 0; i < 40; i++) {
+        heights.add(heights.last + 0.5);
+      }
+      expect(RouteClimbs.find(route(heights)), hasLength(1));
+      expect(RouteClimbs.find(route(List.filled(60, 100))), isEmpty);
+    });
+
+    test('nächster Anstieg: davor, mittendrin, danach, auf Rundkursen in der nächsten Runde', () {
+      final climbs = RouteClimbs.find(route(course()));
+      final first = climbs.first;
+      final before = RouteClimbs.ahead(climbs, 100)!;
+      expect(before.inside, isFalse);
+      expect(before.ahead, closeTo(first.start - 100, 0.01));
+      final inside = RouteClimbs.ahead(climbs, first.start + 200)!;
+      expect(inside.inside, isTrue);
+      expect(inside.ahead, closeTo(first.length - 200, 0.01));
+      expect(RouteClimbs.ahead(climbs, 3600), isNull);
+      final loop = RouteClimbs.ahead(climbs, 3600, isLoop: true, lapLength: 3700)!;
+      expect(loop.climb, first);
+      expect(loop.ahead, closeTo(100 + first.start, 0.01));
+      expect(RouteClimbs.ahead(const [], 0, isLoop: true, lapLength: 1000), isNull);
+    });
+
+    test('Teilstück: von km bis km, mit Titel; zu kurz oder außerhalb → null', () {
+      final full = route(course());
+      final part = full.part(450, 1600)!;
+      expect(part.length, closeTo(1150, 25));
+      expect(part.title, 'Berg (km 0,5–1,6)');
+      expect(RouteClimbs.find(part), hasLength(1));
+      expect(part.points.first.elevation, closeTo(full.at(450).elevation, 1));
+      expect(full.part(100, 300), isNull);
+      expect(full.part(full.length - 100, full.length + 500), isNull);
+      expect(full.part(-50, 800)!.length, closeTo(800, 15));
+    });
+  });
+
   group('RaceCourses', () {
     test('jede Strecke hat eine Quelle, Ort und Region, Kennungen eindeutig', () {
       final ids = {for (final course in RaceCourses.all) course.id};

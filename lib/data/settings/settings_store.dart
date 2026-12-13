@@ -130,6 +130,9 @@ abstract final class SettingsKeys {
   /// Steigungsgefühl der Rolle auf Strecken (50–150 %).
   static const trainerGradeFeel = 'trainer.gradeFeel';
 
+  /// Steigung in Prozent, die der Trainer im SIM-Modus schafft (0 = keine Grenze; fehlt = Vorschlag je Trainer).
+  static const trainerMaxGrade = 'trainer.maxGrade';
+
   /// Wind auf Strecken der Rolle (`WindSetting`).
   static const trainerWind = 'trainer.wind';
 

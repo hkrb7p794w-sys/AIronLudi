@@ -43,6 +43,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
 | 2d | Rennkatalog: alle Ironman, Ironman 70.3 und Challenge (Lang-, Mittel- und 100er-Distanz) mit Suche, Filter und Regionen; geladene Datei bekommt den Namen des Rennens | erledigt |
+| 2e | Widerstand an Steigungen: Steigungsgrenze des Trainers, darüber berechnete Watt; Anzeige des Widerstands; nächster Anstieg; Teilstück und einzelne Anstiege fahren | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -76,7 +77,8 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
   sonst wäre jede sehr kurze Strecke eine Runde). Die Höhe wird linear geneigt, damit sich die Runde schließt; nach dem
   Ziel geht es in die nächste Runde.
 - **Steigung:** je Abschnitt bis zum nächsten Punkt, für die Rolle auf ±25 % begrenzt (GPS-Ausreißer); der Trainer
-  begrenzt selbst weiter (D100 etwa 6 %). Das Tempo rechnet die App mit der echten Steigung.
+  begrenzt im SIM-Modus selbst weiter (D100 etwa 6 %, darüber siehe Phase 2e). Das Tempo rechnet die App mit der echten
+  Steigung.
 - **Glättung:** Stufen 0–5 wie Incyclist (Ausreißer, gleitender Mittelwert über Meter, Verzugsausgleich), voreingestellt
   Stufe 3 (Incyclist: aus), gemerkt unter `trainer.smoothing`.
 - **Speicher:** `indoor_routes/` im Ordner des Benutzers (GPX und `index.json`), nicht in der Sicherung.
@@ -94,6 +96,21 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
   Schaltung „Berechnet“: Dann gibt die App die Watt vor und ist nicht an die etwa 6 % gebunden, die der D100 im
   SIM-Modus schafft (bis etwa 600 W).
 - **Routenplaner → Rolle:** „Auf der Rolle fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
+
+## Widerstand an Steigungen (Phase 2e)
+
+- **Steigung des Trainers** (Vorschau einer Strecke, Abschnitt „Trainer“; `trainer.maxGrade`, 0 = keine Grenze):
+  Vorschlag 6 % für Van Rysel D100 bzw. Magene T110, sonst keine Grenze. Über der Grenze gibt die App im Modus „Über die
+  Steigung“ (und bei „Im Trainer“ ohne eingebaute Zwift-Schaltung) die Leistung als Watt vor – aus Tempo des Trainers,
+  Steigung, Wind und Gewicht (`VirtualShifting.command`, `maxGrade`). An der Grenze schließt die Leistung an.
+- **Automatische Schaltung:** Ist die Strecke steiler als die Grenze, rechnet die App von selbst („Berechnet“), auch wenn
+  der Trainer die Zwift-Schaltung hat – sonst würde es über der Grenze nicht schwerer. Beide Protokolle mischt die App
+  nicht. Wer „Im Trainer“ ausdrücklich wählt, sieht in der Vorschau und während der Fahrt „am Limit des Trainers“.
+- **Anzeige während der Fahrt:** was der Trainer gerade bekommt („Trainer: 312 W (berechnet)“, „Trainer: 6 %“) und der
+  nächste Anstieg („Nächster Anstieg in 1,2 km: 2,4 km · Ø 5,1 % · 122 hm“) bzw. im Anstieg „noch 0,8 km … bis oben“
+  (`RouteClimbs`: mindestens 20 hm, 300 m und Ø 2,5 %; Senken bis 10 m und Flaches bis 200 m gehören dazu).
+- **Teilstück:** Von–bis in der Vorschau oder ein Anstieg aus der Liste (500 m Anlauf, 200 m Auslauf); gefahren und
+  aufgezeichnet wird nur das Stück (`IndoorRoute.part`, Titel mit „km a–b“).
 
 ## Aufzeichnung (Phase 3)
 

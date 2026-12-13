@@ -15,6 +15,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
+import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 
 /// Was „Losfahren“ an die Rolle gibt: Strecke und Wind.
@@ -43,6 +44,9 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
 
   /// Wind am Start aus der Vorhersage (nur bei [WindMode.weather]); `null` = noch nicht gefragt.
   Future<RideWind?>? _weather;
+
+  /// Teilstück in Metern; `null` = ganze Strecke.
+  RangeValues? _part;
 
   /// Fortschritt beim Laden der Höhen (0–1); `null` = lädt nicht.
   double? _terrain;
@@ -123,7 +127,11 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
           // Ohne Wetter geht es ohne Wind los (steht schon unter „Wind“).
         }
     }
-    if (mounted) Navigator.of(context).pop<RouteRide>((route: route, wind: wind));
+    final ridden = switch (_part) {
+      final part? => route.part(part.start, part.end) ?? route,
+      null => route,
+    };
+    if (mounted) Navigator.of(context).pop<RouteRide>((route: ridden, wind: wind));
   }
 
   Future<void> _delete() async {
@@ -198,6 +206,9 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 gradeFeel: ref.watch(indoorRideProvider.select((ride) => ride.gradeFeel)),
                 onGradeFeel: (percent) => ref.read(indoorRideProvider).setGradeFeel(percent),
               ),
+              IndoorTrainerLimitSection(route: route),
+              if (route.length >= 2 * IndoorRoute.minPartLength)
+                IndoorRoutePartSection(route: route, part: _part, onPart: (part) => setState(() => _part = part)),
               Padding(
                 padding: page.copyWith(top: LiquidSpacing.m),
                 child: Column(
