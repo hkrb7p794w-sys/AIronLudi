@@ -575,13 +575,13 @@ class _StepButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = tonalButtonStyle(context, FilledButton.styleFrom(minimumSize: const Size(64, 56)));
+    final size = FilledButton.styleFrom(minimumSize: const Size(64, 56));
     return Row(
       children: [
         Expanded(
           child: FilledButton.tonalIcon(
             key: const ValueKey('rolle:runter'),
-            style: style,
+            style: tonalButtonStyle(context, size),
             onPressed: onDown,
             icon: const Icon(Icons.remove),
             label: Text(downLabel),
@@ -597,7 +597,7 @@ class _StepButtons extends StatelessWidget {
         Expanded(
           child: FilledButton.tonalIcon(
             key: const ValueKey('rolle:hoch'),
-            style: style,
+            style: tonalButtonStyle(context, size),
             onPressed: onUp,
             icon: const Icon(Icons.add),
             label: Text(upLabel),
