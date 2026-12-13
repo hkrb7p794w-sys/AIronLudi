@@ -42,7 +42,8 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
 | 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
-| 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
+| 2d | Rennkatalog: alle Ironman, Ironman 70.3 und Challenge (Lang-, Mittel- und 100er-Distanz) mit Suche, Filter und Regionen; geladene Datei bekommt den Namen des Rennens | erledigt |
+| 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
 ## Rennstrecken (Phase 2)
@@ -52,9 +53,18 @@ direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet 
 danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
 `coach_core/src/trainer/race_courses.dart`.
 
+**Rennkatalog (Phase 2d):** *Strecken › Alle Rennen* listet alle Ironman (Langdistanz), Ironman 70.3 und Challenge
+(Lang-, Mittel- und 100er-Distanz) – Stand der öffentlichen Rennkalender 2026/2027 vom 13.12.2026, etwa 200 Rennen –
+mit Suche nach Name, Ort oder Land (ohne Akzente: „jonkoping“ findet Jönköping, „nizza“ Ironman France und 70.3
+Nice), Filter Ironman / 70.3 / Challenge und Gruppen nach Region. Wo der Veranstalter keine Datei anbietet, öffnet die
+App die Suche nach der Radstrecke („IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX“) und merkt sich das Rennen:
+Die nächste geladene Datei bekommt seinen Namen („Ironman 70.3 Kraichgau (Mitteldistanz)“), die Zuordnung lässt sich
+aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
+
 | Strecke | Quelle |
 |---|---|
-| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“; ironman.com lässt sich nicht automatisch prüfen, deshalb öffnet die App die Suche nach der Streckenseite (Frankfurt, Hamburg, Klagenfurt, Lanzarote, Kona, 70.3 Duisburg) |
+| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“; ironman.com lässt sich nicht automatisch prüfen, deshalb öffnet die App die Suche nach der Radstrecke (alle Ironman und 70.3) |
+| Weitere Challenge-Rennen | challengefamily.com beschreibt die Radstrecken nur als Text oder Bild (geprüft am 13.12.2026), deshalb die Suche nach der Radstrecke; viele Mitteldistanzen sind seit 2027 „100er-Distanz“ (2 km, 80 km, 18 km) |
 | Challenge Roth | Offizielles ZIP: <https://www.challenge-roth.com/files/downloads/Streckeninfo/DATEV%20Challenge%20Roth%20Bike%20Course.zip> |
 | Challenge Almere-Amsterdam | Strecken auf afstandmeten.nl (Langdistanz `id=4184461`, Mitteldistanz `id=3438914`; nur zum Rennen freigegeben); Trainingsrunde: <https://afstandmeten.nl/index.php?id=4186166>; sonst selbst im Routenplaner nachzeichnen |
 
