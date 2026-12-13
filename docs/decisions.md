@@ -3064,3 +3064,33 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   die selbst abrufen: Die ganze Rechnung liegt in Dart, die Widget-Erweiterung kann sie nicht ausführen. Knopf
   „Aktualisieren“ im Widget: wieder ein Antippen.
 - **Abweichung von Swift:** Die Swift-App hatte nur den Hintergrundabruf mit festen 2 Stunden.
+
+## 2026-12-13 – Rolle ohne Zwift-Abo
+
+- **Anlass:** Wunsch vom 12./13.12.2026: Auf dem Van Rysel D100 mit Zwift Cog und Zwift Click v2 fahren wie in Zwift,
+  ohne das Abo (etwa 20 € im Monat): schalten, Einheiten aus dem eigenen Plan, FTP-Test, Puls, Watt, Trittfrequenz,
+  Gang; später echte Strecken (Ironman, Challenge Almere). Konzept und Teilphasen: `docs/rolle-konzept.md`.
+- **Eigener Bereich statt fremder App:** Incyclist (frei, quelloffen) kann vieles, war dem Nutzer aber zu umständlich
+  und hat keinen FTP-Test; MyWhoosh braucht für den Click Zusatz-Apps, TrainingPeaks Virtual und Rouvy ein Abo. Die
+  Rolle wird deshalb ein Bereich in AIronLudi (*Training › Rolle*), der Plan und FTP ohnehin kennt.
+- **Übernommen aus Incyclist (MIT):** Zwift-Protokoll (Gruß „RideOn“, Tastenmeldungen, Schaltbefehle an den Trainer)
+  und die 24 Übersetzungen, nach Dart übertragen in `coach_core/src/trainer/` mit Hinweis in
+  `THIRD_PARTY_NOTICES.md`. Nicht kopiert: das ganze Repository (Desktop-App ohne Lizenz, iOS-Build an den Server von
+  Incyclist gebunden, anderer Stack).
+- **Schalten:** Drei Arten (`ShiftingMode`): im Trainer (eingebaute Zwift-Schaltung bekommt Übersetzung und
+  Steigung, wie Zwift), berechnet (App rechnet die Leistung aus Gang, Trittfrequenz und Steigung, ERG) und über die
+  Steigung (0,5 % je Gang). Ohne Wahl schaltet der Trainer, sobald seine Schaltung antwortet, sonst rechnet die App.
+- **Click v2 nur rechts:** „+“ schaltet schwerer, „B“ leichter (Belegung wie BikeControl „nur rechts“). Die rechte
+  Hälfte meldet ohne Freischaltung; die linke braucht etwa täglich die Zwift-App und ist deshalb nur Zugabe.
+- **FTP-Test:** Rampentest (5 min Einfahren, dann jede Minute 20 W mehr ab halber FTP, 80–200 W), FTP = 75 % der
+  besten Minute; endet, wenn die Trittfrequenz 10 s unter 50 U/min fällt. „FTP übernehmen“ schreibt im Saisonplan den
+  Testwert (`TestKind.ftp`, mit Verlauf), sonst die Schwelle des Ausdauerplans.
+- **Einheiten:** Im Saisonplan die Zwift-Einheit der Woche (die Ramp-Woche startet den eigenen Test), sonst die
+  offenen Rad-Einheiten der nächsten 7 Tage aus dem Ausdauerplan; Watt aus der FTP (ohne FTP 200 W).
+- **Gekoppelte Geräte** unter `bluetooth.trainer` und `bluetooth.controller` (nur dieses Telefon, nicht in der
+  Sicherung), gewählte Schaltung unter `trainer.shifting`.
+- **Rennstrecken:** GPX-Dateien von Veranstaltern kommen nicht ins öffentliche Repo; die App verweist auf die
+  offiziellen Seiten (Ironman-Streckenseiten mit GPX, Challenge Roth als ZIP, Challenge Almere über afstandmeten.nl).
+- **Karten:** Google Photorealistic 3D Tiles sind für Konten im EWR seit 08.07.2025 gesperrt; Street View nur mit
+  eigenem Schlüssel (5 000 Panoramen im Monat frei, kein Zwischenspeichern). 3D später auf OpenStreetMap mit Gelände.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.

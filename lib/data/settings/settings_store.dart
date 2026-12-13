@@ -116,6 +116,13 @@ abstract final class SettingsKeys {
   /// Zwischenstand des Pulses der laufenden Gym-Einheit (`HeartRateRecorder`); wie `gym.activeSession` nur für den
   /// Fall, dass das System die App beendet.
   static const heartRateRecording = 'bluetooth.heartRateRecording';
+
+  /// Gekoppelter Smart-Trainer und Zwift-Controller der Rolle (`PairedTrainerDevice`); nur auf diesem Telefon.
+  static const trainerDevice = 'bluetooth.trainer';
+  static const trainerController = 'bluetooth.controller';
+
+  /// Gewählte Schaltung der Rolle (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
+  static const trainerShifting = 'trainer.shifting';
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

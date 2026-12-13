@@ -49,6 +49,9 @@ import 'social/social_auto_share.dart';
 import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
 import 'speech/dictation.dart';
+import 'trainer/trainer_devices.dart';
+import 'trainer/trainer_transport.dart';
+import 'trainer/universal_ble_trainer_transport.dart';
 import 'update/app_update_service.dart';
 import 'whoop/whoop_service.dart';
 
@@ -214,6 +217,14 @@ final heartRateTransportProvider = Provider<HeartRateTransport?>((ref) => Univer
 /// Live-Puls vom gekoppelten Pulssender, je Benutzer (der gekoppelte Sender steht in dessen Einstellungen).
 final heartRateMonitorProvider = ChangeNotifierProvider<HeartRateMonitor>(
   (ref) => HeartRateMonitor(transport: ref.watch(heartRateTransportProvider), store: ref.watch(settingsStoreProvider)),
+);
+
+/// Bluetooth für die Rolle (Smart-Trainer, Zwift-Controller); Tests setzen eine Attrappe ein.
+final trainerTransportProvider = Provider<TrainerTransport?>((ref) => UniversalBleTrainerTransport());
+
+/// Gekoppelter Trainer und Controller, je Benutzer (gekoppelt wird in dessen Einstellungen).
+final trainerDevicesProvider = ChangeNotifierProvider<TrainerDevices>(
+  (ref) => TrainerDevices(transport: ref.watch(trainerTransportProvider), store: ref.watch(settingsStoreProvider)),
 );
 
 /// Maximale Herzfrequenz nach der gemeinsamen Regel (`MaxHeartRate`, wie Herzfrequenz-Seite und Belastung): eigener

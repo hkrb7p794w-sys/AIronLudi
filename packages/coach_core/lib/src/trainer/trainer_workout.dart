@@ -1,0 +1,160 @@
+/// Strukturierte Einheiten auf der Rolle im ERG: der Trainer hält die Wattzahl des aktuellen Abschnitts, egal wie
+/// schnell getreten wird – dafür braucht es keinen Gang.
+library;
+
+import 'dart:math' as math;
+
+import '../endurance/endurance_plan.dart';
+import '../endurance/training_load.dart';
+import '../garmin/garmin_workout.dart';
+
+/// Ein Abschnitt mit fester Dauer; Leistung von [startWatts] gleichmäßig bis [endWatts] (Aufwärmen, Ausklang,
+/// Rampentest) oder konstant.
+final class TrainerSegment {
+  const TrainerSegment({
+    required this.seconds,
+    required this.startWatts,
+    int? endWatts,
+    required this.kind,
+    this.label = '',
+    this.cadence,
+  }) : endWatts = endWatts ?? startWatts;
+
+  final int seconds;
+  final int startWatts;
+  final int endWatts;
+  final WorkoutStepKind kind;
+  final String label;
+
+  /// Trittfrequenz-Vorgabe in U/min, falls die Einheit eine nennt.
+  final int? cadence;
+
+  bool get isRamp => startWatts != endWatts;
+
+  /// Zielleistung [second] Sekunden nach Beginn des Abschnitts.
+  int wattsAt(int second) {
+    if (!isRamp || seconds <= 1) return startWatts;
+    final share = (second / (seconds - 1)).clamp(0.0, 1.0);
+    return (startWatts + (endWatts - startWatts) * share).round();
+  }
+}
+
+/// Stand in einer laufenden Einheit.
+final class TrainerPosition {
+  const TrainerPosition({
+    required this.index,
+    required this.segment,
+    required this.secondsIn,
+    required this.elapsed,
+    required this.totalSeconds,
+    this.next,
+  });
+
+  final int index;
+  final TrainerSegment segment;
+  final int secondsIn;
+  final int elapsed;
+  final int totalSeconds;
+  final TrainerSegment? next;
+
+  int get remainingInSegment => segment.seconds - secondsIn;
+
+  int get remaining => totalSeconds - elapsed;
+
+  int get targetWatts => segment.wattsAt(secondsIn);
+
+  /// Fortschritt der ganzen Einheit (0–1).
+  double get progress => totalSeconds == 0 ? 1 : (elapsed / totalSeconds).clamp(0.0, 1.0);
+}
+
+/// Einheit für die Rolle.
+final class TrainerWorkout {
+  const TrainerWorkout({required this.title, required this.segments});
+
+  final String title;
+  final List<TrainerSegment> segments;
+
+  int get totalSeconds => segments.fold(0, (sum, segment) => sum + segment.seconds);
+
+  /// Abschnitt nach [elapsed] Sekunden; `null`, wenn die Einheit vorbei ist.
+  TrainerPosition? at(int elapsed) {
+    var start = 0;
+    for (var index = 0; index < segments.length; index++) {
+      final segment = segments[index];
+      if (elapsed < start + segment.seconds) {
+        return TrainerPosition(
+          index: index,
+          segment: segment,
+          secondsIn: elapsed - start,
+          elapsed: elapsed,
+          totalSeconds: totalSeconds,
+          next: index + 1 < segments.length ? segments[index + 1] : null,
+        );
+      }
+      start += segment.seconds;
+    }
+    return null;
+  }
+
+  /// Rad-Einheit aus dem Ausdauerplan mit Watt aus der FTP. `null` für andere Sportarten, Ruhetage oder Einheiten ohne
+  /// Zeitangaben. Aufwärmen und Ausklang steigen bzw. fallen wie im Zwift-Export (`ZwiftWorkoutFile`).
+  static TrainerWorkout? fromEndurance(EnduranceWorkout workout, {required int ftp}) {
+    if (workout.sport != EnduranceSport.bike || workout.isRest || ftp <= 0) return null;
+    final segments = <TrainerSegment>[];
+    void add(EnduranceStep step) {
+      final seconds = step.seconds;
+      if (seconds == null || seconds <= 0) return;
+      final (low, high) = _range(step, ftp);
+      final cadence = RegExp(r'(\d+) U/min').firstMatch(step.note)?.group(1);
+      segments.add(
+        TrainerSegment(
+          seconds: seconds,
+          startWatts: switch (step.kind) {
+            WorkoutStepKind.warmup => (ftp * 0.45).round(),
+            WorkoutStepKind.cooldown => high,
+            _ => ((low + high) / 2).round(),
+          },
+          endWatts: switch (step.kind) {
+            WorkoutStepKind.warmup => high,
+            WorkoutStepKind.cooldown => (ftp * 0.45).round(),
+            _ => ((low + high) / 2).round(),
+          },
+          kind: step.kind,
+          label: _label(step),
+          cadence: cadence == null ? null : int.parse(cadence),
+        ),
+      );
+    }
+
+    for (final block in workout.steps) {
+      switch (block) {
+        case EnduranceStep():
+          add(block);
+        case EnduranceRepeat(:final count, :final steps):
+          for (var round = 0; round < count; round++) {
+            steps.forEach(add);
+          }
+      }
+    }
+    return segments.isEmpty ? null : TrainerWorkout(title: workout.title, segments: segments);
+  }
+
+  /// Wattbereich eines Schritts: eigene Watt-Vorgabe, sonst die Zone aus der FTP.
+  static (int, int) _range(EnduranceStep step, int ftp) {
+    if (step.target.kind == TargetKind.power && step.target.high > 0) {
+      return (math.max(step.target.low, 0), step.target.high);
+    }
+    final (low, high) = EnduranceZones.bikePower[step.zone]!;
+    return ((ftp * low).round(), (ftp * high).round());
+  }
+
+  static String _label(EnduranceStep step) {
+    if (step.note.isNotEmpty) return step.note;
+    return switch (step.kind) {
+      WorkoutStepKind.warmup => 'Aufwärmen',
+      WorkoutStepKind.cooldown => 'Ausklang',
+      WorkoutStepKind.recovery => 'Erholung',
+      WorkoutStepKind.interval => step.zone.label,
+    };
+  }
+}

@@ -1,0 +1,275 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../services/trainer/trainer_devices.dart';
+
+/// Was gefahren wird.
+enum RideKind {
+  /// Freie Fahrt: schalten, Steigung selbst wählen.
+  free,
+
+  /// Einheit aus dem Plan im ERG-Modus (der Trainer hält die Watt).
+  workout,
+
+  /// FTP-Rampentest.
+  rampTest,
+}
+
+enum RidePhase { ready, riding, paused, finished }
+
+/// Eine Fahrt auf der Rolle (Entscheidung vom 13.12.2026): jede Sekunde Werte aufzeichnen, Widerstand nachführen und
+/// Schaltbefehle des Controllers umsetzen. In der freien Fahrt schaltet der Controller die Gänge, im ERG-Modus
+/// verschiebt er das Ziel um je 5 W.
+class IndoorRideController extends ChangeNotifier {
+  IndoorRideController({
+    required this.devices,
+    required this.heartRateMonitor,
+    required this.setup,
+    required this.ftp,
+    ShiftingMode? shifting,
+    this.onShiftingChanged,
+    this.tick = const Duration(seconds: 1),
+  }) : _chosenShifting = shifting {
+    _actions = devices.actions.listen(_onAction);
+  }
+
+  final TrainerDevices devices;
+
+  /// Puls vom Pulssender (sonst vom Trainer, falls er einen weiterreicht).
+  final int? Function() heartRateMonitor;
+  final RideSetup setup;
+
+  /// FTP für Einheiten und Rampentest; `null` = unbekannt.
+  final int? ftp;
+  final void Function(ShiftingMode? mode)? onShiftingChanged;
+  final Duration tick;
+
+  /// Schritt des Ziels im ERG-Modus je Tastendruck.
+  static const ergStep = 5;
+
+  late final StreamSubscription<ControllerAction> _actions;
+  Timer? _timer;
+
+  RideKind _kind = RideKind.free;
+  TrainerWorkout? _workout;
+  RidePhase _phase = RidePhase.ready;
+  int _gear = VirtualGears.startGear;
+  double _gradePercent = 0;
+  int _ergOffset = 0;
+  ShiftingMode? _chosenShifting;
+  int _elapsed = 0;
+  double _speed = 0;
+  double _distance = 0;
+  final _samples = <RideSample>[];
+  TrainerCommand? _lastCommand;
+  int _sinceCommand = 0;
+  int? _rampFtp;
+  RideSummary? _summary;
+
+  RideKind get kind => _kind;
+  TrainerWorkout? get workout => _workout;
+  RidePhase get phase => _phase;
+  int get gear => _gear;
+  double get gradePercent => _gradePercent;
+  int get ergOffset => _ergOffset;
+  int get elapsed => _elapsed;
+
+  /// Virtuelles Tempo in km/h (aus Leistung, Steigung und Gewicht).
+  double get speedKmh => _speed * 3.6;
+  double get distanceMeters => _distance;
+  List<RideSample> get samples => List.unmodifiable(_samples);
+
+  /// Ergebnis des Rampentests (75 % der besten Minute); `null`, solange keine Minute gefahren ist.
+  int? get rampFtp => _rampFtp;
+  RideSummary? get summary => _summary;
+
+  bool get isErg => _kind != RideKind.free;
+
+  /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App.
+  ShiftingMode get shifting =>
+      _chosenShifting ?? (devices.hasVirtualGears ? ShiftingMode.trainer : ShiftingMode.simulated);
+  bool get shiftingChosen => _chosenShifting != null;
+
+  TrainerPosition? get position => _workout?.at(_elapsed);
+
+  /// Zielleistung im ERG-Modus (mit Verschiebung durch den Controller).
+  int? get targetWatts {
+    final watts = position?.targetWatts;
+    if (watts == null) return null;
+    return (watts + _ergOffset).clamp(0, 2000);
+  }
+
+  void start({RideKind kind = RideKind.free, TrainerWorkout? workout}) {
+    _kind = kind;
+    _workout = switch (kind) {
+      RideKind.free => null,
+      RideKind.workout => workout,
+      RideKind.rampTest => RampTest.workout(ftp: ftp),
+    };
+    _phase = RidePhase.riding;
+    _elapsed = 0;
+    _speed = 0;
+    _distance = 0;
+    _samples.clear();
+    _ergOffset = 0;
+    _rampFtp = null;
+    _summary = null;
+    _lastCommand = null;
+    _timer?.cancel();
+    _timer = Timer.periodic(tick, (_) => _onTick());
+    _send(force: true);
+    notifyListeners();
+  }
+
+  void pause() {
+    if (_phase != RidePhase.riding) return;
+    _phase = RidePhase.paused;
+    _timer?.cancel();
+    // Ohne Ziel tritt es sich leicht, bis es weitergeht.
+    unawaited(devices.apply(const SetSimulation(0)));
+    _lastCommand = const SetSimulation(0);
+    notifyListeners();
+  }
+
+  void resume() {
+    if (_phase != RidePhase.paused) return;
+    _phase = RidePhase.riding;
+    _timer = Timer.periodic(tick, (_) => _onTick());
+    _send(force: true);
+    notifyListeners();
+  }
+
+  /// Beendet die Fahrt und wertet sie aus.
+  void finish() {
+    if (_phase == RidePhase.finished || _phase == RidePhase.ready) return;
+    _timer?.cancel();
+    _timer = null;
+    _phase = RidePhase.finished;
+    _summary = RideSummary.of(_samples);
+    if (_kind == RideKind.rampTest) _rampFtp = RampTest.ftp([for (final sample in _samples) sample.power ?? 0]);
+    unawaited(devices.apply(const SetSimulation(0)));
+    notifyListeners();
+  }
+
+  /// Zurück zur Auswahl.
+  void reset() {
+    _timer?.cancel();
+    _timer = null;
+    _phase = RidePhase.ready;
+    _workout = null;
+    _kind = RideKind.free;
+    notifyListeners();
+  }
+
+  /// Schalten: +1 schwerer, −1 leichter. Im ERG-Modus verschiebt es das Ziel.
+  void shift(int delta) {
+    if (isErg) {
+      _ergOffset += delta * ergStep;
+    } else {
+      final next = VirtualGears.clamp(_gear + delta);
+      if (next == _gear) return;
+      _gear = next;
+    }
+    if (_phase == RidePhase.riding) _send(force: true);
+    notifyListeners();
+  }
+
+  /// Steigung der freien Fahrt (−5 bis +15 %).
+  void setGrade(double percent) {
+    final value = (percent.clamp(-5, 15) * 2).round() / 2;
+    if (value == _gradePercent) return;
+    _gradePercent = value;
+    if (_phase == RidePhase.riding) _send(force: true);
+    notifyListeners();
+  }
+
+  /// `null` = automatisch.
+  void setShifting(ShiftingMode? mode) {
+    if (mode == _chosenShifting) return;
+    _chosenShifting = mode;
+    onShiftingChanged?.call(mode);
+    if (_phase == RidePhase.riding) _send(force: true);
+    notifyListeners();
+  }
+
+  void _onAction(ControllerAction action) {
+    if (_phase == RidePhase.finished) return;
+    shift(action == ControllerAction.shiftUp ? 1 : -1);
+  }
+
+  void _onTick() {
+    final power = devices.power;
+    final cadence = devices.cadence;
+    final heartRate = heartRateMonitor() ?? devices.heartRate;
+    final grade = isErg ? 0.0 : _gradePercent / 100;
+    _speed = CyclingPhysics.advance(
+      speed: _speed,
+      watts: (power ?? 0).toDouble(),
+      grade: grade,
+      seconds: 1,
+      setup: setup,
+    );
+    _distance += _speed;
+    _elapsed += 1;
+    _samples.add(RideSample(power: power, cadence: cadence, heartRate: heartRate, speed: _speed, distance: _distance));
+    if (_kind == RideKind.rampTest) {
+      final recent = [
+        for (final sample in _samples.skip(_samples.length > 10 ? _samples.length - 10 : 0)) sample.cadence,
+      ];
+      if (RampTest.exhausted(elapsed: _elapsed, recentCadence: recent)) {
+        finish();
+        return;
+      }
+    }
+    if (_workout != null && _elapsed >= _workout!.totalSeconds) {
+      finish();
+      return;
+    }
+    _send();
+    notifyListeners();
+  }
+
+  /// Widerstand nachführen: bei Änderung sofort, sonst alle 10 s zur Sicherheit erneut (geht ein Befehl verloren,
+  /// stimmt der Widerstand bald wieder).
+  void _send({bool force = false}) {
+    final TrainerCommand command;
+    if (isErg) {
+      final watts = targetWatts;
+      if (watts == null) return;
+      command = SetTargetPower(watts);
+    } else {
+      final next = VirtualShifting.command(
+        mode: shifting,
+        gear: _gear,
+        gradePercent: _gradePercent,
+        cadence: devices.cadence,
+        setup: setup,
+      );
+      if (next case SetTargetPower(:final watts)) {
+        final previous = _lastCommand is SetTargetPower ? (_lastCommand! as SetTargetPower).watts : null;
+        final smoothed = force ? watts : VirtualShifting.smooth(previous: previous, target: watts);
+        if (smoothed == null && _sinceCommand < 10) {
+          _sinceCommand += 1;
+          return;
+        }
+        command = SetTargetPower(smoothed ?? watts);
+      } else {
+        command = next;
+      }
+    }
+    _sinceCommand += 1;
+    if (!force && command == _lastCommand && _sinceCommand < 10) return;
+    _lastCommand = command;
+    _sinceCommand = 0;
+    unawaited(devices.apply(command));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    unawaited(_actions.cancel());
+    super.dispose();
+  }
+}

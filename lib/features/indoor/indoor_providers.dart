@@ -1,0 +1,79 @@
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
+
+import '../../data/settings/settings_store.dart';
+import '../../data/storage.dart';
+import '../../services/providers.dart';
+import '../endurance/endurance_controller.dart';
+import 'indoor_ride_controller.dart';
+
+/// FTP für die Rolle: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
+final indoorFtpProvider = Provider<int?>((ref) {
+  final settings = ref.watch(coachSettingsProvider);
+  if (settings.profile.mode == ProfileMode.season) return settings.season.ftpWatts;
+  return ref.watch(enduranceControllerProvider.select((controller) => controller.plan?.request.thresholds.ftpWatts));
+});
+
+/// Körpergewicht für Physik und Trainer: letzte eigene Wägung, sonst 75 kg.
+final indoorSetupProvider = Provider<RideSetup>((ref) {
+  final weights = ref.watch(coachSettingsProvider.select((settings) => settings.weights));
+  final latest = weights.isEmpty ? null : weights.reduce((a, b) => a.day >= b.day ? a : b);
+  return RideSetup(riderKg: latest?.kilograms ?? 75);
+});
+
+/// Rad-Einheiten aus dem Plan für die Rolle.
+final indoorPlanOptionsProvider = Provider<List<IndoorPlanOption>>((ref) {
+  final settings = ref.watch(coachSettingsProvider);
+  final endurance = ref.watch(enduranceControllerProvider);
+  final ftp = ref.watch(indoorFtpProvider) ?? 200;
+  return IndoorPlan.options(
+    seasonMode: settings.profile.mode == ProfileMode.season,
+    today: endurance.today,
+    ftp: ftp,
+    plan: endurance.plan,
+    schedule: ref.watch(seasonScheduleProvider),
+    season: settings.season,
+    decisions: settings.competitionDecisions,
+  );
+});
+
+/// Neue FTP übernehmen: im Saisonplan als Testwert (mit Verlauf), sonst als Schwelle des Ausdauerplans.
+final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
+  return (ftp) async {
+    final settings = ref.read(coachSettingsProvider);
+    if (settings.profile.mode == ProfileMode.season) {
+      settings.record(TestKind.ftp, ftp.toDouble());
+      return;
+    }
+    final endurance = ref.read(enduranceControllerProvider);
+    final thresholds = endurance.plan?.request.thresholds;
+    if (thresholds == null) return;
+    await endurance.updateThresholds(
+      AthleteThresholds(
+        runThresholdPace: thresholds.runThresholdPace,
+        ftpWatts: ftp,
+        swimCss: thresholds.swimCss,
+        runThresholdHeartRate: thresholds.runThresholdHeartRate,
+        bikeThresholdHeartRate: thresholds.bikeThresholdHeartRate,
+      ),
+    );
+  };
+});
+
+/// Laufende Fahrt; endet mit der Seite.
+final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideController>((ref) {
+  final store = ref.watch(settingsStoreProvider);
+  final heartRate = ref.watch(heartRateMonitorProvider.notifier);
+  final stored = store.json(SettingsKeys.trainerShifting);
+  return IndoorRideController(
+    devices: ref.watch(trainerDevicesProvider.notifier),
+    heartRateMonitor: () => heartRate.beatsPerMinute,
+    setup: ref.read(indoorSetupProvider),
+    ftp: ref.read(indoorFtpProvider),
+    shifting: ShiftingMode.values.where((mode) => mode.name == stored).firstOrNull,
+    onShiftingChanged: (mode) => mode == null
+        ? store.remove(SettingsKeys.trainerShifting)
+        : store.setJson(SettingsKeys.trainerShifting, mode.name),
+  );
+});

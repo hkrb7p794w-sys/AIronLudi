@@ -1,0 +1,365 @@
+import 'dart:convert';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('FTMS', () {
+    test('Indoor Bike Data: Tempo, Trittfrequenz und Leistung', () {
+      // Flags 0x0044: Tempo (Bit 0 = 0), Trittfrequenz (Bit 2), Leistung (Bit 6).
+      final data = IndoorBikeData.parse([0x44, 0x00, 0xc4, 0x09, 0xb4, 0x00, 0xc8, 0x00])!;
+      expect(data.speedKmh, 25.0);
+      expect(data.cadence, 90.0);
+      expect(data.power, 200);
+      expect(data.heartRate, isNull);
+    });
+
+    test('Indoor Bike Data: Puls und Strecke, ohne Tempo', () {
+      // Flags 0x0251: More Data (kein Tempo), Strecke (Bit 4), Leistung (Bit 6), Puls (Bit 9).
+      final data = IndoorBikeData.parse([0x51, 0x02, 0x10, 0x27, 0x00, 0xfa, 0x00, 0x8c])!;
+      expect(data.speedKmh, isNull);
+      expect(data.distanceMeters, 10000);
+      expect(data.power, 250);
+      expect(data.heartRate, 140);
+    });
+
+    test('Indoor Bike Data: abgeschnittene Meldung liefert nur Vollständiges', () {
+      final data = IndoorBikeData.parse([0x44, 0x00, 0xc4, 0x09, 0xb4])!;
+      expect(data.speedKmh, 25.0);
+      expect(data.cadence, isNull);
+      expect(IndoorBikeData.parse([0x44]), isNull);
+    });
+
+    test('Kennungen vergleichbar machen', () {
+      expect(fullBleUuid('1826'), '00001826-0000-1000-8000-00805f9b34fb');
+      expect(fullBleUuid('0xFC82'), '0000fc82-0000-1000-8000-00805f9b34fb');
+      expect(fullBleUuid(ZwiftProtocol.service), ZwiftProtocol.service);
+    });
+
+    test('Befehle', () {
+      expect(Ftms.requestControl(), [0x00]);
+      expect(Ftms.targetPower(250), [0x05, 0xfa, 0x00]);
+      expect(Ftms.targetPower(-5), [0x05, 0x00, 0x00]);
+      expect(Ftms.simulation(gradePercent: 4.5, crr: 0.004, cw: 0.51), [0x11, 0x00, 0x00, 0xc2, 0x01, 40, 51]);
+      // Bergab: Steigung als Zweierkomplement.
+      expect(Ftms.simulation(gradePercent: -2).sublist(3, 5), [0x38, 0xff]);
+    });
+
+    test('Fähigkeiten und Antworten', () {
+      final features = FtmsFeatures.parse([0x02, 0x40, 0x00, 0x00, 0x08, 0x20, 0x00, 0x00]);
+      expect(features.cadence, isTrue);
+      expect(features.power, isTrue);
+      expect(features.targetPower, isTrue);
+      expect(features.simulation, isTrue);
+      expect(features.resistance, isFalse);
+      expect(FtmsResponse.parse([0x80, 0x05, 0x01])!.result, FtmsResult.success);
+      expect(FtmsResponse.parse([0x80, 0x11, 0x02])!.result, FtmsResult.notSupported);
+      expect(FtmsResponse.parse([0x12]), isNull);
+    });
+  });
+
+  group('Zwift', () {
+    test('Geräteart aus den Herstellerdaten', () {
+      expect(ZwiftProtocol.kindOf(companyId: 0x094a, payload: [0x0a, 0x01]), ZwiftDeviceKind.clickV2Right);
+      expect(ZwiftProtocol.kindOf(companyId: 0x094a, payload: [0x0b]), ZwiftDeviceKind.clickV2Left);
+      expect(ZwiftProtocol.kindOf(companyId: 0x094a, payload: [0x09]), ZwiftDeviceKind.click);
+      expect(ZwiftProtocol.kindOf(companyId: 0x004c, payload: [0x0a]), isNull);
+      expect(ZwiftDeviceKind.clickV2Left.isLeftHalf, isTrue);
+      expect(ZwiftDeviceKind.clickV2Right.isLeftHalf, isFalse);
+    });
+
+    test('Gruß: lang für Click v2, kurz für den Click v1, Trainer mit 02 01', () {
+      expect(ZwiftProtocol.pairController(ZwiftDeviceKind.clickV2Right), [...ascii.encode('RideOn'), 0x02, 0x03]);
+      expect(ZwiftProtocol.pairController(ZwiftDeviceKind.click), ascii.encode('RideOn'));
+      expect(ZwiftProtocol.pairTrainer(), [...ascii.encode('RideOn'), 0x02, 0x01]);
+      expect(ZwiftProtocol.isPairConfirmation(ascii.encode('RideOn')), isTrue);
+      expect(ZwiftProtocol.isPairConfirmation([0x52, 0x69]), isFalse);
+    });
+
+    test('Tasten des Click v2: 0 = gedrückt', () {
+      // Bitfeld 0xffffefff: nur „+“ rechts (0x1000) gedrückt. Feld 1, Varint.
+      final message = ZwiftProtocol.parse([0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f])! as ZwiftButtons;
+      expect(message.pressed, {ZwiftButton.shiftUpRight});
+      final none = ZwiftProtocol.parse([0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f])! as ZwiftButtons;
+      expect(none.pressed, isEmpty);
+      // Ohne Tastenfeld kein Zustand (sonst gälten alle Tasten als gedrückt).
+      expect(ZwiftProtocol.parse([0x23]), isNull);
+    });
+
+    test('Tasten des Click v1', () {
+      final plus = ZwiftProtocol.parse([0x37, 0x08, 0x00, 0x10, 0x01])! as ZwiftButtons;
+      expect(plus.pressed, {ZwiftButton.plus});
+      final minus = ZwiftProtocol.parse([0x37, 0x08, 0x01, 0x10, 0x00])! as ZwiftButtons;
+      expect(minus.pressed, {ZwiftButton.minus});
+    });
+
+    test('Fahrdaten und Lebenszeichen', () {
+      final data = ZwiftProtocol.parse([0x03, 0x08, 0xc8, 0x01, 0x10, 0x5a, 0x18, 0xc4, 0x13])! as ZwiftRidingData;
+      expect(data.power, 200);
+      expect(data.cadence, 90);
+      expect(data.speedKmh, 25.0);
+      expect(ZwiftProtocol.parse([0x19, 0x08, 0x00]), isA<ZwiftPing>());
+      expect(ZwiftProtocol.parse([0x77]), isNull);
+    });
+
+    test('Befehle an die Gangschaltung im Trainer', () {
+      expect(ZwiftProtocol.hubStart(), [0x41, 0x08, 0x05]);
+      // Übersetzung 2,4 → 24000 = 0xc0 0xbb 0x01 in Feld 2 der Nachricht in Feld 5.
+      expect(ZwiftProtocol.gearRatio(2.4), [0x04, 0x2a, 0x04, 0x10, 0xc0, 0xbb, 0x01]);
+      // Steigung −2 % → −200 (ZigZag 399 = 0x8f 0x03), Steigung 0 → 1.
+      final downhill = ZwiftProtocol.simulation(gradePercent: -2);
+      expect(downhill.sublist(0, 2), [0x04, 0x22]);
+      expect(downhill.sublist(5, 8), [0x10, 0x8f, 0x03]);
+      expect(ZwiftProtocol.simulation(gradePercent: 0).sublist(5, 7), [0x10, 0x02]);
+      expect(ZwiftProtocol.weights(riderKg: 80), [0x04, 0x2a, 0x06, 0x20, 0xe8, 0x07, 0x28, 0xc0, 0x3e]);
+    });
+
+    test('Schalten beim Drücken: „+“ schwerer, „B“ und „−“ leichter', () {
+      final tracker = ZwiftKeyTracker();
+      expect(tracker.update({ZwiftButton.shiftUpRight}), [ControllerAction.shiftUp]);
+      // Gehalten: kein zweiter Befehl.
+      expect(tracker.update({ZwiftButton.shiftUpRight}), isEmpty);
+      expect(tracker.update({}), isEmpty);
+      expect(tracker.update({ZwiftButton.b}), [ControllerAction.shiftDown]);
+      expect(tracker.update({ZwiftButton.b, ZwiftButton.shiftUpLeft}), [ControllerAction.shiftDown]);
+      expect(tracker.update({ZwiftButton.y}), isEmpty);
+    });
+  });
+
+  group('Fahrphysik und Gänge', () {
+    const setup = RideSetup(riderKg: 75, bikeKg: 9);
+
+    test('Leistung und Tempo passen zueinander', () {
+      final watts = CyclingPhysics.power(10, 0, setup);
+      // Ebene, 36 km/h: etwa 250 W.
+      expect(watts, closeTo(250, 20));
+      expect(CyclingPhysics.steadySpeed(watts, 0, setup), closeTo(10, 0.01));
+      // Bergauf langsamer, bergab schneller.
+      expect(CyclingPhysics.steadySpeed(250, 0.06, setup), lessThan(5));
+      expect(CyclingPhysics.steadySpeed(0, -0.05, setup), greaterThan(10));
+      expect(CyclingPhysics.power(5, -0.08, setup), 0);
+    });
+
+    test('Trägheit: beschleunigt zum Gleichgewicht und rollt ohne Treten aus', () {
+      var speed = 0.0;
+      for (var second = 0; second < 120; second++) {
+        speed = CyclingPhysics.advance(speed: speed, watts: 200, grade: 0, seconds: 1, setup: setup);
+      }
+      expect(speed, closeTo(CyclingPhysics.steadySpeed(200, 0, setup), 0.1));
+      final coasting = CyclingPhysics.advance(speed: speed, watts: 0, grade: 0, seconds: 1, setup: setup);
+      expect(coasting, lessThan(speed));
+    });
+
+    test('Gänge', () {
+      expect(VirtualGears.count, 24);
+      expect(VirtualGears.clamp(0), 1);
+      expect(VirtualGears.clamp(30), 24);
+      // 90 U/min im Startgang (Übersetzung 2,4): etwa 27 km/h.
+      expect(VirtualGears.speed(90, VirtualGears.startGear) * 3.6, closeTo(27.3, 0.1));
+    });
+
+    test('Berechnet: höherer Gang bei gleicher Trittfrequenz braucht mehr Leistung', () {
+      TrainerCommand at(int gear, double grade) => VirtualShifting.command(
+        mode: ShiftingMode.simulated,
+        gear: gear,
+        gradePercent: grade,
+        cadence: 90,
+        setup: setup,
+      );
+      final low = at(8, 0) as SetTargetPower;
+      final high = at(16, 0) as SetTargetPower;
+      expect(high.watts, greaterThan(low.watts));
+      expect((at(12, 5) as SetTargetPower).watts, greaterThan((at(12, 0) as SetTargetPower).watts));
+    });
+
+    test('Ohne Trittfrequenz zählen die Gänge als Steigung', () {
+      final command = VirtualShifting.command(
+        mode: ShiftingMode.simulated,
+        gear: 14,
+        gradePercent: 2,
+        cadence: null,
+        setup: setup,
+      );
+      expect(command, const SetSimulation(3.0));
+      expect(
+        VirtualShifting.command(mode: ShiftingMode.grade, gear: 1, gradePercent: -8, cadence: 90, setup: setup),
+        const SetSimulation(-10.0),
+      );
+    });
+
+    test('Im Trainer: Übersetzung und Steigung gehen an den Trainer', () {
+      expect(
+        VirtualShifting.command(mode: ShiftingMode.trainer, gear: 12, gradePercent: 3, cadence: 85, setup: setup),
+        const SetTrainerGear(ratio: 2.40, gradePercent: 3),
+      );
+    });
+
+    test('Glätten', () {
+      expect(VirtualShifting.smooth(previous: null, target: 200), 200);
+      expect(VirtualShifting.smooth(previous: 200, target: 260), 230);
+      expect(VirtualShifting.smooth(previous: 200, target: 202), isNull);
+    });
+  });
+
+  group('Einheiten auf der Rolle', () {
+    const thresholds = AthleteThresholds(ftpWatts: 250);
+
+    test('Plan-Einheit wird zu Abschnitten mit Watt aus der FTP', () {
+      final plan = EnduranceWorkouts.build(
+        sport: EnduranceSport.bike,
+        type: EnduranceWorkoutType.threshold,
+        minutes: 60,
+        thresholds: thresholds,
+      );
+      final workout = TrainerWorkout.fromEndurance(plan, ftp: 250)!;
+      expect(workout.title, plan.title);
+      expect(workout.totalSeconds, greaterThan(50 * 60));
+      final warmup = workout.segments.first;
+      expect(warmup.kind, WorkoutStepKind.warmup);
+      expect(warmup.isRamp, isTrue);
+      expect(warmup.startWatts, (250 * 0.45).round());
+      final interval = workout.segments.firstWhere((segment) => segment.kind == WorkoutStepKind.interval);
+      expect(interval.startWatts, inInclusiveRange(237, 263));
+      expect(workout.segments.last.kind, WorkoutStepKind.cooldown);
+    });
+
+    test('Laufen und Ruhetage gibt es nicht auf der Rolle', () {
+      final run = EnduranceWorkouts.build(
+        sport: EnduranceSport.run,
+        type: EnduranceWorkoutType.endurance,
+        minutes: 45,
+        thresholds: thresholds,
+      );
+      expect(TrainerWorkout.fromEndurance(run, ftp: 250), isNull);
+    });
+
+    test('Stand in der Einheit', () {
+      const workout = TrainerWorkout(
+        title: 'Test',
+        segments: [
+          TrainerSegment(seconds: 60, startWatts: 100, endWatts: 160, kind: WorkoutStepKind.warmup),
+          TrainerSegment(seconds: 30, startWatts: 300, kind: WorkoutStepKind.interval),
+        ],
+      );
+      expect(workout.totalSeconds, 90);
+      expect(workout.at(0)!.targetWatts, 100);
+      expect(workout.at(59)!.targetWatts, 160);
+      final interval = workout.at(70)!;
+      expect(interval.index, 1);
+      expect(interval.targetWatts, 300);
+      expect(interval.remainingInSegment, 20);
+      expect(interval.next, isNull);
+      expect(workout.at(0)!.next!.startWatts, 300);
+      expect(workout.at(90), isNull);
+    });
+  });
+
+  group('Einheiten aus dem Plan', () {
+    final monday = CalendarDay(2026, 11, 16);
+    final plan = TrainingPlanEngine.generate(
+      TrainingPlanRequest(
+        username: 'anna',
+        mode: PlanningMode.period,
+        sports: const [EnduranceSport.run, EnduranceSport.bike],
+        start: monday,
+        weeklyMinutes: 300,
+        days: const [Weekday.tuesday, Weekday.thursday, Weekday.saturday, Weekday.sunday],
+        longDay: Weekday.sunday,
+        weeks: 4,
+        thresholds: const AthleteThresholds(ftpWatts: 250),
+      ),
+      now: DateTime.utc(2026, 11, 16, 6),
+      id: 'P1',
+    );
+
+    test('Ausdauerplan: offene Rad-Einheiten der nächsten 7 Tage', () {
+      final options = IndoorPlan.options(seasonMode: false, today: monday, ftp: 250, plan: plan);
+      final bikeSlots = [
+        for (final slot in plan.slots)
+          if (slot.current.sport == EnduranceSport.bike && !slot.current.isRest && slot.day <= monday.adding(6)) slot,
+      ];
+      expect(bikeSlots, isNotEmpty);
+      expect(options.map((option) => option.title), [for (final slot in bikeSlots) slot.current.title]);
+      expect(options.every((option) => option.workout != null && !option.rampTest), isTrue);
+      expect(options.first.caption, matches(RegExp(r'^(Heute|Morgen|[A-Z][a-z]+tag|Mittwoch) · \d+ min$')));
+    });
+
+    test('Erledigte zählen nicht, ohne Plan nichts', () {
+      final before = IndoorPlan.options(seasonMode: false, today: monday, ftp: 250, plan: plan).length;
+      final done = plan.slots.firstWhere((slot) => slot.current.sport == EnduranceSport.bike && !slot.current.isRest);
+      done.status = SlotStatus.completed;
+      expect(IndoorPlan.options(seasonMode: false, today: monday, ftp: 250, plan: plan), hasLength(before - 1));
+      done.status = SlotStatus.planned;
+      expect(IndoorPlan.options(seasonMode: false, today: monday, ftp: 250), isEmpty);
+      expect(IndoorPlan.options(seasonMode: true, today: monday, ftp: 250, plan: plan), isEmpty);
+    });
+  });
+
+  group('FTP-Rampentest', () {
+    test('Stufen ab halber FTP', () {
+      expect(RampTest.startWatts(null), 100);
+      expect(RampTest.startWatts(250), 130);
+      expect(RampTest.startWatts(120), 80);
+      final workout = RampTest.workout(ftp: 250);
+      expect(workout.segments.first.seconds, RampTest.warmupSeconds);
+      expect(workout.segments[1].startWatts, 130);
+      expect(workout.segments[2].startWatts, 150);
+    });
+
+    test('FTP = 75 % der besten Minute', () {
+      final watts = [for (var second = 0; second < 600; second++) 100 + second ~/ 60 * 20];
+      // Beste Minute: 280 W → FTP 210 W.
+      expect(RampTest.ftp(watts), 210);
+      expect(RampTest.ftp(List.filled(30, 300)), isNull);
+    });
+
+    test('Abbruch nach 10 Sekunden ohne Treten', () {
+      final pedalling = List<double?>.filled(20, 85);
+      final stopped = [...List<double?>.filled(10, 85), ...List<double?>.filled(10, 20)];
+      expect(RampTest.exhausted(elapsed: 900, recentCadence: pedalling), isFalse);
+      expect(RampTest.exhausted(elapsed: 900, recentCadence: stopped), isTrue);
+      // Während des Einfahrens nie.
+      expect(RampTest.exhausted(elapsed: 200, recentCadence: stopped), isFalse);
+    });
+  });
+
+  group('Auswertung', () {
+    test('Schnitte, Höchstwerte und normalisierte Leistung', () {
+      final samples = [
+        for (var second = 0; second < 120; second++)
+          RideSample(
+            power: second < 60 ? 100 : 300,
+            cadence: 90,
+            heartRate: second < 60 ? 120 : 160,
+            distance: second * 10.0,
+          ),
+      ];
+      final summary = RideSummary.of(samples);
+      expect(summary.seconds, 120);
+      expect(summary.averagePower, 200);
+      expect(summary.maxPower, 300);
+      expect(summary.bestMinutePower, 300);
+      expect(summary.normalizedPower, greaterThan(summary.averagePower!));
+      expect(summary.averageHeartRate, 140);
+      expect(summary.maxHeartRate, 160);
+      expect(summary.averageCadence, 90);
+      expect(summary.kilojoules, 24);
+      expect(summary.distanceMeters, 1190);
+    });
+
+    test('Leere Fahrt', () {
+      final summary = RideSummary.of(const []);
+      expect(summary.seconds, 0);
+      expect(summary.averagePower, isNull);
+      expect(summary.normalizedPower, isNull);
+    });
+
+    test('Gekoppeltes Gerät', () {
+      const device = PairedTrainerDevice(id: 'AA:BB', name: 'D100');
+      expect(PairedTrainerDevice.fromJson(device.toJson()), device);
+      const click = PairedTrainerDevice(id: 'CC:DD', name: 'Zwift Click', zwiftKind: ZwiftDeviceKind.clickV2Right);
+      expect(PairedTrainerDevice.fromJson(click.toJson()), click);
+      expect(PairedTrainerDevice.fromJson({'id': ''}), isNull);
+    });
+  });
+}

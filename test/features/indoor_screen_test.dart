@@ -1,0 +1,201 @@
+import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/trainer/trainer_transport.dart';
+import 'package:aironludi/ui/liquid.dart';
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../app_test.dart' show app;
+import '../support/fake_heart_rate_transport.dart';
+import '../support/fake_trainer_transport.dart';
+
+/// Rolle (Entscheidung vom 13.12.2026): freie Fahrt mit Click, ERG und FTP-Rampentest.
+/// Barrierefreiheit: Tap-Flächen, Beschriftung, Kontrast, kein Überlauf.
+Future<void> _guidelines(WidgetTester tester) async {
+  expect(tester.takeException(), isNull);
+  await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(textContrastGuideline));
+}
+
+void main() {
+  late FakeTrainerTransport transport;
+
+  Future<ProviderContainer> open(WidgetTester tester, {bool season = false, bool pairController = true}) async {
+    transport = FakeTrainerTransport()
+      ..services['T1'] = {Ftms.service}
+      ..services['C1'] = {ZwiftProtocol.service};
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final root = await tester.runAsync(
+      () => app(
+        onboarded: true,
+        overrides: [
+          trainerTransportProvider.overrideWithValue(transport),
+          heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
+        ],
+      ),
+    ) as UncontrolledProviderScope;
+    final container = root.container;
+    final store = container.read(settingsStoreProvider);
+    store.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson()).ignore();
+    if (pairController) {
+      store
+          .setJson(
+            SettingsKeys.trainerController,
+            const PairedTrainerDevice(id: 'C1', name: 'Zwift Click', zwiftKind: ZwiftDeviceKind.clickV2Right).toJson(),
+          )
+          .ignore();
+    }
+    if (season) {
+      final settings = container.read(coachSettingsProvider);
+      settings.profile = settings.profile.copy()..mode = ProfileMode.season;
+    }
+    await tester.pumpWidget(root);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(LiquidTabBar)))
+        .push(MaterialPageRoute<void>(builder: (_) => const IndoorScreen()));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Future<void> second(WidgetTester tester, {int watts = 200, int cadence = 90}) async {
+    transport.links['T1']!.ride(watts: watts, cadence: cadence);
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('Freie Fahrt: Werte, schalten mit Click und Knopf, Steigung, Auswertung', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    expect(find.text('D100'), findsOneWidget);
+    expect(find.text('Verbunden'), findsWidgets);
+    expect(find.text('Diese Woche ist keine Rad-Einheit geplant.'), findsOneWidget);
+    await _guidelines(tester);
+
+    await tester.tap(find.byKey(const ValueKey('rolle:frei')));
+    await tester.pump();
+    final trainer = transport.links['T1']!;
+    await second(tester);
+    expect(find.text('Freie Fahrt'), findsOneWidget);
+    expect(find.bySemanticsLabel('Leistung: 200 W'), findsOneWidget);
+    expect(find.bySemanticsLabel('Gang 12 von 24'), findsOneWidget);
+    await _guidelines(tester);
+
+    // Click v2: „+“ drücken und loslassen.
+    trainer.writes.clear();
+    transport.links['C1']!
+      ..emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f])
+      ..emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f]);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Gang 13 von 24'), findsOneWidget);
+    // Ohne Schaltung im Trainer rechnet die App die Watt für Gang und Trittfrequenz.
+    final targets = trainer.written(Ftms.controlPoint);
+    expect(targets, isNotEmpty);
+    expect(targets.last.first, 0x05);
+
+    await tester.tap(find.byKey(const ValueKey('rolle:runter')));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Gang 12 von 24'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Schaltung'), 200);
+    await tester.tap(find.text('Schaltung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Über die Steigung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Über die Steigung'), findsOneWidget);
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+
+    for (var index = 0; index < 60; index++) {
+      await second(tester);
+    }
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:ende')), 200);
+    await tester.tap(find.byKey(const ValueKey('rolle:ende')));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Ø Leistung: 200 W'), findsOneWidget);
+    expect(find.bySemanticsLabel('Beste Minute: 200 W'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:fertig')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rolle:frei')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('FTP-Test: Rampe im ERG, Ergebnis übernehmen (Saisonplan)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester, season: true, pairController: false);
+    final before = container.read(coachSettingsProvider).season.ftpWatts;
+    await tester.tap(find.byKey(const ValueKey('rolle:ftp')));
+    await tester.pump();
+    final trainer = transport.links['T1']!;
+    await second(tester, watts: 120);
+    expect(find.text('FTP-Test'), findsOneWidget);
+    expect(find.text('Einfahren'), findsOneWidget);
+    expect(trainer.written(Ftms.controlPoint).last.first, 0x05, reason: 'ERG');
+
+    // Nach dem Einfahren eine Minute 300 W, dann aufhören zu treten: der Test endet von selbst.
+    for (var index = 1; index < RampTest.warmupSeconds; index++) {
+      await second(tester, watts: 150);
+    }
+    for (var index = 0; index < 60; index++) {
+      await second(tester, watts: 300);
+    }
+    for (var index = 0; index < 12; index++) {
+      await second(tester, watts: 0, cadence: 0);
+    }
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Deine FTP: 225 W'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:ftp-uebernehmen')));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).season.ftpWatts, 225);
+    expect(before, isNot(225));
+    expect(
+      container.read(coachSettingsProvider).tests.any((test) => test.kind == TestKind.ftp && test.value == 225),
+      isTrue,
+    );
+    expect(find.textContaining('Übernommen'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Ohne gekoppelten Trainer: koppeln statt fahren', (tester) async {
+    transport = FakeTrainerTransport();
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final root = await tester.runAsync(
+      () => app(onboarded: true, overrides: [trainerTransportProvider.overrideWithValue(transport)]),
+    ) as UncontrolledProviderScope;
+    final settings = root.container.read(coachSettingsProvider);
+    settings.profile = settings.profile.copy()..sports = [...settings.profile.sports, TrainingSport.bike];
+    await tester.pumpWidget(root);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrainingScreen), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Rolle'), 200);
+    await tester.tap(find.text('Rolle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Koppel deinen Smart-Trainer, um zu fahren.'), findsOneWidget);
+    final free = tester.widget<ListTile>(
+      find.descendant(of: find.byKey(const ValueKey('rolle:frei')), matching: find.byType(ListTile)),
+    );
+    expect(free.enabled, isFalse);
+
+    await tester.tap(find.text('Trainer koppeln'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geräte der Rolle'), findsOneWidget);
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    transport.found(FoundTrainerDevice(id: 'T9', name: 'D100', rssi: -50, services: {fullBleUuid(Ftms.service)}));
+    await tester.pump();
+    expect(find.text('Trainer · Empfang gut'), findsOneWidget);
+    await tester.tap(find.text('D100'));
+    await tester.pumpAndSettle();
+    expect(transport.connectedIds, ['T9']);
+    expect(find.textContaining('Verbunden'), findsWidgets);
+  });
+}
