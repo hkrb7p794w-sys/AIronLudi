@@ -41,18 +41,22 @@ abstract final class CyclingPhysics {
   static const gravity = 9.81;
 
   /// Fahrwiderstand in Newton bei [speed] (m/s) und Steigung [grade] (Anteil: 0,05 = 5 %); bergab negativ.
-  static double resistance(double speed, double grade, RideSetup setup) {
+  /// [headwind] ist der Gegenwind in Fahrerhöhe (m/s, Rückenwind negativ): Der Luftwiderstand hängt von der
+  /// Anströmung ab, nicht vom Tempo allein.
+  static double resistance(double speed, double grade, RideSetup setup, {double headwind = 0}) {
     final angle = math.atan(grade);
-    return setup.totalKg * gravity * (math.sin(angle) + setup.crr * math.cos(angle)) + setup.cw * speed * speed;
+    final air = speed + headwind;
+    return setup.totalKg * gravity * (math.sin(angle) + setup.crr * math.cos(angle)) + setup.cw * air * air.abs();
   }
 
   /// Leistung an den Pedalen, um [speed] zu halten (nie unter 0).
-  static double power(double speed, double grade, RideSetup setup) =>
-      math.max(0, resistance(speed, grade, setup) * speed / (1 - setup.drivetrainLoss));
+  static double power(double speed, double grade, RideSetup setup, {double headwind = 0}) =>
+      math.max(0, resistance(speed, grade, setup, headwind: headwind) * speed / (1 - setup.drivetrainLoss));
 
   /// Tempo (m/s), bei dem [watts] den Widerstand genau ausgleichen.
-  static double steadySpeed(double watts, double grade, RideSetup setup) {
-    double excess(double speed) => resistance(speed, grade, setup) * speed / (1 - setup.drivetrainLoss) - watts;
+  static double steadySpeed(double watts, double grade, RideSetup setup, {double headwind = 0}) {
+    double excess(double speed) =>
+        resistance(speed, grade, setup, headwind: headwind) * speed / (1 - setup.drivetrainLoss) - watts;
     var low = 0.0;
     var high = 40.0;
     if (excess(high) < 0) return high;
@@ -74,6 +78,7 @@ abstract final class CyclingPhysics {
     required double grade,
     required double seconds,
     required RideSetup setup,
+    double headwind = 0,
   }) {
     // Masse plus etwa 1,5 kg für die drehenden Laufräder.
     final mass = setup.totalKg + 1.5;
@@ -83,7 +88,7 @@ abstract final class CyclingPhysics {
     for (var index = 0; index < steps; index++) {
       // Unter 1 m/s würde die Antriebskraft (Leistung ÷ Tempo) unendlich; dort genügt die Kraft bei 1 m/s.
       final drive = watts * (1 - setup.drivetrainLoss) / math.max(current, 1);
-      final acceleration = (drive - resistance(current, grade, setup)) / mass;
+      final acceleration = (drive - resistance(current, grade, setup, headwind: headwind)) / mass;
       current = math.max(0, current + acceleration * dt);
     }
     return current;
@@ -153,38 +158,50 @@ final class SetTargetPower extends TrainerCommand {
   String toString() => 'SetTargetPower($watts)';
 }
 
-/// SIM über FTMS: Steigung (Roll- und Luftwiderstand aus dem [RideSetup]).
+/// SIM über FTMS: Steigung und Gegenwind (Roll- und Luftwiderstand aus dem [RideSetup]).
 final class SetSimulation extends TrainerCommand {
-  const SetSimulation(this.gradePercent);
+  const SetSimulation(this.gradePercent, {this.windSpeed = 0});
 
   final double gradePercent;
 
-  @override
-  bool operator ==(Object other) => other is SetSimulation && other.gradePercent == gradePercent;
+  /// Gegenwind in m/s (Rückenwind negativ); FTMS und Zwift rechnen ihn in den Luftwiderstand ein.
+  final double windSpeed;
 
   @override
-  int get hashCode => gradePercent.hashCode;
+  bool operator ==(Object other) =>
+      other is SetSimulation && other.gradePercent == gradePercent && other.windSpeed == windSpeed;
 
   @override
-  String toString() => 'SetSimulation($gradePercent)';
+  int get hashCode => Object.hash(gradePercent, windSpeed);
+
+  @override
+  String toString() => windSpeed == 0 ? 'SetSimulation($gradePercent)' : 'SetSimulation($gradePercent, $windSpeed m/s)';
 }
 
 /// Gangschaltung im Trainer: Übersetzung und Steigung.
 final class SetTrainerGear extends TrainerCommand {
-  const SetTrainerGear({required this.ratio, required this.gradePercent});
+  const SetTrainerGear({required this.ratio, required this.gradePercent, this.windSpeed = 0});
 
   final double ratio;
   final double gradePercent;
 
+  /// Gegenwind in m/s (Rückenwind negativ).
+  final double windSpeed;
+
   @override
   bool operator ==(Object other) =>
-      other is SetTrainerGear && other.ratio == ratio && other.gradePercent == gradePercent;
+      other is SetTrainerGear &&
+      other.ratio == ratio &&
+      other.gradePercent == gradePercent &&
+      other.windSpeed == windSpeed;
 
   @override
-  int get hashCode => Object.hash(ratio, gradePercent);
+  int get hashCode => Object.hash(ratio, gradePercent, windSpeed);
 
   @override
-  String toString() => 'SetTrainerGear($ratio, $gradePercent)';
+  String toString() => windSpeed == 0
+      ? 'SetTrainerGear($ratio, $gradePercent)'
+      : 'SetTrainerGear($ratio, $gradePercent, $windSpeed m/s)';
 }
 
 /// Regeln des virtuellen Schaltens.
@@ -198,31 +215,35 @@ abstract final class VirtualShifting {
   /// Höchstleistung, die die App im Modus [ShiftingMode.simulated] vorgibt.
   static const maxWatts = 1200;
 
-  /// Was der Trainer bei Gang [gear], Steigung [gradePercent] und Trittfrequenz [cadence] bekommt.
+  /// Was der Trainer bei Gang [gear], Steigung [gradePercent], Trittfrequenz [cadence] und Gegenwind [headwind]
+  /// (m/s in Fahrerhöhe, auf 0,5 m/s gerundet) bekommt. Im Modus [ShiftingMode.simulated] rechnet die App Steigung und
+  /// Wind selbst ein – ohne die Steigungsgrenze des Trainers (der D100 schafft im SIM-Modus etwa 6 %).
   static TrainerCommand command({
     required ShiftingMode mode,
     required int gear,
     required double gradePercent,
     required double? cadence,
     required RideSetup setup,
+    double headwind = 0,
   }) {
+    final wind = (headwind * 2).round() / 2;
     switch (mode) {
       case ShiftingMode.trainer:
-        return SetTrainerGear(ratio: VirtualGears.ratio(gear), gradePercent: gradePercent);
+        return SetTrainerGear(ratio: VirtualGears.ratio(gear), gradePercent: gradePercent, windSpeed: wind);
       case ShiftingMode.simulated:
-        if (cadence == null || cadence < minCadence) return _byGrade(gear, gradePercent);
+        if (cadence == null || cadence < minCadence) return _byGrade(gear, gradePercent, wind);
         final speed = VirtualGears.speed(cadence, gear);
-        final watts = CyclingPhysics.power(speed, gradePercent / 100, setup).round();
+        final watts = CyclingPhysics.power(speed, gradePercent / 100, setup, headwind: wind).round();
         return SetTargetPower(watts.clamp(0, maxWatts));
       case ShiftingMode.grade:
-        return _byGrade(gear, gradePercent);
+        return _byGrade(gear, gradePercent, wind);
     }
   }
 
-  static SetSimulation _byGrade(int gear, double gradePercent) {
+  static SetSimulation _byGrade(int gear, double gradePercent, double wind) {
     final offset = (VirtualGears.clamp(gear) - VirtualGears.startGear) * gradePerGear;
     final grade = (gradePercent + offset).clamp(-10.0, 20.0);
-    return SetSimulation((grade * 10).round() / 10);
+    return SetSimulation((grade * 10).round() / 10, windSpeed: wind);
   }
 
   /// Glättet die berechnete Leistung, damit der Trainer nicht jedem Pedaltritt nachregelt: halber Weg zum neuen Wert,

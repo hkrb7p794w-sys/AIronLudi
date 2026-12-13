@@ -14,6 +14,7 @@ import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
+import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
 import 'trainer_devices_screen.dart';
@@ -207,9 +208,9 @@ class _StartView extends ConsumerWidget {
               caption: 'Eigene GPX-Strecken, Ironman und Challenge',
               enabled: true,
               onTap: () async {
-                final route = await Navigator.of(context)
-                    .push<IndoorRoute>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
-                if (route != null) ride.start(kind: RideKind.route, route: route);
+                final choice = await Navigator.of(context)
+                    .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
+                if (choice != null) ride.start(kind: RideKind.route, route: choice.route, wind: choice.wind);
               },
             ),
             _StartRow(
@@ -589,7 +590,12 @@ class _StepButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = FilledButton.styleFrom(minimumSize: const Size(64, 56));
+    // Wenig Innenabstand und eine Zeile: „Leichter“/„Schwerer“ sollen nie mitten im Wort umbrechen; bei großer Schrift
+    // wird der Text eher etwas kleiner.
+    final size = FilledButton.styleFrom(
+      minimumSize: const Size(64, 56),
+      padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.s),
+    );
     return Row(
       children: [
         Expanded(
@@ -598,7 +604,7 @@ class _StepButtons extends StatelessWidget {
             style: tonalButtonStyle(context, size),
             onPressed: onDown,
             icon: const Icon(Icons.remove),
-            label: Text(downLabel),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(downLabel, maxLines: 1)),
           ),
         ),
         if (center case final center?)
@@ -614,7 +620,7 @@ class _StepButtons extends StatelessWidget {
             style: tonalButtonStyle(context, size),
             onPressed: onUp,
             icon: const Icon(Icons.add),
-            label: Text(upLabel),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(upLabel, maxLines: 1)),
           ),
         ),
       ],

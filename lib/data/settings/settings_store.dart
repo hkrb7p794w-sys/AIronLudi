@@ -126,6 +126,13 @@ abstract final class SettingsKeys {
 
   /// Glättung der Höhen auf Strecken der Rolle (0–5, `RouteSmoothing`).
   static const trainerSmoothing = 'trainer.smoothing';
+
+  /// Steigungsgefühl der Rolle auf Strecken (50–150 %).
+  static const trainerGradeFeel = 'trainer.gradeFeel';
+
+  /// Wind auf Strecken der Rolle (`WindSetting`).
+  static const trainerWind = 'trainer.wind';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

@@ -10,6 +10,18 @@ import 'package:path/path.dart' as p;
 
 import '../http/http_transport.dart';
 
+/// Woher die Höhen einer gespeicherten Strecke kommen.
+enum RouteHeights {
+  /// Aus der Datei (GPS oder Veranstalter).
+  file,
+
+  /// Aus dem Geländemodell (Höhendienst des Routenplaners).
+  terrain,
+
+  /// Keine: Die Strecke ist flach, bis die Höhen aus dem Geländemodell da sind.
+  none,
+}
+
 /// Eine gespeicherte Strecke (Eintrag im Verzeichnis, ohne Punkte).
 final class SavedIndoorRoute {
   const SavedIndoorRoute({
@@ -20,6 +32,7 @@ final class SavedIndoorRoute {
     required this.isLoop,
     required this.added,
     this.courseId,
+    this.heights = RouteHeights.file,
   });
 
   /// Kennung aus den Koordinaten (`IndoorRoute.hash`); zugleich Dateiname.
@@ -36,6 +49,18 @@ final class SavedIndoorRoute {
 
   /// Rennstrecke aus `RaceCourses`, falls daher.
   final String? courseId;
+  final RouteHeights heights;
+
+  SavedIndoorRoute copyWith({double? elevationGain, RouteHeights? heights}) => SavedIndoorRoute(
+    id: id,
+    title: title,
+    length: length,
+    elevationGain: elevationGain ?? this.elevationGain,
+    isLoop: isLoop,
+    added: added,
+    courseId: courseId,
+    heights: heights ?? this.heights,
+  );
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -45,6 +70,7 @@ final class SavedIndoorRoute {
     'loop': isLoop,
     'added': added.toUtc().toIso8601String(),
     if (courseId != null) 'course': courseId,
+    if (heights != RouteHeights.file) 'heights': heights.name,
   };
 
   static SavedIndoorRoute? fromJson(Object? json) {
@@ -61,6 +87,7 @@ final class SavedIndoorRoute {
       isLoop: json['loop'] == true,
       added: DateTime.tryParse(json['added'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       courseId: json['course'] as String?,
+      heights: RouteHeights.values.asNameMap()[json['heights']] ?? RouteHeights.file,
     );
   }
 }
@@ -111,31 +138,88 @@ class IndoorRouteStore {
   }
 
   /// Liest GPX oder ZIP (erste GPX-Datei darin) und speichert die Strecke; dieselbe Strecke wird ersetzt. Wirft
-  /// [GpxFormatException], wenn die Datei keine Strecke enthält.
-  Future<SavedIndoorRoute> import(Uint8List bytes, {required String fileName, String? courseId, DateTime? now}) async {
+  /// [GpxFormatException], wenn die Datei keine Strecke enthält. Fehlen die Höhen ([RouteHeights.none]), holt
+  /// [fillHeights] sie aus dem Geländemodell.
+  Future<SavedIndoorRoute> import(
+    Uint8List bytes, {
+    required String fileName,
+    String? courseId,
+    RouteHeights? heights,
+    DateTime? now,
+  }) async {
     final text = gpxText(bytes);
     final fallback = titleFromFileName(fileName);
-    final route = await Isolate.run(() => IndoorRoute.fromGpx(text, fallbackTitle: fallback));
+    final (route, flat) = await Isolate.run(() {
+      final track = GpxReader.parse(text);
+      final route = IndoorRoute.fromPoints(track.points, title: track.name ?? fallback, description: track.description);
+      return (route, RouteTerrain.needsTerrain(track.points));
+    });
     final course = RaceCourses.byId(courseId);
     final saved = SavedIndoorRoute(
       id: route.hash,
       title: course == null ? route.title : '${course.name} (${course.distanceClass})',
       length: route.length,
-      elevationGain: route.elevationGain,
+      elevationGain: flat ? 0 : route.elevationGain,
       isLoop: route.isLoop,
       added: now ?? DateTime.now(),
       courseId: courseId,
+      heights: flat ? RouteHeights.none : heights ?? RouteHeights.file,
     );
+    await _save(saved, text);
+    return saved;
+  }
+
+  /// Speichert eine Strecke aus dem Routenplaner (Punkte mit Höhen aus dem Geländemodell).
+  Future<SavedIndoorRoute> importPoints(List<GeoPoint> points, {required String title, DateTime? now}) => import(
+    utf8.encode(GpxWriter.xml(name: title, points: points)),
+    fileName: '$title.gpx',
+    heights: RouteHeights.terrain,
+    now: now,
+  );
+
+  /// Ersetzt die Höhen durch Höhen aus dem Geländemodell. [elevations] fragt den Höhendienst (höchstens
+  /// [RouteTerrain.batchSize] Punkte je Aufruf, z. B. `RoutingBackend.elevations`); [onProgress] meldet den Anteil.
+  /// Wirft [TerrainUnavailable], wenn keine Höhe kommt, und reicht Fehler des Höhendiensts weiter.
+  Future<SavedIndoorRoute> fillHeights(
+    SavedIndoorRoute saved,
+    Future<List<double?>> Function(List<GeoPoint> points) elevations, {
+    void Function(double share)? onProgress,
+  }) async {
+    final text = await (await _file(saved.id)).readAsString();
+    final (track, samples) = await Isolate.run(() {
+      final track = GpxReader.parse(text);
+      return (track, RouteTerrain.samples(track.points));
+    });
+    final batches = RouteTerrain.batches(samples);
+    final heights = <double?>[];
+    for (final (index, batch) in batches.indexed) {
+      final answer = await elevations(batch);
+      heights.addAll([for (var i = 0; i < batch.length; i++) i < answer.length ? answer[i] : null]);
+      onProgress?.call((index + 1) / batches.length);
+    }
+    final title = saved.title;
+    final (gpx, gain) = await Isolate.run(() {
+      final points = RouteTerrain.apply(track.points, samples, heights);
+      final route = IndoorRoute.fromPoints(points, title: title);
+      return (
+        GpxWriter.xml(name: track.name ?? title, description: track.description, points: points),
+        route.elevationGain,
+      );
+    });
+    final updated = saved.copyWith(elevationGain: gain, heights: RouteHeights.terrain);
+    await _save(updated, gpx);
+    return updated;
+  }
+
+  Future<void> _save(SavedIndoorRoute saved, String text) async {
     final file = await _file(saved.id);
     await file.parent.create(recursive: true);
     await file.writeAsString(text, flush: true);
-    final routes = [
+    await _writeIndex([
       saved,
       for (final route in await list())
         if (route.id != saved.id) route,
-    ];
-    await _writeIndex(routes);
-    return saved;
+    ]);
   }
 
   /// Lädt die Datei einer Rennstrecke direkt beim Veranstalter und importiert sie.

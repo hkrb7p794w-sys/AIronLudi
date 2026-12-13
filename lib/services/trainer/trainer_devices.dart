@@ -220,18 +220,18 @@ class TrainerDevices extends ChangeNotifier {
       switch (command) {
         case SetTargetPower(:final watts):
           await _ftms(link, Ftms.targetPower(watts));
-        case SetSimulation(:final gradePercent):
-          await _ftms(link, Ftms.simulation(gradePercent: gradePercent));
-        case SetTrainerGear(:final ratio, :final gradePercent):
+        case SetSimulation(:final gradePercent, :final windSpeed):
+          await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
+        case SetTrainerGear(:final ratio, :final gradePercent, :final windSpeed):
           if (!_hubActive) {
-            await _ftms(link, Ftms.simulation(gradePercent: gradePercent));
+            await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
             return;
           }
           if (!_weightsSent) {
             await _zwift(link, ZwiftProtocol.weights(riderKg: _riderKg));
             _weightsSent = true;
           }
-          await _zwift(link, ZwiftProtocol.simulation(gradePercent: gradePercent));
+          await _zwift(link, ZwiftProtocol.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
           await _zwift(link, ZwiftProtocol.gearRatio(ratio));
       }
     } catch (error) {

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:aironludi/data/settings/settings_store.dart';
@@ -10,6 +9,8 @@ import 'package:aironludi/features/indoor/indoor_routes_screen.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/route_weather_service.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/indoor_route_store.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
+import '../support/memory_indoor_route_store.dart';
 
 /// GPX nach Norden, je 0,001° (≈ 111 m).
 Uint8List _gpx(String name, List<double> elevations, {double lat = 50}) => Uint8List.fromList(
@@ -30,48 +32,46 @@ Uint8List _gpx(String name, List<double> elevations, {double lat = 50}) => Uint8
   ),
 );
 
-/// Strecken im Speicher statt in Dateien (Datei-Ein-/Ausgabe läuft in Widget-Tests nicht von selbst weiter).
-class _MemoryRouteStore extends IndoorRouteStore {
-  _MemoryRouteStore() : super(() async => Directory.systemTemp);
-
-  final routes = <SavedIndoorRoute, IndoorRoute>{};
-  final downloads = <String>[];
+/// Geländemodell im Test: 4 % Steigung nach Norden ab 50° Breite; mit [fail] nicht erreichbar.
+final class _Terrain implements RoutingBackend {
+  bool fail = false;
+  int calls = 0;
 
   @override
-  Future<List<SavedIndoorRoute>> list() async => routes.keys.toList().reversed.toList();
+  Future<RoutedPath> route(
+    List<GeoPoint> waypoints, {
+    required RouteDiscipline discipline,
+    required RouteVariant variant,
+    double? elevationGain,
+    double? distanceMeters,
+    Set<RoutePreference> preferences = const {},
+  }) => throw UnimplementedError();
 
   @override
-  Future<SavedIndoorRoute> import(Uint8List bytes, {required String fileName, String? courseId, DateTime? now}) async {
-    final route = IndoorRoute.fromGpx(IndoorRouteStore.gpxText(bytes), fallbackTitle: fileName);
-    final course = RaceCourses.byId(courseId);
-    final saved = SavedIndoorRoute(
-      id: route.hash,
-      title: course == null ? route.title : '${course.name} (${course.distanceClass})',
-      length: route.length,
-      elevationGain: route.elevationGain,
-      isLoop: route.isLoop,
-      added: DateTime(2026, 12, 13),
-      courseId: courseId,
-    );
-    routes
-      ..removeWhere((old, _) => old.id == saved.id)
-      ..[saved] = route;
-    return saved;
+  Future<List<double?>> elevations(List<GeoPoint> points) async {
+    calls++;
+    if (fail) throw const RoutingUnavailable('Kein Netz');
+    return [for (final point in points) 100 + (point.latitude - 50) * 111195 * 0.04];
   }
-
-  @override
-  Future<SavedIndoorRoute> download(RaceCourse course, {DateTime? now}) async {
-    downloads.add(course.id);
-    return import(_gpx('Roth', [350, 360, 355], lat: 49.2), fileName: 'roth.gpx', courseId: course.id);
-  }
-
-  @override
-  Future<IndoorRoute> load(SavedIndoorRoute saved, {int smoothing = RouteSmoothing.defaultLevel}) async =>
-      routes[saved]!.withSmoothing(smoothing);
-
-  @override
-  Future<void> delete(String id) async => routes.removeWhere((saved, _) => saved.id == id);
 }
+
+/// Wind den ganzen Tag 20 km/h aus Süden.
+final class _Weather implements WeatherSource {
+  @override
+  Future<List<WeatherHour>> forecast(GeoPoint point, CalendarDay day) async => [
+    for (var hour = 0; hour < 24; hour++)
+      WeatherHour(time: DateTime(day.year, day.month, day.day, hour), temperature: 8, windSpeed: 20, windFrom: 180),
+  ];
+}
+
+/// GPX nach Norden ohne Höhen.
+Uint8List _flat(String name, int count) => Uint8List.fromList(
+  utf8.encode(
+    '<gpx><trk><name>$name</name><trkseg>'
+    '${[for (var i = 0; i < count; i++) '<trkpt lat="${50 + i * 0.001}" lon="8"/>'].join()}'
+    '</trkseg></trk></gpx>',
+  ),
+);
 
 Future<void> _guidelines(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
@@ -82,13 +82,15 @@ Future<void> _guidelines(WidgetTester tester) async {
 
 void main() {
   late FakeTrainerTransport transport;
-  late _MemoryRouteStore store;
+  late MemoryIndoorRouteStore store;
+  late _Terrain terrain;
 
   setUp(() => OsmTiles.cacheDisabled = true);
 
   Future<ProviderContainer> open(WidgetTester tester, {Widget screen = const IndoorScreen()}) async {
     transport = FakeTrainerTransport()..services['T1'] = {Ftms.service};
-    store = _MemoryRouteStore();
+    store = MemoryIndoorRouteStore()..downloadFile = (_) => _gpx('Roth', [350, 360, 355], lat: 49.2);
+    terrain = _Terrain();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -99,6 +101,8 @@ void main() {
           trainerTransportProvider.overrideWithValue(transport),
           heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
           indoorRouteStoreProvider.overrideWithValue(store),
+          routingBackendProvider.overrideWithValue(terrain),
+          weatherSourceProvider.overrideWithValue(_Weather()),
         ],
       ),
     ) as UncontrolledProviderScope;
@@ -133,7 +137,8 @@ void main() {
     expect(find.text('Steilste Stelle'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Höhenprofil')), findsOneWidget);
     await _guidelines(tester);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:losfahren')), 200);
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:glaettung')));
+    await tester.pumpAndSettle();
     // Glättung aus: die Höhen wie in der Datei; gemerkt für das nächste Mal.
     final slider = tester.widget<Slider>(find.byKey(const ValueKey('rolle:glaettung')));
     slider.onChanged!(0);
@@ -141,6 +146,7 @@ void main() {
     expect(find.text('Aus: Höhen wie in der Datei.'), findsOneWidget);
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerSmoothing), 0);
 
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:losfahren')), 200);
     await tester.tap(find.byKey(const ValueKey('rolle:losfahren')));
     await tester.pumpAndSettle();
     expect(find.text('Hausrunde'), findsOneWidget, reason: 'Titel der Fahrt');
@@ -192,6 +198,8 @@ void main() {
     // Hinweis ausblenden lassen (liegt sonst über dem Knopf unten).
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Seerunde'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Seerunde'));
@@ -206,5 +214,116 @@ void main() {
     expect(find.text('Seerunde'), findsNothing);
     expect(store.routes.keys.map((saved) => saved.courseId), ['challenge-roth']);
     semantics.dispose();
+  });
+
+  testWidgets('Strecke ohne Höhen: Geländemodell, Wind und Steigungsgefühl gehen an den Trainer', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    // ≈ 2,2 km nach Norden ohne Höhen.
+    final flat = await store.import(_flat('Polder', 21), fileName: 'polder.gpx');
+    expect(flat.heights, RouteHeights.none);
+
+    await tester.tap(find.byKey(const ValueKey('rolle:strecken')));
+    await tester.pumpAndSettle();
+    expect(find.text('Polder'), findsOneWidget);
+    await tester.tap(find.text('Polder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Höhen aus dem Geländemodell laden'), findsOneWidget);
+    expect(find.text('Die Datei hat keine Höhen – ohne sie ist die Strecke flach.'), findsOneWidget);
+
+    // Geländemodell nicht erreichbar: Fehler mit „Erneut versuchen“.
+    terrain.fail = true;
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:hoehen')));
+    await tester.tap(find.byKey(const ValueKey('rolle:hoehen')));
+    await tester.pumpAndSettle();
+    expect(find.text('Höhen nicht geladen'), findsOneWidget);
+    await _guidelines(tester);
+    terrain.fail = false;
+    await tester.tap(find.text('Erneut versuchen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Höhen nicht geladen'), findsNothing);
+    expect(find.text('Höhen kommen aus dem Geländemodell.'), findsOneWidget);
+    expect(store.routes.keys.single.heights, RouteHeights.terrain);
+    expect(store.routes.keys.single.elevationGain, closeTo(89, 1));
+
+    // Wind aus dem Wetter am Start.
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:wind')));
+    await tester.tap(find.byKey(const ValueKey('rolle:wind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wetter am Start').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Heute um diese Uhrzeit am Start: 20 km/h aus Süd.'), findsOneWidget);
+
+    // Selbst einstellen: 40 km/h aus Nord – die Strecke führt nach Norden, also voll von vorn.
+    await tester.tap(find.byKey(const ValueKey('rolle:wind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selbst einstellen').last);
+    await tester.pumpAndSettle();
+    tester.widget<Slider>(find.byKey(const ValueKey('rolle:windstaerke'))).onChanged!(40);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:windrichtung')));
+    await tester.tap(find.byKey(const ValueKey('rolle:windrichtung')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('aus Nord').last);
+    await tester.pumpAndSettle();
+    expect(find.text('40 km/h aus Nord. Gegenwind bremst, Rückenwind schiebt.'), findsOneWidget);
+    expect(
+      WindSetting.fromJson(container.read(settingsStoreProvider).json(SettingsKeys.trainerWind)),
+      const WindSetting(mode: WindMode.manual, manual: RideWind(speedKmh: 40, fromDegrees: 0)),
+    );
+
+    // Steigungsgefühl 150 %: Anstiege steiler, gemerkt.
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:steigungsgefuehl')));
+    tester.widget<Slider>(find.byKey(const ValueKey('rolle:steigungsgefuehl'))).onChanged!(150);
+    await tester.pumpAndSettle();
+    expect(find.text('Steigungsgefühl: 150 %'), findsOneWidget);
+    expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerGradeFeel), 150);
+    await _guidelines(tester);
+
+    final link = transport.links['T1']!;
+    await tester.ensureVisible(find.byKey(const ValueKey('rolle:losfahren')));
+    await tester.tap(find.byKey(const ValueKey('rolle:losfahren')));
+    await tester.pumpAndSettle();
+    final ride = container.read(indoorRideProvider);
+    expect(ride.wind, const RideWind(speedKmh: 40, fromDegrees: 0));
+    // 40 km/h in 10 m Höhe → 20 km/h in Fahrerhöhe ≈ 5,6 m/s.
+    expect(ride.headwind, closeTo(5.56, 0.01));
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Steigung 4 Prozent\. Noch 2,2 km · Gegenwind 20 km/h · Steigungsgefühl 150 %$')),
+      findsOneWidget,
+    );
+    await _guidelines(tester);
+
+    // Ohne Trittfrequenz: SIM mit 4 % × 1,5 = 6 % und 5,5 m/s Gegenwind.
+    final command = link.written(Ftms.controlPoint).lastWhere((bytes) => bytes.first == 0x11);
+    expect(command.sublist(1, 3), [5500 & 0xff, 5500 >> 8]);
+    expect((command[3] | command[4] << 8) / 100, closeTo(6, 0.3));
+    ride.setGradeFeel(100);
+    await tester.pump();
+    final normal = link.written(Ftms.controlPoint).lastWhere((bytes) => bytes.first == 0x11);
+    expect((normal[3] | normal[4] << 8) / 100, closeTo(4, 0.2));
+    expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerGradeFeel), 100);
+    ride.finish();
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('Datei ohne Höhen: beim Laden gleich aus dem Geländemodell, sonst flach mit Hinweis', (tester) async {
+    var file = (name: 'polder.gpx', bytes: _flat('Polder', 12));
+    await open(tester, screen: IndoorRoutesScreen(pickFile: () async => file));
+    await tester.tap(find.byKey(const ValueKey('rolle:strecke-laden')));
+    await tester.pumpAndSettle();
+    expect(find.text('„Polder“ gespeichert, Höhen aus dem Geländemodell'), findsOneWidget);
+    expect(store.routes.keys.single.heights, RouteHeights.terrain);
+    expect(terrain.calls, 1);
+
+    terrain.fail = true;
+    file = (name: 'deich.gpx', bytes: _flat('Deich', 30));
+    await tester.tap(find.byKey(const ValueKey('rolle:strecke-laden')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('„Deich“ gespeichert, aber ohne Höhen'), findsOneWidget);
+    expect(store.routes.keys.map((saved) => saved.heights), containsAll([RouteHeights.terrain, RouteHeights.none]));
+    // In der Liste steht, dass die Höhen fehlen (0 hm ist kein Messwert).
+    expect(find.textContaining(RegExp(r'km · 0 hm · ohne Höhen$')), findsOneWidget);
   });
 }

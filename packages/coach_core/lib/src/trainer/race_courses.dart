@@ -57,7 +57,37 @@ final class RaceCourse {
 }
 
 abstract final class RaceCourses {
+  /// Zuerst die Rennen, die der Nutzer am 13.12.2026 als erste wollte; danach weitere.
+  static const featured = {
+    'ironman-kona',
+    'ironman-frankfurt',
+    'ironman-703-duisburg',
+    'challenge-roth',
+    'challenge-almere-middle',
+  };
+
   static const all = <RaceCourse>[
+    RaceCourse(
+      id: 'ironman-kona',
+      name: 'Ironman World Championship Kona',
+      series: RaceSeries.ironman,
+      distanceClass: 'Langdistanz',
+      searchQuery: 'IRONMAN World Championship Kona Bike Course GPX ironman.com',
+    ),
+    RaceCourse(
+      id: 'ironman-frankfurt',
+      name: 'Ironman Frankfurt',
+      series: RaceSeries.ironman,
+      distanceClass: 'Langdistanz',
+      searchQuery: 'IRONMAN Frankfurt Bike Course GPX ironman.com',
+    ),
+    RaceCourse(
+      id: 'ironman-703-duisburg',
+      name: 'Ironman 70.3 Duisburg',
+      series: RaceSeries.ironman,
+      distanceClass: 'Mitteldistanz',
+      searchQuery: 'IRONMAN 70.3 Duisburg Bike Course GPX ironman.com',
+    ),
     RaceCourse(
       id: 'challenge-roth',
       name: 'Challenge Roth',
@@ -68,15 +98,6 @@ abstract final class RaceCourses {
           'https://www.challenge-roth.com/files/downloads/Streckeninfo/DATEV%20Challenge%20Roth%20Bike%20Course.zip',
     ),
     RaceCourse(
-      id: 'challenge-almere',
-      name: 'Challenge Almere-Amsterdam',
-      series: RaceSeries.challenge,
-      distanceClass: 'Langdistanz',
-      page: 'https://afstandmeten.nl/index.php?id=4184461',
-      note: 'Die Datei gibt der Veranstalter erst am Renntag frei; bis dahin die Trainingsrunde.',
-      trainingLap: 'https://afstandmeten.nl/index.php?id=4186166',
-    ),
-    RaceCourse(
       id: 'challenge-almere-middle',
       name: 'Challenge Almere-Amsterdam',
       series: RaceSeries.challenge,
@@ -85,11 +106,13 @@ abstract final class RaceCourses {
       note: 'Die Datei gibt der Veranstalter erst am Renntag frei.',
     ),
     RaceCourse(
-      id: 'ironman-frankfurt',
-      name: 'Ironman Frankfurt',
-      series: RaceSeries.ironman,
+      id: 'challenge-almere',
+      name: 'Challenge Almere-Amsterdam',
+      series: RaceSeries.challenge,
       distanceClass: 'Langdistanz',
-      searchQuery: 'IRONMAN Frankfurt Bike Course GPX ironman.com',
+      page: 'https://afstandmeten.nl/index.php?id=4184461',
+      note: 'Die Datei gibt der Veranstalter erst am Renntag frei; bis dahin die Trainingsrunde.',
+      trainingLap: 'https://afstandmeten.nl/index.php?id=4186166',
     ),
     RaceCourse(
       id: 'ironman-hamburg',
@@ -111,20 +134,6 @@ abstract final class RaceCourses {
       series: RaceSeries.ironman,
       distanceClass: 'Langdistanz',
       searchQuery: 'IRONMAN Lanzarote Bike Course GPX ironman.com',
-    ),
-    RaceCourse(
-      id: 'ironman-kona',
-      name: 'Ironman World Championship Kona',
-      series: RaceSeries.ironman,
-      distanceClass: 'Langdistanz',
-      searchQuery: 'IRONMAN World Championship Kona Bike Course GPX ironman.com',
-    ),
-    RaceCourse(
-      id: 'ironman-703-duisburg',
-      name: 'Ironman 70.3 Duisburg',
-      series: RaceSeries.ironman,
-      distanceClass: 'Mitteldistanz',
-      searchQuery: 'IRONMAN 70.3 Duisburg Bike Course GPX ironman.com',
     ),
   ];
 

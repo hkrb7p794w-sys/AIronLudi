@@ -152,4 +152,81 @@ void main() {
     await index.writeAsString('[{"id": 1}, {"id": "a", "title": "A", "length": 10}]');
     expect([for (final route in await store.list()) route.title], ['A']);
   });
+
+  test('Datei ohne Höhen: Höhen aus dem Geländemodell, in Gruppen zu 400, Datei neu geschrieben', () async {
+    // 60 Punkte ≈ 6,6 km ohne Höhen: flach, bis das Geländemodell antwortet.
+    final flat = Uint8List.fromList(
+      utf8.encode(
+        '<gpx><trk><name>Polder</name><trkseg>'
+        '${[for (var i = 0; i < 60; i++) '<trkpt lat="${52.3 + i * 0.001}" lon="5.2"/>'].join()}'
+        '</trkseg></trk></gpx>',
+      ),
+    );
+    final saved = await store.import(flat, fileName: 'polder.gpx');
+    expect(saved.heights, RouteHeights.none);
+    expect(saved.elevationGain, 0);
+    expect((await store.list()).single.heights, RouteHeights.none);
+
+    final asked = <int>[];
+    final shares = <double>[];
+    // Geländemodell: 2 % Steigung über die ganze Strecke; Wasser (null) am Anfang.
+    final filled = await store.fillHeights(saved, (points) async {
+      asked.add(points.length);
+      return [for (final point in points) point.latitude < 52.3005 ? null : (point.latitude - 52.3) * 111195 * 0.02];
+    }, onProgress: shares.add);
+    expect(asked.fold(0, (a, b) => a + b), RouteTerrain.samples(GpxReader.parse(utf8.decode(flat)).points).length);
+    expect(asked.every((count) => count <= 400), isTrue);
+    expect(shares.last, 1);
+    expect(filled.id, saved.id);
+    expect(filled.heights, RouteHeights.terrain);
+    expect(filled.elevationGain, closeTo(saved.length * 0.02, 5));
+
+    final listed = (await store.list()).single;
+    expect(listed.heights, RouteHeights.terrain);
+    expect(listed.elevationGain, filled.elevationGain.roundToDouble());
+    final route = await store.load(listed, smoothing: 0);
+    expect(route.title, 'Polder');
+    expect(route.hasElevation, isTrue);
+    expect(route.at(3000).slope, closeTo(2, 0.2));
+  });
+
+  test('Geländemodell ohne Antwort: Fehler, Strecke bleibt flach', () async {
+    final saved = await store.import(
+      Uint8List.fromList(
+        utf8.encode('<gpx><trk><trkseg><trkpt lat="50" lon="8"/><trkpt lat="50.01" lon="8"/></trkseg></trk></gpx>'),
+      ),
+      fileName: 'flach.gpx',
+    );
+    await expectLater(
+      store.fillHeights(saved, (points) async => [for (final _ in points) null]),
+      throwsA(isA<TerrainUnavailable>()),
+    );
+    expect((await store.list()).single.heights, RouteHeights.none);
+  });
+
+  test('Route aus dem Planer: Punkte mit Höhen werden zur Strecke', () async {
+    final points = [for (var i = 0; i < 20; i++) GeoPoint(48 + i * 0.001, 11, elevation: 500 + i * 3.0)];
+    final saved = await store.importPoints(points, title: 'Ammersee & zurück', now: DateTime(2026, 12, 13));
+    expect(saved.title, 'Ammersee & zurück');
+    expect(saved.heights, RouteHeights.terrain);
+    expect(saved.elevationGain, closeTo(57, 0.5));
+    final route = await store.load(saved, smoothing: 0);
+    expect(route.title, 'Ammersee & zurück');
+    expect(route.length, closeTo(19 * 111.2, 2));
+  });
+
+  test('Verzeichnis: Herkunft der Höhen bleibt erhalten, alte Einträge gelten als Datei', () {
+    final entry = SavedIndoorRoute(
+      id: 'a',
+      title: 'A',
+      length: 1000,
+      elevationGain: 10,
+      isLoop: false,
+      added: DateTime.utc(2026, 12, 13),
+      heights: RouteHeights.terrain,
+    );
+    expect(SavedIndoorRoute.fromJson(entry.toJson())?.heights, RouteHeights.terrain);
+    expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5})?.heights, RouteHeights.file);
+    expect(entry.copyWith(heights: RouteHeights.file).toJson().containsKey('heights'), isFalse);
+  });
 }

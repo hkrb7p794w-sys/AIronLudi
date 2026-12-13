@@ -8,16 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../data/settings/settings_store.dart';
-import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
-import '../../services/trainer/trainer_devices.dart';
 import '../../ui/components.dart';
-import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
-import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
+import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 
 /// Gewählte Datei: Name und Inhalt.
@@ -34,8 +31,8 @@ Future<PickedRouteFile?> pickRouteFile() async {
   return (name: file.name, bytes: await File(path).readAsBytes());
 }
 
-/// Rolle › Strecken: eigene GPX-Strecken und Rennstrecken von Ironman und Challenge. Gibt die gewählte Strecke an die
-/// Rolle zurück (`Navigator.pop`).
+/// Rolle › Strecken: eigene GPX-Strecken und Rennstrecken von Ironman und Challenge. Gibt die gewählte Strecke mit Wind
+/// an die Rolle zurück (`Navigator.pop` mit [RouteRide]).
 class IndoorRoutesScreen extends ConsumerStatefulWidget {
   const IndoorRoutesScreen({super.key, this.pickFile = pickRouteFile});
 
@@ -62,12 +59,24 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final store = ref.read(indoorRouteStoreProvider);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final saved = await action(store);
-      if (saved != null) {
+      final picked = await action(store);
+      if (picked case var saved?) {
         ref.invalidate(indoorRoutesProvider);
+        var message = '„${saved.title}“ gespeichert';
+        if (saved.heights == RouteHeights.none) {
+          // Datei ohne Höhen: gleich aus dem Geländemodell holen, sonst wäre die Strecke flach.
+          if (mounted) setState(() => _busy = 'hoehen');
+          try {
+            saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+            ref.invalidate(indoorRoutesProvider);
+            message = '„${saved.title}“ gespeichert, Höhen aus dem Geländemodell';
+          } on Object {
+            message = '„${saved.title}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.';
+          }
+        }
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('„${saved.title}“ gespeichert')));
+          ..showSnackBar(SnackBar(content: Text(message)));
       }
     } on GpxFormatException catch (error) {
       _error = '${error.message}. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.';
@@ -103,15 +112,40 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   }
 
   Future<void> _openRoute(SavedIndoorRoute saved) async {
-    final route = await Navigator.of(context)
-        .push<IndoorRoute>(MaterialPageRoute(builder: (_) => IndoorRouteDetailScreen(saved: saved)));
-    if (route != null && mounted) Navigator.of(context).pop(route);
+    final ride = await Navigator.of(context)
+        .push<RouteRide>(MaterialPageRoute(builder: (_) => IndoorRouteDetailScreen(saved: saved)));
+    if (ride != null && mounted) Navigator.of(context).pop(ride);
   }
+
+  List<Widget> _courseRows(RaceCourse course) => [
+    ListTile(
+      key: ValueKey('rolle:rennen:${course.id}'),
+      enabled: _busy == null,
+      leading: const Icon(Icons.emoji_events_outlined),
+      title: Text(course.name),
+      subtitle: Text([course.distanceClass, ?course.note].join(' · ')),
+      trailing: _busy == course.id
+          ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(
+              course.download != null ? Icons.download : Icons.open_in_new,
+              semanticLabel: course.download != null ? 'Laden' : 'Seite öffnen',
+            ),
+      onTap: () => _course(course),
+    ),
+    if (course.trainingLap case final lap?)
+      ListTile(
+        key: ValueKey('rolle:training:${course.id}'),
+        leading: const Icon(Icons.loop),
+        title: Text('Trainingsrunde ${course.name}'),
+        trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
+        onTap: () => _open(Uri.parse(lap)),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final routes = ref.watch(indoorRoutesProvider);
-    final importing = _busy == 'import';
+    final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
       body: ListView(
@@ -140,7 +174,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                       key: ValueKey('rolle:strecke:${saved.id}'),
                       leading: const Icon(Icons.route_outlined),
                       title: Text(saved.title),
-                      subtitle: Text(routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop)),
+                      subtitle: Text(
+                        [
+                          routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+                          if (saved.heights == RouteHeights.none) 'ohne Höhen',
+                        ].join(' · '),
+                      ),
                       trailing: const DisclosureChevron(),
                       onTap: () => _openRoute(saved),
                     ),
@@ -161,207 +200,30 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                     ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.file_open_outlined),
                 title: const Text('Datei laden'),
-                subtitle: const Text('GPX oder ZIP'),
+                subtitle: Text(_busy == 'hoehen' ? 'Höhen aus dem Geländemodell …' : 'GPX oder ZIP'),
                 onTap: _import,
               ),
             ],
           ),
           FormSection(
-            header: 'Rennstrecken',
+            header: 'Deine Rennen',
+            children: [
+              for (final course in RaceCourses.all)
+                if (RaceCourses.featured.contains(course.id)) ..._courseRows(course),
+            ],
+          ),
+          FormSection(
+            header: 'Weitere Rennen',
             footer:
                 'Die Dateien kommen von den Veranstaltern. Wo es keinen direkten Download gibt, öffnet sich die Seite '
-                'mit der Radstrecke: GPX dort laden und hier unter „Datei laden“ wählen.',
+                'mit der Radstrecke: GPX dort laden und hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, '
+                'holt die App sie aus dem Geländemodell.',
             children: [
-              for (final course in RaceCourses.all) ...[
-                ListTile(
-                  key: ValueKey('rolle:rennen:${course.id}'),
-                  enabled: _busy == null,
-                  leading: const Icon(Icons.emoji_events_outlined),
-                  title: Text(course.name),
-                  subtitle: Text([course.distanceClass, ?course.note].join(' · ')),
-                  trailing: _busy == course.id
-                      ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(
-                          course.download != null ? Icons.download : Icons.open_in_new,
-                          semanticLabel: course.download != null ? 'Laden' : 'Seite öffnen',
-                        ),
-                  onTap: () => _course(course),
-                ),
-                if (course.trainingLap case final lap?)
-                  ListTile(
-                    key: ValueKey('rolle:training:${course.id}'),
-                    leading: const Icon(Icons.loop),
-                    title: Text('Trainingsrunde ${course.name}'),
-                    trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
-                    onTap: () => _open(Uri.parse(lap)),
-                  ),
-              ],
+              for (final course in RaceCourses.all)
+                if (!RaceCourses.featured.contains(course.id)) ..._courseRows(course),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Vorschau einer Strecke: Karte, Höhenprofil, Glättung; „Losfahren“ gibt sie an die Rolle zurück.
-class IndoorRouteDetailScreen extends ConsumerStatefulWidget {
-  const IndoorRouteDetailScreen({super.key, required this.saved});
-
-  final SavedIndoorRoute saved;
-
-  @override
-  ConsumerState<IndoorRouteDetailScreen> createState() => _IndoorRouteDetailScreenState();
-}
-
-class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScreen> {
-  late final SettingsStore _settings = ref.read(settingsStoreProvider);
-  late int _smoothing = (_settings.intValue(SettingsKeys.trainerSmoothing) ?? RouteSmoothing.defaultLevel).clamp(
-    0,
-    RouteSmoothing.maxLevel,
-  );
-  late Future<IndoorRoute> _route = _load();
-
-  Future<IndoorRoute> _load() => ref.read(indoorRouteStoreProvider).load(widget.saved, smoothing: _smoothing);
-
-  void _setSmoothing(int level) {
-    if (level == _smoothing) return;
-    unawaited(_settings.setInt(SettingsKeys.trainerSmoothing, level));
-    setState(() {
-      _smoothing = level;
-      _route = _load();
-    });
-  }
-
-  Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Strecke löschen?'),
-        content: Text('„${widget.saved.title}“ wird von diesem Telefon gelöscht.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
-        ],
-      ),
-    );
-    if (!(confirmed ?? false) || !mounted) return;
-    await ref.read(indoorRouteStoreProvider).delete(widget.saved.id);
-    ref.invalidate(indoorRoutesProvider);
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ready =
-        ref.watch(trainerDevicesProvider.select((devices) => devices.trainerState)) == TrainerLinkState.connected;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.saved.title)),
-      body: FutureBuilder<IndoorRoute>(
-        future: _route,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ListView(
-              children: [
-                FormSection(
-                  children: [
-                    ErrorNotice(
-                      title: 'Strecke nicht geladen',
-                      message: 'Die Datei ließ sich nicht lesen. Lösche die Strecke und lade sie neu.',
-                      onRetry: () => setState(() => _route = _load()),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          }
-          final route = snapshot.data;
-          if (route == null) return const Center(child: CircularProgressIndicator());
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32),
-            children: [
-              IndoorRouteMap(route: route),
-              const SizedBox(height: LiquidSpacing.m),
-              LiquidCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: LiquidSpacing.l,
-                      runSpacing: LiquidSpacing.s,
-                      children: [
-                        LiquidMetric(value: GermanFormat.decimal(route.length / 1000), unit: 'km', label: 'Länge'),
-                        LiquidMetric(value: '${route.elevationGain.round()}', unit: 'hm', label: 'Bergauf'),
-                        LiquidMetric(value: GermanFormat.decimal(route.steepest), unit: '%', label: 'Steilste Stelle'),
-                      ],
-                    ),
-                    const SizedBox(height: LiquidSpacing.m),
-                    IndoorElevationProfile(route: route),
-                    if (route.isLoop) ...[
-                      const SizedBox(height: LiquidSpacing.s),
-                      Text(
-                        'Rundkurs: nach dem Ziel geht es in die nächste Runde.',
-                        style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (route.hasElevation) ...[
-                const SizedBox(height: LiquidSpacing.m),
-                LiquidCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Höhen glätten', style: AppText.headline(context)),
-                      Text(
-                        _smoothing == 0
-                            ? 'Aus: Höhen wie in der Datei.'
-                            : 'Stufe $_smoothing von ${RouteSmoothing.maxLevel}: GPS-Zacken werden ausgeglichen, '
-                                  'die Steigung fühlt sich ruhiger an.',
-                        style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-                      ),
-                      Slider(
-                        key: const ValueKey('rolle:glaettung'),
-                        max: RouteSmoothing.maxLevel.toDouble(),
-                        divisions: RouteSmoothing.maxLevel,
-                        value: _smoothing.toDouble(),
-                        label: _smoothing == 0 ? 'Aus' : '$_smoothing',
-                        semanticFormatterCallback: (value) =>
-                            value == 0 ? 'Glättung aus' : 'Glättung Stufe ${value.round()}',
-                        onChanged: (value) => _setSmoothing(value.round()),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: LiquidSpacing.l),
-              FilledButton.icon(
-                key: const ValueKey('rolle:losfahren'),
-                onPressed: ready ? () => Navigator.of(context).pop(route) : null,
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Losfahren'),
-              ),
-              if (!ready)
-                Padding(
-                  padding: const EdgeInsets.only(top: LiquidSpacing.s),
-                  child: Text(
-                    'Verbinde zuerst den Trainer.',
-                    style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              const SizedBox(height: LiquidSpacing.s),
-              TextButton.icon(
-                key: const ValueKey('rolle:strecke-loeschen'),
-                onPressed: _delete,
-                style: TextButton.styleFrom(foregroundColor: AppColors.of(context).alert),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Strecke löschen'),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

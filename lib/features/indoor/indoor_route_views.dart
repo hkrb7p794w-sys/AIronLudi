@@ -225,7 +225,15 @@ class IndoorElevationProfile extends StatelessWidget {
   }
 }
 
-/// Während der Fahrt auf einer Strecke: Steigung, Rest, Höhenprofil und Karte.
+/// Wind an der aktuellen Stelle („Gegenwind 12 km/h“); `null` ohne Wind.
+String? windLabel(RideWind wind, double headwind) {
+  if (wind.isCalm) return null;
+  final kmh = (headwind.abs() * 3.6).round();
+  if (kmh < 2) return 'Seitenwind';
+  return '${headwind > 0 ? 'Gegenwind' : 'Rückenwind'} $kmh km/h';
+}
+
+/// Während der Fahrt auf einer Strecke: Steigung, Rest, Wind, Höhenprofil und Karte.
 class IndoorRouteRideCard extends StatelessWidget {
   const IndoorRouteRideCard({super.key, required this.ride, required this.route});
 
@@ -239,6 +247,11 @@ class IndoorRouteRideCard extends StatelessWidget {
     final rest = route.isLoop
         ? 'Runde ${position.lap} · ${routeKilometers(position.lapDistance)} von ${routeKilometers(route.length)}'
         : 'Noch ${routeKilometers(math.max(0, route.length - position.lapDistance))}';
+    final conditions = [
+      rest,
+      ?windLabel(ride.wind, ride.headwind),
+      if (ride.gradeFeel != GradeFeel.standard) 'Steigungsgefühl ${ride.gradeFeel} %',
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
@@ -247,7 +260,7 @@ class IndoorRouteRideCard extends StatelessWidget {
           children: [
             Semantics(
               container: true,
-              label: 'Steigung ${GermanFormat.decimal(grade)} Prozent. $rest',
+              label: 'Steigung ${GermanFormat.decimal(grade)} Prozent. $conditions',
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -266,7 +279,7 @@ class IndoorRouteRideCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: LiquidSpacing.xs),
-            Text(rest, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+            Text(conditions, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
             const SizedBox(height: LiquidSpacing.s),
             IndoorElevationProfile(route: route, position: position, height: 100),
             const SizedBox(height: LiquidSpacing.s),

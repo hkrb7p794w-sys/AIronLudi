@@ -39,6 +39,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 |---|---|---|
 | 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
+| 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | offen |
@@ -68,6 +69,20 @@ danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei 
 - **Glättung:** Stufen 0–5 wie Incyclist (Ausreißer, gleitender Mittelwert über Meter, Verzugsausgleich), voreingestellt
   Stufe 3 (Incyclist: aus), gemerkt unter `trainer.smoothing`.
 - **Speicher:** `indoor_routes/` im Ordner des Benutzers (GPX und `index.json`), nicht in der Sicherung.
+
+## Steigung spürbar machen (Phase 2b)
+
+- **Deine Rennen:** Kona, Frankfurt, 70.3 Duisburg, Challenge Roth und Almere (Mitteldistanz) stehen oben im Katalog.
+- **Höhen aus dem Geländemodell:** Dateien ohne Höhen bekommen sie beim Laden vom Höhendienst des Routenplaners
+  (Valhalla, Stützpunkte alle 50 m); springende GPS-Höhen lassen sich in der Vorschau ersetzen. Ohne Netz bleibt die
+  Strecke flach, bis die Höhen nachgeladen sind.
+- **Wind:** aus, Wetter am Start (heute um diese Uhrzeit) oder selbst eingestellt. Der Gegenwind folgt der
+  Fahrtrichtung; in Fahrerhöhe zählt die Hälfte des Winds aus dem Wetterbericht. Die App rechnet ihn ins Tempo und in die
+  Watt (Schaltung „Berechnet“) und schickt ihn im SIM-Befehl an den Trainer.
+- **Steigungsgefühl 50–150 %:** Anstiege fühlen sich steiler oder flacher an, bergab bleibt. Am deutlichsten mit der
+  Schaltung „Berechnet“: Dann gibt die App die Watt vor und ist nicht an die etwa 6 % gebunden, die der D100 im
+  SIM-Modus schafft (bis etwa 600 W).
+- **Routenplaner → Rolle:** „Auf der Rolle fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
 
 ## Karten und 3D
 

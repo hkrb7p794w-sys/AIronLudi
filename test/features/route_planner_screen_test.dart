@@ -19,6 +19,7 @@ import 'package:aironludi/services/routing/garmin_course_service.dart';
 import 'package:aironludi/services/routing/location_source.dart';
 import 'package:aironludi/services/routing/route_weather_service.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/trainer/indoor_route_store.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/memory_indoor_route_store.dart';
 
 const home = GeoPoint(52.52, 13.405);
 
@@ -192,6 +194,7 @@ Future<ProviderContainer> openPlanner(
   FakePlaces? places,
   FakeLocation? location,
   FakeNotificationCenter? notifications,
+  MemoryIndoorRouteStore? indoorRoutes,
 }) async {
   OsmTiles.cacheDisabled = true;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -210,6 +213,7 @@ Future<ProviderContainer> openPlanner(
           garminCourseTargetProvider.overrideWithValue(fakeGarmin),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
           notificationCenterProvider.overrideWithValue(notifications),
+          indoorRouteStoreProvider.overrideWithValue(indoorRoutes ?? MemoryIndoorRouteStore()),
         ],
       ),
     ) as Widget,
@@ -255,6 +259,7 @@ void main() {
     addTearDown(tester.view.reset);
     final routing = FakeRouting();
     final features = FakeFeatures();
+    final indoorRoutes = MemoryIndoorRouteStore();
     final weather = FakeWeather();
     await tester.pumpWidget(
       await tester.runAsync(
@@ -267,6 +272,7 @@ void main() {
             locationSourceProvider.overrideWithValue(FakeLocation()),
             garminCourseTargetProvider.overrideWithValue(fakeGarmin),
             weatherSourceProvider.overrideWithValue(weather),
+            indoorRouteStoreProvider.overrideWithValue(indoorRoutes),
           ],
         ),
       ) as Widget,
@@ -359,13 +365,28 @@ void main() {
     expect(find.byType(RouteDetailScreen), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Als GPX teilen'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Als GPX teilen'), findsOneWidget);
-    expect(find.textContaining('Geplant für heute'), findsOneWidget);
     // Wetter für den geplanten Tag am Start.
     await tester.scrollUntilVisible(find.text('Wetter heute'), -300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Geplant für heute'), findsWidgets);
     expect(find.text('Wetter heute'), findsOneWidget);
     expect(find.textContaining('8 °C · bewölkt'), findsOneWidget);
     expect(find.text('Wind 20 km/h aus S, Böen 40'), findsOneWidget);
     expect(weather.calls, 1);
+
+    // Auf der Rolle fahren: die Route samt Höhen wird zur Strecke der Rolle.
+    await tester.ensureVisible(find.byKey(const ValueKey('route:rolle')));
+    await tester.pumpAndSettle();
+    // Ältere Hinweise (Testzeit läuft nicht von selbst) aus der Warteschlange nehmen.
+    ScaffoldMessenger.of(tester.element(find.byType(RouteDetailScreen))).clearSnackBars();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('route:rolle')));
+    await tester.pumpAndSettle();
+    final trainerRoute = indoorRoutes.routes.keys.single;
+    expect(trainerRoute.title, store.routes.single.name);
+    expect(trainerRoute.heights, RouteHeights.terrain);
+    expect(find.text('„${trainerRoute.title}“ liegt jetzt unter Rolle › Strecke fahren.'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(RouteDetailScreen))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
 
     // An Uhr senden: Auswahl der Hersteller mit passendem Format.
     await tapCentered(tester, find.text('An Uhr senden'));
@@ -389,7 +410,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Von Hand abschließen: ins Archiv, nicht mehr „für heute“.
-    await tapCentered(tester, find.text('Als erledigt markieren'));
+    await tapCentered(tester, find.text('Als erledigt markieren'), delta: -300);
     expect(store.archive.single.isCompleted, isTrue);
     expect(store.plannedOn(CalendarDay.today()), isEmpty);
     expect(find.textContaining('Erledigt am'), findsOneWidget);

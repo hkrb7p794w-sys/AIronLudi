@@ -25,8 +25,13 @@ class RouteWeatherCard extends ConsumerStatefulWidget {
   ConsumerState<RouteWeatherCard> createState() => _RouteWeatherCardState();
 }
 
-class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> {
+class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with AutomaticKeepAliveClientMixin {
   late int _startHour = _defaultHour();
+
+  /// In langen Listen (Detail einer Route) bleibt die Karte beim Scrollen erhalten: keine neue Abfrage der Vorhersage
+  /// und die gewählte Startzeit bleibt.
+  @override
+  bool get wantKeepAlive => true;
 
   CalendarDay get _day => widget.route.plannedDay ?? CalendarDay.today();
 
@@ -41,6 +46,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final route = widget.route;
     final day = _day;
     final today = CalendarDay.today();

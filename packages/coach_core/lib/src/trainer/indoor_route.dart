@@ -53,6 +53,7 @@ final class RoutePosition {
     required this.slope,
     required this.gain,
     required this.finished,
+    this.heading = 0,
   });
 
   /// Runde ab 1.
@@ -72,6 +73,9 @@ final class RoutePosition {
 
   /// Ziel erreicht (nur bei Strecken, die keine Runde sind).
   final bool finished;
+
+  /// Fahrtrichtung in Grad (0 = Nord, 90 = Ost), für den Gegenwind.
+  final double heading;
 }
 
 /// Eine Strecke zum Nachfahren auf der Rolle.
@@ -235,6 +239,7 @@ final class IndoorRoute {
       slope: from.slope.clamp(-maxSlope, maxSlope),
       gain: (lap - 1) * elevationGain + gainInLap,
       finished: finished,
+      heading: Geo.bearing(GeoPoint(from.latitude, from.longitude), GeoPoint(to.latitude, to.longitude)),
     );
   }
 
