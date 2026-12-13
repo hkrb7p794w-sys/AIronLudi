@@ -3148,4 +3148,6 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Rolle (`IndoorRouteStore.importPoints`), fehlen Höhen, kommen sie aus dem Geländemodell. So lässt sich auch Almere
   vor dem Renntag nachzeichnen.
 - **Nebenbei:** „Strecke löschen“ liegt jetzt in einem eigenen Abschnitt (Rot auf hellem Grund erreichte direkt auf dem
-  Seitenhintergrund nur 4,3 : 1).
+  Seitenhintergrund nur 4,3 : 1). Die Wetterkarte im Detail einer Route bleibt beim Scrollen erhalten
+  (`AutomaticKeepAliveClientMixin`): Die Vorhersage wird nicht bei jedem Zurückscrollen neu geladen, die gewählte
+  Startzeit bleibt.
