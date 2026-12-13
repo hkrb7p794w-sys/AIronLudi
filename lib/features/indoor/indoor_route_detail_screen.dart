@@ -23,7 +23,8 @@ import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
 /// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
-/// Workout (im ERG oder in der Simulation), der Verpflegungsplan und ob gegen die Bestzeit gefahren wird (Ghost).
+/// Workout (im ERG oder in der Simulation), der Verpflegungsplan, ob gegen die Bestzeit gefahren wird (Ghost) und ob
+/// daraus ein Squad mit Freunden werden soll („Mit Freunden fahren“).
 typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
@@ -32,6 +33,7 @@ typedef RouteRide = ({
   bool erg,
   FuelPlan? fuel,
   bool ghost,
+  bool squad,
 });
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
@@ -139,7 +141,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     return RideWind.fromForecast(hours, now);
   }
 
-  Future<void> _start(IndoorRoute route) async {
+  Future<void> _start(IndoorRoute route, {bool squad = false}) async {
     var wind = RideWind.calm;
     switch (_wind.mode) {
       case WindMode.off:
@@ -167,6 +169,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         erg: _erg,
         fuel: fuel,
         ghost: _ghost,
+        squad: squad,
       ));
     }
   }
@@ -304,6 +307,15 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                       onPressed: ready && _terrain == null ? () => _start(route) : null,
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Losfahren'),
+                    ),
+                    const SizedBox(height: LiquidSpacing.s),
+                    OutlinedButton.icon(
+                      key: const ValueKey('squads:mit-freunden'),
+                      onPressed: _terrain == null && ref.watch(accountServiceProvider).isSignedIn
+                          ? () => _start(route, squad: true)
+                          : null,
+                      icon: const Icon(Icons.groups_outlined),
+                      label: const Text('Mit Freunden fahren'),
                     ),
                     if (!ready)
                       Padding(

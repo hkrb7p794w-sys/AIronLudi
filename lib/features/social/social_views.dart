@@ -565,13 +565,16 @@ class Avatar extends StatelessWidget {
     AppPalette.cyan,
   ];
 
+  /// Gleiche Farbe je Benutzername (auch für Freunde auf Karte und Profil in AIronSquads).
+  static Color colorFor(String username) =>
+      _palette[username.runes.fold(0, (total, rune) => total + rune) % _palette.length];
+
   @override
   Widget build(BuildContext context) {
-    final sum = person.username.runes.fold(0, (total, rune) => total + rune);
     return ExcludeSemantics(
       child: CircleAvatar(
         radius: size / 2,
-        backgroundColor: _palette[sum % _palette.length],
+        backgroundColor: colorFor(person.username),
         child: Text(
           person.initial,
           style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w600, color: AppPalette.onColor),

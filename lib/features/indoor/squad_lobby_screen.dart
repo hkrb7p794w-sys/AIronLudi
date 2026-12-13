@@ -1,0 +1,396 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../services/providers.dart';
+import '../../services/trainer/trainer_devices.dart';
+import '../../ui/components.dart';
+import '../../ui/liquid.dart';
+import '../../ui/tokens.dart';
+import '../social/social_views.dart';
+import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
+import 'indoor_route_detail_screen.dart';
+import 'indoor_route_views.dart';
+import 'squad_controller.dart';
+
+/// Squad öffnen: mit [code] beitreten bzw. ansehen, mit [create] aus der Vorschau einer Strecke neu erstellen. Bei
+/// einem Fehler bleibt es beim Hinweis unten.
+Future<void> openSquadLobby(BuildContext context, WidgetRef ref, {String? code, RouteRide? create}) async {
+  final squad = ref.read(squadProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final ok = switch ((code, create)) {
+    (_, final create?) => await squad.create(route: create.route, limit: create.limit),
+    (final code?, _) => await squad.open(code),
+    _ => false,
+  };
+  if (!ok) {
+    messenger.showSnackBar(SnackBar(content: Text(squad.error ?? 'Squad nicht geladen.')));
+    return;
+  }
+  await navigator.push(MaterialPageRoute<void>(builder: (_) => SquadLobbyScreen(options: create)));
+}
+
+/// Wartebereich eines Squads: Strecke, Code und Link, wer dabei ist, Freunde einladen, gemeinsamer Start.
+class SquadLobbyScreen extends ConsumerStatefulWidget {
+  const SquadLobbyScreen({super.key, this.options});
+
+  /// Eigene Wahl aus der Vorschau (Wind, Workout, Verpflegung, Ghost) für wen den Squad erstellt hat.
+  final RouteRide? options;
+
+  @override
+  ConsumerState<SquadLobbyScreen> createState() => _SquadLobbyScreenState();
+}
+
+class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
+  late final SquadController _squad;
+  var _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _squad = ref.read(squadProvider)..watchLobby();
+  }
+
+  @override
+  void dispose() {
+    _squad.stopLobby();
+    super.dispose();
+  }
+
+  /// Losfahren mit der Strecke des Squads; der eigene Stand geht ab jetzt an alle.
+  void _ride() {
+    final squad = _squad.squad;
+    final route = _squad.route;
+    if (_started || squad == null || route == null) return;
+    _started = true;
+    final ride = ref.read(indoorRideProvider);
+    final options = widget.options;
+    ride.start(
+      kind: RideKind.route,
+      route: route,
+      limit: squad.limit,
+      wind: options?.wind ?? RideWind.calm,
+      workout: options?.workout,
+      routeErg: options?.erg ?? false,
+      fuel: options?.fuel,
+      ghost: options?.ghost ?? true,
+    );
+    final devices = ref.read(trainerDevicesProvider);
+    final kg = ref.read(indoorSetupProvider).riderKg;
+    _squad.attach(ride, () {
+      final watts = devices.power ?? 0;
+      return SquadRiderState(
+        meters: ride.distanceMeters,
+        watts: watts,
+        speedKmh: ride.speedKmh,
+        elapsed: ride.elapsed,
+        wattsPerKilogram: _squad.shareWkg && kg > 0 ? watts / kg : null,
+        finished: ride.phase == RidePhase.finished,
+      );
+    });
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _leave() async {
+    final squad = _squad.squad;
+    if (squad == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(squad.isHost ? 'Squad beenden?' : 'Squad verlassen?'),
+        content: Text(
+          squad.isHost
+              ? 'Der Squad endet für alle. Wer gerade fährt, fährt allein weiter.'
+              : 'Du fährst nicht mehr mit. Mit dem Code kommst du wieder hinein.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(squad.isHost ? 'Beenden' : 'Verlassen'),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false)) return;
+    if (await _squad.leave() && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _invite() async {
+    final usernames = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          _InviteSheet(already: {for (final member in _squad.squad?.members ?? const <SquadMember>[]) member.username}),
+    );
+    if (usernames != null && usernames.isNotEmpty) await _squad.invite(usernames);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final squad = ref.watch(squadProvider);
+    final current = squad.squad;
+    final ready =
+        ref.watch(trainerDevicesProvider.select((devices) => devices.trainerState)) == TrainerLinkState.connected;
+    if (current == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Squad')),
+        body: const Center(child: Text('Der Squad ist beendet.')),
+      );
+    }
+    final route = squad.route;
+    final countdown = squad.countdown;
+    final joined = current.status == SquadStatus.joined;
+    // Gemeinsamer Start: Wer bereit ist, fährt bei null von selbst los (nicht, wer viel später dazukommt).
+    if (joined && ready && countdown != null && countdown <= 0 && countdown > -5 && !_started) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ride();
+      });
+    }
+    final share = squad.shareURL;
+    final host = current.host?.displayName ?? 'der Person, die ihn erstellt hat';
+    return Scaffold(
+      appBar: AppBar(title: Text(current.title)),
+      body: ListView(
+        padding: const EdgeInsets.only(top: LiquidSpacing.s, bottom: 32),
+        children: [
+          if (route != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
+              child: IndoorRouteMap(route: route, height: 180),
+            ),
+          FormSection(
+            header: 'Code',
+            footer: [
+              routeKilometers(current.length),
+              if (current.limit.seconds case final seconds?) '${seconds ~/ 60} min',
+              if (current.limit.meters case final meters?) 'bis ${routeKilometers(meters)}',
+              'Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).',
+            ].join(' · '),
+            children: [
+              ListTile(
+                title: Text(
+                  SquadCode.display(current.code),
+                  key: const ValueKey('squads:squad-code'),
+                  style: LiquidText.kpi(context),
+                  semanticsLabel: 'Code ${current.code.split('').join(' ')}',
+                ),
+                trailing: IconButton(
+                  tooltip: 'Code kopieren',
+                  icon: const Icon(Icons.copy),
+                  onPressed: () => Clipboard.setData(ClipboardData(text: current.code)),
+                ),
+              ),
+              if (share != null)
+                ListTile(
+                  key: const ValueKey('squads:squad-teilen'),
+                  leading: const Icon(Icons.ios_share),
+                  title: const Text('Link teilen'),
+                  onTap: () => SharePlus.instance.share(
+                    ShareParams(
+                      subject: 'AIronSquads',
+                      text: 'Fahr mit mir „${current.title}“ in AIronSquads: $share (Code ${current.code})',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          FormSection(
+            header: 'Dabei',
+            children: [
+              for (final member in current.members)
+                ListTile(
+                  key: ValueKey('squads:squad-mitglied:${member.username}'),
+                  leading: Avatar(person: member.person),
+                  title: Text(member.username == squad.me ? '${member.name} (du)' : member.name),
+                  subtitle: Text(switch (member.status) {
+                    _ when member.isHost => 'hat den Squad erstellt',
+                    SquadStatus.invited => 'eingeladen',
+                    _ => 'dabei',
+                  }),
+                ),
+              if (joined)
+                ListTile(
+                  key: const ValueKey('squads:squad-einladen'),
+                  leading: const Icon(Icons.person_add_alt),
+                  title: const Text('Freunde einladen'),
+                  onTap: squad.busy ? null : _invite,
+                ),
+            ],
+          ),
+          FormSection(
+            footer: 'Mit den Watt verrät W/kg ungefähr dein Gewicht. Puls und Gewicht gehen nie an den Squad.',
+            children: [
+              SwitchListTile(
+                key: const ValueKey('squads:squad-wkg'),
+                value: squad.shareWkg,
+                onChanged: squad.setShareWkg,
+                title: const Text('W/kg zeigen'),
+              ),
+            ],
+          ),
+          if (squad.error case final error?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
+              child: Text(
+                error,
+                key: const ValueKey('squads:squad-fehler'),
+                style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.m, LiquidSpacing.page, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LiquidSpacing.s,
+              children: [
+                if (!joined)
+                  FilledButton.icon(
+                    key: const ValueKey('squads:squad-mitfahren'),
+                    onPressed: squad.busy ? null : squad.join,
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Mitfahren'),
+                  )
+                else ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      switch (countdown) {
+                        null when current.isHost => 'Starte, wenn alle da sind. Alle fahren dann gleichzeitig los.',
+                        null => 'Wartet auf den Start von $host.',
+                        final seconds when seconds > 0 => 'Start in $seconds s',
+                        final seconds => 'Der Squad fährt seit ${RideRecords.clock(-seconds)}.',
+                      },
+                      key: const ValueKey('squads:squad-start-text'),
+                      style: countdown != null && countdown > 0 ? LiquidText.kpi(context) : AppText.body(context),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  if (countdown == null && current.isHost)
+                    FilledButton.icon(
+                      key: const ValueKey('squads:squad-start'),
+                      onPressed: squad.busy ? null : squad.startTogether,
+                      icon: const Icon(Icons.flag_outlined),
+                      label: const Text('Gemeinsam starten (in 10 s)'),
+                    ),
+                  if (countdown == null || countdown <= 0)
+                    OutlinedButton.icon(
+                      key: const ValueKey('squads:squad-losfahren'),
+                      onPressed: ready && route != null ? _ride : null,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(countdown == null ? 'Schon losfahren' : 'Losfahren'),
+                    ),
+                  if (!ready)
+                    Text(
+                      'Verbinde zuerst den Trainer.',
+                      style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                      textAlign: TextAlign.center,
+                    ),
+                ],
+              ],
+            ),
+          ),
+          // Wie „Strecke löschen“: zerstörerische Aktion als rote Zeile am Ende.
+          FormSection(
+            children: [
+              ListTile(
+                key: const ValueKey('squads:squad-verlassen'),
+                enabled: !squad.busy,
+                leading: Icon(
+                  current.isHost ? Icons.cancel_outlined : Icons.logout,
+                  color: AppColors.of(context).alert,
+                ),
+                title: Text(
+                  current.isHost ? 'Squad beenden' : 'Squad verlassen',
+                  style: TextStyle(color: AppColors.of(context).alert),
+                ),
+                onTap: _leave,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Freunde zum Einladen wählen (nur, wer noch nicht dabei oder eingeladen ist).
+class _InviteSheet extends ConsumerStatefulWidget {
+  const _InviteSheet({required this.already});
+
+  final Set<String> already;
+
+  @override
+  ConsumerState<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends ConsumerState<_InviteSheet> {
+  final _chosen = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(socialServiceProvider).refresh());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final social = ref.watch(socialServiceProvider);
+    final friends = [
+      for (final person in social.friends.friends)
+        if (!widget.already.contains(person.username)) person,
+    ];
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(LiquidSpacing.page),
+            child: Text('Freunde einladen', style: AppText.title(context)),
+          ),
+          if (friends.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(LiquidSpacing.page),
+              child: social.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : const Text('Alle Freunde sind schon dabei oder eingeladen. Teile sonst den Code.'),
+            )
+          else
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final person in friends)
+                    CheckboxListTile(
+                      key: ValueKey('squads:einladen:${person.username}'),
+                      value: _chosen.contains(person.username),
+                      onChanged: (value) => setState(
+                        () => value ?? false ? _chosen.add(person.username) : _chosen.remove(person.username),
+                      ),
+                      secondary: Avatar(person: person),
+                      title: Text(person.displayName),
+                      subtitle: Text('@${person.username}'),
+                    ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(LiquidSpacing.page),
+            child: FilledButton(
+              key: const ValueKey('squads:einladen-senden'),
+              onPressed: _chosen.isEmpty ? null : () => Navigator.of(context).pop(_chosen.toList()),
+              child: Text(_chosen.length <= 1 ? 'Einladen' : '${_chosen.length} einladen'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

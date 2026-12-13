@@ -30,6 +30,7 @@ import type { Principal } from "./auth";
 import { ensureSchema, type SqlDatabase } from "./db";
 import { GAME_CLEANUP } from "./game";
 import { SOCIAL_CLEANUP } from "./social";
+import { SQUAD_CLEANUP } from "./squads";
 import { readLimited } from "./tasks-util";
 
 export const PBKDF2_ITERATIONS = 100_000;
@@ -505,6 +506,7 @@ export const ACCOUNT_CLEANUP: ((db: SqlDatabase, accountId: string) => ReturnTyp
     (db, id) => db.prepare("DELETE FROM invites WHERE created_by = ? AND used_by IS NULL").bind(id),
     ...SOCIAL_CLEANUP,
     ...GAME_CLEANUP,
+    ...SQUAD_CLEANUP,
     (db, id) => db.prepare("DELETE FROM accounts WHERE id = ?").bind(id),
   ];
 

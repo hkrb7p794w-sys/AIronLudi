@@ -3332,3 +3332,36 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   und eine Zeile mit dem Abstand, keine zweite Figur: Die Navigationsansicht bleibt ruhig.
 - **Speicher:** Einstellung `coach.trainerRecords` statt eigener Tabelle: je Benutzer und über `coach.*` in
   `AppBackup` (kein neues Sicherungsformat).
+
+## 2026-12-13 – AIronSquads: Squads mit Freunden
+
+- **Anlass:** Auftrag vom 13.12.2026 (Punkt 2): Squad-Sessions mit Freunden, Live-Positionen auf Karte und
+  Höhenprofil mit Name und Bild, Abstand in Metern und Sekunden, Watt, W/kg und Tempo; Beitritt über Einladungslink,
+  Squad-Code oder Freundesliste; Daten strikt je Benutzer.
+- **Worker statt Peer-to-Peer:** Die Fahrenden sitzen an verschiedenen Orten, oft hinter Mobilfunk-NAT. Der Worker
+  hat bereits Konten, Freunde und Blockieren; Squads hängen daran (`worker/src/squads.ts`, Tabellen `squads` und
+  `squad_members` in D1). Ohne Konto keine Squads.
+- **Abfragen alle zwei Sekunden statt WebSocket/Durable Objects:** Bei höchstens zehn Fahrenden reicht ein `PUT` mit
+  dem eigenen Stand, die Antwort bringt alle anderen mit. Durable Objects bräuchten eine eigene Bindung und
+  Bereitstellung; D1 ist schon da. Bei 2 s Takt und etwa 10 m/s liegt der Abstand auf der Karte um höchstens etwa
+  20 m daneben, für eine Gruppenfahrt genügend. Eine Verbindung, die 15 s nichts meldet, gilt als weg.
+- **Strecke im Squad:** Die Strecke geht als Polyline (Genauigkeit 1e-5) mit Höhen in Dezimetern an den Worker,
+  vorher vereinfacht auf höchstens 4 000 Punkte (`SquadRoute`). So fahren alle exakt dieselbe Strecke, auch ohne
+  dieselbe Datei; Höhen aus dem Geländemodell sind schon eingerechnet. Dazu die Wahl unter „Wie weit?“.
+- **Gemeinsamer Start mit Server-Uhr:** Der Worker nennt „Start in N Sekunden“ statt einer Uhrzeit, damit falsch
+  gehende Telefonuhren nichts verschieben. Ein zweites „Starten“ verschiebt den Start nicht.
+- **Code, Link, Freundesliste:** Sechs Zeichen ohne verwechselbare Zeichen (0/O, 1/I), etwa eine Milliarde
+  Möglichkeiten; der Squad verfällt nach zehn Stunden. Der Link zeigt eine Seite am Worker, die die App öffnet
+  (`coach://squad`, `ironludi://squad`, wie Liga-Einladungen), und enthält die Worker-Adresse: Ein Link eines anderen
+  Workers wird abgewiesen statt still am falschen Server zu suchen. Einladen geht nur an Freunde.
+- **Daten sparsam:** Geteilt werden nur Meter auf der Strecke, Watt, km/h, Zeit und „im Ziel“. W/kg verrät das
+  Gewicht und ist daher ein Schalter, standardmäßig aus (`coach.squadShareWkg`, je Benutzer, in `AppBackup` über
+  `coach.*`). Puls und GPS-Position gehen nie hinaus. Blockieren gilt in beide Richtungen; Konto löschen löscht
+  Squads und Mitgliedschaften.
+- **Bild der Freunde:** Statt Profilfotos (die der Worker nicht speichert) Anfangsbuchstabe in der Farbe aus
+  „Freunde & Liga“ (`Avatar.colorFor`), damit dieselbe Person überall gleich aussieht.
+- **Benutzerwechsel:** `squadProvider` lebt im Container des Benutzers und verschwindet mit ihm; der Takt endet mit
+  dem Container.
+- **Verlassen im Inhalt statt in der Titelleiste:** Ein Textknopf in der Titelleiste hatte auf dem hellen Verlauf
+  nur 4,3 : 1 Kontrast. „Squad verlassen“ bzw. „Squad beenden“ steht deshalb wie „Strecke löschen“ als rote Zeile am
+  Ende.

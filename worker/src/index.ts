@@ -48,6 +48,7 @@ import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
+import { handleSquads, squadPage } from "./squads";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
 import { type Deps, defaultDeps, type Env, type GenerateResult, type ImageInput, PDF_TYPE } from "./types";
@@ -144,6 +145,7 @@ export async function handle(
     const page =
       sharePage(pathname) ??
       invitePage(pathname, url.origin) ??
+      squadPage(pathname, url.origin) ??
       whoopCallbackPage(pathname, url.searchParams);
     if (page) return page;
   }
@@ -230,7 +232,12 @@ export async function handle(
     );
   }
 
-  if (pathname.startsWith("/v1/social/") || pathname.startsWith("/v1/game/")) {
+  if (
+    pathname.startsWith("/v1/social/") ||
+    pathname.startsWith("/v1/game/") ||
+    pathname === "/v1/squads" ||
+    pathname.startsWith("/v1/squads/")
+  ) {
     if (!env.COACH_APP_TOKEN)
       return json(503, { error: "Worker ist nicht konfiguriert (COACH_APP_TOKEN fehlt)" });
     const principal = await authenticate(request.headers.get("authorization") ?? "", env, deps.now());
@@ -239,6 +246,7 @@ export async function handle(
     return (
       (await handleSocial(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleGame(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
+      (await handleSquads(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       json(404, { error: "Nicht gefunden" })
     );
   }

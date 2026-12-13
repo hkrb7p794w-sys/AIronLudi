@@ -1,0 +1,149 @@
+import 'package:coach_core/coach_core.dart';
+import 'package:test/test.dart';
+
+/// Strecke nach Norden mit [count] Punkten alle ≈ 111 m, Höhe steigt um 1,5 m je Punkt.
+IndoorRoute _route(int count, {String title = 'Hügel'}) => IndoorRoute.fromPoints([
+  for (var i = 0; i < count; i++) GeoPoint(49.0 + i * 0.001, 11.0, elevation: 300 + i * 1.5),
+], title: title);
+
+void main() {
+  group('SquadCode', () {
+    test('normalisiert und prüft wie der Worker', () {
+      expect(SquadCode.normalize(' abc-234 '), 'ABC234');
+      expect(SquadCode.isValid('ABC234'), isTrue);
+      expect(SquadCode.isValid('ABC10I'), isFalse, reason: '0, 1 und I gibt es nicht');
+      expect(SquadCode.isValid('ABC23'), isFalse);
+      expect(SquadCode.display('ABC234'), 'ABC 234');
+    });
+  });
+
+  group('SquadLink', () {
+    test('liest coach:// und ironludi://, baut die Seite zum Teilen', () {
+      final link = SquadLink.fromUri(
+        Uri.parse('coach://squad?worker=https%3A%2F%2Fcoach-ai.example.workers.dev%2F&code=abc234'),
+      )!;
+      expect(link.workerURL, 'https://coach-ai.example.workers.dev');
+      expect(link.code, 'ABC234');
+      expect(link.matches('https://coach-ai.example.workers.dev'), isTrue);
+      expect(link.matches('https://anderer.example.dev'), isFalse);
+      expect(SquadLink.fromUri(Uri.parse('ironludi://squad?worker=https://x.example.dev&code=ABC234')), isNotNull);
+      expect(SquadLink.fromUri(Uri.parse('coach://squad?worker=http://x.example.dev&code=ABC234')), isNull);
+      expect(SquadLink.fromUri(Uri.parse('coach://squad?worker=https://x.example.dev&code=ABC')), isNull);
+      expect(SquadLink.fromUri(Uri.parse('coach://join?worker=https://x.example.dev&code=ABC234')), isNull);
+      expect(
+        SquadLink.shareURL(workerURL: 'https://coach-ai.example.workers.dev', code: 'ABC234').toString(),
+        'https://coach-ai.example.workers.dev/q/ABC234',
+      );
+    });
+  });
+
+  group('SquadRoute', () {
+    test('kodiert Punkte und Höhen; wer entpackt, fährt dieselben Meter', () {
+      final route = _route(40);
+      final encoded = SquadRoute.encode(route);
+      final decoded = SquadRoute.decode(polyline: encoded.polyline, elevations: encoded.elevations, title: 'Hügel')!;
+      expect(decoded.points, hasLength(route.points.length));
+      expect(decoded.length, closeTo(route.length, 2));
+      expect(decoded.elevationGain, closeTo(route.elevationGain, 0.5));
+      expect(decoded.hasElevation, isTrue);
+      // Ein zweites Mal ändert nichts mehr: Alle fahren die Fassung aus dem Squad.
+      final again = SquadRoute.roundTrip(decoded)!;
+      expect(again.length, decoded.length);
+      expect(again.hash, decoded.hash);
+    });
+
+    test('lange Strecken werden auf höchstens 4000 Punkte gekürzt, ohne Höhen bleibt es ohne', () {
+      final long = IndoorRoute.fromPoints([
+        for (var i = 0; i < 9000; i++) GeoPoint(49.0 + i * 0.0002, 11.0 + (i.isEven ? 0.00003 : 0)),
+      ], title: 'Lang');
+      final encoded = SquadRoute.encode(long);
+      expect(encoded.elevations, isEmpty);
+      final decoded = SquadRoute.decode(polyline: encoded.polyline, elevations: '', title: 'Lang')!;
+      expect(decoded.points.length, lessThanOrEqualTo(SquadRoute.maxPoints));
+      expect(decoded.hasElevation, isFalse);
+      expect(decoded.length, closeTo(long.length, long.length * 0.01));
+      expect(encoded.polyline.length, lessThan(60000));
+    });
+
+    test('kaputte Daten ergeben null', () {
+      expect(SquadRoute.decode(polyline: '', elevations: '', title: 'x'), isNull);
+      final encoded = SquadRoute.encode(_route(10));
+      expect(SquadRoute.decode(polyline: encoded.polyline, elevations: '_ibE', title: 'x'), isNull);
+    });
+  });
+
+  group('Squad', () {
+    test('Anfrage zum Erstellen und Antwort des Workers', () {
+      final route = _route(30, title: 'Roth');
+      final request = Squad.createRequest(route: route, limit: (meters: 2000.4, seconds: null), invite: ['ben']);
+      final body = request['route']! as Map;
+      expect(request['title'], 'Roth');
+      expect(body['limit'], {'meters': 2000});
+      expect(body['loop'], isFalse);
+      expect(request['invite'], ['ben']);
+
+      final squad = Squad.fromJson({
+        'code': 'ABC234',
+        'title': 'Roth',
+        'host': {'username': 'anna', 'displayName': 'Anna'},
+        'isHost': false,
+        'status': 'joined',
+        'startsIn': -14,
+        'expiresIn': 3600,
+        'length': route.length,
+        'loop': false,
+        'limit': {'seconds': 3600},
+        'members': [
+          {'username': 'anna', 'displayName': 'Anna', 'status': 'joined', 'host': true},
+          {
+            'username': 'ben',
+            'displayName': 'Ben',
+            'status': 'joined',
+            'state': {'meters': 512.3, 'watts': 232, 'speed': 33.3, 'wkg': 3.1, 'elapsed': 14, 'finished': false},
+            'age': 20,
+          },
+          {'username': 'cara', 'displayName': 'Cara', 'status': 'invited'},
+        ],
+        'route': {'polyline': body['polyline'], 'elevations': body['elevations']},
+      })!;
+      expect(squad.limit, (meters: null, seconds: 3600));
+      expect(squad.joined.map((member) => member.username), ['anna', 'ben']);
+      expect(squad.members[0].isHost, isTrue);
+      expect(squad.members[1].state?.wattsPerKilogram, 3.1);
+      expect(squad.members[1].isStale, isTrue);
+      expect(squad.members[2].status, SquadStatus.invited);
+      expect(squad.decodeRoute()?.length, closeTo(route.length, 2));
+      expect(squad.copyWith(startsIn: () => null).startsIn, isNull);
+      expect(Squad.fromJson({'code': 'ABC234'}), isNull);
+    });
+
+    test('Stand als JSON: W/kg nur, wenn geteilt', () {
+      const state = SquadRiderState(meters: 1234.56, watts: 250, speedKmh: 34.27, elapsed: 120);
+      expect(state.toJson(), {'meters': 1234.6, 'watts': 250, 'speed': 34.3, 'elapsed': 120, 'finished': false});
+      const shared = SquadRiderState(meters: 1, watts: 250, speedKmh: 30, elapsed: 1, wattsPerKilogram: 3.456);
+      expect(shared.toJson()['wkg'], 3.5);
+      expect(SquadRiderState.fromJson(shared.toJson())?.wattsPerKilogram, 3.5);
+    });
+  });
+
+  group('SquadGap', () {
+    test('Abstand in Metern und Sekunden, Reihenfolge', () {
+      const ben = SquadRiderState(meters: 1000, watts: 200, speedKmh: 36, elapsed: 100);
+      // Du bist 100 m vorn: Ben braucht bei 36 km/h 10 s.
+      expect(SquadGap.between(myMeters: 1100, mySpeedKmh: 30, other: ben), (meters: 100.0, seconds: 10));
+      // Du bist 100 m hinten: bei deinen 30 km/h 12 s.
+      expect(SquadGap.between(myMeters: 900, mySpeedKmh: 30, other: ben), (meters: -100.0, seconds: -12));
+      // Im Stand keine Zeit.
+      expect(SquadGap.between(myMeters: 900, mySpeedKmh: 0, other: ben).seconds, isNull);
+
+      const done = SquadRiderState(meters: 2000, watts: 0, speedKmh: 0, elapsed: 300, finished: true);
+      const faster = SquadRiderState(meters: 2000, watts: 0, speedKmh: 0, elapsed: 280, finished: true);
+      final ranked = SquadGap.ranked<SquadRiderState?>([ben, null, done, faster], (state) => state);
+      expect(ranked, [faster, done, ben, null]);
+      expect(SquadGap.meters(85.4), '85 m');
+      expect(SquadGap.meters(-1250), '1,3 km');
+      expect(SquadGap.meters(2000), '2 km');
+      expect(SquadGap.clock(-75), '1:15');
+    });
+  });
+}
