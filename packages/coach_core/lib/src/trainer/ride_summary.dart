@@ -64,7 +64,17 @@ abstract final class RampTest {
 
 /// Messwerte einer Sekunde.
 final class RideSample {
-  const RideSample({this.power, this.cadence, this.heartRate, this.speed = 0, this.distance = 0});
+  const RideSample({
+    this.power,
+    this.cadence,
+    this.heartRate,
+    this.speed = 0,
+    this.distance = 0,
+    this.time,
+    this.latitude,
+    this.longitude,
+    this.altitude,
+  });
 
   final int? power;
   final double? cadence;
@@ -75,6 +85,14 @@ final class RideSample {
 
   /// Strecke seit dem Start in Metern.
   final double distance;
+
+  /// Uhrzeit der Messung (für die Aufzeichnung; Lücken sind Pausen).
+  final DateTime? time;
+
+  /// Stelle auf der Strecke (nur beim Nachfahren einer Strecke), Höhe in Metern.
+  final double? latitude;
+  final double? longitude;
+  final double? altitude;
 }
 
 /// Auswertung einer Fahrt.
