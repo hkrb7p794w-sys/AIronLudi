@@ -17,9 +17,11 @@ import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
+import 'indoor_workout_views.dart';
 
-/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind und Grenze der Fahrt.
-typedef RouteRide = ({IndoorRoute route, RideWind wind, RideLimit limit});
+/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt und ein
+/// Workout (im ERG oder in der Simulation).
+typedef RouteRide = ({IndoorRoute route, RideWind wind, RideLimit limit, TrainerWorkout? workout, bool erg});
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
 /// „Losfahren“ gibt sie an AIronSquads zurück.
@@ -47,6 +49,10 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
 
   /// Wie weit: ganze Strecke, Kilometer ab einem Startpunkt oder Zeit.
   RideGoal _goal = const RideGoal.whole();
+
+  /// Eigenes Workout auf der Strecke (`null` = ohne) und ob der Trainer dessen Watt hält (ERG).
+  String? _workoutId;
+  bool _erg = true;
 
   /// Fortschritt beim Laden der Höhen (0–1); `null` = lädt nicht.
   double? _terrain;
@@ -128,7 +134,12 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         }
     }
     final plan = _goal.plan(route);
-    if (mounted) Navigator.of(context).pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit));
+    final custom = ref.read(customWorkoutsProvider).where((workout) => workout.id == _workoutId).firstOrNull;
+    final workout = custom == null ? null : ref.read(customTrainerWorkoutProvider)(custom);
+    if (mounted) {
+      Navigator.of(context)
+          .pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit, workout: workout, erg: _erg));
+    }
   }
 
   Future<void> _delete() async {
@@ -202,6 +213,12 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 onWind: _setWind,
                 gradeFeel: ref.watch(indoorRideProvider.select((ride) => ride.gradeFeel)),
                 onGradeFeel: (percent) => ref.read(indoorRideProvider).setGradeFeel(percent),
+              ),
+              IndoorRouteWorkoutSection(
+                workoutId: _workoutId,
+                erg: _erg,
+                onWorkout: (id) => setState(() => _workoutId = id),
+                onErg: (erg) => setState(() => _erg = erg),
               ),
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)

@@ -84,6 +84,9 @@ abstract final class SettingsKeys {
   /// Fuel Planner (neu in AIronLudi): Profil, eigene Produkte und Mischungen, gespeicherte Pläne des Benutzers.
   static const fuelPlanner = 'coach.fuelPlanner';
 
+  /// Eigene Workouts für AIronSquads (`CustomWorkout`, Liste); in der Sicherung.
+  static const trainerWorkouts = 'coach.trainerWorkouts';
+
   /// Worker-Adresse (gehört zur Sicherung, `AppBackup.isBackedUp`).
   static const workerURL = 'ai.workerURL';
 

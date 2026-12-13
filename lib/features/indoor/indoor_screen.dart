@@ -17,6 +17,7 @@ import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
+import 'indoor_workout_views.dart';
 import 'ride_recording_card.dart';
 import 'trainer_devices_screen.dart';
 
@@ -212,7 +213,14 @@ class _StartView extends ConsumerWidget {
                 final choice = await Navigator.of(context)
                     .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
                 if (choice != null) {
-                  ride.start(kind: RideKind.route, route: choice.route, wind: choice.wind, limit: choice.limit);
+                  ride.start(
+                    kind: RideKind.route,
+                    route: choice.route,
+                    wind: choice.wind,
+                    limit: choice.limit,
+                    workout: choice.workout,
+                    routeErg: choice.erg,
+                  );
                 }
               },
             ),
@@ -252,6 +260,11 @@ class _StartView extends ConsumerWidget {
               ),
             ],
           ],
+        ),
+        CustomWorkoutsSection(
+          enabled: ready && devices.canHoldPower,
+          onStart: (workout) =>
+              ride.start(kind: RideKind.workout, workout: ref.read(customTrainerWorkoutProvider)(workout)),
         ),
       ],
     );
@@ -327,12 +340,14 @@ class _RideView extends ConsumerWidget {
           ),
         // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
         if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
+        if (position != null)
+          WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
         _MetricGrid(
           metrics: [
             (
               value: devices.power?.toString() ?? '–',
               unit: 'W',
-              label: ride.isErg ? 'Leistung · Ziel ${ride.targetWatts ?? '–'} W' : 'Leistung',
+              label: ride.targetWatts != null ? 'Leistung · Ziel ${ride.targetWatts} W' : 'Leistung',
             ),
             (value: _clock(ride.elapsed), unit: null, label: 'Zeit'),
             (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
@@ -342,7 +357,6 @@ class _RideView extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: LiquidSpacing.m),
-        if (position != null) _SegmentCard(ride: ride, position: position),
         if (ride.isErg) _ErgCard(ride: ride) else _GearCard(ride: ride, devices: devices),
         const SizedBox(height: LiquidSpacing.l),
         Row(
@@ -412,50 +426,6 @@ class _MetricGrid extends StatelessWidget {
       );
     }
     return Column(children: rows);
-  }
-}
-
-/// Abschnitt der Einheit: was jetzt dran ist, wie lange noch, was danach kommt.
-class _SegmentCard extends StatelessWidget {
-  const _SegmentCard({required this.ride, required this.position});
-
-  final IndoorRideController ride;
-  final TrainerPosition position;
-
-  @override
-  Widget build(BuildContext context) {
-    final segment = position.segment;
-    final next = position.next;
-    final cadence = segment.cadence;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-      child: LiquidCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [segment.label, if (cadence != null) '$cadence U/min'].where((text) => text.isNotEmpty).join(' · '),
-              style: AppText.headline(context),
-            ),
-            const SizedBox(height: LiquidSpacing.xs),
-            Text(
-              'Noch ${_clock(position.remainingInSegment)} · gesamt noch ${_clock(position.remaining)}',
-              style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-            ),
-            const SizedBox(height: LiquidSpacing.s),
-            LiquidProgressBar(value: position.progress, semanticsLabel: 'Fortschritt der Einheit'),
-            if (next != null) ...[
-              const SizedBox(height: LiquidSpacing.s),
-              Text(
-                'Danach: ${next.label.isEmpty ? '' : '${next.label} · '}'
-                '${next.isRamp ? '${next.startWatts}–${next.endWatts}' : next.startWatts} W · ${_clock(next.seconds)}',
-                style: AppText.footnote(context),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 }
 

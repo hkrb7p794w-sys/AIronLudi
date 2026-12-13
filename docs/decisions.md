@@ -3267,3 +3267,24 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Wertung:** Ende nach Zeit oder Distanz ist ein normales Ende (Auswertung, FIT, Verlauf) und zeigt „Ziel erreicht“;
   wer selbst beendet, sieht das nicht. Der Titel nennt die Wahl, damit Fahrten im Verlauf unterscheidbar sind (Grundlage
   für die Bestzeiten in Phase S5).
+
+## 2026-12-13 – AIronSquads: eigene Workouts auf Strecken
+
+- **Anlass:** Auftrag vom 13.12.2026 (Punkt 4): strukturierte Workouts selbst bauen (Aufwärmen, Intervalle nach Watt,
+  % FTP oder Pulszone, Erholung, Ausklang), sichern und auf einer AIronSquads-Strecke fahren, wahlweise im ERG oder in
+  der Simulation.
+- **Eigenes Format statt Garmin-Workout:** `CustomWorkout` (Blöcke mit Durchgängen, Abschnitte mit Ziel) wird beim
+  Start zu `TrainerWorkout`, das der Fahrt-Controller schon für Plan-Workouts kennt. So laufen Anzeige, ERG und
+  Aufzeichnung ohne zweiten Weg; Garmin-Workouts aus dem Plan bleiben unverändert.
+- **ERG oder Simulation auf der Strecke:** Im ERG hält der Trainer die Watt, die Steigung bewegt nur das Tempo
+  (Physik mit Steigung). In der Simulation steuert die Steigung den Widerstand wie bisher, das Workout ist reine
+  Vorgabe. Ohne Trainer, der Watt halten kann, gilt Simulation, statt die Wahl zu verweigern.
+- **Pulszone im ERG:** Ein Trainer kann keinen Puls halten. Die App startet mit dem typischen Anteil der FTP der Zone
+  und führt die Watt in 5-W-Schritten nach (erst nach 60 s im Abschnitt, dann alle 15 s, höchstens ±150 W), weil der
+  Puls verzögert reagiert. Ohne Pulsgurt bleibt der Startwert.
+- **Ende:** Die Fahrt endet mit dem Workout, vorher am Ende einer Strecke ohne Runde oder an der Grenze aus
+  „Wie weit?“ – je nachdem, was zuerst kommt; das gilt als „Ziel erreicht“.
+- **Speicher:** Einstellung `coach.trainerWorkouts` statt eigener Tabelle: wenige kleine Einträge, je Benutzer, und
+  über `coach.*` automatisch in `AppBackup` (kein neues Sicherungsformat).
+- **Speichern-Knopf tonal:** Reine Akzentschrift in der Navigationsleiste erreicht auf dem Verlauf oben rechts nur
+  4,27 : 1; der Editor nutzt deshalb `tonalButtonStyle`.

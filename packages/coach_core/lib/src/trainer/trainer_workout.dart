@@ -18,6 +18,8 @@ final class TrainerSegment {
     required this.kind,
     this.label = '',
     this.cadence,
+    this.target = '',
+    this.heartRate,
   }) : endWatts = endWatts ?? startWatts;
 
   final int seconds;
@@ -28,6 +30,12 @@ final class TrainerSegment {
 
   /// Trittfrequenz-Vorgabe in U/min, falls die Einheit eine nennt.
   final int? cadence;
+
+  /// Vorgabe, wie sie im Workout steht, z. B. „95 % FTP“ oder „Zone 2“; leer = die Watt.
+  final String target;
+
+  /// Pulsbereich in bpm (Pulszone als Ziel): Im ERG führt die App die Watt so nach, dass der Puls darin bleibt.
+  final ({int low, int high})? heartRate;
 
   bool get isRamp => startWatts != endWatts;
 
