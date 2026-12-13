@@ -194,6 +194,7 @@ export 'src/settings/app_settings.dart';
 export 'src/social/social.dart';
 export 'src/social/social_detail.dart';
 export 'src/social/social_timeline.dart';
+export 'src/trainer/custom_workout.dart';
 export 'src/trainer/ftms.dart';
 export 'src/trainer/gpx_reader.dart';
 export 'src/trainer/indoor_plan.dart';

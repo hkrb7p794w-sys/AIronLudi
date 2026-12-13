@@ -63,6 +63,42 @@ final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
   };
 });
 
+/// Eigene Workouts des Benutzers (`coach.trainerWorkouts`, Teil der Sicherung).
+final customWorkoutsProvider = NotifierProvider<CustomWorkoutsController, List<CustomWorkout>>(
+  CustomWorkoutsController.new,
+);
+
+class CustomWorkoutsController extends Notifier<List<CustomWorkout>> {
+  @override
+  List<CustomWorkout> build() =>
+      CustomWorkout.listFromJson(ref.watch(settingsStoreProvider).json(SettingsKeys.trainerWorkouts));
+
+  /// Neues Workout anhängen bzw. ein vorhandenes (gleiche Kennung) ersetzen.
+  Future<void> save(CustomWorkout workout) async {
+    final index = state.indexWhere((item) => item.id == workout.id);
+    state = [for (final item in state) item.id == workout.id ? workout : item, if (index < 0) workout];
+    await _store();
+  }
+
+  Future<void> delete(String id) async {
+    state = [
+      for (final workout in state)
+        if (workout.id != id) workout,
+    ];
+    await _store();
+  }
+
+  Future<void> _store() =>
+      ref.read(settingsStoreProvider).setJson(SettingsKeys.trainerWorkouts, CustomWorkout.listToJson(state));
+}
+
+/// Workout zum Fahren: Watt aus der FTP (ohne FTP 200 W), Pulszonen mit der maximalen Herzfrequenz.
+final customTrainerWorkoutProvider = Provider<TrainerWorkout Function(CustomWorkout workout)>((ref) {
+  final ftp = ref.watch(indoorFtpProvider) ?? 200;
+  final maxHeartRate = ref.watch(maxHeartRateProvider).value?.value;
+  return (workout) => workout.toTrainer(ftp: ftp, maxHeartRate: maxHeartRate);
+});
+
 /// Gespeicherte Strecken in AIronSquads; nach Import oder Löschen neu laden (`ref.invalidate`).
 final indoorRoutesProvider = FutureProvider.autoDispose<List<SavedIndoorRoute>>(
   (ref) => ref.watch(indoorRouteStoreProvider).list(),

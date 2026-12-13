@@ -99,6 +99,16 @@ abstract final class LiveHeartRateZone {
     }
     return zone;
   }
+
+  /// Bereich der Zone [zone] (1–5) in bpm: von ihrer Untergrenze bis unter die nächste (Zone 5 bis zum Maximum).
+  static ({int low, int high}) range(int zone, int maxHeartRate) {
+    final index = zone.clamp(1, 5) - 1;
+    final low = (maxHeartRate * floorsPercent[index] / 100).ceil();
+    final high = index + 1 < floorsPercent.length
+        ? (maxHeartRate * floorsPercent[index + 1] / 100).ceil() - 1
+        : maxHeartRate;
+    return (low: low, high: high);
+  }
 }
 
 /// Gekoppelter Pulssender. Gerätestand, nicht in der Sicherung: Die Kennung vergibt das Betriebssystem je Telefon,

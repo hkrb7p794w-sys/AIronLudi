@@ -71,15 +71,17 @@ class FakeTrainerLink implements TrainerLink {
   void emit(String characteristic, List<int> bytes) => _stream(characteristic).add(bytes);
 
   /// Indoor Bike Data mit Trittfrequenz und Leistung.
-  void ride({required int watts, required int cadence}) => emit(Ftms.indoorBikeData, [
+  /// Messwerte des Trainers (Tempo 0, Trittfrequenz, Leistung, mit [heartRate] auch Puls).
+  void ride({required int watts, required int cadence, int? heartRate}) => emit(Ftms.indoorBikeData, [
     0x44,
-    0x00,
+    heartRate == null ? 0x00 : 0x02,
     0x00,
     0x00,
     (cadence * 2) & 0xff,
     (cadence * 2) >> 8,
     watts & 0xff,
     watts >> 8,
+    ?heartRate,
   ]);
 
   void drop() => _connection.add(false);

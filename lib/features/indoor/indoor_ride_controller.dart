@@ -16,7 +16,9 @@ enum RideKind {
   /// FTP-Rampentest.
   rampTest,
 
-  /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt.
+  /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt. Mit einem
+  /// Workout hält der Trainer im ERG dessen Watt (die Strecke bestimmt nur das Tempo) oder die Steigung bleibt der
+  /// Widerstand und das Workout zeigt die Ziele ([IndoorRideController.routeErg]).
   route,
 }
 
@@ -72,6 +74,11 @@ class IndoorRideController extends ChangeNotifier {
   IndoorRoute? _route;
   RideLimit _limit = _open;
   bool _goalReached = false;
+  bool _routeErg = true;
+
+  /// Verschiebung der Watt durch die Pulszone des laufenden Abschnitts ([HeartRateErg]).
+  int _pulseOffset = 0;
+  int? _pulseSegment;
   RideWind _wind = RideWind.calm;
   double _headwind = 0;
   int _gradeFeel;
@@ -121,6 +128,12 @@ class IndoorRideController extends ChangeNotifier {
   /// Die Fahrt endete von selbst: am Ziel der Strecke, nach der Wunschdistanz oder -dauer, am Ende der Einheit.
   bool get goalReached => _goalReached;
 
+  /// Workout auf einer Strecke im ERG (sonst bestimmt die Steigung den Widerstand).
+  bool get routeErg => _routeErg;
+
+  /// Verschiebung der Watt durch die Pulszone (0 ohne Pulszone).
+  int get pulseOffset => _pulseOffset;
+
   /// Wind auf der Strecke (wie im Wetterbericht).
   RideWind get wind => _wind;
 
@@ -147,7 +160,10 @@ class IndoorRideController extends ChangeNotifier {
   /// Aufzeichnung der beendeten Fahrt (FIT-Datei, Eintrag im Verlauf).
   RideRecording? get recording => _recording;
 
-  bool get isErg => _kind == RideKind.workout || _kind == RideKind.rampTest;
+  bool get isErg =>
+      _kind == RideKind.workout ||
+      _kind == RideKind.rampTest ||
+      (_kind == RideKind.route && _workout != null && _routeErg);
 
   /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App – auch, wenn die
   /// Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]).
@@ -179,7 +195,7 @@ class IndoorRideController extends ChangeNotifier {
   int? get targetWatts {
     final watts = position?.targetWatts;
     if (watts == null) return null;
-    return (watts + _ergOffset).clamp(0, 2000);
+    return (watts + _ergOffset + _pulseOffset).clamp(0, 2000);
   }
 
   void start({
@@ -188,16 +204,21 @@ class IndoorRideController extends ChangeNotifier {
     IndoorRoute? route,
     RideWind wind = RideWind.calm,
     RideLimit limit = _open,
+    bool routeErg = true,
   }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
-      RideKind.free || RideKind.route => null,
-      RideKind.workout => workout,
+      RideKind.free => null,
+      RideKind.workout || RideKind.route => workout,
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
     _limit = _route == null ? _open : limit;
     _goalReached = false;
+    // Ohne ERG am Trainer bleibt nur die Simulation.
+    _routeErg = routeErg && devices.canHoldPower;
+    _pulseOffset = 0;
+    _pulseSegment = null;
     _climbs = _route == null ? const [] : RouteClimbs.find(_route!);
     _wind = _route == null ? RideWind.calm : wind;
     _headwind = 0;
@@ -258,7 +279,7 @@ class IndoorRideController extends ChangeNotifier {
         RideKind.free => 'Freie Fahrt (AIronSquads)',
         RideKind.workout => _workout?.title ?? 'Einheit (AIronSquads)',
         RideKind.rampTest => 'FTP-Rampentest',
-        RideKind.route => _route?.title ?? 'Strecke (AIronSquads)',
+        RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronSquads)'].join(' · '),
       },
       samples: _samples,
       route: _route != null,
@@ -279,6 +300,8 @@ class IndoorRideController extends ChangeNotifier {
     _route = null;
     _limit = _open;
     _goalReached = false;
+    _pulseOffset = 0;
+    _pulseSegment = null;
     _wind = RideWind.calm;
     _headwind = 0;
     _kind = RideKind.free;
@@ -347,7 +370,8 @@ class IndoorRideController extends ChangeNotifier {
     final cadence = devices.cadence;
     final heartRate = heartRateMonitor() ?? devices.heartRate;
     if (_route case final route?) _follow(route.at(_distance));
-    final grade = isErg ? 0.0 : _gradePercent / 100;
+    // Auch im ERG bestimmt auf einer Strecke die Steigung das Tempo.
+    final grade = isErg && _route == null ? 0.0 : _gradePercent / 100;
     _speed = CyclingPhysics.advance(
       speed: _speed,
       watts: (power ?? 0).toDouble(),
@@ -381,6 +405,7 @@ class IndoorRideController extends ChangeNotifier {
         return;
       }
     }
+    _followPulse(heartRate);
     final done =
         (_workout != null && _elapsed >= _workout!.totalSeconds) ||
         (_route?.at(_distance).finished ?? false) ||
@@ -432,6 +457,24 @@ class IndoorRideController extends ChangeNotifier {
     _lastCommand = command;
     _sinceCommand = 0;
     unawaited(devices.apply(command));
+  }
+
+  /// Pulszone im ERG: neue Verschiebung je Abschnitt, dann alle 15 s nachführen.
+  void _followPulse(int? heartRate) {
+    final at = position;
+    if (at == null) return;
+    if (at.index != _pulseSegment) {
+      _pulseSegment = at.index;
+      _pulseOffset = 0;
+    }
+    final range = at.segment.heartRate;
+    if (!isErg || range == null) return;
+    _pulseOffset = HeartRateErg.adjust(
+      offset: _pulseOffset,
+      secondsIn: at.secondsIn,
+      heartRate: heartRate,
+      range: range,
+    );
   }
 
   /// Steigung und Gegenwind an der Stelle [position] der Strecke.

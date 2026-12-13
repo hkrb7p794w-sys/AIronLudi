@@ -48,7 +48,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 2e | Widerstand an Steigungen: Steigungsgrenze des Trainers, darüber berechnete Watt; Anzeige des Widerstands; nächster Anstieg; Teilstück und einzelne Anstiege fahren | erledigt |
 | S1 | Umbenennung: aus „Rolle“ wird AIronSquads (Texte, Titel, Schlüssel, Konzept) | erledigt |
 | S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | erledigt |
-| S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | geplant |
+| S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | erledigt |
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | geplant |
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | geplant |
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | geplant |
@@ -135,6 +135,29 @@ In der Vorschau der Strecke vor dem Losfahren (`RideGoal`):
 - Während der Fahrt steht vorn in der Zeile unter der Steigung „Ziel in 12:30 min“ bzw. „Ziel in 4,2 km“; nach dem
   Ende „Ziel erreicht“ (nicht, wenn man selbst beendet). Der Titel der Fahrt nennt die Wahl, z. B. „Roth (45 min ab
   km 12,0)“ oder „Roth (km 12,0–37,0)“.
+
+## Eigene Workouts (Phase S3)
+
+Unter AIronSquads › Eigene Workouts (`CustomWorkout` in `coach_core/src/trainer/custom_workout.dart`):
+
+- **Aufbau:** Blöcke mit Abschnitten Aufwärmen, Intervall, Erholung, Ausklang; ein Block kann 1–30 Durchgänge haben
+  (z. B. 3 × 10 min Intervall + 5 min Erholung). Dauer 10 s bis 4 h je Abschnitt.
+- **Ziele je Abschnitt:** Watt (50–1000 W), % FTP (30–200 %, auch als Rampe von–bis) oder Pulszone 1–5; optional eine
+  Trittfrequenz. Wechselt man die Art, rechnet die App den Wert mit der FTP um.
+- **Vorlagen:** Sweet Spot 3 × 10 min, VO2max 5 × 3 min, Grundlage 60 min in Zone 2 – öffnen sich als Kopie.
+- **Fahren ohne Strecke:** wie ein Plan-Workout im ERG (der Trainer hält die Watt).
+- **Fahren auf einer Strecke:** in der Vorschau der Strecke „Workout“ wählen und den Modus:
+  - **ERG:** Der Trainer hält die Watt des Workouts, die Steigung ändert nur das Tempo.
+  - **Simulation:** Die Steigung bestimmt den Widerstand; das Workout gibt die Ziele vor, man trifft sie mit Gang und
+    Trittfrequenz.
+  - Ohne ERG-fähigen Trainer gilt Simulation. Die Fahrt endet mit dem Workout (oder vorher am Ende der Strecke bzw.
+    nach „Wie weit?“), Titel „Workout · Strecke“, Runden je Abschnitt.
+- **Pulszone im ERG:** Start mit dem typischen Anteil der FTP der Zone (50/65/82/97/110 %). Nach 60 s im Abschnitt
+  prüft die App alle 15 s den Puls: über der Zone 5 W weniger, darunter 5 W mehr (höchstens ±150 W); neuer Abschnitt,
+  neue Rechnung. Zonen aus der höchsten Herzfrequenz (50–60–70–80–90 %).
+- **Anzeige während der Fahrt:** aktueller Abschnitt mit Restzeit, Ziel und aktuelle Watt (grün innerhalb von 5 %),
+  Pulsbereich bei Zonen, „Gesamt noch“ und der nächste Abschnitt; Profil des Workouts mit Position.
+- **Speicher:** Einstellung `coach.trainerWorkouts` (je Benutzer, in der Sicherung).
 
 ## Aufzeichnung (Phase 3)
 
