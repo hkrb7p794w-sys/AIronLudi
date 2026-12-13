@@ -35,8 +35,15 @@ abstract interface class WorkoutSaving {
   Future<void> save(GymSession session);
 }
 
+/// Speichert eine Fahrt auf der Rolle als Workout in Health.
+abstract interface class RideSaving {
+  Future<bool> get isAvailable;
+
+  Future<void> saveRide(RideRecording ride);
+}
+
 /// Health ist optional (SideStore kann das Entitlement entfernen); Fehler landen als Text in der App.
-final class HealthWorkoutWriter implements WorkoutSaving {
+final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
   HealthWorkoutWriter({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
@@ -55,6 +62,41 @@ final class HealthWorkoutWriter implements WorkoutSaving {
 
   @override
   Future<void> save(GymSession session) async {
+    await _authorize();
+    await _write(
+      () => _health.writeWorkoutData(
+        activityType: HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
+        start: session.start,
+        end: session.end ?? DateTime.now(),
+        title: session.title,
+      ),
+    );
+    await _saveHeartRate(session);
+  }
+
+  /// Fahrt auf der Rolle: auf iOS Radfahren mit „drinnen“, in Health Connect Radfahren auf dem Ergometer; Strecke und
+  /// Energie aus der Aufzeichnung. Die Kennung aus der Startzeit verhindert eine Kopie, wenn dieselbe Fahrt noch einmal
+  /// gespeichert wird.
+  @override
+  Future<void> saveRide(RideRecording ride) async {
+    await _authorize();
+    final id = 'aironludi-rolle-${ride.start.millisecondsSinceEpoch ~/ 1000}';
+    await _write(
+      () => _health.writeWorkoutData(
+        activityType: _isIOS ? HealthWorkoutActivityType.BIKING : HealthWorkoutActivityType.BIKING_STATIONARY,
+        start: ride.start,
+        end: ride.end,
+        totalEnergyBurned: ride.calories,
+        totalDistance: ride.summary.distanceMeters.round(),
+        title: ride.title,
+        metadata: WorkoutMetadata(indoorWorkout: true, syncIdentifier: id, syncVersion: 1),
+        clientRecordId: id,
+        clientRecordVersion: 1,
+      ),
+    );
+  }
+
+  Future<void> _authorize() async {
     if (!await isAvailable) throw WorkoutWriterError.unavailable;
     const types = [HealthDataType.WORKOUT];
     const access = [HealthDataAccess.READ_WRITE];
@@ -66,14 +108,12 @@ final class HealthWorkoutWriter implements WorkoutSaving {
         await lacksHealthKitEntitlement(_health, types, access)) {
       throw WorkoutWriterError.notEntitled;
     }
+  }
+
+  static Future<void> _write(Future<bool> Function() write) async {
     final bool saved;
     try {
-      saved = await _health.writeWorkoutData(
-        activityType: HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
-        start: session.start,
-        end: session.end ?? DateTime.now(),
-        title: session.title,
-      );
+      saved = await write();
     } on Object catch (error) {
       if (HealthErrorInfo(domain: '${error.runtimeType}', code: 0, message: '$error').isMissingEntitlement) {
         throw WorkoutWriterError.notEntitled;
@@ -81,7 +121,6 @@ final class HealthWorkoutWriter implements WorkoutSaving {
       rethrow;
     }
     if (!saved) throw WorkoutWriterError.notAuthorized;
-    await _saveHeartRate(session);
   }
 
   /// Minutenwerte vom Pulssender (Verbesserung 20) als Herzfrequenz. Das Workout ist zu diesem Zeitpunkt schon

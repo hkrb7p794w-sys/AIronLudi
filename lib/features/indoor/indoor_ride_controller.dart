@@ -36,8 +36,10 @@ class IndoorRideController extends ChangeNotifier {
     int gradeFeel = GradeFeel.standard,
     this.onGradeFeelChanged,
     this.tick = const Duration(seconds: 1),
+    DateTime Function()? clock,
   }) : _chosenShifting = shifting,
-       _gradeFeel = GradeFeel.clamp(gradeFeel) {
+       _gradeFeel = GradeFeel.clamp(gradeFeel),
+       _clock = clock ?? DateTime.now {
     _actions = devices.actions.listen(_onAction);
   }
 
@@ -52,6 +54,7 @@ class IndoorRideController extends ChangeNotifier {
   final void Function(ShiftingMode? mode)? onShiftingChanged;
   final void Function(int percent)? onGradeFeelChanged;
   final Duration tick;
+  final DateTime Function() _clock;
 
   /// Schritt des Ziels im ERG-Modus je Tastendruck.
   static const ergStep = 5;
@@ -78,6 +81,12 @@ class IndoorRideController extends ChangeNotifier {
   int _sinceCommand = 0;
   int? _rampFtp;
   RideSummary? _summary;
+  RideRecording? _recording;
+
+  /// Beginn des laufenden Abschnitts ohne Pause und Index seines ersten Messwerts: jeder Messwert bekommt die Uhrzeit
+  /// am Ende seiner Sekunde (gleichmäßig, auch wenn der Takt etwas schwankt).
+  DateTime? _stretchStart;
+  int _stretchFirst = 0;
 
   RideKind get kind => _kind;
   TrainerWorkout? get workout => _workout;
@@ -107,6 +116,9 @@ class IndoorRideController extends ChangeNotifier {
   /// Ergebnis des Rampentests (75 % der besten Minute); `null`, solange keine Minute gefahren ist.
   int? get rampFtp => _rampFtp;
   RideSummary? get summary => _summary;
+
+  /// Aufzeichnung der beendeten Fahrt (FIT-Datei, Eintrag im Verlauf).
+  RideRecording? get recording => _recording;
 
   bool get isErg => _kind == RideKind.workout || _kind == RideKind.rampTest;
 
@@ -148,6 +160,8 @@ class IndoorRideController extends ChangeNotifier {
     _ergOffset = 0;
     _rampFtp = null;
     _summary = null;
+    _recording = null;
+    _beginStretch();
     _lastCommand = null;
     _timer?.cancel();
     _timer = Timer.periodic(tick, (_) => _onTick());
@@ -168,9 +182,18 @@ class IndoorRideController extends ChangeNotifier {
   void resume() {
     if (_phase != RidePhase.paused) return;
     _phase = RidePhase.riding;
+    _beginStretch();
     _timer = Timer.periodic(tick, (_) => _onTick());
     _send(force: true);
     notifyListeners();
+  }
+
+  /// Neuer Abschnitt nach Start oder Pause; nie vor dem letzten Messwert.
+  void _beginStretch() {
+    final now = _clock();
+    final last = _samples.lastOrNull?.time;
+    _stretchStart = last != null && now.isBefore(last) ? last : now;
+    _stretchFirst = _samples.length;
   }
 
   /// Beendet die Fahrt und wertet sie aus.
@@ -180,6 +203,18 @@ class IndoorRideController extends ChangeNotifier {
     _timer = null;
     _phase = RidePhase.finished;
     _summary = RideSummary.of(_samples);
+    _recording = RideRecording(
+      title: switch (_kind) {
+        RideKind.free => 'Freie Fahrt auf der Rolle',
+        RideKind.workout => _workout?.title ?? 'Einheit auf der Rolle',
+        RideKind.rampTest => 'FTP-Rampentest',
+        RideKind.route => _route?.title ?? 'Strecke auf der Rolle',
+      },
+      samples: _samples,
+      route: _route != null,
+      laps: _workout == null ? const [] : RideRecording.workoutLaps(_workout!),
+      ftp: ftp,
+    );
     if (_kind == RideKind.rampTest) _rampFtp = RampTest.ftp([for (final sample in _samples) sample.power ?? 0]);
     unawaited(devices.apply(const SetSimulation(0)));
     notifyListeners();
@@ -262,7 +297,20 @@ class IndoorRideController extends ChangeNotifier {
     );
     _distance += _speed;
     _elapsed += 1;
-    _samples.add(RideSample(power: power, cadence: cadence, heartRate: heartRate, speed: _speed, distance: _distance));
+    final here = _route?.at(_distance);
+    _samples.add(
+      RideSample(
+        power: power,
+        cadence: cadence,
+        heartRate: heartRate,
+        speed: _speed,
+        distance: _distance,
+        time: (_stretchStart ?? _clock()).add(Duration(seconds: _samples.length - _stretchFirst + 1)),
+        latitude: here?.latitude,
+        longitude: here?.longitude,
+        altitude: (_route?.hasElevation ?? false) ? here?.elevation : null,
+      ),
+    );
     if (_kind == RideKind.rampTest) {
       final recent = [
         for (final sample in _samples.skip(_samples.length > 10 ? _samples.length - 10 : 0)) sample.cadence,

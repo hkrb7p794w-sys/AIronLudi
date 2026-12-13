@@ -1,0 +1,83 @@
+import 'package:coach_core/coach_core.dart';
+
+import '../../data/repositories/metrics_repository.dart';
+import '../endurance/intervals_client.dart';
+import '../garmin/activity_stores.dart';
+import '../garmin/garmin_connect_session.dart';
+import '../health/health_writer.dart';
+import '../http/http_transport.dart';
+
+/// Fertige Fahrt der Rolle (Entscheidung vom 13.12.2026): in den Verlauf, nach Garmin Connect, in Apple Health bzw.
+/// Health Connect und zu intervals.icu. Die Übertragungen geben eine Meldung für die Anzeige zurück.
+final class RideExport {
+  RideExport({
+    required this.activities,
+    required this.reports,
+    required this.garmin,
+    required this.health,
+    required this.intervals,
+    required this.intervalsAthlete,
+  });
+
+  final ActivityRepository activities;
+  final ActivityReportStore reports;
+  final GarminConnectSession garmin;
+  final RideSaving health;
+  final IntervalsClient intervals;
+  final String intervalsAthlete;
+
+  bool get garminConnected => garmin.isLoggedIn;
+  bool get intervalsConnected => intervals.isConfigured;
+
+  /// Speichert die Fahrt im Verlauf; die FIT-Datei und der Bericht daraus liegen bei den Berichten der Aktivitäten,
+  /// damit die Detailseite Verlauf, Runden und Abschnitte zeigt.
+  Future<GarminActivity> saveToHistory(RideRecording ride) async {
+    final activity = ride.activity();
+    final fit = ride.fit();
+    reports.cacheFile(fit, id: activity.id);
+    reports.store(ActivityReportBuilder.build(activity, FitDecoder.decode(fit)), today: CalendarDay.today());
+    await activities.upsert(activity);
+    return activity;
+  }
+
+  Future<void> remove(GarminActivity activity) => activities.delete([activity.id]);
+
+  Future<String> uploadToGarmin(RideRecording ride) async {
+    try {
+      final created = await garmin.upload(fit: ride.fit(), fileName: ride.fileName);
+      return created ? 'Nach Garmin Connect übertragen.' : 'War in Garmin Connect schon vorhanden.';
+    } on GarminConnectError catch (error) {
+      return 'Garmin: ${error.message}';
+    } on Object catch (error) {
+      return 'Garmin: $error';
+    }
+  }
+
+  Future<String> saveToHealth(RideRecording ride, {required String storeName}) async {
+    if (!await health.isAvailable) return '$storeName ist auf diesem Gerät nicht verfügbar.';
+    try {
+      await health.saveRide(ride);
+      return 'In $storeName eingetragen.';
+    } on Object catch (error) {
+      return '$storeName: $error';
+    }
+  }
+
+  Future<String> uploadToIntervals(RideRecording ride) async {
+    try {
+      final created = await intervals.uploadActivity(
+        athlete: intervalsAthlete,
+        file: ride.fit(),
+        fileName: ride.fileName,
+        name: ride.title,
+      );
+      return created ? 'Zu intervals.icu hochgeladen.' : 'War bei intervals.icu schon vorhanden.';
+    } on IntervalsError catch (error) {
+      return 'intervals.icu: ${error.message}';
+    } on HttpTransportException catch (error) {
+      return 'intervals.icu: ${error.message}';
+    } on Object catch (error) {
+      return 'intervals.icu: $error';
+    }
+  }
+}

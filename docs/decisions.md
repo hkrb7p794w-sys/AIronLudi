@@ -3151,3 +3151,43 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Seitenhintergrund nur 4,3 : 1). Die Wetterkarte im Detail einer Route bleibt beim Scrollen erhalten
   (`AutomaticKeepAliveClientMixin`): Die Vorhersage wird nicht bei jedem Zurückscrollen neu geladen, die gewählte
   Startzeit bleibt.
+
+## 2026-12-13 – Rolle: Navigationsansicht statt 3D
+
+- **Anlass:** Auf die Frage nach einer 3D-Ansicht wie Zwift, Street View oder Google Earth folgten Entwürfe (MapLibre
+  mit Gelände, Satellit bzw. OpenStreetMap). Danach der Wunsch: „Vielleicht ist auch die 2D-Ansicht in Ordnung, solange
+  alles andere funktioniert … sowas wie bei Google Maps“.
+- **Entscheidung:** Keine WebView und keine neue Abhängigkeit. Die vorhandene Karte (flutter_map) wird während der
+  Fahrt zur Navigationsansicht: Fahrtrichtung oben, Fahrer als Pfeil 22 % unter der Mitte (mehr Strecke voraus im
+  Bild), Zoom 16, Pinch-Zoom bleibt. Die Richtung zeigt auf die Stelle 80 m voraus (`RideCamera` in
+  `coach_core/src/trainer/ride_camera.dart`), damit die Karte in Kurven ruhig bleibt und nicht jedem GPS-Knick folgt;
+  am Ende einer Strecke die letzte Richtung, auf Rundkursen über den Start hinaus. Zwischen den Sekundenwerten gleitet
+  sie 950 ms (Position linear, Drehung auf dem kürzeren Weg über 0°/360°).
+- **Darstellung:** Gefahrenes in halber Deckkraft, der Rest kräftig mit weißem Rand; bei zwei Runden auf denselben
+  Straßen (Roth) liegt die zweite Runde darüber. Auf einer Strecke steht die Karte (300 pt) oben über den Messwerten,
+  darunter Steigung, Bergauf, Rest und Höhenprofil. Die Vorschau einer Strecke bleibt nach Norden ausgerichtet.
+- **3D** bleibt als Phase 5 zurückgestellt (`docs/rolle-konzept.md`); der Entwurf ist nicht im Repo.
+
+## 2026-12-13 – Rolle: Aufzeichnung der Fahrten (Teilphase 3)
+
+- **Anlass:** Teilphase 3 aus `docs/rolle-konzept.md` („danach die Aufzeichnungen“, Wunsch vom 13.12.2026).
+- **Messwerte:** Jede Sekunde ein `RideSample` mit Uhrzeit; die Uhrzeit läuft ab dem Start bzw. dem Ende einer Pause
+  gleichmäßig weiter (Start + n Sekunden), damit ein schwankender Takt keine Lücken oder doppelten Zeitstempel erzeugt;
+  nie vor dem letzten Messwert. Lücken über 1,5 s sind Pausen. Auf Strecken zusätzlich Position und Höhe der Strecke.
+- **FIT-Datei** (`RideRecording` in `coach_core/src/trainer/ride_recording.dart`, Felder laut FIT-SDK-Profil 21.x):
+  Datei-Kennung, Zeitnehmer-Ereignisse (Start, Stopp je Pause), ein `record` je Sekunde (Leistung, Trittfrequenz,
+  Puls, Tempo, Strecke, auf Strecken Position und Höhe), Runden (bei Einheiten je Abschnitt mit FIT-Intensität
+  Aufwärmen/aktiv/Erholung/Ausklang, sonst eine), Sitzung (Rad; Unterart Indoor-Radfahren bzw. virtuelle Aktivität,
+  NP, IF, TSS, FTP, Arbeit) und Aktivität. Hersteller „development“ wie beim Krafttraining.
+- **Verlauf:** Ab einer Minute speichert die App die Fahrt von selbst (wie Zwift; unter einer Minute nicht, damit
+  Ausprobieren den Verlauf nicht füllt); „Löschen“ und „Speichern“ machen das rückgängig. Kennung im Bereich
+  nachgetragener Aktivitäten (`ManualActivity`, eigener Unterbereich 1536–2047), Typ `indoor_cycling` bzw.
+  `virtual_ride`. Belastung = TSS (gleiche Größenordnung wie Garmins Belastung, bei unbekannter FTP leer); Kalorien ≈
+  Arbeit in kJ. Die FIT-Datei und der Bericht daraus liegen bei den Berichten der Aktivitäten, sodass die Detailseite
+  Verlauf, Runden und Abschnitte zeigt. Eine Kopie aus Garmin Connect (nach dem Hochladen) führt die bestehende
+  Zusammenführung über Sportart und Startzeit zusammen.
+- **Übertragen** (Knöpfe in der Auswertung, nicht automatisch – sonst entstünden bei verbundenem intervals.icu oder
+  Strava doppelte Einträge): Garmin Connect (gleicher Upload wie beim Krafttraining), Apple Health als Radfahren
+  „drinnen“ bzw. Health Connect als Ergometer, mit Kennung aus der Startzeit gegen Kopien; intervals.icu per
+  Datei-Upload (`POST athlete/{id}/activities`, `multipart/form-data`, Teil `file`, Name und Gerät als Parameter;
+  201 = neu, 200 = schon vorhanden); „FIT-Datei teilen“ für alle anderen Dienste.

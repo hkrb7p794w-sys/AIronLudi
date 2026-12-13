@@ -10,9 +10,12 @@ abstract final class ExportFolders {
   static const aiExport = 'ki-export';
   static const routeExport = 'routen-export';
 
+  /// FIT-Datei einer Fahrt auf der Rolle.
+  static const rideExport = 'fahrt-export';
+
   /// Datensicherung zum Teilen (enthält alle Daten des Benutzers).
   static const backupExport = 'sicherung-export';
-  static const all = [aiExport, routeExport, backupExport];
+  static const all = [aiExport, routeExport, rideExport, backupExport];
 
   /// Leerer Ordner [name] im Temp-Ordner (ein alter Export wird ersetzt).
   static Future<Directory> fresh(String name, {Future<Directory> Function()? temp}) async {

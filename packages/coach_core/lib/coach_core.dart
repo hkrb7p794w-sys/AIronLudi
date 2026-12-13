@@ -199,6 +199,8 @@ export 'src/trainer/gpx_reader.dart';
 export 'src/trainer/indoor_plan.dart';
 export 'src/trainer/indoor_route.dart';
 export 'src/trainer/race_courses.dart';
+export 'src/trainer/ride_camera.dart';
+export 'src/trainer/ride_recording.dart';
 export 'src/trainer/ride_summary.dart';
 export 'src/trainer/ride_wind.dart';
 export 'src/trainer/route_smoothing.dart';

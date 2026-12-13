@@ -40,9 +40,10 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
 | 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → Rolle, Lieblingsrennen oben | erledigt |
-| 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
+| 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
+| 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
-| 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | offen |
+| 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
 ## Rennstrecken (Phase 2)
 
@@ -84,13 +85,27 @@ danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei 
   SIM-Modus schafft (bis etwa 600 W).
 - **Routenplaner → Rolle:** „Auf der Rolle fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
 
+## Aufzeichnung (Phase 3)
+
+- Jede Sekunde ein Messwert mit Uhrzeit (gleichmäßig ab Start bzw. nach jeder Pause), auf Strecken mit Position und
+  Höhe. Am Ende eine FIT-Aktivität (`RideRecording`): Rad, Unterart „Indoor-Radfahren“ bzw. auf Strecken „virtuelle
+  Aktivität“ mit GPS, Start/Stopp je Pause, Runden je Abschnitt einer Einheit, Sitzung mit NP, IF, TSS und FTP.
+- Ab einer Minute steht die Fahrt von selbst im Verlauf (wieder löschbar); die Detailseite zeigt Verlauf und Runden
+  aus der FIT-Datei. Von der Auswertung aus: Garmin Connect, Apple Health / Health Connect, intervals.icu (mit dem
+  API-Key aus dem Saisonplan) und „FIT-Datei teilen“ (Strava, TrainingPeaks und andere).
+
 ## Karten und 3D
 
 - **Google Photorealistic 3D Tiles:** für Konten im EWR (Deutschland) seit 08.07.2025 gesperrt – scheidet aus.
 - **Street View:** 5 000 Panoramen im Monat frei, danach kostenpflichtig; Namensnennung Pflicht, kein Zwischenspeichern.
   Nur mit eigenem Schlüssel des Nutzers.
 - **3D:** OpenStreetMap mit Geländemodell (frei); Cesium ion hat einen kostenlosen Plan für private, nicht kommerzielle
-  Nutzung.
+  Nutzung. Ein Entwurf mit MapLibre GL JS in einer WebView (Gelände aus den Terrarium-Kacheln, Kamera hinter dem
+  Fahrer) lief am 13.12.2026 als Vorschau; auf Wunsch des Nutzers zurückgestellt zugunsten der Navigationsansicht.
+- **Navigationsansicht (Phase 2c):** Die 2D-Karte der Fahrt ist wie in Karten-Apps ausgerichtet: Fahrtrichtung oben
+  (Richtung zu einem Punkt 80 m voraus, `RideCamera`), der Fahrer als Pfeil im unteren Drittel, Zoom 16; jede neue
+  Stelle gleitet sie in knapp einer Sekunde an (Position linear, Drehung auf dem kürzeren Weg). Gefahrenes hell, der
+  Rest kräftig mit weißem Rand. Auf einer Strecke steht die Karte oben über den Messwerten.
 
 ## Warum nicht Incyclist oder ein anderes Programm
 

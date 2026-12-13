@@ -2,6 +2,7 @@ import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/health/health_writer.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/trainer/trainer_transport.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -14,6 +15,17 @@ import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
 
+/// Merkt sich die Fahrten, die in Health gespeichert würden.
+final class _RideWriter implements RideSaving {
+  final rides = <RideRecording>[];
+
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<void> saveRide(RideRecording ride) async => rides.add(ride);
+}
+
 /// Rolle (Entscheidung vom 13.12.2026): freie Fahrt mit Click, ERG und FTP-Rampentest.
 /// Barrierefreiheit: Tap-Flächen, Beschriftung, Kontrast, kein Überlauf.
 Future<void> _guidelines(WidgetTester tester) async {
@@ -25,11 +37,13 @@ Future<void> _guidelines(WidgetTester tester) async {
 
 void main() {
   late FakeTrainerTransport transport;
+  late _RideWriter health;
 
   Future<ProviderContainer> open(WidgetTester tester, {bool season = false, bool pairController = true}) async {
     transport = FakeTrainerTransport()
       ..services['T1'] = {Ftms.service}
       ..services['C1'] = {ZwiftProtocol.service};
+    health = _RideWriter();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -39,6 +53,7 @@ void main() {
         overrides: [
           trainerTransportProvider.overrideWithValue(transport),
           heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
+          rideWriterProvider.overrideWithValue(health),
         ],
       ),
     ) as UncontrolledProviderScope;
@@ -72,7 +87,7 @@ void main() {
 
   testWidgets('Freie Fahrt: Werte, schalten mit Click und Knopf, Steigung, Auswertung', (tester) async {
     final semantics = tester.ensureSemantics();
-    await open(tester);
+    final container = await open(tester);
     expect(find.text('D100'), findsOneWidget);
     expect(find.text('Verbunden'), findsWidgets);
     expect(find.text('Diese Woche ist keine Rad-Einheit geplant.'), findsOneWidget);
@@ -119,6 +134,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Ø Leistung: 200 W'), findsOneWidget);
     expect(find.bySemanticsLabel('Beste Minute: 200 W'), findsOneWidget);
+
+    // Aufzeichnung: ab einer Minute von selbst im Verlauf, mit FIT-Datei und Bericht.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Im Verlauf gespeichert'), 200);
+    final repository = container.read(activityRepositoryProvider);
+    final saved = (await tester.runAsync(repository.all))!.where((activity) => activity.typeKey == 'indoor_cycling');
+    expect(saved, hasLength(1));
+    expect(saved.single.name, 'Freie Fahrt auf der Rolle');
+    expect(saved.single.durationSeconds, 61);
+    expect(saved.single.averagePower, 200);
+    expect(ManualActivity.isManual(saved.single.id), isTrue);
+    expect(container.read(garminSyncServiceProvider).reportStore.report(saved.single.id), isNotNull);
+    expect(find.byKey(const ValueKey('rolle:export-intervals')), findsNothing, reason: 'ohne API-Key');
+    expect(
+      tester.widget<ListTile>(find.byKey(const ValueKey('rolle:export-garmin'))).enabled,
+      isFalse,
+      reason: 'nicht bei Garmin angemeldet',
+    );
+    await _guidelines(tester);
+
+    // Löschen und wieder speichern.
+    await tester.tap(find.byKey(const ValueKey('rolle:verlauf-loeschen')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicht im Verlauf'), findsOneWidget);
+    expect((await tester.runAsync(repository.all))!.where((activity) => activity.typeKey == 'indoor_cycling'), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('rolle:verlauf-speichern')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('Im Verlauf gespeichert'), findsOneWidget);
+
+    // Health: Rad drinnen mit Strecke und Energie.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:export-health')), 200);
+    await tester.tap(find.byKey(const ValueKey('rolle:export-health')));
+    await tester.pumpAndSettle();
+    expect(health.rides.single.timerSeconds, 61);
+    expect(find.textContaining('eingetragen.'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:fertig')), 200);
     await tester.tap(find.byKey(const ValueKey('rolle:fertig')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rolle:frei')), findsOneWidget);
@@ -147,6 +202,8 @@ void main() {
     for (var index = 0; index < 12; index++) {
       await second(tester, watts: 0, cadence: 0);
     }
+    // Die Fahrt wird im Verlauf gespeichert (Datenbank außerhalb der Testuhr).
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Deine FTP: 225 W'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('rolle:ftp-uebernehmen')));

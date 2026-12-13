@@ -259,6 +259,9 @@ final maxHeartRateProvider = FutureProvider<ResolvedMaxHeartRate?>((ref) async {
 
 final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWriter());
 
+/// Fahrten der Rolle in Health speichern (in Tests ersetzbar).
+final rideWriterProvider = Provider<RideSaving>((ref) => HealthWorkoutWriter());
+
 final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) => Dictation());
 
 /// Wecker zur Aufstehzeit (Systemwecker über die Plattformbrücke).
