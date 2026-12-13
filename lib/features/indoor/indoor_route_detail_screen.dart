@@ -18,8 +18,8 @@ import 'indoor_providers.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 
-/// Was „Losfahren“ an AIronSquads gibt: Strecke und Wind.
-typedef RouteRide = ({IndoorRoute route, RideWind wind});
+/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind und Grenze der Fahrt.
+typedef RouteRide = ({IndoorRoute route, RideWind wind, RideLimit limit});
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
 /// „Losfahren“ gibt sie an AIronSquads zurück.
@@ -45,8 +45,8 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   /// Wind am Start aus der Vorhersage (nur bei [WindMode.weather]); `null` = noch nicht gefragt.
   Future<RideWind?>? _weather;
 
-  /// Teilstück in Metern; `null` = ganze Strecke.
-  RangeValues? _part;
+  /// Wie weit: ganze Strecke, Kilometer ab einem Startpunkt oder Zeit.
+  RideGoal _goal = const RideGoal.whole();
 
   /// Fortschritt beim Laden der Höhen (0–1); `null` = lädt nicht.
   double? _terrain;
@@ -127,11 +127,8 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
           // Ohne Wetter geht es ohne Wind los (steht schon unter „Wind“).
         }
     }
-    final ridden = switch (_part) {
-      final part? => route.part(part.start, part.end) ?? route,
-      null => route,
-    };
-    if (mounted) Navigator.of(context).pop<RouteRide>((route: ridden, wind: wind));
+    final plan = _goal.plan(route);
+    if (mounted) Navigator.of(context).pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit));
   }
 
   Future<void> _delete() async {
@@ -208,7 +205,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
               ),
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)
-                IndoorRoutePartSection(route: route, part: _part, onPart: (part) => setState(() => _part = part)),
+                IndoorRouteGoalSection(route: route, goal: _goal, onGoal: (goal) => setState(() => _goal = goal)),
               Padding(
                 padding: page.copyWith(top: LiquidSpacing.m),
                 child: Column(

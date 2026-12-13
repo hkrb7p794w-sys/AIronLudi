@@ -211,7 +211,9 @@ class _StartView extends ConsumerWidget {
               onTap: () async {
                 final choice = await Navigator.of(context)
                     .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
-                if (choice != null) ride.start(kind: RideKind.route, route: choice.route, wind: choice.wind);
+                if (choice != null) {
+                  ride.start(kind: RideKind.route, route: choice.route, wind: choice.wind, limit: choice.limit);
+                }
               },
             ),
             _StartRow(
@@ -662,6 +664,23 @@ class _SummaryViewState extends ConsumerState<_SummaryView> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32),
       children: [
+        if (ride.kind == RideKind.route && ride.goalReached)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+            child: Row(
+              children: [
+                Icon(Icons.flag, color: AppColors.of(context).good),
+                const SizedBox(width: LiquidSpacing.s),
+                Expanded(
+                  child: Text(
+                    'Ziel erreicht',
+                    key: const ValueKey('squads:ziel-erreicht'),
+                    style: AppText.headline(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (ride.kind == RideKind.rampTest)
           Padding(
             padding: const EdgeInsets.only(bottom: LiquidSpacing.m),

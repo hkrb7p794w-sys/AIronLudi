@@ -359,6 +359,13 @@ String climbLabel(ClimbAhead ahead, IndoorRoute route, RoutePosition position) {
       '${climb.gain.round()} hm';
 }
 
+/// Was bis zur Wunschdauer bzw. -distanz fehlt, z. B. „Ziel in 12:30 min“; `null` ohne Grenze.
+String? goalLabel(IndoorRideController ride) => switch ((ride.remainingSeconds, ride.remainingMeters)) {
+  (final seconds?, _) => 'Ziel in ${GermanFormat.minutesSeconds(seconds)} min',
+  (_, final meters?) => 'Ziel in ${routeKilometers(meters)}',
+  _ => null,
+};
+
 class IndoorRouteRideCard extends StatelessWidget {
   const IndoorRouteRideCard({super.key, required this.ride, required this.route});
 
@@ -380,6 +387,7 @@ class IndoorRouteRideCard extends StatelessWidget {
         ride.maxGrade != null &&
         felt > ride.maxGrade!;
     final conditions = [
+      ?goalLabel(ride),
       rest,
       ?windLabel(ride.wind, ride.headwind),
       if (ride.gradeFeel != GradeFeel.standard) 'Steigungsgefühl ${ride.gradeFeel} %',

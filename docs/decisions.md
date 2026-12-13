@@ -3250,3 +3250,20 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   umzubenennen würde gespeicherte Einstellungen und Dateien (`indoor_routes/`) brechen. Frühere Einträge in dieser Datei
   und im Migrationsplan behalten das Wort „Rolle“ als Stand ihrer Zeit.
 - **Bisher gespeicherte Fahrten** behalten ihren Namen („Freie Fahrt auf der Rolle“); nur neue heißen anders.
+
+## 2026-12-13 – AIronSquads: nach Kilometern oder Zeit fahren
+
+- **Anlass:** Auftrag vom 13.12.2026 (Punkt 3): nicht immer die ganze Strecke fahren müssen, sondern eine
+  Wunschdistanz ab einem Startpunkt oder eine Wunschdauer; nach Ablauf der Zeit endet die Fahrt sauber und wird
+  gewertet.
+- **Ersetzt das Teilstück von–bis:** Der Bereich „Teilstück“ (Schieberegler von–bis) wird zu „Wie weit?“ mit „Ganz“,
+  „Kilometer“ und „Zeit“; von–bis entspricht Startpunkt plus Distanz. Die Anstiegsliste bleibt als eigener Bereich und
+  setzt „Kilometer“.
+- **Rundkurse:** Eine Distanz über die Runde hinaus beginnt am Startpunkt und läuft über das Ziel weiter; die Grenze
+  (`RideLimit`) beendet die Fahrt. Dafür wird die Runde am Startpunkt neu begonnen (`IndoorRoute.startingAt`, gleiche
+  Glättung), damit Runden, Anstiege und die Karte ohne Sonderfälle weiter stimmen. Bis 300 km.
+- **Strecken ohne Runde und Zeit:** Ist die Strecke vor Ablauf der Zeit zu Ende, endet die Fahrt am Ziel (kein
+  Umkehren); die Vorschau sagt das.
+- **Wertung:** Ende nach Zeit oder Distanz ist ein normales Ende (Auswertung, FIT, Verlauf) und zeigt „Ziel erreicht“;
+  wer selbst beendet, sieht das nicht. Der Titel nennt die Wahl, damit Fahrten im Verlauf unterscheidbar sind (Grundlage
+  für die Bestzeiten in Phase S5).

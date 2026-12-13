@@ -47,7 +47,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | 2d | Rennkatalog: alle Ironman, Ironman 70.3 und Challenge (Lang-, Mittel- und 100er-Distanz) mit Suche, Filter und Regionen; geladene Datei bekommt den Namen des Rennens | erledigt |
 | 2e | Widerstand an Steigungen: Steigungsgrenze des Trainers, darüber berechnete Watt; Anzeige des Widerstands; nächster Anstieg; Teilstück und einzelne Anstiege fahren | erledigt |
 | S1 | Umbenennung: aus „Rolle“ wird AIronSquads (Texte, Titel, Schlüssel, Konzept) | erledigt |
-| S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | geplant |
+| S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | erledigt |
 | S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | geplant |
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | geplant |
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | geplant |
@@ -117,8 +117,24 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
 - **Anzeige während der Fahrt:** was der Trainer gerade bekommt („Trainer: 312 W (berechnet)“, „Trainer: 6 %“) und der
   nächste Anstieg („Nächster Anstieg in 1,2 km: 2,4 km · Ø 5,1 % · 122 hm“) bzw. im Anstieg „noch 0,8 km … bis oben“
   (`RouteClimbs`: mindestens 20 hm, 300 m und Ø 2,5 %; Senken bis 10 m und Flaches bis 200 m gehören dazu).
-- **Teilstück:** Von–bis in der Vorschau oder ein Anstieg aus der Liste (500 m Anlauf, 200 m Auslauf); gefahren und
-  aufgezeichnet wird nur das Stück (`IndoorRoute.part`, Titel mit „km a–b“).
+- **Teilstück:** siehe „Wie weit?“ (Phase S2); ein Anstieg aus der Liste wird zu „Kilometer“ mit 500 m Anlauf und
+  200 m Auslauf. Gefahren und aufgezeichnet wird nur das Stück (`IndoorRoute.part`, Titel mit „km a–b“).
+
+## Wie weit? (Phase S2)
+
+In der Vorschau der Strecke vor dem Losfahren (`RideGoal`):
+
+- **Ganz:** von Anfang bis Ende (Rundkurs: Runde um Runde, bis man beendet).
+- **Kilometer:** Startpunkt (Schieberegler in 100-m-Schritten) und Distanz in ganzen Kilometern (−/+ oder
+  Schieberegler, Vorschlag 25 km). Auf Strecken ohne Runde endet die Fahrt nach der Distanz, spätestens am Ende; auf
+  Rundkursen beginnt die Runde am Startpunkt (`IndoorRoute.startingAt`) und geht über das Ziel weiter, bis die
+  Kilometer gefahren sind (bis 300 km).
+- **Zeit:** Startpunkt und Dauer in 5-Minuten-Schritten (5–300 min, Vorschlag 60 min). Nach Ablauf endet die Fahrt
+  von selbst und wird gewertet wie jede andere (Auswertung, Aufzeichnung, Verlauf); ist eine Strecke ohne Runde früher
+  zu Ende, dann dort.
+- Während der Fahrt steht vorn in der Zeile unter der Steigung „Ziel in 12:30 min“ bzw. „Ziel in 4,2 km“; nach dem
+  Ende „Ziel erreicht“ (nicht, wenn man selbst beendet). Der Titel der Fahrt nennt die Wahl, z. B. „Roth (45 min ab
+  km 12,0)“ oder „Roth (km 12,0–37,0)“.
 
 ## Aufzeichnung (Phase 3)
 

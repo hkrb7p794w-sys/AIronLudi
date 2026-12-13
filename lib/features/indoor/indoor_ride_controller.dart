@@ -62,12 +62,16 @@ class IndoorRideController extends ChangeNotifier {
   /// Schritt des Ziels im ERG-Modus je Tastendruck.
   static const ergStep = 5;
 
+  static const RideLimit _open = (meters: null, seconds: null);
+
   late final StreamSubscription<ControllerAction> _actions;
   Timer? _timer;
 
   RideKind _kind = RideKind.free;
   TrainerWorkout? _workout;
   IndoorRoute? _route;
+  RideLimit _limit = _open;
+  bool _goalReached = false;
   RideWind _wind = RideWind.calm;
   double _headwind = 0;
   int _gradeFeel;
@@ -98,6 +102,24 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Gefahrene Strecke (nur bei [RideKind.route]).
   IndoorRoute? get route => _route;
+
+  /// Grenze der Fahrt auf der Strecke (Wunschdistanz oder -dauer); ohne Grenze endet sie am Ziel der Strecke.
+  RideLimit get limit => _limit;
+
+  /// Noch zu fahrende Sekunden bis zur Wunschdauer; `null` ohne Dauer.
+  int? get remainingSeconds => switch (_limit.seconds) {
+    final seconds? => (seconds - _elapsed).clamp(0, seconds),
+    null => null,
+  };
+
+  /// Noch zu fahrende Meter bis zur Wunschdistanz (über Runden hinweg); `null` ohne Distanz.
+  double? get remainingMeters => switch (_limit.meters) {
+    final meters? => (meters - _distance).clamp(0, meters).toDouble(),
+    null => null,
+  };
+
+  /// Die Fahrt endete von selbst: am Ziel der Strecke, nach der Wunschdistanz oder -dauer, am Ende der Einheit.
+  bool get goalReached => _goalReached;
 
   /// Wind auf der Strecke (wie im Wetterbericht).
   RideWind get wind => _wind;
@@ -165,6 +187,7 @@ class IndoorRideController extends ChangeNotifier {
     TrainerWorkout? workout,
     IndoorRoute? route,
     RideWind wind = RideWind.calm,
+    RideLimit limit = _open,
   }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
@@ -173,6 +196,8 @@ class IndoorRideController extends ChangeNotifier {
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
+    _limit = _route == null ? _open : limit;
+    _goalReached = false;
     _climbs = _route == null ? const [] : RouteClimbs.find(_route!);
     _wind = _route == null ? RideWind.calm : wind;
     _headwind = 0;
@@ -252,6 +277,8 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.ready;
     _workout = null;
     _route = null;
+    _limit = _open;
+    _goalReached = false;
     _wind = RideWind.calm;
     _headwind = 0;
     _kind = RideKind.free;
@@ -354,11 +381,13 @@ class IndoorRideController extends ChangeNotifier {
         return;
       }
     }
-    if (_workout != null && _elapsed >= _workout!.totalSeconds) {
-      finish();
-      return;
-    }
-    if (_route?.at(_distance).finished ?? false) {
+    final done =
+        (_workout != null && _elapsed >= _workout!.totalSeconds) ||
+        (_route?.at(_distance).finished ?? false) ||
+        (_limit.seconds != null && _elapsed >= _limit.seconds!) ||
+        (_limit.meters != null && _distance >= _limit.meters!);
+    if (done) {
+      _goalReached = true;
       finish();
       return;
     }
