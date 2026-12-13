@@ -9,14 +9,14 @@ import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_views.dart';
 
-/// Teilstück der Strecke (von–bis in Metern) und ihre Anstiege; ein Anstieg antippen wählt ihn als Teilstück (mit
-/// etwas Anlauf). `null` = ganze Strecke.
-class IndoorRoutePartSection extends StatelessWidget {
-  const IndoorRoutePartSection({super.key, required this.route, required this.part, required this.onPart});
+/// Wie weit gefahren wird (Auftrag vom 13.12.2026): ganze Strecke, Kilometer ab einem Startpunkt oder Zeit; dazu
+/// die Anstiege der Strecke – einer davon antippen wählt ihn (mit etwas Anlauf) als Teilstück.
+class IndoorRouteGoalSection extends StatelessWidget {
+  const IndoorRouteGoalSection({super.key, required this.route, required this.goal, required this.onGoal});
 
   final IndoorRoute route;
-  final RangeValues? part;
-  final ValueChanged<RangeValues?> onPart;
+  final RideGoal goal;
+  final ValueChanged<RideGoal> onGoal;
 
   /// Anlauf vor und Auslauf nach einem gewählten Anstieg (Meter).
   static const leadIn = 500.0;
@@ -25,82 +25,227 @@ class IndoorRoutePartSection extends StatelessWidget {
   /// Höchstens so viele Anstiege in der Liste (die längsten zuerst gezählt, in Fahrtrichtung angezeigt).
   static const maxClimbs = 12;
 
+  /// Vorschläge beim Wechsel: 25 km bzw. 60 min.
+  static const defaultMeters = 25000.0;
+  static const defaultMinutes = 60;
+
+  /// Schritt der Dauer in Minuten.
+  static const minuteStep = 5;
+
   String _km(double meters) => GermanFormat.decimal(meters / 1000);
+
+  void _choose(RideGoalKind kind) {
+    if (kind == goal.kind) return;
+    final start = goal.start;
+    onGoal(switch (kind) {
+      RideGoalKind.whole => const RideGoal.whole(),
+      RideGoalKind.distance => RideGoal.distance(
+        start: start,
+        meters: math.min(defaultMeters, RideGoal.longest(route, start)),
+      ),
+      RideGoalKind.time => RideGoal.time(start: start, minutes: defaultMinutes),
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final length = route.length;
-    final range = part ?? RangeValues(0, length);
+    final start = goal.startOn(route);
+    final latest = RideGoal.latestStart(route);
+    final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     final climbs = RouteClimbs.find(route);
     final shown = (climbs.toList()..sort((a, b) => b.gain.compareTo(a.gain))).take(maxClimbs).toSet();
-    final steps = (length / 500).round().clamp(1, 400);
-    return FormSection(
-      header: 'Teilstück',
-      footer:
-          'Fahre nur einen Teil der Strecke, z. B. einen Anstieg. Die Fahrt beginnt am Anfang des Teilstücks und endet '
-          'an seinem Ende.',
+    return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        FormSection(
+          header: 'Wie weit?',
+          footer: switch (goal.kind) {
+            RideGoalKind.whole => 'Du fährst die Strecke von Anfang bis Ende.',
+            RideGoalKind.distance =>
+              route.isLoop
+                  ? 'Auf dem Rundkurs geht es über das Ziel weiter, bis die Kilometer gefahren sind.'
+                  : 'Die Fahrt endet nach den Kilometern, spätestens am Ende der Strecke.',
+            RideGoalKind.time =>
+              route.isLoop
+                  ? 'Die Fahrt endet nach Ablauf der Zeit, egal in welcher Runde du bist.'
+                  : 'Die Fahrt endet nach Ablauf der Zeit – ist die Strecke früher zu Ende, dann dort.',
+          },
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: SegmentedButton<RideGoalKind>(
+                key: const ValueKey('squads:ziel'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: RideGoalKind.whole, label: Text('Ganz')),
+                  ButtonSegment(value: RideGoalKind.distance, label: Text('Kilometer')),
+                  ButtonSegment(value: RideGoalKind.time, label: Text('Zeit')),
+                ],
+                selected: {goal.kind},
+                onSelectionChanged: (selection) => _choose(selection.first),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(goal.describe(route), key: const ValueKey('squads:ziel-text'), style: AppText.body(context)),
+            ),
+            if (goal.kind != RideGoalKind.whole && latest > 0) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  part == null
-                      ? 'Ganze Strecke'
-                      : 'km ${_km(range.start)}–${_km(range.end)} · ${routeKilometers(range.end - range.start)}',
-                  key: const ValueKey('squads:teilstueck-text'),
-                  style: AppText.body(context),
-                ),
+                child: Text(start <= 0 ? 'Start: am Anfang' : 'Start: bei km ${_km(start)}', style: muted),
               ),
-              RangeSlider(
-                key: const ValueKey('squads:teilstueck'),
-                max: length,
-                divisions: steps,
-                values: range,
-                labels: RangeLabels('km ${_km(range.start)}', 'km ${_km(range.end)}'),
-                semanticFormatterCallback: (value) => 'Kilometer ${_km(value)}',
-                onChanged: (values) {
-                  final whole = values.start <= 0 && values.end >= length;
-                  if (!whole && values.end - values.start < IndoorRoute.minPartLength) return;
-                  onPart(whole ? null : values);
-                },
+              Slider(
+                key: const ValueKey('squads:startpunkt'),
+                max: latest,
+                divisions: (latest / 100).round().clamp(1, 1000),
+                value: start,
+                label: 'km ${_km(start)}',
+                semanticFormatterCallback: (value) => 'Start bei Kilometer ${_km(value)}',
+                onChanged: (value) => onGoal(goal.withStart(value)),
               ),
             ],
-          ),
+            if (goal.kind == RideGoalKind.distance) _distance(context, start),
+            if (goal.kind == RideGoalKind.time) _time(context),
+          ],
         ),
-        if (part != null)
-          ListTile(
-            key: const ValueKey('squads:teilstueck-ganz'),
-            leading: const Icon(Icons.restart_alt),
-            title: const Text('Ganze Strecke fahren'),
-            onTap: () => onPart(null),
-          ),
-        if (climbs.isEmpty)
-          ListTile(
-            leading: const Icon(Icons.terrain),
-            title: Text(
-              'Keine nennenswerten Anstiege.',
-              style: AppText.body(context).copyWith(color: AppColors.muted(context)),
-            ),
-          ),
-        for (final (index, climb) in climbs.indexed)
-          if (shown.contains(climb))
-            ListTile(
-              key: ValueKey('squads:anstieg:$index'),
-              leading: const Icon(Icons.terrain),
-              title: Text(
-                'Ab km ${_km(climb.start)}: ${routeKilometers(climb.length)} · '
-                'Ø ${GermanFormat.decimal(climb.averageGrade)} %',
+        FormSection(
+          header: 'Anstiege',
+          footer: 'Antippen fährt nur diesen Anstieg, mit 500 m Anlauf.',
+          children: [
+            if (climbs.isEmpty)
+              ListTile(
+                leading: const Icon(Icons.terrain),
+                title: Text(
+                  'Keine nennenswerten Anstiege.',
+                  style: AppText.body(context).copyWith(color: AppColors.muted(context)),
+                ),
               ),
-              subtitle: Text('${climb.gain.round()} hm · nur diesen Anstieg fahren'),
-              onTap: () => onPart(RangeValues(math.max(0, climb.start - leadIn), math.min(length, climb.end + runOut))),
-            ),
+            for (final (index, climb) in climbs.indexed)
+              if (shown.contains(climb))
+                ListTile(
+                  key: ValueKey('squads:anstieg:$index'),
+                  leading: const Icon(Icons.terrain),
+                  title: Text(
+                    'Ab km ${_km(climb.start)}: ${routeKilometers(climb.length)} · '
+                    'Ø ${GermanFormat.decimal(climb.averageGrade)} %',
+                  ),
+                  subtitle: Text('${climb.gain.round()} hm · nur diesen Anstieg fahren'),
+                  onTap: () {
+                    final from = math.max(0.0, climb.start - leadIn);
+                    onGoal(RideGoal.distance(start: from, meters: climb.end + runOut - from));
+                  },
+                ),
+          ],
+        ),
       ],
     );
   }
+
+  /// Wunschdistanz in ganzen Kilometern (bis zum Ende der Strecke bzw. 300 km auf Rundkursen).
+  Widget _distance(BuildContext context, double start) {
+    final longest = RideGoal.longest(route, start);
+    final maxKm = math.max(1, (longest / 1000).ceil());
+    final km = (goal.meters / 1000).round().clamp(1, maxKm);
+    void set(int value) => onGoal(RideGoal.distance(start: goal.start, meters: value * 1000.0));
+    return _StepperRow(
+      title: 'Distanz',
+      value: '$km km',
+      sliderKey: const ValueKey('squads:distanz'),
+      lessKey: const ValueKey('squads:distanz-weniger'),
+      moreKey: const ValueKey('squads:distanz-mehr'),
+      min: 1,
+      max: maxKm,
+      current: km,
+      step: 1,
+      semantics: (value) => '$value Kilometer',
+      onChanged: set,
+    );
+  }
+
+  /// Wunschdauer in Schritten von 5 Minuten.
+  Widget _time(BuildContext context) {
+    final minutes = (goal.minutes / minuteStep).round() * minuteStep;
+    return _StepperRow(
+      title: 'Dauer',
+      value: '${minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes)} min',
+      sliderKey: const ValueKey('squads:dauer'),
+      lessKey: const ValueKey('squads:dauer-weniger'),
+      moreKey: const ValueKey('squads:dauer-mehr'),
+      min: RideGoal.minMinutes,
+      max: RideGoal.maxMinutes,
+      current: minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes),
+      step: minuteStep,
+      semantics: (value) => '$value Minuten',
+      onChanged: (value) => onGoal(RideGoal.time(start: goal.start, minutes: value)),
+    );
+  }
+}
+
+/// Wert mit −/+ und Schieberegler (ganze Schritte).
+class _StepperRow extends StatelessWidget {
+  const _StepperRow({
+    required this.title,
+    required this.value,
+    required this.sliderKey,
+    required this.lessKey,
+    required this.moreKey,
+    required this.min,
+    required this.max,
+    required this.current,
+    required this.step,
+    required this.semantics,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String value;
+  final Key sliderKey;
+  final Key lessKey;
+  final Key moreKey;
+  final int min;
+  final int max;
+  final int current;
+  final int step;
+  final String Function(int value) semantics;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 16, right: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: AppText.body(context))),
+            Text(value, style: AppText.headline(context)),
+            IconButton(
+              key: lessKey,
+              tooltip: '$title verringern',
+              icon: const Icon(Icons.remove_circle_outline),
+              onPressed: current > min ? () => onChanged(math.max(min, current - step)) : null,
+            ),
+            IconButton(
+              key: moreKey,
+              tooltip: '$title erhöhen',
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: current < max ? () => onChanged(math.min(max, current + step)) : null,
+            ),
+          ],
+        ),
+      ),
+      if (max > min)
+        Slider(
+          key: sliderKey,
+          min: min.toDouble(),
+          max: max.toDouble(),
+          divisions: ((max - min) / step).round().clamp(1, 1000),
+          value: current.toDouble(),
+          label: value,
+          semanticFormatterCallback: (value) => semantics(value.round()),
+          onChanged: (value) => onChanged(value.round()),
+        ),
+    ],
+  );
 }
 
 /// Steigung, die der Trainer im SIM-Modus schafft, und was das für diese Strecke heißt.

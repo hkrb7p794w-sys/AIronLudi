@@ -221,6 +221,36 @@ final class IndoorRoute {
   /// Kürzestes Teilstück in Metern.
   static const minPartLength = 500.0;
 
+  /// Rundkurs, der bei [from] Metern beginnt (danach weiter über das Ziel bis wieder zu [from]); bei einer Strecke
+  /// ohne Runde das Stück ab [from] bis zum Ziel. Ohne Versatz die Strecke selbst.
+  IndoorRoute startingAt(double from) {
+    final start = from.clamp(0.0, length);
+    if (start <= 0) return this;
+    if (!isLoop) return part(start, length) ?? this;
+    final index = _segment(start);
+    try {
+      return IndoorRoute.fromPoints(
+        [..._raw.sublist(index), ..._raw.sublist(0, index + 1)],
+        title: title,
+        description: description,
+        smoothing: smoothing,
+      );
+    } on GpxFormatException {
+      return this;
+    }
+  }
+
+  /// Gleiche Strecke mit anderem Titel.
+  IndoorRoute withTitle(String title) => IndoorRoute._(
+    title: title,
+    description: description,
+    points: points,
+    isLoop: isLoop,
+    hasElevation: hasElevation,
+    smoothing: smoothing,
+    raw: _raw,
+  );
+
   /// Kennung aus den Koordinaten (FNV-1a, 64 Bit, hex): gleiche Strecke, gleiche Kennung.
   String get hash {
     final text = jsonEncode([

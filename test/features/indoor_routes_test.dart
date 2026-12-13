@@ -389,11 +389,13 @@ void main() {
     expect(find.textContaining(RegExp(r'^Ab km 0,9: 1,[0-9] km · Ø [7-9],[0-9] %$')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('squads:anstieg:0')));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^km 0,[0-9]–2,[0-9]')), findsOneWidget);
-    expect(find.byKey(const ValueKey('squads:teilstueck-ganz')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^km 0,[0-9]–2,[0-9] · ')), findsOneWidget);
+    final choice = tester.widget<SegmentedButton<RideGoalKind>>(find.byKey(const ValueKey('squads:ziel')));
+    expect(choice.selected, {RideGoalKind.distance});
     await _guidelines(tester);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), -200);
+    // Die Anstiege stehen jetzt über dem Knopf.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
     await tester.pumpAndSettle();
@@ -415,6 +417,86 @@ void main() {
     expect(find.textContaining(RegExp(r'^Anstieg: noch [0-9,]+ km · Ø [0-9,]+ % · \d+ hm bis oben$')), findsOneWidget);
     ride.finish();
     await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('Wie weit: nach Zeit endet die Fahrt sauber, nach Kilometern ab einem Startpunkt', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    // ≈ 5 km flach.
+    await store.import(_gpx('Lang', [for (var i = 0; i < 46; i++) 100.0]), fileName: 'lang.gpx');
+    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lang'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ziel')), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Ganze Strecke · 5,0 km'), findsOneWidget);
+    await tester.tap(find.text('Zeit'));
+    await tester.pumpAndSettle();
+    expect(find.text('60 min'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('squads:dauer-weniger')));
+    await tester.pumpAndSettle();
+    expect(find.text('55 min'), findsWidgets);
+    tester.widget<Slider>(find.byKey(const ValueKey('squads:dauer'))).onChanged!(5);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('squads:ziel-text')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:ziel-text'))).data, '5 min');
+    await _guidelines(tester);
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.pumpAndSettle();
+    final ride = container.read(indoorRideProvider);
+    expect(ride.route!.title, 'Lang (5 min)');
+    expect(ride.limit, (meters: null, seconds: 300));
+    expect(find.bySemanticsLabel(RegExp(r'^Steigung 0 Prozent\. Ziel in 5:00 min · Noch 5 km')), findsOneWidget);
+    // 150 W: nach fünf Minuten ist die Zeit um, lange vor dem Ende der Strecke.
+    for (var second = 0; second < 400 && ride.phase == RidePhase.riding; second++) {
+      transport.links['T1']!.ride(watts: 150, cadence: 85);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(ride.phase, RidePhase.finished);
+    expect(ride.elapsed, 300);
+    expect(ride.distanceMeters, lessThan(4000));
+    expect(ride.goalReached, isTrue);
+    expect(find.byKey(const ValueKey('squads:ziel-erreicht')), findsOneWidget);
+    expect(ride.recording!.title, 'Lang (5 min)');
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:fertig')), 200);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('squads:fertig')));
+    await tester.pumpAndSettle();
+
+    // Nach Kilometern: 2 km ab km 1.
+    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lang'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ziel')), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kilometer'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 km'), findsOneWidget, reason: 'höchstens bis zum Ende der Strecke');
+    tester.widget<Slider>(find.byKey(const ValueKey('squads:startpunkt'))).onChanged!(1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Start: bei km 1'), findsOneWidget);
+    tester.widget<Slider>(find.byKey(const ValueKey('squads:distanz'))).onChanged!(2);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:ziel-text'))).data, 'km 1,0–3,0 · 2,0 km');
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.pumpAndSettle();
+    expect(ride.route!.title, 'Lang (km 1,0–3,0)');
+    expect(ride.route!.length, closeTo(2000, 230));
+    expect(ride.route!.points.first.latitude, closeTo(50.009, 0.0011));
+    expect(ride.limit, (meters: null, seconds: null));
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(ride.goalReached, isFalse, reason: 'selbst beendet');
+    expect(find.byKey(const ValueKey('squads:ziel-erreicht')), findsNothing);
     semantics.dispose();
   });
 
