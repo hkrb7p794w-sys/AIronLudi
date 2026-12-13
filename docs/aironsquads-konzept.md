@@ -50,7 +50,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | erledigt |
 | S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | erledigt |
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | erledigt |
-| S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | geplant |
+| S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | erledigt |
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | geplant |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
@@ -174,6 +174,26 @@ die Wahl):
   „Auslassen“ nicht. Eine nicht abgehakte Einnahme bleibt dran, bis man sich entscheidet. Sonst steht unter der Karte
   die nächste („In 12 min: …“) und der Stand („1 von 4 eingenommen“).
 - **Auswertung:** „Verpflegung: 3 von 4 Einnahmen · 75 g KH · 400 ml“.
+
+## Bestzeiten und Ghost (Phase S5)
+
+Jede Fahrt auf einer Strecke bleibt wie bisher im Verlauf (FIT, Garmin, Health, intervals.icu). Dazu merkt sich die
+App je Benutzer die Bestwerte (`RideRecords`, Einstellung `coach.trainerRecords`):
+
+- **Strecke und Ziel:** Bestwerte gelten je Strecke und Wahl unter „Wie weit?“ (ganze Strecke, Teilstück ab
+  Startpunkt, Zeit). Bei Kilometern und ganzer Strecke zählt die kürzeste Zeit, bei Zeit die weiteste Strecke; dazu
+  die meisten Watt im Mittel. Es zählen nur Fahrten bis zum Ziel.
+- **Anstiege:** Jeder ganz gefahrene Anstieg (wie in der Anstiegsliste) bekommt seine Bestzeit, gleich auf welcher
+  Strecke oder in welchem Teilstück; bei Runden zählt die schnellste. Erkannt wird der Anstieg an der Lage von Anfang
+  und Ende.
+- **Vorschau:** Bereich „Bestzeiten“ mit Bestzeit (oder weitester Strecke), „Meiste Leistung“, den Anstiegen mit
+  Bestzeit und dem Schalter „Gegen deine Bestzeit fahren“.
+- **Ghost:** Die beste Fahrt fährt mit: grauer Punkt auf der Karte, gestrichelte Linie im Höhenprofil und unter dem
+  Profil der Abstand („Ghost: 0:42 hinter dir“, bei Zeitzielen in Metern), grün voraus, orange zurück. Der Ghost
+  folgt der Spur der Bestzeit (Sekunden je 100 m).
+- **Auswertung:** neue Bestwerte als Liste („Neue Bestzeit: 52:10 (1:05 schneller)“, „Meiste Leistung: 231 W im
+  Mittel (+12 W)“, „Anstieg 1,2 km mit 6 %: 4:05 (0:20 schneller)“); bei der ersten Fahrt der Hinweis, dass ab jetzt
+  der Ghost mitfährt.
 
 ## Aufzeichnung (Phase 3)
 

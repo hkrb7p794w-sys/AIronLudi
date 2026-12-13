@@ -204,6 +204,7 @@ export 'src/trainer/ride_camera.dart';
 export 'src/trainer/ride_fuel.dart';
 export 'src/trainer/ride_goal.dart';
 export 'src/trainer/ride_recording.dart';
+export 'src/trainer/ride_records.dart';
 export 'src/trainer/ride_summary.dart';
 export 'src/trainer/ride_wind.dart';
 export 'src/trainer/route_climbs.dart';

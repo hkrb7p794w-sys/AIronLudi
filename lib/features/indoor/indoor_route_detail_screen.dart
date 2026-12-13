@@ -17,12 +17,13 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_providers.dart';
+import 'indoor_record_views.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
 /// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
-/// Workout (im ERG oder in der Simulation) und der Verpflegungsplan.
+/// Workout (im ERG oder in der Simulation), der Verpflegungsplan und ob gegen die Bestzeit gefahren wird (Ghost).
 typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
@@ -30,6 +31,7 @@ typedef RouteRide = ({
   TrainerWorkout? workout,
   bool erg,
   FuelPlan? fuel,
+  bool ghost,
 });
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
@@ -66,6 +68,11 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   /// Verpflegung planen (Fuel Planner) und gewählte Intensität (`null` = aus dem Workout).
   late bool _fuel = _settings.boolValue(SettingsKeys.trainerFuel);
   FuelIntensity? _fuelIntensity;
+
+  /// Gegen die Bestzeit fahren; Schlüssel der Bestzeiten zur gewählten Strecke und Grenze (zwischengespeichert, weil
+  /// die Prüfsumme der Strecke bei langen Strecken Zeit kostet).
+  bool _ghost = true;
+  ({IndoorRoute route, RideGoal goal, String key})? _recordKey;
 
   /// Fortschritt beim Laden der Höhen (0–1); `null` = lädt nicht.
   double? _terrain;
@@ -152,8 +159,15 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         ? rideFuelPlan(ref, route: plan.route, limit: plan.limit, workout: workout, intensity: _fuelIntensity)
         : null;
     if (mounted) {
-      Navigator.of(context)
-          .pop<RouteRide>((route: plan.route, wind: wind, limit: plan.limit, workout: workout, erg: _erg, fuel: fuel));
+      Navigator.of(context).pop<RouteRide>((
+        route: plan.route,
+        wind: wind,
+        limit: plan.limit,
+        workout: workout,
+        erg: _erg,
+        fuel: fuel,
+        ghost: _ghost,
+      ));
     }
   }
 
@@ -184,6 +198,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     await ref.read(indoorRouteStoreProvider).delete(_saved.id);
     ref.invalidate(indoorRoutesProvider);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Schlüssel der Bestzeiten für die Strecke mit dem gewählten Ziel.
+  String _recordKeyFor(IndoorRoute route) {
+    final cached = _recordKey;
+    if (cached != null && identical(cached.route, route) && cached.goal == _goal) return cached.key;
+    final plan = _goal.plan(route);
+    final key = RideRecords.keyOf(plan.route, plan.limit);
+    _recordKey = (route: route, goal: _goal, key: key);
+    return key;
   }
 
   /// Plan für die Vorschau (wie beim Losfahren, Start jetzt).
@@ -257,6 +281,13 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)
                 IndoorRouteGoalSection(route: route, goal: _goal, onGoal: (goal) => setState(() => _goal = goal)),
+              IndoorRouteRecordsSection(
+                route: _goal.plan(route).route,
+                records: RideRecords.fromJson(_settings.json(SettingsKeys.trainerRecords)),
+                recordKey: _recordKeyFor(route),
+                ghost: _ghost,
+                onGhost: (value) => setState(() => _ghost = value),
+              ),
               IndoorRouteFuelSection(
                 enabled: _fuel,
                 plan: _fuel ? _fuelPreview(route) : null,

@@ -39,6 +39,8 @@ class IndoorRideController extends ChangeNotifier {
     this.onGradeFeelChanged,
     this._maxGrade,
     this.onMaxGradeChanged,
+    this.records,
+    this.onRecords,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
   }) : _chosenShifting = shifting,
@@ -58,6 +60,10 @@ class IndoorRideController extends ChangeNotifier {
   final void Function(ShiftingMode? mode)? onShiftingChanged;
   final void Function(int percent)? onGradeFeelChanged;
   final void Function(int? percent)? onMaxGradeChanged;
+
+  /// Bestzeiten des Benutzers (für Ghost und neue Bestwerte) und wohin sie nach der Fahrt gehen.
+  final RideRecords Function()? records;
+  final void Function(RideRecords records)? onRecords;
   final Duration tick;
   final DateTime Function() _clock;
 
@@ -79,6 +85,8 @@ class IndoorRideController extends ChangeNotifier {
   /// Verschiebung der Watt durch die Pulszone des laufenden Abschnitts ([HeartRateErg]).
   int _pulseOffset = 0;
   int? _pulseSegment;
+  RideResult? _ghost;
+  List<String> _recordNews = const [];
   FuelPlan? _fuel;
   String? _fuelPlanID;
   List<RideFuelState> _fuelStates = const [];
@@ -136,6 +144,12 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Verschiebung der Watt durch die Pulszone (0 ohne Pulszone).
   int get pulseOffset => _pulseOffset;
+
+  /// Beste frühere Fahrt mit derselben Strecke und demselben Ziel, gegen die gefahren wird; `null` ohne.
+  RideResult? get ghost => _ghost;
+
+  /// Neue Bestwerte der beendeten Fahrt.
+  List<String> get recordNews => _recordNews;
 
   /// Verpflegungsplan zur Fahrt (Fuel Planner); `null` ohne.
   FuelPlan? get fuel => _fuel;
@@ -237,6 +251,7 @@ class IndoorRideController extends ChangeNotifier {
     RideLimit limit = _open,
     bool routeErg = true,
     FuelPlan? fuel,
+    bool ghost = true,
   }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
@@ -251,6 +266,8 @@ class IndoorRideController extends ChangeNotifier {
     _routeErg = routeErg && devices.canHoldPower;
     _pulseOffset = 0;
     _pulseSegment = null;
+    _ghost = ghost && _route != null ? records?.call().best[RideRecords.keyOf(_route!, _limit)] : null;
+    _recordNews = const [];
     _fuel = fuel;
     _fuelPlanID = fuel == null ? null : 'squads-${_clock().millisecondsSinceEpoch}';
     _fuelStates = List.filled(fuel?.intra.length ?? 0, RideFuelState.open);
@@ -322,8 +339,37 @@ class IndoorRideController extends ChangeNotifier {
       ftp: ftp,
     );
     if (_kind == RideKind.rampTest) _rampFtp = RampTest.ftp([for (final sample in _samples) sample.power ?? 0]);
+    _updateRecords();
     unawaited(devices.apply(const SetSimulation(0)));
     notifyListeners();
+  }
+
+  /// Bestzeiten nach einer Fahrt auf einer Strecke: Strecke und Ziel nur, wenn bis zum Ziel gefahren, Anstiege immer,
+  /// wenn sie ganz gefahren wurden.
+  void _updateRecords() {
+    final route = _route;
+    final records = this.records;
+    if (route == null || records == null || _samples.isEmpty) return;
+    final date = _clock();
+    // Bis zum Ziel heißt: Strecke zu Ende oder Grenze aus „Wie weit?“ erreicht (nicht nur das Workout vorbei).
+    final completed =
+        (_limit.seconds != null && _elapsed >= _limit.seconds!) ||
+        (_limit.meters != null && _distance >= _limit.meters!) ||
+        route.at(_distance).finished;
+    final update = records().add(
+      RideRecords.result(
+        route: route,
+        limit: _limit,
+        samples: _samples,
+        date: date,
+        elevationGain: _recording?.elevationGain ?? 0,
+        workout: _workout?.title,
+      ),
+      climbs: RideRecords.climbResults(route: route, climbs: _climbs, samples: _samples, date: date),
+      completed: completed,
+    );
+    _recordNews = update.news;
+    onRecords?.call(update.records);
   }
 
   /// Zurück zur Auswahl.
@@ -337,6 +383,8 @@ class IndoorRideController extends ChangeNotifier {
     _goalReached = false;
     _pulseOffset = 0;
     _pulseSegment = null;
+    _ghost = null;
+    _recordNews = const [];
     _fuel = null;
     _fuelPlanID = null;
     _fuelStates = const [];
