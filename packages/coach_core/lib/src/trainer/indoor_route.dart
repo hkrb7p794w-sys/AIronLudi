@@ -195,6 +195,32 @@ final class IndoorRoute {
   /// Punkte wie gelesen, ohne Glättung (zum Speichern als GPX).
   List<GeoPoint> get rawPoints => List.unmodifiable(_raw);
 
+  /// Teilstück von [from] bis [to] Meter (innerhalb der Strecke, mindestens zwei Punkte), mit gleicher Glättung; der
+  /// Titel nennt die Kilometer. `null`, wenn das Stück zu kurz wäre.
+  IndoorRoute? part(double from, double to) {
+    final start = from.clamp(0.0, length);
+    final end = to.clamp(0.0, length);
+    if (end - start < minPartLength) return null;
+    final first = _segment(start);
+    var last = _segment(end) + 1;
+    if (end <= points[last - 1].distance) last -= 1;
+    if (last - first < 1) return null;
+    String km(double meters) => (meters / 1000).toStringAsFixed(1).replaceAll('.', ',');
+    try {
+      return IndoorRoute.fromPoints(
+        _raw.sublist(first, last + 1),
+        title: '$title (km ${km(start)}–${km(end)})',
+        description: description,
+        smoothing: smoothing,
+      );
+    } on GpxFormatException {
+      return null;
+    }
+  }
+
+  /// Kürzestes Teilstück in Metern.
+  static const minPartLength = 500.0;
+
   /// Kennung aus den Koordinaten (FNV-1a, 64 Bit, hex): gleiche Strecke, gleiche Kennung.
   String get hash {
     final text = jsonEncode([

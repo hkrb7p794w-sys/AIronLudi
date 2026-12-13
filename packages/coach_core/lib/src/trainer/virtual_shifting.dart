@@ -4,6 +4,9 @@ library;
 
 import 'dart:math' as math;
 
+import 'indoor_route.dart';
+import 'ride_wind.dart';
+
 /// Fahrer und Rad für die Fahrphysik.
 final class RideSetup {
   const RideSetup({
@@ -218,6 +221,11 @@ abstract final class VirtualShifting {
   /// Was der Trainer bei Gang [gear], Steigung [gradePercent], Trittfrequenz [cadence] und Gegenwind [headwind]
   /// (m/s in Fahrerhöhe, auf 0,5 m/s gerundet) bekommt. Im Modus [ShiftingMode.simulated] rechnet die App Steigung und
   /// Wind selbst ein – ohne die Steigungsgrenze des Trainers (der D100 schafft im SIM-Modus etwa 6 %).
+  ///
+  /// [maxGrade]: Steigung, die der Trainer im SIM-Modus schafft (`null` = keine Grenze). Läge die Steigung für den
+  /// Trainer darüber, rechnet die App die Leistung selbst und gibt sie im ERG vor – mit dem Gewicht des Fahrers und dem
+  /// Tempo des Trainers ([trainerSpeed], m/s), sonst dem des mittleren Gangs. Gilt für die Befehle über FTMS, nicht für
+  /// die eingebaute Zwift-Schaltung ([gearsInTrainer]): dort rechnet der Trainer selbst.
   static TrainerCommand command({
     required ShiftingMode mode,
     required int gear,
@@ -225,19 +233,43 @@ abstract final class VirtualShifting {
     required double? cadence,
     required RideSetup setup,
     double headwind = 0,
+    double? maxGrade,
+    double? trainerSpeed,
+    bool gearsInTrainer = true,
   }) {
     final wind = (headwind * 2).round() / 2;
+    final pedaling = cadence != null && cadence >= minCadence;
     switch (mode) {
       case ShiftingMode.trainer:
+        if (!gearsInTrainer && pedaling && maxGrade != null && gradePercent > maxGrade) {
+          return _computed(
+            trainerSpeed ?? VirtualGears.speed(cadence, VirtualGears.startGear),
+            gradePercent,
+            setup,
+            wind,
+          );
+        }
         return SetTrainerGear(ratio: VirtualGears.ratio(gear), gradePercent: gradePercent, windSpeed: wind);
       case ShiftingMode.simulated:
-        if (cadence == null || cadence < minCadence) return _byGrade(gear, gradePercent, wind);
-        final speed = VirtualGears.speed(cadence, gear);
-        final watts = CyclingPhysics.power(speed, gradePercent / 100, setup, headwind: wind).round();
-        return SetTargetPower(watts.clamp(0, maxWatts));
+        if (!pedaling) return _byGrade(gear, gradePercent, wind);
+        return _computed(VirtualGears.speed(cadence, gear), gradePercent, setup, wind);
       case ShiftingMode.grade:
-        return _byGrade(gear, gradePercent, wind);
+        final felt = _byGrade(gear, gradePercent, wind);
+        if (pedaling && maxGrade != null && felt.gradePercent > maxGrade) {
+          return _computed(
+            trainerSpeed ?? VirtualGears.speed(cadence, VirtualGears.startGear),
+            felt.gradePercent,
+            setup,
+            wind,
+          );
+        }
+        return felt;
     }
+  }
+
+  static SetTargetPower _computed(double speed, double gradePercent, RideSetup setup, double wind) {
+    final watts = CyclingPhysics.power(speed, gradePercent / 100, setup, headwind: wind).round();
+    return SetTargetPower(watts.clamp(0, maxWatts));
   }
 
   static SetSimulation _byGrade(int gear, double gradePercent, double wind) {
@@ -253,4 +285,28 @@ abstract final class VirtualShifting {
     final next = (previous + (target - previous) / 2).round();
     return (next - previous).abs() < 3 && (target - previous).abs() < 3 ? null : next;
   }
+}
+
+/// Steigung, die ein Trainer im SIM-Modus schafft.
+abstract final class TrainerGradeLimit {
+  /// Auswahl in Prozent; `null` heißt „keine Grenze“.
+  static const choices = <int?>[null, 4, 5, 6, 7, 8, 10, 12, 15, 20];
+
+  /// Van Rysel D100 (baugleich Magene T110) schafft etwa 6 %; bei anderen Trainern ist nichts bekannt.
+  static int? suggested(String? trainerName) {
+    final name = trainerName?.toLowerCase() ?? '';
+    return name.contains('d100') || name.contains('t110') ? 6 : null;
+  }
+
+  static String label(int? percent) => percent == null ? 'Keine Grenze' : '$percent %';
+
+  /// Steilste Stelle bergauf in Prozent, wie sie der Trainer bekäme (mit Steigungsgefühl [gradeFeel]).
+  static double steepestUphill(IndoorRoute route, {int gradeFeel = GradeFeel.standard}) {
+    final steepest = route.points.fold(0.0, (steepest, point) => math.max(steepest, point.slope));
+    return GradeFeel.apply(math.min(steepest, IndoorRoute.maxSlope), gradeFeel);
+  }
+
+  /// Die Strecke ist (um mehr als einen halben Prozentpunkt) steiler, als der Trainer im SIM-Modus schafft.
+  static bool exceeded(IndoorRoute route, int? limit, {int gradeFeel = GradeFeel.standard}) =>
+      limit != null && steepestUphill(route, gradeFeel: gradeFeel) > limit + 0.5;
 }

@@ -73,8 +73,9 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
   final store = ref.watch(settingsStoreProvider);
   final heartRate = ref.watch(heartRateMonitorProvider.notifier);
   final stored = store.json(SettingsKeys.trainerShifting);
+  final devices = ref.watch(trainerDevicesProvider.notifier);
   return IndoorRideController(
-    devices: ref.watch(trainerDevicesProvider.notifier),
+    devices: devices,
     heartRateMonitor: () => heartRate.beatsPerMinute,
     setup: ref.read(indoorSetupProvider),
     ftp: ref.read(indoorFtpProvider),
@@ -84,6 +85,13 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
         : store.setJson(SettingsKeys.trainerShifting, mode.name),
     gradeFeel: store.intValue(SettingsKeys.trainerGradeFeel) ?? GradeFeel.standard,
     onGradeFeelChanged: (percent) => store.setInt(SettingsKeys.trainerGradeFeel, percent),
+    // Ohne Wahl der Vorschlag für den gekoppelten Trainer; 0 = ausdrücklich keine Grenze.
+    maxGrade: switch (store.intValue(SettingsKeys.trainerMaxGrade)) {
+      null => TrainerGradeLimit.suggested(devices.pairedTrainer?.name),
+      0 => null,
+      final percent => percent,
+    },
+    onMaxGradeChanged: (percent) => store.setInt(SettingsKeys.trainerMaxGrade, percent ?? 0),
   );
 });
 

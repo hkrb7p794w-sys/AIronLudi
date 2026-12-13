@@ -346,6 +346,78 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Steile Strecke: Grenze des Trainers, Teilstück am Anstieg, nächster Anstieg und Widerstand', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    // ≈ 1,1 km flach, ≈ 1,1 km mit 10 %, ≈ 1,1 km flach.
+    final heights = [
+      for (var i = 0; i < 10; i++) 100.0,
+      for (var i = 1; i <= 10; i++) 100 + i * 11.12,
+      for (var i = 0; i < 10; i++) 211.2,
+    ];
+    await store.import(_gpx('Wand', heights), fileName: 'wand.gpx');
+    await tester.tap(find.byKey(const ValueKey('rolle:strecken')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wand'));
+    await tester.pumpAndSettle();
+
+    // D100: etwa 6 % – die Strecke ist steiler, deshalb rechnet die App.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:steigungsgrenze')), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('6 %'), findsOneWidget);
+    expect(find.textContaining('mehr, als der Trainer schafft. Deshalb rechnet die App'), findsOneWidget);
+    final ride = container.read(indoorRideProvider);
+    expect(ride.maxGrade, 6);
+    await tester.tap(find.byKey(const ValueKey('rolle:steigungsgrenze')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keine Grenze').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Die Steigung geht so an den Trainer, wie sie ist.'), findsOneWidget);
+    expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerMaxGrade), 0);
+    await tester.tap(find.byKey(const ValueKey('rolle:steigungsgrenze')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 %').last);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerMaxGrade), 6);
+
+    // Teilstück: nur den Anstieg (mit Anlauf).
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:anstieg:0')), 200);
+    await tester.pumpAndSettle();
+    // Die Glättung macht den Anstieg etwas länger und im Mittel flacher als in der Datei.
+    expect(find.textContaining(RegExp(r'^Ab km 0,9: 1,[0-9] km · Ø [7-9],[0-9] %$')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rolle:anstieg:0')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^km 0,[0-9]–2,[0-9]')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rolle:teilstueck-ganz')), findsOneWidget);
+    await _guidelines(tester);
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:losfahren')), -200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rolle:losfahren')));
+    await tester.pumpAndSettle();
+    expect(ride.route!.title, startsWith('Wand (km 0,'));
+    expect(ride.route!.length, lessThan(2500));
+    expect(ride.routeBeyondTrainer, isTrue);
+    expect(ride.shifting, ShiftingMode.simulated);
+
+    // Vor dem Anstieg: wie weit noch, wie lang, wie steil; der Trainer bekommt berechnete Watt.
+    transport.links['T1']!.ride(watts: 250, cadence: 90);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(RegExp(r'^Nächster Anstieg in 0,[0-9] km: 1[,0-9]* km · Ø')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Trainer: \d+ W \(berechnet\)')), findsOneWidget);
+    for (var second = 0; second < 150 && !(ride.climbAhead?.inside ?? false); second++) {
+      transport.links['T1']!.ride(watts: 400, cadence: 90);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(ride.climbAhead?.inside, isTrue);
+    expect(find.textContaining(RegExp(r'^Anstieg: noch [0-9,]+ km · Ø [0-9,]+ % · \d+ hm bis oben$')), findsOneWidget);
+    ride.finish();
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
   testWidgets('Strecke ohne Höhen: Geländemodell, Wind und Steigungsgefühl gehen an den Trainer', (tester) async {
     final semantics = tester.ensureSemantics();
     final container = await open(tester);
@@ -411,7 +483,8 @@ void main() {
     await _guidelines(tester);
 
     final link = transport.links['T1']!;
-    await tester.ensureVisible(find.byKey(const ValueKey('rolle:losfahren')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('rolle:losfahren')), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('rolle:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);

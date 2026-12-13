@@ -194,6 +194,61 @@ void main() {
       );
     });
 
+    test('Steigungsgrenze des Trainers: darüber rechnet die App die Leistung (ERG)', () {
+      TrainerCommand at(ShiftingMode mode, double grade, {double? cadence = 80, bool gearsInTrainer = true}) =>
+          VirtualShifting.command(
+            mode: mode,
+            gear: 12,
+            gradePercent: grade,
+            cadence: cadence,
+            setup: setup,
+            maxGrade: 6,
+            trainerSpeed: 5,
+            gearsInTrainer: gearsInTrainer,
+          );
+      // Bis zur Grenze SIM, darüber berechnete Watt mit dem Tempo des Trainers.
+      expect(at(ShiftingMode.grade, 6), const SetSimulation(6.0));
+      final steep = at(ShiftingMode.grade, 10) as SetTargetPower;
+      expect(steep.watts, CyclingPhysics.power(5, 0.10, setup).round());
+      expect((at(ShiftingMode.grade, 12) as SetTargetPower).watts, greaterThan(steep.watts));
+      // An der Grenze schließt die Leistung an die Steigung an: 6,1 % braucht kaum mehr als 6 %.
+      final edge = at(ShiftingMode.grade, 6.1) as SetTargetPower;
+      expect(edge.watts, closeTo(CyclingPhysics.power(5, 0.06, setup), 10));
+      // Ohne Trittfrequenz bleibt es bei der Steigung (der Trainer begrenzt dann selbst).
+      expect(at(ShiftingMode.grade, 10, cadence: 20), const SetSimulation(10.0));
+      // Die Gänge zählen mit: im Modus „Über die Steigung“ liegt Gang 16 2 % höher.
+      expect(
+        VirtualShifting.command(
+          mode: ShiftingMode.grade,
+          gear: 16,
+          gradePercent: 5,
+          cadence: 80,
+          setup: setup,
+          maxGrade: 6,
+          trainerSpeed: 5,
+        ),
+        SetTargetPower(CyclingPhysics.power(5, 0.07, setup).round()),
+      );
+      // Eingebaute Zwift-Schaltung rechnet selbst; ohne sie geht die Steigung per FTMS und wird ebenso begrenzt.
+      expect(at(ShiftingMode.trainer, 10), const SetTrainerGear(ratio: 2.40, gradePercent: 10));
+      expect(at(ShiftingMode.trainer, 10, gearsInTrainer: false), isA<SetTargetPower>());
+      // Ohne Grenze wie bisher.
+      expect(
+        VirtualShifting.command(mode: ShiftingMode.grade, gear: 12, gradePercent: 10, cadence: 80, setup: setup),
+        const SetSimulation(10.0),
+      );
+    });
+
+    test('Steigungsgrenze: Vorschlag je Trainer', () {
+      expect(TrainerGradeLimit.suggested('Van Rysel D100'), 6);
+      expect(TrainerGradeLimit.suggested('MAGENE T110 1234'), 6);
+      expect(TrainerGradeLimit.suggested('KICKR CORE'), isNull);
+      expect(TrainerGradeLimit.suggested(null), isNull);
+      expect(TrainerGradeLimit.label(null), 'Keine Grenze');
+      expect(TrainerGradeLimit.label(8), '8 %');
+      expect(TrainerGradeLimit.choices, contains(6));
+    });
+
     test('Glätten', () {
       expect(VirtualShifting.smooth(previous: null, target: 200), 200);
       expect(VirtualShifting.smooth(previous: 200, target: 260), 230);
