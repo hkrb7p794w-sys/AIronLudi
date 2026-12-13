@@ -175,3 +175,39 @@ abstract final class GpxReader {
         .replaceAll('&amp;', '&');
   }
 }
+
+/// Schreibt eine Strecke als GPX 1.1 (Name, Beschreibung, Punkte mit Höhe) – so speichert die Rolle Strecken, deren
+/// Höhen aus dem Geländemodell oder dem Routenplaner stammen.
+abstract final class GpxWriter {
+  static String xml({required String name, String? description, required List<GeoPoint> points}) {
+    final buffer = StringBuffer()
+      ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
+      ..writeln('<gpx version="1.1" creator="AIronLudi" xmlns="http://www.topografix.com/GPX/1/1">')
+      ..writeln('  <metadata>')
+      ..writeln('    <name>${_escape(name)}</name>');
+    if (description case final description? when description.trim().isNotEmpty) {
+      buffer.writeln('    <desc>${_escape(description)}</desc>');
+    }
+    buffer
+      ..writeln('  </metadata>')
+      ..writeln('  <trk>')
+      ..writeln('    <name>${_escape(name)}</name>')
+      ..writeln('    <trkseg>');
+    for (final point in points) {
+      final position = 'lat="${point.latitude.toStringAsFixed(6)}" lon="${point.longitude.toStringAsFixed(6)}"';
+      if (point.elevation case final elevation?) {
+        buffer.writeln('      <trkpt $position><ele>${elevation.toStringAsFixed(1)}</ele></trkpt>');
+      } else {
+        buffer.writeln('      <trkpt $position/>');
+      }
+    }
+    buffer
+      ..writeln('    </trkseg>')
+      ..writeln('  </trk>')
+      ..writeln('</gpx>');
+    return buffer.toString();
+  }
+
+  static String _escape(String text) =>
+      text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}

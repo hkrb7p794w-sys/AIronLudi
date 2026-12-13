@@ -33,8 +33,11 @@ class IndoorRideController extends ChangeNotifier {
     required this.ftp,
     ShiftingMode? shifting,
     this.onShiftingChanged,
+    int gradeFeel = GradeFeel.standard,
+    this.onGradeFeelChanged,
     this.tick = const Duration(seconds: 1),
-  }) : _chosenShifting = shifting {
+  }) : _chosenShifting = shifting,
+       _gradeFeel = GradeFeel.clamp(gradeFeel) {
     _actions = devices.actions.listen(_onAction);
   }
 
@@ -47,6 +50,7 @@ class IndoorRideController extends ChangeNotifier {
   /// FTP für Einheiten und Rampentest; `null` = unbekannt.
   final int? ftp;
   final void Function(ShiftingMode? mode)? onShiftingChanged;
+  final void Function(int percent)? onGradeFeelChanged;
   final Duration tick;
 
   /// Schritt des Ziels im ERG-Modus je Tastendruck.
@@ -58,6 +62,9 @@ class IndoorRideController extends ChangeNotifier {
   RideKind _kind = RideKind.free;
   TrainerWorkout? _workout;
   IndoorRoute? _route;
+  RideWind _wind = RideWind.calm;
+  double _headwind = 0;
+  int _gradeFeel;
   RidePhase _phase = RidePhase.ready;
   int _gear = VirtualGears.startGear;
   double _gradePercent = 0;
@@ -77,6 +84,15 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Gefahrene Strecke (nur bei [RideKind.route]).
   IndoorRoute? get route => _route;
+
+  /// Wind auf der Strecke (wie im Wetterbericht).
+  RideWind get wind => _wind;
+
+  /// Gegenwind in Fahrerhöhe (m/s) an der aktuellen Stelle; Rückenwind negativ.
+  double get headwind => _headwind;
+
+  /// Steigungsgefühl in Prozent (nur auf Strecken).
+  int get gradeFeel => _gradeFeel;
   RidePhase get phase => _phase;
   int get gear => _gear;
   double get gradePercent => _gradePercent;
@@ -108,7 +124,12 @@ class IndoorRideController extends ChangeNotifier {
     return (watts + _ergOffset).clamp(0, 2000);
   }
 
-  void start({RideKind kind = RideKind.free, TrainerWorkout? workout, IndoorRoute? route}) {
+  void start({
+    RideKind kind = RideKind.free,
+    TrainerWorkout? workout,
+    IndoorRoute? route,
+    RideWind wind = RideWind.calm,
+  }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
       RideKind.free || RideKind.route => null,
@@ -116,7 +137,9 @@ class IndoorRideController extends ChangeNotifier {
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
-    if (_route case final route?) _gradePercent = _roundGrade(route.at(0).slope);
+    _wind = _route == null ? RideWind.calm : wind;
+    _headwind = 0;
+    if (_route case final route?) _follow(route.at(0));
     _phase = RidePhase.riding;
     _elapsed = 0;
     _speed = 0;
@@ -169,8 +192,20 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.ready;
     _workout = null;
     _route = null;
+    _wind = RideWind.calm;
+    _headwind = 0;
     _kind = RideKind.free;
     _gradePercent = 0;
+    notifyListeners();
+  }
+
+  /// Steigungsgefühl (50–150 %): Anstiege fühlen sich steiler oder flacher an.
+  void setGradeFeel(int percent) {
+    final value = GradeFeel.clamp(percent);
+    if (value == _gradeFeel) return;
+    _gradeFeel = value;
+    onGradeFeelChanged?.call(value);
+    if (_phase == RidePhase.riding && _route != null) _send(force: true);
     notifyListeners();
   }
 
@@ -215,7 +250,7 @@ class IndoorRideController extends ChangeNotifier {
     final power = devices.power;
     final cadence = devices.cadence;
     final heartRate = heartRateMonitor() ?? devices.heartRate;
-    if (_route case final route?) _gradePercent = _roundGrade(route.at(_distance).slope);
+    if (_route case final route?) _follow(route.at(_distance));
     final grade = isErg ? 0.0 : _gradePercent / 100;
     _speed = CyclingPhysics.advance(
       speed: _speed,
@@ -223,6 +258,7 @@ class IndoorRideController extends ChangeNotifier {
       grade: grade,
       seconds: 1,
       setup: setup,
+      headwind: _headwind,
     );
     _distance += _speed;
     _elapsed += 1;
@@ -260,9 +296,10 @@ class IndoorRideController extends ChangeNotifier {
       final next = VirtualShifting.command(
         mode: shifting,
         gear: _gear,
-        gradePercent: _gradePercent,
+        gradePercent: _route == null ? _gradePercent : _roundGrade(GradeFeel.apply(_gradePercent, _gradeFeel)),
         cadence: devices.cadence,
         setup: setup,
+        headwind: _headwind,
       );
       if (next case SetTargetPower(:final watts)) {
         final previous = _lastCommand is SetTargetPower ? (_lastCommand! as SetTargetPower).watts : null;
@@ -281,6 +318,12 @@ class IndoorRideController extends ChangeNotifier {
     _lastCommand = command;
     _sinceCommand = 0;
     unawaited(devices.apply(command));
+  }
+
+  /// Steigung und Gegenwind an der Stelle [position] der Strecke.
+  void _follow(RoutePosition position) {
+    _gradePercent = _roundGrade(position.slope);
+    _headwind = _wind.headwind(position.heading);
   }
 
   /// Steigung auf 0,1 % gerundet (weniger Befehle bei gleichem Gefühl).

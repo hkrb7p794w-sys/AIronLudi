@@ -14,6 +14,7 @@ import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
+import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
 import 'trainer_devices_screen.dart';
@@ -207,9 +208,9 @@ class _StartView extends ConsumerWidget {
               caption: 'Eigene GPX-Strecken, Ironman und Challenge',
               enabled: true,
               onTap: () async {
-                final route = await Navigator.of(context)
-                    .push<IndoorRoute>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
-                if (route != null) ride.start(kind: RideKind.route, route: route);
+                final choice = await Navigator.of(context)
+                    .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
+                if (choice != null) ride.start(kind: RideKind.route, route: choice.route, wind: choice.wind);
               },
             ),
             _StartRow(

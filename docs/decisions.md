@@ -3120,3 +3120,32 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Nebenbei behoben:** doppelte Trennlinien auf der Startseite der Rolle und bei den Geräten (`FormSection` setzt sie
   selbst).
 
+## 2026-12-13 – Rolle: Steigung spürbar machen (Höhen, Wind, Steigungsgefühl)
+
+- **Anlass:** Wunsch vom 13.12.2026: zuerst Kona, Frankfurt, 70.3 Duisburg, Challenge Roth und Almere (Mitteldistanz);
+  die Steigung soll aus den GPX-Dateien „oder anderweitig“ simuliert werden und es soll schwerer werden.
+- **Katalog:** Diese fünf Rennen stehen oben unter „Deine Rennen“ (`RaceCourses.featured`), die übrigen unter „Weitere
+  Rennen“.
+- **Höhen aus dem Geländemodell** (`RouteTerrain`): Hat eine Datei für weniger als die Hälfte der Punkte eine Höhe
+  (Karten-Apps, manche Veranstalter), holt die App die Höhen gleich beim Laden über den Höhendienst des Routenplaners
+  (Valhalla, `RoutingBackend.elevations`, je Anfrage höchstens 400 Punkte): Stützpunkte alle 50 m (höchstens 4 000, eine
+  Langdistanz braucht neun Anfragen), dazwischen linear nach der Distanz, Lücken (Wasser) überbrückt. Die Strecke wird
+  dann als GPX mit Höhen neu gespeichert (`GpxWriter`); die Herkunft steht im Verzeichnis (`heights`: Datei,
+  Geländemodell, keine). Springende GPS-Höhen lassen sich in der Vorschau ebenfalls ersetzen. Ohne Netz bleibt die
+  Strecke flach und lässt sich später nachladen. Eigene Ergänzung, nicht aus Incyclist.
+- **Wind:** Gegenwind macht flache Strecken (Almere, Kona) schwer. Quelle: aus, Wetter am Start (Open-Meteo über
+  `WeatherSource`, die Stunde von heute um diese Uhrzeit in Ortszeit der Strecke) oder selbst eingestellt (Stärke und
+  Richtung wie im Wetterbericht), gemerkt unter `trainer.wind`. In Fahrerhöhe zählt die Hälfte des Winds in 10 m Höhe
+  (wie „gemischt“ im Garmin-Datenfeld AIronLudi-Watt), höchstens 80 km/h. Der Gegenwindanteil ergibt sich jede Sekunde
+  aus der Fahrtrichtung (`RoutePosition.heading`). Die Fahrphysik rechnet den Luftwiderstand mit der Anströmung
+  (Tempo plus Gegenwind); der Trainer bekommt den Wind im SIM-Befehl (FTMS und Zwift-Schaltung, auf 0,5 m/s gerundet).
+  Ob der D100 den Wind aus FTMS umsetzt, ist offen; mit der Schaltung „Berechnet“ rechnet die App ihn selbst in die
+  Watt ein. Nur auf Strecken, nicht in der freien Fahrt.
+- **Steigungsgefühl** (`GradeFeel`, 50–150 %, `trainer.gradeFeel`): verstärkt oder mildert nur Anstiege, bergab bleibt
+  wie es ist – so wird die Strecke nur schwerer oder leichter, nicht zugleich bergab schneller. Wie die
+  Trainer-Schwierigkeit in Zwift wirkt es nur auf den Widerstand; Tempo und Strecke rechnen mit der echten Steigung.
+- **Routenplaner → Rolle:** Rad-Routen haben „Auf der Rolle fahren“; die Route wird mit ihren Höhen zur Strecke der
+  Rolle (`IndoorRouteStore.importPoints`), fehlen Höhen, kommen sie aus dem Geländemodell. So lässt sich auch Almere
+  vor dem Renntag nachzeichnen.
+- **Nebenbei:** „Strecke löschen“ liegt jetzt in einem eigenen Abschnitt (Rot auf hellem Grund erreichte direkt auf dem
+  Seitenhintergrund nur 4,3 : 1).

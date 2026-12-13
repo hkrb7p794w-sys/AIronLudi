@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
+import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
@@ -25,6 +27,9 @@ class RouteDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
+  /// Route wird gerade für die Rolle gespeichert.
+  bool _toTrainerBusy = false;
+
   final _map = MapController();
 
   @override
@@ -168,6 +173,23 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
               ),
             ],
           ),
+          if (route.discipline.isBike)
+            FormSection(
+              footer:
+                  'Speichert die Route unter Rolle › Strecke fahren: Der Smart-Trainer stellt die Steigung aus dem '
+                  'Höhenprofil ein, dazu Wind und Schaltung wie draußen.',
+              children: [
+                ListTile(
+                  key: const ValueKey('route:rolle'),
+                  enabled: !_toTrainerBusy,
+                  leading: _toTrainerBusy
+                      ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.directions_bike),
+                  title: const Text('Auf der Rolle fahren'),
+                  onTap: () => unawaited(_toTrainer(route)),
+                ),
+              ],
+            ),
           FormSection(
             header: 'Export',
             footer: 'GPX für Uhren, Radcomputer und Karten-Apps; FIT-Kurs für Garmin (z. B. über Garmin Connect).',
@@ -200,6 +222,33 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Route als Strecke der Rolle speichern; fehlen Höhen, kommen sie aus dem Geländemodell.
+  Future<void> _toTrainer(PlannedRoute route) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final store = ref.read(indoorRouteStoreProvider);
+    setState(() => _toTrainerBusy = true);
+    String message;
+    try {
+      var saved = await store.importPoints(route.points, title: route.name);
+      message = '„${saved.title}“ liegt jetzt unter Rolle › Strecke fahren.';
+      if (saved.heights == RouteHeights.none) {
+        try {
+          saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+        } on Object {
+          message =
+              '„${saved.title}“ liegt unter Rolle › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
+              'später laden.';
+        }
+      }
+    } on Object {
+      message = 'Die Route ließ sich nicht für die Rolle speichern. Versuche es erneut.';
+    }
+    if (mounted) setState(() => _toTrainerBusy = false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _rename(PlannedRoute route) async {

@@ -81,5 +81,7 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     onShiftingChanged: (mode) => mode == null
         ? store.remove(SettingsKeys.trainerShifting)
         : store.setJson(SettingsKeys.trainerShifting, mode.name),
+    gradeFeel: store.intValue(SettingsKeys.trainerGradeFeel) ?? GradeFeel.standard,
+    onGradeFeelChanged: (percent) => store.setInt(SettingsKeys.trainerGradeFeel, percent),
   );
 });
