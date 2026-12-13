@@ -24,6 +24,7 @@ import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/body_battery_screen.dart';
 import '../health/health_screen.dart';
+import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
 import '../routes/routes_screen.dart';
@@ -261,6 +262,17 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: enduranceSummary ?? 'Erstellen',
                     caption: 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
                     onTap: () => _open((_) => const EnduranceScreen()),
+                  ),
+                // Rolle ohne Zwift-Abo (Entscheidung vom 13.12.2026).
+                if (_isPlan &&
+                    (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
+                  _HubRow(
+                    title: 'Rolle',
+                    symbol: 'bicycle',
+                    color: AppPalette.cyan,
+                    value: '',
+                    caption: 'Smart-Trainer, Click, ERG und FTP-Test',
+                    onTap: () => _open((_) => const IndoorScreen()),
                   ),
                 // Früher eigener Reiter; „Training starten“ (App-Icon, Kurzbefehl, Widget) öffnet diesen Bereich direkt.
                 if (_isPlan && settings.profile.trains(TrainingSport.strength))

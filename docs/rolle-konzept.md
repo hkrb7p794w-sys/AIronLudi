@@ -1,0 +1,90 @@
+# Rolle – Zwift-Funktionen ohne Abo
+
+Stand 13.12.2026. Begründung der Entscheidungen in `docs/decisions.md`, Abschnitt „2026-12-13 – Rolle ohne Zwift-Abo“.
+
+## Ziel
+
+Auf dem Van Rysel D100 (Bluetooth-FTMS, Zwift Cog, Zwift Click v2) fahren wie in Zwift, aber ohne Abo: schalten,
+Einheiten aus dem Plan, FTP-Test, Puls, Watt, Trittfrequenz, Gang – und später echte Strecken (Ironman, Challenge
+Almere) mit Karte, Street View und 3D-Ansicht. Optik als Vorbild: tunacycling.cc. Grafik darf schlichter sein,
+Funktion geht vor.
+
+## Geräte
+
+| Gerät | Protokoll | Was die App damit tut |
+|---|---|---|
+| D100 (Magene T110) | FTMS (`0x1826`): Indoor Bike Data, Control Point | Watt, Trittfrequenz, Tempo lesen; ERG (Zielleistung), Steigung (SIM) |
+| D100 mit Zwift Cog | Zwift-Dienst `00000001-19ca-…` („Zwift Ready“) | Übersetzung und Steigung an den Trainer (Schaltung im Trainer) |
+| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter |
+| Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
+
+Click v2: Die rechte Hälfte meldet immer. Die linke nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses
+Konto, etwa einmal am Tag). Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler).
+
+## Schaltung
+
+Drei Arten (`ShiftingMode`), ohne Wahl automatisch:
+
+1. **Im Trainer:** Antwortet die eingebaute Zwift-Schaltung, gehen Übersetzung (24 Gänge, 0,75–5,49) und Steigung an
+   den Trainer; er rechnet den Widerstand selbst wie in Zwift.
+2. **Berechnet:** Jeder FTMS-Trainer. Die App rechnet aus Trittfrequenz, Gang und Steigung das Tempo und daraus die
+   nötige Leistung und gibt sie im ERG vor (geglättet).
+3. **Über die Steigung:** Jeder Gang verändert die Steigung um 0,5 %.
+
+Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
+
+## Teilphasen
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
+| 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
+| 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
+| 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
+| 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | offen |
+
+## Rennstrecken (Phase 2)
+
+GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App lädt sie beim Nutzer:
+direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
+danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
+`coach_core/src/trainer/race_courses.dart`.
+
+| Strecke | Quelle |
+|---|---|
+| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“; ironman.com lässt sich nicht automatisch prüfen, deshalb öffnet die App die Suche nach der Streckenseite (Frankfurt, Hamburg, Klagenfurt, Lanzarote, Kona, 70.3 Duisburg) |
+| Challenge Roth | Offizielles ZIP: <https://www.challenge-roth.com/files/downloads/Streckeninfo/DATEV%20Challenge%20Roth%20Bike%20Course.zip> |
+| Challenge Almere-Amsterdam | Strecken auf afstandmeten.nl (Langdistanz `id=4184461`, Mitteldistanz `id=3438914`; nur zum Rennen freigegeben); Trainingsrunde: <https://afstandmeten.nl/index.php?id=4186166>; sonst selbst im Routenplaner nachzeichnen |
+
+## Strecken fahren (Phase 2)
+
+- **GPX lesen** nach Incyclist (`gpxFast.ts`, `gpx.ts`): Tracks (`trk`), sonst Routen (`rte`); Punkte unter 1 m
+  Abstand fallen weg; fehlende Höhen übernehmen die vorige.
+- **Rundkurs:** Start und Ziel höchstens 50 m auseinander (wie Incyclist) und mindestens 500 m lang (eigene Ergänzung,
+  sonst wäre jede sehr kurze Strecke eine Runde). Die Höhe wird linear geneigt, damit sich die Runde schließt; nach dem
+  Ziel geht es in die nächste Runde.
+- **Steigung:** je Abschnitt bis zum nächsten Punkt, für die Rolle auf ±25 % begrenzt (GPS-Ausreißer); der Trainer
+  begrenzt selbst weiter (D100 etwa 6 %). Das Tempo rechnet die App mit der echten Steigung.
+- **Glättung:** Stufen 0–5 wie Incyclist (Ausreißer, gleitender Mittelwert über Meter, Verzugsausgleich), voreingestellt
+  Stufe 3 (Incyclist: aus), gemerkt unter `trainer.smoothing`.
+- **Speicher:** `indoor_routes/` im Ordner des Benutzers (GPX und `index.json`), nicht in der Sicherung.
+
+## Karten und 3D
+
+- **Google Photorealistic 3D Tiles:** für Konten im EWR (Deutschland) seit 08.07.2025 gesperrt – scheidet aus.
+- **Street View:** 5 000 Panoramen im Monat frei, danach kostenpflichtig; Namensnennung Pflicht, kein Zwischenspeichern.
+  Nur mit eigenem Schlüssel des Nutzers.
+- **3D:** OpenStreetMap mit Geländemodell (frei); Cesium ion hat einen kostenlosen Plan für private, nicht kommerzielle
+  Nutzung.
+
+## Warum nicht Incyclist oder ein anderes Programm
+
+Geprüft am 12./13.12.2026: Incyclist (frei, Click v2 seit 26.12.1, Street View nur am PC, kein FTP-Test, für den
+Nutzer umständlich), MyWhoosh (frei, Click nur über Zusatz-Apps), TrainingPeaks Virtual (Premium), Biketerra (frei
+nur eine Strecke), Rouvy (Abo, gehört seit April 2026 zu Zwift). Das ganze Incyclist-Repository zu kopieren scheidet
+aus: Der iOS-Build hängt am Server von Incyclist, und es ist ein anderer Stack (TypeScript, Electron, React Native).
+Übernommen und nach Dart übertragen sind die MIT-lizenzierten Teile aus `incyclist/devices` (Protokolle) und
+`incyclist/services` (Strecken, Glättung), siehe `THIRD_PARTY_NOTICES.md`. Die Desktop-App hat keine LICENSE-Datei
+(ihre `package.json` nennt MIT); laut Nutzer hat der Entwickler die Übernahme am 13.12.2026 erlaubt. Wird Code daraus
+übernommen, kommt er mit diesem Vermerk in `THIRD_PARTY_NOTICES.md`; besser wäre eine schriftliche Bestätigung oder eine
+LICENSE-Datei im Repository von Incyclist.

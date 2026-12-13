@@ -3064,3 +3064,59 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   die selbst abrufen: Die ganze Rechnung liegt in Dart, die Widget-Erweiterung kann sie nicht ausführen. Knopf
   „Aktualisieren“ im Widget: wieder ein Antippen.
 - **Abweichung von Swift:** Die Swift-App hatte nur den Hintergrundabruf mit festen 2 Stunden.
+
+## 2026-12-13 – Rolle ohne Zwift-Abo
+
+- **Anlass:** Wunsch vom 12./13.12.2026: Auf dem Van Rysel D100 mit Zwift Cog und Zwift Click v2 fahren wie in Zwift,
+  ohne das Abo (etwa 20 € im Monat): schalten, Einheiten aus dem eigenen Plan, FTP-Test, Puls, Watt, Trittfrequenz,
+  Gang; später echte Strecken (Ironman, Challenge Almere). Konzept und Teilphasen: `docs/rolle-konzept.md`.
+- **Eigener Bereich statt fremder App:** Incyclist (frei, quelloffen) kann vieles, war dem Nutzer aber zu umständlich
+  und hat keinen FTP-Test; MyWhoosh braucht für den Click Zusatz-Apps, TrainingPeaks Virtual und Rouvy ein Abo. Die
+  Rolle wird deshalb ein Bereich in AIronLudi (*Training › Rolle*), der Plan und FTP ohnehin kennt.
+- **Übernommen aus Incyclist (MIT):** Zwift-Protokoll (Gruß „RideOn“, Tastenmeldungen, Schaltbefehle an den Trainer)
+  und die 24 Übersetzungen, nach Dart übertragen in `coach_core/src/trainer/` mit Hinweis in
+  `THIRD_PARTY_NOTICES.md`. Nicht kopiert: das ganze Repository (Desktop-App ohne Lizenz, iOS-Build an den Server von
+  Incyclist gebunden, anderer Stack).
+- **Schalten:** Drei Arten (`ShiftingMode`): im Trainer (eingebaute Zwift-Schaltung bekommt Übersetzung und
+  Steigung, wie Zwift), berechnet (App rechnet die Leistung aus Gang, Trittfrequenz und Steigung, ERG) und über die
+  Steigung (0,5 % je Gang). Ohne Wahl schaltet der Trainer, sobald seine Schaltung antwortet, sonst rechnet die App.
+- **Click v2 nur rechts:** „+“ schaltet schwerer, „B“ leichter (Belegung wie BikeControl „nur rechts“). Die rechte
+  Hälfte meldet ohne Freischaltung; die linke braucht etwa täglich die Zwift-App und ist deshalb nur Zugabe.
+- **FTP-Test:** Rampentest (5 min Einfahren, dann jede Minute 20 W mehr ab halber FTP, 80–200 W), FTP = 75 % der
+  besten Minute; endet, wenn die Trittfrequenz 10 s unter 50 U/min fällt. „FTP übernehmen“ schreibt im Saisonplan den
+  Testwert (`TestKind.ftp`, mit Verlauf), sonst die Schwelle des Ausdauerplans.
+- **Einheiten:** Im Saisonplan die Zwift-Einheit der Woche (die Ramp-Woche startet den eigenen Test), sonst die
+  offenen Rad-Einheiten der nächsten 7 Tage aus dem Ausdauerplan; Watt aus der FTP (ohne FTP 200 W).
+- **Gekoppelte Geräte** unter `bluetooth.trainer` und `bluetooth.controller` (nur dieses Telefon, nicht in der
+  Sicherung), gewählte Schaltung unter `trainer.shifting`.
+- **Rennstrecken:** GPX-Dateien von Veranstaltern kommen nicht ins öffentliche Repo; die App verweist auf die
+  offiziellen Seiten (Ironman-Streckenseiten mit GPX, Challenge Roth als ZIP, Challenge Almere über afstandmeten.nl).
+- **Karten:** Google Photorealistic 3D Tiles sind für Konten im EWR seit 08.07.2025 gesperrt; Street View nur mit
+  eigenem Schlüssel (5 000 Panoramen im Monat frei, kein Zwischenspeichern). 3D später auf OpenStreetMap mit Gelände.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-13 – Rolle: Strecken (Teilphase 2)
+
+- **Anlass:** Wunsch vom 13.12.2026: echte Strecken auf der Rolle, ausdrücklich Ironman-Strecken und Challenge Almere.
+  Konzept: `docs/rolle-konzept.md`, Abschnitte „Rennstrecken“ und „Strecken fahren“.
+- **Übernommen aus Incyclist (`incyclist/services`, MIT):** GPX-Leser, Rundkurs-Erkennung, Schließen der Höhe auf
+  Rundkursen, Steigung je Abschnitt und die Glättung (Stufen 1–5 mit festen Werten, Verzugsausgleich) – nach Dart
+  übertragen mit den Testfällen aus `smoothing.unit.test.ts` (`coach_core/test/indoor_route_test.dart`).
+- **Abweichungen von Incyclist:** Abstände mit dem mittleren Erdradius (`Geo.distance`) statt 6378,1 km; Kennung der
+  Strecke FNV-1a statt MD5 (kein Krypto-Paket in `coach_core`); ein Rundkurs muss mindestens 500 m lang sein; GPX-Routen
+  (`rte`) werden auch gelesen; Glättung voreingestellt auf Stufe 3 statt aus, weil GPX-Dateien der Veranstalter oft
+  unruhige GPS-Höhen haben; Steigung für die Rolle auf ±25 % begrenzt.
+- **Rennstrecken ohne Dateien im Repo:** Challenge Roth lädt die App direkt beim Veranstalter (offizielles ZIP),
+  Challenge Almere öffnet afstandmeten.nl (Datei erst am Renntag, vorher die Trainingsrunde). ironman.com sperrt
+  automatische Abrufe, die Links ließen sich nicht prüfen; deshalb öffnet die App für Ironman-Rennen die Suche nach der
+  offiziellen Streckenseite. Die geladene Datei wird importiert (GPX oder ZIP mit GPX).
+- **Fahren:** `RideKind.route`; die Steigung kommt jede Sekunde aus der Strecke (0,1 % genau), geschaltet wird wie in der
+  freien Fahrt. Das Tempo rechnet mit der echten Steigung, auch wenn der Trainer weniger kann (D100 etwa 6 %). Am Ziel
+  endet die Fahrt, auf Rundkursen geht es in die nächste Runde.
+- **Speicher:** GPX-Dateien unter `indoor_routes/` im Ordner des Benutzers, nicht in der Sicherung (lassen sich neu
+  laden); Glättung unter `trainer.smoothing`.
+- **Incyclist-Desktop:** keine LICENSE-Datei, `package.json` nennt MIT; laut Nutzer hat der Entwickler die Übernahme
+  erlaubt. Für diese Teilphase war daraus nichts nötig.
+- **Nebenbei behoben:** doppelte Trennlinien auf der Startseite der Rolle und bei den Geräten (`FormSection` setzt sie
+  selbst).
+
