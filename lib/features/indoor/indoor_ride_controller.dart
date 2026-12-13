@@ -15,6 +15,9 @@ enum RideKind {
 
   /// FTP-Rampentest.
   rampTest,
+
+  /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt.
+  route,
 }
 
 enum RidePhase { ready, riding, paused, finished }
@@ -54,6 +57,7 @@ class IndoorRideController extends ChangeNotifier {
 
   RideKind _kind = RideKind.free;
   TrainerWorkout? _workout;
+  IndoorRoute? _route;
   RidePhase _phase = RidePhase.ready;
   int _gear = VirtualGears.startGear;
   double _gradePercent = 0;
@@ -70,6 +74,9 @@ class IndoorRideController extends ChangeNotifier {
 
   RideKind get kind => _kind;
   TrainerWorkout? get workout => _workout;
+
+  /// Gefahrene Strecke (nur bei [RideKind.route]).
+  IndoorRoute? get route => _route;
   RidePhase get phase => _phase;
   int get gear => _gear;
   double get gradePercent => _gradePercent;
@@ -85,7 +92,7 @@ class IndoorRideController extends ChangeNotifier {
   int? get rampFtp => _rampFtp;
   RideSummary? get summary => _summary;
 
-  bool get isErg => _kind != RideKind.free;
+  bool get isErg => _kind == RideKind.workout || _kind == RideKind.rampTest;
 
   /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App.
   ShiftingMode get shifting =>
@@ -101,13 +108,15 @@ class IndoorRideController extends ChangeNotifier {
     return (watts + _ergOffset).clamp(0, 2000);
   }
 
-  void start({RideKind kind = RideKind.free, TrainerWorkout? workout}) {
-    _kind = kind;
-    _workout = switch (kind) {
-      RideKind.free => null,
+  void start({RideKind kind = RideKind.free, TrainerWorkout? workout, IndoorRoute? route}) {
+    _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
+    _workout = switch (_kind) {
+      RideKind.free || RideKind.route => null,
       RideKind.workout => workout,
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
+    _route = _kind == RideKind.route ? route : null;
+    if (_route case final route?) _gradePercent = _roundGrade(route.at(0).slope);
     _phase = RidePhase.riding;
     _elapsed = 0;
     _speed = 0;
@@ -159,7 +168,9 @@ class IndoorRideController extends ChangeNotifier {
     _timer = null;
     _phase = RidePhase.ready;
     _workout = null;
+    _route = null;
     _kind = RideKind.free;
+    _gradePercent = 0;
     notifyListeners();
   }
 
@@ -176,8 +187,9 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Steigung der freien Fahrt (−5 bis +15 %).
+  /// Steigung der freien Fahrt (−5 bis +15 %); auf einer Strecke bestimmt sie das Höhenprofil.
   void setGrade(double percent) {
+    if (_kind == RideKind.route) return;
     final value = (percent.clamp(-5, 15) * 2).round() / 2;
     if (value == _gradePercent) return;
     _gradePercent = value;
@@ -203,6 +215,7 @@ class IndoorRideController extends ChangeNotifier {
     final power = devices.power;
     final cadence = devices.cadence;
     final heartRate = heartRateMonitor() ?? devices.heartRate;
+    if (_route case final route?) _gradePercent = _roundGrade(route.at(_distance).slope);
     final grade = isErg ? 0.0 : _gradePercent / 100;
     _speed = CyclingPhysics.advance(
       speed: _speed,
@@ -224,6 +237,10 @@ class IndoorRideController extends ChangeNotifier {
       }
     }
     if (_workout != null && _elapsed >= _workout!.totalSeconds) {
+      finish();
+      return;
+    }
+    if (_route?.at(_distance).finished ?? false) {
       finish();
       return;
     }
@@ -265,6 +282,9 @@ class IndoorRideController extends ChangeNotifier {
     _sinceCommand = 0;
     unawaited(devices.apply(command));
   }
+
+  /// Steigung auf 0,1 % gerundet (weniger Befehle bei gleichem Gefühl).
+  static double _roundGrade(double percent) => (percent * 10).round() / 10;
 
   @override
   void dispose() {

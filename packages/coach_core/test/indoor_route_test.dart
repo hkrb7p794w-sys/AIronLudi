@@ -1,0 +1,332 @@
+import 'dart:math' as math;
+
+import 'package:coach_core/coach_core.dart';
+import 'package:test/test.dart';
+
+/// GPX mit Punkten nach Norden (je 0,001° ≈ 111,2 m).
+String gpx(
+  List<double?> elevations, {
+  String? name,
+  double startLat = 50,
+  bool loop = false,
+  String tag = 'trk',
+  double step = 0.001,
+}) {
+  final buffer = StringBuffer('<?xml version="1.0"?>\n<gpx version="1.1" creator="test">');
+  if (name != null) buffer.write('<metadata><name>$name</name></metadata>');
+  final point = tag == 'trk' ? 'trkpt' : 'rtept';
+  buffer.write(tag == 'trk' ? '<trk><name>Track</name><trkseg>' : '<rte><name>Route</name>');
+  for (var i = 0; i < elevations.length; i++) {
+    // Runde: hin und zurück auf einer Linie, Ende = Start.
+    final index = loop && i > elevations.length ~/ 2 ? elevations.length - 1 - i : i;
+    final lat = startLat + index * step;
+    final ele = elevations[i];
+    buffer.write(
+      '<$point lat="$lat" lon="8.5">${ele == null ? '' : '<ele>$ele</ele>'}<time>2026-01-01T00:00:0${i % 10}Z</time></$point>',
+    );
+  }
+  buffer.write(tag == 'trk' ? '</trkseg></trk></gpx>' : '</rte></gpx>');
+  return buffer.toString();
+}
+
+List<double> rampElevations(int count, double gradient, {double start = 100, double spacing = 10}) => [
+  for (var i = 0; i < count; i++) start + i * spacing * gradient,
+];
+
+List<double> distances(int count, {double spacing = 10}) => [for (var i = 0; i < count; i++) i * spacing];
+
+double gainOf(List<double> elevations) {
+  var gain = 0.0;
+  for (var i = 1; i < elevations.length; i++) {
+    gain += math.max(0, elevations[i] - elevations[i - 1]);
+  }
+  return gain;
+}
+
+void main() {
+  group('GpxReader', () {
+    test('liest Track, Name aus metadata und Höhen', () {
+      final track = GpxReader.parse(gpx([100, 101, 102], name: 'Roth &amp; Umgebung'));
+      expect(track.name, 'Roth & Umgebung');
+      expect(track.points, hasLength(3));
+      expect(track.points.first.latitude, 50);
+      expect(track.points.first.longitude, 8.5);
+      expect(track.points.last.elevation, 102);
+      expect(track.hasElevation, isTrue);
+    });
+
+    test('ohne metadata gilt der Name des Tracks; Erweiterungen stören nicht', () {
+      const text =
+          '<gpx><trk><name><![CDATA[Runde <1>]]></name><desc>Flach</desc><trkseg>'
+          '<trkpt lat="50" lon="8"><ele>5</ele><extensions><gpxtpx:hr>120</gpxtpx:hr></extensions></trkpt>'
+          "<trkpt lat='50.001' lon='8'/>"
+          '</trkseg></trk></gpx>';
+      final track = GpxReader.parse(text);
+      expect(track.name, 'Runde <1>');
+      expect(track.description, 'Flach');
+      expect(track.points, hasLength(2));
+      expect(track.points.last.elevation, isNull);
+    });
+
+    test('mehrere Segmente werden aneinandergehängt, <trk passt nicht auf <trkseg', () {
+      const text =
+          '<gpx><trk><trkseg><trkpt lat="50" lon="8"></trkpt></trkseg>'
+          '<trkseg><trkpt lat="50.001" lon="8"></trkpt><trkpt lat="50.002" lon="8"></trkpt></trkseg></trk></gpx>';
+      expect(GpxReader.parse(text).points, hasLength(3));
+    });
+
+    test('liest Routen (rte), wenn es keinen Track gibt', () {
+      final track = GpxReader.parse(gpx([10, 20, 30], tag: 'rte'));
+      expect(track.points, hasLength(3));
+      expect(track.name, 'Route');
+    });
+
+    test('überspringt Punkte ohne gültige Koordinaten', () {
+      const text =
+          '<gpx><trk><trkseg><trkpt lat="x" lon="8"/><trkpt lat="50" lon="8"/><trkpt lat="95" lon="8"/>'
+          '<trkpt lat="50.001" lon="8"/></trkseg></trk></gpx>';
+      expect(GpxReader.parse(text).points, hasLength(2));
+    });
+
+    test('keine GPX-Datei oder ohne Strecke: Fehler', () {
+      expect(() => GpxReader.parse('<kml></kml>'), throwsA(isA<GpxFormatException>()));
+      expect(() => GpxReader.parse('<gpx><wpt lat="50" lon="8"/></gpx>'), throwsA(isA<GpxFormatException>()));
+      expect(
+        () => GpxReader.parse('<gpx><trk><trkseg><trkpt lat="50" lon="8"/></trkseg></trk></gpx>'),
+        throwsA(isA<GpxFormatException>()),
+      );
+    });
+  });
+
+  group('IndoorRoute', () {
+    test('Abstände, Steigung und Höhenmeter', () {
+      final route = IndoorRoute.fromGpx(gpx([100, 111.1195, 122.239, 111.1195]), fallbackTitle: 'Datei');
+      expect(route.title, 'Track');
+      expect(route.points, hasLength(4));
+      expect(route.length, closeTo(333.59, 0.01));
+      expect(route.points[0].slope, closeTo(10, 0.01));
+      expect(route.points[2].slope, closeTo(-10, 0.01));
+      // Letzter Punkt: wie der Abschnitt davor.
+      expect(route.points[3].slope, closeTo(-10, 0.01));
+      expect(route.elevationGain, closeTo(22.239, 1e-6));
+      expect(route.isLoop, isFalse);
+      expect(route.hasElevation, isTrue);
+      expect(route.steepest, closeTo(10, 0.01));
+    });
+
+    test('Punkte unter 1 m Abstand fallen weg', () {
+      final route = IndoorRoute.fromPoints(const [
+        GeoPoint(50, 8, elevation: 1),
+        GeoPoint(50.000001, 8, elevation: 1),
+        GeoPoint(50.001, 8, elevation: 2),
+      ], title: 'T');
+      expect(route.points, hasLength(2));
+    });
+
+    test('fehlende Höhen übernehmen die vorige, ohne Höhen ist die Strecke flach', () {
+      final mixed = IndoorRoute.fromGpx(gpx([null, 100, null, 104]), fallbackTitle: 'T');
+      expect([for (final point in mixed.points) point.elevation], [100, 100, 100, 104]);
+      final flat = IndoorRoute.fromGpx(gpx([null, null, null]), fallbackTitle: 'T');
+      expect(flat.hasElevation, isFalse);
+      expect(flat.elevationGain, 0);
+      expect(flat.withSmoothing(3).smoothing, 0);
+    });
+
+    test('zu kurz: Fehler', () {
+      expect(
+        () => IndoorRoute.fromPoints(const [GeoPoint(50, 8), GeoPoint(50, 8)], title: 'T'),
+        throwsA(isA<GpxFormatException>()),
+      );
+    });
+
+    test('Runde: Start und Ziel ≤ 50 m, Höhe wird geschlossen', () {
+      // Hin und zurück; am Ende 3 m höher als am Start (Messfehler).
+      final elevations = <double?>[100, 101, 102, 103, 104, 103, 102, 101, 103];
+      final route = IndoorRoute.fromGpx(gpx(elevations, loop: true), fallbackTitle: 'T');
+      expect(route.isLoop, isTrue);
+      expect(route.points.last.elevation, closeTo(route.points.first.elevation, 1e-9));
+      expect(route.points.first.elevation, 100);
+    });
+
+    test('Position: Zwischenwerte, Ziel und Runden', () {
+      final line = IndoorRoute.fromGpx(gpx([100, 110, 120]), fallbackTitle: 'T');
+      final middle = line.at(line.length / 4);
+      expect(middle.elevation, closeTo(105, 1e-6));
+      expect(middle.latitude, closeTo(50.0005, 1e-9));
+      expect(middle.finished, isFalse);
+      final end = line.at(line.length + 100);
+      expect(end.finished, isTrue);
+      expect(end.lapDistance, line.length);
+      expect(line.at(-5).lapDistance, 0);
+
+      final loop = IndoorRoute.fromGpx(
+        gpx([100, 101, 102, 103, 104, 103, 102, 101, 100], loop: true),
+        fallbackTitle: 'T',
+      );
+      final second = loop.at(loop.length * 1.5);
+      expect(second.lap, 2);
+      expect(second.finished, isFalse);
+      expect(second.lapDistance, closeTo(loop.length / 2, 1e-6));
+      // Eine Runde plus der ganze Anstieg der ersten Hälfte der zweiten Runde.
+      expect(second.gain, closeTo(loop.elevationGain * 2, 1e-6));
+    });
+
+    test('Steigung für die Rolle auf ±25 % begrenzt', () {
+      final steep = IndoorRoute.fromGpx(gpx([100, 140, 180]), fallbackTitle: 'T');
+      expect(steep.at(5).slope, IndoorRoute.maxSlope);
+      expect(steep.isLoop, isFalse);
+      // Kurze Strecke mit nahen Enden ist keine Runde.
+      expect(IndoorRoute.fromGpx(gpx([1, 2, 3], step: 0.0001), fallbackTitle: 'T').isLoop, isFalse);
+    });
+
+    test('Höhenprofil ausgedünnt, letzter Punkt dabei', () {
+      final route = IndoorRoute.fromGpx(gpx(rampElevations(1001, 0.01)), fallbackTitle: 'T');
+      final profile = route.profile(maxPoints: 100);
+      expect(profile.length, lessThanOrEqualTo(101));
+      expect(profile.first.distance, 0);
+      expect(profile.last.distance, route.length);
+    });
+
+    test('Kennung hängt nur an den Koordinaten', () {
+      final a = IndoorRoute.fromGpx(gpx([100, 101, 102], name: 'A'), fallbackTitle: 'T');
+      final b = IndoorRoute.fromGpx(gpx([100, 105, 102], name: 'B'), fallbackTitle: 'T', smoothing: 3);
+      final c = IndoorRoute.fromGpx(gpx([100, 101, 102], startLat: 51), fallbackTitle: 'T');
+      expect(a.hash, b.hash);
+      expect(a.hash, isNot(c.hash));
+      expect(a.hash, hasLength(16));
+    });
+
+    test('Glättung ändert nur die Höhen und lässt sich umstellen', () {
+      final noisy = [for (var i = 0; i < 100; i++) 100 + i * 0.3 + (i.isEven ? 2.0 : -2.0)];
+      final raw = IndoorRoute.fromGpx(gpx(noisy, step: 0.0001), fallbackTitle: 'T');
+      final smoothed = raw.withSmoothing(3);
+      expect(smoothed.smoothing, 3);
+      expect(smoothed.points, hasLength(raw.points.length));
+      expect(smoothed.length, raw.length);
+      expect(smoothed.elevationGain, lessThan(raw.elevationGain));
+      expect(smoothed.withSmoothing(0).elevationGain, closeTo(raw.elevationGain, 1e-9));
+    });
+  });
+
+  // Fälle aus Incyclist `smoothing.unit.test.ts` (Abstand 10 m).
+  group('RouteSmoothing', () {
+    test('Tabelle der Stufen', () {
+      expect(RouteSmoothing.profile(1).windowLength, 30);
+      expect(RouteSmoothing.profile(2).spikeThreshold, 4);
+      expect(RouteSmoothing.profile(3).passes, 2);
+      expect(RouteSmoothing.profile(4).windowLength, 250);
+      expect(RouteSmoothing.profile(5).spikeThreshold, 2);
+      expect(RouteSmoothing.profile(9).windowLength, 500);
+      expect(RouteSmoothing.profile(0).windowLength, 0);
+      expect(RouteSmoothing.profile(-3).spikeThreshold, double.infinity);
+    });
+
+    test('Stufe 0 ändert nichts', () {
+      final elevations = <double>[100, 130, 101, 102, 103, 104, 130, 106];
+      expect(RouteSmoothing.smooth(distances(8), elevations, RouteSmoothing.profile(0)), elevations);
+    });
+
+    test('gleichmäßige Steigung bleibt auf jeder Stufe unverändert', () {
+      final up = rampElevations(60, 0.05);
+      final smoothed = RouteSmoothing.smooth(distances(60), up, RouteSmoothing.profile(3));
+      for (var i = 0; i < 60; i++) {
+        expect(smoothed[i], closeTo(up[i], 1e-6));
+      }
+      final down = rampElevations(80, -0.03, start: 500);
+      for (var level = 1; level <= RouteSmoothing.maxLevel; level++) {
+        final result = RouteSmoothing.smooth(distances(80), down, RouteSmoothing.profile(level));
+        for (var i = 0; i < 80; i++) {
+          expect(result[i], closeTo(down[i], 1e-5));
+        }
+      }
+    });
+
+    test('entfernt einen einzelnen Ausreißer', () {
+      final elevations = List<double>.filled(40, 100)..[20] = 130;
+      final smoothed = RouteSmoothing.smooth(distances(40), elevations, RouteSmoothing.profile(1));
+      for (final value in smoothed) {
+        expect((value - 100).abs(), lessThan(1));
+      }
+    });
+
+    test('ein Durchgang lässt beide Enden, zwei Durchgänge nur den Anfang', () {
+      final elevations = <double>[100, 108, 96, 121, 104, 99, 130, 102, 111, 95, 118, 103];
+      final single = RouteSmoothing.smooth(distances(12), elevations, RouteSmoothing.profile(2));
+      expect(single.first, elevations.first);
+      expect(single.last, elevations.last);
+      final twice = RouteSmoothing.smooth(distances(12), elevations, RouteSmoothing.profile(5));
+      expect(twice.first, elevations.first);
+      expect(twice.last, isNot(elevations.last));
+    });
+
+    test('kurze und flache Eingaben', () {
+      expect(RouteSmoothing.smooth(const [], const [], RouteSmoothing.profile(3)), isEmpty);
+      expect(RouteSmoothing.smooth(const [0], const [100], RouteSmoothing.profile(3)), [100]);
+      expect(RouteSmoothing.smooth(const [0, 10], const [100, 140], RouteSmoothing.profile(3)), [100, 140]);
+      for (final value in RouteSmoothing.smooth(distances(20), List.filled(20, 75), RouteSmoothing.profile(5))) {
+        expect(value, closeTo(75, 1e-9));
+      }
+    });
+
+    test('ungültige Werte: unverändert', () {
+      final elevations = <double>[100, 110, 105, double.nan, 108, 112, 104, 115];
+      final result = RouteSmoothing.smooth(distances(8), elevations, RouteSmoothing.profile(3));
+      expect(result[0], 100);
+      expect(result[3].isNaN, isTrue);
+    });
+
+    test('gleicher Abstand zweier Punkte', () {
+      final d = distances(8)..[3] = 20;
+      final result = RouteSmoothing.smooth(d, [100, 120, 100, 130, 100, 110, 100, 105], RouteSmoothing.profile(2));
+      expect(result.every((value) => value.isFinite), isTrue);
+      expect(result, hasLength(8));
+    });
+
+    test('verringert die Höhenmeter einer unruhigen Strecke', () {
+      final noisy = [for (var i = 0; i < 100; i++) 100 + i * 0.3 + (i.isEven ? 2.0 : -2.0)];
+      final smoothed = gainOf(RouteSmoothing.smooth(distances(100), noisy, RouteSmoothing.profile(3)));
+      expect(smoothed, lessThan(gainOf(noisy)));
+      expect(smoothed, greaterThan(0));
+    });
+
+    test('zweiter Durchgang liest hinter der Kuppe weiter bergab', () {
+      final tent = [for (var i = 0; i < 41; i++) 100.0 - (i - 20).abs()];
+      const one = SmoothingProfile(windowLength: 120, passes: 1, spikeThreshold: 5);
+      const two = SmoothingProfile(windowLength: 120, passes: 2, spikeThreshold: 5);
+      final onePass = RouteSmoothing.smooth(distances(41), tent, one);
+      final twoPasses = RouteSmoothing.smooth(distances(41), tent, two);
+      expect(twoPasses[28], lessThan(onePass[28]));
+    });
+
+    test('Runde: der Rand sieht die Fortsetzung der Runde', () {
+      final elevations = <double>[...List<double>.filled(50, 100), 102, 106, 112, 108, 104, 101, 100, 100, 100, 100];
+      final loop = RouteSmoothing.smooth(distances(60), elevations, RouteSmoothing.profile(5), isLoop: true);
+      final line = RouteSmoothing.smooth(distances(60), elevations, RouteSmoothing.profile(5));
+      expect((loop[54] - line[54]).abs(), greaterThan(1e-3));
+      expect(loop, hasLength(60));
+    });
+  });
+
+  group('RaceCourses', () {
+    test('jede Strecke hat eine Quelle, Kennungen eindeutig', () {
+      final ids = {for (final course in RaceCourses.all) course.id};
+      expect(ids, hasLength(RaceCourses.all.length));
+      for (final course in RaceCourses.all) {
+        expect(course.page != null || course.searchQuery != null, isTrue, reason: course.id);
+        expect(course.source.scheme, 'https');
+      }
+    });
+
+    test('Challenge Roth lädt direkt, Almere nennt die Trainingsrunde, Ironman sucht', () {
+      final roth = RaceCourses.byId('challenge-roth')!;
+      expect(Uri.parse(roth.download!).host, 'www.challenge-roth.com');
+      final almere = RaceCourses.byId('challenge-almere')!;
+      expect(almere.trainingLap, isNotNull);
+      expect(almere.source.host, 'afstandmeten.nl');
+      final frankfurt = RaceCourses.byId('ironman-frankfurt')!;
+      expect(frankfurt.source.host, 'www.google.com');
+      expect(frankfurt.source.queryParameters['q'], contains('Frankfurt'));
+      expect(RaceCourses.byId('gibt-es-nicht'), isNull);
+    });
+  });
+}

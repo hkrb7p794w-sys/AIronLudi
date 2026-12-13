@@ -123,6 +123,9 @@ abstract final class SettingsKeys {
 
   /// Gewählte Schaltung der Rolle (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
   static const trainerShifting = 'trainer.shifting';
+
+  /// Glättung der Höhen auf Strecken der Rolle (0–5, `RouteSmoothing`).
+  static const trainerSmoothing = 'trainer.smoothing';
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

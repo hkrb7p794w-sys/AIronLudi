@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../services/trainer/indoor_route_store.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
 
@@ -60,6 +61,11 @@ final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
     );
   };
 });
+
+/// Gespeicherte Strecken der Rolle; nach Import oder Löschen neu laden (`ref.invalidate`).
+final indoorRoutesProvider = FutureProvider.autoDispose<List<SavedIndoorRoute>>(
+  (ref) => ref.watch(indoorRouteStoreProvider).list(),
+);
 
 /// Laufende Fahrt; endet mit der Seite.
 final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideController>((ref) {

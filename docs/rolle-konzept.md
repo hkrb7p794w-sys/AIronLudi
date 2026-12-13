@@ -37,22 +37,37 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 
 | Phase | Inhalt | Stand |
 |---|---|---|
-| 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | diese PR |
-| 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | offen |
+| 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
+| 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | offen |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | offen |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | offen |
 
 ## Rennstrecken (Phase 2)
 
-GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App verweist auf die
-offiziellen Seiten; die Datei importiert man selbst.
+GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App lädt sie beim Nutzer:
+direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
+danach; die geladene Datei wählt man unter *Rolle › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
+`coach_core/src/trainer/race_courses.dart`.
 
 | Strecke | Quelle |
 |---|---|
-| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“ zum Herunterladen |
+| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“; ironman.com lässt sich nicht automatisch prüfen, deshalb öffnet die App die Suche nach der Streckenseite (Frankfurt, Hamburg, Klagenfurt, Lanzarote, Kona, 70.3 Duisburg) |
 | Challenge Roth | Offizielles ZIP: <https://www.challenge-roth.com/files/downloads/Streckeninfo/DATEV%20Challenge%20Roth%20Bike%20Course.zip> |
 | Challenge Almere-Amsterdam | Strecken auf afstandmeten.nl (Langdistanz `id=4184461`, Mitteldistanz `id=3438914`; nur zum Rennen freigegeben); Trainingsrunde: <https://afstandmeten.nl/index.php?id=4186166>; sonst selbst im Routenplaner nachzeichnen |
+
+## Strecken fahren (Phase 2)
+
+- **GPX lesen** nach Incyclist (`gpxFast.ts`, `gpx.ts`): Tracks (`trk`), sonst Routen (`rte`); Punkte unter 1 m
+  Abstand fallen weg; fehlende Höhen übernehmen die vorige.
+- **Rundkurs:** Start und Ziel höchstens 50 m auseinander (wie Incyclist) und mindestens 500 m lang (eigene Ergänzung,
+  sonst wäre jede sehr kurze Strecke eine Runde). Die Höhe wird linear geneigt, damit sich die Runde schließt; nach dem
+  Ziel geht es in die nächste Runde.
+- **Steigung:** je Abschnitt bis zum nächsten Punkt, für die Rolle auf ±25 % begrenzt (GPS-Ausreißer); der Trainer
+  begrenzt selbst weiter (D100 etwa 6 %). Das Tempo rechnet die App mit der echten Steigung.
+- **Glättung:** Stufen 0–5 wie Incyclist (Ausreißer, gleitender Mittelwert über Meter, Verzugsausgleich), voreingestellt
+  Stufe 3 (Incyclist: aus), gemerkt unter `trainer.smoothing`.
+- **Speicher:** `indoor_routes/` im Ordner des Benutzers (GPX und `index.json`), nicht in der Sicherung.
 
 ## Karten und 3D
 
@@ -67,5 +82,9 @@ offiziellen Seiten; die Datei importiert man selbst.
 Geprüft am 12./13.12.2026: Incyclist (frei, Click v2 seit 26.12.1, Street View nur am PC, kein FTP-Test, für den
 Nutzer umständlich), MyWhoosh (frei, Click nur über Zusatz-Apps), TrainingPeaks Virtual (Premium), Biketerra (frei
 nur eine Strecke), Rouvy (Abo, gehört seit April 2026 zu Zwift). Das ganze Incyclist-Repository zu kopieren scheidet
-aus: Die Desktop-App hat keine Lizenz, der iOS-Build hängt am Server von Incyclist, und es ist ein anderer Stack
-(TypeScript, Electron, React Native). Übernommen sind nur die MIT-lizenzierten Protokolle (`THIRD_PARTY_NOTICES.md`).
+aus: Der iOS-Build hängt am Server von Incyclist, und es ist ein anderer Stack (TypeScript, Electron, React Native).
+Übernommen und nach Dart übertragen sind die MIT-lizenzierten Teile aus `incyclist/devices` (Protokolle) und
+`incyclist/services` (Strecken, Glättung), siehe `THIRD_PARTY_NOTICES.md`. Die Desktop-App hat keine LICENSE-Datei
+(ihre `package.json` nennt MIT); laut Nutzer hat der Entwickler die Übernahme am 13.12.2026 erlaubt. Wird Code daraus
+übernommen, kommt er mit diesem Vermerk in `THIRD_PARTY_NOTICES.md`; besser wäre eine schriftliche Bestätigung oder eine
+LICENSE-Datei im Repository von Incyclist.

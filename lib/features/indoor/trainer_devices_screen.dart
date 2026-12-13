@@ -228,7 +228,6 @@ class _PairedSection extends StatelessWidget {
           excludeSemantics: true,
           child: ListTile(leading: Icon(symbol), title: Text(paired.name), subtitle: Text(status)),
         ),
-        FormSection.rowDivider(leading: true),
         if (state == TrainerLinkState.connected || state == TrainerLinkState.reconnecting)
           ListTile(
             leading: const Icon(Icons.link_off),
@@ -246,7 +245,6 @@ class _PairedSection extends StatelessWidget {
             iconColor: primary,
             onTap: onConnect,
           ),
-        FormSection.rowDivider(leading: true),
         ListTile(
           leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
           title: Text('Vergessen', style: TextStyle(color: AppColors.of(context).alert)),

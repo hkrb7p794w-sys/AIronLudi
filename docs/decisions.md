@@ -3094,3 +3094,29 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Karten:** Google Photorealistic 3D Tiles sind für Konten im EWR seit 08.07.2025 gesperrt; Street View nur mit
   eigenem Schlüssel (5 000 Panoramen im Monat frei, kein Zwischenspeichern). 3D später auf OpenStreetMap mit Gelände.
 - **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-13 – Rolle: Strecken (Teilphase 2)
+
+- **Anlass:** Wunsch vom 13.12.2026: echte Strecken auf der Rolle, ausdrücklich Ironman-Strecken und Challenge Almere.
+  Konzept: `docs/rolle-konzept.md`, Abschnitte „Rennstrecken“ und „Strecken fahren“.
+- **Übernommen aus Incyclist (`incyclist/services`, MIT):** GPX-Leser, Rundkurs-Erkennung, Schließen der Höhe auf
+  Rundkursen, Steigung je Abschnitt und die Glättung (Stufen 1–5 mit festen Werten, Verzugsausgleich) – nach Dart
+  übertragen mit den Testfällen aus `smoothing.unit.test.ts` (`coach_core/test/indoor_route_test.dart`).
+- **Abweichungen von Incyclist:** Abstände mit dem mittleren Erdradius (`Geo.distance`) statt 6378,1 km; Kennung der
+  Strecke FNV-1a statt MD5 (kein Krypto-Paket in `coach_core`); ein Rundkurs muss mindestens 500 m lang sein; GPX-Routen
+  (`rte`) werden auch gelesen; Glättung voreingestellt auf Stufe 3 statt aus, weil GPX-Dateien der Veranstalter oft
+  unruhige GPS-Höhen haben; Steigung für die Rolle auf ±25 % begrenzt.
+- **Rennstrecken ohne Dateien im Repo:** Challenge Roth lädt die App direkt beim Veranstalter (offizielles ZIP),
+  Challenge Almere öffnet afstandmeten.nl (Datei erst am Renntag, vorher die Trainingsrunde). ironman.com sperrt
+  automatische Abrufe, die Links ließen sich nicht prüfen; deshalb öffnet die App für Ironman-Rennen die Suche nach der
+  offiziellen Streckenseite. Die geladene Datei wird importiert (GPX oder ZIP mit GPX).
+- **Fahren:** `RideKind.route`; die Steigung kommt jede Sekunde aus der Strecke (0,1 % genau), geschaltet wird wie in der
+  freien Fahrt. Das Tempo rechnet mit der echten Steigung, auch wenn der Trainer weniger kann (D100 etwa 6 %). Am Ziel
+  endet die Fahrt, auf Rundkursen geht es in die nächste Runde.
+- **Speicher:** GPX-Dateien unter `indoor_routes/` im Ordner des Benutzers, nicht in der Sicherung (lassen sich neu
+  laden); Glättung unter `trainer.smoothing`.
+- **Incyclist-Desktop:** keine LICENSE-Datei, `package.json` nennt MIT; laut Nutzer hat der Entwickler die Übernahme
+  erlaubt. Für diese Teilphase war daraus nichts nötig.
+- **Nebenbei behoben:** doppelte Trennlinien auf der Startseite der Rolle und bei den Geräten (`FormSection` setzt sie
+  selbst).
+

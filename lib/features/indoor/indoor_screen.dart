@@ -14,6 +14,8 @@ import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
+import 'indoor_route_views.dart';
+import 'indoor_routes_screen.dart';
 import 'trainer_devices_screen.dart';
 
 /// Zeit als „12:34“ bzw. „1:02:03“.
@@ -93,6 +95,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             RideKind.free => 'Freie Fahrt',
             RideKind.workout => ride.workout?.title ?? 'Einheit',
             RideKind.rampTest => 'FTP-Test',
+            RideKind.route => ride.route?.title ?? 'Strecke',
           }),
           actions: [
             IconButton(
@@ -168,14 +171,12 @@ class _StartView extends ConsumerWidget {
                 ].join(' · '),
                 onTap: openDevices,
               ),
-            FormSection.rowDivider(leading: true),
             _DeviceRow(
               icon: Icons.gamepad_outlined,
               name: devices.pairedController?.name ?? 'Zwift Click',
               status: devices.pairedController == null ? 'Nicht gekoppelt' : trainerLinkText(devices.controllerState),
               onTap: openDevices,
             ),
-            FormSection.rowDivider(leading: true),
             _DeviceRow(
               icon: Icons.monitor_heart_outlined,
               name: heartRate.paired?.name ?? 'Pulssender',
@@ -199,7 +200,18 @@ class _StartView extends ConsumerWidget {
               enabled: ready,
               onTap: ride.start,
             ),
-            FormSection.rowDivider(leading: true),
+            _StartRow(
+              key: const ValueKey('rolle:strecken'),
+              icon: Icons.map_outlined,
+              title: 'Strecke fahren',
+              caption: 'Eigene GPX-Strecken, Ironman und Challenge',
+              enabled: true,
+              onTap: () async {
+                final route = await Navigator.of(context)
+                    .push<IndoorRoute>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
+                if (route != null) ride.start(kind: RideKind.route, route: route);
+              },
+            ),
             _StartRow(
               key: const ValueKey('rolle:ftp'),
               icon: Icons.trending_up,
@@ -224,7 +236,6 @@ class _StartView extends ConsumerWidget {
                 onAction: ready ? ride.start : openDevices,
               ),
             for (final (index, option) in options.indexed) ...[
-              if (index > 0) FormSection.rowDivider(leading: true),
               _StartRow(
                 key: ValueKey('rolle:plan:$index'),
                 icon: option.rampTest ? Icons.trending_up : Icons.fitness_center,
@@ -326,6 +337,7 @@ class _RideView extends ConsumerWidget {
         ),
         const SizedBox(height: LiquidSpacing.m),
         if (position != null) _SegmentCard(ride: ride, position: position),
+        if (ride.route case final route?) IndoorRouteRideCard(ride: ride, route: route),
         if (ride.isErg) _ErgCard(ride: ride) else _GearCard(ride: ride, devices: devices),
         const SizedBox(height: LiquidSpacing.l),
         Row(
@@ -530,21 +542,23 @@ class _GearCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: LiquidSpacing.m),
-          Text(
-            'Steigung ${ride.gradePercent > 0 ? '+' : ''}${GermanFormat.decimal(ride.gradePercent)} %',
-            style: AppText.headline(context),
-          ),
-          Slider(
-            key: const ValueKey('rolle:steigung'),
-            min: -5,
-            max: 15,
-            divisions: 40,
-            value: ride.gradePercent,
-            label: '${GermanFormat.decimal(ride.gradePercent)} %',
-            semanticFormatterCallback: (value) => 'Steigung ${GermanFormat.decimal(value)} Prozent',
-            onChanged: ride.setGrade,
-          ),
+          if (ride.route == null) ...[
+            const SizedBox(height: LiquidSpacing.m),
+            Text(
+              'Steigung ${ride.gradePercent > 0 ? '+' : ''}${GermanFormat.decimal(ride.gradePercent)} %',
+              style: AppText.headline(context),
+            ),
+            Slider(
+              key: const ValueKey('rolle:steigung'),
+              min: -5,
+              max: 15,
+              divisions: 40,
+              value: ride.gradePercent,
+              label: '${GermanFormat.decimal(ride.gradePercent)} %',
+              semanticFormatterCallback: (value) => 'Steigung ${GermanFormat.decimal(value)} Prozent',
+              onChanged: ride.setGrade,
+            ),
+          ],
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Schaltung'),
