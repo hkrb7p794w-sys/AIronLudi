@@ -138,7 +138,7 @@ class WorkoutOverlayCard extends StatelessWidget {
                 const SizedBox(width: LiquidSpacing.s),
                 Text(
                   'noch ${workoutClock(position.remainingInSegment)}',
-                  key: const ValueKey('squads:abschnitt-rest'),
+                  key: const ValueKey('quads:abschnitt-rest'),
                   style: AppText.headline(context),
                 ),
               ],
@@ -152,7 +152,7 @@ class WorkoutOverlayCard extends StatelessWidget {
                 spacing: LiquidSpacing.s,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(goal, key: const ValueKey('squads:workout-ziel'), style: AppText.callout(context)),
+                  Text(goal, key: const ValueKey('quads:workout-ziel'), style: AppText.callout(context)),
                   if (power != null) AppChip(text: 'jetzt $power W', color: hit! ? colors.good : colors.caution),
                 ],
               ),
@@ -201,7 +201,7 @@ class WorkoutOverlayCard extends StatelessWidget {
                     '${next.isRamp ? '${next.startWatts}–${next.endWatts}' : next.startWatts} W',
                   workoutClock(next.seconds),
                 ].join(' · '),
-                key: const ValueKey('squads:workout-danach'),
+                key: const ValueKey('quads:workout-danach'),
                 style: AppText.footnote(context),
               ),
             ],
@@ -212,7 +212,7 @@ class WorkoutOverlayCard extends StatelessWidget {
   }
 }
 
-/// AIronSquads › Eigene Workouts: starten (im ERG) und verwalten.
+/// AIronQuads › Eigene Workouts: starten (im ERG) und verwalten.
 class CustomWorkoutsSection extends ConsumerWidget {
   const CustomWorkoutsSection({super.key, required this.enabled, required this.onStart});
 
@@ -239,7 +239,7 @@ class CustomWorkoutsSection extends ConsumerWidget {
         else ...[
           for (final workout in workouts)
             ListTile(
-              key: ValueKey('squads:eigen:${workout.id}'),
+              key: ValueKey('quads:eigen:${workout.id}'),
               enabled: enabled,
               leading: const Icon(Icons.fitness_center),
               title: Text(workout.title),
@@ -248,7 +248,7 @@ class CustomWorkoutsSection extends ConsumerWidget {
               onTap: () => onStart(workout),
             ),
           ListTile(
-            key: const ValueKey('squads:workouts'),
+            key: const ValueKey('quads:workouts'),
             leading: const Icon(Icons.edit_note),
             title: const Text('Workouts verwalten'),
             trailing: const DisclosureChevron(),
@@ -307,7 +307,7 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
       children: [
         if (workouts.isEmpty)
           ListTile(
-            key: const ValueKey('squads:workout-erstellen'),
+            key: const ValueKey('quads:workout-erstellen'),
             leading: const Icon(Icons.add),
             title: const Text('Workout erstellen'),
             trailing: const DisclosureChevron(),
@@ -316,7 +316,7 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
           )
         else
           MenuPickerTile<String>(
-            key: const ValueKey('squads:strecke-workout'),
+            key: const ValueKey('quads:strecke-workout'),
             title: 'Workout',
             value: chosen?.id ?? '',
             values: ['', for (final workout in workouts) workout.id],
@@ -327,7 +327,7 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: SegmentedButton<bool>(
-              key: const ValueKey('squads:strecke-modus'),
+              key: const ValueKey('quads:strecke-modus'),
               showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: true, label: Text('ERG')),

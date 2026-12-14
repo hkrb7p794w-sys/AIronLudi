@@ -177,7 +177,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               ListTile(
                 title: Text(
                   SquadCode.display(current.code),
-                  key: const ValueKey('squads:squad-code'),
+                  key: const ValueKey('quads:squad-code'),
                   style: LiquidText.kpi(context),
                   semanticsLabel: 'Code ${current.code.split('').join(' ')}',
                 ),
@@ -189,13 +189,13 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               ),
               if (share != null)
                 ListTile(
-                  key: const ValueKey('squads:squad-teilen'),
+                  key: const ValueKey('quads:squad-teilen'),
                   leading: const Icon(Icons.ios_share),
                   title: const Text('Link teilen'),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
-                      subject: 'AIronSquads',
-                      text: 'Fahr mit mir „${current.title}“ in AIronSquads: $share (Code ${current.code})',
+                      subject: 'AIronQuads',
+                      text: 'Fahr mit mir „${current.title}“ in AIronQuads: $share (Code ${current.code})',
                     ),
                   ),
                 ),
@@ -206,7 +206,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
             children: [
               for (final member in current.members)
                 ListTile(
-                  key: ValueKey('squads:squad-mitglied:${member.username}'),
+                  key: ValueKey('quads:squad-mitglied:${member.username}'),
                   leading: Avatar(person: member.person),
                   title: Text(member.username == squad.me ? '${member.name} (du)' : member.name),
                   subtitle: Text(switch (member.status) {
@@ -217,7 +217,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 ),
               if (joined)
                 ListTile(
-                  key: const ValueKey('squads:squad-einladen'),
+                  key: const ValueKey('quads:squad-einladen'),
                   leading: const Icon(Icons.person_add_alt),
                   title: const Text('Freunde einladen'),
                   onTap: squad.busy ? null : _invite,
@@ -228,7 +228,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
             footer: 'Mit den Watt verrät W/kg ungefähr dein Gewicht. Puls und Gewicht gehen nie an den Squad.',
             children: [
               SwitchListTile(
-                key: const ValueKey('squads:squad-wkg'),
+                key: const ValueKey('quads:squad-wkg'),
                 value: squad.shareWkg,
                 onChanged: squad.setShareWkg,
                 title: const Text('W/kg zeigen'),
@@ -240,7 +240,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
               child: Text(
                 error,
-                key: const ValueKey('squads:squad-fehler'),
+                key: const ValueKey('quads:squad-fehler'),
                 style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
               ),
             ),
@@ -252,7 +252,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               children: [
                 if (!joined)
                   FilledButton.icon(
-                    key: const ValueKey('squads:squad-mitfahren'),
+                    key: const ValueKey('quads:squad-mitfahren'),
                     onPressed: squad.busy ? null : squad.join,
                     icon: const Icon(Icons.group_add_outlined),
                     label: const Text('Mitfahren'),
@@ -267,21 +267,21 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                         final seconds when seconds > 0 => 'Start in $seconds s',
                         final seconds => 'Der Squad fährt seit ${RideRecords.clock(-seconds)}.',
                       },
-                      key: const ValueKey('squads:squad-start-text'),
+                      key: const ValueKey('quads:squad-start-text'),
                       style: countdown != null && countdown > 0 ? LiquidText.kpi(context) : AppText.body(context),
                       textAlign: TextAlign.center,
                     ),
                   ),
                   if (countdown == null && current.isHost)
                     FilledButton.icon(
-                      key: const ValueKey('squads:squad-start'),
+                      key: const ValueKey('quads:squad-start'),
                       onPressed: squad.busy ? null : squad.startTogether,
                       icon: const Icon(Icons.flag_outlined),
                       label: const Text('Gemeinsam starten (in 10 s)'),
                     ),
                   if (countdown == null || countdown <= 0)
                     OutlinedButton.icon(
-                      key: const ValueKey('squads:squad-losfahren'),
+                      key: const ValueKey('quads:squad-losfahren'),
                       onPressed: ready && route != null ? _ride : null,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(countdown == null ? 'Schon losfahren' : 'Losfahren'),
@@ -300,7 +300,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
           FormSection(
             children: [
               ListTile(
-                key: const ValueKey('squads:squad-verlassen'),
+                key: const ValueKey('quads:squad-verlassen'),
                 enabled: !squad.busy,
                 leading: Icon(
                   current.isHost ? Icons.cancel_outlined : Icons.logout,
@@ -369,7 +369,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 children: [
                   for (final person in friends)
                     CheckboxListTile(
-                      key: ValueKey('squads:einladen:${person.username}'),
+                      key: ValueKey('quads:einladen:${person.username}'),
                       value: _chosen.contains(person.username),
                       onChanged: (value) => setState(
                         () => value ?? false ? _chosen.add(person.username) : _chosen.remove(person.username),
@@ -384,7 +384,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
           Padding(
             padding: const EdgeInsets.all(LiquidSpacing.page),
             child: FilledButton(
-              key: const ValueKey('squads:einladen-senden'),
+              key: const ValueKey('quads:einladen-senden'),
               onPressed: _chosen.isEmpty ? null : () => Navigator.of(context).pop(_chosen.toList()),
               child: Text(_chosen.length <= 1 ? 'Einladen' : '${_chosen.length} einladen'),
             ),

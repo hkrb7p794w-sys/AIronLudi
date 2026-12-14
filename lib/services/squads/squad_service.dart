@@ -6,7 +6,7 @@ import 'package:coach_core/coach_core.dart';
 import '../account/account_service.dart';
 import '../ai/ai_client.dart';
 
-/// AIronSquads über den Worker (`worker/src/squads.ts`): erstellen, beitreten, gemeinsam starten und während der Fahrt
+/// Squads in AIronQuads über den Worker (`worker/src/squads.ts`): erstellen, beitreten, gemeinsam starten und während der Fahrt
 /// Stände tauschen. Nur mit Konto (Sitzung).
 final class SquadService {
   SquadService({required this._ai, required this._account});

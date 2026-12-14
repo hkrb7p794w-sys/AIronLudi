@@ -73,7 +73,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: SegmentedButton<RideGoalKind>(
-                key: const ValueKey('squads:ziel'),
+                key: const ValueKey('quads:ziel'),
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: RideGoalKind.whole, label: Text('Ganz')),
@@ -86,7 +86,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(goal.describe(route), key: const ValueKey('squads:ziel-text'), style: AppText.body(context)),
+              child: Text(goal.describe(route), key: const ValueKey('quads:ziel-text'), style: AppText.body(context)),
             ),
             if (goal.kind != RideGoalKind.whole && latest > 0) ...[
               Padding(
@@ -94,7 +94,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 child: Text(start <= 0 ? 'Start: am Anfang' : 'Start: bei km ${_km(start)}', style: muted),
               ),
               Slider(
-                key: const ValueKey('squads:startpunkt'),
+                key: const ValueKey('quads:startpunkt'),
                 max: latest,
                 divisions: (latest / 100).round().clamp(1, 1000),
                 value: start,
@@ -122,7 +122,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
             for (final (index, climb) in climbs.indexed)
               if (shown.contains(climb))
                 ListTile(
-                  key: ValueKey('squads:anstieg:$index'),
+                  key: ValueKey('quads:anstieg:$index'),
                   leading: const Icon(Icons.terrain),
                   title: Text(
                     'Ab km ${_km(climb.start)}: ${routeKilometers(climb.length)} · '
@@ -149,9 +149,9 @@ class IndoorRouteGoalSection extends StatelessWidget {
     return _StepperRow(
       title: 'Distanz',
       value: '$km km',
-      sliderKey: const ValueKey('squads:distanz'),
-      lessKey: const ValueKey('squads:distanz-weniger'),
-      moreKey: const ValueKey('squads:distanz-mehr'),
+      sliderKey: const ValueKey('quads:distanz'),
+      lessKey: const ValueKey('quads:distanz-weniger'),
+      moreKey: const ValueKey('quads:distanz-mehr'),
       min: 1,
       max: maxKm,
       current: km,
@@ -167,9 +167,9 @@ class IndoorRouteGoalSection extends StatelessWidget {
     return _StepperRow(
       title: 'Dauer',
       value: '${minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes)} min',
-      sliderKey: const ValueKey('squads:dauer'),
-      lessKey: const ValueKey('squads:dauer-weniger'),
-      moreKey: const ValueKey('squads:dauer-mehr'),
+      sliderKey: const ValueKey('quads:dauer'),
+      lessKey: const ValueKey('quads:dauer-weniger'),
+      moreKey: const ValueKey('quads:dauer-mehr'),
       min: RideGoal.minMinutes,
       max: RideGoal.maxMinutes,
       current: minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes),
@@ -279,7 +279,7 @@ class IndoorTrainerLimitSection extends ConsumerWidget {
           'rechnet die App die Leistung aus Gang, Trittfrequenz, Steigung und deinem Gewicht.',
       children: [
         MenuPickerTile<int>(
-          key: const ValueKey('squads:steigungsgrenze'),
+          key: const ValueKey('quads:steigungsgrenze'),
           title: 'Steigung des Trainers',
           value: limit ?? 0,
           values: [for (final choice in TrainerGradeLimit.choices) choice ?? 0],

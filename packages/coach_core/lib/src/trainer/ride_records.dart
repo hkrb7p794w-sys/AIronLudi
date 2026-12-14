@@ -1,4 +1,4 @@
-/// Bestzeiten und Ghost für AIronSquads: Ergebnis je Strecke und Ziel („Wie weit?“), Bestwerte an Anstiegen und der
+/// Bestzeiten und Ghost für AIronQuads: Ergebnis je Strecke und Ziel („Wie weit?“), Bestwerte an Anstiegen und der
 /// Vergleich mit der besten früheren Fahrt während der Fahrt.
 library;
 

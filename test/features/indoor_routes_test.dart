@@ -135,7 +135,7 @@ void main() {
     // 222 m: erst 5 % bergauf, dann flach.
     await store.import(_gpx('Hausrunde', [100, 105.56, 105.56]), fileName: 'haus.gpx');
 
-    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecken')));
     await tester.pumpAndSettle();
     expect(find.text('Strecken'), findsOneWidget);
     expect(find.text('Hausrunde'), findsOneWidget);
@@ -148,21 +148,21 @@ void main() {
     expect(find.text('Steilste Stelle'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Höhenprofil')), findsOneWidget);
     await _guidelines(tester);
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:glaettung')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:glaettung')));
     await tester.pumpAndSettle();
     // Glättung aus: die Höhen wie in der Datei; gemerkt für das nächste Mal.
-    final slider = tester.widget<Slider>(find.byKey(const ValueKey('squads:glaettung')));
+    final slider = tester.widget<Slider>(find.byKey(const ValueKey('quads:glaettung')));
     slider.onChanged!(0);
     await tester.pumpAndSettle();
     expect(find.text('Aus: Höhen wie in der Datei.'), findsOneWidget);
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerSmoothing), 0);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(find.text('Hausrunde'), findsOneWidget, reason: 'Titel der Fahrt');
     expect(find.bySemanticsLabel(RegExp(r'^Steigung 5 Prozent\. Noch 0,2 km')), findsOneWidget);
-    expect(find.byKey(const ValueKey('squads:steigung')), findsNothing, reason: 'Steigung kommt aus der Strecke');
+    expect(find.byKey(const ValueKey('quads:steigung')), findsNothing, reason: 'Steigung kommt aus der Strecke');
     await _guidelines(tester);
 
     // Mit 250 W ist die Strecke in unter einer Minute geschafft; danach die Auswertung.
@@ -173,7 +173,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('squads:fertig')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:fertig')), findsOneWidget);
     expect(find.text('Nicht gespeichert'), findsOneWidget, reason: 'unter einer Minute nicht in den Verlauf');
     semantics.dispose();
   });
@@ -211,7 +211,7 @@ void main() {
     await open(tester, screen: IndoorRoutesScreen(pickFile: () async => file));
     expect(find.text('Noch keine Strecke gespeichert.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-laden')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-laden')));
     await tester.pumpAndSettle();
     expect(find.text('Strecke nicht geladen'), findsOneWidget);
     expect(find.textContaining('Keine GPX-Datei'), findsOneWidget);
@@ -226,9 +226,9 @@ void main() {
     // Hinweis „gespeichert“ ausblenden lassen (liegt sonst über Roth).
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:alle-rennen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:rennen:challenge-roth')));
+    await tester.tap(find.byKey(const ValueKey('quads:rennen:challenge-roth')));
     await tester.pumpAndSettle();
     expect(store.downloads, ['challenge-roth']);
     expect(find.text('„Challenge Roth (Langdistanz)“ gespeichert'), findsOneWidget);
@@ -243,11 +243,11 @@ void main() {
     await tester.tap(find.text('Seerunde'));
     await tester.pumpAndSettle();
     // Ohne verbundenen Trainer kein Losfahren.
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:strecke-loeschen')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:strecke-loeschen')), 200);
     expect(find.text('Verbinde zuerst den Trainer.'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:strecke-loeschen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:strecke-loeschen')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-loeschen')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-loeschen')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
@@ -272,17 +272,17 @@ void main() {
         },
       ),
     );
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:alle-rennen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Rennen von Ironman, Ironman 70.3 und Challenge'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('squads:alle-rennen')));
+    await tester.tap(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
     expect(find.text('Alle Rennen'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^EUROPA \(\d+\)$')), findsOneWidget);
     await _guidelines(tester);
 
     // Trainingsrunde von Almere öffnet die Seite des Veranstalters.
-    await tester.enterText(find.byKey(const ValueKey('squads:rennen-suche')), 'almere');
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'almere');
     await tester.pumpAndSettle();
     expect(
       find.text(
@@ -291,15 +291,15 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const ValueKey('squads:training:challenge-almere')));
+    await tester.tap(find.byKey(const ValueKey('quads:training:challenge-almere')));
     await tester.pumpAndSettle();
     expect(opened.single.host, 'afstandmeten.nl');
 
     // Filter: Challenge mit 100er-Distanz; Ironman findet Walchsee nicht.
-    await tester.enterText(find.byKey(const ValueKey('squads:rennen-suche')), 'walchsee');
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'walchsee');
     await tester.pumpAndSettle();
     expect(find.text('100er-Distanz · Walchsee, Österreich'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('squads:filter:ironman')));
+    await tester.tap(find.byKey(const ValueKey('quads:filter:ironman')));
     await tester.pumpAndSettle();
     expect(find.text('Kein Rennen gefunden.'), findsOneWidget);
     await tester.tap(find.text('Im Web nach der Radstrecke suchen'));
@@ -307,41 +307,41 @@ void main() {
     expect(opened.last.queryParameters['q'], 'walchsee Bike Course GPX');
 
     // Ironman 70.3 ohne Datei des Veranstalters: Suche öffnen, zurück zu den Strecken.
-    await tester.tap(find.byKey(const ValueKey('squads:filter:ironman703')));
-    await tester.enterText(find.byKey(const ValueKey('squads:rennen-suche')), 'Bad Schönborn');
+    await tester.tap(find.byKey(const ValueKey('quads:filter:ironman703')));
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'Bad Schönborn');
     await tester.pumpAndSettle();
     expect(find.text('Ironman 70.3 Kraichgau'), findsOneWidget);
     expect(find.text('Ironman Frankfurt'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('squads:rennen:ironman-703-kraichgau')));
+    await tester.tap(find.byKey(const ValueKey('quads:rennen:ironman-703-kraichgau')));
     await tester.pumpAndSettle();
     expect(opened.last.queryParameters['q'], 'IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX');
     expect(find.text('Nächste Datei: Ironman 70.3 Kraichgau'), findsOneWidget);
     await _guidelines(tester);
 
     // Die geladene Datei heißt wie das Rennen; danach gilt die Zuordnung nicht mehr.
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-laden')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-laden')));
     await tester.pumpAndSettle();
     expect(store.routes.keys.single.courseId, 'ironman-703-kraichgau');
     expect(find.text('Ironman 70.3 Kraichgau (Mitteldistanz)'), findsOneWidget);
-    expect(find.byKey(const ValueKey('squads:zuordnung')), findsNothing);
+    expect(find.byKey(const ValueKey('quads:zuordnung')), findsNothing);
 
     // Zuordnung aufheben: die nächste Datei behält ihren eigenen Namen.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:alle-rennen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:alle-rennen')));
+    await tester.tap(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('squads:rennen-suche')), 'kona');
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'kona');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:rennen:ironman-kona')));
+    await tester.tap(find.byKey(const ValueKey('quads:rennen:ironman-kona')));
     await tester.pumpAndSettle();
     expect(find.text('Nächste Datei: Ironman World Championship Kona'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('squads:zuordnung-aufheben')));
+    await tester.tap(find.byKey(const ValueKey('quads:zuordnung-aufheben')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('squads:zuordnung')), findsNothing);
+    expect(find.byKey(const ValueKey('quads:zuordnung')), findsNothing);
     file = (name: 'eigene.gpx', bytes: _gpx('Track 2', [80, 90, 85], lat: 51));
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-laden')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-laden')));
     await tester.pumpAndSettle();
     expect(store.routes.keys.map((saved) => saved.courseId), containsAll(['ironman-703-kraichgau', null]));
     expect(find.text('Track 2'), findsOneWidget);
@@ -360,46 +360,46 @@ void main() {
       for (var i = 0; i < 10; i++) 211.2,
     ];
     await store.import(_gpx('Wand', heights), fileName: 'wand.gpx');
-    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecken')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wand'));
     await tester.pumpAndSettle();
 
     // D100: etwa 6 % – die Strecke ist steiler, deshalb rechnet die App.
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:steigungsgrenze')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:steigungsgrenze')), 200);
     await tester.pumpAndSettle();
     expect(find.text('6 %'), findsOneWidget);
     expect(find.textContaining('mehr, als der Trainer schafft. Deshalb rechnet die App'), findsOneWidget);
     final ride = container.read(indoorRideProvider);
     expect(ride.maxGrade, 6);
-    await tester.tap(find.byKey(const ValueKey('squads:steigungsgrenze')));
+    await tester.tap(find.byKey(const ValueKey('quads:steigungsgrenze')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keine Grenze').last);
     await tester.pumpAndSettle();
     expect(find.text('Die Steigung geht so an den Trainer, wie sie ist.'), findsOneWidget);
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerMaxGrade), 0);
-    await tester.tap(find.byKey(const ValueKey('squads:steigungsgrenze')));
+    await tester.tap(find.byKey(const ValueKey('quads:steigungsgrenze')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('6 %').last);
     await tester.pumpAndSettle();
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerMaxGrade), 6);
 
     // Teilstück: nur den Anstieg (mit Anlauf).
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:anstieg:0')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:anstieg:0')), 200);
     await tester.pumpAndSettle();
     // Die Glättung macht den Anstieg etwas länger und im Mittel flacher als in der Datei.
     expect(find.textContaining(RegExp(r'^Ab km 0,9: 1,[0-9] km · Ø [7-9],[0-9] %$')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('squads:anstieg:0')));
+    await tester.tap(find.byKey(const ValueKey('quads:anstieg:0')));
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^km 0,[0-9]–2,[0-9] · ')), findsOneWidget);
-    final choice = tester.widget<SegmentedButton<RideGoalKind>>(find.byKey(const ValueKey('squads:ziel')));
+    final choice = tester.widget<SegmentedButton<RideGoalKind>>(find.byKey(const ValueKey('quads:ziel')));
     expect(choice.selected, {RideGoalKind.distance});
     await _guidelines(tester);
 
     // Die Anstiege stehen jetzt über dem Knopf.
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.route!.title, startsWith('Wand (km 0,'));
     expect(ride.route!.length, lessThan(2500));
@@ -427,28 +427,28 @@ void main() {
     final container = await open(tester);
     // ≈ 5 km flach.
     await store.import(_gpx('Lang', [for (var i = 0; i < 46; i++) 100.0]), fileName: 'lang.gpx');
-    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecken')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lang'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ziel')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:ziel')), 200);
     await tester.pumpAndSettle();
     expect(find.text('Ganze Strecke · 5,0 km'), findsOneWidget);
     await tester.tap(find.text('Zeit'));
     await tester.pumpAndSettle();
     expect(find.text('60 min'), findsWidgets);
-    await tester.tap(find.byKey(const ValueKey('squads:dauer-weniger')));
+    await tester.tap(find.byKey(const ValueKey('quads:dauer-weniger')));
     await tester.pumpAndSettle();
     expect(find.text('55 min'), findsWidgets);
-    tester.widget<Slider>(find.byKey(const ValueKey('squads:dauer'))).onChanged!(5);
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:dauer'))).onChanged!(5);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('squads:ziel-text')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:ziel-text'))).data, '5 min');
+    expect(find.byKey(const ValueKey('quads:ziel-text')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('quads:ziel-text'))).data, '5 min');
     await _guidelines(tester);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
     expect(ride.route!.title, 'Lang (5 min)');
@@ -464,32 +464,32 @@ void main() {
     expect(ride.elapsed, 300);
     expect(ride.distanceMeters, lessThan(4000));
     expect(ride.goalReached, isTrue);
-    expect(find.byKey(const ValueKey('squads:ziel-erreicht')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:ziel-erreicht')), findsOneWidget);
     expect(ride.recording!.title, 'Lang (5 min)');
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:fertig')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:fertig')), 200);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:fertig')));
+    await tester.tap(find.byKey(const ValueKey('quads:fertig')));
     await tester.pumpAndSettle();
 
     // Nach Kilometern: 2 km ab km 1.
-    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecken')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lang'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ziel')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:ziel')), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kilometer'));
     await tester.pumpAndSettle();
     expect(find.text('5 km'), findsOneWidget, reason: 'höchstens bis zum Ende der Strecke');
-    tester.widget<Slider>(find.byKey(const ValueKey('squads:startpunkt'))).onChanged!(1000);
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:startpunkt'))).onChanged!(1000);
     await tester.pumpAndSettle();
     expect(find.text('Start: bei km 1'), findsOneWidget);
-    tester.widget<Slider>(find.byKey(const ValueKey('squads:distanz'))).onChanged!(2);
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:distanz'))).onChanged!(2);
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:ziel-text'))).data, 'km 1,0–3,0 · 2,0 km');
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    expect(tester.widget<Text>(find.byKey(const ValueKey('quads:ziel-text'))).data, 'km 1,0–3,0 · 2,0 km');
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.route!.title, 'Lang (km 1,0–3,0)');
     expect(ride.route!.length, closeTo(2000, 230));
@@ -498,7 +498,7 @@ void main() {
     ride.finish();
     await tester.pumpAndSettle();
     expect(ride.goalReached, isFalse, reason: 'selbst beendet');
-    expect(find.byKey(const ValueKey('squads:ziel-erreicht')), findsNothing);
+    expect(find.byKey(const ValueKey('quads:ziel-erreicht')), findsNothing);
     semantics.dispose();
   });
 
@@ -509,7 +509,7 @@ void main() {
     final flat = await store.import(_flat('Polder', 21), fileName: 'polder.gpx');
     expect(flat.heights, RouteHeights.none);
 
-    await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecken')));
     await tester.pumpAndSettle();
     expect(find.text('Polder'), findsOneWidget);
     await tester.tap(find.text('Polder'));
@@ -519,8 +519,8 @@ void main() {
 
     // Geländemodell nicht erreichbar: Fehler mit „Erneut versuchen“.
     terrain.fail = true;
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:hoehen')));
-    await tester.tap(find.byKey(const ValueKey('squads:hoehen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:hoehen')));
+    await tester.tap(find.byKey(const ValueKey('quads:hoehen')));
     await tester.pumpAndSettle();
     expect(find.text('Höhen nicht geladen'), findsOneWidget);
     await _guidelines(tester);
@@ -533,22 +533,22 @@ void main() {
     expect(store.routes.keys.single.elevationGain, closeTo(89, 1));
 
     // Wind aus dem Wetter am Start.
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:wind')));
-    await tester.tap(find.byKey(const ValueKey('squads:wind')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:wind')));
+    await tester.tap(find.byKey(const ValueKey('quads:wind')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wetter am Start').last);
     await tester.pumpAndSettle();
     expect(find.text('Heute um diese Uhrzeit am Start: 20 km/h aus Süd.'), findsOneWidget);
 
     // Selbst einstellen: 40 km/h aus Nord – die Strecke führt nach Norden, also voll von vorn.
-    await tester.tap(find.byKey(const ValueKey('squads:wind')));
+    await tester.tap(find.byKey(const ValueKey('quads:wind')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Selbst einstellen').last);
     await tester.pumpAndSettle();
-    tester.widget<Slider>(find.byKey(const ValueKey('squads:windstaerke'))).onChanged!(40);
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:windstaerke'))).onChanged!(40);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:windrichtung')));
-    await tester.tap(find.byKey(const ValueKey('squads:windrichtung')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:windrichtung')));
+    await tester.tap(find.byKey(const ValueKey('quads:windrichtung')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('aus Nord').last);
     await tester.pumpAndSettle();
@@ -559,17 +559,17 @@ void main() {
     );
 
     // Steigungsgefühl 150 %: Anstiege steiler, gemerkt.
-    await tester.ensureVisible(find.byKey(const ValueKey('squads:steigungsgefuehl')));
-    tester.widget<Slider>(find.byKey(const ValueKey('squads:steigungsgefuehl'))).onChanged!(150);
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:steigungsgefuehl')));
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:steigungsgefuehl'))).onChanged!(150);
     await tester.pumpAndSettle();
     expect(find.text('Steigungsgefühl: 150 %'), findsOneWidget);
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerGradeFeel), 150);
     await _guidelines(tester);
 
     final link = transport.links['T1']!;
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
     expect(ride.wind, const RideWind(speedKmh: 40, fromDegrees: 0));
@@ -598,7 +598,7 @@ void main() {
   testWidgets('Datei ohne Höhen: beim Laden gleich aus dem Geländemodell, sonst flach mit Hinweis', (tester) async {
     var file = (name: 'polder.gpx', bytes: _flat('Polder', 12));
     await open(tester, screen: IndoorRoutesScreen(pickFile: () async => file));
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-laden')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-laden')));
     await tester.pumpAndSettle();
     expect(find.text('„Polder“ gespeichert, Höhen aus dem Geländemodell'), findsOneWidget);
     expect(store.routes.keys.single.heights, RouteHeights.terrain);
@@ -606,7 +606,7 @@ void main() {
 
     terrain.fail = true;
     file = (name: 'deich.gpx', bytes: _flat('Deich', 30));
-    await tester.tap(find.byKey(const ValueKey('squads:strecke-laden')));
+    await tester.tap(find.byKey(const ValueKey('quads:strecke-laden')));
     await tester.pumpAndSettle();
     expect(find.textContaining('„Deich“ gespeichert, aber ohne Höhen'), findsOneWidget);
     expect(store.routes.keys.map((saved) => saved.heights), containsAll([RouteHeights.terrain, RouteHeights.none]));

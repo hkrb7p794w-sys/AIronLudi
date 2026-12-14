@@ -334,7 +334,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     }
   }
 
-  /// Squad aus einem Link: nur mit Konto auf demselben Server; AIronSquads liegt darunter, damit die Fahrt weiterläuft.
+  /// Squad aus einem Link: nur mit Konto auf demselben Server; AIronQuads liegt darunter, damit die Fahrt weiterläuft.
   Future<void> _openSquad(SquadLink link) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!link.matches(ref.read(aiClientProvider).workerURL)) {

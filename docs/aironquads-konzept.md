@@ -1,8 +1,9 @@
-# AIronSquads – Zwift-Funktionen ohne Abo
+# AIronQuads – Zwift-Funktionen ohne Abo
 
-Stand 13.12.2026. Bis zum 13.12.2026 hieß der Bereich „Rolle“ (Umbenennung: `docs/decisions.md`, „2026-12-13 –
-AIronSquads statt Rolle“). Begründung der Entscheidungen in `docs/decisions.md`, Abschnitt „2026-12-13 – Rolle ohne
-Zwift-Abo“.
+Stand 14.12.2026. Bis zum 13.12.2026 hieß der Bereich „Rolle“, danach kurz „AIronSquads“ (Umbenennungen:
+`docs/decisions.md`, „2026-12-13 – AIronSquads statt Rolle“ und „2026-12-14 – AIronQuads statt AIronSquads“). Die
+Gruppenfahrten mit Freunden heißen weiter Squads. Begründung der Entscheidungen in `docs/decisions.md`, Abschnitt
+„2026-12-13 – Rolle ohne Zwift-Abo“.
 
 ## Ziel
 
@@ -41,12 +42,12 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 |---|---|---|
 | 1 | Geräte koppeln, freie Fahrt mit Gängen und Steigung, Einheiten aus dem Plan im ERG, FTP-Rampentest mit „FTP übernehmen“, Auswertung | erledigt (PR #222) |
 | 2 | Strecken: GPX importieren, Steigung aus dem Höhenprofil, Karte und Profil, Fahrt auf der Strecke (SIM), Katalog der Rennstrecken | erledigt (PR #222) |
-| 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → AIronSquads, Lieblingsrennen oben | erledigt |
+| 2b | Steigung spürbar: Höhen aus dem Geländemodell, Wind, Steigungsgefühl, Routenplaner → AIronQuads, Lieblingsrennen oben | erledigt |
 | 2c | Navigationsansicht: Karte in Fahrtrichtung wie in Karten-Apps, Fahrer als Pfeil, folgt flüssig | erledigt |
 | 3 | Aufzeichnung: FIT-Datei, Verlauf, Garmin Connect, Health, intervals.icu | erledigt |
 | 2d | Rennkatalog: alle Ironman, Ironman 70.3 und Challenge (Lang-, Mittel- und 100er-Distanz) mit Suche, Filter und Regionen; geladene Datei bekommt den Namen des Rennens | erledigt |
 | 2e | Widerstand an Steigungen: Steigungsgrenze des Trainers, darüber berechnete Watt; Anzeige des Widerstands; nächster Anstieg; Teilstück und einzelne Anstiege fahren | erledigt |
-| S1 | Umbenennung: aus „Rolle“ wird AIronSquads (Texte, Titel, Schlüssel, Konzept) | erledigt |
+| S1 | Umbenennung: aus „Rolle“ wird AIronQuads (Texte, Titel, Schlüssel, Konzept) | erledigt |
 | S2 | Teilstrecken: ganze Strecke, nach Kilometern ab einem Startpunkt oder nach Zeit | erledigt |
 | S3 | Eigene Workouts (Watt, % FTP, Pulszone) erstellen und auf einer Strecke fahren, ERG oder Simulation | erledigt |
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | erledigt |
@@ -61,7 +62,7 @@ GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rec
 direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
 danach. Die geladene Datei (GPX oder ZIP) reicht ein Tipp im Browser bzw. in *Dateien* oder „Teilen › AIronLudi“:
 Die App speichert sie, holt fehlende Höhen aus dem Geländemodell und öffnet die Vorschau der Strecke; während einer
-Fahrt bleibt es beim Hinweis. Alternativ *AIronSquads › Strecken › Datei laden*. Katalog:
+Fahrt bleibt es beim Hinweis. Alternativ *AIronQuads › Strecken › Datei laden*. Katalog:
 `coach_core/src/trainer/race_courses.dart`.
 
 **Dateien von außen:** iOS meldet die App für GPX (`com.topografix.gpx`, eigene Typdeklaration) und ZIP als
@@ -112,7 +113,7 @@ aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
 - **Steigungsgefühl 50–150 %:** Anstiege fühlen sich steiler oder flacher an, bergab bleibt. Am deutlichsten mit der
   Schaltung „Berechnet“: Dann gibt die App die Watt vor und ist nicht an die etwa 6 % gebunden, die der D100 im
   SIM-Modus schafft (bis etwa 600 W).
-- **Routenplaner → AIronSquads:** „In AIronSquads fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
+- **Routenplaner → AIronQuads:** „In AIronQuads fahren“ bei Rad-Routen, z. B. Almere vor dem Renntag nachzeichnen.
 
 ## Widerstand an Steigungen (Phase 2e)
 
@@ -147,7 +148,7 @@ In der Vorschau der Strecke vor dem Losfahren (`RideGoal`):
 
 ## Eigene Workouts (Phase S3)
 
-Unter AIronSquads › Eigene Workouts (`CustomWorkout` in `coach_core/src/trainer/custom_workout.dart`):
+Unter AIronQuads › Eigene Workouts (`CustomWorkout` in `coach_core/src/trainer/custom_workout.dart`):
 
 - **Aufbau:** Blöcke mit Abschnitten Aufwärmen, Intervall, Erholung, Ausklang; ein Block kann 1–30 Durchgänge haben
   (z. B. 3 × 10 min Intervall + 5 min Erholung). Dauer 10 s bis 4 h je Abschnitt.

@@ -17,7 +17,7 @@ import 'indoor_route_views.dart';
 import 'squad_controller.dart';
 import 'squad_lobby_screen.dart';
 
-/// Startseite von AIronSquads: offene Squads und Einladungen, beitreten mit Code.
+/// Startseite von AIronQuads: offene Squads und Einladungen, beitreten mit Code.
 class IndoorSquadSection extends ConsumerStatefulWidget {
   const IndoorSquadSection({super.key});
 
@@ -61,7 +61,7 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
       children: [
         for (final open in squad.openSquads)
           ListTile(
-            key: ValueKey('squads:squad:${open.code}'),
+            key: ValueKey('quads:squad:${open.code}'),
             leading: Icon(open.status == SquadStatus.invited ? Icons.mail_outline : Icons.groups_outlined),
             title: Text(open.title),
             subtitle: Text(
@@ -78,7 +78,7 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
             onTap: () => openSquadLobby(context, ref, code: open.code),
           ),
         ListTile(
-          key: const ValueKey('squads:squad-beitreten'),
+          key: const ValueKey('quads:squad-beitreten'),
           leading: const Icon(Icons.group_add_outlined),
           title: const Text('Squad beitreten'),
           subtitle: const Text('Mit dem Code von Freunden'),
@@ -118,7 +118,7 @@ class _SquadCodeDialogState extends State<_SquadCodeDialog> {
     return AlertDialog(
       title: const Text('Squad beitreten'),
       content: TextField(
-        key: const ValueKey('squads:squad-code-eingabe'),
+        key: const ValueKey('quads:squad-code-eingabe'),
         controller: _field,
         autofocus: true,
         textCapitalization: TextCapitalization.characters,
@@ -131,7 +131,7 @@ class _SquadCodeDialogState extends State<_SquadCodeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
         TextButton(
-          key: const ValueKey('squads:squad-code-weiter'),
+          key: const ValueKey('quads:squad-code-weiter'),
           onPressed: valid ? () => Navigator.of(context).pop(_code) : null,
           child: const Text('Weiter'),
         ),
@@ -191,13 +191,13 @@ class SquadBoard extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
                   'Verbindung gestört: $error Die App versucht es weiter.',
-                  key: const ValueKey('squads:squad-fehler'),
+                  key: const ValueKey('quads:squad-fehler'),
                   style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                 ),
               ),
             for (final (index, rider) in riders.indexed)
               _SquadRow(
-                key: ValueKey('squads:squad-fahrer:${rider.member?.username ?? me ?? 'ich'}'),
+                key: ValueKey('quads:squad-fahrer:${rider.member?.username ?? me ?? 'ich'}'),
                 place: index + 1,
                 member: rider.member,
                 state: rider.state,

@@ -108,7 +108,7 @@
             </intent-filter>
         </activity>
 
-        <!-- GPX-Strecken (und ZIP mit GPX) für AIronSquads über „Öffnen mit“ und „Teilen“: kopiert die Datei, legt sie
+        <!-- GPX-Strecken (und ZIP mit GPX) für AIronQuads über „Öffnen mit“ und „Teilen“: kopiert die Datei, legt sie
              über `aironludi/files` für Dart bereit und holt AIronLudi nach vorn (IncomingFiles.kt). Eigene Activity,
              damit beim Teilen keine zweite Flutter-Oberfläche im Task der teilenden App entsteht. -->
         <activity

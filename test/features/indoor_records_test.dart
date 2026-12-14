@@ -113,7 +113,7 @@ void main() {
     final records = container.read(settingsStoreProvider);
 
     Future<void> preview() async {
-      await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+      await tester.tap(find.byKey(const ValueKey('quads:strecken')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hügel'));
       await tester.pumpAndSettle();
@@ -138,16 +138,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('BESTZEITEN'), findsOneWidget);
-    expect(find.byKey(const ValueKey('squads:ghost')), findsNothing);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    expect(find.byKey(const ValueKey('quads:ghost')), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
     expect(ride.ghost, isNull);
     await rideToEnd(200);
     final firstSeconds = ride.elapsed;
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('squads:bestwert:0'))).data,
+      tester.widget<Text>(find.byKey(const ValueKey('quads:bestwert:0'))).data,
       'Erste Fahrt auf dieser Strecke – ab jetzt fährt dein Ghost mit.',
     );
     var stored = RideRecords.fromJson(records.json(SettingsKeys.trainerRecords));
@@ -157,30 +157,30 @@ void main() {
     expect(stored.climbs, hasLength(1));
     expect(AppBackup.isBackedUp(SettingsKeys.trainerRecords), isTrue);
     await _guidelines(tester);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:fertig')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:fertig')), 200);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:fertig')));
+    await tester.tap(find.byKey(const ValueKey('quads:fertig')));
     await tester.pumpAndSettle();
 
     // Zweite Fahrt: Bestzeit und Anstieg in der Vorschau, Ghost an.
     await preview();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:ghost')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:ghost')), 200);
     await tester.pumpAndSettle();
     expect(find.text(RideRecords.clock(firstSeconds)), findsWidgets);
     expect(find.text('200 W'), findsOneWidget);
     expect(find.textContaining('Anstieg ab '), findsOneWidget);
-    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('squads:ghost'))).value, isTrue);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('quads:ghost'))).value, isTrue);
     await _guidelines(tester);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.ghost?.seconds, firstSeconds);
     for (var second = 0; second < 60; second++) {
       transport.links['T1']!.ride(watts: 320, cadence: 90);
       await tester.pump(const Duration(seconds: 1));
     }
-    final gap = tester.widget<Text>(find.byKey(const ValueKey('squads:ghost-abstand'))).data!;
+    final gap = tester.widget<Text>(find.byKey(const ValueKey('quads:ghost-abstand'))).data!;
     expect(gap, matches(RegExp(r'^Ghost: \d+:\d\d hinter dir$')));
     expect(gap, isNot('Ghost: 0:00 hinter dir'));
     await _guidelines(tester);
@@ -190,7 +190,7 @@ void main() {
       for (final text in tester.widgetList<Text>(
         find.byWidgetPredicate(
           (widget) =>
-              widget.key is ValueKey<String> && (widget.key! as ValueKey<String>).value.startsWith('squads:bestwert:'),
+              widget.key is ValueKey<String> && (widget.key! as ValueKey<String>).value.startsWith('quads:bestwert:'),
         ),
       ))
         text.data,

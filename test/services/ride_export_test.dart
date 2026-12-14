@@ -1,4 +1,4 @@
-// Fahrt in AIronSquads speichern und übertragen: Verlauf, Garmin Connect, Health, intervals.icu.
+// Fahrt in AIronQuads speichern und übertragen: Verlauf, Garmin Connect, Health, intervals.icu.
 import 'dart:convert';
 
 import 'package:aironludi/data/db/database.dart';

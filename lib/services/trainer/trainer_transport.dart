@@ -1,4 +1,4 @@
-/// Schnittstelle zur Bluetooth-Bibliothek für AIronSquads (Smart-Trainer und Zwift-Controller). Nur
+/// Schnittstelle zur Bluetooth-Bibliothek für AIronQuads (Smart-Trainer und Zwift-Controller). Nur
 /// `universal_ble_trainer_transport.dart` kennt die Bibliothek; Tests setzen eine Attrappe ein
 /// (`trainerTransportProvider`). Das Protokoll (FTMS, Zwift) steht in `coach_core`.
 library;

@@ -84,13 +84,13 @@ abstract final class SettingsKeys {
   /// Fuel Planner (neu in AIronLudi): Profil, eigene Produkte und Mischungen, gespeicherte Pläne des Benutzers.
   static const fuelPlanner = 'coach.fuelPlanner';
 
-  /// Eigene Workouts für AIronSquads (`CustomWorkout`, Liste); in der Sicherung.
+  /// Eigene Workouts für AIronQuads (`CustomWorkout`, Liste); in der Sicherung.
   static const trainerWorkouts = 'coach.trainerWorkouts';
 
-  /// Bestzeiten in AIronSquads (`RideRecords`): je Strecke und Ziel, an Anstiegen, mit Spur für den Ghost.
+  /// Bestzeiten in AIronQuads (`RideRecords`): je Strecke und Ziel, an Anstiegen, mit Spur für den Ghost.
   static const trainerRecords = 'coach.trainerRecords';
 
-  /// AIronSquads: W/kg mit dem Squad teilen (verrät mit den Watt ungefähr das Gewicht; Standard aus).
+  /// AIronQuads: W/kg mit dem Squad teilen (verrät mit den Watt ungefähr das Gewicht; Standard aus).
   static const squadShareWkg = 'coach.squadShareWkg';
 
   /// Worker-Adresse (gehört zur Sicherung, `AppBackup.isBackedUp`).
@@ -126,23 +126,23 @@ abstract final class SettingsKeys {
   /// Fall, dass das System die App beendet.
   static const heartRateRecording = 'bluetooth.heartRateRecording';
 
-  /// Gekoppelter Smart-Trainer und Zwift-Controller für AIronSquads (`PairedTrainerDevice`); nur auf diesem Telefon.
+  /// Gekoppelter Smart-Trainer und Zwift-Controller für AIronQuads (`PairedTrainerDevice`); nur auf diesem Telefon.
   static const trainerDevice = 'bluetooth.trainer';
   static const trainerController = 'bluetooth.controller';
 
-  /// Gewählte Schaltung in AIronSquads (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
+  /// Gewählte Schaltung in AIronQuads (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
   static const trainerShifting = 'trainer.shifting';
 
-  /// Glättung der Höhen auf Strecken in AIronSquads (0–5, `RouteSmoothing`).
+  /// Glättung der Höhen auf Strecken in AIronQuads (0–5, `RouteSmoothing`).
   static const trainerSmoothing = 'trainer.smoothing';
 
-  /// Steigungsgefühl in AIronSquads auf Strecken (50–150 %).
+  /// Steigungsgefühl in AIronQuads auf Strecken (50–150 %).
   static const trainerGradeFeel = 'trainer.gradeFeel';
 
   /// Steigung in Prozent, die der Trainer im SIM-Modus schafft (0 = keine Grenze; fehlt = Vorschlag je Trainer).
   static const trainerMaxGrade = 'trainer.maxGrade';
 
-  /// Wind auf Strecken in AIronSquads (`WindSetting`).
+  /// Wind auf Strecken in AIronQuads (`WindSetting`).
   static const trainerWind = 'trainer.wind';
 
   /// Verpflegung zur Fahrt planen (Schalter in der Vorschau einer Strecke, zuletzt gewählt).

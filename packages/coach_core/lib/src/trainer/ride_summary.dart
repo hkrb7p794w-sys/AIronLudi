@@ -1,4 +1,4 @@
-/// FTP-Rampentest, Aufzeichnung und Auswertung einer Fahrt in AIronSquads.
+/// FTP-Rampentest, Aufzeichnung und Auswertung einer Fahrt in AIronQuads.
 library;
 
 import 'dart:math' as math;

@@ -5,7 +5,7 @@ import '../plan/bike_workouts.dart';
 import '../plan/season_schedule.dart';
 import 'trainer_workout.dart';
 
-/// Eine Einheit aus dem Plan, die in AIronSquads gefahren werden kann.
+/// Eine Einheit aus dem Plan, die in AIronQuads gefahren werden kann.
 final class IndoorPlanOption {
   const IndoorPlanOption({required this.title, required this.caption, this.workout, this.rampTest = false});
 
@@ -21,7 +21,7 @@ final class IndoorPlanOption {
   final bool rampTest;
 }
 
-/// Welche Rad-Einheiten AIronSquads anbietet: im Saisonplan die Zwift-Einheit der Woche (der Ramp-Test wird zum
+/// Welche Rad-Einheiten AIronQuads anbietet: im Saisonplan die Zwift-Einheit der Woche (der Ramp-Test wird zum
 /// eigenen Rampentest), sonst die offenen Rad-Einheiten des Ausdauerplans in den nächsten 7 Tagen.
 abstract final class IndoorPlan {
   static const days = 7;

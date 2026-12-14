@@ -12,7 +12,7 @@ List<Widget> raceCourseRows(
   bool busy = false,
 }) => [
   ListTile(
-    key: ValueKey('squads:rennen:${course.id}'),
+    key: ValueKey('quads:rennen:${course.id}'),
     enabled: onTap != null,
     leading: const Icon(Icons.emoji_events_outlined),
     title: Text(course.name),
@@ -27,7 +27,7 @@ List<Widget> raceCourseRows(
   ),
   if (course.trainingLap case final lap?)
     ListTile(
-      key: ValueKey('squads:training:${course.id}'),
+      key: ValueKey('quads:training:${course.id}'),
       leading: const Icon(Icons.loop),
       title: Text('Trainingsrunde ${course.name}'),
       trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
@@ -35,7 +35,7 @@ List<Widget> raceCourseRows(
     ),
 ];
 
-/// AIronSquads › Strecken › Alle Rennen: Ironman, Ironman 70.3 und Challenge mit Suche, Filter und Gruppen nach Region.
+/// AIronQuads › Strecken › Alle Rennen: Ironman, Ironman 70.3 und Challenge mit Suche, Filter und Gruppen nach Region.
 /// Gibt das gewählte Rennen zurück (`Navigator.pop` mit [RaceCourse]); die Strecken-Seite lädt dann die Datei oder
 /// öffnet die Seite mit der Radstrecke.
 class IndoorRaceCatalogScreen extends StatefulWidget {
@@ -81,7 +81,7 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
-              key: const ValueKey('squads:rennen-suche'),
+              key: const ValueKey('quads:rennen-suche'),
               controller: _search,
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
@@ -105,7 +105,7 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
               children: [
                 for (final filter in RaceFilter.values)
                   ChoiceChip(
-                    key: ValueKey('squads:filter:${filter.name}'),
+                    key: ValueKey('quads:filter:${filter.name}'),
                     label: Text(filter.label),
                     selected: _filter == filter,
                     onSelected: (_) => setState(() => _filter = filter),
@@ -142,7 +142,7 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
                   'gespeichert.',
               children: [
                 ListTile(
-                  key: const ValueKey('squads:rennen-websuche'),
+                  key: const ValueKey('quads:rennen-websuche'),
                   leading: const Icon(Icons.travel_explore),
                   title: const Text('Rennen nicht dabei?'),
                   subtitle: const Text('Im Web nach der Radstrecke suchen'),

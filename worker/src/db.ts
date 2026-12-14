@@ -126,7 +126,7 @@ const SCHEMA = [
     PRIMARY KEY (challenge_id, account_id)
   )`,
   "CREATE INDEX IF NOT EXISTS challenge_members_account ON challenge_members(account_id)",
-  // AIronSquads (squads.ts): gemeinsame Fahrten und der letzte Stand jedes Mitglieds.
+  // Squads in AIronQuads (squads.ts): gemeinsame Fahrten und der letzte Stand jedes Mitglieds.
   `CREATE TABLE IF NOT EXISTS squads (
     id TEXT PRIMARY KEY,
     code TEXT NOT NULL UNIQUE,

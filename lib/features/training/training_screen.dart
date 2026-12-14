@@ -263,11 +263,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
                     onTap: () => _open((_) => const EnduranceScreen()),
                   ),
-                // AIronSquads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
+                // AIronQuads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
                 if (_isPlan &&
                     (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
                   _HubRow(
-                    title: 'AIronSquads',
+                    title: 'AIronQuads',
                     symbol: 'bicycle',
                     color: AppPalette.cyan,
                     value: '',

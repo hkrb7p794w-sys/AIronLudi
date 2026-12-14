@@ -110,13 +110,13 @@ void main() {
     final meals = container.read(mealRepositoryProvider);
 
     Future<void> preview(String title) async {
-      await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+      await tester.tap(find.byKey(const ValueKey('quads:strecken')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
     }
 
-    final fuel = find.byKey(const ValueKey('squads:verpflegung'));
+    final fuel = find.byKey(const ValueKey('quads:verpflegung'));
     // Kurze Strecke (5 km, ≈ 10 min): kein Plan nötig.
     await preview('Kurz');
     await tester.scrollUntilVisible(fuel, 200);
@@ -133,18 +133,18 @@ void main() {
 
     // Lange Strecke, 60 min: der Schalter bleibt an, der Plan steht.
     await preview('Lang');
-    final goal = find.byKey(const ValueKey('squads:ziel'));
+    final goal = find.byKey(const ValueKey('quads:ziel'));
     await tester.scrollUntilVisible(goal, 200);
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: goal, matching: find.text('Zeit')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:verpflegung-plan')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:verpflegung-plan')), 200);
     await tester.pumpAndSettle();
     expect(find.text('≈ 1:00 h · 2 Einnahmen alle 20 min'), findsOneWidget);
-    final targets = find.byKey(const ValueKey('squads:verpflegung-ziele'));
+    final targets = find.byKey(const ValueKey('quads:verpflegung-ziele'));
     // Locker und eine Stunde: Kohlenhydrate sind kein Muss.
     expect(tester.widget<Text>(targets).data, matches(RegExp(r'^0 g KH · \d+ ml')));
-    final intensity = find.byKey(const ValueKey('squads:verpflegung-intensitaet'));
+    final intensity = find.byKey(const ValueKey('quads:verpflegung-intensitaet'));
     expect(tester.widget<SegmentedButton<FuelIntensity>>(intensity).selected, {FuelIntensity.easy});
     await tester.tap(find.descendant(of: intensity, matching: find.text('Schwelle')));
     await tester.pumpAndSettle();
@@ -153,7 +153,7 @@ void main() {
     await _guidelines(tester);
 
     // Der ganze Plan im Fuel Planner (vorher, danach, Packliste).
-    await tester.tap(find.byKey(const ValueKey('squads:verpflegung-plan')));
+    await tester.tap(find.byKey(const ValueKey('quads:verpflegung-plan')));
     await tester.pumpAndSettle();
     final screen = tester.widget<FuelPlanScreen>(find.byType(FuelPlanScreen));
     expect(screen.scenario.sport, FuelSport.bike);
@@ -163,8 +163,8 @@ void main() {
     Navigator.of(tester.element(find.byType(FuelPlanScreen))).pop();
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-    await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
     expect(ride.fuel!.intra.map((step) => step.minute), [20, 40]);
@@ -180,13 +180,13 @@ void main() {
 
     await rideFor(20 * 60);
     expect(ride.fuelDue, 0);
-    final reminder = find.byKey(const ValueKey('squads:verpflegung-jetzt'));
+    final reminder = find.byKey(const ValueKey('quads:verpflegung-jetzt'));
     expect(tester.widget<Text>(reminder).data, startsWith('Zeit für 1 × Gel klassisch'));
     expect(tester.widget<Text>(reminder).data, endsWith('ml Wasser'));
     await _guidelines(tester);
 
     // Abhaken: im Tagebuch, „Rückgängig“ nimmt es wieder heraus.
-    await tester.tap(find.byKey(const ValueKey('squads:verpflegung-erledigt')));
+    await tester.tap(find.byKey(const ValueKey('quads:verpflegung-erledigt')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     expect(ride.fuelDue, isNull);
@@ -203,14 +203,14 @@ void main() {
     logged = await tester.runAsync(() => meals.day(CalendarDay.today()));
     expect(logged, isEmpty);
     expect(ride.fuelDue, 0);
-    await tester.tap(find.byKey(const ValueKey('squads:verpflegung-erledigt')));
+    await tester.tap(find.byKey(const ValueKey('quads:verpflegung-erledigt')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
 
     // Die zweite auslassen: nichts im Tagebuch.
     await rideFor(20 * 60);
     expect(ride.fuelDue, 1);
-    await tester.tap(find.byKey(const ValueKey('squads:verpflegung-auslassen')));
+    await tester.tap(find.byKey(const ValueKey('quads:verpflegung-auslassen')));
     await tester.pump();
     expect(ride.fuelDue, isNull);
     expect(ride.fuelStates, [RideFuelState.taken, RideFuelState.skipped]);
@@ -220,7 +220,7 @@ void main() {
     ride.finish();
     await tester.pumpAndSettle();
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('squads:verpflegung-summe'))).data,
+      tester.widget<Text>(find.byKey(const ValueKey('quads:verpflegung-summe'))).data,
       matches(RegExp(r'^Verpflegung: 1 von 2 Einnahmen · 25 g KH · \d+ ml$')),
     );
     await _guidelines(tester);
