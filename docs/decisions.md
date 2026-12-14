@@ -3473,7 +3473,7 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Körpergewicht zählt Wiederholungen:** Sissy-Kniebeuge (stehend, kniend), Nordisches Beinbeugen, einbeiniges
   Wadenheben stehend, Wadenheben stehend, Halbe Burpees und Sternsprünge werden ohne Gewicht erfasst (wie Liegestütze).
   Halbe Burpees und Sternsprünge stehen in der App unter Beine, weil GymBook sie dort führt.
-- **Muskeln und Garmin** wie bei gleichen Bewegungen; neu die Garmin-Kategorien `CARDIO` (Sternsprünge) und
+- **Muskeln und Garmin** wie bei gleichen Bewegungen; neu die Garmin-Kategorien `PLYO` (Sternsprünge) und
   `TOTAL_BODY` (Halbe Burpees). Einbeinige Übungen zählen Wiederholungen je Seite.
 - **Nicht übernommen:** die Kardio-Einträge (Seilspringen, Doppelschlag-Seilspringen, Gehen, Jogging, Kniehebelauf,
   Laufband, Treppensteigen) – sie sind Ausdauer und laufen als Aktivität – und die Dehnübungen (Hocke,
@@ -3481,6 +3481,38 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Beinstrecken-Dehnung einbeinig stehend, Auf Schienbeinen sitzen). Für mehrere gibt es in der Mobility-Bibliothek
   schon Gegenstücke (tiefe Hocke, Hüftbeuger im Halbknien, Wadendehnung an der Wand); weitere brauchen eine eigene
   Animation und folgen bei Bedarf dort.
-- **Grenze für den KI-Plan:** Mit 127 Übungen bleiben bis zur Grenze von 200 Bibliothekszeilen im Worker noch 73
-  Zeilen für eigene Übungen (gesendet werden nur die mit vorhandener Ausstattung). Kommen weitere Muskelgruppen aus
-  GymBook dazu, wird die Grenze erhöht.
+- **Grenze für den KI-Plan:** siehe den folgenden Abschnitt (Grenze im Worker auf 400 Zeilen erhöht).
+
+## 2026-12-14 – Gesäß und Kniebeugen aus der GymBook-Liste
+
+- **Anlass:** dritte Serie Bildschirmfotos vom 14.12.2026 (Gesäß, Ausfallschritte, Kniebeugen). Regeln wie bei den
+  Schulter- und Beinübungen: eigene Übung je Gerät, Haltung und einbeinig/beidbeinig, Begriffe der App, GymBook-Namen
+  im Import und in der Suche. Gesäßübungen stehen unter Beine (die App kennt keine eigene Gruppe Gesäß) und zählen
+  in der Muskeltabelle für das Gesäß.
+- **48 neue Übungen:** Abduktoren (liegend, am Gerät sitzend und stehend, am Kabel); Hüftstoß mit Körpergewicht, auf
+  dem Gymnastikball, am Gerät, an der Multipresse und mit Kurzhantel; Beckenheben (mit Körpergewicht, Füße auf der
+  Bank, mit Kurzhantel, mit Langhantel, mit Langhantel und Füßen auf der Bank); Hüftstrecken (Vierfüßlerstand, am
+  Gerät, am Kabel, an der Bank, mit gebeugtem Knie); Reverse Flutter Kicks; seitliche Ausfallschritte, Step-ups,
+  Ausfallschritte mit Körpergewicht, Kettlebells und Langhantel; Kniebeugen mit einer Kurzhantel, mit Kurzhanteln
+  (seitlich, vorn, auf die Bank), mit Körpergewicht, an der Multipresse, mit Langhantel auf die Bank; Frontkniebeuge;
+  Goblet Squat mit Kettlebell; Zercher-Kniebeuge (Kabel, Multipresse, Langhantel); Pistolenkniebeuge (auch mit
+  Kettlebell); Bulgarische Kniebeuge mit Körpergewicht, mit Gürtel am Gerät, mit Langhantel und als Zercher;
+  Hackenschmidt-Kniebeuge (Gerät, Landmine); Kniebeuge mit Gürtel und Pendel-Kniebeuge am Gerät; Wandsitz.
+- **Zuordnung zu Vorhandenem:** „Hüftheben mit Langhantel“ → Hüftstoß, „Ausfallschritte mit Kurzhanteln“ →
+  Ausfallschritte, „Goblet-Kniebeugen mit Kurzhantel“ → Goblet Squat, „Kniebeugen mit Langhantel“ → Kniebeuge. Die
+  vorhandenen Übungen behalten ihre Geräteliste, damit sich bestehende Pläne und Verläufe nicht ändern.
+- **Begriffe:** Hüftstoß für GymBooks „Hüftheben“ (oberer Rücken an der Bank), Beckenheben für die Variante am Boden,
+  Abduktoren statt „Abduktion des Beins“ (wie Adduktoren), Kettlebell statt Kugelhantel, Kniebeuge statt Kniebeugen.
+  Gymnastikball zählt als Körpergewicht (kein eigenes Gerät in der App).
+- **Erfassung:** Körpergewichtsübungen zählen Wiederholungen, der Wandsitz Sekunden; einbeinige und seitenweise
+  Übungen (Abduktoren außer am sitzenden Gerät, Hüftstrecken, Ausfallschritte, Step-ups, Pistolen- und Bulgarische
+  Kniebeugen) Wiederholungen je Seite.
+- **Sternsprünge berichtigt:** GymBook führt den Hampelmann getrennt (als Kardio). Sternsprünge sind deshalb jetzt der
+  Sprung aus der halben Hocke mit Armen und Beinen zum X, mit Garmin-Code `PLYO`/`STAR_JUMP_SQUATS` statt
+  `CARDIO`/`JUMPING_JACKS`; sie zählen für Oberschenkel vorn, Gesäß und Waden.
+- **Nicht übernommen:** Kardio (Radfahren, stationäres Radfahren, Hampelmann, Ellipsentrainer) und die Dehnübungen
+  („Hüftdrehen-Dehnung liegend“, „Beinziehen-Dehnung liegend mit gebeugtem Knie“), aus denselben Gründen wie bei den
+  Beinübungen. Zeilen, die zwischen zwei Bildern lagen oder verdeckt waren, fehlen.
+- **Grenze für den KI-Plan:** Mit 175 Übungen hätte die alte Grenze von 200 Bibliothekszeilen im Worker eigene
+  Übungen abgeschnitten (die App schickt sie nach der Bibliothek). Der Worker nimmt jetzt bis zu 400 Zeilen an
+  (`MAX_LIBRARY_LINES` in `worker/src/gym.ts`); das reicht auch für die übrigen GymBook-Gruppen.

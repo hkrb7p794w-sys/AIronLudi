@@ -208,7 +208,7 @@ void main() {
 
   group('GymBook-Import', () {
     test('Zuordnung zeigt auf Übungen der Bibliothek', () {
-      expect(GymBookImport.mapping.length, 105);
+      expect(GymBookImport.mapping.length, 157);
       for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
         expect(ExerciseLibrary.info(id), isNotNull, reason: '$name → $id');
       }
@@ -232,6 +232,11 @@ void main() {
       expect(info('Beinpressen Sitzend').id, 'beinpresse');
       expect(info('Fersenheben Stehend').tracking, ExerciseTracking.reps);
       expect(info('Nordische Beinbeugen').name, 'Nordisches Beinbeugen');
+      expect(info('Kniebeugen').id, 'kniebeuge_koerpergewicht');
+      expect(info('Kniebeugen mit Langhantel').id, 'kniebeuge');
+      expect(info('Hüftheben mit Langhantel').id, 'hueftstoss');
+      expect(info('Ausfallschritte mit Kurzhanteln').id, 'ausfallschritt');
+      expect(info('Wandsitz').tracking, ExerciseTracking.time);
       expect(newCustom, isEmpty);
     });
 

@@ -303,10 +303,10 @@ final class GarminExerciseCode {
 /// Zuordnung der Übungen zu Garmins Übungskatalog (FIT `exercise_category` und `*_exercise_name`).
 abstract final class GarminExerciseMapping {
   // Kategorien laut FIT-Profil.
-  static const benchPress = 0, calfRaise = 1, cardio = 2, core = 5, crunch = 6, curl = 7;
+  static const benchPress = 0, calfRaise = 1, core = 5, crunch = 6, curl = 7;
   static const deadlift = 8, flye = 9, hipRaise = 10, hipStability = 11;
   static const hyperextension = 13, lateralRaise = 14, legCurl = 15, legRaise = 16;
-  static const lunge = 17, plank = 19, pullUp = 21, pushUp = 22, row = 23;
+  static const lunge = 17, plank = 19, plyo = 20, pullUp = 21, pushUp = 22, row = 23;
   static const shoulderPress = 24, shoulderStability = 25, shrug = 26, squat = 28, totalBody = 29;
   static const tricepsExtension = 30;
   static const banded = 37;
@@ -417,7 +417,7 @@ abstract final class GarminExerciseMapping {
     'kniebeuge_breit': GarminExerciseCode(squat, 84),
     'belt_squat': GarminExerciseCode(squat, 69),
     'halbe_burpees': GarminExerciseCode(totalBody, 7),
-    'sternspruenge': GarminExerciseCode(cardio, 12),
+    'sternspruenge': GarminExerciseCode(plyo, 36),
     'adduktoren_geraet': GarminExerciseCode(hipStability, null),
     'adduktoren_kabel': GarminExerciseCode(hipStability, 26),
     'good_morning_multipresse': GarminExerciseCode(legCurl, 2),
@@ -440,6 +440,54 @@ abstract final class GarminExerciseMapping {
     'wadenheben_langhantel_sitzend': GarminExerciseCode(calfRaise, 7),
     'wadenheben_langhantel': GarminExerciseCode(calfRaise, 17),
     'wadenpresse': GarminExerciseCode(calfRaise, null),
+    'abduktoren_liegend': GarminExerciseCode(hipStability, 21),
+    'abduktoren_geraet': GarminExerciseCode(hipStability, null),
+    'abduktoren_geraet_stehend': GarminExerciseCode(hipStability, null),
+    'abduktoren_kabel': GarminExerciseCode(hipStability, 27),
+    'hueftstoss_koerpergewicht': GarminExerciseCode(hipRaise, null),
+    'hueftstoss_ball': GarminExerciseCode(hipRaise, 17),
+    'hueftstoss_geraet': GarminExerciseCode(hipRaise, null),
+    'hueftstoss_multipresse': GarminExerciseCode(hipRaise, null),
+    'hueftstoss_kurzhantel': GarminExerciseCode(hipRaise, null),
+    'beckenheben': GarminExerciseCode(hipRaise, 11),
+    'beckenheben_bank': GarminExerciseCode(hipRaise, 11),
+    'beckenheben_kurzhantel': GarminExerciseCode(hipRaise, 12),
+    'beckenheben_langhantel': GarminExerciseCode(hipRaise, 0),
+    'beckenheben_langhantel_bank': GarminExerciseCode(hipRaise, 12),
+    'hueftstrecken': GarminExerciseCode(hipStability, 19),
+    'hueftstrecken_geraet': GarminExerciseCode(hipStability, null),
+    'hueftstrecken_kabel': GarminExerciseCode(hipStability, 31),
+    'hueftstrecken_bank': GarminExerciseCode(hipStability, 19),
+    'hueftstrecken_gebeugt': GarminExerciseCode(hipStability, 17),
+    'reverse_flutter_kicks': GarminExerciseCode(hipRaise, 28),
+    'seitliche_ausfallschritte': GarminExerciseCode(lunge, 61),
+    'step_ups': GarminExerciseCode(squat, 66),
+    'ausfallschritt_koerpergewicht': GarminExerciseCode(lunge, 32),
+    'ausfallschritt_kettlebell': GarminExerciseCode(lunge, 33),
+    'ausfallschritt_langhantel': GarminExerciseCode(lunge, 10),
+    'kniebeuge_eine_kurzhantel': GarminExerciseCode(squat, 62),
+    'goblet_squat_kettlebell': GarminExerciseCode(squat, 37),
+    'kniebeuge_koerpergewicht': GarminExerciseCode(squat, 100),
+    'kniebeuge_multipresse': GarminExerciseCode(squat, null),
+    'kniebeuge_kurzhanteln': GarminExerciseCode(squat, 29),
+    'frontkniebeuge_kurzhanteln': GarminExerciseCode(squat, 27),
+    'kniebeuge_kurzhanteln_bank': GarminExerciseCode(squat, 29),
+    'frontkniebeuge': GarminExerciseCode(squat, 8),
+    'kniebeuge_bank': GarminExerciseCode(squat, 7),
+    'zercher_kabel': GarminExerciseCode(squat, 86),
+    'zercher_multipresse': GarminExerciseCode(squat, 86),
+    'zercher': GarminExerciseCode(squat, 86),
+    'pistol_squat': GarminExerciseCode(squat, 47),
+    'pistol_squat_kettlebell': GarminExerciseCode(squat, 48),
+    'bulgarische_kniebeuge_koerpergewicht': GarminExerciseCode(lunge, null),
+    'bulgarische_kniebeuge_guertel': GarminExerciseCode(lunge, null),
+    'bulgarische_kniebeuge_langhantel': GarminExerciseCode(lunge, 7),
+    'bulgarische_zercher': GarminExerciseCode(lunge, 7),
+    'hackenschmidt': GarminExerciseCode(squat, null),
+    'hackenschmidt_landmine': GarminExerciseCode(squat, null),
+    'kniebeuge_guertel': GarminExerciseCode(squat, null),
+    'pendel_kniebeuge': GarminExerciseCode(squat, null),
+    'wandsitz': GarminExerciseCode(squat, 20),
   };
   // dart format on
 
