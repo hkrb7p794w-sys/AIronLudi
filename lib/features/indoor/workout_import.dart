@@ -1,0 +1,56 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+import 'indoor_providers.dart';
+
+/// Gewählte Workout-Datei: Name und Inhalt.
+typedef PickedWorkoutFile = ({String name, Uint8List bytes});
+
+/// Kennung für ein neues eigenes Workout.
+String newCustomWorkoutId() => 'w${DateTime.now().microsecondsSinceEpoch}';
+
+/// Dateiauswahl des Systems (jede Datei zulassen, weil die Systeme „zwo“ nicht kennen).
+Future<PickedWorkoutFile?> pickWorkoutFile() async {
+  final files = await FilePicker.pickFiles();
+  final file = files.firstOrNull;
+  final path = file?.path;
+  if (file == null || path == null) return null;
+  return (name: file.name, bytes: await readWorkoutFile(path));
+}
+
+/// Liest eine Workout-Datei; zu große Dateien sind keine Workouts.
+Future<Uint8List> readWorkoutFile(String path) async {
+  final file = File(path);
+  if (await file.length() > ZwoReader.maxBytes) throw const ZwoFormatException('Die Datei ist zu groß');
+  return file.readAsBytes();
+}
+
+/// Zwift-Workout lesen und unter „Eigene Workouts“ speichern. Gibt das Workout und den Hinweis für die Person zurück
+/// (was übernommen wurde und was anders ist als in Zwift).
+Future<(CustomWorkout, String)> importZwoWorkout(WidgetRef ref, PickedWorkoutFile file) async {
+  final result = ZwoReader.parse(
+    utf8.decode(file.bytes, allowMalformed: true),
+    id: newCustomWorkoutId(),
+    fallbackTitle: p.basenameWithoutExtension(file.name),
+  );
+  await ref.read(customWorkoutsProvider.notifier).save(result.workout);
+  final details = [
+    if (result.skipped == 1) '1 unbekannter Abschnitt übersprungen',
+    if (result.skipped > 1) '${result.skipped} unbekannte Abschnitte übersprungen',
+    ...result.notes,
+  ];
+  final message = '„${result.workout.title}“ unter „Eigene Workouts“ gespeichert';
+  return (result.workout, details.isEmpty ? message : '$message. ${details.join('. ')}.');
+}
+
+/// Was ist passiert, was kann ich tun – für eine Datei, die sich nicht als Workout laden ließ.
+String workoutImportError(Object error) => switch (error) {
+  ZwoFormatException(:final message) => '$message. Wähle ein Rad-Workout als .zwo-Datei.',
+  _ => 'Die Datei ließ sich nicht lesen. Wähle ein Rad-Workout als .zwo-Datei.',
+};

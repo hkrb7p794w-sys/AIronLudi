@@ -76,6 +76,7 @@ wie bei „Pause“.
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | erledigt |
 | S7 | Durchsicht: automatische Pause, Wiederverbinden ohne Aufgeben, Steuerung zurückholen, „Im Trainer“ ohne Schaltung, „Automatisch“ wählbar, Squad ersetzt keine laufende Fahrt | erledigt |
 | S8 | Rennplan: Zielintensität, Watt je Abschnitt und Anstieg, Radzeit, Verpflegung danach; Plan-Watt als Ziel oder im ERG | erledigt |
+| S9 | Zwift-Workouts (`.zwo`) importieren: Knopf unter „Eigene Workouts“ und Datei von außen | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -178,6 +179,13 @@ Unter AIronQuads › Eigene Workouts (`CustomWorkout` in `coach_core/src/trainer
 - **Ziele je Abschnitt:** Watt (50–1000 W), % FTP (30–200 %, auch als Rampe von–bis) oder Pulszone 1–5; optional eine
   Trittfrequenz. Wechselt man die Art, rechnet die App den Wert mit der FTP um.
 - **Vorlagen:** Sweet Spot 3 × 10 min, VO2max 5 × 3 min, Grundlage 60 min in Zone 2 – öffnen sich als Kopie.
+- **Zwift-Workouts (`.zwo`, Phase S9):** „Zwift-Workout importieren“ oder die Datei antippen („Öffnen in“, auf
+  Android „Teilen › AIronLudi“). `ZwoReader` (`coach_core/src/trainer/zwo_reader.dart`) macht daraus ein eigenes
+  Workout in % FTP: `Warmup`/`Cooldown` (Rampe), `SteadyState`, `Ramp`, `IntervalsT` (Block mit Wiederholungen, auch
+  mit Rampen), Trittfrequenz (`Cadence`, `CadenceResting`). Unter 60 % FTP gilt ein Abschnitt als Erholung. Was es
+  so nicht gibt, sagt der Hinweis nach dem Import: `FreeRide` wird 50 % FTP, `MaxEffort` 150 % FTP, Abschnitte unter
+  10 s dauern 10 s, höchstens 30 Wiederholungen, Texte während der Einheit fallen weg, unbekannte Abschnitte werden
+  gezählt und übersprungen. Lauf-Workouts lehnt die App ab. Danach öffnet sich das Workout zum Ansehen.
 - **Fahren ohne Strecke:** wie ein Plan-Workout im ERG (der Trainer hält die Watt).
 - **Fahren auf einer Strecke:** in der Vorschau der Strecke „Workout“ wählen und den Modus:
   - **ERG:** Der Trainer hält die Watt des Workouts, die Steigung ändert nur das Tempo.
