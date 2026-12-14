@@ -13,6 +13,9 @@ class FakeTrainerTransport implements TrainerTransport {
 
   /// Dienste je Gerät (Kurz- oder Langform).
   final services = <String, Set<String>>{};
+
+  /// Fähigkeiten je Gerät (FTMS Feature), sonst die Vorgabe von [FakeTrainerLink.features].
+  final features = <String, List<int>>{};
   final links = <String, FakeTrainerLink>{};
   final connectedIds = <String>[];
 
@@ -46,7 +49,9 @@ class FakeTrainerTransport implements TrainerTransport {
       failConnects -= 1;
       throw StateError('nicht erreichbar');
     }
-    return links[id] = FakeTrainerLink(services[id] ?? const {});
+    final link = FakeTrainerLink(services[id] ?? const {});
+    if (features[id] case final bytes?) link.features = bytes;
+    return links[id] = link;
   }
 }
 
@@ -70,19 +75,19 @@ class FakeTrainerLink implements TrainerLink {
 
   void emit(String characteristic, List<int> bytes) => _stream(characteristic).add(bytes);
 
-  /// Indoor Bike Data mit Trittfrequenz und Leistung.
-  /// Messwerte des Trainers (Tempo 0, Trittfrequenz, Leistung, mit [heartRate] auch Puls).
-  void ride({required int watts, required int cadence, int? heartRate}) => emit(Ftms.indoorBikeData, [
-    0x44,
-    heartRate == null ? 0x00 : 0x02,
-    0x00,
-    0x00,
-    (cadence * 2) & 0xff,
-    (cadence * 2) >> 8,
-    watts & 0xff,
-    watts >> 8,
-    ?heartRate,
-  ]);
+  /// Messwerte des Trainers (Tempo, Trittfrequenz, Leistung, mit [heartRate] auch Puls).
+  void ride({required int watts, required int cadence, int? heartRate, double speedKmh = 0}) =>
+      emit(Ftms.indoorBikeData, [
+        0x44,
+        heartRate == null ? 0x00 : 0x02,
+        (speedKmh * 100).round() & 0xff,
+        (speedKmh * 100).round() >> 8,
+        (cadence * 2) & 0xff,
+        (cadence * 2) >> 8,
+        watts & 0xff,
+        watts >> 8,
+        ?heartRate,
+      ]);
 
   void drop() => _connection.add(false);
 

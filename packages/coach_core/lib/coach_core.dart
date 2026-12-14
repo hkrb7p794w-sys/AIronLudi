@@ -212,6 +212,7 @@ export 'src/trainer/ride_wind.dart';
 export 'src/trainer/route_climbs.dart';
 export 'src/trainer/route_smoothing.dart';
 export 'src/trainer/route_terrain.dart';
+export 'src/trainer/spin_down.dart';
 export 'src/trainer/squad.dart';
 export 'src/trainer/trainer_workout.dart';
 export 'src/trainer/virtual_shifting.dart';

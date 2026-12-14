@@ -46,6 +46,12 @@ abstract final class Ftms {
 
   /// SIM: Steigung in Prozent, Rollwiderstand [crr] (dimensionslos) und Luftwiderstand [cw] in kg/m
   /// (½ · Luftdichte · cW · Stirnfläche). Werte außerhalb des Formats werden begrenzt.
+  /// Befehl „Spin Down Control“ (Kalibrieren, [SpinDownState]).
+  static const spinDownOpCode = 0x13;
+
+  /// Kalibrierung starten; der Trainer antwortet mit dem Tempobereich und meldet den Ablauf über [status].
+  static List<int> spinDown() => const [spinDownOpCode, 0x01];
+
   static List<int> simulation({
     required double gradePercent,
     double windSpeed = 0,
@@ -133,6 +139,7 @@ final class FtmsFeatures {
     this.targetPower = false,
     this.simulation = false,
     this.resistance = false,
+    this.spinDown = false,
   });
 
   final bool cadence;
@@ -145,6 +152,9 @@ final class FtmsFeatures {
   final bool simulation;
   final bool resistance;
 
+  /// Kalibrieren per Spin-Down ([Ftms.spinDown]).
+  final bool spinDown;
+
   static FtmsFeatures parse(List<int> bytes) {
     if (bytes.length < 8) return const FtmsFeatures();
     final machine = bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24);
@@ -155,6 +165,7 @@ final class FtmsFeatures {
       resistance: target & (1 << 2) != 0,
       targetPower: target & (1 << 3) != 0,
       simulation: target & (1 << 13) != 0,
+      spinDown: target & (1 << 15) != 0,
     );
   }
 }
@@ -172,10 +183,38 @@ enum FtmsResult {
   final int code;
 }
 
+/// Stand der Kalibrierung, den der Trainer über „Fitness Machine Status“ meldet.
+enum FtmsSpinDownStatus {
+  /// Der Trainer bittet um eine Kalibrierung (freiwillige Meldung).
+  requested(0x01),
+  success(0x02),
+  error(0x03),
+
+  /// Jetzt aufhören zu treten und auslaufen lassen.
+  stopPedaling(0x04);
+
+  const FtmsSpinDownStatus(this.code);
+
+  final int code;
+}
+
 /// Meldungen über „Fitness Machine Status“ (erstes Byte), soweit die App sie braucht.
 abstract final class FtmsStatus {
   static const reset = 0x01;
+  static const spinDownStatus = 0x14;
   static const controlPermissionLost = 0xff;
+
+  /// Stand der Kalibrierung, `null` bei anderen Meldungen.
+  static FtmsSpinDownStatus? spinDown(List<int> bytes) => bytes.length < 2 || bytes[0] != spinDownStatus
+      ? null
+      : FtmsSpinDownStatus.values.where((value) => value.code == bytes[1]).firstOrNull;
+
+  /// Auslaufzeit, die manche Trainer mit dem Erfolg melden (Millisekunden, UINT16).
+  static Duration? spinDownTime(List<int> bytes) {
+    if (spinDown(bytes) != FtmsSpinDownStatus.success || bytes.length < 4) return null;
+    final milliseconds = bytes[2] | (bytes[3] << 8);
+    return milliseconds == 0 ? null : Duration(milliseconds: milliseconds);
+  }
 
   /// Der Trainer nimmt keine Befehle mehr an, bis die App die Steuerung erneut anfordert: nach einem Reset oder wenn
   /// eine andere App sie übernommen hat.
@@ -183,17 +222,20 @@ abstract final class FtmsStatus {
       bytes.isNotEmpty && (bytes[0] == reset || bytes[0] == controlPermissionLost);
 }
 
-/// Antwort des Trainers auf einen Befehl (`0x80`, Befehl, Ergebnis).
+/// Antwort des Trainers auf einen Befehl (`0x80`, Befehl, Ergebnis, bei manchen Befehlen weitere Werte).
 final class FtmsResponse {
-  const FtmsResponse(this.opCode, this.result);
+  const FtmsResponse(this.opCode, this.result, [this.parameters = const []]);
 
   final int opCode;
   final FtmsResult result;
 
+  /// Werte nach dem Ergebnis, z. B. der Tempobereich beim Spin-Down.
+  final List<int> parameters;
+
   static FtmsResponse? parse(List<int> bytes) {
     if (bytes.length < 3 || bytes[0] != 0x80) return null;
     final result = FtmsResult.values.where((value) => value.code == bytes[2]).firstOrNull;
-    return result == null ? null : FtmsResponse(bytes[1], result);
+    return result == null ? null : FtmsResponse(bytes[1], result, List.unmodifiable(bytes.skip(3)));
   }
 }
 

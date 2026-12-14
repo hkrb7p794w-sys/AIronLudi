@@ -34,6 +34,7 @@ class TrainerDevices extends ChangeNotifier {
     this.retryDelays = const [Duration(seconds: 2), Duration(seconds: 5), Duration(seconds: 10)],
     this.scanDuration = const Duration(seconds: 15),
     this.connectTimeout = const Duration(seconds: 15),
+    this.spinDownTimeout = SpinDownState.timeout,
   }) : _clock = clock ?? DateTime.now;
 
   final TrainerTransport? _transport;
@@ -42,6 +43,9 @@ class TrainerDevices extends ChangeNotifier {
   final List<Duration> retryDelays;
   final Duration scanDuration;
   final Duration connectTimeout;
+
+  /// Ohne Ausgang nach dieser Zeit gilt eine Kalibrierung als gescheitert.
+  final Duration spinDownTimeout;
 
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
@@ -82,6 +86,10 @@ class TrainerDevices extends ChangeNotifier {
   TrainerCommand? _lastCommand;
   DateTime? _regainedAt;
 
+  SpinDownState? _spinDown;
+  bool _spinDownRequested = false;
+  Timer? _spinDownTimer;
+
   TrainerProblem? get problem => _problem;
   bool get isScanning => _scanning;
   bool get hasScanned => _scanned;
@@ -106,6 +114,15 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Watt halten (ERG); ohne bekannte Fähigkeiten wird es versucht.
   bool get canHoldPower => _features?.targetPower ?? true;
+
+  /// Der verbundene Trainer kalibriert per Spin-Down über FTMS ([startSpinDown]).
+  bool get canSpinDown => _trainer.state == TrainerLinkState.connected && (_features?.spinDown ?? false);
+
+  /// Laufende oder letzte Kalibrierung seit dem Verbinden.
+  SpinDownState? get spinDown => _spinDown;
+
+  /// Der Trainer hat selbst um eine Kalibrierung gebeten.
+  bool get spinDownRequested => _spinDownRequested;
 
   bool get _fresh {
     final at = _readingAt;
@@ -289,6 +306,50 @@ class TrainerDevices extends ChangeNotifier {
     }
   }
 
+  /// Kalibrierung per Spin-Down starten (Entscheidung vom 14.12.2026): Steuerung anfordern, Befehl senden; den Ablauf
+  /// melden Antwort und Status des Trainers. Nicht während einer Fahrt (das prüft die Ansicht).
+  Future<void> startSpinDown() async {
+    final link = _trainer.link;
+    if (link == null || !canSpinDown || (_spinDown != null && !_spinDown!.finished)) return;
+    _spinDown = const SpinDownState.started();
+    _spinDownRequested = false;
+    _spinDownTimer?.cancel();
+    _spinDownTimer = Timer(spinDownTimeout, () => _updateSpinDown((state) => state.fail(SpinDownFailure.timeout)));
+    _changed();
+    try {
+      await link.write(Ftms.service, Ftms.controlPoint, Ftms.requestControl());
+      await link.write(Ftms.service, Ftms.controlPoint, Ftms.spinDown());
+    } catch (error) {
+      debugPrint('AIronQuads: Kalibrierung nicht gestartet: $error');
+      _updateSpinDown((state) => state.fail(SpinDownFailure.error));
+    }
+  }
+
+  /// Laufende Kalibrierung beenden: „Start or Resume“ widerspricht ihr, der Trainer bricht sie ab (FTMS 4.16.2).
+  Future<void> cancelSpinDown() async {
+    final running = _spinDown != null && !_spinDown!.finished;
+    _spinDownTimer?.cancel();
+    _spinDown = null;
+    _changed();
+    final link = _trainer.link;
+    if (!running || link == null || _trainer.state != TrainerLinkState.connected) return;
+    try {
+      await link.write(Ftms.service, Ftms.controlPoint, Ftms.startOrResume());
+    } catch (error) {
+      debugPrint('AIronQuads: Kalibrierung nicht abgebrochen: $error');
+    }
+  }
+
+  void _updateSpinDown(SpinDownState Function(SpinDownState state) next) {
+    final state = _spinDown;
+    if (state == null) return;
+    final updated = next(state);
+    if (identical(updated, state)) return;
+    _spinDown = updated;
+    if (updated.finished) _spinDownTimer?.cancel();
+    _changed();
+  }
+
   static Future<void> _ftms(TrainerLink link, List<int> bytes) =>
       link.hasService(Ftms.service) ? link.write(Ftms.service, Ftms.controlPoint, bytes) : Future.value();
 
@@ -388,6 +449,8 @@ class TrainerDevices extends ChangeNotifier {
 
   Future<void> _startTrainer(_Slot slot, TrainerLink link) async {
     _features = null;
+    _spinDown = null;
+    _spinDownRequested = false;
     _hubActive = false;
     _weightsSent = false;
     if (link.hasService(Ftms.service)) {
@@ -402,6 +465,11 @@ class TrainerDevices extends ChangeNotifier {
         slot.subscriptions.add(
           status.listen((bytes) {
             if (FtmsStatus.needsControl(bytes)) unawaited(_regainControl());
+            if (FtmsStatus.spinDown(bytes) == FtmsSpinDownStatus.requested && !_spinDownRequested) {
+              _spinDownRequested = true;
+              _changed();
+            }
+            _updateSpinDown((state) => state.onStatus(bytes));
           }, onError: (_) {}),
         );
       } catch (_) {
@@ -481,7 +549,12 @@ class TrainerDevices extends ChangeNotifier {
 
   void _onFtmsResponse(List<int> bytes) {
     final response = FtmsResponse.parse(bytes);
-    if (response == null || response.result == FtmsResult.success) return;
+    if (response == null) return;
+    if (response.opCode == Ftms.spinDownOpCode) {
+      _updateSpinDown((state) => state.onResponse(response));
+      return;
+    }
+    if (response.result == FtmsResult.success) return;
     debugPrint('AIronQuads: FTMS ${response.opCode} → ${response.result}');
     // Steuerung verloren (andere App, Neustart des Trainers): neu anfordern statt ohne Widerstand weiterzufahren.
     if (response.result == FtmsResult.controlNotPermitted && response.opCode != Ftms.requestControl().first) {
@@ -563,6 +636,8 @@ class TrainerDevices extends ChangeNotifier {
       _hubActive = false;
       _readingAt = null;
       _staleTimer?.cancel();
+      _spinDownTimer?.cancel();
+      _updateSpinDown((state) => state.fail(SpinDownFailure.disconnected));
     }
     if (link != null) {
       try {
@@ -582,6 +657,7 @@ class TrainerDevices extends ChangeNotifier {
     _disposed = true;
     _scanTimer?.cancel();
     _staleTimer?.cancel();
+    _spinDownTimer?.cancel();
     unawaited(_scanResults?.cancel());
     unawaited(_availability?.cancel());
     if (_scanning) unawaited(_transport?.stopScan().catchError((_) {}));
