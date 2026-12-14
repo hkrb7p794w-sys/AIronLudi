@@ -8,6 +8,8 @@ import 'indoor_ride_controller.dart';
 /// Fahrt auf dem Sperrbildschirm (Auftrag vom 14.12.2026, Punkt 6): Live-Aktivität unter iOS, laufende Mitteilung
 /// unter Android. Schickt den Stand der Fahrt gedrosselt ([RideLiveThrottle]) und beendet ihn mit der Fahrt; die Knöpfe
 /// (Pause bzw. weiter, Verpflegung abhaken) gehen als [ControllerAction] an die Fahrt wie die Tasten am Controller.
+/// Mit ausgeschaltetem Schalter läuft die Fahrt ohne Anzeige weiter: Android behält den Vordergrunddienst mit einer
+/// schlichten Mitteilung, sonst friert es die App bei gesperrtem Bildschirm ein (Entscheidung vom 14.12.2026).
 final class RideLiveActivity {
   RideLiveActivity({
     required this.host,
@@ -31,6 +33,7 @@ final class RideLiveActivity {
   final _throttle = RideLiveThrottle();
   IndoorRideController? _ride;
   bool _shown = false;
+  bool _held = false;
 
   /// Die Fahrt steht gerade auf dem Sperrbildschirm.
   bool get shown => _shown;
@@ -55,26 +58,37 @@ final class RideLiveActivity {
   /// Neuer Stand der Fahrt (jede Sekunde und bei jeder Änderung); geschickt wird nur, was der Drossel genügt.
   void update() {
     final ride = _ride;
-    final now = _clock();
-    final state = ride == null || !enabled() ? null : stateOf(ride, now: now, maxHeartRate: maxHeartRate?.call());
-    if (ride == null || state == null) {
+    if (ride == null) {
       _end();
       return;
     }
-    final next = _throttle.next(state, now: now);
+    final now = _clock();
+    final running = ride.phase == RidePhase.riding || ride.phase == RidePhase.paused;
+    if (!running || !enabled()) {
+      // Schalter aus: Die Fahrt läuft ohne Anzeige weiter (Android hält die Verbindung im Hintergrund).
+      _end(hold: running ? titleOf(ride) : null);
+      return;
+    }
+    final state = stateOf(ride, now: now, maxHeartRate: maxHeartRate?.call());
+    final next = state == null ? null : _throttle.next(state, now: now);
     if (next == null) return;
+    _held = false;
     unawaited(host.updateRide(next, title: titleOf(ride)));
     if (_shown) return;
     _shown = true;
     onShownChanged?.call();
   }
 
-  void _end() {
-    if (!_shown) return;
+  /// Anzeige beenden; mit [hold] (Titel der Fahrt) läuft die Fahrt ohne Anzeige weiter.
+  void _end({String? hold}) {
+    final held = hold != null;
+    if (!_shown && _held == held) return;
+    final wasShown = _shown;
     _shown = false;
+    _held = held;
     _throttle.reset();
-    unawaited(host.updateRide(null, title: ''));
-    onShownChanged?.call();
+    unawaited(host.updateRide(null, title: hold ?? '', running: held));
+    if (wasShown) onShownChanged?.call();
   }
 
   /// Überschrift wie oben auf der Seite der Fahrt.

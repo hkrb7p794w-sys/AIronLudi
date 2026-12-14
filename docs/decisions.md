@@ -3691,7 +3691,8 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   ausdrücklicher Wunsch.
 - **Ausgabe:** Sprachausgabe des Systems über `flutter_tts` (MIT; iOS AVSpeechSynthesizer, Android TextToSpeech,
   dafür die Abfrage `TTS_SERVICE` im Manifest), Stimme Deutsch. Wie die Pausentöne im Gym „ambient“: folgt
-  Stummschalter und Lautstärke und mischt sich unter laufende Musik, statt sie anzuhalten. Töne kommen sofort (der
+  Stummschalter und Lautstärke und mischt sich unter laufende Musik, statt sie anzuhalten (unter iOS seit
+  „Fahrt bei gesperrtem Bildschirm“ als Wiedergabe, siehe dort). Töne kommen sofort (der
   Countdown muss pünktlich sein), Sprache nacheinander mit kurzer Pause nach dem Ton. Wer die Seite der Fahrt
   verlässt, bricht eine laufende Ansage ab. Fehler (keine deutsche Stimme, kein Lautsprecher) bleiben folgenlos.
 
@@ -3736,3 +3737,24 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Schalter:** „Fahrt in AIronQuads“ unter Ich › Sperrbildschirm, an, solange ihn niemand ausschaltet
   (`trainer.liveActivity`, nur auf diesem Telefon wie die anderen `trainer.*`-Einstellungen). Eine Fahrt, die ein
   beendeter Start der App zurückgelassen hat, räumt die App beim nächsten Start ab.
+
+## 2026-12-14 – AIronQuads: Fahrt bei gesperrtem Bildschirm
+
+- **Anlass:** Prüfung nach der Fahrt auf dem Sperrbildschirm, Umsetzung freigegeben am 14.12.2026: Ansagen und
+  Sperrbildschirm sollen zusammenpassen.
+- **Ansagen auch gesperrt (iOS):** Ansagen und Töne der Fahrt liefen wie die Pausentöne im Gym als „ambient“. Diese
+  Audio-Kategorie schaltet iOS mit dem gesperrten Bildschirm und dem Stummschalter stumm – gerade dann, wenn das
+  Telefon gesperrt neben dem Lenker liegt und die Fahrt auf dem Sperrbildschirm zeigt, kam also keine Ansage. Jetzt
+  „playback“ mit `mixWithOthers` und dem Hintergrundmodus `audio`: Laufende Musik spielt weiter; während einer Ansage
+  wird sie leiser (`duckOthers`), Podcasts halten kurz an (`interruptSpokenAudioAndMixWithOthers`), Modus
+  `voicePrompt` wie Navigations-Ansagen. Töne machen Musik nicht leiser, sonst pumpt sie im Countdown. Weil sich Töne
+  und Sprache eine Sitzung teilen, setzt die Sprache ihre Einstellung vor jeder Ansage neu.
+- **Stummschalter:** Er dämpft die Ansagen der Fahrt nicht mehr. Leiser bzw. aus geht es über die Lautstärke oder
+  „Ansagen / Töne / Aus“ in AIronQuads. Die Pausentöne im Gym bleiben „ambient“ und folgen weiter dem Stummschalter.
+- **Android ohne Anzeige:** Der Vordergrunddienst, der die Verbindung zum Trainer bei gesperrtem Bildschirm hält, hing
+  an der Mitteilung der Fahrt. Wer „Fahrt in AIronQuads“ ausschaltet, fuhr ohne ihn, und Android konnte die App
+  einfrieren (keine neuen Watt, Lücken in der Aufzeichnung). Jetzt läuft der Dienst während jeder Fahrt; ohne Anzeige
+  mit einer schlichten Mitteilung „Fahrt läuft“, die Android für den Dienst verlangt (`updateRide` mit `running`).
+  iOS braucht dafür nichts: Dort hält `bluetooth-central` die Verbindung.
+- **Bildschirm an:** Den hält die Seite der Fahrt schon, solange die Fahrt läuft oder pausiert; ein Test sichert das
+  jetzt ab. Ein zusätzlicher Schalter ist nicht nötig.

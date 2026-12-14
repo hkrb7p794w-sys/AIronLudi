@@ -120,7 +120,6 @@ class PendingRaceCourse extends Notifier<RaceCourse?> {
   void set(RaceCourse? course) => state = course;
 }
 
-/// Laufende Fahrt; endet mit der Seite.
 /// Fahrt auf dem Sperrbildschirm (je Benutzer); „Mahlzeiten heute“ tritt so lange zurück.
 final Provider<RideLiveActivity> rideLiveActivityProvider = Provider<RideLiveActivity>((ref) {
   final store = ref.watch(settingsStoreProvider);
@@ -135,6 +134,7 @@ final Provider<RideLiveActivity> rideLiveActivityProvider = Provider<RideLiveAct
   return live;
 });
 
+/// Laufende Fahrt; endet mit der Seite.
 final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideController>((ref) {
   final store = ref.watch(settingsStoreProvider);
   final live = ref.watch(rideLiveActivityProvider);

@@ -320,7 +320,10 @@ abstract interface class LiveActivityHost {
   Future<void> updateMeals(MealsLiveState? state, {required DateTime now});
 
   /// Laufende Fahrt in AIronQuads; `state == null` beendet die Aktivität (Android: Mitteilung und Vordergrunddienst).
-  Future<void> updateRide(RideLiveState? state, {required String title});
+  /// [running] bei `state == null`: Die Fahrt läuft ohne Anzeige auf dem Sperrbildschirm weiter. Android hält dann
+  /// den Vordergrunddienst mit einer schlichten Mitteilung („Fahrt läuft“), damit die Verbindung zum Trainer bei
+  /// gesperrtem Bildschirm bleibt; iOS braucht dafür nichts.
+  Future<void> updateRide(RideLiveState? state, {required String title, bool running = false});
 
   /// Knöpfe der Live-Aktivität; laufen im Prozess der App, auch wenn iOS sie dafür im Hintergrund startet.
   set onWorkoutAction(void Function(WorkoutAction action)? handler);
@@ -387,8 +390,8 @@ final class ChannelLiveActivityHost implements LiveActivityHost {
       _invoke('updateMeals', {'state': state?.toChannel(), 'now': now.millisecondsSinceEpoch / 1000});
 
   @override
-  Future<void> updateRide(RideLiveState? state, {required String title}) =>
-      _invoke('updateRide', {'state': state?.toChannel(), 'title': title});
+  Future<void> updateRide(RideLiveState? state, {required String title, bool running = false}) =>
+      _invoke('updateRide', {'state': state?.toChannel(), 'title': title, 'running': running});
 }
 
 /// Für Tests: merkt sich die letzten Stände.
@@ -397,6 +400,7 @@ final class FakeLiveActivityHost implements LiveActivityHost {
   final List<MealsLiveState?> meals = [];
   final List<RideLiveState?> ride = [];
   final List<String> rideTitles = [];
+  final List<bool> rideRunning = [];
   void Function(WorkoutAction action)? handler;
   void Function(ControllerAction action)? rideHandler;
 
@@ -407,9 +411,10 @@ final class FakeLiveActivityHost implements LiveActivityHost {
   set onRideAction(void Function(ControllerAction action)? handler) => rideHandler = handler;
 
   @override
-  Future<void> updateRide(RideLiveState? state, {required String title}) async {
+  Future<void> updateRide(RideLiveState? state, {required String title, bool running = false}) async {
     ride.add(state);
     rideTitles.add(title);
+    rideRunning.add(running);
   }
 
   @override

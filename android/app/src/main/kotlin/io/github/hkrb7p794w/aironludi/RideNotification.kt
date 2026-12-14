@@ -10,14 +10,19 @@ import android.content.Context
  * Laufende Fahrt in AIronQuads als dauerhafte Mitteilung – Gegenstück zur Live-Aktivität unter iOS (Kanal
  * `aironludi/activities`, Methode `updateRide`). Den Inhalt rechnet Dart (`RideLiveState`); die Knöpfe (Pause bzw.
  * weiter, Verpflegung abhaken) gehen wie die der Gym-Einheit als `workoutAction` an Dart. Der Vordergrunddienst hält
- * die Verbindung zum Trainer, solange der Bildschirm gesperrt ist.
+ * die Verbindung zum Trainer, solange der Bildschirm gesperrt ist – auch wenn die Anzeige unter Ich › Sperrbildschirm
+ * aus ist (`running`): dann mit einer schlichten Mitteilung ohne Werte, denn ohne Dienst friert Android die App ein.
  */
 object RideNotification {
     private const val CHANNEL_ID = "ride"
     const val NOTIFICATION_ID = 4712
 
-    fun update(context: Context, state: Map<*, *>?, title: String?) {
+    fun update(context: Context, state: Map<*, *>?, title: String?, running: Boolean = false) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        if (state == null && running) {
+            show(context, manager, plain(context, manager, title))
+            return
+        }
         if (state == null) {
             // Erst den Dienst beenden (seine Mitteilung lässt sich nicht mit `cancel` entfernen), dann aufräumen.
             WorkoutPulseService.stop(context, removeNotification = true)
@@ -26,12 +31,6 @@ object RideNotification {
         }
         // Vorrang der Fahrt: „Mahlzeiten heute“ tritt zurück (Dart zeigt sie nach der Fahrt wieder).
         MealsNotification.cancel(context)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Laufende Fahrt", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Abschnitt, Watt und Zeit während einer Fahrt in AIronQuads"
-                setShowBadge(false)
-            },
-        )
         val headline = state["headline"] as? String ?: ""
         val detail = state["detail"] as? String ?: ""
         val next = state["next"] as? String
@@ -53,26 +52,9 @@ object RideNotification {
         ).joinToString(" · ")
         val text = listOf(values, detail).filter { it.isNotEmpty() }.joinToString(" · ")
 
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+        val builder = frame(context, manager, title)
             .setContentTitle(if (paused) "Pause · $headline" else headline)
             .setContentText(text)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCategory(Notification.CATEGORY_WORKOUT)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-        if (!title.isNullOrEmpty()) builder.setSubText(title)
-        if (launch != null) {
-            builder.setContentIntent(
-                PendingIntent.getActivity(
-                    context,
-                    NOTIFICATION_ID,
-                    launch,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        }
         // Uhr: Restzeit des Abschnitts (herunter), sonst Fahrzeit (hoch); in der Pause keine.
         if (!paused && segmentEndsAt != null && segmentEndsAt > now) {
             builder.setShowWhen(true).setWhen(segmentEndsAt).setUsesChronometer(true).setChronometerCountDown(true)
@@ -88,9 +70,49 @@ object RideNotification {
         }
         if (fuel != null) builder.addAction(WorkoutNotification.action(context, "rideFuel", 0, "Verpflegung abhaken"))
         builder.addAction(WorkoutNotification.action(context, "ridePause", 0, if (paused) "Weiter" else "Pause"))
-        val notification = builder.build()
+        show(context, manager, builder.build())
+    }
+
+    /** Ohne Anzeige: nur, dass die Fahrt läuft (die Mitteilung verlangt Android für den Vordergrunddienst). */
+    private fun plain(context: Context, manager: NotificationManager, title: String?): Notification =
+        frame(context, manager, null)
+            .setContentTitle(if (title.isNullOrEmpty()) "Fahrt" else title)
+            .setContentText("Fahrt läuft in AIronQuads")
+            .setShowWhen(false)
+            .build()
+
+    private fun show(context: Context, manager: NotificationManager, notification: Notification) {
         manager.notify(NOTIFICATION_ID, notification)
         WorkoutPulseService.start(context, notification, NOTIFICATION_ID)
+    }
+
+    /** Gemeinsamer Rahmen: Kanal, dauerhaft, leise, Tippen öffnet die App. */
+    private fun frame(context: Context, manager: NotificationManager, title: String?): Notification.Builder {
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Laufende Fahrt", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Abschnitt, Watt und Zeit während einer Fahrt in AIronQuads"
+                setShowBadge(false)
+            },
+        )
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val builder = Notification.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_WORKOUT)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+        if (!title.isNullOrEmpty()) builder.setSubText(title)
+        if (launch != null) {
+            builder.setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    NOTIFICATION_ID,
+                    launch,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+        }
+        return builder
     }
 
     /** Sekunden seit 1970 aus Dart → Millisekunden. */

@@ -152,9 +152,11 @@
 	<!-- Live-Aktivitäten (laufende Gym-Einheit, Mahlzeiten). -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<!-- Hintergrundabruf (workmanager → BGTaskScheduler); Ortung im Hintergrund nur bei „Route folgen“. -->
+	<!-- Hintergrundabruf (workmanager → BGTaskScheduler); Ortung im Hintergrund nur bei „Route folgen“; Ansagen und
+	     Töne einer Fahrt in AIronQuads auch bei gesperrtem Bildschirm (audio). -->
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>bluetooth-central</string>
 		<string>fetch</string>
 		<string>location</string>

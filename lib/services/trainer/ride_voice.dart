@@ -24,12 +24,36 @@ final class SilentRideVoice implements RideVoice {
   void stop() {}
 }
 
-/// Sprachausgabe des Systems (iOS AVSpeechSynthesizer, Android TextToSpeech) und Töne aus den Assets. Wie die
-/// Pausentöne im Gym „ambient“: folgt Stummschalter und Lautstärke und mischt sich unter laufende Musik, statt sie
-/// anzuhalten. Fehler (keine deutsche Stimme, kein Lautsprecher) verschluckt sie: Ansagen sind Beiwerk.
+/// Sprachausgabe des Systems (iOS AVSpeechSynthesizer, Android TextToSpeech) und Töne aus den Assets. Fehler (keine
+/// deutsche Stimme, kein Lautsprecher) verschluckt sie: Ansagen sind Beiwerk.
+///
+/// iOS spielt beides als Wiedergabe („playback“, Entscheidung vom 14.12.2026), nicht „ambient“ wie die Pausentöne im
+/// Gym: „ambient“ verstummt mit dem gesperrten Bildschirm und dem Stummschalter, und während der Fahrt liegt das
+/// Telefon oft gesperrt da (Sperrbildschirm, Hintergrundmodus `audio`). Laufende Musik spielt weiter; während einer
+/// Ansage wird sie leiser, bei Tönen nicht (sonst pumpt sie im Countdown).
 final class SystemRideVoice implements RideVoice {
   /// Pause zwischen Ton und Sprache, damit beides nicht übereinanderliegt.
   static const _afterTone = Duration(milliseconds: 700);
+
+  /// Töne: unter laufende Musik gemischt, auch bei gesperrtem Bildschirm.
+  static AudioContext toneContext() => AudioContext(
+    iOS: AudioContextIOS(options: const {AVAudioSessionOptions.mixWithOthers}),
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.assistanceSonification,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
+
+  /// Sprache: wie Navigations-Ansagen (Modus „voicePrompt“) – Musik währenddessen leiser, Podcasts halten kurz an;
+  /// `flutter_tts` gibt beides nach jeder Ansage wieder frei.
+  static const speechCategory = IosTextToSpeechAudioCategory.playback;
+  static const speechOptions = [
+    IosTextToSpeechAudioCategoryOptions.mixWithOthers,
+    IosTextToSpeechAudioCategoryOptions.duckOthers,
+    IosTextToSpeechAudioCategoryOptions.interruptSpokenAudioAndMixWithOthers,
+  ];
+  static const speechMode = IosTextToSpeechAudioMode.voicePrompt;
 
   FlutterTts? _tts;
   AudioPlayer? _player;
@@ -59,16 +83,7 @@ final class SystemRideVoice implements RideVoice {
   Future<void> _tone(CueTone tone) async {
     try {
       final player = _player ??= AudioPlayer();
-      await player.setAudioContext(
-        AudioContext(
-          iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
-          android: const AudioContextAndroid(
-            contentType: AndroidContentType.sonification,
-            usageType: AndroidUsageType.assistanceSonification,
-            audioFocus: AndroidAudioFocus.none,
-          ),
-        ),
-      );
+      await player.setAudioContext(toneContext());
       await player.play(AssetSource('sounds/${toneFile(tone)}'));
     } on Object {
       // Ohne Ton geht die Fahrt weiter.
@@ -78,6 +93,8 @@ final class SystemRideVoice implements RideVoice {
   Future<void> _speak(String text) async {
     try {
       final tts = _tts ??= await _setUp(FlutterTts());
+      // Ein Ton davor hat die Sitzung der App für sich eingestellt (ohne Leiser): vor jeder Ansage zurück.
+      await tts.setIosAudioCategory(speechCategory, speechOptions, speechMode);
       await tts.speak(text);
     } on Object {
       // Ohne Stimme bleiben die Töne.
@@ -87,9 +104,6 @@ final class SystemRideVoice implements RideVoice {
   static Future<FlutterTts> _setUp(FlutterTts tts) async {
     await tts.setLanguage('de-DE');
     await tts.awaitSpeakCompletion(true);
-    await tts.setIosAudioCategory(IosTextToSpeechAudioCategory.ambient, const [
-      IosTextToSpeechAudioCategoryOptions.mixWithOthers,
-    ]);
     return tts;
   }
 
