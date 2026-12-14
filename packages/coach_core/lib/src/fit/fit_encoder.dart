@@ -303,11 +303,12 @@ final class GarminExerciseCode {
 /// Zuordnung der Übungen zu Garmins Übungskatalog (FIT `exercise_category` und `*_exercise_name`).
 abstract final class GarminExerciseMapping {
   // Kategorien laut FIT-Profil.
-  static const benchPress = 0, calfRaise = 1, core = 5, crunch = 6, curl = 7;
+  static const benchPress = 0, calfRaise = 1, cardio = 2, core = 5, crunch = 6, curl = 7;
   static const deadlift = 8, flye = 9, hipRaise = 10, hipStability = 11;
   static const hyperextension = 13, lateralRaise = 14, legCurl = 15, legRaise = 16;
   static const lunge = 17, plank = 19, pullUp = 21, pushUp = 22, row = 23;
-  static const shoulderPress = 24, shoulderStability = 25, shrug = 26, squat = 28, tricepsExtension = 30;
+  static const shoulderPress = 24, shoulderStability = 25, shrug = 26, squat = 28, totalBody = 29;
+  static const tricepsExtension = 30;
   static const banded = 37;
   static const unknown = 65534;
 
@@ -405,6 +406,40 @@ abstract final class GarminExerciseMapping {
     'reverse_fly_kabel_gebeugt': GarminExerciseCode(lateralRaise, 3),
     'reverse_fly_liegend': GarminExerciseCode(flye, 10),
     'reverse_fly_geraet': GarminExerciseCode(flye, null),
+    'beinstrecken_einbeinig': GarminExerciseCode(banded, 29),
+    'beinstrecken_kabel_einbeinig': GarminExerciseCode(banded, 29),
+    'beinpresse_45': GarminExerciseCode(squat, 0),
+    'beinpresse_45_einbeinig': GarminExerciseCode(squat, 0),
+    'beinpresse_einbeinig': GarminExerciseCode(squat, 0),
+    'sissy_squat': GarminExerciseCode(squat, null),
+    'sissy_squat_kniend': GarminExerciseCode(squat, null),
+    'sissy_squat_scheibe': GarminExerciseCode(squat, null),
+    'kniebeuge_breit': GarminExerciseCode(squat, 84),
+    'belt_squat': GarminExerciseCode(squat, 69),
+    'halbe_burpees': GarminExerciseCode(totalBody, 7),
+    'sternspruenge': GarminExerciseCode(cardio, 12),
+    'adduktoren_geraet': GarminExerciseCode(hipStability, null),
+    'adduktoren_kabel': GarminExerciseCode(hipStability, 26),
+    'good_morning_multipresse': GarminExerciseCode(legCurl, 2),
+    'good_morning': GarminExerciseCode(legCurl, 2),
+    'good_morning_sitzend': GarminExerciseCode(legCurl, 3),
+    'beinbeugen_liegend': GarminExerciseCode(legCurl, 0),
+    'beinbeugen_stehend': GarminExerciseCode(legCurl, 0),
+    'beinbeugen_kabel': GarminExerciseCode(legCurl, 0),
+    'beinbeugen_liegend_einbeinig': GarminExerciseCode(legCurl, 0),
+    'beinbeugen_einbeinig': GarminExerciseCode(legCurl, 0),
+    'nordic_curl': GarminExerciseCode(legCurl, null),
+    'wadenheben_einbeinig': GarminExerciseCode(calfRaise, 15),
+    'wadenheben_multipresse_einbeinig': GarminExerciseCode(calfRaise, 15),
+    'wadenheben_kurzhantel_einbeinig': GarminExerciseCode(calfRaise, 16),
+    'wadenheben_koerpergewicht': GarminExerciseCode(calfRaise, 18),
+    'wadenheben_gebeugt': GarminExerciseCode(calfRaise, 5),
+    'wadenheben_sitzend': GarminExerciseCode(calfRaise, 7),
+    'wadenheben_multipresse': GarminExerciseCode(calfRaise, 19),
+    'wadenheben_kurzhantel_sitzend': GarminExerciseCode(calfRaise, 7),
+    'wadenheben_langhantel_sitzend': GarminExerciseCode(calfRaise, 7),
+    'wadenheben_langhantel': GarminExerciseCode(calfRaise, 17),
+    'wadenpresse': GarminExerciseCode(calfRaise, null),
   };
   // dart format on
 

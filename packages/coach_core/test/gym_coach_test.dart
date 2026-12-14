@@ -208,7 +208,7 @@ void main() {
 
   group('GymBook-Import', () {
     test('Zuordnung zeigt auf Übungen der Bibliothek', () {
-      expect(GymBookImport.mapping.length, 71);
+      expect(GymBookImport.mapping.length, 105);
       for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
         expect(ExerciseLibrary.info(id), isNotNull, reason: '$name → $id');
       }
@@ -228,6 +228,10 @@ void main() {
       expect(info('Abwechselndes Seitwärtsheben mit Kurzhanteln Gebeugt').id, 'reverse_fly');
       expect(info('Seitwärtsheben mit Kurzhanteln Liegend').id, 'reverse_fly_liegend');
       expect(info('Hochstemmen an Multipresse Hinten Stehend').id, 'nackendruecken_multipresse_stehend');
+      expect(info('Beinpressen').id, 'beinpresse_45');
+      expect(info('Beinpressen Sitzend').id, 'beinpresse');
+      expect(info('Fersenheben Stehend').tracking, ExerciseTracking.reps);
+      expect(info('Nordische Beinbeugen').name, 'Nordisches Beinbeugen');
       expect(newCustom, isEmpty);
     });
 

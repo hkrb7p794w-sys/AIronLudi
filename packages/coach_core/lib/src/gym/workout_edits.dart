@@ -201,6 +201,18 @@ abstract final class ExerciseUnits {
     'schulterdruecken_landmine_einarmig_kniend',
     'schulterdruecken_landmine_einarmig',
     'seitheben_landmine',
+    'beinstrecken_einbeinig',
+    'beinstrecken_kabel_einbeinig',
+    'beinpresse_45_einbeinig',
+    'beinpresse_einbeinig',
+    'adduktoren_kabel',
+    'beinbeugen_stehend',
+    'beinbeugen_kabel',
+    'beinbeugen_liegend_einbeinig',
+    'beinbeugen_einbeinig',
+    'wadenheben_einbeinig',
+    'wadenheben_multipresse_einbeinig',
+    'wadenheben_kurzhantel_einbeinig',
   };
 
   static bool isUnilateral(String exerciseID) => unilateral.contains(exerciseID);

@@ -217,6 +217,13 @@ void main() {
     expect(GarminStrengthSync.garminName('schulterdruecken_multipresse').name, 'SMITH_MACHINE_OVERHEAD_PRESS');
     expect(GarminExerciseMapping.code('arnold_press'), const GarminExerciseCode(24, 1));
     expect(GarminExerciseMapping.code('aussenrotation_kabel'), const GarminExerciseCode(25, 4));
+    expect(GarminStrengthSync.garminName('wadenheben_gebeugt'), (
+      category: 'CALF_RAISE',
+      name: 'WEIGHTED_DONKEY_CALF_RAISE',
+    ));
+    expect(GarminStrengthSync.garminName('halbe_burpees'), (category: 'TOTAL_BODY', name: 'SQUAT_THRUSTS'));
+    expect(GarminExerciseMapping.code('sternspruenge'), const GarminExerciseCode(2, 12));
+    expect(GarminStrengthSync.garminName('eigen_x', group: MuscleGroup.legs).category, 'SQUAT');
     for (final exercise in ExerciseLibrary.all) {
       expect(GarminStrengthSync.names[exercise.id], isNotNull, reason: exercise.id);
     }

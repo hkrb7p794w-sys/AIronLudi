@@ -243,7 +243,7 @@ void libraryTests() {
   group('Übungsbibliothek', () {
     test('Kennungen eindeutig, jede Übung erklärt', () {
       expect(ExerciseLibrary.all.map((exercise) => exercise.id).toSet().length, ExerciseLibrary.all.length);
-      expect(ExerciseLibrary.all.length, 93);
+      expect(ExerciseLibrary.all.length, 127);
       for (final exercise in ExerciseLibrary.all) {
         expect(exercise.instructions.length, greaterThanOrEqualTo(2), reason: '${exercise.id} ohne Anleitung');
         expect(exercise.lowerReps, lessThanOrEqualTo(exercise.upperReps));
@@ -292,7 +292,7 @@ void libraryTests() {
         containsAll(['frontheben', 'frontheben_sitzend', 'frontheben_hammer']),
       );
       expect(ids('Landmine'), hasLength(5));
-      expect(ids('Multipresse'), hasLength(4));
+      expect(ids('Multipresse'), hasLength(7));
       expect(ids('Arnold'), ['arnold_press', 'arnold_press_stehend', 'arnold_press_einarmig']);
       final shoulders = ExerciseLibrary.all.where((item) => item.group == MuscleGroup.shoulders);
       expect(shoulders, hasLength(44));
@@ -303,6 +303,23 @@ void libraryTests() {
       expect(ExerciseUnits.repsUnit('arnold_press_einarmig', isTime: false), 'Wdh. je Seite');
       expect(ExerciseUnits.repsUnit('arnold_press', isTime: false), 'Wdh.');
       expect(MuscleMap.involvement('reverse_fly_geraet', group: MuscleGroup.shoulders)[Muscle.rearDelts], 1);
+    });
+
+    test('Beinübungen aus GymBook: Varianten je Gerät, Körpergewicht mit Wiederholungen', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      expect(ids('Fersenheben'), hasLength(11));
+      expect(ids('Beinpressen'), ['beinpresse', 'beinpresse_45', 'beinpresse_45_einbeinig', 'beinpresse_einbeinig']);
+      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(46));
+      for (final id in ['sissy_squat', 'nordic_curl', 'wadenheben_koerpergewicht', 'halbe_burpees', 'sternspruenge']) {
+        final info = ExerciseLibrary.byID[id]!;
+        expect(info.tracking, ExerciseTracking.reps, reason: id);
+        expect(info.isAvailable(Equipment.none), isTrue, reason: id);
+      }
+      expect(ExerciseLibrary.byID['sissy_squat_scheibe']!.isAvailable(Equipment.homeDumbbells), isTrue);
+      expect(ExerciseLibrary.byID['beinpresse_45']!.isAvailable(Equipment.homeDumbbells), isFalse);
+      expect(ExerciseUnits.repsUnit('beinbeugen_stehend', isTime: false), 'Wdh. je Seite');
+      expect(MuscleMap.involvement('adduktoren_geraet', group: MuscleGroup.legs), {Muscle.adductors: 1.0});
+      expect(MuscleMap.involvement('wadenpresse', group: MuscleGroup.legs), {Muscle.calves: 1.0});
     });
   });
 

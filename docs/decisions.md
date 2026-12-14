@@ -3441,3 +3441,33 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   ersten Bildes war nicht lesbar.
 - **Grenze für den KI-Plan:** Der Worker nimmt bis zu 200 Bibliothekszeilen an (`worker/src/gym.ts`); mit 93
   Übungen plus eigenen ist noch Luft. Kommen weitere Muskelgruppen aus GymBook dazu, muss die Grenze mitwachsen.
+
+## 2026-12-14 – Beinübungen aus der GymBook-Liste
+
+- **Anlass:** Fortsetzung des Wunsches vom 14.12.2026 mit der Beinliste von GymBook (Quadrizeps, Adduktoren,
+  Oberschenkelbeuger, Waden). Es gelten dieselben Regeln wie bei den Schulterübungen (Abschnitt davor): eigene Übung
+  je Gerät, Haltung und einbeinig/beidbeinig, Begriffe der App, GymBook-Namen in `GymBookImport.mapping` und in der
+  Suche.
+- **34 neue Übungen:** Beinstrecken einbeinig (Gerät, Kabel), Beinpresse 45° (beid- und einbeinig), einbeinige
+  Beinpresse sitzend, Sissy-Kniebeuge (stehend, kniend, mit Scheibe), Kniebeuge mit breitem Stand, Sumo-Kniebeuge mit
+  Gürtel am Gerät, Halbe Burpees, Sternsprünge, Adduktoren (Gerät, Kabel), Good Mornings (Langhantel, sitzend,
+  Multipresse), Beinbeugen (liegend, stehend, am Kabel, einbeinig liegend und sitzend), Nordisches Beinbeugen,
+  zehn Varianten Wadenheben und Wadenpresse.
+- **Zuordnung zu Vorhandenem:** „Beinstrecken“, „Beinpressen Sitzend“, „Beinbeugen Sitzend“ und „Fersenheben am
+  Gerät Stehend“ waren schon zugeordnet. „Beinpressen“ ohne Zusatz ist bei GymBook die schräge Beinpresse und wird
+  deshalb „Beinpresse 45°“; die vorhandene „Beinpresse“ bleibt die sitzende, damit bisherige Verläufe stimmen.
+- **Begriffe:** Wadenheben statt Fersenheben, Sissy-Kniebeuge statt Sissy-Kniebeugen, Nordisches Beinbeugen.
+- **Körpergewicht zählt Wiederholungen:** Sissy-Kniebeuge (stehend, kniend), Nordisches Beinbeugen, einbeiniges
+  Wadenheben stehend, Wadenheben stehend, Halbe Burpees und Sternsprünge werden ohne Gewicht erfasst (wie Liegestütze).
+  Halbe Burpees und Sternsprünge stehen in der App unter Beine, weil GymBook sie dort führt.
+- **Muskeln und Garmin** wie bei gleichen Bewegungen; neu die Garmin-Kategorien `CARDIO` (Sternsprünge) und
+  `TOTAL_BODY` (Halbe Burpees). Einbeinige Übungen zählen Wiederholungen je Seite.
+- **Nicht übernommen:** die Kardio-Einträge (Seilspringen, Doppelschlag-Seilspringen, Gehen, Jogging, Kniehebelauf,
+  Laufband, Treppensteigen) – sie sind Ausdauer und laufen als Aktivität – und die Dehnübungen (Hocke,
+  Ausfallschritt-Dehnung kniend und an der Wand, Fußziehen-Dehnung liegend und stehend, Beinziehen-Dehnung liegend,
+  Beinstrecken-Dehnung einbeinig stehend, Auf Schienbeinen sitzen). Für mehrere gibt es in der Mobility-Bibliothek
+  schon Gegenstücke (tiefe Hocke, Hüftbeuger im Halbknien, Wadendehnung an der Wand); weitere brauchen eine eigene
+  Animation und folgen bei Bedarf dort.
+- **Grenze für den KI-Plan:** Mit 127 Übungen bleiben bis zur Grenze von 200 Bibliothekszeilen im Worker noch 73
+  Zeilen für eigene Übungen (gesendet werden nur die mit vorhandener Ausstattung). Kommen weitere Muskelgruppen aus
+  GymBook dazu, wird die Grenze erhöht.
