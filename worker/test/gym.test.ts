@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GroundingError } from "../src/grounding";
-import { checkGymPlan, gymHintsPrompt, gymPlanPrompt } from "../src/gym";
+import { checkGymPlan, gymHintsPrompt, gymPlanPrompt, MAX_LIBRARY_LINES } from "../src/gym";
 import { findTask } from "../src/tasks";
 
 const input = {
@@ -99,10 +99,32 @@ describe("gym_plan", () => {
       },
       prompt,
       planInput,
-    ) as { routinen: { name: string; uebungen: { id: string }[] }[]; hinweise: string[] };
+    ) as {
+      routinen: { name: string; uebungen: { id: string }[] }[];
+      hinweise: string[];
+    };
     expect(checked.routinen).toHaveLength(1);
     expect(checked.routinen[0]?.uebungen.map((item) => item.id)).toEqual(["bankdruecken"]);
     expect(checked.hinweise).toEqual(["Steigere Bankdrücken von 52,5 kg aus."]);
     expect(() => checkGymPlan({ routinen: [] }, prompt, planInput)).toThrow(GroundingError);
+  });
+
+  it("nimmt die ganze Bibliothek samt eigener Übungen an", () => {
+    const library = Array.from(
+      { length: 500 },
+      (_, i) => `uebung_${i} | Übung ${i} | Beine | Wiederholungen | Isolation`,
+    );
+    const input = { ...planInput, library };
+    const prompt = gymPlanPrompt(input);
+    expect(prompt).toContain("- uebung_499 | Übung 499 | Beine | Wiederholungen | Isolation");
+    const checked = checkGymPlan(
+      { routinen: [{ name: "Beine", uebungen: [{ id: "uebung_450" }] }] },
+      prompt,
+      input,
+    ) as {
+      routinen: { uebungen: { id: string }[] }[];
+    };
+    expect(checked.routinen[0]?.uebungen.map((item) => item.id)).toEqual(["uebung_450"]);
+    expect(MAX_LIBRARY_LINES).toBeGreaterThanOrEqual(500);
   });
 });

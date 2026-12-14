@@ -41,9 +41,15 @@ const PLAN_SHAPE = `Antwortformat (JSON):
 {"routinen": [{"name": str, "uebungen": [{"id": str, "saetze": number, "wdh_min": number, "wdh_max": number,
 "pause": number}]}], "hinweise": [str, ...]}`;
 
+/**
+ * Höchstzahl der Bibliothekszeilen: Bibliothek der App (seit den GymBook-Übungen vom 14.12.2026 über 370) plus
+ * eigene Übungen.
+ */
+export const MAX_LIBRARY_LINES = 600;
+
 /** Erlaubte Übungs-IDs aus den Bibliothekszeilen „id | Name | Muskel | …“. */
 function libraryIDs(input: Record<string, unknown>): Set<string> {
-  return new Set(list(input.library, 200, 160).map((line) => line.split("|")[0]?.trim() ?? ""));
+  return new Set(list(input.library, MAX_LIBRARY_LINES, 160).map((line) => line.split("|")[0]?.trim() ?? ""));
 }
 
 /**
@@ -83,7 +89,7 @@ export function gymPlanPrompt(input: Record<string, unknown>): string {
     ...observations.map((line) => `- ${line}`),
     "",
     "Erlaubte Übungen (id | Name | Muskel | Messung | Art) – nur diese IDs verwenden:",
-    ...list(input.library, 200, 160).map((line) => `- ${line}`),
+    ...list(input.library, MAX_LIBRARY_LINES, 160).map((line) => `- ${line}`),
     "",
     evidenceBlock(evidenceFrom(input)),
     "",

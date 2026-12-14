@@ -208,10 +208,51 @@ void main() {
 
   group('GymBook-Import', () {
     test('Zuordnung zeigt auf Übungen der Bibliothek', () {
-      expect(GymBookImport.mapping.length, 29);
+      expect(GymBookImport.mapping.length, 386);
       for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
         expect(ExerciseLibrary.info(id), isNotNull, reason: '$name → $id');
       }
+    });
+
+    test('Schulterübungen aus der GymBook-Liste landen in der Bibliothek statt als eigene Übung', () {
+      final custom = <ExerciseInfo>[];
+      final newCustom = <ExerciseInfo>[];
+      ExerciseInfo info(String name) => GymBookImport.exerciseInfo(
+        GymBookLogRow(day: '2026-12-14', secondsOfDay: 0, exercise: name, frequency: 10, quantity: 20),
+        custom: custom,
+        newCustom: newCustom,
+      );
+      expect(info('Hochstemmen am Gerät').id, 'schulterdruecken_geraet');
+      expect(info('Hochstemmen der Kurzhanteln mit Drehung').name, 'Arnold Press');
+      expect(info('Seitwärtsheben mit Kurzhanteln').id, 'seitheben');
+      expect(info('Abwechselndes Seitwärtsheben mit Kurzhanteln Gebeugt').id, 'reverse_fly');
+      expect(info('Seitwärtsheben mit Kurzhanteln Liegend').id, 'reverse_fly_liegend');
+      expect(info('Hochstemmen an Multipresse Hinten Stehend').id, 'nackendruecken_multipresse_stehend');
+      expect(info('Beinpressen').id, 'beinpresse_45');
+      expect(info('Beinpressen Sitzend').id, 'beinpresse');
+      expect(info('Fersenheben Stehend').tracking, ExerciseTracking.reps);
+      expect(info('Nordische Beinbeugen').name, 'Nordisches Beinbeugen');
+      expect(info('Kniebeugen').id, 'kniebeuge_koerpergewicht');
+      expect(info('Kniebeugen mit Langhantel').id, 'kniebeuge');
+      expect(info('Hüftheben mit Langhantel').id, 'hueftstoss');
+      expect(info('Ausfallschritte mit Kurzhanteln').id, 'ausfallschritt');
+      expect(info('Wandsitz').tracking, ExerciseTracking.time);
+      // Bauch, Unterarme, Arme, Rücken und Brust (vierter Teil); Großschreibung spielt keine Rolle.
+      expect(info('Bankdrücken an Multipresse').id, 'bankdruecken_multipresse');
+      expect(info('Bankdrücken am Gerät Sitzend').id, 'brustpresse');
+      expect(info('Abwechselnde Curls in Hammerhaltung auf Schrägbank').id, 'hammer_curl_schraegbank');
+      expect(info('Curls mit Langhantel').id, 'bizeps_curl');
+      expect(info('Lat-Ziehen mit Gestreckten Armen').id, 'kabel_pullover');
+      expect(info('Hochziehen mit Langhantel').id, 'aufrechtes_rudern');
+      expect(info('Supinierte Klimmzüge').id, 'klimmzug_untergriff');
+      expect(info('Reissen mit Langhantel').name, 'Reißen mit Langhantel');
+      expect(info("Farmer's Walk mit Kugelhanteln").tracking, ExerciseTracking.time);
+      expect(info('rumpfdrehung am kabel sitzend').id, 'rumpfdrehung_kabel_sitzend');
+      expect(info(' Armstrecken am tiefen Kabel stehend ').id, 'trizeps_kabel_tief');
+      expect(GymBookImport.libraryID('Kindeshaltung-Dehnung'), isNull);
+      expect(newCustom, isEmpty);
+      final folded = GymBookImport.mapping.keys.map((name) => name.toLowerCase()).toSet();
+      expect(folded, hasLength(GymBookImport.mapping.length));
     });
 
     test('Zeilen werden zu Einheiten mit Sätzen', () {
@@ -235,7 +276,7 @@ void main() {
         GymBookLogRow(
           day: '2026-10-23',
           secondsOfDay: 29000,
-          exercise: 'Bankdrücken an Multipresse',
+          exercise: 'Guillotine-Bankdrücken an Multipresse',
           region: '020.chest',
           equipment: '010.flatBench|050.smithMachine',
           frequency: 8,
@@ -287,7 +328,7 @@ void main() {
       expect(session.workoutKey, 'gymbook:2026-10-23:Push & Pull B');
       expect(session.exercises.map((exercise) => exercise.exerciseID), [
         'hammer_curl_kabel',
-        'eigen_bankdruecken_an_multipresse',
+        'eigen_guillotine_bankdruecken_an_multipresse',
         'plank',
       ]);
       expect(session.exercises[0].sets.map((set) => set.reps), [10, 9]);

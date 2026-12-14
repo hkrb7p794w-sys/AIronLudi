@@ -3452,6 +3452,149 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Klein:** Kommentar zu `setGradeFeel` stand über `setMaxGrade`; „W/kg zeigen“ als plattformgerechter Schalter;
   Auswertung der Fahrt in eigener Datei (`indoor_summary_view.dart`, Grenze von 800 Zeilen).
 
+## 2026-12-14 – Schulterübungen aus der GymBook-Liste
+
+- **Anlass:** Wunsch vom 14.12.2026: die Schulterübungen aus Bildschirmfotos der GymBook-Übungsliste in die
+  Gym-Bibliothek, damit KI-Trainingspläne (`GymCoach.planInput`) und eigene Pläne sie nutzen können.
+- **Eigene Übung je Gerät, Haltung und Griff:** 34 neue Übungen (Frontheben, Rotatoren, Schulter- und Nackendrücken
+  mit Kurzhantel, Kettlebell, Landmine, Gerät, Multipresse und Langhantel, Seitheben, hintere Schulter). Getrennte
+  Kennungen halten Verlauf und Progression je Variante auseinander, weil die Gewichte nicht vergleichbar sind – wie
+  bei den GymBook-Varianten vom November. „Abwechselnd“ gilt wie beidarmig (wie „Abwechselnde Curls in
+  Hammerhaltung“ → Hammer Curl); was es schon gab, bekommt keine Doppelung: „Vorwärtsheben mit Kurzhanteln“ →
+  Frontheben, „Seitwärtsheben mit Kurzhanteln“ → Seitheben, „Seitwärtsheben … gebeugt“ → Reverse Fly, „Hochstemmen
+  der Langhantel vorn stehend“ → Schulterdrücken, „Hochstemmen der Kurzhanteln“ (sitzend und stehend) →
+  Kurzhantel-Schulterdrücken.
+- **Namen mit den Begriffen der App** (eine Schreibweise je Sache): Frontheben statt Vorwärtsheben, Seitheben statt
+  Seitwärtsheben, Schulterdrücken statt Hochstemmen, Nackendrücken für „Hochstemmen … hinten“, Arnold Press für
+  „Hochstemmen … mit Drehung“, Kettlebell statt Kugelhantel. Gebeugtes und liegendes Seitwärtsheben trainiert die
+  hintere Schulter und heißt deshalb Reverse Flyings. Die GymBook-Namen stehen in `GymBookImport.mapping`: Ein
+  GymBook-Import ordnet sie den Übungen zu, und die Bibliothekssuche findet die Übungen auch unter diesen Namen
+  (`ExerciseLibrary.otherNames`).
+- **Geräte:** Landmine zählt als Langhantel, Multipresse als Maschine; Bänke sind nicht Pflicht (eine Übung ist
+  verfügbar, wenn eines ihrer Geräte vorhanden ist).
+- **Muskeln wie bei gleichen Bewegungen:** Die neuen Übungen zählen wie die vorhandenen (Frontheben vordere Schulter,
+  Drücken zusätzlich seitliche Schulter und Trizeps halb, Landmine Brust statt seitlicher Schulter halb,
+  Innenrotation vordere Schulter und Brust halb, Außenrotation hintere Schulter). Die
+  Nebenmuskeln aus GymBook (z. B. Brustmuskeln beim Frontheben) zählen nicht, damit dieselbe Bewegung an einem
+  anderen Gerät nicht anders zählt.
+- **Garmin:** Codes und Namen aus dem FIT-Profil (Garmin FIT SDK 21.223), neu die Kategorie `SHOULDER_STABILITY` für
+  Innen- und Außenrotation; ohne passenden Namen im Profil (Landmine, Gerät, Kettlebell) nur die Kategorie.
+- **Nicht übernommen:** „Schwimmen“ (Kardio, läuft als Ausdaueraktivität) und die drei Dehnübungen
+  („Ellbogenziehen-Dehnung vorn“, „Armstrecken-Dehnung hinten mit Handflächen innen“, „Oberkörperdrehen-Dehnung an
+  der Wand mit gestrecktem Arm“): Sie sind keine Kraftübungen und würden Sätze je Muskel verfälschen; in der
+  Mobility-Bibliothek brauchen sie eine eigene Animation und folgen bei Bedarf dort. Die oberste, verdeckte Zeile des
+  ersten Bildes war nicht lesbar.
+- **Grenze für den KI-Plan:** Der Worker nimmt bis zu 200 Bibliothekszeilen an (`worker/src/gym.ts`); mit 93
+  Übungen plus eigenen ist noch Luft. Kommen weitere Muskelgruppen aus GymBook dazu, muss die Grenze mitwachsen.
+
+## 2026-12-14 – Beinübungen aus der GymBook-Liste
+
+- **Anlass:** Fortsetzung des Wunsches vom 14.12.2026 mit der Beinliste von GymBook (Quadrizeps, Adduktoren,
+  Oberschenkelbeuger, Waden). Es gelten dieselben Regeln wie bei den Schulterübungen (Abschnitt davor): eigene Übung
+  je Gerät, Haltung und einbeinig/beidbeinig, Begriffe der App, GymBook-Namen in `GymBookImport.mapping` und in der
+  Suche.
+- **34 neue Übungen:** Beinstrecken einbeinig (Gerät, Kabel), Beinpresse 45° (beid- und einbeinig), einbeinige
+  Beinpresse sitzend, Sissy-Kniebeuge (stehend, kniend, mit Scheibe), Kniebeuge mit breitem Stand, Sumo-Kniebeuge mit
+  Gürtel am Gerät, Halbe Burpees, Sternsprünge, Adduktoren (Gerät, Kabel), Good Mornings (Langhantel, sitzend,
+  Multipresse), Beinbeugen (liegend, stehend, am Kabel, einbeinig liegend und sitzend), Nordisches Beinbeugen,
+  zehn Varianten Wadenheben und Wadenpresse.
+- **Zuordnung zu Vorhandenem:** „Beinstrecken“, „Beinpressen Sitzend“, „Beinbeugen Sitzend“ und „Fersenheben am
+  Gerät Stehend“ waren schon zugeordnet. „Beinpressen“ ohne Zusatz ist bei GymBook die schräge Beinpresse und wird
+  deshalb „Beinpresse 45°“; die vorhandene „Beinpresse“ bleibt die sitzende, damit bisherige Verläufe stimmen.
+- **Begriffe:** Wadenheben statt Fersenheben, Sissy-Kniebeuge statt Sissy-Kniebeugen, Nordisches Beinbeugen.
+- **Körpergewicht zählt Wiederholungen:** Sissy-Kniebeuge (stehend, kniend), Nordisches Beinbeugen, einbeiniges
+  Wadenheben stehend, Wadenheben stehend, Halbe Burpees und Sternsprünge werden ohne Gewicht erfasst (wie Liegestütze).
+  Halbe Burpees und Sternsprünge stehen in der App unter Beine, weil GymBook sie dort führt.
+- **Muskeln und Garmin** wie bei gleichen Bewegungen; neu die Garmin-Kategorien `PLYO` (Sternsprünge) und
+  `TOTAL_BODY` (Halbe Burpees). Einbeinige Übungen zählen Wiederholungen je Seite.
+- **Nicht übernommen:** die Kardio-Einträge (Seilspringen, Doppelschlag-Seilspringen, Gehen, Jogging, Kniehebelauf,
+  Laufband, Treppensteigen) – sie sind Ausdauer und laufen als Aktivität – und die Dehnübungen (Hocke,
+  Ausfallschritt-Dehnung kniend und an der Wand, Fußziehen-Dehnung liegend und stehend, Beinziehen-Dehnung liegend,
+  Beinstrecken-Dehnung einbeinig stehend, Auf Schienbeinen sitzen). Für mehrere gibt es in der Mobility-Bibliothek
+  schon Gegenstücke (tiefe Hocke, Hüftbeuger im Halbknien, Wadendehnung an der Wand); weitere brauchen eine eigene
+  Animation und folgen bei Bedarf dort.
+- **Grenze für den KI-Plan:** siehe den folgenden Abschnitt (Grenze im Worker auf 400 Zeilen erhöht).
+
+## 2026-12-14 – Gesäß und Kniebeugen aus der GymBook-Liste
+
+- **Anlass:** dritte Serie Bildschirmfotos vom 14.12.2026 (Gesäß, Ausfallschritte, Kniebeugen). Regeln wie bei den
+  Schulter- und Beinübungen: eigene Übung je Gerät, Haltung und einbeinig/beidbeinig, Begriffe der App, GymBook-Namen
+  im Import und in der Suche. Gesäßübungen stehen unter Beine (die App kennt keine eigene Gruppe Gesäß) und zählen
+  in der Muskeltabelle für das Gesäß.
+- **48 neue Übungen:** Abduktoren (liegend, am Gerät sitzend und stehend, am Kabel); Hüftstoß mit Körpergewicht, auf
+  dem Gymnastikball, am Gerät, an der Multipresse und mit Kurzhantel; Beckenheben (mit Körpergewicht, Füße auf der
+  Bank, mit Kurzhantel, mit Langhantel, mit Langhantel und Füßen auf der Bank); Hüftstrecken (Vierfüßlerstand, am
+  Gerät, am Kabel, an der Bank, mit gebeugtem Knie); Reverse Flutter Kicks; seitliche Ausfallschritte, Step-ups,
+  Ausfallschritte mit Körpergewicht, Kettlebells und Langhantel; Kniebeugen mit einer Kurzhantel, mit Kurzhanteln
+  (seitlich, vorn, auf die Bank), mit Körpergewicht, an der Multipresse, mit Langhantel auf die Bank; Frontkniebeuge;
+  Goblet Squat mit Kettlebell; Zercher-Kniebeuge (Kabel, Multipresse, Langhantel); Pistolenkniebeuge (auch mit
+  Kettlebell); Bulgarische Kniebeuge mit Körpergewicht, mit Gürtel am Gerät, mit Langhantel und als Zercher;
+  Hackenschmidt-Kniebeuge (Gerät, Landmine); Kniebeuge mit Gürtel und Pendel-Kniebeuge am Gerät; Wandsitz.
+- **Zuordnung zu Vorhandenem:** „Hüftheben mit Langhantel“ → Hüftstoß, „Ausfallschritte mit Kurzhanteln“ →
+  Ausfallschritte, „Goblet-Kniebeugen mit Kurzhantel“ → Goblet Squat, „Kniebeugen mit Langhantel“ → Kniebeuge. Die
+  vorhandenen Übungen behalten ihre Geräteliste, damit sich bestehende Pläne und Verläufe nicht ändern.
+- **Begriffe:** Hüftstoß für GymBooks „Hüftheben“ (oberer Rücken an der Bank), Beckenheben für die Variante am Boden,
+  Abduktoren statt „Abduktion des Beins“ (wie Adduktoren), Kettlebell statt Kugelhantel, Kniebeuge statt Kniebeugen.
+  Gymnastikball zählt als Körpergewicht (kein eigenes Gerät in der App).
+- **Erfassung:** Körpergewichtsübungen zählen Wiederholungen, der Wandsitz Sekunden; einbeinige und seitenweise
+  Übungen (Abduktoren außer am sitzenden Gerät, Hüftstrecken, Ausfallschritte, Step-ups, Pistolen- und Bulgarische
+  Kniebeugen) Wiederholungen je Seite.
+- **Sternsprünge berichtigt:** GymBook führt den Hampelmann getrennt (als Kardio). Sternsprünge sind deshalb jetzt der
+  Sprung aus der halben Hocke mit Armen und Beinen zum X, mit Garmin-Code `PLYO`/`STAR_JUMP_SQUATS` statt
+  `CARDIO`/`JUMPING_JACKS`; sie zählen für Oberschenkel vorn, Gesäß und Waden.
+- **Nicht übernommen:** Kardio (Radfahren, stationäres Radfahren, Hampelmann, Ellipsentrainer) und die Dehnübungen
+  („Hüftdrehen-Dehnung liegend“, „Beinziehen-Dehnung liegend mit gebeugtem Knie“), aus denselben Gründen wie bei den
+  Beinübungen. Zeilen, die zwischen zwei Bildern lagen oder verdeckt waren, fehlen.
+- **Grenze für den KI-Plan:** Mit 175 Übungen hätte die alte Grenze von 200 Bibliothekszeilen im Worker eigene
+  Übungen abgeschnitten (die App schickt sie nach der Bibliothek). Der Worker nimmt jetzt bis zu 400 Zeilen an
+  (`MAX_LIBRARY_LINES` in `worker/src/gym.ts`); das reicht auch für die übrigen GymBook-Gruppen.
+
+## 2026-12-14 – Bauch, Unterarme, Arme, Rücken und Brust aus der GymBook-Liste
+
+- **Anlass:** vierte und fünfte Serie Bildschirmfotos vom 14.12.2026 (Bauch, Unterarme, Armbeuger, Armstrecker,
+  Rücken, Kapuzenmuskel, Brust, dazu einzelne Gesäß- und Schulterübungen). Regeln wie bei den ersten drei Teilen:
+  eigene Übung je Gerät, Griff und Haltung, Begriffe der App, eigene Anleitungen, GymBook-Namen im Import und in der
+  Suche. „Abwechselnde …“ zeigt wie bei den Schultern auf die beidarmige Übung (gleiches Gewicht je Hantel).
+- **197 neue Übungen** (Bibliothek 175 → 372): Bauch 28 (Rumpfdrehung am Gerät, mit Landmine, mit Langhantel, am Kabel
+  sitzend; Russische Drehungen mit Körpergewicht, Kettlebell und Kurzhantel; Seitbeugen; Pallof Press liegend und
+  kniend; Bergsteiger; Rollouts mit Ab-Roller, Kurzhanteln, Langhantel, SZ-Stange; Crunches mit Drehung, Fahrrad-,
+  Kabel- und Ball-Crunches; Sit-ups, auch mit Drehung und auf der Schrägbank; Flutter Kicks; Beinheben liegend und auf
+  der Schrägbank; Dead Bug mit Ball), Unterarme 15 (Handgelenk-Curls und Handgelenkstrecken je Gerät, Reverse Curls,
+  Reverse Preacher- und Spider-Curls, Farmer's Walk mit Hex-Stange, Kettlebells, Kurzhanteln), Armbeuger 31 (Zottman,
+  Curls mit Drehung, sitzend, auf der Schrägbank, am Gerät, am hohen und tiefen Kabel, mit breitem Griff, Preacher-,
+  Spider- und Konzentrations-Curls je Gerät), Armstrecker 36 (Armstrecken am Gerät, am hohen und tiefen Kabel, in
+  Hammerhaltung, mit Untergriff, liegend, sitzend, auf der Schrägbank, einarmig; Kickbacks; Dips an der Bank, mit Ball,
+  am Gerät; enges Bankdrücken, enge Liegestütze), Brust 26 (Negativ- und Schrägliegestütze, Liegestütze mit Drehung,
+  Pull-over, Bank-, Schrägbank- und Negativ-Bankdrücken je Gerät, Flyings je Gerät), Rücken 37 (Latziehen je Griff und
+  Gerät, Klimmzüge mit Untergriff und engem Griff, Pull-over am Gerät, Rudern je Gerät und Griff, Liegestütz-Rudern,
+  Rückenstrecker am Gerät und am Ball, Superman, Jefferson Curls), Beine/Gesäß 15 (Kreuzheben mit Hex-Stange, an der
+  Multipresse, mit Kurzhanteln, Zercher, mit gestreckten Beinen, Sumo; Rumänisches Kreuzheben mit Kettlebells und
+  Kurzhanteln; Swings; Reißen; Burpees), Schultern 9 (Shrugs je Gerät, aufrechtes Rudern je Gerät).
+- **Zuordnung zu Vorhandenem (25 GymBook-Namen):** z. B. „Curls mit Kurzhanteln“ → Kurzhantel-Curl, „Curls mit
+  Langhantel“ → Bizeps-Curl, „Lat-Ziehen mit Gestreckten Armen“ → Kabel-Pullover, „Bankdrücken am Gerät Sitzend“ →
+  Brustpresse, „Hochziehen mit Langhantel“ → Aufrechtes Rudern, „Schulterheben mit Langhantel“ → Shrugs, „Rumpfdrehung
+  am Kabel“ → Rumpfrotation, „Beinheben im Hang“ → Beinheben, „Seitliche Planks“ → Seitstütz.
+- **Gruppen:** Kreuzheben-Varianten stehen wie das vorhandene Kreuzheben unter Beine, Shrugs und aufrechtes Rudern wie
+  bisher unter Schultern (GymBook: Rücken). Reverse Curls und Handgelenkstrecken zählen zu den Unterarmen, Pull-over mit
+  Kurz- oder Langhantel wie in GymBook zur Brust, Bankdrücken und Liegestütze mit engem Griff zu den Armstreckern.
+- **Begriffe:** Handgelenkstrecken (GymBook „Handgelenk-Curls … mit Obergriff“), Reverse Curls („Curls … mit
+  Obergriff“), Aufrechtes Rudern („Hochziehen“), Shrugs („Schulterheben“), Rückenstrecker („Oberkörperheben“), Rollouts
+  („Rollen mit …“), Seitbeugen („Seitliches Oberkörperbeugen“), Schräg- und Negativ-Liegestütze, Reißen (GymBook
+  „Reissen“), Kettlebell statt Kugelhantel. Ab-Roller und Gymnastikball zählen als Körpergewicht.
+- **Erfassung:** Körpergewichtsübungen zählen Wiederholungen (Klimmzüge mit Zusatz- oder Hilfsgewicht), Farmer's Walk
+  Sekunden mit Gewicht (bei Kurzhanteln und Kettlebells je Hand). Einarmige Übungen, Russische Drehungen, Seitbeugen,
+  Fahrrad-Crunches, Bergsteiger und Liegestütz-Rudern zählen Wiederholungen je Seite.
+- **Garmin:** neue Kategorien `CARRY`, `HIP_SWING`, `OLYMPIC_LIFT` und `SIT_UP`; ein Test prüft, dass FIT- und
+  Connect-Kategorie jeder Bibliotheksübung zusammenpassen.
+- **Import:** Der GymBook-Name wird ohne Rücksicht auf Groß- und Kleinschreibung zugeordnet (`GymBookImport.libraryID`),
+  weil die Liste „Sitzend“ schreibt und Backups das nicht immer tun. Schon übernommene Einheiten bleiben, wie sie sind
+  (der Import überspringt sie); nur neue Einheiten landen bei den Bibliotheksübungen statt bei eigenen.
+- **Nicht übernommen:** Kardio (Rudern am Ergometer, Ski-Ergometer, Boxen, Wellen mit dem Schwungseil) und alle
+  Dehnübungen, wie in den ersten Teilen. Zeilen, die zwischen zwei Bildern lagen, fehlen.
+- **Grenze für den KI-Plan:** Mit 372 Übungen reicht die Grenze von 400 Bibliothekszeilen nicht mehr für eigene
+  Übungen; der Worker nimmt jetzt bis zu 600 an (`MAX_LIBRARY_LINES`). Die Bibliothekszeilen machen rund 34 KB aus,
+  weit unter der Größengrenze des Workers.
+
 ## 2026-12-14 – AIronQuads: Rennplan
 
 - **Anlass:** Auftrag vom 14.12.2026 (Punkt 1 der Vorschläge): für ein Rennen aus dem Katalog eine Zielintensität
