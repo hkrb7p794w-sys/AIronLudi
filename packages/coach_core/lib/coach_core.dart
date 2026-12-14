@@ -216,6 +216,7 @@ export 'src/trainer/route_smoothing.dart';
 export 'src/trainer/route_terrain.dart';
 export 'src/trainer/spin_down.dart';
 export 'src/trainer/squad.dart';
+export 'src/trainer/squad_workout.dart';
 export 'src/trainer/trainer_workout.dart';
 export 'src/trainer/virtual_shifting.dart';
 export 'src/trainer/zwift_protocol.dart';

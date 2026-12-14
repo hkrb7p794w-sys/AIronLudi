@@ -1,6 +1,7 @@
-/// Squads in AIronQuads: gemeinsam mit Freunden auf derselben Strecke fahren (Worker `worker/src/squads.ts`).
+/// Squads in AIronQuads: gemeinsam mit Freunden auf derselben Strecke oder im selben Workout fahren (Worker
+/// `worker/src/squads.ts`; Workouts in [SquadWorkout], jede Person nach ihrer eigenen FTP).
 ///
-/// Alle fahren dieselbe Strecke: Wer den Squad erstellt, schickt sie kodiert mit ([SquadRoute]) und fährt selbst die
+/// Auf einer Strecke fahren alle dieselbe: Wer den Squad erstellt, schickt sie kodiert mit ([SquadRoute]) und fährt selbst die
 /// wieder entpackte Fassung, damit die Meter bei allen gleich zählen. Während der Fahrt meldet jede App ihren Stand
 /// ([SquadRiderState]) und bekommt die der anderen zurück; Abstände rechnet [SquadGap].
 library;
@@ -10,6 +11,7 @@ import '../social/social.dart';
 import '../util/url_query.dart';
 import 'indoor_route.dart';
 import 'ride_goal.dart';
+import 'squad_workout.dart';
 
 /// Code eines Squads: sechs Zeichen ohne 0/O und 1/I (wie im Worker).
 abstract final class SquadCode {
@@ -139,11 +141,15 @@ final class SquadRiderState {
     required this.speedKmh,
     required this.elapsed,
     this.wattsPerKilogram,
+    this.target,
     this.finished = false,
   });
 
   final double meters;
   final int watts;
+
+  /// Eigene Ziel-Watt im Workout (im Squad mit Workout: wie nah alle an ihrem Ziel sind).
+  final int? target;
   final double speedKmh;
   final int elapsed;
   final double? wattsPerKilogram;
@@ -157,20 +163,27 @@ final class SquadRiderState {
       'speed': (speedKmh * 10).round() / 10,
       'elapsed': elapsed,
       'wkg': ?wkg == null ? null : (wkg * 10).round() / 10,
+      'target': ?target,
       'finished': finished,
     };
   }
 
   static SquadRiderState? fromJson(Object? json) {
     if (json is! Map) return null;
-    final (meters, watts, speed, elapsed, wkg) = (
+    final (meters, watts, speed, elapsed, wkg, target) = (
       json['meters'],
       json['watts'],
       json['speed'],
       json['elapsed'],
       json['wkg'],
+      json['target'],
     );
-    if (meters is! num || watts is! num || speed is! num || elapsed is! num || (wkg != null && wkg is! num)) {
+    if (meters is! num ||
+        watts is! num ||
+        speed is! num ||
+        elapsed is! num ||
+        (wkg != null && wkg is! num) ||
+        (target != null && target is! num)) {
       return null;
     }
     return SquadRiderState(
@@ -179,6 +192,7 @@ final class SquadRiderState {
       speedKmh: speed.toDouble(),
       elapsed: elapsed.round(),
       wattsPerKilogram: (wkg as num?)?.toDouble(),
+      target: (target as num?)?.round(),
       finished: json['finished'] == true,
     );
   }
@@ -245,6 +259,9 @@ final class Squad {
     required this.limit,
     required this.members,
     this.route,
+    this.hasRoute = true,
+    this.workoutTitle,
+    this.workout,
   });
 
   final String code;
@@ -258,6 +275,15 @@ final class Squad {
   final RideLimit limit;
   final List<SquadMember> members;
   final ({String polyline, String elevations})? route;
+
+  /// Mit Strecke; ohne fahren alle nur das Workout (im ERG).
+  final bool hasRoute;
+
+  /// Titel des Workouts (auch in der Liste, wo das Workout selbst fehlt).
+  final String? workoutTitle;
+
+  /// Workout zum Fahren; `null` ohne oder in der Liste.
+  final SquadWorkout? workout;
 
   List<SquadMember> get joined => [
     for (final member in members)
@@ -276,6 +302,9 @@ final class Squad {
     limit: limit,
     members: members ?? this.members,
     route: route,
+    hasRoute: hasRoute,
+    workoutTitle: workoutTitle,
+    workout: workout,
   );
 
   /// Strecke zum Fahren; `null` ohne mitgelieferte Strecke oder wenn sie kaputt ist.
@@ -286,22 +315,26 @@ final class Squad {
         : SquadRoute.decode(polyline: route.polyline, elevations: route.elevations, title: title);
   }
 
-  /// Anfrage zum Erstellen: Strecke wie im Squad, Ziel aus „Wie weit?“, Einladungen an Freunde.
+  /// Anfrage zum Erstellen: Strecke wie im Squad mit Ziel aus „Wie weit?“, Workout oder beides, Einladungen an
+  /// Freunde.
   static Map<String, Object?> createRequest({
-    required IndoorRoute route,
-    required RideLimit limit,
+    IndoorRoute? route,
+    RideLimit limit = (meters: null, seconds: null),
+    SquadWorkout? workout,
     required List<String> invite,
   }) {
-    final encoded = SquadRoute.encode(route);
+    final encoded = route == null ? null : SquadRoute.encode(route);
     return {
-      'title': route.title,
-      'route': {
-        'polyline': encoded.polyline,
-        'elevations': encoded.elevations,
-        'length': route.length.round(),
-        'loop': route.isLoop,
-        'limit': {'meters': ?limit.meters?.round(), 'seconds': ?limit.seconds},
-      },
+      'title': route?.title ?? workout?.title ?? 'Squad',
+      if (route != null && encoded != null)
+        'route': {
+          'polyline': encoded.polyline,
+          'elevations': encoded.elevations,
+          'length': route.length.round(),
+          'loop': route.isLoop,
+          'limit': {'meters': ?limit.meters?.round(), 'seconds': ?limit.seconds},
+        },
+      'workout': ?workout?.toJson(),
       'invite': invite,
     };
   }
@@ -335,6 +368,9 @@ final class Squad {
       route: route is Map && route['polyline'] is String && route['elevations'] is String
           ? (polyline: route['polyline'] as String, elevations: route['elevations'] as String)
           : null,
+      hasRoute: json['hasRoute'] != false,
+      workoutTitle: json['workoutTitle'] is String ? json['workoutTitle'] as String : null,
+      workout: json['workout'] == null ? null : SquadWorkout.fromJson(json['workout']),
     );
   }
 }

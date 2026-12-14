@@ -3,10 +3,12 @@ import { handle } from "../src/index";
 import {
   CODE_ALPHABET,
   MAX_MEMBERS,
+  MAX_SEGMENTS,
   newCode,
   SQUAD_TTL_MS,
   sanitizeRoute,
   sanitizeState,
+  sanitizeWorkout,
 } from "../src/squads";
 import type { Env } from "../src/types";
 import { env, fakeDeps } from "./helpers";
@@ -15,6 +17,14 @@ import { memoryDatabase } from "./sqlite";
 const NOW = Date.UTC(2026, 11, 13, 18);
 const PASSWORD = "Sommer-Lauf-2026";
 const base = "https://coach-ai.example.workers.dev";
+const workout = {
+  title: "Sweet Spot 3 × 10 min",
+  segments: [
+    { s: 600, a: 450, b: 750, k: "warmup", l: "Aufwärmen" },
+    { s: 600, a: 900, k: "interval", l: "Sweet Spot 1/3", c: 90 },
+    { s: 300, a: 550, k: "recovery", z: 2 },
+  ],
+};
 const route = {
   polyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@",
   elevations: "_ibE_seK",
@@ -230,6 +240,56 @@ describe("Squads", () => {
     expect((await call("/v1/squads", { body: { route }, token: anna })).status).toBe(201);
   });
 
+  it("Workout im Squad: ohne Strecke oder auf einer Strecke, Ziel-Watt im Stand", async () => {
+    const { call, person } = setup();
+    const anna = await person("anna");
+    const ben = await person("ben");
+    const created = await call("/v1/squads", { body: { workout }, token: anna });
+    expect(created.status).toBe(201);
+    const squad = created.body.squad;
+    expect(squad.title).toBe("Sweet Spot 3 × 10 min");
+    expect(squad.hasRoute).toBe(false);
+    expect(squad.length).toBe(0);
+    expect(squad.route).toBeUndefined();
+    expect(squad.workoutTitle).toBe("Sweet Spot 3 × 10 min");
+    expect(squad.workout.segments[0]).toEqual({ s: 600, a: 450, b: 750, k: "warmup", l: "Aufwärmen" });
+    expect(squad.workout.segments[1].b).toBe(900);
+    expect(squad.workout.erg).toBe(true);
+
+    const joined = await call(`/v1/squads/${squad.code}/join`, { body: {}, token: ben });
+    expect(joined.body.squad.workout.segments).toHaveLength(3);
+    const state = await call(`/v1/squads/${squad.code}/state`, {
+      method: "PUT",
+      body: { meters: 120, watts: 231, target: 240, speed: 30, elapsed: 12 },
+      token: ben,
+    });
+    expect(state.status).toBe(200);
+    const mine = state.body.members.find((m: { username: string }) => m.username === "ben");
+    expect(mine.state).toMatchObject({ watts: 231, target: 240 });
+
+    // Liste ohne Workout im Detail, mit Titel.
+    const list = await call("/v1/squads", { token: ben });
+    expect(list.body.squads[0].workout).toBeUndefined();
+    expect(list.body.squads[0].workoutTitle).toBe("Sweet Spot 3 × 10 min");
+
+    // Strecke und Workout zusammen; in der Simulation statt ERG.
+    const both = await call("/v1/squads", {
+      body: { title: "Roth", route, workout: { ...workout, erg: false } },
+      token: anna,
+    });
+    expect(both.status).toBe(201);
+    expect(both.body.squad.hasRoute).toBe(true);
+    expect(both.body.squad.route.polyline).toBe(route.polyline);
+    expect(both.body.squad.workout.erg).toBe(false);
+    expect(both.body.squad.limit).toEqual({ meters: 20_000 });
+
+    // Weder Strecke noch Workout bzw. kaputtes Workout.
+    expect((await call("/v1/squads", { body: { title: "Leer" }, token: anna })).status).toBe(400);
+    const broken = await call("/v1/squads", { body: { workout: { segments: [] } }, token: anna });
+    expect(broken.status).toBe(400);
+    expect(broken.body.code).toBe("invalid_workout");
+  });
+
   it("Seite zum Link öffnet die App mit Server und Code", async () => {
     const { call } = setup();
     const page = await call("/q/ABC234");
@@ -268,6 +328,26 @@ describe("Squads", () => {
       elapsed: 5,
       finished: false,
     });
+    expect(sanitizeState({ meters: 10, watts: 100, speed: 30, elapsed: 5, target: 5000 })).toBeNull();
+    expect(sanitizeWorkout({ segments: [{ s: 60, a: 900, k: "interval" }] })).toEqual({
+      title: "Workout",
+      erg: true,
+      segments: [{ s: 60, a: 900, b: 900, k: "interval" }],
+    });
+    expect(sanitizeWorkout({ segments: [{ s: 60, a: 900, k: "sprint" }] })).toBeNull();
+    expect(sanitizeWorkout({ segments: [{ s: 60, a: 3001, k: "interval" }] })).toBeNull();
+    expect(sanitizeWorkout({ segments: [{ s: 60, a: 900, k: "interval", z: 6 }] })).toBeNull();
+    expect(sanitizeWorkout({ segments: [{ s: 1.5, a: 900, k: "interval" }] })).toBeNull();
+    const many = Array.from({ length: MAX_SEGMENTS + 1 }, () => ({ s: 10, a: 500, k: "interval" }));
+    expect(sanitizeWorkout({ segments: many })).toBeNull();
+    expect(
+      sanitizeWorkout({
+        segments: [
+          { s: 43_200, a: 500, k: "interval" },
+          { s: 1, a: 500, k: "interval" },
+        ],
+      }),
+    ).toBeNull();
     for (let index = 0; index < 50; index++) expect(newCode()).toMatch(new RegExp(`^[${CODE_ALPHABET}]{6}$`));
   });
 });

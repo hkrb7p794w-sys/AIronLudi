@@ -117,12 +117,53 @@ void main() {
       expect(Squad.fromJson({'code': 'ABC234'}), isNull);
     });
 
+    test('Squad mit Workout: ohne Strecke, Workout im Detail, Titel in der Liste', () {
+      const workout = SquadWorkout(
+        title: 'Sweet Spot',
+        segments: [SquadSegment(seconds: 600, start: 900, end: 900, kind: WorkoutStepKind.interval)],
+      );
+      final request = Squad.createRequest(workout: workout, invite: const []);
+      expect(request['title'], 'Sweet Spot');
+      expect(request.containsKey('route'), isFalse);
+      expect(request['workout'], workout.toJson());
+
+      final squad = Squad.fromJson({
+        'code': 'ABC234',
+        'title': 'Sweet Spot',
+        'isHost': true,
+        'status': 'joined',
+        'length': 0,
+        'hasRoute': false,
+        'workoutTitle': 'Sweet Spot',
+        'members': <Object>[],
+        'workout': workout.toJson(),
+      })!;
+      expect(squad.hasRoute, isFalse);
+      expect(squad.decodeRoute(), isNull);
+      expect(squad.workout?.toTrainer(ftp: 300).segments.single.startWatts, 270);
+      expect(squad.copyWith(startsIn: () => 5).workout, isNotNull);
+      // Ältere Worker kennen `hasRoute` nicht: dann mit Strecke.
+      final old = Squad.fromJson({
+        'code': 'ABC234',
+        'title': 'Roth',
+        'status': 'joined',
+        'length': 1000,
+        'members': <Object>[],
+      })!;
+      expect(old.hasRoute, isTrue);
+      expect(old.workout, isNull);
+    });
+
     test('Stand als JSON: W/kg nur, wenn geteilt', () {
       const state = SquadRiderState(meters: 1234.56, watts: 250, speedKmh: 34.27, elapsed: 120);
       expect(state.toJson(), {'meters': 1234.6, 'watts': 250, 'speed': 34.3, 'elapsed': 120, 'finished': false});
       const shared = SquadRiderState(meters: 1, watts: 250, speedKmh: 30, elapsed: 1, wattsPerKilogram: 3.456);
       expect(shared.toJson()['wkg'], 3.5);
       expect(SquadRiderState.fromJson(shared.toJson())?.wattsPerKilogram, 3.5);
+      const aiming = SquadRiderState(meters: 1, watts: 231, speedKmh: 30, elapsed: 1, target: 240);
+      expect(aiming.toJson()['target'], 240);
+      expect(SquadRiderState.fromJson(aiming.toJson())?.target, 240);
+      expect(SquadRiderState.fromJson({...aiming.toJson(), 'target': 'viel'}), isNull);
     });
   });
 

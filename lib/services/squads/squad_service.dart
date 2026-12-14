@@ -49,14 +49,19 @@ final class SquadService {
     return listStrict(json['squads'], Squad.fromJson) ?? _unexpected();
   }
 
-  Future<Squad> create({required IndoorRoute route, required RideLimit limit, List<String> invite = const []}) async =>
-      _squad(
-        await _send(
-          'v1/squads',
-          method: 'POST',
-          body: Squad.createRequest(route: route, limit: limit, invite: invite),
-        ),
-      );
+  /// Neuer Squad mit Strecke, Workout oder beidem.
+  Future<Squad> create({
+    IndoorRoute? route,
+    RideLimit limit = (meters: null, seconds: null),
+    SquadWorkout? workout,
+    List<String> invite = const [],
+  }) async => _squad(
+    await _send(
+      'v1/squads',
+      method: 'POST',
+      body: Squad.createRequest(route: route, limit: limit, workout: workout, invite: invite),
+    ),
+  );
 
   Future<Squad> open(String code) async => _squad(await _send('v1/squads/$code', method: 'GET'));
 
