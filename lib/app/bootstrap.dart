@@ -12,6 +12,7 @@ import '../data/storage.dart';
 import '../data/users/user_storage.dart';
 import '../platform/notifications.dart';
 import '../services/providers.dart';
+import '../services/trainer/ride_voice.dart';
 import 'user_providers.dart';
 import 'user_session.dart';
 
@@ -66,6 +67,7 @@ Future<ProviderContainer> createAppContainer({
       )),
       seasonPlanDataProvider.overrideWithValue(season),
       notificationCenterProvider.overrideWithValue(notificationCenter),
+      rideVoiceProvider.overrideWithValue(SystemRideVoice()),
     ],
   );
 }

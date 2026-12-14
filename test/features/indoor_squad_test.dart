@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -436,6 +437,9 @@ void main() {
     expect(container.read(squadProvider).isRiding, isFalse);
     final listed = find.byKey(const ValueKey('quads:squad:ABC234'));
     await tester.scrollUntilVisible(listed, 200);
+    // Mitte des Bildschirms: unten liegen die Reiter darüber.
+    unawaited(Scrollable.ensureVisible(tester.element(listed), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(listed);
     await tester.pumpAndSettle();
     final leave = find.byKey(const ValueKey('quads:squad-verlassen'));

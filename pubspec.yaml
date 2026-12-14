@@ -81,6 +81,8 @@ dependencies:
   geolocator: ^14.0.1
   # Live-Puls: Pulssender per Bluetooth LE (Dienst „Heart Rate“). BSD-3, iOS per SwiftPM, Android ab API 21.
   universal_ble: ^3.4.2
+  # Ansagen in AIronQuads: Sprachausgabe des Systems (iOS AVSpeechSynthesizer, Android TextToSpeech). MIT.
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:

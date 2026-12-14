@@ -119,6 +119,26 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             RideKind.route => ride.route?.title ?? 'Strecke',
           }),
           actions: [
+            // Während der Fahrt schnell stumm schalten: Ansagen → Töne → aus → Ansagen.
+            if (riding)
+              IconButton(
+                key: const ValueKey('quads:ansagen-wechseln'),
+                tooltip: switch (ride.cues) {
+                  RideCueMode.voice => 'Ansagen an – tippen für nur Töne',
+                  RideCueMode.tones => 'Nur Töne – tippen für stumm',
+                  RideCueMode.off => 'Stumm – tippen für Ansagen',
+                },
+                icon: Icon(switch (ride.cues) {
+                  RideCueMode.voice => Icons.record_voice_over_outlined,
+                  RideCueMode.tones => Icons.notifications_active_outlined,
+                  RideCueMode.off => Icons.volume_off_outlined,
+                }),
+                onPressed: () => ride.setCues(switch (ride.cues) {
+                  RideCueMode.voice => RideCueMode.tones,
+                  RideCueMode.tones => RideCueMode.off,
+                  RideCueMode.off => RideCueMode.voice,
+                }),
+              ),
             IconButton(
               tooltip: 'Geräte',
               icon: const Icon(Icons.settings_bluetooth),
@@ -283,6 +303,24 @@ class _StartView extends ConsumerWidget {
               secondary: const Icon(Icons.pause_circle_outline),
               title: const Text('Automatische Pause'),
               subtitle: const Text('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.record_voice_over_outlined),
+              title: const Text('Ansagen und Töne'),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: LiquidSpacing.s),
+                child: SegmentedButton<RideCueMode>(
+                  key: const ValueKey('quads:ansagen'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: RideCueMode.off, label: Text('Aus')),
+                    ButtonSegment(value: RideCueMode.tones, label: Text('Töne')),
+                    ButtonSegment(value: RideCueMode.voice, label: Text('Ansagen')),
+                  ],
+                  selected: {ride.cues},
+                  onSelectionChanged: (value) => ride.setCues(value.single),
+                ),
+              ),
             ),
           ],
         ),

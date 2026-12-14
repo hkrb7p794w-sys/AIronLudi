@@ -44,6 +44,9 @@ class IndoorRideController extends ChangeNotifier {
     this.onRecords,
     this._autoPause = false,
     this.onAutoPauseChanged,
+    this._cues = RideCueMode.voice,
+    this.onCuesChanged,
+    this.onCue,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
   }) : _chosenShifting = shifting,
@@ -68,6 +71,10 @@ class IndoorRideController extends ChangeNotifier {
   final RideRecords Function()? records;
   final void Function(RideRecords records)? onRecords;
   final void Function(bool on)? onAutoPauseChanged;
+  final void Function(RideCueMode mode)? onCuesChanged;
+
+  /// Gibt eine Ansage aus ([RideVoice]); was davon kommt, entscheidet [cues].
+  final void Function(RideCue cue)? onCue;
   final Duration tick;
   final DateTime Function() _clock;
 
@@ -124,6 +131,8 @@ class IndoorRideController extends ChangeNotifier {
   bool _autoPause;
   bool _autoPaused = false;
   int _idleSeconds = 0;
+  RideCueMode _cues;
+  final _cueTracker = RideCueTracker();
 
   /// Beginn des laufenden Abschnitts ohne Pause und Index seines ersten Messwerts: jeder Messwert bekommt die Uhrzeit
   /// am Ende seiner Sekunde (gleichmäßig, auch wenn der Takt etwas schwankt).
@@ -347,6 +356,8 @@ class IndoorRideController extends ChangeNotifier {
     _timer = Timer.periodic(tick, (_) => _onTick());
     // Mit automatischer Pause läuft die Zeit erst mit dem ersten Tritt; bis dahin tritt es sich leicht an.
     _waitForPedaling();
+    _cueTracker.reset();
+    if (_workout case final workout?) RideCues.workout(workout, 0).forEach(_say);
     notifyListeners();
   }
 
@@ -367,6 +378,35 @@ class IndoorRideController extends ChangeNotifier {
     _timer = Timer.periodic(tick, (_) => _onTick());
     _waitForPedaling();
     notifyListeners();
+  }
+
+  /// Ansagen und Töne während der Fahrt (Auftrag vom 14.12.2026).
+  RideCueMode get cues => _cues;
+
+  void setCues(RideCueMode mode) {
+    if (mode == _cues) return;
+    _cues = mode;
+    onCuesChanged?.call(mode);
+    notifyListeners();
+  }
+
+  /// Stand ansagen (Controller-Taste „Ansage wiederholen“); auf ausdrücklichen Wunsch auch ohne Ansagen.
+  void announce() {
+    if (_phase == RidePhase.ready) return;
+    final route = _route;
+    final position = this.position;
+    final speech = RideCues.summary(
+      position: position,
+      offset: _ergOffset,
+      watts: position == null ? recentPower(seconds: 3) : null,
+      remainingMeters:
+          remainingMeters ?? (route != null && !route.isLoop ? math.max(0.0, route.length - _distance) : null),
+    );
+    onCue?.call(RideCue(speech: speech));
+  }
+
+  void _say(RideCue cue) {
+    if (RideCues.allowed(cue, _cues) case final allowed?) onCue?.call(allowed);
   }
 
   /// Automatische Pause ein- oder ausschalten; aus geht es sofort weiter.
@@ -563,6 +603,8 @@ class IndoorRideController extends ChangeNotifier {
       case ControllerAction.fuelTaken:
         // Das Abhaken samt Ernährungstagebuch übernimmt die Karte der Verpflegung.
         if (fuelDue case final due?) _fuelRequests.add(due);
+      case ControllerAction.announce:
+        announce();
     }
   }
 
@@ -630,6 +672,16 @@ class IndoorRideController extends ChangeNotifier {
       }
     }
     _followPulse(heartRate);
+    final due = fuelDue;
+    _cueTracker
+        .second(
+          workout: _workout,
+          elapsed: _elapsed,
+          offset: _ergOffset,
+          fuel: due == null ? null : (index: due, step: _fuel!.intra[due]),
+          climb: climbAhead,
+        )
+        .forEach(_say);
     final done =
         (_workout != null && _elapsed >= _workout!.totalSeconds) ||
         (_route?.at(_distance).finished ?? false) ||
@@ -637,6 +689,10 @@ class IndoorRideController extends ChangeNotifier {
         (_limit.meters != null && _distance >= _limit.meters!);
     if (done) {
       _goalReached = true;
+      // Das Ende einer Einheit sagt `RideCues.workout` an.
+      if (_workout == null || _elapsed < _workout!.totalSeconds) {
+        _say(const RideCue(tone: CueTone.done, speech: 'Ziel erreicht. Locker ausrollen.'));
+      }
       finish();
       return;
     }

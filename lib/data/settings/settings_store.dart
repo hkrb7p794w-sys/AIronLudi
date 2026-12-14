@@ -156,6 +156,9 @@ abstract final class SettingsKeys {
   /// Belegung der Controller-Tasten (`ControllerMapping`, nur Abweichungen von der Vorgabe).
   static const trainerButtons = 'trainer.buttons';
 
+  /// Ansagen und Töne während der Fahrt (`RideCueMode.name`; fehlt = Ansagen).
+  static const trainerCues = 'trainer.cues';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';
