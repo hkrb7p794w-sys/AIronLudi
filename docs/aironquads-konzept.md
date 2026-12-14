@@ -33,6 +33,12 @@ gleich den letzten Befehl (Widerstand der Fahrt), und meldet sich die Zwift-Scha
 sie. Übernimmt eine andere App die Steuerung oder startet der Trainer neu (FTMS-Status bzw. Antwort „Control not
 permitted“), fordert die App sie neu an und wiederholt den letzten Befehl, höchstens alle 5 s.
 
+Kalibrieren (Phase S10): Unter „Geräte“ steht „Kalibrieren (Spin-Down)“, wenn der Trainer die FTMS-Fähigkeit meldet
+(Bit 15 der Zielwerte, Befehl `0x13`, Ablauf über den Status `0x14`): auf Tempo in den Bereich des Trainers treten,
+erst auf seine Meldung hin aufhören, auslaufen lassen, Ergebnis mit Auslaufzeit. Nicht während einer Fahrt; Abbrechen
+sendet „Start or Resume“. Ohne die Fähigkeit steht dort der Weg über die App des Herstellers – beim D100 OneLap FIT,
+vor der ersten Fahrt, etwa alle zwei Wochen und nach einem Transport (Entscheidung vom 14.12.2026).
+
 ## Schaltung
 
 Drei Arten (`ShiftingMode`), ohne Wahl automatisch:
@@ -77,6 +83,7 @@ wie bei „Pause“.
 | S7 | Durchsicht: automatische Pause, Wiederverbinden ohne Aufgeben, Steuerung zurückholen, „Im Trainer“ ohne Schaltung, „Automatisch“ wählbar, Squad ersetzt keine laufende Fahrt | erledigt |
 | S8 | Rennplan: Zielintensität, Watt je Abschnitt und Anstieg, Radzeit, Verpflegung danach; Plan-Watt als Ziel oder im ERG | erledigt |
 | S9 | Zwift-Workouts (`.zwo`) importieren: Knopf unter „Eigene Workouts“ und Datei von außen | erledigt |
+| S10 | Kalibrieren: Spin-Down über FTMS, wenn der Trainer es anbietet, sonst Hinweis auf die App des Herstellers (D100: OneLap FIT) | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 

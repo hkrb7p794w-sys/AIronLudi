@@ -3634,3 +3634,25 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   MIME-Typ; dort geht „Teilen › AIronLudi“ (der Filter nimmt schon `application/octet-stream` und XML an) oder der
   Knopf. `ZwoReader` statt `ZwiftWorkout`, weil es diesen Namen in der Saisonplanung schon gibt.
 
+## 2026-12-14 – AIronQuads: Kalibrieren (Spin-Down)
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 8 der Vorschläge): prüfen, ob eine Kalibrierung per Spin-Down geht und
+  sinnvoll ist.
+- **Sinnvoll, ja:** Ein Rollentrainer schätzt die Watt aus Tempo und Widerstand. Wie leicht sich das Schwungrad
+  dreht, ändert sich mit Temperatur, Riemen und Lagern; die Kalibrierung misst die Auslaufzeit und gleicht das aus.
+  Decathlon schreibt zum Van Rysel D100 (gebaut von Magene, T110), er müsse regelmäßig kalibriert werden: vor der
+  ersten Fahrt und dann etwa alle zwei Wochen, Magene rät zusätzlich nach einem Transport. Im Test lagen die Watt
+  danach eng an einem Leistungsmesser.
+- **Geht es aus AIronLudi?** FTMS (Version 1.0.1, Abschnitt 4.16.2.20 und Anhang 3) hat dafür einen eigenen
+  Befehl („Spin Down Control“, `0x13`): Der Trainer nennt einen Tempobereich, man tritt bis dahin, hört auf seine
+  Meldung „Stop Pedaling“ hin auf und lässt auslaufen; am Ende meldet er Erfolg (mit Auslaufzeit) oder Fehler. Ob
+  ein Trainer das kann, steht in seinen Fähigkeiten (Bit 15 der Zielwerte). Für den D100 nennt Decathlon dafür nur
+  die App OneLap FIT; dass er den Befehl über FTMS annimmt, belegt keine Quelle.
+- **Daher beides:** Meldet der Trainer die Fähigkeit, gibt es unter „Geräte“ den Punkt „Kalibrieren (Spin-Down)“ mit
+  Tempo gegen den Zielbereich, „Aufhören zu treten“ erst auf die Meldung des Trainers (nicht schon beim Erreichen
+  des Tempos, wie die Spezifikation vorgibt), Ergebnis und Abbrechen. Sonst steht dort, dass es in der App des
+  Herstellers geht – beim D100 OneLap FIT – und dass AIronQuads dafür verlassen werden muss, damit AIronLudi den
+  Trainer freigibt. Nicht während einer Fahrt; nach zwei Minuten ohne Ausgang gilt der Versuch als gescheitert.
+  Abbrechen sendet „Start or Resume“, das laut Spezifikation einen laufenden Ablauf beendet.
+- **Bittet der Trainer selbst** um eine Kalibrierung (Status „Spin Down Requested“, für Trainer freiwillig), sagt die
+  Zeile das; die App startet sie nie von sich aus.

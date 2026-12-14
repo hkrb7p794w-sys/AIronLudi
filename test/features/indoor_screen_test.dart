@@ -393,6 +393,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zwift Click (links)'), findsNothing);
     expect(find.text('Zwift Click'), findsOneWidget);
-    expect(find.text('Vergessen'), findsNWidgets(2), reason: 'Trainer und der eine Controller');
+    expect(
+      find.text('Vergessen', skipOffstage: false),
+      findsNWidgets(2),
+      reason: 'Trainer und der eine Controller (der Trainer liegt nach dem Scrollen oben außerhalb)',
+    );
   });
 }

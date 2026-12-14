@@ -305,4 +305,89 @@ void main() {
     expect(rolle.problem, TrainerProblem.unsupported);
     rolle.dispose();
   });
+
+  group('Kalibrieren per Spin-Down (Entscheidung vom 14.12.2026)', () {
+    /// Fähigkeiten mit Bit 15 der Zielwerte („Spin Down Control Supported“).
+    const withSpinDown = [0x02, 0x40, 0x00, 0x00, 0x08, 0xa0, 0x00, 0x00];
+
+    test('Ablauf: Befehl, Tempobereich, Aufhören auf Meldung, Erfolg', () async {
+      transport
+        ..services['T1'] = {Ftms.service}
+        ..features['T1'] = withSpinDown;
+      final rolle = devices();
+      await rolle.pair(d100);
+      expect(rolle.canSpinDown, isTrue);
+      final link = transport.links['T1']!..writes.clear();
+
+      await rolle.startSpinDown();
+      expect(link.written(Ftms.controlPoint), [Ftms.requestControl(), Ftms.spinDown()]);
+      expect(rolle.spinDown?.phase, SpinDownPhase.starting);
+      // Ein zweiter Start während des Ablaufs sendet nichts.
+      await rolle.startSpinDown();
+      expect(link.written(Ftms.controlPoint), hasLength(2));
+
+      link.emit(Ftms.controlPoint, [0x80, 0x00, 0x01]);
+      link.emit(Ftms.controlPoint, [0x80, 0x13, 0x01, 0xc4, 0x09, 0x8c, 0x0a]);
+      expect(rolle.spinDown?.phase, SpinDownPhase.speedUp);
+      expect(rolle.spinDown?.targetHighKmh, 27);
+      link.ride(watts: 250, cadence: 95, speedKmh: 26);
+      expect(rolle.speedKmh, 26);
+      expect(rolle.spinDown?.pace(rolle.speedKmh), SpinDownPace.hold);
+
+      link.emit(Ftms.status, [0x14, 0x04]);
+      expect(rolle.spinDown?.phase, SpinDownPhase.coast);
+      link.emit(Ftms.status, [0x14, 0x02, 0x10, 0x27]);
+      expect(rolle.spinDown?.phase, SpinDownPhase.success);
+      expect(rolle.spinDown?.spinDownTime, const Duration(seconds: 10));
+      expect(link.written(Ftms.controlPoint), hasLength(2), reason: 'Erfolg ist kein Verlust der Steuerung');
+      rolle.dispose();
+    });
+
+    test('Abbrechen, keine Antwort, Verbindung weg, Bitte des Trainers', () async {
+      transport
+        ..services['T1'] = {Ftms.service}
+        ..features['T1'] = withSpinDown;
+      final rolle = TrainerDevices(
+        transport: transport,
+        store: store,
+        clock: () => now,
+        retryDelays: const [],
+        spinDownTimeout: const Duration(milliseconds: 10),
+      );
+      await rolle.pair(d100);
+      final link = transport.links['T1']!;
+
+      link.emit(Ftms.status, [0x14, 0x01]);
+      expect(rolle.spinDownRequested, isTrue);
+      await rolle.startSpinDown();
+      expect(rolle.spinDownRequested, isFalse);
+      link.writes.clear();
+      await rolle.cancelSpinDown();
+      expect(rolle.spinDown, isNull);
+      expect(link.written(Ftms.controlPoint), [Ftms.startOrResume()]);
+
+      await rolle.startSpinDown();
+      await settle();
+      expect(rolle.spinDown?.failure, SpinDownFailure.timeout);
+
+      await rolle.startSpinDown();
+      expect(rolle.spinDown?.phase, SpinDownPhase.starting);
+      link.drop();
+      await settle(1);
+      expect(rolle.spinDown?.failure, SpinDownFailure.disconnected);
+      rolle.dispose();
+    });
+
+    test('Ohne die Fähigkeit: nichts senden', () async {
+      transport.services['T1'] = {Ftms.service};
+      final rolle = devices();
+      await rolle.pair(d100);
+      expect(rolle.canSpinDown, isFalse);
+      final link = transport.links['T1']!..writes.clear();
+      await rolle.startSpinDown();
+      expect(link.written(Ftms.controlPoint), isEmpty);
+      expect(rolle.spinDown, isNull);
+      rolle.dispose();
+    });
+  });
 }

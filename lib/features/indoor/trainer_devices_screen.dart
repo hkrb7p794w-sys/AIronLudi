@@ -8,6 +8,9 @@ import '../../services/trainer/trainer_transport.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
+import 'trainer_calibration_views.dart';
 
 /// Texte zu den Gründen, warum Trainer oder Controller nicht verbunden sind.
 extension TrainerProblemText on TrainerProblem {
@@ -64,6 +67,13 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     super.dispose();
   }
 
+  /// Eine Fahrt läuft (auch pausiert): dann nicht kalibrieren.
+  bool get _riding {
+    if (!ref.read(indoorRideProvider.exists)) return false;
+    final phase = ref.read(indoorRideProvider).phase;
+    return phase == RidePhase.riding || phase == RidePhase.paused;
+  }
+
   void _retry() => _devices.pairedTrainer != null && _devices.trainerState == TrainerLinkState.disconnected
       ? _devices.connectPaired()
       : _devices.scan();
@@ -112,6 +122,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onConnect: devices.connectPaired,
             onDisconnect: devices.disconnect,
           ),
+          TrainerCalibrationSection(devices: devices, riding: _riding),
           _PairedSection(
             header: 'Controller',
             symbol: Icons.gamepad_outlined,
