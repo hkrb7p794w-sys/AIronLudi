@@ -150,6 +150,9 @@ abstract final class SettingsKeys {
   /// Verpflegung zur Fahrt planen (Schalter in der Vorschau einer Strecke, zuletzt gewählt).
   static const trainerFuel = 'trainer.fuel';
 
+  /// Automatische Pause in AIronQuads (fehlt = an).
+  static const trainerAutoPause = 'trainer.autoPause';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

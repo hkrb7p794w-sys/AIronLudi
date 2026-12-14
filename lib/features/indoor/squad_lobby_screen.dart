@@ -67,9 +67,10 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
   void _ride() {
     final squad = _squad.squad;
     final route = _squad.route;
-    if (_started || squad == null || route == null) return;
-    _started = true;
     final ride = ref.read(indoorRideProvider);
+    // Eine laufende Fahrt (z. B. Link während der Fahrt geöffnet) wird nie ersetzt: Sie wäre ohne Auswertung weg.
+    if (_started || squad == null || route == null || _busy(ride.phase)) return;
+    _started = true;
     final options = widget.options;
     ride.start(
       kind: RideKind.route,
@@ -96,6 +97,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     });
     Navigator.of(context).pop();
   }
+
+  static bool _busy(RidePhase phase) => phase == RidePhase.riding || phase == RidePhase.paused;
 
   Future<void> _leave() async {
     final squad = _squad.squad;
@@ -138,6 +141,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     final current = squad.squad;
     final ready =
         ref.watch(trainerDevicesProvider.select((devices) => devices.trainerState)) == TrainerLinkState.connected;
+    final phase = ref.watch(indoorRideProvider.select((ride) => ride.phase));
+    final riding = _busy(phase);
     if (current == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Squad')),
@@ -147,8 +152,15 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     final route = squad.route;
     final countdown = squad.countdown;
     final joined = current.status == SquadStatus.joined;
-    // Gemeinsamer Start: Wer bereit ist, fährt bei null von selbst los (nicht, wer viel später dazukommt).
-    if (joined && ready && countdown != null && countdown <= 0 && countdown > -5 && !_started) {
+    // Gemeinsamer Start: Wer bereit ist, fährt bei null von selbst los (nicht, wer viel später dazukommt, und nicht über
+    // eine Fahrt hinweg, die noch läuft oder deren Auswertung offen ist).
+    if (joined &&
+        ready &&
+        phase == RidePhase.ready &&
+        countdown != null &&
+        countdown <= 0 &&
+        countdown > -5 &&
+        !_started) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _ride();
       });
@@ -227,7 +239,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
           FormSection(
             footer: 'Mit den Watt verrät W/kg ungefähr dein Gewicht. Puls und Gewicht gehen nie an den Squad.',
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 key: const ValueKey('quads:squad-wkg'),
                 value: squad.shareWkg,
                 onChanged: squad.setShareWkg,
@@ -282,13 +294,16 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   if (countdown == null || countdown <= 0)
                     OutlinedButton.icon(
                       key: const ValueKey('quads:squad-losfahren'),
-                      onPressed: ready && route != null ? _ride : null,
+                      onPressed: ready && !riding && route != null ? _ride : null,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(countdown == null ? 'Schon losfahren' : 'Losfahren'),
                     ),
-                  if (!ready)
+                  if (riding || !ready)
                     Text(
-                      'Verbinde zuerst den Trainer.',
+                      riding
+                          ? 'Du fährst gerade. Beende die Fahrt, dann fährst du hier mit.'
+                          : 'Verbinde zuerst den Trainer.',
+                      key: const ValueKey('quads:squad-hinweis'),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                       textAlign: TextAlign.center,
                     ),

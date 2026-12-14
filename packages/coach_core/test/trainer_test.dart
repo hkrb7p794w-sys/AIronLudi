@@ -55,6 +55,15 @@ void main() {
       expect(FtmsResponse.parse([0x80, 0x05, 0x01])!.result, FtmsResult.success);
       expect(FtmsResponse.parse([0x80, 0x11, 0x02])!.result, FtmsResult.notSupported);
       expect(FtmsResponse.parse([0x12]), isNull);
+      expect(FtmsResponse.parse([0x80, 0x05, 0x05])!.result, FtmsResult.controlNotPermitted);
+    });
+
+    test('Status: nach Reset oder verlorener Steuerung neu anfordern (14.12.2026)', () {
+      expect(FtmsStatus.needsControl([0xff]), isTrue);
+      expect(FtmsStatus.needsControl([0x01]), isTrue);
+      expect(FtmsStatus.needsControl([0x04]), isFalse, reason: 'Start durch den Fahrer');
+      expect(FtmsStatus.needsControl([0x12, 0x5a, 0x00]), isFalse, reason: 'neue Steigung');
+      expect(FtmsStatus.needsControl(const []), isFalse);
     });
   });
 
@@ -347,6 +356,22 @@ void main() {
       done.status = SlotStatus.planned;
       expect(IndoorPlan.options(seasonMode: false, today: monday, ftp: 250), isEmpty);
       expect(IndoorPlan.options(seasonMode: true, today: monday, ftp: 250, plan: plan), isEmpty);
+    });
+  });
+
+  group('Automatische Pause (14.12.2026)', () {
+    test('Treten erkennt Leistung oder Trittfrequenz, nicht das Auslaufen des Schwungrads', () {
+      expect(AutoPause.pedaling(power: 120, cadence: null), isTrue);
+      expect(AutoPause.pedaling(power: null, cadence: 45), isTrue);
+      expect(AutoPause.pedaling(power: 4, cadence: 2), isFalse);
+      expect(AutoPause.pedaling(), isFalse, reason: 'ohne Messwerte (Trainer weg)');
+    });
+
+    test('Auf Strecken erst im Stand, in einer Einheit sofort', () {
+      expect(AutoPause.idle(power: 0, cadence: 0, speed: 9, workoutClock: false), isFalse, reason: 'rollt noch');
+      expect(AutoPause.idle(power: 0, cadence: 0, speed: 0.5, workoutClock: false), isTrue);
+      expect(AutoPause.idle(power: 0, cadence: 0, speed: 9, workoutClock: true), isTrue);
+      expect(AutoPause.idle(power: 180, cadence: 85, speed: 0, workoutClock: true), isFalse);
     });
   });
 

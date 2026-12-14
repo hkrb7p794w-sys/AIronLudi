@@ -26,6 +26,13 @@ Konto, etwa einmal am Tag). Firmware des Click nicht aktualisieren (Hinweis der 
 Controller sind gleichzeitig gekoppelt und verbunden (beide Hälften; Einstellungen `bluetooth.controller` und
 `bluetooth.controller2`), jeder mit eigenem Tastenstand; ein dritter ersetzt den der gleichen Art bzw. Seite.
 
+Verbindung (14.12.2026): Bricht eine Verbindung ab, versucht es die App nach 2, 5 und 10 s und danach alle 10 s, solange
+AIronQuads offen ist – der Click v2 schläft nach einer Weile ein und ist nach dem nächsten Tastendruck wieder da. Fehlt
+der Trainer länger, steht „Gerät nicht erreichbar“ da, die Versuche laufen weiter. Kommt der Trainer zurück, bekommt er
+gleich den letzten Befehl (Widerstand der Fahrt), und meldet sich die Zwift-Schaltung erst später, geht der Gang dann an
+sie. Übernimmt eine andere App die Steuerung oder startet der Trainer neu (FTMS-Status bzw. Antwort „Control not
+permitted“), fordert die App sie neu an und wiederholt den letzten Befehl, höchstens alle 5 s.
+
 ## Schaltung
 
 Drei Arten (`ShiftingMode`), ohne Wahl automatisch:
@@ -36,7 +43,19 @@ Drei Arten (`ShiftingMode`), ohne Wahl automatisch:
    nötige Leistung und gibt sie im ERG vor (geglättet).
 3. **Über die Steigung:** Jeder Gang verändert die Steigung um 0,5 %.
 
-Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
+Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W. Ist „Im Trainer“ gewählt, die Zwift-Schaltung
+antwortet aber nicht, rechnet die App („Berechnet“) und sagt es – sonst bliebe der Gang ohne Wirkung. „Automatisch“
+steht in der Auswahl an erster Stelle.
+
+## Automatische Pause
+
+An, solange nicht ausgeschaltet (Schalter auf der Startseite, `trainer.autoPause`; `AutoPause` in `coach_core`). Die
+Zeit läuft ab dem ersten Tritt (Leistung ab 10 W oder Trittfrequenz ab 10 U/min); bis dahin tritt es sich leicht an.
+Hört der Fahrer auf zu treten, rollt das virtuelle Rad aus (bergab weiter) und hält im Stand nach 3 s an; in einer
+Einheit ohne Strecke ist die Uhr die der Einheit, dort genügen 3 s ohne Treten. Während der Pause laufen weder Zeit
+noch Strecke noch Verpflegung, der Trainer lässt los; mit dem nächsten Tritt geht es mit dem richtigen Widerstand
+weiter. Nicht im FTP-Test (er endet, wenn die Trittfrequenz einbricht). In der Aufzeichnung ist die Pause eine Lücke
+wie bei „Pause“.
 
 ## Teilphasen
 
@@ -55,6 +74,7 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 | S4 | Fuel Planner: Verpflegungsplan zur Fahrt, Hinweise während der Fahrt, Abhaken ins Ernährungstagebuch | erledigt |
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | erledigt |
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | erledigt |
+| S7 | Durchsicht: automatische Pause, Wiederverbinden ohne Aufgeben, Steuerung zurückholen, „Im Trainer“ ohne Schaltung, „Automatisch“ wählbar, Squad ersetzt keine laufende Fahrt | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -223,7 +243,9 @@ sind nicht nötig.
 - **Wartebereich:** Karte der Strecke, Code, Mitglieder mit Status (hat den Squad erstellt, eingeladen, dabei),
   Schalter „W/kg zeigen“ (aus; je Benutzer gespeichert in `coach.squadShareWkg`). Wer erstellt hat, startet
   „Gemeinsam starten (in 10 s)“: Alle Bereiten fahren nach dem Countdown gleichzeitig los. „Schon losfahren“ geht
-  jederzeit; wer später dazukommt, fährt einfach los.
+  jederzeit; wer später dazukommt, fährt einfach los. Eine Fahrt, die noch läuft (etwa wenn der Link während der Fahrt
+  kommt), ersetzt der Squad nie: „Losfahren“ ist dann gesperrt mit Hinweis, und von selbst startet er nur, wenn keine
+  Fahrt und keine offene Auswertung da ist.
 - **Während der Fahrt:** Alle zwei Sekunden geht der eigene Stand an den Worker (Meter auf der Strecke, Watt, km/h,
   Zeit, im Ziel; W/kg nur mit Schalter), zurück kommen die Stände der anderen. Freunde erscheinen als farbige Punkte
   mit Anfangsbuchstaben auf der Karte und als Linie im Höhenprofil (für Bildschirmleser „Mia bei 1,2 km“). Die Liste
