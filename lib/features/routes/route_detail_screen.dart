@@ -27,7 +27,7 @@ class RouteDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
-  /// Route wird gerade für AIronSquads gespeichert.
+  /// Route wird gerade für AIronQuads gespeichert.
   bool _toTrainerBusy = false;
 
   final _map = MapController();
@@ -176,7 +176,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
           if (route.discipline.isBike)
             FormSection(
               footer:
-                  'Speichert die Route unter AIronSquads › Strecke fahren: Der Smart-Trainer stellt die Steigung aus dem '
+                  'Speichert die Route unter AIronQuads › Strecke fahren: Der Smart-Trainer stellt die Steigung aus dem '
                   'Höhenprofil ein, dazu Wind und Schaltung wie draußen.',
               children: [
                 ListTile(
@@ -185,7 +185,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   leading: _toTrainerBusy
                       ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.directions_bike),
-                  title: const Text('In AIronSquads fahren'),
+                  title: const Text('In AIronQuads fahren'),
                   onTap: () => unawaited(_toTrainer(route)),
                 ),
               ],
@@ -224,7 +224,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     );
   }
 
-  /// Route als Strecke in AIronSquads speichern; fehlen Höhen, kommen sie aus dem Geländemodell.
+  /// Route als Strecke in AIronQuads speichern; fehlen Höhen, kommen sie aus dem Geländemodell.
   Future<void> _toTrainer(PlannedRoute route) async {
     final messenger = ScaffoldMessenger.of(context);
     final store = ref.read(indoorRouteStoreProvider);
@@ -232,18 +232,18 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     String message;
     try {
       var saved = await store.importPoints(route.points, title: route.name);
-      message = '„${saved.title}“ liegt jetzt unter AIronSquads › Strecke fahren.';
+      message = '„${saved.title}“ liegt jetzt unter AIronQuads › Strecke fahren.';
       if (saved.heights == RouteHeights.none) {
         try {
           saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
         } on Object {
           message =
-              '„${saved.title}“ liegt unter AIronSquads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
+              '„${saved.title}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
               'später laden.';
         }
       }
     } on Object {
-      message = 'Die Route ließ sich nicht für AIronSquads speichern. Versuche es erneut.';
+      message = 'Die Route ließ sich nicht für AIronQuads speichern. Versuche es erneut.';
     }
     if (mounted) setState(() => _toTrainerBusy = false);
     messenger

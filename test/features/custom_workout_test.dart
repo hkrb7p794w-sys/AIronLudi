@@ -130,15 +130,15 @@ void main() {
     expect(find.text('Sweet Spot 3 × 10 min'), findsOneWidget);
     await _guidelines(tester);
 
-    await tester.tap(find.byKey(const ValueKey('squads:vorlage:vorlage-sweetspot')));
+    await tester.tap(find.byKey(const ValueKey('quads:vorlage:vorlage-sweetspot')));
     await tester.pumpAndSettle();
     expect(find.text('Neues Workout'), findsOneWidget);
     expect(find.text('1:05 h · Ø 72 % FTP · 8 Abschnitte'), findsOneWidget);
     expect(find.text('Watt mit deiner FTP von 200 W.'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('squads:workout-titel')), 'Mein Sweet Spot');
+    await tester.enterText(find.byKey(const ValueKey('quads:workout-titel')), 'Mein Sweet Spot');
 
     // Intervall: eine Minute länger, Ziel in Watt statt % FTP.
-    await tester.tap(find.byKey(const ValueKey('squads:abschnitt:1:0')));
+    await tester.tap(find.byKey(const ValueKey('quads:abschnitt:1:0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Dauer erhöhen'));
     await tester.pump();
@@ -147,21 +147,21 @@ void main() {
     await tester.pump();
     expect(find.text('180 W'), findsOneWidget);
     await _guidelines(tester);
-    await tester.tap(find.byKey(const ValueKey('squads:abschnitt-uebernehmen')));
+    await tester.tap(find.byKey(const ValueKey('quads:abschnitt-uebernehmen')));
     await tester.pumpAndSettle();
     expect(find.text('Intervall · 11:00'), findsOneWidget);
     expect(find.text('180 W'), findsOneWidget);
     expect(find.text('1:08 h · Ø 73 % FTP · 8 Abschnitte'), findsOneWidget);
 
     // Eine Erholung weniger: Durchgänge 3 → 2.
-    final repeat = find.byKey(const ValueKey('squads:wiederholung:1'));
+    final repeat = find.byKey(const ValueKey('quads:wiederholung:1'));
     await tester.scrollUntilVisible(repeat, 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.descendant(of: repeat, matching: find.byTooltip('Durchgänge verringern')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: repeat, matching: find.text('2 ×')), findsOneWidget);
     await _guidelines(tester);
 
-    await tester.tap(find.byKey(const ValueKey('squads:workout-sichern')));
+    await tester.tap(find.byKey(const ValueKey('quads:workout-sichern')));
     await tester.pumpAndSettle();
     expect(find.text('Mein Sweet Spot'), findsOneWidget);
     final stored = CustomWorkout.listFromJson(container.read(settingsStoreProvider).json(SettingsKeys.trainerWorkouts));
@@ -179,7 +179,7 @@ void main() {
     expect(ride.workout!.title, 'Mein Sweet Spot');
     expect(ride.isErg, isTrue);
     expect(find.text('Aufwärmen'), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:workout-ziel'))).data, 'Ziel 100 W · 50–75 % FTP');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('quads:workout-ziel'))).data, 'Ziel 100 W · 50–75 % FTP');
     transport.links['T1']!.ride(watts: 100, cadence: 90);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('jetzt 100 W'), findsOneWidget);
@@ -197,13 +197,13 @@ void main() {
     await store.import(_flat('Lang', 91), fileName: 'lang.gpx');
 
     Future<void> chooseWorkout({required bool erg}) async {
-      await tester.tap(find.byKey(const ValueKey('squads:strecken')));
+      await tester.tap(find.byKey(const ValueKey('quads:strecken')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lang'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:strecke-workout')), 200);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:strecke-workout')), 200);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('squads:strecke-workout')));
+      await tester.tap(find.byKey(const ValueKey('quads:strecke-workout')));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byWidgetPredicate((widget) => widget is CheckedPopupMenuItem && (widget.child as Text?)?.data == 'Kurz'),
@@ -217,8 +217,8 @@ void main() {
         expect(find.textContaining('ERG: Der Trainer hält die Watt des Workouts'), findsOneWidget);
       }
       await _guidelines(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:losfahren')), 200);
-      await tester.tap(find.byKey(const ValueKey('squads:losfahren')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+      await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
       await tester.pumpAndSettle();
     }
 
@@ -238,10 +238,10 @@ void main() {
     expect(ride.gear, gear + 1, reason: 'in der Simulation wird geschaltet');
     ride.finish();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:fertig')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:fertig')), 200);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:fertig')));
+    await tester.tap(find.byKey(const ValueKey('quads:fertig')));
     await tester.pumpAndSettle();
 
     // ERG: der Trainer hält 200 W, die Strecke bestimmt das Tempo.

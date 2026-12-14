@@ -130,7 +130,7 @@ void main() {
     final container = await open(tester);
     expect(files.takes, greaterThanOrEqualTo(1), reason: 'beim Start nachsehen');
     final course = RaceCourses.all.firstWhere((course) => course.download == null);
-    // In AIronSquads › Strecken das Rennen gewählt; die Seite des Veranstalters ist offen.
+    // In AIronQuads › Strecken das Rennen gewählt; die Seite des Veranstalters ist offen.
     container.read(pendingRaceCourseProvider.notifier).set(course);
 
     final file = copy('bike-course.gpx', _gpx('Bike Course', 30));
@@ -145,7 +145,7 @@ void main() {
     expect(container.read(pendingRaceCourseProvider), isNull);
     expect(Directory(p.dirname(file.path)).existsSync(), isFalse);
 
-    // Vorschau der neuen Strecke über AIronSquads; zurück landet man in AIronSquads.
+    // Vorschau der neuen Strecke über AIronQuads; zurück landet man in AIronQuads.
     expect(find.byType(IndoorRouteDetailScreen), findsOneWidget);
     expect(find.text(saved.title), findsWidgets);
     Navigator.of(tester.element(find.byType(IndoorRouteDetailScreen))).pop();
@@ -184,7 +184,7 @@ void main() {
     Navigator.of(tester.element(find.byType(LiquidTabBar)))
         .push(MaterialPageRoute<void>(builder: (_) => const IndoorScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:frei')));
+    await tester.tap(find.byKey(const ValueKey('quads:frei')));
     await tester.pump();
     expect(container.read(indoorRideProvider).phase, RidePhase.riding);
 

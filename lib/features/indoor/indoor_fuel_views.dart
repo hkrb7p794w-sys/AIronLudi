@@ -80,11 +80,11 @@ class IndoorRouteFuelSection extends ConsumerWidget {
     return FormSection(
       header: 'Verpflegung',
       footer: enabled
-          ? 'Während der Fahrt erinnert AIronSquads an jede Einnahme. Abgehakt steht sie im Ernährungstagebuch.'
+          ? 'Während der Fahrt erinnert AIronQuads an jede Einnahme. Abgehakt steht sie im Ernährungstagebuch.'
           : null,
       children: [
         SwitchListTile(
-          key: const ValueKey('squads:verpflegung'),
+          key: const ValueKey('quads:verpflegung'),
           value: enabled,
           onChanged: onEnabled,
           title: const Text('Verpflegung planen'),
@@ -105,7 +105,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
                 '${plan.targets.fluidPerHour} ml',
                 if (plan.targets.sodiumPerHour > 0) '${plan.targets.sodiumPerHour} mg Natrium',
               ].join(' · '),
-              key: const ValueKey('squads:verpflegung-ziele'),
+              key: const ValueKey('quads:verpflegung-ziele'),
             ),
           ),
           Padding(
@@ -116,7 +116,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
               children: [
                 Text('Intensität', style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
                 SegmentedButton<FuelIntensity>(
-                  key: const ValueKey('squads:verpflegung-intensitaet'),
+                  key: const ValueKey('quads:verpflegung-intensitaet'),
                   segments: [
                     for (final intensity in FuelIntensity.values)
                       ButtonSegment(value: intensity, label: Text(intensity.label)),
@@ -129,7 +129,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
             ),
           ),
           ListTile(
-            key: const ValueKey('squads:verpflegung-plan'),
+            key: const ValueKey('quads:verpflegung-plan'),
             leading: const Icon(Icons.restaurant),
             title: const Text('Plan ansehen'),
             subtitle: const Text('Vorher, unterwegs, danach und Packliste'),
@@ -192,7 +192,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
         meals,
         step,
         planID: ride.fuelPlanID ?? 'squads',
-        title: ride.route?.title ?? 'AIronSquads',
+        title: ride.route?.title ?? 'AIronQuads',
         at: DateTime.now(),
       );
     } on Object {
@@ -245,7 +245,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                     style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                   ),
                 ),
-                Text(progress, key: const ValueKey('squads:verpflegung-stand'), style: AppText.footnote(context)),
+                Text(progress, key: const ValueKey('quads:verpflegung-stand'), style: AppText.footnote(context)),
               ],
             ),
             if (due != null) ...[
@@ -253,7 +253,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                 liveRegion: true,
                 child: Text(
                   RideFuel.reminder(plan.intra[due]),
-                  key: const ValueKey('squads:verpflegung-jetzt'),
+                  key: const ValueKey('quads:verpflegung-jetzt'),
                   style: AppText.headline(context),
                 ),
               ),
@@ -262,7 +262,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      key: const ValueKey('squads:verpflegung-erledigt'),
+                      key: const ValueKey('quads:verpflegung-erledigt'),
                       style: FilledButton.styleFrom(backgroundColor: colors.goodFill),
                       onPressed: () => unawaited(_take(due)),
                       icon: const Icon(Icons.check),
@@ -271,7 +271,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                   ),
                   Expanded(
                     child: OutlinedButton(
-                      key: const ValueKey('squads:verpflegung-auslassen'),
+                      key: const ValueKey('quads:verpflegung-auslassen'),
                       onPressed: () => ride.markFuel(due, RideFuelState.skipped),
                       child: const Text('Auslassen'),
                     ),
@@ -281,7 +281,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
             ] else if (next != null)
               Text(
                 'In ${((plan.intra[next].minute * 60 - ride.elapsed) / 60).ceil()} min: ${plan.intra[next].content}',
-                key: const ValueKey('squads:verpflegung-naechste'),
+                key: const ValueKey('quads:verpflegung-naechste'),
                 style: AppText.callout(context),
               ),
           ],

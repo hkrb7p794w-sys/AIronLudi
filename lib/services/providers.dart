@@ -159,13 +159,13 @@ final gameServiceProvider = ChangeNotifierProvider<GameService>(
   (ref) => GameService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
 );
 
-/// AIronSquads mit Freunden (Worker `squads.ts`).
+/// Squads mit Freunden in AIronQuads (Worker `squads.ts`).
 final squadServiceProvider = Provider<SquadService>(
   // Das Konto nur lesen: Ein Squad soll nicht bei jeder Änderung am Konto neu entstehen.
   (ref) => SquadService(ai: ref.watch(aiClientProvider), account: ref.read(accountServiceProvider)),
 );
 
-/// Dateien von außen („Öffnen in“, „Teilen › AIronLudi“), z. B. GPX-Strecken für AIronSquads.
+/// Dateien von außen („Öffnen in“, „Teilen › AIronLudi“), z. B. GPX-Strecken für AIronQuads.
 final incomingFilesProvider = Provider<IncomingFiles>((ref) {
   final files = ChannelIncomingFiles();
   ref.onDispose(files.dispose);
@@ -235,13 +235,13 @@ final heartRateMonitorProvider = ChangeNotifierProvider<HeartRateMonitor>(
   (ref) => HeartRateMonitor(transport: ref.watch(heartRateTransportProvider), store: ref.watch(settingsStoreProvider)),
 );
 
-/// Bluetooth für AIronSquads (Smart-Trainer, Zwift-Controller); Tests setzen eine Attrappe ein.
+/// Bluetooth für AIronQuads (Smart-Trainer, Zwift-Controller); Tests setzen eine Attrappe ein.
 final trainerTransportProvider = Provider<TrainerTransport?>((ref) => UniversalBleTrainerTransport());
 
 /// Download der Rennstrecken: `null` = echter Transport (Dio). Tests setzen einen nachgebauten ein.
 final indoorRouteTransportProvider = Provider<HttpTransport?>((ref) => null);
 
-/// Eigene Strecken in AIronSquads im Ordner des Benutzers.
+/// Eigene Strecken in AIronQuads im Ordner des Benutzers.
 final indoorRouteStoreProvider = Provider<IndoorRouteStore>(
   (ref) => IndoorRouteStore(ref.watch(userDirectoryProvider), transport: ref.watch(indoorRouteTransportProvider)),
 );
@@ -274,7 +274,7 @@ final maxHeartRateProvider = FutureProvider<ResolvedMaxHeartRate?>((ref) async {
 
 final workoutWriterProvider = Provider<WorkoutSaving>((ref) => HealthWorkoutWriter());
 
-/// Fahrten in AIronSquads in Health speichern (in Tests ersetzbar).
+/// Fahrten in AIronQuads in Health speichern (in Tests ersetzbar).
 final rideWriterProvider = Provider<RideSaving>((ref) => HealthWorkoutWriter());
 
 final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) => Dictation());

@@ -43,7 +43,7 @@ class IndoorRouteRecordsSection extends StatelessWidget {
       children: [
         if (best != null) ...[
           ListTile(
-            key: const ValueKey('squads:bestzeit'),
+            key: const ValueKey('quads:bestzeit'),
             title: Text(best.byTime ? 'Weiteste Strecke' : 'Bestzeit'),
             subtitle: Text(
               [
@@ -60,13 +60,13 @@ class IndoorRouteRecordsSection extends StatelessWidget {
           ),
           if (strongest?.averageWatts case final watts?)
             ListTile(
-              key: const ValueKey('squads:bestleistung'),
+              key: const ValueKey('quads:bestleistung'),
               title: const Text('Meiste Leistung'),
               subtitle: Text(_date(strongest!.date)),
               trailing: Text('$watts W', style: AppText.headline(context)),
             ),
           SwitchListTile(
-            key: const ValueKey('squads:ghost'),
+            key: const ValueKey('quads:ghost'),
             value: ghost,
             onChanged: onGhost,
             title: const Text('Gegen deine Bestzeit fahren'),
@@ -74,7 +74,7 @@ class IndoorRouteRecordsSection extends StatelessWidget {
         ],
         for (final (:climb, :record) in climbs)
           ListTile(
-            key: ValueKey('squads:anstieg-bestzeit:${climb.start.round()}'),
+            key: ValueKey('quads:anstieg-bestzeit:${climb.start.round()}'),
             leading: const Icon(Icons.terrain),
             title: Text('Anstieg ab ${routeKilometers(climb.start)}'),
             subtitle: Text(
@@ -118,7 +118,7 @@ class GhostRow extends StatelessWidget {
         children: [
           Icon(Icons.timer_outlined, size: 20, color: label.ahead ? colors.good : colors.caution),
           Expanded(
-            child: Text(label.text, key: const ValueKey('squads:ghost-abstand'), style: AppText.callout(context)),
+            child: Text(label.text, key: const ValueKey('quads:ghost-abstand'), style: AppText.callout(context)),
           ),
         ],
       ),
@@ -150,7 +150,7 @@ class RecordNewsCard extends StatelessWidget {
               ],
             ),
             for (final (index, line) in news.indexed)
-              Text(line, key: ValueKey('squads:bestwert:$index'), style: AppText.callout(context)),
+              Text(line, key: ValueKey('quads:bestwert:$index'), style: AppText.callout(context)),
           ],
         ),
       ),

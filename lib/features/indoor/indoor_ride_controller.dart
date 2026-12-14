@@ -24,7 +24,7 @@ enum RideKind {
 
 enum RidePhase { ready, riding, paused, finished }
 
-/// Eine Fahrt in AIronSquads (Entscheidung vom 13.12.2026): jede Sekunde Werte aufzeichnen, Widerstand nachführen und
+/// Eine Fahrt in AIronQuads (Entscheidung vom 13.12.2026): jede Sekunde Werte aufzeichnen, Widerstand nachführen und
 /// Schaltbefehle des Controllers umsetzen. In der freien Fahrt schaltet der Controller die Gänge, im ERG-Modus
 /// verschiebt er das Ziel um je 5 W.
 class IndoorRideController extends ChangeNotifier {
@@ -328,10 +328,10 @@ class IndoorRideController extends ChangeNotifier {
     _summary = RideSummary.of(_samples);
     _recording = RideRecording(
       title: switch (_kind) {
-        RideKind.free => 'Freie Fahrt (AIronSquads)',
-        RideKind.workout => _workout?.title ?? 'Einheit (AIronSquads)',
+        RideKind.free => 'Freie Fahrt (AIronQuads)',
+        RideKind.workout => _workout?.title ?? 'Einheit (AIronQuads)',
         RideKind.rampTest => 'FTP-Rampentest',
-        RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronSquads)'].join(' · '),
+        RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
       },
       samples: _samples,
       route: _route != null,

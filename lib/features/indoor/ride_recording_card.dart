@@ -103,7 +103,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
       final busy = _busy.contains(target);
       final subtitle = _results[target] ?? hint;
       return ListTile(
-        key: ValueKey('squads:export-${target.name}'),
+        key: ValueKey('quads:export-${target.name}'),
         leading: Icon(icon),
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle, style: muted),
@@ -133,7 +133,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         title: const Text('Im Verlauf gespeichert'),
         subtitle: Text(recording.title, style: muted),
         trailing: TextButton(
-          key: const ValueKey('squads:verlauf-loeschen'),
+          key: const ValueKey('quads:verlauf-loeschen'),
           onPressed: _remove,
           child: const Text('Löschen'),
         ),
@@ -143,7 +143,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         leading: Icon(Icons.history, color: AppColors.muted(context)),
         title: const Text('Nicht im Verlauf'),
         trailing: TextButton(
-          key: const ValueKey('squads:verlauf-speichern'),
+          key: const ValueKey('quads:verlauf-speichern'),
           onPressed: _saving ? null : _save,
           child: const Text('Speichern'),
         ),

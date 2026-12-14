@@ -1,4 +1,4 @@
-/// Verpflegung für AIronSquads: ein Plan des Fuel Planners zur Fahrt (Dauer, Intensität, drinnen) und die Einnahmen
+/// Verpflegung für AIronQuads: ein Plan des Fuel Planners zur Fahrt (Dauer, Intensität, drinnen) und die Einnahmen
 /// während der Fahrt – fällig, abgehakt, ausgelassen.
 library;
 

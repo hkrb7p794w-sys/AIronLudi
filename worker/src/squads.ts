@@ -1,5 +1,5 @@
 /**
- * AIronSquads: gemeinsam auf derselben Strecke fahren (nur mit Konto, siehe accounts.ts und social.ts).
+ * Squads in AIronQuads: gemeinsam auf derselben Strecke fahren (nur mit Konto, siehe accounts.ts und social.ts).
  *
  * Wer einen Squad erstellt, schickt die Strecke mit (Polyline mit Genauigkeit 5, Höhen als eigene Polyline-Zahlen in
  * Dezimetern, höchstens `MAX_ROUTE` Zeichen) und bekommt einen Code aus sechs Zeichen. Dazu kommt man über den Code,
@@ -252,13 +252,13 @@ export function squadPage(pathname: string, origin: string): Response | null {
   const code = match[1] as string;
   const query = `worker=${encodeURIComponent(origin)}&code=${code}`;
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AIronSquads</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>AIronQuads</title></head>
 <body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5;max-width:560px">
 <h1 style="font-size:22px">Fahr mit im Squad</h1>
 <p>Gemeinsam auf derselben Strecke, live auf Karte und Höhenprofil.</p>
 <p><a href="coach://squad?${query}" style="font-size:18px">Auf dem iPhone öffnen</a></p>
 <p><a href="ironludi://squad?${query}" style="font-size:18px">Auf Android öffnen</a></p>
-<p>Falls nichts passiert: App öffnen › Training › AIronSquads › „Squad beitreten“ und den Code
+<p>Falls nichts passiert: App öffnen › Training › AIronQuads › „Squad beitreten“ und den Code
 <strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.</p></body></html>`;
   return new Response(html, {
     status: 200,

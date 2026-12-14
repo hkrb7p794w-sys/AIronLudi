@@ -22,7 +22,7 @@ import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
-/// Was „Losfahren“ an AIronSquads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
+/// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
 /// Workout (im ERG oder in der Simulation), der Verpflegungsplan, ob gegen die Bestzeit gefahren wird (Ghost) und ob
 /// daraus ein Squad mit Freunden werden soll („Mit Freunden fahren“).
 typedef RouteRide = ({
@@ -37,7 +37,7 @@ typedef RouteRide = ({
 });
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
-/// „Losfahren“ gibt sie an AIronSquads zurück.
+/// „Losfahren“ gibt sie an AIronQuads zurück.
 class IndoorRouteDetailScreen extends ConsumerStatefulWidget {
   const IndoorRouteDetailScreen({super.key, required this.saved});
 
@@ -303,14 +303,14 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FilledButton.icon(
-                      key: const ValueKey('squads:losfahren'),
+                      key: const ValueKey('quads:losfahren'),
                       onPressed: ready && _terrain == null ? () => _start(route) : null,
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Losfahren'),
                     ),
                     const SizedBox(height: LiquidSpacing.s),
                     OutlinedButton.icon(
-                      key: const ValueKey('squads:mit-freunden'),
+                      key: const ValueKey('quads:mit-freunden'),
                       onPressed: _terrain == null && ref.watch(accountServiceProvider).isSignedIn
                           ? () => _start(route, squad: true)
                           : null,
@@ -332,7 +332,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
               FormSection(
                 children: [
                   ListTile(
-                    key: const ValueKey('squads:strecke-loeschen'),
+                    key: const ValueKey('quads:strecke-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                     title: Text('Strecke löschen', style: TextStyle(color: AppColors.of(context).alert)),
                     onTap: _delete,
@@ -401,7 +401,7 @@ class _SmoothingCard extends StatelessWidget {
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         Slider(
-          key: const ValueKey('squads:glaettung'),
+          key: const ValueKey('quads:glaettung'),
           max: RouteSmoothing.maxLevel.toDouble(),
           divisions: RouteSmoothing.maxLevel,
           value: level.toDouble(),
@@ -433,7 +433,7 @@ class _HeightsSection extends StatelessWidget {
           'bei springenden GPS-Höhen.',
       children: [
         ListTile(
-          key: const ValueKey('squads:hoehen'),
+          key: const ValueKey('quads:hoehen'),
           enabled: !loading,
           leading: loading
               ? SizedBox.square(
@@ -489,7 +489,7 @@ class _ConditionsSection extends StatelessWidget {
         FutureBuilder<RideWind?>(
           future: weather,
           builder: (context, snapshot) => MenuPickerTile<WindMode>(
-            key: const ValueKey('squads:wind'),
+            key: const ValueKey('quads:wind'),
             title: 'Wind',
             value: wind.mode,
             values: WindMode.values,
@@ -511,7 +511,7 @@ class _ConditionsSection extends StatelessWidget {
           _SliderRow(
             title: 'Windstärke: ${wind.manual.speedKmh.round()} km/h',
             slider: Slider(
-              key: const ValueKey('squads:windstaerke'),
+              key: const ValueKey('quads:windstaerke'),
               max: _maxManualKmh.toDouble(),
               divisions: _maxManualKmh ~/ 5,
               value: wind.manual.speedKmh.clamp(0, _maxManualKmh).toDouble(),
@@ -525,7 +525,7 @@ class _ConditionsSection extends StatelessWidget {
             ),
           ),
           MenuPickerTile<int>(
-            key: const ValueKey('squads:windrichtung'),
+            key: const ValueKey('quads:windrichtung'),
             title: 'Richtung',
             value: (wind.manual.fromDegrees / 45).round() % 8,
             values: const [0, 1, 2, 3, 4, 5, 6, 7],
@@ -545,7 +545,7 @@ class _ConditionsSection extends StatelessWidget {
             _ => 'Anstiege fühlen sich flacher an.',
           },
           slider: Slider(
-            key: const ValueKey('squads:steigungsgefuehl'),
+            key: const ValueKey('quads:steigungsgefuehl'),
             min: GradeFeel.min.toDouble(),
             max: GradeFeel.max.toDouble(),
             divisions: (GradeFeel.max - GradeFeel.min) ~/ GradeFeel.step,

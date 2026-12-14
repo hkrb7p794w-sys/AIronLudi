@@ -91,7 +91,7 @@ Future<void> _delete(String path) async {
   }
 }
 
-/// Vorschau einer neuen Strecke über AIronSquads öffnen. Während einer Fahrt bleibt es beim Hinweis.
+/// Vorschau einer neuen Strecke über AIronQuads öffnen. Während einer Fahrt bleibt es beim Hinweis.
 void openImportedRoute(BuildContext context, WidgetRef ref, SavedIndoorRoute saved) {
   if (ref.read(indoorRideProvider.exists)) {
     final phase = ref.read(indoorRideProvider).phase;

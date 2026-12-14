@@ -1,4 +1,4 @@
-/// Eigene Workouts für AIronSquads (Auftrag vom 13.12.2026): Aufwärmen, Intervalle, Erholung und Ausklang mit Watt,
+/// Eigene Workouts für AIronQuads (Auftrag vom 13.12.2026): Aufwärmen, Intervalle, Erholung und Ausklang mit Watt,
 /// Prozent der FTP oder Pulszone als Ziel, Abschnitte auch wiederholt. Gefahren werden sie als [TrainerWorkout] – ohne
 /// Strecke im ERG, auf einer Strecke im ERG oder in der Simulation.
 library;

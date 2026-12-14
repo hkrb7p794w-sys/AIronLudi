@@ -264,12 +264,12 @@ void main() {
     await store.import(_gpx('Seerunde', 30), fileName: 'see.gpx');
 
     // Startseite: Bereich „Squads“ mit Beitreten.
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('squads:squad-beitreten')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:squad-beitreten')), 200);
     await tester.pumpAndSettle();
     expect(find.text('SQUADS'), findsOneWidget);
 
     // Vorschau der Strecke: „Mit Freunden fahren“.
-    final strecken = find.byKey(const ValueKey('squads:strecken'));
+    final strecken = find.byKey(const ValueKey('quads:strecken'));
     await tester.scrollUntilVisible(strecken, -200);
     await tester.ensureVisible(strecken);
     await tester.pumpAndSettle();
@@ -277,7 +277,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Seerunde'));
     await tester.pumpAndSettle();
-    final withFriends = find.byKey(const ValueKey('squads:mit-freunden'));
+    final withFriends = find.byKey(const ValueKey('quads:mit-freunden'));
     await tester.scrollUntilVisible(withFriends, 200);
     await tester.ensureVisible(withFriends);
     await tester.pumpAndSettle();
@@ -288,19 +288,19 @@ void main() {
     expect(worker.requests, contains('POST /v1/squads'));
     expect(worker.title, 'Seerunde');
     expect(find.byType(SquadLobbyScreen), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:squad-code'))).data, 'ABC 234');
-    expect(find.byKey(const ValueKey('squads:squad-teilen')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('quads:squad-code'))).data, 'ABC 234');
+    expect(find.byKey(const ValueKey('quads:squad-teilen')), findsOneWidget);
     expect(container.read(squadProvider).shareURL.toString(), '$_worker/q/ABC234');
     expect(find.text('Lena (du)'), findsOneWidget);
     expect(find.text('hat den Squad erstellt'), findsOneWidget);
     await _guidelines(tester);
 
     // Mia einladen.
-    await tester.tap(find.byKey(const ValueKey('squads:squad-einladen')));
+    await tester.tap(find.byKey(const ValueKey('quads:squad-einladen')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('squads:einladen:mia')));
+    await tester.tap(find.byKey(const ValueKey('quads:einladen:mia')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('squads:einladen-senden')));
+    await tester.tap(find.byKey(const ValueKey('quads:einladen-senden')));
     await tester.pumpAndSettle();
     expect(worker.members['mia'], 'invited');
     expect(find.text('eingeladen'), findsOneWidget);
@@ -315,17 +315,17 @@ void main() {
     expect(find.text('dabei'), findsOneWidget);
 
     // W/kg teilen, dann gemeinsam starten.
-    final wkg = find.byKey(const ValueKey('squads:squad-wkg'));
+    final wkg = find.byKey(const ValueKey('quads:squad-wkg'));
     await tester.scrollUntilVisible(wkg, 200);
     await tester.tap(wkg);
     await tester.pump();
     expect(container.read(settingsStoreProvider).boolValue(SettingsKeys.squadShareWkg), isTrue);
-    final start = find.byKey(const ValueKey('squads:squad-start'));
+    final start = find.byKey(const ValueKey('quads:squad-start'));
     await tester.scrollUntilVisible(start, 200);
     await tester.tap(start);
     await tester.pump();
     await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('squads:squad-start-text'))).data, 'Start in 10 s');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('quads:squad-start-text'))).data, 'Start in 10 s');
     for (var i = 0; i < 10; i++) {
       await second(tester);
     }
@@ -351,7 +351,7 @@ void main() {
       find.descendant(of: find.byType(IndoorElevationProfile), matching: find.byType(Semantics)).first,
     );
     expect(profile.properties.label, contains('Mia bei'));
-    final mia = find.byKey(const ValueKey('squads:squad-fahrer:mia'));
+    final mia = find.byKey(const ValueKey('quads:squad-fahrer:mia'));
     await tester.scrollUntilVisible(mia, 200, scrollable: find.byType(Scrollable).first);
     final row = tester.widget<ListTile>(find.descendant(of: mia, matching: find.byType(ListTile)));
     final text = (row.subtitle! as Text).data!;
@@ -395,20 +395,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SquadLobbyScreen), findsOneWidget);
     expect(find.text('Mias Runde'), findsWidgets);
-    expect(find.byKey(const ValueKey('squads:squad-start')), findsNothing);
-    final join = find.byKey(const ValueKey('squads:squad-mitfahren'));
+    expect(find.byKey(const ValueKey('quads:squad-start')), findsNothing);
+    final join = find.byKey(const ValueKey('quads:squad-mitfahren'));
     await tester.scrollUntilVisible(join, 200);
     await tester.tap(join);
     await tester.pumpAndSettle();
     expect(worker.members['lena'], 'joined');
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('squads:squad-start-text'))).data,
+      tester.widget<Text>(find.byKey(const ValueKey('quads:squad-start-text'))).data,
       'Wartet auf den Start von Mia.',
     );
     await _guidelines(tester);
 
-    // Nicht warten: schon losfahren (AIronSquads liegt darunter).
-    final go = find.byKey(const ValueKey('squads:squad-losfahren'));
+    // Nicht warten: schon losfahren (AIronQuads liegt darunter).
+    final go = find.byKey(const ValueKey('quads:squad-losfahren'));
     await tester.scrollUntilVisible(go, 200);
     await tester.ensureVisible(go);
     await tester.pumpAndSettle();
@@ -434,11 +434,11 @@ void main() {
     await second(tester);
     await second(tester);
     expect(container.read(squadProvider).isRiding, isFalse);
-    final listed = find.byKey(const ValueKey('squads:squad:ABC234'));
+    final listed = find.byKey(const ValueKey('quads:squad:ABC234'));
     await tester.scrollUntilVisible(listed, 200);
     await tester.tap(listed);
     await tester.pumpAndSettle();
-    final leave = find.byKey(const ValueKey('squads:squad-verlassen'));
+    final leave = find.byKey(const ValueKey('quads:squad-verlassen'));
     await tester.scrollUntilVisible(leave, 200);
     await tester.ensureVisible(leave);
     await tester.pumpAndSettle();

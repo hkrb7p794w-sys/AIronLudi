@@ -256,7 +256,7 @@ void main() {
     });
   });
 
-  group('Einheiten in AIronSquads', () {
+  group('Einheiten in AIronQuads', () {
     const thresholds = AthleteThresholds(ftpWatts: 250);
 
     test('Plan-Einheit wird zu Abschnitten mit Watt aus der FTP', () {
@@ -278,7 +278,7 @@ void main() {
       expect(workout.segments.last.kind, WorkoutStepKind.cooldown);
     });
 
-    test('Laufen und Ruhetage gibt es nicht in AIronSquads', () {
+    test('Laufen und Ruhetage gibt es nicht in AIronQuads', () {
       final run = EnduranceWorkouts.build(
         sport: EnduranceSport.run,
         type: EnduranceWorkoutType.endurance,

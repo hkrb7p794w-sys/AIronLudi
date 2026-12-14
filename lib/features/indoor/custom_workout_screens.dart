@@ -14,7 +14,7 @@ import 'indoor_workout_views.dart';
 /// Neue Kennung für ein eigenes Workout.
 String newCustomWorkoutId() => 'w${DateTime.now().microsecondsSinceEpoch}';
 
-/// AIronSquads › Eigene Workouts (Auftrag vom 13.12.2026): anlegen, bearbeiten, löschen; Vorlagen als Kopie übernehmen.
+/// AIronQuads › Eigene Workouts (Auftrag vom 13.12.2026): anlegen, bearbeiten, löschen; Vorlagen als Kopie übernehmen.
 class CustomWorkoutsScreen extends ConsumerWidget {
   const CustomWorkoutsScreen({super.key});
 
@@ -36,7 +36,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
         title: const Text('Eigene Workouts'),
         actions: [
           IconButton(
-            key: const ValueKey('squads:workout-neu'),
+            key: const ValueKey('quads:workout-neu'),
             tooltip: 'Neues Workout',
             icon: const Icon(Icons.add),
             onPressed: create,
@@ -59,7 +59,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
               else
                 for (final workout in workouts)
                   ListTile(
-                    key: ValueKey('squads:workout:${workout.id}'),
+                    key: ValueKey('quads:workout:${workout.id}'),
                     title: Text(workout.title),
                     subtitle: Text(customWorkoutCaption(workout, ftp: ftp)),
                     trailing: const DisclosureChevron(),
@@ -73,7 +73,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
             children: [
               for (final template in CustomWorkout.templates())
                 ListTile(
-                  key: ValueKey('squads:vorlage:${template.id}'),
+                  key: ValueKey('quads:vorlage:${template.id}'),
                   leading: const Icon(Icons.content_copy),
                   title: Text(template.title),
                   subtitle: Text(customWorkoutCaption(template, ftp: ftp)),
@@ -261,7 +261,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
             Padding(
               padding: const EdgeInsets.only(right: LiquidSpacing.s),
               child: FilledButton(
-                key: const ValueKey('squads:workout-sichern'),
+                key: const ValueKey('quads:workout-sichern'),
                 style: tonalButtonStyle(context),
                 onPressed: _save,
                 child: const Text('Sichern'),
@@ -275,7 +275,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
             Padding(
               padding: page,
               child: TextField(
-                key: const ValueKey('squads:workout-titel'),
+                key: const ValueKey('quads:workout-titel'),
                 controller: _title,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Name'),
@@ -291,7 +291,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                   children: [
                     Text(
                       customWorkoutCaption(_workout, ftp: ftp),
-                      key: const ValueKey('squads:workout-summe'),
+                      key: const ValueKey('quads:workout-summe'),
                       style: AppText.callout(context),
                     ),
                     const SizedBox(height: LiquidSpacing.s),
@@ -311,7 +311,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                 children: [
                   if (block.steps.length > 1 || block.repeat > 1)
                     _CountRow(
-                      key: ValueKey('squads:wiederholung:$b'),
+                      key: ValueKey('quads:wiederholung:$b'),
                       title: 'Durchgänge',
                       value: '${block.repeat} ×',
                       onLess: block.repeat > 1 ? () => _setRepeat(b, block.repeat - 1) : null,
@@ -319,7 +319,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                     ),
                   for (final (i, step) in block.steps.indexed)
                     ListTile(
-                      key: ValueKey('squads:abschnitt:$b:$i'),
+                      key: ValueKey('quads:abschnitt:$b:$i'),
                       leading: Icon(Icons.circle, size: 14, color: workoutKindColor(step.kind)),
                       title: Text('${step.kindLabel} · ${workoutClock(step.seconds)}'),
                       subtitle: Text([step.targetLabel, if (step.cadence != null) '${step.cadence} U/min'].join(' · ')),
@@ -340,7 +340,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                     ),
                   if (block.steps.length > 1 || block.repeat > 1)
                     ListTile(
-                      key: ValueKey('squads:wiederholung-abschnitt:$b'),
+                      key: ValueKey('quads:wiederholung-abschnitt:$b'),
                       leading: const Icon(Icons.add),
                       title: const Text('Abschnitt in die Wiederholung'),
                       onTap: () => _addToBlock(b),
@@ -350,13 +350,13 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
             FormSection(
               children: [
                 ListTile(
-                  key: const ValueKey('squads:abschnitt-neu'),
+                  key: const ValueKey('quads:abschnitt-neu'),
                   leading: const Icon(Icons.add),
                   title: const Text('Abschnitt hinzufügen'),
                   onTap: _addStep,
                 ),
                 ListTile(
-                  key: const ValueKey('squads:wiederholung-neu'),
+                  key: const ValueKey('quads:wiederholung-neu'),
                   leading: const Icon(Icons.repeat),
                   title: const Text('Wiederholung hinzufügen'),
                   onTap: _addRepeat,
@@ -367,7 +367,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
               FormSection(
                 children: [
                   ListTile(
-                    key: const ValueKey('squads:workout-loeschen'),
+                    key: const ValueKey('quads:workout-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                     title: Text('Workout löschen', style: TextStyle(color: AppColors.of(context).alert)),
                     onTap: _delete,
@@ -451,7 +451,7 @@ class _StepSheetState extends State<_StepSheet> {
           ),
           const SizedBox(height: LiquidSpacing.s),
           _CountRow(
-            key: const ValueKey('squads:abschnitt-dauer'),
+            key: const ValueKey('quads:abschnitt-dauer'),
             title: 'Dauer',
             value: workoutClock(_step.seconds),
             onLess: _step.seconds > CustomStep.minSeconds
@@ -479,7 +479,7 @@ class _StepSheetState extends State<_StepSheet> {
             onToggle: (target) => _set(_step.withTarget(target, ftp: widget.ftp)),
           ),
           _CountRow(
-            key: const ValueKey('squads:abschnitt-wert'),
+            key: const ValueKey('quads:abschnitt-wert'),
             title: _step.isRamp ? 'Start' : 'Wert',
             value: _value(_step.value),
             onLess: _step.value > range.min
@@ -491,7 +491,7 @@ class _StepSheetState extends State<_StepSheet> {
           ),
           if (_step.target != CustomTarget.heartRateZone) ...[
             SwitchListTile(
-              key: const ValueKey('squads:abschnitt-rampe'),
+              key: const ValueKey('quads:abschnitt-rampe'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Rampe'),
               subtitle: const Text('Die Leistung ändert sich gleichmäßig bis zum Ende.'),
@@ -500,7 +500,7 @@ class _StepSheetState extends State<_StepSheet> {
             ),
             if (_step.endValue case final end?)
               _CountRow(
-                key: const ValueKey('squads:abschnitt-ende'),
+                key: const ValueKey('quads:abschnitt-ende'),
                 title: 'Ende',
                 value: _value(end),
                 onLess: end > range.min
@@ -518,7 +518,7 @@ class _StepSheetState extends State<_StepSheet> {
             style: muted,
           ),
           SwitchListTile(
-            key: const ValueKey('squads:abschnitt-trittfrequenz'),
+            key: const ValueKey('quads:abschnitt-trittfrequenz'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Trittfrequenz vorgeben'),
             value: _step.cadence != null,
@@ -540,7 +540,7 @@ class _StepSheetState extends State<_StepSheet> {
               const SizedBox(width: LiquidSpacing.m),
               Expanded(
                 child: FilledButton(
-                  key: const ValueKey('squads:abschnitt-uebernehmen'),
+                  key: const ValueKey('quads:abschnitt-uebernehmen'),
                   onPressed: () => Navigator.of(context).pop(_step),
                   child: const Text('Übernehmen'),
                 ),

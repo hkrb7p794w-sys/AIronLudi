@@ -1,4 +1,4 @@
-/// Wind und Steigungsgefühl für Strecken in AIronSquads (Entscheidung vom 13.12.2026): Gegenwind macht flache
+/// Wind und Steigungsgefühl für Strecken in AIronQuads (Entscheidung vom 13.12.2026): Gegenwind macht flache
 /// Strecken wie Almere oder Kona schwer, das Steigungsgefühl verstärkt Anstiege.
 library;
 

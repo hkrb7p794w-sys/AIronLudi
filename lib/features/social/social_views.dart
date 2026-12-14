@@ -565,7 +565,7 @@ class Avatar extends StatelessWidget {
     AppPalette.cyan,
   ];
 
-  /// Gleiche Farbe je Benutzername (auch für Freunde auf Karte und Profil in AIronSquads).
+  /// Gleiche Farbe je Benutzername (auch für Freunde auf Karte und Profil in AIronQuads).
   static Color colorFor(String username) =>
       _palette[username.runes.fold(0, (total, rune) => total + rune) % _palette.length];
 

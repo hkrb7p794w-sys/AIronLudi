@@ -101,7 +101,7 @@ Future<void> undoFuelDiary(MealRepository meals, FuelDiaryResult result) async {
   }
 }
 
-/// Eine abgehakte Einnahme während einer Fahrt (AIronSquads) ins Ernährungstagebuch: Mahlzeit „Snack“ zur Uhrzeit
+/// Eine abgehakte Einnahme während einer Fahrt (AIronQuads) ins Ernährungstagebuch: Mahlzeit „Snack“ zur Uhrzeit
 /// [at] mit den Produkten und dem Wasser der Einnahme und der Markierung der Fahrt (für andere Pläne zählt sie als
 /// schon gegessen). `null`, wenn die Einnahme nichts enthält.
 Future<StoredMeal?> logFuelIntake(

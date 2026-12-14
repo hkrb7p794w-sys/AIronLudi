@@ -1,4 +1,4 @@
-/// Fahrphysik und virtuelles Schalten für AIronSquads: Auf dem Zwift Cog liegt die Kette immer auf demselben Ritzel; die
+/// Fahrphysik und virtuelles Schalten für AIronQuads: Auf dem Zwift Cog liegt die Kette immer auf demselben Ritzel; die
 /// Gänge entstehen in der App, die dem Trainer den passenden Widerstand schickt.
 library;
 

@@ -1,4 +1,4 @@
-/// GPX lesen für Strecken in AIronSquads.
+/// GPX lesen für Strecken in AIronQuads.
 ///
 /// Nach Incyclist (`services/src/routes/base/parsers/gpxFast.ts` und `gpx.ts`, MIT, © Incyclist; siehe
 /// THIRD_PARTY_NOTICES.md): kein vollständiger XML-Parser, sondern ein schneller Leser nur für das, was eine Strecke
@@ -176,7 +176,7 @@ abstract final class GpxReader {
   }
 }
 
-/// Schreibt eine Strecke als GPX 1.1 (Name, Beschreibung, Punkte mit Höhe) – so speichert AIronSquads Strecken, deren
+/// Schreibt eine Strecke als GPX 1.1 (Name, Beschreibung, Punkte mit Höhe) – so speichert AIronQuads Strecken, deren
 /// Höhen aus dem Geländemodell oder dem Routenplaner stammen.
 abstract final class GpxWriter {
   static String xml({required String name, String? description, required List<GeoPoint> points}) {

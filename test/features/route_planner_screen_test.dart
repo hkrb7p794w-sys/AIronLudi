@@ -373,7 +373,7 @@ void main() {
     expect(find.text('Wind 20 km/h aus S, Böen 40'), findsOneWidget);
     expect(weather.calls, 1);
 
-    // In AIronSquads fahren: die Route samt Höhen wird zur Strecke in AIronSquads.
+    // In AIronQuads fahren: die Route samt Höhen wird zur Strecke in AIronQuads.
     await tester.ensureVisible(find.byKey(const ValueKey('route:rolle')));
     await tester.pumpAndSettle();
     // Ältere Hinweise (Testzeit läuft nicht von selbst) aus der Warteschlange nehmen.
@@ -384,7 +384,7 @@ void main() {
     final trainerRoute = indoorRoutes.routes.keys.single;
     expect(trainerRoute.title, store.routes.single.name);
     expect(trainerRoute.heights, RouteHeights.terrain);
-    expect(find.text('„${trainerRoute.title}“ liegt jetzt unter AIronSquads › Strecke fahren.'), findsOneWidget);
+    expect(find.text('„${trainerRoute.title}“ liegt jetzt unter AIronQuads › Strecke fahren.'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(RouteDetailScreen))).hideCurrentSnackBar();
     await tester.pumpAndSettle();
 

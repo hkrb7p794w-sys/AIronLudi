@@ -1,4 +1,4 @@
-/// AIronSquads: gemeinsam mit Freunden auf derselben Strecke fahren (Worker `worker/src/squads.ts`).
+/// Squads in AIronQuads: gemeinsam mit Freunden auf derselben Strecke fahren (Worker `worker/src/squads.ts`).
 ///
 /// Alle fahren dieselbe Strecke: Wer den Squad erstellt, schickt sie kodiert mit ([SquadRoute]) und fährt selbst die
 /// wieder entpackte Fassung, damit die Meter bei allen gleich zählen. Während der Fahrt meldet jede App ihren Stand
