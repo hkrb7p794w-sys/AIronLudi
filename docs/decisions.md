@@ -3713,3 +3713,26 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Worker:** `POST /v1/squads` nimmt neben `route` ein `workout` an; eines von beiden muss da sein. Geprüft werden
   höchstens 500 Abschnitte, zwölf Stunden, bekannte Abschnittsarten und Werte bis 3000 ‰. Gespeichert wird das
   Workout mit der Strecke in derselben Spalte, das Schema bleibt.
+
+## 2026-12-14 – AIronQuads: Fahrt auf dem Sperrbildschirm
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 6 der Vorschläge): Während der Fahrt das Wichtigste sehen, auch wenn das
+  Telefon gesperrt ist oder eine andere App (Video, Musik) im Vordergrund läuft.
+- **Wie die Gym-Einheit:** Eine eigene Live-Aktivität (`RideActivityAttributes`) neben der der Gym-Einheit, gleicher
+  Aufbau und gleiche Farben; unter Android eine eigene laufende Mitteilung. Die Swift-Teile stehen in den bestehenden
+  Dateien (`ios/Shared/WorkoutActivity.swift`, `ios/CoachWidgets/WorkoutLiveActivity.swift`), damit das Xcode-Projekt
+  ohne Mac unverändert bleibt. Wie die Einheit hat die Fahrt Vorrang vor „Mahlzeiten heute“.
+- **Inhalt:** Abschnitt mit Ziel, was danach kommt, Restzeit des Abschnitts (ohne Workout die Fahrzeit), Fortschritt,
+  Watt, Trittfrequenz und Puls; auf Strecken ohne Workout Steigung und Kilometer. Die Uhren laufen auf dem Gerät
+  (Zeitpunkte statt Sekunden), sonst müsste die App jede Sekunde schicken.
+- **Drosselung:** Pause, Ziel, Verpflegung und ein neuer Abschnitt (seine Uhr springt) gehen sofort; Watt, Puls,
+  Steigung und Kilometer höchstens alle 5 s wie der Puls der Gym-Einheit. iOS drosselt häufigere Aktualisierungen
+  ohnehin, und auf GPX-Strecken ändert sich die Steigung fast jede Sekunde.
+- **Knöpfe:** Pause bzw. weiter und fällige Verpflegung abhaken – dieselben Befehle wie die Tasten am Controller
+  (`IndoorRideController.perform`). Schalten und Ziel ändern bleiben auf dem Controller, damit niemand versehentlich
+  auf dem Sperrbildschirm schaltet.
+- **Android hält die Verbindung:** Der Vordergrunddienst der Gym-Einheit (`connectedDevice`) läuft auch während der
+  Fahrt; ohne ihn friert Android die App bei gesperrtem Bildschirm ein und die Verbindung zum Trainer bricht ab.
+- **Schalter:** „Fahrt in AIronQuads“ unter Ich › Sperrbildschirm, an, solange ihn niemand ausschaltet
+  (`trainer.liveActivity`, nur auf diesem Telefon wie die anderen `trainer.*`-Einstellungen). Eine Fahrt, die ein
+  beendeter Start der App zurückgelassen hat, räumt die App beim nächsten Start ab.

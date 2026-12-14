@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/storage.dart';
 import '../../features/endurance/endurance_controller.dart';
 import '../../features/gym/gym_providers.dart';
+import '../../features/indoor/indoor_providers.dart';
 import '../activities/live_activities.dart';
 import '../providers.dart';
 import 'widget_publisher.dart';
@@ -12,12 +13,12 @@ import 'widget_store.dart';
 /// Plattformteil der Widgets (in Tests ein fester Ordner).
 final widgetHostProvider = Provider<WidgetHost>((ref) => ChannelWidgetHost());
 
-/// Live-Aktivitäten (Gym, Mahlzeiten); Plattformteil im `AppDelegate`.
+/// Live-Aktivitäten (Gym, Fahrt, Mahlzeiten); Plattformteil im `AppDelegate`.
 final liveActivityHostProvider = Provider<LiveActivityHost>((ref) => ChannelLiveActivityHost());
 
 final widgetStoreProvider = Provider<WidgetStore>((ref) => WidgetStore(ref.watch(widgetHostProvider)));
 
-final widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
+final Provider<WidgetPublisher> widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
   final sync = ref.watch(garminSyncServiceProvider);
   return WidgetPublisher(
     store: ref.watch(widgetStoreProvider),
@@ -33,6 +34,7 @@ final widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
     schedule: ref.watch(seasonScheduleProvider),
     endurancePlan: () => ref.read(enduranceControllerProvider).plan,
     liveActivities: ref.watch(liveActivityHostProvider),
+    rideShown: () => ref.read(rideLiveActivityProvider).shown,
     isDemo: ref.read(appModelProvider).isDemo,
   );
 });

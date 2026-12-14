@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -7,8 +9,10 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/ride_export.dart';
+import '../../services/widgets/widget_providers.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
+import 'ride_live_activity.dart';
 import 'squad_controller.dart';
 
 /// FTP für AIronQuads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
@@ -117,15 +121,30 @@ class PendingRaceCourse extends Notifier<RaceCourse?> {
 }
 
 /// Laufende Fahrt; endet mit der Seite.
+/// Fahrt auf dem Sperrbildschirm (je Benutzer); „Mahlzeiten heute“ tritt so lange zurück.
+final Provider<RideLiveActivity> rideLiveActivityProvider = Provider<RideLiveActivity>((ref) {
+  final store = ref.watch(settingsStoreProvider);
+  final live = RideLiveActivity(
+    host: ref.watch(liveActivityHostProvider),
+    enabled: () =>
+        !store.contains(SettingsKeys.trainerLiveActivity) || store.boolValue(SettingsKeys.trainerLiveActivity),
+    maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
+    onShownChanged: () => unawaited(ref.read(widgetPublisherProvider).publish()),
+  );
+  ref.onDispose(live.detach);
+  return live;
+});
+
 final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideController>((ref) {
   final store = ref.watch(settingsStoreProvider);
+  final live = ref.watch(rideLiveActivityProvider);
   final heartRate = ref.watch(heartRateMonitorProvider.notifier);
   final stored = store.json(SettingsKeys.trainerShifting);
   final devices = ref.watch(trainerDevicesProvider.notifier);
   final voice = ref.watch(rideVoiceProvider);
   // Wer die Seite der Fahrt verlässt, will keine Ansage mehr hören.
   ref.onDispose(voice.stop);
-  return IndoorRideController(
+  final ride = IndoorRideController(
     devices: devices,
     heartRateMonitor: () => heartRate.beatsPerMinute,
     setup: ref.read(indoorSetupProvider),
@@ -155,6 +174,10 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
         : store.setString(SettingsKeys.trainerCues, mode.name),
     onCue: voice.play,
   );
+  live.attach(ride);
+  // Vor dem Aufräumen der Fahrt: Sperrbildschirm beenden.
+  ref.onDispose(live.detach);
+  return ride;
 });
 
 /// Fertige Fahrt speichern und übertragen.

@@ -12,10 +12,11 @@ import '../../services/widgets/widget_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import '../indoor/indoor_providers.dart';
 
-/// Live-Aktivitäten auf dem Sperrbildschirm an einem Ort: welche Bereiche (Gym, Ernährung) erscheinen dürfen, was die
-/// Karte der Einheit zeigt und ob die Erinnerung an Mahlzeiten dort statt als Mitteilung steht. Während einer Einheit
-/// hat die Einheit Vorrang (`LockScreenActivities`).
+/// Live-Aktivitäten auf dem Sperrbildschirm an einem Ort: welche Bereiche (Gym, Fahrt in AIronQuads, Ernährung)
+/// erscheinen dürfen, was die Karte der Einheit zeigt und ob die Erinnerung an Mahlzeiten dort statt als Mitteilung
+/// steht. Während einer Einheit oder Fahrt hat sie Vorrang (`LockScreenActivities`).
 class LockScreenSettingsScreen extends ConsumerStatefulWidget {
   const LockScreenSettingsScreen({super.key});
 
@@ -27,6 +28,8 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
   late final SettingsStore _store = ref.read(settingsStoreProvider);
   late bool _meals = _store.boolValue(SettingsKeys.mealsLiveActivity);
   late bool _mealReminders = _store.boolValue(SettingsKeys.mealsLiveReminders);
+  late bool _ride =
+      !_store.contains(SettingsKeys.trainerLiveActivity) || _store.boolValue(SettingsKeys.trainerLiveActivity);
 
   /// Neuen Stand sofort zeigen bzw. beenden und die Mitteilungen neu planen.
   Future<void> _apply() async {
@@ -38,6 +41,17 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
     setState(() => _meals = on);
     await _store.setBool(SettingsKeys.mealsLiveActivity, on);
     await _apply();
+  }
+
+  /// Fahrt in AIronQuads (fehlt = an); eine laufende Fahrt erscheint bzw. verschwindet sofort.
+  Future<void> _setRide(bool on) async {
+    setState(() => _ride = on);
+    // Der Speicher kennt den neuen Wert sofort; geschrieben wird im Hintergrund.
+    final saved = on
+        ? _store.remove(SettingsKeys.trainerLiveActivity)
+        : _store.setBool(SettingsKeys.trainerLiveActivity, false);
+    ref.read(rideLiveActivityProvider).update();
+    await saved;
   }
 
   Future<void> _setMealReminders(bool on) async {
@@ -64,8 +78,8 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
           FormSection(
             header: 'Erlaubte Bereiche',
             footer:
-                'Läuft eine Gym-Einheit, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und erscheint nach '
-                'der Einheit wieder. ${android ? 'Unter Android als dauerhafte, lautlose Mitteilung.' : 'Abschalten '
+                'Läuft eine Gym-Einheit oder eine Fahrt, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und '
+                'erscheint danach wieder. ${android ? 'Unter Android als dauerhafte, lautlose Mitteilung.' : 'Abschalten '
                           'lässt sich alles auch in den iOS-Einstellungen unter AIronLudi › Live-Aktivitäten.'}',
             children: [
               SwitchListTile.adaptive(
@@ -74,6 +88,14 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
                 subtitle: Text(trainsStrength ? 'Pause und nächster Satz' : 'Krafttraining ist nicht im Profil'),
                 value: gym.liveActivity,
                 onChanged: (value) => change((gym) => gym.liveActivity = value),
+              ),
+              SwitchListTile.adaptive(
+                key: const ValueKey('sperrbildschirm:fahrt'),
+                secondary: const Icon(Icons.directions_bike),
+                title: const Text('Fahrt in AIronQuads'),
+                subtitle: const Text('Abschnitt, Watt und Restzeit; Pause und Verpflegung per Knopf'),
+                value: _ride,
+                onChanged: (on) => unawaited(_setRide(on)),
               ),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.restaurant),

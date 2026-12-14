@@ -52,7 +52,7 @@ class IndoorRideController extends ChangeNotifier {
   }) : _chosenShifting = shifting,
        _gradeFeel = GradeFeel.clamp(gradeFeel),
        _clock = clock ?? DateTime.now {
-    _actions = devices.actions.listen(_onAction);
+    _actions = devices.actions.listen(perform);
   }
 
   final TrainerDevices devices;
@@ -586,8 +586,8 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Befehl einer Controller-Taste (Belegung frei, Auftrag vom 14.12.2026).
-  void _onAction(ControllerAction action) {
+  /// Befehl einer Controller-Taste (Belegung frei, Auftrag vom 14.12.2026) oder eines Knopfs auf dem Sperrbildschirm.
+  void perform(ControllerAction action) {
     if (_phase == RidePhase.finished) return;
     switch (action) {
       case ControllerAction.shiftUp:

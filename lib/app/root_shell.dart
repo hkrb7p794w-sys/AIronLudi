@@ -27,6 +27,7 @@ import '../features/endurance/endurance_controller.dart';
 import '../features/gym/gym_controller.dart';
 import '../features/gym/gym_providers.dart';
 import '../features/gym/gym_share_views.dart';
+import '../features/indoor/indoor_providers.dart';
 import '../features/indoor/indoor_route_import.dart';
 import '../features/indoor/indoor_screen.dart';
 import '../features/indoor/squad_lobby_screen.dart';
@@ -71,6 +72,11 @@ class _RootShellState extends ConsumerState<RootShell> {
     // Stand für die Widgets schreiben.
     // Knöpfe der Live-Aktivität („Satz erledigt“, ±, „Pause überspringen“) an die laufende Einheit binden.
     ref.read(liveActivityHostProvider).onWorkoutAction = (action) => ref.read(gymControllerProvider).perform(action);
+    // Fahrt auf dem Sperrbildschirm, die ein beendeter Start der App zurückgelassen hat (iOS beendet sie nicht von
+    // selbst): Beim Start läuft noch keine Fahrt.
+    if (!ref.read(rideLiveActivityProvider).shown) {
+      unawaited(ref.read(liveActivityHostProvider).updateRide(null, title: ''));
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final gym = ref.read(gymControllerProvider);

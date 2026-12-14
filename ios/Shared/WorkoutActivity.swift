@@ -48,6 +48,10 @@ enum WorkoutActions {
     case weight(Int)
     /// Wiederholungen um ±1 (Halteübungen ±5 s) ändern.
     case reps(Int)
+    /// Fahrt in AIronQuads: Pause bzw. weiterfahren.
+    case ridePause
+    /// Fahrt in AIronQuads: fällige Verpflegung abhaken (mit Eintrag im Ernährungstagebuch).
+    case rideFuel
   }
 
   static var handler: (@MainActor (Action) -> Void)?
@@ -121,6 +125,63 @@ nonisolated struct SkipRestIntent: LiveActivityIntent {
 
   func perform() async throws -> some IntentResult {
     await WorkoutActions.run(.skipRest)
+    return .result()
+  }
+}
+
+// MARK: Fahrt in AIronQuads
+
+/// Live-Aktivität der laufenden Fahrt in AIronQuads (Sperrbildschirm, Dynamic Island): Abschnitt mit Ziel, Restzeit,
+/// Watt, Trittfrequenz und Puls. Den Inhalt rechnet Dart (`RideLiveState`); die Uhren laufen hier von selbst, damit die
+/// App nur bei Änderungen schicken muss.
+nonisolated struct RideActivityAttributes: ActivityAttributes {
+  nonisolated struct ContentState: Codable, Hashable, Sendable {
+    /// „Schwelle · 260 W“ bzw. auf einer Strecke ohne Workout „5 % Steigung · 31 km/h“.
+    var headline: String
+    /// „Abschnitt 3 von 8“ bzw. „12,4 von 42,0 km“.
+    var detail: String
+    /// „Danach: Erholung · 150 W“.
+    var next: String? = nil
+    var watts: Int? = nil
+    /// Ziel-Watt im ERG bzw. aus Workout oder Rennplan.
+    var target: Int? = nil
+    var cadence: Int? = nil
+    var heartRate: Int? = nil
+    var heartRateZone: Int? = nil
+    /// Beginn der Fahrzeit ohne Pausen (die Uhr zählt hoch); fehlt in der Pause, dann gilt `elapsed`.
+    var startedAt: Date? = nil
+    /// Fahrzeit in Sekunden beim letzten Stand.
+    var elapsed: Int
+    /// Ende des Abschnitts (die Uhr zählt herunter); fehlt in der Pause und ohne Workout.
+    var segmentEndsAt: Date? = nil
+    /// Fortschritt der ganzen Fahrt 0–1; fehlt ohne Ziel.
+    var progress: Double? = nil
+    var paused: Bool
+    /// Fällige Verpflegung („1 × Gel klassisch“); fehlt, wenn nichts fällig ist.
+    var fuel: String? = nil
+  }
+
+  var title: String
+}
+
+nonisolated struct RidePauseIntent: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Pause / Weiter"
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+    await WorkoutActions.run(.ridePause)
+    return .result()
+  }
+}
+
+nonisolated struct RideFuelIntent: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Verpflegung abhaken"
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+    await WorkoutActions.run(.rideFuel)
     return .result()
   }
 }

@@ -30,6 +30,7 @@ final class WidgetPublisher {
     this.watchZones,
     this.endurancePlan,
     this.liveActivities,
+    this.rideShown,
     this.isDemo = false,
   });
 
@@ -52,6 +53,9 @@ final class WidgetPublisher {
 
   /// Live-Aktivität „Mahlzeiten heute“ (iOS); `null` ohne Plattformteil.
   final LiveActivityHost? liveActivities;
+
+  /// Die Fahrt in AIronQuads steht auf dem Sperrbildschirm – sie hat wie die Einheit Vorrang.
+  final bool Function()? rideShown;
   final bool isDemo;
 
   /// Schalter in den Einstellungen (Ernährung); aus, solange ihn niemand einschaltet.
@@ -63,10 +67,10 @@ final class WidgetPublisher {
   /// Die Live-Aktivität der Einheit läuft (eingeschaltet, mindestens ein Satz gemacht) – sie hat dann Vorrang.
   bool workoutActivityShown({DateTime? now}) => settings.gym.liveActivity && gym.liveState(now: now) != null;
 
-  /// „Mahlzeiten heute“ zeigen? Nicht während einer laufenden Einheit (`LockScreenActivities`).
+  /// „Mahlzeiten heute“ zeigen? Nicht während einer laufenden Einheit oder Fahrt (`LockScreenActivities`).
   bool showsMealsActivity({DateTime? now}) => LockScreenActivities.showsMeals(
     mealsEnabled: mealsActivityEnabled,
-    workoutShown: workoutActivityShown(now: now),
+    workoutShown: workoutActivityShown(now: now) || (rideShown?.call() ?? false),
   );
 
   /// Wasser aus dem Widget als Einträge speichern (beim Öffnen, vor dem Neuberechnen).
