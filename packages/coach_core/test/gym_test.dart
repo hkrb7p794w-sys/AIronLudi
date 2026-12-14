@@ -243,7 +243,7 @@ void libraryTests() {
   group('Übungsbibliothek', () {
     test('Kennungen eindeutig, jede Übung erklärt', () {
       expect(ExerciseLibrary.all.map((exercise) => exercise.id).toSet().length, ExerciseLibrary.all.length);
-      expect(ExerciseLibrary.all.length, 175);
+      expect(ExerciseLibrary.all.length, 372);
       for (final exercise in ExerciseLibrary.all) {
         expect(exercise.instructions.length, greaterThanOrEqualTo(2), reason: '${exercise.id} ohne Anleitung');
         expect(exercise.lowerReps, lessThanOrEqualTo(exercise.upperReps));
@@ -277,8 +277,11 @@ void libraryTests() {
       expect(own.name, 'Landmine Press');
       expect(ExerciseLibrary.search('landmine press', custom: [own]).map((item) => item.id), [own.id]);
       expect(
-        ExerciseLibrary.search('Rücken')
-            .every((item) => item.group == MuscleGroup.back || item.name.toLowerCase().contains('rücken')),
+        ExerciseLibrary.search('Rücken').every(
+          (item) =>
+              item.group == MuscleGroup.back ||
+              [item.name, ...?ExerciseLibrary.otherNames[item.id]].any((name) => name.toLowerCase().contains('rücken')),
+        ),
         isTrue,
       );
       expect(ExerciseInfo.fromJson(roundTrip(own.toJson())), own);
@@ -291,11 +294,11 @@ void libraryTests() {
         ids('vorwärtsheben mit kurzhanteln'),
         containsAll(['frontheben', 'frontheben_sitzend', 'frontheben_hammer']),
       );
-      expect(ids('Landmine'), hasLength(6));
-      expect(ids('Multipresse'), hasLength(10));
+      expect(ids('Landmine'), hasLength(9));
+      expect(ids('Multipresse'), hasLength(16));
       expect(ids('Arnold'), ['arnold_press', 'arnold_press_stehend', 'arnold_press_einarmig']);
       final shoulders = ExerciseLibrary.all.where((item) => item.group == MuscleGroup.shoulders);
-      expect(shoulders, hasLength(44));
+      expect(shoulders, hasLength(53));
       final landmine = ExerciseLibrary.byID['schulterdruecken_landmine']!;
       expect(landmine.isAvailable(Equipment.homeDumbbells), isFalse);
       expect(landmine.compound, isTrue);
@@ -309,7 +312,7 @@ void libraryTests() {
       List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
       expect(ids('Fersenheben'), hasLength(11));
       expect(ids('Beinpressen'), ['beinpresse', 'beinpresse_45', 'beinpresse_45_einbeinig', 'beinpresse_einbeinig']);
-      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(94));
+      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(109));
       for (final id in ['sissy_squat', 'nordic_curl', 'wadenheben_koerpergewicht', 'halbe_burpees', 'sternspruenge']) {
         final info = ExerciseLibrary.byID[id]!;
         expect(info.tracking, ExerciseTracking.reps, reason: id);
@@ -333,7 +336,7 @@ void libraryTests() {
         'hueftstoss_kurzhantel',
       ]);
       expect(ids('Beckenheben'), hasLength(5));
-      expect(ids('Zercher'), hasLength(4));
+      expect(ids('Zercher'), hasLength(6));
       expect(ids('Abduktion'), hasLength(4));
       expect(ids('Kniebeugen mit Langhantel Vorn'), ['frontkniebeuge']);
       final wallSit = ExerciseLibrary.byID['wandsitz']!;
@@ -349,6 +352,80 @@ void libraryTests() {
       expect(MuscleMap.involvement('abduktoren_kabel', group: MuscleGroup.legs), {Muscle.glutes: 1.0});
       expect(MuscleMap.involvement('wandsitz', group: MuscleGroup.legs), {Muscle.quads: 1.0});
       expect(MuscleMap.involvement('sternspruenge', group: MuscleGroup.legs)[Muscle.quads], 1);
+    });
+
+    test('Bauch, Unterarme, Arme, Rücken und Brust aus GymBook: je Gerät, Griff und Haltung', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      int count(MuscleGroup group) => ExerciseLibrary.all.where((item) => item.group == group).length;
+      expect(
+        {for (final group in MuscleGroup.values) group: count(group)},
+        {
+          MuscleGroup.chest: 34,
+          MuscleGroup.back: 46,
+          MuscleGroup.shoulders: 53,
+          MuscleGroup.biceps: 36,
+          MuscleGroup.triceps: 41,
+          MuscleGroup.forearms: 16,
+          MuscleGroup.legs: 109,
+          MuscleGroup.core: 37,
+          MuscleGroup.other: 0,
+        },
+      );
+      // Unter dem GymBook-Namen, auch „abwechselnd“ und „mit Obergriff“.
+      expect(ids('Preacher-Curls'), hasLength(14));
+      expect(ids('mit Obergriff'), [
+        'handgelenkstrecken_kabel',
+        'handgelenkstrecken_kurzhanteln',
+        'handgelenkstrecken_langhantel',
+        'reverse_curl',
+        'reverse_preacher_kabel',
+        'reverse_preacher_kurzhanteln',
+        'reverse_preacher_langhantel',
+        'reverse_preacher_sz',
+        'reverse_spider_kurzhanteln',
+      ]);
+      expect(ids('Abwechselnde Curls mit Kurzhanteln auf Schrägbank'), ['curl_schraegbank']);
+      expect(ids('Hochziehen'), [
+        'aufrechtes_rudern',
+        'aufrechtes_rudern_sz',
+        'aufrechtes_rudern_kabel',
+        'aufrechtes_rudern_kettlebell',
+        'aufrechtes_rudern_kurzhanteln',
+        'aufrechtes_rudern_einarmig',
+      ]);
+      expect(ids('Reissen'), ['reissen', 'reissen_kettlebell_einarmig', 'reissen_kurzhantel_einarmig']);
+      expect(ids("Farmer's Walk"), hasLength(3));
+      // Körpergewicht zählt Wiederholungen, Farmer's Walk die Zeit mit Gewicht.
+      for (final id in ['situp', 'bergsteiger', 'dips_bank', 'schraegliegestuetze', 'superman', 'burpees']) {
+        expect(ExerciseLibrary.byID[id]!.tracking, ExerciseTracking.reps, reason: id);
+        expect(ExerciseLibrary.byID[id]!.isAvailable(Equipment.none), isTrue, reason: id);
+      }
+      expect(ExerciseLibrary.byID['klimmzug_untergriff']!.tracking, ExerciseTracking.reps);
+      expect(ExerciseUnits.allowsAssistance(ExerciseLibrary.byID['klimmzug_untergriff']), isTrue);
+      final farmer = ExerciseLibrary.byID['farmers_walk_kurzhanteln']!;
+      expect(farmer.tracking, ExerciseTracking.time);
+      expect(ExerciseUnits.isPerDumbbell(farmer), isTrue);
+      expect(ExerciseUnits.isPerDumbbell(ExerciseLibrary.byID['farmers_walk_hex']), isFalse);
+      expect(ExerciseLibrary.byID['situp_schraegbank']!.isAvailable(Equipment.none), isFalse);
+      // Einarmig und abwechselnd je Seite, beidarmig nicht.
+      for (final id in [
+        'konzentrations_curl',
+        'kickback',
+        'rudern_kettlebell_einarmig',
+        'seitbeugen_kabel',
+        'fahrrad_crunch',
+      ]) {
+        expect(ExerciseUnits.repsUnit(id, isTime: false), 'Wdh. je Seite', reason: id);
+      }
+      for (final id in ['kickback_kabel_gebeugt', 'preacher_kurzhanteln', 'rudern_kurzhanteln', 'situp']) {
+        expect(ExerciseUnits.repsUnit(id, isTime: false), 'Wdh.', reason: id);
+      }
+      expect(MuscleMap.involvement('reverse_curl', group: MuscleGroup.forearms), {
+        Muscle.forearms: 1.0,
+        Muscle.biceps: 0.5,
+      });
+      expect(MuscleMap.involvement('shrugs_kurzhanteln', group: MuscleGroup.shoulders), {Muscle.traps: 1.0});
+      expect(MuscleMap.involvement('seitbeugen_kurzhantel', group: MuscleGroup.core), {Muscle.obliques: 1.0});
     });
   });
 

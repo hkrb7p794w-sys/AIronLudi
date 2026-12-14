@@ -3548,3 +3548,49 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Grenze für den KI-Plan:** Mit 175 Übungen hätte die alte Grenze von 200 Bibliothekszeilen im Worker eigene
   Übungen abgeschnitten (die App schickt sie nach der Bibliothek). Der Worker nimmt jetzt bis zu 400 Zeilen an
   (`MAX_LIBRARY_LINES` in `worker/src/gym.ts`); das reicht auch für die übrigen GymBook-Gruppen.
+
+## 2026-12-14 – Bauch, Unterarme, Arme, Rücken und Brust aus der GymBook-Liste
+
+- **Anlass:** vierte und fünfte Serie Bildschirmfotos vom 14.12.2026 (Bauch, Unterarme, Armbeuger, Armstrecker,
+  Rücken, Kapuzenmuskel, Brust, dazu einzelne Gesäß- und Schulterübungen). Regeln wie bei den ersten drei Teilen:
+  eigene Übung je Gerät, Griff und Haltung, Begriffe der App, eigene Anleitungen, GymBook-Namen im Import und in der
+  Suche. „Abwechselnde …“ zeigt wie bei den Schultern auf die beidarmige Übung (gleiches Gewicht je Hantel).
+- **197 neue Übungen** (Bibliothek 175 → 372): Bauch 28 (Rumpfdrehung am Gerät, mit Landmine, mit Langhantel, am Kabel
+  sitzend; Russische Drehungen mit Körpergewicht, Kettlebell und Kurzhantel; Seitbeugen; Pallof Press liegend und
+  kniend; Bergsteiger; Rollouts mit Ab-Roller, Kurzhanteln, Langhantel, SZ-Stange; Crunches mit Drehung, Fahrrad-,
+  Kabel- und Ball-Crunches; Sit-ups, auch mit Drehung und auf der Schrägbank; Flutter Kicks; Beinheben liegend und auf
+  der Schrägbank; Dead Bug mit Ball), Unterarme 15 (Handgelenk-Curls und Handgelenkstrecken je Gerät, Reverse Curls,
+  Reverse Preacher- und Spider-Curls, Farmer's Walk mit Hex-Stange, Kettlebells, Kurzhanteln), Armbeuger 31 (Zottman,
+  Curls mit Drehung, sitzend, auf der Schrägbank, am Gerät, am hohen und tiefen Kabel, mit breitem Griff, Preacher-,
+  Spider- und Konzentrations-Curls je Gerät), Armstrecker 36 (Armstrecken am Gerät, am hohen und tiefen Kabel, in
+  Hammerhaltung, mit Untergriff, liegend, sitzend, auf der Schrägbank, einarmig; Kickbacks; Dips an der Bank, mit Ball,
+  am Gerät; enges Bankdrücken, enge Liegestütze), Brust 26 (Negativ- und Schrägliegestütze, Liegestütze mit Drehung,
+  Pull-over, Bank-, Schrägbank- und Negativ-Bankdrücken je Gerät, Flyings je Gerät), Rücken 37 (Latziehen je Griff und
+  Gerät, Klimmzüge mit Untergriff und engem Griff, Pull-over am Gerät, Rudern je Gerät und Griff, Liegestütz-Rudern,
+  Rückenstrecker am Gerät und am Ball, Superman, Jefferson Curls), Beine/Gesäß 15 (Kreuzheben mit Hex-Stange, an der
+  Multipresse, mit Kurzhanteln, Zercher, mit gestreckten Beinen, Sumo; Rumänisches Kreuzheben mit Kettlebells und
+  Kurzhanteln; Swings; Reißen; Burpees), Schultern 9 (Shrugs je Gerät, aufrechtes Rudern je Gerät).
+- **Zuordnung zu Vorhandenem (25 GymBook-Namen):** z. B. „Curls mit Kurzhanteln“ → Kurzhantel-Curl, „Curls mit
+  Langhantel“ → Bizeps-Curl, „Lat-Ziehen mit Gestreckten Armen“ → Kabel-Pullover, „Bankdrücken am Gerät Sitzend“ →
+  Brustpresse, „Hochziehen mit Langhantel“ → Aufrechtes Rudern, „Schulterheben mit Langhantel“ → Shrugs, „Rumpfdrehung
+  am Kabel“ → Rumpfrotation, „Beinheben im Hang“ → Beinheben, „Seitliche Planks“ → Seitstütz.
+- **Gruppen:** Kreuzheben-Varianten stehen wie das vorhandene Kreuzheben unter Beine, Shrugs und aufrechtes Rudern wie
+  bisher unter Schultern (GymBook: Rücken). Reverse Curls und Handgelenkstrecken zählen zu den Unterarmen, Pull-over mit
+  Kurz- oder Langhantel wie in GymBook zur Brust, Bankdrücken und Liegestütze mit engem Griff zu den Armstreckern.
+- **Begriffe:** Handgelenkstrecken (GymBook „Handgelenk-Curls … mit Obergriff“), Reverse Curls („Curls … mit
+  Obergriff“), Aufrechtes Rudern („Hochziehen“), Shrugs („Schulterheben“), Rückenstrecker („Oberkörperheben“), Rollouts
+  („Rollen mit …“), Seitbeugen („Seitliches Oberkörperbeugen“), Schräg- und Negativ-Liegestütze, Reißen (GymBook
+  „Reissen“), Kettlebell statt Kugelhantel. Ab-Roller und Gymnastikball zählen als Körpergewicht.
+- **Erfassung:** Körpergewichtsübungen zählen Wiederholungen (Klimmzüge mit Zusatz- oder Hilfsgewicht), Farmer's Walk
+  Sekunden mit Gewicht (bei Kurzhanteln und Kettlebells je Hand). Einarmige Übungen, Russische Drehungen, Seitbeugen,
+  Fahrrad-Crunches, Bergsteiger und Liegestütz-Rudern zählen Wiederholungen je Seite.
+- **Garmin:** neue Kategorien `CARRY`, `HIP_SWING`, `OLYMPIC_LIFT` und `SIT_UP`; ein Test prüft, dass FIT- und
+  Connect-Kategorie jeder Bibliotheksübung zusammenpassen.
+- **Import:** Der GymBook-Name wird ohne Rücksicht auf Groß- und Kleinschreibung zugeordnet (`GymBookImport.libraryID`),
+  weil die Liste „Sitzend“ schreibt und Backups das nicht immer tun. Schon übernommene Einheiten bleiben, wie sie sind
+  (der Import überspringt sie); nur neue Einheiten landen bei den Bibliotheksübungen statt bei eigenen.
+- **Nicht übernommen:** Kardio (Rudern am Ergometer, Ski-Ergometer, Boxen, Wellen mit dem Schwungseil) und alle
+  Dehnübungen, wie in den ersten Teilen. Zeilen, die zwischen zwei Bildern lagen, fehlen.
+- **Grenze für den KI-Plan:** Mit 372 Übungen reicht die Grenze von 400 Bibliothekszeilen nicht mehr für eigene
+  Übungen; der Worker nimmt jetzt bis zu 600 an (`MAX_LIBRARY_LINES`). Die Bibliothekszeilen machen rund 34 KB aus,
+  weit unter der Größengrenze des Workers.
