@@ -109,8 +109,8 @@ void main() {
     final actions = <ControllerAction>[];
     rolle.actions.listen(actions.add);
     await rolle.pair(clickRight);
-    expect(rolle.controllerState, TrainerLinkState.connected);
-    expect(rolle.pairedController?.zwiftKind, ZwiftDeviceKind.clickV2Right);
+    expect(rolle.controllers.single.state, TrainerLinkState.connected);
+    expect(rolle.controllers.single.paired.zwiftKind, ZwiftDeviceKind.clickV2Right);
     final link = transport.links['C1']!;
     expect(link.written(ZwiftProtocol.command), [
       [...ascii.encode('RideOn'), 0x02, 0x03],
@@ -123,6 +123,60 @@ void main() {
     await settle(1);
     expect(actions, [ControllerAction.shiftUp, ControllerAction.shiftDown]);
     expect(rolle.lastKeyAt, now);
+    rolle.dispose();
+  });
+
+  test('Beide Hälften des Click v2 zugleich (Wunsch vom 14.12.2026): eigener Tastenstand je Hälfte', () async {
+    transport.services['C2'] = {ZwiftProtocol.service};
+    const clickLeft = FoundTrainerDevice(
+      id: 'C2',
+      name: 'Zwift Click',
+      rssi: -62,
+      manufacturer: [
+        (companyId: 0x094a, payload: [0x0b, 0x01]),
+      ],
+    );
+    final rolle = devices();
+    final actions = <ControllerAction>[];
+    rolle.actions.listen(actions.add);
+    await rolle.pair(clickRight);
+    await rolle.pair(clickLeft);
+    expect(rolle.controllers.map((controller) => (controller.paired.name, controller.state)), [
+      ('Zwift Click (rechts)', TrainerLinkState.connected),
+      ('Zwift Click (links)', TrainerLinkState.connected),
+    ]);
+    expect(store.json(SettingsKeys.trainerController2), isNotNull);
+    expect(AppBackup.isBackedUp(SettingsKeys.trainerController2), isFalse, reason: 'Kennung gilt nur hier');
+    expect(transport.links['C2']!.written(ZwiftProtocol.command), isNotEmpty, reason: 'Gruß an die linke Hälfte');
+
+    const released = [0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f];
+    transport.links['C1']!.emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f]); // „+“ halten
+    transport.links['C2']!.emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xfb, 0xff, 0xff, 0x0f]); // „−“ links
+    transport.links['C1']!.emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f]); // noch gehalten
+    transport.links['C2']!.emit(ZwiftProtocol.measurement, released);
+    await settle(1);
+    expect(actions, [ControllerAction.shiftUp, ControllerAction.shiftDown]);
+    expect(rolle.controllers.map((controller) => controller.lastKeyAt), [now, now]);
+
+    // Eine weitere rechte Hälfte ersetzt die rechte, die linke bleibt.
+    transport.services['C3'] = {ZwiftProtocol.service};
+    await rolle.pair(
+      const FoundTrainerDevice(
+        id: 'C3',
+        name: 'Zwift Click',
+        manufacturer: [
+          (companyId: 0x094a, payload: [0x0a, 0x01]),
+        ],
+      ),
+    );
+    expect(rolle.controllers.map((controller) => controller.paired.id), ['C3', 'C2']);
+
+    // Vergessen trifft nur den gewählten Controller.
+    await rolle.forget(TrainerDeviceRole.controller, id: 'C3');
+    expect(rolle.controllers.map((controller) => controller.paired.id), ['C2']);
+    expect(rolle.controllers.single.state, TrainerLinkState.connected);
+    await rolle.forget(TrainerDeviceRole.controller);
+    expect(rolle.controllers, isEmpty);
     rolle.dispose();
   });
 

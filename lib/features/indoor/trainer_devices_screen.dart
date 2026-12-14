@@ -72,7 +72,8 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
   Widget build(BuildContext context) {
     final devices = ref.watch(trainerDevicesProvider);
     final problem = devices.problem;
-    final pairedIds = {devices.pairedTrainer?.id, devices.pairedController?.id};
+    final controllers = devices.controllers;
+    final pairedIds = {devices.pairedTrainer?.id, for (final controller in controllers) controller.paired.id};
     final others = devices.found.where((device) => !pairedIds.contains(device.id)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Geräte für AIronQuads')),
@@ -99,30 +100,41 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
           _PairedSection(
             header: 'Trainer',
             symbol: Icons.pedal_bike,
-            paired: devices.pairedTrainer,
-            state: devices.trainerState,
-            detail: _trainerDetail(devices),
+            entries: [
+              if (devices.pairedTrainer case final trainer?)
+                (
+                  paired: trainer,
+                  state: devices.trainerState,
+                  detail: _trainerDetail(devices),
+                  onForget: () => devices.forget(TrainerDeviceRole.trainer),
+                ),
+            ],
             onConnect: devices.connectPaired,
             onDisconnect: devices.disconnect,
-            onForget: () => devices.forget(TrainerDeviceRole.trainer),
           ),
           _PairedSection(
             header: 'Controller',
             symbol: Icons.gamepad_outlined,
-            paired: devices.pairedController,
-            state: devices.controllerState,
-            detail: devices.controllerState == TrainerLinkState.connected
-                ? (devices.lastKeyAt == null ? 'Drück eine Taste zum Prüfen' : 'Taste erkannt')
-                : null,
+            entries: [
+              for (final controller in controllers)
+                (
+                  paired: controller.paired,
+                  state: controller.state,
+                  detail: controller.state == TrainerLinkState.connected
+                      ? (controller.lastKeyAt == null ? 'Drück eine Taste zum Prüfen' : 'Taste erkannt')
+                      : null,
+                  onForget: () => devices.forget(TrainerDeviceRole.controller, id: controller.paired.id),
+                ),
+            ],
             onConnect: devices.connectPaired,
             onDisconnect: devices.disconnect,
-            onForget: () => devices.forget(TrainerDeviceRole.controller),
           ),
           FormSection(
             header: 'Geräte in der Nähe',
             footer:
-                'Click v2: Die rechte Hälfte reicht – „+“ schaltet schwerer, „B“ leichter. Die linke Hälfte meldet sich '
-                'nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses Konto, etwa einmal am Tag).',
+                'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
+                'leichter. Die rechte Hälfte reicht auch allein. Die linke meldet sich nur, wenn sie in der Zwift-App '
+                'freigeschaltet ist (kostenloses Konto, etwa einmal am Tag).',
             children: [
               if (devices.isScanning)
                 const LoadingNotice(text: 'Suche läuft …')
@@ -181,31 +193,28 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
   };
 }
 
+/// Ein gekoppeltes Gerät in [_PairedSection].
+typedef _PairedEntry = ({PairedTrainerDevice paired, TrainerLinkState state, String? detail, VoidCallback onForget});
+
+/// Gekoppelte Geräte einer Art (Trainer bzw. bis zu zwei Controller) mit Stand, Verbinden/Trennen und Vergessen.
 class _PairedSection extends StatelessWidget {
   const _PairedSection({
     required this.header,
     required this.symbol,
-    required this.paired,
-    required this.state,
-    required this.detail,
+    required this.entries,
     required this.onConnect,
     required this.onDisconnect,
-    required this.onForget,
   });
 
   final String header;
   final IconData symbol;
-  final PairedTrainerDevice? paired;
-  final TrainerLinkState state;
-  final String? detail;
+  final List<_PairedEntry> entries;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
-  final VoidCallback onForget;
 
   @override
   Widget build(BuildContext context) {
-    final paired = this.paired;
-    if (paired == null) {
+    if (entries.isEmpty) {
       return FormSection(
         header: header,
         children: [
@@ -218,17 +227,26 @@ class _PairedSection extends StatelessWidget {
       );
     }
     final primary = Theme.of(context).colorScheme.primary;
-    final status = [trainerLinkText(state), ?detail].join(' · ');
+    final alert = AppColors.of(context).alert;
+    final several = entries.length > 1;
+    final linked = entries.any(
+      (entry) => entry.state == TrainerLinkState.connected || entry.state == TrainerLinkState.reconnecting,
+    );
     return FormSection(
       header: header,
       children: [
-        Semantics(
-          liveRegion: true,
-          label: '${paired.name}, $status',
-          excludeSemantics: true,
-          child: ListTile(leading: Icon(symbol), title: Text(paired.name), subtitle: Text(status)),
-        ),
-        if (state == TrainerLinkState.connected || state == TrainerLinkState.reconnecting)
+        for (final entry in entries)
+          Semantics(
+            liveRegion: true,
+            label: '${entry.paired.name}, ${[trainerLinkText(entry.state), ?entry.detail].join(' · ')}',
+            excludeSemantics: true,
+            child: ListTile(
+              leading: Icon(symbol),
+              title: Text(entry.paired.name),
+              subtitle: Text([trainerLinkText(entry.state), ?entry.detail].join(' · ')),
+            ),
+          ),
+        if (linked)
           ListTile(
             leading: const Icon(Icons.link_off),
             title: const Text('Trennen'),
@@ -238,18 +256,20 @@ class _PairedSection extends StatelessWidget {
           )
         else
           ListTile(
-            enabled: state == TrainerLinkState.disconnected,
+            enabled: entries.every((entry) => entry.state == TrainerLinkState.disconnected),
             leading: const Icon(Icons.bluetooth_connected),
             title: const Text('Verbinden'),
             textColor: primary,
             iconColor: primary,
             onTap: onConnect,
           ),
-        ListTile(
-          leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-          title: Text('Vergessen', style: TextStyle(color: AppColors.of(context).alert)),
-          onTap: onForget,
-        ),
+        for (final entry in entries)
+          ListTile(
+            leading: Icon(Icons.delete_outline, color: alert),
+            // Bei zwei Controllern sagt die Zeile, welcher vergessen wird.
+            title: Text(several ? '„${entry.paired.name}“ vergessen' : 'Vergessen', style: TextStyle(color: alert)),
+            onTap: entry.onForget,
+          ),
       ],
     );
   }

@@ -18,11 +18,13 @@ Funktion geht vor.
 |---|---|---|
 | D100 (Magene T110) | FTMS (`0x1826`): Indoor Bike Data, Control Point | Watt, Trittfrequenz, Tempo lesen; ERG (Zielleistung), Steigung (SIM) |
 | D100 mit Zwift Cog | Zwift-Dienst `00000001-19ca-…` („Zwift Ready“) | Übersetzung und Steigung an den Trainer (Schaltung im Trainer) |
-| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter |
+| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter |
 | Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
 
 Click v2: Die rechte Hälfte meldet immer. Die linke nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses
-Konto, etwa einmal am Tag). Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler).
+Konto, etwa einmal am Tag). Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler). Bis zu zwei
+Controller sind gleichzeitig gekoppelt und verbunden (beide Hälften; Einstellungen `bluetooth.controller` und
+`bluetooth.controller2`), jeder mit eigenem Tastenstand; ein dritter ersetzt den der gleichen Art bzw. Seite.
 
 ## Schaltung
 
