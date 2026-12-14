@@ -3758,3 +3758,34 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   iOS braucht dafür nichts: Dort hält `bluetooth-central` die Verbindung.
 - **Bildschirm an:** Den hält die Seite der Fahrt schon, solange die Fahrt läuft oder pausiert; ein Test sichert das
   jetzt ab. Ein zusätzlicher Schalter ist nicht nötig.
+
+## 2026-12-14 – AIronQuads: Rennkatalog: Strecken bei Ride with GPS
+
+- **Anlass:** Wunsch vom 14.12.2026: „Ich brauche die Rennen als GPX-Datei. Ich habe keinen Bock, alles manuell zu
+  suchen.“ Gewählt: ein Link je Rennen. Ergänzt am selben Tag: Ist die Datei gespeichert, soll statt des Links das
+  Rennen mit seiner Strecke dastehen.
+- **Warum keine Dateien:** Eine frei ladbare Quelle für alle Radstrecken gibt es nicht. ironman.com sperrt
+  automatische Abrufe (wird nicht umgangen), ROUVY bietet keine GPX an, Ride with GPS, Bikemap und Strava geben GPX nur
+  mit Konto heraus. Den Export von Ride with GPS bauen wir nicht nach (etwa aus den Punkten der öffentlichen Seite), und
+  GPX-Dateien Dritter kommen weiter nicht ins öffentliche Repo.
+- **Link je Rennen:** `RaceCourseLinks` (`coach_core/src/trainer/race_course_links.dart`) enthält nur die Kennungen
+  öffentlicher Strecken bei Ride with GPS; `RaceCourse.page` zeigt darauf, `onRideWithGps` passt die Hinweise an. Der
+  bisherige Weg bleibt: Das Rennen merkt sich die App, die exportierte Datei kommt mit „Teilen › AIronLudi“ (oder
+  „Datei laden“) zurück und bekommt den Namen des Rennens. Ein kostenloses Konto bei Ride with GPS ist nötig.
+- **Auswahl (14.12.2026):** über die öffentliche Suche von Ride with GPS. Name bzw. Ort und Land müssen passen,
+  70.3-Rennen brauchen „70.3“ bzw. „half“ im Namen, Langdistanzen dürfen es nicht haben, die Länge darf höchstens
+  10 % von der Distanz abweichen. Reihenfolge: offizielle Strecke der Saison 2025/26 („… – ZOOT Bike Course“, als
+  Kopien der IRONMAN-Strecke bei vielen Konten), sonst TriCourseInfo (2024/25), sonst die jüngste passende Strecke.
+  Alle Seiten waren erreichbar. Ergebnis: 155 von 199 Rennen.
+- **Ausnahmen:** Challenge Roth lädt weiter das ZIP des Veranstalters, Challenge Almere öffnet weiter afstandmeten.nl.
+  Ohne sicher passende Strecke (44 Rennen, u. a. Ironman Argentina, Chile, South Africa, Japan, mehrere 70.3 und die
+  meisten 100er-Distanzen der Challenge; Challenge Taiwan führte zu einem anderen Rennen) öffnet die App wie bisher
+  die Suche.
+- **Grenzen:** Es sind Kopien bzw. Strecken anderer Nutzerinnen und Nutzer. Sie können vom aktuellen Jahr abweichen
+  oder gelöscht werden; dann führt der Link ins Leere, und die Suche bleibt der Weg. Die Liste wird nicht automatisch
+  nachgeführt.
+- **Gespeicherte Strecke statt Link:** Ist eine Datei zu einem Rennen gespeichert (`SavedIndoorRoute.courseId`), steht
+  das Rennen in *Deine Rennen* und im Katalog mit Länge und Höhenmetern da und öffnet die Strecke zum Fahren; Link,
+  Download, Trainingsrunde und Hinweis des Veranstalters entfallen (`IndoorRouteStore.byCourse`). Eine neue Datei zum
+  selben Rennen ersetzt die alte samt Datei (`IndoorRouteStore.supersedes`), damit je Rennen genau eine Strecke gilt.
+  Wird die Strecke gelöscht, öffnet das Rennen wieder seine Seite.

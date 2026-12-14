@@ -8,6 +8,7 @@
 library;
 
 import '../nutrition/food_search.dart';
+import 'race_course_links.dart';
 
 enum RaceSeries {
   ironman('Ironman'),
@@ -113,7 +114,7 @@ final class RaceCourse {
   /// Land auf Deutsch; bestimmt die [region].
   final String country;
 
-  /// Offizielle Seite mit der Radstrecke.
+  /// Seite mit der Radstrecke: beim Veranstalter oder bei Ride with GPS ([RaceCourseLinks]).
   final String? page;
 
   /// Direkter Download der Radstrecke (GPX oder ZIP mit GPX).
@@ -151,6 +152,9 @@ final class RaceCourse {
 
   /// Wo die Strecke zu finden ist: Seite, sonst Suche.
   Uri get source => page != null ? Uri.parse(page!) : RaceCourses.webSearch(query);
+
+  /// Die Seite liegt bei Ride with GPS: GPX gibt es dort nur mit (kostenlosem) Konto über „Export“.
+  bool get onRideWithGps => source.host == 'ridewithgps.com';
 }
 
 abstract final class RaceCourses {
@@ -173,6 +177,7 @@ abstract final class RaceCourses {
         distance: RaceDistance.full,
         place: place,
         country: country,
+        page: RaceCourseLinks.page('ironman-$id'),
       ),
     for (final (id, name, place, country) in _ironman703)
       RaceCourse(
@@ -182,19 +187,25 @@ abstract final class RaceCourses {
         distance: RaceDistance.middle,
         place: place,
         country: country,
+        page: RaceCourseLinks.page('ironman-703-$id'),
       ),
     ..._challengeWithFiles,
     for (final (id, name, place, country, distances) in _challenge)
       for (final distance in distances)
         RaceCourse(
-          id: 'challenge-$id${distance == RaceDistance.full ? '' : '-${distance.name}'}',
+          id: _challengeId(id, distance),
           name: 'Challenge $name',
           series: RaceSeries.challenge,
           distance: distance,
           place: place,
           country: country,
+          page: RaceCourseLinks.page(_challengeId(id, distance)),
         ),
   ];
+
+  /// Kennung der Langdistanz ohne Zusatz, sonst mit „-middle“ bzw. „-hundred“.
+  static String _challengeId(String id, RaceDistance distance) =>
+      'challenge-$id${distance == RaceDistance.full ? '' : '-${distance.name}'}';
 
   static RaceCourse? byId(String? id) => all.where((course) => course.id == id).firstOrNull;
 

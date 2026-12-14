@@ -110,14 +110,15 @@ wie bei „Pause“.
 | S13 | Squads mit Workout: gemeinsam ein Workout im ERG ohne Strecke, jede Person nach ihrer FTP und ihrem Maximalpuls; Ziel-Watt der anderen und wie nah sie dran sind; Workout auch auf einer Squad-Strecke | erledigt |
 | S14 | Fahrt auf dem Sperrbildschirm: Live-Aktivität (iOS) bzw. laufende Mitteilung mit Vordergrunddienst (Android) mit Abschnitt, Ziel, Uhren, Watt, Trittfrequenz und Puls; Pause bzw. weiter und Verpflegung abhaken per Knopf | erledigt |
 | S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
+| S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
 ## Rennstrecken (Phase 2)
 
 GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App lädt sie beim Nutzer:
-direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
-danach. Die geladene Datei (GPX oder ZIP) reicht ein Tipp im Browser bzw. in *Dateien* oder „Teilen › AIronLudi“:
+direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die Radstrecke bei Ride with GPS
+(155 Rennen; GPX-Export mit kostenlosem Konto), die Seite des Veranstalters bzw. die Suche danach. Die geladene Datei (GPX oder ZIP) reicht ein Tipp im Browser bzw. in *Dateien* oder „Teilen › AIronLudi“:
 Die App speichert sie, holt fehlende Höhen aus dem Geländemodell und öffnet die Vorschau der Strecke; während einer
 Fahrt bleibt es beim Hinweis. Alternativ *AIronQuads › Strecken › Datei laden*. Katalog:
 `coach_core/src/trainer/race_courses.dart`.
@@ -133,14 +134,24 @@ Dart holt sie über den Kanal `aironludi/files` (`take`, Hinweis `arrived`) und 
 (Lang-, Mittel- und 100er-Distanz) – Stand der öffentlichen Rennkalender 2026/2027 vom 13.12.2026, etwa 200 Rennen –
 mit Suche nach Name, Ort oder Land (ohne Akzente: „jonkoping“ findet Jönköping, „nizza“ Ironman France und 70.3
 Nice), Filter Ironman / 70.3 / Challenge und Gruppen nach Region. Wo der Veranstalter keine Datei anbietet, öffnet die
-App die Suche nach der Radstrecke („IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX“) und merkt sich das Rennen:
-Die nächste geladene Datei bekommt seinen Namen („Ironman 70.3 Kraichgau (Mitteldistanz)“), die Zuordnung lässt sich
-aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
+App die Radstrecke bei Ride with GPS (`RaceCourseLinks`, Phase S16), ohne Link die Suche danach („IRONMAN Japan South
+Hokkaido Bike Course GPX“), und merkt sich das Rennen: Die nächste geladene Datei bekommt seinen Namen („Ironman 70.3
+Kraichgau (Mitteldistanz)“), die Zuordnung lässt sich aufheben. Fehlt ein Rennen, sucht „Rennen nicht dabei?“ im Web.
+
+**Strecken bei Ride with GPS (Phase S16):** Ride with GPS gibt GPX nur mit Konto heraus (kostenlos); die App
+speichert deshalb nur die Kennung der öffentlichen Strecke und öffnet deren Seite. Dort *Export › GPX Track* und die
+Datei mit „Teilen › AIronLudi“ öffnen – sie landet beim Rennen. Gewählt am 14.12.2026 über die öffentliche Suche:
+zuerst die offizielle Strecke der Saison 2025/26 („… – ZOOT Bike Course“), sonst TriCourseInfo (2024/25), sonst die
+jüngste passende Strecke; Name und Land müssen passen, die Länge höchstens 10 % von der Distanz abweichen. Ohne
+passende Strecke (44 Rennen, vor allem 100er-Distanzen der Challenge) bleibt es bei der Suche. Sobald die Datei
+gespeichert ist, zeigt das Rennen (in *Deine Rennen* und im Katalog) statt des Links seine Strecke mit Länge und
+Höhenmetern und öffnet sie zum Fahren; Trainingsrunde und Hinweis des Veranstalters entfallen dann. Eine neue Datei
+zum selben Rennen ersetzt die alte, wird die Strecke gelöscht, öffnet das Rennen wieder die Seite.
 
 | Strecke | Quelle |
 |---|---|
-| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“; ironman.com lässt sich nicht automatisch prüfen, deshalb öffnet die App die Suche nach der Radstrecke (alle Ironman und 70.3) |
-| Weitere Challenge-Rennen | challengefamily.com beschreibt die Radstrecken nur als Text oder Bild (geprüft am 13.12.2026), deshalb die Suche nach der Radstrecke; viele Mitteldistanzen sind seit 2027 „100er-Distanz“ (2 km, 80 km, 18 km) |
+| IRONMAN-Rennen | Offizielle Streckenseiten auf ironman.com bieten „Bike GPX file“, ironman.com sperrt aber automatische Abrufe. Die App öffnet die Strecke bei Ride with GPS (meist Kopien der offiziellen Strecke 2025/26, „ZOOT Bike Course“); ohne passende Strecke die Suche nach der Radstrecke |
+| Weitere Challenge-Rennen | challengefamily.com beschreibt die Radstrecken nur als Text oder Bild (geprüft am 13.12.2026); die App öffnet die Strecke bei Ride with GPS, sonst die Suche nach der Radstrecke; viele Mitteldistanzen sind seit 2027 „100er-Distanz“ (2 km, 80 km, 18 km) |
 | Challenge Roth | Offizielles ZIP: <https://www.challenge-roth.com/files/downloads/Streckeninfo/DATEV%20Challenge%20Roth%20Bike%20Course.zip> |
 | Challenge Almere-Amsterdam | Strecken auf afstandmeten.nl (Langdistanz `id=4184461`, Mitteldistanz `id=3438914`; nur zum Rennen freigegeben); Trainingsrunde: <https://afstandmeten.nl/index.php?id=4186166>; sonst selbst im Routenplaner nachzeichnen |
 

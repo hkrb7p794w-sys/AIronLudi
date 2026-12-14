@@ -105,7 +105,13 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     return saved;
   });
 
+  /// Gespeicherte Strecke eines Rennens, falls schon eine Datei dazu geladen ist.
+  SavedIndoorRoute? _savedFor(RaceCourse course) =>
+      IndoorRouteStore.byCourse(ref.read(indoorRoutesProvider).value ?? const [])[course.id];
+
   Future<void> _course(RaceCourse course) async {
+    // Strecke schon gespeichert: Das Rennen öffnet sie statt der Seite mit der Radstrecke.
+    if (_savedFor(course) case final saved?) return _openRoute(saved);
     if (course.download != null) {
       await _run(course.id, (store) => store.download(course));
       return;
@@ -142,8 +148,9 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     if (ride != null && mounted) Navigator.of(context).pop(ride);
   }
 
-  List<Widget> _courseRows(RaceCourse course) => raceCourseRows(
+  List<Widget> _courseRows(RaceCourse course, SavedIndoorRoute? saved) => raceCourseRows(
     course,
+    saved: saved,
     onTap: _busy == null ? () => _course(course) : null,
     onOpen: _open,
     busy: _busy == course.id,
@@ -153,6 +160,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   Widget build(BuildContext context) {
     final routes = ref.watch(indoorRoutesProvider);
     final pending = ref.watch(pendingRaceCourseProvider);
+    final raceRoutes = IndoorRouteStore.byCourse(routes.value ?? const []);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
@@ -207,8 +215,11 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                   key: const ValueKey('quads:zuordnung'),
                   leading: const Icon(Icons.flag_outlined),
                   title: Text('Nächste Datei: ${course.name}'),
-                  subtitle: const Text(
-                    'Radstrecke auf der geöffneten Seite laden und antippen oder hier unter „Datei laden“ wählen.',
+                  subtitle: Text(
+                    course.onRideWithGps
+                        ? 'Bei Ride with GPS anmelden (kostenlos), die Strecke als GPX exportieren und mit „Teilen › '
+                              'AIronLudi“ öffnen – oder hier unter „Datei laden“ wählen.'
+                        : 'Radstrecke auf der geöffneten Seite laden und antippen oder hier unter „Datei laden“ wählen.',
                   ),
                   trailing: IconButton(
                     key: const ValueKey('quads:zuordnung-aufheben'),
@@ -232,13 +243,13 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
           FormSection(
             header: 'Deine Rennen',
             footer:
-                'Die Dateien kommen von den Veranstaltern. Wo es keinen direkten Download gibt, öffnet sich die Seite '
-                'mit der Radstrecke bzw. die Suche danach: GPX dort laden und antippen („Teilen › AIronLudi“ geht '
-                'auch) oder hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem '
-                'Geländemodell.',
+                'Roth lädt die App direkt beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich '
+                'die Radstrecke bei Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › '
+                'AIronLudi“ öffnen oder hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie '
+                'aus dem Geländemodell. Danach öffnet das Rennen die gespeicherte Strecke.',
             children: [
               for (final course in RaceCourses.all)
-                if (RaceCourses.featured.contains(course.id)) ..._courseRows(course),
+                if (RaceCourses.featured.contains(course.id)) ..._courseRows(course, raceRoutes[course.id]),
               ListTile(
                 key: const ValueKey('quads:alle-rennen'),
                 enabled: _busy == null,

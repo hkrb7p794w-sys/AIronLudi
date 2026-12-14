@@ -78,6 +78,6 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
   Future<void> delete(String id) async => routes.removeWhere((saved, _) => saved.id == id);
 
   void _put(SavedIndoorRoute saved, IndoorRoute route) => routes
-    ..removeWhere((old, _) => old.id == saved.id)
+    ..removeWhere((old, _) => IndoorRouteStore.supersedes(saved, old))
     ..[saved] = route;
 }
