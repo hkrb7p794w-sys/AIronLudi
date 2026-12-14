@@ -14,6 +14,7 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_fuel_views.dart';
+import 'indoor_pacing_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
@@ -155,6 +156,8 @@ Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> 
         limit: choice.limit,
         workout: choice.workout,
         routeErg: choice.erg,
+        pacing: choice.pacing,
+        pacingErg: choice.pacingErg,
         fuel: choice.fuel,
         ghost: choice.ghost,
       );
@@ -411,6 +414,7 @@ class _RideView extends ConsumerWidget {
         if (ride.route case final route?)
           IndoorRouteRideCard(ride: ride, route: route, friends: squadFriends(ref.watch(squadProvider))),
         SquadBoard(ride: ride),
+        if (ride.pacing case final pacing?) PacingRideCard(ride: ride, pacing: pacing),
         if (position != null)
           WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
         if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),

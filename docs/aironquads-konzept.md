@@ -75,6 +75,7 @@ wie bei „Pause“.
 | S5 | Historie und Bestzeiten: Strecken und Teilstücke, Vergleich mit früheren Fahrten (Ghost) | erledigt |
 | S6 | Squads: gemeinsam mit Freunden fahren (Code, Link, Freundesliste), Freunde live auf Karte und Profil | erledigt |
 | S7 | Durchsicht: automatische Pause, Wiederverbinden ohne Aufgeben, Steuerung zurückholen, „Im Trainer“ ohne Schaltung, „Automatisch“ wählbar, Squad ersetzt keine laufende Fahrt | erledigt |
+| S8 | Rennplan: Zielintensität, Watt je Abschnitt und Anstieg, Radzeit, Verpflegung danach; Plan-Watt als Ziel oder im ERG | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -206,6 +207,28 @@ die Wahl):
   „Auslassen“ nicht. Eine nicht abgehakte Einnahme bleibt dran, bis man sich entscheidet. Sonst steht unter der Karte
   die nächste („In 12 min: …“) und der Stand („1 von 4 eingenommen“).
 - **Auswertung:** „Verpflegung: 3 von 4 Einnahmen · 75 g KH · 400 ml“.
+
+## Rennplan (Phase S8)
+
+In der Vorschau einer Strecke ohne Workout plant „Rennplan“, wie hart wo gefahren wird (`RacePacing` in
+`coach_core/src/trainer/race_pacing.dart`):
+
+- **Ziel:** Intensität als Anteil der FTP (50–100 %) für die normalisierte Leistung (NP). Vorschlag nach der Länge
+  (Distanzgrenze bzw. Strecke): ab 150 km 72 %, ab 70 km 80 %, sonst 85 %. Ohne FTP rechnet die App mit 200 W.
+- **Verteilung:** In 100-m-Schritten bekommt jede Steigung einen Faktor zur Grundleistung: bergauf je Prozent 3 % mehr,
+  höchstens 15 % (ab 5 %); bis −2 % fast gleich (−2,5 % je Prozent); darunter stärker weniger, ab −6 % nur noch 30 %
+  (rollen lassen). Die Grundleistung wird halbiert gesucht, bis die NP der ganzen Fahrt dem Ziel entspricht. Das
+  Tempo je Schritt kommt aus derselben Fahrphysik wie die Fahrt (Gewicht, Luft, Rollen, Wind).
+- **Vorschau:** Radzeit und Tempo, NP, Ø Watt, TSS und kJ, Watt nach Gelände (Ebene, 3 %, 6 %, −4 %), die ersten fünf
+  Anstiege mit Watt und Dauer. Wind von Hand bzw. aus der Vorhersage, sobald sie da ist.
+- **Während der Fahrt:** Karte „Rennplan“ mit den Plan-Watt hier, der Leistung der letzten 30 s (grün im Ziel ± 5 %,
+  sonst gelb), wie weit vor oder hinter der geplanten Zeit an dieser Stelle und den Watt am nächsten Anstieg.
+  Mit „Trainer hält die Plan-Watt“ stellt der Trainer sie im ERG ein (Schalten verschiebt um 5 W), sonst bestimmt die
+  Steigung den Widerstand und die Plan-Watt sind das Ziel.
+- **Grenzen:** Distanz- und Zeitgrenzen gelten wie bei „Wie weit?“; ein Rundkurs ohne Grenze wiederholt den Plan
+  Runde für Runde. Mit Workout gibt es keinen Rennplan (das Workout gibt die Watt vor).
+- **Verpflegung:** Mit Rennplan kommen Dauer und Intensität aus dem Plan (NP ab 90 % FTP wie Schwelle, ab 76 % wie
+  Tempo, sonst locker).
 
 ## Bestzeiten und Ghost (Phase S5)
 
