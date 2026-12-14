@@ -581,6 +581,13 @@ void main() {
     );
     await _guidelines(tester);
 
+    // Automatische Pause: bis zum ersten Tritt leicht, dann die Strecke.
+    expect(ride.autoPaused, isTrue);
+    expect(link.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+    link.ride(watts: 150, cadence: 0);
+    await tester.pump(const Duration(seconds: 1));
+    expect(ride.autoPaused, isFalse);
+
     // Ohne Trittfrequenz: SIM mit 4 % × 1,5 = 6 % und 5,5 m/s Gegenwind.
     final command = link.written(Ftms.controlPoint).lastWhere((bytes) => bytes.first == 0x11);
     expect(command.sublist(1, 3), [5500 & 0xff, 5500 >> 8]);

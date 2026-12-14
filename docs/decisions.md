@@ -3420,3 +3420,34 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Anzeige:** Geräte-Seite und AIronQuads zeigen jeden Controller mit eigenem Stand; „Vergessen“ nennt bei zwei
   Controllern den Namen. Verbinden und Trennen gelten wie bisher für alle Geräte.
 
+## 2026-12-14 – AIronQuads: Durchsicht mit automatischer Pause
+
+- **Anlass:** Auftrag vom 14.12.2026: AIronQuads durchgehen, Fehler beheben, sinnvolle Funktionen ergänzen.
+- **Fehler – Squad ersetzte eine laufende Fahrt:** Kam ein Squad-Link während der Fahrt und lief der Squad schon,
+  startete der Wartebereich von selbst die Strecke des Squads; die laufende Fahrt war ohne Auswertung weg. Jetzt
+  startet er von selbst nur ohne Fahrt und ohne offene Auswertung, „Losfahren“ ist während einer Fahrt gesperrt (mit
+  Hinweis).
+- **Fehler – „Im Trainer“ ohne Zwift-Schaltung:** Ausdrücklich gewählt, ging der Gang ohne antwortende Schaltung nur
+  als Steigung über FTMS hinaus – Schalten blieb wirkungslos. Dann rechnet jetzt die App („Berechnet“) und sagt es.
+  Außerdem fehlte in der Auswahl der Weg zurück zu „Automatisch“.
+- **Fehler – Widerstand nach dem Wiederverbinden:** Der Befehl ging erst nach bis zu 10 s erneut hinaus (nur bei
+  Änderung oder zur Sicherheit). Der Trainer bekommt den letzten Befehl jetzt sofort nach dem Verbinden; meldet sich
+  die Zwift-Schaltung später, bekommt sie den Gang dann.
+- **Fehler – Steuerung verloren:** Übernahm eine andere App den Trainer oder startete er neu, lehnte er jeden Befehl
+  ab („Control not permitted“), und die Fahrt lief ohne Widerstand weiter. Die App hört jetzt auf den FTMS-Status
+  (`0x2ADA`: Reset, Steuerung verloren) und auf abgelehnte Befehle, fordert die Steuerung neu an und wiederholt den
+  letzten Befehl – höchstens alle 5 s, damit zwei Apps nicht endlos tauschen; eine abgelehnte Anforderung selbst löst
+  nichts aus.
+- **Fehler – Wiederverbinden gab auf:** Nach drei Versuchen (2, 5, 10 s) blieb ein Gerät getrennt. Der Click v2 schläft
+  aber nach einer Weile ein und meldet sich erst mit dem nächsten Tastendruck; danach schaltete er nicht mehr. Jetzt
+  geht es alle 10 s weiter, solange AIronQuads offen ist (nur dann; die Verbindung gibt es ohnehin nur dort). Den
+  Hinweis „Gerät nicht erreichbar“ gibt es nur für den Trainer, er bleibt bis zur Verbindung stehen.
+- **Neu – automatische Pause (an, abschaltbar):** Wie bei Radcomputern und Trainings-Apps. Die Zeit läuft ab dem ersten
+  Tritt; bis dahin tritt es sich leicht an (gerade im ERG wichtig, sonst hält der Trainer schon im Stand die
+  Zielleistung). Pause nach 3 s ohne Treten im Stand des virtuellen Rads – nicht schon beim Ausrollen, sonst hielte
+  jede Abfahrt an. In einer Einheit ohne Strecke zählt die Uhr der Einheit; dort hält sie nach 3 s ohne Treten an,
+  damit kein Intervall ungetreten verstreicht. Die Grenzen (10 W bzw. 10 U/min) haben Abstand zu null, weil manche
+  Trainer beim Auslaufen des Schwungrads kleine Werte melden. Nicht im FTP-Test: Er endet am Einbruch der
+  Trittfrequenz. Einstellung `trainer.autoPause` wie die übrigen `trainer.*` nur auf diesem Telefon.
+- **Klein:** Kommentar zu `setGradeFeel` stand über `setMaxGrade`; „W/kg zeigen“ als plattformgerechter Schalter;
+  Auswertung der Fahrt in eigener Datei (`indoor_summary_view.dart`, Grenze von 800 Zeilen).

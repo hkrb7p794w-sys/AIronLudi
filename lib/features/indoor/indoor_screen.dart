@@ -15,19 +15,15 @@ import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_providers.dart';
-import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
+import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
-import 'ride_recording_card.dart';
 import 'squad_lobby_screen.dart';
 import 'squad_views.dart';
 import 'trainer_devices_screen.dart';
-
-/// Zeit als „12:34“ bzw. „1:02:03“.
-String _clock(int seconds) => seconds >= 3600 ? TimeText.hms(seconds) : GermanFormat.minutesSeconds(seconds);
 
 /// Training › AIronQuads: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
 /// virtuellen Gängen und Zwift Click, Einheiten aus dem Plan im ERG-Modus und der FTP-Rampentest.
@@ -134,7 +130,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
           child: switch (ride.phase) {
             RidePhase.ready => const _StartView(key: ValueKey('start')),
             RidePhase.riding || RidePhase.paused => const _RideView(key: ValueKey('ride')),
-            RidePhase.finished => const _SummaryView(key: ValueKey('summary')),
+            RidePhase.finished => const IndoorSummaryView(key: ValueKey('summary')),
           },
         ),
       ),
@@ -277,6 +273,14 @@ class _StartView extends ConsumerWidget {
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.rampTest),
             ),
+            SwitchListTile.adaptive(
+              key: const ValueKey('quads:autopause'),
+              value: ride.autoPause,
+              onChanged: ride.setAutoPause,
+              secondary: const Icon(Icons.pause_circle_outline),
+              title: const Text('Automatische Pause'),
+              subtitle: const Text('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.'),
+            ),
           ],
         ),
         FormSection(
@@ -382,6 +386,25 @@ class _RideView extends ConsumerWidget {
               child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
             ),
           ),
+        if (ride.autoPaused)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+            child: LiquidCard(
+              key: const ValueKey('quads:autopausiert'),
+              child: Row(
+                spacing: LiquidSpacing.s,
+                children: [
+                  Icon(Icons.pause_circle_outline, color: AppColors.muted(context)),
+                  Expanded(
+                    child: Text(
+                      ride.elapsed == 0 ? 'Tritt an, dann läuft die Zeit.' : 'Pause – tritt an, dann geht es weiter.',
+                      style: AppText.callout(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         // Fällige Verpflegung ganz oben, damit sie nicht unter der Karte verschwindet.
         if (ride.fuel case final fuel? when ride.fuelDue != null) FuelReminderCard(ride: ride, plan: fuel),
         // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
@@ -391,14 +414,14 @@ class _RideView extends ConsumerWidget {
         if (position != null)
           WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
         if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),
-        _MetricGrid(
+        RideMetricGrid(
           metrics: [
             (
               value: devices.power?.toString() ?? '–',
               unit: 'W',
               label: ride.targetWatts != null ? 'Leistung · Ziel ${ride.targetWatts} W' : 'Leistung',
             ),
-            (value: _clock(ride.elapsed), unit: null, label: 'Zeit'),
+            (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
             (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
             (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
             (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
@@ -432,49 +455,6 @@ class _RideView extends ConsumerWidget {
         ),
       ],
     );
-  }
-}
-
-typedef _Metric = ({String value, String? unit, String label});
-
-/// Kennzahlen in zwei Spalten (bleibt bei großer Schrift lesbar).
-class _MetricGrid extends StatelessWidget {
-  const _MetricGrid({required this.metrics});
-
-  final List<_Metric> metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var index = 0; index < metrics.length; index += 2) {
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(top: index == 0 ? 0 : LiquidSpacing.s),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (offset, metric) in metrics.skip(index).take(2).indexed) ...[
-                  if (offset > 0) const SizedBox(width: LiquidSpacing.s),
-                  Expanded(
-                    child: LiquidCard(
-                      padding: const EdgeInsets.all(LiquidSpacing.m),
-                      child: Semantics(
-                        container: true,
-                        label: '${metric.label}: ${metric.value} ${metric.unit ?? ''}'.trim(),
-                        excludeSemantics: true,
-                        child: LiquidMetric(value: metric.value, unit: metric.unit, label: metric.label),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
   }
 }
 
@@ -518,28 +498,31 @@ class _GearCard extends StatelessWidget {
   final TrainerDevices devices;
 
   Future<void> _chooseShifting(BuildContext context) async {
-    final chosen = await showDialog<ShiftingMode?>(
+    // Im Record, damit „Automatisch“ (null) vom Schließen ohne Wahl zu unterscheiden ist.
+    final chosen = await showDialog<({ShiftingMode? mode})>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Schaltung'),
         children: [
-          for (final mode in ShiftingMode.values)
+          for (final mode in [null, ...ShiftingMode.values])
             SimpleDialogOption(
-              onPressed: () => Navigator.of(context).pop(mode),
+              key: ValueKey('quads:schaltung:${mode?.name ?? 'auto'}'),
+              onPressed: () => Navigator.of(context).pop((mode: mode)),
               child: ListTile(
-                title: Text(mode.label),
+                title: Text(mode?.label ?? 'Automatisch'),
                 subtitle: Text(switch (mode) {
+                  null => 'Im Trainer, wenn er die Zwift-Schaltung hat und die Steigung schafft, sonst berechnet.',
                   ShiftingMode.trainer => 'Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).',
                   ShiftingMode.simulated => 'Die App rechnet aus Gang und Trittfrequenz die Watt.',
                   ShiftingMode.grade => 'Jeder Gang macht die Steigung um 0,5 % steiler oder flacher.',
                 }),
-                trailing: ride.shifting == mode ? const Icon(Icons.check) : null,
+                trailing: ride.chosenShifting == mode ? const Icon(Icons.check) : null,
               ),
             ),
         ],
       ),
     );
-    if (chosen != null) ride.setShifting(chosen);
+    if (chosen != null) ride.setShifting(chosen.mode);
   }
 
   @override
@@ -586,7 +569,11 @@ class _GearCard extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Schaltung'),
-            subtitle: Text(ride.shiftingChosen ? ride.shifting.label : '${ride.shifting.label} (automatisch)'),
+            subtitle: Text(switch (ride.chosenShifting) {
+              _ when ride.shiftingUnavailable => 'Im Trainer – die Schaltung antwortet nicht, die App rechnet',
+              final chosen? => chosen.label,
+              null => '${ride.shifting.label} (automatisch)',
+            }),
             trailing: const DisclosureChevron(),
             onTap: () => _chooseShifting(context),
           ),
@@ -646,137 +633,6 @@ class _StepButtons extends StatelessWidget {
             label: FittedBox(fit: BoxFit.scaleDown, child: Text(upLabel, maxLines: 1)),
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// Auswertung nach der Fahrt; beim Rampentest mit „FTP übernehmen“.
-class _SummaryView extends ConsumerStatefulWidget {
-  const _SummaryView({super.key});
-
-  @override
-  ConsumerState<_SummaryView> createState() => _SummaryViewState();
-}
-
-class _SummaryViewState extends ConsumerState<_SummaryView> {
-  bool _saved = false;
-  bool _saving = false;
-
-  Future<void> _saveFtp(int ftp) async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(indoorSaveFtpProvider)(ftp);
-      if (mounted) setState(() => _saved = true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ride = ref.watch(indoorRideProvider);
-    final summary = ride.summary ?? RideSummary.of(const []);
-    final currentFtp = ref.watch(indoorFtpProvider);
-    final rampFtp = ride.rampFtp;
-    String watts(int? value) => value?.toString() ?? '–';
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32),
-      children: [
-        if (ride.kind == RideKind.route && ride.goalReached)
-          Padding(
-            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-            child: Row(
-              children: [
-                Icon(Icons.flag, color: AppColors.of(context).good),
-                const SizedBox(width: LiquidSpacing.s),
-                Expanded(
-                  child: Text(
-                    'Ziel erreicht',
-                    key: const ValueKey('quads:ziel-erreicht'),
-                    style: AppText.headline(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        RecordNewsCard(news: ride.recordNews),
-        if (ride.fuel case final fuel? when fuel.intra.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-            child: Row(
-              spacing: LiquidSpacing.s,
-              children: [
-                Icon(Icons.restaurant, color: AppColors.muted(context)),
-                Expanded(
-                  child: Text(
-                    'Verpflegung: ${rideFuelSummary(fuel, ride.fuelStates)}',
-                    key: const ValueKey('quads:verpflegung-summe'),
-                    style: AppText.callout(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (ride.kind == RideKind.rampTest)
-          Padding(
-            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-            child: LiquidCard(
-              child: rampFtp == null
-                  ? Text(
-                      'Für eine FTP braucht der Test mindestens eine Minute mit Leistung.',
-                      style: AppText.body(context),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          container: true,
-                          label: 'Deine FTP: $rampFtp W',
-                          excludeSemantics: true,
-                          child: LiquidMetric(
-                            value: '$rampFtp',
-                            unit: 'W',
-                            label: 'Deine FTP (75 % der besten Minute)',
-                          ),
-                        ),
-                        if (currentFtp != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: LiquidSpacing.xs),
-                            child: Text(
-                              'Bisher $currentFtp W',
-                              style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-                            ),
-                          ),
-                        const SizedBox(height: LiquidSpacing.m),
-                        if (_saved)
-                          Text('Übernommen – Zonen und Einheiten rechnen jetzt damit.', style: AppText.callout(context))
-                        else
-                          FilledButton(
-                            key: const ValueKey('quads:ftp-uebernehmen'),
-                            onPressed: _saving || rampFtp == currentFtp ? null : () => _saveFtp(rampFtp),
-                            child: Text(rampFtp == currentFtp ? 'FTP unverändert' : 'FTP übernehmen'),
-                          ),
-                      ],
-                    ),
-            ),
-          ),
-        _MetricGrid(
-          metrics: [
-            (value: _clock(summary.seconds), unit: null, label: 'Zeit'),
-            (value: GermanFormat.decimal(summary.distanceMeters / 1000), unit: 'km', label: 'Strecke'),
-            (value: watts(summary.averagePower), unit: 'W', label: 'Ø Leistung'),
-            (value: watts(summary.normalizedPower), unit: 'W', label: 'Normalisierte Leistung'),
-            (value: watts(summary.maxPower), unit: 'W', label: 'Höchste Leistung'),
-            (value: watts(summary.bestMinutePower), unit: 'W', label: 'Beste Minute'),
-            (value: watts(summary.averageHeartRate), unit: 'bpm', label: 'Ø Puls'),
-            (value: '${summary.kilojoules}', unit: 'kJ', label: 'Arbeit'),
-          ],
-        ),
-        const SizedBox(height: LiquidSpacing.m),
-        if (ride.recording case final recording?) RideRecordingCard(recording: recording),
-        const SizedBox(height: LiquidSpacing.s),
-        FilledButton(key: const ValueKey('quads:fertig'), onPressed: ride.reset, child: const Text('Fertig')),
       ],
     );
   }

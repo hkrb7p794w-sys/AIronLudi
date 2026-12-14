@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +19,8 @@ typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state,
 
 /// Smart-Trainer und Zwift-Controller per Bluetooth für AIronQuads (Entscheidung vom 13.12.2026). Verbunden wird nur,
 /// solange eine Ansicht die Geräte braucht ([acquire]/[release]). Bricht eine Verbindung ab, versucht es die
-/// Verwaltung dreimal wieder (nach 2, 5 und 10 s).
+/// Verwaltung nach 2, 5 und 10 s wieder und danach alle 10 s, solange die Ansicht offen ist (der Click v2 schläft nach
+/// einer Weile ein und meldet sich erst mit dem nächsten Tastendruck; Entscheidung vom 14.12.2026).
 ///
 /// Der Trainer spricht FTMS (Watt, Trittfrequenz, ERG, Steigung). Hat er die eingebaute Zwift-Schaltung (wie der
 /// Van Rysel D100 mit Zwift Cog), schaltet die App deren Übersetzung ([hasVirtualGears]). Von den Controllern kommen nur
@@ -43,6 +45,9 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
+
+  /// Frühestens nach dieser Zeit fordert die App die Steuerung erneut an (kein Hin und Her mit einer anderen App).
+  static const regainAfter = Duration(seconds: 5);
 
   late final _trainer = _Slot(TrainerDeviceRole.trainer, SettingsKeys.trainerDevice);
   late final _controllers = [
@@ -72,6 +77,10 @@ class TrainerDevices extends ChangeNotifier {
   double? _speedKmh;
   int? _heartRate;
   DateTime? _readingAt;
+
+  /// Letzter Befehl an den Trainer: geht nach dem Wiederverbinden gleich wieder hin, nicht erst mit dem nächsten.
+  TrainerCommand? _lastCommand;
+  DateTime? _regainedAt;
 
   TrainerProblem? get problem => _problem;
   bool get isScanning => _scanning;
@@ -231,6 +240,7 @@ class TrainerDevices extends ChangeNotifier {
       slot.state = TrainerLinkState.disconnected;
     }
     _problem = null;
+    _lastCommand = null;
     _changed();
   }
 
@@ -245,12 +255,15 @@ class TrainerDevices extends ChangeNotifier {
       slot.lastKeyAt = null;
       unawaited(_store.remove(slot.key));
     }
+    if (role == TrainerDeviceRole.trainer) _lastCommand = null;
     _changed();
   }
 
   /// Gibt einen Befehl an den Trainer. Fehler beim Schreiben gehen verloren (der nächste Befehl folgt in einer
-  /// Sekunde); bricht die Verbindung ab, meldet sie das selbst.
+  /// Sekunde); bricht die Verbindung ab, meldet sie das selbst. Ohne Verbindung geht der Befehl hin, sobald der Trainer
+  /// wieder da ist.
   Future<void> apply(TrainerCommand command) async {
+    _lastCommand = command;
     final link = _trainer.link;
     if (link == null || _trainer.state != TrainerLinkState.connected) return;
     try {
@@ -339,7 +352,8 @@ class TrainerDevices extends ChangeNotifier {
     await _close(slot);
     final generation = slot.generation;
     slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
-    if (_problem == TrainerProblem.unreachable) _problem = null;
+    // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
+    if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
     _changed();
     try {
       final link = await _transport!.connect(id, timeout: connectTimeout);
@@ -361,7 +375,11 @@ class TrainerDevices extends ChangeNotifier {
       if (generation != slot.generation) return;
       slot.state = TrainerLinkState.connected;
       slot.attempt = 0;
+      final trainer = slot.role == TrainerDeviceRole.trainer;
+      if (trainer && _problem == TrainerProblem.unreachable) _problem = null;
       _changed();
+      // Widerstand der laufenden Fahrt sofort wieder herstellen.
+      if (trainer && _lastCommand != null) unawaited(apply(_lastCommand!));
     } catch (error) {
       debugPrint('AIronQuads: Verbindung zu $id: $error');
       if (generation == slot.generation) _lost(slot, id);
@@ -379,10 +397,22 @@ class TrainerDevices extends ChangeNotifier {
       final responses = await link.subscribe(Ftms.service, Ftms.controlPoint, indicate: true);
       slot.subscriptions.add(responses.listen(_onFtmsResponse, onError: (_) {}));
       try {
+        // Meldet, wenn eine andere App die Steuerung übernimmt oder der Trainer neu startet.
+        final status = await link.subscribe(Ftms.service, Ftms.status);
+        slot.subscriptions.add(
+          status.listen((bytes) {
+            if (FtmsStatus.needsControl(bytes)) unawaited(_regainControl());
+          }, onError: (_) {}),
+        );
+      } catch (_) {
+        // Nicht jeder Trainer hat den Status; dann bleibt die Antwort des Kontrollpunkts.
+      }
+      try {
         _features = FtmsFeatures.parse(await link.read(Ftms.service, Ftms.feature));
       } catch (_) {
         // Ohne Angabe wird ERG versucht.
       }
+      _regainedAt = null;
       await link.write(Ftms.service, Ftms.controlPoint, Ftms.requestControl());
       await link.write(Ftms.service, Ftms.controlPoint, Ftms.startOrResume());
     }
@@ -418,10 +448,15 @@ class TrainerDevices extends ChangeNotifier {
 
   void _lost(_Slot slot, String id) {
     unawaited(_close(slot));
-    if (_users > 0 && slot.attempt < retryDelays.length && _problem != TrainerProblem.bluetoothOff) {
+    if (_users > 0 && retryDelays.isNotEmpty && _problem != TrainerProblem.bluetoothOff) {
+      // Erst schnell hintereinander, dann im Abstand des letzten Versuchs weiter, solange eine Ansicht die Geräte
+      // braucht. Fehlt der Trainer länger, steht der Hinweis da (ein schlafender Controller braucht keinen).
+      if (slot.attempt >= retryDelays.length && slot.role == TrainerDeviceRole.trainer) {
+        _problem = TrainerProblem.unreachable;
+      }
       slot.state = TrainerLinkState.reconnecting;
       final generation = slot.generation;
-      slot.retryTimer = Timer(retryDelays[slot.attempt], () {
+      slot.retryTimer = Timer(retryDelays[math.min(slot.attempt, retryDelays.length - 1)], () {
         if (generation == slot.generation) unawaited(_open(slot, id, retry: true));
       });
       slot.attempt += 1;
@@ -446,9 +481,29 @@ class TrainerDevices extends ChangeNotifier {
 
   void _onFtmsResponse(List<int> bytes) {
     final response = FtmsResponse.parse(bytes);
-    if (response != null && response.result != FtmsResult.success) {
-      debugPrint('AIronQuads: FTMS ${response.opCode} → ${response.result}');
+    if (response == null || response.result == FtmsResult.success) return;
+    debugPrint('AIronQuads: FTMS ${response.opCode} → ${response.result}');
+    // Steuerung verloren (andere App, Neustart des Trainers): neu anfordern statt ohne Widerstand weiterzufahren.
+    if (response.result == FtmsResult.controlNotPermitted && response.opCode != Ftms.requestControl().first) {
+      unawaited(_regainControl());
     }
+  }
+
+  /// Steuerung erneut anfordern und den letzten Befehl wiederholen (höchstens alle [regainAfter]).
+  Future<void> _regainControl() async {
+    final link = _trainer.link;
+    final now = _clock();
+    if (link == null || _trainer.state != TrainerLinkState.connected) return;
+    if (_regainedAt case final at? when now.difference(at) < regainAfter) return;
+    _regainedAt = now;
+    try {
+      await link.write(Ftms.service, Ftms.controlPoint, Ftms.requestControl());
+      await link.write(Ftms.service, Ftms.controlPoint, Ftms.startOrResume());
+    } catch (error) {
+      debugPrint('AIronQuads: Steuerung nicht zurück: $error');
+      return;
+    }
+    if (_lastCommand case final command?) await apply(command);
   }
 
   void _onTrainerZwift(List<int> bytes) {
@@ -456,6 +511,8 @@ class TrainerDevices extends ChangeNotifier {
       if (!_hubActive) {
         _hubActive = true;
         _changed();
+        // Bis eben ging der Gang als Steigung über FTMS; jetzt die Übersetzung an die Schaltung.
+        if (_lastCommand case final SetTrainerGear command) unawaited(apply(command));
       }
       // FTMS bleibt die Quelle; ohne FTMS-Daten liefert die Schaltung die Werte.
       if (_trainer.link?.hasService(Ftms.service) ?? false) return;
