@@ -217,12 +217,21 @@ class _StartView extends ConsumerWidget {
                 ].join(' · '),
                 onTap: openDevices,
               ),
-            _DeviceRow(
-              icon: Icons.gamepad_outlined,
-              name: devices.pairedController?.name ?? 'Zwift Click',
-              status: devices.pairedController == null ? 'Nicht gekoppelt' : trainerLinkText(devices.controllerState),
-              onTap: openDevices,
-            ),
+            if (devices.controllers.isEmpty)
+              _DeviceRow(
+                icon: Icons.gamepad_outlined,
+                name: 'Zwift Click',
+                status: 'Nicht gekoppelt',
+                onTap: openDevices,
+              )
+            else
+              for (final controller in devices.controllers)
+                _DeviceRow(
+                  icon: Icons.gamepad_outlined,
+                  name: controller.paired.name,
+                  status: trainerLinkText(controller.state),
+                  onTap: openDevices,
+                ),
             _DeviceRow(
               icon: Icons.monitor_heart_outlined,
               name: heartRate.paired?.name ?? 'Pulssender',
