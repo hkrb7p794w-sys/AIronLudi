@@ -105,6 +105,17 @@ final indoorRoutesProvider = FutureProvider.autoDispose<List<SavedIndoorRoute>>(
   (ref) => ref.watch(indoorRouteStoreProvider).list(),
 );
 
+/// Rennen, dessen Seite zuletzt geöffnet wurde: Die nächste geladene Datei bekommt seinen Namen, auch wenn sie von
+/// außen kommt („Öffnen in“, „Teilen › AIronLudi“). Nur im Speicher und je Benutzer.
+final pendingRaceCourseProvider = NotifierProvider<PendingRaceCourse, RaceCourse?>(PendingRaceCourse.new);
+
+class PendingRaceCourse extends Notifier<RaceCourse?> {
+  @override
+  RaceCourse? build() => null;
+
+  void set(RaceCourse? course) => state = course;
+}
+
 /// Laufende Fahrt; endet mit der Seite.
 final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideController>((ref) {
   final store = ref.watch(settingsStoreProvider);

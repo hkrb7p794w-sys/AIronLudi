@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/heart_rate/heart_rate_monitor.dart';
 import '../../services/providers.dart';
+import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/trainer_devices.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
@@ -31,7 +32,10 @@ String _clock(int seconds) => seconds >= 3600 ? TimeText.hms(seconds) : GermanFo
 /// Training › AIronSquads: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
 /// virtuellen Gängen und Zwift Click, Einheiten aus dem Plan im ERG-Modus und der FTP-Rampentest.
 class IndoorScreen extends ConsumerStatefulWidget {
-  const IndoorScreen({super.key});
+  const IndoorScreen({super.key, this.openRoute});
+
+  /// Gleich die Vorschau dieser Strecke öffnen (Datei von außen, z. B. „Teilen › AIronLudi“).
+  final SavedIndoorRoute? openRoute;
 
   @override
   ConsumerState<IndoorScreen> createState() => _IndoorScreenState();
@@ -50,6 +54,19 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
       ..riderKg = ref.read(indoorSetupProvider).riderKg
       ..acquire();
     _heartRate.acquire();
+    if (widget.openRoute case final saved?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          _rideRoute(
+            context,
+            ref,
+            Navigator.of(context)
+                .push<RouteRide>(MaterialPageRoute(builder: (_) => IndoorRouteDetailScreen(saved: saved))),
+          ),
+        );
+      });
+    }
   }
 
   @override
@@ -123,6 +140,28 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
       ),
     );
   }
+}
+
+/// Gewählte Strecke aus der Vorschau: mit Freunden in den Wartebereich des Squads, sonst losfahren.
+Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> chosen) async {
+  final choice = await chosen;
+  if (choice == null || !context.mounted) return;
+  if (choice.squad) {
+    await openSquadLobby(context, ref, create: choice);
+    return;
+  }
+  ref
+      .read(indoorRideProvider)
+      .start(
+        kind: RideKind.route,
+        route: choice.route,
+        wind: choice.wind,
+        limit: choice.limit,
+        workout: choice.workout,
+        routeErg: choice.erg,
+        fuel: choice.fuel,
+        ghost: choice.ghost,
+      );
 }
 
 /// Geräte prüfen und die Fahrt wählen.
@@ -213,24 +252,11 @@ class _StartView extends ConsumerWidget {
               title: 'Strecke fahren',
               caption: 'Eigene GPX-Strecken, Ironman und Challenge',
               enabled: true,
-              onTap: () async {
-                final choice = await Navigator.of(context)
-                    .push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
-                if (choice != null && choice.squad && context.mounted) {
-                  await openSquadLobby(context, ref, create: choice);
-                } else if (choice != null) {
-                  ride.start(
-                    kind: RideKind.route,
-                    route: choice.route,
-                    wind: choice.wind,
-                    limit: choice.limit,
-                    workout: choice.workout,
-                    routeErg: choice.erg,
-                    fuel: choice.fuel,
-                    ghost: choice.ghost,
-                  );
-                }
-              },
+              onTap: () => _rideRoute(
+                context,
+                ref,
+                Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
+              ),
             ),
             _StartRow(
               key: const ValueKey('squads:ftp'),

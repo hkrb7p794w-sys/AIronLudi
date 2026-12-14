@@ -78,7 +78,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   SQLite schreiben; neue Tabellen in `AppBackup` aufnehmen, ohne das bisherige Format zu brechen. Nach Änderungen an
   Tabellen `dart run build_runner build --delete-conflicting-outputs`; `database.g.dart` wird eingecheckt.
 - **Native Brücken:** `MethodChannel`s `aironludi/widgets`, `aironludi/activities`, `aironludi/alarm`,
-  `aironludi/refresh` (nur iOS: Kurzbefehl „Daten aktualisieren“, eigene Engine ohne Oberfläche) – Namen auf Dart-,
+  `aironludi/refresh` (nur iOS: Kurzbefehl „Daten aktualisieren“, eigene Engine ohne Oberfläche),
+  `aironludi/files` (GPX/ZIP von außen: „Öffnen in“, „Teilen › AIronLudi“) – Namen auf Dart-,
   Swift- und Kotlin-Seite gemeinsam ändern. Ohne native Gegenseite (Tests) gilt „nicht unterstützt“.
 
 ## UI-Regeln

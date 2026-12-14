@@ -27,6 +27,7 @@ import '../features/endurance/endurance_controller.dart';
 import '../features/gym/gym_controller.dart';
 import '../features/gym/gym_providers.dart';
 import '../features/gym/gym_share_views.dart';
+import '../features/indoor/indoor_route_import.dart';
 import '../features/indoor/indoor_screen.dart';
 import '../features/indoor/squad_lobby_screen.dart';
 import '../features/motivation/motivation_views.dart';
@@ -77,10 +78,17 @@ class _RootShellState extends ConsumerState<RootShell> {
       _updateScreenAwake(gym);
       unawaited(_updateQuickActions());
     });
+    // Dateien von außen (GPX über „Öffnen in“ bzw. „Teilen › AIronLudi“): beim Start, bei jeder neuen und beim
+    // Zurückkehren (iOS legt beim Start manche nur in die Inbox).
+    _files = ref.read(incomingFilesProvider).arrivals.listen((_) => unawaited(_receiveFiles()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_receiveFiles());
+    });
     _lifecycle = AppLifecycleListener(
       onResume: () {
         _startForegroundSync();
         unawaited(_refresh());
+        unawaited(_receiveFiles());
       },
       onHide: () {
         _foregroundSync?.cancel();
@@ -111,8 +119,37 @@ class _RootShellState extends ConsumerState<RootShell> {
   @override
   void dispose() {
     _foregroundSync?.cancel();
+    unawaited(_files?.cancel());
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  StreamSubscription<void>? _files;
+  bool _receivingFiles = false;
+  bool _filesAgain = false;
+
+  /// Wartende Dateien als Strecken speichern und die Vorschau der letzten öffnen (nacheinander, nie doppelt).
+  Future<void> _receiveFiles() async {
+    if (_receivingFiles) {
+      _filesAgain = true;
+      return;
+    }
+    _receivingFiles = true;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      do {
+        _filesAgain = false;
+        final saved = await importIncomingRouteFiles(
+          ref,
+          notify: (message) => messenger
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message))),
+        );
+        if (saved != null && mounted) openImportedRoute(context, ref, saved);
+      } while (_filesAgain && mounted);
+    } finally {
+      _receivingFiles = false;
+    }
   }
 
   /// App verlässt den Vordergrund (wie `.background` in `CoachApp`): Hintergrundabruf planen, höchstens einmal am Tag

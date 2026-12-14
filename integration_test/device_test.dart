@@ -120,6 +120,8 @@ void main() {
     // Ohne laufende Einheit: beendet eine evtl. laufende Live-Aktivität bzw. Mitteilung.
     await call('aironludi/activities', 'updateWorkout', {'state': null, 'title': ''});
     await call('aironludi/widgets', 'reload');
+    // Dateien von außen (GPX tippen, „Teilen › AIronLudi“): ohne wartende Datei eine leere Liste.
+    expect(await call('aironludi/files', 'take'), isA<List<Object?>>());
 
     step('Gym: Live-Einheit mit erledigtem Satz (Live-Aktivität bzw. Benachrichtigung)');
     await tab(tester, 'Training');

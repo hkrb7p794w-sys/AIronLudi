@@ -47,6 +47,94 @@ import workmanager_apple
       let messenger = registrar.messenger()
       MainActor.assumeIsolated { ActivityBridge.register(messenger: messenger) }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FileBridge") {
+      FileBridge.shared.register(messenger: registrar.messenger())
+      registrar.addSceneDelegate(FileBridge.shared)
+    }
+  }
+}
+
+/// Kanal `aironludi/files`: Dateien, die die App über „Öffnen in“ bzw. „Teilen › AIronLudi“ bekommt (GPX-Strecken,
+/// ZIP mit GPX; Dokumenttypen in Info.plist). iOS kopiert sie nach `Documents/Inbox`; von dort kommen sie in einen
+/// eigenen Ordner unter `tmp/incoming`, Dart holt sie mit `take` ab und erfährt über `arrived` von neuen. Was beim Start
+/// an diesem Delegate vorbeigeht (ein anderes Plugin übernimmt den Start), liegt noch in der Inbox und kommt beim
+/// nächsten `take` mit.
+final class FileBridge: NSObject, FlutterSceneLifeCycleDelegate {
+  static let shared = FileBridge()
+
+  private var channel: FlutterMethodChannel?
+  private var pending: [[String: String]] = []
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "aironludi/files", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self, call.method == "take" else { return result(FlutterMethodNotImplemented) }
+      self.collectInbox()
+      result(self.pending)
+      self.pending = []
+    }
+    self.channel = channel
+  }
+
+  // Start der App über eine Datei.
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    if let contexts = connectionOptions?.urlContexts { receive(contexts) }
+    // Nicht als erledigt melden: Links und Schnellaktionen beim Start brauchen die anderen Plugins weiterhin.
+    return false
+  }
+
+  // Datei, während die App läuft.
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    receive(URLContexts)
+  }
+
+  @discardableResult
+  private func receive(_ contexts: Set<UIOpenURLContext>) -> Bool {
+    let files = contexts.map { $0.url }.filter { $0.isFileURL }.compactMap { Self.copyIn($0) }
+    guard !files.isEmpty else { return false }
+    pending.append(contentsOf: files)
+    channel?.invokeMethod("arrived", arguments: nil)
+    return true
+  }
+
+  private static var inbox: URL? {
+    FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("Inbox", isDirectory: true)
+  }
+
+  private func collectInbox() {
+    guard let inbox = Self.inbox,
+      let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil)
+    else { return }
+    pending.append(contentsOf: urls.compactMap { Self.copyIn($0) })
+  }
+
+  /// Kopie in einen eigenen Temp-Ordner (der Name bleibt); die Kopie von iOS in der Inbox wird danach entfernt.
+  private static func copyIn(_ url: URL) -> [String: String]? {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    let manager = FileManager.default
+    let name = url.lastPathComponent
+    let folder = manager.temporaryDirectory
+      .appendingPathComponent("incoming", isDirectory: true)
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let target = folder.appendingPathComponent(name)
+    do {
+      try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+      try manager.copyItem(at: url, to: target)
+    } catch {
+      return nil
+    }
+    if let inbox = inbox,
+      url.resolvingSymlinksInPath().path.hasPrefix(inbox.resolvingSymlinksInPath().path + "/")
+    {
+      try? manager.removeItem(at: url)
+    }
+    return ["path": target.path, "name": name]
   }
 }
 
