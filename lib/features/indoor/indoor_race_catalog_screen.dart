@@ -1,14 +1,20 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
+import 'indoor_providers.dart';
+import 'indoor_route_views.dart';
 
-/// Zeilen eines Rennens: das Rennen selbst und, falls es eine gibt, die Trainingsrunde des Veranstalters.
+/// Zeilen eines Rennens: das Rennen selbst und, falls es eine gibt, die Trainingsrunde des Veranstalters. Ist die
+/// Strecke schon gespeichert ([saved]), steht sie statt der Links da: Länge und Höhenmeter, Tippen öffnet sie.
 List<Widget> raceCourseRows(
   RaceCourse course, {
   required VoidCallback? onTap,
   required ValueChanged<Uri> onOpen,
+  SavedIndoorRoute? saved,
   bool busy = false,
 }) => [
   ListTile(
@@ -16,16 +22,25 @@ List<Widget> raceCourseRows(
     enabled: onTap != null,
     leading: const Icon(Icons.emoji_events_outlined),
     title: Text(course.name),
-    subtitle: Text([course.distanceClass, course.location, ?course.note].join(' · ')),
+    subtitle: Text(switch (saved) {
+      null => [course.distanceClass, course.location, ?course.note].join(' · '),
+      final saved => [
+        course.distanceClass,
+        'Strecke gespeichert',
+        routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+      ].join(' · '),
+    }),
     trailing: busy
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+        : saved != null
+        ? const DisclosureChevron()
         : Icon(
             course.download != null ? Icons.download : Icons.open_in_new,
             semanticLabel: course.download != null ? 'Laden' : 'Seite öffnen',
           ),
     onTap: onTap,
   ),
-  if (course.trainingLap case final lap?)
+  if (course.trainingLap case final lap? when saved == null)
     ListTile(
       key: ValueKey('quads:training:${course.id}'),
       leading: const Icon(Icons.loop),
@@ -36,19 +51,19 @@ List<Widget> raceCourseRows(
 ];
 
 /// AIronQuads › Strecken › Alle Rennen: Ironman, Ironman 70.3 und Challenge mit Suche, Filter und Gruppen nach Region.
-/// Gibt das gewählte Rennen zurück (`Navigator.pop` mit [RaceCourse]); die Strecken-Seite lädt dann die Datei oder
-/// öffnet die Seite mit der Radstrecke.
-class IndoorRaceCatalogScreen extends StatefulWidget {
+/// Gibt das gewählte Rennen zurück (`Navigator.pop` mit [RaceCourse]); die Strecken-Seite öffnet dann die gespeicherte
+/// Strecke, lädt die Datei oder öffnet die Seite mit der Radstrecke (Veranstalter, Ride with GPS oder Websuche).
+class IndoorRaceCatalogScreen extends ConsumerStatefulWidget {
   const IndoorRaceCatalogScreen({super.key, required this.openUrl});
 
   /// Öffnet eine Seite im Browser (Trainingsrunde, Websuche).
   final ValueChanged<Uri> openUrl;
 
   @override
-  State<IndoorRaceCatalogScreen> createState() => _IndoorRaceCatalogScreenState();
+  ConsumerState<IndoorRaceCatalogScreen> createState() => _IndoorRaceCatalogScreenState();
 }
 
-class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
+class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScreen> {
   final _search = TextEditingController();
   var _filter = RaceFilter.all;
 
@@ -73,6 +88,7 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final results = RaceCourses.search(_search.text, filter: _filter);
+    final saved = IndoorRouteStore.byCourse(ref.watch(indoorRoutesProvider).value ?? const []);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Alle Rennen'),
@@ -131,15 +147,21 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
                 header: '${region.label} (${inRegion.length})',
                 children: [
                   for (final course in inRegion)
-                    ...raceCourseRows(course, onTap: () => Navigator.of(context).pop(course), onOpen: widget.openUrl),
+                    ...raceCourseRows(
+                      course,
+                      saved: saved[course.id],
+                      onTap: () => Navigator.of(context).pop(course),
+                      onOpen: widget.openUrl,
+                    ),
                 ],
               ),
           if (results.isNotEmpty)
             FormSection(
               footer:
-                  'Wo der Veranstalter keine Datei anbietet, öffnet sich die Suche nach der Radstrecke: GPX dort '
-                  'laden und antippen (oder „Teilen › AIronLudi“) – sie wird dann unter dem Namen des Rennens '
-                  'gespeichert.',
+                  'Die meisten Rennen öffnen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX '
+                  'exportieren), die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen '
+                  'oder mit „Teilen › AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert. Danach '
+                  'öffnet das Rennen die gespeicherte Strecke.',
               children: [
                 ListTile(
                   key: const ValueKey('quads:rennen-websuche'),

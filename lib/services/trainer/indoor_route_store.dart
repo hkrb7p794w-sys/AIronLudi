@@ -137,7 +137,18 @@ class IndoorRouteStore {
     }
   }
 
-  /// Liest GPX oder ZIP (erste GPX-Datei darin) und speichert die Strecke; dieselbe Strecke wird ersetzt. Wirft
+  /// Strecke je Rennen: die neueste gespeicherte Datei zu jedem Rennen aus `RaceCourses` ([routes] neueste zuerst wie
+  /// [list]). Ein Rennen mit gespeicherter Strecke öffnet diese statt der Seite mit der Radstrecke.
+  static Map<String, SavedIndoorRoute> byCourse(Iterable<SavedIndoorRoute> routes) => {
+    for (final route in routes.toList().reversed) ?route.courseId: route,
+  };
+
+  /// Ob [saved] den Eintrag [old] ersetzt: dieselbe Strecke oder eine neue Datei zum selben Rennen.
+  static bool supersedes(SavedIndoorRoute saved, SavedIndoorRoute old) =>
+      old.id == saved.id || (saved.courseId != null && old.courseId == saved.courseId);
+
+  /// Liest GPX oder ZIP (erste GPX-Datei darin) und speichert die Strecke; dieselbe Strecke und eine frühere Datei zum
+  /// selben Rennen werden ersetzt. Wirft
   /// [GpxFormatException], wenn die Datei keine Strecke enthält. Fehlen die Höhen ([RouteHeights.none]), holt
   /// [fillHeights] sie aus dem Geländemodell.
   Future<SavedIndoorRoute> import(
@@ -215,11 +226,16 @@ class IndoorRouteStore {
     final file = await _file(saved.id);
     await file.parent.create(recursive: true);
     await file.writeAsString(text, flush: true);
-    await _writeIndex([
-      saved,
-      for (final route in await list())
-        if (route.id != saved.id) route,
-    ]);
+    final kept = <SavedIndoorRoute>[];
+    for (final route in await list()) {
+      if (!supersedes(saved, route)) {
+        kept.add(route);
+      } else if (route.id != saved.id) {
+        final old = await _file(route.id);
+        if (old.existsSync()) await old.delete();
+      }
+    }
+    await _writeIndex([saved, ...kept]);
   }
 
   /// Lädt die Datei einer Rennstrecke direkt beim Veranstalter und importiert sie.

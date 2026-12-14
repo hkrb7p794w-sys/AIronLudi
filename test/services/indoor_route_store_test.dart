@@ -73,6 +73,44 @@ void main() {
     expect(File('${folder.path}/${IndoorRouteStore.directory}/${second.id}.gpx').existsSync(), isFalse);
   });
 
+  test('Neue Datei zum selben Rennen ersetzt die alte; Strecke je Rennen', () async {
+    final old = await store.import(
+      gpxBytes([100, 105, 110]),
+      fileName: 'alt.gpx',
+      courseId: 'ironman-703-kraichgau',
+      now: DateTime.utc(2026, 12, 1),
+    );
+    final own = await store.import(
+      gpxBytes([1, 2, 3], name: 'Eigene', lat: 52),
+      fileName: 'eigene.gpx',
+      now: DateTime.utc(2026, 12, 2),
+    );
+    final roth = await store.import(
+      gpxBytes([5, 6, 7], lat: 53),
+      fileName: 'roth.gpx',
+      courseId: 'challenge-roth',
+      now: DateTime.utc(2026, 12, 3),
+    );
+    final fresh = await store.import(
+      gpxBytes([200, 210, 220], lat: 51),
+      fileName: 'neu.gpx',
+      courseId: 'ironman-703-kraichgau',
+      now: DateTime.utc(2026, 12, 4),
+    );
+    expect(fresh.id, isNot(old.id));
+    final routes = await store.list();
+    expect([for (final route in routes) route.id], [fresh.id, roth.id, own.id]);
+    expect(File('${folder.path}/${IndoorRouteStore.directory}/${old.id}.gpx').existsSync(), isFalse);
+    expect(File('${folder.path}/${IndoorRouteStore.directory}/${fresh.id}.gpx').existsSync(), isTrue);
+
+    final byCourse = IndoorRouteStore.byCourse(routes);
+    expect(byCourse.keys, unorderedEquals(['ironman-703-kraichgau', 'challenge-roth']));
+    expect(byCourse['ironman-703-kraichgau']!.id, fresh.id);
+    // Ältere Einträge aus der Zeit vor dem Ersetzen: Die neueste Datei gilt.
+    expect(IndoorRouteStore.byCourse([fresh, old])['ironman-703-kraichgau']!.id, fresh.id);
+    expect(IndoorRouteStore.byCourse([own]), isEmpty);
+  });
+
   test('ZIP: erste GPX-Datei, macOS-Beiwerk übersprungen; ohne GPX Fehler', () async {
     final zip = zipped({
       '__MACOSX/._Bike.gpx': Uint8List.fromList([0, 1, 2]),

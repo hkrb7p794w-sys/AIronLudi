@@ -441,20 +441,47 @@ void main() {
       expect(names.first, 'Ironman 70.3 Agadir');
     });
 
-    test('Challenge Roth lädt direkt, Almere nennt die Trainingsrunde, Ironman sucht die Radstrecke', () {
+    test('Challenge Roth lädt direkt, Almere nennt die Trainingsrunde, ohne Link sucht die App die Radstrecke', () {
       final roth = RaceCourses.byId('challenge-roth')!;
       expect(Uri.parse(roth.download!).host, 'www.challenge-roth.com');
+      expect(roth.onRideWithGps, isFalse);
       final almere = RaceCourses.byId('challenge-almere')!;
       expect(almere.trainingLap, isNotNull);
       expect(almere.source.host, 'afstandmeten.nl');
-      final frankfurt = RaceCourses.byId('ironman-frankfurt')!;
-      expect(frankfurt.source.host, 'www.google.com');
-      expect(frankfurt.source.queryParameters['q'], 'IRONMAN Frankfurt Bike Course GPX');
+      final japan = RaceCourses.byId('ironman-japan')!;
+      expect(japan.page, isNull);
+      expect(japan.source.host, 'www.google.com');
+      expect(japan.source.queryParameters['q'], 'IRONMAN Japan South Hokkaido Bike Course GPX');
+      expect(japan.onRideWithGps, isFalse);
+      expect(RaceCourses.byId('ironman-frankfurt')!.query, 'IRONMAN Frankfurt Bike Course GPX');
       expect(RaceCourses.byId('ironman-703-kraichgau')!.query, 'IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX');
       expect(RaceCourses.byId('ironman-kona')!.query, 'IRONMAN World Championship Kona Bike Course GPX');
       expect(RaceCourses.byId('challenge-israman')!.query, 'Challenge Israman Eilat Bike Course GPX');
       expect(RaceCourses.webSearch('Rennen X Radstrecke').queryParameters['q'], 'Rennen X Radstrecke');
       expect(RaceCourses.byId('gibt-es-nicht'), isNull);
+    });
+
+    test('Strecken bei Ride with GPS: nur Rennen aus dem Katalog, Seite der Strecke, Veranstalter haben Vorrang', () {
+      final ids = {for (final course in RaceCourses.all) course.id};
+      expect(RaceCourseLinks.rideWithGps.keys.toSet().difference(ids), isEmpty);
+      expect(RaceCourseLinks.rideWithGps.values.toSet(), hasLength(RaceCourseLinks.rideWithGps.length));
+      expect(RaceCourseLinks.rideWithGps.values.every((route) => route > 0), isTrue);
+      final linked = RaceCourses.all.where((course) => course.onRideWithGps).toList();
+      expect(linked, hasLength(RaceCourseLinks.rideWithGps.length));
+      expect(linked.length, greaterThanOrEqualTo(150));
+      for (final course in linked) {
+        expect(course.source.path, '/routes/${RaceCourseLinks.rideWithGps[course.id]}', reason: course.id);
+        expect(course.download, isNull, reason: course.id);
+      }
+      // Deine Rennen: Kona, Frankfurt und Duisburg bei Ride with GPS, Roth und Almere beim Veranstalter.
+      final featured = {for (final id in RaceCourses.featured) id: RaceCourses.byId(id)!};
+      expect(featured['ironman-kona']!.page, 'https://ridewithgps.com/routes/57455069');
+      expect(featured['ironman-frankfurt']!.onRideWithGps, isTrue);
+      expect(featured['ironman-703-duisburg']!.onRideWithGps, isTrue);
+      expect(featured['challenge-roth']!.source.host, 'www.challenge-roth.com');
+      expect(featured['challenge-almere-middle']!.source.host, 'afstandmeten.nl');
+      expect(RaceCourseLinks.page('ironman-703-kraichgau'), startsWith('https://ridewithgps.com/routes/'));
+      expect(RaceCourseLinks.page('gibt-es-nicht'), isNull);
     });
   });
 }

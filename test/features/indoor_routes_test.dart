@@ -6,6 +6,7 @@ import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
+import 'package:aironludi/features/indoor/indoor_route_detail_screen.dart';
 import 'package:aironludi/features/indoor/indoor_routes_screen.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
@@ -238,6 +239,22 @@ void main() {
     expect(store.downloads, ['challenge-roth']);
     expect(find.text('„Challenge Roth (Langdistanz)“ gespeichert'), findsOneWidget);
 
+    // Gespeichert: Roth steht mit seiner Strecke da und öffnet sie, statt noch einmal zu laden.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    final rothRow = find.byKey(const ValueKey('quads:rennen:challenge-roth'));
+    expect(
+      find.descendant(of: rothRow, matching: find.textContaining('Langdistanz · Strecke gespeichert · ')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: rothRow, matching: find.byIcon(Icons.download)), findsNothing);
+    await tester.tap(rothRow);
+    await tester.pumpAndSettle();
+    expect(find.byType(IndoorRouteDetailScreen), findsOneWidget);
+    expect(store.downloads, ['challenge-roth']);
+    Navigator.of(tester.element(find.byType(IndoorRouteDetailScreen))).pop();
+    await tester.pumpAndSettle();
+
     // Hinweis ausblenden lassen (liegt sonst über dem Knopf unten).
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -311,7 +328,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened.last.queryParameters['q'], 'walchsee Bike Course GPX');
 
-    // Ironman 70.3 ohne Datei des Veranstalters: Suche öffnen, zurück zu den Strecken.
+    // Ironman 70.3 ohne Datei des Veranstalters: Strecke bei Ride with GPS öffnen, zurück zu den Strecken.
     await tester.tap(find.byKey(const ValueKey('quads:filter:ironman703')));
     await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'Bad Schönborn');
     await tester.pumpAndSettle();
@@ -319,8 +336,10 @@ void main() {
     expect(find.text('Ironman Frankfurt'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('quads:rennen:ironman-703-kraichgau')));
     await tester.pumpAndSettle();
-    expect(opened.last.queryParameters['q'], 'IRONMAN 70.3 Kraichgau Bad Schönborn Bike Course GPX');
+    expect(opened.last.host, 'ridewithgps.com');
+    expect(opened.last.path, '/routes/${RaceCourseLinks.rideWithGps['ironman-703-kraichgau']}');
     expect(find.text('Nächste Datei: Ironman 70.3 Kraichgau'), findsOneWidget);
+    expect(find.textContaining('Bei Ride with GPS anmelden (kostenlos)'), findsOneWidget);
     await _guidelines(tester);
 
     // Die geladene Datei heißt wie das Rennen; danach gilt die Zuordnung nicht mehr.
@@ -329,6 +348,25 @@ void main() {
     expect(store.routes.keys.single.courseId, 'ironman-703-kraichgau');
     expect(find.text('Ironman 70.3 Kraichgau (Mitteldistanz)'), findsOneWidget);
     expect(find.byKey(const ValueKey('quads:zuordnung')), findsNothing);
+
+    // Danach öffnet Kraichgau im Katalog die gespeicherte Strecke statt Ride with GPS.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:alle-rennen')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'Bad Schönborn');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mitteldistanz · Strecke gespeichert · '), findsOneWidget);
+    final pages = opened.length;
+    await tester.tap(find.byKey(const ValueKey('quads:rennen:ironman-703-kraichgau')));
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(pages));
+    expect(find.byType(IndoorRouteDetailScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:zuordnung')), findsNothing);
+    Navigator.of(tester.element(find.byType(IndoorRouteDetailScreen))).pop();
+    await tester.pumpAndSettle();
 
     // Zuordnung aufheben: die nächste Datei behält ihren eigenen Namen.
     await tester.pump(const Duration(seconds: 5));
