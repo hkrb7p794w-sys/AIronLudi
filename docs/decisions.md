@@ -3406,3 +3406,17 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   behalten ihren Namen („Freie Fahrt (AIronSquads)“). Ältere Abschnitte in diesem Dokument und im Migrationsplan
   behalten den damaligen Namen, nur der Pfad des Konzepts ist angepasst.
 
+## 2026-12-14 – AIronQuads: beide Hälften des Click v2
+
+- **Anlass:** Rückmeldung vom 14.12.2026: Die App koppelte nur die rechte oder nur die linke Hälfte des Zwift Click
+  v2, die zweite ersetzte die erste.
+- **Zwei Plätze für Controller:** Neben `bluetooth.controller` gibt es `bluetooth.controller2` (wie der Trainer nur
+  auf diesem Telefon, nicht in der Sicherung). Bestehende Kopplungen bleiben gültig. Ein weiterer Controller kommt auf
+  den freien Platz; sind beide belegt, ersetzt er den der gleichen Art (z. B. eine neue rechte Hälfte die alte),
+  sonst den derselben Seite. Mehr als zwei braucht kein Zwift-Controller (Click v2, Ride und Play haben je zwei
+  Hälften).
+- **Tastenstand je Controller:** Jede Hälfte meldet nur ihre eigenen Tasten. Ein gemeinsamer Stand hätte das Melden
+  der linken Hälfte („nichts gedrückt“) als Loslassen rechts gelesen und eine gehaltene Taste doppelt geschaltet.
+- **Anzeige:** Geräte-Seite und AIronQuads zeigen jeden Controller mit eigenem Stand; „Vergessen“ nennt bei zwei
+  Controllern den Namen. Verbinden und Trennen gelten wie bisher für alle Geräte.
+

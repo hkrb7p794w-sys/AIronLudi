@@ -13,13 +13,17 @@ enum TrainerLinkState { disconnected, connecting, connected, reconnecting }
 /// Warum Trainer oder Controller gerade nicht verbunden sind (jeweils mit eigenem Text und Ausweg).
 enum TrainerProblem { unsupported, bluetoothOff, permissionDenied, unreachable, failed }
 
+/// Ein gekoppelter Controller, sein Verbindungsstand und die zuletzt gedrückte Taste.
+typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state, DateTime? lastKeyAt});
+
 /// Smart-Trainer und Zwift-Controller per Bluetooth für AIronQuads (Entscheidung vom 13.12.2026). Verbunden wird nur,
 /// solange eine Ansicht die Geräte braucht ([acquire]/[release]). Bricht eine Verbindung ab, versucht es die
 /// Verwaltung dreimal wieder (nach 2, 5 und 10 s).
 ///
 /// Der Trainer spricht FTMS (Watt, Trittfrequenz, ERG, Steigung). Hat er die eingebaute Zwift-Schaltung (wie der
-/// Van Rysel D100 mit Zwift Cog), schaltet die App deren Übersetzung ([hasVirtualGears]). Vom Controller kommen nur
-/// Schaltbefehle ([actions]).
+/// Van Rysel D100 mit Zwift Cog), schaltet die App deren Übersetzung ([hasVirtualGears]). Von den Controllern kommen nur
+/// Schaltbefehle ([actions]). Bis zu zwei Controller sind gleichzeitig verbunden, z. B. beide Hälften des Click v2
+/// (Wunsch vom 14.12.2026).
 class TrainerDevices extends ChangeNotifier {
   TrainerDevices({
     required this._transport,
@@ -40,10 +44,13 @@ class TrainerDevices extends ChangeNotifier {
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
 
-  late final _trainer = _Slot(TrainerDeviceRole.trainer);
-  late final _controller = _Slot(TrainerDeviceRole.controller);
+  late final _trainer = _Slot(TrainerDeviceRole.trainer, SettingsKeys.trainerDevice);
+  late final _controllers = [
+    _Slot(TrainerDeviceRole.controller, SettingsKeys.trainerController),
+    _Slot(TrainerDeviceRole.controller, SettingsKeys.trainerController2),
+  ];
+  late final _slots = [_trainer, ..._controllers];
   final _actions = StreamController<ControllerAction>.broadcast();
-  final _keys = ZwiftKeyTracker();
 
   TrainerProblem? _problem;
   bool _scanning = false;
@@ -65,7 +72,6 @@ class TrainerDevices extends ChangeNotifier {
   double? _speedKmh;
   int? _heartRate;
   DateTime? _readingAt;
-  DateTime? _lastKeyAt;
 
   TrainerProblem? get problem => _problem;
   bool get isScanning => _scanning;
@@ -76,13 +82,15 @@ class TrainerDevices extends ChangeNotifier {
       _found.values.where((device) => device.role != null).toList()
         ..sort((a, b) => (b.rssi ?? -999).compareTo(a.rssi ?? -999));
 
-  PairedTrainerDevice? get pairedTrainer => PairedTrainerDevice.fromJson(_store.json(SettingsKeys.trainerDevice));
+  PairedTrainerDevice? get pairedTrainer => _paired(_trainer);
 
-  PairedTrainerDevice? get pairedController =>
-      PairedTrainerDevice.fromJson(_store.json(SettingsKeys.trainerController));
+  /// Gekoppelte Controller (höchstens zwei) mit ihrem Stand.
+  List<ControllerStatus> get controllers => [
+    for (final slot in _controllers)
+      if (_paired(slot) case final paired?) (paired: paired, state: slot.state, lastKeyAt: slot.lastKeyAt),
+  ];
 
   TrainerLinkState get trainerState => _trainer.state;
-  TrainerLinkState get controllerState => _controller.state;
 
   /// Der Trainer schaltet selbst (eingebaute Zwift-Schaltung antwortet).
   bool get hasVirtualGears => _trainer.state == TrainerLinkState.connected && _hubActive;
@@ -102,8 +110,11 @@ class TrainerDevices extends ChangeNotifier {
   /// Puls, den der Trainer weiterreicht (manche Trainer koppeln einen Gurt selbst).
   int? get heartRate => _fresh ? _heartRate : null;
 
-  /// Zuletzt gedrückte Taste am Controller (für die Anzeige „Taste erkannt“).
-  DateTime? get lastKeyAt => _lastKeyAt;
+  /// Zuletzt gedrückte Taste an einem der Controller.
+  DateTime? get lastKeyAt => _controllers
+      .map((slot) => slot.lastKeyAt)
+      .nonNulls
+      .fold<DateTime?>(null, (latest, at) => latest == null || at.isAfter(latest) ? at : latest);
 
   /// Schaltbefehle vom Controller.
   Stream<ControllerAction> get actions => _actions.stream;
@@ -172,22 +183,42 @@ class TrainerDevices extends ChangeNotifier {
     _changed();
   }
 
-  /// Koppelt das gewählte Gerät (Trainer bzw. Controller, je nach Art) und verbindet.
+  /// Koppelt das gewählte Gerät (Trainer bzw. Controller, je nach Art) und verbindet. Ein Controller kommt zu einem
+  /// schon gekoppelten dazu (beide Hälften des Click v2); ein dritter ersetzt den der gleichen Art bzw. Seite.
   Future<void> pair(FoundTrainerDevice device) async {
     final role = device.role;
     if (role == null) return;
     await stopScan();
     final paired = PairedTrainerDevice(id: device.id, name: device.label, zwiftKind: device.zwiftKind);
-    unawaited(_store.setJson(_key(role), paired.toJson()));
-    final slot = _slot(role);
+    final slot = role == TrainerDeviceRole.trainer ? _trainer : _controllerSlotFor(paired);
+    unawaited(_store.setJson(slot.key, paired.toJson()));
     slot.attempt = 0;
     await _open(slot, device.id);
   }
 
+  /// Platz für einen weiteren Controller: derselbe, dann einer der gleichen Art, dann ein freier, dann einer derselben
+  /// Seite (links/rechts), sonst der zweite.
+  _Slot _controllerSlotFor(PairedTrainerDevice device) {
+    final kind = device.zwiftKind;
+    bool left(PairedTrainerDevice? paired) => paired?.zwiftKind?.isLeftHalf ?? false;
+    final choices = <bool Function(PairedTrainerDevice? paired)>[
+      (paired) => paired?.id == device.id,
+      (paired) => kind != null && paired?.zwiftKind == kind,
+      (paired) => paired == null,
+      (paired) => left(paired) == (kind?.isLeftHalf ?? false),
+    ];
+    for (final choice in choices) {
+      for (final slot in _controllers) {
+        if (choice(_paired(slot))) return slot;
+      }
+    }
+    return _controllers.last;
+  }
+
   /// Verbindet die gekoppelten Geräte, soweit noch nicht verbunden.
   Future<void> connectPaired() async {
-    for (final slot in [_trainer, _controller]) {
-      final paired = _paired(slot.role);
+    for (final slot in _slots) {
+      final paired = _paired(slot);
       if (paired == null || slot.state != TrainerLinkState.disconnected) continue;
       slot.attempt = 0;
       unawaited(_open(slot, paired.id));
@@ -195,7 +226,7 @@ class TrainerDevices extends ChangeNotifier {
   }
 
   Future<void> disconnect() async {
-    for (final slot in [_trainer, _controller]) {
+    for (final slot in _slots) {
       await _close(slot);
       slot.state = TrainerLinkState.disconnected;
     }
@@ -203,11 +234,17 @@ class TrainerDevices extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> forget(TrainerDeviceRole role) async {
-    final slot = _slot(role);
-    await _close(slot);
-    slot.state = TrainerLinkState.disconnected;
-    unawaited(_store.remove(_key(role)));
+  /// Vergisst den Trainer bzw. einen Controller ([id]) oder alle Controller (ohne [id]).
+  Future<void> forget(TrainerDeviceRole role, {String? id}) async {
+    final slots = role == TrainerDeviceRole.trainer
+        ? [_trainer]
+        : _controllers.where((slot) => id == null || _paired(slot)?.id == id).toList();
+    for (final slot in slots) {
+      await _close(slot);
+      slot.state = TrainerLinkState.disconnected;
+      slot.lastKeyAt = null;
+      unawaited(_store.remove(slot.key));
+    }
     _changed();
   }
 
@@ -245,13 +282,7 @@ class TrainerDevices extends ChangeNotifier {
   static Future<void> _zwift(TrainerLink link, List<int> bytes) =>
       link.write(ZwiftProtocol.service, ZwiftProtocol.command, bytes, withoutResponse: true);
 
-  _Slot _slot(TrainerDeviceRole role) => role == TrainerDeviceRole.trainer ? _trainer : _controller;
-
-  static String _key(TrainerDeviceRole role) =>
-      role == TrainerDeviceRole.trainer ? SettingsKeys.trainerDevice : SettingsKeys.trainerController;
-
-  PairedTrainerDevice? _paired(TrainerDeviceRole role) =>
-      role == TrainerDeviceRole.trainer ? pairedTrainer : pairedController;
+  PairedTrainerDevice? _paired(_Slot slot) => PairedTrainerDevice.fromJson(_store.json(slot.key));
 
   Future<bool> _ready() async {
     final transport = _transport;
@@ -289,7 +320,7 @@ class TrainerDevices extends ChangeNotifier {
     if (_availability != null) return;
     _availability = _transport!.availabilityChanges.listen((availability) {
       if (availability == BleAvailability.poweredOff) {
-        for (final slot in [_trainer, _controller]) {
+        for (final slot in _slots) {
           unawaited(_close(slot));
           slot.state = TrainerLinkState.disconnected;
         }
@@ -325,7 +356,7 @@ class TrainerDevices extends ChangeNotifier {
       if (slot.role == TrainerDeviceRole.trainer) {
         await _startTrainer(slot, link);
       } else {
-        await _startController(slot, link, _paired(TrainerDeviceRole.controller)?.zwiftKind);
+        await _startController(slot, link, _paired(slot)?.zwiftKind);
       }
       if (generation != slot.generation) return;
       slot.state = TrainerLinkState.connected;
@@ -371,11 +402,14 @@ class TrainerDevices extends ChangeNotifier {
   }
 
   Future<void> _startController(_Slot slot, TrainerLink link, ZwiftDeviceKind? kind) async {
+    // Jeder Controller hat seinen eigenen Tastenstand: Loslassen links ist kein Loslassen rechts.
+    slot.keys = ZwiftKeyTracker();
+    void onMessage(List<int> bytes) => _onControllerMessage(slot, bytes);
     final measurements = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.measurement);
-    slot.subscriptions.add(measurements.listen(_onControllerMessage, onError: (_) {}));
+    slot.subscriptions.add(measurements.listen(onMessage, onError: (_) {}));
     try {
       final responses = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.response, indicate: true);
-      slot.subscriptions.add(responses.listen(_onControllerMessage, onError: (_) {}));
+      slot.subscriptions.add(responses.listen(onMessage, onError: (_) {}));
     } catch (_) {
       // Ältere Controller antworten nicht; die Tasten kommen trotzdem.
     }
@@ -433,11 +467,11 @@ class TrainerDevices extends ChangeNotifier {
     }
   }
 
-  void _onControllerMessage(List<int> bytes) {
+  void _onControllerMessage(_Slot slot, List<int> bytes) {
     if (ZwiftProtocol.parse(bytes) case ZwiftButtons(:final pressed)) {
-      final actions = _keys.update(pressed);
+      final actions = slot.keys.update(pressed);
       if (actions.isEmpty) return;
-      _lastKeyAt = _clock();
+      slot.lastKeyAt = _clock();
       for (final action in actions) {
         _actions.add(action);
       }
@@ -494,7 +528,7 @@ class TrainerDevices extends ChangeNotifier {
     unawaited(_scanResults?.cancel());
     unawaited(_availability?.cancel());
     if (_scanning) unawaited(_transport?.stopScan().catchError((_) {}));
-    for (final slot in [_trainer, _controller]) {
+    for (final slot in _slots) {
       unawaited(_close(slot));
     }
     unawaited(_actions.close());
@@ -502,11 +536,14 @@ class TrainerDevices extends ChangeNotifier {
   }
 }
 
-/// Zustand einer Verbindung (Trainer oder Controller).
+/// Zustand einer Verbindung (Trainer oder Controller); [key] ist der Einstellungsschlüssel der Kopplung.
 class _Slot {
-  _Slot(this.role);
+  _Slot(this.role, this.key);
 
   final TrainerDeviceRole role;
+  final String key;
+  var keys = ZwiftKeyTracker();
+  DateTime? lastKeyAt;
   TrainerLinkState state = TrainerLinkState.disconnected;
   TrainerLink? link;
   final subscriptions = <StreamSubscription<Object?>>[];

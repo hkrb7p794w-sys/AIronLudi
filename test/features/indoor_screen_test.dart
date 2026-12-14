@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
@@ -39,10 +41,16 @@ void main() {
   late FakeTrainerTransport transport;
   late _RideWriter health;
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool season = false, bool pairController = true}) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    bool season = false,
+    bool pairController = true,
+    bool bothHalves = false,
+  }) async {
     transport = FakeTrainerTransport()
       ..services['T1'] = {Ftms.service}
-      ..services['C1'] = {ZwiftProtocol.service};
+      ..services['C1'] = {ZwiftProtocol.service}
+      ..services['C2'] = {ZwiftProtocol.service};
     health = _RideWriter();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -65,6 +73,18 @@ void main() {
           .setJson(
             SettingsKeys.trainerController,
             const PairedTrainerDevice(id: 'C1', name: 'Zwift Click', zwiftKind: ZwiftDeviceKind.clickV2Right).toJson(),
+          )
+          .ignore();
+    }
+    if (bothHalves) {
+      store
+          .setJson(
+            SettingsKeys.trainerController2,
+            const PairedTrainerDevice(
+              id: 'C2',
+              name: 'Zwift Click (links)',
+              zwiftKind: ZwiftDeviceKind.clickV2Left,
+            ).toJson(),
           )
           .ignore();
     }
@@ -254,5 +274,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(transport.connectedIds, ['T9']);
     expect(find.textContaining('Verbunden'), findsWidgets);
+  });
+
+  testWidgets('Beide Hälften des Click v2: zwei Controller, einzeln vergessen (Wunsch vom 14.12.2026)', (tester) async {
+    await open(tester, bothHalves: true);
+    expect(find.text('Zwift Click'), findsOneWidget);
+    expect(find.text('Zwift Click (links)'), findsOneWidget);
+    expect(transport.connectedIds, containsAll(['T1', 'C1', 'C2']));
+
+    await tester.tap(find.text('Zwift Click (links)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geräte für AIronQuads'), findsOneWidget);
+    expect(find.text('„Zwift Click“ vergessen'), findsOneWidget);
+    expect(find.text('„Zwift Click (links)“ vergessen'), findsOneWidget);
+    expect(find.text('Verbunden · Drück eine Taste zum Prüfen'), findsNWidgets(2));
+    await _guidelines(tester);
+
+    // Mitte des Bildschirms: unten liegt die Reiterleiste über der Liste.
+    final forget = find.text('„Zwift Click (links)“ vergessen');
+    unawaited(Scrollable.ensureVisible(tester.element(forget), alignment: 0.5));
+    await tester.pumpAndSettle();
+    await tester.tap(forget);
+    await tester.pumpAndSettle();
+    expect(find.text('Zwift Click (links)'), findsNothing);
+    expect(find.text('Zwift Click'), findsOneWidget);
+    expect(find.text('Vergessen'), findsNWidgets(2), reason: 'Trainer und der eine Controller');
   });
 }

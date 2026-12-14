@@ -126,9 +126,11 @@ abstract final class SettingsKeys {
   /// Fall, dass das System die App beendet.
   static const heartRateRecording = 'bluetooth.heartRateRecording';
 
-  /// Gekoppelter Smart-Trainer und Zwift-Controller für AIronQuads (`PairedTrainerDevice`); nur auf diesem Telefon.
+  /// Gekoppelter Smart-Trainer und bis zu zwei Zwift-Controller (z. B. beide Hälften des Click v2) für AIronQuads
+  /// (`PairedTrainerDevice`); nur auf diesem Telefon.
   static const trainerDevice = 'bluetooth.trainer';
   static const trainerController = 'bluetooth.controller';
+  static const trainerController2 = 'bluetooth.controller2';
 
   /// Gewählte Schaltung in AIronQuads (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
   static const trainerShifting = 'trainer.shifting';
