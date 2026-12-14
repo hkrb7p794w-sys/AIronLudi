@@ -210,6 +210,24 @@ void main() {
     expect(GarminStrengthSync.garminName('crunch_kabel').category, 'CRUNCH');
     expect(GarminStrengthSync.garminName('crunch_kabel').name, 'CABLE_CRUNCH');
     expect(GarminStrengthSync.garminName('beinstrecken').category, 'UNKNOWN');
+    expect(GarminStrengthSync.garminName('innenrotation_kabel'), (
+      category: 'SHOULDER_STABILITY',
+      name: 'CABLE_INTERNAL_ROTATION',
+    ));
+    expect(GarminStrengthSync.garminName('schulterdruecken_multipresse').name, 'SMITH_MACHINE_OVERHEAD_PRESS');
+    expect(GarminExerciseMapping.code('arnold_press'), const GarminExerciseCode(24, 1));
+    expect(GarminExerciseMapping.code('aussenrotation_kabel'), const GarminExerciseCode(25, 4));
+    expect(GarminStrengthSync.garminName('wadenheben_gebeugt'), (
+      category: 'CALF_RAISE',
+      name: 'WEIGHTED_DONKEY_CALF_RAISE',
+    ));
+    expect(GarminStrengthSync.garminName('halbe_burpees'), (category: 'TOTAL_BODY', name: 'SQUAT_THRUSTS'));
+    expect(GarminExerciseMapping.code('sternspruenge'), const GarminExerciseCode(20, 36));
+    expect(GarminStrengthSync.garminName('sternspruenge'), (category: 'PLYO', name: 'STAR_JUMP_SQUATS'));
+    expect(GarminExerciseMapping.code('frontkniebeuge'), const GarminExerciseCode(28, 8));
+    expect(GarminStrengthSync.garminName('wandsitz'), (category: 'SQUAT', name: 'BODY_WEIGHT_WALL_SQUAT'));
+    expect(GarminStrengthSync.garminName('abduktoren_kabel').name, 'STANDING_CABLE_HIP_ABDUCTION');
+    expect(GarminStrengthSync.garminName('eigen_x', group: MuscleGroup.legs).category, 'SQUAT');
     for (final exercise in ExerciseLibrary.all) {
       expect(GarminStrengthSync.names[exercise.id], isNotNull, reason: exercise.id);
     }

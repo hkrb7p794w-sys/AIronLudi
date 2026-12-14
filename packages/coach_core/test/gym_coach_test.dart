@@ -208,10 +208,36 @@ void main() {
 
   group('GymBook-Import', () {
     test('Zuordnung zeigt auf Übungen der Bibliothek', () {
-      expect(GymBookImport.mapping.length, 29);
+      expect(GymBookImport.mapping.length, 157);
       for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
         expect(ExerciseLibrary.info(id), isNotNull, reason: '$name → $id');
       }
+    });
+
+    test('Schulterübungen aus der GymBook-Liste landen in der Bibliothek statt als eigene Übung', () {
+      final custom = <ExerciseInfo>[];
+      final newCustom = <ExerciseInfo>[];
+      ExerciseInfo info(String name) => GymBookImport.exerciseInfo(
+        GymBookLogRow(day: '2026-12-14', secondsOfDay: 0, exercise: name, frequency: 10, quantity: 20),
+        custom: custom,
+        newCustom: newCustom,
+      );
+      expect(info('Hochstemmen am Gerät').id, 'schulterdruecken_geraet');
+      expect(info('Hochstemmen der Kurzhanteln mit Drehung').name, 'Arnold Press');
+      expect(info('Seitwärtsheben mit Kurzhanteln').id, 'seitheben');
+      expect(info('Abwechselndes Seitwärtsheben mit Kurzhanteln Gebeugt').id, 'reverse_fly');
+      expect(info('Seitwärtsheben mit Kurzhanteln Liegend').id, 'reverse_fly_liegend');
+      expect(info('Hochstemmen an Multipresse Hinten Stehend').id, 'nackendruecken_multipresse_stehend');
+      expect(info('Beinpressen').id, 'beinpresse_45');
+      expect(info('Beinpressen Sitzend').id, 'beinpresse');
+      expect(info('Fersenheben Stehend').tracking, ExerciseTracking.reps);
+      expect(info('Nordische Beinbeugen').name, 'Nordisches Beinbeugen');
+      expect(info('Kniebeugen').id, 'kniebeuge_koerpergewicht');
+      expect(info('Kniebeugen mit Langhantel').id, 'kniebeuge');
+      expect(info('Hüftheben mit Langhantel').id, 'hueftstoss');
+      expect(info('Ausfallschritte mit Kurzhanteln').id, 'ausfallschritt');
+      expect(info('Wandsitz').tracking, ExerciseTracking.time);
+      expect(newCustom, isEmpty);
     });
 
     test('Zeilen werden zu Einheiten mit Sätzen', () {

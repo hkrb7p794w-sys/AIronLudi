@@ -243,7 +243,7 @@ void libraryTests() {
   group('Übungsbibliothek', () {
     test('Kennungen eindeutig, jede Übung erklärt', () {
       expect(ExerciseLibrary.all.map((exercise) => exercise.id).toSet().length, ExerciseLibrary.all.length);
-      expect(ExerciseLibrary.all.length, 59);
+      expect(ExerciseLibrary.all.length, 175);
       for (final exercise in ExerciseLibrary.all) {
         expect(exercise.instructions.length, greaterThanOrEqualTo(2), reason: '${exercise.id} ohne Anleitung');
         expect(exercise.lowerReps, lessThanOrEqualTo(exercise.upperReps));
@@ -275,13 +275,80 @@ void libraryTests() {
       );
       expect(own.id, 'eigen_landmine_press');
       expect(own.name, 'Landmine Press');
-      expect(ExerciseLibrary.search('landmine', custom: [own]).map((item) => item.id), [own.id]);
+      expect(ExerciseLibrary.search('landmine press', custom: [own]).map((item) => item.id), [own.id]);
       expect(
         ExerciseLibrary.search('Rücken')
             .every((item) => item.group == MuscleGroup.back || item.name.toLowerCase().contains('rücken')),
         isTrue,
       );
       expect(ExerciseInfo.fromJson(roundTrip(own.toJson())), own);
+    });
+
+    test('Schulterübungen aus GymBook: auch unter dem GymBook-Namen zu finden', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      expect(ids('Hochstemmen am Gerät'), ['schulterdruecken_geraet']);
+      expect(
+        ids('vorwärtsheben mit kurzhanteln'),
+        containsAll(['frontheben', 'frontheben_sitzend', 'frontheben_hammer']),
+      );
+      expect(ids('Landmine'), hasLength(6));
+      expect(ids('Multipresse'), hasLength(10));
+      expect(ids('Arnold'), ['arnold_press', 'arnold_press_stehend', 'arnold_press_einarmig']);
+      final shoulders = ExerciseLibrary.all.where((item) => item.group == MuscleGroup.shoulders);
+      expect(shoulders, hasLength(44));
+      final landmine = ExerciseLibrary.byID['schulterdruecken_landmine']!;
+      expect(landmine.isAvailable(Equipment.homeDumbbells), isFalse);
+      expect(landmine.compound, isTrue);
+      expect(ExerciseLibrary.byID['seitheben_kettlebell']!.isAvailable({Equipment.kettlebell}), isTrue);
+      expect(ExerciseUnits.repsUnit('arnold_press_einarmig', isTime: false), 'Wdh. je Seite');
+      expect(ExerciseUnits.repsUnit('arnold_press', isTime: false), 'Wdh.');
+      expect(MuscleMap.involvement('reverse_fly_geraet', group: MuscleGroup.shoulders)[Muscle.rearDelts], 1);
+    });
+
+    test('Beinübungen aus GymBook: Varianten je Gerät, Körpergewicht mit Wiederholungen', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      expect(ids('Fersenheben'), hasLength(11));
+      expect(ids('Beinpressen'), ['beinpresse', 'beinpresse_45', 'beinpresse_45_einbeinig', 'beinpresse_einbeinig']);
+      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(94));
+      for (final id in ['sissy_squat', 'nordic_curl', 'wadenheben_koerpergewicht', 'halbe_burpees', 'sternspruenge']) {
+        final info = ExerciseLibrary.byID[id]!;
+        expect(info.tracking, ExerciseTracking.reps, reason: id);
+        expect(info.isAvailable(Equipment.none), isTrue, reason: id);
+      }
+      expect(ExerciseLibrary.byID['sissy_squat_scheibe']!.isAvailable(Equipment.homeDumbbells), isTrue);
+      expect(ExerciseLibrary.byID['beinpresse_45']!.isAvailable(Equipment.homeDumbbells), isFalse);
+      expect(ExerciseUnits.repsUnit('beinbeugen_stehend', isTime: false), 'Wdh. je Seite');
+      expect(MuscleMap.involvement('adduktoren_geraet', group: MuscleGroup.legs), {Muscle.adductors: 1.0});
+      expect(MuscleMap.involvement('wadenpresse', group: MuscleGroup.legs), {Muscle.calves: 1.0});
+    });
+
+    test('Gesäß und Kniebeugen aus GymBook: Hüftstoß, Beckenheben und Kniebeugen je Gerät', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      expect(ids('Hüftheben'), [
+        'hueftstoss',
+        'hueftstoss_koerpergewicht',
+        'hueftstoss_ball',
+        'hueftstoss_geraet',
+        'hueftstoss_multipresse',
+        'hueftstoss_kurzhantel',
+      ]);
+      expect(ids('Beckenheben'), hasLength(5));
+      expect(ids('Zercher'), hasLength(4));
+      expect(ids('Abduktion'), hasLength(4));
+      expect(ids('Kniebeugen mit Langhantel Vorn'), ['frontkniebeuge']);
+      final wallSit = ExerciseLibrary.byID['wandsitz']!;
+      expect(wallSit.tracking, ExerciseTracking.time);
+      expect(wallSit.isAvailable(Equipment.none), isTrue);
+      for (final id in ['beckenheben', 'step_ups', 'pistol_squat', 'kniebeuge_koerpergewicht', 'hueftstrecken']) {
+        expect(ExerciseLibrary.byID[id]!.tracking, ExerciseTracking.reps, reason: id);
+        expect(ExerciseLibrary.byID[id]!.isAvailable(Equipment.none), isTrue, reason: id);
+      }
+      expect(ExerciseLibrary.byID['hackenschmidt_landmine']!.isAvailable(Equipment.homeDumbbells), isFalse);
+      expect(ExerciseUnits.repsUnit('step_ups', isTime: false), 'Wdh. je Seite');
+      expect(ExerciseUnits.repsUnit('hueftstoss_geraet', isTime: false), 'Wdh.');
+      expect(MuscleMap.involvement('abduktoren_kabel', group: MuscleGroup.legs), {Muscle.glutes: 1.0});
+      expect(MuscleMap.involvement('wandsitz', group: MuscleGroup.legs), {Muscle.quads: 1.0});
+      expect(MuscleMap.involvement('sternspruenge', group: MuscleGroup.legs)[Muscle.quads], 1);
     });
   });
 
