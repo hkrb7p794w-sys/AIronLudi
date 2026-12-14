@@ -149,6 +149,7 @@ final class UserSession extends ChangeNotifier {
     // Wasser aus dem Widget gehört noch dem bisherigen Benutzer.
     await attempt(() async => publisher.takeQueuedActions());
     await attempt(() => host.updateWorkout(null, title: ''));
+    await attempt(() => host.updateRide(null, title: ''));
     await attempt(() => host.updateMeals(null, now: DateTime.now()));
     await attempt(() => container.read(widgetStoreProvider).clear());
     // Exporte (KI, Routen) liegen im Temp-Ordner des Geräts: nicht für den nächsten Benutzer liegen lassen.

@@ -159,6 +159,9 @@ abstract final class SettingsKeys {
   /// Ansagen und Töne während der Fahrt (`RideCueMode.name`; fehlt = Ansagen).
   static const trainerCues = 'trainer.cues';
 
+  /// Fahrt auf dem Sperrbildschirm (Live-Aktivität bzw. laufende Mitteilung; fehlt = an).
+  static const trainerLiveActivity = 'trainer.liveActivity';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

@@ -183,6 +183,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Abends um 20 Uhr „Tag auswerten“', SettingsPage.nutrition, 'Erinnerung Mitteilung'),
   const SettingsEntry('Nährwertquellen', SettingsPage.nutrition, 'BLS Open Food Facts Barcode Lebensmittel'),
   const SettingsEntry('Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island'),
+  const SettingsEntry('Fahrt in AIronQuads', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island Rolle Trainer'),
   const SettingsEntry('Ansicht der Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Layout'),
   const SettingsEntry('Erinnerung an Mahlzeiten', SettingsPage.lockScreen, 'Live-Aktivität Mitteilung'),
   // Health und Erholung

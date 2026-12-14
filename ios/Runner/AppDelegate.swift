@@ -333,6 +333,9 @@ enum ActivityBridge {
         case "updateMeals":
           updateMeals(arguments)
           result(nil)
+        case "updateRide":
+          updateRide(arguments)
+          result(nil)
         default:
           result(FlutterMethodNotImplemented)
         }
@@ -345,6 +348,8 @@ enum ActivityBridge {
         case .skipRest: ["action": "skipRest"]
         case .weight(let steps): ["action": "weight", "steps": steps]
         case .reps(let delta): ["action": "reps", "steps": delta]
+        case .ridePause: ["action": "ridePause"]
+        case .rideFuel: ["action": "rideFuel"]
         }
       self.channel?.invokeMethod("workoutAction", arguments: arguments)
     }
@@ -406,6 +411,40 @@ enum ActivityBridge {
     }
   }
 
+  // MARK: Fahrt in AIronQuads
+
+  private static func rideState(_ values: [String: Any]) -> RideActivityAttributes.ContentState? {
+    guard let headline = values["headline"] as? String else { return nil }
+    return RideActivityAttributes.ContentState(
+      headline: headline, detail: values["detail"] as? String ?? "", next: values["next"] as? String,
+      watts: values["watts"] as? Int, target: values["target"] as? Int, cadence: values["cadence"] as? Int,
+      heartRate: values["heartRate"] as? Int, heartRateZone: values["heartRateZone"] as? Int,
+      startedAt: (values["startedAt"] as? Double).map(Date.init(timeIntervalSince1970:)),
+      elapsed: values["elapsed"] as? Int ?? 0,
+      segmentEndsAt: (values["segmentEndsAt"] as? Double).map(Date.init(timeIntervalSince1970:)),
+      progress: values["progress"] as? Double, paused: values["paused"] as? Bool ?? false,
+      fuel: values["fuel"] as? String)
+  }
+
+  /// Nach jeder Änderung der Fahrt (gedrosselt in Dart); ohne Stand (keine Fahrt, ausgeschaltet) endet die Aktivität.
+  /// Wie die Einheit hat die Fahrt Vorrang vor „Mahlzeiten heute“.
+  private static func updateRide(_ arguments: [String: Any]) {
+    let running = live(RideActivityAttributes.self)
+    guard let state = (arguments["state"] as? [String: Any]).flatMap(rideState) else {
+      end(running)
+      return
+    }
+    end(live(MealsActivityAttributes.self))
+    let content = ActivityContent(state: state, staleDate: nil)
+    if let activity = running.first {
+      end(Array(running.dropFirst()))
+      Task { await activity.update(content) }
+    } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+      let title = arguments["title"] as? String ?? ""
+      _ = try? Activity.request(attributes: RideActivityAttributes(title: title), content: content)
+    }
+  }
+
   // MARK: Mahlzeiten heute
 
   private static func mealsState(_ values: [String: Any]) -> MealsActivityAttributes.ContentState? {
@@ -427,8 +466,9 @@ enum ActivityBridge {
   private static func updateMeals(_ arguments: [String: Any]) {
     let now = (arguments["now"] as? Double).map(Date.init(timeIntervalSince1970:)) ?? .now
     let running = live(MealsActivityAttributes.self).sorted { $0.attributes.startedAt > $1.attributes.startedAt }
-    // Vorrang der laufenden Einheit, auch wenn Dart es (älterer Stand) anders sieht.
-    let workoutRunning = !live(WorkoutActivityAttributes.self).isEmpty
+    // Vorrang der laufenden Einheit bzw. Fahrt, auch wenn Dart es (älterer Stand) anders sieht.
+    let workoutRunning =
+      !live(WorkoutActivityAttributes.self).isEmpty || !live(RideActivityAttributes.self).isEmpty
     guard !workoutRunning, let state = (arguments["state"] as? [String: Any]).flatMap(mealsState) else {
       end(running)
       return

@@ -12,10 +12,11 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * Vordergrunddienst während einer Gym-Einheit mit Pulssender (Verbesserung 21): Ohne ihn friert Android die App bei
- * gesperrtem Bildschirm ein, die Bluetooth-Verbindung bricht ab, und Puls, Aufzeichnung und „Pause nach Puls“ stehen
- * still. Der Dienst zeigt die Mitteilung der laufenden Einheit (gleiche Nummer) und tut sonst nichts; die Verbindung
- * selbst hält Dart über universal_ble.
+ * Vordergrunddienst während einer Gym-Einheit mit Pulssender (Verbesserung 21) und während einer Fahrt in AIronQuads
+ * (Trainer): Ohne ihn friert Android die App bei gesperrtem Bildschirm ein, die Bluetooth-Verbindung bricht ab, und
+ * Puls, Aufzeichnung und „Pause nach Puls“ bzw. die Fahrt stehen still. Der Dienst zeigt die Mitteilung der
+ * laufenden Einheit bzw. Fahrt (gleiche Nummer) und tut sonst nichts; die Verbindung selbst hält Dart über
+ * universal_ble.
  *
  * Gestartet wird mit `startService` (nicht `startForegroundService`), nur solange die App im Vordergrund ist: Schlägt
  * `startForeground` fehl (fehlende Erlaubnis), beendet sich der Dienst ohne Absturz.
@@ -32,12 +33,12 @@ class WorkoutPulseService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
-                    WorkoutNotification.NOTIFICATION_ID,
+                    latestId,
                     notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
                 )
             } else {
-                startForeground(WorkoutNotification.NOTIFICATION_ID, notification)
+                startForeground(latestId, notification)
             }
             running = true
         } catch (error: Exception) {
@@ -66,11 +67,15 @@ class WorkoutPulseService : Service() {
 
         /** Zuletzt gebaute Mitteilung der Einheit; der Dienst zeigt sie beim Start. */
         @Volatile private var latest: Notification? = null
+
+        /** Nummer der Mitteilung: die der Einheit bzw. die der Fahrt (`RideNotification`). */
+        @Volatile private var latestId: Int = WorkoutNotification.NOTIFICATION_ID
         @Volatile private var running = false
         @Volatile private var removeOnStop = false
 
-        fun start(context: Context, notification: Notification) {
+        fun start(context: Context, notification: Notification, id: Int = WorkoutNotification.NOTIFICATION_ID) {
             latest = notification
+            latestId = id
             removeOnStop = false
             if (running) return
             // Android 14+: `connectedDevice` setzt die Bluetooth-Erlaubnis voraus (gegeben, sobald ein Sender gekoppelt

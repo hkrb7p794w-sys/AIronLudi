@@ -40,6 +40,10 @@ object WorkoutNotification {
             MealsNotification.update(context, arguments?.get("state") as? Map<*, *>)
             null
         }
+        "updateRide" -> {
+            RideNotification.update(context, arguments?.get("state") as? Map<*, *>, arguments?.get("title") as? String)
+            null
+        }
         "takePendingActions" -> takePending(context)
         else -> throw IllegalArgumentException(method)
     }
@@ -175,7 +179,8 @@ object WorkoutNotification {
         views.setOnClickPendingIntent(plus, pending(context, name, 1))
     }
 
-    private fun action(context: Context, name: String, steps: Int, title: String): Notification.Action =
+    /** Knopf der Mitteilung; geht als `workoutAction` an Dart (auch für die Fahrt in `RideNotification`). */
+    internal fun action(context: Context, name: String, steps: Int, title: String): Notification.Action =
         Notification.Action.Builder(null, title, pending(context, name, steps)).build()
 
     private fun pending(context: Context, name: String, steps: Int): PendingIntent {

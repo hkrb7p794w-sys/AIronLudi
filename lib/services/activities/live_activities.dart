@@ -302,8 +302,16 @@ final class AdjustRepsAction extends WorkoutAction {
   final int delta;
 }
 
+/// Knopf der Live-Aktivität der Fahrt in AIronQuads: Pause bzw. weiter und Verpflegung abhaken – dieselben Befehle wie
+/// die Tasten am Controller. Andere Namen gehören der Gym-Einheit (`WorkoutAction`).
+ControllerAction? rideActionFromChannel(Object? arguments) => switch (arguments) {
+  {'action': 'ridePause'} => ControllerAction.pauseResume,
+  {'action': 'rideFuel'} => ControllerAction.fuelTaken,
+  _ => null,
+};
+
 /// Plattformteil der Live-Aktivitäten (iOS: ActivityKit im `AppDelegate`; Android: laufende Mitteilung der Einheit in
-/// `WorkoutNotification.kt`).
+/// `WorkoutNotification.kt`, der Fahrt in `RideNotification.kt`).
 abstract interface class LiveActivityHost {
   /// `state == null` beendet die Aktivität.
   Future<void> updateWorkout(WorkoutLiveState? state, {required String title});
@@ -311,8 +319,14 @@ abstract interface class LiveActivityHost {
   /// `state == null` beendet die Aktivität; starten darf iOS nur, solange die App sichtbar ist.
   Future<void> updateMeals(MealsLiveState? state, {required DateTime now});
 
+  /// Laufende Fahrt in AIronQuads; `state == null` beendet die Aktivität (Android: Mitteilung und Vordergrunddienst).
+  Future<void> updateRide(RideLiveState? state, {required String title});
+
   /// Knöpfe der Live-Aktivität; laufen im Prozess der App, auch wenn iOS sie dafür im Hintergrund startet.
   set onWorkoutAction(void Function(WorkoutAction action)? handler);
+
+  /// Knöpfe der Fahrt (Pause bzw. weiter, Verpflegung abhaken).
+  set onRideAction(void Function(ControllerAction action)? handler);
 
   /// Android: Knöpfe der laufenden Mitteilung, die getippt wurden, während die App nicht lief.
   Future<List<WorkoutAction>> takePendingActions();
@@ -324,15 +338,23 @@ final class ChannelLiveActivityHost implements LiveActivityHost {
     : _channel = channel ?? const MethodChannel('aironludi/activities') {
     _channel.setMethodCallHandler((call) async {
       if (call.method != 'workoutAction') return;
-      if (WorkoutAction.fromChannel(call.arguments) case final action?) _handler?.call(action);
+      if (rideActionFromChannel(call.arguments) case final action?) {
+        _rideHandler?.call(action);
+      } else if (WorkoutAction.fromChannel(call.arguments) case final action?) {
+        _handler?.call(action);
+      }
     });
   }
 
   final MethodChannel _channel;
   void Function(WorkoutAction action)? _handler;
+  void Function(ControllerAction action)? _rideHandler;
 
   @override
   set onWorkoutAction(void Function(WorkoutAction action)? handler) => _handler = handler;
+
+  @override
+  set onRideAction(void Function(ControllerAction action)? handler) => _rideHandler = handler;
 
   static bool get _supported => Platform.isIOS || Platform.isAndroid;
 
@@ -363,16 +385,32 @@ final class ChannelLiveActivityHost implements LiveActivityHost {
   @override
   Future<void> updateMeals(MealsLiveState? state, {required DateTime now}) =>
       _invoke('updateMeals', {'state': state?.toChannel(), 'now': now.millisecondsSinceEpoch / 1000});
+
+  @override
+  Future<void> updateRide(RideLiveState? state, {required String title}) =>
+      _invoke('updateRide', {'state': state?.toChannel(), 'title': title});
 }
 
 /// Für Tests: merkt sich die letzten Stände.
 final class FakeLiveActivityHost implements LiveActivityHost {
   final List<WorkoutLiveState?> workout = [];
   final List<MealsLiveState?> meals = [];
+  final List<RideLiveState?> ride = [];
+  final List<String> rideTitles = [];
   void Function(WorkoutAction action)? handler;
+  void Function(ControllerAction action)? rideHandler;
 
   @override
   set onWorkoutAction(void Function(WorkoutAction action)? handler) => this.handler = handler;
+
+  @override
+  set onRideAction(void Function(ControllerAction action)? handler) => rideHandler = handler;
+
+  @override
+  Future<void> updateRide(RideLiveState? state, {required String title}) async {
+    ride.add(state);
+    rideTitles.add(title);
+  }
 
   @override
   Future<void> updateWorkout(WorkoutLiveState? state, {required String title}) async => workout.add(state);

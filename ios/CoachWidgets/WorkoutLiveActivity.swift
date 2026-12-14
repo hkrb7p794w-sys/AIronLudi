@@ -7,6 +7,7 @@ import WidgetKit
 struct CoachWidgetsBundle: WidgetBundle {
   var body: some Widget {
     WorkoutLiveActivity()
+    RideLiveActivity()
     MealsLiveActivity()
     TodayHomeWidget()
     RingWidgets().body
@@ -376,6 +377,190 @@ private struct ActionButtons: View {
         .tint(.white)
         .accessibilityLabel("Pause überspringen")
       }
+    }
+    .font(.subheadline.weight(.semibold))
+  }
+}
+
+// MARK: Fahrt in AIronQuads
+
+/// Laufende Fahrt auf dem Sperrbildschirm und in der Dynamic Island – für Fahrten, bei denen das Telefon gesperrt
+/// ist oder eine andere App läuft: Abschnitt und Ziel, Restzeit des Abschnitts, Watt, Trittfrequenz und Puls; Pause
+/// bzw. weiter und fällige Verpflegung abhaken ohne Entsperren.
+struct RideLiveActivity: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: RideActivityAttributes.self) { context in
+      RideLockScreenView(state: context.state, title: context.attributes.title)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .environment(\.colorScheme, .dark)
+        .activityBackgroundTint(Color(white: 0.11).opacity(0.92))
+        .activitySystemActionForegroundColor(.white)
+    } dynamicIsland: { context in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Text(context.state.headline).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          RideClock(state: context.state).font(.title3.bold())
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          HStack(alignment: .center, spacing: 8) {
+            RideMetrics(state: context.state)
+            Spacer(minLength: 0)
+            RideControls(state: context.state)
+          }
+        }
+      } compactLeading: {
+        if let watts = context.state.watts {
+          Text("\(watts) W").monospacedDigit().lineLimit(1)
+        } else {
+          Image(systemName: "bicycle")
+        }
+      } compactTrailing: {
+        RideClock(state: context.state).frame(maxWidth: 52)
+      } minimal: {
+        Image(systemName: "bicycle")
+      }
+    }
+  }
+}
+
+/// Aufbau wie die Karte der Gym-Einheit: oben Titel, Puls und Zustand, in der Mitte Abschnitt mit Uhr, darunter der
+/// Fortschritt der Fahrt, unten Watt, Trittfrequenz und die Knöpfe. Höchstens 160 Punkte hoch.
+private struct RideLockScreenView: View {
+  let state: RideActivityAttributes.ContentState
+  let title: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 8) {
+        Image(systemName: "bicycle")
+          .font(.caption.weight(.bold))
+          .frame(width: 24, height: 24)
+          .background(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
+          .accessibilityHidden(true)
+        Text(title).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+        Spacer(minLength: 4)
+        if let heartRate = state.heartRate {
+          PulseLabel(heartRate: heartRate, zone: state.heartRateZone, showsZone: true)
+        }
+        Text(state.paused ? "PAUSE" : "FAHRT")
+          .font(.caption2.weight(.heavy))
+          .tracking(1)
+          .foregroundStyle(state.paused ? Color.white : CardStyle.active)
+          .padding(.horizontal, 8)
+          .padding(.vertical, 3)
+          .background(
+            (state.paused ? Color.white.opacity(0.18) : CardStyle.active.opacity(0.2)),
+            in: RoundedRectangle(cornerRadius: 4))
+      }
+      HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(state.headline).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+          Text(state.next ?? state.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+        Spacer(minLength: 4)
+        RideClock(state: state)
+          .font(.system(size: 24, weight: .bold, design: .rounded))
+          .foregroundStyle(state.paused ? Color.white : CardStyle.active)
+      }
+      if let progress = state.progress {
+        ProgressView(value: min(max(progress, 0), 1))
+          .tint(CardStyle.active)
+          .accessibilityLabel("Fortschritt \(Int((min(max(progress, 0), 1) * 100).rounded())) Prozent")
+      }
+      HStack(alignment: .center, spacing: 8) {
+        RideMetrics(state: state)
+        Spacer(minLength: 0)
+        RideControls(state: state)
+      }
+    }
+  }
+}
+
+/// Restzeit des Abschnitts (zählt herunter); ohne Abschnitt die Fahrzeit (zählt hoch); in der Pause „Pause“.
+private struct RideClock: View {
+  let state: RideActivityAttributes.ContentState
+
+  var body: some View {
+    if state.paused {
+      Text("Pause").bold().lineLimit(1).minimumScaleFactor(0.6)
+    } else if let end = state.segmentEndsAt, end > .now {
+      Text(timerInterval: Date.now...end, countsDown: true).monospacedDigit().multilineTextAlignment(.center)
+        .lineLimit(1).minimumScaleFactor(0.6)
+    } else if let start = state.startedAt {
+      Text(start, style: .timer).monospacedDigit().multilineTextAlignment(.center).lineLimit(1)
+        .minimumScaleFactor(0.6)
+    } else {
+      Text(RideClock.format(state.elapsed)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+    }
+  }
+
+  /// „1:05:09“ bzw. „5:09“.
+  static func format(_ seconds: Int) -> String {
+    let hours = seconds / 3600
+    let minutes = seconds / 60 % 60
+    let rest = seconds % 60
+    return hours > 0
+      ? String(format: "%d:%02d:%02d", hours, minutes, rest) : String(format: "%d:%02d", minutes, rest)
+  }
+}
+
+/// Watt mit Ziel und Trittfrequenz, groß mit kleiner Beschriftung.
+private struct RideMetrics: View {
+  let state: RideActivityAttributes.ContentState
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 16) {
+      metric(
+        value: state.watts.map { "\($0)" } ?? "–",
+        caption: state.target.map { "W · Ziel \($0)" } ?? "Watt",
+        accessibility: wattsLabel)
+      if let cadence = state.cadence {
+        metric(value: "\(cadence)", caption: "U/min", accessibility: "Trittfrequenz \(cadence)")
+      }
+    }
+  }
+
+  private var wattsLabel: String {
+    let now = state.watts.map { "\($0) Watt" } ?? "Keine Leistung"
+    return state.target.map { "\(now), Ziel \($0) Watt" } ?? now
+  }
+
+  private func metric(value: String, caption: String, accessibility: String) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(value).font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1)
+        .minimumScaleFactor(0.6)
+      Text(caption.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibility)
+  }
+}
+
+/// Fällige Verpflegung abhaken (nur wenn etwas fällig ist) und Pause bzw. weiterfahren.
+private struct RideControls: View {
+  let state: RideActivityAttributes.ContentState
+
+  var body: some View {
+    HStack(spacing: 8) {
+      if let fuel = state.fuel {
+        Button(intent: RideFuelIntent()) {
+          Label("Erledigt", systemImage: "fork.knife").frame(minHeight: 30)
+        }
+        .buttonStyle(.bordered)
+        .tint(.white)
+        .accessibilityLabel("Verpflegung abhaken: \(fuel)")
+      }
+      Button(intent: RidePauseIntent()) {
+        Image(systemName: state.paused ? "play.fill" : "pause.fill").frame(width: 36, height: 30)
+      }
+      .buttonStyle(.borderedProminent)
+      .tint(state.paused ? CardStyle.active : Color.white.opacity(0.25))
+      .foregroundStyle(state.paused ? Color.black : Color.white)
+      .accessibilityLabel(state.paused ? "Weiterfahren" : "Pause")
     }
     .font(.subheadline.weight(.semibold))
   }
