@@ -16,17 +16,32 @@ import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
+import 'indoor_workout_views.dart';
 import 'squad_controller.dart';
 
-/// Squad öffnen: mit [code] beitreten bzw. ansehen, mit [create] aus der Vorschau einer Strecke neu erstellen. Bei
-/// einem Fehler bleibt es beim Hinweis unten.
-Future<void> openSquadLobby(BuildContext context, WidgetRef ref, {String? code, RouteRide? create}) async {
+/// Squad öffnen: mit [code] beitreten bzw. ansehen, mit [create] aus der Vorschau einer Strecke (samt Workout, falls
+/// gewählt) oder mit [workout] ohne Strecke neu erstellen. Bei einem Fehler bleibt es beim Hinweis unten.
+Future<void> openSquadLobby(
+  BuildContext context,
+  WidgetRef ref, {
+  String? code,
+  RouteRide? create,
+  SquadWorkout? workout,
+}) async {
   final squad = ref.read(squadProvider);
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  final ok = switch ((code, create)) {
-    (_, final create?) => await squad.create(route: create.route, limit: create.limit),
-    (final code?, _) => await squad.open(code),
+  final ok = switch ((code, create, workout)) {
+    (_, final create?, _) => await squad.create(
+      route: create.route,
+      limit: create.limit,
+      workout: switch (create.workout) {
+        final chosen? => shareWorkout(ref, chosen, erg: create.erg),
+        null => null,
+      },
+    ),
+    (_, _, final workout?) => await squad.create(workout: workout),
+    (final code?, _, _) => await squad.open(code),
     _ => false,
   };
   if (!ok) {
@@ -35,6 +50,20 @@ Future<void> openSquadLobby(BuildContext context, WidgetRef ref, {String? code, 
   }
   await navigator.push(MaterialPageRoute<void>(builder: (_) => SquadLobbyScreen(options: create)));
 }
+
+/// Workout für den Squad: in Promille der eigenen FTP, Pulsbereiche als Zone – so fährt es jede Person nach ihrer FTP.
+SquadWorkout shareWorkout(WidgetRef ref, TrainerWorkout workout, {bool erg = true}) => SquadWorkout.from(
+  workout,
+  ftp: ref.read(indoorFtpProvider) ?? 200,
+  maxHeartRate: ref.read(maxHeartRateProvider).value?.value,
+  erg: erg,
+);
+
+/// Workout des Squads mit der eigenen FTP (ohne FTP 200 W) und dem eigenen Maximalpuls.
+TrainerWorkout? ownSquadWorkout(WidgetRef ref, SquadWorkout? workout) => workout?.toTrainer(
+  ftp: ref.read(indoorFtpProvider) ?? 200,
+  maxHeartRate: ref.read(maxHeartRateProvider).value?.value,
+);
 
 /// Wartebereich eines Squads: Strecke, Code und Link, wer dabei ist, Freunde einladen, gemeinsamer Start.
 class SquadLobbyScreen extends ConsumerStatefulWidget {
@@ -63,27 +92,34 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     super.dispose();
   }
 
-  /// Losfahren mit der Strecke des Squads; der eigene Stand geht ab jetzt an alle.
+  /// Losfahren mit der Strecke bzw. dem Workout des Squads; der eigene Stand geht ab jetzt an alle.
   void _ride() {
     final squad = _squad.squad;
     final route = _squad.route;
+    final shared = _squad.workout;
     final ride = ref.read(indoorRideProvider);
     // Eine laufende Fahrt (z. B. Link während der Fahrt geöffnet) wird nie ersetzt: Sie wäre ohne Auswertung weg.
-    if (_started || squad == null || route == null || _busy(ride.phase)) return;
+    if (_started || squad == null || (route == null && shared == null) || _busy(ride.phase)) return;
     _started = true;
     final options = widget.options;
-    ride.start(
-      kind: RideKind.route,
-      route: route,
-      limit: squad.limit,
-      wind: options?.wind ?? RideWind.calm,
-      workout: options?.workout,
-      routeErg: options?.erg ?? false,
-      pacing: options?.pacing,
-      pacingErg: options?.pacingErg ?? false,
-      fuel: options?.fuel,
-      ghost: options?.ghost ?? true,
-    );
+    // Wer den Squad erstellt hat, fährt die eigene Wahl aus der Vorschau, alle anderen das Workout nach ihrer FTP.
+    final workout = options?.workout ?? ownSquadWorkout(ref, shared);
+    if (route == null) {
+      ride.start(kind: RideKind.workout, workout: workout);
+    } else {
+      ride.start(
+        kind: RideKind.route,
+        route: route,
+        limit: squad.limit,
+        wind: options?.wind ?? RideWind.calm,
+        workout: workout,
+        routeErg: options?.erg ?? shared?.erg ?? false,
+        pacing: options?.pacing,
+        pacingErg: options?.pacingErg ?? false,
+        fuel: options?.fuel,
+        ghost: options?.ghost ?? true,
+      );
+    }
     final devices = ref.read(trainerDevicesProvider);
     final kg = ref.read(indoorSetupProvider).riderKg;
     _squad.attach(ride, () {
@@ -94,6 +130,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
         speedKmh: ride.speedKmh,
         elapsed: ride.elapsed,
         wattsPerKilogram: _squad.shareWkg && kg > 0 ? watts / kg : null,
+        target: ride.targetWatts,
         finished: ride.phase == RidePhase.finished,
       );
     });
@@ -169,6 +206,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     }
     final share = squad.shareURL;
     final host = current.host?.displayName ?? 'der Person, die ihn erstellt hat';
+    final workout = squad.workout;
+    final preview = route == null ? ownSquadWorkout(ref, workout) : null;
     return Scaffold(
       appBar: AppBar(title: Text(current.title)),
       body: ListView(
@@ -178,11 +217,21 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
               child: IndoorRouteMap(route: route, height: 180),
+            )
+          else if (preview != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
+              child: WorkoutProfile(key: const ValueKey('quads:squad-workout-profil'), workout: preview, height: 96),
             ),
           FormSection(
             header: 'Code',
             footer: [
-              routeKilometers(current.length),
+              if (current.hasRoute) routeKilometers(current.length),
+              if (workout != null) ...[
+                if (current.hasRoute) 'mit Workout „${workout.title}“',
+                CustomWorkout.durationLabel(workout.totalSeconds),
+                'jede Person nach ihrer FTP',
+              ],
               if (current.limit.seconds case final seconds?) '${seconds ~/ 60} min',
               if (current.limit.meters case final meters?) 'bis ${routeKilometers(meters)}',
               'Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).',
@@ -296,7 +345,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   if (countdown == null || countdown <= 0)
                     OutlinedButton.icon(
                       key: const ValueKey('quads:squad-losfahren'),
-                      onPressed: ready && !riding && route != null ? _ride : null,
+                      onPressed: ready && !riding && (route != null || workout != null) ? _ride : null,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(countdown == null ? 'Schon losfahren' : 'Losfahren'),
                     ),

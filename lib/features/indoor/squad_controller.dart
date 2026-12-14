@@ -28,6 +28,7 @@ class SquadController extends ChangeNotifier {
   List<Squad> openSquads = const [];
   Squad? _squad;
   IndoorRoute? _route;
+  SquadWorkout? _workout;
   String? error;
   bool busy = false;
   DateTime? _startAt;
@@ -42,6 +43,9 @@ class SquadController extends ChangeNotifier {
 
   /// Strecke des Squads, wie alle sie fahren.
   IndoorRoute? get route => _route;
+
+  /// Workout des Squads; jede Person fährt es nach ihrer eigenen FTP.
+  SquadWorkout? get workout => _workout;
 
   bool get isAvailable => service.isAvailable;
 
@@ -84,6 +88,8 @@ class SquadController extends ChangeNotifier {
     if (squad.route != null || _squad?.code != squad.code) {
       _route = squad.decodeRoute() ?? (_squad?.code == squad.code ? _route : null);
     }
+    // Start und Liste liefern das Workout nicht mit: dann bleibt das bekannte.
+    _workout = squad.workout ?? (_squad?.code == squad.code ? _workout : null);
     _squad = squad;
     _startAt = switch (squad.startsIn) {
       final seconds? => _clock().add(Duration(seconds: seconds)),
@@ -118,9 +124,13 @@ class SquadController extends ChangeNotifier {
     _notify();
   }
 
-  /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“).
-  Future<bool> create({required IndoorRoute route, required RideLimit limit, List<String> invite = const []}) =>
-      _run(() async => _set(await service.create(route: route, limit: limit, invite: invite)));
+  /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“), mit einem Workout oder mit beidem.
+  Future<bool> create({
+    IndoorRoute? route,
+    RideLimit limit = (meters: null, seconds: null),
+    SquadWorkout? workout,
+    List<String> invite = const [],
+  }) => _run(() async => _set(await service.create(route: route, limit: limit, workout: workout, invite: invite)));
 
   /// Squad zum Code laden (vor dem Beitreten).
   Future<bool> open(String code) => _run(() async => _set(await service.open(SquadCode.normalize(code))));
@@ -167,6 +177,7 @@ class SquadController extends ChangeNotifier {
     _timer = null;
     _squad = null;
     _route = null;
+    _workout = null;
     _startAt = null;
     openSquads = [
       for (final squad in openSquads)

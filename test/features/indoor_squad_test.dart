@@ -71,7 +71,12 @@ final class _SquadWorker {
   final requests = <String>[];
   final states = <Map<String, Object?>>[];
   Map<String, Object?>? route;
+
+  /// Workout des Squads (Auftrag vom 14.12.2026, Punkt 5); Mia fährt dann mit 200 W als Ziel.
+  Map<String, Object?>? workout;
   String title = 'Squad';
+
+  bool get exists => route != null || workout != null;
   bool lenaHost = true;
   final members = <String, String>{'lena': 'joined'};
   DateTime? startAt;
@@ -92,7 +97,14 @@ final class _SquadWorker {
       'status': status,
       'host': (username == 'lena') == lenaHost,
       if (riding) ...{
-        'state': {'meters': seconds * 8.5, 'watts': 210, 'speed': 30.6, 'wkg': 3.0, 'elapsed': seconds},
+        'state': {
+          'meters': seconds * 8.5,
+          'watts': 210,
+          'speed': 30.6,
+          'wkg': 3.0,
+          'elapsed': seconds,
+          if (workout != null) 'target': 200,
+        },
         'age': 1,
       },
     };
@@ -106,11 +118,14 @@ final class _SquadWorker {
     'status': members['lena'] ?? 'none',
     'startsIn': startAt == null ? null : (startAt!.difference(now()).inMilliseconds / 1000).round(),
     'expiresIn': 36000,
-    'length': route!['length'],
+    'length': route?['length'] ?? 0,
     'loop': false,
-    'limit': route!['limit'],
+    'limit': route?['limit'] ?? const <String, Object?>{},
+    'hasRoute': route != null,
+    if (workout != null) 'workoutTitle': workout!['title'],
     'members': [for (final username in members.keys) _member(username)],
-    if (withRoute) 'route': {'polyline': route!['polyline'], 'elevations': route!['elevations']},
+    if (withRoute && route != null) 'route': {'polyline': route!['polyline'], 'elevations': route!['elevations']},
+    if (withRoute && workout != null) 'workout': workout,
   };
 
   HttpResponse _handle(HttpRequest request) {
@@ -133,14 +148,15 @@ final class _SquadWorker {
         return _json({'posts': <Object?>[]});
       case ('GET', '/v1/squads'):
         return _json({
-          'squads': [if (route != null && !ended && members.containsKey('lena')) _squad(withRoute: false)],
+          'squads': [if (exists && !ended && members.containsKey('lena')) _squad(withRoute: false)],
         });
       case ('POST', '/v1/squads'):
-        route = body['route']! as Map<String, Object?>;
+        route = body['route'] as Map<String, Object?>?;
+        workout = body['workout'] as Map<String, Object?>?;
         title = body['title']! as String;
         return _json({'squad': _squad()}, status: 201);
     }
-    if (ended || route == null || !path.startsWith('/v1/squads/ABC234')) {
+    if (ended || !exists || !path.startsWith('/v1/squads/ABC234')) {
       return _json({'error': 'Diesen Squad gibt es nicht (mehr).'}, status: 404);
     }
     switch ((request.method, path.substring('/v1/squads/ABC234'.length))) {
@@ -515,5 +531,115 @@ void main() {
     expect(ride.phase, RidePhase.finished);
     expect(find.byType(SquadLobbyScreen), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('Workout mit Freunden (14.12.2026, Punkt 5): Vorlage wählen, gemeinsam im ERG, Ziel-Watt der anderen', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    final entry = find.byKey(const ValueKey('quads:squad-workout'));
+    await tester.scrollUntilVisible(entry, 200);
+    unawaited(Scrollable.ensureVisible(tester.element(entry), alignment: 0.5));
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+
+    // Auswahl: ohne eigene Workouts die Vorlagen.
+    expect(find.text('VORLAGEN'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:squad-workout:vorlage-sweetspot')));
+    await tester.pumpAndSettle();
+
+    // Wartebereich: Workout statt Strecke, in Promille der FTP an den Worker.
+    expect(worker.requests, contains('POST /v1/squads'));
+    expect(worker.route, isNull);
+    expect(worker.title, 'Sweet Spot 3 × 10 min');
+    final segments = (worker.workout!['segments']! as List).cast<Map<String, Object?>>();
+    expect(segments.where((segment) => segment['k'] == 'interval').map((segment) => segment['a']), everyElement(900));
+    expect(find.byType(SquadLobbyScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:squad-workout-profil')), findsOneWidget);
+    expect(find.textContaining('jede Person nach ihrer FTP'), findsOneWidget);
+    await _guidelines(tester);
+
+    // Mia ist dabei; gemeinsam starten.
+    worker.members['mia'] = 'joined';
+    final start = find.byKey(const ValueKey('quads:squad-start'));
+    await tester.scrollUntilVisible(start, 200);
+    unawaited(Scrollable.ensureVisible(tester.element(start), alignment: 0.5));
+    await tester.pumpAndSettle();
+    await tester.tap(start);
+    await tester.pump();
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await second(tester);
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SquadLobbyScreen), findsNothing);
+    final ride = container.read(indoorRideProvider);
+    expect(ride.phase, RidePhase.riding);
+    expect(ride.kind, RideKind.workout);
+    expect(ride.workout?.title, 'Sweet Spot 3 × 10 min');
+    expect(ride.isErg, isTrue);
+    for (var i = 0; i < 6; i++) {
+      await second(tester, watts: 120);
+    }
+
+    // Eigenes Ziel geht mit; Mia mit ihrem Ziel und wie nah sie dran ist, ohne Platz und km/h.
+    expect(worker.states.last['target'], ride.targetWatts);
+    final mia = find.byKey(const ValueKey('quads:squad-fahrer:mia'));
+    await tester.scrollUntilVisible(mia, 200, scrollable: find.byType(Scrollable).first);
+    final row = tester.widget<ListTile>(find.descendant(of: mia, matching: find.byType(ListTile)));
+    expect((row.subtitle! as Text).data, 'Ziel 200 W · 105 %\n210 W · 3 W/kg');
+    ride.finish();
+    await tester.pumpAndSettle();
+    ride.reset();
+    await second(tester);
+    container.read(squadProvider).close();
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('Workout-Squad von Mia: beitreten und mit der eigenen FTP fahren', (tester) async {
+    final container = await open(tester);
+    worker
+      ..lenaHost = false
+      ..title = 'Mias Intervalle'
+      ..members.clear()
+      ..members['mia'] = 'joined'
+      ..workout = {
+        'title': 'Mias Intervalle',
+        'erg': true,
+        'segments': [
+          {'s': 120, 'a': 500, 'b': 750, 'k': 'warmup'},
+          {'s': 60, 'a': 1100, 'k': 'interval', 'l': 'Hart'},
+        ],
+      };
+    container
+        .read(incomingLinkProvider.notifier)
+        .open(Uri.parse('coach://squad?worker=${Uri.encodeComponent(_worker)}&code=abc234'));
+    await tester.pumpAndSettle();
+    final join = find.byKey(const ValueKey('quads:squad-mitfahren'));
+    await tester.scrollUntilVisible(join, 200);
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    final go = find.byKey(const ValueKey('quads:squad-losfahren'));
+    await tester.scrollUntilVisible(go, 200);
+    await tester.ensureVisible(go);
+    await tester.pumpAndSettle();
+    await tester.tap(go);
+    await tester.pump();
+    final ride = container.read(indoorRideProvider);
+    expect(ride.kind, RideKind.workout);
+    // Ohne FTP rechnet die App mit 200 W: 50–75 % und 110 %.
+    final segments = ride.workout!.segments;
+    expect((segments.first.startWatts, segments.first.endWatts), (100, 150));
+    expect((segments.last.startWatts, segments.last.label), (220, 'Hart'));
+    ride.finish();
+    await tester.pumpAndSettle();
+    ride.reset();
+    await second(tester);
+    container.read(squadProvider).close();
+    await tester.pumpAndSettle();
   });
 }

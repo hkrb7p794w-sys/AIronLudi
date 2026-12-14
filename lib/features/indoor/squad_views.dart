@@ -14,6 +14,7 @@ import '../social/social_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_views.dart';
+import 'indoor_workout_views.dart';
 import 'squad_controller.dart';
 import 'squad_lobby_screen.dart';
 
@@ -38,6 +39,13 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
     await openSquadLobby(context, ref, code: code);
   }
 
+  /// Workout wählen und daraus einen Squad ohne Strecke machen (alle im ERG, jede Person nach ihrer FTP).
+  Future<void> _workout() async {
+    final workout = await showSquadWorkoutPicker(context);
+    if (workout == null || !mounted) return;
+    await openSquadLobby(context, ref, workout: shareWorkout(ref, workout));
+  }
+
   @override
   Widget build(BuildContext context) {
     final squad = ref.watch(squadProvider);
@@ -57,7 +65,9 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
     }
     return FormSection(
       header: 'Squads',
-      footer: 'Einen Squad erstellst du in der Vorschau einer Strecke mit „Mit Freunden fahren“.',
+      footer:
+          'Einen Squad auf einer Strecke erstellst du in ihrer Vorschau mit „Mit Freunden fahren“. Im Workout fahren '
+          'alle nach ihrer eigenen FTP.',
       children: [
         for (final open in squad.openSquads)
           ListTile(
@@ -70,13 +80,21 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
                   'Einladung von ${open.host?.displayName ?? 'Freunden'}'
                 else
                   '${open.joined.length} dabei',
-                routeKilometers(open.length),
+                if (open.hasRoute) routeKilometers(open.length) else 'Workout',
                 if (open.startsIn case final seconds? when seconds <= 0) 'läuft',
               ].join(' · '),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => openSquadLobby(context, ref, code: open.code),
           ),
+        ListTile(
+          key: const ValueKey('quads:squad-workout'),
+          leading: const Icon(Icons.fitness_center),
+          title: const Text('Workout mit Freunden'),
+          subtitle: const Text('Alle im ERG, gleichzeitig'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: squad.busy ? null : _workout,
+        ),
         ListTile(
           key: const ValueKey('quads:squad-beitreten'),
           leading: const Icon(Icons.group_add_outlined),
@@ -86,6 +104,77 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
           onTap: _join,
         ),
       ],
+    );
+  }
+}
+
+/// Workout für einen Squad wählen: Einheiten aus dem Plan, eigene Workouts und Vorlagen (mit der eigenen FTP);
+/// `null` bei Abbruch.
+Future<TrainerWorkout?> showSquadWorkoutPicker(BuildContext context) => showModalBottomSheet<TrainerWorkout>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (context) => const _SquadWorkoutPicker(),
+);
+
+class _SquadWorkoutPicker extends ConsumerWidget {
+  const _SquadWorkoutPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = [
+      for (final option in ref.watch(indoorPlanOptionsProvider))
+        if (option.workout case final workout? when !option.rampTest) (option: option, workout: workout),
+    ];
+    final own = ref.watch(customWorkoutsProvider);
+    final templates = [
+      for (final template in CustomWorkout.templates())
+        if (!own.any((workout) => workout.id == template.id)) template,
+    ];
+    final ftp = ref.watch(indoorFtpProvider) ?? 200;
+    final toTrainer = ref.watch(customTrainerWorkoutProvider);
+    Widget custom(CustomWorkout workout) => ListTile(
+      key: ValueKey('quads:squad-workout:${workout.id}'),
+      leading: const Icon(Icons.fitness_center),
+      title: Text(workout.title),
+      subtitle: Text(customWorkoutCaption(workout, ftp: ftp)),
+      onTap: () => Navigator.of(context).pop(toTrainer(workout)),
+    );
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.only(bottom: LiquidSpacing.xxl),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.l, LiquidSpacing.page, 0),
+            child: Text('Workout mit Freunden', style: AppText.title(context)),
+          ),
+          if (plan.isNotEmpty)
+            FormSection(
+              header: 'Aus deinem Plan',
+              children: [
+                for (final (index, item) in plan.indexed)
+                  ListTile(
+                    key: ValueKey('quads:squad-workout:plan:$index'),
+                    leading: const Icon(Icons.event_note),
+                    title: Text(item.option.title),
+                    subtitle: Text(item.option.caption),
+                    onTap: () => Navigator.of(context).pop(item.workout),
+                  ),
+              ],
+            ),
+          if (own.isNotEmpty)
+            FormSection(header: 'Eigene Workouts', children: [for (final workout in own) custom(workout)]),
+          FormSection(
+            header: 'Vorlagen',
+            footer: 'Die Watt rechnet jede Person mit ihrer eigenen FTP.',
+            children: [for (final workout in templates) custom(workout)],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -172,13 +261,17 @@ class SquadBoard extends ConsumerWidget {
       speedKmh: ride.speedKmh,
       elapsed: ride.elapsed,
       wattsPerKilogram: squad.shareWkg && kg > 0 ? watts / kg : null,
+      target: ride.targetWatts,
       finished: ride.phase == RidePhase.finished,
     );
     final me = squad.me;
-    final riders = SquadGap.ranked<({SquadMember? member, SquadRiderState? state})>([
+    // Im Workout ohne Strecke gibt es kein Vorn und Hinten: du zuerst, dann alle anderen.
+    final ranked = current.hasRoute;
+    final everyone = <({SquadMember? member, SquadRiderState? state})>[
       (member: null, state: mine),
       for (final member in squad.others) (member: member, state: member.state),
-    ], (rider) => rider.state);
+    ];
+    final riders = ranked ? SquadGap.ranked(everyone, (rider) => rider.state) : everyone;
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
@@ -202,6 +295,7 @@ class SquadBoard extends ConsumerWidget {
                 member: rider.member,
                 state: rider.state,
                 mine: mine,
+                ranked: ranked,
               ),
           ],
         ),
@@ -211,22 +305,39 @@ class SquadBoard extends ConsumerWidget {
 }
 
 class _SquadRow extends StatelessWidget {
-  const _SquadRow({super.key, required this.place, required this.member, required this.state, required this.mine});
+  const _SquadRow({
+    super.key,
+    required this.place,
+    required this.member,
+    required this.state,
+    required this.mine,
+    this.ranked = true,
+  });
 
   final int place;
+
+  /// Auf einer Strecke mit Platz und Abstand; im Workout mit Ziel-Watt.
+  final bool ranked;
 
   /// `null`: du.
   final SquadMember? member;
   final SquadRiderState? state;
   final SquadRiderState mine;
 
+  /// „Ziel 240 W · 96 %“: wie nah jemand im Workout an den eigenen Ziel-Watt fährt.
+  static String _aim(SquadRiderState state) => switch (state.target) {
+    final target? when target > 0 => 'Ziel $target W · ${(state.watts / target * 100).round()} %',
+    _ => 'fährt',
+  };
+
   String _gap() {
     final member = this.member;
     final state = this.state;
-    if (member == null) return 'du';
+    if (member == null) return ranked ? 'du' : _aim(mine);
     if (state == null) return 'noch nicht losgefahren';
     if (member.isStale) return 'Verbindung weg';
-    if (state.finished) return 'im Ziel · ${RideRecords.clock(state.elapsed)}';
+    if (state.finished) return '${ranked ? 'im Ziel' : 'fertig'} · ${RideRecords.clock(state.elapsed)}';
+    if (!ranked) return _aim(state);
     final gap = SquadGap.between(myMeters: mine.meters, mySpeedKmh: mine.speedKmh, other: state);
     final where = gap.meters >= 0 ? 'hinter dir' : 'vor dir';
     return [
@@ -245,20 +356,22 @@ class _SquadRow extends StatelessWidget {
         : [
             '${state.watts} W',
             if (state.wattsPerKilogram case final wkg?) '${GermanFormat.decimal((wkg * 10).round() / 10)} W/kg',
-            '${GermanFormat.decimal((state.speedKmh * 10).round() / 10)} km/h',
+            if (ranked) '${GermanFormat.decimal((state.speedKmh * 10).round() / 10)} km/h',
           ].join(' · ');
     final name = member?.name ?? 'Du';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: member == null
-          ? CircleAvatar(radius: 18, child: Text('$place'))
-          : Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Avatar(person: member.person),
-                Positioned(right: -4, bottom: -4, child: _Place(place: place)),
-              ],
-            ),
+      leading: switch (member) {
+        null => CircleAvatar(radius: 18, child: ranked ? Text('$place') : const Icon(Icons.person_outline)),
+        final member when !ranked => Avatar(person: member.person),
+        final member => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Avatar(person: member.person),
+            Positioned(right: -4, bottom: -4, child: _Place(place: place)),
+          ],
+        ),
+      },
       title: Text(name, style: member == null ? const TextStyle(fontWeight: FontWeight.w600) : null),
       subtitle: Text('${_gap()}\n$values'),
       isThreeLine: true,

@@ -93,6 +93,7 @@ wie bei „Pause“.
 | S10 | Kalibrieren: Spin-Down über FTMS, wenn der Trainer es anbietet, sonst Hinweis auf die App des Herstellers (D100: OneLap FIT) | erledigt |
 | S11 | Tasten frei belegen: kurz und lang, Schwerer, Leichter, Pause / Weiter, Verpflegung abhaken; Taste durch Drücken erkennen | erledigt |
 | S12 | Ansagen und Töne: Abschnitte mit Watt, Countdown, letzte Minute, Ende, fällige Verpflegung, Anstieg in 500 m; Ansagen, nur Töne oder aus; Stand per Taste | erledigt |
+| S13 | Squads mit Workout: gemeinsam ein Workout im ERG ohne Strecke, jede Person nach ihrer FTP und ihrem Maximalpuls; Ziel-Watt der anderen und wie nah sie dran sind; Workout auch auf einer Squad-Strecke | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
@@ -276,7 +277,7 @@ App je Benutzer die Bestwerte (`RideRecords`, Einstellung `coach.trainerRecords`
 
 ## Squads (Phase S6)
 
-Ein Squad ist eine gemeinsame Fahrt auf derselben Strecke. Jede und jeder fährt auf dem eigenen Trainer zu Hause;
+Ein Squad ist eine gemeinsame Fahrt auf derselben Strecke oder mit demselben Workout. Jede und jeder fährt auf dem eigenen Trainer zu Hause;
 die App tauscht nur den Stand. Voraussetzung ist ein Konto am Worker (wie bei Freunde & Liga), Health und Gewicht
 sind nicht nötig.
 
@@ -298,6 +299,12 @@ sind nicht nötig.
   mit Anfangsbuchstaben auf der Karte und als Linie im Höhenprofil (für Bildschirmleser „Mia bei 1,2 km“). Die Liste
   „Squad“ unter der Fahrt zeigt alle nach Platz: Abstand in Metern und Sekunden („120 m · 0:14 · vor dir“), Watt,
   W/kg und km/h; im Ziel mit Zeit, ohne Meldung seit 15 s „Verbindung weg“.
+- **Workout mit Freunden (Phase S13):** Unter „Squads“ startet „Workout mit Freunden“ einen Squad ohne Strecke: ein
+  Workout aus dem Plan der Woche, aus „Eigene Workouts“ oder aus den Vorlagen. Es geht nicht in Watt an den Worker,
+  sondern in Promille der FTP und als Pulszone; jede Person fährt es im ERG mit ihrer eigenen FTP (ohne FTP 200 W)
+  und ihrem Maximalpuls. Die Liste zeigt dann keinen Platz und keine km/h, sondern je Person Ziel und Treffer
+  („Ziel 200 W · 105 %“) und die Watt. Wer auf einer Strecke einen Squad mit eigenem Workout erstellt, gibt das Workout
+  und die Wahl „ERG“ ebenso an alle weiter.
 - **Ende:** Die eigene Fahrt endet wie sonst (Auswertung, Verlauf, Export). Wer erstellt hat, kann den Squad beenden,
   alle anderen können ihn verlassen. Ein Squad verfällt nach zehn Stunden; höchstens zehn Mitglieder und drei offene
   Squads je Konto.

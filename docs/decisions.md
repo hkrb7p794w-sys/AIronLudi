@@ -3694,3 +3694,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Stummschalter und Lautstärke und mischt sich unter laufende Musik, statt sie anzuhalten. Töne kommen sofort (der
   Countdown muss pünktlich sein), Sprache nacheinander mit kurzer Pause nach dem Ton. Wer die Seite der Fahrt
   verlässt, bricht eine laufende Ansage ab. Fehler (keine deutsche Stimme, kein Lautsprecher) bleiben folgenlos.
+
+## 2026-12-14 – AIronQuads: Squads mit Workout
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 5 der Vorschläge): gemeinsam mit Freunden eine strukturierte Einheit im
+  ERG fahren, wie Gruppen-Workouts in anderen Trainings-Apps, ohne Abo.
+- **Relativ statt in Watt:** Das Workout geht als Promille der FTP der Person, die es teilt, und als Pulszone an den
+  Worker (`SquadWorkout`). Jede Person rechnet es mit ihrer eigenen FTP (ohne FTP 200 W wie sonst in AIronQuads) und
+  ihrem Maximalpuls zurück in Watt bzw. Pulsbereiche. So fahren alle dieselbe Einheit gleich hart, nicht dieselben
+  Watt. Promille statt Prozent, damit Rampen und Vorlagen ohne Rundung ankommen.
+- **Ohne Strecke im ERG:** Ein Workout-Squad hat keine Strecke (`hasRoute: false`) und fährt immer im ERG. Platz,
+  Abstand und km/h ergeben dort keinen Sinn; die Liste zeigt stattdessen das Ziel der Person und wie nah sie dran ist
+  („Ziel 200 W · 105 %“), die eigene Zeile zuerst. Dafür geht das eigene Ziel (`target`) mit dem Stand an den Worker.
+  Das Ziel verrät die FTP ungefähr; sie ist eine Leistungszahl wie die Watt, die ohnehin geteilt werden (das Gewicht
+  bleibt wie bisher nur mit dem Schalter „W/kg zeigen“ sichtbar).
+- **Auf Strecken:** Wer einen Squad auf einer Strecke mit einem eigenen Workout erstellt, gibt dieses Workout und die
+  Wahl „ERG“ an alle weiter; die Person selbst fährt ihre Wahl aus der Vorschau.
+- **Worker:** `POST /v1/squads` nimmt neben `route` ein `workout` an; eines von beiden muss da sein. Geprüft werden
+  höchstens 500 Abschnitte, zwölf Stunden, bekannte Abschnittsarten und Werte bis 3000 ‰. Gespeichert wird das
+  Workout mit der Strecke in derselben Spalte, das Schema bleibt.

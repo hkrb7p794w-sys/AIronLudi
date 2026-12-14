@@ -1,8 +1,10 @@
 /**
- * Squads in AIronQuads: gemeinsam auf derselben Strecke fahren (nur mit Konto, siehe accounts.ts und social.ts).
+ * Squads in AIronQuads: gemeinsam auf derselben Strecke oder im selben Workout fahren (nur mit Konto, siehe
+ * accounts.ts und social.ts).
  *
  * Wer einen Squad erstellt, schickt die Strecke mit (Polyline mit Genauigkeit 5, Höhen als eigene Polyline-Zahlen in
- * Dezimetern, höchstens `MAX_ROUTE` Zeichen) und bekommt einen Code aus sechs Zeichen. Dazu kommt man über den Code,
+ * Dezimetern, höchstens `MAX_ROUTE` Zeichen), ein Workout (Abschnitte in Promille der FTP, damit alle nach ihrer
+ * eigenen FTP fahren; höchstens `MAX_SEGMENTS`) oder beides, und bekommt einen Code aus sechs Zeichen. Dazu kommt man über den Code,
  * den Link `/q/<code>` oder eine Einladung aus der Freundesliste (nur Freunde). Wer gesperrt ist, sieht den Squad nicht.
  *
  * Während der Fahrt meldet jede App etwa alle 2 s ihren Stand (Meter, Watt, km/h, auf Wunsch W/kg, Fahrzeit) und
@@ -12,12 +14,12 @@
  * der Strecke werden nie übertragen.
  *
  * GET    /v1/squads                       – offene Squads, in denen du dabei oder eingeladen bist
- * POST   /v1/squads {title, route, limit, invite: [username]} – neuer Squad (höchstens 3 offene je Person)
+ * POST   /v1/squads {title, route?, workout?, invite: [username]} – neuer Squad (höchstens 3 offene je Person)
  * GET    /v1/squads/<code>                – Squad mit Strecke und Mitgliedern
  * POST   /v1/squads/<code>/join           – beitreten (höchstens `MAX_MEMBERS`)
  * POST   /v1/squads/<code>/invite {invite: [username]} – Freunde einladen (wer dabei ist)
  * POST   /v1/squads/<code>/start {delay}  – gemeinsamer Start in `delay` Sekunden (nur wer erstellt hat)
- * PUT    /v1/squads/<code>/state {meters, watts, speed, wkg?, elapsed, finished} – eigener Stand → alle Stände
+ * PUT    /v1/squads/<code>/state {meters, watts, target?, speed, wkg?, elapsed, finished} – eigener Stand → alle
  * DELETE /v1/squads/<code>/membership     – verlassen
  * DELETE /v1/squads/<code>                – beenden (nur wer erstellt hat)
  */
@@ -30,12 +32,16 @@ export const MAX_MEMBERS = 10;
 export const MAX_OPEN_SQUADS = 3;
 export const MAX_ROUTE = 200_000;
 export const MAX_INVITES = 10;
+/** Höchstens so viele Abschnitte in einem Workout (ausgeschriebene Wiederholungen) und so lang insgesamt. */
+export const MAX_SEGMENTS = 500;
+export const MAX_WORKOUT_SECONDS = 12 * 3600;
+const WORKOUT_KINDS = new Set(["warmup", "interval", "recovery", "cooldown"]);
 /** Code ohne leicht verwechselbare Zeichen (0/O, 1/I). */
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 6;
 const CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 const POLYLINE = /^[\x3f-\x7e]+$/;
-const MAX_BODY = MAX_ROUTE + 8_000;
+const MAX_BODY = MAX_ROUTE + 64_000;
 
 export const SQUAD_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] = [
   (db, id) => db.prepare("DELETE FROM squad_members WHERE account_id = ?").bind(id),
@@ -108,6 +114,59 @@ export function sanitizeRoute(value: unknown): Record<string, unknown> | null {
   };
 }
 
+function integer(value: unknown, min: number, max: number): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+/**
+ * Workout prüfen: Titel, auf Wunsch im ERG (auf einer Strecke), Abschnitte mit Dauer `s` (Sekunden), Start `a` und
+ * Ende `b` in Promille der FTP, Art `k`, Bezeichnung `l`, Trittfrequenz `c` und Pulszone `z` (1–5).
+ */
+export function sanitizeWorkout(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const workout = value as Record<string, unknown>;
+  const { segments } = workout;
+  if (!Array.isArray(segments) || segments.length === 0 || segments.length > MAX_SEGMENTS) return null;
+  const clean: Record<string, unknown>[] = [];
+  let total = 0;
+  for (const item of segments) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+    const segment = item as Record<string, unknown>;
+    const seconds = integer(segment.s, 1, MAX_WORKOUT_SECONDS);
+    const start = integer(segment.a, 0, 3_000);
+    const end = segment.b === undefined ? start : integer(segment.b, 0, 3_000);
+    const kind = typeof segment.k === "string" && WORKOUT_KINDS.has(segment.k) ? segment.k : null;
+    const cadence = segment.c === undefined ? undefined : integer(segment.c, 30, 150);
+    const zone = segment.z === undefined ? undefined : integer(segment.z, 1, 5);
+    if (
+      seconds === null ||
+      start === null ||
+      end === null ||
+      kind === null ||
+      cadence === null ||
+      zone === null
+    )
+      return null;
+    total += seconds;
+    const label = typeof segment.l === "string" ? segment.l.trim().replace(/\s+/g, " ").slice(0, 60) : "";
+    clean.push({
+      s: seconds,
+      a: start,
+      b: end,
+      k: kind,
+      ...(label ? { l: label } : {}),
+      ...(cadence === undefined ? {} : { c: cadence }),
+      ...(zone === undefined ? {} : { z: zone }),
+    });
+  }
+  if (total > MAX_WORKOUT_SECONDS) return null;
+  const title =
+    typeof workout.title === "string" && workout.title.trim()
+      ? workout.title.trim().replace(/\s+/g, " ").slice(0, 80)
+      : "Workout";
+  return { title, erg: workout.erg !== false, segments: clean };
+}
+
 /** Eigener Stand während der Fahrt (Grenzen großzügig, unter Freunden gilt Vertrauen). */
 export function sanitizeState(value: Record<string, unknown>): Record<string, unknown> | null {
   const meters = number(value.meters, 2_000_000);
@@ -115,7 +174,17 @@ export function sanitizeState(value: Record<string, unknown>): Record<string, un
   const speed = number(value.speed, 150);
   const elapsed = number(value.elapsed, 24 * 3600, 0);
   const wkg = value.wkg === undefined || value.wkg === null ? undefined : number(value.wkg, 30);
-  if (meters === null || watts === null || speed === null || elapsed === null || wkg === null) return null;
+  const target =
+    value.target === undefined || value.target === null ? undefined : number(value.target, 3_000, 0);
+  if (
+    meters === null ||
+    watts === null ||
+    speed === null ||
+    elapsed === null ||
+    wkg === null ||
+    target === null
+  )
+    return null;
   return {
     meters,
     watts,
@@ -123,6 +192,7 @@ export function sanitizeState(value: Record<string, unknown>): Record<string, un
     elapsed,
     finished: value.finished === true,
     ...(wkg === undefined ? {} : { wkg }),
+    ...(target === undefined ? {} : { target }),
   };
 }
 
@@ -200,7 +270,10 @@ function startsIn(row: SquadRow, now: number): number | null {
 async function squadView(db: SqlDatabase, me: Me, row: SquadRow, now: number, withRoute: boolean) {
   const list = await members(db, row.id);
   const mine = list.find((member) => member.account_id === me.id);
+  // Strecke und Workout liegen gemeinsam in der Spalte `route`; ein Squad nur mit Workout hat keine Polyline.
   const route = JSON.parse(row.route) as Record<string, unknown>;
+  const hasRoute = typeof route.polyline === "string";
+  const workout = route.workout as Record<string, unknown> | undefined;
   const hostRow = list.find((member) => member.account_id === row.host);
   return {
     code: row.code,
@@ -210,11 +283,14 @@ async function squadView(db: SqlDatabase, me: Me, row: SquadRow, now: number, wi
     status: mine?.status ?? "none",
     startsIn: startsIn(row, now),
     expiresIn: Math.round((row.expires_at - now) / 1000),
-    length: route.length,
+    length: route.length ?? 0,
     loop: route.loop === true,
     limit: route.limit ?? {},
+    hasRoute,
+    ...(workout ? { workoutTitle: workout.title } : {}),
     members: list.map((member) => memberView(member, row.host, now)),
-    ...(withRoute ? { route: { polyline: route.polyline, elevations: route.elevations } } : {}),
+    ...(withRoute && hasRoute ? { route: { polyline: route.polyline, elevations: route.elevations } } : {}),
+    ...(withRoute && workout ? { workout } : {}),
   };
 }
 
@@ -255,7 +331,7 @@ export function squadPage(pathname: string, origin: string): Response | null {
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>AIronQuads</title></head>
 <body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5;max-width:560px">
 <h1 style="font-size:22px">Fahr mit im Squad</h1>
-<p>Gemeinsam auf derselben Strecke, live auf Karte und Höhenprofil.</p>
+<p>Gemeinsam auf derselben Strecke oder im selben Workout, live mit Freunden.</p>
 <p><a href="coach://squad?${query}" style="font-size:18px">Auf dem iPhone öffnen</a></p>
 <p><a href="ironludi://squad?${query}" style="font-size:18px">Auf Android öffnen</a></p>
 <p>Falls nichts passiert: App öffnen › Training › AIronQuads › „Squad beitreten“ und den Code
@@ -302,12 +378,17 @@ export async function handleSquads(
   if (!rawCode && method === "POST") {
     const body = await readBody(request);
     if (body instanceof Response) return body;
-    const route = sanitizeRoute(body.route);
-    if (!route) return fail(400, "Die Strecke fehlt oder ist zu groß.", "invalid_route");
+    const route = body.route === undefined ? null : sanitizeRoute(body.route);
+    const workout = body.workout === undefined ? null : sanitizeWorkout(body.workout);
+    if ((body.route !== undefined && !route) || (body.route === undefined && body.workout === undefined))
+      return fail(400, "Die Strecke fehlt oder ist zu groß.", "invalid_route");
+    if (body.workout !== undefined && !workout)
+      return fail(400, "Das Workout ist ungültig oder zu lang.", "invalid_workout");
     const title =
       typeof body.title === "string" && body.title.trim()
         ? body.title.trim().replace(/\s+/g, " ").slice(0, 80)
-        : "Squad";
+        : ((workout?.title as string | undefined) ?? "Squad");
+    const plan = { ...(route ?? { length: 0, loop: false, limit: {} }), ...(workout ? { workout } : {}) };
     // Abgelaufene Squads aufräumen (selten genug, dass es hier nichts kostet).
     await db.batch([
       db
@@ -335,7 +416,7 @@ export async function handleSquads(
         .prepare(
           "INSERT INTO squads (id, code, host, title, route, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(id, code, me.id, title, JSON.stringify(route), now, now + SQUAD_TTL_MS),
+        .bind(id, code, me.id, title, JSON.stringify(plan), now, now + SQUAD_TTL_MS),
       db
         .prepare(
           "INSERT INTO squad_members (squad_id, account_id, status, state, updated_at) VALUES (?, ?, 'joined', NULL, ?)",
