@@ -31,10 +31,12 @@ const _workout = TrainerWorkout(
 void main() {
   late FakeTrainerTransport transport;
   late FakeLiveActivityHost host;
+  late List<bool> awake;
 
   Future<ProviderContainer> open(WidgetTester tester) async {
     transport = FakeTrainerTransport()..services['T1'] = {Ftms.service};
     host = FakeLiveActivityHost();
+    awake = [];
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -45,6 +47,7 @@ void main() {
           trainerTransportProvider.overrideWithValue(transport),
           heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
           liveActivityHostProvider.overrideWithValue(host),
+          screenAwakeProvider.overrideWithValue((on) async => awake.add(on)),
         ],
       ),
     ) as UncontrolledProviderScope;
@@ -74,8 +77,10 @@ void main() {
     final store = container.read(settingsStoreProvider);
     // Beim Start räumt die App eine liegengebliebene Fahrt ab.
     expect(host.ride, [null]);
+    expect(host.rideRunning, [false]);
     host.ride.clear();
     host.rideTitles.clear();
+    host.rideRunning.clear();
 
     final ride = container.read(indoorRideProvider)..start(kind: RideKind.workout, workout: _workout);
     await tester.pump();
@@ -118,6 +123,7 @@ void main() {
     ride.finish();
     await tester.pumpAndSettle();
     expect(host.ride.last, isNull);
+    expect(host.rideRunning.last, isFalse);
     expect(container.read(rideLiveActivityProvider).shown, isFalse);
     ride.reset();
     await tester.pumpAndSettle();
@@ -135,10 +141,16 @@ void main() {
     expect(store.boolValue(SettingsKeys.trainerLiveActivity), isFalse);
     expect(store.contains(SettingsKeys.trainerLiveActivity), isTrue);
     host.ride.clear();
+    host.rideTitles.clear();
+    host.rideRunning.clear();
     ride.start(kind: RideKind.workout, workout: _workout);
     await tester.pump();
     await second(tester);
-    expect(host.ride, isEmpty);
+    // Ohne Anzeige, aber die Fahrt läuft: Android hält damit die Verbindung bei gesperrtem Bildschirm (einmal).
+    expect(host.ride, [null]);
+    expect(host.rideRunning, [true]);
+    expect(host.rideTitles, ['Kurz und hart']);
+    expect(container.read(rideLiveActivityProvider).shown, isFalse);
 
     // Während der Fahrt wieder an: erscheint sofort; wieder aus: endet sofort.
     await tester.tap(toggle);
@@ -148,8 +160,32 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(host.ride.last, isNull);
+    expect(host.rideRunning.last, isTrue);
     ride.finish();
     await tester.pumpAndSettle();
+    // Erst das Ende der Fahrt gibt den Dienst frei.
+    expect(host.ride.last, isNull);
+    expect(host.rideRunning.last, isFalse);
+    ride.reset();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Bildschirm bleibt während der Fahrt an, auch in der Pause; danach frei', (tester) async {
+    final container = await open(tester);
+    awake.clear();
+    final ride = container.read(indoorRideProvider)..start(kind: RideKind.workout, workout: _workout);
+    await tester.pump();
+    expect(awake, [true]);
+    // Jede Sekunde ändert sich die Fahrt, umgeschaltet wird nur beim Wechsel.
+    await second(tester);
+    ride.perform(ControllerAction.pauseResume);
+    await tester.pump();
+    expect(ride.phase, RidePhase.paused);
+    expect(awake, [true]);
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(awake, [true, false]);
     ride.reset();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

@@ -41,7 +41,12 @@ object WorkoutNotification {
             null
         }
         "updateRide" -> {
-            RideNotification.update(context, arguments?.get("state") as? Map<*, *>, arguments?.get("title") as? String)
+            RideNotification.update(
+                context,
+                arguments?.get("state") as? Map<*, *>,
+                arguments?.get("title") as? String,
+                running = arguments?.get("running") as? Boolean ?: false,
+            )
             null
         }
         "takePendingActions" -> takePending(context)

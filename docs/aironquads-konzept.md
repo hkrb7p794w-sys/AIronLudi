@@ -44,7 +44,9 @@ Ansagen und Töne (Phase S12): Während der Fahrt sagt die Sprachausgabe des Sys
 Sekunden vor einem Wechsel und meldet das Ende, dazu fällige Verpflegung und einen Anstieg 500 m vor dem Fuß. Wählbar
 auf der Startseite (Ansagen, nur Töne, aus; `trainer.cues`) und während der Fahrt über den Knopf oben; eine Taste kann
 den Stand ansagen („Ansage wiederholen“). Regeln in `coach_core/src/trainer/ride_cues.dart`, Ausgabe in
-`lib/services/trainer/ride_voice.dart` (`flutter_tts`, Töne wie die Pausentöne im Gym).
+`lib/services/trainer/ride_voice.dart` (`flutter_tts`, Töne wie die Pausentöne im Gym). Unter iOS als Wiedergabe
+(Phase S15): Ansagen und Töne kommen auch bei gesperrtem Bildschirm und eingeschaltetem Stummschalter; Musik läuft
+weiter und wird nur während einer Ansage leiser.
 
 Sperrbildschirm (Phase S14): Während der Fahrt steht sie wie die Gym-Einheit auf dem Sperrbildschirm und in der Dynamic
 Island (Android: laufende Mitteilung) – für Fahrten, bei denen das Telefon gesperrt ist oder eine andere App läuft:
@@ -53,7 +55,10 @@ Watt, Trittfrequenz und Puls; auf Strecken ohne Workout Steigung und Kilometer. 
 Verpflegung abhaken (wie die Tasten am Controller). Abschnitt, Pause, Ziel und Verpflegung gehen sofort, Watt und Puls
 höchstens alle 5 s. Schalter unter Ich › Sperrbildschirm („Fahrt in AIronQuads“, `trainer.liveActivity`, an). Regeln in
 `coach_core/src/trainer/ride_live.dart`, Anbindung in `lib/features/indoor/ride_live_activity.dart`, nativ in
-`ios/CoachWidgets/WorkoutLiveActivity.swift` (`RideLiveActivity`) und `android/…/RideNotification.kt`.
+`ios/CoachWidgets/WorkoutLiveActivity.swift` (`RideLiveActivity`) und `android/…/RideNotification.kt`. Ist der
+Schalter aus, läuft unter Android trotzdem der Vordergrunddienst mit einer schlichten Mitteilung „Fahrt läuft“, sonst
+friert Android die App bei gesperrtem Bildschirm ein (Phase S15). Den Bildschirm hält die Seite der Fahrt ohnehin an,
+solange die Fahrt läuft oder pausiert.
 
 ## Schaltung
 
@@ -104,6 +109,7 @@ wie bei „Pause“.
 | S12 | Ansagen und Töne: Abschnitte mit Watt, Countdown, letzte Minute, Ende, fällige Verpflegung, Anstieg in 500 m; Ansagen, nur Töne oder aus; Stand per Taste | erledigt |
 | S13 | Squads mit Workout: gemeinsam ein Workout im ERG ohne Strecke, jede Person nach ihrer FTP und ihrem Maximalpuls; Ziel-Watt der anderen und wie nah sie dran sind; Workout auch auf einer Squad-Strecke | erledigt |
 | S14 | Fahrt auf dem Sperrbildschirm: Live-Aktivität (iOS) bzw. laufende Mitteilung mit Vordergrunddienst (Android) mit Abschnitt, Ziel, Uhren, Watt, Trittfrequenz und Puls; Pause bzw. weiter und Verpflegung abhaken per Knopf | erledigt |
+| S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
