@@ -195,6 +195,7 @@ export 'src/social/social.dart';
 export 'src/social/social_detail.dart';
 export 'src/social/social_timeline.dart';
 export 'src/trainer/auto_pause.dart';
+export 'src/trainer/controller_buttons.dart';
 export 'src/trainer/custom_workout.dart';
 export 'src/trainer/ftms.dart';
 export 'src/trainer/gpx_reader.dart';

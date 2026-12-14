@@ -171,9 +171,6 @@ enum ZwiftButton {
   final int? bit;
 }
 
-/// Was eine Taste beim Fahren bewirkt.
-enum ControllerAction { shiftUp, shiftDown }
-
 /// Meldung eines Controllers oder Trainers.
 sealed class ZwiftMessage {
   const ZwiftMessage();
@@ -199,34 +196,6 @@ final class ZwiftRidingData extends ZwiftMessage {
 /// Lebenszeichen.
 final class ZwiftPing extends ZwiftMessage {
   const ZwiftPing();
-}
-
-/// Macht aus dem Tastenzustand einzelne Schaltbefehle: ausgelöst wird beim Drücken (nicht beim Loslassen), damit das
-/// Schalten sofort greift. Belegung wie bei BikeControl im Modus „nur rechts“: „+“ schaltet schwerer, „B“ leichter –
-/// so genügt die rechte Hälfte des Click v2, die Zwift nicht sperrt. Das „−“ der linken Hälfte schaltet ebenfalls
-/// leichter.
-final class ZwiftKeyTracker {
-  Set<ZwiftButton> _pressed = const {};
-
-  static ControllerAction? actionOf(ZwiftButton button) => switch (button) {
-    ZwiftButton.shiftUpRight || ZwiftButton.plus => ControllerAction.shiftUp,
-    ZwiftButton.b ||
-    ZwiftButton.shiftUpLeft ||
-    ZwiftButton.shiftDownLeft ||
-    ZwiftButton.shiftDownRight ||
-    ZwiftButton.minus => ControllerAction.shiftDown,
-    _ => null,
-  };
-
-  /// Neuer Tastenzustand; liefert die Befehle der eben gedrückten Tasten.
-  List<ControllerAction> update(Set<ZwiftButton> pressed) {
-    final fresh = pressed.difference(_pressed);
-    _pressed = Set.unmodifiable(pressed);
-    return [
-      for (final button in ZwiftButton.values)
-        if (fresh.contains(button)) ?actionOf(button),
-    ];
-  }
 }
 
 /// Kleinster Teil von Protocol Buffers, den die Nachrichten brauchen: ganze Zahlen und eingebettete Nachrichten.

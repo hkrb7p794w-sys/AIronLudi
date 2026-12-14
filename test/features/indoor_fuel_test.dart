@@ -70,7 +70,9 @@ void main() {
   setUp(() => OsmTiles.cacheDisabled = true);
 
   Future<ProviderContainer> open(WidgetTester tester) async {
-    transport = FakeTrainerTransport()..services['T1'] = {Ftms.service};
+    transport = FakeTrainerTransport()
+      ..services['T1'] = {Ftms.service}
+      ..services['C1'] = {ZwiftProtocol.service};
     store = MemoryIndoorRouteStore();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -89,10 +91,20 @@ void main() {
       ),
     ) as UncontrolledProviderScope;
     final container = root.container;
-    container
-        .read(settingsStoreProvider)
-        .setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson())
-        .ignore();
+    final settings = container.read(settingsStoreProvider);
+    settings.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson()).ignore();
+    // Click mit „Y“ für die Verpflegung (Tasten frei belegen, Auftrag vom 14.12.2026).
+    settings
+      ..setJson(
+        SettingsKeys.trainerController,
+        const PairedTrainerDevice(id: 'C1', name: 'Zwift Click', zwiftKind: ZwiftDeviceKind.clickV2Right).toJson(),
+      ).ignore()
+      ..setJson(
+        SettingsKeys.trainerButtons,
+        ControllerMapping.standard
+            .withBinding(ZwiftButton.y, const ButtonBinding(short: ControllerAction.fuelTaken))
+            .toJson(),
+      ).ignore();
     await tester.pumpWidget(root);
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(LiquidTabBar)))
@@ -208,9 +220,16 @@ void main() {
     logged = await tester.runAsync(() => meals.day(CalendarDay.today()));
     expect(logged, isEmpty);
     expect(ride.fuelDue, 0);
-    await tester.tap(find.byKey(const ValueKey('quads:verpflegung-erledigt')));
+    // Diesmal per Taste am Click: „Y“ drücken und loslassen.
+    transport.links['C1']!
+      ..emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xbf, 0xff, 0xff, 0xff, 0x0f])
+      ..emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f]);
+    await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
+    expect(ride.fuelDue, isNull);
+    logged = await tester.runAsync(() => meals.day(CalendarDay.today()));
+    expect(logged, hasLength(1));
 
     // Die zweite auslassen: nichts im Tagebuch.
     await rideFor(20 * 60);

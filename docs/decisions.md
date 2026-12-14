@@ -3656,3 +3656,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Abbrechen sendet „Start or Resume“, das laut Spezifikation einen laufenden Ablauf beendet.
 - **Bittet der Trainer selbst** um eine Kalibrierung (Status „Spin Down Requested“, für Trainer freiwillig), sagt die
   Zeile das; die App startet sie nie von sich aus.
+
+## 2026-12-14 – AIronQuads: Tasten frei belegen
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 4 der Vorschläge): mehr aus den Tasten des Click v2 machen.
+- **Belegen durch Drücken:** Unter „Geräte › Tasten belegen“ drückt man die Taste am Controller; sie erscheint mit
+  ihrer Belegung und lässt sich für kurzes Drücken und langes Halten (ab 0,6 s) einzeln belegen: Schwerer, Leichter,
+  Pause / Weiter, Verpflegung abhaken oder nichts. So muss die App nicht wissen, welche Taste am Gerät wie heißt –
+  die Namen folgen nur der Stelle im Bitfeld, das Drücken zeigt die Taste. Das gilt auch für Zwift Ride und Play.
+- **Vorgabe bleibt:** Ohne eigene Belegung schaltet „+“ schwerer, „B“ und links „−“ leichter wie bisher.
+  Gespeichert werden nur Abweichungen (`trainer.buttons`, nur auf diesem Telefon wie die anderen
+  `trainer.*`-Einstellungen); „Vorgabe wiederherstellen“ löscht sie.
+- **Kurz und lang:** Eine Taste ohne Belegung für langes Halten löst wie bisher beim Drücken aus, damit das Schalten
+  sofort greift. Mit ihr wirkt kurzes Drücken erst beim Loslassen; nach der Haltezeit kommt der lange Befehl einmal,
+  beim Loslassen danach nichts mehr. Jeder Druck hat einen eigenen Zeitgeber, damit Controller, die beim Halten
+  wiederholt melden, den langen Befehl nicht verzögern.
+- **Verpflegung per Taste** geht denselben Weg wie der Knopf auf der Karte (abhaken und ins Ernährungstagebuch, mit
+  „Rückgängig“); ohne fällige Einnahme bewirkt die Taste nichts. „Nächster Abschnitt“ gibt es bewusst nicht: Ein
+  übersprungener Abschnitt brächte Runden und Zeit der Aufzeichnung durcheinander.
+

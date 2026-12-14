@@ -393,10 +393,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zwift Click (links)'), findsNothing);
     expect(find.text('Zwift Click'), findsOneWidget);
-    expect(
-      find.text('Vergessen', skipOffstage: false),
-      findsNWidgets(2),
-      reason: 'Trainer und der eine Controller (der Trainer liegt nach dem Scrollen oben außerhalb)',
-    );
+    // Zurück nach oben: der Trainer liegt nach dem Scrollen außerhalb der Liste.
+    await tester.fling(find.byType(ListView), const Offset(0, 2000), 3000);
+    await tester.pumpAndSettle();
+    expect(find.text('Vergessen', skipOffstage: false), findsNWidgets(2), reason: 'Trainer und der eine Controller');
   });
 }

@@ -153,6 +153,9 @@ abstract final class SettingsKeys {
   /// Automatische Pause in AIronQuads (fehlt = an).
   static const trainerAutoPause = 'trainer.autoPause';
 
+  /// Belegung der Controller-Tasten (`ControllerMapping`, nur Abweichungen von der Vorgabe).
+  static const trainerButtons = 'trainer.buttons';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

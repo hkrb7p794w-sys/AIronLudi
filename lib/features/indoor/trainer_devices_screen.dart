@@ -8,6 +8,7 @@ import '../../services/trainer/trainer_transport.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import 'controller_buttons_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'trainer_calibration_views.dart';
@@ -140,6 +141,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onConnect: devices.connectPaired,
             onDisconnect: devices.disconnect,
           ),
+          if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
           FormSection(
             header: 'Geräte in der Nähe',
             footer:

@@ -77,6 +77,10 @@ class IndoorRideController extends ChangeNotifier {
   static const RideLimit _open = (meters: null, seconds: null);
 
   late final StreamSubscription<ControllerAction> _actions;
+  final _fuelRequests = StreamController<int>.broadcast();
+
+  /// Eine Taste will die fällige Einnahme (Index in `fuel.intra`) abhaken.
+  Stream<int> get fuelRequests => _fuelRequests.stream;
   Timer? _timer;
 
   RideKind _kind = RideKind.free;
@@ -542,9 +546,24 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Befehl einer Controller-Taste (Belegung frei, Auftrag vom 14.12.2026).
   void _onAction(ControllerAction action) {
     if (_phase == RidePhase.finished) return;
-    shift(action == ControllerAction.shiftUp ? 1 : -1);
+    switch (action) {
+      case ControllerAction.shiftUp:
+        shift(1);
+      case ControllerAction.shiftDown:
+        shift(-1);
+      case ControllerAction.pauseResume:
+        if (_phase == RidePhase.riding) {
+          pause();
+        } else if (_phase == RidePhase.paused) {
+          resume();
+        }
+      case ControllerAction.fuelTaken:
+        // Das Abhaken samt Ernährungstagebuch übernimmt die Karte der Verpflegung.
+        if (fuelDue case final due?) _fuelRequests.add(due);
+    }
   }
 
   void _onTick() {
@@ -695,6 +714,7 @@ class IndoorRideController extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     unawaited(_actions.cancel());
+    unawaited(_fuelRequests.close());
     super.dispose();
   }
 }

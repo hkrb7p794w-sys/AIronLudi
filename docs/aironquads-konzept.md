@@ -18,7 +18,7 @@ Funktion geht vor.
 |---|---|---|
 | D100 (Magene T110) | FTMS (`0x1826`): Indoor Bike Data, Control Point | Watt, Trittfrequenz, Tempo lesen; ERG (Zielleistung), Steigung (SIM) |
 | D100 mit Zwift Cog | Zwift-Dienst `00000001-19ca-…` („Zwift Ready“) | Übersetzung und Steigung an den Trainer (Schaltung im Trainer) |
-| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter |
+| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter; jede Taste frei belegbar (Phase S11) |
 | Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
 
 Click v2: Die rechte Hälfte meldet immer. Die linke nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses
@@ -84,6 +84,7 @@ wie bei „Pause“.
 | S8 | Rennplan: Zielintensität, Watt je Abschnitt und Anstieg, Radzeit, Verpflegung danach; Plan-Watt als Ziel oder im ERG | erledigt |
 | S9 | Zwift-Workouts (`.zwo`) importieren: Knopf unter „Eigene Workouts“ und Datei von außen | erledigt |
 | S10 | Kalibrieren: Spin-Down über FTMS, wenn der Trainer es anbietet, sonst Hinweis auf die App des Herstellers (D100: OneLap FIT) | erledigt |
+| S11 | Tasten frei belegen: kurz und lang, Schwerer, Leichter, Pause / Weiter, Verpflegung abhaken; Taste durch Drücken erkennen | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 
