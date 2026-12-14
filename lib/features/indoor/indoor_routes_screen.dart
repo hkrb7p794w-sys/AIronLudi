@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/providers.dart';
-import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
@@ -17,6 +16,7 @@ import '../../ui/state_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_race_catalog_screen.dart';
 import 'indoor_route_detail_screen.dart';
+import 'indoor_route_import.dart';
 import 'indoor_route_views.dart';
 
 /// Gewählte Datei: Name und Inhalt.
@@ -56,9 +56,6 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   /// Letzter Versuch, für „Erneut versuchen“.
   VoidCallback? _retry;
 
-  /// Rennen, dessen Seite zuletzt geöffnet wurde: die nächste geladene Datei bekommt seinen Namen.
-  RaceCourse? _pending;
-
   final _scroll = ScrollController();
 
   @override
@@ -77,30 +74,20 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final picked = await action(store);
-      if (picked case var saved?) {
-        ref.invalidate(indoorRoutesProvider);
-        var message = '„${saved.title}“ gespeichert';
-        if (saved.heights == RouteHeights.none) {
-          // Datei ohne Höhen: gleich aus dem Geländemodell holen, sonst wäre die Strecke flach.
-          if (mounted) setState(() => _busy = 'hoehen');
-          try {
-            saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
-            ref.invalidate(indoorRoutesProvider);
-            message = '„${saved.title}“ gespeichert, Höhen aus dem Geländemodell';
-          } on Object {
-            message = '„${saved.title}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.';
-          }
-        }
+      if (picked != null) {
+        final (_, message) = await completeRouteImport(
+          ref,
+          picked,
+          onHeights: () {
+            if (mounted) setState(() => _busy = 'hoehen');
+          },
+        );
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
       }
-    } on GpxFormatException catch (error) {
-      _error = '${error.message}. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.';
-    } on IndoorRouteDownloadException catch (error) {
-      _error = '${error.message} Prüfe die Verbindung oder lade die Datei auf der Seite des Veranstalters.';
-    } on Object {
-      _error = 'Die Datei ließ sich nicht lesen. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.';
+    } on Object catch (error) {
+      _error = routeImportError(error);
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -109,8 +96,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   Future<void> _import() => _run('import', (store) async {
     final file = await widget.pickFile();
     if (file == null) return null;
-    final saved = await store.import(file.bytes, fileName: file.name, courseId: _pending?.id);
-    if (mounted) setState(() => _pending = null);
+    final saved = await store.import(
+      file.bytes,
+      fileName: file.name,
+      courseId: ref.read(pendingRaceCourseProvider)?.id,
+    );
+    ref.read(pendingRaceCourseProvider.notifier).set(null);
     return saved;
   });
 
@@ -119,7 +110,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
       await _run(course.id, (store) => store.download(course));
       return;
     }
-    setState(() => _pending = course);
+    ref.read(pendingRaceCourseProvider.notifier).set(course);
     // Nach oben zu „Datei laden“, wo die Zuordnung steht.
     if (_scroll.hasClients) {
       unawaited(
@@ -161,6 +152,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   @override
   Widget build(BuildContext context) {
     final routes = ref.watch(indoorRoutesProvider);
+    final pending = ref.watch(pendingRaceCourseProvider);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
@@ -210,19 +202,19 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 ],
                 _ => [const LoadingNotice()],
               },
-              if (_pending case final course?)
+              if (pending case final course?)
                 ListTile(
                   key: const ValueKey('squads:zuordnung'),
                   leading: const Icon(Icons.flag_outlined),
                   title: Text('Nächste Datei: ${course.name}'),
                   subtitle: const Text(
-                    'Radstrecke auf der geöffneten Seite laden und hier unter „Datei laden“ wählen.',
+                    'Radstrecke auf der geöffneten Seite laden und antippen oder hier unter „Datei laden“ wählen.',
                   ),
                   trailing: IconButton(
                     key: const ValueKey('squads:zuordnung-aufheben'),
                     icon: const Icon(Icons.close),
                     tooltip: 'Zuordnung aufheben',
-                    onPressed: () => setState(() => _pending = null),
+                    onPressed: () => ref.read(pendingRaceCourseProvider.notifier).set(null),
                   ),
                 ),
               ListTile(
@@ -241,8 +233,9 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
             header: 'Deine Rennen',
             footer:
                 'Die Dateien kommen von den Veranstaltern. Wo es keinen direkten Download gibt, öffnet sich die Seite '
-                'mit der Radstrecke bzw. die Suche danach: GPX dort laden und hier unter „Datei laden“ wählen. Hat die '
-                'Datei keine Höhen, holt die App sie aus dem Geländemodell.',
+                'mit der Radstrecke bzw. die Suche danach: GPX dort laden und antippen („Teilen › AIronLudi“ geht '
+                'auch) oder hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem '
+                'Geländemodell.',
             children: [
               for (final course in RaceCourses.all)
                 if (RaceCourses.featured.contains(course.id)) ..._courseRows(course),

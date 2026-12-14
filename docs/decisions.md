@@ -3365,3 +3365,30 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Verlassen im Inhalt statt in der Titelleiste:** Ein Textknopf in der Titelleiste hatte auf dem hellen Verlauf
   nur 4,3 : 1 Kontrast. „Squad verlassen“ bzw. „Squad beenden“ steht deshalb wie „Strecke löschen“ als rote Zeile am
   Ende.
+
+## 2026-12-14 – AIronSquads: GPX-Dateien direkt öffnen
+
+- **Anlass:** Wunsch vom 14.12.2026: Nach dem Download der Radstrecke soll ein Tipp auf die Datei (oder „Teilen ›
+  AIronLudi“) reichen, statt sie in der App unter „Datei laden“ zu suchen. Die Dateien der Veranstalter bleiben
+  weiter außerhalb des Repos.
+- **Android mit eigener, durchsichtiger Activity:** `MainActivity` ist `singleTop` mit eigener Task. Teilen startet
+  das Ziel sonst in der Task der teilenden App, mit einer zweiten Flutter-Engine. `ReceiveFileActivity` kopiert die
+  Datei (Hintergrund-Thread, höchstens 30 MB wie beim Import), legt sie für Dart bereit und startet die App über den
+  normalen Start-Intent; sie selbst endet sofort. Ohne `screenOrientation`, weil durchsichtige Activities mit fester
+  Ausrichtung unter Android 8.0 abstürzen.
+- **Welche Typen:** „Öffnen mit“ (`VIEW`) nur für GPX-Typen, damit die App nicht bei jeder XML- oder ZIP-Datei
+  angeboten wird. Beim Teilen (`SEND`) melden Browser und Dateimanager GPX oft als `application/octet-stream` oder
+  `text/xml`, deshalb dort auch XML, ZIP und Octet-Stream; was keine Strecke ist, lehnt der Import mit Hinweis ab.
+- **iOS über den Scene-Delegate:** Die App läuft mit Szenen; Dateien kommen über `scene(_:openURLContexts:)` bzw. beim
+  Kaltstart `scene(_:willConnectTo:options:)`. Weil ein anderes Plugin (Deep Links) den Kaltstart schon für sich
+  beanspruchen kann, sieht `take` zusätzlich in `Documents/Inbox` nach (`LSSupportsOpeningDocumentsInPlace` = nein:
+  iOS legt dort eine Kopie ab). GPX bekommt eine eigene Typdeklaration (`com.topografix.gpx`, wie andere Apps), Rang
+  *Alternate*, damit Apps wie Komoot Standard bleiben.
+- **Ein Kanal, abholen statt schieben:** Native Seite sammelt, Dart holt mit `take` ab – beim Start, beim Zurückkehren
+  in die App und nach dem Hinweis `arrived`. So geht keine Datei verloren, wenn Dart beim Eintreffen noch nicht läuft.
+- **Name des Rennens:** Das zuletzt im Katalog gewählte Rennen lebt jetzt in `pendingRaceCourseProvider` statt im
+  Zustand der Strecken-Seite, damit auch eine Datei von außen seinen Namen bekommt. Es bleibt im Speicher des
+  Benutzers (eigener Container) und verschwindet beim Benutzerwechsel; gilt für genau eine Datei.
+- **Nicht während einer Fahrt:** Kommt eine Datei während einer Fahrt, wird sie gespeichert, aber nicht geöffnet –
+  nur ein Hinweis, damit die Fahrt nicht verdeckt wird. Die Kopie wird nach dem Import immer gelöscht.
+

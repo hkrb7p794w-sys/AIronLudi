@@ -59,8 +59,17 @@ Im ERG (Einheit, FTP-Test) verschieben die Tasten das Ziel um je 5 W.
 
 GPX-Dateien von Veranstaltern kommen **nicht ins Repo** (öffentlich, fremde Rechte). Die App lädt sie beim Nutzer:
 direkt, wo der Veranstalter eine Datei anbietet (Challenge Roth), sonst öffnet sie die offizielle Seite bzw. die Suche
-danach; die geladene Datei wählt man unter *AIronSquads › Strecke fahren › Datei laden* (GPX oder ZIP). Katalog:
+danach. Die geladene Datei (GPX oder ZIP) reicht ein Tipp im Browser bzw. in *Dateien* oder „Teilen › AIronLudi“:
+Die App speichert sie, holt fehlende Höhen aus dem Geländemodell und öffnet die Vorschau der Strecke; während einer
+Fahrt bleibt es beim Hinweis. Alternativ *AIronSquads › Strecken › Datei laden*. Katalog:
 `coach_core/src/trainer/race_courses.dart`.
+
+**Dateien von außen:** iOS meldet die App für GPX (`com.topografix.gpx`, eigene Typdeklaration) und ZIP als
+„Öffnen in“-Ziel an (`CFBundleDocumentTypes`, Rang *Alternate*); die Datei kommt über den Scene-Delegate
+(`FileBridge` in `AppDelegate.swift`) bzw. als Rückfall aus `Documents/Inbox`. Android nimmt `VIEW` mit GPX-Typen und
+`SEND`/`SEND_MULTIPLE` mit GPX, XML, ZIP und `application/octet-stream` an (`ReceiveFileActivity`, durchsichtig,
+kopiert die Datei und startet die App). Beide legen eine Kopie unter `incoming/<id>/` im Temp- bzw. Cache-Ordner ab;
+Dart holt sie über den Kanal `aironludi/files` (`take`, Hinweis `arrived`) und löscht sie nach dem Import.
 
 **Rennkatalog (Phase 2d):** *Strecken › Alle Rennen* listet alle Ironman (Langdistanz), Ironman 70.3 und Challenge
 (Lang-, Mittel- und 100er-Distanz) – Stand der öffentlichen Rennkalender 2026/2027 vom 13.12.2026, etwa 200 Rennen –

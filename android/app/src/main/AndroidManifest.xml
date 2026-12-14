@@ -108,6 +108,44 @@
             </intent-filter>
         </activity>
 
+        <!-- GPX-Strecken (und ZIP mit GPX) für AIronSquads über „Öffnen mit“ und „Teilen“: kopiert die Datei, legt sie
+             über `aironludi/files` für Dart bereit und holt AIronLudi nach vorn (IncomingFiles.kt). Eigene Activity,
+             damit beim Teilen keine zweite Flutter-Oberfläche im Task der teilenden App entsteht. -->
+        <activity
+            android:name=".ReceiveFileActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- Tippen auf eine heruntergeladene GPX-Datei. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/x-gpx+xml" />
+                <data android:mimeType="application/x-gpx" />
+            </intent-filter>
+            <!-- Teilen: auch, wenn der Server die Datei nur als XML oder ohne Typ ausliefert; was keine GPX ist, meldet
+                 die App als Fehler. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/x-gpx+xml" />
+                <data android:mimeType="application/x-gpx" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity>
+
         <!-- Health Connect ab Android 14: Berechtigungsdialog verweist auf diese Activity. -->
         <activity-alias
             android:name="ViewPermissionUsageActivity"

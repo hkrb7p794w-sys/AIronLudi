@@ -45,6 +45,8 @@ class IncomingLinkController extends Notifier<Uri?> {
 /// Kochpartner-Links gehen an `RootShell`.
 final deepLinkListenerProvider = Provider<void>((ref) {
   void handle(Uri uri) {
+    // Dateien („Öffnen in“) kommen über `aironludi/files` (`incomingFilesProvider`), nicht als Link.
+    if (uri.scheme == 'file' || uri.scheme == 'content') return;
     // Kochpartner-Links zuerst: `coach://open/cookShare` ist kein Reiter-Ziel (wie in `RootView`).
     final route = CookLink.fromUri(uri) == null ? AppRoute.fromUri(uri) : null;
     if (route == null) {

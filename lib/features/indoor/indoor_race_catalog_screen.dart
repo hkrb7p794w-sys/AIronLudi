@@ -138,7 +138,8 @@ class _IndoorRaceCatalogScreenState extends State<IndoorRaceCatalogScreen> {
             FormSection(
               footer:
                   'Wo der Veranstalter keine Datei anbietet, öffnet sich die Suche nach der Radstrecke: GPX dort '
-                  'laden und unter „Datei laden“ wählen – sie wird dann unter dem Namen des Rennens gespeichert.',
+                  'laden und antippen (oder „Teilen › AIronLudi“) – sie wird dann unter dem Namen des Rennens '
+                  'gespeichert.',
               children: [
                 ListTile(
                   key: const ValueKey('squads:rennen-websuche'),

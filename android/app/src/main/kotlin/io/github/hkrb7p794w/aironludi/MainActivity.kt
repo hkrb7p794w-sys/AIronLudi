@@ -27,6 +27,15 @@ class MainActivity : FlutterFragmentActivity() {
                 result.notImplemented()
             }
         }
+        // GPX-Dateien von außen („Öffnen mit“, „Teilen“), bereitgelegt von ReceiveFileActivity.
+        val files = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "aironludi/files")
+        files.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "take" -> result.success(IncomingFiles.take())
+                else -> result.notImplemented()
+            }
+        }
+        IncomingFiles.channel = files
         // Homescreen-Widgets neu zeichnen, sobald die App einen neuen Stand geschrieben hat.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "aironludi/widgets").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -41,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         WorkoutNotification.channel = null
+        IncomingFiles.channel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

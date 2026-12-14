@@ -23,6 +23,7 @@ import 'ai/ai_client.dart';
 import 'alarm/wake_alarm_service.dart';
 import 'diagnostics/error_log_service.dart';
 import 'endurance/season_transfer_service.dart';
+import 'files/incoming_files.dart';
 import 'garmin/activity_stores.dart';
 import 'garmin/garmin_client.dart';
 import 'garmin/garmin_connect_session.dart';
@@ -163,6 +164,13 @@ final squadServiceProvider = Provider<SquadService>(
   // Das Konto nur lesen: Ein Squad soll nicht bei jeder Änderung am Konto neu entstehen.
   (ref) => SquadService(ai: ref.watch(aiClientProvider), account: ref.read(accountServiceProvider)),
 );
+
+/// Dateien von außen („Öffnen in“, „Teilen › AIronLudi“), z. B. GPX-Strecken für AIronSquads.
+final incomingFilesProvider = Provider<IncomingFiles>((ref) {
+  final files = ChannelIncomingFiles();
+  ref.onDispose(files.dispose);
+  return files;
+});
 
 final openFoodFactsProvider = Provider<OpenFoodFactsClient>((ref) => OpenFoodFactsClient());
 
