@@ -208,7 +208,7 @@ void main() {
 
   group('GymBook-Import', () {
     test('Zuordnung zeigt auf Übungen der Bibliothek', () {
-      expect(GymBookImport.mapping.length, 157);
+      expect(GymBookImport.mapping.length, 386);
       for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
         expect(ExerciseLibrary.info(id), isNotNull, reason: '$name → $id');
       }
@@ -237,7 +237,22 @@ void main() {
       expect(info('Hüftheben mit Langhantel').id, 'hueftstoss');
       expect(info('Ausfallschritte mit Kurzhanteln').id, 'ausfallschritt');
       expect(info('Wandsitz').tracking, ExerciseTracking.time);
+      // Bauch, Unterarme, Arme, Rücken und Brust (vierter Teil); Großschreibung spielt keine Rolle.
+      expect(info('Bankdrücken an Multipresse').id, 'bankdruecken_multipresse');
+      expect(info('Bankdrücken am Gerät Sitzend').id, 'brustpresse');
+      expect(info('Abwechselnde Curls in Hammerhaltung auf Schrägbank').id, 'hammer_curl_schraegbank');
+      expect(info('Curls mit Langhantel').id, 'bizeps_curl');
+      expect(info('Lat-Ziehen mit Gestreckten Armen').id, 'kabel_pullover');
+      expect(info('Hochziehen mit Langhantel').id, 'aufrechtes_rudern');
+      expect(info('Supinierte Klimmzüge').id, 'klimmzug_untergriff');
+      expect(info('Reissen mit Langhantel').name, 'Reißen mit Langhantel');
+      expect(info("Farmer's Walk mit Kugelhanteln").tracking, ExerciseTracking.time);
+      expect(info('rumpfdrehung am kabel sitzend').id, 'rumpfdrehung_kabel_sitzend');
+      expect(info(' Armstrecken am tiefen Kabel stehend ').id, 'trizeps_kabel_tief');
+      expect(GymBookImport.libraryID('Kindeshaltung-Dehnung'), isNull);
       expect(newCustom, isEmpty);
+      final folded = GymBookImport.mapping.keys.map((name) => name.toLowerCase()).toSet();
+      expect(folded, hasLength(GymBookImport.mapping.length));
     });
 
     test('Zeilen werden zu Einheiten mit Sätzen', () {
@@ -261,7 +276,7 @@ void main() {
         GymBookLogRow(
           day: '2026-10-23',
           secondsOfDay: 29000,
-          exercise: 'Bankdrücken an Multipresse',
+          exercise: 'Guillotine-Bankdrücken an Multipresse',
           region: '020.chest',
           equipment: '010.flatBench|050.smithMachine',
           frequency: 8,
@@ -313,7 +328,7 @@ void main() {
       expect(session.workoutKey, 'gymbook:2026-10-23:Push & Pull B');
       expect(session.exercises.map((exercise) => exercise.exerciseID), [
         'hammer_curl_kabel',
-        'eigen_bankdruecken_an_multipresse',
+        'eigen_guillotine_bankdruecken_an_multipresse',
         'plank',
       ]);
       expect(session.exercises[0].sets.map((set) => set.reps), [10, 9]);

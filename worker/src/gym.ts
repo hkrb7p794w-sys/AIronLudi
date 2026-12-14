@@ -42,10 +42,10 @@ const PLAN_SHAPE = `Antwortformat (JSON):
 "pause": number}]}], "hinweise": [str, ...]}`;
 
 /**
- * Höchstzahl der Bibliothekszeilen: Bibliothek der App (seit den GymBook-Übungen vom 14.12.2026 über 170) plus
+ * Höchstzahl der Bibliothekszeilen: Bibliothek der App (seit den GymBook-Übungen vom 14.12.2026 über 370) plus
  * eigene Übungen.
  */
-export const MAX_LIBRARY_LINES = 400;
+export const MAX_LIBRARY_LINES = 600;
 
 /** Erlaubte Übungs-IDs aus den Bibliothekszeilen „id | Name | Muskel | …“. */
 function libraryIDs(input: Record<string, unknown>): Set<string> {

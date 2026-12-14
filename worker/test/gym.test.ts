@@ -111,20 +111,20 @@ describe("gym_plan", () => {
 
   it("nimmt die ganze Bibliothek samt eigener Übungen an", () => {
     const library = Array.from(
-      { length: 300 },
+      { length: 500 },
       (_, i) => `uebung_${i} | Übung ${i} | Beine | Wiederholungen | Isolation`,
     );
     const input = { ...planInput, library };
     const prompt = gymPlanPrompt(input);
-    expect(prompt).toContain("- uebung_299 | Übung 299 | Beine | Wiederholungen | Isolation");
+    expect(prompt).toContain("- uebung_499 | Übung 499 | Beine | Wiederholungen | Isolation");
     const checked = checkGymPlan(
-      { routinen: [{ name: "Beine", uebungen: [{ id: "uebung_250" }] }] },
+      { routinen: [{ name: "Beine", uebungen: [{ id: "uebung_450" }] }] },
       prompt,
       input,
     ) as {
       routinen: { uebungen: { id: string }[] }[];
     };
-    expect(checked.routinen[0]?.uebungen.map((item) => item.id)).toEqual(["uebung_250"]);
-    expect(MAX_LIBRARY_LINES).toBeGreaterThanOrEqual(300);
+    expect(checked.routinen[0]?.uebungen.map((item) => item.id)).toEqual(["uebung_450"]);
+    expect(MAX_LIBRARY_LINES).toBeGreaterThanOrEqual(500);
   });
 });

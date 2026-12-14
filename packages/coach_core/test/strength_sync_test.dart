@@ -227,6 +227,23 @@ void main() {
     expect(GarminExerciseMapping.code('frontkniebeuge'), const GarminExerciseCode(28, 8));
     expect(GarminStrengthSync.garminName('wandsitz'), (category: 'SQUAT', name: 'BODY_WEIGHT_WALL_SQUAT'));
     expect(GarminStrengthSync.garminName('abduktoren_kabel').name, 'STANDING_CABLE_HIP_ABDUCTION');
+    // Vierter Teil: neue Kategorien Tragen, Hüftschwung, Olympisches Heben und Sit-ups.
+    expect(GarminExerciseMapping.code('farmers_walk_kurzhanteln'), const GarminExerciseCode(3, 1));
+    expect(GarminStrengthSync.garminName('farmers_walk_hex'), (category: 'CARRY', name: 'FARMERS_WALK'));
+    expect(GarminStrengthSync.garminName('swing_kettlebell_einarmig'), (
+      category: 'HIP_SWING',
+      name: 'SINGLE_ARM_KETTLEBELL_SWING',
+    ));
+    expect(GarminStrengthSync.garminName('reissen'), (category: 'OLYMPIC_LIFT', name: 'BARBELL_SNATCH'));
+    expect(GarminExerciseMapping.code('situp'), const GarminExerciseCode(27, 37));
+    expect(GarminStrengthSync.garminName('zottman_curl'), (category: 'CURL', name: 'STANDING_ZOTTMAN_BICEPS_CURL'));
+    expect(GarminStrengthSync.garminName('kreuzheben_hex'), (category: 'DEADLIFT', name: 'TRAP_BAR_DEADLIFT'));
+    // FIT-Kategorie und Garmin-Connect-Kategorie passen zusammen (Bänder haben in Connect keine eigene).
+    for (final exercise in ExerciseLibrary.all) {
+      final category = GarminStrengthSync.categories[GarminExerciseMapping.code(exercise.id).category];
+      if (category == null) continue;
+      expect(GarminStrengthSync.names[exercise.id]?.category, category, reason: exercise.id);
+    }
     expect(GarminStrengthSync.garminName('eigen_x', group: MuscleGroup.legs).category, 'SQUAT');
     for (final exercise in ExerciseLibrary.all) {
       expect(GarminStrengthSync.names[exercise.id], isNotNull, reason: exercise.id);
