@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import 'exercise_catalog.dart';
+import 'gym_book_import.dart';
 
 /// Geräte, mit denen eine Übung ausgeführt wird.
 enum Equipment implements RawEnum {
@@ -320,6 +321,46 @@ abstract final class ExerciseLibrary {
     _item('trizeps_kabel_schraegbank', 'Armstrecken am tiefen Kabel auf Schrägbank', MuscleGroup.triceps, [], [Equipment.cable, Equipment.bench], 10, 15, compound: false, ['Auf der Schrägbank mit dem Rücken zum tiefen Kabel, Seil über dem Kopf.', 'Unterarme nach oben strecken, Ellbogen zeigen nach vorn.', 'Langsam beugen, bis der Trizeps gedehnt ist.']),
     _item('crunch_kabel', 'Crunches am Kabel kniend', MuscleGroup.core, [], [Equipment.cable], 10, 15, compound: false, ['Vor dem hohen Kabel knien, Seil neben dem Kopf halten.', 'Oberkörper einrollen, Ellbogen Richtung Knie.', 'Langsam aufrichten, Hüfte bleibt ruhig.']),
     _item('dips_barren', 'Dips am Barren', MuscleGroup.triceps, [MuscleGroup.chest, MuscleGroup.shoulders], [Equipment.bodyweight, Equipment.machine], 6, 12, compound: true, ['Wie in GymBook mit Gewichtsangabe (Zusatzgewicht bzw. Unterstützung am Gerät).', 'Senken, bis die Oberarme etwa waagerecht sind.', 'Kräftig hochdrücken, Schultern bleiben unten.']),
+    // Schulterübungen aus der GymBook-Liste (Wunsch vom 14.12.2026): je Gerät, Haltung und Griff eine eigene Übung.
+    // Namen mit den Begriffen der App; die GymBook-Namen stehen in `GymBookImport.mapping` und finden sie in der Suche.
+    // Frontheben
+    _item('frontheben_kabel', 'Frontheben am Kabel', MuscleGroup.shoulders, [], [Equipment.cable], 8, 12, compound: false, ['Mit dem Rücken zum tiefen Kabel stehen, Stange oder Seil vor den Oberschenkeln greifen.', 'Mit fast gestreckten Armen nach vorn bis auf Schulterhöhe heben.', 'Langsam senken, ohne mit dem Oberkörper Schwung zu holen.']),
+    _item('frontheben_kabel_einarmig', 'Einarmiges Frontheben am Kabel', MuscleGroup.shoulders, [], [Equipment.cable], 10, 15, compound: false, step: 1.25, ['Mit dem Rücken zum tiefen Kabel stehen, Griff in einer Hand, Handrücken zeigt nach vorn.', 'Arm fast gestreckt nach vorn bis auf Schulterhöhe heben.', 'Langsam senken; Seite wechseln.']),
+    _item('frontheben_kabel_einarmig_hammer', 'Einarmiges Frontheben am Kabel in Hammerhaltung', MuscleGroup.shoulders, [], [Equipment.cable], 10, 15, compound: false, step: 1.25, ['Mit dem Rücken zum tiefen Kabel stehen, Griff in einer Hand, Daumen zeigt nach vorn.', 'Arm fast gestreckt bis auf Schulterhöhe heben, der Daumen zeigt dabei nach oben.', 'Langsam senken; Seite wechseln.']),
+    _item('frontheben_eine_kurzhantel', 'Frontheben mit einer Kurzhantel', MuscleGroup.shoulders, [], [Equipment.dumbbell], 8, 12, compound: false, step: 1, ['Eine Kurzhantel mit beiden Händen vor den Oberschenkeln halten.', 'Mit fast gestreckten Armen bis auf Schulterhöhe heben.', 'Kontrolliert senken, Rumpf bleibt fest.']),
+    _item('frontheben_sitzend', 'Frontheben mit Kurzhanteln sitzend', MuscleGroup.shoulders, [], [Equipment.dumbbell], 8, 12, compound: false, step: 1, ['Aufrecht auf einer Bank sitzen, Hanteln neben den Oberschenkeln.', 'Abwechselnd oder gleichzeitig mit fast gestreckten Armen bis auf Schulterhöhe heben.', 'Langsam senken, ohne sich zurückzulehnen.']),
+    _item('frontheben_hammer', 'Frontheben in Hammerhaltung', MuscleGroup.shoulders, [], [Equipment.dumbbell], 8, 12, compound: false, step: 1, ['Aufrecht stehen, Hanteln vor den Oberschenkeln, Handflächen zeigen zueinander.', 'Abwechselnd oder gleichzeitig bis auf Schulterhöhe heben, Daumen zeigen nach oben.', 'Langsam senken.']),
+    _item('frontheben_einarmig_hammer', 'Einarmiges Frontheben in Hammerhaltung', MuscleGroup.shoulders, [], [Equipment.dumbbell], 8, 12, compound: false, step: 1, ['Eine Hantel neben dem Oberschenkel, Daumen zeigt nach vorn, freie Hand an der Hüfte.', 'Arm fast gestreckt bis auf Schulterhöhe heben, ohne zur Seite zu kippen.', 'Langsam senken; Seite wechseln.']),
+    _item('frontheben_langhantel', 'Frontheben mit Langhantel', MuscleGroup.shoulders, [], [Equipment.barbell], 8, 12, compound: false, ['Aufrecht stehen, Stange schulterbreit im Obergriff vor den Oberschenkeln.', 'Mit fast gestreckten Armen bis auf Schulterhöhe heben.', 'Kontrolliert senken, kein Schwung aus dem Rücken.']),
+    _item('frontheben_langhantel_sitzend', 'Frontheben mit Langhantel sitzend', MuscleGroup.shoulders, [], [Equipment.barbell], 8, 12, compound: false, ['Am Ende einer Bank sitzen, Stange im Obergriff auf den Oberschenkeln.', 'Mit fast gestreckten Armen bis auf Schulterhöhe heben.', 'Langsam zurück zu den Oberschenkeln, Oberkörper bleibt aufrecht.']),
+    // Rotatoren
+    _item('innenrotation_kabel', 'Innenrotation am Kabel stehend', MuscleGroup.shoulders, [MuscleGroup.chest], [Equipment.cable], 10, 15, compound: false, step: 1.25, ['Seitlich zum Kabel stehen, Griff auf Ellbogenhöhe mit der Hand näher am Kabel, Ellbogen 90° gebeugt am Körper.', 'Unterarm wie eine Tür zum Bauch drehen, der Ellbogen bleibt an der Seite.', 'Langsam zurückdrehen; Seite wechseln. Ein leichtes Gewicht genügt.']),
+    _item('aussenrotation_kabel', 'Außenrotation am Kabel stehend', MuscleGroup.shoulders, [], [Equipment.cable], 10, 15, compound: false, step: 1.25, ['Seitlich zum Kabel stehen, Griff auf Ellbogenhöhe mit der Hand weiter weg vom Kabel, Ellbogen 90° gebeugt am Körper.', 'Unterarm nach außen drehen, der Ellbogen bleibt an der Seite.', 'Langsam zurückdrehen; Seite wechseln. Ein leichtes Gewicht genügt.']),
+    // Schulterdrücken
+    _item('arnold_press', 'Arnold Press', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.dumbbell], 8, 12, compound: true, ['Auf einer Bank sitzen, Hanteln vor den Schultern, Handflächen zeigen zum Körper.', 'Beim Hochdrücken die Hände nach außen drehen, oben zeigen die Handflächen nach vorn.', 'Auf dem Weg nach unten zurückdrehen.']),
+    _item('arnold_press_stehend', 'Arnold Press stehend', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.dumbbell], 8, 12, compound: true, ['Aufrecht stehen, Hanteln vor den Schultern, Handflächen zum Körper, Bauch und Gesäß fest.', 'Beim Hochdrücken die Hände nach außen drehen.', 'Auf dem Weg nach unten zurückdrehen, ohne ins Hohlkreuz zu gehen.']),
+    _item('arnold_press_einarmig', 'Einarmige Arnold Press', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.dumbbell], 8, 12, compound: true, ['Aufrecht an der Lehne sitzen, eine Hantel vor der Schulter, Handfläche zum Körper.', 'Beim Hochdrücken die Hand nach außen drehen.', 'Zurückdrehen und senken; Seite wechseln.']),
+    _item('schulterdruecken_einarmig', 'Einarmiges Kurzhantel-Schulterdrücken', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.dumbbell], 8, 12, compound: true, ['Aufrecht an der Lehne sitzen, eine Hantel auf Schulterhöhe.', 'Senkrecht über den Kopf drücken, der Rumpf bleibt gerade.', 'Langsam senken; Seite wechseln.']),
+    _item('schulterdruecken_einarmig_stehend', 'Einarmiges Kurzhantel-Schulterdrücken stehend', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.core], [Equipment.dumbbell], 8, 12, compound: true, ['Aufrecht stehen, eine Hantel auf Schulterhöhe, freie Hand an der Hüfte.', 'Über den Kopf drücken, ohne zur Seite zu kippen.', 'Langsam senken; Seite wechseln.']),
+    _item('schulterdruecken_kettlebell_einarmig', 'Einarmiges Kettlebell-Schulterdrücken', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.kettlebell], 8, 12, compound: true, step: 2, ['Auf einer Bank sitzen, Kettlebell auf Schulterhöhe, die Kugel liegt außen am Unterarm.', 'Senkrecht über den Kopf drücken, das Handgelenk bleibt gerade.', 'Langsam senken; Seite wechseln.']),
+    _item('schulterdruecken_landmine_einarmig_kniend', 'Einarmiges Landmine-Schulterdrücken kniend', MuscleGroup.shoulders, [MuscleGroup.chest, MuscleGroup.triceps], [Equipment.barbell], 8, 12, compound: true, ['Stange in einer Landmine oder einer Ecke fixieren, im Halbknien davor, Stangenende vor der Schulter.', 'Stange schräg nach oben und vorn drücken, bis der Arm gestreckt ist.', 'Langsam zurück zur Schulter; Seite wechseln.']),
+    _item('schulterdruecken_landmine_einarmig', 'Einarmiges Landmine-Schulterdrücken stehend', MuscleGroup.shoulders, [MuscleGroup.chest, MuscleGroup.triceps], [Equipment.barbell], 8, 12, compound: true, ['Stange in einer Landmine oder einer Ecke fixieren, versetzt stehen, Stangenende vor der Schulter.', 'Stange schräg nach oben und vorn drücken, der Rumpf bleibt fest.', 'Langsam zurück zur Schulter; Seite wechseln.']),
+    _item('schulterdruecken_landmine_kniend', 'Landmine-Schulterdrücken kniend', MuscleGroup.shoulders, [MuscleGroup.chest, MuscleGroup.triceps], [Equipment.barbell], 8, 12, compound: true, ['Stange in einer Landmine oder einer Ecke fixieren, kniend davor, Stangenende mit beiden Händen vor der Brust.', 'Stange schräg nach oben und vorn drücken, bis die Arme gestreckt sind.', 'Langsam zurück zur Brust.']),
+    _item('schulterdruecken_landmine', 'Landmine-Schulterdrücken stehend', MuscleGroup.shoulders, [MuscleGroup.chest, MuscleGroup.triceps], [Equipment.barbell], 8, 12, compound: true, ['Stange in einer Landmine oder einer Ecke fixieren, Stangenende mit beiden Händen vor der Brust.', 'Stange schräg nach oben und vorn drücken, Bauch und Gesäß fest.', 'Langsam zurück zur Brust.']),
+    _item('schulterdruecken_geraet', 'Schulterdrücken am Gerät', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.machine], 8, 12, compound: true, ['Sitz so einstellen, dass die Griffe auf Schulterhöhe sind, Rücken an der Lehne.', 'Griffe nach oben drücken, ohne die Ellbogen ganz durchzustrecken.', 'Langsam zurück bis auf Schulterhöhe.']),
+    _item('schulterdruecken_multipresse', 'Schulterdrücken an der Multipresse', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.machine], 6, 10, compound: true, ['Bank fast senkrecht unter die Multipresse stellen, die Stange läuft vor dem Gesicht.', 'Stange entriegeln und nach oben drücken, der Rücken bleibt an der Lehne.', 'Kontrolliert bis knapp über die Schlüsselbeine senken.']),
+    _item('schulterdruecken_multipresse_stehend', 'Schulterdrücken an der Multipresse stehend', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.machine], 6, 10, compound: true, ['Unter der Multipresse stehen, Stange auf Höhe der Schlüsselbeine, Füße hüftbreit.', 'Stange entriegeln und senkrecht nach oben drücken, Bauch und Gesäß fest.', 'Kontrolliert zurück bis knapp über die Schlüsselbeine.']),
+    _item('nackendruecken_multipresse', 'Nackendrücken an der Multipresse', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.machine], 6, 10, compound: true, ['Bank fast senkrecht unter die Multipresse stellen, die Stange läuft hinter dem Kopf.', 'Stange entriegeln und nach oben drücken.', 'Nur so tief senken, wie es für die Schultern angenehm ist, etwa bis Ohrhöhe.']),
+    _item('nackendruecken_multipresse_stehend', 'Nackendrücken an der Multipresse stehend', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.machine], 6, 10, compound: true, ['Unter der Multipresse stehen, Stange hinter dem Kopf auf Ohrhöhe.', 'Stange entriegeln und senkrecht nach oben drücken, der Rumpf bleibt fest.', 'Nur so tief senken, wie es für die Schultern angenehm ist.']),
+    _item('schulterdruecken_sitzend', 'Schulterdrücken mit Langhantel sitzend', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.barbell], 6, 10, compound: true, ['Aufrecht auf einer Bank sitzen, Stange etwas breiter als schulterbreit vor den Schlüsselbeinen.', 'Senkrecht über den Kopf drücken, den Kopf dabei kurz zurücknehmen.', 'Kontrolliert zurück zu den Schlüsselbeinen.']),
+    _item('nackendruecken', 'Nackendrücken mit Langhantel', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.barbell], 6, 10, compound: true, ['Aufrecht auf einer Bank sitzen, Stange breit gegriffen hinter dem Kopf.', 'Senkrecht nach oben drücken.', 'Nur so tief senken, wie es für die Schultern angenehm ist; bei Beschwerden lieber vor dem Kopf drücken.']),
+    // Seitheben und hintere Schulter
+    _item('seitheben_sitzend', 'Seitheben mit Kurzhanteln sitzend', MuscleGroup.shoulders, [], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Aufrecht auf einer Bank sitzen, Hanteln neben dem Körper, Arme minimal gebeugt.', 'Arme seitlich bis auf Schulterhöhe heben, die Ellbogen führen.', 'Langsam senken, ohne Schwung.']),
+    _item('seitheben_kettlebell', 'Seitheben mit Kettlebells', MuscleGroup.shoulders, [], [Equipment.kettlebell], 10, 15, compound: false, step: 2, ['Aufrecht stehen, Kettlebells neben dem Körper, Arme minimal gebeugt.', 'Arme seitlich bis auf Schulterhöhe heben, die Kugel hängt unter der Hand.', 'Langsam senken, ohne Schwung.']),
+    _item('seitheben_landmine', 'Seitheben mit Landmine', MuscleGroup.shoulders, [], [Equipment.barbell], 10, 15, compound: false, ['Seitlich neben dem Stangenende stehen und es mit der weiter entfernten Hand vor dem Körper greifen.', 'Arm in einem Bogen seitlich bis auf Schulterhöhe heben.', 'Langsam senken; Seite wechseln.']),
+    _item('reverse_fly_kabel_gebeugt', 'Reverse Flyings am Kabel gebeugt', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.cable], 10, 15, compound: false, step: 1.25, ['Zwischen zwei tiefen Kabeln stehen, Griffe über Kreuz fassen, Oberkörper weit nach vorn neigen.', 'Arme seitlich öffnen, bis sie etwa waagerecht sind, Schulterblätter zusammen.', 'Langsam zurückführen, der Rücken bleibt gerade.']),
+    _item('reverse_fly_liegend', 'Reverse Flyings liegend', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Bäuchlings auf einer Flachbank liegen, die Hanteln hängen neben der Bank.', 'Arme leicht gebeugt seitlich bis auf Höhe des Körpers heben.', 'Langsam senken, ohne den Kopf zu heben.']),
+    _item('reverse_fly_geraet', 'Reverse Flyings am Gerät', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.machine], 10, 15, compound: false, ['Mit der Brust zum Polster sitzen, Griffe auf Schulterhöhe.', 'Arme mit leicht gebeugten Ellbogen weit nach hinten öffnen, Schulterblätter zusammen.', 'Langsam zurückführen, ohne die Gewichte abzulegen.']),
     // Für Übungen aus dem Garmin-Katalog gelten dessen Sprünge, damit sich die Progression nicht ändert.
   ]);
   // dart format on
@@ -360,7 +401,16 @@ abstract final class ExerciseLibrary {
     return ExerciseRule.fallback(name: name);
   }
 
-  /// Suche über Name und Muskel, nach Muskelgruppe sortiert.
+  /// Weitere Namen je Übung (aus GymBook, klein geschrieben), damit die Suche auch die gewohnten Namen findet.
+  static final Map<String, List<String>> otherNames = () {
+    final result = <String, List<String>>{};
+    for (final MapEntry(key: name, value: id) in GymBookImport.mapping.entries) {
+      result.putIfAbsent(id, () => []).add(name.toLowerCase());
+    }
+    return result;
+  }();
+
+  /// Suche über Name, Muskel und weitere Namen (GymBook), nach Muskelgruppe sortiert.
   static List<ExerciseInfo> search(String text, {List<ExerciseInfo> custom = const [], Set<Equipment>? available}) {
     final query = text.trim().toLowerCase();
     return [...all, ...custom]
@@ -369,7 +419,8 @@ abstract final class ExerciseLibrary {
               (available == null || item.isAvailable(available)) &&
               (query.isEmpty ||
                   item.name.toLowerCase().contains(query) ||
-                  item.group.rawValue.toLowerCase().contains(query)),
+                  item.group.rawValue.toLowerCase().contains(query) ||
+                  (otherNames[item.id]?.any((name) => name.contains(query)) ?? false)),
         )
         .toList();
   }

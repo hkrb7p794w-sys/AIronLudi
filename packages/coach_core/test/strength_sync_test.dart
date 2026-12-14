@@ -210,6 +210,13 @@ void main() {
     expect(GarminStrengthSync.garminName('crunch_kabel').category, 'CRUNCH');
     expect(GarminStrengthSync.garminName('crunch_kabel').name, 'CABLE_CRUNCH');
     expect(GarminStrengthSync.garminName('beinstrecken').category, 'UNKNOWN');
+    expect(GarminStrengthSync.garminName('innenrotation_kabel'), (
+      category: 'SHOULDER_STABILITY',
+      name: 'CABLE_INTERNAL_ROTATION',
+    ));
+    expect(GarminStrengthSync.garminName('schulterdruecken_multipresse').name, 'SMITH_MACHINE_OVERHEAD_PRESS');
+    expect(GarminExerciseMapping.code('arnold_press'), const GarminExerciseCode(24, 1));
+    expect(GarminExerciseMapping.code('aussenrotation_kabel'), const GarminExerciseCode(25, 4));
     for (final exercise in ExerciseLibrary.all) {
       expect(GarminStrengthSync.names[exercise.id], isNotNull, reason: exercise.id);
     }

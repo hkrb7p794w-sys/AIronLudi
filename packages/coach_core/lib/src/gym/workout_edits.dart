@@ -189,6 +189,18 @@ abstract final class ExerciseUnits {
     'seitstuetz',
     'seitheben_kabel',
     'pallof',
+    'frontheben_kabel_einarmig',
+    'frontheben_kabel_einarmig_hammer',
+    'frontheben_einarmig_hammer',
+    'innenrotation_kabel',
+    'aussenrotation_kabel',
+    'arnold_press_einarmig',
+    'schulterdruecken_einarmig',
+    'schulterdruecken_einarmig_stehend',
+    'schulterdruecken_kettlebell_einarmig',
+    'schulterdruecken_landmine_einarmig_kniend',
+    'schulterdruecken_landmine_einarmig',
+    'seitheben_landmine',
   };
 
   static bool isUnilateral(String exerciseID) => unilateral.contains(exerciseID);

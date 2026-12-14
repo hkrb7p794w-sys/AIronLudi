@@ -66,7 +66,8 @@ final class GymBookResult {
 /// `ZQUANTITYUNIT` (kg), `ZSKIPPED` = ausgelassen. Ausdauer-Einträge (`m`, km) gehören nicht ins Gym-Protokoll.
 abstract final class GymBookImport {
   /// GymBook-Übungen mit gleichem Bewegungsablauf in der Bibliothek. Varianten mit anderem Gerät (Multipresse,
-  /// Maschine statt Langhantel) bleiben eigene Übungen, weil die Gewichte nicht vergleichbar sind.
+  /// Maschine statt Langhantel) sind eigene Übungen, weil die Gewichte nicht vergleichbar sind; GymBook-Übungen ohne
+  /// Eintrag werden beim Import eigene Übungen. Die Bibliothekssuche findet die Übungen auch unter diesen Namen.
   static const Map<String, String> mapping = {
     'Dips am Barren': 'dips_barren',
     'Einarmiges Seitwärtsheben am Tiefen Kabel': 'seitheben_kabel',
@@ -97,6 +98,49 @@ abstract final class GymBookImport {
     'Beinheben am Gerät': 'beinheben',
     'Abwechselnde Curls in Hammerhaltung': 'hammer_curl',
     'Curls mit SZ-Stange': 'bizeps_curl',
+    // Schulterübungen aus der GymBook-Liste (14.12.2026); „abwechselnd“ wie beidarmig.
+    'Abwechselndes Vorwärtsheben mit Kurzhanteln': 'frontheben',
+    'Vorwärtsheben mit Kurzhanteln': 'frontheben',
+    'Vorwärtsheben am Kabel': 'frontheben_kabel',
+    'Einarmiges Vorwärtsheben am Kabel': 'frontheben_kabel_einarmig',
+    'Einarmiges Vorwärtsheben am Kabel in Hammerhaltung': 'frontheben_kabel_einarmig_hammer',
+    'Vorwärtsheben mit Einer Kurzhantel': 'frontheben_eine_kurzhantel',
+    'Vorwärtsheben mit Kurzhanteln Sitzend': 'frontheben_sitzend',
+    'Abwechselndes Vorwärtsheben mit Kurzhanteln in Hammerhaltung': 'frontheben_hammer',
+    'Einarmiges Vorwärtsheben mit Kurzhantel in Hammerhaltung': 'frontheben_einarmig_hammer',
+    'Vorwärtsheben mit Langhantel': 'frontheben_langhantel',
+    'Vorwärtsheben mit Langhantel Sitzend': 'frontheben_langhantel_sitzend',
+    'Innenrotation am Kabel Stehend': 'innenrotation_kabel',
+    'Aussenrotation am Kabel Stehend': 'aussenrotation_kabel',
+    'Hochstemmen der Kurzhanteln mit Drehung': 'arnold_press',
+    'Hochstemmen der Kurzhanteln mit Drehung Stehend': 'arnold_press_stehend',
+    'Einarmiges Hochstemmen der Kurzhantel mit Drehung': 'arnold_press_einarmig',
+    'Hochstemmen der Kurzhanteln': 'kurzhantel_schulterdruecken',
+    'Hochstemmen der Kurzhanteln Stehend': 'kurzhantel_schulterdruecken',
+    'Einarmiges Hochstemmen der Kurzhantel': 'schulterdruecken_einarmig',
+    'Einarmiges Hochstemmen der Kurzhantel Stehend': 'schulterdruecken_einarmig_stehend',
+    'Einarmiges Hochstemmen mit Kugelhantel': 'schulterdruecken_kettlebell_einarmig',
+    'Einarmiges Hochstemmen mit Landmine Kniend': 'schulterdruecken_landmine_einarmig_kniend',
+    'Einarmiges Hochstemmen mit Landmine Stehend': 'schulterdruecken_landmine_einarmig',
+    'Hochstemmen mit Landmine Kniend': 'schulterdruecken_landmine_kniend',
+    'Hochstemmen mit Landmine Stehend': 'schulterdruecken_landmine',
+    'Hochstemmen am Gerät': 'schulterdruecken_geraet',
+    'Hochstemmen an Multipresse Vorn': 'schulterdruecken_multipresse',
+    'Hochstemmen an Multipresse Vorn Stehend': 'schulterdruecken_multipresse_stehend',
+    'Hochstemmen an Multipresse Hinten': 'nackendruecken_multipresse',
+    'Hochstemmen an Multipresse Hinten Stehend': 'nackendruecken_multipresse_stehend',
+    'Hochstemmen der Langhantel Vorn': 'schulterdruecken_sitzend',
+    'Hochstemmen der Langhantel Vorn Stehend': 'schulterdruecken',
+    'Hochstemmen der Langhantel Hinten': 'nackendruecken',
+    'Seitwärtsheben mit Kurzhanteln': 'seitheben',
+    'Seitwärtsheben mit Kurzhanteln Sitzend': 'seitheben_sitzend',
+    'Seitwärtsheben mit Kugelhanteln': 'seitheben_kettlebell',
+    'Seitwärtsheben mit Landmine': 'seitheben_landmine',
+    'Seitwärtsheben mit Kurzhanteln Gebeugt': 'reverse_fly',
+    'Abwechselndes Seitwärtsheben mit Kurzhanteln Gebeugt': 'reverse_fly',
+    'Seitwärtsheben am Kabel Gebeugt': 'reverse_fly_kabel_gebeugt',
+    'Seitwärtsheben mit Kurzhanteln Liegend': 'reverse_fly_liegend',
+    'Reverse-Flyings am Gerät': 'reverse_fly_geraet',
   };
 
   /// Stabile ID je Tag und Routine, damit ein zweiter Import nichts doppelt anlegt.

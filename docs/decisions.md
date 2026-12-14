@@ -3406,3 +3406,38 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   behalten ihren Namen („Freie Fahrt (AIronSquads)“). Ältere Abschnitte in diesem Dokument und im Migrationsplan
   behalten den damaligen Namen, nur der Pfad des Konzepts ist angepasst.
 
+
+## 2026-12-14 – Schulterübungen aus der GymBook-Liste
+
+- **Anlass:** Wunsch vom 14.12.2026: die Schulterübungen aus Bildschirmfotos der GymBook-Übungsliste in die
+  Gym-Bibliothek, damit KI-Trainingspläne (`GymCoach.planInput`) und eigene Pläne sie nutzen können.
+- **Eigene Übung je Gerät, Haltung und Griff:** 34 neue Übungen (Frontheben, Rotatoren, Schulter- und Nackendrücken
+  mit Kurzhantel, Kettlebell, Landmine, Gerät, Multipresse und Langhantel, Seitheben, hintere Schulter). Getrennte
+  Kennungen halten Verlauf und Progression je Variante auseinander, weil die Gewichte nicht vergleichbar sind – wie
+  bei den GymBook-Varianten vom November. „Abwechselnd“ gilt wie beidarmig (wie „Abwechselnde Curls in
+  Hammerhaltung“ → Hammer Curl); was es schon gab, bekommt keine Doppelung: „Vorwärtsheben mit Kurzhanteln“ →
+  Frontheben, „Seitwärtsheben mit Kurzhanteln“ → Seitheben, „Seitwärtsheben … gebeugt“ → Reverse Fly, „Hochstemmen
+  der Langhantel vorn stehend“ → Schulterdrücken, „Hochstemmen der Kurzhanteln“ (sitzend und stehend) →
+  Kurzhantel-Schulterdrücken.
+- **Namen mit den Begriffen der App** (eine Schreibweise je Sache): Frontheben statt Vorwärtsheben, Seitheben statt
+  Seitwärtsheben, Schulterdrücken statt Hochstemmen, Nackendrücken für „Hochstemmen … hinten“, Arnold Press für
+  „Hochstemmen … mit Drehung“, Kettlebell statt Kugelhantel. Gebeugtes und liegendes Seitwärtsheben trainiert die
+  hintere Schulter und heißt deshalb Reverse Flyings. Die GymBook-Namen stehen in `GymBookImport.mapping`: Ein
+  GymBook-Import ordnet sie den Übungen zu, und die Bibliothekssuche findet die Übungen auch unter diesen Namen
+  (`ExerciseLibrary.otherNames`).
+- **Geräte:** Landmine zählt als Langhantel, Multipresse als Maschine; Bänke sind nicht Pflicht (eine Übung ist
+  verfügbar, wenn eines ihrer Geräte vorhanden ist).
+- **Muskeln wie bei gleichen Bewegungen:** Die neuen Übungen zählen wie die vorhandenen (Frontheben vordere Schulter,
+  Drücken zusätzlich seitliche Schulter und Trizeps halb, Landmine Brust statt seitlicher Schulter halb,
+  Innenrotation vordere Schulter und Brust halb, Außenrotation hintere Schulter). Die
+  Nebenmuskeln aus GymBook (z. B. Brustmuskeln beim Frontheben) zählen nicht, damit dieselbe Bewegung an einem
+  anderen Gerät nicht anders zählt.
+- **Garmin:** Codes und Namen aus dem FIT-Profil (Garmin FIT SDK 21.223), neu die Kategorie `SHOULDER_STABILITY` für
+  Innen- und Außenrotation; ohne passenden Namen im Profil (Landmine, Gerät, Kettlebell) nur die Kategorie.
+- **Nicht übernommen:** „Schwimmen“ (Kardio, läuft als Ausdaueraktivität) und die drei Dehnübungen
+  („Ellbogenziehen-Dehnung vorn“, „Armstrecken-Dehnung hinten mit Handflächen innen“, „Oberkörperdrehen-Dehnung an
+  der Wand mit gestrecktem Arm“): Sie sind keine Kraftübungen und würden Sätze je Muskel verfälschen; in der
+  Mobility-Bibliothek brauchen sie eine eigene Animation und folgen bei Bedarf dort. Die oberste, verdeckte Zeile des
+  ersten Bildes war nicht lesbar.
+- **Grenze für den KI-Plan:** Der Worker nimmt bis zu 200 Bibliothekszeilen an (`worker/src/gym.ts`); mit 93
+  Übungen plus eigenen ist noch Luft. Kommen weitere Muskelgruppen aus GymBook dazu, muss die Grenze mitwachsen.

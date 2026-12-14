@@ -243,7 +243,7 @@ void libraryTests() {
   group('Übungsbibliothek', () {
     test('Kennungen eindeutig, jede Übung erklärt', () {
       expect(ExerciseLibrary.all.map((exercise) => exercise.id).toSet().length, ExerciseLibrary.all.length);
-      expect(ExerciseLibrary.all.length, 59);
+      expect(ExerciseLibrary.all.length, 93);
       for (final exercise in ExerciseLibrary.all) {
         expect(exercise.instructions.length, greaterThanOrEqualTo(2), reason: '${exercise.id} ohne Anleitung');
         expect(exercise.lowerReps, lessThanOrEqualTo(exercise.upperReps));
@@ -275,13 +275,34 @@ void libraryTests() {
       );
       expect(own.id, 'eigen_landmine_press');
       expect(own.name, 'Landmine Press');
-      expect(ExerciseLibrary.search('landmine', custom: [own]).map((item) => item.id), [own.id]);
+      expect(ExerciseLibrary.search('landmine press', custom: [own]).map((item) => item.id), [own.id]);
       expect(
         ExerciseLibrary.search('Rücken')
             .every((item) => item.group == MuscleGroup.back || item.name.toLowerCase().contains('rücken')),
         isTrue,
       );
       expect(ExerciseInfo.fromJson(roundTrip(own.toJson())), own);
+    });
+
+    test('Schulterübungen aus GymBook: auch unter dem GymBook-Namen zu finden', () {
+      List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
+      expect(ids('Hochstemmen am Gerät'), ['schulterdruecken_geraet']);
+      expect(
+        ids('vorwärtsheben mit kurzhanteln'),
+        containsAll(['frontheben', 'frontheben_sitzend', 'frontheben_hammer']),
+      );
+      expect(ids('Landmine'), hasLength(5));
+      expect(ids('Multipresse'), hasLength(4));
+      expect(ids('Arnold'), ['arnold_press', 'arnold_press_stehend', 'arnold_press_einarmig']);
+      final shoulders = ExerciseLibrary.all.where((item) => item.group == MuscleGroup.shoulders);
+      expect(shoulders, hasLength(44));
+      final landmine = ExerciseLibrary.byID['schulterdruecken_landmine']!;
+      expect(landmine.isAvailable(Equipment.homeDumbbells), isFalse);
+      expect(landmine.compound, isTrue);
+      expect(ExerciseLibrary.byID['seitheben_kettlebell']!.isAvailable({Equipment.kettlebell}), isTrue);
+      expect(ExerciseUnits.repsUnit('arnold_press_einarmig', isTime: false), 'Wdh. je Seite');
+      expect(ExerciseUnits.repsUnit('arnold_press', isTime: false), 'Wdh.');
+      expect(MuscleMap.involvement('reverse_fly_geraet', group: MuscleGroup.shoulders)[Muscle.rearDelts], 1);
     });
   });
 

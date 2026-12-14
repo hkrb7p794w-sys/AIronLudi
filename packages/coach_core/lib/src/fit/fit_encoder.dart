@@ -307,7 +307,7 @@ abstract final class GarminExerciseMapping {
   static const deadlift = 8, flye = 9, hipRaise = 10, hipStability = 11;
   static const hyperextension = 13, lateralRaise = 14, legCurl = 15, legRaise = 16;
   static const lunge = 17, plank = 19, pullUp = 21, pushUp = 22, row = 23;
-  static const shoulderPress = 24, shrug = 26, squat = 28, tricepsExtension = 30;
+  static const shoulderPress = 24, shoulderStability = 25, shrug = 26, squat = 28, tricepsExtension = 30;
   static const banded = 37;
   static const unknown = 65534;
 
@@ -371,6 +371,40 @@ abstract final class GarminExerciseMapping {
     'beinheben': GarminExerciseCode(legRaise, 1),
     'pallof': GarminExerciseCode(core, null),
     'rotation': GarminExerciseCode(core, 46),
+    'frontheben_kabel': GarminExerciseCode(lateralRaise, 5),
+    'frontheben_kabel_einarmig': GarminExerciseCode(lateralRaise, 5),
+    'frontheben_kabel_einarmig_hammer': GarminExerciseCode(lateralRaise, 5),
+    'frontheben_eine_kurzhantel': GarminExerciseCode(lateralRaise, 10),
+    'frontheben_sitzend': GarminExerciseCode(lateralRaise, 10),
+    'frontheben_hammer': GarminExerciseCode(lateralRaise, 10),
+    'frontheben_einarmig_hammer': GarminExerciseCode(lateralRaise, 10),
+    'frontheben_langhantel': GarminExerciseCode(lateralRaise, 10),
+    'frontheben_langhantel_sitzend': GarminExerciseCode(lateralRaise, 10),
+    'innenrotation_kabel': GarminExerciseCode(shoulderStability, 33),
+    'aussenrotation_kabel': GarminExerciseCode(shoulderStability, 4),
+    'arnold_press': GarminExerciseCode(shoulderPress, 1),
+    'arnold_press_stehend': GarminExerciseCode(shoulderPress, 1),
+    'arnold_press_einarmig': GarminExerciseCode(shoulderPress, 1),
+    'schulterdruecken_einarmig': GarminExerciseCode(shoulderPress, 18),
+    'schulterdruecken_einarmig_stehend': GarminExerciseCode(shoulderPress, 18),
+    'schulterdruecken_kettlebell_einarmig': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_landmine_einarmig_kniend': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_landmine_einarmig': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_landmine_kniend': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_landmine': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_geraet': GarminExerciseCode(shoulderPress, null),
+    'schulterdruecken_multipresse': GarminExerciseCode(shoulderPress, 20),
+    'schulterdruecken_multipresse_stehend': GarminExerciseCode(shoulderPress, 20),
+    'nackendruecken_multipresse': GarminExerciseCode(shoulderPress, 20),
+    'nackendruecken_multipresse_stehend': GarminExerciseCode(shoulderPress, 20),
+    'schulterdruecken_sitzend': GarminExerciseCode(shoulderPress, 16),
+    'nackendruecken': GarminExerciseCode(shoulderPress, 16),
+    'seitheben_sitzend': GarminExerciseCode(lateralRaise, 24),
+    'seitheben_kettlebell': GarminExerciseCode(lateralRaise, null),
+    'seitheben_landmine': GarminExerciseCode(lateralRaise, null),
+    'reverse_fly_kabel_gebeugt': GarminExerciseCode(lateralRaise, 3),
+    'reverse_fly_liegend': GarminExerciseCode(flye, 10),
+    'reverse_fly_geraet': GarminExerciseCode(flye, null),
   };
   // dart format on
 
