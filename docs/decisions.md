@@ -3615,3 +3615,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Rundkurs ohne Grenze:** Der Plan gilt für eine Runde und wiederholt sich; vor oder hinter dem Plan zählt über alle
   Runden.
 
+## 2026-12-14 – AIronQuads: Zwift-Workouts importieren
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 2 der Vorschläge): fertige Workouts aus Zwift und Workout-Editoren als
+  `.zwo` übernehmen, statt sie abzutippen.
+- **Als eigenes Workout in % FTP:** Zwift gibt Ziele als Anteil der FTP an; so passen sie zu jeder FTP und lassen sich
+  danach wie jedes eigene Workout bearbeiten, auf Strecken fahren und sichern (`coach.trainerWorkouts`). Kein eigenes
+  Format, nichts Neues in der Sicherung.
+- **Abweichungen von Zwift, offen gesagt:** Freies Fahren (ohne Ziel) wird locker 50 % FTP und Vollgas 150 % FTP,
+  weil ein eigenes Workout immer ein Ziel hat; Abschnitte unter 10 s werden 10 s (Grenze der eigenen Workouts),
+  höchstens 30 Wiederholungen. Texte während der Einheit fallen weg. Die App sagt nach dem Import, was davon
+  zutraf, und öffnet das Workout zum Ansehen.
+- **Lesen ohne XML-Paket:** wie beim GPX-Leser ein kleiner Leser für Elemente und Attribute (Groß- und
+  Kleinschreibung egal, beide Arten von Anführungszeichen); unbekannte Abschnitte werden übersprungen und gezählt,
+  Lauf-Workouts abgelehnt.
+- **Datei von außen:** iOS bekommt einen Dokumenttyp `com.zwift.zwo` (importierte Typ-Deklaration, Endung `zwo`),
+  der Weg über `FileBridge` und `aironludi/files` bleibt derselbe wie für GPX. Android hat für `.zwo` keinen
+  MIME-Typ; dort geht „Teilen › AIronLudi“ (der Filter nimmt schon `application/octet-stream` und XML an) oder der
+  Knopf. `ZwoReader` statt `ZwiftWorkout`, weil es diesen Namen in der Saisonplanung schon gibt.
+

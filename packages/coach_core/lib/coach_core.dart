@@ -216,6 +216,7 @@ export 'src/trainer/squad.dart';
 export 'src/trainer/trainer_workout.dart';
 export 'src/trainer/virtual_shifting.dart';
 export 'src/trainer/zwift_protocol.dart';
+export 'src/trainer/zwo_reader.dart';
 export 'src/util/enum_codec.dart';
 export 'src/util/fnv.dart';
 export 'src/util/german_format.dart';

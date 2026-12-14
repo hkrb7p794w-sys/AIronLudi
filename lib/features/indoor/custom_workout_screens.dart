@@ -10,13 +10,31 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
 import 'indoor_workout_views.dart';
-
-/// Neue Kennung für ein eigenes Workout.
-String newCustomWorkoutId() => 'w${DateTime.now().microsecondsSinceEpoch}';
+import 'workout_import.dart';
 
 /// AIronQuads › Eigene Workouts (Auftrag vom 13.12.2026): anlegen, bearbeiten, löschen; Vorlagen als Kopie übernehmen.
 class CustomWorkoutsScreen extends ConsumerWidget {
-  const CustomWorkoutsScreen({super.key});
+  const CustomWorkoutsScreen({super.key, this.pickFile = pickWorkoutFile});
+
+  /// Dateiauswahl für „Zwift-Workout importieren“ (in Tests ersetzt).
+  final Future<PickedWorkoutFile?> Function() pickFile;
+
+  /// Zwift-Workout (`.zwo`) wählen, speichern und zum Ansehen öffnen; Fehler als Hinweis mit dem, was zu tun ist.
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void show(String message) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    try {
+      final file = await pickFile();
+      if (file == null) return;
+      final (workout, message) = await importZwoWorkout(ref, file);
+      show(message);
+      if (context.mounted) _edit(context, workout);
+    } on Object catch (error) {
+      show('Workout nicht importiert. ${workoutImportError(error)}');
+    }
+  }
 
   void _edit(BuildContext context, CustomWorkout workout, {bool isNew = false}) => unawaited(
     Navigator.of(context).push(
@@ -65,6 +83,21 @@ class CustomWorkoutsScreen extends ConsumerWidget {
                     trailing: const DisclosureChevron(),
                     onTap: () => _edit(context, workout),
                   ),
+            ],
+          ),
+          FormSection(
+            header: 'Importieren',
+            footer:
+                'Workouts aus Zwift oder Workout-Editoren als .zwo-Datei. Du kannst eine .zwo-Datei auch antippen '
+                'und mit AIronLudi öffnen.',
+            children: [
+              ListTile(
+                key: const ValueKey('quads:workout-import'),
+                leading: const Icon(Icons.file_download_outlined),
+                title: const Text('Zwift-Workout importieren'),
+                trailing: const DisclosureChevron(),
+                onTap: () => unawaited(_import(context, ref)),
+              ),
             ],
           ),
           FormSection(

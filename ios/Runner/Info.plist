@@ -71,8 +71,9 @@
 			</array>
 		</dict>
 	</array>
-	<!-- GPX-Strecken (und ZIP mit GPX) für AIronQuads: „Öffnen in“ bzw. „Teilen › AIronLudi“. iOS kopiert die Datei in
-	     Documents/Inbox; `FileBridge` in AppDelegate.swift reicht sie über `aironludi/files` an Dart. -->
+	<!-- GPX-Strecken (und ZIP mit GPX) und Zwift-Workouts (.zwo) für AIronQuads: „Öffnen in“ bzw. „Teilen › AIronLudi“.
+	     iOS kopiert die Datei in Documents/Inbox; `FileBridge` in AppDelegate.swift reicht sie über `aironludi/files`
+	     an Dart. -->
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -86,6 +87,18 @@
 			<array>
 				<string>com.topografix.gpx</string>
 				<string>public.zip-archive</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Zwift-Workout</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.zwift.zwo</string>
 			</array>
 		</dict>
 	</array>
@@ -109,6 +122,23 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/gpx+xml</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.zwift.zwo</string>
+			<key>UTTypeDescription</key>
+			<string>Zwift Workout</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.xml</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>zwo</string>
 				</array>
 			</dict>
 		</dict>
