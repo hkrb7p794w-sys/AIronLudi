@@ -111,8 +111,11 @@ void main() {
     final container = await open(tester);
     expect(find.text('D100'), findsOneWidget);
     expect(find.text('Verbunden'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Diese Woche ist keine Rad-Einheit geplant.'), 200);
     expect(find.text('Diese Woche ist keine Rad-Einheit geplant.'), findsOneWidget);
     await _guidelines(tester);
+    await tester.fling(find.byType(ListView), const Offset(0, 2000), 3000);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('quads:frei')));
     await tester.pump();

@@ -39,6 +39,13 @@ erst auf seine Meldung hin aufhören, auslaufen lassen, Ergebnis mit Auslaufzeit
 sendet „Start or Resume“. Ohne die Fähigkeit steht dort der Weg über die App des Herstellers – beim D100 OneLap FIT,
 vor der ersten Fahrt, etwa alle zwei Wochen und nach einem Transport (Entscheidung vom 14.12.2026).
 
+Ansagen und Töne (Phase S12): Während der Fahrt sagt die Sprachausgabe des Systems jeden Abschnitt einer Einheit an
+(„Schwelle: 4 Minuten, 260 Watt, Trittfrequenz 90.“), in langen Abschnitten „Noch eine Minute“, piept die letzten drei
+Sekunden vor einem Wechsel und meldet das Ende, dazu fällige Verpflegung und einen Anstieg 500 m vor dem Fuß. Wählbar
+auf der Startseite (Ansagen, nur Töne, aus; `trainer.cues`) und während der Fahrt über den Knopf oben; eine Taste kann
+den Stand ansagen („Ansage wiederholen“). Regeln in `coach_core/src/trainer/ride_cues.dart`, Ausgabe in
+`lib/services/trainer/ride_voice.dart` (`flutter_tts`, Töne wie die Pausentöne im Gym).
+
 ## Schaltung
 
 Drei Arten (`ShiftingMode`), ohne Wahl automatisch:
@@ -85,6 +92,7 @@ wie bei „Pause“.
 | S9 | Zwift-Workouts (`.zwo`) importieren: Knopf unter „Eigene Workouts“ und Datei von außen | erledigt |
 | S10 | Kalibrieren: Spin-Down über FTMS, wenn der Trainer es anbietet, sonst Hinweis auf die App des Herstellers (D100: OneLap FIT) | erledigt |
 | S11 | Tasten frei belegen: kurz und lang, Schwerer, Leichter, Pause / Weiter, Verpflegung abhaken; Taste durch Drücken erkennen | erledigt |
+| S12 | Ansagen und Töne: Abschnitte mit Watt, Countdown, letzte Minute, Ende, fällige Verpflegung, Anstieg in 500 m; Ansagen, nur Töne oder aus; Stand per Taste | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
 

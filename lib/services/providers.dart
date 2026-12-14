@@ -52,6 +52,7 @@ import 'social/social_service.dart';
 import 'speech/dictation.dart';
 import 'squads/squad_service.dart';
 import 'trainer/indoor_route_store.dart';
+import 'trainer/ride_voice.dart';
 import 'trainer/trainer_devices.dart';
 import 'trainer/trainer_transport.dart';
 import 'trainer/universal_ble_trainer_transport.dart';
@@ -245,6 +246,9 @@ final indoorRouteTransportProvider = Provider<HttpTransport?>((ref) => null);
 final indoorRouteStoreProvider = Provider<IndoorRouteStore>(
   (ref) => IndoorRouteStore(ref.watch(userDirectoryProvider), transport: ref.watch(indoorRouteTransportProvider)),
 );
+
+/// Ansagen und Töne während der Fahrt; `createAppContainer` setzt die Sprachausgabe des Systems, sonst still (Tests).
+final rideVoiceProvider = Provider<RideVoice>((ref) => const SilentRideVoice());
 
 /// Gekoppelter Trainer und Controller, je Benutzer (gekoppelt wird in dessen Einstellungen).
 final trainerDevicesProvider = ChangeNotifierProvider<TrainerDevices>(

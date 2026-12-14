@@ -122,6 +122,9 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
   final heartRate = ref.watch(heartRateMonitorProvider.notifier);
   final stored = store.json(SettingsKeys.trainerShifting);
   final devices = ref.watch(trainerDevicesProvider.notifier);
+  final voice = ref.watch(rideVoiceProvider);
+  // Wer die Seite der Fahrt verlässt, will keine Ansage mehr hören.
+  ref.onDispose(voice.stop);
   return IndoorRideController(
     devices: devices,
     heartRateMonitor: () => heartRate.beatsPerMinute,
@@ -144,6 +147,13 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     onRecords: (records) => store.setJson(SettingsKeys.trainerRecords, records.toJson()),
     autoPause: !store.contains(SettingsKeys.trainerAutoPause) || store.boolValue(SettingsKeys.trainerAutoPause),
     onAutoPauseChanged: (on) => store.setBool(SettingsKeys.trainerAutoPause, on),
+    cues:
+        RideCueMode.values.where((mode) => mode.name == store.string(SettingsKeys.trainerCues)).firstOrNull ??
+        RideCueMode.voice,
+    onCuesChanged: (mode) => mode == RideCueMode.voice
+        ? store.remove(SettingsKeys.trainerCues)
+        : store.setString(SettingsKeys.trainerCues, mode.name),
+    onCue: voice.play,
   );
 });
 

@@ -293,6 +293,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Sprachausgabe für Ansagen in AIronQuads (flutter_tts, ab Android 11 nötig). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- Kamera-App für Mahlzeit-Fotos. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />

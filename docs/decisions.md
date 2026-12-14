@@ -3675,3 +3675,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   „Rückgängig“); ohne fällige Einnahme bewirkt die Taste nichts. „Nächster Abschnitt“ gibt es bewusst nicht: Ein
   übersprungener Abschnitt brächte Runden und Zeit der Aufzeichnung durcheinander.
 
+## 2026-12-14 – AIronQuads: Ansagen und Töne
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 3 der Vorschläge): auf der Rolle nicht ständig aufs Telefon schauen
+  müssen, wie bei den Sprachansagen anderer Trainings-Apps.
+- **Was angesagt wird:** jeder Abschnitt einer Einheit mit Dauer, Watt (mit der Verschiebung durch die Tasten; bei
+  Rampen „von … auf …“, bei Pulszonen der Pulsbereich) und Trittfrequenz; „Noch eine Minute“ nur in Abschnitten ab
+  drei Minuten; je ein Piepton in den letzten drei Sekunden vor einem Wechsel (nicht vor dem Ende der Einheit); das
+  Ende der Einheit oder das Ziel der Strecke; fällige Verpflegung einmal, sobald sie dran ist; ein Anstieg einmal
+  500 m vor dem Fuß mit Länge und Steigung. Gesprochen wird in ganzen Wörtern („Watt“, „mal“, „Prozent“), Klammern
+  aus Namen fallen weg. Die Regeln liegen getestet in `coach_core`.
+- **Drei Stufen:** „Ansagen“ (Vorgabe), „Töne“ (nur Signale, keine Sprache) und „Aus“; gemerkt unter
+  `trainer.cues` (nur Abweichungen), auf der Startseite und während der Fahrt über den Knopf oben umschaltbar. Eine
+  Controller-Taste kann den Stand ansagen („Ansage wiederholen“), auch wenn die Ansagen aus sind – das ist ein
+  ausdrücklicher Wunsch.
+- **Ausgabe:** Sprachausgabe des Systems über `flutter_tts` (MIT; iOS AVSpeechSynthesizer, Android TextToSpeech,
+  dafür die Abfrage `TTS_SERVICE` im Manifest), Stimme Deutsch. Wie die Pausentöne im Gym „ambient“: folgt
+  Stummschalter und Lautstärke und mischt sich unter laufende Musik, statt sie anzuhalten. Töne kommen sofort (der
+  Countdown muss pünktlich sein), Sprache nacheinander mit kurzer Pause nach dem Ton. Wer die Seite der Fahrt
+  verlässt, bricht eine laufende Ansage ab. Fehler (keine deutsche Stimme, kein Lautsprecher) bleiben folgenlos.

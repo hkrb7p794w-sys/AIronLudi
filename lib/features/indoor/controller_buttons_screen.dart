@@ -15,6 +15,7 @@ String controllerActionLabel(ControllerAction? action) => switch (action) {
   ControllerAction.shiftDown => 'Leichter',
   ControllerAction.pauseResume => 'Pause / Weiter',
   ControllerAction.fuelTaken => 'Verpflegung abhaken',
+  ControllerAction.announce => 'Ansage wiederholen',
   null => 'Nichts',
 };
 

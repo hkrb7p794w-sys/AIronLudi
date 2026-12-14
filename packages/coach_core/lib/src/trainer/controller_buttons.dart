@@ -10,6 +10,9 @@ enum ControllerAction {
 
   /// Fällige Verpflegung abhaken (wie der Knopf auf der Karte, mit Eintrag im Ernährungstagebuch).
   fuelTaken,
+
+  /// Stand ansagen: Abschnitt, Restzeit und Watt (`RideCues.summary`).
+  announce,
 }
 
 /// Belegung einer Taste: kurz drücken und lang halten; `null` bedeutet nichts.
