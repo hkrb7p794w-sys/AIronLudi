@@ -35,6 +35,7 @@ class TrainerDevices extends ChangeNotifier {
     this.scanDuration = const Duration(seconds: 15),
     this.connectTimeout = const Duration(seconds: 15),
     this.spinDownTimeout = SpinDownState.timeout,
+    this.longPress = ControllerMapping.longPress,
   }) : _clock = clock ?? DateTime.now;
 
   final TrainerTransport? _transport;
@@ -46,6 +47,9 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Ohne Ausgang nach dieser Zeit gilt eine Kalibrierung als gescheitert.
   final Duration spinDownTimeout;
+
+  /// Ab dieser Dauer gilt eine Taste als lang gehalten.
+  final Duration longPress;
 
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
@@ -60,6 +64,8 @@ class TrainerDevices extends ChangeNotifier {
   ];
   late final _slots = [_trainer, ..._controllers];
   final _actions = StreamController<ControllerAction>.broadcast();
+  final _presses = StreamController<ZwiftButton>.broadcast();
+  ControllerMapping? _mapping;
 
   TrainerProblem? _problem;
   bool _scanning = false;
@@ -142,8 +148,26 @@ class TrainerDevices extends ChangeNotifier {
       .nonNulls
       .fold<DateTime?>(null, (latest, at) => latest == null || at.isAfter(latest) ? at : latest);
 
-  /// Schaltbefehle vom Controller.
+  /// Befehle vom Controller nach der Belegung der Tasten ([buttonMapping]).
   Stream<ControllerAction> get actions => _actions.stream;
+
+  /// Jede gedrückte Taste, auch ohne Belegung (zum Erkennen beim Belegen).
+  Stream<ZwiftButton> get presses => _presses.stream;
+
+  /// Belegung der Tasten (`trainer.buttons`); ohne eigene Angabe die Vorgabe.
+  ControllerMapping get buttonMapping =>
+      _mapping ??= ControllerMapping.fromJson(_store.json(SettingsKeys.trainerButtons));
+
+  Future<void> setButtonMapping(ControllerMapping mapping) async {
+    _mapping = mapping;
+    for (final slot in _controllers) {
+      slot.keys.mapping = mapping;
+    }
+    _changed();
+    await (mapping.isStandard
+        ? _store.remove(SettingsKeys.trainerButtons)
+        : _store.setJson(SettingsKeys.trainerButtons, mapping.toJson()));
+  }
 
   /// Eine Ansicht braucht die Geräte: gekoppelte verbinden.
   void acquire() {
@@ -501,7 +525,7 @@ class TrainerDevices extends ChangeNotifier {
 
   Future<void> _startController(_Slot slot, TrainerLink link, ZwiftDeviceKind? kind) async {
     // Jeder Controller hat seinen eigenen Tastenstand: Loslassen links ist kein Loslassen rechts.
-    slot.keys = ZwiftKeyTracker();
+    slot.keys = ControllerKeys(buttonMapping, longPress);
     void onMessage(List<int> bytes) => _onControllerMessage(slot, bytes);
     final measurements = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.measurement);
     slot.subscriptions.add(measurements.listen(onMessage, onError: (_) {}));
@@ -599,12 +623,22 @@ class TrainerDevices extends ChangeNotifier {
 
   void _onControllerMessage(_Slot slot, List<int> bytes) {
     if (ZwiftProtocol.parse(bytes) case ZwiftButtons(:final pressed)) {
-      final actions = slot.keys.update(pressed);
-      if (actions.isEmpty) return;
-      slot.lastKeyAt = _clock();
-      for (final action in actions) {
-        _actions.add(action);
+      final keys = slot.keys;
+      final update = keys.update(pressed, _clock());
+      update.actions.forEach(_actions.add);
+      // Taste mit langer Belegung: nach der Haltezeit nachsehen, ob sie noch gedrückt ist.
+      slot.holdTimers.removeWhere((timer) => !timer.isActive);
+      for (final (:button, :press) in update.holding) {
+        slot.holdTimers.add(
+          Timer(longPress, () {
+            if (_disposed) return;
+            if (keys.held(button, press) case final action?) _actions.add(action);
+          }),
+        );
       }
+      if (update.pressed.isEmpty) return;
+      slot.lastKeyAt = _clock();
+      update.pressed.forEach(_presses.add);
       _changed();
     }
   }
@@ -632,6 +666,10 @@ class TrainerDevices extends ChangeNotifier {
     slot.subscriptions.clear();
     final link = slot.link;
     slot.link = null;
+    for (final timer in slot.holdTimers) {
+      timer.cancel();
+    }
+    slot.holdTimers.clear();
     if (slot.role == TrainerDeviceRole.trainer) {
       _hubActive = false;
       _readingAt = null;
@@ -665,6 +703,7 @@ class TrainerDevices extends ChangeNotifier {
       unawaited(_close(slot));
     }
     unawaited(_actions.close());
+    unawaited(_presses.close());
     super.dispose();
   }
 }
@@ -675,7 +714,10 @@ class _Slot {
 
   final TrainerDeviceRole role;
   final String key;
-  var keys = ZwiftKeyTracker();
+  var keys = ControllerKeys();
+
+  /// Zeitgeber für lang gehaltene Tasten; enden mit der Verbindung.
+  final holdTimers = <Timer>[];
   DateTime? lastKeyAt;
   TrainerLinkState state = TrainerLinkState.disconnected;
   TrainerLink? link;

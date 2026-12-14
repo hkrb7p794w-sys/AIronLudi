@@ -124,14 +124,17 @@ void main() {
     });
 
     test('Schalten beim Drücken: „+“ schwerer, „B“ und „−“ leichter', () {
-      final tracker = ZwiftKeyTracker();
-      expect(tracker.update({ZwiftButton.shiftUpRight}), [ControllerAction.shiftUp]);
+      final keys = ControllerKeys();
+      final at = DateTime.utc(2026, 12, 14);
+      expect(keys.update({ZwiftButton.shiftUpRight}, at).actions, [ControllerAction.shiftUp]);
       // Gehalten: kein zweiter Befehl.
-      expect(tracker.update({ZwiftButton.shiftUpRight}), isEmpty);
-      expect(tracker.update({}), isEmpty);
-      expect(tracker.update({ZwiftButton.b}), [ControllerAction.shiftDown]);
-      expect(tracker.update({ZwiftButton.b, ZwiftButton.shiftUpLeft}), [ControllerAction.shiftDown]);
-      expect(tracker.update({ZwiftButton.y}), isEmpty);
+      expect(keys.update({ZwiftButton.shiftUpRight}, at).actions, isEmpty);
+      expect(keys.update({}, at).actions, isEmpty);
+      expect(keys.update({ZwiftButton.b}, at).actions, [ControllerAction.shiftDown]);
+      expect(keys.update({ZwiftButton.b, ZwiftButton.shiftUpLeft}, at).actions, [ControllerAction.shiftDown]);
+      final other = keys.update({ZwiftButton.y}, at);
+      expect(other.actions, isEmpty);
+      expect(other.pressed, [ZwiftButton.y], reason: 'gedrückt, auch ohne Belegung');
     });
   });
 

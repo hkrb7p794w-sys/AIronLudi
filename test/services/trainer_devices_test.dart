@@ -126,6 +126,65 @@ void main() {
     rolle.dispose();
   });
 
+  test('Tasten frei belegen (Auftrag vom 14.12.2026): gespeichert, lang halten, jede Taste gemeldet', () async {
+    final rolle = TrainerDevices(
+      transport: transport,
+      store: store,
+      clock: () => now,
+      retryDelays: const [],
+      longPress: const Duration(milliseconds: 10),
+    );
+    final actions = <ControllerAction>[];
+    final presses = <ZwiftButton>[];
+    rolle.actions.listen(actions.add);
+    rolle.presses.listen(presses.add);
+    await rolle.pair(clickRight);
+    expect(rolle.buttonMapping.isStandard, isTrue);
+    await rolle.setButtonMapping(
+      ControllerMapping.standard
+          .withBinding(
+            ZwiftButton.b,
+            const ButtonBinding(short: ControllerAction.shiftDown, long: ControllerAction.pauseResume),
+          )
+          .withBinding(ZwiftButton.y, const ButtonBinding(short: ControllerAction.fuelTaken)),
+    );
+    expect(store.json(SettingsKeys.trainerButtons), isNotNull);
+    expect(AppBackup.isBackedUp(SettingsKeys.trainerButtons), isFalse);
+
+    const b = [0x23, 0x08, 0xdf, 0xff, 0xff, 0xff, 0x0f];
+    const y = [0x23, 0x08, 0xbf, 0xff, 0xff, 0xff, 0x0f];
+    const released = [0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f];
+    final link = transport.links['C1']!;
+
+    // „B“ lang halten: nach der Haltezeit Pause, beim Loslassen nichts mehr.
+    link.emit(ZwiftProtocol.measurement, b);
+    await settle(1);
+    expect(actions, isEmpty);
+    await settle(30);
+    expect(actions, [ControllerAction.pauseResume]);
+    link.emit(ZwiftProtocol.measurement, released);
+    await settle(1);
+    expect(actions, [ControllerAction.pauseResume]);
+
+    // Kurz: leichter beim Loslassen; „Y“ hakt die Verpflegung ab.
+    link
+      ..emit(ZwiftProtocol.measurement, b)
+      ..emit(ZwiftProtocol.measurement, released)
+      ..emit(ZwiftProtocol.measurement, y)
+      ..emit(ZwiftProtocol.measurement, released);
+    await settle(30);
+    expect(actions, [ControllerAction.pauseResume, ControllerAction.shiftDown, ControllerAction.fuelTaken]);
+    expect(presses, [ZwiftButton.b, ZwiftButton.b, ZwiftButton.y]);
+
+    // Die nächste Verwaltung liest die Belegung; die Vorgabe löscht den Eintrag.
+    final again = devices();
+    expect(again.buttonMapping.of(ZwiftButton.y).short, ControllerAction.fuelTaken);
+    again.dispose();
+    await rolle.setButtonMapping(ControllerMapping.standard);
+    expect(store.json(SettingsKeys.trainerButtons), isNull);
+    rolle.dispose();
+  });
+
   test('Beide Hälften des Click v2 zugleich (Wunsch vom 14.12.2026): eigener Tastenstand je Hälfte', () async {
     transport.services['C2'] = {ZwiftProtocol.service};
     const clickLeft = FoundTrainerDevice(

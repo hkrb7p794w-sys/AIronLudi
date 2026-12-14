@@ -164,11 +164,22 @@ class FuelReminderCard extends ConsumerStatefulWidget {
 
 class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
   int? _lastDue;
+  StreamSubscription<int>? _requests;
 
   @override
   void initState() {
     super.initState();
     _notice();
+    // Abhaken auch per Controller-Taste (Belegung „Verpflegung abhaken“).
+    _requests = widget.ride.fuelRequests.listen((index) {
+      if (mounted && widget.ride.fuelStates[index] != RideFuelState.taken) unawaited(_take(index));
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_requests?.cancel());
+    super.dispose();
   }
 
   @override
