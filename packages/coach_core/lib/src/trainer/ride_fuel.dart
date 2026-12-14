@@ -10,6 +10,7 @@ import '../fuel/fuel_plan.dart';
 import '../fuel/fuel_scenario.dart';
 import '../nutrition/meal.dart';
 import 'indoor_route.dart';
+import 'race_pacing.dart';
 import 'ride_goal.dart';
 import 'trainer_workout.dart';
 import 'virtual_shifting.dart';
@@ -32,6 +33,15 @@ abstract final class RideFuel {
     final average = averageWatts(workout);
     if (peak >= ftp * 1.05) return FuelIntensity.threshold;
     if (peak >= ftp * 0.85 || average >= ftp * 0.76) return FuelIntensity.tempo;
+    return FuelIntensity.easy;
+  }
+
+  /// Intensität aus einem Rennplan: gleichmäßig ab 90 % der FTP (NP) wie Schwelle, ab 76 % wie Tempo, sonst locker.
+  static FuelIntensity pacingIntensity(PacingPlan plan) {
+    if (plan.ftp <= 0) return FuelIntensity.easy;
+    final share = plan.normalizedWatts / plan.ftp;
+    if (share >= 0.9) return FuelIntensity.threshold;
+    if (share >= 0.76) return FuelIntensity.tempo;
     return FuelIntensity.easy;
   }
 

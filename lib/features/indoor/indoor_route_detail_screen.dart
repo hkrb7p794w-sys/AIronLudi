@@ -16,6 +16,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_fuel_views.dart';
+import 'indoor_pacing_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_record_views.dart';
 import 'indoor_route_part_views.dart';
@@ -23,14 +24,17 @@ import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
 /// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
-/// Workout (im ERG oder in der Simulation), der Verpflegungsplan, ob gegen die Bestzeit gefahren wird (Ghost) und ob
-/// daraus ein Squad mit Freunden werden soll („Mit Freunden fahren“).
+/// Workout (im ERG oder in der Simulation) oder ein Rennplan (Plan-Watt als Ziel oder im ERG), der Verpflegungsplan,
+/// ob gegen die Bestzeit gefahren wird (Ghost) und ob daraus ein Squad mit Freunden werden soll („Mit Freunden
+/// fahren“).
 typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
   RideLimit limit,
   TrainerWorkout? workout,
   bool erg,
+  PacingPlan? pacing,
+  bool pacingErg,
   FuelPlan? fuel,
   bool ghost,
   bool squad,
@@ -66,6 +70,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   /// Eigenes Workout auf der Strecke (`null` = ohne) und ob der Trainer dessen Watt hält (ERG).
   String? _workoutId;
   bool _erg = true;
+
+  /// Rennplan (nur ohne Workout): Zielintensität (`null` = Vorschlag nach der Länge) und ob der Trainer die Plan-Watt
+  /// hält; der Plan der Vorschau ist zwischengespeichert, weil er auf langen Strecken etwas Zeit kostet.
+  bool _pacing = false;
+  double? _pacingIntensity;
+  bool _pacingErg = false;
+  ({IndoorRoute route, RideGoal goal, double intensity, RideWind wind, PacingPlan plan})? _pacingCache;
+
+  /// Wind aus der Vorhersage, sobald sie da ist (für den Rennplan).
+  RideWind? _weatherWind;
 
   /// Verpflegung planen (Fuel Planner) und gewählte Intensität (`null` = aus dem Workout).
   late bool _fuel = _settings.boolValue(SettingsKeys.trainerFuel);
@@ -157,8 +171,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     }
     final plan = _goal.plan(route);
     final workout = _workout();
+    final pacing = workout == null && _pacing ? _pacingPlan(route, wind) : null;
     final fuel = _fuel
-        ? rideFuelPlan(ref, route: plan.route, limit: plan.limit, workout: workout, intensity: _fuelIntensity)
+        ? rideFuelPlan(
+            ref,
+            route: plan.route,
+            limit: plan.limit,
+            workout: workout,
+            pacing: pacing,
+            intensity: _fuelIntensity,
+          )
         : null;
     if (mounted) {
       Navigator.of(context).pop<RouteRide>((
@@ -167,11 +189,44 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         limit: plan.limit,
         workout: workout,
         erg: _erg,
+        pacing: pacing,
+        pacingErg: _pacingErg,
         fuel: fuel,
         ghost: _ghost,
         squad: squad,
       ));
     }
+  }
+
+  /// Wind für die Vorschau des Rennplans: von Hand, aus der Vorhersage (sobald da) oder ohne.
+  RideWind _previewWind() => switch (_wind.mode) {
+    WindMode.off => RideWind.calm,
+    WindMode.manual => _wind.manual,
+    WindMode.weather => _weatherWind ?? RideWind.calm,
+  };
+
+  /// Rennplan für die Strecke mit dem gewählten Ziel, der Intensität und [wind].
+  PacingPlan _pacingPlan(IndoorRoute route, RideWind wind) {
+    final part = _goal.plan(route);
+    final intensity = _pacingIntensity ?? RacePacing.suggestedIntensity(part.limit.meters ?? part.route.length);
+    final cached = _pacingCache;
+    if (cached != null &&
+        identical(cached.route, route) &&
+        cached.goal == _goal &&
+        cached.intensity == intensity &&
+        cached.wind == wind) {
+      return cached.plan;
+    }
+    final plan = RacePacing.plan(
+      route: part.route,
+      limit: part.limit,
+      ftp: ref.read(indoorFtpProvider) ?? IndoorRoutePacingSection.fallbackFtp,
+      intensity: intensity,
+      setup: ref.read(indoorSetupProvider),
+      wind: wind,
+    );
+    _pacingCache = (route: route, goal: _goal, intensity: intensity, wind: wind, plan: plan);
+    return plan;
   }
 
   /// Gewähltes eigenes Workout für den Trainer (mit FTP und Pulszonen); `null` ohne.
@@ -218,7 +273,15 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     final plan = _goal.plan(route);
     ref.watch(customWorkoutsProvider);
     ref.watch(fuelStoreProvider);
-    return rideFuelPlan(ref, route: plan.route, limit: plan.limit, workout: _workout(), intensity: _fuelIntensity);
+    final workout = _workout();
+    return rideFuelPlan(
+      ref,
+      route: plan.route,
+      limit: plan.limit,
+      workout: workout,
+      pacing: workout == null && _pacing ? _pacingPlan(route, _previewWind()) : null,
+      intensity: _fuelIntensity,
+    );
   }
 
   @override
@@ -247,7 +310,14 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
           }
           final route = snapshot.data;
           if (route == null) return const Center(child: CircularProgressIndicator());
-          if (_wind.mode == WindMode.weather) _weather ??= _forecast(route);
+          if (_wind.mode == WindMode.weather && _weather == null) {
+            _weather = _forecast(route);
+            unawaited(
+              _weather!.then((wind) {
+                if (mounted) setState(() => _weatherWind = wind);
+              }, onError: (Object _) {}),
+            );
+          }
           const page = EdgeInsets.symmetric(horizontal: LiquidSpacing.page);
           return ListView(
             padding: const EdgeInsets.only(top: LiquidSpacing.s, bottom: 32),
@@ -281,6 +351,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 onWorkout: (id) => setState(() => _workoutId = id),
                 onErg: (erg) => setState(() => _erg = erg),
               ),
+              if (_workoutId == null)
+                IndoorRoutePacingSection(
+                  enabled: _pacing,
+                  plan: _pacing ? _pacingPlan(route, _previewWind()) : null,
+                  erg: _pacingErg,
+                  canHoldPower: ref.watch(trainerDevicesProvider.select((devices) => devices.canHoldPower)),
+                  onEnabled: (value) => setState(() => _pacing = value),
+                  onIntensity: (value) => setState(() => _pacingIntensity = value),
+                  onErg: (value) => setState(() => _pacingErg = value),
+                ),
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)
                 IndoorRouteGoalSection(route: route, goal: _goal, onGoal: (goal) => setState(() => _goal = goal)),

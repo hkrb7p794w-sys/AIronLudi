@@ -79,6 +79,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
       wind: options?.wind ?? RideWind.calm,
       workout: options?.workout,
       routeErg: options?.erg ?? false,
+      pacing: options?.pacing,
+      pacingErg: options?.pacingErg ?? false,
       fuel: options?.fuel,
       ghost: options?.ghost ?? true,
     );

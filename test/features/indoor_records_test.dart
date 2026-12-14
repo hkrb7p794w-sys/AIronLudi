@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -140,6 +141,10 @@ void main() {
     expect(find.text('BESTZEITEN'), findsOneWidget);
     expect(find.byKey(const ValueKey('quads:ghost')), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
@@ -173,6 +178,10 @@ void main() {
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('quads:ghost'))).value, isTrue);
     await _guidelines(tester);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.ghost?.seconds, firstSeconds);

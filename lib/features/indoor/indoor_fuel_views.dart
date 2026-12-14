@@ -16,24 +16,28 @@ import '../fuel/fuel_plan_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 
-/// Verpflegungsplan zur Fahrt (Fuel Planner): Dauer aus Grenze, Workout oder Strecke, Intensität aus dem Workout
-/// (oder gewählt), Rad drinnen, Profil und Produkte des Benutzers. `null` unter [RideFuel.minMinutes].
+/// Verpflegungsplan zur Fahrt (Fuel Planner): Dauer aus dem Rennplan, sonst aus Grenze, Workout oder Strecke;
+/// Intensität aus dem Rennplan oder Workout (oder gewählt), Rad drinnen, Profil und Produkte des Benutzers. `null`
+/// unter [RideFuel.minMinutes].
 FuelPlan? rideFuelPlan(
   WidgetRef ref, {
   required IndoorRoute route,
   required RideLimit limit,
   TrainerWorkout? workout,
+  PacingPlan? pacing,
   FuelIntensity? intensity,
   DateTime? now,
 }) {
   final ftp = ref.read(indoorFtpProvider) ?? 200;
-  final minutes = RideFuel.estimateMinutes(
-    route: route,
-    limit: limit,
-    ftp: ftp,
-    setup: ref.read(indoorSetupProvider),
-    workout: workout,
-  );
+  final minutes = pacing != null && !pacing.repeats
+      ? (pacing.seconds / 60).ceil()
+      : RideFuel.estimateMinutes(
+          route: route,
+          limit: limit,
+          ftp: ftp,
+          setup: ref.read(indoorSetupProvider),
+          workout: workout,
+        );
   if (minutes < RideFuel.minMinutes) return null;
   final store = ref.read(fuelStoreProvider);
   final body = ref.read(fuelBodyProvider);
@@ -41,7 +45,7 @@ FuelPlan? rideFuelPlan(
   final scenario = RideFuel.scenario(
     title: route.title,
     minutes: minutes,
-    intensity: intensity ?? RideFuel.intensity(workout, ftp: ftp),
+    intensity: intensity ?? (pacing != null ? RideFuel.pacingIntensity(pacing) : RideFuel.intensity(workout, ftp: ftp)),
     weightKilograms: body.weight,
     start: start,
     profile: store.profile,

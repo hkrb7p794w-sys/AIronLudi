@@ -3594,3 +3594,24 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Grenze für den KI-Plan:** Mit 372 Übungen reicht die Grenze von 400 Bibliothekszeilen nicht mehr für eigene
   Übungen; der Worker nimmt jetzt bis zu 600 an (`MAX_LIBRARY_LINES`). Die Bibliothekszeilen machen rund 34 KB aus,
   weit unter der Größengrenze des Workers.
+
+## 2026-12-14 – AIronQuads: Rennplan
+
+- **Anlass:** Auftrag vom 14.12.2026 (Punkt 1 der Vorschläge): für ein Rennen aus dem Katalog eine Zielintensität
+  vorgeben, daraus Watt je Abschnitt, Radzeit und Verpflegung.
+- **Normalisierte Leistung als Ziel:** Gleiche NP heißt ungefähr gleiche Anstrengung; der Plan sucht die Grundleistung,
+  bei der die NP der ganzen Fahrt der gewählten Intensität entspricht. So bleibt die Vorgabe vergleichbar mit den
+  üblichen Richtwerten (Langdistanz etwa 68–78 % FTP, Mitteldistanz 75–85 %) und mit dem TSS.
+- **Faktoren statt Optimierung:** Am Berg mehr und bergab weniger macht schneller, aber nicht beliebig: Über etwa 15 %
+  mehr am Anstieg zahlt man in einer Langdistanz mit dem Laufen. Deshalb feste, nachvollziehbare Faktoren (bis +15 %
+  bergauf, ab −6 % nur 30 %) statt einer Optimierung, die in steilen Abschnitten weit über die Schwelle ginge. Die
+  Faktoren sind Regeln in `coach_core` und getestet; die KI ist nicht beteiligt.
+- **TSS statt „Belastung“:** In der Vorschau steht TSS, weil „Belastung“ in der App die Skala 0–21 meint.
+- **Ziel ohne ERG als Standard:** Draußen im Rennen hält auch niemand die Watt fest; im SIM-Modus spürt man die
+  Steigung. Wer stur nach Plan fahren will, schaltet „Trainer hält die Plan-Watt“ ein (nur, wenn der Trainer Watt
+  vorgeben kann).
+- **Verpflegung:** Gleichmäßige Fahrt nach NP: ab 90 % FTP wie Schwelle, ab 76 % wie Tempo, sonst locker (bei Workouts
+  zählen Spitzen über 105 % als Schwelle, das gibt es im Rennplan nicht).
+- **Rundkurs ohne Grenze:** Der Plan gilt für eine Runde und wiederholt sich; vor oder hinter dem Plan zählt über alle
+  Runden.
+

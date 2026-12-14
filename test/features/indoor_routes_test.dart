@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -158,6 +159,10 @@ void main() {
     expect(container.read(settingsStoreProvider).intValue(SettingsKeys.trainerSmoothing), 0);
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(find.text('Hausrunde'), findsOneWidget, reason: 'Titel der Fahrt');
@@ -399,6 +404,9 @@ void main() {
     // Die Anstiege stehen jetzt über dem Knopf.
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
     await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.route!.title, startsWith('Wand (km 0,'));
@@ -448,6 +456,10 @@ void main() {
     await _guidelines(tester);
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     final ride = container.read(indoorRideProvider);
@@ -489,6 +501,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const ValueKey('quads:ziel-text'))).data, 'km 1,0–3,0 · 2,0 km');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();
     expect(ride.route!.title, 'Lang (km 1,0–3,0)');
@@ -568,6 +584,9 @@ void main() {
 
     final link = transport.links['T1']!;
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+    await tester.pumpAndSettle();
+    // Mitte des Bildschirms: unten liegt die Reiterleiste, und Abschnitte darüber verschieben den Knopf.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
     await tester.pumpAndSettle();

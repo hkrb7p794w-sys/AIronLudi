@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
@@ -84,6 +85,10 @@ class IndoorRideController extends ChangeNotifier {
   RideLimit _limit = _open;
   bool _goalReached = false;
   bool _routeErg = true;
+
+  /// Rennplan auf der Strecke (ohne Workout) und ob der Trainer dessen Watt hält.
+  PacingPlan? _pacing;
+  bool _pacingErg = false;
 
   /// Verschiebung der Watt durch die Pulszone des laufenden Abschnitts ([HeartRateErg]).
   int _pulseOffset = 0;
@@ -220,7 +225,28 @@ class IndoorRideController extends ChangeNotifier {
   bool get isErg =>
       _kind == RideKind.workout ||
       _kind == RideKind.rampTest ||
-      (_kind == RideKind.route && _workout != null && _routeErg);
+      (_kind == RideKind.route && _workout != null && _routeErg) ||
+      (_kind == RideKind.route && _pacing != null && _pacingErg);
+
+  /// Rennplan der Fahrt (nur auf einer Strecke ohne Workout).
+  PacingPlan? get pacing => _pacing;
+
+  /// Plan-Watt an der aktuellen Stelle (ohne Verschiebung).
+  int? get pacingWatts => _pacing?.wattsAt(_distance);
+
+  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan oder vor dem ersten Meter.
+  int? get pacingAhead {
+    final pacing = _pacing;
+    if (pacing == null || _distance <= 0) return null;
+    return (pacing.secondsAt(_distance) - _elapsed).round();
+  }
+
+  /// Mittlere Leistung der letzten [seconds] Sekunden (ohne Pausen); `null` ohne Messwerte.
+  int? recentPower({int seconds = 30}) {
+    final recent = [for (final sample in _samples.skip(math.max(0, _samples.length - seconds))) ?sample.power];
+    if (recent.isEmpty) return null;
+    return (recent.reduce((a, b) => a + b) / recent.length).round();
+  }
 
   /// Schaltung, mit der gefahren wird; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App –
   /// auch, wenn die Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]). „Im Trainer“
@@ -260,7 +286,7 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Zielleistung im ERG-Modus (mit Verschiebung durch den Controller).
   int? get targetWatts {
-    final watts = position?.targetWatts;
+    final watts = position?.targetWatts ?? (_pacingErg ? pacingWatts : null);
     if (watts == null) return null;
     return (watts + _ergOffset + _pulseOffset).clamp(0, 2000);
   }
@@ -272,6 +298,8 @@ class IndoorRideController extends ChangeNotifier {
     RideWind wind = RideWind.calm,
     RideLimit limit = _open,
     bool routeErg = true,
+    PacingPlan? pacing,
+    bool pacingErg = false,
     FuelPlan? fuel,
     bool ghost = true,
   }) {
@@ -286,6 +314,8 @@ class IndoorRideController extends ChangeNotifier {
     _goalReached = false;
     // Ohne ERG am Trainer bleibt nur die Simulation.
     _routeErg = routeErg && devices.canHoldPower;
+    _pacing = _kind == RideKind.route && _workout == null ? pacing : null;
+    _pacingErg = _pacing != null && pacingErg && devices.canHoldPower;
     _pulseOffset = 0;
     _pulseSegment = null;
     _ghost = ghost && _route != null ? records?.call().best[RideRecords.keyOf(_route!, _limit)] : null;
@@ -443,6 +473,8 @@ class IndoorRideController extends ChangeNotifier {
     _autoPaused = false;
     _workout = null;
     _route = null;
+    _pacing = null;
+    _pacingErg = false;
     _limit = _open;
     _goalReached = false;
     _pulseOffset = 0;
