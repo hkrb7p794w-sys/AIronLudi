@@ -23,7 +23,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `docs/migrationsplan.md` | Audit und Checkliste – bei jeder PR den Stand (Abschnitt 8) nachführen |
 | `docs/decisions.md` | Begründete Abweichungen und Entscheidungen (ein Abschnitt `## JJJJ-MM-TT – Titel` je Entscheidung) |
 | `docs/FUEL_PLANNER_SCIENCE.md` | Wissenschaftliche Grundlage und Regeln des Fuel Planners (`coach_core/src/fuel`) – Zahlen nur dort und in den Tests ändern |
-| `docs/aironquads-konzept.md` | AIronQuads (bis 13.12.2026 „Rolle“, am 13./14.12. „AIronQuads“), Zwift-Funktionen ohne Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
+| `docs/aironquads-konzept.md` | AIronQuads (bis 13.12.2026 „Rolle“, am 13./14.12. „AIronSquads“), Zwift-Funktionen ohne Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
 | `docs/roast/` | UI-Prüfung vom 24.11.2026: `design-konzept.md` (Designregeln, Glossar), `umsetzungsplan.md`, Screenshots |
 | `docs/einrichtung.md`, `docs/anleitung.md` | Einrichtung für die Betreiberin bzw. den Betreiber; Installationsanleitungen |
 
