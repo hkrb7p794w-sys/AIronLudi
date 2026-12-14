@@ -452,4 +452,64 @@ void main() {
     expect(container.read(squadProvider).squad, isNull);
     semantics.dispose();
   });
+
+  testWidgets('Squad-Link während einer Fahrt (14.12.2026): die laufende Fahrt bleibt, kein Start im Squad', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    final route = IndoorRoute.fromPoints([
+      for (var i = 0; i < 20; i++) GeoPoint(50 + i * 0.001, 8, elevation: 100),
+    ], title: 'Mias Runde');
+    final encoded = SquadRoute.encode(route);
+    worker
+      ..lenaHost = false
+      ..title = 'Mias Runde'
+      ..members.clear()
+      ..members['mia'] = 'joined'
+      ..startAt = now
+      ..route = {
+        'polyline': encoded.polyline,
+        'elevations': encoded.elevations,
+        'length': route.length.round(),
+        'limit': <String, Object?>{},
+      };
+
+    // Freie Fahrt läuft schon.
+    await tester.tap(find.byKey(const ValueKey('quads:frei')));
+    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      await second(tester, watts: 180);
+    }
+    final ride = container.read(indoorRideProvider);
+    expect(ride.kind, RideKind.free);
+
+    container
+        .read(incomingLinkProvider.notifier)
+        .open(Uri.parse('coach://squad?worker=${Uri.encodeComponent(_worker)}&code=abc234'));
+    await tester.pumpAndSettle();
+    final join = find.byKey(const ValueKey('quads:squad-mitfahren'));
+    await tester.scrollUntilVisible(join, 200);
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    // Der Squad fährt schon: ohne laufende Fahrt ginge es jetzt von selbst los.
+    await second(tester, watts: 180);
+    await tester.pumpAndSettle();
+    expect(find.byType(SquadLobbyScreen), findsOneWidget);
+    expect(ride.kind, RideKind.free, reason: 'nicht durch die Strecke des Squads ersetzt');
+    expect(ride.phase, RidePhase.riding);
+    final hint = find.byKey(const ValueKey('quads:squad-hinweis'));
+    await tester.scrollUntilVisible(hint, 200);
+    expect(tester.widget<Text>(hint).data, 'Du fährst gerade. Beende die Fahrt, dann fährst du hier mit.');
+    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('quads:squad-losfahren'))).onPressed, isNull);
+    await _guidelines(tester);
+
+    // Auch nach dem Beenden nicht von selbst: Die Auswertung bliebe sonst ungesehen.
+    ride.finish();
+    await second(tester);
+    await tester.pumpAndSettle();
+    expect(ride.phase, RidePhase.finished);
+    expect(find.byType(SquadLobbyScreen), findsOneWidget);
+    semantics.dispose();
+  });
 }

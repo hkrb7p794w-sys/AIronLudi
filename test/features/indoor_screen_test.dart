@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/health/health_writer.dart';
@@ -197,6 +198,100 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quads:fertig')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('quads:frei')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Automatische Pause und Schaltung (14.12.2026): Zeit ab dem ersten Tritt, Halt im Stand, „Im Trainer“ '
+      'ohne Schaltung rechnet, zurück zu „Automatisch“', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester, pairController: false);
+    final store = container.read(settingsStoreProvider);
+    // Mitte des Bildschirms: oben die Leiste, unten die Reiter.
+    Future<void> centered(Finder finder) async {
+      unawaited(Scrollable.ensureVisible(tester.element(finder), alignment: 0.5));
+      await tester.pumpAndSettle();
+    }
+
+    final toggle = find.byKey(const ValueKey('quads:autopause'));
+    await centered(toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue, reason: 'ohne Wahl an');
+
+    await centered(find.byKey(const ValueKey('quads:frei')));
+    await tester.tap(find.byKey(const ValueKey('quads:frei')));
+    await tester.pump();
+    final ride = container.read(indoorRideProvider);
+    final trainer = transport.links['T1']!;
+    expect(ride.autoPaused, isTrue);
+    expect(find.text('Tritt an, dann läuft die Zeit.'), findsOneWidget);
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0), reason: 'leicht antreten');
+    await _guidelines(tester);
+    await tester.pump(const Duration(seconds: 4));
+    expect(ride.elapsed, 0);
+
+    for (var index = 0; index < 20; index++) {
+      await second(tester);
+    }
+    expect(ride.autoPaused, isFalse);
+    expect(ride.elapsed, 20);
+
+    // Aufhören zu treten: Das Rad rollt aus und hält dann an.
+    var coasted = 0;
+    while (!ride.autoPaused && coasted < 300) {
+      await second(tester, watts: 0, cadence: 0);
+      coasted += 1;
+    }
+    expect(ride.autoPaused, isTrue);
+    expect(coasted, greaterThan(AutoPause.seconds), reason: 'erst rollt es noch');
+    final paused = ride.elapsed;
+    final meters = ride.distanceMeters;
+    await tester.pump(const Duration(seconds: 10));
+    expect(ride.elapsed, paused);
+    expect(ride.distanceMeters, meters);
+    expect(find.text('Pause – tritt an, dann geht es weiter.'), findsOneWidget);
+    await second(tester);
+    expect(ride.autoPaused, isFalse);
+    expect(ride.elapsed, paused + 1);
+
+    // „Im Trainer“ gewählt, aber der Trainer hat keine Zwift-Schaltung: Die App rechnet die Watt, sonst wirkte der Gang
+    // nicht.
+    await tester.scrollUntilVisible(find.text('Schaltung'), 200);
+    await tester.tap(find.text('Schaltung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:schaltung:trainer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Im Trainer – die Schaltung antwortet nicht, die App rechnet'), findsOneWidget);
+    expect(store.json(SettingsKeys.trainerShifting), 'trainer');
+    trainer.writes.clear();
+    await tester.tap(find.byKey(const ValueKey('quads:hoch')));
+    await tester.pump();
+    expect(trainer.written(Ftms.controlPoint).last.first, 0x05, reason: 'ERG mit berechneten Watt');
+
+    await tester.tap(find.text('Schaltung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:schaltung:auto')));
+    await tester.pumpAndSettle();
+    expect(find.text('Berechnet (automatisch)'), findsOneWidget);
+    expect(store.contains(SettingsKeys.trainerShifting), isFalse);
+
+    ride.finish();
+    await tester.pumpAndSettle();
+    ride.reset();
+    await tester.pumpAndSettle();
+
+    // Ausgeschaltet: Die Zeit läuft sofort, gemerkt für die nächste Fahrt.
+    await centered(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(store.boolValue(SettingsKeys.trainerAutoPause), isFalse);
+    expect(store.contains(SettingsKeys.trainerAutoPause), isTrue);
+    await centered(find.byKey(const ValueKey('quads:frei')));
+    await tester.tap(find.byKey(const ValueKey('quads:frei')));
+    await tester.pump();
+    expect(ride.autoPaused, isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    expect(ride.elapsed, 3);
+    ride.finish();
+    await tester.pumpAndSettle();
     semantics.dispose();
   });
 

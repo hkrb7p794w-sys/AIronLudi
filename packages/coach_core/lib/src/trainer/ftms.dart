@@ -172,6 +172,17 @@ enum FtmsResult {
   final int code;
 }
 
+/// Meldungen über „Fitness Machine Status“ (erstes Byte), soweit die App sie braucht.
+abstract final class FtmsStatus {
+  static const reset = 0x01;
+  static const controlPermissionLost = 0xff;
+
+  /// Der Trainer nimmt keine Befehle mehr an, bis die App die Steuerung erneut anfordert: nach einem Reset oder wenn
+  /// eine andere App sie übernommen hat.
+  static bool needsControl(List<int> bytes) =>
+      bytes.isNotEmpty && (bytes[0] == reset || bytes[0] == controlPermissionLost);
+}
+
 /// Antwort des Trainers auf einen Befehl (`0x80`, Befehl, Ergebnis).
 final class FtmsResponse {
   const FtmsResponse(this.opCode, this.result);

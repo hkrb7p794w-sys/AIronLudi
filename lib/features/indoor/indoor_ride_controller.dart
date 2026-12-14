@@ -41,6 +41,8 @@ class IndoorRideController extends ChangeNotifier {
     this.onMaxGradeChanged,
     this.records,
     this.onRecords,
+    this._autoPause = false,
+    this.onAutoPauseChanged,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
   }) : _chosenShifting = shifting,
@@ -64,6 +66,7 @@ class IndoorRideController extends ChangeNotifier {
   /// Bestzeiten des Benutzers (für Ghost und neue Bestwerte) und wohin sie nach der Fahrt gehen.
   final RideRecords Function()? records;
   final void Function(RideRecords records)? onRecords;
+  final void Function(bool on)? onAutoPauseChanged;
   final Duration tick;
   final DateTime Function() _clock;
 
@@ -109,6 +112,9 @@ class IndoorRideController extends ChangeNotifier {
   int? _rampFtp;
   RideSummary? _summary;
   RideRecording? _recording;
+  bool _autoPause;
+  bool _autoPaused = false;
+  int _idleSeconds = 0;
 
   /// Beginn des laufenden Abschnitts ohne Pause und Index seines ersten Messwerts: jeder Messwert bekommt die Uhrzeit
   /// am Ende seiner Sekunde (gleichmäßig, auch wenn der Takt etwas schwankt).
@@ -188,6 +194,12 @@ class IndoorRideController extends ChangeNotifier {
   /// Steigungsgefühl in Prozent (nur auf Strecken).
   int get gradeFeel => _gradeFeel;
   RidePhase get phase => _phase;
+
+  /// Automatische Pause eingeschaltet ([AutoPause]).
+  bool get autoPause => _autoPause;
+
+  /// Die Fahrt wartet auf den nächsten Tritt (automatische Pause; die Phase bleibt „fährt“).
+  bool get autoPaused => _autoPaused;
   int get gear => _gear;
   double get gradePercent => _gradePercent;
   int get ergOffset => _ergOffset;
@@ -210,12 +222,22 @@ class IndoorRideController extends ChangeNotifier {
       _kind == RideKind.rampTest ||
       (_kind == RideKind.route && _workout != null && _routeErg);
 
-  /// Gewählte Schaltung; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App – auch, wenn die
-  /// Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]).
-  ShiftingMode get shifting =>
-      _chosenShifting ??
-      (devices.hasVirtualGears && !routeBeyondTrainer ? ShiftingMode.trainer : ShiftingMode.simulated);
+  /// Schaltung, mit der gefahren wird; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App –
+  /// auch, wenn die Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]). „Im Trainer“
+  /// ohne antwortende Zwift-Schaltung rechnet ebenfalls die App ([shiftingUnavailable]): sonst bliebe der Gang ohne
+  /// Wirkung.
+  ShiftingMode get shifting => switch (_chosenShifting) {
+    ShiftingMode.trainer when !devices.hasVirtualGears => ShiftingMode.simulated,
+    final chosen? => chosen,
+    null => devices.hasVirtualGears && !routeBeyondTrainer ? ShiftingMode.trainer : ShiftingMode.simulated,
+  };
+
+  /// Gewählte Schaltung; `null` = automatisch.
+  ShiftingMode? get chosenShifting => _chosenShifting;
   bool get shiftingChosen => _chosenShifting != null;
+
+  /// „Im Trainer“ gewählt, aber die Zwift-Schaltung des Trainers antwortet (noch) nicht.
+  bool get shiftingUnavailable => _chosenShifting == ShiftingMode.trainer && !devices.hasVirtualGears;
 
   /// Steigung in Prozent, die der Trainer im SIM-Modus schafft; `null` = keine Grenze bekannt.
   int? get maxGrade => _maxGrade;
@@ -286,19 +308,21 @@ class IndoorRideController extends ChangeNotifier {
     _recording = null;
     _beginStretch();
     _lastCommand = null;
+    _sinceCommand = 0;
     _timer?.cancel();
     _timer = Timer.periodic(tick, (_) => _onTick());
-    _send(force: true);
+    // Mit automatischer Pause läuft die Zeit erst mit dem ersten Tritt; bis dahin tritt es sich leicht an.
+    _waitForPedaling();
     notifyListeners();
   }
 
   void pause() {
     if (_phase != RidePhase.riding) return;
     _phase = RidePhase.paused;
+    _autoPaused = false;
     _timer?.cancel();
     // Ohne Ziel tritt es sich leicht, bis es weitergeht.
-    unawaited(devices.apply(const SetSimulation(0)));
-    _lastCommand = const SetSimulation(0);
+    _lightResistance();
     notifyListeners();
   }
 
@@ -307,8 +331,46 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.riding;
     _beginStretch();
     _timer = Timer.periodic(tick, (_) => _onTick());
-    _send(force: true);
+    _waitForPedaling();
     notifyListeners();
+  }
+
+  /// Automatische Pause ein- oder ausschalten; aus geht es sofort weiter.
+  void setAutoPause(bool on) {
+    if (on == _autoPause) return;
+    _autoPause = on;
+    onAutoPauseChanged?.call(on);
+    _idleSeconds = 0;
+    if (!on && _autoPaused) _continueAfterPause();
+    notifyListeners();
+  }
+
+  bool get _autoPauses => _autoPause && _kind != RideKind.rampTest;
+
+  /// Fährt und wartet nicht auf den nächsten Tritt: Befehle gehen an den Trainer.
+  bool get _active => _phase == RidePhase.riding && !_autoPaused;
+
+  /// Nach Start oder „Weiter“: mit automatischer Pause bis zum ersten Tritt warten, sonst gleich den Widerstand setzen.
+  void _waitForPedaling() {
+    _idleSeconds = 0;
+    _autoPaused = _autoPauses;
+    if (_autoPaused) {
+      _lightResistance();
+    } else {
+      _send(force: true);
+    }
+  }
+
+  void _continueAfterPause() {
+    _autoPaused = false;
+    _idleSeconds = 0;
+    _beginStretch();
+    _send(force: true);
+  }
+
+  void _lightResistance() {
+    unawaited(devices.apply(const SetSimulation(0)));
+    _lastCommand = const SetSimulation(0);
   }
 
   /// Neuer Abschnitt nach Start oder Pause; nie vor dem letzten Messwert.
@@ -325,6 +387,7 @@ class IndoorRideController extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _phase = RidePhase.finished;
+    _autoPaused = false;
     _summary = RideSummary.of(_samples);
     _recording = RideRecording(
       title: switch (_kind) {
@@ -377,6 +440,7 @@ class IndoorRideController extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _phase = RidePhase.ready;
+    _autoPaused = false;
     _workout = null;
     _route = null;
     _limit = _open;
@@ -395,22 +459,22 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Steigungsgefühl (50–150 %): Anstiege fühlen sich steiler oder flacher an.
   /// Steigungsgrenze des Trainers ändern (`null` = keine Grenze).
   void setMaxGrade(int? percent) {
     if (percent == _maxGrade) return;
     _maxGrade = percent;
     onMaxGradeChanged?.call(percent);
-    if (_phase == RidePhase.riding) _send(force: true);
+    if (_active) _send(force: true);
     notifyListeners();
   }
 
+  /// Steigungsgefühl (50–150 %): Anstiege fühlen sich steiler oder flacher an.
   void setGradeFeel(int percent) {
     final value = GradeFeel.clamp(percent);
     if (value == _gradeFeel) return;
     _gradeFeel = value;
     onGradeFeelChanged?.call(value);
-    if (_phase == RidePhase.riding && _route != null) _send(force: true);
+    if (_active && _route != null) _send(force: true);
     notifyListeners();
   }
 
@@ -423,7 +487,7 @@ class IndoorRideController extends ChangeNotifier {
       if (next == _gear) return;
       _gear = next;
     }
-    if (_phase == RidePhase.riding) _send(force: true);
+    if (_active) _send(force: true);
     notifyListeners();
   }
 
@@ -433,7 +497,7 @@ class IndoorRideController extends ChangeNotifier {
     final value = (percent.clamp(-5, 15) * 2).round() / 2;
     if (value == _gradePercent) return;
     _gradePercent = value;
-    if (_phase == RidePhase.riding) _send(force: true);
+    if (_active) _send(force: true);
     notifyListeners();
   }
 
@@ -442,7 +506,7 @@ class IndoorRideController extends ChangeNotifier {
     if (mode == _chosenShifting) return;
     _chosenShifting = mode;
     onShiftingChanged?.call(mode);
-    if (_phase == RidePhase.riding) _send(force: true);
+    if (_active) _send(force: true);
     notifyListeners();
   }
 
@@ -455,6 +519,29 @@ class IndoorRideController extends ChangeNotifier {
     final power = devices.power;
     final cadence = devices.cadence;
     final heartRate = heartRateMonitor() ?? devices.heartRate;
+    if (_autoPauses) {
+      if (_autoPaused) {
+        if (!AutoPause.pedaling(power: power, cadence: cadence)) return;
+        _continueAfterPause();
+      } else if (AutoPause.idle(
+        power: power,
+        cadence: cadence,
+        speed: _speed,
+        workoutClock: _kind == RideKind.workout,
+      )) {
+        _idleSeconds += 1;
+        if (_idleSeconds >= AutoPause.seconds) {
+          _autoPaused = true;
+          _idleSeconds = 0;
+          _speed = 0;
+          _lightResistance();
+          notifyListeners();
+          return;
+        }
+      } else {
+        _idleSeconds = 0;
+      }
+    }
     if (_route case final route?) _follow(route.at(_distance));
     // Auch im ERG bestimmt auf einer Strecke die Steigung das Tempo.
     final grade = isErg && _route == null ? 0.0 : _gradePercent / 100;

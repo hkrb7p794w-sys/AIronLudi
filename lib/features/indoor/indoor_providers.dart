@@ -142,6 +142,8 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     onMaxGradeChanged: (percent) => store.setInt(SettingsKeys.trainerMaxGrade, percent ?? 0),
     records: () => RideRecords.fromJson(store.json(SettingsKeys.trainerRecords)),
     onRecords: (records) => store.setJson(SettingsKeys.trainerRecords, records.toJson()),
+    autoPause: !store.contains(SettingsKeys.trainerAutoPause) || store.boolValue(SettingsKeys.trainerAutoPause),
+    onAutoPauseChanged: (on) => store.setBool(SettingsKeys.trainerAutoPause, on),
   );
 });
 

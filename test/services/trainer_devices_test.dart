@@ -196,6 +196,95 @@ void main() {
     rolle.dispose();
   });
 
+  test('Wiederverbinden (14.12.2026): versucht es weiter, solange AIronQuads offen ist, und stellt den Widerstand '
+      'gleich wieder her', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    rolle.acquire();
+    await rolle.apply(const SetSimulation(4));
+    transport.failConnects = 4;
+    transport.links['T1']!.drop();
+    await settle(15);
+    expect(rolle.trainerState, TrainerLinkState.reconnecting, reason: 'gibt nach den schnellen Versuchen nicht auf');
+    expect(rolle.problem, TrainerProblem.unreachable);
+    await settle(60);
+    expect(rolle.trainerState, TrainerLinkState.connected);
+    expect(rolle.problem, isNull);
+    expect(transport.connectedIds.length, 6);
+    expect(
+      transport.links['T1']!.written(Ftms.controlPoint).last,
+      Ftms.simulation(gradePercent: 4),
+      reason: 'ohne auf den nächsten Befehl der Fahrt zu warten',
+    );
+    rolle.dispose();
+  });
+
+  test('Schlafender Click: verbindet wieder, ohne den Trainer als unerreichbar zu melden', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    await rolle.pair(clickRight);
+    rolle.acquire();
+    transport.failConnects = 3;
+    transport.links['C1']!.drop();
+    await settle(15);
+    expect(rolle.controllers.single.state, TrainerLinkState.reconnecting);
+    expect(rolle.problem, isNull);
+    await settle(60);
+    expect(rolle.controllers.single.state, TrainerLinkState.connected);
+    expect(rolle.trainerState, TrainerLinkState.connected);
+    rolle.dispose();
+  });
+
+  test('Steuerung verloren: neu anfordern und den letzten Befehl wiederholen', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    await rolle.apply(const SetTargetPower(220));
+    final link = transport.links['T1']!..writes.clear();
+
+    link.emit(Ftms.status, [FtmsStatus.controlPermissionLost]);
+    await settle(1);
+    expect(link.written(Ftms.controlPoint), [Ftms.requestControl(), Ftms.startOrResume(), Ftms.targetPower(220)]);
+
+    link.writes.clear();
+    link.emit(Ftms.controlPoint, [0x80, 0x05, FtmsResult.controlNotPermitted.code]);
+    await settle(1);
+    expect(link.written(Ftms.controlPoint), isEmpty, reason: 'höchstens alle fünf Sekunden');
+
+    now = now.add(const Duration(seconds: 6));
+    link.emit(Ftms.controlPoint, [0x80, 0x05, FtmsResult.controlNotPermitted.code]);
+    await settle(1);
+    expect(link.written(Ftms.controlPoint), [Ftms.requestControl(), Ftms.startOrResume(), Ftms.targetPower(220)]);
+
+    link.writes.clear();
+    now = now.add(const Duration(seconds: 6));
+    link.emit(Ftms.controlPoint, [0x80, 0x00, FtmsResult.controlNotPermitted.code]);
+    await settle(1);
+    expect(
+      link.written(Ftms.controlPoint),
+      isEmpty,
+      reason: 'keine Schleife, wenn die Anforderung selbst abgelehnt wird',
+    );
+    rolle.dispose();
+  });
+
+  test('Zwift-Schaltung meldet sich später: Gang geht dann an die Schaltung', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    final link = transport.links['T1']!..writes.clear();
+    await rolle.apply(const SetTrainerGear(ratio: 3.03, gradePercent: 1));
+    expect(link.written(Ftms.controlPoint), [Ftms.simulation(gradePercent: 1)]);
+    expect(link.written(ZwiftProtocol.command), isEmpty);
+
+    link.emit(ZwiftProtocol.measurement, [0x03, 0x08, 0xc8, 0x01, 0x10, 0x5a]);
+    await settle(1);
+    expect(link.written(ZwiftProtocol.command), [
+      ZwiftProtocol.weights(riderKg: 75),
+      ZwiftProtocol.simulation(gradePercent: 1),
+      ZwiftProtocol.gearRatio(3.03),
+    ]);
+    rolle.dispose();
+  });
+
   test('Bluetooth aus und ohne Erlaubnis: Grund statt Verbindung', () async {
     transport.state = BleAvailability.poweredOff;
     final rolle = devices();

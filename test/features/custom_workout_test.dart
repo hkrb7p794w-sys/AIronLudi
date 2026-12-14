@@ -185,6 +185,25 @@ void main() {
     expect(find.text('jetzt 100 W'), findsOneWidget);
     expect(find.textContaining('Danach: Intervall 1/2 · 180 W · 11:00'), findsOneWidget);
     await _guidelines(tester);
+
+    // Automatische Pause (14.12.2026): drei Sekunden ohne Treten, dann steht die Uhr der Einheit, und der Trainer
+    // lässt los; mit dem nächsten Tritt geht es mit dem Ziel weiter.
+    final trainer = transport.links['T1']!;
+    for (var index = 0; index < AutoPause.seconds; index++) {
+      trainer.ride(watts: 0, cadence: 0);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(ride.autoPaused, isTrue);
+    final paused = ride.elapsed;
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+    await tester.pump(const Duration(seconds: 5));
+    expect(ride.elapsed, paused);
+    expect(find.text('Pause – tritt an, dann geht es weiter.'), findsOneWidget);
+    trainer.ride(watts: 100, cadence: 90);
+    await tester.pump(const Duration(seconds: 1));
+    expect(ride.autoPaused, isFalse);
+    expect(ride.elapsed, paused + 1);
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.targetPower(100));
     ride.finish();
     await tester.pumpAndSettle();
     semantics.dispose();
