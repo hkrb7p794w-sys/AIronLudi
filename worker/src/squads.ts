@@ -13,8 +13,13 @@
  * falsch gehende Uhren nichts verschieben. Squads verfallen nach `SQUAD_TTL_MS`; Puls, Gewicht und Position außerhalb
  * der Strecke werden nie übertragen.
  *
- * GET    /v1/squads                       – offene Squads, in denen du dabei oder eingeladen bist
- * POST   /v1/squads {title, route?, workout?, invite: [username]} – neuer Squad (höchstens 3 offene je Person)
+ * Events: Ein Squad mit `startsIn` hat eine feste Startzeit (bis `MAX_EVENT_LEAD_MS` voraus) und verfällt erst
+ * `SQUAD_TTL_MS` nach dem Start. Mit `public` steht er für alle mit Konto in der Liste (`events`, bis
+ * `EVENT_LISTED_AFTER_START_MS` nach dem Start); beitreten geht dann ohne Code. Gesperrte sehen ihn nicht.
+ *
+ * GET    /v1/squads                       – offene Squads, in denen du dabei oder eingeladen bist, und offene Events
+ * POST   /v1/squads {title, route?, workout?, invite: [username], startsIn?, public?} – neuer Squad (höchstens 3 offene
+ *                                           je Person) bzw. Event mit Start in `startsIn` Sekunden (höchstens 5 geplante)
  * GET    /v1/squads/<code>                – Squad mit Strecke und Mitgliedern
  * POST   /v1/squads/<code>/join           – beitreten (höchstens `MAX_MEMBERS`)
  * POST   /v1/squads/<code>/invite {invite: [username]} – Freunde einladen (wer dabei ist)
@@ -32,6 +37,13 @@ export const MAX_MEMBERS = 10;
 export const MAX_OPEN_SQUADS = 3;
 export const MAX_ROUTE = 200_000;
 export const MAX_INVITES = 10;
+/** Events: Start frühestens in einer Minute, höchstens 14 Tage voraus; höchstens 5 geplante je Person. */
+export const MIN_EVENT_LEAD_S = 60;
+export const MAX_EVENT_LEAD_MS = 14 * 24 * 3600 * 1000;
+export const MAX_PLANNED_SQUADS = 5;
+/** Offene Events stehen bis so lange nach dem Start in der Liste (wer später kommt, fährt hinterher). */
+export const EVENT_LISTED_AFTER_START_MS = 2 * 3600 * 1000;
+export const MAX_LISTED_EVENTS = 30;
 /** Höchstens so viele Abschnitte in einem Workout (ausgeschriebene Wiederholungen) und so lang insgesamt. */
 export const MAX_SEGMENTS = 500;
 export const MAX_WORKOUT_SECONDS = 12 * 3600;
@@ -47,8 +59,14 @@ export const SQUAD_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] = 
   (db, id) => db.prepare("DELETE FROM squad_members WHERE account_id = ?").bind(id),
   (db, id) =>
     db.prepare("DELETE FROM squad_members WHERE squad_id IN (SELECT id FROM squads WHERE host = ?)").bind(id),
+  (db, id) =>
+    db.prepare("DELETE FROM squad_events WHERE squad_id IN (SELECT id FROM squads WHERE host = ?)").bind(id),
   (db, id) => db.prepare("DELETE FROM squads WHERE host = ?").bind(id),
 ];
+
+/** Squad mit Event-Angaben: `public` ist `null` ohne feste Startzeit. */
+const SQUAD_SELECT =
+  "SELECT s.*, e.public AS public FROM squads s LEFT JOIN squad_events e ON e.squad_id = s.id";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -206,6 +224,7 @@ interface SquadRow {
   expires_at: number;
   start_at: number | null;
   ended: number;
+  public: number | null;
 }
 
 interface MemberRow {
@@ -218,7 +237,7 @@ interface MemberRow {
 }
 
 async function squadByCode(db: SqlDatabase, code: string, now: number): Promise<SquadRow | null> {
-  const row = await db.prepare("SELECT * FROM squads WHERE code = ?").bind(code).first<SquadRow>();
+  const row = await db.prepare(`${SQUAD_SELECT} WHERE s.code = ?`).bind(code).first<SquadRow>();
   if (!row || row.ended === 1 || row.expires_at <= now) return null;
   return row;
 }
@@ -281,6 +300,8 @@ async function squadView(db: SqlDatabase, me: Me, row: SquadRow, now: number, wi
     host: hostRow ? { username: hostRow.username, displayName: hostRow.display_name } : null,
     isHost: row.host === me.id,
     status: mine?.status ?? "none",
+    public: row.public === 1,
+    planned: row.public !== null,
     startsIn: startsIn(row, now),
     expiresIn: Math.round((row.expires_at - now) / 1000),
     length: route.length ?? 0,
@@ -364,7 +385,7 @@ export async function handleSquads(
   if (!rawCode && method === "GET") {
     const { results } = await db
       .prepare(
-        `SELECT s.* FROM squads s JOIN squad_members m ON m.squad_id = s.id
+        `${SQUAD_SELECT} JOIN squad_members m ON m.squad_id = s.id
          WHERE m.account_id = ? AND m.status IN ('joined', 'invited') AND s.ended = 0 AND s.expires_at > ?
          ORDER BY s.created_at DESC LIMIT 20`,
       )
@@ -372,7 +393,19 @@ export async function handleSquads(
       .all<SquadRow>();
     const squads = [];
     for (const row of results) squads.push(await squadView(db, me, row, now, false));
-    return json(200, { squads });
+    // Offene Events aller mit Konto, nach Startzeit; ohne die von Personen, die du gesperrt hast oder die dich.
+    const open = await db
+      .prepare(
+        `${SQUAD_SELECT} WHERE e.public = 1 AND s.ended = 0 AND s.expires_at > ?1 AND e.start_at > ?2
+         AND s.host NOT IN (SELECT blocked FROM blocks WHERE blocker = ?3)
+         AND s.host NOT IN (SELECT blocker FROM blocks WHERE blocked = ?3)
+         ORDER BY e.start_at LIMIT ${MAX_LISTED_EVENTS}`,
+      )
+      .bind(now, now - EVENT_LISTED_AFTER_START_MS, me.id)
+      .all<SquadRow>();
+    const events = [];
+    for (const row of open.results) events.push(await squadView(db, me, row, now, false));
+    return json(200, { squads, events });
   }
 
   if (!rawCode && method === "POST") {
@@ -389,19 +422,34 @@ export async function handleSquads(
         ? body.title.trim().replace(/\s+/g, " ").slice(0, 80)
         : ((workout?.title as string | undefined) ?? "Squad");
     const plan = { ...(route ?? { length: 0, loop: false, limit: {} }), ...(workout ? { workout } : {}) };
+    // Event: feste Startzeit (ganze Sekunden ab jetzt), auf Wunsch für alle sichtbar.
+    const lead =
+      body.startsIn === undefined ? null : integer(body.startsIn, MIN_EVENT_LEAD_S, MAX_EVENT_LEAD_MS / 1000);
+    if ((body.startsIn !== undefined && lead === null) || (body.public === true && lead === null))
+      return fail(400, "Der Start muss zwischen einer Minute und 14 Tagen voraus liegen.", "invalid_start");
+    const startAt = lead === null ? null : now + lead * 1000;
     // Abgelaufene Squads aufräumen (selten genug, dass es hier nichts kostet).
     await db.batch([
       db
         .prepare("DELETE FROM squad_members WHERE squad_id IN (SELECT id FROM squads WHERE expires_at <= ?)")
         .bind(now),
+      db
+        .prepare("DELETE FROM squad_events WHERE squad_id IN (SELECT id FROM squads WHERE expires_at <= ?)")
+        .bind(now),
       db.prepare("DELETE FROM squads WHERE expires_at <= ?").bind(now),
     ]);
+    // Sofortige Squads und geplante Events zählen getrennt.
     const open = await db
-      .prepare("SELECT COUNT(*) AS n FROM squads WHERE host = ? AND ended = 0 AND expires_at > ?")
+      .prepare(
+        `SELECT COUNT(*) AS n FROM squads WHERE host = ? AND ended = 0 AND expires_at > ?
+         AND id ${startAt === null ? "NOT IN" : "IN"} (SELECT squad_id FROM squad_events)`,
+      )
       .bind(me.id, now)
       .first<{ n: number }>();
-    if ((open?.n ?? 0) >= MAX_OPEN_SQUADS)
+    if (startAt === null && (open?.n ?? 0) >= MAX_OPEN_SQUADS)
       return fail(429, "Du hast schon drei offene Squads. Beende einen davon.", "too_many_squads");
+    if (startAt !== null && (open?.n ?? 0) >= MAX_PLANNED_SQUADS)
+      return fail(429, "Du hast schon fünf geplante Events. Sag eines davon ab.", "too_many_events");
     const id = [...crypto.getRandomValues(new Uint8Array(12))]
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -414,14 +462,21 @@ export async function handleSquads(
     await db.batch([
       db
         .prepare(
-          "INSERT INTO squads (id, code, host, title, route, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO squads (id, code, host, title, route, created_at, expires_at, start_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(id, code, me.id, title, JSON.stringify(plan), now, now + SQUAD_TTL_MS),
+        .bind(id, code, me.id, title, JSON.stringify(plan), now, (startAt ?? now) + SQUAD_TTL_MS, startAt),
       db
         .prepare(
           "INSERT INTO squad_members (squad_id, account_id, status, state, updated_at) VALUES (?, ?, 'joined', NULL, ?)",
         )
         .bind(id, me.id, now),
+      ...(startAt === null
+        ? []
+        : [
+            db
+              .prepare("INSERT INTO squad_events (squad_id, public, start_at) VALUES (?, ?, ?)")
+              .bind(id, body.public === true ? 1 : 0, startAt),
+          ]),
     ]);
     await inviteFriends(db, me, id, body.invite, now);
     const row = await squadByCode(db, code, now);

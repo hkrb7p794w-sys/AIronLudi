@@ -148,6 +148,13 @@ const SCHEMA = [
     PRIMARY KEY (squad_id, account_id)
   )`,
   "CREATE INDEX IF NOT EXISTS squad_members_account ON squad_members(account_id)",
+  // Geplante Squads mit fester Startzeit (Events); `public = 1`: für alle mit Konto in der Liste.
+  `CREATE TABLE IF NOT EXISTS squad_events (
+    squad_id TEXT PRIMARY KEY,
+    public INTEGER NOT NULL DEFAULT 0,
+    start_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS squad_events_start ON squad_events(start_at)",
   // Geteilte Strecken in AIronQuads (shared-routes.ts): für alle mit Konto sichtbar.
   `CREATE TABLE IF NOT EXISTS shared_routes (
     id TEXT PRIMARY KEY,

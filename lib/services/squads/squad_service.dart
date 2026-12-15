@@ -43,25 +43,54 @@ final class SquadService {
     auth: AIAuth.session,
   );
 
-  /// Offene Squads, in denen du dabei oder eingeladen bist.
-  Future<List<Squad>> list() async {
+  /// Offene Squads, in denen du dabei oder eingeladen bist, und offene Events aller mit Konto (ein Worker vor
+  /// Version 0.10.0 liefert keine Events).
+  Future<({List<Squad> squads, List<Squad> events})> list() async {
     final json = _object(await _send('v1/squads', method: 'GET'));
-    return listStrict(json['squads'], Squad.fromJson) ?? _unexpected();
+    final squads = listStrict(json['squads'], Squad.fromJson) ?? _unexpected();
+    final events = json['events'] == null
+        ? const <Squad>[]
+        : listStrict(json['events'], Squad.fromJson) ?? _unexpected();
+    return (squads: squads, events: events);
   }
 
-  /// Neuer Squad mit Strecke, Workout oder beidem.
+  /// Neuer Squad mit Strecke, Workout oder beidem; mit [startsIn] als Event mit fester Startzeit, auf Wunsch offen
+  /// für alle mit Konto.
   Future<Squad> create({
     IndoorRoute? route,
     RideLimit limit = (meters: null, seconds: null),
     SquadWorkout? workout,
     List<String> invite = const [],
-  }) async => _squad(
-    await _send(
-      'v1/squads',
-      method: 'POST',
-      body: Squad.createRequest(route: route, limit: limit, workout: workout, invite: invite),
-    ),
-  );
+    int? startsIn,
+    bool isPublic = false,
+  }) async {
+    final squad = _squad(
+      await _send(
+        'v1/squads',
+        method: 'POST',
+        body: Squad.createRequest(
+          route: route,
+          limit: limit,
+          workout: workout,
+          invite: invite,
+          startsIn: startsIn,
+          isPublic: isPublic,
+        ),
+      ),
+    );
+    if (startsIn == null || squad.isPlanned) return squad;
+    // Ein älterer Worker übergeht die Startzeit und macht einen sofortigen Squad daraus: wieder beenden.
+    try {
+      await end(squad.code);
+    } on AIClientError {
+      // Er verfällt sonst nach zehn Stunden von selbst.
+    }
+    throw const AIClientError.http(
+      501,
+      'Der Worker kennt Events noch nicht. Bitte den Worker aktualisieren (ab Version 0.10.0).',
+      code: 'events_unsupported',
+    );
+  }
 
   Future<Squad> open(String code) async => _squad(await _send('v1/squads/$code', method: 'GET'));
 

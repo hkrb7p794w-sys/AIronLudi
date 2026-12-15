@@ -55,7 +55,7 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
         header: 'Squads',
         children: [
           EmptyNotice(
-            text: 'Mit einem Konto fährst du mit Freunden auf derselben Strecke.',
+            text: 'Mit einem Konto fährst du mit Freunden auf derselben Strecke und bei offenen Events mit.',
             action: 'Anmelden',
             icon: Icons.groups_outlined,
             onAction: () => presentAccountAuth(context, AccountAuthMode.login),
@@ -69,24 +69,29 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
           'Einen Squad auf einer Strecke erstellst du in ihrer Vorschau mit „Mit Freunden fahren“. Im Workout fahren '
           'alle nach ihrer eigenen FTP.',
       children: [
+        // Offene Events stehen unter „Events“.
         for (final open in squad.openSquads)
-          ListTile(
-            key: ValueKey('quads:squad:${open.code}'),
-            leading: Icon(open.status == SquadStatus.invited ? Icons.mail_outline : Icons.groups_outlined),
-            title: Text(open.title),
-            subtitle: Text(
-              [
-                if (open.status == SquadStatus.invited)
-                  'Einladung von ${open.host?.displayName ?? 'Freunden'}'
-                else
-                  '${open.joined.length} dabei',
-                if (open.hasRoute) routeKilometers(open.length) else 'Workout',
-                if (open.startsIn case final seconds? when seconds <= 0) 'läuft',
-              ].join(' · '),
+          if (!open.isPublic)
+            ListTile(
+              key: ValueKey('quads:squad:${open.code}'),
+              leading: Icon(open.status == SquadStatus.invited ? Icons.mail_outline : Icons.groups_outlined),
+              title: Text(open.title),
+              subtitle: Text(
+                [
+                  if (open.status == SquadStatus.invited)
+                    'Einladung von ${open.host?.displayName ?? 'Freunden'}'
+                  else
+                    '${open.joined.length} dabei',
+                  if (open.hasRoute) routeKilometers(open.length) else 'Workout',
+                  if (open.startsIn case final seconds? when seconds <= 0)
+                    'läuft'
+                  else if (squad.startOf(open) case final start? when open.isPlanned)
+                    SquadEvent.startLabel(start, now: squad.now()),
+                ].join(' · '),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openSquadLobby(context, ref, code: open.code),
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openSquadLobby(context, ref, code: open.code),
-          ),
         ListTile(
           key: const ValueKey('quads:squad-workout'),
           leading: const Icon(Icons.fitness_center),
@@ -278,7 +283,7 @@ class SquadBoard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Squad · ${current.title}', style: AppText.headline(context)),
+            Text('${current.isPlanned ? 'Event' : 'Squad'} · ${current.title}', style: AppText.headline(context)),
             if (squad.error case final error?)
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),

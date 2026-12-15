@@ -112,6 +112,7 @@ wie bei „Pause“.
 | S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
 | S17 | Am Ziel weiterfahren: Schalter unter „Wie weit?“; nach Kilometern bzw. Zeit sagt AIronQuads das Ziel an, wertet Strecke und Ziel und fährt ohne Grenze weiter, bis man beendet (spätestens am Ende der Strecke); eine Fahrt, eine Aufzeichnung | erledigt |
 | S18 | Geteilte Strecken: jede geladene Strecke (GPX, Rennstrecke, Routenplaner), auch alle schon gespeicherten, sehen und fahren alle mit AIronLudi-Konto; je Strecke „Nur für mich“; Rennen laden eine geteilte Strecke direkt; ohne Konto bleibt alles auf dem Telefon | erledigt |
+| S19 | Offene Events: Squad mit fester Startzeit (bis 14 Tage voraus), für alle mit Konto unter „Events“ (je Event abschaltbar), beitreten ohne Code, Erinnerung 10 Minuten vorher, Start zur festen Zeit, alle live auf Karte und Profil; dazu Wiederverbinden nach einem Zeitlimit unter iOS | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
@@ -164,6 +165,15 @@ Dieselbe Strecke gibt es auf dem Server nur einmal (Kennung `IndoorRoute.hash`),
 eigene geteilte Strecke löscht, löscht sie auch für alle anderen, eine geladene fremde nur auf dem Telefon. Sperren
 unter Freunde gelten in beide Richtungen. Ohne Konto bleibt alles auf dem Telefon; nach dem Anmelden wird beim nächsten
 Start bzw. bei der nächsten Rückkehr in die App nachgeholt.
+
+**Offene Events (Phase S19, Wunsch vom 15.12.2026):** Ein Event ist ein Squad mit fester Startzeit. Planen geht in der
+Vorschau einer Strecke mit „Als Event planen“ oder unter *Events › Event planen* mit einem Workout im ERG: Startzeit
+(5 Minuten bis 14 Tage voraus, Vorschlag zur nächsten vollen Stunde) und „Für alle mit Konto“ (an: steht unter
+*Events* für alle mit Konto auf demselben Worker, beitreten ohne Code; aus: nur mit Code, Link oder Einladung, dann
+unter *Squads*). Wer dabei ist, bekommt 10 Minuten vorher eine Mitteilung, die den Wartebereich öffnet; zur Startzeit
+fahren alle im Wartebereich mit verbundenem Trainer gemeinsam los und sehen sich wie im Squad live auf Karte,
+Höhenprofil und in der Liste. Offene Events stehen bis 2 Stunden nach dem Start in der Liste (wer später kommt, fährt
+hinterher), höchstens 5 geplante je Person, höchstens 10 Mitfahrende (`worker/src/squads.ts`, Tabelle `squad_events`).
 
 | Strecke | Quelle |
 |---|---|

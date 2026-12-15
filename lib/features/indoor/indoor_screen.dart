@@ -22,6 +22,7 @@ import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
+import 'squad_event_views.dart';
 import 'squad_lobby_screen.dart';
 import 'squad_views.dart';
 import 'trainer_devices_screen.dart';
@@ -351,6 +352,13 @@ class _StartView extends ConsumerWidget {
           ],
         ),
         const IndoorSquadSection(),
+        IndoorEventSection(
+          onPlanRoute: () => _rideRoute(
+            context,
+            ref,
+            Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
+          ),
+        ),
         CustomWorkoutsSection(
           enabled: ready && devices.canHoldPower,
           onStart: (workout) =>

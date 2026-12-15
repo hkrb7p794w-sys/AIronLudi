@@ -20,15 +20,18 @@ import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 import 'squad_controller.dart';
+import 'squad_event_views.dart';
 
 /// Squad öffnen: mit [code] beitreten bzw. ansehen, mit [create] aus der Vorschau einer Strecke (samt Workout, falls
-/// gewählt) oder mit [workout] ohne Strecke neu erstellen. Bei einem Fehler bleibt es beim Hinweis unten.
+/// gewählt) oder mit [workout] ohne Strecke neu erstellen; mit [event] (bzw. `create.event`) als Event mit fester
+/// Startzeit. Bei einem Fehler bleibt es beim Hinweis unten.
 Future<void> openSquadLobby(
   BuildContext context,
   WidgetRef ref, {
   String? code,
   RouteRide? create,
   SquadWorkout? workout,
+  SquadEventPlan? event,
 }) async {
   final squad = ref.read(squadProvider);
   final messenger = ScaffoldMessenger.of(context);
@@ -41,8 +44,14 @@ Future<void> openSquadLobby(
         final chosen? => shareWorkout(ref, chosen, erg: create.erg),
         null => null,
       },
+      startAt: create.event?.start,
+      isPublic: create.event?.isPublic ?? false,
     ),
-    (_, _, final workout?) => await squad.create(workout: workout),
+    (_, _, final workout?) => await squad.create(
+      workout: workout,
+      startAt: event?.start,
+      isPublic: event?.isPublic ?? false,
+    ),
     (final code?, _, _) => await squad.open(code),
     _ => false,
   };
@@ -154,17 +163,24 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(squad.isHost ? 'Squad beenden?' : 'Squad verlassen?'),
-        content: Text(
-          squad.isHost
-              ? 'Der Squad endet für alle. Wer gerade fährt, fährt allein weiter.'
-              : 'Du fährst nicht mehr mit. Mit dem Code kommst du wieder hinein.',
-        ),
+        title: Text(switch ((squad.isHost, squad.isPlanned)) {
+          (true, true) => 'Event absagen?',
+          (true, false) => 'Squad beenden?',
+          (false, true) => 'Event verlassen?',
+          (false, false) => 'Squad verlassen?',
+        }),
+        content: Text(switch ((squad.isHost, squad.isPlanned)) {
+          (true, true) =>
+            'Das Event endet für alle und verschwindet aus der Liste. Wer gerade fährt, fährt allein weiter.',
+          (true, false) => 'Der Squad endet für alle. Wer gerade fährt, fährt allein weiter.',
+          (false, _) when squad.isPublic => 'Du fährst nicht mehr mit. Unter „Events“ kommst du wieder hinein.',
+          (false, _) => 'Du fährst nicht mehr mit. Mit dem Code kommst du wieder hinein.',
+        }),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(squad.isHost ? 'Beenden' : 'Verlassen'),
+            child: Text(squad.isHost ? (squad.isPlanned ? 'Absagen' : 'Beenden') : 'Verlassen'),
           ),
         ],
       ),
@@ -243,7 +259,10 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               ],
               if (current.limit.seconds case final seconds?) '${seconds ~/ 60} min',
               if (current.limit.meters case final meters?) 'bis ${routeKilometers(meters)}',
-              'Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).',
+              if (current.isPublic)
+                'Offenes Event: Alle mit Konto auf diesem Server sehen es unter „Events“ und fahren ohne Code mit.'
+              else
+                'Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).',
             ].join(' · '),
             children: [
               ListTile(
@@ -282,7 +301,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   leading: Avatar(person: member.person),
                   title: Text(member.username == squad.me ? '${member.name} (du)' : member.name),
                   subtitle: Text(switch (member.status) {
-                    _ when member.isHost => 'hat den Squad erstellt',
+                    _ when member.isHost => current.isPlanned ? 'hat das Event geplant' : 'hat den Squad erstellt',
                     SquadStatus.invited => 'eingeladen',
                     _ => 'dabei',
                   }),
@@ -322,28 +341,52 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: LiquidSpacing.s,
               children: [
-                if (!joined)
+                if (!joined) ...[
+                  if (current.isPlanned && countdown != null && countdown > 0)
+                    Text(
+                      SquadEvent.waitLabel(countdown, now: squad.now()) ?? '',
+                      key: const ValueKey('quads:event-start-text'),
+                      style: AppText.headline(context),
+                      textAlign: TextAlign.center,
+                    ),
                   FilledButton.icon(
                     key: const ValueKey('quads:squad-mitfahren'),
                     onPressed: squad.busy ? null : squad.join,
                     icon: const Icon(Icons.group_add_outlined),
                     label: const Text('Mitfahren'),
-                  )
-                else ...[
+                  ),
+                ] else ...[
                   Semantics(
                     liveRegion: true,
                     child: Text(
                       switch (countdown) {
                         null when current.isHost => 'Starte, wenn alle da sind. Alle fahren dann gleichzeitig los.',
                         null => 'Wartet auf den Start von $host.',
-                        final seconds when seconds > 0 => 'Start in $seconds s',
-                        final seconds => 'Der Squad fährt seit ${RideRecords.clock(-seconds)}.',
+                        final seconds when seconds > 0 => SquadEvent.waitLabel(seconds, now: squad.now()) ?? '',
+                        final seconds =>
+                          '${current.isPlanned ? 'Das Event' : 'Der Squad'} fährt seit ${RideRecords.clock(-seconds)}.',
                       },
                       key: const ValueKey('quads:squad-start-text'),
-                      style: countdown != null && countdown > 0 ? LiquidText.kpi(context) : AppText.body(context),
+                      style: switch (countdown) {
+                        final seconds? when seconds >= 3600 => AppText.title(context),
+                        final seconds? when seconds > 0 => LiquidText.kpi(context),
+                        _ => AppText.body(context),
+                      },
                       textAlign: TextAlign.center,
                     ),
                   ),
+                  // Event: Wer zur Startzeit im Wartebereich ist und den Trainer verbunden hat, fährt von selbst los.
+                  if (current.isPlanned && countdown != null && countdown > 0)
+                    Text(
+                      [
+                        'Sei vor dem Start hier und verbinde den Trainer: Bei null fahren alle gemeinsam los.',
+                        if (countdown > SquadEvent.reminderLead.inSeconds && squad.notifications != null)
+                          'Zehn Minuten vorher kommt eine Erinnerung.',
+                      ].join(' '),
+                      key: const ValueKey('quads:event-hinweis'),
+                      style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                      textAlign: TextAlign.center,
+                    ),
                   if (countdown == null && current.isHost)
                     FilledButton.icon(
                       key: const ValueKey('quads:squad-start'),
@@ -381,10 +424,12 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   current.isHost ? Icons.cancel_outlined : Icons.logout,
                   color: AppColors.of(context).alert,
                 ),
-                title: Text(
-                  current.isHost ? 'Squad beenden' : 'Squad verlassen',
-                  style: TextStyle(color: AppColors.of(context).alert),
-                ),
+                title: Text(switch ((current.isHost, current.isPlanned)) {
+                  (true, true) => 'Event absagen',
+                  (true, false) => 'Squad beenden',
+                  (false, true) => 'Event verlassen',
+                  (false, false) => 'Squad verlassen',
+                }, style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _leave,
               ),
             ],

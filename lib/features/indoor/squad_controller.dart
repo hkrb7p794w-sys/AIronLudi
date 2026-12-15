@@ -4,16 +4,19 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_store.dart';
+import '../../platform/notifications.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/squads/squad_service.dart';
 import 'indoor_ride_controller.dart';
 
 /// Squad, in dem du gerade bist (je Benutzer): Wartebereich mit gemeinsamem Start und während der Fahrt der Abgleich
-/// mit allen anderen (eigener Stand hin, ihre Stände zurück).
+/// mit allen anderen (eigener Stand hin, ihre Stände zurück). Dazu die offenen Events aller mit Konto und für jedes
+/// Event, bei dem du dabei bist, eine Erinnerung vor dem Start.
 class SquadController extends ChangeNotifier {
   SquadController({
     required this.service,
     required this.settings,
+    this.notifications,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -21,11 +24,22 @@ class SquadController extends ChangeNotifier {
   final SquadService service;
   final SettingsStore settings;
 
+  /// Mitteilungen des Geräts für die Erinnerung an Events; `null` ohne (Tests, Erlaubnis nie erteilt).
+  final NotificationCenterBridge? notifications;
+
   /// Takt des Wartebereichs (Countdown); der Worker wird jeden dritten Takt gefragt, während der Fahrt jeden zweiten.
   final Duration tick;
   final DateTime Function() _clock;
 
   List<Squad> openSquads = const [];
+
+  /// Offene Events aller mit Konto (nach Startzeit).
+  List<Squad> events = const [];
+
+  /// Liste mindestens einmal geladen; [listError]: Fehler beim letzten Laden.
+  bool listLoaded = false;
+  String? listError;
+  DateTime? _listAt;
   Squad? _squad;
   IndoorRoute? _route;
   SquadWorkout? _workout;
@@ -55,6 +69,17 @@ class SquadController extends ChangeNotifier {
 
   /// Fährst du gerade im Squad (Stand wird gemeldet)?
   bool get isRiding => _read != null;
+
+  /// Startzeit in Ortszeit (Uhr des Geräts, Abstand vom Worker); `null` ohne Start.
+  DateTime? get startAt => _startAt;
+
+  /// Startzeit eines Squads aus der Liste in Ortszeit; `null` ohne Start.
+  DateTime? startOf(Squad squad) => switch ((squad.startsIn, _listAt)) {
+    (final seconds?, final at?) => at.add(Duration(seconds: seconds)),
+    _ => null,
+  };
+
+  DateTime now() => _clock();
 
   /// Sekunden bis zum gemeinsamen Start (negativ: läuft seit); `null` ohne Start.
   int? get countdown => switch (_startAt) {
@@ -113,24 +138,49 @@ class SquadController extends ChangeNotifier {
     }
   }
 
-  /// Offene Squads und Einladungen.
+  /// Offene Squads, Einladungen und offene Events; danach stimmen die Erinnerungen wieder mit der Liste überein.
   Future<void> refreshList() async {
     if (!isAvailable) return;
     try {
-      openSquads = await service.list();
+      final list = await service.list();
+      openSquads = list.squads;
+      events = list.events;
+      _listAt = _clock();
+      listLoaded = true;
+      listError = null;
+      unawaited(_syncReminders(prune: true));
     } on Object catch (failure) {
-      error = _message(failure);
+      listError = _message(failure);
     }
     _notify();
   }
 
-  /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“), mit einem Workout oder mit beidem.
+  /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“), mit einem Workout oder mit beidem; mit
+  /// [startAt] als Event mit fester Startzeit, mit [isPublic] offen für alle mit Konto.
   Future<bool> create({
     IndoorRoute? route,
     RideLimit limit = (meters: null, seconds: null),
     SquadWorkout? workout,
     List<String> invite = const [],
-  }) => _run(() async => _set(await service.create(route: route, limit: limit, workout: workout, invite: invite)));
+    DateTime? startAt,
+    bool isPublic = false,
+  }) => _run(() async {
+    final startsIn = switch (startAt) {
+      final start? => (start.difference(_clock()).inMilliseconds / 1000).round(),
+      null => null,
+    };
+    _set(
+      await service.create(
+        route: route,
+        limit: limit,
+        workout: workout,
+        invite: invite,
+        startsIn: startsIn,
+        isPublic: isPublic,
+      ),
+    );
+    unawaited(_syncReminders(ask: startsIn != null));
+  });
 
   /// Squad zum Code laden (vor dem Beitreten).
   Future<bool> open(String code) => _run(() async => _set(await service.open(SquadCode.normalize(code))));
@@ -138,7 +188,10 @@ class SquadController extends ChangeNotifier {
   Future<bool> join() async {
     final code = _squad?.code;
     if (code == null) return false;
-    return _run(() async => _set(await service.join(code)));
+    return _run(() async {
+      _set(await service.join(code));
+      unawaited(_syncReminders(ask: _squad?.isPlanned ?? false));
+    });
   }
 
   Future<bool> invite(List<String> usernames) async {
@@ -165,8 +218,56 @@ class SquadController extends ChangeNotifier {
         await service.leave(squad.code);
       }
     });
-    if (done) close();
+    if (done) {
+      close();
+      unawaited(notifications?.removePending(['${SquadEvent.reminderPrefix}${squad.code}']));
+      unawaited(refreshList());
+    }
     return done;
+  }
+
+  /// Erinnerung zehn Minuten vor jedem Event, bei dem du dabei bist (Antippen öffnet den Wartebereich). [ask]: nach
+  /// der Erlaubnis fragen (beim Planen und Beitreten); [prune]: Erinnerungen für Events entfernen, die nicht mehr in
+  /// der Liste stehen (nur nach dem Laden der ganzen Liste).
+  Future<void> _syncReminders({bool ask = false, bool prune = false}) async {
+    final center = notifications;
+    if (center == null) return;
+    final now = _clock();
+    final wanted = <String, LocalNotification>{};
+    for (final squad in [...openSquads, ...events, ?_squad]) {
+      final seconds = squad.startsIn;
+      if (!squad.isPlanned || squad.status != SquadStatus.joined || seconds == null) continue;
+      final start = now.add(Duration(seconds: seconds));
+      final at = SquadEvent.reminderAt(start, now: now);
+      if (at == null) continue;
+      final id = '${SquadEvent.reminderPrefix}${squad.code}';
+      wanted[id] = LocalNotification(
+        id: id,
+        title: '„${squad.title}“ startet um ${start.hour}:${start.minute.toString().padLeft(2, '0')}',
+        body: 'Trainer verbinden und den Wartebereich öffnen: Bei null fahren alle gemeinsam los.',
+        day: CalendarDay.fromDate(at),
+        hour: at.hour,
+        minute: at.minute,
+        second: at.second,
+        info: {'kind': SquadEvent.reminderKind, 'code': squad.code, 'worker': service.workerURL},
+      );
+    }
+    try {
+      if (ask && wanted.isNotEmpty) await center.permission(requestIfNeeded: true);
+      final pending = await center.pendingIdentifiers();
+      if (prune) {
+        final stale = [
+          for (final id in pending)
+            if (id.startsWith(SquadEvent.reminderPrefix) && !wanted.containsKey(id)) id,
+        ];
+        if (stale.isNotEmpty) await center.removePending(stale);
+      }
+      for (final note in wanted.values) {
+        if (!pending.contains(note.id)) await center.add(note);
+      }
+    } on Object {
+      // Ohne Mitteilung: Das Event steht trotzdem in der Liste.
+    }
   }
 
   /// Squad schließen, ohne den Worker zu fragen (nach dem Verlassen oder wenn er nicht mehr existiert).
@@ -181,6 +282,10 @@ class SquadController extends ChangeNotifier {
     _startAt = null;
     openSquads = [
       for (final squad in openSquads)
+        if (squad.code != code) squad,
+    ];
+    events = [
+      for (final squad in events)
         if (squad.code != code) squad,
     ];
     _notify();

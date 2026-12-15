@@ -245,7 +245,8 @@ final class SquadMember {
 }
 
 /// Squad, wie ihn der Worker liefert. [startsIn]: Sekunden bis zum gemeinsamen Start (negativ: läuft seit), `null`
-/// ohne Start.
+/// ohne Start. Ein Event ([isPlanned]) hat von Anfang an eine feste Startzeit; offene Events ([isPublic]) sehen alle mit
+/// Konto auf demselben Server.
 final class Squad {
   const Squad({
     required this.code,
@@ -262,6 +263,8 @@ final class Squad {
     this.hasRoute = true,
     this.workoutTitle,
     this.workout,
+    this.isPublic = false,
+    this.isPlanned = false,
   });
 
   final String code;
@@ -285,6 +288,12 @@ final class Squad {
   /// Workout zum Fahren; `null` ohne oder in der Liste.
   final SquadWorkout? workout;
 
+  /// Offenes Event: für alle mit Konto in der Liste, beitreten ohne Code.
+  final bool isPublic;
+
+  /// Event mit fester Startzeit (statt Start durch die Person, die ihn erstellt hat).
+  final bool isPlanned;
+
   List<SquadMember> get joined => [
     for (final member in members)
       if (member.status == SquadStatus.joined) member,
@@ -305,6 +314,8 @@ final class Squad {
     hasRoute: hasRoute,
     workoutTitle: workoutTitle,
     workout: workout,
+    isPublic: isPublic,
+    isPlanned: isPlanned,
   );
 
   /// Strecke zum Fahren; `null` ohne mitgelieferte Strecke oder wenn sie kaputt ist.
@@ -316,12 +327,14 @@ final class Squad {
   }
 
   /// Anfrage zum Erstellen: Strecke wie im Squad mit Ziel aus „Wie weit?“, Workout oder beides, Einladungen an
-  /// Freunde.
+  /// Freunde; als Event mit Start in [startsIn] Sekunden, auf Wunsch offen für alle mit Konto.
   static Map<String, Object?> createRequest({
     IndoorRoute? route,
     RideLimit limit = (meters: null, seconds: null),
     SquadWorkout? workout,
     required List<String> invite,
+    int? startsIn,
+    bool isPublic = false,
   }) {
     final encoded = route == null ? null : SquadRoute.encode(route);
     return {
@@ -336,6 +349,8 @@ final class Squad {
         },
       'workout': ?workout?.toJson(),
       'invite': invite,
+      'startsIn': ?startsIn,
+      if (startsIn != null && isPublic) 'public': true,
     };
   }
 
@@ -371,7 +386,68 @@ final class Squad {
       hasRoute: json['hasRoute'] != false,
       workoutTitle: json['workoutTitle'] is String ? json['workoutTitle'] as String : null,
       workout: json['workout'] == null ? null : SquadWorkout.fromJson(json['workout']),
+      isPublic: json['public'] == true,
+      isPlanned: json['planned'] == true,
     );
+  }
+}
+
+/// Events: Grenzen wie im Worker und Zeitangaben auf Deutsch („Heute, 18:30“, „Sa., 20.12., 9:00“).
+abstract final class SquadEvent {
+  /// Start frühestens so weit voraus (Zeit zum Beitreten), höchstens 14 Tage (Grenze des Workers).
+  static const minLead = Duration(minutes: 5);
+  static const maxLead = Duration(days: 14);
+
+  /// Erinnerung so lange vor dem Start (Trainer verbinden, Wartebereich öffnen).
+  static const reminderLead = Duration(minutes: 10);
+
+  /// Mitteilung zur Erinnerung: Kennung `coach.squadEvent.<Code>`, Art in `info['kind']`.
+  static const reminderPrefix = 'coach.squadEvent.';
+  static const reminderKind = 'squadEvent';
+
+  static const _weekdays = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
+
+  static String _time(DateTime value) => '${value.hour}:${value.minute.toString().padLeft(2, '0')}';
+
+  /// Tag des Starts: „heute“, „morgen“ oder „Sa., 20.12.“.
+  static String _day(DateTime start, DateTime now) {
+    final day = DateTime(start.year, start.month, start.day);
+    final today = DateTime(now.year, now.month, now.day);
+    return switch ((day.difference(today).inHours / 24).round()) {
+      0 => 'heute',
+      1 => 'morgen',
+      _ => '${_weekdays[start.weekday - 1]}, ${start.day}.${start.month}.',
+    };
+  }
+
+  /// Startzeit in Ortszeit für Listen: „Heute, 18:30“, „Morgen, 9:00“, sonst „Sa., 20.12., 9:00“.
+  static String startLabel(DateTime start, {required DateTime now}) {
+    final day = _day(start, now);
+    return '${day[0].toUpperCase()}${day.substring(1)}, ${_time(start)}';
+  }
+
+  /// Wartezeit im Wartebereich: ab einer Stunde „Start heute um 18:30“, darunter „Start in 12:34“ bzw. „Start in
+  /// 42 s“; `null` ab dem Start.
+  static String? waitLabel(int seconds, {required DateTime now}) {
+    if (seconds <= 0) return null;
+    if (seconds >= 3600) {
+      final start = now.add(Duration(seconds: seconds));
+      return 'Start ${_day(start, now)} um ${_time(start)}';
+    }
+    if (seconds > 60) return 'Start in ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+    return 'Start in $seconds s';
+  }
+
+  /// Wann an den Start erinnern; `null`, wenn das schon vorbei ist.
+  static DateTime? reminderAt(DateTime start, {required DateTime now}) {
+    final at = start.subtract(reminderLead);
+    return at.isAfter(now) ? at : null;
+  }
+
+  /// Ist [start] als Startzeit erlaubt (zwischen [minLead] und [maxLead] ab [now])?
+  static bool isValidStart(DateTime start, {required DateTime now}) {
+    final lead = start.difference(now);
+    return lead >= minLead && lead <= maxLead;
   }
 }
 

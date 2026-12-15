@@ -403,8 +403,13 @@ class _RootShellState extends ConsumerState<RootShell> {
   void _presentSheet(WidgetBuilder builder) =>
       unawaited(Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: builder)));
 
-  /// Aus einer Mitteilung: „Nächste Woche planen“ bzw. Einheit verschieben (wie die Sheets in `RootView`).
+  /// Aus einer Mitteilung: „Nächste Woche planen“ bzw. Einheit verschieben (wie die Sheets in `RootView`), Wartebereich
+  /// eines Events in AIronQuads.
   void _presentReminder(ReminderService reminders) {
+    if (reminders.pendingSquad case final squad?) {
+      reminders.pendingSquad = null;
+      unawaited(_openSquad(squad));
+    }
     if (reminders.showsWeekPlanning) {
       reminders.showsWeekPlanning = false;
       unawaited(

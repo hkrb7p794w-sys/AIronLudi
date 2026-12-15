@@ -3849,3 +3849,46 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Nicht in der Sicherung:** Wie die Dateien selbst gehören Teilen und „Nur für mich“ zum Verzeichnis der Strecken
   (`index.json`, Schlüssel `shared`, `by`, `private`), nicht zu `AppBackup`; ältere Einträge ohne diese Schlüssel
   gelten als eigene, noch nicht geteilte Strecken.
+
+## 2026-12-15 – AIronQuads: Offene Events
+
+- **Anlass:** Wunsch vom 15.12.2026: „Mache auch, dass man sich gegenseitig auf der Karte sieht, wenn man zusammen
+  fährt. Dass man dem Event quasi joinen kann.“ Die Rückfrage (offen für alle, nur Freunde, oder Squads reichen) blieb
+  unbeantwortet; umgesetzt ist die empfohlene Wahl: **offene Events für alle mit Konto**, je Event abschaltbar (dann
+  nur mit Code, Link oder Einladung) – wie bei den geteilten Strecken.
+- **Auf der Karte sehen** gab es schon in Squads (Karte und Höhenprofil zeigen alle, die mitfahren, Liste mit Abstand).
+  Neu ist nur das Event: ein Squad mit **fester Startzeit** (5 Minuten bis 14 Tage voraus), der unter *AIronQuads ›
+  Events* für alle mit Konto steht. Beitreten geht dort mit einem Tipp, ohne Code; zur Startzeit fahren alle im
+  Wartebereich mit verbundenem Trainer von selbst los (wie beim gemeinsamen Start), wer später kommt, fährt mit
+  „Losfahren“ hinterher. „Gemeinsam starten“ entfällt bei Events: Der Start steht fest.
+- **Worker (Version 0.10.0):** neue Tabelle `squad_events` (Squad, offen ja/nein, Startzeit) statt einer neuen Spalte
+  – das Schema legt der Worker mit `CREATE TABLE IF NOT EXISTS` an, eine Spalte bräuchte eine Migration.
+  `POST /v1/squads` nimmt `startsIn` (Sekunden, 60 s bis 14 Tage) und `public`; `GET /v1/squads` liefert zusätzlich
+  `events` (offen, nicht beendet, bis 2 Stunden nach dem Start, höchstens 30, Sperren in beide Richtungen). Ein Event
+  verfällt 10 Stunden nach dem Start (sonst nach dem Erstellen). Geplante Events zählen getrennt von sofortigen
+  Squads: höchstens 5 je Person. Mitglieder wie im Squad höchstens 10 – jede fahrende Person schreibt alle 2 s ihren
+  Stand in D1, der Gratis-Plan erlaubt 100 000 geschriebene Zeilen am Tag. Ein älterer Worker übergeht die Startzeit;
+  die App beendet den dabei entstandenen Squad wieder und meldet, dass der Worker aktualisiert werden muss.
+- **Erinnerung:** Wer dabei ist (auch wer plant), bekommt 10 Minuten vor dem Start eine lokale Mitteilung
+  (`coach.squadEvent.<Code>`); Antippen öffnet den Wartebereich. Die App gleicht die Erinnerungen bei jedem Laden der
+  Liste ab (verlassen, abgesagt), beim Benutzerwechsel gehen sie wie alle Mitteilungen weg.
+- **Planen:** in der Vorschau einer Strecke mit „Als Event planen“ (die Wahl aus der Vorschau – Wind, Workout,
+  Rennplan, Verpflegung – gilt für die Person, die plant, solange der Wartebereich offen bleibt; öffnet sie ihn später
+  aus der Liste, fährt sie wie alle anderen) oder unter *Events › Event planen* mit einem Workout im ERG.
+- **Datenschutz:** Ein offenes Event zeigt allen mit Konto Titel, Strecke, wer es plant und wer dabei ist; der
+  Hinweis unter *Events* und im Wartebereich sagt das. Puls und Gewicht gehen wie im Squad nie an den Worker.
+
+## 2026-12-15 – AIronQuads: Wiederverbinden nach einem Zeitlimit
+
+- **Anlass:** Bericht vom 15.12.2026 mit Bildschirmfoto: Trainer (Van Rysel D100) und beide Hälften des Zwift Click
+  standen dauerhaft auf „Verbindung unterbrochen, verbindet erneut …“.
+- **Ursache (aus dem Code von `universal_ble` 3.4.2):** Unter iOS wartet ein Verbindungsaufbau ohne eigenes
+  Zeitlimit, bis das Gerät wieder sendet; das Zeitlimit von 15 s gilt nur in Dart. Lief es ab (Gerät schlief), blieb
+  der Aufbau im System offen. Wachte das Gerät zwischen zwei Versuchen auf, verband iOS still, ohne dass jemand die
+  Meldung abnahm. Jeder weitere Versuch wartete dann vergeblich auf eine neue Meldung – ein schon verbundenes Gerät
+  meldet sich nicht noch einmal –, und weil das Gerät verbunden war, sendete es auch nicht mehr. Abhilfe war bisher
+  nur, die App ganz zu schließen.
+- **Lösung:** `UniversalBleTrainerTransport.connect` fragt zuerst den Zustand ab und sucht bei einem schon verbundenen
+  Gerät gleich die Dienste; scheitert ein Aufbau (Zeitlimit oder Fehler), bricht er ihn mit `disconnect` ab, damit
+  nichts still im Hintergrund weiterläuft. Android meldet „verbunden“ auch, wenn nur eine andere App (z. B. Zwift)
+  verbunden ist; dann scheitert die Suche nach den Diensten, und die App verbindet normal.
