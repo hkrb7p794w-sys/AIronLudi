@@ -180,14 +180,16 @@ void main() {
     expect(toggle, findsOneWidget);
     await guidelines(tester);
 
-    expect(store.boolValue(SettingsKeys.leftKeepAlive), isFalse);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(store.boolValue(SettingsKeys.leftKeepAlive), isTrue);
+    // Standard an (Wunsch vom 15.12.2026: links wie rechts), ohne gespeicherten Wert.
+    expect(store.contains(SettingsKeys.leftKeepAlive), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(find.textContaining('etwa einmal pro Minute kurz neu'), findsOneWidget);
 
-    // Wieder aus: beendet den regelmäßigen Neustart (kein offener Zeitgeber am Testende).
+    // Aus: keine Neustarts mehr, die Freischaltung in der Zwift-App ist nötig.
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(store.boolValue(SettingsKeys.leftKeepAlive), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(find.textContaining('nur, wenn sie in der Zwift-App freigeschaltet ist'), findsOneWidget);
   });
 }

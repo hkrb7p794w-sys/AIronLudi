@@ -166,67 +166,6 @@ void main() {
     rolle.dispose();
   });
 
-  test(
-    'Linke Hälfte ohne Zwift-App wach halten (Wunsch vom 15.12.2026): verbindet kurz neu, bleibt verbunden',
-    () async {
-      transport.services['C2'] = {ZwiftProtocol.rideService};
-      const clickLeft = FoundTrainerDevice(
-        id: 'C2',
-        name: 'Zwift Click',
-        manufacturer: [
-          (companyId: 0x094a, payload: [0x0b, 0x01]),
-        ],
-      );
-      final rolle = TrainerDevices(
-        transport: transport,
-        store: store,
-        clock: () => now,
-        retryDelays: const [Duration(milliseconds: 5)],
-        leftKeepAliveInterval: const Duration(milliseconds: 10),
-      );
-      rolle.acquire();
-      await rolle.pair(clickLeft);
-      expect(rolle.controllers.single.paired.zwiftKind, ZwiftDeviceKind.clickV2Left);
-      expect(rolle.hasLeftController, isTrue);
-      expect(rolle.leftKeepAlive, isFalse);
-
-      // Standard aus: kein Neustart.
-      await settle(30);
-      expect(transport.connectedIds, ['C2']);
-
-      await rolle.setLeftKeepAlive(true);
-      expect(AppBackup.isBackedUp(SettingsKeys.leftKeepAlive), isFalse, reason: 'gilt nur hier');
-      await settle(40);
-      expect(transport.connectedIds.where((id) => id == 'C2').length, greaterThan(1), reason: 'verbindet kurz neu');
-      expect(rolle.controllers.single.state, TrainerLinkState.connected, reason: 'kein „verbindet erneut …“');
-
-      // Abschalten beendet die Neustarts.
-      await rolle.setLeftKeepAlive(false);
-      await settle(30);
-      final afterOff = transport.connectedIds.length;
-      await settle(40);
-      expect(transport.connectedIds.length, afterOff);
-      rolle.dispose();
-    },
-  );
-
-  test('Keep-alive nur für die linke Hälfte: die rechte verbindet nicht von selbst neu', () async {
-    final rolle = TrainerDevices(
-      transport: transport,
-      store: store,
-      clock: () => now,
-      retryDelays: const [Duration(milliseconds: 5)],
-      leftKeepAliveInterval: const Duration(milliseconds: 10),
-    );
-    rolle.acquire();
-    await rolle.pair(clickRight);
-    expect(rolle.hasLeftController, isFalse);
-    await rolle.setLeftKeepAlive(true);
-    await settle(40);
-    expect(transport.connectedIds, ['C1'], reason: 'rechte Hälfte wird von Zwift nicht gesperrt');
-    rolle.dispose();
-  });
-
   test('Tasten frei belegen (Auftrag vom 14.12.2026): gespeichert, lang halten, jede Taste gemeldet', () async {
     final rolle = TrainerDevices(
       transport: transport,
@@ -338,6 +277,157 @@ void main() {
     await rolle.forget(TrainerDeviceRole.controller);
     expect(rolle.controllers, isEmpty);
     rolle.dispose();
+  });
+
+  group('Linke Hälfte wie die rechte (Wunsch vom 15.12.2026)', () {
+    const clickLeft = FoundTrainerDevice(
+      id: 'C2',
+      name: 'Zwift Click',
+      manufacturer: [
+        (companyId: 0x094a, payload: [0x0b, 0x01]),
+      ],
+    );
+    const locked = [0xff, 0x05, 0x00, 0xea, 0x05, 0x04, 0x08, 0x03, 0x10, 0x01];
+    const released = [0x23, 0x08, 0xff, 0xff, 0xff, 0xff, 0x0f];
+    const plus = [0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f];
+    const minusLeft = [0x23, 0x08, 0xff, 0xfb, 0xff, 0xff, 0x0f];
+
+    TrainerDevices halves({Duration silentAfter = const Duration(minutes: 5)}) => TrainerDevices(
+      transport: transport,
+      store: store,
+      clock: () => now,
+      retryDelays: const [Duration(milliseconds: 5)],
+      restartDelay: const Duration(milliseconds: 5),
+      restartGrace: const Duration(milliseconds: 40),
+      silentAfter: silentAfter,
+    );
+
+    setUp(() => transport.services['C2'] = {ZwiftProtocol.rideService});
+
+    test('Gesperrt gemeldet: Neustart, still wieder verbinden, Gruß, Tasten kommen wieder', () async {
+      final rolle = halves();
+      final actions = <ControllerAction>[];
+      rolle.actions.listen(actions.add);
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      final states = <TrainerLinkState>[];
+      rolle.addListener(() => states.add(rolle.controllers.single.state));
+      final first = transport.links['C2']!;
+      first.emit(ZwiftProtocol.measurement, locked);
+      await settle(1);
+      expect(first.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+
+      first.drop(); // startet neu
+      await settle(50);
+      expect(transport.connectedIds, ['C2', 'C2']);
+      expect(states, isNotEmpty);
+      expect(states, everyElement(TrainerLinkState.connected), reason: 'kein „Verbindung unterbrochen“ je Minute');
+      final second = transport.links['C2']!;
+      expect(second, isNot(same(first)));
+      expect(second.written(ZwiftProtocol.command), [ZwiftProtocol.pairController(ZwiftDeviceKind.clickV2Left)]);
+
+      second
+        ..emit(ZwiftProtocol.measurement, minusLeft)
+        ..emit(ZwiftProtocol.measurement, released);
+      await settle(1);
+      expect(actions, [ControllerAction.shiftDown]);
+
+      // Nach der nächsten Minute wieder.
+      second.emit(ZwiftProtocol.measurement, locked);
+      await settle(1);
+      expect(second.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+      rolle.dispose();
+    });
+
+    test('Neustart ohne Abbruch: nach der Wartezeit selbst neu verbinden; meldet sie weiter, nicht', () async {
+      final rolle = halves();
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      transport.links['C2']!.emit(ZwiftProtocol.measurement, locked);
+      await settle(150);
+      expect(transport.connectedIds, ['C2', 'C2']);
+      expect(rolle.controllers.single.state, TrainerLinkState.connected);
+
+      final link = transport.links['C2']!..emit(ZwiftProtocol.measurement, locked);
+      await settle(1);
+      expect(link.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+      link.emit(ZwiftProtocol.measurement, released); // meldet weiter
+      await settle(150);
+      expect(transport.connectedIds, ['C2', 'C2'], reason: 'Neustart blieb aus, die Hälfte arbeitet');
+      rolle.dispose();
+    });
+
+    test('Still ohne Meldung: linke Hälfte neu starten, rechte nicht', () async {
+      final rolle = halves(silentAfter: const Duration(milliseconds: 300));
+      await rolle.pair(clickRight);
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      final left = transport.links['C2']!;
+      await settle(150);
+      left.emit(ZwiftProtocol.measurement, released); // Lebenszeichen schiebt die Grenze
+      await settle(150);
+      expect(left.written(ZwiftProtocol.command), hasLength(1), reason: 'nur der Gruß');
+      await settle(250);
+      expect(left.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+      expect(transport.connectedIds.where((id) => id == 'C2'), hasLength(2), reason: 'danach wieder verbunden');
+      expect(transport.connectedIds.where((id) => id == 'C1'), hasLength(1));
+      expect(transport.links['C1']!.written(ZwiftProtocol.command), [
+        ZwiftProtocol.pairController(ZwiftDeviceKind.clickV2Right),
+      ]);
+      rolle.dispose();
+    });
+
+    test('„Ohne Zwift-App betreiben“: Standard an, nur auf diesem Telefon; aus gibt es keinen Neustart', () async {
+      final rolle = halves(silentAfter: const Duration(milliseconds: 100));
+      await rolle.pair(clickRight);
+      expect(rolle.hasLeftController, isFalse, reason: 'Schalter nur mit linker Hälfte');
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      expect(rolle.hasLeftController, isTrue);
+      expect(rolle.leftKeepAlive, isTrue, reason: 'arbeitet ohne Zutun wie die rechte');
+
+      await rolle.setLeftKeepAlive(false);
+      expect(AppBackup.isBackedUp(SettingsKeys.leftKeepAlive), isFalse, reason: 'gilt nur hier');
+      expect(store.boolValue(SettingsKeys.leftKeepAlive), isFalse);
+      final left = transport.links['C2']!..emit(ZwiftProtocol.measurement, locked);
+      await settle(200);
+      expect(left.written(ZwiftProtocol.command), hasLength(1), reason: 'nur der Gruß, auch nach der Stille');
+      expect(transport.connectedIds.where((id) => id == 'C2'), hasLength(1));
+
+      await rolle.setLeftKeepAlive(true);
+      left.emit(ZwiftProtocol.measurement, locked);
+      await settle(1);
+      expect(left.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+      rolle.dispose();
+    });
+
+    test('Weitergereichte Tasten der rechten Hälfte zählen nur einmal', () async {
+      final rolle = halves();
+      final actions = <ControllerAction>[];
+      rolle.actions.listen(actions.add);
+      await rolle.pair(clickRight);
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      final right = transport.links['C1']!;
+      final left = transport.links['C2']!;
+      // „+“ rechts kommt über beide Hälften.
+      right.emit(ZwiftProtocol.measurement, plus);
+      left.emit(ZwiftProtocol.measurement, plus);
+      right.emit(ZwiftProtocol.measurement, released);
+      left.emit(ZwiftProtocol.measurement, released);
+      await settle(1);
+      expect(actions, [ControllerAction.shiftUp]);
+
+      // Schläft die rechte Hälfte, schaltet ihr Druck über die linke.
+      transport.failConnects = 100;
+      right.drop();
+      left
+        ..emit(ZwiftProtocol.measurement, plus)
+        ..emit(ZwiftProtocol.measurement, released);
+      await settle(1);
+      expect(actions, [ControllerAction.shiftUp, ControllerAction.shiftUp]);
+      rolle.dispose();
+    });
   });
 
   test('Abbruch: verbindet erneut, solange AIronQuads offen ist; Vergessen löscht die Kopplung', () async {

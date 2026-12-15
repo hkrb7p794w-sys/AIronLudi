@@ -1,7 +1,9 @@
 /// Zwift-Protokoll über Bluetooth: Tasten des Zwift Click (v1 und v2), Play und Ride sowie die eingebaute
 /// Gangschaltung von „Zwift Ready“-Trainern (Übersetzung und Steigung an den Trainer, der den Widerstand selbst
 /// rechnet). Nicht offiziell dokumentiert; Kennungen, Nachrichten und Tastenbelegung nach Incyclist
-/// (github.com/incyclist/devices, MIT-Lizenz, © 2021 Incyclist; siehe THIRD_PARTY_NOTICES.md).
+/// (github.com/incyclist/devices, MIT-Lizenz, © 2021 Incyclist; siehe THIRD_PARTY_NOTICES.md). Statusmeldung
+/// „gesperrt“, Neustart und Weiterreichen der Tasten beim Click v2 nach den Beschreibungen quelloffener Projekte
+/// (Entscheidung vom 15.12.2026, „linke Hälfte des Click v2 ohne Freischaltung“); Code ist keiner übernommen.
 library;
 
 import 'dart:convert';
@@ -57,6 +59,10 @@ abstract final class ZwiftProtocol {
   /// Antwort „RideOn…“ auf den Gruß.
   static bool isPairConfirmation(List<int> bytes) =>
       bytes.length >= _rideOn.length && Iterable<int>.generate(_rideOn.length).every((i) => bytes[i] == _rideOn[i]);
+
+  /// Startet einen Controller neu. Die Verbindung bricht dabei ab; nach dem Gruß meldet eine gesperrte Hälfte des
+  /// Click v2 wieder rund eine Minute lang ihre Tasten.
+  static List<int> restart() => const [0x18];
 
   /// Startet die Gangschaltung des Trainers; er antwortet mit Fahrdaten.
   static List<int> hubStart() => const [0x41, 0x08, 0x05];
@@ -118,6 +124,17 @@ abstract final class ZwiftProtocol {
         );
       case 0x19:
         return const ZwiftPing();
+      case 0xff:
+        // Status des Click v2: ff 05 00 ea 05 (bzw. fa statt ea), ein Byte, dann Protobuf mit der Art in Feld 2.
+        if (bytes.length < 6 ||
+            bytes[1] != 0x05 ||
+            bytes[2] != 0x00 ||
+            (bytes[3] != 0xea && bytes[3] != 0xfa) ||
+            bytes[4] != 0x05) {
+          return null;
+        }
+        final mode = _Proto.decode(bytes.sublist(6))[2];
+        return ZwiftStatus(mode is int ? mode : 0);
       default:
         return null;
     }
@@ -140,9 +157,23 @@ enum ZwiftDeviceKind {
 
   bool get isClickV2 => this == clickV2Right || this == clickV2Left;
 
-  /// Linke Hälfte eines zweiteiligen Controllers: sperrt Zwift sie, kommen ihre Tasten nur nach einer Freischaltung
-  /// durch die Zwift-App (etwa alle 24 Stunden). Die rechte Hälfte meldet immer.
-  bool get isLeftHalf => this == clickV2Left || this == rideLeft || this == playLeft;
+  /// Seite eines zweiteiligen Controllers; `null` beim Click v1 (ein Gerät mit „+“ und „−“).
+  ZwiftSide? get side => switch (this) {
+    playLeft || rideLeft || clickV2Left => ZwiftSide.left,
+    playRight || rideRight || clickV2Right => ZwiftSide.right,
+    click => null,
+  };
+
+  /// Linke Hälfte eines zweiteiligen Controllers. Ohne Freischaltung durch die Zwift-App (etwa alle 24 Stunden)
+  /// verstummt die des Click v2 nach rund einer Minute; die App startet sie dann neu. Die rechte Hälfte meldet immer.
+  bool get isLeftHalf => side == ZwiftSide.left;
+
+  /// Ohne die Tasten der anderen Hälfte: Die linke Hälfte des Click v2 reicht die Tasten der rechten weiter. Ist
+  /// die andere Hälfte selbst verbunden, zählen sie nur dort, sonst schaltete ein Druck doppelt.
+  Set<ZwiftButton> withoutOtherHalf(Set<ZwiftButton> pressed) {
+    final other = side?.other;
+    return other == null ? pressed : {...pressed.where((button) => button.side != other)};
+  }
 
   String get label => switch (this) {
     clickV2Right => 'Zwift Click (rechts)',
@@ -153,6 +184,14 @@ enum ZwiftDeviceKind {
     playRight => 'Zwift Play (rechts)',
     playLeft => 'Zwift Play (links)',
   };
+}
+
+/// Seite einer Controller-Hälfte bzw. der Hälfte, an der eine Taste sitzt.
+enum ZwiftSide {
+  left,
+  right;
+
+  ZwiftSide get other => this == left ? right : left;
 }
 
 /// Tasten der Zwift-Controller; [bit] ist die Stelle im Bitfeld von Ride und Click v2.
@@ -181,6 +220,14 @@ enum ZwiftButton {
   const ZwiftButton(this.bit);
 
   final int? bit;
+
+  /// Hälfte, an der die Taste sitzt: links Steuerkreuz und linke Schalttasten, rechts A, B, Y, Z und die rechten
+  /// Schalttasten; `null` für „+“ und „−“ des Click v1.
+  ZwiftSide? get side => switch (this) {
+    left || up || right || down || shiftUpLeft || shiftDownLeft || powerUpLeft || powerLeft => ZwiftSide.left,
+    a || b || y || z || shiftUpRight || shiftDownRight || powerUpRight || powerRight => ZwiftSide.right,
+    plus || minus => null,
+  };
 }
 
 /// Meldung eines Controllers oder Trainers.
@@ -208,6 +255,16 @@ final class ZwiftRidingData extends ZwiftMessage {
 /// Lebenszeichen.
 final class ZwiftPing extends ZwiftMessage {
   const ZwiftPing();
+}
+
+/// Status eines Click v2. Art 1 heißt gesperrt: Die Hälfte meldet keine Tasten mehr, bis sie neu startet
+/// ([ZwiftProtocol.restart]) oder die Zwift-App sie freischaltet.
+final class ZwiftStatus extends ZwiftMessage {
+  const ZwiftStatus(this.mode);
+
+  final int mode;
+
+  bool get locked => mode == 1;
 }
 
 /// Kleinster Teil von Protocol Buffers, den die Nachrichten brauchen: ganze Zahlen und eingebettete Nachrichten.
