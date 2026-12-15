@@ -83,25 +83,53 @@ void main() {
     );
   }
 
-  test('eigene Strecken teilen: einmal, nicht „Nur für mich“, ohne Höhen erst später', () async {
+  test('eigene Strecken teilen: alle schon gespeicherten, auch ohne Höhen, einmal, nicht „Nur für mich“', () async {
     final shared = await service();
     final hill = await store.import(_gpx('Hügel', elevations: [100, 110, 120]), fileName: 'h.gpx');
     final private = await store.import(_gpx('Daheim', lat: 51, elevations: [10, 11]), fileName: 'd.gpx');
     await store.update(private.copyWith(private: true));
-    await store.import(_gpx('Flach', lat: 52), fileName: 'f.gpx');
+    final flat = await store.import(_gpx('Flach', lat: 52), fileName: 'f.gpx');
+    final bodies = <Map<String, Object?>>[];
+    answer = (id, body) {
+      bodies.add(body);
+      return {
+        ...body,
+        'id': id,
+        'by': {'username': 'lena', 'displayName': 'Lena'},
+        'mine': true,
+      };
+    };
 
-    expect(await shared.shareOwn(), 1);
-    expect(requests, ['PUT /v1/routes/${hill.id}']);
+    expect(await shared.shareOwn(), 2);
+    expect(requests, unorderedEquals(['PUT /v1/routes/${hill.id}', 'PUT /v1/routes/${flat.id}']));
     final listed = {for (final route in await store.list()) route.title: route};
     expect(listed['Hügel']!.sharedId, hill.id);
     expect(listed['Hügel']!.isOwn, isTrue);
     expect(listed['Daheim']!.sharedId, isNull);
     expect(listed['Flach']!.heights, RouteHeights.none);
-    expect(listed['Flach']!.sharedId, isNull);
+    expect(listed['Flach']!.sharedId, flat.id);
+    final flatBody = bodies.firstWhere((body) => body['title'] == 'Flach');
+    expect((flatBody['elevations'], flatBody['gain']), ('', 0));
 
     // Schon geteilt: kein zweites Mal.
     expect(await shared.shareOwn(), 0);
-    expect(requests, hasLength(1));
+    expect(requests, hasLength(2));
+  });
+
+  test('älterer Worker ohne geteilte Strecken: Teilen still übersprungen, Liste mit Hinweis', () async {
+    final shared = await service();
+    await store.import(_gpx('Hügel', elevations: [1, 2]), fileName: 'h.gpx');
+    status = (_) => 404;
+    expect(await shared.shareOwn(), 0);
+    expect((await store.list()).single.needsSharing, isTrue);
+    await expectLater(
+      shared.list(),
+      throwsA(
+        isA<AIHttpError>()
+            .having((error) => error.code, 'code', SharedRouteService.unsupported)
+            .having((error) => error.message, 'message', contains('ab Version 0.9.0')),
+      ),
+    );
   });
 
   test('schon von anderen geteilt, gesperrt, kaputt; Netzfehler bricht ab', () async {

@@ -67,8 +67,13 @@ final class SavedIndoorRoute {
   /// Eigene Strecke (selbst geladen oder selbst geteilt), nicht von jemand anderem.
   bool get isOwn => sharedBy == null;
 
-  /// Eigene Strecke, die noch geteilt werden soll. Ohne Höhen erst, wenn sie aus dem Geländemodell da sind.
-  bool get needsSharing => isOwn && !private && sharedId == null && heights != RouteHeights.none;
+  /// Eigene Strecke, die noch geteilt werden soll – auch eine ohne Höhen (wer sie lädt, holt die Höhen aus dem
+  /// Geländemodell; kommen sie hier dazu, wird sie neu geteilt).
+  bool get needsSharing => isOwn && !private && sharedId == null;
+
+  /// Nach neuen Höhen: Eine von hier geteilte Strecke wird noch einmal geteilt, damit alle die Höhen bekommen.
+  SavedIndoorRoute withNewHeights({required double elevationGain, required RouteHeights heights}) =>
+      copyWith(elevationGain: elevationGain, heights: heights, sharedId: isOwn && sharedId == id ? () => null : null);
 
   SavedIndoorRoute copyWith({
     double? elevationGain,
@@ -258,12 +263,14 @@ class IndoorRouteStore {
         route.elevationGain,
       );
     });
-    final updated = saved.copyWith(elevationGain: gain, heights: RouteHeights.terrain);
-    await _save(updated, gpx);
+    final updated = saved.withNewHeights(elevationGain: gain, heights: RouteHeights.terrain);
+    await _save(updated, gpx, keepSharing: false);
     return updated;
   }
 
-  Future<void> _save(SavedIndoorRoute saved, String text) => _locked(() async {
+  /// [keepSharing]: Ist [saved] dieselbe Strecke wie ein vorhandener Eintrag und nicht geteilt, bleiben Teilen und
+  /// „Nur für mich“ wie dort (dieselbe Datei noch einmal geladen).
+  Future<void> _save(SavedIndoorRoute saved, String text, {bool keepSharing = true}) => _locked(() async {
     final file = await _file(saved.id);
     await file.parent.create(recursive: true);
     await file.writeAsString(text, flush: true);
@@ -275,7 +282,7 @@ class IndoorRouteStore {
       } else if (route.id != saved.id) {
         final old = await _file(route.id);
         if (old.existsSync()) await old.delete();
-      } else if (saved.sharedId == null && saved.isOwn && !saved.private) {
+      } else if (keepSharing && saved.sharedId == null && saved.isOwn && !saved.private) {
         entry = saved.keepingSharing(route);
       }
     }

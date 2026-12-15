@@ -36,6 +36,7 @@ Future<(SavedIndoorRoute, String)> completeRouteImport(
     unawaited(shareOwnRoutes(ref));
     return (filled, '„${filled.title}“ gespeichert, Höhen aus dem Geländemodell');
   } on Object {
+    unawaited(shareOwnRoutes(ref));
     return (saved, '„${saved.title}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.');
   }
 }

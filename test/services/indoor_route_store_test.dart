@@ -294,13 +294,34 @@ void main() {
     final entry = SavedIndoorRoute.fromJson(listed.copyWith(sharedId: () => 'x', sharedBy: () => 'Anna').toJson())!;
     expect((entry.sharedId, entry.sharedBy, entry.private, entry.isOwn), ('x', 'Anna', true, false));
     expect(listed.copyWith(private: false).toJson().keys, isNot(contains('private')));
+    // Ältere Einträge (vor dem Teilen gespeichert) werden geteilt, auch ohne Höhen.
     expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5})?.needsSharing, isTrue);
-    expect(
-      SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5, 'heights': 'none'})?.needsSharing,
-      isFalse,
-      reason: 'ohne Höhen erst, wenn sie aus dem Geländemodell da sind',
-    );
+    expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5, 'heights': 'none'})?.needsSharing, isTrue);
   });
+
+  test(
+    'Neue Höhen: von hier geteilte Strecke wird neu geteilt, geladene fremde und eigene von anderswo nicht',
+    () async {
+      final saved = await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
+      final heights = (elevationGain: 5.0, heights: RouteHeights.terrain);
+      final mine = saved.copyWith(sharedId: () => saved.id);
+      expect(mine.withNewHeights(elevationGain: heights.elevationGain, heights: heights.heights).needsSharing, isTrue);
+      final elsewhere = saved.copyWith(sharedId: () => 'aaaaaaaaaaaaaaaa');
+      expect(elsewhere.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain).sharedId, 'aaaaaaaaaaaaaaaa');
+      final foreign = saved.copyWith(sharedId: () => saved.id, sharedBy: () => 'Anna');
+      final filled = foreign.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain);
+      expect(
+        (filled.sharedId, filled.sharedBy, filled.elevationGain, filled.heights),
+        (saved.id, 'Anna', 5, RouteHeights.terrain),
+      );
+
+      // Im Speicher: Höhen aus dem Geländemodell setzen die geteilte Strecke zurück.
+      await store.update(mine);
+      final updated = await store.fillHeights(mine, (points) async => [for (final _ in points) 100]);
+      expect(updated.sharedId, isNull);
+      expect((await store.list()).single.needsSharing, isTrue);
+    },
+  );
 
   test('Geteilte Strecke speichern: Punkte, Rennen, Name; ohne Höhen flach', () async {
     final route = IndoorRoute.fromGpx(

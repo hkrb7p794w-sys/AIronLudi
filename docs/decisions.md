@@ -3820,11 +3820,19 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Freunde) und **jede Strecke automatisch geteilt, je Strecke abschaltbar** („Nur für mich“).
 - **Wo:** im AIronLudi-Worker (D1, Tabelle `shared_routes`, `worker/src/shared-routes.ts`) wie Konten, Freunde und
   Squads – kein weiterer Dienst, keine Dateien im Repo. Nur mit Sitzung eines Kontos; ohne Konto bleibt alles auf dem
-  Telefon und wird nach dem Anmelden beim nächsten Öffnen der Strecken nachgeholt.
+  Telefon und wird nach dem Anmelden nachgeholt.
+- **Auch alle schon gespeicherten Dateien** (Nachtrag vom 15.12.2026: „Das soll auch für alle bereits hinterlegten
+  GPX-Dateien so gemacht werden“): Die App teilt beim Start und bei jeder Rückkehr in die App (Schritt
+  „Zurückkehren: Strecken teilen“ in `root_shell.dart`), beim Öffnen der Strecken und nach jedem Import alle eigenen
+  Strecken, die noch nicht geteilt und nicht „Nur für mich“ sind – ältere Einträge ohne die neuen Schlüssel zählen
+  dazu. Ohne Netz geht es beim nächsten Mal weiter, ein Worker vor Version 0.9.0 wird still übersprungen (die Liste
+  sagt, dass er aktualisiert werden muss). Dateien, die nur auf dem Telefon einer anderen Person liegen, kommen dazu,
+  sobald diese die neue Version mit Konto öffnet; der Server kann sie nicht von sich aus holen.
 - **Was:** die Strecke gepackt wie im Squad (Polyline mit Genauigkeit 5, Höhen in Dezimetern, höchstens 4000 Punkte,
   höchstens 200 000 Zeichen), Titel, Rennen, Länge, Höhenmeter, Runde. Die Höhen gehen ungeglättet hoch, wer lädt,
-  glättet selbst. Strecken ohne Höhen werden erst geteilt, wenn die Höhen aus dem Geländemodell da sind – sonst bekämen
-  andere eine flache Strecke.
+  glättet selbst. Strecken ohne Höhen gehen gleich mit (sonst blieben ältere Dateien ohne Höhen außen vor): Wer sie
+  lädt, bekommt die Höhen wie bei jeder Datei ohne Höhen aus dem Geländemodell. Kommen die Höhen auf dem eigenen
+  Telefon dazu, wird die Strecke neu geteilt (`SavedIndoorRoute.withNewHeights`).
 - **Eine Strecke, ein Eintrag:** Kennung ist `IndoorRoute.hash` der ersten geteilten Datei. Teilt jemand dieselbe
   Datei noch einmal, bleibt der Eintrag bei der Person, die zuerst geteilt hat (die App zeigt dann „von …“). Je Person
   und Rennen gilt eine Strecke; eine neue Datei zum Rennen ersetzt die alte, wie auf dem Telefon. Höchstens 300

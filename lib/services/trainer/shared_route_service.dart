@@ -33,13 +33,28 @@ class SharedRouteService {
 
   static SharedRoute _route(List<int> data) => SharedRoute.fromJson(_object(data)['route']) ?? _unexpected();
 
-  Future<Uint8List> _send(String path, {required String method, Object? body}) => _ai.send(
-    path,
-    method: method,
-    body: body == null ? null : utf8.encode(jsonEncode(body)),
-    timeout: const Duration(seconds: 20),
-    auth: AIAuth.session,
-  );
+  /// Fehlercode, wenn der Worker geteilte Strecken noch nicht kennt (vor Version 0.9.0).
+  static const unsupported = 'routes_unsupported';
+
+  Future<Uint8List> _send(String path, {required String method, Object? body}) async {
+    try {
+      return await _ai.send(
+        path,
+        method: method,
+        body: body == null ? null : utf8.encode(jsonEncode(body)),
+        timeout: const Duration(seconds: 20),
+        auth: AIAuth.session,
+      );
+    } on AIHttpError catch (error) {
+      // Ältere Worker antworten auf `/v1/routes` mit 404 ohne Fehlercode.
+      if (error.status != 404 || error.code != null) rethrow;
+      throw const AIClientError.http(
+        404,
+        'Der Worker kennt geteilte Strecken noch nicht. Bitte den Worker aktualisieren (ab Version 0.9.0).',
+        code: unsupported,
+      );
+    }
+  }
 
   /// Alle geteilten Strecken ohne Punkte, neueste zuerst (eigene mit `mine`).
   Future<List<SharedRoute>> list() async {
@@ -63,9 +78,10 @@ class SharedRouteService {
     }
   }
 
-  /// Teilt alle eigenen Strecken, die noch nicht geteilt sind – auch die, die vor dieser Funktion gespeichert wurden.
-  /// Gibt zurück, wie viele Einträge sich geändert haben. Netzfehler brechen ab (nächster Versuch beim nächsten
-  /// Öffnen der Strecken).
+  /// Teilt alle eigenen Strecken, die noch nicht geteilt sind – auch die, die vor dieser Funktion gespeichert wurden
+  /// (beim Start und Zurückkehren der App, beim Öffnen der Strecken und nach jedem Import). Gibt zurück, wie viele
+  /// Einträge sich geändert haben. Netzfehler brechen ab (nächster Versuch beim nächsten Mal); kennt der Worker
+  /// geteilte Strecken noch nicht, passiert nichts.
   Future<int> shareOwn() async {
     if (!isAvailable) return 0;
     var changed = 0;
@@ -82,6 +98,7 @@ class SharedRouteService {
           saved.copyWith(sharedId: () => answer.id, sharedBy: () => answer.mine ? null : answer.byName),
         );
       } on AIHttpError catch (error) {
+        if (error.code == unsupported) return changed;
         switch (error.status) {
           // Schon geteilt von jemandem, mit dem eine Sperre besteht: gilt als geteilt, ohne Namen.
           case 409:

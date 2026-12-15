@@ -64,8 +64,8 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       heights.addAll(await elevations(batch));
     }
     final route = IndoorRoute.fromPoints(RouteTerrain.apply(points, samples, heights), title: saved.title);
-    final updated = saved.copyWith(elevationGain: route.elevationGain, heights: RouteHeights.terrain);
-    _put(updated, route);
+    final updated = saved.withNewHeights(elevationGain: route.elevationGain, heights: RouteHeights.terrain);
+    _put(updated, route, keepSharing: false);
     onProgress?.call(1);
     return updated;
   }
@@ -103,9 +103,9 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       ..addEntries([for (final entry in entries) entry.key.id == saved.id ? MapEntry(saved, entry.value) : entry]);
   }
 
-  void _put(SavedIndoorRoute saved, IndoorRoute route) {
+  void _put(SavedIndoorRoute saved, IndoorRoute route, {bool keepSharing = true}) {
     final previous = routes.keys.where((old) => old.id == saved.id).firstOrNull;
-    final entry = previous != null && saved.sharedId == null && saved.isOwn && !saved.private
+    final entry = keepSharing && previous != null && saved.sharedId == null && saved.isOwn && !saved.private
         ? saved.keepingSharing(previous)
         : saved;
     routes

@@ -171,8 +171,7 @@ class SharedRouteSection extends StatelessWidget {
     SavedIndoorRoute(private: true) => 'Nur auf diesem Telefon',
     SavedIndoorRoute(sharedId: _?) => 'Alle mit AIronLudi-Konto sehen und fahren sie',
     _ when !signedIn => 'Mit Konto sehen sie alle mit AIronLudi-Konto',
-    SavedIndoorRoute(heights: RouteHeights.none) => 'Wird geteilt, sobald die Höhen da sind',
-    _ => 'Wird beim nächsten Öffnen der Strecken geteilt',
+    _ => 'Wird geteilt, sobald die Verbindung steht',
   };
 
   @override

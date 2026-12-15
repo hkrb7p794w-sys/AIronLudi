@@ -268,6 +268,45 @@ void main() {
     expect(worker.routes.containsKey('bbbbbbbbbbbbbbbb'), isTrue);
   });
 
+  testWidgets('Zurück in die App: schon gespeicherte Strecken werden geteilt, ohne die Strecken zu öffnen', (
+    tester,
+  ) async {
+    await open(tester);
+    // Eine Datei, die schon vor dem Teilen auf dem Telefon lag (ohne Höhen).
+    final old = await store.import(
+      Uint8List.fromList(
+        utf8.encode(
+          '<gpx><trk><name>Alte Runde</name><trkseg>'
+          '${[for (var i = 0; i < 12; i++) '<trkpt lat="${52 + i * 0.001}" lon="8"/>'].join()}'
+          '</trkseg></trk></gpx>',
+        ),
+      ),
+      fileName: 'alt.gpx',
+    );
+    expect(old.heights, RouteHeights.none);
+    expect(worker.requests, isNot(contains('PUT /v1/routes/${old.id}')));
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    // Die Schritte beim Zurückkehren lesen und schreiben die Datenbank (echte Ein-/Ausgabe).
+    for (var i = 0; i < 20 && !worker.requests.contains('PUT /v1/routes/${old.id}'); i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(worker.requests, contains('PUT /v1/routes/${old.id}'));
+    expect(worker.routes[old.id]?['elevations'], '');
+    expect(store.routes.keys.firstWhere((saved) => saved.id == old.id).sharedId, old.id);
+  });
+
   testWidgets('Ohne Konto: Hinweis zum Anmelden, nichts wird geteilt', (tester) async {
     await open(tester, signedIn: false);
     await tester.scrollUntilVisible(
