@@ -29,6 +29,7 @@
 import type { Principal } from "./auth";
 import { ensureSchema, type SqlDatabase } from "./db";
 import { GAME_CLEANUP } from "./game";
+import { SHARED_ROUTE_CLEANUP } from "./shared-routes";
 import { SOCIAL_CLEANUP } from "./social";
 import { SQUAD_CLEANUP } from "./squads";
 import { readLimited } from "./tasks-util";
@@ -507,6 +508,7 @@ export const ACCOUNT_CLEANUP: ((db: SqlDatabase, accountId: string) => ReturnTyp
     ...SOCIAL_CLEANUP,
     ...GAME_CLEANUP,
     ...SQUAD_CLEANUP,
+    ...SHARED_ROUTE_CLEANUP,
     (db, id) => db.prepare("DELETE FROM accounts WHERE id = ?").bind(id),
   ];
 

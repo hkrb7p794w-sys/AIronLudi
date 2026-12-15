@@ -7,14 +7,17 @@ import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_views.dart';
+import 'indoor_shared_routes.dart';
 
 /// Zeilen eines Rennens: das Rennen selbst und, falls es eine gibt, die Trainingsrunde des Veranstalters. Ist die
-/// Strecke schon gespeichert ([saved]), steht sie statt der Links da: Länge und Höhenmeter, Tippen öffnet sie.
+/// Strecke schon gespeichert ([saved]), steht sie statt der Links da: Länge und Höhenmeter, Tippen öffnet sie. Hat
+/// jemand mit Konto sie geteilt ([shared]), lädt Tippen diese.
 List<Widget> raceCourseRows(
   RaceCourse course, {
   required VoidCallback? onTap,
   required ValueChanged<Uri> onOpen,
   SavedIndoorRoute? saved,
+  SharedRoute? shared,
   bool busy = false,
 }) => [
   ListTile(
@@ -22,21 +25,26 @@ List<Widget> raceCourseRows(
     enabled: onTap != null,
     leading: const Icon(Icons.emoji_events_outlined),
     title: Text(course.name),
-    subtitle: Text(switch (saved) {
-      null => [course.distanceClass, course.location, ?course.note].join(' · '),
-      final saved => [
+    subtitle: Text(switch ((saved, shared)) {
+      (final saved?, _) => [
         course.distanceClass,
         'Strecke gespeichert',
         routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
       ].join(' · '),
+      (null, final shared?) => [
+        course.distanceClass,
+        'Strecke ${sharedByLabel(shared)}',
+        routeFacts(length: shared.length, gain: shared.elevationGain, isLoop: shared.isLoop),
+      ].join(' · '),
+      _ => [course.distanceClass, course.location, ?course.note].join(' · '),
     }),
     trailing: busy
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
         : saved != null
         ? const DisclosureChevron()
         : Icon(
-            course.download != null ? Icons.download : Icons.open_in_new,
-            semanticLabel: course.download != null ? 'Laden' : 'Seite öffnen',
+            course.download != null || shared != null ? Icons.download : Icons.open_in_new,
+            semanticLabel: course.download != null || shared != null ? 'Laden' : 'Seite öffnen',
           ),
     onTap: onTap,
   ),
@@ -89,6 +97,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
   Widget build(BuildContext context) {
     final results = RaceCourses.search(_search.text, filter: _filter);
     final saved = IndoorRouteStore.byCourse(ref.watch(indoorRoutesProvider).value ?? const []);
+    final shared = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Alle Rennen'),
@@ -150,6 +159,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
                     ...raceCourseRows(
                       course,
                       saved: saved[course.id],
+                      shared: shared[course.id],
                       onTap: () => Navigator.of(context).pop(course),
                       onOpen: widget.openUrl,
                     ),
@@ -158,10 +168,11 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
           if (results.isNotEmpty)
             FormSection(
               footer:
-                  'Die meisten Rennen öffnen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX '
-                  'exportieren), die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen '
-                  'oder mit „Teilen › AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert. Danach '
-                  'öffnet das Rennen die gespeicherte Strecke.',
+                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst öffnen '
+                  'die meisten Rennen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX exportieren), '
+                  'die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen oder mit „Teilen '
+                  '› AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert und für alle geteilt. '
+                  'Danach öffnet das Rennen die gespeicherte Strecke.',
               children: [
                 ListTile(
                   key: const ValueKey('quads:rennen-websuche'),

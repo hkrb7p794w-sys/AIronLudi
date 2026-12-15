@@ -64,8 +64,8 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       heights.addAll(await elevations(batch));
     }
     final route = IndoorRoute.fromPoints(RouteTerrain.apply(points, samples, heights), title: saved.title);
-    final updated = saved.copyWith(elevationGain: route.elevationGain, heights: RouteHeights.terrain);
-    _put(updated, route);
+    final updated = saved.withNewHeights(elevationGain: route.elevationGain, heights: RouteHeights.terrain);
+    _put(updated, route, keepSharing: false);
     onProgress?.call(1);
     return updated;
   }
@@ -77,7 +77,39 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
   @override
   Future<void> delete(String id) async => routes.removeWhere((saved, _) => saved.id == id);
 
-  void _put(SavedIndoorRoute saved, IndoorRoute route) => routes
-    ..removeWhere((old, _) => IndoorRouteStore.supersedes(saved, old))
-    ..[saved] = route;
+  @override
+  Future<SavedIndoorRoute> importShared(SharedRoute shared, IndoorRoute route, {DateTime? now}) async {
+    final saved = SavedIndoorRoute(
+      id: route.hash,
+      title: shared.title,
+      length: route.length,
+      elevationGain: route.hasElevation ? shared.elevationGain : 0,
+      isLoop: route.isLoop,
+      added: DateTime(2026, 12, 15),
+      courseId: RaceCourses.byId(shared.courseId)?.id,
+      heights: route.hasElevation ? RouteHeights.file : RouteHeights.none,
+      sharedId: shared.id,
+      sharedBy: shared.mine ? null : shared.byName,
+    );
+    _put(saved, route);
+    return saved;
+  }
+
+  @override
+  Future<void> update(SavedIndoorRoute saved) async {
+    final entries = routes.entries.toList();
+    routes
+      ..clear()
+      ..addEntries([for (final entry in entries) entry.key.id == saved.id ? MapEntry(saved, entry.value) : entry]);
+  }
+
+  void _put(SavedIndoorRoute saved, IndoorRoute route, {bool keepSharing = true}) {
+    final previous = routes.keys.where((old) => old.id == saved.id).firstOrNull;
+    final entry = keepSharing && previous != null && saved.sharedId == null && saved.isOwn && !saved.private
+        ? saved.keepingSharing(previous)
+        : saved;
+    routes
+      ..removeWhere((old, _) => IndoorRouteStore.supersedes(saved, old))
+      ..[entry] = route;
+  }
 }

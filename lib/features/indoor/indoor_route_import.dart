@@ -12,6 +12,7 @@ import '../../services/trainer/indoor_route_store.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_screen.dart';
+import 'indoor_shared_routes.dart';
 import 'workout_import.dart';
 
 /// Nach dem Speichern: Hat die Datei keine Höhen, gleich aus dem Geländemodell holen, sonst wäre die Strecke flach.
@@ -22,15 +23,20 @@ Future<(SavedIndoorRoute, String)> completeRouteImport(
   VoidCallback? onHeights,
 }) async {
   ref.invalidate(indoorRoutesProvider);
-  if (saved.heights != RouteHeights.none) return (saved, '„${saved.title}“ gespeichert');
+  if (saved.heights != RouteHeights.none) {
+    unawaited(shareOwnRoutes(ref));
+    return (saved, '„${saved.title}“ gespeichert');
+  }
   onHeights?.call();
   try {
     final filled = await ref
         .read(indoorRouteStoreProvider)
         .fillHeights(saved, ref.read(routingBackendProvider).elevations);
     ref.invalidate(indoorRoutesProvider);
+    unawaited(shareOwnRoutes(ref));
     return (filled, '„${filled.title}“ gespeichert, Höhen aus dem Geländemodell');
   } on Object {
+    unawaited(shareOwnRoutes(ref));
     return (saved, '„${saved.title}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.');
   }
 }

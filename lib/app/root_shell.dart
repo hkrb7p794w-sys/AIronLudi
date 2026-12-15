@@ -37,6 +37,7 @@ import '../features/plan/my_week_screen.dart';
 import '../features/recipes/cook_plan_views.dart';
 import '../features/today/plan_day_actions.dart';
 import '../services/activities/live_activities.dart';
+import '../services/ai/ai_client.dart';
 import '../services/ai/weekly_analysis_service.dart';
 import '../services/background/background_refresh.dart';
 import '../services/providers.dart';
@@ -241,6 +242,16 @@ class _RootShellState extends ConsumerState<RootShell> {
 
   static String _title(GymController gym) => gym.active?.title ?? '';
 
+  Future<void> _shareRoutes() async {
+    final service = ref.read(sharedRouteServiceProvider);
+    if (!service.isAvailable) return;
+    try {
+      if (await service.shareOwn() > 0 && mounted) ref.invalidate(indoorRoutesProvider);
+    } on AINetworkError {
+      // Offline: beim nächsten Zurückkehren.
+    }
+  }
+
   /// Wasser aus dem Homescreen-Widget übernehmen, Widgets versorgen, abrufen, Widgets mit neuem Stand versorgen.
   Future<void> _refresh() async {
     ref.read(currentDayProvider.notifier).check();
@@ -267,6 +278,9 @@ class _RootShellState extends ConsumerState<RootShell> {
     // Freundschaftsanfragen (Zahl am Reiter „Ich“) und neue Trainings für den Feed.
     await _step('Zurückkehren: Freunde', () => ref.read(socialServiceProvider).refresh());
     await _step('Zurückkehren: Automatisch teilen', () => ref.read(socialAutoShareProvider).run(isDemo: model.isDemo));
+    // Gespeicherte Strecken in AIronQuads für alle mit Konto teilen, auch die von vor dem Teilen (ohne Netz: beim
+    // nächsten Mal).
+    if (!model.isDemo) await _step('Zurückkehren: Strecken teilen', _shareRoutes);
     // Android: neuere Version auf der Download-Seite des Workers?
     await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.

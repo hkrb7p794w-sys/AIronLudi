@@ -111,6 +111,7 @@ wie bei „Pause“.
 | S14 | Fahrt auf dem Sperrbildschirm: Live-Aktivität (iOS) bzw. laufende Mitteilung mit Vordergrunddienst (Android) mit Abschnitt, Ziel, Uhren, Watt, Trittfrequenz und Puls; Pause bzw. weiter und Verpflegung abhaken per Knopf | erledigt |
 | S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
 | S17 | Am Ziel weiterfahren: Schalter unter „Wie weit?“; nach Kilometern bzw. Zeit sagt AIronQuads das Ziel an, wertet Strecke und Ziel und fährt ohne Grenze weiter, bis man beendet (spätestens am Ende der Strecke); eine Fahrt, eine Aufzeichnung | erledigt |
+| S18 | Geteilte Strecken: jede geladene Strecke (GPX, Rennstrecke, Routenplaner), auch alle schon gespeicherten, sehen und fahren alle mit AIronLudi-Konto; je Strecke „Nur für mich“; Rennen laden eine geteilte Strecke direkt; ohne Konto bleibt alles auf dem Telefon | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
@@ -148,6 +149,21 @@ passende Strecke (44 Rennen, vor allem 100er-Distanzen der Challenge) bleibt es 
 gespeichert ist, zeigt das Rennen (in *Deine Rennen* und im Katalog) statt des Links seine Strecke mit Länge und
 Höhenmetern und öffnet sie zum Fahren; Trainingsrunde und Hinweis des Veranstalters entfallen dann. Eine neue Datei
 zum selben Rennen ersetzt die alte, wird die Strecke gelöscht, öffnet das Rennen wieder die Seite.
+
+**Geteilte Strecken (Phase S18, Wunsch vom 15.12.2026):** Wer eine Strecke lädt, teilt sie mit allen, die ein
+AIronLudi-Konto auf demselben Worker haben (`worker/src/shared-routes.ts`, Tabelle `shared_routes`). Geteilt wird
+jede eigene Strecke – GPX- oder ZIP-Datei, Rennstrecke, Route aus dem Routenplaner, ausdrücklich auch alle schon vorher
+gespeicherten (Wunsch vom 15.12.2026) –, beim Start der App, bei jeder Rückkehr in die App, beim Öffnen der Strecken
+und nach jedem Import; gepackt wie im Squad (`SharedRoute.request`, höchstens 4000 Punkte, Höhen ungeglättet). Auch
+Strecken ohne Höhen gehen gleich mit: Wer sie lädt, bekommt die Höhen aus dem Geländemodell, und kommen sie beim
+eigenen Telefon dazu, wird die Strecke neu geteilt. In der Vorschau steht unter *Teilen* der Schalter „Nur für mich“: an nimmt die Strecke vom Server, aus
+teilt sie wieder. Unter *Strecken › Geteilte Strecken* stehen die Strecken der anderen (und eigene von einem anderen
+Gerät) mit Namen; Tippen lädt und öffnet sie. Ein Rennen ohne eigene Datei zeigt „Strecke von Anna“ und lädt die
+geteilte Strecke direkt statt der Seite bei Ride with GPS – so muss die Datei je Rennen nur eine Person exportieren.
+Dieselbe Strecke gibt es auf dem Server nur einmal (Kennung `IndoorRoute.hash`), je Person und Rennen eine; wer eine
+eigene geteilte Strecke löscht, löscht sie auch für alle anderen, eine geladene fremde nur auf dem Telefon. Sperren
+unter Freunde gelten in beide Richtungen. Ohne Konto bleibt alles auf dem Telefon; nach dem Anmelden wird beim nächsten
+Start bzw. bei der nächsten Rückkehr in die App nachgeholt.
 
 | Strecke | Quelle |
 |---|---|

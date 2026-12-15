@@ -46,6 +46,7 @@ import { handleLeague, type LeagueStore } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { handleShare, type ShareStore, sharePage } from "./share";
+import { handleSharedRoutes } from "./shared-routes";
 import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { handleSquads, squadPage } from "./squads";
@@ -65,7 +66,7 @@ import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.8.0";
+export const VERSION = "0.9.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -236,7 +237,9 @@ export async function handle(
     pathname.startsWith("/v1/social/") ||
     pathname.startsWith("/v1/game/") ||
     pathname === "/v1/squads" ||
-    pathname.startsWith("/v1/squads/")
+    pathname.startsWith("/v1/squads/") ||
+    pathname === "/v1/routes" ||
+    pathname.startsWith("/v1/routes/")
   ) {
     if (!env.COACH_APP_TOKEN)
       return json(503, { error: "Worker ist nicht konfiguriert (COACH_APP_TOKEN fehlt)" });
@@ -247,6 +250,7 @@ export async function handle(
       (await handleSocial(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleGame(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleSquads(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
+      (await handleSharedRoutes(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       json(404, { error: "Nicht gefunden" })
     );
   }

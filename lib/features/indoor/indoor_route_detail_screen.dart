@@ -21,6 +21,7 @@ import 'indoor_providers.dart';
 import 'indoor_record_views.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
+import 'indoor_shared_routes.dart';
 import 'indoor_workout_views.dart';
 
 /// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, die Strecke
@@ -97,6 +98,10 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   double? _terrain;
   String? _terrainError;
 
+  /// „Nur für mich“ wird gerade umgestellt; Fehler dabei.
+  bool _sharing = false;
+  String? _sharingError;
+
   Future<IndoorRoute> _load() => ref.read(indoorRouteStoreProvider).load(_saved, smoothing: _smoothing);
 
   void _setSmoothing(int level) {
@@ -129,6 +134,8 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         _saved = saved;
         _route = _load();
       });
+      // Mit Höhen lässt sich die Strecke jetzt teilen.
+      unawaited(_shareNow());
     } on Object {
       if (mounted) {
         setState(
@@ -244,12 +251,42 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     unawaited(_settings.setBool(SettingsKeys.trainerFuel, value));
   }
 
+  Future<void> _shareNow() async {
+    await shareOwnRoutes(ref);
+    if (!mounted) return;
+    final fresh = (await ref.read(indoorRouteStoreProvider).list()).where((route) => route.id == _saved.id);
+    if (fresh.firstOrNull case final saved? when mounted) setState(() => _saved = saved);
+  }
+
+  Future<void> _setPrivate(bool private) async {
+    setState(() {
+      _sharing = true;
+      _sharingError = null;
+    });
+    try {
+      final saved = await ref.read(sharedRouteServiceProvider).setPrivate(_saved, private: private);
+      ref
+        ..invalidate(indoorRoutesProvider)
+        ..invalidate(sharedRoutesProvider);
+      if (mounted) setState(() => _saved = saved);
+    } on Object catch (error) {
+      if (mounted) setState(() => _sharingError = sharedRouteError(error));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   Future<void> _delete() async {
+    final shared = _saved.isOwn && _saved.sharedId != null;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Strecke löschen?'),
-        content: Text('„${_saved.title}“ wird von diesem Telefon gelöscht.'),
+        content: Text(
+          shared
+              ? '„${_saved.title}“ wird von diesem Telefon gelöscht und ist auch für alle anderen nicht mehr zu sehen.'
+              : '„${_saved.title}“ wird von diesem Telefon gelöscht.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
           TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
@@ -257,8 +294,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
       ),
     );
     if (!(confirmed ?? false) || !mounted) return;
-    await ref.read(indoorRouteStoreProvider).delete(_saved.id);
-    ref.invalidate(indoorRoutesProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(sharedRouteServiceProvider).delete(_saved);
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Nicht gelöscht. ${sharedRouteError(error)}')));
+      return;
+    }
+    ref
+      ..invalidate(indoorRoutesProvider)
+      ..invalidate(sharedRoutesProvider);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -421,6 +466,13 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                       ),
                   ],
                 ),
+              ),
+              SharedRouteSection(
+                saved: _saved,
+                signedIn: ref.watch(sharedRouteServiceProvider.select((service) => service.isAvailable)),
+                busy: _sharing,
+                error: _sharingError,
+                onPrivate: _setPrivate,
               ),
               FormSection(
                 children: [

@@ -267,4 +267,94 @@ void main() {
     expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5})?.heights, RouteHeights.file);
     expect(entry.copyWith(heights: RouteHeights.file).toJson().containsKey('heights'), isFalse);
   });
+
+  test('Geteilte Strecken: Verzeichnis merkt Teilen, „Nur für mich“ und wer geteilt hat', () async {
+    final saved = await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
+    expect(saved.needsSharing, isTrue);
+    await store.update(saved.copyWith(sharedId: () => saved.id));
+    var listed = (await store.list()).single;
+    expect(listed.sharedId, saved.id);
+    expect(listed.needsSharing, isFalse);
+
+    // Dieselbe Datei noch einmal: bleibt geteilt bzw. „Nur für mich“.
+    await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
+    listed = (await store.list()).single;
+    expect(listed.sharedId, saved.id);
+    await store.update(listed.copyWith(private: true, sharedId: () => null));
+    await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
+    listed = (await store.list()).single;
+    expect(listed.private, isTrue);
+    expect(listed.needsSharing, isFalse);
+
+    // Fehlt die Strecke, ändert sich nichts.
+    await store.delete(saved.id);
+    await store.update(listed);
+    expect(await store.list(), isEmpty);
+
+    final entry = SavedIndoorRoute.fromJson(listed.copyWith(sharedId: () => 'x', sharedBy: () => 'Anna').toJson())!;
+    expect((entry.sharedId, entry.sharedBy, entry.private, entry.isOwn), ('x', 'Anna', true, false));
+    expect(listed.copyWith(private: false).toJson().keys, isNot(contains('private')));
+    // Ältere Einträge (vor dem Teilen gespeichert) werden geteilt, auch ohne Höhen.
+    expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5})?.needsSharing, isTrue);
+    expect(SavedIndoorRoute.fromJson({'id': 'b', 'title': 'B', 'length': 5, 'heights': 'none'})?.needsSharing, isTrue);
+  });
+
+  test(
+    'Neue Höhen: von hier geteilte Strecke wird neu geteilt, geladene fremde und eigene von anderswo nicht',
+    () async {
+      final saved = await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
+      final heights = (elevationGain: 5.0, heights: RouteHeights.terrain);
+      final mine = saved.copyWith(sharedId: () => saved.id);
+      expect(mine.withNewHeights(elevationGain: heights.elevationGain, heights: heights.heights).needsSharing, isTrue);
+      final elsewhere = saved.copyWith(sharedId: () => 'aaaaaaaaaaaaaaaa');
+      expect(elsewhere.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain).sharedId, 'aaaaaaaaaaaaaaaa');
+      final foreign = saved.copyWith(sharedId: () => saved.id, sharedBy: () => 'Anna');
+      final filled = foreign.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain);
+      expect(
+        (filled.sharedId, filled.sharedBy, filled.elevationGain, filled.heights),
+        (saved.id, 'Anna', 5, RouteHeights.terrain),
+      );
+
+      // Im Speicher: Höhen aus dem Geländemodell setzen die geteilte Strecke zurück.
+      await store.update(mine);
+      final updated = await store.fillHeights(mine, (points) async => [for (final _ in points) 100]);
+      expect(updated.sharedId, isNull);
+      expect((await store.list()).single.needsSharing, isTrue);
+    },
+  );
+
+  test('Geteilte Strecke speichern: Punkte, Rennen, Name; ohne Höhen flach', () async {
+    final route = IndoorRoute.fromGpx(
+      IndoorRouteStore.gpxText(gpxBytes([350, 360, 355], lat: 49.2)),
+      fallbackTitle: 'x',
+    );
+    final request = SharedRoute.request(route, title: 'Roth', elevationGain: 10, courseId: 'challenge-roth');
+    final json = {
+      ...request,
+      'id': 'aaaaaaaaaaaaaaaa',
+      'by': {'username': 'anna', 'displayName': 'Anna'},
+      'mine': false,
+    };
+    final shared = SharedRoute.fromJson(json)!;
+    final saved = await store.importShared(shared, shared.decode()!);
+    expect(saved.title, 'Roth');
+    expect(saved.courseId, 'challenge-roth');
+    expect(saved.sharedId, 'aaaaaaaaaaaaaaaa');
+    expect(saved.sharedBy, 'Anna');
+    expect(saved.heights, RouteHeights.file);
+    expect(saved.elevationGain, 10);
+    expect(saved.needsSharing, isFalse);
+    final loaded = await store.load(saved, smoothing: 0);
+    expect(loaded.points.first.elevation, closeTo(350, 0.1));
+    expect(loaded.length, closeTo(route.length, 5));
+
+    // Eigene Strecke ohne Höhen (z. B. von einem anderen Gerät): flach, bleibt eigene.
+    final flat = SharedRoute.fromJson({...json, 'elevations': '', 'course': null, 'mine': true})!;
+    final own = await store.importShared(flat, flat.decode()!);
+    expect(own.heights, RouteHeights.none);
+    expect(own.elevationGain, 0);
+    expect(own.isOwn, isTrue);
+    expect(own.courseId, isNull);
+    expect((await store.load(own)).hasElevation, isFalse);
+  });
 }
