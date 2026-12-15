@@ -11,6 +11,7 @@ getrennt).
 | `GET /v1/health` | Version, konfigurierte Anbieter (ohne Anmeldung, ohne Keys) |
 | `POST /v1/invite` | nur Haupt-Token: neues Gast-Token `{id, token}` für einen Einladungslink |
 | `POST /v1/ai/generate` | `{ "task": "ping", "input": {…}, "images": [{ "mimeType": "image/jpeg", "data": "<base64>" }] }` |
+| `GET/PUT/DELETE /v1/routes[/<id>]` | nur mit Konto: geteilte Strecken in AIronQuads, für alle mit Konto sichtbar (`src/shared-routes.ts`) |
 
 **Eigener Claude-Key (optional):** Schickt die App zusätzlich `"ownKey": { "provider": "anthropic", "apiKey": "sk-ant-…",
 "model": "claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-opus-5-5" }`, läuft die Aufgabe mit genau diesem Key über die

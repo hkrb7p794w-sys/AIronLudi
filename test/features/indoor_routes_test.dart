@@ -232,7 +232,7 @@ void main() {
     // Hinweis „gespeichert“ ausblenden lassen (liegt sonst über Roth).
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
+    await tester.ensureVisible(find.byKey(const ValueKey('quads:rennen:challenge-roth')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quads:rennen:challenge-roth')));
     await tester.pumpAndSettle();

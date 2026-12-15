@@ -148,6 +148,20 @@ const SCHEMA = [
     PRIMARY KEY (squad_id, account_id)
   )`,
   "CREATE INDEX IF NOT EXISTS squad_members_account ON squad_members(account_id)",
+  // Geteilte Strecken in AIronQuads (shared-routes.ts): für alle mit Konto sichtbar.
+  `CREATE TABLE IF NOT EXISTS shared_routes (
+    id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    course TEXT,
+    title TEXT NOT NULL,
+    route TEXT NOT NULL,
+    length REAL NOT NULL,
+    gain REAL NOT NULL,
+    loop INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS shared_routes_owner ON shared_routes(owner)",
+  "CREATE INDEX IF NOT EXISTS shared_routes_created ON shared_routes(created_at)",
 ];
 
 const ready = new WeakMap<SqlDatabase, Promise<void>>();

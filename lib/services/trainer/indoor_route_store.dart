@@ -33,6 +33,9 @@ final class SavedIndoorRoute {
     required this.added,
     this.courseId,
     this.heights = RouteHeights.file,
+    this.sharedId,
+    this.sharedBy,
+    this.private = false,
   });
 
   /// Kennung aus den Koordinaten (`IndoorRoute.hash`); zugleich Dateiname.
@@ -51,7 +54,29 @@ final class SavedIndoorRoute {
   final String? courseId;
   final RouteHeights heights;
 
-  SavedIndoorRoute copyWith({double? elevationGain, RouteHeights? heights}) => SavedIndoorRoute(
+  /// Kennung der geteilten Strecke auf dem Server (`SharedRoute.id`); `null`, solange sie nicht geteilt ist. Bei einer
+  /// eigenen Datei meist [id], bei einer geladenen geteilten Strecke die Kennung des Originals.
+  final String? sharedId;
+
+  /// Wer die Strecke geteilt hat, wenn nicht du (Name; leer, wenn die Person nicht sichtbar ist).
+  final String? sharedBy;
+
+  /// „Nur für mich“: wird nicht geteilt.
+  final bool private;
+
+  /// Eigene Strecke (selbst geladen oder selbst geteilt), nicht von jemand anderem.
+  bool get isOwn => sharedBy == null;
+
+  /// Eigene Strecke, die noch geteilt werden soll. Ohne Höhen erst, wenn sie aus dem Geländemodell da sind.
+  bool get needsSharing => isOwn && !private && sharedId == null && heights != RouteHeights.none;
+
+  SavedIndoorRoute copyWith({
+    double? elevationGain,
+    RouteHeights? heights,
+    String? Function()? sharedId,
+    String? Function()? sharedBy,
+    bool? private,
+  }) => SavedIndoorRoute(
     id: id,
     title: title,
     length: length,
@@ -60,7 +85,14 @@ final class SavedIndoorRoute {
     added: added,
     courseId: courseId,
     heights: heights ?? this.heights,
+    sharedId: sharedId == null ? this.sharedId : sharedId(),
+    sharedBy: sharedBy == null ? this.sharedBy : sharedBy(),
+    private: private ?? this.private,
   );
+
+  /// Dieselbe Datei noch einmal geladen: Teilen und „Nur für mich“ bleiben wie bei [previous].
+  SavedIndoorRoute keepingSharing(SavedIndoorRoute previous) =>
+      copyWith(sharedId: () => previous.sharedId, sharedBy: () => previous.sharedBy, private: previous.private);
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -71,6 +103,9 @@ final class SavedIndoorRoute {
     'added': added.toUtc().toIso8601String(),
     if (courseId != null) 'course': courseId,
     if (heights != RouteHeights.file) 'heights': heights.name,
+    'shared': ?sharedId,
+    'by': ?sharedBy,
+    if (private) 'private': true,
   };
 
   static SavedIndoorRoute? fromJson(Object? json) {
@@ -88,6 +123,9 @@ final class SavedIndoorRoute {
       added: DateTime.tryParse(json['added'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       courseId: json['course'] as String?,
       heights: RouteHeights.values.asNameMap()[json['heights']] ?? RouteHeights.file,
+      sharedId: json['shared'] as String?,
+      sharedBy: json['by'] as String?,
+      private: json['private'] == true,
     );
   }
 }
@@ -109,6 +147,9 @@ class IndoorRouteStore {
 
   final Future<Directory> Function() folder;
   final HttpTransport? _transport;
+
+  /// Änderungen am Verzeichnis nacheinander, damit Teilen im Hintergrund und Import sich nicht überschreiben.
+  Future<void> _pending = Future.value();
 
   static const directory = 'indoor_routes';
 
@@ -222,20 +263,58 @@ class IndoorRouteStore {
     return updated;
   }
 
-  Future<void> _save(SavedIndoorRoute saved, String text) async {
+  Future<void> _save(SavedIndoorRoute saved, String text) => _locked(() async {
     final file = await _file(saved.id);
     await file.parent.create(recursive: true);
     await file.writeAsString(text, flush: true);
     final kept = <SavedIndoorRoute>[];
+    var entry = saved;
     for (final route in await list()) {
       if (!supersedes(saved, route)) {
         kept.add(route);
       } else if (route.id != saved.id) {
         final old = await _file(route.id);
         if (old.existsSync()) await old.delete();
+      } else if (saved.sharedId == null && saved.isOwn && !saved.private) {
+        entry = saved.keepingSharing(route);
       }
     }
-    await _writeIndex([saved, ...kept]);
+    await _writeIndex([entry, ...kept]);
+  });
+
+  /// Strecke, die jemand geteilt hat (`SharedRoute` mit Punkten), mit Rennen und Namen speichern. Ersetzt wie [import]
+  /// dieselbe Strecke und eine frühere Datei zum selben Rennen.
+  Future<SavedIndoorRoute> importShared(SharedRoute shared, IndoorRoute route, {DateTime? now}) async {
+    final points = [
+      for (final point in route.points) route.hasElevation ? point.geo : GeoPoint(point.latitude, point.longitude),
+    ];
+    final saved = SavedIndoorRoute(
+      id: route.hash,
+      title: shared.title,
+      length: route.length,
+      elevationGain: route.hasElevation ? shared.elevationGain : 0,
+      isLoop: route.isLoop,
+      added: now ?? DateTime.now(),
+      courseId: RaceCourses.byId(shared.courseId)?.id,
+      heights: route.hasElevation ? RouteHeights.file : RouteHeights.none,
+      sharedId: shared.id,
+      sharedBy: shared.mine ? null : shared.byName,
+    );
+    await _save(saved, GpxWriter.xml(name: shared.title, points: points));
+    return saved;
+  }
+
+  /// Eintrag ändern (Teilen, „Nur für mich“), ohne die Datei anzufassen. Fehlt die Strecke inzwischen, passiert nichts.
+  Future<void> update(SavedIndoorRoute saved) => _locked(() async {
+    final routes = await list();
+    if (!routes.any((route) => route.id == saved.id)) return;
+    await _writeIndex([for (final route in routes) route.id == saved.id ? saved : route]);
+  });
+
+  Future<T> _locked<T>(Future<T> Function() action) {
+    final result = _pending.then((_) => action());
+    _pending = result.then<void>((_) {}, onError: (_) {});
+    return result;
   }
 
   /// Lädt die Datei einer Rennstrecke direkt beim Veranstalter und importiert sie.
@@ -269,14 +348,14 @@ class IndoorRouteStore {
     });
   }
 
-  Future<void> delete(String id) async {
+  Future<void> delete(String id) => _locked(() async {
     final file = await _file(id);
     if (file.existsSync()) await file.delete();
     await _writeIndex([
       for (final route in await list())
         if (route.id != id) route,
     ]);
-  }
+  });
 
   Future<void> _writeIndex(List<SavedIndoorRoute> routes) async {
     final file = await _index();

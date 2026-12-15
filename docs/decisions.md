@@ -3812,3 +3812,32 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Squads:** Wer den Squad erstellt, fährt mit der eigenen Wahl aus der Vorschau. Wer beitritt, folgt dem eigenen
   Schalter, wenn der Squad nach Zeit bzw. über Runden fährt. Ein zugeschnittenes Teilstück endet für sie an seinem
   Ende, weil der Squad nur das Teilstück kennt.
+
+## 2026-12-15 – AIronQuads: Geteilte Strecken
+
+- **Anlass:** Wunsch vom 15.12.2026: „Stelle sicher, dass wenn ich oder wer anders die Strecken oder andere GPX-Dateien
+  hinterlegt, alle darauf zugreifen können.“ Auf Rückfrage gewählt: sichtbar für **alle mit Konto** (nicht nur
+  Freunde) und **jede Strecke automatisch geteilt, je Strecke abschaltbar** („Nur für mich“).
+- **Wo:** im AIronLudi-Worker (D1, Tabelle `shared_routes`, `worker/src/shared-routes.ts`) wie Konten, Freunde und
+  Squads – kein weiterer Dienst, keine Dateien im Repo. Nur mit Sitzung eines Kontos; ohne Konto bleibt alles auf dem
+  Telefon und wird nach dem Anmelden beim nächsten Öffnen der Strecken nachgeholt.
+- **Was:** die Strecke gepackt wie im Squad (Polyline mit Genauigkeit 5, Höhen in Dezimetern, höchstens 4000 Punkte,
+  höchstens 200 000 Zeichen), Titel, Rennen, Länge, Höhenmeter, Runde. Die Höhen gehen ungeglättet hoch, wer lädt,
+  glättet selbst. Strecken ohne Höhen werden erst geteilt, wenn die Höhen aus dem Geländemodell da sind – sonst bekämen
+  andere eine flache Strecke.
+- **Eine Strecke, ein Eintrag:** Kennung ist `IndoorRoute.hash` der ersten geteilten Datei. Teilt jemand dieselbe
+  Datei noch einmal, bleibt der Eintrag bei der Person, die zuerst geteilt hat (die App zeigt dann „von …“). Je Person
+  und Rennen gilt eine Strecke; eine neue Datei zum Rennen ersetzt die alte, wie auf dem Telefon. Höchstens 300
+  Strecken je Person, die Liste zeigt höchstens die neuesten 1000.
+- **Rennen:** Hat ein Rennen keine eigene Datei, aber eine geteilte, zeigt es „Strecke von Anna“ und lädt diese direkt
+  statt der Seite bei Ride with GPS. Damit genügt es, wenn eine Person die GPX-Datei je Rennen exportiert (der Export
+  bei Ride with GPS braucht ein Konto, das die App nicht umgeht).
+- **Löschen und „Nur für mich“:** Eine eigene geteilte Strecke verschwindet beim Löschen bzw. mit „Nur für mich“ auch
+  vom Server; dafür braucht es Netz und Konto, sonst bleibt sie mit Fehlermeldung stehen, damit nichts unbemerkt
+  geteilt bleibt. Geladene Strecken anderer löscht man nur vom Telefon. Mit dem Konto gehen alle geteilten Strecken.
+- **Datenschutz:** Eigene Strecken beginnen oft vor der Haustür. Der Hinweis unter *Geteilte Strecken* sagt deshalb
+  ausdrücklich, dass alle mit Konto Start und Ziel sehen, und „Nur für mich“ steht in jeder Vorschau. Sperren unter
+  Freunde verbergen die Strecken in beide Richtungen. Gespeichert werden nur Strecke und Name, keine Fahrten.
+- **Nicht in der Sicherung:** Wie die Dateien selbst gehören Teilen und „Nur für mich“ zum Verzeichnis der Strecken
+  (`index.json`, Schlüssel `shared`, `by`, `private`), nicht zu `AppBackup`; ältere Einträge ohne diese Schlüssel
+  gelten als eigene, noch nicht geteilte Strecken.

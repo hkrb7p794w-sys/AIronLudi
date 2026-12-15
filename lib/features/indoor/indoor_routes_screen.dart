@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
@@ -18,6 +19,7 @@ import 'indoor_race_catalog_screen.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_import.dart';
 import 'indoor_route_views.dart';
+import 'indoor_shared_routes.dart';
 
 /// Gewählte Datei: Name und Inhalt.
 typedef PickedRouteFile = ({String name, Uint8List bytes});
@@ -59,12 +61,20 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   final _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Auch Strecken, die vor dem Teilen oder ohne Konto gespeichert wurden, für alle mit Konto freigeben.
+    unawaited(shareOwnRoutes(ref));
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _run(String busy, Future<SavedIndoorRoute?> Function(IndoorRouteStore store) action) async {
+  /// Lädt eine Strecke und gibt sie zurück (`null` bei Fehler oder ohne Auswahl).
+  Future<SavedIndoorRoute?> _run(String busy, Future<SavedIndoorRoute?> Function(IndoorRouteStore store) action) async {
     setState(() {
       _busy = busy;
       _error = null;
@@ -74,20 +84,21 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final picked = await action(store);
-      if (picked != null) {
-        final (_, message) = await completeRouteImport(
-          ref,
-          picked,
-          onHeights: () {
-            if (mounted) setState(() => _busy = 'hoehen');
-          },
-        );
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
-      }
+      if (picked == null) return null;
+      final (complete, message) = await completeRouteImport(
+        ref,
+        picked,
+        onHeights: () {
+          if (mounted) setState(() => _busy = 'hoehen');
+        },
+      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return complete;
     } on Object catch (error) {
-      _error = routeImportError(error);
+      _error = error is AIClientError ? sharedRouteError(error) : routeImportError(error);
+      return null;
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -109,9 +120,25 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
   SavedIndoorRoute? _savedFor(RaceCourse course) =>
       IndoorRouteStore.byCourse(ref.read(indoorRoutesProvider).value ?? const [])[course.id];
 
+  /// Geteilte Strecke eines Rennens (die neueste), falls jemand mit Konto sie geladen hat.
+  SharedRoute? _sharedFor(RaceCourse course) =>
+      SharedRoute.byCourse(ref.read(sharedRoutesProvider).value ?? const [])[course.id];
+
+  /// Geteilte Strecke laden, speichern und öffnen.
+  Future<void> _loadShared(SharedRoute shared) async {
+    final saved = await _run(shared.id, (_) => ref.read(sharedRouteServiceProvider).download(shared));
+    if (saved != null && mounted) await _openRoute(saved);
+  }
+
   Future<void> _course(RaceCourse course) async {
     // Strecke schon gespeichert: Das Rennen öffnet sie statt der Seite mit der Radstrecke.
     if (_savedFor(course) case final saved?) return _openRoute(saved);
+    // Hat sie jemand geteilt, gleich diese laden.
+    if (_sharedFor(course) case final shared?) {
+      final saved = await _run(course.id, (_) => ref.read(sharedRouteServiceProvider).download(shared));
+      if (saved != null && mounted) await _openRoute(saved);
+      return;
+    }
     if (course.download != null) {
       await _run(course.id, (store) => store.download(course));
       return;
@@ -148,9 +175,10 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     if (ride != null && mounted) Navigator.of(context).pop(ride);
   }
 
-  List<Widget> _courseRows(RaceCourse course, SavedIndoorRoute? saved) => raceCourseRows(
+  List<Widget> _courseRows(RaceCourse course, SavedIndoorRoute? saved, SharedRoute? shared) => raceCourseRows(
     course,
     saved: saved,
+    shared: shared,
     onTap: _busy == null ? () => _course(course) : null,
     onOpen: _open,
     busy: _busy == course.id,
@@ -161,6 +189,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final routes = ref.watch(indoorRoutesProvider);
     final pending = ref.watch(pendingRaceCourseProvider);
     final raceRoutes = IndoorRouteStore.byCourse(routes.value ?? const []);
+    final sharedRaces = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
@@ -195,6 +224,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                         [
                           routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
                           if (saved.heights == RouteHeights.none) 'ohne Höhen',
+                          if (saved.private) 'nur für mich',
+                          if (saved.sharedBy case final by? when by.isNotEmpty) 'von $by',
                         ].join(' · '),
                       ),
                       trailing: const DisclosureChevron(),
@@ -240,16 +271,24 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
               ),
             ],
           ),
+          SharedRoutesSection(
+            saved: routes.value ?? const [],
+            busy: _busy,
+            onLoad: _busy == null ? _loadShared : null,
+            onImport: _import,
+          ),
           FormSection(
             header: 'Deine Rennen',
             footer:
-                'Roth lädt die App direkt beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich '
-                'die Radstrecke bei Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › '
-                'AIronLudi“ öffnen oder hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie '
-                'aus dem Geländemodell. Danach öffnet das Rennen die gespeicherte Strecke.',
+                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst lädt Roth '
+                'sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
+                'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
+                'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
+                'Danach öffnet das Rennen die gespeicherte Strecke.',
             children: [
               for (final course in RaceCourses.all)
-                if (RaceCourses.featured.contains(course.id)) ..._courseRows(course, raceRoutes[course.id]),
+                if (RaceCourses.featured.contains(course.id))
+                  ..._courseRows(course, raceRoutes[course.id], sharedRaces[course.id]),
               ListTile(
                 key: const ValueKey('quads:alle-rennen'),
                 enabled: _busy == null,
