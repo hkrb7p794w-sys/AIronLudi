@@ -77,6 +77,8 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
+        // Die Zahlentastatur unter iOS hat keine Eingabetaste: Wischen schließt sie.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           FormSection(
             footer:
@@ -88,6 +90,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
                 child: TextField(
                   controller: _name,
                   decoration: const InputDecoration(labelText: 'Name'),
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
@@ -119,17 +122,17 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
             for (final (index, item) in items.indexed) _itemSection(index, item, custom),
           FormSection(
             footer:
-                'Das Startgewicht gilt, solange es für die Übung noch keinen Verlauf gibt; danach schlägt die '
+                'In der Auswahl tippst du alle Übungen an, die dazukommen sollen. Ein hier eingetragenes Startgewicht '
+                'gilt beim nächsten Training der Übung, auch wenn es schon einen Verlauf gibt; danach schlägt die '
                 'Progression das Gewicht vor. Eigene Übungen legst du in der Übungsauswahl an.',
             children: [
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Übung hinzufügen'),
+                title: const Text('Übungen hinzufügen'),
                 onTap: () async {
-                  final exercise = await Navigator.of(context).push<ExerciseInfo>(
-                    MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen()),
-                  );
-                  if (exercise != null) setState(() => items.add(RoutineItem.fromExercise(exercise)));
+                  FocusScope.of(context).unfocus();
+                  final picked = await ExercisePickerScreen.pickMany(context);
+                  if (picked.isNotEmpty) setState(() => items.addAll(picked.map(RoutineItem.fromExercise)));
                 },
               ),
             ],
@@ -195,7 +198,14 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration: const InputDecoration(labelText: 'Startgewicht', hintText: 'aus Verlauf', suffixText: 'kg'),
-              onChanged: (text) => item.weightKg = parseNumber(text),
+              onTapOutside: (_) => FocusScope.of(context).unfocus(),
+              onChanged: (text) {
+                // Eingetragen gilt es beim nächsten Training auch mit Verlauf (`RoutineItem.pendingStartWeight`).
+                final weight = parseNumber(text);
+                item
+                  ..weightKg = weight
+                  ..weightSetAt = weight == null ? null : DateTime.now();
+              },
             ),
           ),
         Row(

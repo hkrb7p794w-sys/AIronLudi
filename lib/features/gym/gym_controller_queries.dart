@@ -54,12 +54,27 @@ extension GymControllerQueries on GymController {
     return prefill(exerciseID, range: range, startWeight: planned?.weightKg, plannedReps: planned?.reps);
   }
 
+  /// Vorbelegung einer Übung aus einem eigenen Trainingsplan; ein dort neu eingetragenes Startgewicht geht vor
+  /// (`RoutineItem.pendingStartWeight`).
+  ({double weight, List<int> reps}) prefillRoutine(RoutineItem item) => prefill(
+    item.exerciseID,
+    range: item.repRange,
+    startWeight: item.weightKg,
+    startWeightFirst: item.pendingStartWeight(sessions) != null,
+  );
+
   ({double weight, List<int> reps}) prefill(
     String exerciseID, {
     required IntRange range,
     required double? startWeight,
     int? plannedReps,
+    bool startWeightFirst = false,
   }) {
+    // Im Trainingsplan gerade eingetragenes Startgewicht (`RoutineItem.pendingStartWeight`): gilt vor Verlauf und
+    // Progression, bis die Übung damit trainiert wurde.
+    if (startWeightFirst && startWeight != null && startWeight > 0) {
+      return (weight: startWeight, reps: [plannedReps ?? range.upper]);
+    }
     // Mit Unterstützung (negatives Gewicht) wie beim letzten Mal; die Progression rechnet nur mit Last.
     final last = GymStats.history(exerciseID, sessions: sessions).lastOrNull;
     if (last != null) {

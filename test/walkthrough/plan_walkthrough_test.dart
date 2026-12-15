@@ -79,10 +79,11 @@ void main() {
     step('Trainingsplan anlegen');
     await tapText(tester, 'Trainingspläne');
     await tapText(tester, 'Neuen Trainingsplan anlegen');
-    await tapText(tester, 'Übung hinzufügen');
+    await tapText(tester, 'Übungen hinzufügen');
     await tester.enterText(find.widgetWithText(TextField, 'Übung suchen'), 'Kniebeuge');
     await settle(tester);
     await tapText(tester, 'Kniebeuge');
+    await tapText(tester, 'Hinzufügen');
     await tester.tap(find.text('Sichern'));
     await settle(tester);
     final routines = container.read(coachSettingsProvider).gym.routines;
