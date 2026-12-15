@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../services/trainer/trainer_devices.dart';
 
+part 'indoor_ride_goal.dart';
+
 /// Was gefahren wird.
 enum RideKind {
   /// Freie Fahrt: schalten, Steigung selbst wählen.
@@ -95,6 +97,13 @@ class IndoorRideController extends ChangeNotifier {
   IndoorRoute? _route;
   RideLimit _limit = _open;
   bool _goalReached = false;
+
+  /// Strecke zum Weiterfahren nach Distanz oder Zeit ([RideGoal.onward]); `null` = die Fahrt endet am Ziel.
+  IndoorRoute? _onward;
+
+  /// Gefahrene Meter am Ziel, wenn danach weitergefahren wird, und die Bestwerte von dort.
+  double? _goalMeters;
+  List<String> _goalNews = const [];
   bool _routeErg = true;
 
   /// Rennplan auf der Strecke (ohne Workout) und ob der Trainer dessen Watt hält.
@@ -160,8 +169,12 @@ class IndoorRideController extends ChangeNotifier {
     null => null,
   };
 
-  /// Die Fahrt endete von selbst: am Ziel der Strecke, nach der Wunschdistanz oder -dauer, am Ende der Einheit.
+  /// Ziel erreicht: am Ziel der Strecke, nach der Wunschdistanz oder -dauer, am Ende der Einheit – auch wenn es
+  /// danach weiterging ([pastGoal]).
   bool get goalReached => _goalReached;
+
+  /// Nach Distanz bzw. Zeit geht es weiter, bis die Fahrt beendet wird (Wunsch vom 15.12.2026).
+  bool get pastGoal => _goalMeters != null;
 
   /// Workout auf einer Strecke im ERG (sonst bestimmt die Steigung den Widerstand).
   bool get routeErg => _routeErg;
@@ -310,6 +323,7 @@ class IndoorRideController extends ChangeNotifier {
     IndoorRoute? route,
     RideWind wind = RideWind.calm,
     RideLimit limit = _open,
+    IndoorRoute? onward,
     bool routeErg = true,
     PacingPlan? pacing,
     bool pacingErg = false,
@@ -325,6 +339,9 @@ class IndoorRideController extends ChangeNotifier {
     _route = _kind == RideKind.route ? route : null;
     _limit = _route == null ? _open : limit;
     _goalReached = false;
+    _onward = _route == null ? null : onward;
+    _goalMeters = null;
+    _goalNews = const [];
     // Ohne ERG am Trainer bleibt nur die Simulation.
     _routeErg = routeErg && devices.canHoldPower;
     _pacing = _kind == RideKind.route && _workout == null ? pacing : null;
@@ -481,34 +498,6 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Bestzeiten nach einer Fahrt auf einer Strecke: Strecke und Ziel nur, wenn bis zum Ziel gefahren, Anstiege immer,
-  /// wenn sie ganz gefahren wurden.
-  void _updateRecords() {
-    final route = _route;
-    final records = this.records;
-    if (route == null || records == null || _samples.isEmpty) return;
-    final date = _clock();
-    // Bis zum Ziel heißt: Strecke zu Ende oder Grenze aus „Wie weit?“ erreicht (nicht nur das Workout vorbei).
-    final completed =
-        (_limit.seconds != null && _elapsed >= _limit.seconds!) ||
-        (_limit.meters != null && _distance >= _limit.meters!) ||
-        route.at(_distance).finished;
-    final update = records().add(
-      RideRecords.result(
-        route: route,
-        limit: _limit,
-        samples: _samples,
-        date: date,
-        elevationGain: _recording?.elevationGain ?? 0,
-        workout: _workout?.title,
-      ),
-      climbs: RideRecords.climbResults(route: route, climbs: _climbs, samples: _samples, date: date),
-      completed: completed,
-    );
-    _recordNews = update.news;
-    onRecords?.call(update.records);
-  }
-
   /// Zurück zur Auswahl.
   void reset() {
     _timer?.cancel();
@@ -521,6 +510,9 @@ class IndoorRideController extends ChangeNotifier {
     _pacingErg = false;
     _limit = _open;
     _goalReached = false;
+    _onward = null;
+    _goalMeters = null;
+    _goalNews = const [];
     _pulseOffset = 0;
     _pulseSegment = null;
     _ghost = null;
@@ -682,12 +674,14 @@ class IndoorRideController extends ChangeNotifier {
           climb: climbAhead,
         )
         .forEach(_say);
-    final done =
-        (_workout != null && _elapsed >= _workout!.totalSeconds) ||
+    final workoutDone = _workout != null && _elapsed >= _workout!.totalSeconds;
+    final goal =
         (_route?.at(_distance).finished ?? false) ||
         (_limit.seconds != null && _elapsed >= _limit.seconds!) ||
         (_limit.meters != null && _distance >= _limit.meters!);
-    if (done) {
+    if (goal && !workoutDone && _onward != null && !_onward!.at(_distance).finished) {
+      _passGoal(_onward!);
+    } else if (goal || workoutDone) {
       _goalReached = true;
       // Das Ende einer Einheit sagt `RideCues.workout` an.
       if (_workout == null || _elapsed < _workout!.totalSeconds) {

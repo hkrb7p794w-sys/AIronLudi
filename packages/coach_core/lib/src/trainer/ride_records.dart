@@ -256,12 +256,14 @@ final class RideRecords {
     return samples.length.toDouble();
   }
 
-  /// Anstiege, die vollständig gefahren wurden (bei Runden die schnellste Runde).
+  /// Anstiege, die vollständig gefahren wurden (bei Runden die schnellste Runde). Mit [after] nur die, die erst nach so
+  /// vielen Metern oben waren – die davor sind schon gewertet (Weiterfahren nach dem Ziel).
   static List<ClimbRecord> climbResults({
     required IndoorRoute route,
     required List<RouteClimb> climbs,
     required List<RideSample> samples,
     required DateTime date,
+    double after = 0,
   }) {
     if (samples.isEmpty) return const [];
     final total = samples.last.distance;
@@ -271,6 +273,7 @@ final class RideRecords {
       for (var lap = 0; ; lap++) {
         final offset = lap * route.length;
         if (offset + climb.end > total || (lap > 0 && !route.isLoop)) break;
+        if (offset + climb.end <= after) continue;
         final from = _secondAt(samples, offset + climb.start);
         final to = _secondAt(samples, offset + climb.end);
         final seconds = (to - from).round();

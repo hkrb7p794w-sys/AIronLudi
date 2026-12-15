@@ -9,14 +9,26 @@ import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_views.dart';
 
-/// Wie weit gefahren wird (Auftrag vom 13.12.2026): ganze Strecke, Kilometer ab einem Startpunkt oder Zeit; dazu
-/// die Anstiege der Strecke – einer davon antippen wählt ihn (mit etwas Anlauf) als Teilstück.
+/// Wie weit gefahren wird (Auftrag vom 13.12.2026): ganze Strecke, Kilometer ab einem Startpunkt oder Zeit, auf
+/// Wunsch danach weiter (15.12.2026); dazu die Anstiege der Strecke – einer davon antippen wählt ihn (mit etwas Anlauf)
+/// als Teilstück.
 class IndoorRouteGoalSection extends StatelessWidget {
-  const IndoorRouteGoalSection({super.key, required this.route, required this.goal, required this.onGoal});
+  const IndoorRouteGoalSection({
+    super.key,
+    required this.route,
+    required this.goal,
+    required this.onGoal,
+    this.onward = false,
+    this.onOnward,
+  });
 
   final IndoorRoute route;
   final RideGoal goal;
   final ValueChanged<RideGoal> onGoal;
+
+  /// Nach Distanz oder Zeit weiterfahren ([RideGoal.onward]).
+  final bool onward;
+  final ValueChanged<bool>? onOnward;
 
   /// Anlauf vor und Auslauf nach einem gewählten Anstieg (Meter).
   static const leadIn = 500.0;
@@ -54,11 +66,18 @@ class IndoorRouteGoalSection extends StatelessWidget {
     final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     final climbs = RouteClimbs.find(route);
     final shown = (climbs.toList()..sort((a, b) => b.gain.compareTo(a.gain))).take(maxClimbs).toSet();
+    final canGoOn = goal.onward(route) != null;
+    final goingOn = onward && canGoOn;
     return Column(
       children: [
         FormSection(
           header: 'Wie weit?',
           footer: switch (goal.kind) {
+            _ when goingOn =>
+              route.isLoop
+                  ? 'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest.'
+                  : 'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest '
+                        '– spätestens bis zum Ende der Strecke.',
             RideGoalKind.whole => 'Du fährst die Strecke von Anfang bis Ende.',
             RideGoalKind.distance =>
               route.isLoop
@@ -105,6 +124,18 @@ class IndoorRouteGoalSection extends StatelessWidget {
             ],
             if (goal.kind == RideGoalKind.distance) _distance(context, start),
             if (goal.kind == RideGoalKind.time) _time(context),
+            if (canGoOn && onOnward != null)
+              SwitchListTile.adaptive(
+                key: const ValueKey('quads:weiterfahren'),
+                title: const Text('Am Ziel weiterfahren'),
+                subtitle: Text(
+                  goal.kind == RideGoalKind.time
+                      ? 'Nach Ablauf der Zeit endet die Fahrt nicht'
+                      : 'Nach den Kilometern endet die Fahrt nicht',
+                ),
+                value: onward,
+                onChanged: onOnward,
+              ),
           ],
         ),
         FormSection(

@@ -3789,3 +3789,26 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Download, Trainingsrunde und Hinweis des Veranstalters entfallen (`IndoorRouteStore.byCourse`). Eine neue Datei zum
   selben Rennen ersetzt die alte samt Datei (`IndoorRouteStore.supersedes`), damit je Rennen genau eine Strecke gilt.
   Wird die Strecke gelöscht, öffnet das Rennen wieder seine Seite.
+
+## 2026-12-15 – AIronQuads: Am Ziel weiterfahren
+
+- **Anlass:** Wunsch vom 15.12.2026: „dass man optional weiterfahren kann, wenn die Zeit oder Kilometer um sind“.
+- **Schalter vor der Fahrt statt Rückfrage am Ziel:** Unter „Wie weit?“ steht bei „Kilometer“ und „Zeit“ der Schalter
+  „Am Ziel weiterfahren“ (aus wie bisher; die letzte Wahl merkt sich die App unter `trainer.onward`). Eine Frage am
+  Ziel müsste man auf der Rolle am Telefon beantworten, und bis zur Antwort liefe die Fahrt in der Schwebe weiter
+  (Aufzeichnung, Widerstand). Mit dem Schalter ist vorher klar, was am Ziel passiert; beenden geht jederzeit wie
+  bisher.
+- **Am Ziel:** Ansage „Ziel erreicht. Du fährst weiter, bis du beendest.“ Strecke und Ziel werden genau dort
+  gewertet, als hätte die Fahrt dort geendet: Die Bestzeit bzw. die weiteste Strecke gilt für die Wahl, nicht für die
+  ganze Fahrt. Danach fährt die App ohne Grenze auf `RideGoal.onward` weiter: ab dem Startpunkt bis zum Ende der
+  Strecke bzw. auf Rundkursen ohne Ende. Bei Kilometern war die Strecke auf das Teilstück zugeschnitten; die
+  Weiterfahrt beginnt am selben Punkt, deshalb gelten die gefahrenen Meter unverändert weiter.
+- **Was am Ziel endet:** Ghost und Rennplan gelten nur bis zum Ziel (dahinter gibt es keinen Vergleich bzw. Plan).
+  Eine Einheit auf der Strecke läuft bis zu ihrem Ende und beendet die Fahrt dann wie bisher.
+- **Eine Fahrt:** Aufzeichnung, Auswertung und Verlauf umfassen alles bis zum Beenden; der Titel nennt die Strecke
+  (ggf. „ab km …“), weil die Wahl nicht mehr die ganze Fahrt beschreibt. Anstiege, die erst nach dem Ziel oben waren,
+  zählen beim Beenden (`RideRecords.climbResults(after:)`); die davor sind am Ziel schon gewertet und zählen nicht
+  doppelt.
+- **Squads:** Wer den Squad erstellt, fährt mit der eigenen Wahl aus der Vorschau. Wer beitritt, folgt dem eigenen
+  Schalter, wenn der Squad nach Zeit bzw. über Runden fährt. Ein zugeschnittenes Teilstück endet für sie an seinem
+  Ende, weil der Squad nur das Teilstück kennt.

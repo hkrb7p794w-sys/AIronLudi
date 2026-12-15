@@ -162,6 +162,9 @@ abstract final class SettingsKeys {
   /// Fahrt auf dem Sperrbildschirm (Live-Aktivität bzw. laufende Mitteilung; fehlt = an).
   static const trainerLiveActivity = 'trainer.liveActivity';
 
+  /// Nach Distanz oder Zeit aus „Wie weit?“ weiterfahren statt die Fahrt zu beenden (fehlt = aus).
+  static const trainerOnward = 'trainer.onward';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

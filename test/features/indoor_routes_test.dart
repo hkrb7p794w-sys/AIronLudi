@@ -556,6 +556,123 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Am Ziel weiterfahren: nach Kilometern bzw. Zeit geht es weiter, Bestzeit am Ziel, eine Fahrt', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    // ≈ 5 km flach.
+    await store.import(_gpx('Lang', [for (var i = 0; i < 46; i++) 100.0]), fileName: 'lang.gpx');
+    final settings = container.read(settingsStoreProvider);
+
+    Future<void> preview() async {
+      await tester.tap(find.byKey(const ValueKey('quads:strecken')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lang'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:ziel')), 200);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> go() async {
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:losfahren')), 200);
+      await tester.pumpAndSettle();
+      unawaited(
+        Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('quads:losfahren'))), alignment: 0.5),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('quads:losfahren')));
+      await tester.pumpAndSettle();
+    }
+
+    // Ganze Strecke: kein Schalter (danach kommt nichts mehr).
+    await preview();
+    expect(find.byKey(const ValueKey('quads:weiterfahren')), findsNothing);
+
+    // 1 km ab km 1, danach weiter.
+    await tester.tap(find.text('Kilometer'));
+    await tester.pumpAndSettle();
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:startpunkt'))).onChanged!(1000);
+    await tester.pumpAndSettle();
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:distanz'))).onChanged!(1);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:weiterfahren')), 100);
+    await tester.pumpAndSettle();
+    expect(find.text('Nach den Kilometern endet die Fahrt nicht'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:weiterfahren')));
+    await tester.pumpAndSettle();
+    expect(settings.boolValue(SettingsKeys.trainerOnward), isTrue);
+    expect(find.textContaining('danach fährst du weiter, bis du beendest – spätestens bis zum Ende'), findsOneWidget);
+    await _guidelines(tester);
+    await go();
+
+    final ride = container.read(indoorRideProvider);
+    final part = ride.route!;
+    expect(part.title, 'Lang (km 1,0–2,0)');
+    final key = RideRecords.keyOf(part, ride.limit);
+    for (var second = 0; second < 400 && !ride.pastGoal; second++) {
+      transport.links['T1']!.ride(watts: 200, cadence: 85);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(ride.pastGoal, isTrue);
+    expect(ride.phase, RidePhase.riding, reason: 'am Ziel geht es weiter');
+    expect(ride.goalReached, isTrue);
+    expect(ride.route!.title, 'Lang (ab km 1,0)');
+    expect(ride.route!.points.first.latitude, part.points.first.latitude);
+    final atGoal = ride.distanceMeters;
+    expect(atGoal, closeTo(part.length, 15));
+    // Bestzeit für das Teilstück schon am Ziel gespeichert.
+    final records = RideRecords.fromJson(settings.json(SettingsKeys.trainerRecords));
+    expect(records.best[key]!.meters, closeTo(part.length, 15));
+    expect(find.bySemanticsLabel(RegExp(r'^Steigung 0 Prozent\. Ziel erreicht · weiter · Noch')), findsOneWidget);
+
+    // Eine Minute weiter, dann selbst beenden: eine Fahrt mit allem, Ziel erreicht.
+    for (var second = 0; second < 60; second++) {
+      transport.links['T1']!.ride(watts: 200, cadence: 85);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(ride.distanceMeters, greaterThan(atGoal + 300));
+    expect(ride.phase, RidePhase.riding);
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(ride.recording!.title, 'Lang (ab km 1,0)');
+    expect(ride.recording!.samples.last.distance, ride.distanceMeters);
+    expect(find.byKey(const ValueKey('quads:ziel-erreicht')), findsOneWidget);
+    // Die Bestzeit bleibt die vom Ziel, nicht die ganze Fahrt.
+    final after = RideRecords.fromJson(settings.json(SettingsKeys.trainerRecords));
+    expect(after.best[key]!.meters, closeTo(part.length, 15));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:fertig')), 200);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:fertig')));
+    await tester.pumpAndSettle();
+
+    // Zeit: Schalter bleibt an, nach fünf Minuten geht es weiter.
+    await preview();
+    await tester.tap(find.text('Zeit'));
+    await tester.pumpAndSettle();
+    tester.widget<Slider>(find.byKey(const ValueKey('quads:dauer'))).onChanged!(5);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:weiterfahren')), 100);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('quads:weiterfahren'))).value, isTrue);
+    expect(find.text('Nach Ablauf der Zeit endet die Fahrt nicht'), findsOneWidget);
+    await go();
+    expect(ride.limit, (meters: null, seconds: 300));
+    for (var second = 0; second < 310; second++) {
+      transport.links['T1']!.ride(watts: 150, cadence: 85);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(ride.phase, RidePhase.riding);
+    expect(ride.pastGoal, isTrue);
+    expect(ride.limit, (meters: null, seconds: null));
+    expect(ride.elapsed, 310);
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(ride.recording!.title, 'Lang');
+    semantics.dispose();
+  });
+
   testWidgets('Strecke ohne Höhen: Geländemodell, Wind und Steigungsgefühl gehen an den Trainer', (tester) async {
     final semantics = tester.ensureSemantics();
     final container = await open(tester);
