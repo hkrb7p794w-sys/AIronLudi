@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/tokens.dart';
 
 /// Filter nach Muskelgruppe als Chips („Alle“ hebt ihn auf).
 class MuscleGroupChips extends StatelessWidget {
@@ -33,11 +34,14 @@ class MuscleGroupChips extends StatelessWidget {
 
 /// Name, Geräte und „eigene Übung“.
 class ExerciseLabel extends StatelessWidget {
-  const ExerciseLabel({super.key, required this.exercise, this.onTap, this.trailing});
+  const ExerciseLabel({super.key, required this.exercise, this.onTap, this.trailing, this.selected = false});
 
   final ExerciseInfo exercise;
   final VoidCallback? onTap;
   final Widget? trailing;
+
+  /// Ausgewählt (Mehrfachauswahl in der Übungsauswahl).
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -49,14 +53,26 @@ class ExerciseLabel extends StatelessWidget {
       title: Text(exercise.name),
       subtitle: detail.isEmpty ? null : Text(detail),
       trailing: trailing,
+      selected: selected,
       onTap: onTap,
     );
   }
 }
 
 /// Übung auswählen (für Training und Routinen); gibt die gewählte Übung zurück (Port von `ExercisePickerView`).
+/// Mit [multiple] (Trainingsplan) werden mehrere Übungen angetippt und mit „Hinzufügen“ in dieser Reihenfolge als
+/// `List<ExerciseInfo>` zurückgegeben.
 class ExercisePickerScreen extends ConsumerStatefulWidget {
-  const ExercisePickerScreen({super.key});
+  const ExercisePickerScreen({super.key, this.multiple = false});
+
+  final bool multiple;
+
+  /// Mehrere Übungen auf einmal wählen; leer bei „Abbrechen“.
+  static Future<List<ExerciseInfo>> pickMany(BuildContext context) async =>
+      await Navigator.of(context).push<List<ExerciseInfo>>(
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen(multiple: true)),
+      ) ??
+      const [];
 
   @override
   ConsumerState<ExercisePickerScreen> createState() => _ExercisePickerScreenState();
@@ -65,6 +81,25 @@ class ExercisePickerScreen extends ConsumerStatefulWidget {
 class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   final _search = TextEditingController();
   MuscleGroup? _filter;
+
+  /// Gewählte Übungen in der Reihenfolge des Antippens (nur bei Mehrfachauswahl).
+  final _selected = <ExerciseInfo>[];
+
+  bool _isSelected(ExerciseInfo exercise) => _selected.any((item) => item.id == exercise.id);
+
+  void _choose(ExerciseInfo exercise) {
+    if (!widget.multiple) {
+      Navigator.of(context).pop(exercise);
+      return;
+    }
+    setState(() {
+      if (_isSelected(exercise)) {
+        _selected.removeWhere((item) => item.id == exercise.id);
+      } else {
+        _selected.add(exercise);
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -84,9 +119,16 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     final items = ExerciseLibrary.search(_search.text, custom: gym.customExercises, available: gym.equipment);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Übung wählen'),
+        title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
         leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
+        actions: [
+          if (widget.multiple)
+            TextButton(
+              onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
+              child: const Text('Hinzufügen'),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(
@@ -104,7 +146,18 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
         ),
       ),
       body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
+          if (widget.multiple)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                _selected.isEmpty
+                    ? 'Tippe alle Übungen an, die in den Plan sollen, dann „Hinzufügen“.'
+                    : '${_selected.length} gewählt: ${_selected.map((item) => item.name).join(', ')}',
+                style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+              ),
+            ),
           MuscleGroupChips(selection: _filter, onChanged: (group) => setState(() => _filter = group)),
           for (final group in MuscleGroup.values.where((group) => _filter == null || group == _filter))
             if (items.where((item) => item.group == group).toList() case final inGroup when inGroup.isNotEmpty)
@@ -112,7 +165,17 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                 header: group.rawValue,
                 children: [
                   for (final exercise in inGroup)
-                    ExerciseLabel(exercise: exercise, onTap: () => Navigator.of(context).pop(exercise)),
+                    ExerciseLabel(
+                      exercise: exercise,
+                      selected: widget.multiple && _isSelected(exercise),
+                      trailing: widget.multiple
+                          ? Icon(
+                              _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
+                              semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
+                            )
+                          : null,
+                      onTap: () => _choose(exercise),
+                    ),
                 ],
               ),
           FormSection(
@@ -127,7 +190,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                       builder: (_) => CustomExerciseEditor(initialName: _search.text),
                     ),
                   );
-                  if (exercise != null && context.mounted) Navigator.of(context).pop(exercise);
+                  if (exercise != null && context.mounted) _choose(exercise);
                 },
               ),
             ],
