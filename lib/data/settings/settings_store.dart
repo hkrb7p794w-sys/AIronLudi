@@ -132,6 +132,10 @@ abstract final class SettingsKeys {
   static const trainerController = 'bluetooth.controller';
   static const trainerController2 = 'bluetooth.controller2';
 
+  /// Linke Zwift-Click-Hälfte ohne Freischaltung durch die Zwift-App betreiben: regelmäßig kurz neu verbinden
+  /// (Standard aus). Nur auf diesem Telefon, nicht in der Sicherung.
+  static const leftKeepAlive = 'bluetooth.leftKeepAlive';
+
   /// Gewählte Schaltung in AIronQuads (`ShiftingMode`); ohne Wahl entscheidet der Trainer.
   static const trainerShifting = 'trainer.shifting';
 
