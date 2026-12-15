@@ -22,6 +22,7 @@ import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
+import 'indoor_zone2_views.dart';
 import 'squad_event_views.dart';
 import 'squad_lobby_screen.dart';
 import 'squad_views.dart';
@@ -117,6 +118,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             RideKind.free => 'Freie Fahrt',
             RideKind.workout => ride.workout?.title ?? 'Einheit',
             RideKind.rampTest => 'FTP-Test',
+            RideKind.zone2 => 'Zone 2',
             RideKind.route => ride.route?.title ?? 'Strecke',
           }),
           actions: [
@@ -160,10 +162,56 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
   }
 }
 
-/// Gewählte Strecke aus der Vorschau: mit Freunden in den Wartebereich des Squads, sonst losfahren.
-Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> chosen) async {
-  final choice = await chosen;
+/// Zone-2-Fahrt wählen und starten: nach Zeit oder Kilometern gleich los, auf einer Strecke erst die Strecke wählen.
+Future<void> _startZone2(BuildContext context, WidgetRef ref) async {
+  final ftp = ref.read(indoorFtpProvider) ?? 200;
+  final maxHeartRate = ref.read(maxHeartRateProvider).value?.value;
+  final choice = await showZone2Sheet(context, ftp: ftp, maxHeartRate: maxHeartRate);
   if (choice == null || !context.mounted) return;
+  final ride = ref.read(indoorRideProvider);
+  switch (choice.limit) {
+    case Zone2Limit.time:
+      ride.start(
+        kind: RideKind.zone2,
+        workout: Zone2.workout(ftp: ftp, minutes: choice.minutes, maxHeartRate: maxHeartRate),
+      );
+    case Zone2Limit.distance:
+      ride.start(
+        kind: RideKind.zone2,
+        workout: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
+        limit: (meters: choice.kilometers * 1000.0, seconds: null),
+      );
+    case Zone2Limit.route:
+      await _rideRoute(
+        context,
+        ref,
+        Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
+        zone2: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
+      );
+  }
+}
+
+/// Gewählte Strecke aus der Vorschau: mit Freunden in den Wartebereich des Squads, sonst losfahren. Mit [zone2] wird die
+/// Strecke locker in Zone 2 im ERG gefahren (Rennplan, Ghost und ein anderes Workout entfallen dann).
+Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> chosen, {TrainerWorkout? zone2}) async {
+  var choice = await chosen;
+  if (choice == null || !context.mounted) return;
+  if (zone2 != null) {
+    choice = (
+      route: choice.route,
+      wind: choice.wind,
+      limit: choice.limit,
+      onward: choice.onward,
+      workout: zone2,
+      erg: true,
+      pacing: null,
+      pacingErg: false,
+      fuel: choice.fuel,
+      ghost: false,
+      squad: choice.squad,
+      event: choice.event,
+    );
+  }
   if (choice.squad) {
     await openSquadLobby(context, ref, create: choice);
     return;
@@ -287,6 +335,16 @@ class _StartView extends ConsumerWidget {
                 ref,
                 Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
               ),
+            ),
+            _StartRow(
+              key: const ValueKey('quads:zone2'),
+              icon: Icons.favorite_outline,
+              title: 'Zone 2',
+              caption: ftp == null
+                  ? 'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke'
+                  : 'Grundlage ${zone2Caption(ftp: ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value)}',
+              enabled: ready && devices.canHoldPower,
+              onTap: () => _startZone2(context, ref),
             ),
             _StartRow(
               key: const ValueKey('quads:ftp'),

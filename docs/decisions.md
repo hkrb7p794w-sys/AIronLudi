@@ -3989,3 +3989,20 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Klein:** Der Controller-Teil von `TrainerDevices` steht in `trainer_controllers.dart` (`part`, Grenze von 800
   Zeilen).
 - **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-15 – AIronQuads: Zone-2-Modus
+
+- **Anlass:** Wunsch vom 15.12.2026: einfach eine bestimmte Zeit, Distanz oder Strecke locker in Zone 2 fahren – der
+  Zone-2-Wert aus Puls und FTP, den aktuellen Daten entsprechend.
+- **Modus:** Neuer Fahrmodus „Zone 2“ (`RideKind.zone2`) im AIronQuads-Screen. Der Trainer hält im ERG die
+  Grundlagen-Watt aus der FTP; ist ein Pulssender gekoppelt, führt die App die Watt im Pulsbereich der Zone 2 nach
+  (bestehende `HeartRateErg`-Nachführung wie bei Pulszonen-Workouts). So bleibt die Einheit auch bei Ermüdung und
+  Herz-Kreislauf-Drift aerob.
+- **Werte (`coach_core/src/trainer/zone2.dart`):** Watt-Spanne 56–75 % FTP (`EnduranceZones.bikePower`), Startwert
+  65 % FTP (Mitte, wie eine Pulszonen-2-Vorgabe in `CustomWorkout`), Pulsbereich Zone 2 = 60–70 % HFmax
+  (`LiveHeartRateZone.range`). Ohne eigene FTP wird mit 200 W gerechnet, ohne Pulssender nur die Watt gehalten.
+- **Ziel:** nach Zeit (feste Dauer), nach Kilometern (Distanzgrenze ohne Strecke – dafür gilt `_limit` jetzt auch ohne
+  Strecke) oder auf einer Strecke (bestehender `routeErg`-Weg mit Zone-2-Watt; Rennplan, Ghost und ein anderes Workout
+  entfallen dann). Umgesetzt als Ein-Segment-`TrainerWorkout`; bei offenem Ziel ein langes Segment, das die Grenze der
+  Fahrt beendet.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.

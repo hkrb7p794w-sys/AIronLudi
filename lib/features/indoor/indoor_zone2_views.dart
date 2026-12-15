@@ -1,0 +1,132 @@
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+
+import '../../ui/liquid.dart';
+import '../../ui/tokens.dart';
+
+/// Woran sich eine Zone-2-Fahrt orientiert: eine Zeit, eine Distanz oder eine Strecke.
+enum Zone2Limit { time, distance, route }
+
+/// Gewähltes Ziel einer Zone-2-Fahrt. [minutes] gilt bei [Zone2Limit.time], [kilometers] bei [Zone2Limit.distance].
+typedef Zone2Choice = ({Zone2Limit limit, int minutes, int kilometers});
+
+const _minuteChoices = [30, 45, 60, 75, 90, 120];
+const _kilometerChoices = [15, 20, 30, 40, 60, 80];
+
+/// Kurztext zum Zone-2-Ziel: Watt und, wenn bekannt, der Pulsbereich.
+String zone2Caption({required int ftp, int? maxHeartRate}) {
+  final watts = Zone2.targetWatts(ftp);
+  final range = Zone2.heartRateRange(maxHeartRate);
+  final pulse = range == null ? '' : ' · Puls ${range.low}–${range.high} bpm';
+  return 'locker bei ca. $watts W$pulse';
+}
+
+/// Blatt zum Starten einer Zone-2-Fahrt: Ziel wählen (Zeit, Kilometer, Strecke) und Dauer bzw. Distanz.
+Future<Zone2Choice?> showZone2Sheet(BuildContext context, {required int ftp, int? maxHeartRate}) =>
+    showModalBottomSheet<Zone2Choice>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _Zone2Sheet(ftp: ftp, maxHeartRate: maxHeartRate),
+    );
+
+class _Zone2Sheet extends StatefulWidget {
+  const _Zone2Sheet({required this.ftp, this.maxHeartRate});
+
+  final int ftp;
+  final int? maxHeartRate;
+
+  @override
+  State<_Zone2Sheet> createState() => _Zone2SheetState();
+}
+
+class _Zone2SheetState extends State<_Zone2Sheet> {
+  Zone2Limit _limit = Zone2Limit.time;
+  int _minutes = 60;
+  int _kilometers = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
+    final (low, high) = Zone2.powerBand(widget.ftp);
+    final range = Zone2.heartRateRange(widget.maxHeartRate);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(LiquidSpacing.l, 0, LiquidSpacing.l, LiquidSpacing.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Zone 2', style: AppText.title(context)),
+            const SizedBox(height: LiquidSpacing.s),
+            Text(
+              'Der Trainer hält locker ${Zone2.targetWatts(widget.ftp)} W (Zone 2: $low–$high W).'
+              '${range == null ? ' Mit Pulssender folgen die Watt dem Puls in Zone 2.' : ' Puls Zone 2: ${range.low}–${range.high} bpm – die Watt folgen dem Puls.'}',
+              style: muted,
+            ),
+            const SizedBox(height: LiquidSpacing.l),
+            SegmentedButton<Zone2Limit>(
+              key: const ValueKey('quads:zone2-ziel'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: Zone2Limit.time, label: Text('Zeit')),
+                ButtonSegment(value: Zone2Limit.distance, label: Text('Kilometer')),
+                ButtonSegment(value: Zone2Limit.route, label: Text('Strecke')),
+              ],
+              selected: {_limit},
+              onSelectionChanged: (value) => setState(() => _limit = value.single),
+            ),
+            const SizedBox(height: LiquidSpacing.l),
+            switch (_limit) {
+              Zone2Limit.time => _chips(
+                context,
+                prefix: 'min',
+                values: _minuteChoices,
+                selected: _minutes,
+                label: (value) => '$value min',
+                onChanged: (value) => setState(() => _minutes = value),
+              ),
+              Zone2Limit.distance => _chips(
+                context,
+                prefix: 'km',
+                values: _kilometerChoices,
+                selected: _kilometers,
+                label: (value) => '$value km',
+                onChanged: (value) => setState(() => _kilometers = value),
+              ),
+              Zone2Limit.route => Text('Du wählst gleich eine Strecke und fährst sie locker in Zone 2.', style: muted),
+            },
+            const SizedBox(height: LiquidSpacing.l),
+            FilledButton(
+              key: const ValueKey('quads:zone2-start'),
+              onPressed: () =>
+                  Navigator.of(context).pop<Zone2Choice>((limit: _limit, minutes: _minutes, kilometers: _kilometers)),
+              child: Text(_limit == Zone2Limit.route ? 'Strecke wählen' : 'Losfahren'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chips(
+    BuildContext context, {
+    required String prefix,
+    required List<int> values,
+    required int selected,
+    required String Function(int value) label,
+    required ValueChanged<int> onChanged,
+  }) => Wrap(
+    spacing: LiquidSpacing.s,
+    runSpacing: LiquidSpacing.s,
+    children: [
+      for (final value in values)
+        ChoiceChip(
+          key: ValueKey('quads:zone2-$prefix-$value'),
+          label: Text(label(value)),
+          selected: value == selected,
+          onSelected: (_) => onChanged(value),
+        ),
+    ],
+  );
+}
