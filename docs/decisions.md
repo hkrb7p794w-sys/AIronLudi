@@ -3932,3 +3932,21 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   angelegte eigene Übung wird mit abgehakt). Im laufenden Training bleibt es bei einer Übung je Auswahl.
 - **Tastatur:** Im Editor und in der Auswahl schließt Wischen die Tastatur, Antippen daneben schließt sie bei Name
   und Startgewicht.
+
+## 2026-12-15 – AIronQuads: Linke Click-Hälfte ohne Zwift-App betreiben
+
+- **Anlass:** Wunsch vom 15.12.2026: sich nicht immer wieder mit der Zwift-App anmelden müssen, damit die linke Hälfte
+  des Zwift Click v2 Tasten meldet.
+- **Warum es die Sperre gibt:** Zwift verlangt für die linke Hälfte (auch Ride v2) eine Freischaltung; ohne sie
+  verstummt die Hälfte rund eine Minute nach dem Verbinden. Die Freischaltung über ein (kostenloses) Zwift-Konto gilt
+  etwa 24 Stunden. Die App umgeht die Freischaltung **nicht**.
+- **Lösung (abschaltbar, Standard aus):** Einstellung „Ohne Zwift-App betreiben“ (`bluetooth.leftKeepAlive`, nur auf
+  dem Gerät, nicht in der Sicherung). Ist sie an, verbindet AIronQuads eine gekoppelte linke Hälfte knapp vor Ablauf
+  der Minute kurz neu (`TrainerDevices.leftKeepAliveInterval`, Vorgabe 50 s) und wiederholt dabei den Handschlag; so
+  beginnt die Minute von vorn und die Hälfte meldet weiter. Der Neustart (`_open(..., planned: true)`) hält die
+  Kachel sichtbar auf „verbunden“; der Aussetzer dauert ein bis zwei Sekunden je Minute. Nur linke Hälften
+  (`ZwiftDeviceKind.isLeftHalf`); die rechte wird nicht gesperrt und bleibt unberührt.
+- **Grenzen:** Der kurze Aussetzer je Minute ist der Preis ohne Zwift-App. Wer die Hälfte in Zwift freischaltet,
+  lässt die Option besser aus. Kein Fremdcode übernommen (BikeControls aktueller Code steht unter einer
+  Nicht-kommerziell-Lizenz); nur das allgemeine Vorgehen „rechtzeitig neu verbinden“.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.

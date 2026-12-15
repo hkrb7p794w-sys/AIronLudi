@@ -166,6 +166,67 @@ void main() {
     rolle.dispose();
   });
 
+  test(
+    'Linke Hälfte ohne Zwift-App wach halten (Wunsch vom 15.12.2026): verbindet kurz neu, bleibt verbunden',
+    () async {
+      transport.services['C2'] = {ZwiftProtocol.rideService};
+      const clickLeft = FoundTrainerDevice(
+        id: 'C2',
+        name: 'Zwift Click',
+        manufacturer: [
+          (companyId: 0x094a, payload: [0x0b, 0x01]),
+        ],
+      );
+      final rolle = TrainerDevices(
+        transport: transport,
+        store: store,
+        clock: () => now,
+        retryDelays: const [Duration(milliseconds: 5)],
+        leftKeepAliveInterval: const Duration(milliseconds: 10),
+      );
+      rolle.acquire();
+      await rolle.pair(clickLeft);
+      expect(rolle.controllers.single.paired.zwiftKind, ZwiftDeviceKind.clickV2Left);
+      expect(rolle.hasLeftController, isTrue);
+      expect(rolle.leftKeepAlive, isFalse);
+
+      // Standard aus: kein Neustart.
+      await settle(30);
+      expect(transport.connectedIds, ['C2']);
+
+      await rolle.setLeftKeepAlive(true);
+      expect(AppBackup.isBackedUp(SettingsKeys.leftKeepAlive), isFalse, reason: 'gilt nur hier');
+      await settle(40);
+      expect(transport.connectedIds.where((id) => id == 'C2').length, greaterThan(1), reason: 'verbindet kurz neu');
+      expect(rolle.controllers.single.state, TrainerLinkState.connected, reason: 'kein „verbindet erneut …“');
+
+      // Abschalten beendet die Neustarts.
+      await rolle.setLeftKeepAlive(false);
+      await settle(30);
+      final afterOff = transport.connectedIds.length;
+      await settle(40);
+      expect(transport.connectedIds.length, afterOff);
+      rolle.dispose();
+    },
+  );
+
+  test('Keep-alive nur für die linke Hälfte: die rechte verbindet nicht von selbst neu', () async {
+    final rolle = TrainerDevices(
+      transport: transport,
+      store: store,
+      clock: () => now,
+      retryDelays: const [Duration(milliseconds: 5)],
+      leftKeepAliveInterval: const Duration(milliseconds: 10),
+    );
+    rolle.acquire();
+    await rolle.pair(clickRight);
+    expect(rolle.hasLeftController, isFalse);
+    await rolle.setLeftKeepAlive(true);
+    await settle(40);
+    expect(transport.connectedIds, ['C1'], reason: 'rechte Hälfte wird von Zwift nicht gesperrt');
+    rolle.dispose();
+  });
+
   test('Tasten frei belegen (Auftrag vom 14.12.2026): gespeichert, lang halten, jede Taste gemeldet', () async {
     final rolle = TrainerDevices(
       transport: transport,

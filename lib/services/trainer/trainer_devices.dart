@@ -36,6 +36,7 @@ class TrainerDevices extends ChangeNotifier {
     this.connectTimeout = const Duration(seconds: 15),
     this.spinDownTimeout = SpinDownState.timeout,
     this.longPress = ControllerMapping.longPress,
+    this.leftKeepAliveInterval = const Duration(seconds: 50),
   }) : _clock = clock ?? DateTime.now;
 
   final TrainerTransport? _transport;
@@ -50,6 +51,10 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Ab dieser Dauer gilt eine Taste als lang gehalten.
   final Duration longPress;
+
+  /// So oft verbindet die App eine linke Click-Hälfte mit [leftKeepAlive] kurz neu, damit sie ohne Freischaltung durch
+  /// die Zwift-App weiter Tasten meldet. Knapp unter der Minute, nach der Zwift die linke Hälfte sperrt.
+  final Duration leftKeepAliveInterval;
 
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
@@ -168,6 +173,29 @@ class TrainerDevices extends ChangeNotifier {
         ? _store.remove(SettingsKeys.trainerButtons)
         : _store.setJson(SettingsKeys.trainerButtons, mapping.toJson()));
   }
+
+  /// Eine linke Hälfte (z. B. des Click v2) ist gekoppelt. Nur sie sperrt Zwift ohne Freischaltung.
+  bool get hasLeftController => _controllers.any(_leftHalf);
+
+  /// Linke Hälfte ohne Zwift-App am Leben halten (regelmäßig kurz neu verbinden; Standard aus). Nur auf diesem Telefon.
+  bool get leftKeepAlive => _store.boolValue(SettingsKeys.leftKeepAlive);
+
+  Future<void> setLeftKeepAlive(bool value) async {
+    await _store.setBool(SettingsKeys.leftKeepAlive, value);
+    for (final slot in _controllers) {
+      if (!_leftHalf(slot)) continue;
+      if (value && slot.state == TrainerLinkState.connected) {
+        if (_paired(slot) case final paired?) _armKeepAlive(slot, paired.id);
+      } else {
+        slot.keepAliveTimer?.cancel();
+        slot.keepAliveTimer = null;
+      }
+    }
+    _changed();
+  }
+
+  bool _leftHalf(_Slot slot) =>
+      slot.role == TrainerDeviceRole.controller && (_paired(slot)?.zwiftKind?.isLeftHalf ?? false);
 
   /// Eine Ansicht braucht die Geräte: gekoppelte verbinden.
   void acquire() {
@@ -433,14 +461,18 @@ class TrainerDevices extends ChangeNotifier {
     }, onError: (_) {});
   }
 
-  Future<void> _open(_Slot slot, String id, {bool retry = false}) async {
+  Future<void> _open(_Slot slot, String id, {bool retry = false, bool planned = false}) async {
     if (!await _ready()) return;
     await _close(slot);
     final generation = slot.generation;
-    slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
-    // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
-    if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
-    _changed();
+    // Geplanter Neustart (Keep-alive der linken Hälfte): Die Kachel bleibt „verbunden“, der Aussetzer dauert ein bis
+    // zwei Sekunden und soll nicht als Abbruch aussehen.
+    if (!planned) {
+      slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
+      // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
+      if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
+      _changed();
+    }
     try {
       final link = await _transport!.connect(id, timeout: connectTimeout);
       if (generation != slot.generation || _disposed) {
@@ -463,6 +495,7 @@ class TrainerDevices extends ChangeNotifier {
       slot.attempt = 0;
       final trainer = slot.role == TrainerDeviceRole.trainer;
       if (trainer && _problem == TrainerProblem.unreachable) _problem = null;
+      _armKeepAlive(slot, id);
       _changed();
       // Widerstand der laufenden Fahrt sofort wieder herstellen.
       if (trainer && _lastCommand != null) unawaited(apply(_lastCommand!));
@@ -470,6 +503,19 @@ class TrainerDevices extends ChangeNotifier {
       debugPrint('AIronQuads: Verbindung zu $id: $error');
       if (generation == slot.generation) _lost(slot, id);
     }
+  }
+
+  /// Plant für eine verbundene linke Hälfte den nächsten kurzen Neustart, solange [leftKeepAlive] an ist und eine
+  /// Ansicht die Geräte braucht. Der Neustart wiederholt den Handschlag, bevor Zwift die Hälfte nach rund einer Minute
+  /// sperrt; danach plant der erfolgreiche [_open] den nächsten.
+  void _armKeepAlive(_Slot slot, String id) {
+    slot.keepAliveTimer?.cancel();
+    slot.keepAliveTimer = null;
+    if (!leftKeepAlive || _users == 0 || !_leftHalf(slot)) return;
+    final generation = slot.generation;
+    slot.keepAliveTimer = Timer(leftKeepAliveInterval, () {
+      if (generation == slot.generation && !_disposed && _users > 0) unawaited(_open(slot, id, planned: true));
+    });
   }
 
   Future<void> _startTrainer(_Slot slot, TrainerLink link) async {
@@ -666,6 +712,8 @@ class TrainerDevices extends ChangeNotifier {
     slot.generation += 1;
     slot.retryTimer?.cancel();
     slot.retryTimer = null;
+    slot.keepAliveTimer?.cancel();
+    slot.keepAliveTimer = null;
     for (final subscription in slot.subscriptions) {
       unawaited(subscription.cancel());
     }
@@ -733,6 +781,9 @@ class _Slot {
   String? zwiftService;
   final subscriptions = <StreamSubscription<Object?>>[];
   Timer? retryTimer;
+
+  /// Zeitgeber für den nächsten kurzen Neustart einer linken Hälfte ([TrainerDevices._armKeepAlive]).
+  Timer? keepAliveTimer;
   int attempt = 0;
   int generation = 0;
 }

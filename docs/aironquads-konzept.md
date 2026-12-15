@@ -22,7 +22,10 @@ Funktion geht vor.
 | Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
 
 Click v2: Die rechte Hälfte meldet immer. Die linke nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses
-Konto, etwa einmal am Tag). Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler). Bis zu zwei
+Konto, etwa einmal am Tag) – oder mit der Option „Ohne Zwift-App betreiben“ (`bluetooth.leftKeepAlive`, Standard aus):
+Dann verbindet die App die linke Hälfte knapp vor Ablauf der Minute kurz neu (`leftKeepAliveInterval`, 50 s), sodass sie
+ohne Freischaltung weiter meldet; Preis ist ein Aussetzer von ein bis zwei Sekunden je Minute (Entscheidung vom
+15.12.2026). Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler). Bis zu zwei
 Controller sind gleichzeitig gekoppelt und verbunden (beide Hälften; Einstellungen `bluetooth.controller` und
 `bluetooth.controller2`), jeder mit eigenem Tastenstand; ein dritter ersetzt den der gleichen Art bzw. Seite.
 

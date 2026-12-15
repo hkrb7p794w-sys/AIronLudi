@@ -142,12 +142,32 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onDisconnect: devices.disconnect,
           ),
           if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
+          if (devices.hasLeftController)
+            FormSection(
+              header: 'Linke Hälfte',
+              footer: devices.leftKeepAlive
+                  ? 'Die App verbindet die linke Hälfte etwa jede Minute kurz neu, damit sie ohne die Zwift-App Tasten '
+                        'meldet. Dabei setzt sie je Minute ein bis zwei Sekunden aus. Wenn du die linke Hälfte in der '
+                        'Zwift-App freigeschaltet hast, brauchst du das nicht.'
+                  : 'Die linke Hälfte meldet sich sonst nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses '
+                        'Konto, etwa einmal am Tag).',
+              children: [
+                SwitchListTile.adaptive(
+                  key: const ValueKey('quads:links-wach'),
+                  value: devices.leftKeepAlive,
+                  onChanged: devices.setLeftKeepAlive,
+                  title: const Text('Ohne Zwift-App betreiben'),
+                  subtitle: const Text('Linke Hälfte regelmäßig kurz neu verbinden'),
+                ),
+              ],
+            ),
           FormSection(
             header: 'Geräte in der Nähe',
             footer:
                 'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
-                'leichter. Die rechte Hälfte reicht auch allein. Die linke meldet sich nur, wenn sie in der Zwift-App '
-                'freigeschaltet ist (kostenloses Konto, etwa einmal am Tag).',
+                'leichter. Die rechte Hälfte reicht auch allein. Die linke meldet sich sonst nur, wenn sie in der '
+                'Zwift-App freigeschaltet ist (kostenloses Konto, etwa einmal am Tag) – oder stell oben „Ohne Zwift-App '
+                'betreiben“ an.',
             children: [
               if (devices.isScanning)
                 const LoadingNotice(text: 'Suche läuft …')
