@@ -221,14 +221,14 @@ final class GymController extends ChangeNotifier {
     _setActive(GymSession(workoutKey: workout.key, title: workout.name, start: _now(now), exercises: exercises));
   }
 
-  /// Startet eine eigene Routine, vorbefüllt mit den letzten Werten bzw. der Progression. [workoutKey]: Schlüssel
-  /// der Einheit, wenn die Routine eine Einheit des Plans ersetzt (sonst der der Routine).
+  /// Startet eine eigene Routine, vorbefüllt mit den letzten Werten bzw. der Progression ([prefillRoutine]).
+  /// [workoutKey]: Schlüssel der Einheit, wenn die Routine eine Einheit des Plans ersetzt (sonst der der Routine).
   void startRoutine(Routine routine, {DateTime? now, String? workoutKey}) {
     final exercises = [
       for (final item in routine.items)
         () {
           final info = gym.exercise(item.exerciseID);
-          final suggestion = prefill(item.exerciseID, range: item.repRange, startWeight: item.weightKg);
+          final suggestion = prefillRoutine(item);
           return LoggedExercise(
             exerciseID: item.exerciseID,
             name: item.name,

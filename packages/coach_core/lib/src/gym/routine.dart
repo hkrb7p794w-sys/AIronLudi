@@ -4,9 +4,11 @@ import '../nutrition/meal.dart' show newUuid;
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
+import '../util/swift_date.dart';
 import 'exercise_catalog.dart';
 import 'exercise_library.dart';
 import 'gym_plan.dart';
+import 'gym_session.dart';
 import 'gym_tools.dart';
 import 'workout_names.dart';
 
@@ -25,6 +27,7 @@ final class RoutineItem {
     required int upperReps,
     required this.restSeconds,
     this.weightKg,
+    this.weightSetAt,
     this.supersetWithNext = false,
   }) : id = id ?? newUuid(),
        sets = math.max(sets, 1),
@@ -50,6 +53,7 @@ final class RoutineItem {
     required this.upperReps,
     required this.restSeconds,
     required this.weightKg,
+    required this.weightSetAt,
     required this.supersetWithNext,
   });
 
@@ -63,6 +67,23 @@ final class RoutineItem {
 
   /// Startgewicht, solange es für die Übung noch keinen Verlauf gibt (z. B. aus GymBook übernommen).
   double? weightKg;
+
+  /// Wann das Startgewicht im Trainingsplan eingetragen wurde. Dann gilt es beim nächsten Training der Übung auch mit
+  /// Verlauf ([pendingStartWeight]). `null` bei Vorlagen, KI-Plänen, geteilten Plänen und älteren Daten.
+  DateTime? weightSetAt;
+
+  /// Startgewicht aus dem Plan, das beim nächsten Start vor Verlauf und Progression gilt: im Plan eingetragen, und seitdem
+  /// wurde die Übung in keiner Einheit trainiert (zählt ab Beginn der Einheit, erledigte Arbeitssätze). Sonst `null`.
+  double? pendingStartWeight(List<GymSession> sessions) {
+    final (weight, since) = (weightKg, weightSetAt);
+    if (weight == null || weight <= 0 || since == null) return null;
+    final trainedSince = sessions.any(
+      (session) =>
+          !session.start.isBefore(since) &&
+          session.exercises.any((exercise) => exercise.exerciseID == exerciseID && exercise.doneSets.isNotEmpty),
+    );
+    return trainedSince ? null : weight;
+  }
 
   /// Mit der folgenden Übung als Supersatz (abwechselnd, Pause nach der Runde).
   bool supersetWithNext;
@@ -79,6 +100,7 @@ final class RoutineItem {
     upperReps: upperReps,
     restSeconds: restSeconds,
     weightKg: weightKg,
+    weightSetAt: weightSetAt,
     supersetWithNext: supersetWithNext,
   );
 
@@ -91,6 +113,7 @@ final class RoutineItem {
     'upperReps': upperReps,
     'restSeconds': restSeconds,
     'weightKg': ?weightKg,
+    if (weightSetAt case final date?) 'weightSetAt': swiftDateToJson(date),
     'supersetWithNext': supersetWithNext,
   };
 
@@ -119,6 +142,7 @@ final class RoutineItem {
       upperReps: upper,
       restSeconds: rest,
       weightKg: jsonDouble(json['weightKg']),
+      weightSetAt: swiftDateFromJson(json['weightSetAt']),
       supersetWithNext: superset is bool && superset,
     );
   }
@@ -134,11 +158,22 @@ final class RoutineItem {
       other.upperReps == upperReps &&
       other.restSeconds == restSeconds &&
       other.weightKg == weightKg &&
+      other.weightSetAt == weightSetAt &&
       other.supersetWithNext == supersetWithNext;
 
   @override
-  int get hashCode =>
-      Object.hash(id, exerciseID, name, sets, lowerReps, upperReps, restSeconds, weightKg, supersetWithNext);
+  int get hashCode => Object.hash(
+    id,
+    exerciseID,
+    name,
+    sets,
+    lowerReps,
+    upperReps,
+    restSeconds,
+    weightKg,
+    weightSetAt,
+    supersetWithNext,
+  );
 
   @override
   String toString() => 'RoutineItem($exerciseID, $sets × $lowerReps–$upperReps)';

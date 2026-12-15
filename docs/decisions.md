@@ -3849,3 +3849,26 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Nicht in der Sicherung:** Wie die Dateien selbst gehören Teilen und „Nur für mich“ zum Verzeichnis der Strecken
   (`index.json`, Schlüssel `shared`, `by`, `private`), nicht zu `AppBackup`; ältere Einträge ohne diese Schlüssel
   gelten als eigene, noch nicht geteilte Strecken.
+
+## 2026-12-15 – Trainingsplan: Startgewicht vor Verlauf, mehrere Übungen auf einmal
+
+- **Anlass:** Rückmeldung vom 15.12.2026 mit Bildschirmfoto: Ein neuer Trainingsplan „Jana“ mit Bankdrücken und
+  Startgewicht 15 kg startete mit 52,5 kg (aus dem eigenen Verlauf), und mehrere Übungen ließen sich nur mühsam
+  anlegen – je Übung einmal in die Auswahl und zurück, unter iOS dazu die Zahlentastatur ohne Eingabetaste, die sich
+  nicht schließen ließ.
+- **Startgewicht:** Bisher (wie in Swift) galt es nur, solange die Übung keinen Verlauf hat. Neu merkt sich der Plan,
+  wann das Startgewicht im Editor eingetragen wurde (`RoutineItem.weightSetAt`, JSON-Schlüssel `weightSetAt` als
+  ISO-8601 wie `GymSession.start`, fehlt bei älteren Daten). Solange die Übung seitdem in keiner Einheit trainiert
+  wurde (Beginn der Einheit, erledigte Arbeitssätze), geht das Startgewicht beim Start des Plans vor Verlauf und
+  Progression (`RoutineItem.pendingStartWeight`, `GymController.startRoutine`); danach rechnet die Progression wie
+  bisher mit dem Verlauf. Gilt auch, wenn der Plan eine Einheit des Saisonplans ersetzt.
+- **Unverändert:** Vorlagen, KI-Pläne, GymBook-Pläne und geteilte Pläne (`RoutineLink` trägt keinen Zeitpunkt)
+  setzen Gewichte ohne Zeitpunkt – dort bleibt der Verlauf vorn, wie im Hinweis beim Übernehmen geteilter Pläne
+  beschrieben. „Gewichte automatisch anpassen“ aus wirkt wie bisher.
+- **Grenze:** Die Progression rechnet je Übung über alle Einheiten. Trainiert eine zweite Person mit demselben
+  Benutzer, fließen ihre Gewichte danach in den eigenen Verlauf ein; dafür gibt es eigene Benutzer.
+- **Mehrere Übungen:** Im Editor heißt der Eintrag „Übungen hinzufügen“; die Auswahl nimmt dort mehrere Übungen
+  (antippen hakt ab, Zeile „2 gewählt: …“, „Hinzufügen“ übernimmt in der Reihenfolge des Antippens; eine neu
+  angelegte eigene Übung wird mit abgehakt). Im laufenden Training bleibt es bei einer Übung je Auswahl.
+- **Tastatur:** Im Editor und in der Auswahl schließt Wischen die Tastatur, Antippen daneben schließt sie bei Name
+  und Startgewicht.

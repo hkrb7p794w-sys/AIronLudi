@@ -332,6 +332,40 @@ void main() {
       );
       expect(old, isNotNull);
       expect(old!.weightKg, isNull);
+      expect(old.weightSetAt, isNull);
+    });
+
+    test('Im Plan eingetragenes Startgewicht gilt bis zum nächsten Training der Übung', () {
+      final setAt = DateTime.utc(2026, 10, 20, 18);
+      final item = RoutineItem(
+        exerciseID: 'bankdruecken',
+        name: 'Bankdrücken',
+        sets: 2,
+        lowerReps: 6,
+        upperReps: 10,
+        restSeconds: 120,
+        weightKg: 15,
+        weightSetAt: setAt,
+      );
+      final json = item.toJson();
+      expect(json['weightSetAt'], '2026-10-20T18:00:00Z');
+      expect(RoutineItem.fromJson(jsonDecode(jsonEncode(json))), item);
+      expect(item.copy(), item);
+
+      final before = librarySession(5, 'bankdruecken', [LoggedSet(reps: 10, weightKg: 52.5)]);
+      final other = librarySession(1, 'kniebeuge', [LoggedSet(reps: 10, weightKg: 60)]);
+      final notDone = librarySession(1, 'bankdruecken', [LoggedSet(reps: 10, weightKg: 15, done: false)]);
+      expect(item.pendingStartWeight([before, other, notDone]), 15);
+      final after = librarySession(1, 'bankdruecken', [LoggedSet(reps: 10, weightKg: 15)]);
+      expect(item.pendingStartWeight([before, after]), isNull);
+
+      // Ohne Zeitpunkt oder ohne Gewicht: wie bisher Verlauf bzw. Progression.
+      expect((item.copy()..weightSetAt = null).pendingStartWeight([before]), isNull);
+      expect((item.copy()..weightKg = null).pendingStartWeight(const []), isNull);
+      // Geteilte Pläne tragen keinen Zeitpunkt.
+      final shared = RoutineLink.decode(RoutineLink.encode(Routine(name: 'Jana', items: [item])))!;
+      expect(shared.items.single.weightKg, 15);
+      expect(shared.items.single.weightSetAt, isNull);
     });
 
     test('alte Einstellungen mit dem entfernten Fokus-Schlüssel', () {

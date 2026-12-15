@@ -249,6 +249,60 @@ void main() {
     expect(gym.active!.exercises.first.sets.map((set) => (set.weightKg, set.reps)), [(20, 10), (20, 9)]);
   });
 
+  test('Im Plan eingetragenes Startgewicht gilt vor dem Verlauf, bis die Übung damit trainiert wurde', () {
+    // Rückmeldung vom 15.12.2026: neuer Plan mit Bankdrücken 15 kg startete mit 52,5 kg aus dem Verlauf.
+    GymSession bench(double weight, DateTime start) => GymSession(
+      workoutKey: null,
+      title: 'Push',
+      start: start,
+      exercises: [
+        LoggedExercise(
+          exerciseID: 'bankdruecken',
+          name: 'Bankdrücken',
+          group: MuscleGroup.chest,
+          sets: [
+            LoggedSet(reps: 10, weightKg: weight),
+            LoggedSet(reps: 9, weightKg: weight),
+          ],
+        ),
+      ],
+    );
+    RoutineItem item({DateTime? setAt}) => RoutineItem(
+      exerciseID: 'bankdruecken',
+      name: 'Bankdrücken',
+      sets: 2,
+      lowerReps: 6,
+      upperReps: 10,
+      restSeconds: 120,
+      weightKg: 15,
+      weightSetAt: setAt,
+    );
+    final history = bench(52.5, now.subtract(const Duration(days: 3)));
+    final edited = Routine(
+      name: 'Jana',
+      items: [item(setAt: now.subtract(const Duration(hours: 1)))],
+    );
+    final template = Routine(name: 'Vorlage', items: [item()]);
+
+    final gym = controller();
+    gym.update(sessions: [history], activities: const [], days: const [], gym: GymSettings(), now: now);
+    gym.startRoutine(edited, now: now);
+    expect(gym.active!.exercises.first.sets.map((set) => (set.weightKg, set.reps)), [(15, 10), (15, 10)]);
+    gym.cancelActive();
+
+    // Ohne Zeitpunkt (Vorlage, KI, ältere Daten) wie bisher aus dem Verlauf.
+    gym.startRoutine(template, now: now);
+    expect(gym.active!.exercises.first.sets.first.weightKg, 52.5);
+    gym.cancelActive();
+
+    // Nach einer Einheit mit der Übung rechnet wieder die Progression mit dem Verlauf.
+    final trained = bench(15, now.subtract(const Duration(minutes: 30)));
+    gym.update(sessions: [history, trained], activities: const [], days: const [], gym: GymSettings(), now: now);
+    gym.startRoutine(edited, now: now);
+    expect(gym.active!.exercises.first.sets.first.weightKg, 15);
+    expect(edited.items.single.pendingStartWeight([history, trained]), isNull);
+  });
+
   test('Ent-Haken lässt die Pause laufen und lässt sich rückgängig machen', () {
     final gym = controller();
     gym.update(sessions: const [], activities: const [], days: const [], now: now);
