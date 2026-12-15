@@ -195,5 +195,9 @@ final rideExportProvider = Provider<RideExport>((ref) {
 
 /// Squad mit Freunden (je Benutzer); lebt über den Bildschirm hinaus, damit Wartebereich und Fahrt nicht abreißen.
 final squadProvider = ChangeNotifierProvider<SquadController>(
-  (ref) => SquadController(service: ref.watch(squadServiceProvider), settings: ref.watch(settingsStoreProvider)),
+  (ref) => SquadController(
+    service: ref.watch(squadServiceProvider),
+    settings: ref.watch(settingsStoreProvider),
+    notifications: ref.watch(notificationCenterProvider),
+  ),
 );

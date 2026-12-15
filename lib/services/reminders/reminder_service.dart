@@ -42,6 +42,9 @@ final class ReminderService extends ChangeNotifier {
   /// „Nächste Woche planen“ aus der Sonntags-Mitteilung geöffnet.
   bool showsWeekPlanning = false;
 
+  /// Erinnerung an ein Event in AIronQuads angetippt: Wartebereich dieses Squads öffnen.
+  SquadLink? pendingSquad;
+
   /// Laufende Neuplanung: Aufrufe kommen nacheinander dran. Sonst könnte eine ältere Planung (vor dem Start der Einheit
   /// begonnen) nach einer neueren ihre Erinnerung für heute wieder eintragen.
   Future<void>? _lastRefresh;
@@ -220,6 +223,20 @@ final class ReminderService extends ChangeNotifier {
   /// Antippen oder Aktion einer Mitteilung.
   void handle(NotificationAnswer answer) {
     final kind = answer.info['kind'];
+    if (kind == SquadEvent.reminderKind) {
+      final link = SquadLink.fromUri(
+        Uri(
+          scheme: 'coach',
+          host: 'squad',
+          queryParameters: {'worker': answer.info['worker'] ?? '', 'code': answer.info['code'] ?? ''},
+        ),
+      );
+      if (link != null) {
+        pendingSquad = link;
+        notifyListeners();
+      }
+      return;
+    }
     if (kind == ScheduledNoteKind.weekPlanning.rawValue) {
       showsWeekPlanning = true;
       notifyListeners();

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { handle } from "../src/index";
 import {
   CODE_ALPHABET,
+  EVENT_LISTED_AFTER_START_MS,
   MAX_MEMBERS,
+  MAX_PLANNED_SQUADS,
   MAX_SEGMENTS,
   newCode,
   SQUAD_TTL_MS,
@@ -288,6 +290,109 @@ describe("Squads", () => {
     const broken = await call("/v1/squads", { body: { workout: { segments: [] } }, token: anna });
     expect(broken.status).toBe(400);
     expect(broken.body.code).toBe("invalid_workout");
+  });
+
+  it("Events: feste Startzeit, für alle mit Konto in der Liste, beitreten ohne Code, Sperre und Ablauf", async () => {
+    const { call, person, advance } = setup();
+    const anna = await person("anna");
+    const ben = await person("ben");
+    const cleo = await person("cleo");
+
+    // Start in zwei Stunden, für alle sichtbar.
+    const created = await call("/v1/squads", {
+      body: { title: "Sonntagsrunde", route, startsIn: 7200, public: true },
+      token: anna,
+    });
+    expect(created.status).toBe(201);
+    const event = created.body.squad;
+    expect(event.public).toBe(true);
+    expect(event.planned).toBe(true);
+    expect(event.startsIn).toBe(7200);
+    expect(event.expiresIn).toBe(7200 + SQUAD_TTL_MS / 1000);
+
+    // Ben ist nicht befreundet und sieht das Event trotzdem; Annas eigene Liste führt es unter beiden.
+    const list = await call("/v1/squads", { token: ben });
+    expect(list.body.squads).toEqual([]);
+    expect(list.body.events).toHaveLength(1);
+    expect(list.body.events[0]).toMatchObject({
+      code: event.code,
+      title: "Sonntagsrunde",
+      status: "none",
+      startsIn: 7200,
+    });
+    expect(list.body.events[0].route).toBeUndefined();
+    const own = await call("/v1/squads", { token: anna });
+    expect(own.body.squads[0].code).toBe(event.code);
+    expect(own.body.events[0].status).toBe("joined");
+
+    // Beitreten ohne Einladung; der Start bleibt fest (auch „gemeinsam starten“ ändert ihn nicht).
+    const joined = await call(`/v1/squads/${event.code}/join`, { body: {}, token: ben });
+    expect(joined.body.squad.status).toBe("joined");
+    const started = await call(`/v1/squads/${event.code}/start`, { body: { delay: 10 }, token: anna });
+    expect(started.body.squad.startsIn).toBe(7200);
+    advance(3600 * 1000);
+    expect((await call(`/v1/squads/${event.code}`, { token: ben })).body.squad.startsIn).toBe(3600);
+
+    // Wer Anna sperrt, sieht ihre Events nicht mehr (und Anna nicht die der Person).
+    await call("/v1/social/blocks/anna", { body: {}, token: cleo });
+    expect((await call("/v1/squads", { token: cleo })).body.events).toEqual([]);
+
+    // Nur für Eingeladene bzw. mit Code: geplant, aber nicht in der Liste.
+    const hidden = await call("/v1/squads", { body: { workout, startsIn: 600 }, token: ben });
+    expect(hidden.body.squad.public).toBe(false);
+    expect(hidden.body.squad.planned).toBe(true);
+    expect(
+      (await call("/v1/squads", { token: anna })).body.events.map((e: { code: string }) => e.code),
+    ).toEqual([event.code]);
+
+    // Bis zwei Stunden nach dem Start in der Liste, verfällt erst 10 h nach dem Start.
+    advance(3600 * 1000 + EVENT_LISTED_AFTER_START_MS - 1000);
+    expect((await call("/v1/squads", { token: ben })).body.events).toHaveLength(1);
+    advance(2000);
+    expect((await call("/v1/squads", { token: ben })).body.events).toEqual([]);
+    expect((await call(`/v1/squads/${event.code}`, { token: ben })).status).toBe(200);
+
+    // Abgesagt: weg aus der Liste.
+    const next = await call("/v1/squads", { body: { route, startsIn: 3600, public: true }, token: anna });
+    expect((await call("/v1/squads", { token: ben })).body.events).toHaveLength(1);
+    await call(`/v1/squads/${next.body.squad.code}`, { method: "DELETE", token: anna });
+    expect((await call("/v1/squads", { token: ben })).body.events).toEqual([]);
+  });
+
+  it("Events: Startzeit geprüft, geplante getrennt gezählt, Konto löschen nimmt sie mit", async () => {
+    const { call, person } = setup();
+    const anna = await person("anna");
+    const ben = await person("ben");
+    for (const startsIn of [30, 14 * 24 * 3600 + 1, 90.5, "3600"]) {
+      const response = await call("/v1/squads", { body: { route, startsIn, public: true }, token: anna });
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("invalid_start");
+    }
+    // Für alle sichtbar nur mit Startzeit.
+    expect((await call("/v1/squads", { body: { route, public: true }, token: anna })).body.code).toBe(
+      "invalid_start",
+    );
+
+    // Drei sofortige Squads und daneben fünf geplante Events.
+    for (let index = 0; index < 3; index++)
+      expect((await call("/v1/squads", { body: { route }, token: anna })).status).toBe(201);
+    for (let index = 0; index < MAX_PLANNED_SQUADS; index++)
+      expect(
+        (
+          await call("/v1/squads", {
+            body: { route, startsIn: 3600 * (index + 1), public: true },
+            token: anna,
+          })
+        ).status,
+      ).toBe(201);
+    const full = await call("/v1/squads", { body: { route, startsIn: 600 }, token: anna });
+    expect(full.status).toBe(429);
+    expect(full.body.code).toBe("too_many_events");
+    expect((await call("/v1/squads", { token: ben })).body.events).toHaveLength(MAX_PLANNED_SQUADS);
+
+    const deleted = await call("/v1/account/delete", { body: { password: PASSWORD }, token: anna });
+    expect(deleted.status).toBe(200);
+    expect((await call("/v1/squads", { token: ben })).body.events).toEqual([]);
   });
 
   it("Seite zum Link öffnet die App mit Server und Code", async () => {

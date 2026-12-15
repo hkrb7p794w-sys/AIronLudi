@@ -36,6 +36,17 @@ void main() {
       expect(fullBleUuid(ZwiftProtocol.service), ZwiftProtocol.service);
     });
 
+    test('Zwift-Dienst: Controller zuerst FC82 (Click v2, Ride), Trainer zuerst den langen Dienst', () {
+      bool Function(String) has(Set<String> services) =>
+          (service) => services.map(fullBleUuid).contains(fullBleUuid(service));
+      final both = has({ZwiftProtocol.service, '0000FC82-0000-1000-8000-00805F9B34FB'});
+      expect(ZwiftProtocol.serviceOf(both, controller: true), ZwiftProtocol.rideService);
+      expect(ZwiftProtocol.serviceOf(both, controller: false), ZwiftProtocol.service);
+      expect(ZwiftProtocol.serviceOf(has({'fc82'}), controller: false), ZwiftProtocol.rideService);
+      expect(ZwiftProtocol.serviceOf(has({ZwiftProtocol.service}), controller: true), ZwiftProtocol.service);
+      expect(ZwiftProtocol.serviceOf(has({'1826'}), controller: true), isNull);
+    });
+
     test('Befehle', () {
       expect(Ftms.requestControl(), [0x00]);
       expect(Ftms.targetPower(250), [0x05, 0xfa, 0x00]);

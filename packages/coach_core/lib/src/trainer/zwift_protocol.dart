@@ -11,8 +11,9 @@ abstract final class ZwiftProtocol {
   /// Dienst der Controller und der Gangschaltung im Trainer.
   static const service = '00000001-19ca-4651-86e5-fa29dcdd09d1';
 
-  /// Kurzform, unter der Click v2, Ride und manche Trainer den Dienst ankündigen.
-  static const advertisedService = 'fc82';
+  /// Dienst von Click v2 und Ride (Kurzform `FC82`): Unter ihm liegen dieselben Kennlinien wie unter [service], und so
+  /// kündigen sich die Geräte auch an. Den langen Dienst haben sie nicht (Bericht vom 15.12.2026).
+  static const rideService = 'fc82';
 
   /// Tasten, Fahrdaten und Lebenszeichen (Benachrichtigungen).
   static const measurement = '00000002-19ca-4651-86e5-fa29dcdd09d1';
@@ -27,6 +28,17 @@ abstract final class ZwiftProtocol {
   static const companyId = 0x094a;
 
   static final _rideOn = ascii.encode('RideOn');
+
+  /// Dienst, unter dem ein verbundenes Gerät die Kennlinien führt ([hasService] prüft die Dienste des Geräts):
+  /// Controller zuerst unter [rideService] (Click v2, Ride), Trainer zuerst unter [service] (Zwift-Schaltung, Click v1,
+  /// Play). `null`, wenn das Gerät keinen der beiden hat.
+  static String? serviceOf(bool Function(String service) hasService, {required bool controller}) {
+    final order = controller ? const [rideService, service] : const [service, rideService];
+    for (final candidate in order) {
+      if (hasService(candidate)) return candidate;
+    }
+    return null;
+  }
 
   /// Art des Geräts aus den Herstellerdaten (Kennung [companyId], erstes Byte der Nutzdaten).
   static ZwiftDeviceKind? kindOf({required int companyId, required List<int> payload}) {

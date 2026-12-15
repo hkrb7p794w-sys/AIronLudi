@@ -65,6 +65,9 @@ class FakeTrainerLink implements TrainerLink {
 
   /// Geschriebene Bytes je Kennlinie (vollständige Kennung).
   final writes = <(String, List<int>)>[];
+
+  /// Dienste, unter denen die App abonniert oder geschrieben hat (vollständige Kennung).
+  final usedServices = <String>{};
   bool closed = false;
 
   /// Fähigkeiten (FTMS Feature): Trittfrequenz, Leistung, Zielleistung, Simulation.
@@ -99,16 +102,29 @@ class FakeTrainerLink implements TrainerLink {
   @override
   bool hasService(String service) => _services.contains(fullBleUuid(service));
 
-  @override
-  Future<Stream<List<int>>> subscribe(String service, String characteristic, {bool indicate = false}) async =>
-      _stream(characteristic).stream;
+  /// Wie ein echtes Gerät: Kennlinien gibt es nur unter Diensten, die es hat.
+  void _use(String service) {
+    if (!hasService(service)) throw StateError('Dienst $service fehlt');
+    usedServices.add(fullBleUuid(service));
+  }
 
   @override
-  Future<void> write(String service, String characteristic, List<int> value, {bool withoutResponse = false}) async =>
-      writes.add((fullBleUuid(characteristic), value));
+  Future<Stream<List<int>>> subscribe(String service, String characteristic, {bool indicate = false}) async {
+    _use(service);
+    return _stream(characteristic).stream;
+  }
 
   @override
-  Future<List<int>> read(String service, String characteristic) async => features;
+  Future<void> write(String service, String characteristic, List<int> value, {bool withoutResponse = false}) async {
+    _use(service);
+    writes.add((fullBleUuid(characteristic), value));
+  }
+
+  @override
+  Future<List<int>> read(String service, String characteristic) async {
+    _use(service);
+    return features;
+  }
 
   @override
   Stream<bool> get connection => _connection.stream;

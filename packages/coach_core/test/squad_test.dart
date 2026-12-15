@@ -167,6 +167,76 @@ void main() {
     });
   });
 
+  group('SquadEvent', () {
+    test('Anfrage und Antwort: feste Startzeit, offen für alle mit Konto', () {
+      final request = Squad.createRequest(
+        workout: SquadWorkout.fromJson({
+          'title': 'Sweet Spot',
+          'segments': [
+            {'s': 600, 'a': 900, 'k': 'interval'},
+          ],
+        }),
+        invite: const [],
+        startsIn: 7200,
+        isPublic: true,
+      );
+      expect(request['startsIn'], 7200);
+      expect(request['public'], true);
+      // Ohne Startzeit gibt es kein offenes Event; ohne Wunsch bleibt es bei Code und Einladung.
+      expect(Squad.createRequest(invite: const [], isPublic: true).containsKey('public'), isFalse);
+      expect(Squad.createRequest(invite: const [], startsIn: 600).containsKey('public'), isFalse);
+
+      final event = Squad.fromJson({
+        'code': 'ABC234',
+        'title': 'Sonntagsrunde',
+        'length': 42000,
+        'status': 'none',
+        'members': const <Object?>[],
+        'startsIn': 7200,
+        'public': true,
+        'planned': true,
+      })!;
+      expect(event.isPublic, isTrue);
+      expect(event.isPlanned, isTrue);
+      expect(event.copyWith(startsIn: () => 60).isPublic, isTrue);
+      final squad = Squad.fromJson({
+        'code': 'ABC234',
+        'title': 'Squad',
+        'length': 0,
+        'status': 'joined',
+        'members': const <Object?>[],
+      })!;
+      expect(squad.isPublic, isFalse);
+      expect(squad.isPlanned, isFalse);
+    });
+
+    test('Startzeit und Wartezeit auf Deutsch', () {
+      final now = DateTime(2026, 12, 15, 16, 5);
+      expect(SquadEvent.startLabel(DateTime(2026, 12, 15, 18, 30), now: now), 'Heute, 18:30');
+      expect(SquadEvent.startLabel(DateTime(2026, 12, 16, 9, 0), now: now), 'Morgen, 9:00');
+      expect(SquadEvent.startLabel(DateTime(2026, 12, 19, 9, 5), now: now), 'Sa., 19.12., 9:05');
+      expect(SquadEvent.startLabel(DateTime(2027, 1, 3, 7, 0), now: now), 'So., 3.1., 7:00');
+
+      expect(SquadEvent.waitLabel(3 * 3600, now: now), 'Start heute um 19:05');
+      expect(SquadEvent.waitLabel(4 * 24 * 3600, now: now), 'Start Sa., 19.12. um 16:05');
+      expect(SquadEvent.waitLabel(3600, now: now), 'Start heute um 17:05');
+      expect(SquadEvent.waitLabel(3599, now: now), 'Start in 59:59');
+      expect(SquadEvent.waitLabel(754, now: now), 'Start in 12:34');
+      expect(SquadEvent.waitLabel(42, now: now), 'Start in 42 s');
+      expect(SquadEvent.waitLabel(0, now: now), isNull);
+    });
+
+    test('Erinnerung zehn Minuten vorher, Grenzen der Startzeit', () {
+      final now = DateTime(2026, 12, 15, 16);
+      expect(SquadEvent.reminderAt(DateTime(2026, 12, 15, 17), now: now), DateTime(2026, 12, 15, 16, 50));
+      expect(SquadEvent.reminderAt(DateTime(2026, 12, 15, 16, 8), now: now), isNull);
+      expect(SquadEvent.isValidStart(now.add(const Duration(minutes: 5)), now: now), isTrue);
+      expect(SquadEvent.isValidStart(now.add(const Duration(minutes: 4)), now: now), isFalse);
+      expect(SquadEvent.isValidStart(now.add(const Duration(days: 14)), now: now), isTrue);
+      expect(SquadEvent.isValidStart(now.add(const Duration(days: 14, minutes: 1)), now: now), isFalse);
+    });
+  });
+
   group('SquadGap', () {
     test('Abstand in Metern und Sekunden, Reihenfolge', () {
       const ben = SquadRiderState(meters: 1000, watts: 200, speedKmh: 36, elapsed: 100);

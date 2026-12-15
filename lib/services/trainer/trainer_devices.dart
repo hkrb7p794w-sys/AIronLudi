@@ -314,16 +314,17 @@ class TrainerDevices extends ChangeNotifier {
         case SetSimulation(:final gradePercent, :final windSpeed):
           await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
         case SetTrainerGear(:final ratio, :final gradePercent, :final windSpeed):
-          if (!_hubActive) {
+          final zwift = _trainer.zwiftService;
+          if (!_hubActive || zwift == null) {
             await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
             return;
           }
           if (!_weightsSent) {
-            await _zwift(link, ZwiftProtocol.weights(riderKg: _riderKg));
+            await _zwift(link, zwift, ZwiftProtocol.weights(riderKg: _riderKg));
             _weightsSent = true;
           }
-          await _zwift(link, ZwiftProtocol.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
-          await _zwift(link, ZwiftProtocol.gearRatio(ratio));
+          await _zwift(link, zwift, ZwiftProtocol.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
+          await _zwift(link, zwift, ZwiftProtocol.gearRatio(ratio));
       }
     } catch (error) {
       debugPrint('AIronQuads: Befehl $command nicht gesendet: $error');
@@ -377,8 +378,8 @@ class TrainerDevices extends ChangeNotifier {
   static Future<void> _ftms(TrainerLink link, List<int> bytes) =>
       link.hasService(Ftms.service) ? link.write(Ftms.service, Ftms.controlPoint, bytes) : Future.value();
 
-  static Future<void> _zwift(TrainerLink link, List<int> bytes) =>
-      link.write(ZwiftProtocol.service, ZwiftProtocol.command, bytes, withoutResponse: true);
+  static Future<void> _zwift(TrainerLink link, String service, List<int> bytes) =>
+      link.write(service, ZwiftProtocol.command, bytes, withoutResponse: true);
 
   PairedTrainerDevice? _paired(_Slot slot) => PairedTrainerDevice.fromJson(_store.json(slot.key));
 
@@ -508,15 +509,16 @@ class TrainerDevices extends ChangeNotifier {
       await link.write(Ftms.service, Ftms.controlPoint, Ftms.requestControl());
       await link.write(Ftms.service, Ftms.controlPoint, Ftms.startOrResume());
     }
-    if (link.hasService(ZwiftProtocol.service)) {
+    if (ZwiftProtocol.serviceOf(link.hasService, controller: false) case final zwift?) {
+      slot.zwiftService = zwift;
       try {
-        final measurements = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.measurement);
+        final measurements = await link.subscribe(zwift, ZwiftProtocol.measurement);
         slot.subscriptions.add(measurements.listen(_onTrainerZwift, onError: (_) {}));
-        final responses = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.response, indicate: true);
+        final responses = await link.subscribe(zwift, ZwiftProtocol.response, indicate: true);
         slot.subscriptions.add(responses.listen(_onTrainerZwift, onError: (_) {}));
-        await _zwift(link, ZwiftProtocol.pairTrainer());
+        await _zwift(link, zwift, ZwiftProtocol.pairTrainer());
         // Der Trainer antwortet mit Fahrdaten; erst dann gilt die Schaltung als aktiv.
-        await _zwift(link, ZwiftProtocol.hubStart());
+        await _zwift(link, zwift, ZwiftProtocol.hubStart());
       } catch (error) {
         debugPrint('AIronQuads: Zwift-Schaltung nicht verfügbar: $error');
       }
@@ -527,15 +529,19 @@ class TrainerDevices extends ChangeNotifier {
     // Jeder Controller hat seinen eigenen Tastenstand: Loslassen links ist kein Loslassen rechts.
     slot.keys = ControllerKeys(buttonMapping, longPress);
     void onMessage(List<int> bytes) => _onControllerMessage(slot, bytes);
-    final measurements = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.measurement);
+    // Click v2 und Ride führen die Kennlinien unter FC82, ältere Controller unter dem langen Dienst. Bis zum
+    // 15.12.2026 fragte die App nur den langen, und der Click v2 hing bei „verbindet erneut …“.
+    final zwift = ZwiftProtocol.serviceOf(link.hasService, controller: true) ?? ZwiftProtocol.service;
+    slot.zwiftService = zwift;
+    final measurements = await link.subscribe(zwift, ZwiftProtocol.measurement);
     slot.subscriptions.add(measurements.listen(onMessage, onError: (_) {}));
     try {
-      final responses = await link.subscribe(ZwiftProtocol.service, ZwiftProtocol.response, indicate: true);
+      final responses = await link.subscribe(zwift, ZwiftProtocol.response, indicate: true);
       slot.subscriptions.add(responses.listen(onMessage, onError: (_) {}));
     } catch (_) {
       // Ältere Controller antworten nicht; die Tasten kommen trotzdem.
     }
-    await _zwift(link, ZwiftProtocol.pairController(kind));
+    await _zwift(link, zwift, ZwiftProtocol.pairController(kind));
   }
 
   void _lost(_Slot slot, String id) {
@@ -666,6 +672,7 @@ class TrainerDevices extends ChangeNotifier {
     slot.subscriptions.clear();
     final link = slot.link;
     slot.link = null;
+    slot.zwiftService = null;
     for (final timer in slot.holdTimers) {
       timer.cancel();
     }
@@ -721,6 +728,9 @@ class _Slot {
   DateTime? lastKeyAt;
   TrainerLinkState state = TrainerLinkState.disconnected;
   TrainerLink? link;
+
+  /// Dienst der Zwift-Kennlinien des verbundenen Geräts ([ZwiftProtocol.serviceOf]).
+  String? zwiftService;
   final subscriptions = <StreamSubscription<Object?>>[];
   Timer? retryTimer;
   int attempt = 0;

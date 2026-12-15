@@ -102,6 +102,20 @@ void main() {
       NotificationAnswer(action: '', info: {'day': today.iso, 'kind': ScheduledNoteKind.weekPlanning.rawValue}),
     );
     expect(service.showsWeekPlanning, isTrue);
+
+    // Erinnerung an ein Event in AIronQuads: Wartebereich des Squads öffnen (nur mit gültigem Server und Code).
+    service.handle(
+      const NotificationAnswer(
+        action: '',
+        info: {'kind': SquadEvent.reminderKind, 'code': 'ABC234', 'worker': 'https://worker.test'},
+      ),
+    );
+    expect(service.pendingSquad?.code, 'ABC234');
+    expect(service.pendingSquad?.workerURL, 'https://worker.test');
+    service
+      ..pendingSquad = null
+      ..handle(const NotificationAnswer(action: '', info: {'kind': SquadEvent.reminderKind, 'code': 'ABC10I'}));
+    expect(service.pendingSquad, isNull);
   });
 
   test('Mahlzeiten auf dem Sperrbildschirm: keine Mitteilung für Mahlzeiten', () {

@@ -12,6 +12,7 @@ getrennt).
 | `POST /v1/invite` | nur Haupt-Token: neues Gast-Token `{id, token}` für einen Einladungslink |
 | `POST /v1/ai/generate` | `{ "task": "ping", "input": {…}, "images": [{ "mimeType": "image/jpeg", "data": "<base64>" }] }` |
 | `GET/PUT/DELETE /v1/routes[/<id>]` | nur mit Konto: geteilte Strecken in AIronQuads, für alle mit Konto sichtbar (`src/shared-routes.ts`) |
+| `GET/POST/PUT/DELETE /v1/squads[/<code>…]` | nur mit Konto: Squads und Events in AIronQuads (gemeinsam fahren, Events mit fester Startzeit für alle mit Konto; `src/squads.ts`) |
 
 **Eigener Claude-Key (optional):** Schickt die App zusätzlich `"ownKey": { "provider": "anthropic", "apiKey": "sk-ant-…",
 "model": "claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-opus-5-5" }`, läuft die Aufgabe mit genau diesem Key über die

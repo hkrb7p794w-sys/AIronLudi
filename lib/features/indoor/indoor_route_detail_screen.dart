@@ -23,12 +23,13 @@ import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_shared_routes.dart';
 import 'indoor_workout_views.dart';
+import 'squad_event_views.dart';
 
 /// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, die Strecke
 /// zum Weiterfahren danach (`onward`, nur mit „Am Ziel weiterfahren“), ein
 /// Workout (im ERG oder in der Simulation) oder ein Rennplan (Plan-Watt als Ziel oder im ERG), der Verpflegungsplan,
 /// ob gegen die Bestzeit gefahren wird (Ghost) und ob daraus ein Squad mit Freunden werden soll („Mit Freunden
-/// fahren“).
+/// fahren“), auf Wunsch als Event mit fester Startzeit („Als Event planen“).
 typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
@@ -41,6 +42,7 @@ typedef RouteRide = ({
   FuelPlan? fuel,
   bool ghost,
   bool squad,
+  SquadEventPlan? event,
 });
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
@@ -165,7 +167,13 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     return RideWind.fromForecast(hours, now);
   }
 
-  Future<void> _start(IndoorRoute route, {bool squad = false}) async {
+  /// Startzeit und Sichtbarkeit wählen, dann wie „Mit Freunden fahren“ in den Wartebereich.
+  Future<void> _planEvent(IndoorRoute route) async {
+    final plan = await showSquadEventSheet(context, title: route.title, clock: ref.read(squadProvider).now);
+    if (plan != null && mounted) await _start(route, squad: true, event: plan);
+  }
+
+  Future<void> _start(IndoorRoute route, {bool squad = false, SquadEventPlan? event}) async {
     var wind = RideWind.calm;
     switch (_wind.mode) {
       case WindMode.off:
@@ -205,6 +213,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         fuel: fuel,
         ghost: _ghost,
         squad: squad,
+        event: event,
       ));
     }
   }
@@ -337,6 +346,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   Widget build(BuildContext context) {
     final ready =
         ref.watch(trainerDevicesProvider.select((devices) => devices.trainerState)) == TrainerLinkState.connected;
+    final signedIn = ref.watch(accountServiceProvider).isSignedIn;
     return Scaffold(
       appBar: AppBar(title: Text(_saved.title)),
       body: FutureBuilder<IndoorRoute>(
@@ -449,11 +459,15 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                     const SizedBox(height: LiquidSpacing.s),
                     OutlinedButton.icon(
                       key: const ValueKey('quads:mit-freunden'),
-                      onPressed: _terrain == null && ref.watch(accountServiceProvider).isSignedIn
-                          ? () => _start(route, squad: true)
-                          : null,
+                      onPressed: _terrain == null && signedIn ? () => _start(route, squad: true) : null,
                       icon: const Icon(Icons.groups_outlined),
                       label: const Text('Mit Freunden fahren'),
+                    ),
+                    TextButton.icon(
+                      key: const ValueKey('quads:als-event'),
+                      onPressed: _terrain == null && signedIn ? () => _planEvent(route) : null,
+                      icon: const Icon(Icons.edit_calendar_outlined),
+                      label: const Text('Als Event planen'),
                     ),
                     if (!ready)
                       Padding(

@@ -42,7 +42,8 @@ void main() {
     store = await SettingsStore.open(db);
     transport = FakeTrainerTransport()
       ..services['T1'] = {Ftms.service, ZwiftProtocol.service}
-      ..services['C1'] = {ZwiftProtocol.service};
+      // Wie das echte Gerät: Der Click v2 führt seine Kennlinien unter FC82, nicht unter dem langen Zwift-Dienst.
+      ..services['C1'] = {ZwiftProtocol.rideService};
     now = DateTime(2026, 12, 13, 18);
   });
   tearDown(() => db.close());
@@ -115,6 +116,7 @@ void main() {
     expect(link.written(ZwiftProtocol.command), [
       [...ascii.encode('RideOn'), 0x02, 0x03],
     ]);
+    expect(link.usedServices, {fullBleUuid(ZwiftProtocol.rideService)}, reason: 'Dienst FC82 (Bericht vom 15.12.2026)');
 
     link
       ..emit(ZwiftProtocol.measurement, [0x23, 0x08, 0xff, 0xdf, 0xff, 0xff, 0x0f]) // „+“
@@ -123,6 +125,44 @@ void main() {
     await settle(1);
     expect(actions, [ControllerAction.shiftUp, ControllerAction.shiftDown]);
     expect(rolle.lastKeyAt, now);
+    rolle.dispose();
+  });
+
+  test('Zwift-Dienst je Gerät: Controller zuerst FC82, Trainer zuerst den langen Dienst, sonst den anderen', () async {
+    // Ein Gerät mit beiden Diensten und ein älterer Controller nur mit dem langen.
+    transport
+      ..services['C1'] = {ZwiftProtocol.rideService, ZwiftProtocol.service}
+      ..services['C2'] = {ZwiftProtocol.service}
+      ..services['T1'] = {Ftms.service, ZwiftProtocol.rideService};
+    final rolle = devices();
+    await rolle.pair(clickRight);
+    await rolle.pair(
+      const FoundTrainerDevice(
+        id: 'C2',
+        name: 'Zwift Play',
+        manufacturer: [
+          (companyId: 0x094a, payload: [0x03]),
+        ],
+      ),
+    );
+    await rolle.pair(d100);
+    expect(rolle.controllers.map((controller) => controller.state), [
+      TrainerLinkState.connected,
+      TrainerLinkState.connected,
+    ]);
+    expect(transport.links['C1']!.usedServices, {fullBleUuid(ZwiftProtocol.rideService)});
+    expect(transport.links['C2']!.usedServices, {fullBleUuid(ZwiftProtocol.service)});
+    final trainer = transport.links['T1']!;
+    expect(trainer.written(ZwiftProtocol.command), [ZwiftProtocol.pairTrainer(), ZwiftProtocol.hubStart()]);
+    expect(trainer.usedServices, contains(fullBleUuid(ZwiftProtocol.rideService)));
+
+    // Die Schaltung des Trainers bekommt Gänge unter dem Dienst, den sie hat.
+    trainer
+      ..emit(ZwiftProtocol.measurement, [0x03, 0x08, 0xc8, 0x01])
+      ..writes.clear();
+    await rolle.apply(const SetTrainerGear(ratio: 2.4, gradePercent: 3));
+    expect(trainer.written(ZwiftProtocol.command), hasLength(3));
+    expect(rolle.trainerState, TrainerLinkState.connected);
     rolle.dispose();
   });
 

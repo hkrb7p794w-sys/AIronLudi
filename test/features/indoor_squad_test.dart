@@ -13,6 +13,7 @@ import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/squad_controller.dart';
 import 'package:aironludi/features/indoor/squad_lobby_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/route_weather_service.dart';
@@ -82,6 +83,14 @@ final class _SquadWorker {
   DateTime? startAt;
   bool ended = false;
 
+  /// Event mit fester Startzeit; offen: für alle mit Konto in der Liste.
+  bool planned = false;
+  bool isPublic = false;
+
+  /// Liste schlägt fehl (Fehlerzustand unter „Events“).
+  bool failList = false;
+  Map<String, Object?>? created;
+
   late final transport = FakeHttpTransport(_handle);
 
   HttpResponse _json(Object body, {int status = 200}) => HttpResponse(status, utf8.encode(jsonEncode(body)));
@@ -122,6 +131,8 @@ final class _SquadWorker {
     'loop': false,
     'limit': route?['limit'] ?? const <String, Object?>{},
     'hasRoute': route != null,
+    'public': isPublic,
+    'planned': planned,
     if (workout != null) 'workoutTitle': workout!['title'],
     'members': [for (final username in members.keys) _member(username)],
     if (withRoute && route != null) 'route': {'polyline': route!['polyline'], 'elevations': route!['elevations']},
@@ -147,13 +158,21 @@ final class _SquadWorker {
       case ('GET', '/v1/social/feed'):
         return _json({'posts': <Object?>[]});
       case ('GET', '/v1/squads'):
+        if (failList) return _json({'error': 'Der Server ist gerade nicht erreichbar.'}, status: 503);
         return _json({
           'squads': [if (exists && !ended && members.containsKey('lena')) _squad(withRoute: false)],
+          'events': [if (exists && !ended && isPublic) _squad(withRoute: false)],
         });
       case ('POST', '/v1/squads'):
+        created = body;
         route = body['route'] as Map<String, Object?>?;
         workout = body['workout'] as Map<String, Object?>?;
         title = body['title']! as String;
+        if (body['startsIn'] case final int seconds) {
+          startAt = now().add(Duration(seconds: seconds));
+          planned = true;
+          isPublic = body['public'] == true;
+        }
         return _json({'squad': _squad()}, status: 201);
     }
     if (ended || !exists || !path.startsWith('/v1/squads/ABC234')) {
@@ -202,12 +221,23 @@ void main() {
   late MemoryIndoorRouteStore store;
   late _SquadWorker worker;
   late DateTime now;
+  late FakeNotificationCenter notifications;
 
   setUp(() {
     OsmTiles.cacheDisabled = true;
     now = DateTime(2026, 12, 13, 18);
     worker = _SquadWorker(() => now);
+    notifications = FakeNotificationCenter();
   });
+
+  /// Zeile antippen, die unter den Reitern oder am Rand liegen könnte: erst in die Mitte holen.
+  Future<void> tapCentered(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+    unawaited(Scrollable.ensureVisible(tester.element(finder), alignment: 0.5));
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 
   /// Eine Sekunde weiter: Uhr des Squads und Takt der App.
   Future<void> second(WidgetTester tester, {int watts = 0}) async {
@@ -238,6 +268,7 @@ void main() {
             (ref) => SquadController(
               service: ref.watch(squadServiceProvider),
               settings: ref.watch(settingsStoreProvider),
+              notifications: notifications,
               clock: () => now,
             ),
           ),
@@ -641,5 +672,232 @@ void main() {
     await second(tester);
     container.read(squadProvider).close();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+    'Event auf einer Strecke planen: Startzeit, für alle, Erinnerung, Start zur festen Zeit, Mia auf der Karte',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final container = await open(tester);
+      await store.import(_gpx('Seerunde', 30), fileName: 'see.gpx');
+
+      // Vorschau der Strecke: „Als Event planen“.
+      final strecken = find.byKey(const ValueKey('quads:strecken'));
+      await tester.scrollUntilVisible(strecken, -200);
+      await tester.ensureVisible(strecken);
+      await tester.pumpAndSettle();
+      await tester.tap(strecken);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seerunde'));
+      await tester.pumpAndSettle();
+      final asEvent = find.byKey(const ValueKey('quads:als-event'));
+      await tester.scrollUntilVisible(asEvent, 200);
+      await tester.ensureVisible(asEvent);
+      await tester.pumpAndSettle();
+      await tester.tap(asEvent);
+      await tester.pumpAndSettle();
+
+      // Vorschlag: nächste volle Stunde, für alle mit Konto.
+      expect(find.text('Heute, 19:00'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('quads:event-offen'))).value, isTrue);
+      await _guidelines(tester);
+      await tester.tap(find.byKey(const ValueKey('quads:event-planen-fertig')));
+      await tester.pumpAndSettle();
+
+      // An den Worker: Start in einer Stunde, offen; Wartebereich mit Startzeit und Hinweis.
+      expect(worker.created?['startsIn'], 3600);
+      expect(worker.created?['public'], isTrue);
+      expect(find.byType(SquadLobbyScreen), findsOneWidget);
+      expect(find.text('hat das Event geplant'), findsOneWidget);
+      expect(find.textContaining('Offenes Event'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('quads:squad-start-text'))).data, 'Start heute um 19:00');
+      expect(find.textContaining('Zehn Minuten vorher kommt eine Erinnerung.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quads:squad-start')), findsNothing);
+      expect(find.byKey(const ValueKey('quads:squad-losfahren')), findsNothing);
+      await tester.pump();
+      final reminder = notifications.pending['coach.squadEvent.ABC234'];
+      expect(reminder, isNotNull);
+      expect((reminder!.hour, reminder.minute), (18, 50));
+      expect(reminder.title, '„Seerunde“ startet um 19:00');
+      expect(reminder.info, {'kind': 'squadEvent', 'code': 'ABC234', 'worker': _worker});
+      await _guidelines(tester);
+
+      // Mia tritt dem Event bei; kurz vor dem Start zählt der Wartebereich herunter.
+      worker.members['mia'] = 'joined';
+      now = now.add(const Duration(minutes: 59, seconds: 50));
+      for (var i = 0; i < 3; i++) {
+        await second(tester);
+      }
+      final startText = find.byKey(const ValueKey('quads:squad-start-text'));
+      await tester.scrollUntilVisible(startText, 200);
+      expect(tester.widget<Text>(startText).data, 'Start in 7 s');
+      expect(find.text('dabei'), findsOneWidget);
+      for (var i = 0; i < 7; i++) {
+        await second(tester);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Zur festen Zeit von selbst losgefahren; Mia auf Karte und Profil.
+      expect(find.byType(SquadLobbyScreen), findsNothing);
+      final ride = container.read(indoorRideProvider);
+      expect(ride.phase, RidePhase.riding);
+      expect(ride.route?.title, 'Seerunde');
+      for (var i = 0; i < 6; i++) {
+        await second(tester, watts: 250);
+      }
+      expect(worker.states, isNotEmpty);
+      expect(find.bySemanticsLabel(RegExp(r'Karte der Strecke.*\bMia\b', dotAll: true)), findsOneWidget);
+      expect(find.text('Event · Seerunde'), findsOneWidget);
+      ride.finish();
+      await tester.pumpAndSettle();
+      ride.reset();
+      await second(tester);
+      container.read(squadProvider).close();
+      await tester.pumpAndSettle();
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('Offenes Event von Mia: in der Liste, beitreten ohne Code, Erinnerung, verlassen', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final route = IndoorRoute.fromPoints([
+      for (var i = 0; i < 30; i++) GeoPoint(50 + i * 0.001, 8, elevation: 100),
+    ], title: 'Mias Sonntagsrunde');
+    final encoded = SquadRoute.encode(route);
+    worker
+      ..lenaHost = false
+      ..title = 'Mias Sonntagsrunde'
+      ..members.clear()
+      ..members['mia'] = 'joined'
+      ..planned = true
+      ..isPublic = true
+      ..startAt = now.add(const Duration(days: 2))
+      ..route = {
+        'polyline': encoded.polyline,
+        'elevations': encoded.elevations,
+        'length': route.length.round(),
+        'limit': <String, Object?>{},
+      };
+    final container = await open(tester);
+
+    // Unter „Events“ (nicht unter „Squads“): Start, wer dabei ist, Länge, von wem.
+    final listed = find.byKey(const ValueKey('quads:event:ABC234'));
+    await tester.scrollUntilVisible(listed, 200, scrollable: find.byType(Scrollable).first);
+    final row = tester.widget<ListTile>(listed);
+    expect((row.subtitle! as Text).data, 'Di., 15.12., 18:00 · 1 dabei · 3,2 km · von Mia');
+    expect(find.byKey(const ValueKey('quads:squad:ABC234')), findsNothing);
+    expect(find.text('EVENTS'), findsOneWidget);
+    await _guidelines(tester);
+    await tapCentered(tester, listed);
+
+    // Wartebereich: Startzeit, mitfahren ohne Code.
+    expect(find.byType(SquadLobbyScreen), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('quads:event-start-text'))).data,
+      'Start Di., 15.12. um 18:00',
+    );
+    final join = find.byKey(const ValueKey('quads:squad-mitfahren'));
+    await tester.scrollUntilVisible(join, 200);
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    expect(worker.members['lena'], 'joined');
+    expect(notifications.pending['coach.squadEvent.ABC234']?.day, const CalendarDay(2026, 12, 15));
+    expect(
+      (
+        notifications.pending['coach.squadEvent.ABC234']?.hour,
+        notifications.pending['coach.squadEvent.ABC234']?.minute,
+      ),
+      (17, 50),
+    );
+    await _guidelines(tester);
+
+    // Verlassen: Erinnerung weg, das Event bleibt in der Liste.
+    final leave = find.byKey(const ValueKey('quads:squad-verlassen'));
+    await tester.scrollUntilVisible(leave, 200);
+    await tester.ensureVisible(leave);
+    await tester.pumpAndSettle();
+    expect(find.text('Event verlassen'), findsOneWidget);
+    await tester.tap(leave);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Unter „Events“ kommst du wieder hinein.'), findsOneWidget);
+    await tester.tap(find.text('Verlassen').last);
+    await tester.pumpAndSettle();
+    expect(worker.members['lena'], 'left');
+    expect(find.byType(SquadLobbyScreen), findsNothing);
+    expect(notifications.pending, isEmpty);
+    expect(container.read(squadProvider).events.map((event) => event.code), ['ABC234']);
+    semantics.dispose();
+  });
+
+  testWidgets('Events: leer mit „Event planen“, Workout-Event nur mit Code, Fehler mit „Erneut versuchen“', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+
+    // Leer: ein Satz und „Event planen“.
+    final empty = find.byKey(const ValueKey('quads:events-leer'));
+    await tester.scrollUntilVisible(empty, 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Gerade ist kein Event geplant.'), findsOneWidget);
+    await tapCentered(tester, find.text('Event planen'));
+
+    // Mit einem Workout, nur mit Code, Start morgen.
+    await tester.tap(find.byKey(const ValueKey('quads:event-art:workout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:squad-workout:vorlage-sweetspot')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sweet Spot 3 × 10 min'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:event-offen')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nur mit Code, Link oder Einladung'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:event-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('14'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    // Uhrzeit bleibt.
+    expect(find.text('Uhrzeit auswählen'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Morgen, 19:00'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:event-planen-fertig')));
+    await tester.pumpAndSettle();
+    expect(worker.created?['startsIn'], 25 * 3600);
+    expect(worker.created?.containsKey('public'), isFalse);
+    expect(worker.route, isNull);
+    expect(find.byType(SquadLobbyScreen), findsOneWidget);
+    expect(find.textContaining('Mit Code oder Link'), findsOneWidget);
+    final cancel = find.byKey(const ValueKey('quads:squad-verlassen'));
+    await tester.scrollUntilVisible(cancel, 200);
+    expect(find.text('Event absagen'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(SquadLobbyScreen))).pop();
+    await tester.pumpAndSettle();
+
+    // Liste: Das Event nur mit Code steht unter „Squads“ mit Startzeit.
+    await tester.runAsync(container.read(squadProvider).refreshList);
+    await tester.pumpAndSettle();
+    final squadRow = find.byKey(const ValueKey('quads:squad:ABC234'));
+    await tester.scrollUntilVisible(squadRow, 200, scrollable: find.byType(Scrollable).first);
+    expect((tester.widget<ListTile>(squadRow).subtitle! as Text).data, '1 dabei · Workout · Morgen, 19:00');
+
+    // Fehler beim Laden: was passiert ist, „Erneut versuchen“.
+    worker.failList = true;
+    await tester.runAsync(container.read(squadProvider).refreshList);
+    await tester.pumpAndSettle();
+    expect(find.text('Events nicht geladen'), findsOneWidget);
+    final message = container.read(squadProvider).listError;
+    expect(message, isNotNull);
+    expect(find.text(message!), findsOneWidget);
+    worker.failList = false;
+    await tapCentered(tester, find.text('Erneut versuchen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('Events nicht geladen'), findsNothing);
+    expect(find.text('Gerade ist kein Event geplant.'), findsOneWidget);
+    container.read(squadProvider).close();
+    await tester.pumpAndSettle();
+    semantics.dispose();
   });
 }

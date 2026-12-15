@@ -48,7 +48,7 @@ class UniversalBleTrainerTransport implements TrainerTransport {
   Future<void> startScan() => UniversalBle.startScan(
     // Bedingungen gelten mit „oder“: Trainer (FTMS), Zwift-Dienst oder Zwift-Herstellerdaten (Click v2).
     scanFilter: ScanFilter(
-      withServices: [Ftms.service, ZwiftProtocol.advertisedService, ZwiftProtocol.service],
+      withServices: [Ftms.service, ZwiftProtocol.rideService, ZwiftProtocol.service],
       withManufacturerData: [ManufacturerDataFilter(companyIdentifier: ZwiftProtocol.companyId)],
     ),
     skipDuplicates: false,
@@ -57,16 +57,43 @@ class UniversalBleTrainerTransport implements TrainerTransport {
   @override
   Future<void> stopScan() => UniversalBle.stopScan();
 
+  /// So lange darf das Abbrechen eines erfolglosen Versuchs dauern.
+  static const cancelTimeout = Duration(seconds: 3);
+
   @override
   Future<TrainerLink> connect(String id, {required Duration timeout}) async {
-    await UniversalBle.connect(id, timeout: timeout);
+    // Schon verbunden: Ein früherer Versuch kann nach seinem Zeitlimit doch noch verbunden haben (iOS wartet ohne Ende
+    // auf das Gerät). Dann kommt keine neue Meldung mehr, und `connect` würde bis zum Zeitlimit warten – bei jedem
+    // weiteren Versuch wieder („verbindet erneut …“ ohne Ende, Bericht vom 15.12.2026). Android meldet „verbunden“ auch,
+    // wenn nur eine andere App verbunden ist; klappt die Suche nach den Diensten dann nicht, wird normal verbunden.
+    final state = await UniversalBle.getConnectionState(id)
+        .then<BleConnectionState?>((state) => state, onError: (Object _) => null);
+    if (state == BleConnectionState.connected) {
+      try {
+        return await _discover(id);
+      } on Object {
+        // Unten neu verbinden.
+      }
+    }
     try {
-      final services = await UniversalBle.discoverServices(id);
-      return _Link(id, {for (final service in services) fullBleUuid(service.uuid)}, UniversalBle.connectionStream(id));
+      await UniversalBle.connect(id, timeout: timeout);
     } catch (_) {
-      await UniversalBle.disconnect(id).catchError((_) {});
+      // Den Aufbau abbrechen, sonst verbindet das System später still im Hintergrund (siehe oben); der nächste Versuch
+      // fängt sauber an.
+      await UniversalBle.disconnect(id, timeout: cancelTimeout).catchError((_) {});
       rethrow;
     }
+    try {
+      return await _discover(id);
+    } catch (_) {
+      await UniversalBle.disconnect(id, timeout: cancelTimeout).catchError((_) {});
+      rethrow;
+    }
+  }
+
+  static Future<TrainerLink> _discover(String id) async {
+    final services = await UniversalBle.discoverServices(id);
+    return _Link(id, {for (final service in services) fullBleUuid(service.uuid)}, UniversalBle.connectionStream(id));
   }
 }
 
