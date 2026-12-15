@@ -6,6 +6,7 @@ import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/trainer/trainer_transport.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -148,5 +149,47 @@ void main() {
     expect(ride.gear, gear - 1);
     ride.finish();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Linke Hälfte: Schalter „Ohne Zwift-App betreiben“ erscheint und schaltet die Einstellung', (
+    tester,
+  ) async {
+    final container = await open(tester, const TrainerDevicesScreen());
+    final store = container.read(settingsStoreProvider);
+    final toggle = find.byKey(const ValueKey('quads:links-wach'));
+    // Nur die rechte Hälfte gekoppelt: kein Schalter (sie wird nicht gesperrt).
+    expect(toggle, findsNothing);
+
+    transport.services['C2'] = {ZwiftProtocol.rideService};
+    await tester.runAsync(
+      () => container
+          .read(trainerDevicesProvider)
+          .pair(
+            const FoundTrainerDevice(
+              id: 'C2',
+              name: 'Zwift Click',
+              manufacturer: [
+                (companyId: 0x094a, payload: [0x0b, 0x01]),
+              ],
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(toggle, 200);
+    await tester.pumpAndSettle();
+    expect(toggle, findsOneWidget);
+    await guidelines(tester);
+
+    // Standard an (Wunsch vom 15.12.2026: links wie rechts), ohne gespeicherten Wert.
+    expect(store.contains(SettingsKeys.leftKeepAlive), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(find.textContaining('etwa einmal pro Minute kurz neu'), findsOneWidget);
+
+    // Aus: keine Neustarts mehr, die Freischaltung in der Zwift-App ist nötig.
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(store.boolValue(SettingsKeys.leftKeepAlive), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(find.textContaining('nur, wenn sie in der Zwift-App freigeschaltet ist'), findsOneWidget);
   });
 }

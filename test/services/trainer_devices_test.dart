@@ -377,6 +377,30 @@ void main() {
       rolle.dispose();
     });
 
+    test('„Ohne Zwift-App betreiben“: Standard an, nur auf diesem Telefon; aus gibt es keinen Neustart', () async {
+      final rolle = halves(silentAfter: const Duration(milliseconds: 100));
+      await rolle.pair(clickRight);
+      expect(rolle.hasLeftController, isFalse, reason: 'Schalter nur mit linker Hälfte');
+      await rolle.pair(clickLeft);
+      rolle.acquire();
+      expect(rolle.hasLeftController, isTrue);
+      expect(rolle.leftKeepAlive, isTrue, reason: 'arbeitet ohne Zutun wie die rechte');
+
+      await rolle.setLeftKeepAlive(false);
+      expect(AppBackup.isBackedUp(SettingsKeys.leftKeepAlive), isFalse, reason: 'gilt nur hier');
+      expect(store.boolValue(SettingsKeys.leftKeepAlive), isFalse);
+      final left = transport.links['C2']!..emit(ZwiftProtocol.measurement, locked);
+      await settle(200);
+      expect(left.written(ZwiftProtocol.command), hasLength(1), reason: 'nur der Gruß, auch nach der Stille');
+      expect(transport.connectedIds.where((id) => id == 'C2'), hasLength(1));
+
+      await rolle.setLeftKeepAlive(true);
+      left.emit(ZwiftProtocol.measurement, locked);
+      await settle(1);
+      expect(left.written(ZwiftProtocol.command).last, ZwiftProtocol.restart());
+      rolle.dispose();
+    });
+
     test('Weitergereichte Tasten der rechten Hälfte zählen nur einmal', () async {
       final rolle = halves();
       final actions = <ControllerAction>[];

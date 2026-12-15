@@ -1,7 +1,8 @@
 part of 'trainer_devices.dart';
 
 /// Zwift-Controller von [TrainerDevices]: Plätze für beide Hälften, Tasten, Neustart einer gesperrten linken Hälfte des
-/// Click v2 (Wunsch vom 15.12.2026) und Tasten, die eine Hälfte für die andere weiterreicht.
+/// Click v2 („Ohne Zwift-App betreiben“, [TrainerDevices.leftKeepAlive]; Wunsch vom 15.12.2026) und Tasten, die eine
+/// Hälfte für die andere weiterreicht.
 extension _Controllers on TrainerDevices {
   /// Platz für einen weiteren Controller: derselbe, dann einer der gleichen Art, dann ein freier, dann einer derselben
   /// Seite (links/rechts), sonst der zweite.
@@ -71,11 +72,11 @@ extension _Controllers on TrainerDevices {
     }
   }
 
-  /// Linke Hälfte des Click v2: Bleibt sie [silentAfter] lang still, ist sie vermutlich gesperrt, ohne es gemeldet zu
-  /// haben. Ist sie nur unbenutzt, schadet der Neustart nicht (ein, zwei Sekunden ohne Tasten).
+  /// Linke Hälfte des Click v2 mit [leftKeepAlive]: Bleibt sie [silentAfter] lang still, ist sie vermutlich gesperrt,
+  /// ohne es gemeldet zu haben. Ist sie nur unbenutzt, schadet der Neustart nicht (ein, zwei Sekunden ohne Tasten).
   void _watchSilence(_Slot slot) {
     slot.silenceTimer?.cancel();
-    if (slot.kind != ZwiftDeviceKind.clickV2Left || slot.restarting) return;
+    if (slot.kind != ZwiftDeviceKind.clickV2Left || slot.restarting || !leftKeepAlive) return;
     final generation = slot.generation;
     slot.silenceTimer = Timer(silentAfter, () {
       if (generation == slot.generation) unawaited(_restartController(slot));
@@ -98,7 +99,7 @@ extension _Controllers on TrainerDevices {
     slot.frames += 1;
     _watchSilence(slot);
     switch (ZwiftProtocol.parse(bytes)) {
-      case ZwiftStatus(locked: true):
+      case ZwiftStatus(locked: true) when leftKeepAlive:
         unawaited(_restartController(slot));
       case ZwiftButtons(:final pressed):
         // Die linke Hälfte reicht die Tasten der rechten weiter: Sie zählen nur einmal.

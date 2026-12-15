@@ -142,12 +142,30 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onDisconnect: devices.disconnect,
           ),
           if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
+          if (devices.hasLeftController)
+            FormSection(
+              header: 'Linke Hälfte',
+              footer: devices.leftKeepAlive
+                  ? 'Ist die linke Hälfte nicht in der Zwift-App freigeschaltet, startet die App sie etwa einmal pro '
+                        'Minute kurz neu; ein, zwei Sekunden lang kommen ihre Tasten dann nicht an. Hast du sie in der '
+                        'Zwift-App freigeschaltet, kannst du das ausschalten.'
+                  : 'Die linke Hälfte meldet sich dann nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses '
+                        'Konto, etwa einmal am Tag).',
+              children: [
+                SwitchListTile.adaptive(
+                  key: const ValueKey('quads:links-wach'),
+                  value: devices.leftKeepAlive,
+                  onChanged: devices.setLeftKeepAlive,
+                  title: const Text('Ohne Zwift-App betreiben'),
+                  subtitle: const Text('Linke Hälfte bei Bedarf kurz neu starten'),
+                ),
+              ],
+            ),
           FormSection(
             header: 'Geräte in der Nähe',
             footer:
                 'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
-                'leichter. Ist die linke nicht in der Zwift-App freigeschaltet, startet die App sie etwa einmal pro '
-                'Minute kurz neu; ein, zwei Sekunden lang kommen ihre Tasten dann nicht an.',
+                'leichter. Die rechte Hälfte reicht auch allein.',
             children: [
               if (devices.isScanning)
                 const LoadingNotice(text: 'Suche läuft …')

@@ -21,14 +21,15 @@ Funktion geht vor.
 | Zwift Click v2 | Zwift-Dienst unter `FC82` (Kennlinien wie `00000001-19ca-…`), Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter; jede Taste frei belegbar (Phase S11) |
 | Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
 
-Click v2: Die rechte Hälfte meldet immer. Die linke arbeitet seit dem 15.12.2026 genauso (Phase S20): Ist sie nicht in
-der Zwift-App freigeschaltet (kostenloses Konto, etwa einmal am Tag), meldet sie sich nach etwa einer Minute als
-gesperrt, und die App startet sie neu (ein Byte `0x18`). Danach verbindet sie still wieder, ohne „Verbindung
-unterbrochen“, und die Hälfte meldet eine weitere Minute; ein, zwei Sekunden lang kommen ihre Tasten dabei nicht an.
-Tasten der rechten Hälfte, die die linke weiterreicht, zählen nur einmal. Firmware des Click nicht aktualisieren
-(Hinweis der BikeControl-Entwickler). Bis zu zwei Controller sind gleichzeitig gekoppelt und verbunden (beide Hälften;
-Einstellungen `bluetooth.controller` und `bluetooth.controller2`), jeder mit eigenem Tastenstand; ein dritter ersetzt
-den der gleichen Art bzw. Seite.
+Click v2: Die rechte Hälfte meldet immer. Die linke arbeitet seit dem 15.12.2026 genauso (Phase S20), solange
+„Ohne Zwift-App betreiben“ an ist (`bluetooth.leftKeepAlive`, Standard an): Ist sie nicht in der Zwift-App
+freigeschaltet (kostenloses Konto, etwa einmal am Tag), meldet sie sich nach etwa einer Minute als gesperrt, und die
+App startet sie neu (ein Byte `0x18`). Danach verbindet sie still wieder, ohne „Verbindung unterbrochen“, und die
+Hälfte meldet eine weitere Minute; ein, zwei Sekunden lang kommen ihre Tasten dabei nicht an. Ist die Option aus,
+braucht die linke Hälfte die Freischaltung. Tasten der rechten Hälfte, die die linke weiterreicht, zählen nur einmal.
+Firmware des Click nicht aktualisieren (Hinweis der BikeControl-Entwickler). Bis zu zwei Controller sind gleichzeitig
+gekoppelt und verbunden (beide Hälften; Einstellungen `bluetooth.controller` und `bluetooth.controller2`), jeder mit
+eigenem Tastenstand; ein dritter ersetzt den der gleichen Art bzw. Seite.
 
 Verbindung (14.12.2026): Bricht eine Verbindung ab, versucht es die App nach 2, 5 und 10 s und danach alle 10 s, solange
 AIronQuads offen ist – der Click v2 schläft nach einer Weile ein und ist nach dem nächsten Tastendruck wieder da. Fehlt
@@ -117,7 +118,7 @@ wie bei „Pause“.
 | S17 | Am Ziel weiterfahren: Schalter unter „Wie weit?“; nach Kilometern bzw. Zeit sagt AIronQuads das Ziel an, wertet Strecke und Ziel und fährt ohne Grenze weiter, bis man beendet (spätestens am Ende der Strecke); eine Fahrt, eine Aufzeichnung | erledigt |
 | S18 | Geteilte Strecken: jede geladene Strecke (GPX, Rennstrecke, Routenplaner), auch alle schon gespeicherten, sehen und fahren alle mit AIronLudi-Konto; je Strecke „Nur für mich“; Rennen laden eine geteilte Strecke direkt; ohne Konto bleibt alles auf dem Telefon | erledigt |
 | S19 | Offene Events: Squad mit fester Startzeit (bis 14 Tage voraus), für alle mit Konto unter „Events“ (je Event abschaltbar), beitreten ohne Code, Erinnerung 10 Minuten vorher, Start zur festen Zeit, alle live auf Karte und Profil; dazu Wiederverbinden nach einem Zeitlimit unter iOS und Zwift-Dienst `FC82` für den Click v2 | erledigt |
-| S20 | Linke Hälfte des Click v2 wie die rechte: Neustart bei „gesperrt“ (bzw. nach 75 s Stille), stilles Wiederverbinden, weitergereichte Tasten der rechten Hälfte nur einmal | erledigt |
+| S20 | Linke Hälfte des Click v2 wie die rechte: „Ohne Zwift-App betreiben“ (Standard an) startet sie bei „gesperrt“ (bzw. nach 75 s Stille) neu, stilles Wiederverbinden, weitergereichte Tasten der rechten Hälfte nur einmal | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |

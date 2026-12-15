@@ -28,7 +28,8 @@ typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state,
 /// Van Rysel D100 mit Zwift Cog), schaltet die App deren Übersetzung ([hasVirtualGears]). Von den Controllern kommen nur
 /// Schaltbefehle ([actions]). Bis zu zwei Controller sind gleichzeitig verbunden, z. B. beide Hälften des Click v2
 /// (Wunsch vom 14.12.2026). Die linke Hälfte arbeitet wie die rechte (Wunsch vom 15.12.2026): Ohne Freischaltung
-/// durch die Zwift-App startet die App sie neu, sobald sie sich gesperrt meldet oder [silentAfter] lang still ist.
+/// durch die Zwift-App startet die App sie neu, sobald sie sich gesperrt meldet oder [silentAfter] lang still ist
+/// (abschaltbar, [leftKeepAlive]).
 class TrainerDevices extends ChangeNotifier {
   TrainerDevices({
     required this._transport,
@@ -184,6 +185,26 @@ class TrainerDevices extends ChangeNotifier {
         ? _store.remove(SettingsKeys.trainerButtons)
         : _store.setJson(SettingsKeys.trainerButtons, mapping.toJson()));
   }
+
+  /// Eine linke Hälfte (z. B. des Click v2) ist gekoppelt. Nur sie sperrt Zwift ohne Freischaltung.
+  bool get hasLeftController => _controllers.any(_leftHalf);
+
+  /// Linke Hälfte ohne Zwift-App betreiben: Meldet sie sich gesperrt (oder bleibt sie [silentAfter] lang still),
+  /// startet die App sie neu. Standard an, damit sie wie die rechte arbeitet (Wunsch vom 15.12.2026); nur auf diesem
+  /// Telefon. Aus bleibt es bei der Freischaltung in der Zwift-App.
+  bool get leftKeepAlive =>
+      !_store.contains(SettingsKeys.leftKeepAlive) || _store.boolValue(SettingsKeys.leftKeepAlive);
+
+  Future<void> setLeftKeepAlive(bool value) async {
+    await _store.setBool(SettingsKeys.leftKeepAlive, value);
+    for (final slot in _controllers) {
+      if (slot.state == TrainerLinkState.connected) _watchSilence(slot);
+    }
+    _changed();
+  }
+
+  bool _leftHalf(_Slot slot) =>
+      slot.role == TrainerDeviceRole.controller && (_paired(slot)?.zwiftKind?.isLeftHalf ?? false);
 
   /// Eine Ansicht braucht die Geräte: gekoppelte verbinden.
   void acquire() {
@@ -430,10 +451,11 @@ class TrainerDevices extends ChangeNotifier {
     }, onError: (_) {});
   }
 
-  /// Verbindet [slot]. [quiet]: nach einem gewollten Neustart; der Stand bleibt „verbunden“, bis es scheitert.
-  Future<void> _open(_Slot slot, String id, {bool retry = false, bool quiet = false}) async {
+  /// Verbindet [slot]. [planned]: nach einem gewollten Neustart eines Controllers; der Stand bleibt „verbunden“ (der
+  /// Aussetzer dauert ein, zwei Sekunden und soll nicht als Abbruch aussehen), bis das Verbinden scheitert.
+  Future<void> _open(_Slot slot, String id, {bool retry = false, bool planned = false}) async {
     if (!await _ready()) {
-      if (quiet) {
+      if (planned) {
         slot.state = TrainerLinkState.disconnected;
         _changed();
       }
@@ -441,10 +463,12 @@ class TrainerDevices extends ChangeNotifier {
     }
     await _close(slot);
     final generation = slot.generation;
-    if (!quiet) slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
-    // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
-    if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
-    _changed();
+    if (!planned) {
+      slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
+      // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
+      if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
+      _changed();
+    }
     try {
       final link = await _transport!.connect(id, timeout: connectTimeout);
       if (generation != slot.generation || _disposed) {
@@ -536,7 +560,7 @@ class TrainerDevices extends ChangeNotifier {
       // Gewollter Neustart (etwa einmal pro Minute): gleich wieder verbinden, ohne „Verbindung unterbrochen“.
       final generation = slot.generation;
       slot.retryTimer = Timer(restartDelay, () {
-        if (generation == slot.generation) unawaited(_open(slot, id, retry: true, quiet: true));
+        if (generation == slot.generation) unawaited(_open(slot, id, retry: true, planned: true));
       });
       return;
     }
