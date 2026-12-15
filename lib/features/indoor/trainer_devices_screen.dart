@@ -146,8 +146,8 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             header: 'Geräte in der Nähe',
             footer:
                 'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
-                'leichter. Die rechte Hälfte reicht auch allein. Die linke meldet sich nur, wenn sie in der Zwift-App '
-                'freigeschaltet ist (kostenloses Konto, etwa einmal am Tag).',
+                'leichter. Ist die linke nicht in der Zwift-App freigeschaltet, startet die App sie etwa einmal pro '
+                'Minute kurz neu; ein, zwei Sekunden lang kommen ihre Tasten dann nicht an.',
             children: [
               if (devices.isScanning)
                 const LoadingNotice(text: 'Suche läuft …')

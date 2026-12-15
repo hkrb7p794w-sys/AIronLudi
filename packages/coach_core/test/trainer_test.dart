@@ -122,6 +122,31 @@ void main() {
       expect(ZwiftProtocol.parse([0x77]), isNull);
     });
 
+    test('Linke Hälfte ohne Freischaltung (15.12.2026): Status „gesperrt“ und Neustart', () {
+      // ff 05 00 ea 05, ein Byte, dann Protobuf: Feld 1 = 3, Feld 2 (Art) = 1.
+      final locked = ZwiftProtocol.parse([0xff, 0x05, 0x00, 0xea, 0x05, 0x04, 0x08, 0x03, 0x10, 0x01])! as ZwiftStatus;
+      expect(locked.locked, isTrue);
+      final other = ZwiftProtocol.parse([0xff, 0x05, 0x00, 0xfa, 0x05, 0x02, 0x10, 0x02])! as ZwiftStatus;
+      expect(other.locked, isFalse, reason: 'andere Art: kein Neustart');
+      expect((ZwiftProtocol.parse([0xff, 0x05, 0x00, 0xea, 0x05, 0x00])! as ZwiftStatus).locked, isFalse);
+      expect(ZwiftProtocol.parse([0xff, 0x04, 0x00]), isNull, reason: 'andere Meldung');
+      expect(ZwiftProtocol.parse([0xff, 0x05, 0x00, 0xea]), isNull, reason: 'abgeschnitten');
+      expect(ZwiftProtocol.restart(), [0x18]);
+    });
+
+    test('Seiten: Tasten der anderen Hälfte fallen weg', () {
+      expect(ZwiftDeviceKind.clickV2Left.side, ZwiftSide.left);
+      expect(ZwiftDeviceKind.rideRight.side, ZwiftSide.right);
+      expect(ZwiftDeviceKind.click.side, isNull);
+      expect(ZwiftButton.values.where((button) => button.side == null), [ZwiftButton.plus, ZwiftButton.minus]);
+      expect(ZwiftButton.values.where((button) => button.side == ZwiftSide.left), hasLength(8));
+      // Die linke Hälfte reicht „+“ und „B“ der rechten weiter; „−“ links bleibt.
+      const pressed = {ZwiftButton.shiftUpRight, ZwiftButton.b, ZwiftButton.shiftDownLeft};
+      expect(ZwiftDeviceKind.clickV2Left.withoutOtherHalf(pressed), {ZwiftButton.shiftDownLeft});
+      expect(ZwiftDeviceKind.clickV2Right.withoutOtherHalf(pressed), {ZwiftButton.shiftUpRight, ZwiftButton.b});
+      expect(ZwiftDeviceKind.click.withoutOtherHalf({ZwiftButton.plus}), {ZwiftButton.plus});
+    });
+
     test('Befehle an die Gangschaltung im Trainer', () {
       expect(ZwiftProtocol.hubStart(), [0x41, 0x08, 0x05]);
       // Übersetzung 2,4 → 24000 = 0xc0 0xbb 0x01 in Feld 2 der Nachricht in Feld 5.

@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import '../../data/settings/settings_store.dart';
 import 'trainer_transport.dart';
 
+part 'trainer_controllers.dart';
+
 /// Verbindung zu einem Gerät für AIronQuads.
 enum TrainerLinkState { disconnected, connecting, connected, reconnecting }
 
@@ -25,7 +27,8 @@ typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state,
 /// Der Trainer spricht FTMS (Watt, Trittfrequenz, ERG, Steigung). Hat er die eingebaute Zwift-Schaltung (wie der
 /// Van Rysel D100 mit Zwift Cog), schaltet die App deren Übersetzung ([hasVirtualGears]). Von den Controllern kommen nur
 /// Schaltbefehle ([actions]). Bis zu zwei Controller sind gleichzeitig verbunden, z. B. beide Hälften des Click v2
-/// (Wunsch vom 14.12.2026).
+/// (Wunsch vom 14.12.2026). Die linke Hälfte arbeitet wie die rechte (Wunsch vom 15.12.2026): Ohne Freischaltung
+/// durch die Zwift-App startet die App sie neu, sobald sie sich gesperrt meldet oder [silentAfter] lang still ist.
 class TrainerDevices extends ChangeNotifier {
   TrainerDevices({
     required this._transport,
@@ -36,6 +39,9 @@ class TrainerDevices extends ChangeNotifier {
     this.connectTimeout = const Duration(seconds: 15),
     this.spinDownTimeout = SpinDownState.timeout,
     this.longPress = ControllerMapping.longPress,
+    this.restartDelay = const Duration(milliseconds: 500),
+    this.restartGrace = const Duration(seconds: 15),
+    this.silentAfter = const Duration(seconds: 75),
   }) : _clock = clock ?? DateTime.now;
 
   final TrainerTransport? _transport;
@@ -50,6 +56,16 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Ab dieser Dauer gilt eine Taste als lang gehalten.
   final Duration longPress;
+
+  /// Nach dem Neustart eines Controllers verbindet die App nach dieser Zeit wieder.
+  final Duration restartDelay;
+
+  /// Bricht die Verbindung nach dem Neustart so lange nicht ab und kommt nichts, baut die App sie selbst neu auf.
+  final Duration restartGrace;
+
+  /// So lange still, gilt die linke Hälfte des Click v2 als gesperrt, auch ohne Meldung (nach etwa einer Minute
+  /// ohne Freischaltung kommt die Meldung, die Grenze lässt ihr Vorrang).
+  final Duration silentAfter;
 
   /// Ohne neue Messung gelten Werte nach dieser Zeit als veraltet.
   static const staleAfter = Duration(seconds: 3);
@@ -246,25 +262,6 @@ class TrainerDevices extends ChangeNotifier {
     await _open(slot, device.id);
   }
 
-  /// Platz für einen weiteren Controller: derselbe, dann einer der gleichen Art, dann ein freier, dann einer derselben
-  /// Seite (links/rechts), sonst der zweite.
-  _Slot _controllerSlotFor(PairedTrainerDevice device) {
-    final kind = device.zwiftKind;
-    bool left(PairedTrainerDevice? paired) => paired?.zwiftKind?.isLeftHalf ?? false;
-    final choices = <bool Function(PairedTrainerDevice? paired)>[
-      (paired) => paired?.id == device.id,
-      (paired) => kind != null && paired?.zwiftKind == kind,
-      (paired) => paired == null,
-      (paired) => left(paired) == (kind?.isLeftHalf ?? false),
-    ];
-    for (final choice in choices) {
-      for (final slot in _controllers) {
-        if (choice(_paired(slot))) return slot;
-      }
-    }
-    return _controllers.last;
-  }
-
   /// Verbindet die gekoppelten Geräte, soweit noch nicht verbunden.
   Future<void> connectPaired() async {
     for (final slot in _slots) {
@@ -433,11 +430,18 @@ class TrainerDevices extends ChangeNotifier {
     }, onError: (_) {});
   }
 
-  Future<void> _open(_Slot slot, String id, {bool retry = false}) async {
-    if (!await _ready()) return;
+  /// Verbindet [slot]. [quiet]: nach einem gewollten Neustart; der Stand bleibt „verbunden“, bis es scheitert.
+  Future<void> _open(_Slot slot, String id, {bool retry = false, bool quiet = false}) async {
+    if (!await _ready()) {
+      if (quiet) {
+        slot.state = TrainerLinkState.disconnected;
+        _changed();
+      }
+      return;
+    }
     await _close(slot);
     final generation = slot.generation;
-    slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
+    if (!quiet) slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;
     // Beim Wiederholen im Hintergrund bleibt der Hinweis stehen, bis die Verbindung steht.
     if (!retry && _problem == TrainerProblem.unreachable) _problem = null;
     _changed();
@@ -525,27 +529,17 @@ class TrainerDevices extends ChangeNotifier {
     }
   }
 
-  Future<void> _startController(_Slot slot, TrainerLink link, ZwiftDeviceKind? kind) async {
-    // Jeder Controller hat seinen eigenen Tastenstand: Loslassen links ist kein Loslassen rechts.
-    slot.keys = ControllerKeys(buttonMapping, longPress);
-    void onMessage(List<int> bytes) => _onControllerMessage(slot, bytes);
-    // Click v2 und Ride führen die Kennlinien unter FC82, ältere Controller unter dem langen Dienst. Bis zum
-    // 15.12.2026 fragte die App nur den langen, und der Click v2 hing bei „verbindet erneut …“.
-    final zwift = ZwiftProtocol.serviceOf(link.hasService, controller: true) ?? ZwiftProtocol.service;
-    slot.zwiftService = zwift;
-    final measurements = await link.subscribe(zwift, ZwiftProtocol.measurement);
-    slot.subscriptions.add(measurements.listen(onMessage, onError: (_) {}));
-    try {
-      final responses = await link.subscribe(zwift, ZwiftProtocol.response, indicate: true);
-      slot.subscriptions.add(responses.listen(onMessage, onError: (_) {}));
-    } catch (_) {
-      // Ältere Controller antworten nicht; die Tasten kommen trotzdem.
-    }
-    await _zwift(link, zwift, ZwiftProtocol.pairController(kind));
-  }
-
   void _lost(_Slot slot, String id) {
+    final restarted = slot.restarting;
     unawaited(_close(slot));
+    if (restarted && _users > 0 && _problem != TrainerProblem.bluetoothOff) {
+      // Gewollter Neustart (etwa einmal pro Minute): gleich wieder verbinden, ohne „Verbindung unterbrochen“.
+      final generation = slot.generation;
+      slot.retryTimer = Timer(restartDelay, () {
+        if (generation == slot.generation) unawaited(_open(slot, id, retry: true, quiet: true));
+      });
+      return;
+    }
     if (_users > 0 && retryDelays.isNotEmpty && _problem != TrainerProblem.bluetoothOff) {
       // Erst schnell hintereinander, dann im Abstand des letzten Versuchs weiter, solange eine Ansicht die Geräte
       // braucht. Fehlt der Trainer länger, steht der Hinweis da (ein schlafender Controller braucht keinen).
@@ -627,28 +621,6 @@ class TrainerDevices extends ChangeNotifier {
     }
   }
 
-  void _onControllerMessage(_Slot slot, List<int> bytes) {
-    if (ZwiftProtocol.parse(bytes) case ZwiftButtons(:final pressed)) {
-      final keys = slot.keys;
-      final update = keys.update(pressed, _clock());
-      update.actions.forEach(_actions.add);
-      // Taste mit langer Belegung: nach der Haltezeit nachsehen, ob sie noch gedrückt ist.
-      slot.holdTimers.removeWhere((timer) => !timer.isActive);
-      for (final (:button, :press) in update.holding) {
-        slot.holdTimers.add(
-          Timer(longPress, () {
-            if (_disposed) return;
-            if (keys.held(button, press) case final action?) _actions.add(action);
-          }),
-        );
-      }
-      if (update.pressed.isEmpty) return;
-      slot.lastKeyAt = _clock();
-      update.pressed.forEach(_presses.add);
-      _changed();
-    }
-  }
-
   void _touch() {
     _readingAt = _clock();
     _staleTimer?.cancel();
@@ -673,6 +645,9 @@ class TrainerDevices extends ChangeNotifier {
     final link = slot.link;
     slot.link = null;
     slot.zwiftService = null;
+    slot.restarting = false;
+    slot.silenceTimer?.cancel();
+    slot.restartTimer?.cancel();
     for (final timer in slot.holdTimers) {
       timer.cancel();
     }
@@ -713,26 +688,4 @@ class TrainerDevices extends ChangeNotifier {
     unawaited(_presses.close());
     super.dispose();
   }
-}
-
-/// Zustand einer Verbindung (Trainer oder Controller); [key] ist der Einstellungsschlüssel der Kopplung.
-class _Slot {
-  _Slot(this.role, this.key);
-
-  final TrainerDeviceRole role;
-  final String key;
-  var keys = ControllerKeys();
-
-  /// Zeitgeber für lang gehaltene Tasten; enden mit der Verbindung.
-  final holdTimers = <Timer>[];
-  DateTime? lastKeyAt;
-  TrainerLinkState state = TrainerLinkState.disconnected;
-  TrainerLink? link;
-
-  /// Dienst der Zwift-Kennlinien des verbundenen Geräts ([ZwiftProtocol.serviceOf]).
-  String? zwiftService;
-  final subscriptions = <StreamSubscription<Object?>>[];
-  Timer? retryTimer;
-  int attempt = 0;
-  int generation = 0;
 }

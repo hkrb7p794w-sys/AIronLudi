@@ -3910,6 +3910,37 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   verstummt ohne Freischaltung durch die Zwift-App (etwa alle 24 Stunden) nach rund einer Minute. Die Firmware des
   Click nicht aktualisieren.
 
+## 2026-12-15 – AIronQuads: linke Hälfte des Click v2 ohne Freischaltung
+
+- **Anlass:** Wunsch vom 15.12.2026: „Der linke Zwift-Steuerungscontroller soll genauso funktionieren wie der rechte.“
+  Bisher verstummte die linke Hälfte ohne Freischaltung durch die Zwift-App (etwa alle 24 Stunden) nach rund einer
+  Minute und galt deshalb nur als Zugabe (Entscheidung „Rolle ohne Zwift-Abo“).
+- **Abgleich:** Mehrere quelloffene Projekte beschreiben übereinstimmend dasselbe Verhalten. Die gesperrte Hälfte
+  meldet auf `00000002` den Status `ff 05 00 ea 05` (bzw. `fa`), dann ein Byte und Protobuf mit Art 1 in Feld 2
+  (OpenRadlr, clickbridge, BikeControl). Ein Neustart (ein Byte `0x18` auf `00000003`) gibt ihr wieder rund eine
+  Minute (zwiftboard, OpenRadlr, clickbridge); BikeControl bietet das seit 7.5 als „startet etwa einmal pro Minute neu“
+  an. Ein wiederholter Gruß allein schaltet sie nicht frei. Die Freischaltung selbst signiert Zwift auf dem Server, sie
+  lässt sich nicht nachbauen. Übernommen sind nur diese Beobachtungen, kein Code (die Lizenzen reichen von MIT über
+  GPL/AGPL bis zu einer Lizenz ohne kommerzielle Nutzung).
+- **Neustart:** Meldet ein Controller „gesperrt“, sendet die App den Neustart, einmal je Verbindung. Der folgende
+  Abbruch ist gewollt: Nach 0,5 s verbindet die App wieder, mit Gruß, und der Stand bleibt dabei „Verbunden“, statt
+  jede Minute „Verbindung unterbrochen“ zu zeigen. Scheitert das Verbinden, geht es wie bei jedem Abbruch weiter.
+  Bricht die Verbindung binnen 15 s nicht ab und kommt nichts mehr, baut die App sie selbst neu auf. Meldet die Hälfte
+  dagegen weiter, blieb der Neustart aus, und es ändert sich nichts.
+- **Rückfall ohne Meldung:** Bleibt die linke Hälfte des Click v2 75 s ganz still, startet die App sie ebenfalls neu
+  (wie zwiftboard nach 55 s). Die Meldung „gesperrt“ kommt nach etwa einer Minute und hat damit Vorrang. Eine
+  freigeschaltete, nur unbenutzte Hälfte startet dadurch ebenfalls neu, das schadet nicht.
+- **Grenze:** Während des Neustarts (ein, zwei Sekunden etwa einmal pro Minute) kommen Tasten der linken Hälfte nicht
+  an. Ist sie in der Zwift-App freigeschaltet, meldet sie sich nicht als gesperrt, und es gibt keinen Neustart.
+- **Weitergereichte Tasten:** Die linke Hälfte reicht die Tasten der rechten weiter (zwiftboard, OpenRadlr). Bisher fiel
+  das kaum auf, weil die linke nach einer Minute verstummte; nun hätte jeder Druck rechts doppelt geschaltet. Ist die
+  andere Hälfte selbst verbunden, zählen Tasten ihrer Seite (`ZwiftButton.side`: Steuerkreuz und linke Schalttasten
+  links, A, B, Y, Z und die rechten Schalttasten rechts) nur dort (`ZwiftDeviceKind.withoutOtherHalf`). Schläft die
+  rechte Hälfte, schaltet ihr Druck über die linke.
+- **Klein:** Der Controller-Teil von `TrainerDevices` steht in `trainer_controllers.dart` (`part`, Grenze von 800
+  Zeilen).
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
 ## 2026-12-15 – Trainingsplan: Startgewicht vor Verlauf, mehrere Übungen auf einmal
 
 - **Anlass:** Rückmeldung vom 15.12.2026 mit Bildschirmfoto: Ein neuer Trainingsplan „Jana“ mit Bankdrücken und
