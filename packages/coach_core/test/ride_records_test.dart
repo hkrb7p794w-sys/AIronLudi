@@ -158,6 +158,28 @@ void main() {
       expect(results.single.averageWatts, 200);
       expect(results.single.label, matches(RegExp(r'^\d+(,\d)? km mit \d+(,\d)? %$')));
 
+      // Weiterfahren nach dem Ziel: schon gewertete Anstiege (oben vor dem Ziel) zählen nicht noch einmal.
+      expect(
+        RideRecords.climbResults(
+          route: route,
+          climbs: climbs,
+          samples: samples,
+          date: DateTime(2026),
+          after: climb.end,
+        ),
+        isEmpty,
+      );
+      expect(
+        RideRecords.climbResults(
+          route: route,
+          climbs: climbs,
+          samples: samples,
+          date: DateTime(2026),
+          after: climb.end - 1,
+        ),
+        hasLength(1),
+      );
+
       // Nicht bis oben gefahren: kein Ergebnis.
       expect(
         RideRecords.climbResults(route: route, climbs: climbs, samples: ride(120, speed), date: DateTime(2026)),

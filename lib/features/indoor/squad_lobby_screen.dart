@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/settings/settings_store.dart';
+import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/trainer_devices.dart';
 import '../../ui/components.dart';
@@ -107,10 +109,17 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     if (route == null) {
       ride.start(kind: RideKind.workout, workout: workout);
     } else {
+      // Weiterfahren nach Distanz bzw. Zeit: wer erstellt hat, wie in der Vorschau gewählt; alle anderen nach ihrem
+      // Schalter „Am Ziel weiterfahren“, wenn der Squad eine solche Grenze hat (ein Teilstück endet an seinem Ende).
+      final limited = squad.limit.meters != null || squad.limit.seconds != null;
+      final onward = options != null
+          ? options.onward
+          : (limited && ref.read(settingsStoreProvider).boolValue(SettingsKeys.trainerOnward) ? route : null);
       ride.start(
         kind: RideKind.route,
         route: route,
         limit: squad.limit,
+        onward: onward,
         wind: options?.wind ?? RideWind.calm,
         workout: workout,
         routeErg: options?.erg ?? shared?.erg ?? false,

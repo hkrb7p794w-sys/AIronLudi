@@ -105,6 +105,40 @@ void main() {
       expect(loop.limit, (meters: null, seconds: 3600));
     });
 
+    test('Weiterfahren am Ziel: Strecke beginnt wie das Teilstück und geht bis zum Ende bzw. ohne Ende', () {
+      final route = line(46); // ≈ 5 km
+      expect(const RideGoal.whole().onward(route), isNull);
+
+      // Kilometer: weiter bis zum Ende der Strecke, gleicher Anfang wie das Teilstück.
+      const distance = RideGoal.distance(start: 1000, meters: 2000);
+      final part = distance.plan(route).route;
+      final onward = distance.onward(route)!;
+      expect(onward.title, 'Linie (ab km 1,0)');
+      expect(onward.points.first.latitude, part.points.first.latitude);
+      expect(onward.length, closeTo(route.length - 1000, 120));
+      for (final meters in [0.0, 800.0, 1600.0]) {
+        expect(onward.at(meters).latitude, closeTo(part.at(meters).latitude, 1e-9), reason: '$meters m');
+      }
+      expect(onward.at(part.length + 100).finished, isFalse);
+      // Bis zum Ende gewählt: danach kommt nichts mehr.
+      expect(const RideGoal.distance(start: 4000, meters: 25000).onward(route), isNull);
+      expect(const RideGoal.distance(meters: 25000).onward(route), isNull);
+
+      // Zeit: dieselbe Strecke ohne Grenze; ab Start heißt sie wie die Strecke.
+      final timed = const RideGoal.time(start: 1000, minutes: 45);
+      expect(timed.onward(route)!.length, closeTo(timed.plan(route).route.length, 1e-9));
+      expect(const RideGoal.time(minutes: 45).onward(route)!.title, 'Linie');
+
+      // Rundkurs: weiter in Runden, auch nach einem Teilstück kürzer als eine Runde.
+      final loop = square();
+      const lap = RideGoal.distance(start: 1112, meters: 2000);
+      final loopOnward = lap.onward(loop)!;
+      expect(loopOnward.isLoop, isTrue);
+      expect(loopOnward.points.first.latitude, lap.plan(loop).route.points.first.latitude);
+      expect(loopOnward.at(loop.length * 3).finished, isFalse);
+      expect(const RideGoal.time(minutes: 60).onward(loop)!.isLoop, isTrue);
+    });
+
     test('anderer Startpunkt behält die Wahl', () {
       expect(const RideGoal.distance(meters: 25000).withStart(500), const RideGoal.distance(start: 500, meters: 25000));
       expect(const RideGoal.time(minutes: 60).withStart(500), const RideGoal.time(start: 500, minutes: 60));

@@ -1,6 +1,7 @@
 /// Wie weit eine Strecke gefahren wird (Auftrag vom 13.12.2026): ganz, eine Wunschdistanz ab einem Startpunkt oder
 /// eine Wunschdauer. Die Fahrt endet am Ziel der Strecke, nach der Distanz bzw. nach Ablauf der Zeit – je nachdem, was
-/// zuerst kommt – und wird wie jede andere Fahrt gewertet.
+/// zuerst kommt – und wird wie jede andere Fahrt gewertet. Auf Wunsch geht es nach Distanz oder Zeit weiter
+/// ([RideGoal.onward], Wunsch vom 15.12.2026).
 library;
 
 import 'dart:math' as math;
@@ -95,6 +96,18 @@ final class RideGoal {
         final title = '${route.title} ($duration min${from > 0 ? ' $atKm' : ''})';
         return (route: ridden.withTitle(title), limit: (meters: null, seconds: duration * 60));
     }
+  }
+
+  /// Strecke zum Weiterfahren, wenn Distanz oder Zeit um sind (Wunsch vom 15.12.2026): ab dem Startpunkt bis zum Ende
+  /// der Strecke, auf Rundkursen ohne Ende. Sie beginnt wie die Strecke aus [plan], die gefahrenen Meter gelten also
+  /// weiter. `null`, wenn nach dem Ziel nichts mehr kommt: ganze Strecke oder Distanz bis zum Ende der Strecke.
+  IndoorRoute? onward(IndoorRoute route) {
+    if (kind == RideGoalKind.whole) return null;
+    final from = startOn(route);
+    if (!route.isLoop && kind == RideGoalKind.distance) {
+      if (from + math.max(IndoorRoute.minPartLength, meters) >= route.length) return null;
+    }
+    return route.startingAt(from).withTitle(from > 0 ? '${route.title} (ab km ${_km(from)})' : route.title);
   }
 
   /// Kurz für die Vorschau, z. B. „km 12,0–37,0 · 25 km“, „45 min ab km 12,0“.

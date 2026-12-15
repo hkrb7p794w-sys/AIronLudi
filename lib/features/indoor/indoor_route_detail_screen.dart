@@ -23,7 +23,8 @@ import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 
-/// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, ein
+/// Was „Losfahren“ an AIronQuads gibt: Strecke (ab dem Startpunkt, ggf. gekürzt), Wind, Grenze der Fahrt, die Strecke
+/// zum Weiterfahren danach (`onward`, nur mit „Am Ziel weiterfahren“), ein
 /// Workout (im ERG oder in der Simulation) oder ein Rennplan (Plan-Watt als Ziel oder im ERG), der Verpflegungsplan,
 /// ob gegen die Bestzeit gefahren wird (Ghost) und ob daraus ein Squad mit Freunden werden soll („Mit Freunden
 /// fahren“).
@@ -31,6 +32,7 @@ typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
   RideLimit limit,
+  IndoorRoute? onward,
   TrainerWorkout? workout,
   bool erg,
   PacingPlan? pacing,
@@ -83,6 +85,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
 
   /// Verpflegung planen (Fuel Planner) und gewählte Intensität (`null` = aus dem Workout).
   late bool _fuel = _settings.boolValue(SettingsKeys.trainerFuel);
+  late bool _onward = _settings.boolValue(SettingsKeys.trainerOnward);
   FuelIntensity? _fuelIntensity;
 
   /// Gegen die Bestzeit fahren; Schlüssel der Bestzeiten zur gewählten Strecke und Grenze (zwischengespeichert, weil
@@ -187,6 +190,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         route: plan.route,
         wind: wind,
         limit: plan.limit,
+        onward: _onward ? _goal.onward(route) : null,
         workout: workout,
         erg: _erg,
         pacing: pacing,
@@ -363,7 +367,16 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 ),
               IndoorTrainerLimitSection(route: route),
               if (route.length >= 2 * IndoorRoute.minPartLength)
-                IndoorRouteGoalSection(route: route, goal: _goal, onGoal: (goal) => setState(() => _goal = goal)),
+                IndoorRouteGoalSection(
+                  route: route,
+                  goal: _goal,
+                  onGoal: (goal) => setState(() => _goal = goal),
+                  onward: _onward,
+                  onOnward: (value) {
+                    setState(() => _onward = value);
+                    unawaited(_settings.setBool(SettingsKeys.trainerOnward, value));
+                  },
+                ),
               IndoorRouteRecordsSection(
                 route: _goal.plan(route).route,
                 records: RideRecords.fromJson(_settings.json(SettingsKeys.trainerRecords)),

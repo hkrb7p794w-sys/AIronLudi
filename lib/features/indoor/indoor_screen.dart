@@ -174,6 +174,7 @@ Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> 
         route: choice.route,
         wind: choice.wind,
         limit: choice.limit,
+        onward: choice.onward,
         workout: choice.workout,
         routeErg: choice.erg,
         pacing: choice.pacing,

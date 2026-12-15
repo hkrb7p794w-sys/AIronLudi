@@ -110,6 +110,7 @@ wie bei „Pause“.
 | S13 | Squads mit Workout: gemeinsam ein Workout im ERG ohne Strecke, jede Person nach ihrer FTP und ihrem Maximalpuls; Ziel-Watt der anderen und wie nah sie dran sind; Workout auch auf einer Squad-Strecke | erledigt |
 | S14 | Fahrt auf dem Sperrbildschirm: Live-Aktivität (iOS) bzw. laufende Mitteilung mit Vordergrunddienst (Android) mit Abschnitt, Ziel, Uhren, Watt, Trittfrequenz und Puls; Pause bzw. weiter und Verpflegung abhaken per Knopf | erledigt |
 | S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
+| S17 | Am Ziel weiterfahren: Schalter unter „Wie weit?“; nach Kilometern bzw. Zeit sagt AIronQuads das Ziel an, wertet Strecke und Ziel und fährt ohne Grenze weiter, bis man beendet (spätestens am Ende der Strecke); eine Fahrt, eine Aufzeichnung | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
@@ -213,6 +214,16 @@ In der Vorschau der Strecke vor dem Losfahren (`RideGoal`):
 - Während der Fahrt steht vorn in der Zeile unter der Steigung „Ziel in 12:30 min“ bzw. „Ziel in 4,2 km“; nach dem
   Ende „Ziel erreicht“ (nicht, wenn man selbst beendet). Der Titel der Fahrt nennt die Wahl, z. B. „Roth (45 min ab
   km 12,0)“ oder „Roth (km 12,0–37,0)“.
+- **Am Ziel weiterfahren (Phase S17, Wunsch vom 15.12.2026):** Schalter unter „Kilometer“ bzw. „Zeit“ (zuletzt
+  gewählt, `trainer.onward`; fehlt, wenn danach nichts mehr kommt, etwa bei der ganzen Strecke oder Kilometern bis zum
+  Ende). Am Ziel kommt die Ansage „Ziel erreicht. Du fährst weiter, bis du beendest.“; Strecke und Ziel werden in
+  diesem Moment gewertet (Bestzeit, Ghost fürs nächste Mal). Danach geht es ohne Grenze auf `RideGoal.onward` weiter:
+  ab dem Startpunkt bis zum Ende der Strecke, auf Rundkursen ohne Ende. Die Strecke beginnt wie das Teilstück, die
+  gefahrenen Meter gelten weiter. Ghost und Rennplan enden am Ziel, eine Einheit läuft bis zu ihrem Ende. In der
+  Zeile steht „Ziel erreicht · weiter“; Anstiege nach dem Ziel zählen beim Beenden (`climbResults(after:)`), es
+  bleibt eine Fahrt mit einer Aufzeichnung (Titel ohne die Wahl, z. B. „Roth (ab km 12,0)“). Im Squad gilt die Wahl
+  der Person, die ihn erstellt hat; wer beitritt, folgt dem eigenen Schalter, wenn der Squad nach Zeit bzw. über
+  Runden fährt.
 
 ## Eigene Workouts (Phase S3)
 
