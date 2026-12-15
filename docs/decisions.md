@@ -3892,3 +3892,20 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Gerät gleich die Dienste; scheitert ein Aufbau (Zeitlimit oder Fehler), bricht er ihn mit `disconnect` ab, damit
   nichts still im Hintergrund weiterläuft. Android meldet „verbunden“ auch, wenn nur eine andere App (z. B. Zwift)
   verbunden ist; dann scheitert die Suche nach den Diensten, und die App verbindet normal.
+
+## 2026-12-15 – AIronQuads: Dienst des Zwift Click v2
+
+- **Anlass:** Zweiter Bericht vom 15.12.2026 mit Bildschirmfoto: Der Trainer war verbunden, beide Hälften des Click v2
+  blieben bei „Verbindung unterbrochen, verbindet erneut …“.
+- **Ursache:** Der Click v2 (wie der Zwift Ride) führt Tasten, Befehle und Antworten (`00000002`/`3`/`4-19ca-…`) unter
+  dem Dienst `FC82`, nicht unter dem langen Zwift-Dienst `00000001-19ca-…`. Die App abonnierte nur unter dem langen
+  Dienst; das schlug fehl, die Verbindung galt als abgebrochen, und die Versuche begannen von vorn. Die Testattrappe
+  prüfte den Dienst nicht und hatte den Fehler deshalb verdeckt.
+- **Abgleich:** BikeControl (quelloffen, Dart) sucht bei allen Zwift-Geräten zuerst `FC82`, dann den langen Dienst.
+  Übernommen wurde nur diese Reihenfolge, kein Code.
+- **Lösung:** `ZwiftProtocol.serviceOf`: Controller nehmen zuerst `FC82`, Trainer zuerst den langen Dienst (beim D100
+  mit Zwift Cog funktioniert er), jeweils mit dem anderen als Rückfall. Der gewählte Dienst gilt für alle Abos und
+  Befehle des Geräts. `FakeTrainerLink` lehnt jetzt wie ein echtes Gerät Kennlinien unter fehlenden Diensten ab.
+- **Unverändert:** Gruß „RideOn“ mit `02 03` an den Click v2. Die rechte Hälfte meldet ohne Freischaltung. Die linke
+  verstummt ohne Freischaltung durch die Zwift-App (etwa alle 24 Stunden) nach rund einer Minute. Die Firmware des
+  Click nicht aktualisieren.

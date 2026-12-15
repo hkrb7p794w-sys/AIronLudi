@@ -48,7 +48,7 @@ class UniversalBleTrainerTransport implements TrainerTransport {
   Future<void> startScan() => UniversalBle.startScan(
     // Bedingungen gelten mit „oder“: Trainer (FTMS), Zwift-Dienst oder Zwift-Herstellerdaten (Click v2).
     scanFilter: ScanFilter(
-      withServices: [Ftms.service, ZwiftProtocol.advertisedService, ZwiftProtocol.service],
+      withServices: [Ftms.service, ZwiftProtocol.rideService, ZwiftProtocol.service],
       withManufacturerData: [ManufacturerDataFilter(companyIdentifier: ZwiftProtocol.companyId)],
     ),
     skipDuplicates: false,

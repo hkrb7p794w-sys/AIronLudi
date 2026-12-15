@@ -18,7 +18,7 @@ Funktion geht vor.
 |---|---|---|
 | D100 (Magene T110) | FTMS (`0x1826`): Indoor Bike Data, Control Point | Watt, Trittfrequenz, Tempo lesen; ERG (Zielleistung), Steigung (SIM) |
 | D100 mit Zwift Cog | Zwift-Dienst `00000001-19ca-…` („Zwift Ready“) | Übersetzung und Steigung an den Trainer (Schaltung im Trainer) |
-| Zwift Click v2 | Zwift-Dienst, Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter; jede Taste frei belegbar (Phase S11) |
+| Zwift Click v2 | Zwift-Dienst unter `FC82` (Kennlinien wie `00000001-19ca-…`), Herstellerdaten `0x094A` | Tasten → schalten; rechte Hälfte: „+“ schwerer, „B“ leichter; linke: „−“ leichter; jede Taste frei belegbar (Phase S11) |
 | Pulssender | Heart Rate (`0x180D`) | wie in der Live-Einheit (`HeartRateMonitor`) |
 
 Click v2: Die rechte Hälfte meldet immer. Die linke nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses
@@ -112,7 +112,7 @@ wie bei „Pause“.
 | S15 | Fahrt bei gesperrtem Bildschirm: Ansagen und Töne unter iOS als Wiedergabe (auch gesperrt und mit Stummschalter, Musik nur während der Ansage leiser, Hintergrundmodus `audio`); Android hält den Vordergrunddienst auch ohne Anzeige auf dem Sperrbildschirm | erledigt |
 | S17 | Am Ziel weiterfahren: Schalter unter „Wie weit?“; nach Kilometern bzw. Zeit sagt AIronQuads das Ziel an, wertet Strecke und Ziel und fährt ohne Grenze weiter, bis man beendet (spätestens am Ende der Strecke); eine Fahrt, eine Aufzeichnung | erledigt |
 | S18 | Geteilte Strecken: jede geladene Strecke (GPX, Rennstrecke, Routenplaner), auch alle schon gespeicherten, sehen und fahren alle mit AIronLudi-Konto; je Strecke „Nur für mich“; Rennen laden eine geteilte Strecke direkt; ohne Konto bleibt alles auf dem Telefon | erledigt |
-| S19 | Offene Events: Squad mit fester Startzeit (bis 14 Tage voraus), für alle mit Konto unter „Events“ (je Event abschaltbar), beitreten ohne Code, Erinnerung 10 Minuten vorher, Start zur festen Zeit, alle live auf Karte und Profil; dazu Wiederverbinden nach einem Zeitlimit unter iOS | erledigt |
+| S19 | Offene Events: Squad mit fester Startzeit (bis 14 Tage voraus), für alle mit Konto unter „Events“ (je Event abschaltbar), beitreten ohne Code, Erinnerung 10 Minuten vorher, Start zur festen Zeit, alle live auf Karte und Profil; dazu Wiederverbinden nach einem Zeitlimit unter iOS und Zwift-Dienst `FC82` für den Click v2 | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |
