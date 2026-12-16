@@ -19,6 +19,10 @@ enum RideKind {
   /// FTP-Rampentest.
   rampTest,
 
+  /// Zone 2: Der Trainer hält im ERG die Grundlagen-Watt aus der FTP (mit Pulssender dem Puls folgend). Gefahren wird
+  /// eine feste Zeit, eine Distanz oder – über [RideKind.route] – eine Strecke.
+  zone2,
+
   /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt. Mit einem
   /// Workout hält der Trainer im ERG dessen Watt (die Strecke bestimmt nur das Tempo) oder die Steigung bleibt der
   /// Widerstand und das Workout zeigt die Ziele ([IndoorRideController.routeErg]).
@@ -251,6 +255,7 @@ class IndoorRideController extends ChangeNotifier {
   bool get isErg =>
       _kind == RideKind.workout ||
       _kind == RideKind.rampTest ||
+      (_kind == RideKind.zone2 && _workout != null) ||
       (_kind == RideKind.route && _workout != null && _routeErg) ||
       (_kind == RideKind.route && _pacing != null && _pacingErg);
 
@@ -333,11 +338,12 @@ class IndoorRideController extends ChangeNotifier {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
       RideKind.free => null,
-      RideKind.workout || RideKind.route => workout,
+      RideKind.workout || RideKind.route || RideKind.zone2 => workout,
       RideKind.rampTest => RampTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
-    _limit = _route == null ? _open : limit;
+    // Zone 2 nach Zeit oder Distanz hat keine Strecke, aber eine Grenze.
+    _limit = (_route == null && _kind != RideKind.zone2) ? _open : limit;
     _goalReached = false;
     _onward = _route == null ? null : onward;
     _goalMeters = null;
@@ -485,6 +491,7 @@ class IndoorRideController extends ChangeNotifier {
         RideKind.free => 'Freie Fahrt (AIronQuads)',
         RideKind.workout => _workout?.title ?? 'Einheit (AIronQuads)',
         RideKind.rampTest => 'FTP-Rampentest',
+        RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
         RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
       },
       samples: _samples,

@@ -125,6 +125,28 @@ class ReminderSettingsSection extends ConsumerWidget {
               }
             },
           ),
+        SwitchListTile.adaptive(
+          key: const ValueKey('erinnerung:ftp'),
+          title: const Text('An den FTP-Test erinnern'),
+          subtitle: const Text('AIronQuads: nach dem letzten Test an einen neuen erinnern'),
+          value: reminders.ftpRetest,
+          onChanged: (on) => change((value) => value.ftpRetest = on),
+        ),
+        if (reminders.ftpRetest)
+          ListTile(
+            key: const ValueKey('erinnerung:ftp-takt'),
+            title: const Text('Abstand des FTP-Tests'),
+            trailing: DropdownButton<int>(
+              value: reminders.ftpRetestWeeks,
+              items: [
+                for (final weeks in ({...FtpRetest.weekChoices, reminders.ftpRetestWeeks}.toList()..sort()))
+                  DropdownMenuItem(value: weeks, child: Text('$weeks Wochen')),
+              ],
+              onChanged: (weeks) {
+                if (weeks != null) change((value) => value.ftpRetestWeeks = weeks);
+              },
+            ),
+          ),
         if (permission == NotificationPermission.denied && Platform.isIOS)
           ListTile(
             title: const Text('Mitteilungen in den Einstellungen erlauben'),
