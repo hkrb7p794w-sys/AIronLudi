@@ -2,6 +2,7 @@ import '../calendar/calendar_day.dart';
 import '../motivation/league.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../nutrition/meal_reminders.dart';
+import '../trainer/ftp_retest.dart';
 
 /// Rangliste: Code (leer = nicht dabei), eigene ID und Anzeigename. Nur Name und Punkte verlassen das iPhone.
 final class LeagueSettings {
@@ -60,6 +61,10 @@ final class ReminderSettings {
   /// Morgens um 8 Uhr eine Mitteilung zum Morning Report.
   bool morningReport = true;
 
+  /// Regelmäßig an einen neuen FTP-Test erinnern (AIronQuads), anhand des letzten Tests.
+  bool ftpRetest = true;
+  int ftpRetestWeeks = 6;
+
   Map<String, Object?> toJson() => {
     'enabled': enabled,
     'hour': hour,
@@ -71,6 +76,8 @@ final class ReminderSettings {
     'nutritionReview': nutritionReview,
     'meals': meals.toJson(),
     'morningReport': morningReport,
+    'ftpRetest': ftpRetest,
+    'ftpRetestWeeks': ftpRetestWeeks,
   };
 
   /// Tolerant wie `init(from:)`: fehlende oder falsche Werte fallen auf die Standards, Uhrzeiten werden begrenzt.
@@ -93,7 +100,13 @@ final class ReminderSettings {
       ..planningMinute = number('planningMinute', 0, 59)
       ..nutritionReview = flag('nutritionReview', false)
       ..meals = map['meals'] is Map ? MealReminderSettings.fromJson(map['meals']) : MealReminderSettings()
-      ..morningReport = flag('morningReport', true);
+      ..morningReport = flag('morningReport', true)
+      ..ftpRetest = flag('ftpRetest', true)
+      ..ftpRetestWeeks = number(
+        'ftpRetestWeeks',
+        FtpRetest.defaultWeeks,
+        FtpRetest.maxWeeks,
+      ).clamp(FtpRetest.minWeeks, FtpRetest.maxWeeks);
   }
 
   ReminderSettings copy() => fromJson(toJson());

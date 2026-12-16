@@ -84,6 +84,27 @@ void main() {
     expect(center.pending.containsKey('coach.reminder.${today.adding(1).iso}'), isTrue);
   });
 
+  test('FTP-Erinnerung: nach dem letzten Test geplant; Antippen öffnet AIronQuads', () async {
+    final coach = settings();
+    final center = FakeNotificationCenter();
+    final service = ReminderService(settings: coach, center: center);
+    final today = CalendarDay.today();
+    coach.record(TestKind.ftp, 220, on: today.adding(-14));
+    await service.refresh(seasonSchedule: null, now: at(6));
+    final note = center.pending[FtpRetest.reminderId];
+    expect(note, isNotNull);
+    expect(note?.day, today.adding(28), reason: 'letzter Test vor 2 Wochen, Abstand 6');
+    expect(note?.hour, FtpRetest.hour);
+
+    // Abgeschaltet: keine Mitteilung mehr.
+    coach.reminders = coach.reminders..ftpRetest = false;
+    await service.refresh(seasonSchedule: null, now: at(6));
+    expect(center.pending.containsKey(FtpRetest.reminderId), isFalse);
+
+    service.handle(const NotificationAnswer(action: '', info: {'kind': FtpRetest.reminderKind}));
+    expect(service.pendingFtpTest, isTrue);
+  });
+
   test('ohne Erlaubnis nichts geplant; Antworten aus Mitteilungen', () async {
     final coach = settings();
     final center = FakeNotificationCenter(granted: false);

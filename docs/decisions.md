@@ -4006,3 +4006,19 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   entfallen dann). Umgesetzt als Ein-Segment-`TrainerWorkout`; bei offenem Ziel ein langes Segment, das die Grenze der
   Fahrt beendet.
 - **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-16 – AIronQuads: Erinnerung an den FTP-Test
+
+- **Anlass:** Wunsch vom 15.12.2026: einen qualifizierten FTP-Test machen können und regelmäßig daran erinnert werden,
+  ihn zu aktualisieren.
+- **Test vorhanden:** Der FTP-Rampentest gibt es schon (jederzeit über „FTP-Test (Rampe)“ im AIronQuads-Screen, auch
+  aus dem Plan). FTP = 75 % der besten Minute; „FTP übernehmen“ hält den Wert mit Datum fest (`TestKind.ftp`,
+  `TestHistory`). Hier nur die Erinnerung neu.
+- **Erinnerung (`coach_core/src/trainer/ftp_retest.dart`):** `FtpRetest` rechnet den nächsten fälligen Tag aus dem
+  letzten Test plus Abstand (Standard 6 Wochen, 3–26). Ohne Test ist er sofort fällig; ein überfälliger Termin wird auf
+  morgen gelegt. Als lokale Mitteilung (`coach.reminder.ftp-retest`, 18 Uhr) über den bestehenden `ReminderService` –
+  ohne Server, also auch mit SideStore. Antippen öffnet AIronQuads (`pendingFtpTest`), wo der Test startet.
+- **Einstellung:** `ReminderSettings.ftpRetest` (Standard an) und `ftpRetestWeeks` unter *Ich › Erinnerungen*
+  („An den FTP-Test erinnern“, Abstand wählbar). In der Sicherung (`coach.*`). Greift beim nächsten Neuplanen der
+  Erinnerungen (App-Start bzw. Fortsetzen).
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.

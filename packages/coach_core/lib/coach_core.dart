@@ -198,6 +198,7 @@ export 'src/trainer/auto_pause.dart';
 export 'src/trainer/controller_buttons.dart';
 export 'src/trainer/custom_workout.dart';
 export 'src/trainer/ftms.dart';
+export 'src/trainer/ftp_retest.dart';
 export 'src/trainer/gpx_reader.dart';
 export 'src/trainer/indoor_plan.dart';
 export 'src/trainer/indoor_route.dart';

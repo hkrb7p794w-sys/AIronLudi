@@ -45,6 +45,9 @@ final class ReminderService extends ChangeNotifier {
   /// Erinnerung an ein Event in AIronQuads angetippt: Wartebereich dieses Squads öffnen.
   SquadLink? pendingSquad;
 
+  /// FTP-Erinnerung angetippt: AIronQuads öffnen, damit der FTP-Test gestartet werden kann.
+  bool pendingFtpTest = false;
+
   /// Laufende Neuplanung: Aufrufe kommen nacheinander dran. Sonst könnte eine ältere Planung (vor dem Start der Einheit
   /// begonnen) nach einer neueren ihre Erinnerung für heute wieder eintragen.
   Future<void>? _lastRefresh;
@@ -83,7 +86,8 @@ final class ReminderService extends ChangeNotifier {
         config.weekPlanning ||
         config.nutritionReview ||
         config.meals.anyEnabled ||
-        config.morningReport;
+        config.morningReport ||
+        config.ftpRetest;
     permission = await center.permission(requestIfNeeded: wanted);
     notifyListeners();
 
@@ -134,6 +138,23 @@ final class ReminderService extends ChangeNotifier {
           minute: note.minute,
           category: note.kind == ScheduledNoteKind.weekPlanning ? NotificationCategories.planning : null,
           info: {'day': note.day.iso, 'kind': note.kind.rawValue},
+        ),
+      );
+    }
+
+    // FTP regelmäßig neu testen (AIronQuads): nach dem letzten Test fällig.
+    if (config.ftpRetest) {
+      final lastTest = TestHistory.latest(TestKind.ftp, _settings.tests)?.day;
+      final due = FtpRetest.dueDay(lastTest: lastTest, today: today, weeks: config.ftpRetestWeeks);
+      await center.add(
+        LocalNotification(
+          id: FtpRetest.reminderId,
+          title: FtpRetest.title,
+          body: FtpRetest.body(lastTest: lastTest, weeks: config.ftpRetestWeeks),
+          day: due,
+          hour: FtpRetest.hour,
+          minute: FtpRetest.minute,
+          info: {'kind': FtpRetest.reminderKind},
         ),
       );
     }
@@ -235,6 +256,11 @@ final class ReminderService extends ChangeNotifier {
         pendingSquad = link;
         notifyListeners();
       }
+      return;
+    }
+    if (kind == FtpRetest.reminderKind) {
+      pendingFtpTest = true;
+      notifyListeners();
       return;
     }
     if (kind == ScheduledNoteKind.weekPlanning.rawValue) {

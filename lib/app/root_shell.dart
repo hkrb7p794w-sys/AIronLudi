@@ -410,6 +410,10 @@ class _RootShellState extends ConsumerState<RootShell> {
       reminders.pendingSquad = null;
       unawaited(_openSquad(squad));
     }
+    if (reminders.pendingFtpTest) {
+      reminders.pendingFtpTest = false;
+      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IndoorScreen())));
+    }
     if (reminders.showsWeekPlanning) {
       reminders.showsWeekPlanning = false;
       unawaited(
