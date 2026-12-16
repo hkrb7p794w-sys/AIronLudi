@@ -155,6 +155,10 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
         : store.setJson(SettingsKeys.trainerShifting, mode.name),
     gradeFeel: store.intValue(SettingsKeys.trainerGradeFeel) ?? GradeFeel.standard,
     onGradeFeelChanged: (percent) => store.setInt(SettingsKeys.trainerGradeFeel, percent),
+    gearHardness: store.intValue(SettingsKeys.trainerGearHardness) ?? GearHardness.standard,
+    onGearHardnessChanged: (percent) => percent == GearHardness.standard
+        ? store.remove(SettingsKeys.trainerGearHardness)
+        : store.setInt(SettingsKeys.trainerGearHardness, percent),
     // Ohne Wahl der Vorschlag für den gekoppelten Trainer; 0 = ausdrücklich keine Grenze.
     maxGrade: switch (store.intValue(SettingsKeys.trainerMaxGrade)) {
       null => TrainerGradeLimit.suggested(devices.pairedTrainer?.name),

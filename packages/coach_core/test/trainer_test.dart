@@ -242,6 +242,54 @@ void main() {
       );
     });
 
+    test('Schwerste Gänge (16.12.2026): obere Gänge gestreckt, untere unverändert', () {
+      // Bis zum Startgang bleibt alles; Gang 24 bekommt die volle Härte.
+      expect(GearHardness.factor(1, 160), 1);
+      expect(GearHardness.factor(VirtualGears.startGear, 160), 1);
+      expect(GearHardness.factor(18, 160), closeTo(1.3, 1e-9)); // halber Weg
+      expect(GearHardness.factor(24, 160), closeTo(1.6, 1e-9));
+      expect(GearHardness.factor(24, 999), closeTo(1.6, 1e-9), reason: 'begrenzt');
+      expect(VirtualGears.ratio(24), 5.49);
+      expect(VirtualGears.ratio(24, hardness: 140), closeTo(5.49 * 1.4, 1e-9));
+      expect(VirtualGears.ratio(6, hardness: 140), VirtualGears.ratio(6));
+      expect(GearHardness.label(100), 'Wie Zwift');
+      expect(GearHardness.label(140), '140 %');
+
+      // Im Trainer: höhere Übersetzung an die Zwift-Schaltung.
+      final trainer = VirtualShifting.command(
+        mode: ShiftingMode.trainer,
+        gear: 24,
+        gradePercent: 0,
+        cadence: 80,
+        setup: setup,
+        gearHardness: 140,
+      );
+      expect((trainer as SetTrainerGear).ratio, closeTo(5.49 * 1.4, 1e-9));
+
+      // Berechnet: mehr Watt bei gleicher Trittfrequenz.
+      int watts(int hardness) => (VirtualShifting.command(
+        mode: ShiftingMode.simulated,
+        gear: 24,
+        gradePercent: 0,
+        cadence: 70,
+        setup: setup,
+        gearHardness: hardness,
+      ) as SetTargetPower).watts;
+      expect(watts(140), greaterThan(watts(100)));
+
+      // Über die Steigung: oben je Gang mehr Steigung.
+      SetSimulation byGrade(int hardness) => VirtualShifting.command(
+        mode: ShiftingMode.grade,
+        gear: 24,
+        gradePercent: 0,
+        cadence: null,
+        setup: setup,
+        gearHardness: hardness,
+      ) as SetSimulation;
+      expect(byGrade(100).gradePercent, 6.0);
+      expect(byGrade(160).gradePercent, 9.6);
+    });
+
     test('Steigungsgrenze des Trainers: darüber rechnet die App die Leistung (ERG)', () {
       TrainerCommand at(ShiftingMode mode, double grade, {double? cadence = 80, bool gearsInTrainer = true}) =>
           VirtualShifting.command(

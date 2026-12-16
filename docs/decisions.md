@@ -4022,3 +4022,29 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   („An den FTP-Test erinnern“, Abstand wählbar). In der Sicherung (`coach.*`). Greift beim nächsten Neuplanen der
   Erinnerungen (App-Start bzw. Fortsetzen).
 - **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-16 – AIronQuads: Schwerste Gänge und Karte im Vollbild
+
+- **Anlass:** Rückmeldung vom 16.12.2026 nach der ersten Fahrt (Challenge Almere): Schalten geht über Handy und
+  Controller, aber Gang 24 ist „nicht wirklich so krass Endgegner anstrengend“; außerdem soll die Karte im Vollbild
+  gehen.
+- **Warum Gang 24 leicht wirkt:** Die 24 Übersetzungen entsprechen Zwift (0,75 bis 5,49). Im obersten Gang tritt man
+  meist langsamer; bei 60–70 U/min verlangt Übersetzung 5,49 in der Ebene nur etwa 300–450 W – für eine
+  Triathletin bzw. einen Triathleten kein Endgegner. Dazu kommt die Grenze der Bremse im Trainer: Was darüber liegt,
+  schafft der D100 nicht, egal welche Übersetzung ankommt.
+- **Lösung „Schwerste Gänge“ (`GearHardness`):** 100 % (wie Zwift), 120, 140 oder 160 %. Oberhalb des Startgangs
+  (12) wachsen die Übersetzungen gleichmäßig bis zum gewählten Faktor im obersten Gang; die unteren Gänge bleiben
+  unverändert. Gilt für alle drei Schaltungen: Im Trainer bekommt die Zwift-Schaltung die höhere Übersetzung,
+  „Berechnet“ rechnet mit dem schnelleren Tempo, „Über die Steigung“ legt oben je Gang entsprechend mehr Steigung
+  drauf. Einstellung in der Gangkarte der Fahrt („Schwerste Gänge“), gespeichert unter `trainer.gearHardness` (nur
+  auf diesem Telefon; fehlt = wie Zwift).
+- **Grenze:** Fühlen sich Gang 22 bis 24 trotzdem gleich an, ist die Bremse des Trainers am Anschlag – dann hilft
+  keine Einstellung. Auf echter Hardware nicht geprüft; ob die Zwift-Schaltung des D100 Übersetzungen über 5,49
+  begrenzt, ist nicht dokumentiert.
+- **Anzeige:** „Trainer: Gang 3 bei 0 %“ zeigte die Übersetzung, nicht den Gang, und verwirrte neben der Gangkarte.
+  Jetzt „Trainer: Übersetzung 3 bei 0 %“.
+- **Karte im Vollbild (`IndoorMapFullscreen`):** Knopf oben rechts auf der Karte der Fahrt. Die Navigationskarte
+  füllt den Bildschirm, unten Leistung, Zeit, Steigung und Rest (auf Runden die Runde); geschaltet wird weiter mit dem
+  Controller. Endet die Fahrt, geht es von selbst zurück zur Auswertung. Der Bildschirm bleibt an wie auf der Seite
+  der Fahrt.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.

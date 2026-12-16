@@ -44,6 +44,8 @@ class IndoorRideController extends ChangeNotifier {
     this.onShiftingChanged,
     int gradeFeel = GradeFeel.standard,
     this.onGradeFeelChanged,
+    int gearHardness = GearHardness.standard,
+    this.onGearHardnessChanged,
     this._maxGrade,
     this.onMaxGradeChanged,
     this.records,
@@ -57,6 +59,7 @@ class IndoorRideController extends ChangeNotifier {
     DateTime Function()? clock,
   }) : _chosenShifting = shifting,
        _gradeFeel = GradeFeel.clamp(gradeFeel),
+       _gearHardness = GearHardness.clamp(gearHardness),
        _clock = clock ?? DateTime.now {
     _actions = devices.actions.listen(perform);
   }
@@ -71,6 +74,7 @@ class IndoorRideController extends ChangeNotifier {
   final int? ftp;
   final void Function(ShiftingMode? mode)? onShiftingChanged;
   final void Function(int percent)? onGradeFeelChanged;
+  final void Function(int percent)? onGearHardnessChanged;
   final void Function(int? percent)? onMaxGradeChanged;
 
   /// Bestzeiten des Benutzers (für Ghost und neue Bestwerte) und wohin sie nach der Fahrt gehen.
@@ -125,6 +129,7 @@ class IndoorRideController extends ChangeNotifier {
   RideWind _wind = RideWind.calm;
   double _headwind = 0;
   int _gradeFeel;
+  int _gearHardness;
   int? _maxGrade;
   List<RouteClimb> _climbs = const [];
   RidePhase _phase = RidePhase.ready;
@@ -228,6 +233,9 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Steigungsgefühl in Prozent (nur auf Strecken).
   int get gradeFeel => _gradeFeel;
+
+  /// Wie schwer die oberen Gänge sind (100 % wie Zwift, [GearHardness]).
+  int get gearHardness => _gearHardness;
   RidePhase get phase => _phase;
 
   /// Automatische Pause eingeschaltet ([AutoPause]).
@@ -553,6 +561,15 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setGearHardness(int percent) {
+    final value = GearHardness.clamp(percent);
+    if (value == _gearHardness) return;
+    _gearHardness = value;
+    onGearHardnessChanged?.call(value);
+    if (_active) _send(force: true);
+    notifyListeners();
+  }
+
   /// Schalten: +1 schwerer, −1 leichter. Im ERG-Modus verschiebt es das Ziel.
   void shift(int delta) {
     if (isErg) {
@@ -720,6 +737,7 @@ class IndoorRideController extends ChangeNotifier {
         maxGrade: _maxGrade?.toDouble(),
         trainerSpeed: devices.speedKmh == null ? null : devices.speedKmh! / 3.6,
         gearsInTrainer: devices.hasVirtualGears,
+        gearHardness: _gearHardness,
       );
       if (next case SetTargetPower(:final watts)) {
         final previous = _lastCommand is SetTargetPower ? (_lastCommand! as SetTargetPower).watts : null;

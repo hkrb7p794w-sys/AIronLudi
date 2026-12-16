@@ -116,10 +116,33 @@ abstract final class VirtualGears {
 
   static int clamp(int gear) => gear.clamp(1, ratios.length);
 
-  static double ratio(int gear) => ratios[clamp(gear) - 1];
+  /// Übersetzung im Gang [gear]; mit [hardness] über 100 % sind die oberen Gänge schwerer ([GearHardness]).
+  static double ratio(int gear, {int hardness = GearHardness.standard}) =>
+      ratios[clamp(gear) - 1] * GearHardness.factor(gear, hardness);
 
   /// Tempo (m/s) bei Trittfrequenz [cadence] im Gang [gear].
-  static double speed(double cadence, int gear) => cadence / 60 * ratio(gear) * wheelCircumference;
+  static double speed(double cadence, int gear, {int hardness = GearHardness.standard}) =>
+      cadence / 60 * ratio(gear, hardness: hardness) * wheelCircumference;
+}
+
+/// Wie schwer die oberen Gänge sind (Wunsch vom 16.12.2026: Gang 24 war nicht schwer genug). 100 % entspricht Zwift;
+/// mehr streckt die Übersetzungen oberhalb des Startgangs gleichmäßig, sodass der oberste Gang bei gleicher
+/// Trittfrequenz entsprechend mehr Widerstand verlangt. Bis zum Startgang bleibt alles wie gehabt.
+abstract final class GearHardness {
+  static const standard = 100;
+  static const choices = [100, 120, 140, 160];
+
+  static int clamp(int percent) => percent.clamp(choices.first, choices.last);
+
+  /// Faktor für Gang [gear]: 1 bis zum Startgang, dann gleichmäßig steigend bis [percent] % im obersten Gang.
+  static double factor(int gear, int percent) {
+    final value = VirtualGears.clamp(gear);
+    if (value <= VirtualGears.startGear) return 1;
+    final share = (value - VirtualGears.startGear) / (VirtualGears.count - VirtualGears.startGear);
+    return 1 + (clamp(percent) / 100 - 1) * share;
+  }
+
+  static String label(int percent) => clamp(percent) == standard ? 'Wie Zwift' : '${clamp(percent)} %';
 }
 
 /// Wie die Gänge den Widerstand ändern.
@@ -236,6 +259,7 @@ abstract final class VirtualShifting {
     double? maxGrade,
     double? trainerSpeed,
     bool gearsInTrainer = true,
+    int gearHardness = GearHardness.standard,
   }) {
     final wind = (headwind * 2).round() / 2;
     final pedaling = cadence != null && cadence >= minCadence;
@@ -249,12 +273,16 @@ abstract final class VirtualShifting {
             wind,
           );
         }
-        return SetTrainerGear(ratio: VirtualGears.ratio(gear), gradePercent: gradePercent, windSpeed: wind);
+        return SetTrainerGear(
+          ratio: VirtualGears.ratio(gear, hardness: gearHardness),
+          gradePercent: gradePercent,
+          windSpeed: wind,
+        );
       case ShiftingMode.simulated:
-        if (!pedaling) return _byGrade(gear, gradePercent, wind);
-        return _computed(VirtualGears.speed(cadence, gear), gradePercent, setup, wind);
+        if (!pedaling) return _byGrade(gear, gradePercent, wind, gearHardness);
+        return _computed(VirtualGears.speed(cadence, gear, hardness: gearHardness), gradePercent, setup, wind);
       case ShiftingMode.grade:
-        final felt = _byGrade(gear, gradePercent, wind);
+        final felt = _byGrade(gear, gradePercent, wind, gearHardness);
         if (pedaling && maxGrade != null && felt.gradePercent > maxGrade) {
           return _computed(
             trainerSpeed ?? VirtualGears.speed(cadence, VirtualGears.startGear),
@@ -272,8 +300,10 @@ abstract final class VirtualShifting {
     return SetTargetPower(watts.clamp(0, maxWatts));
   }
 
-  static SetSimulation _byGrade(int gear, double gradePercent, double wind) {
-    final offset = (VirtualGears.clamp(gear) - VirtualGears.startGear) * gradePerGear;
+  static SetSimulation _byGrade(int gear, double gradePercent, double wind, int hardness) {
+    final steps = VirtualGears.clamp(gear) - VirtualGears.startGear;
+    // Schwerere obere Gänge: oberhalb des Startgangs je Gang entsprechend mehr Steigung.
+    final offset = steps * gradePerGear * (steps > 0 ? GearHardness.clamp(hardness) / 100 : 1);
     final grade = (gradePercent + offset).clamp(-10.0, 20.0);
     return SetSimulation((grade * 10).round() / 10, windSpeed: wind);
   }
