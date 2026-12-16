@@ -145,6 +145,9 @@ abstract final class SettingsKeys {
   /// Steigungsgefühl in AIronQuads auf Strecken (50–150 %).
   static const trainerGradeFeel = 'trainer.gradeFeel';
 
+  /// Wie schwer die oberen Gänge in AIronQuads sind (100–160 %, `GearHardness`; fehlt = wie Zwift).
+  static const trainerGearHardness = 'trainer.gearHardness';
+
   /// Steigung in Prozent, die der Trainer im SIM-Modus schafft (0 = keine Grenze; fehlt = Vorschlag je Trainer).
   static const trainerMaxGrade = 'trainer.maxGrade';
 

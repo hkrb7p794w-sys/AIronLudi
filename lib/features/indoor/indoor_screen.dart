@@ -634,9 +634,33 @@ class _GearCard extends StatelessWidget {
     if (chosen != null) ride.setShifting(chosen.mode);
   }
 
+  Future<void> _chooseHardness(BuildContext context) async {
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Schwerste Gänge'),
+        children: [
+          for (final percent in GearHardness.choices)
+            SimpleDialogOption(
+              key: ValueKey('quads:gaenge:$percent'),
+              onPressed: () => Navigator.of(context).pop(percent),
+              child: ListTile(
+                title: Text(GearHardness.label(percent)),
+                subtitle: Text(
+                  'Gang 24: Übersetzung ${GermanFormat.decimal(VirtualGears.ratio(VirtualGears.count, hardness: percent))}',
+                ),
+                trailing: ride.gearHardness == percent ? const Icon(Icons.check) : null,
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) ride.setGearHardness(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ratio = VirtualGears.ratio(ride.gear);
+    final ratio = VirtualGears.ratio(ride.gear, hardness: ride.gearHardness);
     return LiquidCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -685,6 +709,18 @@ class _GearCard extends StatelessWidget {
             }),
             trailing: const DisclosureChevron(),
             onTap: () => _chooseShifting(context),
+          ),
+          ListTile(
+            key: const ValueKey('quads:gaenge'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Schwerste Gänge'),
+            subtitle: Text(
+              ride.gearHardness == GearHardness.standard
+                  ? 'Wie Zwift – zu leicht? Hier schwerer machen'
+                  : '${GearHardness.label(ride.gearHardness)} – die oberen Gänge sind schwerer',
+            ),
+            trailing: const DisclosureChevron(),
+            onTap: () => _chooseHardness(context),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../routes/route_parts.dart';
+import 'indoor_map_fullscreen.dart';
 import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
 
@@ -34,6 +35,7 @@ class IndoorRouteMap extends StatefulWidget {
     this.ghost,
     this.friends = const [],
     this.height = 220,
+    this.radius = LiquidRadii.card,
   });
 
   final IndoorRoute route;
@@ -45,6 +47,9 @@ class IndoorRouteMap extends StatefulWidget {
   /// Wo der Ghost (Bestzeit) gerade ist (Meter ab Start); `null` ohne.
   final double? ghost;
   final double height;
+
+  /// Eckenradius (im Vollbild ohne Rundung).
+  final double radius;
 
   /// Zoomstufe beim Fahren (etwa 500 m Straße im Bild).
   static const rideZoom = 16.0;
@@ -171,7 +176,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
       container: true,
       label: here == null ? 'Karte der Strecke' : 'Karte der Strecke in Fahrtrichtung',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(LiquidRadii.card),
+        borderRadius: BorderRadius.circular(widget.radius),
         child: SizedBox(
           height: widget.height,
           child: FlutterMap(
@@ -429,7 +434,7 @@ String? resistanceLabel(TrainerCommand? command) => switch (command) {
   SetTargetPower(:final watts) => 'Trainer: $watts W (berechnet)',
   SetSimulation(:final gradePercent) => 'Trainer: ${GermanFormat.decimal(gradePercent)} %',
   SetTrainerGear(:final ratio, :final gradePercent) =>
-    'Trainer: Gang ${GermanFormat.decimal(ratio)} bei ${GermanFormat.decimal(gradePercent)} %',
+    'Trainer: Übersetzung ${GermanFormat.decimal(ratio)} bei ${GermanFormat.decimal(gradePercent)} %',
 };
 
 /// Anstieg, in dem der Fahrer ist, oder der nächste: Länge, mittlere Steigung, Höhenmeter.
@@ -494,7 +499,29 @@ class IndoorRouteRideCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IndoorRouteMap(route: route, distance: ride.distanceMeters, ghost: ghost, friends: friends, height: 300),
+            Stack(
+              children: [
+                IndoorRouteMap(
+                  route: route,
+                  distance: ride.distanceMeters,
+                  ghost: ghost,
+                  friends: friends,
+                  height: 300,
+                ),
+                Positioned(
+                  top: LiquidSpacing.s,
+                  right: LiquidSpacing.s,
+                  child: IconButton.filledTonal(
+                    key: const ValueKey('quads:karte-vollbild'),
+                    tooltip: 'Karte im Vollbild',
+                    icon: const Icon(Icons.fullscreen),
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const IndoorMapFullscreen())),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,
