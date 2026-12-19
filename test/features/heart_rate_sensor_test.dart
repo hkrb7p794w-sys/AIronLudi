@@ -154,18 +154,18 @@ void main() {
     await tester.pump();
     expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
 
-    // Sender bleibt weg: nach drei Versuchen „nicht verbunden“ mit „Verbinden“.
-    transport.failConnects = 5;
+    // Sender bleibt weg: nach drei Versuchen „nicht erreichbar“, die App sucht aber weiter (19.12.2026).
+    transport.failConnects = 100;
     transport.link!.drop();
     for (final seconds in [2, 5, 10]) {
       await tester.pump();
       await tester.pump(Duration(seconds: seconds));
     }
     await tester.pump();
-    expect(find.text('Puls nicht verbunden'), findsOneWidget);
+    expect(find.text('Puls nicht erreichbar – sucht weiter …'), findsOneWidget);
+    // Sender wieder da (z. B. Uhr sendet jetzt): spätestens nach 10 s verbunden.
     transport.failConnects = 0;
-    await tester.tap(find.text('Verbinden'));
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
     await tester.pump();
     expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
 
