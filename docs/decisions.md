@@ -4048,3 +4048,19 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Controller. Endet die Fahrt, geht es von selbst zurück zur Auswertung. Der Bildschirm bleibt an wie auf der Seite
   der Fahrt.
 - **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
+
+## 2026-12-19 – Pulssender: weiter suchen statt aufgeben
+
+- **Anlass:** Rückmeldung vom 19.12.2026: Forerunner als Pulssender gekoppelt (das klappte), in der Fahrt in
+  AIronQuads kam aber kein Puls an.
+- **Ursache 1 – Aufgeben nach 17 s:** `HeartRateMonitor` versuchte nach einem Abbruch nur dreimal (2, 5, 10 s) und
+  blieb dann „nicht verbunden“. Eine Garmin-Uhr sendet den Puls aber erst, wenn „Herzfrequenz übertragen“ an ist
+  (bzw. während einer Aktivität mit Übertragung) – oft erst nach dem Start der Fahrt. Danach versuchte die App es
+  während der ganzen Fahrt nicht mehr.
+- **Ursache 2 – hängender Aufbau unter iOS:** Wie beim Trainer (Entscheidung vom 15.12.2026) blieb ein abgelaufener
+  Verbindungsversuch im System offen und verband später still; weitere Versuche warteten vergeblich.
+- **Lösung:** Solange eine Ansicht den Puls braucht (Fahrt, Live-Einheit, HRV-Messung, Seite des Senders), versucht die
+  App es nach den schnellen Versuchen alle 10 s weiter; nach den schnellen Versuchen steht „nicht erreichbar“ da (in
+  der Live-Einheit „Puls nicht erreichbar – sucht weiter …“), bis die Verbindung steht.
+  `UniversalBleHeartRateTransport.connect` übernimmt ein schon verbundenes Gerät und bricht einen gescheiterten Aufbau
+  ab. Ohne Ansicht (nur Koppeln) bleibt es beim einmaligen Versuch.

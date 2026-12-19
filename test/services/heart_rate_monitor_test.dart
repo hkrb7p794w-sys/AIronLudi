@@ -107,16 +107,24 @@ void main() {
     hr.dispose();
   });
 
-  test('Abbruch und Sender bleibt weg: nach den Versuchen „nicht erreichbar“', () async {
+  test('Abbruch und Sender bleibt weg: Hinweis „nicht erreichbar“, versucht es aber weiter (19.12.2026)', () async {
     final hr = monitor();
     await hr.connect(strap);
     hr.acquire();
-    transport.failConnects = 5;
+    transport.failConnects = 1000;
     transport.link!.drop();
     await settle(60);
-    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(hr.state, HeartRateLinkState.reconnecting);
     expect(hr.problem, HeartRateProblem.unreachable);
-    expect(transport.connectedIds, hasLength(3), reason: 'erste Verbindung und zwei Versuche');
+    expect(transport.connectedIds.length, greaterThan(3), reason: 'nach den schnellen Versuchen weiter');
+    // Die Uhr sendet wieder: Verbindung steht, Hinweis weg.
+    transport.failConnects = 0;
+    await settle(60);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(hr.problem, isNull);
+    hr.release();
+    await settle(1);
+    expect(hr.state, HeartRateLinkState.disconnected);
     hr.dispose();
   });
 

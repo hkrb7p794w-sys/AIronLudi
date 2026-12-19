@@ -45,19 +45,43 @@ class UniversalBleHeartRateTransport implements HeartRateTransport {
   @override
   Future<void> stopScan() => UniversalBle.stopScan();
 
+  /// So lange darf das Abbrechen eines erfolglosen Versuchs dauern.
+  static const cancelTimeout = Duration(seconds: 3);
+
   @override
   Future<HeartRateLink> connect(String id, {required Duration timeout}) async {
-    await UniversalBle.connect(id, timeout: timeout);
+    // Wie beim Trainer (Entscheidung vom 15.12.2026): Unter iOS bleibt ein abgelaufener Aufbau offen und verbindet
+    // später still; dann kommt keine neue Meldung, und jeder weitere Versuch wartet vergeblich. Darum ein schon
+    // verbundenes Gerät direkt übernehmen und einen gescheiterten Aufbau abbrechen.
+    final state = await UniversalBle.getConnectionState(id)
+        .then<BleConnectionState?>((state) => state, onError: (Object _) => null);
+    if (state == BleConnectionState.connected) {
+      try {
+        return await _subscribe(id);
+      } on Object {
+        // Unten neu verbinden (Android meldet „verbunden“ auch für eine andere App).
+      }
+    }
     try {
-      await UniversalBle.discoverServices(id);
-      // Erst den Strom holen, dann abonnieren – sonst kann die erste Messung verloren gehen.
-      final values = UniversalBle.characteristicValueStream(id, _measurement, serviceId: _service);
-      await UniversalBle.subscribeNotifications(id, _service, _measurement);
-      return _Link(id, values, UniversalBle.connectionStream(id));
+      await UniversalBle.connect(id, timeout: timeout);
     } catch (_) {
-      await UniversalBle.disconnect(id).catchError((_) {});
+      await UniversalBle.disconnect(id, timeout: cancelTimeout).catchError((_) {});
       rethrow;
     }
+    try {
+      return await _subscribe(id);
+    } catch (_) {
+      await UniversalBle.disconnect(id, timeout: cancelTimeout).catchError((_) {});
+      rethrow;
+    }
+  }
+
+  static Future<HeartRateLink> _subscribe(String id) async {
+    await UniversalBle.discoverServices(id);
+    // Erst den Strom holen, dann abonnieren – sonst kann die erste Messung verloren gehen.
+    final values = UniversalBle.characteristicValueStream(id, _measurement, serviceId: _service);
+    await UniversalBle.subscribeNotifications(id, _service, _measurement);
+    return _Link(id, values, UniversalBle.connectionStream(id));
   }
 }
 

@@ -53,6 +53,11 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
       HeartRateLinkState.connected when bpm == null => ('Puls: Gurt anlegen', false),
       HeartRateLinkState.connected => ('', false),
       HeartRateLinkState.connecting => ('Puls verbindet …', false),
+      // Sender länger weg (z. B. Uhr sendet noch nicht): die App sucht weiter, bis er wieder da ist.
+      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.unreachable => (
+        'Puls nicht erreichbar – sucht weiter …',
+        false,
+      ),
       HeartRateLinkState.reconnecting => ('Puls: verbindet erneut …', false),
       HeartRateLinkState.disconnected => ('Puls nicht verbunden', true),
     };

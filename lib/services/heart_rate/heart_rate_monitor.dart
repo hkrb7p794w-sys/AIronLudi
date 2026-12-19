@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
@@ -217,7 +218,8 @@ class HeartRateMonitor extends ChangeNotifier {
           return _setProblem(HeartRateProblem.bluetoothOff);
         case BleAvailability.poweredOn || BleAvailability.unknown:
           _watchAvailability();
-          _problem = null;
+          // Der Hinweis „nicht erreichbar“ bleibt stehen, bis die Verbindung wieder steht.
+          if (_problem != HeartRateProblem.unreachable) _problem = null;
           return true;
       }
     } on MissingPluginException {
@@ -259,7 +261,7 @@ class HeartRateMonitor extends ChangeNotifier {
     _retryTimer?.cancel();
     await _closeLink();
     _state = retry ? HeartRateLinkState.reconnecting : HeartRateLinkState.connecting;
-    _problem = null;
+    if (!retry) _problem = null;
     _changed();
     try {
       final link = await _transport!.connect(id, timeout: connectTimeout);
@@ -274,6 +276,7 @@ class HeartRateMonitor extends ChangeNotifier {
       }, onError: (_) {});
       _state = HeartRateLinkState.connected;
       _attempt = 0;
+      if (_problem == HeartRateProblem.unreachable) _problem = null;
       _changed();
     } catch (_) {
       if (generation == _generation) _lost(id);
@@ -282,10 +285,14 @@ class HeartRateMonitor extends ChangeNotifier {
 
   void _lost(String id) {
     unawaited(_closeLink());
-    if (_users > 0 && _attempt < retryDelays.length && _problem != HeartRateProblem.bluetoothOff) {
+    // Solange eine Ansicht den Puls braucht, immer weiter versuchen: erst schnell, dann im Abstand des letzten Versuchs.
+    // Eine Uhr sendet den Puls oft erst, wenn „Herzfrequenz übertragen“ an ist – das kann nach dem Start der Fahrt sein
+    // (Rückmeldung vom 19.12.2026).
+    if (_users > 0 && retryDelays.isNotEmpty && _problem != HeartRateProblem.bluetoothOff) {
+      if (_attempt >= retryDelays.length) _problem = HeartRateProblem.unreachable;
       _state = HeartRateLinkState.reconnecting;
       final generation = _generation;
-      _retryTimer = Timer(retryDelays[_attempt], () {
+      _retryTimer = Timer(retryDelays[math.min(_attempt, retryDelays.length - 1)], () {
         if (generation == _generation) unawaited(_open(id, retry: true));
       });
       _attempt += 1;
