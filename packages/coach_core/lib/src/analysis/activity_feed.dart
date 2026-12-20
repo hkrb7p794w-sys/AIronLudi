@@ -87,6 +87,9 @@ final class FeedEntry {
   final List<String> values;
   final SessionKind? intensity;
   final SessionResult? planned;
+
+  /// Zweitaufzeichnung eines anderen Geräts (z. B. WHOOP neben Garmin): sichtbar, zählt aber nicht doppelt.
+  bool get isParallel => !(activity?.counts ?? true);
 }
 
 enum FeedPeriod {
@@ -165,7 +168,7 @@ abstract final class ActivityFeed {
     for (final activity in remaining) {
       final day = activity.day;
       if (day == null) continue;
-      final sources = [ActivitySource.of(activity.id)];
+      final sources = [ActivitySource.ofActivity(activity)];
       GymItem? item;
       final start = activityStart(activity);
       if (activity.sport == ActivitySport.strength && start != null) {

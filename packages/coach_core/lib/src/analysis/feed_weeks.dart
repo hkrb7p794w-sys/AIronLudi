@@ -9,8 +9,11 @@ final class FeedWeek {
   final CalendarDay monday;
   final List<FeedEntry> entries;
 
+  /// Einträge, die zählen: Zweitaufzeichnungen eines anderen Geräts stehen im Verlauf, zählen aber nicht doppelt.
+  Iterable<FeedEntry> get counted => entries.where((entry) => !entry.isParallel);
+
   /// Trainingsminuten (Aufzeichnung bzw. Gym-Einheit; ohne Angabe zählt der Eintrag nicht mit).
-  int get minutes => entries.fold(0, (sum, entry) {
+  int get minutes => counted.fold(0, (sum, entry) {
     final seconds = entry.activity?.durationSeconds;
     if (seconds != null) return sum + (seconds / 60).round();
     return sum + (entry.gym?.minutes ?? 0);
@@ -34,7 +37,8 @@ final class FeedWeek {
 
   /// „KW 47 · 23.–29.11. · 6 Aktivitäten · 4:10 Std.“ (aufgezeichnet, daher Aktivitäten – Glossar).
   String get header {
-    final count = entries.length == 1 ? '1 Aktivität' : '${entries.length} Aktivitäten';
+    final number = counted.length;
+    final count = number == 1 ? '1 Aktivität' : '$number Aktivitäten';
     final time = minutes == 0 ? '' : ' · ${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} Std.';
     return '$title · $count$time';
   }

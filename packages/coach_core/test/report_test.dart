@@ -287,6 +287,47 @@ Hier meine Analyse … Dein Ruhepuls ist stabil.
       expect(sleep.content, contains('2026-10-26,7.5,,,,'));
     });
 
+    test('Garmin und WHOOP: beide im Export mit Quelle, Wochensummen zählen die Einheit einmal', () {
+      final base = data();
+      final garmin = base.activities.first..provider = DataProvider.garmin;
+      final whoop = GarminActivity(-9)
+        ..typeKey = 'running'
+        ..startLocal = '2026-10-27 07:01:00'
+        ..durationSeconds = 2760
+        ..distanceMeters = 8400
+        ..provider = DataProvider.whoop
+        ..parallelOf = garmin.id;
+      final both = CoachExportInput(
+        profile: base.profile,
+        schedule: base.schedule,
+        routines: base.routines,
+        custom: base.custom,
+        equipment: base.equipment,
+        metrics: base.metrics,
+        activities: [...base.activities, whoop],
+        gym: base.gym,
+        meals: base.meals,
+        weights: base.weights,
+      );
+      final all = ExportCategory.values.toSet();
+      final markdown = DataExport.markdown(both, from: from, to: to, categories: all);
+      expect(markdown, contains('| Garmin |'));
+      expect(markdown, contains('| WHOOP (Zweitaufzeichnung) |'));
+      expect(markdown, contains('für Summen nur einmal zählen'));
+      final json = JsonValue(jsonDecode(DataExport.json(both, from: from, to: to, categories: all)));
+      final endurance = json['ausdauer']!.arrayValue!;
+      expect(endurance.map((item) => item['quelle']?.stringValue), ['Garmin', 'WHOOP (Zweitaufzeichnung)']);
+      expect(endurance.last['zweitaufzeichnung']?.raw, true);
+      final week = json['verlauf_wochen']!.arrayValue!.firstWhere(
+        (item) => item['ausdauer_einheiten']?.doubleValue != 0,
+      );
+      expect(week['ausdauer_einheiten']?.doubleValue, 1);
+      expect(week['ausdauer_min']?.doubleValue, 45);
+      final csv = DataExport.csv(both, from: from, to: to, categories: {ExportCategory.endurance}).single.content;
+      expect(csv, contains(',quelle\n'));
+      expect(csv, contains('WHOOP (Zweitaufzeichnung)'));
+    });
+
     test('ohne Daten trotzdem ein Export', () {
       final all = ExportCategory.values.toSet();
       final text = DataExport.markdown(data(empty: true), from: from, to: to, categories: all);

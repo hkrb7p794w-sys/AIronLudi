@@ -6,6 +6,7 @@ import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/repositories/source_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -218,6 +219,64 @@ void main() {
       );
       final entry = (await store.entries()).firstWhere((entry) => entry.externalID == 'ext--5');
       expect(entry.status, SourceEntryStatus.active);
+    });
+
+    test('Garmin und WHOOP: beide bleiben, die Zweitaufzeichnung zählt nicht doppelt', () async {
+      var preferences = SourcePreferences(primary: DataProvider.garmin);
+      final store = SourceStore(db, settings, preferences: () => preferences);
+      final activities = ActivityRepository(db);
+      final whoop = run(-9, provider: DataProvider.whoop, start: '2026-11-09 07:01:00');
+      final connected = {DataProvider.garmin, DataProvider.whoop};
+      await activities.upsertAll([run(1), whoop]);
+      expect(await store.deduplicateActivities(connected: connected, now: now), 0);
+      expect((await activities.all(includeParallel: true)).map((activity) => activity.id).toSet(), {1, -9});
+      expect((await activities.all()).map((activity) => activity.id), [1]);
+      expect((await activities.range(from: day, to: day)).map((activity) => activity.id), [1]);
+      expect((await activities.byID(-9))?.parallelOf, 1);
+      // Ein neuer Abruf liefert WHOOP erneut: Es bleibt erlaubt und markiert.
+      expect(await store.recordActivities([whoop], from: DataProvider.whoop, window: null, complete: false, now: now), {
+        -9,
+      });
+      await activities.upsertAll([whoop]);
+      expect((await activities.byID(-9))?.parallelOf, 1);
+      // WHOOP als bevorzugte Quelle: Die Rollen tauschen.
+      preferences = SourcePreferences(overrides: {DataKind.activities: DataProvider.whoop});
+      await store.deduplicateActivities(connected: connected, now: now);
+      expect((await activities.all()).map((activity) => activity.id), [-9]);
+      expect((await activities.byID(1))?.parallelOf, -9);
+      // Hauptaufzeichnung gelöscht: Die Zweitaufzeichnung zählt wieder, auch vor dem nächsten Abgleich.
+      await activities.delete([-9]);
+      expect((await activities.all()).map((activity) => activity.id), [1]);
+      await store.deduplicateActivities(connected: connected, now: now);
+      expect((await activities.byID(1))?.parallelOf, isNull);
+    });
+
+    test('einmalig: früher ersetzte Trainings eines zweiten Geräts kommen beim nächsten Abruf zurück', () async {
+      final store = SourceStore(db, settings);
+      final whoop = run(-9, provider: DataProvider.whoop);
+      final health = run(-5, provider: DataProvider.appleHealth, start: '2026-11-09 07:02:00');
+      await store.recordActivities([whoop], from: DataProvider.whoop, window: null, complete: false, now: now);
+      await store.recordActivities([health], from: DataProvider.appleHealth, window: null, complete: false, now: now);
+      // Stand bis 20.12.2026: beide als ersetzt markiert.
+      await db
+          .update(db.sourceRecords)
+          .write(SourceRecordsCompanion(status: Value(SourceEntryStatus.superseded.rawValue)));
+      await settings.setString(SettingsKeys.whoopWorkoutsRestored, '2026-12-04');
+      await settings.setString(SettingsKeys.garminActivityBackfill, '2026-11-01');
+      await store.restoreParallelActivitiesIfNeeded(now: now);
+      expect(settings.string(SettingsKeys.whoopWorkoutsRestored), isNull);
+      // Garmin hatte nichts Ersetztes: kein erneutes Nachladen nötig.
+      expect(settings.string(SettingsKeys.garminActivityBackfill), '2026-11-01');
+      expect(await store.recordActivities([whoop], from: DataProvider.whoop, window: null, complete: false, now: now), {
+        -9,
+      });
+      // Die Health-Kopie bleibt ersetzt.
+      final entry = (await store.entries()).firstWhere((entry) => entry.externalID == 'ext--5');
+      expect(entry.status, SourceEntryStatus.superseded);
+      // Nur einmal.
+      await settings.setString(SettingsKeys.whoopWorkoutsRestored, '2026-12-20');
+      await store.restoreParallelActivitiesIfNeeded(now: now);
+      expect(settings.string(SettingsKeys.whoopWorkoutsRestored), '2026-12-20');
     });
 
     test('ein leerer vollständiger Abruf löscht nichts', () async {

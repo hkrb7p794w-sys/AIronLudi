@@ -160,7 +160,7 @@ final class HealthImportService extends ChangeNotifier {
     var added = 0;
     try {
       final workouts = await _source.workouts(from: dayStart, to: now);
-      final existing = await _activities.all();
+      final existing = await _activities.all(includeParallel: true);
       final known = {for (final activity in existing) activity.id};
       // Herkunft aller gelesenen Workouts (vollständiger Zeitraum: fehlende gelten als in Health gelöscht).
       final all = [
@@ -284,7 +284,7 @@ final class HealthImportService extends ChangeNotifier {
     final reportStore = this.reportStore;
     if (reportStore == null) return 0;
     final today = CalendarDay.fromDate(now);
-    final activities = await _activities.all();
+    final activities = await _activities.all(includeParallel: true);
     final reports = reportStore.load();
     final failed = <int>{..._failedRecordings};
     final pending = ActivityReportPlanner.pending(

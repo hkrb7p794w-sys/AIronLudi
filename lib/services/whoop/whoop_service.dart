@@ -311,7 +311,7 @@ final class WhoopService extends ChangeNotifier {
         complete: workout.complete,
         now: now,
       );
-      final existing = {for (final activity in await _activities.all()) activity.id};
+      final existing = {for (final activity in await _activities.all(includeParallel: true)) activity.id};
       final fresh = [
         for (final activity in activities)
           if (allowed?.contains(activity.id) ?? true) activity,

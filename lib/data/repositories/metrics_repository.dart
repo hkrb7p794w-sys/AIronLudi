@@ -68,18 +68,43 @@ final class ActivityRepository {
 
   final CoachDatabase _db;
 
-  Future<List<GarminActivity>> all() async => [
-    for (final row in await (_db.select(
-      _db.activityRecords,
-    )..orderBy([(t) => OrderingTerm(expression: t.startLocal)])).get())
-      ?decodeJson(row.payload, GarminActivity.fromJson),
-  ];
+  /// Alle Aktivitäten. Ohne [includeParallel] nur, was zählt: Zweitaufzeichnungen eines anderen Geräts
+  /// (`GarminActivity.parallelOf`, z. B. WHOOP neben Garmin) fallen weg, damit Summen, Belastung und Kalorien jede
+  /// Einheit nur einmal zählen. Verlauf, Export und Abgleich lesen mit [includeParallel] beide.
+  Future<List<GarminActivity>> all({bool includeParallel = false}) async {
+    final activities = [
+      for (final row in await (_db.select(
+        _db.activityRecords,
+      )..orderBy([(t) => OrderingTerm(expression: t.startLocal)])).get())
+        ?decodeJson(row.payload, GarminActivity.fromJson),
+    ];
+    return includeParallel ? activities : _counted(activities);
+  }
 
-  Future<List<GarminActivity>> range({required CalendarDay from, required CalendarDay to}) async {
+  Future<List<GarminActivity>> range({
+    required CalendarDay from,
+    required CalendarDay to,
+    bool includeParallel = false,
+  }) async {
     final query = _db.select(_db.activityRecords)
       ..where((t) => t.dayKey.isBetweenValues(from.iso, to.iso))
       ..orderBy([(t) => OrderingTerm(expression: t.startLocal)]);
-    return [for (final row in await query.get()) ?decodeJson(row.payload, GarminActivity.fromJson)];
+    final activities = [for (final row in await query.get()) ?decodeJson(row.payload, GarminActivity.fromJson)];
+    return includeParallel ? activities : _counted(activities);
+  }
+
+  /// Zählende Aktivitäten: Eine Zweitaufzeichnung, deren Hauptaufzeichnung nicht mehr da ist (gelöscht), zählt wieder.
+  Future<List<GarminActivity>> _counted(List<GarminActivity> activities) async {
+    final mains = {for (final activity in activities) ?activity.parallelOf};
+    if (mains.isEmpty) return activities;
+    final present = {
+      for (final row in await (_db.select(_db.activityRecords)..where((t) => t.garminID.isIn(mains.toList()))).get())
+        row.garminID,
+    };
+    return [
+      for (final activity in activities)
+        if (activity.counts || !present.contains(activity.parallelOf)) activity,
+    ];
   }
 
   Future<GarminActivity?> byID(int id) async {
@@ -87,28 +112,55 @@ final class ActivityRepository {
     return row == null ? null : decodeJson(row.payload, GarminActivity.fromJson);
   }
 
-  Future<void> upsert(GarminActivity activity) => _db
-      .into(_db.activityRecords)
-      .insertOnConflictUpdate(
-        ActivityRecordsCompanion.insert(
-          garminID: Value(activity.id),
-          dayKey: activity.day?.iso ?? '',
-          startLocal: activity.startLocal ?? '',
-          payload: encodeJson(activity.toJson()),
-        ),
-      );
+  Future<void> upsert(GarminActivity activity) => upsertAll([activity]);
 
-  Future<void> upsertAll(Iterable<GarminActivity> activities) => _db.batch((batch) {
-    batch.insertAllOnConflictUpdate(_db.activityRecords, [
-      for (final activity in activities)
-        ActivityRecordsCompanion.insert(
-          garminID: Value(activity.id),
-          dayKey: activity.day?.iso ?? '',
-          startLocal: activity.startLocal ?? '',
-          payload: encodeJson(activity.toJson()),
-        ),
-    ]);
-  });
+  /// Speichert oder ersetzt. Eine Zweitaufzeichnung bleibt markiert, wenn der Abruf sie neu liefert (die Markierung
+  /// kennt nur die App); `SourceStore.deduplicateActivities` prüft sie nach jedem Abruf neu.
+  Future<void> upsertAll(Iterable<GarminActivity> activities) async {
+    final list = activities.toList();
+    if (list.isEmpty) return;
+    final unmarked = [
+      for (final activity in list)
+        if (activity.parallelOf == null) activity.id,
+    ];
+    final marks = <int, int>{};
+    if (unmarked.isNotEmpty) {
+      for (final row in await (_db.select(_db.activityRecords)..where((t) => t.garminID.isIn(unmarked))).get()) {
+        if (decodeJson(row.payload, GarminActivity.fromJson)?.parallelOf case final main?) marks[row.garminID] = main;
+      }
+    }
+    await _db.batch((batch) {
+      batch.insertAllOnConflictUpdate(_db.activityRecords, [
+        for (final activity in list)
+          ActivityRecordsCompanion.insert(
+            garminID: Value(activity.id),
+            dayKey: activity.day?.iso ?? '',
+            startLocal: activity.startLocal ?? '',
+            payload: encodeJson(
+              (marks[activity.id] == null ? activity : (activity.copy()..parallelOf = marks[activity.id])).toJson(),
+            ),
+          ),
+      ]);
+    });
+  }
+
+  /// Markierung als Zweitaufzeichnung setzen oder aufheben (ohne den Inhalt sonst zu ändern).
+  Future<void> setParallel(Map<int, int?> marks) async {
+    if (marks.isEmpty) return;
+    await _db.transaction(() async {
+      for (final row in await (_db.select(
+        _db.activityRecords,
+      )..where((t) => t.garminID.isIn(marks.keys.toList()))).get()) {
+        final activity = decodeJson(row.payload, GarminActivity.fromJson);
+        if (activity == null) continue;
+        await (_db.update(_db.activityRecords)..where((t) => t.garminID.equals(row.garminID))).write(
+          ActivityRecordsCompanion(
+            payload: Value(encodeJson((activity.copy()..parallelOf = marks[row.garminID]).toJson())),
+          ),
+        );
+      }
+    });
+  }
 
   Future<int> delete(Iterable<int> ids) =>
       (_db.delete(_db.activityRecords)..where((t) => t.garminID.isIn(ids.toList()))).go();

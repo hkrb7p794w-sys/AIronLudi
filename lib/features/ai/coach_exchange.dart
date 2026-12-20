@@ -44,7 +44,7 @@ Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
   final settings = ref.read(coachSettingsProvider);
   final results = await (
     ref.read(metricsRepositoryProvider).all(),
-    ref.read(activityRepositoryProvider).all(),
+    ref.read(activityRepositoryProvider).all(includeParallel: true),
     ref.read(gymRepositoryProvider).all(),
     ref.read(mealRepositoryProvider).all(),
   ).wait;
