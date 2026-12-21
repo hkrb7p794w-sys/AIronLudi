@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../routes/route_parts.dart';
@@ -316,7 +317,6 @@ class IndoorElevationProfile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final secondary = AppColors.muted(context);
     if (!route.hasElevation) {
       return SizedBox(
         height: 48,
@@ -329,7 +329,9 @@ class IndoorElevationProfile extends StatelessWidget {
     final low = samples.map((sample) => sample.elevation).reduce(math.min);
     final high = samples.map((sample) => sample.elevation).reduce(math.max);
     final padding = math.max(10.0, (high - low) * 0.15);
+    final scale = ChartScale.nice(low - padding, high + padding, ticks: 3);
     final maxX = math.max(0.1, route.length / 1000);
+    final xInterval = ChartScale.axisInterval(maxX, ticks: 4);
     final here = position?.lapDistance;
     const color = AppPalette.mapBlue;
     return Semantics(
@@ -347,13 +349,13 @@ class IndoorElevationProfile extends StatelessWidget {
           LineChartData(
             minX: 0,
             maxX: maxX,
-            minY: (low - padding).floorToDouble(),
-            maxY: (high + padding).ceilToDouble(),
+            minY: scale.min,
+            maxY: scale.max,
             clipData: const FlClipData.all(),
             lineTouchData: const LineTouchData(enabled: false),
             gridData: FlGridData(
               drawVerticalLine: false,
-              horizontalInterval: math.max(5, ((high - low + 2 * padding) / 3).roundToDouble()),
+              horizontalInterval: scale.interval,
               getDrawingHorizontalLine: (_) => FlLine(color: LiquidTheme.of(context).track, strokeWidth: 1),
             ),
             extraLinesData: ExtraLinesData(
@@ -389,25 +391,21 @@ class IndoorElevationProfile extends StatelessWidget {
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 38,
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text('${value.round()}', style: AppText.caption(context).copyWith(color: secondary)),
-                  ),
-                ),
-              ),
+              leftTitles: valueAxis(reservedSize: 38, interval: scale.interval),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 22,
-                  interval: math.max(0.5, (maxX / 4).ceilToDouble()),
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text('${value.round()} km', style: AppText.caption(context).copyWith(color: secondary)),
-                  ),
+                  interval: xInterval,
+                  getTitlesWidget: (value, meta) {
+                    if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: AxisLabel(value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} km'),
+                    );
+                  },
                 ),
               ),
             ),
