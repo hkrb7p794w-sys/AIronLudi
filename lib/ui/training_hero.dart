@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'design_theme.dart';
 import 'liquid.dart';
 
-/// Kopfbild auf „Heute“ in den sportlichen Designs: Motiv zur Einheit des Tages (Schwimmen, Rad, Laufen, Kraft,
-/// Bewegung, Ruhetag), gezeichnet statt als Foto – leicht, ohne Rechte Dritter und in jeder Akzentfarbe stimmig.
+/// Kopfbild auf „Heute“ in den sportlichen Designs: Foto zur Einheit des Tages (Schwimmen, Rad, Laufen, Kraft,
+/// Bewegung, Ruhetag) in Schwarz-Weiß, darüber Streifen in der Akzentfarbe.
 /// Wechselt das Motiv (Einheit erledigt, nächste dran), blendet es weich über.
 class TrainingHeroHeader extends StatelessWidget {
   const TrainingHeroHeader({super.key, required this.hero, this.title = 'Heute'});
@@ -16,7 +16,7 @@ class TrainingHeroHeader extends StatelessWidget {
   final String title;
 
   /// Höhe des Bildes unterhalb der Statusleiste und der Navigationsleiste.
-  static const double height = 190;
+  static const double height = 220;
 
   @override
   Widget build(BuildContext context) {
@@ -106,12 +106,15 @@ class _HeroTitle extends StatelessWidget {
   }
 }
 
-/// Hintergrund, Streifen, Motiv und Sportsymbol.
+/// Foto zum Motiv (`assets/hero/<motiv>.jpg`, mit KI erzeugt), darüber Abdunklung und Streifen. Fehlt ein Bild,
+/// springt die gezeichnete Fassung ein (Verlauf, Linienmotiv, großes Sportsymbol).
 class _HeroArt extends StatelessWidget {
   const _HeroArt({super.key, required this.hero, required this.design});
 
   final TrainingHero hero;
   final DesignTheme design;
+
+  static String assetFor(TrainingHero hero) => 'assets/hero/${hero.name}.jpg';
 
   static IconData iconFor(TrainingHero hero) => switch (hero) {
     TrainingHero.swim => Icons.pool,
@@ -135,29 +138,80 @@ class _HeroArt extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(
-          painter: _HeroPainter(hero: hero, design: design),
+        Image.asset(
+          assetFor(hero),
+          fit: BoxFit.cover,
+          // Motive stehen rechts im Bild; links bleibt Platz für den Titel.
+          alignment: const Alignment(0.4, -0.2),
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              CustomPaint(
+                painter: _HeroPainter(hero: hero, design: design, layer: _HeroLayer.drawn),
+              ),
+              Positioned(
+                right: -24,
+                bottom: -12,
+                child: Icon(iconFor(hero), size: 230, color: Colors.white.withValues(alpha: 0.16)),
+              ),
+            ],
+          ),
         ),
-        // Großes Symbol rechts.
-        Positioned(
-          right: -24,
-          bottom: -12,
-          child: Icon(iconFor(hero), size: 230, color: Colors.white.withValues(alpha: 0.16)),
+        CustomPaint(
+          painter: _HeroPainter(hero: hero, design: design, layer: _HeroLayer.overlay),
         ),
       ],
     ),
   );
 }
 
+/// Ebenen des Kopfbilds: gezeichneter Ersatz für das Foto bzw. Abdunklung und Streifen darüber.
+enum _HeroLayer { drawn, overlay }
+
 class _HeroPainter extends CustomPainter {
-  _HeroPainter({required this.hero, required this.design});
+  _HeroPainter({required this.hero, required this.design, required this.layer});
 
   final TrainingHero hero;
   final DesignTheme design;
+  final _HeroLayer layer;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    if (layer == _HeroLayer.overlay) {
+      // Links abdunkeln (Titel lesbar), oben ein Hauch für die Statusleiste, dazu ein Schimmer der Akzentfarbe.
+      canvas
+        ..drawRect(
+          rect,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xD9000000), Color(0x66000000), Color(0x00000000)],
+              stops: [0, 0.45, 0.8],
+            ).createShader(rect),
+        )
+        ..drawRect(
+          rect,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x80000000), Color(0x00000000)],
+              stops: [0, 0.35],
+            ).createShader(rect),
+        )
+        ..drawRect(
+          rect,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(0.75, -0.2),
+              radius: 0.9,
+              colors: [design.heroGlow.withValues(alpha: 0.22), design.heroGlow.withValues(alpha: 0)],
+            ).createShader(rect),
+        );
+      _paintStripes(canvas, size);
+      return;
+    }
     // Grund: dunkler Verlauf mit Leuchten der Akzentfarbe rechts oben.
     canvas
       ..drawRect(
@@ -179,7 +233,6 @@ class _HeroPainter extends CustomPainter {
           ).createShader(rect),
       );
     _paintMotif(canvas, size);
-    _paintStripes(canvas, size);
   }
 
   /// Schräge Streifen links in der Akzentfarbe (Startnummer, Trikot).
@@ -279,5 +332,5 @@ class _HeroPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeroPainter old) => old.hero != hero || old.design != design;
+  bool shouldRepaint(_HeroPainter old) => old.hero != hero || old.design != design || old.layer != layer;
 }

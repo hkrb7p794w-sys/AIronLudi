@@ -4101,8 +4101,11 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Akzent und Ampel:** Im Design „Athletisch“ ist der Akzent rot, in „Ausdauer“ orange – also ähnlich wie „handeln“
   bzw. „eingeschränkt“. Bewusst so gewünscht; Bewertungen bleiben an Ringen, Abzeichen und Text erkennbar, die
   Ampelfarben selbst ändern sich nicht. Wer das stört, bleibt bei „Schlicht“.
-- **Kopfbild (`TrainingHeroHeader`):** gezeichnet statt Foto (keine Bildrechte, keine Marken wie im Entwurf, wenige
-  KB, passt zu jeder Akzentfarbe): Streifen, ein Motiv in feinen Linien und ein großes Sportsymbol. Motiv nach
+- **Kopfbild (`TrainingHeroHeader`):** je Motiv ein Foto in Schwarz-Weiß (`assets/hero/<motiv>.jpg`, 1200 × 800,
+  zusammen rund 630 KB), mit KI erzeugt (Figma, Auftrag vom 21.12.2026, keine Bildrechte Dritter). Die Entwürfe des
+  Kollegen trugen das IRONMAN-Logo auf der Badekappe; auf Wunsch des Nutzers steht dort „IRONDAWG“, sonst zeigen die
+  Bilder keine Marken. Darüber links Abdunklung für den Titel, ein Schimmer der Akzentfarbe und schräge Streifen.
+  Fehlt ein Bild, springt eine gezeichnete Fassung ein (Linienmotiv und großes Sportsymbol). Motiv nach
   `TrainingHero.forItems` aus „Jetzt dran“: die nächste offene Einheit, sonst die erste des Tages, ohne Einheit
   „Ruhetag“; dazu eine Zeile („Zug um Zug.“, „Erholung ist Training.“). Wechselt die Einheit, blendet das Bild über
-  (bei „Bewegung reduzieren“ sofort). Fotos ließen sich später je Motiv ergänzen.
+  (bei „Bewegung reduzieren“ sofort).

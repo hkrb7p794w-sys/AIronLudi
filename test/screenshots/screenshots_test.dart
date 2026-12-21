@@ -393,6 +393,14 @@ Future<void> design(WidgetTester tester, AppDesign design) async {
   final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
   await tester.runAsync(() => container.read(appDesignProvider.notifier).select(design));
   await settle(tester, frames: 20);
+  // Fotos des Kopfbilds außerhalb der Testzeit dekodieren, sonst bleibt die Fläche im Bild leer.
+  final context = tester.element(find.byType(LiquidTabBar));
+  await tester.runAsync(() async {
+    for (final hero in TrainingHero.values) {
+      await precacheImage(AssetImage('assets/hero/${hero.name}.jpg'), context);
+    }
+  });
+  await settle(tester);
 }
 
 String _path(Device device, Look look, String name) =>

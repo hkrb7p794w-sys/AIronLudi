@@ -1,4 +1,5 @@
 // Designs zur Auswahl: Schlicht (bisher), Athletisch und Ausdauer mit Kopfbild zum Training des Tages.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:aironludi/app/theme.dart';
@@ -75,6 +76,12 @@ void main() {
       expect(_contrast(design.accentFill, Colors.white), greaterThanOrEqualTo(4.5), reason: '${design.design} Knopf');
       final tinted = Color.alphaBlend(design.accent.withValues(alpha: 0.15), glass);
       expect(_contrast(design.accentText, tinted), greaterThanOrEqualTo(4.5), reason: '${design.design} getönt');
+    }
+  });
+
+  test('jedes Motiv hat ein Foto in assets/hero', () {
+    for (final hero in TrainingHero.values) {
+      expect(File('assets/hero/${hero.name}.jpg').existsSync(), isTrue, reason: hero.name);
     }
   });
 
