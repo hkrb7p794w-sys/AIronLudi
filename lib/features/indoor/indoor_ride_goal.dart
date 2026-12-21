@@ -1,7 +1,27 @@
 part of 'indoor_ride_controller.dart';
 
-/// Wertung am Ziel und Weiterfahren danach (eigene Datei wegen der Grenze von 800 Zeilen).
+/// Wertung am Ziel, Weiterfahren danach, Titel und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
 extension _RideGoalRecords on IndoorRideController {
+  /// Titel der Aufzeichnung im Verlauf.
+  String get _recordingTitle => switch (_kind) {
+    RideKind.free => 'Freie Fahrt (AIronQuads)',
+    RideKind.workout => _workout?.title ?? 'Einheit (AIronQuads)',
+    RideKind.rampTest => 'FTP-Rampentest',
+    RideKind.ftpTest20 => 'FTP-Test 20 Minuten',
+    RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
+    RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
+  };
+
+  /// FTP aus einem Test: Rampe 75 % der besten Minute, 20-Minuten-Test 95 % der besten 20 Minuten.
+  int? _ftpFromTest() {
+    final watts = [for (final sample in _samples) sample.power ?? 0];
+    return switch (_kind) {
+      RideKind.rampTest => RampTest.ftp(watts),
+      RideKind.ftpTest20 => TwentyMinuteTest.ftp(watts),
+      _ => null,
+    };
+  }
+
   /// Bestzeiten nach einer Fahrt auf einer Strecke: Strecke und Ziel nur, wenn bis zum Ziel gefahren, Anstiege immer,
   /// wenn sie ganz gefahren wurden.
   void _updateRecords() {

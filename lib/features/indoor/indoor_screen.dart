@@ -118,6 +118,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             RideKind.free => 'Freie Fahrt',
             RideKind.workout => ride.workout?.title ?? 'Einheit',
             RideKind.rampTest => 'FTP-Test',
+            RideKind.ftpTest20 => 'FTP-Test 20 min',
             RideKind.zone2 => 'Zone 2',
             RideKind.route => ride.route?.title ?? 'Strecke',
           }),
@@ -355,6 +356,16 @@ class _StartView extends ConsumerWidget {
                   'mehr geht',
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.rampTest),
+            ),
+            _StartRow(
+              key: const ValueKey('quads:ftp20'),
+              icon: Icons.timer_outlined,
+              title: 'FTP-Test (20 Minuten)',
+              caption:
+                  'Einfahren, dann 20 Minuten so hart wie möglich, Watt mit dem Click anpassen – für Ausdauertypen '
+                  'meist genauer (etwa 45 min)',
+              enabled: ready && devices.canHoldPower,
+              onTap: () => ride.start(kind: RideKind.ftpTest20),
             ),
             SwitchListTile.adaptive(
               key: const ValueKey('quads:autopause'),

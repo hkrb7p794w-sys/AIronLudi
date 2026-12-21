@@ -96,6 +96,7 @@ final class RideLiveActivity {
     RideKind.free => 'Freie Fahrt',
     RideKind.workout => ride.workout?.title ?? 'Einheit',
     RideKind.rampTest => 'FTP-Test',
+    RideKind.ftpTest20 => 'FTP-Test 20 min',
     RideKind.zone2 => 'Zone 2',
     RideKind.route => ride.route?.title ?? 'Strecke',
   };
