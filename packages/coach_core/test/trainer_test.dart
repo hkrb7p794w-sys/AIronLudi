@@ -462,6 +462,28 @@ void main() {
     });
   });
 
+  group('FTP-Test 20 Minuten (21.12.2026)', () {
+    test('Ablauf: Einfahren, Öffner, locker, 20 Minuten an der FTP, Ausfahren', () {
+      final workout = TwentyMinuteTest.workout(ftp: 250);
+      expect(workout.segments.map((segment) => segment.seconds), [600, 180, 300, 1200, 300]);
+      expect(workout.totalSeconds, 2580);
+      expect(workout.segments[3].startWatts, 250);
+      expect(workout.segments[1].startWatts, 250);
+      expect(workout.segments.first.startWatts, 125);
+      expect(TwentyMinuteTest.workout().segments[3].startWatts, 200, reason: 'ohne FTP 200 W');
+    });
+
+    test('FTP = 95 % des besten 20-Minuten-Schnitts', () {
+      final watts = [
+        for (var second = 0; second < 900; second++) 150,
+        for (var second = 0; second < 1200; second++) 280,
+        for (var second = 0; second < 300; second++) 100,
+      ];
+      expect(TwentyMinuteTest.ftp(watts), 266);
+      expect(TwentyMinuteTest.ftp([for (var second = 0; second < 1199; second++) 300]), isNull);
+    });
+  });
+
   group('FTP-Rampentest', () {
     test('Stufen ab halber FTP', () {
       expect(RampTest.startWatts(null), 100);

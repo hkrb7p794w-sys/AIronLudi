@@ -19,6 +19,9 @@ enum RideKind {
   /// FTP-Rampentest.
   rampTest,
 
+  /// FTP-Test über 20 Minuten.
+  ftpTest20,
+
   /// Zone 2: Der Trainer hält im ERG die Grundlagen-Watt aus der FTP (mit Pulssender dem Puls folgend). Gefahren wird
   /// eine feste Zeit, eine Distanz oder – über [RideKind.route] – eine Strecke.
   zone2,
@@ -143,7 +146,7 @@ class IndoorRideController extends ChangeNotifier {
   final _samples = <RideSample>[];
   TrainerCommand? _lastCommand;
   int _sinceCommand = 0;
-  int? _rampFtp;
+  int? _testFtp;
   RideSummary? _summary;
   RideRecording? _recording;
   bool _autoPause;
@@ -254,7 +257,7 @@ class IndoorRideController extends ChangeNotifier {
   List<RideSample> get samples => List.unmodifiable(_samples);
 
   /// Ergebnis des Rampentests (75 % der besten Minute); `null`, solange keine Minute gefahren ist.
-  int? get rampFtp => _rampFtp;
+  int? get testFtp => _testFtp;
   RideSummary? get summary => _summary;
 
   /// Aufzeichnung der beendeten Fahrt (FIT-Datei, Eintrag im Verlauf).
@@ -262,7 +265,7 @@ class IndoorRideController extends ChangeNotifier {
 
   bool get isErg =>
       _kind == RideKind.workout ||
-      _kind == RideKind.rampTest ||
+      isFtpTest ||
       (_kind == RideKind.zone2 && _workout != null) ||
       (_kind == RideKind.route && _workout != null && _routeErg) ||
       (_kind == RideKind.route && _pacing != null && _pacingErg);
@@ -348,6 +351,7 @@ class IndoorRideController extends ChangeNotifier {
       RideKind.free => null,
       RideKind.workout || RideKind.route || RideKind.zone2 => workout,
       RideKind.rampTest => RampTest.workout(ftp: ftp),
+      RideKind.ftpTest20 => TwentyMinuteTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
     // Zone 2 nach Zeit oder Distanz hat keine Strecke, aber eine Grenze.
@@ -377,7 +381,7 @@ class IndoorRideController extends ChangeNotifier {
     _distance = 0;
     _samples.clear();
     _ergOffset = 0;
-    _rampFtp = null;
+    _testFtp = null;
     _summary = null;
     _recording = null;
     _beginStretch();
@@ -450,7 +454,10 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get _autoPauses => _autoPause && _kind != RideKind.rampTest;
+  bool get _autoPauses => _autoPause && !isFtpTest;
+
+  /// Rampe oder 20-Minuten-Test: ohne automatische Pause, am Ende mit FTP ([testFtp]).
+  bool get isFtpTest => _kind == RideKind.rampTest || _kind == RideKind.ftpTest20;
 
   /// Fährt und wartet nicht auf den nächsten Tritt: Befehle gehen an den Trainer.
   bool get _active => _phase == RidePhase.riding && !_autoPaused;
@@ -495,19 +502,13 @@ class IndoorRideController extends ChangeNotifier {
     _autoPaused = false;
     _summary = RideSummary.of(_samples);
     _recording = RideRecording(
-      title: switch (_kind) {
-        RideKind.free => 'Freie Fahrt (AIronQuads)',
-        RideKind.workout => _workout?.title ?? 'Einheit (AIronQuads)',
-        RideKind.rampTest => 'FTP-Rampentest',
-        RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
-        RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
-      },
+      title: _recordingTitle,
       samples: _samples,
       route: _route != null,
       laps: _workout == null ? const [] : RideRecording.workoutLaps(_workout!),
       ftp: ftp,
     );
-    if (_kind == RideKind.rampTest) _rampFtp = RampTest.ftp([for (final sample in _samples) sample.power ?? 0]);
+    _testFtp = _ftpFromTest();
     _updateRecords();
     unawaited(devices.apply(const SetSimulation(0)));
     notifyListeners();

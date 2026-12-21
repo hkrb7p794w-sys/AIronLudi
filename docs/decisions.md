@@ -4064,3 +4064,17 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   der Live-Einheit „Puls nicht erreichbar – sucht weiter …“), bis die Verbindung steht.
   `UniversalBleHeartRateTransport.connect` übernimmt ein schon verbundenes Gerät und bricht einen gescheiterten Aufbau
   ab. Ohne Ansicht (nur Koppeln) bleibt es beim einmaligen Versuch.
+
+## 2026-12-21 – AIronQuads: FTP-Test über 20 Minuten
+
+- **Anlass:** Frage vom 21.12.2026, ob der FTP-Test gut funktioniert, und Zustimmung zum Vorschlag eines zweiten Tests.
+- **Warum:** Der Rampentest rechnet mit 75 % der besten Minute – ein Durchschnittswert. Für Ausdauertypen (Langdistanz)
+  liegt er oft zu niedrig, für Fahrerinnen und Fahrer mit viel anaerober Kraft zu hoch; außerdem muss der Trainer in
+  den oberen Stufen hohe Watt halten, was der D100 womöglich nicht schafft (dann endet der Test zu früh).
+- **Ablauf (`TwentyMinuteTest`):** 10 min Einfahren (50→75 % FTP), 3 min Öffner an der FTP, 5 min locker (55 %),
+  20 min „so hart wie möglich“, 5 min Ausfahren (60→40 %), zusammen 43 min. Im Testblock hält der Trainer im ERG die
+  bisherige FTP (ohne FTP 200 W); mit dem Controller geht es in 5-W-Schritten hoch oder runter. FTP = 95 % des besten
+  20-Minuten-Schnitts. Wie die Rampe ohne automatische Pause; „FTP übernehmen“ wie gehabt.
+- **Umsetzung:** `RideKind.ftpTest20`, `IndoorRideController.isFtpTest`, `testFtp` (vorher `rampFtp`); Titel und
+  Auswertung in `indoor_ride_goal.dart` (Grenze von 800 Zeilen). Die Rampe bleibt, im Saisonplan steht weiter sie.
+- **Abweichung von Swift:** neue Funktion, keine Vorlage in Coach-App.
