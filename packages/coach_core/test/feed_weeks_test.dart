@@ -2,14 +2,18 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:test/test.dart';
 
-FeedEntry entry(CalendarDay day, {double? seconds, int? gymMinutes}) => FeedEntry(
+FeedEntry entry(CalendarDay day, {double? seconds, int? gymMinutes, int? parallelOf}) => FeedEntry(
   id: day.iso,
   day: day,
   sortKey: day.iso,
   title: 'Einheit',
   sport: ActivitySport.run,
   sources: const [],
-  activity: seconds == null ? null : (GarminActivity(1)..durationSeconds = seconds),
+  activity: seconds == null
+      ? null
+      : (GarminActivity(1)
+          ..durationSeconds = seconds
+          ..parallelOf = parallelOf),
   gym: gymMinutes == null
       ? null
       : GymItem(id: 'g', title: 'Gym', start: DateTime(2026, 11, 23, 7), minutes: gymMinutes, sets: 9, volumeKg: 3000),
@@ -29,6 +33,16 @@ void main() {
     expect(weeks.first.minutes, 50 + 55);
     expect(weeks.first.header, 'KW 48 · 23.–29.11. · 2 Aktivitäten · 1:45 Std.');
     expect(weeks.last.header, 'KW 47 · 16.–22.11. · 1 Aktivität · 2:30 Std.');
+  });
+
+  test('Zweitaufzeichnung (WHOOP neben Garmin) steht im Verlauf, zählt aber nicht doppelt', () {
+    final week = FeedWeek.group([
+      entry(const CalendarDay(2026, 11, 24), seconds: 3000),
+      entry(const CalendarDay(2026, 11, 24), seconds: 3060, parallelOf: 1),
+    ]).single;
+    expect(week.entries.length, 2);
+    expect(week.entries.last.isParallel, isTrue);
+    expect(week.header, 'KW 48 · 23.–29.11. · 1 Aktivität · 0:50 Std.');
   });
 
   test('Woche über den Monatswechsel und KW 1', () {

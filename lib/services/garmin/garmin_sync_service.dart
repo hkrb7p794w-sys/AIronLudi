@@ -213,7 +213,7 @@ final class GarminSyncService {
   }
 
   Future<int> _syncActivities(CalendarDay start, {bool ignoreKnown = false, required SyncReport report}) async {
-    final knownIDs = (await _activities.all()).map((activity) => activity.id).toSet();
+    final knownIDs = (await _activities.all(includeParallel: true)).map((activity) => activity.id).toSet();
     const pageSize = GarminEndpoint.maxActivitiesPerPage;
     var updated = 0;
     var pages = 0;
@@ -333,7 +333,7 @@ final class GarminSyncService {
   Future<int> _analyzeActivities(CalendarDay today, SyncReport report) async {
     // Nur Garmin-Aktivitäten (positive IDs) haben eine FIT-Datei; Workouts aus Apple Health nicht.
     final activities = [
-      for (final activity in await _activities.all())
+      for (final activity in await _activities.all(includeParallel: true))
         if (activity.id >= 0) activity,
     ];
     final analyzed = analysisStore.load();
@@ -394,7 +394,7 @@ final class GarminSyncService {
   /// Jede Aktivität der letzten Wochen vollständig übertragen: alle Kennzahlen (Aktivitätsdetails) und aus der Datei der
   /// Uhr Runden, Splits und Verlauf. Jüngste zuerst; was nicht mehr ins Budget passt, folgt beim nächsten Abruf.
   Future<int> _detailActivities(CalendarDay today, SyncReport report) async {
-    final activities = await _activities.all();
+    final activities = await _activities.all(includeParallel: true);
     final reports = reportStore.load();
     // Aktivitäten ohne lesbare Datei (z. B. manuell eingetragen) nicht bei jedem Abruf erneut versuchen.
     final failed = <int>{..._failedReports};

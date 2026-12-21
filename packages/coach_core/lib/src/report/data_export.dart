@@ -284,6 +284,8 @@ abstract final class DataExport {
             'hf_max': value(activity.maxHeartRate),
             'belastung': value(activity.trainingLoad),
             'aerober_te': value(activity.aerobicTrainingEffect),
+            'quelle': CoachExport.source(activity),
+            'zweitaufzeichnung': !activity.counts,
           },
       ];
     }
@@ -452,7 +454,18 @@ abstract final class DataExport {
     );
     add(
       ExportCategory.endurance,
-      ['start', 'sport', 'name', 'dauer_min', 'distanz_km', 'hf_schnitt', 'hf_max', 'belastung', 'aerober_te'],
+      [
+        'start',
+        'sport',
+        'name',
+        'dauer_min',
+        'distanz_km',
+        'hf_schnitt',
+        'hf_max',
+        'belastung',
+        'aerober_te',
+        'quelle',
+      ],
       [
         for (final activity in data.endurance)
           [
@@ -465,6 +478,7 @@ abstract final class DataExport {
             raw(activity.maxHeartRate),
             raw(activity.trainingLoad),
             raw(activity.aerobicTrainingEffect),
+            CoachExport.source(activity),
           ],
       ],
     );
@@ -560,7 +574,8 @@ abstract final class DataExport {
     }
     for (final activity in data.endurance) {
       final day = activity.day;
-      if (day == null) continue;
+      // Zweitaufzeichnung (zweites Gerät) zählt in den Wochensummen nicht doppelt.
+      if (day == null || !activity.counts) continue;
       final key = PlanAdjustments.monday(day);
       weeks.putIfAbsent(key, () => _Week(key))
         ..endurance += 1

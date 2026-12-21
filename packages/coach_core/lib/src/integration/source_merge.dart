@@ -169,25 +169,38 @@ abstract final class MetricsMerge {
 
 /// Plan der Aktivitäten ohne Doppelte.
 final class ActivityMergePlan {
-  const ActivityMergePlan({required this.kept, required this.superseded});
+  const ActivityMergePlan({required this.kept, required this.superseded, this.parallel = const {}});
 
-  /// Behaltene Aktivitäten.
+  /// Hauptaufzeichnungen: zählen in Summen, Belastung und Kalorien.
   final List<GarminActivity> kept;
 
-  /// Ersetzte Aktivität → die behaltene.
+  /// Ersetzte Kopie (Apple Health / Health Connect gibt nur weiter, was ein Gerät geschrieben hat) → die behaltene.
   final Map<int, int> superseded;
+
+  /// Zweitaufzeichnung eines anderen Geräts → Hauptaufzeichnung. Beide bleiben gespeichert und sichtbar.
+  final Map<int, int> parallel;
 }
 
 typedef TimedActivity = ({GarminActivity activity, DateTime? start, DateTime? end});
 
-/// Aktivitäten mehrerer Anbieter ohne Doppelte: Dieselbe Einheit (gleiche Sportart, Start höchstens 10 Minuten
-/// auseinander oder mehr als die Hälfte überlappend) bleibt nur von der bevorzugten Quelle – samt Kalorien,
-/// Herzfrequenz und Trainingsbelastung. Doppelte werden nicht gelöscht, sondern als ersetzt markiert, damit ein
-/// späterer Abruf sie nicht wieder anlegt.
+/// Aktivitäten mehrerer Anbieter ohne Doppelte. Dieselbe Einheit (gleiche Sportart, Start höchstens 10 Minuten
+/// auseinander oder mehr als die Hälfte überlappend) zählt nur einmal – von der bevorzugten Quelle, samt Kalorien,
+/// Herzfrequenz und Trainingsbelastung.
+///
+/// Zwei echte Geräte (z. B. Garmin und WHOOP) zeichnen dieselbe Einheit unabhängig auf: Beide Aufzeichnungen bleiben
+/// (Verlauf, Export), die nicht bevorzugte wird als Zweitaufzeichnung markiert ([ActivityMergePlan.parallel]). Nur
+/// Kopien aus Apple Health / Health Connect, die bloß weitergeben, was ein Gerät geschrieben hat, werden als ersetzt
+/// markiert und nicht gespeichert, damit ein späterer Abruf sie nicht wieder anlegt.
 abstract final class ActivityMerge {
   /// Anbieter einer Aktivität. Ältere Einträge haben kein Feld: negative IDs kamen aus Apple Health.
   static DataProvider provider(GarminActivity activity) =>
       activity.provider ?? (activity.id < 0 ? DataProvider.appleHealth : DataProvider.garmin);
+
+  /// Gibt der Anbieter nur weiter, was Geräte geschrieben haben (Apple Health / Health Connect)?
+  static bool isRelay(DataProvider provider) => provider == DataProvider.appleHealth;
+
+  /// Ist [b] eine bloße Kopie von [a] (oder umgekehrt) und nicht die eigene Aufzeichnung eines zweiten Geräts?
+  static bool _isCopy(GarminActivity a, GarminActivity b) => isRelay(provider(a)) || isRelay(provider(b));
 
   /// [utcOffset] ersetzt für Tests die Zeitzone des Geräts (Swift: `TimeZone`).
   static ActivityMergePlan plan(
@@ -212,19 +225,35 @@ abstract final class ActivityMerge {
         return a.id.compareTo(b.id);
       });
     final kept = <TimedActivity>[];
+    final parallels = <TimedActivity>[];
     final superseded = <int, int>{};
+    final parallel = <int, int>{};
     for (final activity in sorted) {
       final timed = _timed(activity, utcOffset);
-      final match = kept
-          .where((other) => provider(other.activity) != provider(activity) && sameSession(other, timed))
-          .firstOrNull;
+      bool matches(TimedActivity other) => provider(other.activity) != provider(activity) && sameSession(other, timed);
+      final match = kept.where(matches).firstOrNull;
       if (match != null) {
-        superseded[activity.id] = match.activity.id;
+        if (_isCopy(match.activity, activity)) {
+          superseded[activity.id] = match.activity.id;
+        } else {
+          parallel[activity.id] = match.activity.id;
+          parallels.add(timed);
+        }
+        continue;
+      }
+      // Eine Health-Kopie der Zweitaufzeichnung (z. B. WHOOP schreibt nach Apple Health) ist ebenfalls nur eine Kopie.
+      final copied = isRelay(provider(activity)) ? parallels.where(matches).firstOrNull : null;
+      if (copied != null) {
+        superseded[activity.id] = copied.activity.id;
       } else {
         kept.add(timed);
       }
     }
-    return ActivityMergePlan(kept: [for (final entry in kept) entry.activity], superseded: superseded);
+    return ActivityMergePlan(
+      kept: [for (final entry in kept) entry.activity],
+      superseded: superseded,
+      parallel: parallel,
+    );
   }
 
   static TimedActivity _timed(GarminActivity activity, Duration? utcOffset) {
@@ -236,11 +265,17 @@ abstract final class ActivityMerge {
     return (activity: activity, start: start, end: end);
   }
 
-  /// Steht dieselbe Einheit von einem anderen Anbieter unter [others]? Ein als ersetzt markiertes Training bleibt nur
-  /// ersetzt, solange das so ist – fehlt das Original (dort gelöscht), kommt es zurück.
+  /// Steht dieselbe Einheit als bloße Kopie (eine Seite Apple Health / Health Connect) von einem anderen Anbieter
+  /// unter [others]? Ein als ersetzt markiertes Training bleibt nur ersetzt, solange das so ist – fehlt das Original
+  /// (dort gelöscht), kommt es zurück. Die Aufzeichnung eines zweiten Geräts ist kein Doppel: Sie kommt immer zurück.
   static bool hasDuplicate(GarminActivity activity, Iterable<GarminActivity> others, {Duration? utcOffset}) {
     final timed = _timed(activity, utcOffset);
-    return others.any((other) => provider(other) != provider(activity) && sameSession(_timed(other, utcOffset), timed));
+    return others.any(
+      (other) =>
+          provider(other) != provider(activity) &&
+          _isCopy(other, activity) &&
+          sameSession(_timed(other, utcOffset), timed),
+    );
   }
 
   static bool sameSession(TimedActivity a, TimedActivity b) {

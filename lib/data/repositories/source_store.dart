@@ -25,6 +25,7 @@ final class SourceStore {
   static const dailyKind = 'daily';
 
   late final _metrics = MetricsRepository(_db);
+  late final _activities = ActivityRepository(_db);
 
   // Synchronisierungsstatus
 
@@ -82,6 +83,32 @@ final class SourceStore {
       }
     });
     await _settings.setBool(migratedKey, true);
+  }
+
+  /// Einmalig: Bis 20.12.2026 blieb von derselben Einheit zweier Geräte (z. B. Garmin und WHOOP) nur eine; die andere
+  /// stand als ersetzt im Herkunftsverzeichnis und kam nie wieder. Solche Einträge gelten jetzt als gelöscht, damit der
+  /// nächste Abruf sie neu anlegt, und Garmin und WHOOP holen ihre Trainings einmal vollständig nach. Kopien aus Apple
+  /// Health / Health Connect bleiben ersetzt.
+  Future<void> restoreParallelActivitiesIfNeeded({DateTime? now}) async {
+    if (_settings.string(SettingsKeys.sourcesParallelRestored) != null) return;
+    final at = now ?? DateTime.now();
+    final rows =
+        await (_db.select(_db.sourceRecords)..where(
+              (t) =>
+                  t.kind.equals(DataKind.activities.rawValue) &
+                  t.status.equals(SourceEntryStatus.superseded.rawValue) &
+                  t.provider.equals(DataProvider.appleHealth.rawValue).not(),
+            ))
+            .get();
+    if (rows.isNotEmpty) {
+      await (_db.update(_db.sourceRecords)..where((t) => t.key.isIn([for (final row in rows) row.key]))).write(
+        SourceRecordsCompanion(status: Value(SourceEntryStatus.deleted.rawValue), updatedAt: Value(at)),
+      );
+      final providers = {for (final row in rows) row.provider};
+      if (providers.contains(DataProvider.garmin.rawValue)) await _settings.remove(SettingsKeys.garminActivityBackfill);
+      if (providers.contains(DataProvider.whoop.rawValue)) await _settings.remove(SettingsKeys.whoopWorkoutsRestored);
+    }
+    await _settings.setString(SettingsKeys.sourcesParallelRestored, CalendarDay.fromDate(at).iso);
   }
 
   // Tageswerte
@@ -275,8 +302,10 @@ final class SourceStore {
     };
   }
 
-  /// Doppelte Einheiten verschiedener Anbieter entfernen: Nur die bevorzugte Quelle bleibt als Aktivität, die anderen
-  /// werden im Herkunftsverzeichnis als ersetzt markiert. Gibt die Zahl entfernter Doppelter zurück.
+  /// Doppelte Einheiten verschiedener Anbieter auflösen: Kopien aus Apple Health / Health Connect werden entfernt und
+  /// im Herkunftsverzeichnis als ersetzt markiert; die eigene Aufzeichnung eines zweiten Geräts (WHOOP neben Garmin)
+  /// bleibt und wird als Zweitaufzeichnung markiert, sodass sie im Verlauf und Export steht, aber nicht doppelt zählt.
+  /// Gibt die Zahl entfernter Kopien zurück.
   Future<int> deduplicateActivities({required Set<DataProvider> connected, DateTime? now}) async {
     final at = now ?? DateTime.now();
     final rows = await _db.select(_db.activityRecords).get();
@@ -289,6 +318,13 @@ final class SourceStore {
       preferences: preferences(),
       connected: connected,
     );
+    // Markierungen nachführen: neue Zweitaufzeichnungen, geänderte Hauptaufzeichnung, wieder eigenständige.
+    final marks = <int, int?>{
+      for (final (:row, :activity) in decoded)
+        if (!plan.superseded.containsKey(row.garminID) && activity.parallelOf != plan.parallel[row.garminID])
+          row.garminID: plan.parallel[row.garminID],
+    };
+    await _activities.setParallel(marks);
     if (plan.superseded.isEmpty) return 0;
     await _db.transaction(() async {
       final byKey = await _sourcesByKey();

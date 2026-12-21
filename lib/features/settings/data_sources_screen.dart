@@ -89,7 +89,9 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
             FormSection(
               footer:
                   'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, Body Battery; WHOOP: '
-                  'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten.',
+                  'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
+                  'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
+                  'beide im Verlauf und im Export.',
               children: [
                 ListTile(
                   title: const Text('Primäres Gerät'),
@@ -111,9 +113,10 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
             FormSection(
               header: 'Bevorzugte Quelle je Datenart',
               footer:
-                  'Je Datenart zählt genau eine Quelle – keine doppelten Aktivitäten, Kalorien oder Belastungen und '
-                  'keine gemischten Werte. Fehlen bei der bevorzugten Quelle Werte für einen Tag, springt die nächste '
-                  'ein.',
+                  'Je Datenart zählt genau eine Quelle – keine doppelten Kalorien oder Belastungen und keine gemischten '
+                  'Werte. Bei Aktivitäten zählt die bevorzugte Quelle in Summen und Belastung, die Aufzeichnung des '
+                  'anderen Geräts bleibt als Zweitaufzeichnung sichtbar. Fehlen bei der bevorzugten Quelle Werte für '
+                  'einen Tag, springt die nächste ein.',
               children: [
                 for (final kind in choosable)
                   ListTile(

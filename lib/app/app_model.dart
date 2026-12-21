@@ -113,7 +113,10 @@ final class AppModel extends ChangeNotifier {
       ..sources = sources
       ..reportStore = sync.reportStore;
     whoop?.sources = sources;
-    if (!isDemo) await sources.migrateIfNeeded();
+    if (!isDemo) {
+      await sources.migrateIfNeeded();
+      await sources.restoreParallelActivitiesIfNeeded();
+    }
   }
 
   SeasonSchedule? get _season => settings.profile.mode == ProfileMode.season ? seasonSchedule : null;
