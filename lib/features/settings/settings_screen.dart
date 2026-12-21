@@ -323,9 +323,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   : 'Plan, Ernährung und Empfehlungen passen sich an dein Profil an.',
               children: [
                 if (season) ...[
+                  // Klarer als „Du nutzt den Saisonplan (…)“ (Rückmeldung vom 21.12.2026): Plan und Ziele nennen.
                   ListTile(
                     leading: Icon(AppSymbols.of('flag.checkered')),
-                    title: Text('Du nutzt den Saisonplan (${settings.season.mainRaceName}).'),
+                    title: const Text('Saisonplan'),
+                    subtitle: Text(
+                      'Training auf ${settings.season.mainRaceName} '
+                      '(${GermanFormat.date(settings.season.mainRaceDate)}) und Marathon '
+                      '(${GermanFormat.date(settings.season.marathonDate)})',
+                    ),
+                    trailing: const DisclosureChevron(),
+                    onTap: () => _push(_destination(SettingsPage.season)),
                   ),
                   ListTile(
                     title: const Text('Zu persönlichem Profil wechseln'),
@@ -356,7 +364,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   title: const Text('Wettkämpfe'),
                   trailing: Text(
-                    '${Races.upcoming(profile.races, today: CalendarDay.today()).length} geplant',
+                    // Hauptrennen und Marathon zählen mit (Rückmeldung vom 21.12.2026); ab heute, ein Rennen je Tag.
+                    '${EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length} geplant',
                     style: AppText.footnote(context),
                   ),
                   onTap: () => _push(const RacesScreen()),

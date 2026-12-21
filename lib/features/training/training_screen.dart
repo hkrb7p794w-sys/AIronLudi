@@ -260,8 +260,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     title: 'Ausdauerplan',
                     symbol: 'figure.run',
                     color: AppPalette.deepOrange,
-                    value: enduranceSummary ?? 'Erstellen',
-                    caption: 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                    // Ohne Plan kein „Erstellen“ als Kernwert (Rückmeldung vom 21.12.2026: las sich wie ein leerer Bereich).
+                    value: enduranceSummary ?? '',
+                    caption: switch ((endurancePlan, settings.profile.mode)) {
+                      (_?, _) => 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                      (null, ProfileMode.season) => 'Optional: eigener Plan, z. B. für weitere Wettkämpfe',
+                      (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
+                    },
                     onTap: () => _open((_) => const EnduranceScreen()),
                   ),
                 // AIronQuads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
