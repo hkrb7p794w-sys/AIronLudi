@@ -90,7 +90,10 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   }
 
   Future<void> _reload() async {
-    final results = await (ref.read(activityRepositoryProvider).all(), ref.read(gymRepositoryProvider).all()).wait;
+    final results = await (
+      ref.read(activityRepositoryProvider).all(includeParallel: true),
+      ref.read(gymRepositoryProvider).all(),
+    ).wait;
     if (!mounted) return;
     setState(() {
       _feedCache = null;
@@ -158,7 +161,11 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         results.addAll(
           TodayController.sessionWeek(
             settings: settings,
-            activities: _activities,
+            // Zweitaufzeichnungen (z. B. WHOOP neben Garmin) erfüllen keine zweite Einheit des Plans.
+            activities: [
+              for (final activity in _activities)
+                if (activity.counts) activity,
+            ],
             gymDays: gymDays,
             today: today,
             weekOf: today.adding(-7 * week),

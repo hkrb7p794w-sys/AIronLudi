@@ -80,6 +80,14 @@ final class GarminActivity {
   DataProvider? provider;
   String? externalID;
 
+  /// Zweitaufzeichnung: Dieselbe Einheit hat ein anderes Gerät aufgezeichnet (z. B. WHOOP neben Garmin), und die
+  /// Aufzeichnung mit dieser ID zählt (bevorzugte Quelle). Beide bleiben sichtbar und im Export; in Summen,
+  /// Belastung und Kalorien zählt nur die Hauptaufzeichnung. Setzt `SourceStore.deduplicateActivities`.
+  int? parallelOf;
+
+  /// Zählt in Summen und Auswertungen (keine Zweitaufzeichnung).
+  bool get counts => parallelOf == null;
+
   CalendarDay? get day => startLocal == null ? null : CalendarDay.tryParse(startLocal!);
 
   ActivitySport get sport => ActivitySport.fromTypeKey(typeKey);
@@ -128,7 +136,8 @@ final class GarminActivity {
     ..locationName = locationName
     ..activeKilocalories = activeKilocalories
     ..provider = provider
-    ..externalID = externalID;
+    ..externalID = externalID
+    ..parallelOf = parallelOf;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -176,6 +185,7 @@ final class GarminActivity {
     'activeKilocalories': ?activeKilocalories,
     'provider': ?provider?.rawValue,
     'externalID': ?externalID,
+    'parallelOf': ?parallelOf,
   };
 
   static GarminActivity? fromJson(Object? json) {
@@ -228,7 +238,8 @@ final class GarminActivity {
       ..locationName = json['locationName'] is String ? json['locationName'] as String : null
       ..activeKilocalories = jsonDouble(json['activeKilocalories'])
       ..provider = enumFromRaw(DataProvider.values, json['provider'])
-      ..externalID = json['externalID'] is String ? json['externalID'] as String : null;
+      ..externalID = json['externalID'] is String ? json['externalID'] as String : null
+      ..parallelOf = jsonInt(json['parallelOf']);
   }
 
   @override

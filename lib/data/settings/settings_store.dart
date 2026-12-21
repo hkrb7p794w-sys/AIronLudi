@@ -192,6 +192,10 @@ abstract final class SettingsKeys {
   static const garminConnectDisplayName = 'garminConnect.displayName';
   static const sourcesMigrated = 'sources.migrated';
   static const sourcesSyncStates = 'sources.syncStates';
+
+  /// Tag, an dem zu Unrecht entfernte Trainings eines zweiten Geräts (WHOOP neben Garmin, bis 20.12.2026 nur eins
+  /// behalten) zum Wiederherstellen freigegeben wurden.
+  static const sourcesParallelRestored = 'sources.parallelRestored';
   static const recipesChecked = 'recipes.checked';
 
   /// Als Mahlzeit eingetragene Rezepte des aktuellen Plans (Haken in der Tagesliste).

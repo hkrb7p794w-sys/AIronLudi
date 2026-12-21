@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../ai/insights.dart';
 import '../analysis/activity_details.dart';
 import '../analysis/activity_report.dart';
+import '../analysis/activity_source.dart';
 import '../calendar/calendar_day.dart';
 import '../evidence/user_sources.dart';
 import '../fit/fit_decoder.dart';
@@ -297,20 +298,33 @@ abstract final class CoachExport {
     ];
   }
 
+  /// Herkunft für den Export: Gerät bzw. Dienst; eine Zweitaufzeichnung (dieselbe Einheit von einem zweiten Gerät,
+  /// z. B. WHOOP neben Garmin) ist gekennzeichnet, damit eine KI sie nicht doppelt zählt.
+  static String source(GarminActivity activity) {
+    final label = ActivitySource.ofActivity(activity).label;
+    return activity.counts ? label : '$label (Zweitaufzeichnung)';
+  }
+
   static List<String> activities(List<GarminActivity> activities) {
     if (activities.isEmpty) return [];
+    final hasParallel = activities.any((activity) => !activity.counts);
     return [
       '## Ausdauer und andere Aktivitäten',
       '',
-      '| Start | Sport | Name | Dauer (min) | Distanz (km) | Ø HF | Max HF | Belastung | Aerober TE |',
-      '|---|---|---|---|---|---|---|---|---|',
+      '| Start | Sport | Name | Dauer (min) | Distanz (km) | Ø HF | Max HF | Belastung | Aerober TE | Quelle |',
+      '|---|---|---|---|---|---|---|---|---|---|',
       for (final activity in activities)
         '| ${[
           activity.startLocal ?? '–',
           activity.typeKey ?? '–',
           activity.name ?? '–',
           ...[activity.durationSeconds == null ? null : (activity.durationSeconds! / 60).roundToDouble(), activity.distanceMeters == null ? null : (activity.distanceMeters! / 10).roundToDouble() / 100, activity.averageHeartRate, activity.maxHeartRate, activity.trainingLoad, activity.aerobicTrainingEffect].map(_cell),
+          source(activity),
         ].map((cell) => cell.replaceAll('|', '/')).join(' | ')} |',
+      if (hasParallel) ...[
+        '',
+        'Zweitaufzeichnung: dieselbe Einheit, von einem zweiten Gerät aufgezeichnet – für Summen nur einmal zählen.',
+      ],
       '',
     ];
   }

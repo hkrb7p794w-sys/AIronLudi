@@ -1,4 +1,5 @@
 import '../garmin/garmin_activity.dart';
+import '../integration/data_provider.dart';
 import '../util/enum_codec.dart';
 
 /// Herkunft einer Aktivität im Verlauf. Das übrige `ActivityFeed`-Modul folgt mit der Analyse.
@@ -6,7 +7,10 @@ enum ActivitySource implements RawEnum {
   garmin('Garmin'),
   health('Apple Health'),
   manual('nachgetragen'),
-  app('Gym-App');
+  app('Gym-App'),
+  whoop('WHOOP'),
+  polar('Polar'),
+  fitbit('Fitbit');
 
   const ActivitySource(this.label);
 
@@ -20,6 +24,14 @@ enum ActivitySource implements RawEnum {
     if (id >= 0) return garmin;
     return id < -manualIdOffset ? manual : health;
   }
+
+  /// Herkunft mit dem gespeicherten Anbieter (WHOOP, Polar, Fitbit haben wie Health negative IDs).
+  static ActivitySource ofActivity(GarminActivity activity) => switch (activity.provider) {
+    DataProvider.whoop => whoop,
+    DataProvider.polar => polar,
+    DataProvider.fitbit => fitbit,
+    _ => of(activity.id),
+  };
 
   /// Wie `ManualActivity.idOffset` in Swift (2^62).
   static const manualIdOffset = 1 << 62;

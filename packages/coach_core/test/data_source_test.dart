@@ -223,7 +223,7 @@ void main() {
   });
 
   group('Aktivitäten zusammenführen', () {
-    test('dieselbe Einheit nur von der bevorzugten Quelle', () {
+    test('dieselbe Einheit zählt nur von der bevorzugten Quelle, die Aufzeichnung des zweiten Geräts bleibt', () {
       final garmin = activity(101, start: '2026-11-02 07:00:00', minutes: 50);
       final health = activity(-5, start: '2026-11-02 07:03:00', minutes: 48);
       final whoop = activity(
@@ -240,7 +240,9 @@ void main() {
         {DataProvider.garmin, DataProvider.appleHealth, DataProvider.whoop},
       );
       expect(result.kept.map((a) => a.id).toList()..sort(), [101, 102]);
-      expect(result.superseded, {-5: 101, -9: 101});
+      // Health gibt nur weiter (Kopie), WHOOP hat selbst aufgezeichnet (Zweitaufzeichnung).
+      expect(result.superseded, {-5: 101});
+      expect(result.parallel, {-9: 101});
       // Kalorien zählen nur einmal.
       expect(result.kept.fold(0.0, (sum, a) => sum + (a.calories ?? 0)), 1000);
     });
@@ -254,7 +256,41 @@ void main() {
         {DataProvider.garmin, DataProvider.polar},
       );
       expect(result.kept.map((a) => a.id), [-3]);
-      expect(result.superseded, {101: -3});
+      expect(result.superseded, isEmpty);
+      expect(result.parallel, {101: -3});
+    });
+
+    test('Garmin und WHOOP: beide bleiben, das primäre Gerät entscheidet nur, welche zählt', () {
+      final garmin = activity(101, start: '2026-11-02 07:00:00', minutes: 50);
+      final whoop = activity(-9, provider: DataProvider.whoop, start: '2026-11-02 07:01:00', minutes: 51);
+      final connected = {DataProvider.garmin, DataProvider.whoop};
+      final byGarmin = plan([whoop, garmin], SourcePreferences(primary: DataProvider.garmin), connected);
+      expect(byGarmin.kept.map((a) => a.id), [101]);
+      expect(byGarmin.parallel, {-9: 101});
+      expect(byGarmin.superseded, isEmpty);
+      final byWhoop = plan(
+        [whoop, garmin],
+        SourcePreferences(primary: DataProvider.whoop, overrides: {DataKind.activities: DataProvider.whoop}),
+        connected,
+      );
+      expect(byWhoop.kept.map((a) => a.id), [-9]);
+      expect(byWhoop.parallel, {101: -9});
+      expect(byWhoop.superseded, isEmpty);
+    });
+
+    test('Health-Kopie der Zweitaufzeichnung fällt weg', () {
+      // WHOOP schreibt sein Training nach Apple Health, Garmin zählt: Garmin bleibt Haupt-, WHOOP Zweitaufzeichnung.
+      final garmin = activity(101, start: '2026-11-02 07:00:00', minutes: 50);
+      final whoop = activity(-9, provider: DataProvider.whoop, start: '2026-11-02 07:20:00', minutes: 50);
+      final health = activity(-5, start: '2026-11-02 07:21:00', minutes: 49);
+      final result = plan(
+        [health, whoop, garmin],
+        SourcePreferences(),
+        {DataProvider.garmin, DataProvider.appleHealth, DataProvider.whoop},
+      );
+      expect(result.kept.map((a) => a.id), [101]);
+      expect(result.parallel, {-9: 101});
+      expect(result.superseded.keys, [-5]);
     });
 
     test('andere Sportart oder Zeit bleibt getrennt', () {
@@ -281,6 +317,10 @@ void main() {
       expect(ActivityMerge.hasDuplicate(health, [garmin], utcOffset: Duration.zero), isTrue);
       expect(ActivityMerge.hasDuplicate(health, [otherDay, sameProvider], utcOffset: Duration.zero), isFalse);
       expect(ActivityMerge.hasDuplicate(health, const [], utcOffset: Duration.zero), isFalse);
+      // Die Aufzeichnung eines zweiten Geräts ist kein Doppel.
+      final whoop = activity(-3, provider: DataProvider.whoop, start: '2026-11-02 07:01:00', minutes: 30);
+      expect(ActivityMerge.hasDuplicate(whoop, [garmin], utcOffset: Duration.zero), isFalse);
+      expect(ActivityMerge.hasDuplicate(garmin, [whoop], utcOffset: Duration.zero), isFalse);
     });
 
     test('Anbieter ableiten und lokale IDs', () {

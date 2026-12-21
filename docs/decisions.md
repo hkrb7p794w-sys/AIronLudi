@@ -4064,3 +4064,25 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   der Live-Einheit „Puls nicht erreichbar – sucht weiter …“), bis die Verbindung steht.
   `UniversalBleHeartRateTransport.connect` übernimmt ein schon verbundenes Gerät und bricht einen gescheiterten Aufbau
   ab. Ohne Ansicht (nur Koppeln) bleibt es beim einmaligen Versuch.
+
+## 2026-12-20 – Trainings aller Geräte behalten (Garmin und WHOOP)
+
+- **Anlass:** Wunsch vom 20.12.2026: Zeichnen Garmin und WHOOP dieselbe Einheit auf, blieb nur die Aufzeichnung der
+  bevorzugten Quelle (meist das primäre Gerät); die andere wurde gelöscht, als ersetzt markiert und nie wieder angelegt.
+  Sie fehlte damit im Verlauf und im Export, obwohl beide Geräte eigene Werte liefern (z. B. WHOOP-Strain neben der
+  Garmin-Belastung). Abweichung vom Swift-Verhalten (`ActivityMerge`).
+- **Lösung:** `ActivityMerge.plan` unterscheidet Kopien von Zweitaufzeichnungen. Apple Health / Health Connect gibt nur
+  weiter, was ein Gerät geschrieben hat: Solche Kopien werden wie bisher ersetzt. Zwei echte Geräte zeichnen dagegen
+  unabhängig auf: Beide bleiben gespeichert, die nicht bevorzugte trägt `GarminActivity.parallelOf` (ID der
+  Hauptaufzeichnung). Das primäre Gerät bzw. die bevorzugte Quelle für Aktivitäten entscheidet nur noch, welche
+  Aufzeichnung zählt, nicht mehr, welche bleibt.
+- **Zählen:** `ActivityRepository.all`/`range` liefern standardmäßig nur, was zählt (Belastung, Wochensummen, Kalorien,
+  Planerfüllung bleiben einfach); mit `includeParallel: true` lesen Verlauf, Export und die Abrufe beide. Fehlt die
+  Hauptaufzeichnung (gelöscht), zählt die Zweitaufzeichnung sofort wieder. Im Verlauf trägt sie das Abzeichen
+  „Zweitaufzeichnung“ und die Herkunft (neu: WHOOP, Polar, Fitbit statt „Apple Health“), die Wochensumme zählt sie nicht.
+- **Export:** Markdown und CSV mit Spalte „Quelle“ (z. B. „WHOOP (Zweitaufzeichnung)“), JSON mit `quelle` und
+  `zweitaufzeichnung`; die Wochensummen zählen jede Einheit einmal, ein Hinweis sagt der KI dasselbe.
+- **Altbestand:** `SourceStore.restoreParallelActivitiesIfNeeded` (einmalig beim Start, Schlüssel
+  `sources.parallelRestored`) setzt früher ersetzte Trainings von Garmin, WHOOP, Polar und Fitbit auf „gelöscht“ und
+  lässt Garmin bzw. WHOOP ihre Trainings einmal vollständig nachladen (13 Wochen bzw. Erstabruf), damit sie zurückkommen.
+  Ersetzte Health-Kopien bleiben ersetzt.

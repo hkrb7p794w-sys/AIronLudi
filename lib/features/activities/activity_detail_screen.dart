@@ -301,7 +301,11 @@ class _Header extends StatelessWidget {
                 spacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FeedBadges(sources: [ActivitySource.of(activity.id)], intensity: SessionKind.of(activity)),
+                  FeedBadges(
+                    sources: [ActivitySource.ofActivity(activity)],
+                    intensity: SessionKind.of(activity),
+                    parallel: !activity.counts,
+                  ),
                   if (effort != null)
                     Text(
                       'Anstrengung $effort/10',

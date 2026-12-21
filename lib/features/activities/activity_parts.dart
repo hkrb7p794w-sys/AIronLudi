@@ -12,10 +12,13 @@ String formatDay(CalendarDay day) => DateFormat('EEE, d. MMM', 'de_DE').format(d
 
 /// Kleine Etiketten: Quelle(n) und Intensität (Port von `FeedBadges`).
 class FeedBadges extends StatelessWidget {
-  const FeedBadges({super.key, required this.sources, required this.intensity});
+  const FeedBadges({super.key, required this.sources, required this.intensity, this.parallel = false});
 
   final List<ActivitySource> sources;
   final SessionKind? intensity;
+
+  /// Zweitaufzeichnung eines anderen Geräts: steht im Verlauf, zählt aber nicht doppelt.
+  final bool parallel;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +34,7 @@ class FeedBadges extends StatelessWidget {
             intensity == SessionKind.easy ? AppColors.of(context).good : AppColors.of(context).caution,
           ),
         for (final source in sources) _Badge(source.label, secondary),
+        if (parallel) _Badge('Zweitaufzeichnung', secondary),
       ],
     );
   }
@@ -186,7 +190,7 @@ class FeedRow extends StatelessWidget {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      FeedBadges(sources: entry.sources, intensity: entry.intensity),
+                      FeedBadges(sources: entry.sources, intensity: entry.intensity, parallel: entry.isParallel),
                       if (planned != null) SessionStatusBadge(status: planned.status),
                     ],
                   ),

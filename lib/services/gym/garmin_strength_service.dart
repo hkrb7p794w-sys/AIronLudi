@@ -51,7 +51,7 @@ final class GarminStrengthService {
     // Aktivitäten: gespeicherte und die neuesten direkt von Connect (die Uhr-Aufzeichnung kommt oft erst später).
     final sinceDay = CalendarDay.fromDate(since);
     final activities = [
-      for (final activity in await _activities.all())
+      for (final activity in await _activities.all(includeParallel: true))
         if (activity.day case final day? when day >= sinceDay) activity,
     ];
     try {
