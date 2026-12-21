@@ -32,6 +32,7 @@ enum SettingsPage {
   healthDiagnostics,
   errorLog,
   goals,
+  races,
   users,
   friends,
   aiHub,
@@ -65,6 +66,7 @@ enum SettingsPage {
     healthDiagnostics => ['Technik', healthStoreName],
     errorLog => const ['Technik', 'Fehlerprotokoll'],
     goals => const ['Ziele & Prioritäten'],
+    races => const ['Wettkämpfe'],
     users => const ['Benutzer'],
     friends => const ['Freunde'],
     aiHub => const ['KI'],
@@ -114,6 +116,7 @@ List<SettingsEntry> settingsEntries() => [
 ];
 
 final _rows = <SettingsEntry>[
+  const SettingsEntry('Wettkämpfe', SettingsPage.races, 'Wettbewerbe Rennen Läufe Triathlon Termine Saison'),
   // Allgemein
   const SettingsEntry(
     'Wie System',

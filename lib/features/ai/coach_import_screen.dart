@@ -28,7 +28,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   final _scroll = ScrollController();
 
   /// Was beim letzten Übernehmen dabei war (für die Wege dorthin).
-  ({bool routines, bool schedule, bool notes, bool insights, bool season})? _appliedParts;
+  ({bool routines, bool schedule, bool notes, bool insights, bool season, bool bikeWorkouts, bool races})?
+  _appliedParts;
 
   /// Ergebnis der Übertragung an Uhr und Zwift nach übernommenen Saisonplan-Änderungen.
   String? _transferMessage;
@@ -178,7 +179,13 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
           preview.insights.any((insight) => _selection.insights.contains(insight.id)) ||
           preview.dismiss.any(_selection.dismiss.contains),
       season: preview.seasonChanges.any((proposal) => _selection.seasonChanges.contains(proposal.id)),
+      bikeWorkouts: preview.bikeWorkouts.any((workout) => _selection.bikeWorkouts.contains(workout.id)),
+      races: preview.races.any((race) => _selection.races.contains(race.id)),
     );
+    if (_appliedParts?.races ?? false) {
+      settings.profile = settings.profile.copy()
+        ..races = CoachImport.races(preview, selection: _selection, existing: settings.profile.races);
+    }
     if (preview.routines.isNotEmpty) {
       final gym = settings.gym;
       gym.routines = CoachImport.routines(preview, selection: _selection, existing: gym.routines);
@@ -218,6 +225,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
       );
       unawaited(_transfer());
     }
+    if (_appliedParts?.bikeWorkouts ?? false) unawaited(_saveBikeWorkouts(preview));
     setState(() {
       _applied = true;
       _transferMessage = null;
@@ -225,6 +233,16 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     // Nach oben zu „Übernommen“ mit den Wegen zum Plan.
     if (_scroll.hasClients) {
       unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+    }
+  }
+
+  /// Rad-Workouts unter „Eigene Workouts“ in AIronQuads speichern (gleicher Titel ersetzt das frühere).
+  Future<void> _saveBikeWorkouts(ImportPreview preview) async {
+    final controller = ref.read(customWorkoutsProvider.notifier);
+    final existing = ref.read(customWorkoutsProvider);
+    final updated = CoachImport.applyBikeWorkouts(preview, selection: _selection, existing: existing);
+    for (final workout in updated) {
+      if (!existing.contains(workout)) await controller.save(workout);
     }
   }
 
@@ -362,6 +380,22 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               title: const Text('Saisonplan ansehen'),
               subtitle: Text(_transferMessage ?? 'Training › Woche'),
             ),
+          if (parts?.races ?? false)
+            ListTile(
+              leading: const Icon(Icons.emoji_events_outlined),
+              title: const Text('Wettkämpfe ansehen'),
+              subtitle: const Text('Ich › Wettkämpfe'),
+              trailing: const DisclosureChevron(),
+              onTap: () => open(const RacesScreen()),
+            ),
+          if (parts?.bikeWorkouts ?? false)
+            ListTile(
+              leading: const Icon(Icons.directions_bike),
+              title: const Text('Rad-Workouts ansehen'),
+              subtitle: const Text('Training › AIronQuads › Eigene Workouts'),
+              trailing: const DisclosureChevron(),
+              onTap: () => open(const CustomWorkoutsScreen()),
+            ),
         ],
       ),
     ];
@@ -498,6 +532,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
           ],
         ),
       if (preview.seasonChanges.isNotEmpty) _seasonSection(preview),
+      if (preview.races.isNotEmpty) _raceSection(preview),
+      if (preview.bikeWorkouts.isNotEmpty) _bikeWorkoutSection(preview),
       if (preview.insights.isNotEmpty) _insightSection(preview, settings.insights),
       if (preview.dismiss.isNotEmpty) _dismissSection(preview, settings.insights),
       if (preview.corrections.isNotEmpty || preview.ruleNotes.isNotEmpty)
@@ -548,6 +584,71 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                 Text(proposal.reset ? 'Zurück ${proposal.after}' : 'Neu: ${proposal.after}'),
                 if (proposal.change.reason.isNotEmpty) Text('Begründung: ${proposal.change.reason}', style: caption),
                 for (final note in proposal.notes) Text(note, style: caption),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Neue oder geänderte Wettkämpfe für die Wettkampfliste.
+  Widget _raceSection(ImportPreview preview) {
+    final caption = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final known = {for (final race in ref.watch(coachSettingsProvider).profile.races) race.id};
+    return FormSection(
+      header: 'Wettkämpfe',
+      footer: 'Angehakte Wettkämpfe stehen danach unter Ich › Wettkämpfe; Plan und KI berücksichtigen sie.',
+      children: [
+        for (final race in preview.races)
+          CheckboxListTile(
+            value: _selection.races.contains(race.id),
+            onChanged: (on) =>
+                setState(() => on ?? false ? _selection.races.add(race.id) : _selection.races.remove(race.id)),
+            title: Text(race.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(race.summary.substring(race.name.length).trim()),
+                Text(known.contains(race.id) ? 'Aktualisiert den vorhandenen' : 'Neu', style: caption),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Rad-Workouts für AIronQuads: je Workout speichern oder nicht.
+  Widget _bikeWorkoutSection(ImportPreview preview) {
+    final caption = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final titles = {for (final workout in ref.watch(customWorkoutsProvider)) workout.title.toLowerCase()};
+    return FormSection(
+      header: 'Rad-Workouts für AIronQuads',
+      footer:
+          'Angehakte Workouts stehen danach unter Training › AIronQuads › „Eigene Workouts“ – im ERG oder auf einer '
+          'Strecke fahrbar, die Watt passen sich deiner FTP an. Ein Workout mit gleichem Namen wird ersetzt.',
+      children: [
+        for (final imported in preview.bikeWorkouts)
+          CheckboxListTile(
+            value: _selection.bikeWorkouts.contains(imported.id),
+            onChanged: (on) => setState(
+              () =>
+                  on ?? false ? _selection.bikeWorkouts.add(imported.id) : _selection.bikeWorkouts.remove(imported.id),
+            ),
+            title: Text(imported.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(BikeWorkoutImport.summary(imported.workout)),
+                if (imported.reason.isNotEmpty) Text('Begründung: ${imported.reason}', style: caption),
+                Text(
+                  [
+                    titles.contains(imported.title.toLowerCase()) ? 'Ersetzt das bisherige' : 'Neu',
+                    if (imported.fromSeasonPlan) 'aus dem Saisonplan',
+                  ].join(' · '),
+                  style: caption,
+                ),
               ],
             ),
           ),

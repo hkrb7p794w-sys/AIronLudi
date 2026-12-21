@@ -19,7 +19,10 @@ import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
+import '../indoor/custom_workout_screens.dart';
+import '../indoor/indoor_providers.dart';
 import '../plan/my_week_screen.dart';
+import '../settings/races_screen.dart';
 import 'external_chat_section.dart';
 
 part 'coach_import_screen.dart';

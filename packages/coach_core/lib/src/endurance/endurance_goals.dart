@@ -62,6 +62,19 @@ abstract final class EnduranceGoals {
       );
       if (!result.any((other) => other.day == goal.day)) result.add(goal);
     }
+    // Weitere Wettkämpfe aus der Liste (Ich › Wettkämpfe), Hauptwettkampf und Saisonrennen gehen vor.
+    for (final race in profile.races) {
+      if (result.any((other) => other.day == race.day)) continue;
+      result.add(
+        KnownGoal(
+          name: race.name,
+          day: race.day,
+          event: race.event,
+          targetMinutes: race.targetMinutes,
+          source: 'Wettkämpfe (${race.priority.short})',
+        ),
+      );
+    }
     return [
       for (final goal in result..sort((a, b) => a.day.compareTo(b.day)))
         if (goal.day > today) goal,

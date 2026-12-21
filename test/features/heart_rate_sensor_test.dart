@@ -18,6 +18,21 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 
+/// Die senkrechte Liste unter „Ich“ (nicht das Suchfeld, das ebenfalls scrollt).
+final _verticalList = find
+    .byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down)
+    .first;
+
+/// Unter „Ich“ abwärts blättern, bis [finder] gebaut ist (die Bereiche entstehen erst nach dem Ausrollen).
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  for (var step = 0; step < 20 && finder.evaluate().isEmpty; step++) {
+    await tester.drag(_verticalList, const Offset(0, -300));
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
+
 /// Live-Puls per Bluetooth (Verbesserung 15): Seite „Pulssender“ und Puls in der Live-Einheit.
 void main() {
   late FakeHeartRateTransport transport;
@@ -183,7 +198,7 @@ void main() {
     await open(tester);
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Training und Fitness'), 200, scrollable: find.byType(Scrollable).first);
+    await _scrollTo(tester, find.text('Training und Fitness'));
     await tester.tap(find.text('Training und Fitness'));
     await tester.pumpAndSettle();
     final row = find.text('Pulssender');
@@ -219,7 +234,7 @@ void main() {
     expect(container.read(appStorageProvider), isNotNull);
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ich')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Training und Fitness'), 200, scrollable: find.byType(Scrollable).first);
+    await _scrollTo(tester, find.text('Training und Fitness'));
     await tester.tap(find.text('Training und Fitness'));
     await tester.pumpAndSettle();
     final row = find.text('Pulssender');
