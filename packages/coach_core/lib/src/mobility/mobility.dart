@@ -2,6 +2,8 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
+import '../endurance/endurance_goals.dart';
+import '../endurance/endurance_plan.dart';
 import '../garmin/garmin_activity.dart';
 import '../gym/exercise_catalog.dart';
 import '../gym/exercise_library.dart';
@@ -477,8 +479,44 @@ final class MobilityScore {
   final List<String> reasons;
 }
 
+/// Nächster Wettkampf für die Mobility-Schwerpunkte: Name, Wochen bis zum Start und Disziplinen.
+final class MobilityRace {
+  const MobilityRace({required this.name, required this.weeks, required this.sports});
+
+  /// Bis zu diesem Abstand prägt ein Wettkampf die Auswahl.
+  static const maxWeeks = 26;
+
+  final String name;
+  final int weeks;
+  final List<ActivitySport> sports;
+
+  String get reason => weeks <= 1 ? 'Wettkampf „$name“ diese Woche' : 'Wettkampf „$name“ in $weeks Wochen';
+
+  /// Nächster bekannter Wettkampf mit Art (Saisonplan, Profil, Wettkampfliste), höchstens [maxWeeks] entfernt.
+  static MobilityRace? next(List<KnownGoal> goals, {required CalendarDay today}) {
+    for (final goal in goals) {
+      final event = goal.event;
+      final days = today.daysUntil(goal.day);
+      if (event == null || days < 0 || days > maxWeeks * 7) continue;
+      return MobilityRace(
+        name: goal.name,
+        weeks: (days / 7).ceil(),
+        sports: [
+          for (final sport in event.sports)
+            switch (sport) {
+              EnduranceSport.run => ActivitySport.run,
+              EnduranceSport.bike => ActivitySport.bike,
+              EnduranceSport.swim => ActivitySport.swim,
+            },
+        ],
+      );
+    }
+    return null;
+  }
+}
+
 /// Regeln entscheiden: Schwerpunkte aus Krafttraining (Sätze je Muskel), Ausdauer (Minuten je Sportart) und den
-/// eigenen Testergebnissen. Kein KI-Aufruf.
+/// eigenen Testergebnissen, dazu die heute geplanten Einheiten und der nächste Wettkampf. Kein KI-Aufruf.
 abstract final class MobilityPlanner {
   static const transitionSeconds = 10;
   static const balancedReason = 'Keine Belastung oder Testergebnisse – ausgewogene Einheit für den ganzen Körper.';
@@ -495,6 +533,8 @@ abstract final class MobilityPlanner {
     required Map<ActivitySport, double> enduranceMinutes,
     required List<MobilityTestResult> results,
     List<ComplaintArea> complaints = const [],
+    Map<ActivitySport, double> plannedMinutes = const {},
+    MobilityRace? race,
   }) {
     final points = <MobilityArea, double>{};
     final reasons = <MobilityArea, List<String>>{};
@@ -522,6 +562,30 @@ abstract final class MobilityPlanner {
       if (minutes == null || minutes < 15) continue;
       for (final area in MobilityArea.forSport(sport)) {
         add(area, (minutes / fullMinutes).clamp(0, 1) * 2, '${sportLabel(sport)} ${minutes.round()} min seit gestern');
+      }
+    }
+
+    // Heute geplante Einheiten (Wunsch vom 21.12.2026: Übungen passend zur Einheit, nicht zufällig): vorbereiten bzw.
+    // nacharbeiten, was die Einheit fordert. Etwas weniger Gewicht als schon Absolviertes.
+    for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim]) {
+      final minutes = plannedMinutes[sport];
+      if (minutes == null || minutes <= 0) continue;
+      for (final area in MobilityArea.forSport(sport)) {
+        add(
+          area,
+          (minutes / fullMinutes).clamp(0.5, 1) * 1.5,
+          'Heute geplant: ${sportLabel(sport)} ${minutes.round()} min',
+        );
+      }
+    }
+
+    // Nächster Wettkampf als Grundlinie: ohne andere Gründe stehen die Regionen seiner Disziplinen vorn statt der
+    // festen Reihenfolge (beim Triathlon zählen Regionen mehrerer Disziplinen mehrfach, z. B. Brustwirbelsäule).
+    if (race != null) {
+      for (final sport in race.sports) {
+        for (final area in MobilityArea.forSport(sport)) {
+          add(area, 0.75, race.reason);
+        }
       }
     }
 
@@ -574,12 +638,16 @@ abstract final class MobilityPlanner {
     required Map<ActivitySport, double> enduranceMinutes,
     required List<MobilityTestResult> results,
     List<ComplaintArea> complaints = const [],
+    Map<ActivitySport, double> plannedMinutes = const {},
+    MobilityRace? race,
   }) {
     final ranked = scores(
       recentSets: recentSets,
       enduranceMinutes: enduranceMinutes,
       results: results,
       complaints: complaints,
+      plannedMinutes: plannedMinutes,
+      race: race,
     );
     final focus = ranked.take(focusCount(minutes)).toList();
     final budget = minutes * 60;

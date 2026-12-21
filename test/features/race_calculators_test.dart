@@ -95,5 +95,8 @@ void main() {
     expect(tile('Laufen & Rad'), endurance);
     expect(tile('Rund ums Training'), endurance);
     expect(find.text('Laufen & Rad auf OpenStreetMap'), findsNothing);
+    // Ohne Ausdauerplan kein „Erstellen“ als Kernwert, sondern eine Erklärung (Rückmeldung vom 21.12.2026).
+    expect(find.text('Erstellen'), findsNothing);
+    expect(find.textContaining(RegExp('eigener Plan|auf ein Rennen hin erstellen')), findsOneWidget);
   });
 }

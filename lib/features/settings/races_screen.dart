@@ -6,6 +6,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
+import 'settings_sections.dart';
 
 /// Ich › Wettkämpfe: weitere Wettkämpfe neben dem Hauptwettkampf (Wunsch vom 21.12.2026). Sie zählen im
 /// Ausdauerplan, im KI-Chat, in den Auswertungen der KI und im Export für Claude.
@@ -37,6 +38,31 @@ class RacesScreen extends ConsumerWidget {
       ),
       body: ListView(
         children: [
+          // Hauptrennen zuerst (Rückmeldung vom 21.12.2026: Almere und Marathon fehlten in der Liste).
+          if (EnduranceGoals.fixed(settings.profile, settings.season) case final fixed when fixed.isNotEmpty)
+            FormSection(
+              header: 'Hauptrennen',
+              footer: settings.profile.mode == ProfileMode.season
+                  ? 'Aus dem Saisonplan – ändern unter Ich › Training und Fitness › Saison & Rennen (antippen). Hier '
+                        'nicht noch einmal eintragen.'
+                  : 'Dein Hauptwettkampf bleibt, wie er ist – ändern unter Ich › Profil. Hier nicht noch einmal eintragen.',
+              children: [
+                for (final goal in fixed)
+                  ListTile(
+                    leading: Icon(AppSymbols.of('flag.checkered')),
+                    title: Text(goal.name),
+                    subtitle: Text([GermanFormat.date(goal.day), ?goal.event?.label, goal.source].join(' · ')),
+                    trailing: goal.day < today
+                        ? null
+                        : Text('${today.daysUntil(goal.day)} Tage', style: AppText.footnote(context)),
+                    onTap: settings.profile.mode == ProfileMode.season
+                        ? () =>
+                              Navigator.of(context)
+                                  .push(MaterialPageRoute<void>(builder: (_) => const SeasonSettingsScreen()))
+                        : null,
+                  ),
+              ],
+            ),
           if (races.isEmpty)
             FormSection(
               footer:
@@ -65,22 +91,6 @@ class RacesScreen extends ConsumerWidget {
                 children: [for (final race in past) _RaceTile(race: race, onTap: () => edit(race))],
               ),
           ],
-          if (EnduranceGoals.fixed(settings.profile, settings.season) case final fixed when fixed.isNotEmpty)
-            FormSection(
-              header: 'Schon hinterlegt',
-              footer: settings.profile.mode == ProfileMode.season
-                  ? 'Hauptrennen und Marathon des Saisonplans bleiben, wie sie sind – ändern unter Ich › Training und '
-                        'Fitness › Saison & Rennen. Hier nicht noch einmal eintragen.'
-                  : 'Dein Hauptwettkampf bleibt, wie er ist – ändern unter Ich › Profil. Hier nicht noch einmal eintragen.',
-              children: [
-                for (final goal in fixed)
-                  ListTile(
-                    leading: Icon(AppSymbols.of('flag.checkered')),
-                    title: Text(goal.name),
-                    subtitle: Text([GermanFormat.date(goal.day), ?goal.event?.label, goal.source].join(' · ')),
-                  ),
-              ],
-            ),
         ],
       ),
     );

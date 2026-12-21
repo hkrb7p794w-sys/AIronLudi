@@ -4255,3 +4255,30 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   AIronQuads oder Zwift bzw. Rad-Schnitt; 30-min-Lauftest bzw. Koppellauf) und gleich darunter dem Eintragen. Die
   Eingaben sind dieselben wie auf den Disziplinseiten (`BenchmarkTests`, dorthin herausgezogen), die Werte zählen also
   überall gleich. Ein Test gilt wie bisher 56 Tage.
+
+## 2026-12-21 – Ich › Profil: Saisonplan klarer, Hauptrennen in der Wettkampfliste
+
+- **Anlass:** Rückmeldung vom 21.12.2026: „Du nutzt den Saisonplan (Challenge Almere)“ ergab wenig Sinn, und unter
+  „Wettkämpfe · 2 geplant“ fehlten Almere und der Marathon.
+- **Umsetzung:** Die Zeile heißt jetzt „Saisonplan“ mit „Training auf <Hauptrennen> (Datum) und Marathon (Datum)“ und
+  öffnet Saison & Rennen. Die Wettkampfliste beginnt mit „Hauptrennen“ (aus dem Saisonplan bzw. dem Profil, mit Tagen
+  bis zum Start, antippen öffnet Saison & Rennen). Der Zähler unter Ich zählt alle kommenden Rennen, ein Rennen je Tag
+  (`EnduranceGoals.known`). Gespeichert wird weiter getrennt: Saisonrennen in `SeasonConfig`, weitere in
+  `UserProfile.races`.
+- **Kachel Ausdauerplan (Reiter Training):** Ohne Plan stand „Erstellen“ als Kernwert und las sich wie ein leerer
+  Bereich. Jetzt steht dort „Ausdauerplan“ mit Erklärung (im Saisonplan: „Optional: eigener Plan, z. B. für weitere
+  Wettkämpfe“; sonst „Noch keiner – auf ein Rennen hin erstellen“).
+
+## 2026-12-21 – Mobility passend zur Einheit und zum Wettkampf
+
+- **Anlass:** Wunsch vom 21.12.2026: Mobility-Übungen sollen zu den Einheiten passen und auf die Wettkämpfe hin
+  sinnvoll sein, nicht zufällig. Bisher zählten nur Absolviertes (Gym 48 h, Ausdauer seit gestern), Tests und
+  Beschwerden; ohne diese galt die feste Reihenfolge der Regionen (Sprunggelenke, Hüfte …).
+- **Umsetzung (`MobilityPlanner`, Regeln, keine KI):**
+  - Heute noch offene Einheiten (Saisonplan bzw. eigener Wochenplan) setzen die Regionen ihrer Sportart nach vorn
+    (Laufen: Sprunggelenke, Hüftbeuger, Beinrückseite, Hüfte; Rad: Hüftbeuger, Brustwirbelsäule, Beinrückseite;
+    Schwimmen: Schultern, Brustwirbelsäule), Gewicht 0,75–1,5, etwas weniger als schon Absolviertes (bis 2).
+  - Der nächste Wettkampf mit Art in höchstens 26 Wochen (`MobilityRace.next` aus `EnduranceGoals.known`) gibt eine
+    Grundlinie von 0,75 je Region seiner Disziplinen; beim Triathlon zählen Regionen mehrerer Disziplinen mehrfach.
+  - Der Grund steht wie bisher unter der Einheit („Heute geplant: Schwimmen 45 min“, „Wettkampf „Marathon“ in
+    9 Wochen“). Der Saisonplan nennt keine Dauer je Einheit; sie zählt wie 45 Minuten.

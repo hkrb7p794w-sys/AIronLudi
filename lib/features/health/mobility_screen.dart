@@ -10,6 +10,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/drill_figure.dart';
 import '../../ui/tokens.dart';
+import '../today/today_controller.dart';
 
 /// Mobility-Einstellungen ändern und neu zuweisen (die Setter speichern).
 void changeMobility(CoachSettings settings, void Function(MobilitySettings mobility) change) {
@@ -74,6 +75,48 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
     });
   }
 
+  /// Heute noch offene Ausdauereinheiten (Minuten je Sportart): Saisonplan bzw. eigener Wochenplan.
+  Map<ActivitySport, double> _plannedToday(CoachSettings settings, CalendarDay today) {
+    final result = <ActivitySport, double>{};
+    if (settings.profile.mode == ProfileMode.season) {
+      final schedule = ref.watch(seasonScheduleProvider);
+      if (schedule == null) return result;
+      final plan = TodayController.todayPlanFor(
+        schedule: schedule,
+        activities: _activities,
+        gymDays: const [],
+        settings: settings,
+        today: today,
+        recommendation: const Recommendation(level: RecoveryLevel.normal, reasons: []),
+        hasMetrics: false,
+      );
+      for (final item in plan.items) {
+        if (item.done) continue;
+        final sport = switch (item.sport) {
+          TodayPlanSport.run => ActivitySport.run,
+          TodayPlanSport.bike => ActivitySport.bike,
+          TodayPlanSport.swim => ActivitySport.swim,
+          _ => null,
+        };
+        // Der Saisonplan nennt keine Dauer je Einheit: wie eine mittlere Einheit zählen.
+        if (sport != null) result[sport] = (result[sport] ?? 0) + 45;
+      }
+      return result;
+    }
+    final week = TodayController.sessionWeek(
+      settings: settings,
+      activities: _activities,
+      gymDays: const [],
+      today: today,
+    );
+    for (final item in week.resultsOn(today)) {
+      if (item.status == SessionStatus.done) continue;
+      final sport = item.planned.slot.sport.garminSport;
+      result[sport] = (result[sport] ?? 0) + item.planned.targetMinutes;
+    }
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
@@ -86,6 +129,11 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
       enduranceMinutes: MobilityPlanner.enduranceMinutes(_activities, today: today),
       results: mobility.results,
       complaints: mobility.complaints,
+      plannedMinutes: _plannedToday(settings, today),
+      race: MobilityRace.next(
+        EnduranceGoals.known(settings.profile, settings.season, today: today.adding(-1)),
+        today: today,
+      ),
     );
     final doneToday = mobility.log.any((entry) => entry.day == today);
     final latest = MobilityTestResult.latest(mobility.results);

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/settings/races_screen.dart';
+import 'package:aironludi/features/settings/settings_sections.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -95,7 +96,7 @@ void main() {
     settings.profile = settings.profile.copy()
       ..event = EventGoal(name: 'Challenge Almere', date: date, kind: EventKind.triathlon);
     await tester.pumpAndSettle();
-    expect(find.text('SCHON HINTERLEGT'), findsOneWidget);
+    expect(find.text('HAUPTRENNEN'), findsOneWidget);
     expect(find.text('Challenge Almere'), findsOneWidget);
     await tester.tap(find.byTooltip('Wettkampf hinzufügen'));
     await tester.pumpAndSettle();
@@ -107,5 +108,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(EnduranceEvent.triFull.label), findsOneWidget);
     expect(find.textContaining('ist schon hinterlegt'), findsNothing);
+  });
+
+  testWidgets('Saisonplan: Hauptrennen und Marathon oben in der Liste und im Zähler unter Ich', (tester) async {
+    final container = await _open(tester, const RacesScreen());
+    final settings = container.read(coachSettingsProvider);
+    final today = CalendarDay.today();
+    settings.season = settings.season.copy()
+      ..mainRaceDate = today.adding(200)
+      ..marathonDate = today.adding(100);
+    settings.profile = UserProfile(
+      mode: ProfileMode.season,
+      onboardingDone: true,
+      races: [RaceEntry(id: 'r1', name: 'Stadtlauf', day: today.adding(30), event: EnduranceEvent.run10k)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('HAUPTRENNEN'), findsOneWidget);
+    expect(find.text(settings.season.mainRaceName), findsOneWidget);
+    expect(find.text('Marathon'), findsOneWidget);
+    expect(find.text('100 Tage'), findsOneWidget);
+    expect(
+      EnduranceGoals.known(settings.profile, settings.season, today: today.adding(-1)).length,
+      3,
+      reason: 'Zähler „3 geplant“ unter Ich › Profil',
+    );
+    await tester.tap(find.text('Marathon'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SeasonSettingsScreen), findsOneWidget);
   });
 }
