@@ -4100,3 +4100,49 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   `sources.parallelRestored`) setzt früher ersetzte Trainings von Garmin, WHOOP, Polar und Fitbit auf „gelöscht“ und
   lässt Garmin bzw. WHOOP ihre Trainings einmal vollständig nachladen (13 Wochen bzw. Erstabruf), damit sie zurückkommen.
   Ersetzte Health-Kopien bleiben ersetzt.
+
+## 2026-12-21 – Diagramme: glatte Achsen und geglättete Linien
+
+- **Problem:** Achsen mit krummen Randwerten (33,3 / 7,2), überlappenden Beschriftungen und stark verrauschten Linien
+  (Rückmeldung mit Screenshot einer Aktivität).
+- **Lösung:** `ChartScale.nice` legt Grenzen und Rasterweite auf 1/2/2,5/5 × 10ⁿ, Pace in 5 s … 10 min; die x-Achse
+  zeigt nur Werte auf dem Raster. `SeriesSmoothing.forChart` glättet mit einem gleitenden Mittelwert (Fenster nach
+  Auflösung) und dünnt auf höchstens 240 Punkte aus. Kopfzeile mit Ø und Maximum statt Werten an jeder Linie.
+  Höhenprofile nutzen dieselbe Skala. Weitere Diagramme folgen schrittweise mit `SeriesChart`.
+
+## 2026-12-21 – AIronQuads: Feste Watt und Radtyp
+
+- **Feste Watt** (wie der ERG-Modus bei Zwift): eine Zielleistung, die der Trainer hält, egal wie schnell man tritt.
+  Hoch- und Runterschalten ändert sie um 5, 10 oder 25 W (gewählt beim Start, Standard 10 W). Grenzen 50–1500 W.
+  Vorschläge nach FTP (Locker 55 %, Grundlage 65 %, Tempo 82 %, Sweet Spot 90 %, Schwelle 100 %). Läuft offen
+  (intern ein Abschnitt von 24 h ohne Restzeit) oder nach Zeit, km oder Strecke.
+- **Radtyp:** Die Simulation rechnete fest mit einem Rennrad. `BikeType` setzt CdA, Rollwiderstand und Radgewicht
+  (Werte aus üblichen Messungen: z. B. Rennrad 0,32 m² / 0,0040, Gravel auf Schotter 0,36 / 0,0055, im Gelände
+  0,0090, MTB 0,45 / 0,0080). Damit kommt die Geschwindigkeit bei gleichen Watt der Fahrt draußen näher. Gespeichert
+  in `trainer.bike`, Standard Rennrad (bisheriges Verhalten).
+
+## 2026-12-21 – Ernährung: Anteil der Portion und Reste-Foto
+
+- Beim Foto-Eintrag und bei gespeicherten Mahlzeiten fragt der Editor „Wie viel isst du davon?“ (Anteil der ganzen
+  Portion). Nach dem Essen lässt ein Foto der Reste die KI (Worker-Task `meal_leftovers`) je Lebensmittel schätzen,
+  was übrig blieb; die App zieht das ab. Der Worker begrenzt die Reste auf 0 bis zur servierten Menge und verwirft
+  unbekannte Nummern, damit eine falsche Antwort nie mehr abzieht als gegessen wurde.
+
+## 2026-12-21 – VO2max von Garmin und WHOOP
+
+- **Garmin:** `maxMetrics` liefert Werte für Laufen (`generic`) und Rad (`cycling`). Bisher überschrieb der Radwert den
+  Laufwert. Jetzt getrennt (`vo2MaxCycling`), die Trends nutzen Tageswerte vor dem Profil.
+- **WHOOP:** Die WHOOP-API (v2) bietet keinen VO2max-Wert (nur Körpermaße mit maximaler Herzfrequenz). Schreibt WHOOP
+  VO2max in Apple Health bzw. Health Connect, liest die App ihn von dort (bestehender Health-Import). Ein eigener
+  Abruf ist erst möglich, wenn WHOOP den Wert in der API anbietet.
+
+## 2026-12-21 – Siri: Plan vorlesen und Mahlzeit eintragen
+
+- **Umsetzung:** App-Kurzbefehle (AppIntents, keine Siri-Berechtigung nötig, funktioniert auch mit SideStore):
+  „Was steht heute an in AIronLudi“ liest Einheiten, Tagesampel und Kalorien vor; „Mahlzeit in AIronLudi eintragen“
+  fragt „Was hast du gegessen?“ und trägt die Antwort per KI ein (Uhrzeit jetzt, Mahlzeit nach KI bzw. Uhrzeit).
+  Läuft wie „Daten aktualisieren“ in einer eigenen Engine ohne Oberfläche (`SiriRequest`, Kanal `aironludi/siri`).
+- **Grenze:** App-Kurzbefehle erlauben keinen freien Text in der Phrase selbst; „Ich habe X gegessen“ in einem Satz
+  geht deshalb nicht, Siri fragt nach. Scheitert die Auswertung (offline, KI überlastet) oder dauert sie über 25 s,
+  bleibt der Text als automatischer Eintrag in der Warteschlange und wird später nachgetragen.
+- **Android:** Kein Siri. Google Assistant (App Actions) ist vorerst nicht umgesetzt.
