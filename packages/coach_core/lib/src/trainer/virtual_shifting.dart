@@ -7,9 +7,34 @@ import 'dart:math' as math;
 import 'indoor_route.dart';
 import 'ride_wind.dart';
 
+/// Radtyp für die Fahrphysik (Wunsch vom 21.12.2026: „Auswahl für Gravelräder etc. für eine Annäherung an die
+/// Fahrt draußen“). Luftwiderstandsfläche, Rollwiderstand und Gewicht typischer Räder (auf Asphalt, außer „auf Schotter“); Quellen der
+/// Größenordnungen: Debraux et al. 2011 (CdA je Haltung), Messungen von Reifen-Rollwiderständen (bicyclerollingresistance)
+/// – Richtwerte, keine Messung des eigenen Rads.
+enum BikeType {
+  road('Rennrad', 'Oberlenker, 28-mm-Reifen', cda: 0.32, crr: 0.0040, bikeKg: 9),
+  aero('Aero-Rennrad', 'Unterlenker, schnelle Reifen', cda: 0.28, crr: 0.0035, bikeKg: 8.5),
+  triathlon('Zeitfahr- / Triathlonrad', 'Aufleger, Aero-Laufräder', cda: 0.24, crr: 0.0035, bikeKg: 9.5),
+  gravel('Gravelbike', '40-mm-Reifen, aufrechter', cda: 0.36, crr: 0.0055, bikeKg: 9.5),
+  gravelOffroad('Gravelbike auf Schotter', 'wie draußen auf Waldwegen', cda: 0.36, crr: 0.0090, bikeKg: 9.5),
+  mtb('Mountainbike', 'Stollenreifen, aufrecht', cda: 0.45, crr: 0.0080, bikeKg: 12.5),
+  trekking('Trekking- / Stadtrad', 'aufrecht, Alltagsreifen', cda: 0.55, crr: 0.0070, bikeKg: 15);
+
+  const BikeType(this.label, this.detail, {required this.cda, required this.crr, required this.bikeKg});
+
+  final String label;
+  final String detail;
+  final double cda;
+  final double crr;
+  final double bikeKg;
+
+  static BikeType parse(String? name) => values.where((type) => type.name == name).firstOrNull ?? road;
+}
+
 /// Fahrer und Rad für die Fahrphysik.
 final class RideSetup {
   const RideSetup({
+    this.bike = BikeType.road,
     this.riderKg = 75,
     this.bikeKg = 9,
     this.cda = 0.32,
@@ -18,6 +43,8 @@ final class RideSetup {
     this.drivetrainLoss = 0.025,
   });
 
+  /// Gewählter Radtyp (zur Anzeige; die Werte stehen in [cda], [crr] und [bikeKg]).
+  final BikeType bike;
   final double riderKg;
   final double bikeKg;
 
@@ -32,6 +59,13 @@ final class RideSetup {
 
   /// Verlust im Antrieb (Kette, Lager) als Anteil.
   final double drivetrainLoss;
+
+  /// Aufbau für einen Radtyp mit dessen Luft-, Roll- und Gewichtswerten.
+  factory RideSetup.forBike(BikeType bike, {double riderKg = 75}) =>
+      RideSetup(bike: bike, riderKg: riderKg, bikeKg: bike.bikeKg, cda: bike.cda, crr: bike.crr);
+
+  /// Gleicher Fahrer auf einem anderen Rad.
+  RideSetup withBike(BikeType bike) => RideSetup.forBike(bike, riderKg: riderKg);
 
   double get totalKg => riderKg + bikeKg;
 

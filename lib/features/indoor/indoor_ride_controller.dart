@@ -15,7 +15,8 @@ class IndoorRideController extends ChangeNotifier {
   IndoorRideController({
     required this.devices,
     required this.heartRateMonitor,
-    required this.setup,
+    required this._setup,
+    this.onBikeChanged,
     required this.ftp,
     ShiftingMode? shifting,
     this.onShiftingChanged,
@@ -45,7 +46,11 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Puls vom Pulssender (sonst vom Trainer, falls er einen weiterreicht).
   final int? Function() heartRateMonitor;
-  final RideSetup setup;
+  RideSetup _setup;
+
+  /// Fahrer und Rad für die Physik.
+  RideSetup get setup => _setup;
+  final void Function(BikeType bike)? onBikeChanged;
 
   /// FTP für Einheiten und Rampentest; `null` = unbekannt.
   final int? ftp;
@@ -539,6 +544,15 @@ class IndoorRideController extends ChangeNotifier {
     _gradeFeel = value;
     onGradeFeelChanged?.call(value);
     if (_active && _route != null) _send(force: true);
+    notifyListeners();
+  }
+
+  /// Radtyp wechseln (Luft- und Rollwiderstand, Gewicht); wirkt sofort auf Tempo und Widerstand.
+  void setBike(BikeType bike) {
+    if (bike == _setup.bike) return;
+    _setup = _setup.withBike(bike);
+    onBikeChanged?.call(bike);
+    if (_active) _send(force: true);
     notifyListeners();
   }
 

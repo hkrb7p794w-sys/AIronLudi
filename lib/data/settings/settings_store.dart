@@ -176,6 +176,9 @@ abstract final class SettingsKeys {
   static const trainerHoldWatts = 'trainer.holdWatts';
   static const trainerHoldStep = 'trainer.holdStep';
 
+  /// Radtyp für die Fahrphysik (`BikeType.name`; fehlt = Rennrad).
+  static const trainerBike = 'trainer.bike';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

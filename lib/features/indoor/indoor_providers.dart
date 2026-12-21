@@ -26,7 +26,8 @@ final indoorFtpProvider = Provider<int?>((ref) {
 final indoorSetupProvider = Provider<RideSetup>((ref) {
   final weights = ref.watch(coachSettingsProvider.select((settings) => settings.weights));
   final latest = weights.isEmpty ? null : weights.reduce((a, b) => a.day >= b.day ? a : b);
-  return RideSetup(riderKg: latest?.kilograms ?? 75);
+  final bike = BikeType.parse(ref.watch(settingsStoreProvider).string(SettingsKeys.trainerBike));
+  return RideSetup.forBike(bike, riderKg: latest?.kilograms ?? 75);
 });
 
 /// Rad-Einheiten aus dem Plan für AIronQuads.
@@ -148,6 +149,10 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     devices: devices,
     heartRateMonitor: () => heartRate.beatsPerMinute,
     setup: ref.read(indoorSetupProvider),
+    onBikeChanged: (bike) {
+      unawaited(store.setString(SettingsKeys.trainerBike, bike.name));
+      ref.invalidate(indoorSetupProvider);
+    },
     ftp: ref.read(indoorFtpProvider),
     shifting: ShiftingMode.values.where((mode) => mode.name == stored).firstOrNull,
     onShiftingChanged: (mode) => mode == null

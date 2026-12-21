@@ -13,6 +13,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
+import 'indoor_bike_views.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
 import 'indoor_power_views.dart';
@@ -391,6 +392,7 @@ class _StartView extends ConsumerWidget {
                 ),
               ),
             ),
+            BikeTypeTile(ride: ride),
           ],
         ),
         FormSection(
