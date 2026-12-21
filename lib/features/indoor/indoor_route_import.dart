@@ -49,17 +49,37 @@ String routeImportError(Object error) => switch (error) {
   _ => 'Die Datei ließ sich nicht lesen. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.',
 };
 
-/// Dateien von außen („Öffnen in“ bzw. Tippen auf die Datei, „Teilen › AIronLudi“) als Strecken speichern: mit dem
+/// Dateien von außen („Öffnen in“ bzw. Tippen auf die Datei, „Teilen › AIronLudi“) als Strecken speichern (Textdateien
+/// mit einem Trainingsplan gehen an [onPlanText]): mit dem
 /// Namen des Rennens, dessen Seite zuletzt geöffnet wurde, und Höhen aus dem Geländemodell, wo sie fehlen. Zwift-
 /// Workouts (`.zwo`) kommen unter „Eigene Workouts“. [notify] bekommt je Datei den Hinweis bzw. den Fehler. Gibt die
 /// zuletzt gespeicherte Strecke zurück; die Kopien im Temp-Ordner werden danach gelöscht.
 Future<SavedIndoorRoute?> importIncomingRouteFiles(
   WidgetRef ref, {
   required void Function(String message) notify,
+  void Function(String text, String name)? onPlanText,
 }) async {
   final files = await ref.read(incomingFilesProvider).take();
   SavedIndoorRoute? last;
   for (final file in files) {
+    // Trainingsplan der KI (Textdatei, Markdown, JSON, geteilter Text): an den KI-Import.
+    if (onPlanText != null && PlanFile.isPlanFile(file.name)) {
+      try {
+        final source = File(file.path);
+        if (await source.length() > PlanFile.maxBytes) {
+          notify('„${file.name}“ ist zu groß für einen Trainingsplan.');
+        } else {
+          onPlanText(PlanFile.decode(await source.readAsBytes()), file.name);
+        }
+      } on Object {
+        notify(
+          '„${file.name}“ ließ sich nicht lesen. Teile die Datei erneut oder füge den Text unter KI › Antwort übernehmen ein.',
+        );
+      } finally {
+        await _delete(file.path);
+      }
+      continue;
+    }
     if (ZwoReader.isZwo(file.name)) {
       try {
         final (_, message) = await importZwoWorkout(ref, (name: file.name, bytes: await readWorkoutFile(file.path)));

@@ -23,6 +23,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/storage.dart';
 import '../features/account/account_views.dart';
+import '../features/ai/coach_exchange.dart';
 import '../features/endurance/endurance_controller.dart';
 import '../features/gym/gym_controller.dart';
 import '../features/gym/gym_providers.dart';
@@ -146,12 +147,15 @@ class _RootShellState extends ConsumerState<RootShell> {
     try {
       do {
         _filesAgain = false;
+        String? planText;
         final saved = await importIncomingRouteFiles(
           ref,
           notify: (message) => messenger
             ?..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(message))),
+          onPlanText: (text, _) => planText = text,
         );
+        if (planText case final text? when mounted) openPlanImport(context, text);
         if (saved != null && mounted) openImportedRoute(context, ref, saved);
       } while (_filesAgain && mounted);
     } finally {

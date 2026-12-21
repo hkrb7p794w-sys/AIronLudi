@@ -3,7 +3,7 @@
  * kommen hier dazu, ohne Aufgaben, Prompts oder die App zu ändern. Die App wählt nur eine Vorliebe
  * (`auto`, `privat` oder einen Anbieter); welche Anbieter eingerichtet sind, entscheidet der Worker.
  */
-import { generateWithGemini } from "./gemini";
+import { DEFAULT_MODEL as DEFAULT_GEMINI_MODEL, generateWithGemini } from "./gemini";
 import { generateWithGroq } from "./groq";
 import {
   compatBase,
@@ -53,7 +53,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     id: "gemini",
     label: "Google Gemini",
     enabled: (env) => Boolean(env.GEMINI_API_KEY),
-    model: (env) => env.GEMINI_MODEL?.trim() || "gemini-3.6-flash",
+    model: (env) => env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
     usesInputsForTraining: true,
     vision: true,
     pdf: true,

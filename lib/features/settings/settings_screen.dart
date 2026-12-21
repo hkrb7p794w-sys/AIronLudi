@@ -35,6 +35,7 @@ import 'error_log_screen.dart';
 import 'heart_rate_sensor_screen.dart';
 import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
+import 'races_screen.dart';
 import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
@@ -257,6 +258,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.healthDiagnostics => const HealthDiagnosticsScreen(),
     SettingsPage.errorLog => const ErrorLogScreen(),
     SettingsPage.goals => const PersonalGoalsSettingsScreen(),
+    SettingsPage.races => const RacesScreen(),
     SettingsPage.users => const UsersScreen(),
     SettingsPage.friends => const FriendsScreen(),
     SettingsPage.aiHub => const AIScreen(),
@@ -350,6 +352,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Ziele & Prioritäten'),
                   trailing: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
+                ),
+                ListTile(
+                  title: const Text('Wettkämpfe'),
+                  trailing: Text(
+                    '${Races.upcoming(profile.races, today: CalendarDay.today()).length} geplant',
+                    style: AppText.footnote(context),
+                  ),
+                  onTap: () => _push(const RacesScreen()),
                 ),
               ],
             ),

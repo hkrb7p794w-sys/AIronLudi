@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { generateWithGemini, modelFrom404, rankFallbacks, resetGeminiState } from "../src/gemini";
+import {
+  generateWithGemini,
+  isModernGemini,
+  modelFrom404,
+  rankFallbacks,
+  resetGeminiState,
+} from "../src/gemini";
 import type { GenerateRequest } from "../src/types";
 import { env, fakeDeps, geminiText, jsonResponse, textResponse } from "./helpers";
 
 const request: GenerateRequest = { prompt: "Hallo", json: false, images: [] };
 const models = jsonResponse(200, {
   models: [
-    { name: "models/gemini-3.6-flash", supportedGenerationMethods: ["generateContent"] },
+    { name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] },
     { name: "models/gemini-3.6-flash-lite", supportedGenerationMethods: ["generateContent"] },
     { name: "models/gemini-3.6-flash-image", supportedGenerationMethods: ["generateContent"] },
     { name: "models/gemini-3.6-pro", supportedGenerationMethods: ["generateContent"] },
@@ -114,5 +120,14 @@ describe("gemini", () => {
     await expect(
       generateWithGemini(request, { ...env, GEMINI_API_KEY: undefined }, fakeDeps([])),
     ).rejects.toThrow("GEMINI_API_KEY");
+  });
+});
+
+describe("isModernGemini", () => {
+  it("erkennt Gemini 3, 4 und neue Namen", () => {
+    expect(isModernGemini("gemini-3.8-flash")).toBe(true);
+    expect(isModernGemini("gemini-4-hydrogen")).toBe(true);
+    expect(isModernGemini("gemini-helium")).toBe(true);
+    expect(isModernGemini("gemini-2.5-flash")).toBe(false);
   });
 });

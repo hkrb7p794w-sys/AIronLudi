@@ -19,10 +19,24 @@ import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
+import '../indoor/custom_workout_screens.dart';
+import '../indoor/indoor_providers.dart';
 import '../plan/my_week_screen.dart';
+import '../settings/races_screen.dart';
 import 'external_chat_section.dart';
 
 part 'coach_import_screen.dart';
+
+/// Trainingsplan aus einer geteilten Datei (z. B. Claude › Teilen › AIronLudi) im KI-Import öffnen: Die Regeln prüfen
+/// ihn sofort, übernommen wird erst mit „Übernehmen“.
+void openPlanImport(BuildContext context, String text) {
+  unawaited(
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => CoachImportScreen(initialText: text))),
+  );
+}
 
 /// Daten der App für Export und Prompts (Port von `ExportInput.make`).
 /// Saisonplan für Export und Import der KI (nur im Modus Saisonplan): Plan ohne Anpassungen, Testwerte, übernommene

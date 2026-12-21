@@ -246,7 +246,7 @@ und Garmins KI-Klausel geklärt ist.
 
 | Modell | Eingabe | Ausgabe | Batch (−50 %) | Bemerkung |
 |---|---|---|---|---|
-| Gemini 3.6 / 3.8 Flash (heute im Worker: `gemini-3.6-flash`) | 0,75 $ (**ab 01.01.2027: 1,50 $**) | 3,75 $ (**ab 01.01.2027: 7,50 $**) | 0,375 / 1,875 $ | Preis verdoppelt sich in 13 Tagen |
+| Gemini 3.6 / 3.8 Flash (heute im Worker: `gemini-3.8-flash`) | 0,75 $ (**ab 01.01.2027: 1,50 $**) | 3,75 $ (**ab 01.01.2027: 7,50 $**) | 0,375 / 1,875 $ | Preis verdoppelt sich in 13 Tagen |
 | Gemini 3.5 Flash-Lite | 0,30 $ | 2,50 $ | 0,15 / 1,25 $ | |
 | Gemini 3.1 Flash-Lite | 0,25 $ | 1,50 $ | 0,125 / 0,75 $ | gutes Preis-Leistungs-Verhältnis |
 | Gemini 2.5 Flash-Lite | 0,10 $ | 0,40 $ | 0,05 / 0,20 $ | billigste Stufe, für Texte |

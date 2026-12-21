@@ -16,7 +16,16 @@ import {
 } from "./types";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
-export const DEFAULT_MODEL = "gemini-3.6-flash";
+/**
+ * Neuestes Flash-Modell im kostenlosen Kontingent (Preisseite von Google, Stand 21.12.2026). Stärker, ebenfalls
+ * kostenlos: `gemini-4-hydrogen` – per Variable `GEMINI_MODEL` wählbar.
+ */
+export const DEFAULT_MODEL = "gemini-3.8-flash";
+
+/** Gemini 3 und neuer (Gemini 4, „helium“ …): JSON-Modus auch mit Suche, Denkstufe einstellbar. */
+export function isModernGemini(model: string): boolean {
+  return !/^gemini-[12]\./.test(model);
+}
 /**
  * Websuche (Google-Suche): Im kostenlosen Kontingent bietet Google sie nur für die 2.5-Modelle an (500 Anfragen am Tag),
  * für Gemini 3 erst im bezahlten Kontingent. Deshalb zuerst dieses Modell, danach das Hauptmodell.
@@ -92,7 +101,7 @@ function requestBody(request: GenerateRequest, model: string): unknown {
   }
   // JSON-Modus zusammen mit der Google-Suche können erst die Gemini-3-Modelle; ältere Ausweichmodelle liefern das
   // JSON dann als Text (parseJsonOutput liest es trotzdem).
-  const jsonMode = request.json && (!request.search || model.startsWith("gemini-3"));
+  const jsonMode = request.json && (!request.search || isModernGemini(model));
   return {
     contents: [{ role: "user", parts }],
     ...(request.system ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
@@ -103,9 +112,7 @@ function requestBody(request: GenerateRequest, model: string): unknown {
       ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
       ...(jsonMode ? { responseMimeType: "application/json" } : {}),
       // Nur Gemini 3 kennt die Stufe; ältere Ausweichmodelle würden die Anfrage ablehnen.
-      ...(request.lowThinking && model.startsWith("gemini-3")
-        ? { thinkingConfig: { thinkingLevel: "low" } }
-        : {}),
+      ...(request.lowThinking && isModernGemini(model) ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
     },
   };
 }
