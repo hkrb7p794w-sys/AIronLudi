@@ -175,6 +175,7 @@ export 'src/report/data_export.dart';
 export 'src/report/external_chat.dart';
 export 'src/report/kotlin_backup.dart';
 export 'src/report/persona_report.dart';
+export 'src/report/plan_file.dart';
 export 'src/report/prompt_library.dart';
 export 'src/report/season_plan_exchange.dart';
 export 'src/routes/exploration.dart';

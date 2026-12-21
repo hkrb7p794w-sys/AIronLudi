@@ -3,13 +3,16 @@ part of 'coach_exchange.dart';
 /// Manueller KI-Coach, Teil 2: die Antwort der KI einfügen, von den Regeln prüfen lassen und übernehmen (Port von
 /// `CoachImportView`).
 class CoachImportScreen extends ConsumerStatefulWidget {
-  const CoachImportScreen({super.key, this.pasteOnOpen = false, this.sentText});
+  const CoachImportScreen({super.key, this.pasteOnOpen = false, this.sentText, this.initialText});
 
   /// Beim Öffnen die Zwischenablage einfügen und prüfen („Antwort übernehmen“ nach „In Claude öffnen“).
   final bool pasteOnOpen;
 
   /// Was an die KI-App ging: Steht das noch in der Zwischenablage, fehlt die Antwort ([ExternalChat.answer]).
   final String? sentText;
+
+  /// Antwort aus einer geteilten Datei („Teilen › AIronLudi“, z. B. Trainingsplan aus Claude): gleich prüfen.
+  final String? initialText;
 
   @override
   ConsumerState<CoachImportScreen> createState() => _CoachImportScreenState();
@@ -37,7 +40,12 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   void initState() {
     super.initState();
     unawaited(_loadSeasonDone());
-    if (widget.pasteOnOpen) {
+    if (widget.initialText case final text? when text.trim().isNotEmpty) {
+      _text.text = text;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _check();
+      });
+    } else if (widget.pasteOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_pasteAnswer());
       });
