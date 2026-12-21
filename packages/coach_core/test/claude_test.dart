@@ -9,6 +9,7 @@ const workerTasks = [
   'personal_note',
   'meal_analyze',
   'meal_amend',
+  'meal_leftovers',
   'nutrition_label',
   'nutrition_review',
   'gym_hints',

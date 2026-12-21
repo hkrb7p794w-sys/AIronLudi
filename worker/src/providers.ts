@@ -142,6 +142,7 @@ export type Preference = "auto" | "privat" | ProviderId;
 export const TASK_ROUTES: Record<string, ProviderId[]> = {
   meal_analyze: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
   meal_amend: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
+  meal_leftovers: ["gemini", "github", "mistral", "groq", "workers_ai"],
   nutrition_label: ["gemini", "github", "mistral", "groq", "workers_ai"],
   weekly_menu: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],
   weekly_recipes: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],

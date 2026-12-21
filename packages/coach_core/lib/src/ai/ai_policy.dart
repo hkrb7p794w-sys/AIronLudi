@@ -68,7 +68,7 @@ enum AITrigger implements RawEnum {
 abstract final class AIPolicy {
   static AITaskKind kind(String task) => switch (task) {
     // Prospekt lesen ist Erfassen: Die KI liest nur ab, was dort steht.
-    'meal_analyze' || 'meal_amend' || 'nutrition_label' || 'offer_scan' => AITaskKind.capture,
+    'meal_analyze' || 'meal_amend' || 'meal_leftovers' || 'nutrition_label' || 'offer_scan' => AITaskKind.capture,
     // Angebote suchen gehört zu den Rezeptideen (Planung), nicht zum Erfassen.
     'gym_plan' ||
     'weekly_menu' ||
