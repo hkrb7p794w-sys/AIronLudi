@@ -207,14 +207,169 @@ struct RefreshDataIntent: AppIntent {
   }
 }
 
-/// Stellt den Kurzbefehl ohne Einrichtung in der Kurzbefehle-App und für Siri bereit.
+// MARK: - Siri: „Was steht heute an“ und „Mahlzeit eintragen“
+
+/// Liest Plan, Tagesampel und Kalorien von heute vor, ohne die App zu öffnen (`VoiceShortcuts` in Dart).
+struct TodayPlanIntent: AppIntent {
+  static let title: LocalizedStringResource = "Was steht heute an"
+  static let description = IntentDescription("Liest die Einheiten, die Tagesampel und die Kalorien von heute vor.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "today", text: "")
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Trägt eine gesagte Mahlzeit ein: Die KI schätzt Mengen und Nährwerte wie beim Erfassen per Text. App-Kurzbefehle
+/// erlauben keinen freien Text in der Phrase; Siri fragt deshalb nach („Was hast du gegessen?“).
+struct LogMealIntent: AppIntent {
+  static let title: LocalizedStringResource = "Mahlzeit eintragen"
+  static let description = IntentDescription(
+    "Trägt ein, was du gegessen hast. Die KI schätzt Mengen und Nährwerte, die Uhrzeit ist jetzt.")
+  static let openAppWhenRun = false
+
+  @Parameter(title: "Mahlzeit", requestValueDialog: IntentDialog("Was hast du gegessen?"))
+  var meal: String
+
+  static var parameterSummary: some ParameterSummary { Summary("\(\.$meal) eintragen") }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "meal", text: meal)
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Stellt die Kurzbefehle ohne Einrichtung in der Kurzbefehle-App und für Siri bereit.
 struct AIronLudiShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: TodayPlanIntent(),
+      phrases: [
+        "Was steht heute an in \(.applicationName)",
+        "Was steht heute in \(.applicationName) auf dem Plan",
+        "\(.applicationName) Plan für heute",
+      ],
+      shortTitle: "Was steht heute an",
+      systemImageName: "calendar")
+    AppShortcut(
+      intent: LogMealIntent(),
+      phrases: [
+        "Mahlzeit in \(.applicationName) eintragen",
+        "Essen in \(.applicationName) eintragen",
+        "In \(.applicationName) eintragen, was ich gegessen habe",
+      ],
+      shortTitle: "Mahlzeit eintragen",
+      systemImageName: "fork.knife")
     AppShortcut(
       intent: RefreshDataIntent(),
       phrases: ["\(.applicationName) aktualisieren", "Daten in \(.applicationName) aktualisieren"],
       shortTitle: "Daten aktualisieren",
       systemImageName: "arrow.clockwise")
+  }
+}
+
+/// Siri-Anfrage in einer eigenen Flutter-Engine ohne Oberfläche (wie `ShortcutRefresh`): Dart (`siriShortcut` in
+/// `voice_shortcuts.dart`) holt die Anfrage über `aironludi/siri` (`input`), antwortet mit dem gesprochenen Satz
+/// (`answer`), versorgt danach die Widgets und meldet `finished`; dann endet die Engine. Eine Anfrage zurzeit.
+@MainActor
+enum SiriRequest {
+  /// So lange wartet Siri höchstens auf die Antwort; die Auswertung einer Mahlzeit braucht die KI.
+  static let waitLimit: TimeInterval = 25
+  /// Ein Lauf, der so lange nicht fertig wurde, hing (App angehalten) und wird durch einen neuen ersetzt.
+  static let staleAfter: TimeInterval = 120
+
+  private static var engine: FlutterEngine?
+  private static var channel: FlutterMethodChannel?
+  private static var startedAt = Date.distantPast
+  private static var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+  private static var waiting: CheckedContinuation<String, Never>?
+  /// Gehört die Zeitgrenze noch zur laufenden Anfrage? (Eine frühere darf keine spätere beantworten.)
+  private static var waitingID: UUID?
+
+  static func run(kind: String, text: String) async -> String {
+    if engine != nil, Date().timeIntervalSince(startedAt) > staleAfter { stop() }
+    if engine != nil { return "Einen Moment, ich bin noch bei der letzten Anfrage." }
+    guard start(kind: kind, text: text) else { return "AIronLudi konnte gerade nicht starten. Öffne die App." }
+    let id = UUID()
+    return await withCheckedContinuation { continuation in
+      waiting = continuation
+      waitingID = id
+      DispatchQueue.main.asyncAfter(deadline: .now() + waitLimit) {
+        MainActor.assumeIsolated {
+          guard waitingID == id else { return }
+          answer(
+            kind == "meal"
+              ? "Das dauert gerade länger. Ich trage es nach, sobald die Auswertung fertig ist."
+              : "Das dauert gerade zu lange. Öffne AIronLudi.")
+        }
+      }
+    }
+  }
+
+  private static func start(kind: String, text: String) -> Bool {
+    let engine = FlutterEngine(name: "aironludi.siri", project: nil, allowHeadlessExecution: true)
+    guard
+      engine.run(
+        withEntrypoint: "siriShortcut",
+        libraryURI: "package:aironludi/services/background/voice_shortcuts.dart")
+    else { return false }
+    GeneratedPluginRegistrant.register(with: engine)
+    if let registrar = engine.registrar(forPlugin: "WidgetBridge") {
+      WidgetBridge.register(messenger: registrar.messenger())
+    }
+    let channel = FlutterMethodChannel(name: "aironludi/siri", binaryMessenger: engine.binaryMessenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "input":
+        result(["kind": kind, "text": text])
+      case "answer":
+        result(nil)
+        let spoken = call.arguments as? String ?? ""
+        DispatchQueue.main.async { MainActor.assumeIsolated { answer(spoken) } }
+      case "finished":
+        result(nil)
+        // Erst nach der Antwort an Dart: Die Engine endet in `stop`.
+        DispatchQueue.main.async { MainActor.assumeIsolated { stop() } }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AIronLudi: Siri") {
+      MainActor.assumeIsolated {
+        answer("Das hat zu lange gedauert. Öffne AIronLudi.")
+        endBackgroundTask()
+      }
+    }
+    self.engine = engine
+    self.channel = channel
+    startedAt = Date()
+    return true
+  }
+
+  private static func answer(_ spoken: String) {
+    waiting?.resume(returning: spoken)
+    waiting = nil
+    waitingID = nil
+  }
+
+  private static func stop() {
+    answer("Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort.")
+    channel?.setMethodCallHandler(nil)
+    channel = nil
+    engine?.destroyContext()
+    engine = nil
+    endBackgroundTask()
+  }
+
+  private static func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
   }
 }
 

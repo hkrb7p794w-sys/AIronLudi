@@ -241,4 +241,5 @@ export 'src/util/url_query.dart';
 export 'src/whoop/whoop.dart';
 export 'src/widgets/lock_screen.dart';
 export 'src/widgets/meal_headline.dart';
+export 'src/widgets/voice_answers.dart';
 export 'src/widgets/widget_snapshot.dart';
