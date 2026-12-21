@@ -177,6 +177,8 @@ abstract final class Races {
     if (text.contains('ironman') || text.contains('langdistanz') || text.contains('140.6')) {
       return EnduranceEvent.triFull;
     }
+    // Challenge-Rennen sind Triathlons, meist Mitteldistanz (Langdistanz z. B. Roth: dann „Ironman“/„Langdistanz“).
+    if (text.contains('challenge') || text.contains('almere')) return EnduranceEvent.triMiddle;
     if (text.contains('sprint')) return EnduranceEvent.triSprint;
     if (text.contains('olymp') || text.contains('kurzdistanz') || text.contains('triathlon')) {
       return EnduranceEvent.triOlympic;

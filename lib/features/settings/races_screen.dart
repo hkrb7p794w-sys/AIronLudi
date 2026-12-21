@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 
 /// Ich › Wettkämpfe: weitere Wettkämpfe neben dem Hauptwettkampf (Wunsch vom 21.12.2026). Sie zählen im
@@ -64,10 +65,21 @@ class RacesScreen extends ConsumerWidget {
                 children: [for (final race in past) _RaceTile(race: race, onTap: () => edit(race))],
               ),
           ],
-          if (settings.profile.event case final event?)
+          if (EnduranceGoals.fixed(settings.profile, settings.season) case final fixed when fixed.isNotEmpty)
             FormSection(
-              footer: 'Hauptwettkampf: ${event.name} am ${GermanFormat.date(event.date)} – ändern unter Ich › Profil.',
-              children: const [],
+              header: 'Schon hinterlegt',
+              footer: settings.profile.mode == ProfileMode.season
+                  ? 'Hauptrennen und Marathon des Saisonplans bleiben, wie sie sind – ändern unter Ich › Training und '
+                        'Fitness › Saison & Rennen. Hier nicht noch einmal eintragen.'
+                  : 'Dein Hauptwettkampf bleibt, wie er ist – ändern unter Ich › Profil. Hier nicht noch einmal eintragen.',
+              children: [
+                for (final goal in fixed)
+                  ListTile(
+                    leading: Icon(AppSymbols.of('flag.checkered')),
+                    title: Text(goal.name),
+                    subtitle: Text([GermanFormat.date(goal.day), ?goal.event?.label, goal.source].join(' · ')),
+                  ),
+              ],
             ),
         ],
       ),
@@ -118,12 +130,20 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
   late final _note = TextEditingController(text: widget.race?.note ?? '');
   late CalendarDay _day = widget.race?.day ?? CalendarDay.today().adding(56);
   late EnduranceEvent _event = widget.race?.event ?? EnduranceEvent.run10k;
+
+  /// Art selbst gewählt: dann nicht mehr aus dem Namen ableiten.
+  late bool _eventChosen = widget.race != null;
   late RacePriority _priority = widget.race?.priority ?? RacePriority.b;
 
   @override
   void initState() {
     super.initState();
-    _name.addListener(() => setState(() {}));
+    _name.addListener(
+      () => setState(() {
+        // Art aus dem Namen vorschlagen („Challenge Almere“ → Triathlon Mitteldistanz), bis sie selbst gewählt ist.
+        if (!_eventChosen) _event = Races.eventFrom(_name.text) ?? _event;
+      }),
+    );
     _target.addListener(() => setState(() {}));
   }
 
@@ -142,6 +162,12 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
     if (_target.text.trim().isEmpty) return true;
     final minutes = _targetMinutes;
     return minutes != null && minutes > 0 && minutes <= RaceEntry.maxTargetMinutes;
+  }
+
+  /// Schon hinterlegtes Rennen mit gleichem Namen oder Tag (Saisonplan, Hauptwettkampf).
+  KnownGoal? get _duplicate {
+    final settings = ref.read(coachSettingsProvider);
+    return EnduranceGoals.duplicateOf(_name.text, _day, settings.profile, settings.season);
   }
 
   bool get _valid => _name.text.trim().isNotEmpty && _targetValid;
@@ -191,6 +217,10 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
       body: ListView(
         children: [
           FormSection(
+            footer: _duplicate == null
+                ? 'Triathlon, Rad- und Schwimmwettkämpfe unter „Art“.'
+                : '„${_duplicate!.name}“ am ${GermanFormat.date(_duplicate!.day)} ist schon hinterlegt '
+                      '(${_duplicate!.source}) – zählt bereits für Plan und KI, hier also nicht nötig.',
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -214,7 +244,10 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
                         child: Text(event.label, overflow: TextOverflow.ellipsis),
                       ),
                   ],
-                  onChanged: (event) => setState(() => _event = event ?? _event),
+                  onChanged: (event) => setState(() {
+                    _event = event ?? _event;
+                    _eventChosen = true;
+                  }),
                 ),
               ),
             ],

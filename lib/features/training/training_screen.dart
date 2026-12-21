@@ -28,6 +28,7 @@ import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
 import '../routes/routes_screen.dart';
+import '../settings/races_screen.dart';
 import 'discipline_pages.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
@@ -444,6 +445,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       caption: GermanFormat.date(season.marathonDate),
                       onTap: () => _open((_) => const MarathonScreen()),
                     ),
+                    // Eigene Wettkämpfe (Ich › Wettkämpfe) gleich daneben.
+                    ..._raceRows(settings.profile, today),
                   ],
                 ),
             ] else if (!_isPlan)
@@ -470,11 +473,31 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       ),
                 ],
               ),
+            if (_isPlan && settings.profile.mode != ProfileMode.season && settings.profile.races.isNotEmpty)
+              if (_raceRows(settings.profile, today) case final rows when rows.isNotEmpty)
+                _HubGrid(header: 'Wettkämpfe', children: rows),
           ],
         ),
       ),
     );
   }
+
+  /// Kommende eigene Wettkämpfe als Kacheln (höchstens vier): Tage bis zum Start, Datum und Priorität.
+  List<_HubRow> _raceRows(UserProfile profile, CalendarDay today) => [
+    for (final race in Races.upcoming(profile.races, today: today).take(4))
+      _HubRow(
+        title: race.name,
+        symbol: race.event.isTriathlon ? 'flag.checkered' : race.event.primary.symbol,
+        color: switch (race.priority) {
+          RacePriority.a => AppPalette.teal,
+          RacePriority.b => AppPalette.pink,
+          RacePriority.c => AppPalette.indigo,
+        },
+        value: '${today.daysUntil(race.day)} Tage',
+        caption: '${GermanFormat.date(race.day)} · ${race.priority.short}',
+        onTap: () => _open((_) => RaceEditScreen(race: race)),
+      ),
+  ];
 }
 
 /// Kachel der Übersicht: Symbol, Kernwert groß, Bereich klein; Details erst beim Antippen.
