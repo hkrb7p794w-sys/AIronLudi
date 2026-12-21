@@ -172,6 +172,10 @@ abstract final class SettingsKeys {
   /// Nach Distanz oder Zeit aus „Wie weit?“ weiterfahren statt die Fahrt zu beenden (fehlt = aus).
   static const trainerOnward = 'trainer.onward';
 
+  /// Feste Watt: zuletzt gewählte Leistung und Watt je Schaltvorgang (`PowerHold.steps`).
+  static const trainerHoldWatts = 'trainer.holdWatts';
+  static const trainerHoldStep = 'trainer.holdStep';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

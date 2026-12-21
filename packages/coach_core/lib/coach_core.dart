@@ -203,6 +203,7 @@ export 'src/trainer/ftp_retest.dart';
 export 'src/trainer/gpx_reader.dart';
 export 'src/trainer/indoor_plan.dart';
 export 'src/trainer/indoor_route.dart';
+export 'src/trainer/power_hold.dart';
 export 'src/trainer/race_course_links.dart';
 export 'src/trainer/race_courses.dart';
 export 'src/trainer/race_pacing.dart';
