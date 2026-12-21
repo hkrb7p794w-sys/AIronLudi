@@ -83,7 +83,7 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
     final ride = ref.watch(indoorRideProvider);
     final summary = ride.summary ?? RideSummary.of(const []);
     final currentFtp = ref.watch(indoorFtpProvider);
-    final rampFtp = ride.rampFtp;
+    final testFtp = ride.testFtp;
     String watts(int? value) => value?.toString() ?? '–';
     return ListView(
       padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32),
@@ -123,13 +123,15 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
               ],
             ),
           ),
-        if (ride.kind == RideKind.rampTest)
+        if (ride.isFtpTest)
           Padding(
             padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
             child: LiquidCard(
-              child: rampFtp == null
+              child: testFtp == null
                   ? Text(
-                      'Für eine FTP braucht der Test mindestens eine Minute mit Leistung.',
+                      ride.kind == RideKind.ftpTest20
+                          ? 'Für eine FTP braucht der Test 20 Minuten mit Leistung.'
+                          : 'Für eine FTP braucht der Test mindestens eine Minute mit Leistung.',
                       style: AppText.body(context),
                     )
                   : Column(
@@ -137,12 +139,14 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                       children: [
                         Semantics(
                           container: true,
-                          label: 'Deine FTP: $rampFtp W',
+                          label: 'Deine FTP: $testFtp W',
                           excludeSemantics: true,
                           child: LiquidMetric(
-                            value: '$rampFtp',
+                            value: '$testFtp',
                             unit: 'W',
-                            label: 'Deine FTP (75 % der besten Minute)',
+                            label: ride.kind == RideKind.ftpTest20
+                                ? 'Deine FTP (95 % der besten 20 Minuten)'
+                                : 'Deine FTP (75 % der besten Minute)',
                           ),
                         ),
                         if (currentFtp != null)
@@ -159,8 +163,8 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                         else
                           FilledButton(
                             key: const ValueKey('quads:ftp-uebernehmen'),
-                            onPressed: _saving || rampFtp == currentFtp ? null : () => _saveFtp(rampFtp),
-                            child: Text(rampFtp == currentFtp ? 'FTP unverändert' : 'FTP übernehmen'),
+                            onPressed: _saving || testFtp == currentFtp ? null : () => _saveFtp(testFtp),
+                            child: Text(testFtp == currentFtp ? 'FTP unverändert' : 'FTP übernehmen'),
                           ),
                       ],
                     ),

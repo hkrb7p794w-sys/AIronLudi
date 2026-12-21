@@ -122,6 +122,7 @@ wie bei „Pause“.
 | S21 | Zone-2-Modus: locker Grundlage fahren nach Zeit, Kilometern oder Strecke; ERG hält 65 % FTP, mit Pulssender folgen die Watt dem Puls in Zone 2 (60–70 % HFmax) | erledigt |
 | S22 | FTP-Test-Erinnerung: regelmäßig (Standard alle 6 Wochen, einstellbar) an einen neuen FTP-Test erinnern, anhand des letzten Tests; lokale Mitteilung, Tippen öffnet AIronQuads | erledigt |
 | S23 | Schwerste Gänge einstellbar (100–160 %, obere Gänge gestreckt) und Karte der Fahrt im Vollbild mit Leistung, Zeit, Steigung und Rest | erledigt |
+| S24 | FTP-Test über 20 Minuten neben der Rampe: 95 % der besten 20 Minuten, Testblock im ERG mit 5-W-Schritten am Controller | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | zurückgestellt (Wunsch vom 13.12.2026: 2D-Navigation reicht) |

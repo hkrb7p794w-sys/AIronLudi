@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
+import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/health/health_writer.dart';
@@ -333,6 +334,41 @@ void main() {
       isTrue,
     );
     expect(find.textContaining('Übernommen'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('FTP-Test 20 Minuten (21.12.2026): ERG an der FTP, 95 % der besten 20 Minuten', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester, season: true, pairController: false);
+    final ride = container.read(indoorRideProvider);
+    final row = find.byKey(const ValueKey('quads:ftp20'));
+    await tester.scrollUntilVisible(row, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pump();
+    final trainer = transport.links['T1']!;
+    await second(tester, watts: 120);
+    expect(ride.kind, RideKind.ftpTest20);
+    expect(ride.autoPaused, isFalse, reason: 'Test ohne automatische Pause');
+    expect(find.text('FTP-Test 20 min'), findsOneWidget);
+    expect(trainer.written(Ftms.controlPoint).last.first, 0x05, reason: 'ERG');
+
+    const before = TwentyMinuteTest.warmupSeconds + TwentyMinuteTest.openerSeconds + TwentyMinuteTest.easySeconds;
+    for (var index = 1; index < before; index++) {
+      await second(tester, watts: 150);
+    }
+    expect(find.text('20 Minuten so hart wie möglich'), findsWidgets);
+    for (var index = 0; index < TwentyMinuteTest.testSeconds; index++) {
+      await second(tester, watts: 280);
+    }
+    ride.finish();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Deine FTP: 266 W'), findsOneWidget);
+    expect(find.text('Deine FTP (95 % der besten 20 Minuten)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:ftp-uebernehmen')));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).season.ftpWatts, 266);
     semantics.dispose();
   });
 

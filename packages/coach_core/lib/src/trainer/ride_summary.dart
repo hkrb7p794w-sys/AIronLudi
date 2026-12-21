@@ -62,6 +62,63 @@ abstract final class RampTest {
   }
 }
 
+/// 20-Minuten-FTP-Test (Wunsch vom 21.12.2026): für Ausdauertypen meist genauer als die Rampe, und der Trainer muss
+/// keine sehr hohen Stufen halten. Einfahren, kurzer Öffner, locker, dann 20 Minuten so gleichmäßig hart wie möglich,
+/// Ausfahren. FTP = 95 % des besten 20-Minuten-Schnitts (übliche Auswertung; die Zahlen nur hier und in den Tests
+/// ändern). Im Testblock hält der Trainer im ERG die bisherige FTP; mit dem Controller geht es in 5-W-Schritten hoch
+/// oder runter.
+abstract final class TwentyMinuteTest {
+  static const warmupSeconds = 600;
+  static const openerSeconds = 180;
+  static const easySeconds = 300;
+  static const testSeconds = 1200;
+  static const cooldownSeconds = 300;
+
+  /// Anteil des 20-Minuten-Schnitts, der als FTP gilt.
+  static const ftpShare = 0.95;
+
+  /// Ohne bekannte FTP rechnet die App mit 200 W.
+  static const defaultFtp = 200;
+
+  static TrainerWorkout workout({int? ftp}) {
+    final base = ftp == null || ftp <= 0 ? defaultFtp : ftp;
+    int share(double value) => (base * value).round();
+    return TrainerWorkout(
+      title: 'FTP-Test 20 Minuten',
+      segments: [
+        TrainerSegment(
+          seconds: warmupSeconds,
+          startWatts: share(0.5),
+          endWatts: share(0.75),
+          kind: WorkoutStepKind.warmup,
+          label: 'Einfahren',
+        ),
+        TrainerSegment(seconds: openerSeconds, startWatts: share(1.0), kind: WorkoutStepKind.interval, label: 'Öffner'),
+        TrainerSegment(seconds: easySeconds, startWatts: share(0.55), kind: WorkoutStepKind.recovery, label: 'Locker'),
+        TrainerSegment(
+          seconds: testSeconds,
+          startWatts: base,
+          kind: WorkoutStepKind.interval,
+          label: '20 Minuten so hart wie möglich',
+        ),
+        TrainerSegment(
+          seconds: cooldownSeconds,
+          startWatts: share(0.6),
+          endWatts: share(0.4),
+          kind: WorkoutStepKind.cooldown,
+          label: 'Ausfahren',
+        ),
+      ],
+    );
+  }
+
+  /// FTP aus den Watt je Sekunde: 95 % des besten 20-Minuten-Schnitts. `null`, solange keine 20 Minuten gefahren sind.
+  static int? ftp(List<int> wattsPerSecond) {
+    final best = RideSummary.bestAverage(wattsPerSecond, testSeconds);
+    return best == null ? null : (best * ftpShare).round();
+  }
+}
+
 /// Messwerte einer Sekunde.
 final class RideSample {
   const RideSample({
