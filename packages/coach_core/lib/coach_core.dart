@@ -19,6 +19,7 @@ export 'src/analysis/feed_weeks.dart';
 export 'src/analysis/pace_check.dart';
 export 'src/analysis/session_kind.dart';
 export 'src/app/app_appearance.dart';
+export 'src/app/app_design.dart';
 export 'src/app/app_route.dart';
 export 'src/app/background_refresh_plan.dart';
 export 'src/app/error_log.dart';

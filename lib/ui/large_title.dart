@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_theme.dart';
+
 /// Große Überschrift der Hauptseiten wie `navigationTitle` in SwiftUI (Anzeige „large“): Der Titel steht groß über
 /// dem Inhalt und rollt mit; ist er weggerollt, erscheint er klein in der Leiste.
 class LargeTitleScope extends StatefulWidget {
@@ -66,16 +68,36 @@ class LargeTitleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final design = DesignTheme.of(context);
+    final text = Text(
+      // Sportliche Designs: Versalien und ein Strich in der Akzentfarbe wie im Kopfbild auf „Heute“.
+      design.isSporty ? title.toUpperCase() : title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.headlineLarge,
+    );
     final header = Semantics(
       header: true,
+      // Versalien würden Bildschirmleser buchstabieren: dann der Titel in normaler Schreibung.
+      label: design.isSporty ? title : null,
+      excludeSemantics: design.isSporty,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
+        child: design.isSporty
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  text,
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(color: design.accent, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ],
+              )
+            : text,
       ),
     );
     if (!collapsible) return Align(alignment: Alignment.centerLeft, child: header);

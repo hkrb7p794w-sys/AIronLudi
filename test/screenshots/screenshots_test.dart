@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/preferences.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
@@ -242,6 +243,13 @@ final shots = <Shot>[
   Shot('03-plan', (t) => tab(t, 'Training'), long: true),
   Shot('04-ernaehrung', (t) => tab(t, 'Ernährung'), long: true),
   Shot('05-ich', (t) => tab(t, 'Ich'), long: true),
+  // Sportliche Designs: Kopfbild zur Einheit des Tages.
+  Shot('07-heute-athletisch', (t) => design(t, AppDesign.athletic)),
+  Shot('08-heute-ausdauer', (t) => design(t, AppDesign.endurance)),
+  Shot('09-training-athletisch', (t) async {
+    await design(t, AppDesign.athletic);
+    await tab(t, 'Training');
+  }),
   Shot('06-auswertungen', (t) async {
     await tab(t, 'Verlauf');
     await t.tap(find.byTooltip('Auswertungen'));
@@ -379,6 +387,21 @@ final shots = <Shot>[
     await tapText(t, 'Nur abgehakte speichern');
   }, long: true),
 ];
+
+/// Design wählen (wie unter Ich › Allgemein).
+Future<void> design(WidgetTester tester, AppDesign design) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  await tester.runAsync(() => container.read(appDesignProvider.notifier).select(design));
+  await settle(tester, frames: 20);
+  // Fotos des Kopfbilds außerhalb der Testzeit dekodieren, sonst bleibt die Fläche im Bild leer.
+  final context = tester.element(find.byType(LiquidTabBar));
+  await tester.runAsync(() async {
+    for (final hero in TrainingHero.values) {
+      await precacheImage(AssetImage('assets/hero/${hero.name}.jpg'), context);
+    }
+  });
+  await settle(tester);
+}
 
 String _path(Device device, Look look, String name) =>
     '../../docs/roast/screenshots/${device.name}/${look.name}/$name.png';
