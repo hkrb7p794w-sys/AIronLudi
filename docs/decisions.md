@@ -4146,3 +4146,12 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   geht deshalb nicht, Siri fragt nach. Scheitert die Auswertung (offline, KI überlastet) oder dauert sie über 25 s,
   bleibt der Text als automatischer Eintrag in der Warteschlange und wird später nachgetragen.
 - **Android:** Kein Siri. Google Assistant (App Actions) ist vorerst nicht umgesetzt.
+- **Erweiterung (21.12.2026, Wunsch „Möglichkeiten über Siri erweitern“):** neun App-Kurzbefehle (iOS erlaubt
+  höchstens zehn). Vorlesen: Plan, Erholung (Erholung, Schlaf, HRV, Ruhepuls, Body Battery, Belastung, Tagesampel),
+  Ernährung (Kalorien und Rest, Eiweiß, Wasser), Woche (Einheiten, Minuten, Krafteinheiten, Serie). Eintragen:
+  Mahlzeit, Wasser (Glas 250 ml, kleine Flasche 330 ml, Flasche 500 ml, Liter; fest, damit die Menge in der Phrase
+  stehen kann: „Ein Glas Wasser in AIronLudi eintragen“), Gewicht (Siri fragt nach; 30–300 kg, sonst nichts
+  eingetragen; Vergleich mit der letzten Wägung). Öffnen: ein Kurzbefehl mit Auswahl (Mahlzeit erfassen, Training
+  starten, Morgenbericht, Schlaf, Woche, Trainingsplan, KI-Analyse) über die Links `coach://open/<route>` der Widgets.
+  Einheiten wie „ms“, „bpm“, „h“ schreibt `VoiceAnswers` für die Sprachausgabe aus. Im Demo-Modus wird nichts
+  eingetragen.

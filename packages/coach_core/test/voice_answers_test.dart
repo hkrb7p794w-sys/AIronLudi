@@ -91,4 +91,100 @@ void main() {
     expect(VoiceAnswers.mealPending(''), 'Das konnte ich gerade nicht auswerten. Ich trage es nach, sobald es geht.');
     expect(VoiceAnswers.mealPending('Offline'), contains('(Offline)'));
   });
+
+  group('Erholung, Ernährung, Woche', () {
+    WidgetRingValue ring(String value) => WidgetRingValue(value: value, fraction: 0.5, status: KpiStatus.values.first);
+    WidgetHealth health(HealthMetric metric, String? value) =>
+        WidgetHealth(metric: metric, value: value, gauge: null, status: MorningStatus.normal, note: '');
+
+    test('Erholung mit Einheiten ausgeschrieben, fehlende Werte weggelassen', () {
+      final snapshot = _snapshot(headline: 'Bereit für Intervalle')
+        ..vitals = WidgetVitals(recovery: ring('69 %'), strain: ring('–'), sleep: ring('7,4 h'))
+        ..health = [
+          health(HealthMetric.hrv, '62 ms'),
+          health(HealthMetric.restingHeartRate, '48 bpm'),
+          health(HealthMetric.bodyBattery, null),
+        ];
+      expect(
+        VoiceAnswers.recovery(snapshot),
+        'Erholung 69 %, Schlaf 7,4 Stunden, HRV 62 Millisekunden, Ruhepuls 48 Schläge pro Minute. '
+        'Bereit für Intervalle.',
+      );
+      expect(VoiceAnswers.recovery(_snapshot()), 'Für heute liegen noch keine Erholungswerte vor.');
+    });
+
+    test('Ernährung: übrig, Eiweiß, Wasser', () {
+      final snapshot = _snapshot(
+        nutrition: WidgetNutrition(
+          kcal: 1500,
+          kcalTarget: 2300,
+          protein: 92.4,
+          proteinTarget: 140,
+          waterMilliliters: 1250,
+          waterTarget: 2500,
+          lastMeal: null,
+        ),
+      );
+      expect(
+        VoiceAnswers.nutrition(snapshot),
+        'Gegessen: 1.500 von 2.300 Kalorien. Noch 800 Kalorien übrig. Eiweiß 92 von 140 Gramm. '
+        'Getrunken: 1,3 von 2,5 Litern.',
+      );
+      expect(VoiceAnswers.nutrition(_snapshot()), 'Heute ist noch nichts eingetragen.');
+    });
+
+    test('Woche', () {
+      final snapshot = WidgetSnapshot(
+        createdAt: DateTime(2026, 12, 21),
+        day: CalendarDay(2026, 12, 21),
+        today: const WidgetToday(level: null, headline: '', week: '3/5 Einheiten · 140/210 min'),
+        nutrition: null,
+        gym: WidgetGym(
+          next: null,
+          nextDetail: null,
+          running: false,
+          runningTitle: null,
+          last: null,
+          weekDone: 1,
+          weekPlanned: 2,
+        ),
+        health: const [],
+        streak: const WidgetStreak(days: 12, activeToday: true),
+      );
+      expect(
+        VoiceAnswers.week(snapshot),
+        'Diese Woche: 3 von 5 Einheiten, 140 von 210 Minuten. Krafteinheiten: 1 von 2. Serie: 12 Tage.',
+      );
+      expect(VoiceAnswers.week(_snapshot()), 'Für diese Woche ist noch nichts geplant.');
+    });
+  });
+
+  group('Wasser und Gewicht', () {
+    test('Wasser', () {
+      expect(
+        VoiceAnswers.waterLogged(250, total: 1500, target: 2500),
+        '250 Milliliter Wasser eingetragen. Getrunken: 1,5 von 2,5 Litern.',
+      );
+      expect(VoiceAnswers.waterLogged(500), '500 Milliliter Wasser eingetragen.');
+    });
+
+    test('Gewicht mit Vergleich zur letzten Wägung', () {
+      final today = CalendarDay(2026, 12, 21);
+      WeightEntry entry(CalendarDay day, double kg) =>
+          WeightEntry(day: day, kilograms: kg, source: WeightSource.manual);
+      expect(
+        VoiceAnswers.weightLogged(72.4, previous: entry(today.adding(-1), 72.9), today: today),
+        'Gewicht 72,4 Kilogramm eingetragen. 0,5 Kilogramm weniger als gestern.',
+      );
+      expect(
+        VoiceAnswers.weightLogged(73, previous: entry(CalendarDay(2026, 12, 18), 72.4), today: today),
+        'Gewicht 73 Kilogramm eingetragen. 0,6 Kilogramm mehr als am 18.12.',
+      );
+      expect(
+        VoiceAnswers.weightLogged(72.4, previous: entry(today.adding(-1), 72.4), today: today),
+        endsWith('Gleich wie gestern.'),
+      );
+      expect(VoiceAnswers.weightLogged(70), 'Gewicht 70 Kilogramm eingetragen.');
+    });
+  });
 }

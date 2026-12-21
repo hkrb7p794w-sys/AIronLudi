@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/bootstrap.dart';
+import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../nutrition/pending_meal_service.dart' show MealAnalyzer;
@@ -17,8 +18,23 @@ enum VoiceRequest {
   /// „Was steht heute an“: Plan, Tagesampel und Kalorien vorlesen.
   today,
 
+  /// „Wie bin ich erholt“: Erholung, Schlaf, Werte der Nacht und Tagesampel.
+  recovery,
+
+  /// „Wie viel kann ich noch essen“: Kalorien, Eiweiß und Wasser von heute.
+  nutrition,
+
+  /// „Wie läuft meine Woche“: Einheiten und Minuten der Woche, Krafteinheiten, Serie.
+  week,
+
   /// „Ich habe … gegessen“: Mahlzeit per KI auswerten und eintragen.
-  meal;
+  meal,
+
+  /// Wasser eintragen; Text = Menge in ml.
+  water,
+
+  /// Gewicht eintragen; Text = kg.
+  weight;
 
   static VoiceRequest? parse(Object? value) => values.where((request) => request.name == value).firstOrNull;
 }
@@ -41,10 +57,50 @@ abstract final class VoiceShortcuts {
     final settings = container.read(coachSettingsProvider);
     if (!settings.profile.onboardingDone) return VoiceAnswers.notReady;
     final publisher = container.read(widgetPublisherProvider);
+    Future<WidgetSnapshot> snapshot() async {
+      await model.start();
+      return publisher.snapshot();
+    }
+
     switch (request) {
       case VoiceRequest.today:
-        await model.start();
-        return VoiceAnswers.today(await publisher.snapshot());
+        return VoiceAnswers.today(await snapshot());
+      case VoiceRequest.recovery:
+        return VoiceAnswers.recovery(await snapshot());
+      case VoiceRequest.nutrition:
+        return VoiceAnswers.nutrition(await snapshot());
+      case VoiceRequest.week:
+        return VoiceAnswers.week(await snapshot());
+      case VoiceRequest.water:
+        final milliliters = _number(text);
+        if (milliliters == null || milliliters < VoiceAnswers.minWater || milliliters > VoiceAnswers.maxWater) {
+          return VoiceAnswers.waterOutOfRange;
+        }
+        if (model.isDemo) return VoiceAnswers.demo;
+        await logWater(container.read(mealRepositoryProvider), milliliters);
+        final nutrition = (await publisher.snapshot()).nutrition;
+        after?.call(publisher.publish);
+        return VoiceAnswers.waterLogged(
+          milliliters,
+          total: nutrition?.waterMilliliters,
+          target: nutrition?.waterTarget,
+        );
+      case VoiceRequest.weight:
+        final kilograms = _number(text);
+        if (kilograms == null || kilograms < VoiceAnswers.minWeight || kilograms > VoiceAnswers.maxWeight) {
+          return VoiceAnswers.weightOutOfRange;
+        }
+        if (model.isDemo) return VoiceAnswers.demo;
+        final today = CalendarDay.today();
+        final previous = settings.weights.where((entry) => entry.day < today).lastOrNull;
+        settings.logWeight(kilograms, on: today);
+        model.refreshGoalGuards();
+        // Die Einstellungen schreiben unabhängig; vor dem Ende der Engine abwarten, dass die Wägung gespeichert ist.
+        await container.read(settingsStoreProvider).setJson(SettingsKeys.weights, [
+          for (final entry in settings.weights) entry.toJson(),
+        ]);
+        after?.call(publisher.publish);
+        return VoiceAnswers.weightLogged(kilograms, previous: previous, today: today);
       case VoiceRequest.meal:
         if (text.trim().isEmpty) return VoiceAnswers.emptyMeal;
         final service = container.read(pendingMealServiceProvider);
@@ -66,6 +122,25 @@ abstract final class VoiceShortcuts {
         }
     }
   }
+
+  /// Wasser wie „+ Wasser“ in der Ernährung eintragen: eigener Eintrag „Wasser“, Mahlzeit nach Uhrzeit.
+  static Future<StoredMeal> logWater(MealRepository meals, double milliliters, {DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    final items = [MealItem.water(milliliters: milliliters)..id = newUuid()];
+    final record = StoredMeal(
+      day: CalendarDay.fromDate(at),
+      createdAt: at,
+      category: MealCategory.guess(hour: at.hour, minute: at.minute),
+      title: 'Wasser',
+      items: items,
+    );
+    await meals.save(record);
+    await meals.rememberFoods(items, at: at);
+    return record;
+  }
+
+  /// Zahl von Siri („250“, „72.4“, „72,4“).
+  static double? _number(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
 }
 
 /// Einstieg der Siri-Kurzbefehle (iOS): eigene Engine ohne Oberfläche, gestartet von `SiriRequest` im `AppDelegate`.

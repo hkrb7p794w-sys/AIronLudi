@@ -41,7 +41,7 @@ Einrichtungsassistent (`/einrichtung`, `features/onboarding`). Hintergrund: `doc
 | Ernährung | `nutrition`, `recipes` | Tagebuch, Erfassen (Suche, Foto mit Anteil der Portion und Reste-Foto, Barcode, Text/Diktat, Siri), BLS und Open Food Facts, Tagesziele, Gewicht, Rezepte, Angebote der Woche (automatisch per Google-Suche oder Prospekt), Vorrat, Kochplan, Teilen |
 | Ich | `me` (Einstellungen als Reiter); `settings`, `account`, `social`, `game`, `ai` | Profil und Ziele, Datenquellen, Konto, Freunde & Liga (Feed, Rangliste, Challenges), KI (Empfehlungen, Chat, Export/Import), alle Einstellungen |
 
-Querschnitt: Siri-Kurzbefehle (iOS: „Was steht heute an“, „Mahlzeit eintragen“, „Daten aktualisieren“; `services/background/voice_shortcuts.dart`), `motivation` (Begleiter), `evidence` (eigene Quellen für die KI; angezeigt werden keine Quellen). Logik dazu liegt in
+Querschnitt: Siri-Kurzbefehle (iOS: Plan, Erholung, Ernährung und Woche vorlesen; Mahlzeit, Wasser und Gewicht eintragen; Bereich öffnen; Daten aktualisieren; `services/background/voice_shortcuts.dart`), `motivation` (Begleiter), `evidence` (eigene Quellen für die KI; angezeigt werden keine Quellen). Logik dazu liegt in
 `packages/coach_core/lib/src/<bereich>/` mit gleichem Namen. Wo eine Funktion herkommt, zeigt der Swift-Code in
 Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
 
