@@ -4177,3 +4177,64 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   `TrainingHero.forItems` aus „Jetzt dran“: die nächste offene Einheit, sonst die erste des Tages, ohne Einheit
   „Ruhetag“; dazu eine Zeile („Zug um Zug.“, „Erholung ist Training.“). Wechselt die Einheit, blendet das Bild über
   (bei „Bewegung reduzieren“ sofort).
+
+## 2026-12-21 – Trainingsplan aus Claude über „Teilen › AIronLudi“
+
+- **Anlass:** Wunsch vom 21.12.2026: Ein Trainingsplan aus Claude (Textdatei, z. B. „Trainingsplan-ab-2026-12-21“)
+  soll im Teilen-Menü AIronLudi anbieten und die Daten sicher übernehmen.
+- **iOS:** Neuer Dokumenttyp „Trainingsplan von der KI“ (Rolle Viewer, Rang Alternate) für `public.plain-text`,
+  `net.daringfireball.markdown` und `public.json`. Damit steht AIronLudi in der App-Reihe des Teilen-Menüs; die Datei
+  kommt wie GPX und `.zwo` über `aironludi/files` (FileBridge filtert nicht nach Typ).
+- **Android:** `ReceiveFileActivity` nimmt zusätzlich SEND/VIEW mit `text/plain`, `text/markdown` und
+  `application/json` an. Geteilter Text ohne Datei (`EXTRA_TEXT`) wird als `ki-antwort.txt` im Cache abgelegt.
+- **App:** `PlanFile` (Endungen txt, md, json oder keine; höchstens 2 MB; UTF-8 tolerant, ohne BOM) erkennt die
+  Datei. Sie öffnet den KI-Import mit dem Text und prüft sofort. Übernommen wird wie bisher erst nach der Vorschau.
+  Andere Endungen (z. B. `.xml`) bleiben ein Fehler mit Hinweis.
+
+## 2026-12-21 – Gemini 3.8 Flash als Standard, weitere kostenlose Modelle
+
+- **Anlass:** Frage vom 21.12.2026 nach neuen kostenlosen Gemini-Versionen und weiteren freien Modellen.
+- **Stand laut Preisliste von Google (12/2026):** Kostenlos nutzbar sind `gemini-3.8-flash`, `gemini-3.6-flash`,
+  `gemini-4-hydrogen` und `gemini-helium` (dazu Flash-Lite-Varianten); `gemini-4-carbon` und `gemini-4-neon` nur mit
+  Abrechnung. Im kostenlosen Kontingent darf Google Eingaben zur Verbesserung nutzen – deshalb bleibt der
+  Datenschutzmodus „reduziert“ Standard.
+- **Änderung:** Standard im Worker und in `wrangler.jsonc` ist `gemini-3.8-flash` (vorher 3.6). `gemini-4-hydrogen`
+  lässt sich über die Variable `GEMINI_MODEL` setzen. JSON-Modus und Denkbudget gelten für alle Modelle ab Gemini 3
+  (`isModernGemini`, auch für künftige Namen wie Gemini 4). Worker 0.12.0.
+- **Suche (Angebote der Woche):** Die Google-Suche gibt es im kostenlosen Kontingent laut Preisliste nicht für
+  Gemini 3/4. `GEMINI_SEARCH_MODEL` bleibt deshalb `gemini-2.5-flash`. Google führt 2.5 als veraltet. Fällt die Suche
+  dort weg, greift wie bisher der Prospekt von Hand.
+- **Weitere freie Anbieter** unterstützt der Worker schon (Keys als Worker-Secrets, nie in der App): Groq, Cerebras,
+  Mistral, Cloudflare Workers AI, GitHub Models und jeder OpenAI-kompatible Dienst (z. B. OpenRouter mit freien
+  Modellen) über `openai_compat`.
+
+## 2026-12-21 – Rad-Workouts aus Claude direkt in AIronQuads
+
+- **Anlass:** Frage vom 21.12.2026: Enthalten die Planexporte aus Claude auch Schwimm- und Radworkouts, die direkt in
+  AIronQuads abrufbar sind? Ziel: so wenig Handarbeit wie möglich.
+- **Bisher:** Im Modus Saisonplan konnte Claude unter `saisonplan.aenderungen` Schwimmeinheiten (Strecken und Zeiten
+  relativ zur CSS) und Radeinheiten (Zwift-Kürzel oder eigene Schritte) einzelner Wochen ändern. Sie gehen
+  automatisch an Uhr und Zwift; in AIronQuads stehen sie unter den Einheiten der nächsten 7 Tage. Eine Bibliothek gab
+  es dafür nicht.
+- **Neu:** Block `rad_workouts` (Titel, Begründung, `schritte` im Rad-Format des Saisonplans) in beiden Modi.
+  `BikeWorkoutImport` prüft Grenzen (1–30 Wiederholungen, Abschnitte 30 s bis 120 min, 30–200 % FTP, höchstens 5 h,
+  höchstens 12 Workouts). Es macht daraus eigene Workouts in % FTP: Aufwärmen und Ausklang mit Bereich als Rampe,
+  andere Bereiche mit der Mitte. Eigene Rad-Schritte aus `saisonplan` kommen zusätzlich in die Bibliothek.
+  Gespeichert wird nach der Vorschau unter „Eigene Workouts“ (`coach.trainerWorkouts`, Teil der Sicherung); ein
+  Workout mit gleichem Titel wird ersetzt und behält seine Kennung. Die Anleitung im Export beschreibt den Block.
+- **Schwimmen** bleibt wie bisher im Saisonplan (Uhr). Für den persönlichen Plan gibt es keine Schwimm-Bibliothek in
+  der App; dort erzeugt der Ausdauerplan die Einheiten selbst.
+
+## 2026-12-21 – Weitere Wettkämpfe
+
+- **Anlass:** Wunsch vom 21.12.2026: neue Wettkämpfe in der App anlegen, die bei Analysen und neuen Plänen zählen.
+- **Daten:** `RaceEntry` (Name, Tag, Art als `EnduranceEvent`, Priorität A/B/C, Zielzeit, Notiz) als Liste
+  `UserProfile.races`. Gespeichert im Profil (`coach.profile`, Schlüssel `races` nur, wenn es welche gibt). Damit ist
+  sie Teil der Sicherung, und ältere Profile bleiben lesbar. Kaputte Einträge fallen einzeln weg.
+- **Wirkung:** Der Ausdauerplan bietet die Wettkämpfe als Ziel an (`EnduranceGoals.known`; Hauptwettkampf und
+  Saisonrennen gehen bei gleichem Tag vor). Der KI-Chat und die Auswertungen der KI bekommen die kommenden acht
+  (`Races.contextLines` in `ChatContext.lines`). Der Export für Claude listet alle im Profil und bittet darum, sie bei
+  Belastung und Plan zu berücksichtigen. Die Rennwochen des festen Saisonplans ändern sich dadurch nicht.
+- **Import:** Claude kann im Block `wettkaempfe` neue vorschlagen (Art und Priorität großzügig gelesen, Zielzeit
+  h:mm). Nur kommende werden übernommen; gleicher Name und Tag aktualisiert einen vorhandenen.
+- **Oberfläche:** Ich › Wettkämpfe (Liste kommend/vergangen, anlegen, bearbeiten, löschen), auch über die Suche.
