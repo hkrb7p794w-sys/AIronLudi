@@ -17,12 +17,13 @@ class AIronLudiApp extends ConsumerWidget {
     // Links von außen (Widgets, Schnellaktionen, Einladungen) mitlaufen lassen.
     ref.watch(deepLinkListenerProvider);
     ref.watch(quickActionsProvider);
+    final design = ref.watch(appDesignProvider);
     return MaterialApp.router(
       title: 'AIronLudi',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(appearanceProvider).themeMode,
+      theme: AppTheme.light(design),
+      darkTheme: AppTheme.dark(design),
+      themeMode: themeModeFor(ref.watch(appearanceProvider), design),
       locale: const Locale('de', 'DE'),
       supportedLocales: const [Locale('de', 'DE')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

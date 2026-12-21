@@ -1,6 +1,8 @@
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../ui/design_theme.dart';
 import '../ui/liquid.dart';
 
 /// iOS-Systemfarben wie in der Swift-App (UIKit-Standard, ohne eigene Akzentfarbe → `systemBlue`).
@@ -84,19 +86,42 @@ final class IOSColors {
   );
 
   static IOSColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  /// Gleiche Farben mit eigenem Akzent (sportliche Designs).
+  IOSColors withAccent(Color accent) => IOSColors._(
+    accent: accent,
+    groupedBackground: groupedBackground,
+    secondaryGroupedBackground: secondaryGroupedBackground,
+    tertiaryGroupedBackground: tertiaryGroupedBackground,
+    label: label,
+    secondaryLabel: secondaryLabel,
+    tertiaryLabel: tertiaryLabel,
+    separator: separator,
+    opaqueSeparator: opaqueSeparator,
+    fill: fill,
+    tabBar: tabBar,
+    red: red,
+    green: green,
+    orange: orange,
+  );
 }
 
 /// Designsystem der App: „Clean Liquid Design“ (docs/decisions.md, 18.11.2026) – transluzente Glasflächen mit
 /// Lichtkante über einem ruhigen Hintergrund mit weichen Lichtflecken, große Radien, Pillen-Knöpfe, iOS-Schriftgrößen,
 /// Akzent `systemBlue`, keine Material-Wellen. Werte für Radien, Bewegung und Glas: `lib/ui/liquid.dart`.
 abstract final class AppTheme {
-  static ThemeData light() => _theme(Brightness.light);
+  /// Helles Theme; sportliche Designs sind immer dunkel und liefern hier dasselbe wie [dark].
+  static ThemeData light([AppDesign design = AppDesign.clean]) =>
+      _theme(design.isSporty ? Brightness.dark : Brightness.light, design);
 
-  static ThemeData dark() => _theme(Brightness.dark);
+  static ThemeData dark([AppDesign design = AppDesign.clean]) => _theme(Brightness.dark, design);
 
-  static ThemeData _theme(Brightness brightness) {
-    final ios = brightness == Brightness.dark ? IOSColors.dark : IOSColors.light;
-    final liquid = brightness == Brightness.dark ? LiquidTheme.dark : LiquidTheme.light;
+  static ThemeData _theme(Brightness brightness, AppDesign design) {
+    final designTheme = DesignTheme.forDesign(design);
+    final sporty = design.isSporty;
+    final systemColors = brightness == Brightness.dark ? IOSColors.dark : IOSColors.light;
+    final ios = sporty ? systemColors.withAccent(designTheme.accent) : systemColors;
+    final liquid = sporty ? designTheme.liquid : (brightness == Brightness.dark ? LiquidTheme.dark : LiquidTheme.light);
     final dark = brightness == Brightness.dark;
     // Deckende Fläche für Menüs und Dialoge (ohne eigene Unschärfe), leicht kühl getönt wie das Glas.
     final floating = dark ? const Color(0xF21A1E28) : const Color(0xF7FAFBFD);
@@ -107,11 +132,13 @@ abstract final class AppTheme {
       primaryContainer: ios.accent.withValues(alpha: 0.15),
       // Text auf getönten Flächen (z. B. „+250 ml“, gewählter Reiter): hell dunkler, dunkel heller als der Akzent
       // (Apples Blau für erhöhten Kontrast), sonst < 4,5 : 1 (dunkel vorher 3,7 : 1, `accessibility_dark_test.dart`).
-      onPrimaryContainer: dark ? const Color(0xFF409CFF) : const Color(0xFF00509E),
+      onPrimaryContainer: sporty ? designTheme.accentText : (dark ? const Color(0xFF409CFF) : const Color(0xFF00509E)),
       secondary: ios.accent,
       onSecondary: Colors.white,
       secondaryContainer: ios.accent.withValues(alpha: 0.18),
-      onSecondaryContainer: dark ? const Color(0xFF409CFF) : const Color(0xFF00509E),
+      onSecondaryContainer: sporty
+          ? designTheme.accentText
+          : (dark ? const Color(0xFF409CFF) : const Color(0xFF00509E)),
       tertiary: ios.green,
       onTertiary: Colors.white,
       error: ios.red,
@@ -140,7 +167,7 @@ abstract final class AppTheme {
       inversePrimary: ios.accent,
     );
     final base = ThemeData(colorScheme: scheme, brightness: brightness, useMaterial3: true);
-    final text = _textTheme(base.textTheme, ios);
+    final text = _textTheme(base.textTheme, ios, sporty: sporty);
     final cardShape = RoundedRectangleBorder(
       borderRadius: LiquidRadii.cardAll,
       side: BorderSide(color: liquid.edgeTop.withValues(alpha: liquid.edgeTop.a * 0.6), width: 1),
@@ -160,7 +187,7 @@ abstract final class AppTheme {
     );
     final plainButtonText = buttonText.copyWith(fontWeight: FontWeight.w400);
     return base.copyWith(
-      extensions: [liquid],
+      extensions: [liquid, designTheme],
       // Seiten sind durchsichtig: den Hintergrund mit Lichtflecken malt der Seitenübergang (LiquidBackground).
       scaffoldBackgroundColor: Colors.transparent,
       canvasColor: liquid.base,
@@ -224,7 +251,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           // Weiß auf dem dunklen Akzent (#0A84FF) ergibt nur 3,65 : 1; das Blau des hellen Modus 5,4 : 1. Als Textfarbe
           // bleibt der helle Akzent, auf Schwarz liest er sich besser (`accessibility_pulse_test.dart`, iPhoneDark).
-          backgroundColor: dark ? IOSColors.light.accent : null,
+          backgroundColor: sporty ? designTheme.accentFill : (dark ? IOSColors.light.accent : null),
           shape: buttonShape,
           textStyle: buttonText,
           minimumSize: const Size(44, 50),
@@ -261,7 +288,7 @@ abstract final class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: ios.accent)),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: ios.accent,
+        backgroundColor: sporty ? designTheme.accentFill : ios.accent,
         foregroundColor: Colors.white,
         elevation: 0,
         focusElevation: 0,
@@ -417,7 +444,8 @@ abstract final class AppTheme {
   );
 
   /// Schriftgrößen von iOS (Dynamic Type „Groß“): Fließtext 17, Unterzeile 15, Fußnote 13, Beschriftung 12.
-  static TextTheme _textTheme(TextTheme base, IOSColors ios) {
+  /// Sportliche Designs setzen die großen Titel schwerer und kursiv (wie Startnummern und Trikots).
+  static TextTheme _textTheme(TextTheme base, IOSColors ios, {bool sporty = false}) {
     TextStyle? style(TextStyle? from, double size, FontWeight weight, double spacing) =>
         from?.copyWith(fontSize: size, fontWeight: weight, letterSpacing: spacing, height: 1.25, color: ios.label);
     return base.copyWith(
@@ -425,7 +453,9 @@ abstract final class AppTheme {
       displayLarge: style(base.displayLarge, 48, FontWeight.w700, -1.2),
       displayMedium: style(base.displayMedium, 40, FontWeight.w700, -1),
       displaySmall: style(base.displaySmall, 34, FontWeight.w700, -0.8),
-      headlineLarge: style(base.headlineLarge, 34, FontWeight.w700, -0.6),
+      headlineLarge: sporty
+          ? style(base.headlineLarge, 34, FontWeight.w900, 0.4)?.copyWith(fontStyle: FontStyle.italic)
+          : style(base.headlineLarge, 34, FontWeight.w700, -0.6),
       headlineMedium: style(base.headlineMedium, 28, FontWeight.w700, -0.5),
       headlineSmall: style(base.headlineSmall, 22, FontWeight.w700, -0.3),
       titleLarge: style(base.titleLarge, 20, FontWeight.w600, -0.4),

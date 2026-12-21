@@ -112,6 +112,8 @@ flutter:
   assets:
     # Pausentöne der Gym-Einheit (wie in der iPhone-App).
     - assets/sounds/
+    # Kopfbilder der sportlichen Designs auf „Heute“ (mit KI erzeugt, Schwarz-Weiß, 1200 × 800).
+    - assets/hero/
     # Bundeslebensmittelschlüssel 4.0 (liegt bei der Logik in coach_core, geladen beim Start).
     - packages/coach_core/assets/bls.tsv
     - packages/coach_core/assets/season-plan.json
