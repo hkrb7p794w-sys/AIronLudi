@@ -9,6 +9,7 @@ import '../../app/day_change.dart';
 import '../../app/deep_links.dart';
 import '../../app/training_data_reload.dart';
 import '../../data/repositories/gym_repository.dart';
+import '../../data/settings/appearance.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
@@ -20,6 +21,7 @@ import '../../ui/platform_names.dart';
 import '../../ui/state_views.dart';
 import '../../ui/strain_card.dart';
 import '../../ui/tokens.dart';
+import '../../ui/training_hero.dart';
 import '../activities/activity_detail_screen.dart';
 import '../activities/activity_parts.dart';
 import '../activities/post_workout_section.dart';
@@ -250,7 +252,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final secondary = AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant);
     final today = snapshot?.plan.today ?? CalendarDay.today();
     final lastSync = model.lastSync ?? model.health.lastImport;
+    // Sportliche Designs: Kopfbild zur Einheit des Tages hinter Status- und Navigationsleiste.
+    final showsHero = ref.watch(appDesignProvider).isSporty;
     return Scaffold(
+      extendBodyBehindAppBar: showsHero,
       appBar: AppBar(
         title: const CollapsingTitle(child: Text('Heute')),
         actions: [
@@ -276,7 +281,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            const LargeTitleHeader('Heute'),
+            if (showsHero)
+              TrainingHeroHeader(hero: TrainingHero.forItems(snapshot?.focus?.items ?? const []))
+            else
+              const LargeTitleHeader('Heute'),
             // Abrufstatus: was ist passiert, was kann ich tun (erneut abrufen, Garmin-Diagnose).
             SyncStatusSection(model: model),
             // Nur ohne Quelle und ohne Tageswerte der letzten sieben Tage (z. B. aus einer Sicherung oder Hand-Eingabe);

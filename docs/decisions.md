@@ -4086,3 +4086,23 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   `sources.parallelRestored`) setzt früher ersetzte Trainings von Garmin, WHOOP, Polar und Fitbit auf „gelöscht“ und
   lässt Garmin bzw. WHOOP ihre Trainings einmal vollständig nachladen (13 Wochen bzw. Erstabruf), damit sie zurückkommen.
   Ersetzte Health-Kopien bleiben ersetzt.
+
+## 2026-12-21 – Designs zur Auswahl und Kopfbild zum Training des Tages
+
+- **Anlass:** Wunsch vom 21.12.2026 (Anfrage eines Kollegen mit zwei Entwürfen in Schwarz und Rot): ein
+  trainingsbezogenes Design, oben auf „Heute“ ein Bild, das sich nach dem Training des Tages richtet. Der Nutzer selbst
+  mag es schlicht – deshalb eine Auswahl durchgängiger Designs statt eines Umbaus. Neue Funktion, kein Swift-Vorbild.
+- **Designs (`AppDesign`, Ich › Allgemein › Design):** „Schlicht“ ist das bisherige Clean Liquid Design und bleibt
+  Standard. „Athletisch“ (Schwarz/Rot) und „Ausdauer“ (Schwarz/Orange) sind immer dunkel (die Darstellung Hell/Dunkel
+  ist dann gesperrt), färben Akzent, Knöpfe, Tab-Leiste und Hintergrund-Leuchten ein und setzen die großen Titel
+  schwer, kursiv und in Versalien mit einem Akzentstrich. Farben in `DesignTheme` (`lib/ui/design_theme.dart`), alle
+  ≥ 4,5 : 1 (geprüft in `test/features/app_design_test.dart`). Gespeichert unter `appDesign` wie `appAppearance`
+  (gerätebezogen, nicht in der Sicherung).
+- **Akzent und Ampel:** Im Design „Athletisch“ ist der Akzent rot, in „Ausdauer“ orange – also ähnlich wie „handeln“
+  bzw. „eingeschränkt“. Bewusst so gewünscht; Bewertungen bleiben an Ringen, Abzeichen und Text erkennbar, die
+  Ampelfarben selbst ändern sich nicht. Wer das stört, bleibt bei „Schlicht“.
+- **Kopfbild (`TrainingHeroHeader`):** gezeichnet statt Foto (keine Bildrechte, keine Marken wie im Entwurf, wenige
+  KB, passt zu jeder Akzentfarbe): Streifen, ein Motiv in feinen Linien und ein großes Sportsymbol. Motiv nach
+  `TrainingHero.forItems` aus „Jetzt dran“: die nächste offene Einheit, sonst die erste des Tages, ohne Einheit
+  „Ruhetag“; dazu eine Zeile („Zug um Zug.“, „Erholung ist Training.“). Wechselt die Einheit, blendet das Bild über
+  (bei „Bewegung reduzieren“ sofort). Fotos ließen sich später je Motiv ergänzen.
