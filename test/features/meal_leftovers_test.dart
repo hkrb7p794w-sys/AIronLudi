@@ -8,7 +8,6 @@ import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
-import 'package:aironludi/features/nutrition/meal_draft.dart';
 import 'package:aironludi/features/nutrition/meal_editor.dart';
 import 'package:aironludi/features/nutrition/meal_leftovers_views.dart';
 import 'package:aironludi/features/nutrition/nutrition_controller.dart';
