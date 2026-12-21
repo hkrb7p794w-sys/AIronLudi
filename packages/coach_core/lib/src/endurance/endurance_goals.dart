@@ -30,6 +30,29 @@ final class KnownGoal {
 abstract final class EnduranceGoals {
   /// Bekannte Wettkämpfe ab heute, der nächste zuerst.
   static List<KnownGoal> known(UserProfile profile, SeasonConfig season, {required CalendarDay today}) {
+    final result = fixed(profile, season);
+    // Weitere Wettkämpfe aus der Liste (Ich › Wettkämpfe), Hauptwettkampf und Saisonrennen gehen vor.
+    for (final race in profile.races) {
+      if (result.any((other) => other.day == race.day)) continue;
+      result.add(
+        KnownGoal(
+          name: race.name,
+          day: race.day,
+          event: race.event,
+          targetMinutes: race.targetMinutes,
+          source: 'Wettkämpfe (${race.priority.short})',
+        ),
+      );
+    }
+    return [
+      for (final goal in result..sort((a, b) => a.day.compareTo(b.day)))
+        if (goal.day > today) goal,
+    ];
+  }
+
+  /// Schon hinterlegte Rennen außerhalb der Wettkampfliste: Hauptrennen und Marathon des Saisonplans (nur im Modus
+  /// Saisonplan) und der Wettkampf aus „Deine Ziele“. Ein Eintrag mit gleichem Namen oder Tag in der Liste wäre doppelt.
+  static List<KnownGoal> fixed(UserProfile profile, SeasonConfig season) {
     final result = <KnownGoal>[];
     if (profile.mode == ProfileMode.season) {
       result
@@ -62,23 +85,16 @@ abstract final class EnduranceGoals {
       );
       if (!result.any((other) => other.day == goal.day)) result.add(goal);
     }
-    // Weitere Wettkämpfe aus der Liste (Ich › Wettkämpfe), Hauptwettkampf und Saisonrennen gehen vor.
-    for (final race in profile.races) {
-      if (result.any((other) => other.day == race.day)) continue;
-      result.add(
-        KnownGoal(
-          name: race.name,
-          day: race.day,
-          event: race.event,
-          targetMinutes: race.targetMinutes,
-          source: 'Wettkämpfe (${race.priority.short})',
-        ),
-      );
+    return result;
+  }
+
+  /// Schon hinterlegtes Rennen, das [name] bzw. [day] doppelt eintragen würde (gleicher Tag oder gleicher Name).
+  static KnownGoal? duplicateOf(String name, CalendarDay day, UserProfile profile, SeasonConfig season) {
+    final wanted = name.trim().toLowerCase();
+    for (final goal in fixed(profile, season)) {
+      if (goal.day == day || (wanted.isNotEmpty && goal.name.trim().toLowerCase() == wanted)) return goal;
     }
-    return [
-      for (final goal in result..sort((a, b) => a.day.compareTo(b.day)))
-        if (goal.day > today) goal,
-    ];
+    return null;
   }
 
   /// Art des Wettkampfs aus der Einrichtung. Beim Triathlon entscheidet der Name (Sprint, olympisch, 70.3/Mittel,

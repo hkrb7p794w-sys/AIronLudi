@@ -87,4 +87,25 @@ void main() {
     expect((race.name, race.event, race.targetMinutes), ('Ironman 70.3 Kraichgau', EnduranceEvent.triMiddle, 330));
     expect(find.text('Wettkämpfe ansehen'), findsOneWidget);
   });
+
+  testWidgets('Art aus dem Namen, Hinweis auf schon hinterlegte Rennen', (tester) async {
+    final container = await _open(tester, const RacesScreen());
+    final settings = container.read(coachSettingsProvider);
+    final date = CalendarDay.today().adding(200);
+    settings.profile = settings.profile.copy()
+      ..event = EventGoal(name: 'Challenge Almere', date: date, kind: EventKind.triathlon);
+    await tester.pumpAndSettle();
+    expect(find.text('SCHON HINTERLEGT'), findsOneWidget);
+    expect(find.text('Challenge Almere'), findsOneWidget);
+    await tester.tap(find.byTooltip('Wettkampf hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Challenge Almere');
+    await tester.pumpAndSettle();
+    expect(find.text(EnduranceEvent.triMiddle.label), findsOneWidget);
+    expect(find.textContaining('ist schon hinterlegt'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Ironman Hamburg');
+    await tester.pumpAndSettle();
+    expect(find.text(EnduranceEvent.triFull.label), findsOneWidget);
+    expect(find.textContaining('ist schon hinterlegt'), findsNothing);
+  });
 }

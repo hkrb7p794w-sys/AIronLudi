@@ -41,25 +41,7 @@ class SwimScreen extends ConsumerWidget {
               ),
             ],
           ),
-          TestEntrySection(
-            title: 'CSS-Test eintragen',
-            fields: const [
-              (label: '400 m maximal', placeholder: 'z. B. 8:40'),
-              (label: '200 m maximal', placeholder: 'z. B. 4:20'),
-            ],
-            footer:
-                'Einschwimmen 400 m, 400 m maximal, 5–10 min locker, 200 m maximal. CSS = (Zeit 400 − Zeit 200) ÷ 2.',
-            evaluate: (values) {
-              final (t400, t200) = (TimeText.seconds(values[0]), TimeText.seconds(values[1]));
-              if (t400 == null || t200 == null) return null;
-              final css = SwimPaces.css(time400: t400, time200: t200);
-              if (css == null) return null;
-              return (
-                preview: 'CSS ${PlanTokens.mmss(css)} /100 m',
-                apply: () => settings.record(TestKind.css, css.toDouble()),
-              );
-            },
-          ),
+          BenchmarkTests.css(settings),
         ],
       ),
     );
@@ -107,29 +89,8 @@ class BikeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          TestEntrySection(
-            title: 'FTP eintragen',
-            fields: const [(label: 'FTP in Watt', placeholder: 'z. B. 185')],
-            footer: 'Zwift ›FTP Ramp Test Lite‹ – gleicher Test wie bisher, damit die Werte vergleichbar bleiben.',
-            evaluate: (values) {
-              final watts = int.tryParse(values.first);
-              if (watts == null || watts < 80 || watts > 500) return null;
-              return (preview: '$watts W', apply: () => settings.record(TestKind.ftp, watts.toDouble()));
-            },
-          ),
-          TestEntrySection(
-            title: 'Rad-Schnitt für Almere',
-            fields: [(label: 'km/h auf 94 km', placeholder: GermanFormat.decimal(season.raceBikeSpeedKmh))],
-            footer: 'Benchmark aus einer langen Ausfahrt im Renntempo; fließt in die Zielzeit ein.',
-            evaluate: (values) {
-              final speed = double.tryParse(values.first.replaceAll(',', '.'));
-              if (speed == null || speed < 15 || speed > 50) return null;
-              return (
-                preview: '${GermanFormat.decimal(speed)} km/h',
-                apply: () => settings.record(TestKind.bikeSpeed, speed),
-              );
-            },
-          ),
+          BenchmarkTests.ftp(settings),
+          BenchmarkTests.bikeSpeed(settings),
         ],
       ),
     );
@@ -166,34 +127,8 @@ class RunScreen extends ConsumerWidget {
             rows: RunPaces.rows(settings.season),
             footer: 'Läufe nur als Zone 2, Schwelle oder 4×4 min – keine anderen Intervallformen.',
           ),
-          TestEntrySection(
-            title: '30-min-Test eintragen',
-            fields: const [(label: 'Ø-Pace letzte 20 min', placeholder: 'z. B. 4:50')],
-            footer:
-                '15 min einlaufen, 30 min so schnell wie gleichmäßig möglich; die Ø-Pace der letzten 20 min ist die neue '
-                'Schwelle. Die Ø-Herzfrequenz derselben 20 min ist die Schwellen-HF (unter Herzfrequenz eintragen).',
-            evaluate: (values) {
-              final pace = TimeText.seconds(values.first);
-              if (pace == null || pace < 150 || pace > 480) return null;
-              return (
-                preview: '${PlanTokens.mmss(pace)} /km',
-                apply: () => settings.record(TestKind.threshold, pace.toDouble()),
-              );
-            },
-          ),
-          TestEntrySection(
-            title: 'Renn-Laufpace (nach dem Rad)',
-            fields: const [(label: 'Pace /km', placeholder: 'z. B. 5:42')],
-            footer: 'Benchmark aus einem Koppellauf im Renntempo; fließt in die Zielzeit Almere ein.',
-            evaluate: (values) {
-              final pace = TimeText.seconds(values.first);
-              if (pace == null || pace < 150 || pace > 600) return null;
-              return (
-                preview: '${PlanTokens.mmss(pace)} /km',
-                apply: () => settings.record(TestKind.racePace, pace.toDouble()),
-              );
-            },
-          ),
+          BenchmarkTests.threshold(settings),
+          BenchmarkTests.racePace(settings),
           PaceCheckSection(controller: controller),
           DecouplingSection(
             title: 'Aerobe Kopplung (Pa:HR)',
@@ -311,6 +246,10 @@ class AlmereScreen extends ConsumerWidget {
               for (final item in estimate.freshness)
                 ListTile(
                   title: Text(item.label),
+                  subtitle: item.isFresh ? null : const Text('Antippen: so geht der Test'),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => BenchmarkTestScreen(label: item.label))),
                   trailing: Text(
                     item.age == null
                         ? 'kein Test'

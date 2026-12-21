@@ -127,4 +127,23 @@ void main() {
     expect(profile, contains('- Wettkampf: Challenge Roth'));
     expect(CoachExport.instructions(input).join('\n'), contains('"wettkaempfe"'));
   });
+
+  test('Schon hinterlegte Rennen: Saisonplan und Hauptwettkampf, Doppel nach Name oder Tag', () {
+    final season = SeasonConfig.standard;
+    final seasonProfile = UserProfile(mode: ProfileMode.season);
+    final fixed = EnduranceGoals.fixed(seasonProfile, season);
+    expect(fixed.map((goal) => goal.name), [season.mainRaceName, 'Marathon']);
+    expect(
+      EnduranceGoals.duplicateOf('challenge almere ', const CalendarDay(2027, 2, 15), seasonProfile, season)?.name,
+      season.mainRaceName,
+    );
+    expect(EnduranceGoals.duplicateOf('Stadtlauf', season.marathonDate, seasonProfile, season)?.name, 'Marathon');
+    expect(EnduranceGoals.duplicateOf('Stadtlauf', const CalendarDay(2027, 3, 14), seasonProfile, season), isNull);
+    // Persönliches Profil: keine Saisonrennen, nur der eigene Hauptwettkampf.
+    final personal = UserProfile(
+      event: EventGoal(name: 'Berlin', date: const CalendarDay(2027, 9, 26), kind: EventKind.marathon),
+    );
+    expect(EnduranceGoals.fixed(personal, season).map((goal) => goal.name), ['Berlin']);
+    expect(Races.eventFrom('Challenge Almere'), EnduranceEvent.triMiddle);
+  });
 }

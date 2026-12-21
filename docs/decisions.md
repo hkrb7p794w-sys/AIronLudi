@@ -4238,3 +4238,20 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Import:** Claude kann im Block `wettkaempfe` neue vorschlagen (Art und Priorität großzügig gelesen, Zielzeit
   h:mm). Nur kommende werden übernommen; gleicher Name und Tag aktualisiert einen vorhandenen.
 - **Oberfläche:** Ich › Wettkämpfe (Liste kommend/vergangen, anlegen, bearbeiten, löschen), auch über die Suche.
+- **Nachtrag (Rückmeldung vom 21.12.2026):** Die Art „10 km“ als Vorgabe ließ Triathlons übersehen. Die Art folgt
+  jetzt dem Namen, bis sie selbst gewählt ist („Challenge …“ → Triathlon Mitteldistanz, „Ironman …“ → Langdistanz).
+  Hauptrennen und Marathon des Saisonplans bzw. der Hauptwettkampf aus dem Profil stehen unter „Schon hinterlegt“
+  (`EnduranceGoals.fixed`). Sie werden durch die Liste weder überschrieben noch gelöscht. Wer eins davon noch einmal
+  einträgt (gleicher Name oder Tag, `EnduranceGoals.duplicateOf`), bekommt einen Hinweis; im Ausdauerplan zählt ein
+  Rennen je Tag nur einmal.
+- **Im Reiter Training:** Die nächsten vier eigenen Wettkämpfe stehen als Kacheln unter „Saison“ neben Almere und
+  Marathon (im persönlichen Profil unter „Wettkämpfe“), mit Tagen bis zum Start, Datum und Priorität.
+
+## 2026-12-21 – Benchmarks: Antippen zeigt den Test
+
+- **Anlass:** Wunsch vom 21.12.2026: Bei „kein Test“ unter Almere › Aktualität der Benchmarks soll das Antippen
+  zeigen, was zu tun ist.
+- **Umsetzung:** Jede Zeile öffnet `BenchmarkTestScreen` mit dem Ablauf in Schritten (CSS-Test; FTP-Test in
+  AIronQuads oder Zwift bzw. Rad-Schnitt; 30-min-Lauftest bzw. Koppellauf) und gleich darunter dem Eintragen. Die
+  Eingaben sind dieselben wie auf den Disziplinseiten (`BenchmarkTests`, dorthin herausgezogen), die Werte zählen also
+  überall gleich. Ein Test gilt wie bisher 56 Tage.
