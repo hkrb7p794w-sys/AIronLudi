@@ -263,6 +263,19 @@ void main() {
             "cycling": null}]'''),
       );
       expect(map[day]?.vo2Max, 51.3);
+      // Rad im selben Abruf: eigener Wert, überschreibt den Laufwert nicht.
+      final both = GarminMetricsParser.maxMetrics(
+        JsonValue.parse('''
+          [{"generic": {"calendarDate": "2026-10-22", "vo2MaxPreciseValue": 51.3},
+            "cycling": {"calendarDate": "2026-10-22", "vo2MaxPreciseValue": 55.8}},
+           {"generic": null, "cycling": {"calendarDate": "2026-10-21", "vo2MaxValue": 55}}]'''),
+      );
+      expect(both[day]?.vo2Max, 51.3);
+      expect(both[day]?.vo2MaxCycling, 55.8);
+      expect(both[const CalendarDay(2026, 10, 21)]?.vo2Max, isNull);
+      expect(both[const CalendarDay(2026, 10, 21)]?.vo2MaxCycling, 55);
+      final restored = DailyMetrics.fromJson(both[day]!.toJson());
+      expect(restored?.vo2MaxCycling, 55.8);
       const start = CalendarDay(2026, 10, 16);
       expect(
         const ConnectEndpoint.dailySteps(start: start, end: day).path,
