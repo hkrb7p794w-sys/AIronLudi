@@ -561,6 +561,33 @@ final class NutritionController extends ChangeNotifier {
     }
   }
 
+  /// Reste-Foto nach dem Essen (Wunsch vom 21.12.2026): Die KI schätzt die übrigen Gramm je Position, die App zieht sie
+  /// ab. Liefert die angepassten Positionen samt Zusammenfassung; `null` bei einem Fehler ([errorMessage]).
+  Future<({List<MealItem> items, String summary, String hint})?> leftovers(
+    List<MealItem> items,
+    Uint8List photo,
+  ) async {
+    if (items.isEmpty) return null;
+    try {
+      final response = await _ai.run(
+        'meal_leftovers',
+        input: MealLeftovers.input(items),
+        images: [AIImage(mimeType: 'image/jpeg', data: photo)],
+      );
+      final parsed = MealLeftovers.parse(response.output, count: items.length);
+      errorMessage = null;
+      return (
+        items: MealLeftovers.apply(items, parsed.rests),
+        summary: MealLeftovers.summary(items, parsed.rests),
+        hint: parsed.hint,
+      );
+    } on Object catch (error) {
+      errorMessage = error is AIClientError ? error.message : '$error';
+      _changed();
+      return null;
+    }
+  }
+
   Future<void> lookup(String barcode, List<StoredFood> foods) async {
     await _work(() async {
       final key = 'barcode:$barcode';

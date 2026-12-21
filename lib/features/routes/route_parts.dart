@@ -18,6 +18,7 @@ import '../../services/routing/garmin_course_service.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/routing/worker_maps.dart';
 import '../../services/share/export_folders.dart';
+import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';

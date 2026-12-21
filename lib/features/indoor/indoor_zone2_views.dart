@@ -1,8 +1,12 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
 
 /// Woran sich eine Zone-2-Fahrt orientiert: eine Zeit, eine Distanz oder eine Strecke.
 enum Zone2Limit { time, distance, route }
@@ -129,4 +133,32 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
         ),
     ],
   );
+}
+
+/// Zone-2-Fahrt wählen und starten: nach Zeit oder Kilometern gleich los, auf einer Strecke erst die Strecke wählen.
+Future<void> startZone2(
+  BuildContext context,
+  WidgetRef ref, {
+  required Future<void> Function(TrainerWorkout workout) onRoute,
+}) async {
+  final ftp = ref.read(indoorFtpProvider) ?? 200;
+  final maxHeartRate = ref.read(maxHeartRateProvider).value?.value;
+  final choice = await showZone2Sheet(context, ftp: ftp, maxHeartRate: maxHeartRate);
+  if (choice == null || !context.mounted) return;
+  final ride = ref.read(indoorRideProvider);
+  switch (choice.limit) {
+    case Zone2Limit.time:
+      ride.start(
+        kind: RideKind.zone2,
+        workout: Zone2.workout(ftp: ftp, minutes: choice.minutes, maxHeartRate: maxHeartRate),
+      );
+    case Zone2Limit.distance:
+      ride.start(
+        kind: RideKind.zone2,
+        workout: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
+        limit: (meters: choice.kilometers * 1000.0, seconds: null),
+      );
+    case Zone2Limit.route:
+      await onRoute(Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate));
+  }
 }

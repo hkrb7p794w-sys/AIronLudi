@@ -1,5 +1,36 @@
 part of 'indoor_ride_controller.dart';
 
+/// Was gefahren wird.
+enum RideKind {
+  /// Freie Fahrt: schalten, Steigung selbst wählen.
+  free,
+
+  /// Einheit aus dem Plan im ERG-Modus (der Trainer hält die Watt).
+  workout,
+
+  /// FTP-Rampentest.
+  rampTest,
+
+  /// FTP-Test über 20 Minuten.
+  ftpTest20,
+
+  /// Zone 2: Der Trainer hält im ERG die Grundlagen-Watt aus der FTP (mit Pulssender dem Puls folgend). Gefahren wird
+  /// eine feste Zeit, eine Distanz oder – über [RideKind.route] – eine Strecke.
+  zone2,
+
+  /// Feste Watt (Wunsch vom 21.12.2026): Der Trainer hält im ERG eine gewählte Leistung, Hoch- und Runterschalten hebt
+  /// bzw. senkt sie ([IndoorRideController.ergStepWatts]). Nach Zeit, Kilometern, offen oder – über [RideKind.route]
+  /// – auf einer Strecke.
+  power,
+
+  /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt. Mit einem
+  /// Workout hält der Trainer im ERG dessen Watt (die Strecke bestimmt nur das Tempo) oder die Steigung bleibt der
+  /// Widerstand und das Workout zeigt die Ziele ([IndoorRideController.routeErg]).
+  route,
+}
+
+enum RidePhase { ready, riding, paused, finished }
+
 /// Wertung am Ziel, Weiterfahren danach, Titel und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
 extension _RideGoalRecords on IndoorRideController {
   /// Titel der Aufzeichnung im Verlauf.
@@ -9,6 +40,7 @@ extension _RideGoalRecords on IndoorRideController {
     RideKind.rampTest => 'FTP-Rampentest',
     RideKind.ftpTest20 => 'FTP-Test 20 Minuten',
     RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
+    RideKind.power => 'Feste Watt (AIronQuads)',
     RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
   };
 

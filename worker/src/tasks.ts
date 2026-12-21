@@ -19,9 +19,11 @@ import { checkGymPlan, gymHintsPrompt, gymPlanPrompt } from "./gym";
 import { groundInsights, INSIGHTS_SYSTEM, insightsPrompt } from "./insights";
 import {
   groundAmend,
+  groundLeftovers,
   groundMeal,
   labelPrompt,
   mealAmendPrompt,
+  mealLeftoversPrompt,
   mealPrompt,
   nutritionReviewPrompt,
 } from "./nutrition";
@@ -185,6 +187,14 @@ export const TASKS: Record<string, TaskDefinition> = {
     maxOutputTokens: 6000,
     build: (input, images) => ({ system: USER_TEXT_RULE, prompt: mealAmendPrompt(input, images > 0) }),
     ground: groundAmend,
+  },
+  /** Reste-Foto nach dem Essen: übrige Gramm je Position; die App zieht sie ab. */
+  meal_leftovers: {
+    json: true,
+    allowImages: true,
+    temperature: 0.1,
+    build: (input) => ({ system: USER_TEXT_RULE, prompt: mealLeftoversPrompt(input) }),
+    ground: groundLeftovers,
   },
   /** Nährwerttabelle vom Foto ablesen (Barcode unbekannt); nur Bild, keine Gesundheitsdaten. */
   nutrition_label: {

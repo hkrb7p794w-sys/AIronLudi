@@ -8,6 +8,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'bls_views.dart';
+import 'meal_leftovers_views.dart';
 import 'nutrition_controller.dart';
 
 bool isUncertain(MealItem item) => item.confidence == 'niedrig' || item.confidence == 'mittel';
@@ -181,9 +182,19 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
               foods: widget.foods,
               onChanged: () => setState(() {}),
             ),
-          if (draft.record != null && draft.items.isNotEmpty)
-            EatenAmountSection(items: draft.items, onChanged: (items) => setState(() => draft.items = items)),
-          if (draft.items.isNotEmpty && draft.record == null)
+          // Gespeichert oder vom Foto: Anteil wählen bzw. Reste fotografieren (Wunsch vom 21.12.2026).
+          if (draft.items.isNotEmpty && (draft.record != null || draft.photo != null))
+            EatenAmountSection(
+              items: draft.items,
+              header: draft.record == null ? 'Wie viel isst du davon?' : null,
+              onChanged: (items) => setState(() => draft.items = items),
+              leftovers: LeftoversTile(
+                items: draft.items,
+                controller: widget.controller,
+                onChanged: (items) => setState(() => draft.items = items),
+              ),
+            ),
+          if (draft.items.isNotEmpty && draft.record == null && draft.photo == null)
             FormSection(
               header: 'Menge für alle',
               footer: 'Halbe Portion gegessen oder doppelt? Alle Positionen auf einmal anpassen.',
@@ -617,16 +628,22 @@ class _NutrientFieldState extends State<_NutrientField> {
 
 /// Gegessene Menge einer gespeicherten Mahlzeit anteilig anpassen.
 class EatenAmountSection extends StatelessWidget {
-  const EatenAmountSection({super.key, required this.items, required this.onChanged});
+  const EatenAmountSection({super.key, required this.items, required this.onChanged, this.header, this.leftovers});
 
   final List<MealItem> items;
   final ValueChanged<List<MealItem>> onChanged;
+
+  /// Überschrift statt „Gegessen: …“ (neue Mahlzeit vom Foto).
+  final String? header;
+
+  /// „Reste fotografieren“ unter dem Regler.
+  final Widget? leftovers;
 
   @override
   Widget build(BuildContext context) {
     final fraction = MealPortion.eatenFraction(items);
     return FormSection(
-      header: 'Gegessen: ${MealPortion.label(items)}',
+      header: header == null ? 'Gegessen: ${MealPortion.label(items)}' : '$header · ${MealPortion.label(items)}',
       footer:
           'Kalorien und Nährwerte passen sich anteilig an. Nur dieser Eintrag ändert sich – Rezepte und Favoriten '
           'bleiben, wie sie sind.',
@@ -658,6 +675,7 @@ class EatenAmountSection extends StatelessWidget {
           label: 'Gegessen',
           onChanged: (value) => onChanged(MealPortion.adjusted(items, (value * 20).round() / 20)),
         ),
+        ?leftovers,
       ],
     );
   }

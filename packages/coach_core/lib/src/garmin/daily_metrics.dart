@@ -102,6 +102,9 @@ final class DailyMetrics {
   double? sleepStress;
   double? fitnessAge;
   double? vo2Max;
+
+  /// VO2max Rad (Garmin `cycling` im selben Abruf wie [vo2Max] für Laufen/allgemein).
+  double? vo2MaxCycling;
   double? trainingReadiness;
   String? trainingReadinessLevel;
   String? trainingStatus;
@@ -159,6 +162,7 @@ final class DailyMetrics {
     ..sleepStress = other.sleepStress ?? sleepStress
     ..fitnessAge = other.fitnessAge ?? fitnessAge
     ..vo2Max = other.vo2Max ?? vo2Max
+    ..vo2MaxCycling = other.vo2MaxCycling ?? vo2MaxCycling
     ..trainingReadiness = other.trainingReadiness ?? trainingReadiness
     ..trainingReadinessLevel = other.trainingReadinessLevel ?? trainingReadinessLevel
     ..trainingStatus = other.trainingStatus ?? trainingStatus
@@ -205,6 +209,7 @@ final class DailyMetrics {
     ..sleepStress = sleepStress
     ..fitnessAge = fitnessAge
     ..vo2Max = vo2Max
+    ..vo2MaxCycling = vo2MaxCycling
     ..trainingReadiness = trainingReadiness
     ..trainingReadinessLevel = trainingReadinessLevel
     ..trainingStatus = trainingStatus
@@ -241,6 +246,7 @@ final class DailyMetrics {
       ('Schlafphasen', deepSleepSeconds),
       ('Fitnessalter', fitnessAge),
       ('VO2max', vo2Max),
+      ('VO2max Rad', vo2MaxCycling),
       ('Trainingsbereitschaft', trainingReadiness),
       ('Trainingsstatus', trainingStatus),
       ('Endurance Score', enduranceScore),
@@ -288,6 +294,7 @@ final class DailyMetrics {
     'sleepStress': ?sleepStress,
     'fitnessAge': ?fitnessAge,
     'vo2Max': ?vo2Max,
+    'vo2MaxCycling': ?vo2MaxCycling,
     'trainingReadiness': ?trainingReadiness,
     'trainingReadinessLevel': ?trainingReadinessLevel,
     'trainingStatus': ?trainingStatus,
@@ -337,6 +344,7 @@ final class DailyMetrics {
       ..sleepStress = jsonDouble(json['sleepStress'])
       ..fitnessAge = jsonDouble(json['fitnessAge'])
       ..vo2Max = jsonDouble(json['vo2Max'])
+      ..vo2MaxCycling = jsonDouble(json['vo2MaxCycling'])
       ..trainingReadiness = jsonDouble(json['trainingReadiness'])
       ..trainingReadinessLevel = json['trainingReadinessLevel'] is String
           ? json['trainingReadinessLevel'] as String
@@ -552,13 +560,37 @@ abstract final class GarminMetricsParser {
       ..spo2Lowest = _positive(_first(record, ['lowestSpO2', 'lowestSpo2', 'minSpO2']));
   });
 
-  /// `/metrics-service/metrics/maxmet/daily/{start}/{end}`: je Tag `generic` (Laufen/allgemein) mit
-  /// `vo2MaxPreciseValue` bzw. `vo2MaxValue`, ggf. `fitnessAge`.
-  static DayMap maxMetrics(JsonValue json) => _records(json, (record, metrics) {
-    metrics
-      ..vo2Max = _positive(_first(record, ['vo2MaxPreciseValue', 'vo2MaxValue']))
-      ..fitnessAge = _positive(_first(record, ['fitnessAge']));
-  });
+  /// `/metrics-service/metrics/maxmet/daily/{start}/{end}`: je Tag `generic` (Laufen/allgemein) und `cycling` (Rad) mit
+  /// `calendarDate` und `vo2MaxPreciseValue` bzw. `vo2MaxValue`, ggf. `fitnessAge`. Beide getrennt lesen – vorher
+  /// überschrieb der Radwert desselben Tages den Laufwert (Rückmeldung vom 21.12.2026).
+  static DayMap maxMetrics(JsonValue json) {
+    final result = <CalendarDay, DailyMetrics>{};
+    void add(JsonValue? part, {required bool cycling}) {
+      final record = part?.objectValue;
+      final text = record?['calendarDate']?.stringValue;
+      final day = text == null ? null : CalendarDay.tryParse(text);
+      if (record == null || day == null) return;
+      final value = _positive(_first(record, ['vo2MaxPreciseValue', 'vo2MaxValue']));
+      final metrics = DailyMetrics(day)..fitnessAge = _positive(_first(record, ['fitnessAge']));
+      if (cycling) {
+        metrics.vo2MaxCycling = value;
+      } else {
+        metrics.vo2Max = value;
+      }
+      result[day] = result[day]?.merging(metrics) ?? metrics;
+    }
+
+    final entries = json.arrayValue ?? [json];
+    for (final entry in entries) {
+      if (entry['generic'] != null || entry['cycling'] != null) {
+        add(entry['generic'], cycling: false);
+        add(entry['cycling'], cycling: true);
+      } else {
+        add(entry, cycling: false);
+      }
+    }
+    return result;
+  }
 
   /// `/fitnessage-service/fitnessage/v2/{date}`. Die Antwort hat nicht immer `calendarDate`, daher mit Tag.
   static DayMap fitnessAge(JsonValue json, CalendarDay day) {

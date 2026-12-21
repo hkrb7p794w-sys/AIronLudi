@@ -93,15 +93,13 @@ final class TrainingController extends ChangeNotifier {
         found(lastWhere((metrics) => metrics.day == today)) ??
         found(lastWhere((metrics) => metrics.day == today.adding(-1)));
     sleepStages = found(lastWhere((metrics) => metrics.deepSleepSeconds != null && metrics.day >= today.adding(-1)));
-    final runVO2 = VO2MaxHistory.values(activities, sport: ActivitySport.run);
-    final bikeVO2 = VO2MaxHistory.values(activities, sport: ActivitySport.bike);
+    // Tageswerte (Garmin maxmet, Health) zuerst: sie sind aktueller als das Profil (Wunsch vom 21.12.2026).
+    final runVO2 = VO2MaxHistory.combined(activities, sorted, sport: ActivitySport.run);
+    final bikeVO2 = VO2MaxHistory.combined(activities, sorted, sport: ActivitySport.bike);
     vo2Run = runVO2.isEmpty ? null : MetricTrend(runVO2, days: 180, today: today);
     vo2Bike = bikeVO2.isEmpty ? null : MetricTrend(bikeVO2, days: 180, today: today);
-    final vo2 =
-        profile?.vo2MaxRunning ??
-        runVO2.lastOrNull?.value ??
-        found(lastWhere((metrics) => metrics.vo2Max != null))?.vo2Max;
-    tiles = tilesFor(latest: latest, vo2Max: vo2, vo2MaxBike: profile?.vo2MaxCycling ?? bikeVO2.lastOrNull?.value);
+    final vo2 = runVO2.lastOrNull?.value ?? profile?.vo2MaxRunning;
+    tiles = tilesFor(latest: latest, vo2Max: vo2, vo2MaxBike: bikeVO2.lastOrNull?.value ?? profile?.vo2MaxCycling);
 
     this.analyses = analyses;
     restingHeartRate = found(lastWhere((metrics) => metrics.restingHeartRate != null))?.restingHeartRate;

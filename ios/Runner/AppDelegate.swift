@@ -207,14 +207,352 @@ struct RefreshDataIntent: AppIntent {
   }
 }
 
-/// Stellt den Kurzbefehl ohne Einrichtung in der Kurzbefehle-App und für Siri bereit.
+// MARK: - Siri: „Was steht heute an“ und „Mahlzeit eintragen“
+
+/// Liest Plan, Tagesampel und Kalorien von heute vor, ohne die App zu öffnen (`VoiceShortcuts` in Dart).
+struct TodayPlanIntent: AppIntent {
+  static let title: LocalizedStringResource = "Was steht heute an"
+  static let description = IntentDescription("Liest die Einheiten, die Tagesampel und die Kalorien von heute vor.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "today", text: "")
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Trägt eine gesagte Mahlzeit ein: Die KI schätzt Mengen und Nährwerte wie beim Erfassen per Text. App-Kurzbefehle
+/// erlauben keinen freien Text in der Phrase; Siri fragt deshalb nach („Was hast du gegessen?“).
+struct LogMealIntent: AppIntent {
+  static let title: LocalizedStringResource = "Mahlzeit eintragen"
+  static let description = IntentDescription(
+    "Trägt ein, was du gegessen hast. Die KI schätzt Mengen und Nährwerte, die Uhrzeit ist jetzt.")
+  static let openAppWhenRun = false
+
+  @Parameter(title: "Mahlzeit", requestValueDialog: IntentDialog("Was hast du gegessen?"))
+  var meal: String
+
+  static var parameterSummary: some ParameterSummary { Summary("\(\.$meal) eintragen") }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "meal", text: meal)
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Erholung, Schlaf, Werte der Nacht und Tagesampel vorlesen.
+struct RecoveryIntent: AppIntent {
+  static let title: LocalizedStringResource = "Wie bin ich erholt"
+  static let description = IntentDescription("Liest Erholung, Schlaf, HRV, Ruhepuls und die Tagesampel vor.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "recovery", text: "")
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Kalorien gegessen und übrig, Eiweiß und Wasser von heute vorlesen.
+struct NutritionStatusIntent: AppIntent {
+  static let title: LocalizedStringResource = "Was kann ich noch essen"
+  static let description = IntentDescription("Liest Kalorien, Eiweiß und Wasser von heute vor, mit dem Rest zum Ziel.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "nutrition", text: "")
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Fortschritt der Woche, Krafteinheiten und Serie vorlesen.
+struct WeekIntent: AppIntent {
+  static let title: LocalizedStringResource = "Wie läuft meine Woche"
+  static let description = IntentDescription("Liest Einheiten und Minuten der Woche, Krafteinheiten und die Serie vor.")
+  static let openAppWhenRun = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "week", text: "")
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Wassermengen zum Sagen („Ein Glas Wasser …“); App-Kurzbefehle erlauben in der Phrase nur feste Auswahlwerte.
+enum WaterAmount: String, AppEnum {
+  case glass, smallBottle, bottle, liter
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Menge"
+  static let caseDisplayRepresentations: [WaterAmount: DisplayRepresentation] = [
+    .glass: DisplayRepresentation(title: "Ein Glas", subtitle: "250 ml", synonyms: ["Glas", "ein Glas"]),
+    .smallBottle: DisplayRepresentation(
+      title: "Eine kleine Flasche", subtitle: "330 ml", synonyms: ["kleine Flasche", "eine kleine Flasche"]),
+    .bottle: DisplayRepresentation(title: "Eine Flasche", subtitle: "500 ml", synonyms: ["Flasche", "eine Flasche"]),
+    .liter: DisplayRepresentation(title: "Ein Liter", subtitle: "1000 ml", synonyms: ["Liter", "einen Liter"]),
+  ]
+
+  var milliliters: Int {
+    switch self {
+    case .glass: 250
+    case .smallBottle: 330
+    case .bottle: 500
+    case .liter: 1000
+    }
+  }
+}
+
+/// Wasser eintragen, ohne die App zu öffnen.
+struct LogWaterIntent: AppIntent {
+  static let title: LocalizedStringResource = "Wasser eintragen"
+  static let description = IntentDescription("Trägt Wasser im Ernährungstagebuch ein und sagt, wie viel du heute getrunken hast.")
+  static let openAppWhenRun = false
+
+  @Parameter(title: "Menge", requestValueDialog: IntentDialog("Wie viel Wasser? Ein Glas, eine Flasche oder ein Liter?"))
+  var amount: WaterAmount
+
+  static var parameterSummary: some ParameterSummary { Summary("\(\.$amount) Wasser eintragen") }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "water", text: String(amount.milliliters))
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Gewicht eintragen (eine Wägung je Tag, die neue ersetzt die alte).
+struct LogWeightIntent: AppIntent {
+  static let title: LocalizedStringResource = "Gewicht eintragen"
+  static let description = IntentDescription("Trägt dein Gewicht von heute ein und vergleicht es mit der letzten Wägung.")
+  static let openAppWhenRun = false
+
+  @Parameter(title: "Gewicht in kg", requestValueDialog: IntentDialog("Wie viel wiegst du?"))
+  var kilograms: Double
+
+  static var parameterSummary: some ParameterSummary { Summary("\(\.$kilograms) kg eintragen") }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let answer = await SiriRequest.run(kind: "weight", text: String(kilograms))
+    return .result(dialog: "\(answer)")
+  }
+}
+
+/// Bereiche, die Siri öffnen kann; Rohwert = Route der App (`AppRoute`, Link `coach://open/<route>`).
+enum AppSection: String, AppEnum {
+  case logMeal, startWorkout, health, sleep, week, plan, aiAnalysis
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Bereich"
+  static let caseDisplayRepresentations: [AppSection: DisplayRepresentation] = [
+    .logMeal: DisplayRepresentation(title: "Mahlzeit erfassen", synonyms: ["Essen erfassen", "Mahlzeit fotografieren"]),
+    .startWorkout: DisplayRepresentation(title: "Training starten", synonyms: ["Gym", "Krafttraining"]),
+    .health: DisplayRepresentation(title: "Morgenbericht", synonyms: ["Gesundheit"]),
+    .sleep: DisplayRepresentation(title: "Schlaf"),
+    .week: DisplayRepresentation(title: "Woche", synonyms: ["Wochenplan"]),
+    .plan: DisplayRepresentation(title: "Trainingsplan", synonyms: ["Plan"]),
+    .aiAnalysis: DisplayRepresentation(title: "KI-Analyse", synonyms: ["Analyse"]),
+  ]
+}
+
+/// Öffnet einen Bereich der App über denselben Link wie die Widgets und Schnellaktionen.
+struct OpenSectionIntent: AppIntent {
+  static let title: LocalizedStringResource = "Bereich öffnen"
+  static let description = IntentDescription("Öffnet AIronLudi direkt beim gewählten Bereich.")
+
+  @Parameter(title: "Bereich")
+  var section: AppSection
+
+  static var parameterSummary: some ParameterSummary { Summary("\(\.$section) öffnen") }
+
+  init() {}
+
+  func perform() async throws -> some IntentResult & OpensIntent {
+    let url = URL(string: "coach://open/\(section.rawValue)")!
+    return .result(opensIntent: OpenURLIntent(url))
+  }
+}
+
+/// Stellt die Kurzbefehle ohne Einrichtung in der Kurzbefehle-App und für Siri bereit (höchstens 10).
 struct AIronLudiShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: TodayPlanIntent(),
+      phrases: [
+        "Was steht heute an in \(.applicationName)",
+        "Was steht heute in \(.applicationName) auf dem Plan",
+        "\(.applicationName) Plan für heute",
+      ],
+      shortTitle: "Was steht heute an",
+      systemImageName: "calendar")
+    AppShortcut(
+      intent: RecoveryIntent(),
+      phrases: [
+        "Wie bin ich erholt laut \(.applicationName)",
+        "Wie ist meine Erholung in \(.applicationName)",
+        "\(.applicationName) Erholung",
+      ],
+      shortTitle: "Wie bin ich erholt",
+      systemImageName: "heart")
+    AppShortcut(
+      intent: NutritionStatusIntent(),
+      phrases: [
+        "Was kann ich heute noch essen laut \(.applicationName)",
+        "Wie viele Kalorien habe ich noch in \(.applicationName)",
+        "\(.applicationName) Kalorien",
+      ],
+      shortTitle: "Was kann ich noch essen",
+      systemImageName: "chart.pie")
+    AppShortcut(
+      intent: WeekIntent(),
+      phrases: ["Wie läuft meine Woche in \(.applicationName)", "\(.applicationName) Wochenstand"],
+      shortTitle: "Wie läuft meine Woche",
+      systemImageName: "calendar.badge.checkmark")
+    AppShortcut(
+      intent: LogMealIntent(),
+      phrases: [
+        "Mahlzeit in \(.applicationName) eintragen",
+        "Essen in \(.applicationName) eintragen",
+        "In \(.applicationName) eintragen, was ich gegessen habe",
+      ],
+      shortTitle: "Mahlzeit eintragen",
+      systemImageName: "fork.knife")
+    AppShortcut(
+      intent: LogWaterIntent(),
+      phrases: [
+        "\(\.$amount) Wasser in \(.applicationName) eintragen",
+        "Wasser in \(.applicationName) eintragen",
+        "Ich habe getrunken in \(.applicationName)",
+      ],
+      shortTitle: "Wasser eintragen",
+      systemImageName: "drop")
+    AppShortcut(
+      intent: LogWeightIntent(),
+      phrases: ["Gewicht in \(.applicationName) eintragen", "Ich habe mich gewogen in \(.applicationName)"],
+      shortTitle: "Gewicht eintragen",
+      systemImageName: "scalemass")
+    AppShortcut(
+      intent: OpenSectionIntent(),
+      phrases: [
+        "\(\.$section) in \(.applicationName) öffnen",
+        "\(.applicationName) \(\.$section)",
+        "Öffne \(\.$section) in \(.applicationName)",
+      ],
+      shortTitle: "Bereich öffnen",
+      systemImageName: "square.grid.2x2")
     AppShortcut(
       intent: RefreshDataIntent(),
       phrases: ["\(.applicationName) aktualisieren", "Daten in \(.applicationName) aktualisieren"],
       shortTitle: "Daten aktualisieren",
       systemImageName: "arrow.clockwise")
+  }
+}
+
+/// Siri-Anfrage in einer eigenen Flutter-Engine ohne Oberfläche (wie `ShortcutRefresh`): Dart (`siriShortcut` in
+/// `voice_shortcuts.dart`) holt die Anfrage über `aironludi/siri` (`input`), antwortet mit dem gesprochenen Satz
+/// (`answer`), versorgt danach die Widgets und meldet `finished`; dann endet die Engine. Eine Anfrage zurzeit.
+@MainActor
+enum SiriRequest {
+  /// So lange wartet Siri höchstens auf die Antwort; die Auswertung einer Mahlzeit braucht die KI.
+  static let waitLimit: TimeInterval = 25
+  /// Ein Lauf, der so lange nicht fertig wurde, hing (App angehalten) und wird durch einen neuen ersetzt.
+  static let staleAfter: TimeInterval = 120
+
+  private static var engine: FlutterEngine?
+  private static var channel: FlutterMethodChannel?
+  private static var startedAt = Date.distantPast
+  private static var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+  private static var waiting: CheckedContinuation<String, Never>?
+  /// Gehört die Zeitgrenze noch zur laufenden Anfrage? (Eine frühere darf keine spätere beantworten.)
+  private static var waitingID: UUID?
+
+  static func run(kind: String, text: String) async -> String {
+    if engine != nil, Date().timeIntervalSince(startedAt) > staleAfter { stop() }
+    if engine != nil { return "Einen Moment, ich bin noch bei der letzten Anfrage." }
+    guard start(kind: kind, text: text) else { return "AIronLudi konnte gerade nicht starten. Öffne die App." }
+    let id = UUID()
+    return await withCheckedContinuation { continuation in
+      waiting = continuation
+      waitingID = id
+      DispatchQueue.main.asyncAfter(deadline: .now() + waitLimit) {
+        MainActor.assumeIsolated {
+          guard waitingID == id else { return }
+          answer(
+            kind == "meal"
+              ? "Das dauert gerade länger. Ich trage es nach, sobald die Auswertung fertig ist."
+              : "Das dauert gerade zu lange. Öffne AIronLudi.")
+        }
+      }
+    }
+  }
+
+  private static func start(kind: String, text: String) -> Bool {
+    let engine = FlutterEngine(name: "aironludi.siri", project: nil, allowHeadlessExecution: true)
+    guard
+      engine.run(
+        withEntrypoint: "siriShortcut",
+        libraryURI: "package:aironludi/services/background/voice_shortcuts.dart")
+    else { return false }
+    GeneratedPluginRegistrant.register(with: engine)
+    if let registrar = engine.registrar(forPlugin: "WidgetBridge") {
+      WidgetBridge.register(messenger: registrar.messenger())
+    }
+    let channel = FlutterMethodChannel(name: "aironludi/siri", binaryMessenger: engine.binaryMessenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "input":
+        result(["kind": kind, "text": text])
+      case "answer":
+        result(nil)
+        let spoken = call.arguments as? String ?? ""
+        DispatchQueue.main.async { MainActor.assumeIsolated { answer(spoken) } }
+      case "finished":
+        result(nil)
+        // Erst nach der Antwort an Dart: Die Engine endet in `stop`.
+        DispatchQueue.main.async { MainActor.assumeIsolated { stop() } }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AIronLudi: Siri") {
+      MainActor.assumeIsolated {
+        answer("Das hat zu lange gedauert. Öffne AIronLudi.")
+        endBackgroundTask()
+      }
+    }
+    self.engine = engine
+    self.channel = channel
+    startedAt = Date()
+    return true
+  }
+
+  private static func answer(_ spoken: String) {
+    waiting?.resume(returning: spoken)
+    waiting = nil
+    waitingID = nil
+  }
+
+  private static func stop() {
+    answer("Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort.")
+    channel?.setMethodCallHandler(nil)
+    channel = nil
+    engine?.destroyContext()
+    engine = nil
+    endBackgroundTask()
+  }
+
+  private static func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
   }
 }
 

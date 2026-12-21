@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +12,7 @@ import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/route_map.dart';
+import '../../ui/series_chart.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
 import '../social/social_views.dart';
@@ -382,12 +382,8 @@ class _FindingsSection extends StatelessWidget {
   }
 }
 
-String _clock(double seconds) {
-  final total = seconds.round();
-  return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
-}
-
-/// Diagrammreihen aus dem Verlauf; nur Reihen mit mindestens zwei Punkten.
+/// Diagrammreihen aus dem Verlauf; nur Reihen mit mindestens zwei Punkten. Geglättet mit glatten Achsen
+/// (`SeriesChart`, Wunsch vom 21.12.2026).
 class _ChartsSection extends StatelessWidget {
   const _ChartsSection({required this.samples, required this.sport, required this.byDistance});
 
@@ -397,86 +393,48 @@ class _ChartsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paceTitle = switch (sport) {
-      ActivitySport.run => 'Pace (min/km)',
-      ActivitySport.swim => 'Pace (min/100 m)',
-      _ => 'Geschwindigkeit (km/h)',
+    final (paceTitle, paceUnit) = switch (sport) {
+      ActivitySport.run => ('Pace (min/km)', ''),
+      ActivitySport.swim => ('Pace (min/100 m)', ''),
+      _ => ('Geschwindigkeit (km/h)', 'km/h'),
     };
-    List<FlSpot> points(double? Function(DetailSample sample) value) => [
+    List<SeriesPoint> points(double? Function(DetailSample sample) value) => [
       for (final sample in samples)
-        if (value(sample) case final y?) FlSpot(sample.x, y),
+        if (value(sample) case final y?) (x: sample.x, y: y),
     ];
     final paceReversed = sport == ActivitySport.run || sport == ActivitySport.swim;
     final series = [
-      ('Herzfrequenz (bpm)', AppColors.of(context).alert, points((sample) => sample.heartRate), false),
-      (paceTitle, AppColors.of(context).info, points((sample) => sample.pace), paceReversed),
-      ('Höhe (m)', AppColors.of(context).good, points((sample) => sample.altitude), false),
+      ('Herzfrequenz (bpm)', 'bpm', AppColors.of(context).alert, points((sample) => sample.heartRate), false, false),
+      (paceTitle, paceUnit, AppColors.of(context).info, points((sample) => sample.pace), paceReversed, false),
+      ('Höhe (m)', 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
       (
         sport == ActivitySport.bike ? 'Trittfrequenz (U/min)' : 'Kadenz (spm)',
+        sport == ActivitySport.bike ? 'U/min' : 'spm',
         AppPalette.purple,
         points((sample) => sample.cadence),
         false,
+        true,
       ),
-      ('Leistung (W)', AppColors.of(context).caution, points((sample) => sample.power), false),
-    ].where((item) => item.$3.length > 1).toList();
+      ('Leistung (W)', 'W', AppColors.of(context).caution, points((sample) => sample.power), false, true),
+    ].where((item) => item.$4.length > 1).toList();
     if (series.isEmpty) return const SizedBox.shrink();
     final unit = byDistance ? 'km' : 'min';
     return FormSection(
       header: 'Verlauf',
       children: [
-        for (final (title, color, spots, reversed) in series)
+        for (final (title, valueUnit, color, spots, reversed, includesZero) in series)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                SizedBox(
-                  height: 140,
-                  child: LineChart(
-                    LineChartData(
-                      lineBarsData: [
-                        LineChartBarData(
-                          // Pace: kleiner ist schneller, daher umgekehrte Achse (negierte Werte).
-                          spots: reversed ? [for (final spot in spots) FlSpot(spot.x, -spot.y)] : spots,
-                          color: color,
-                          barWidth: 1.5,
-                          isCurved: true,
-                          preventCurveOverShooting: true,
-                          dotData: const FlDotData(show: false),
-                        ),
-                      ],
-                      lineTouchData: const LineTouchData(enabled: false),
-                      titlesData: FlTitlesData(
-                        topTitles: const AxisTitles(),
-                        rightTitles: const AxisTitles(),
-                        leftTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 44,
-                            getTitlesWidget: (value, meta) => SideTitleWidget(
-                              meta: meta,
-                              child: Text(
-                                reversed ? _clock(-value) : GermanFormat.decimal(value),
-                                style: AppText.caption(context),
-                              ),
-                            ),
-                          ),
-                        ),
-                        bottomTitles: AxisTitles(
-                          axisNameWidget: Text(unit, style: AppText.caption(context)),
-                          sideTitles: const SideTitles(showTitles: true, reservedSize: 22),
-                        ),
-                      ),
-                      borderData: FlBorderData(show: false),
-                    ),
-                  ),
-                ),
-              ],
+            child: SeriesChart(
+              title: title,
+              points: spots,
+              color: color,
+              xUnit: unit,
+              unit: valueUnit,
+              reversed: reversed,
+              seconds: reversed,
+              includesZero: includesZero,
+              showsAverage: title != 'Höhe (m)',
             ),
           ),
       ],

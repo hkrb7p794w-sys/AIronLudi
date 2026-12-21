@@ -135,12 +135,15 @@ class WorkoutOverlayCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: Text(title, style: AppText.headline(context))),
-                const SizedBox(width: LiquidSpacing.s),
-                Text(
-                  'noch ${workoutClock(position.remainingInSegment)}',
-                  key: const ValueKey('quads:abschnitt-rest'),
-                  style: AppText.headline(context),
-                ),
+                // Offene Abschnitte (Zone 2 nach km, feste Watt) haben keine sinnvolle Restzeit.
+                if (segment.seconds < PowerHold.openSeconds) ...[
+                  const SizedBox(width: LiquidSpacing.s),
+                  Text(
+                    'noch ${workoutClock(position.remainingInSegment)}',
+                    key: const ValueKey('quads:abschnitt-rest'),
+                    style: AppText.headline(context),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: LiquidSpacing.xs),

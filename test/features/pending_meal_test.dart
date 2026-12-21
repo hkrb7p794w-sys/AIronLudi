@@ -221,4 +221,27 @@ void main() {
     background.release(item);
     expect(await service.processDue(), hasLength(1));
   });
+
+  test('per Sprache (Siri): gleich eintragen, bei Fehler automatisch nachtragen', () async {
+    final service = PendingMealService(
+      store: pendingStore(),
+      ai: ai,
+      meals: meals,
+      settings: settings,
+      clock: () => now,
+    );
+    final meal = await service.logSpoken(' Käsespätzle mit Zwiebeln ');
+    expect(meal.title, 'Käsespätzle');
+    expect(meal.category, MealCategory.dinner);
+    expect(meal.createdAt, now);
+    expect(await meals.day(CalendarDay.fromDate(now)), hasLength(1));
+    expect(pendingStore().load(), isEmpty);
+
+    status = 503;
+    await expectLater(service.logSpoken('Apfel'), throwsA(anything));
+    final waiting = pendingStore().load().single;
+    expect(waiting.text, 'Apfel');
+    expect(waiting.autoLog, isTrue);
+    expect(waiting.attempts, 1);
+  });
 }

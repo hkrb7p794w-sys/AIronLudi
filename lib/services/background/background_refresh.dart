@@ -198,7 +198,7 @@ abstract final class BackgroundRefresh {
 void backgroundDispatcher() {
   Workmanager().executeTask((task, _) async {
     try {
-      await _prepareIsolate();
+      await prepareBackgroundIsolate();
       return switch (task) {
         BackgroundRefresh.mealsTask => await BackgroundRefresh.runMeals(),
         BackgroundRefresh.morningTask => await BackgroundRefresh.run(RefreshTrigger.morning),
@@ -218,7 +218,7 @@ void shortcutRefresh() {
   unawaited(() async {
     var done = false;
     try {
-      await _prepareIsolate();
+      await prepareBackgroundIsolate();
       done = await BackgroundRefresh.run(RefreshTrigger.shortcut);
     } on Object {
       // Fehler einzelner Abrufe stehen im Sync-Bericht.
@@ -231,7 +231,7 @@ void shortcutRefresh() {
   }());
 }
 
-Future<void> _prepareIsolate() async {
+Future<void> prepareBackgroundIsolate() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   await initializeDateFormatting('de_DE');
