@@ -52,6 +52,9 @@ final class GarminActivity {
   double? vo2Max;
   List<double>? secondsInZones;
   double? movingSeconds;
+
+  /// Dauer zum Rechnen: Bewegungszeit, sonst Dauer. Bewegungszeit 0 heißt „nicht gemessen“ (z. B. Krafttraining).
+  double? get activeSeconds => (movingSeconds ?? 0) > 0 ? movingSeconds : durationSeconds;
   double? elapsedSeconds;
   double? averageSpeed;
   double? maxSpeed;

@@ -38,6 +38,10 @@ final class HealthQuantitySample {
 abstract interface class HealthSource {
   Future<bool> get isAvailable;
 
+  /// Seit dem Zurücksetzen auf ein gesperrtes iPhone gestoßen: Health gibt dann nichts heraus, die leeren Listen heißen
+  /// nicht „keine Daten“.
+  abstract bool wasLocked;
+
   /// Einmal Berechtigung anfragen (iOS zeigt die Abfrage nur für neue Datentypen).
   Future<void> requestAccess();
 
@@ -86,6 +90,9 @@ Future<bool> lacksHealthKitEntitlement(
 
 /// Umsetzung mit dem Paket `health` (HealthKit auf iOS, Health Connect auf Android).
 final class PluginHealthSource implements HealthSource {
+  @override
+  bool wasLocked = false;
+
   PluginHealthSource({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
@@ -159,6 +166,7 @@ final class PluginHealthSource implements HealthSource {
     try {
       return await _health.getHealthDataFromTypes(types: available, startTime: from, endTime: to);
     } on HealthException catch (error) {
+      if (error.errorCode == HealthErrorCode.deviceLocked) wasLocked = true;
       if (isSilentGap(error)) return const [];
       rethrow;
     }

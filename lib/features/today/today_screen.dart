@@ -414,10 +414,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   ),
                   Expanded(
                     child: KpiRing(
-                      kpi: TodayKpis.recovery(
-                        snapshot.metrics,
-                        snapshot.metrics == null ? null : snapshot.recommendation.level,
-                      ),
+                      kpi: TodayKpis.recovery(snapshot.metrics, snapshot.recovery?.level),
                       onTap: () => open(const HealthScreen()),
                     ),
                   ),
@@ -449,14 +446,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             for (final record in _gym)
               if (record.session.day == today) record,
           ],
-          thresholds: ref.read(enduranceControllerProvider).plan?.request.thresholds ?? const AthleteThresholds(),
+          thresholds: EnduranceController.thresholdsFor(ref.read(enduranceControllerProvider).plan, settings),
         ),
       ],
       if (shows(TodayModule.nutrition))
         TodayNutritionSection(
           activities: _activities,
           hasGarminData: _days.isNotEmpty,
-          recovery: snapshot.metrics == null ? null : snapshot.recommendation.level,
+          recovery: snapshot.recovery?.level,
         ),
       if (shows(TodayModule.ai)) _aiSection(context, settings),
       if (shows(TodayModule.suggestions)) SuggestionsSection(suggestions: _suggestions(snapshot)),

@@ -88,6 +88,7 @@ final class HealthImportService extends ChangeNotifier {
         ? DateTime(now.year, now.month, now.day - firstImportDays, now.hour, now.minute)
         : DateTime(last.year, last.month, last.day - 3, last.hour, last.minute);
     final dayStart = _startOfDay(start);
+    _source.wasLocked = false;
     final problems = <String>[];
     try {
       await _source.requestAccess();
@@ -137,6 +138,8 @@ final class HealthImportService extends ChangeNotifier {
     try {
       final samples = await _source.sleep(from: dayStart.subtract(const Duration(days: 1)), to: now);
       for (final MapEntry(key: day, value: night) in HealthImport.sleep(samples).entries) {
+        // Die erste Nacht ist angeschnitten (Beginn vor dem Zeitraum) und würde die vollständige überschreiben.
+        if (day < CalendarDay.fromDate(dayStart)) continue;
         map[day] = map[day]?.merging(night) ?? night;
       }
     } on Object {
@@ -196,13 +199,15 @@ final class HealthImportService extends ChangeNotifier {
       final entries = HealthImport.weights([
         for (final sample in samples) (date: sample.start, kilograms: sample.value),
       ]);
-      await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
+      // Gesperrtes iPhone: Health liefert nichts, die bekannten Gewichte bleiben.
+      if (!_source.wasLocked) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
     } on Object {
       problems.add('Gewicht');
     }
 
     final detailed = await _detailWorkouts(now);
-    await _settings.setDate(lastImportKey, now);
+    // War das iPhone gesperrt, holt der nächste Abruf denselben Zeitraum nach.
+    if (!_source.wasLocked) await _settings.setDate(lastImportKey, now);
     final buffer = StringBuffer('$daysUpdated Tage, $added neue Aktivitäten aus den Gesundheitsdaten');
     if (detailed > 0) buffer.write(', $detailed mit Verlauf');
     if (problems.isNotEmpty) buffer.write(' · nicht lesbar: ${problems.join(', ')}');

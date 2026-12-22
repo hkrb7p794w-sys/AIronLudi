@@ -1,5 +1,6 @@
 // Port von `TodayViewModelTests`, dazu die zwischengespeicherte KI-Notiz.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
@@ -46,6 +47,58 @@ void main() {
     // Ohne KI-Worker steht die regelbasierte Notiz da.
     expect(controller.notePoints.first, startsWith('Locker / verkürzt'));
     expect(controller.noteSource, TodayController.fallbackSource);
+  });
+
+  group('Belastung im Saisonplan', () {
+    GarminActivity ride(double watts) => GarminActivity(1)
+      ..typeKey = 'cycling'
+      ..startLocal = '2026-10-23 07:00:00'
+      ..durationSeconds = 3600
+      ..normalizedPower = watts;
+
+    DailyStrain strain(TodayController controller, CoachSettings settings, List<GarminActivity> activities) =>
+        TodayController.strain(
+          snapshot: controller.snapshot!,
+          settings: settings,
+          activities: activities,
+          days: const [],
+          gym: const [],
+          endurance: null,
+          watchZones: null,
+        );
+
+    test('FTP aus den eigenen Testwerten zählt, im persönlichen Modus nicht', () {
+      final controller = TodayController(store: store, schedule: null);
+      final settings = CoachSettings(store)..profile = UserProfile.seasonPlan;
+      settings.season = settings.season..ftpWatts = 200;
+      controller.update(days: const [], activities: const [], settings: settings, now: now);
+      expect(strain(controller, settings, [ride(200)]).done, 100);
+      expect(strain(controller, settings, [ride(100)]).done, 25);
+      settings.profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
+      expect(strain(controller, settings, [ride(200)]).done, 50);
+    });
+
+    test('offene Einheiten des Tages zählen als geplant', () {
+      final schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
+      final controller = TodayController(store: store, schedule: schedule);
+      final settings = CoachSettings(store)..profile = UserProfile.seasonPlan;
+      controller.update(days: const [], activities: const [], settings: settings, now: now);
+      final open = controller.snapshot!.today!.items.where((item) => !item.done && item.sport != TodayPlanSport.rest);
+      expect(open, isNotEmpty);
+      expect(strain(controller, settings, const []).planned, greaterThan(0));
+    });
+  });
+
+  test('ein Tag nur mit Schritten hat keine Erholungswerte', () {
+    final controller = TodayController(store: store, schedule: null)
+      ..update(
+        days: [DailyMetrics(CalendarDay.fromDate(now))..steps = 5000],
+        activities: const [],
+        settings: CoachSettings(store),
+        now: now,
+      );
+    expect(controller.snapshot!.metrics, isNotNull);
+    expect(controller.snapshot!.recovery, isNull);
   });
 
   test('ohne Werte von heute gelten die von gestern', () {

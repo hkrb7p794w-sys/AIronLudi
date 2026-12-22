@@ -470,7 +470,7 @@ final class WorkoutShare {
     };
     final name = activity.name?.trim() ?? '';
     final share = WorkoutShare(sport: sport, title: textPrefix(name.isEmpty ? fallback : name, 80));
-    if (activity.movingSeconds ?? activity.durationSeconds case final seconds? when seconds > 0) {
+    if (activity.activeSeconds case final seconds? when seconds > 0) {
       share.durationMin = math.max(1, (seconds / 60).round());
     }
     if (activity.distanceMeters case final meters? when meters >= 100) {

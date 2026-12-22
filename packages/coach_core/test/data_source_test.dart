@@ -42,6 +42,19 @@ SourceEntry entry(
 );
 
 void main() {
+  test('Zusammenführung verliert keinen Tageswert', () {
+    // Jedes Zahlenfeld setzen: Was mit einer einzigen Quelle hineingeht, muss wieder herauskommen.
+    final all = DailyMetrics(day)
+      ..vo2Max = 52
+      ..vo2MaxCycling = 56
+      ..fitnessAge = 30
+      ..steps = 1
+      ..restingHeartRate = 50
+      ..stressAverage = 20;
+    final merged = MetricsMerge.merge({DataProvider.garmin: all}, day: day, preferences: SourcePreferences()).metrics;
+    expect(merged.toJson(), all.toJson());
+  });
+
   group('Quellen je Datenart', () {
     const connected = {DataProvider.garmin, DataProvider.whoop, DataProvider.appleHealth};
 
@@ -321,6 +334,67 @@ void main() {
       final whoop = activity(-3, provider: DataProvider.whoop, start: '2026-11-02 07:01:00', minutes: 30);
       expect(ActivityMerge.hasDuplicate(whoop, [garmin], utcOffset: Duration.zero), isFalse);
       expect(ActivityMerge.hasDuplicate(garmin, [whoop], utcOffset: Duration.zero), isFalse);
+    });
+
+    group('Fahrt aus AIronQuads', () {
+      final ride = RideRecording(
+        title: 'Rolle',
+        samples: [
+          for (var i = 0; i < 3600; i++) RideSample(speed: 9, power: 200, time: DateTime.utc(2026, 11, 2, 7, 0, i)),
+        ],
+      ).activity()..startLocal = '2026-11-02 07:00:00';
+      final whoop = activity(
+        -3,
+        provider: DataProvider.whoop,
+        start: '2026-11-02 07:04:00',
+        minutes: 58,
+        type: 'cycling',
+      );
+      final watch = activity(
+        4,
+        provider: DataProvider.garmin,
+        start: '2026-11-02 07:01:00',
+        minutes: 60,
+        type: 'cycling',
+      );
+      const everything = {DataProvider.garmin, DataProvider.whoop, DataProvider.appleHealth};
+
+      test('bleibt neben WHOOP und Uhr und ist die Hauptaufzeichnung', () {
+        expect(ride.id < 0 && ride.provider == null, isTrue);
+        for (final primary in DataProvider.values) {
+          final merged = plan([whoop, watch, ride], SourcePreferences(primary: primary), everything);
+          expect(merged.superseded, isEmpty);
+          expect(merged.kept.map((entry) => entry.id), [ride.id]);
+          expect(merged.parallel, {-3: ride.id, 4: ride.id});
+        }
+      });
+
+      test('ersetzt ihre Kopie aus Apple Health', () {
+        final health = activity(
+          -9,
+          provider: DataProvider.appleHealth,
+          start: '2026-11-02 07:00:00',
+          minutes: 60,
+          type: 'cycling',
+        );
+        final merged = plan([health, ride], SourcePreferences(), everything);
+        expect(merged.superseded, {-9: ride.id});
+        expect(ActivityMerge.hasDuplicate(health, [ride], utcOffset: Duration.zero), isTrue);
+      });
+
+      test('die zu Garmin hochgeladene Datei ersetzt sie', () {
+        final upload = watch.copy()
+          ..startLocal = '2026-11-02 07:00:00'
+          ..averagePower = 200;
+        final merged = plan([ride, upload, whoop], SourcePreferences(primary: DataProvider.whoop), everything);
+        expect(merged.superseded, {ride.id: 4});
+        expect(merged.parallel, {-3: 4});
+      });
+
+      test('nachgetragenes Training weicht weiter der Aufzeichnung', () {
+        expect(RideRecording.isRide(-ManualActivity.idOffset - 2048 - 1535 - 1), isFalse);
+        expect(RideRecording.isRide(-5), isFalse);
+      });
     });
 
     test('Anbieter ableiten und lokale IDs', () {

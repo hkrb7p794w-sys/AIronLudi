@@ -42,6 +42,10 @@ final class RideRecording {
   /// Eigener Bereich der Kennung im Bereich nachgetragener Aktivitäten (`ManualActivity`, dort 0–1279).
   static const idRangeStart = 1536;
 
+  /// Fahrt aus AIronQuads (gilt auch für früher gespeicherte, die kein eigenes Merkmal tragen).
+  static bool isRide(int id) =>
+      ManualActivity.isManual(id) && (-id - ManualActivity.idOffset - 1) % 2048 >= idRangeStart;
+
   final String title;
   final List<RideSample> samples;
   final bool route;

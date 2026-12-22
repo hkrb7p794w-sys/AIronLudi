@@ -23,3 +23,15 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Garmin-Uhr (Worker) | „Von der Uhr nehmen“ ließ Routen liegen | mittel |
 | Liga (Worker) | Nach dem Anlegen eines Kontos doppelter Eintrag in der Rangliste | mittel |
 | KI (Worker) | Antwortete ein Anbieter nicht, wartete die App zu lange auf den nächsten | mittel |
+| AIronQuads, Verlauf | Fahrt mit Watt und Strecke wurde gelöscht, sobald WHOOP oder Uhr zur selben Zeit aufzeichneten | kritisch |
+| Belastung | Im Saisonplan ohne FTP, Schwellen-Pace und CSS gerechnet (jede Radstunde gleich viel) | hoch |
+| Health | Schlaf wurde bei täglichem Abruf nach vier Tagen dauerhaft gekürzt | hoch |
+| Belastung | Offene Einheiten des Saisonplans fehlten („Kein Training geplant“) | mittel |
+| Heute | Erholungsring „Gut“, obwohl keine Erholungswerte da waren (auch Widget, Notiz, Ernährung) | mittel |
+| VO2max | Wert fürs Rad ging beim Zusammenführen verloren | mittel |
+| Belastung, Spiel | Krafteinheit mit Uhr und App zählte doppelt | mittel |
+| Belastung | Bewegungszeit 0 ergab Belastung 0 | mittel |
+| Spiel, Aktivität | Bei vielen Mahlzeiten oder Einheiten zählten die ältesten statt der neuesten | mittel |
+| Wochenbericht | Gym an einem Tag mit Lauf oder Rad fehlte | niedrig |
+| Morgenbericht | Zeile „Erholung“ widersprach dem Kopf | niedrig |
+| Health | Bei gesperrtem iPhone verschwanden Gewichte bis zum nächsten Öffnen | niedrig |

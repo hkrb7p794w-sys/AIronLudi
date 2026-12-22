@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../app/user_providers.dart';
+import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/endurance/endurance_plan_store.dart';
 import '../../services/endurance/workout_exporter_service.dart';
@@ -175,6 +176,10 @@ final class EnduranceController extends ChangeNotifier {
     notifyListeners();
     await refresh();
   }
+
+  /// Schwellen für die Belastung: aus dem Ausdauerplan, sonst im Saisonplan die eigenen Testwerte.
+  static AthleteThresholds thresholdsFor(EndurancePlan? plan, CoachSettings settings) =>
+      plan?.request.thresholds ?? suggestedThresholds(settings.profile, settings.season);
 
   /// Schwellen als Vorschlag: im Saisonplan die eigenen Testwerte, sonst nichts (keine Saisonwerte für andere).
   static AthleteThresholds suggestedThresholds(UserProfile profile, SeasonConfig season, {int? lactateThreshold}) {

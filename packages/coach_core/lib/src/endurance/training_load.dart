@@ -133,7 +133,7 @@ abstract final class TrainingLoad {
   /// und Schwellen-Pace (rTSS), Schwimmen über Geschwindigkeit und CSS (sTSS, kubisch), sonst über Puls und
   /// Schwellenpuls (hrTSS), sonst eine Schätzung je Stunde.
   static double actual(GarminActivity activity, AthleteThresholds thresholds) {
-    final seconds = activity.movingSeconds ?? activity.durationSeconds ?? 0;
+    final seconds = activity.activeSeconds ?? 0;
     if (seconds <= 0) return 0;
     final hours = seconds / 3600;
     final sport = activity.sport;

@@ -4368,3 +4368,15 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   SQLite-Bibliothek damit nach wenigen Millisekunden aufgab.
 - **Wecker:** Ohne Erlaubnis für Mitteilungen gilt der Wecker unter Android als nicht erlaubt, weil er sonst stumm
   bliebe. Der bisherige Wecker wird erst gelöscht, wenn der neue steht (Swift löschte zuerst).
+
+## 2026-12-22 – Prüfung der ganzen App: Fahrten, Belastung, Health
+
+- **Fahrt aus AIronQuads:** gilt beim Zusammenführen als eigenes Gerät, nicht als Kopie aus Apple Health, und ist die
+  Hauptaufzeichnung vor Uhr und WHOOP (sie hat Leistung und Strecke). Beide bleiben im Verlauf. Nur die zu Garmin
+  hochgeladene Datei derselben Fahrt (Start, Dauer und Leistung gleich) ersetzt sie wie bisher. Früher gespeicherte
+  Fahrten erkennt die App an ihrer Kennung.
+- **Belastung im Saisonplan:** rechnet ohne Ausdauerplan mit den eigenen Testwerten und zählt offene Einheiten des
+  Tages als geplant. „Sa oder So“ zählt erst am Sonntag, Läufe ohne festen Tag gar nicht.
+- **Wochenbericht:** Eine Gym-Einheit zählt auch an einem Tag mit Lauf oder Rad (Swift ließ sie weg).
+- **Health:** Die erste, angeschnittene Nacht des Zeitraums wird verworfen. War das iPhone gesperrt, bleiben Gewichte
+  und Zeitpunkt des letzten Abrufs, der nächste Abruf holt nach.

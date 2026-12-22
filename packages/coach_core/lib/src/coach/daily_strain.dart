@@ -5,6 +5,7 @@ import '../endurance/endurance_plan.dart';
 import '../endurance/training_load.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../garmin/strength_duplicates.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import 'heart_rate_strain.dart';
@@ -123,6 +124,8 @@ abstract final class DailyStrainRules {
     DailyMetrics? todayMetrics,
     double? maxHeartRate,
   }) {
+    // Uhr und App zeichnen dieselbe Krafteinheit auf: nur einmal zählen (wie im Verlauf).
+    activities = StrengthDuplicates.removing(activities);
     final daily = TrainingLoad.daily(activities, thresholds);
     if (gymMinutesToday > 0) daily[today] = (daily[today] ?? 0) + gymMinutesToday / 60 * 35;
     final state = TrainingLoad.state(daily, day: today);

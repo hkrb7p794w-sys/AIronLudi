@@ -29,6 +29,21 @@ void main() {
     expect(strain.done, greaterThan(strain.strengthDone));
   });
 
+  test('Krafteinheit von Uhr und App zählt einmal; Bewegungszeit 0 heißt nicht gemessen', () {
+    final watch = activity(98, today, 'strength_training', 60)
+      ..averageHeartRate = 110
+      ..movingSeconds = 0;
+    final export = activity(99, today, 'strength_training', 58);
+    final strain = DailyStrainRules.compute(
+      activities: [watch, export],
+      plannedToday: const [],
+      recovery: normal,
+      today: today,
+    );
+    expect(strain.done, 35);
+    expect(strain.strengthDone, 35);
+  });
+
   test('Ruhiger Tag ohne Plan und Training', () {
     final strain = DailyStrainRules.compute(
       activities: history(),

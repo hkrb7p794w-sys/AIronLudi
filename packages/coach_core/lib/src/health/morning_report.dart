@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../coach/fitness_form.dart';
+import '../coach/hrv_trend.dart';
 import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../coach/sleep_coach.dart';
@@ -167,7 +168,11 @@ final class MorningReport {
     );
     final evaluated = metrics == null
         ? null
-        : RecoveryEvaluator.evaluate(metrics, restingHeartRate7DayAverage: restingAverage);
+        : RecoveryEvaluator.evaluate(
+            metrics,
+            restingHeartRate7DayAverage: restingAverage,
+            hrvTrend: HrvTrend.of(sorted, day: metrics.day),
+          );
     items
       ..add(recovery(metrics, evaluated: evaluated))
       ..add(load(metrics, form: form));
