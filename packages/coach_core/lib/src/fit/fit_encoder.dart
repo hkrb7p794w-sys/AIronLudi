@@ -68,6 +68,10 @@ final class FitEncoder {
   static int timestamp(DateTime date) =>
       math.max(0.0, date.millisecondsSinceEpoch / 1000 - epochOffset).round() & 0xFFFFFFFF;
 
+  /// Zeitpunkt zu einem FIT-Zeitstempel (UTC).
+  static DateTime date(double timestamp) =>
+      DateTime.fromMillisecondsSinceEpoch(((timestamp + epochOffset) * 1000).round(), isUtc: true);
+
   final List<int> _body = [];
 
   /// Definitionen je lokaler Nummer (globale Nummer und Feldaufbau), damit gleiche Nachrichten sie wiederverwenden.

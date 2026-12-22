@@ -40,7 +40,19 @@ final class RideExport {
     return activity;
   }
 
-  Future<void> remove(GarminActivity activity) => activities.delete([activity.id]);
+  Future<void> remove(GarminActivity activity) async {
+    await activities.delete([activity.id]);
+    reports.removeFile(activity.id);
+  }
+
+  /// Fahrt aus ihrer FIT-Datei wieder in den Verlauf stellen, mit ihrer bisherigen Kennung [id].
+  Future<GarminActivity> restore(RideRecording ride, {required int id}) async {
+    final activity = ride.activity(id: id);
+    final fit = reports.cachedFile(id) ?? ride.fit();
+    reports.store(ActivityReportBuilder.build(activity, FitDecoder.decode(fit)), today: CalendarDay.today());
+    await activities.upsert(activity);
+    return activity;
+  }
 
   Future<String> uploadToGarmin(RideRecording ride) async {
     try {

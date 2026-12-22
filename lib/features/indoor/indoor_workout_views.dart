@@ -210,9 +210,55 @@ class WorkoutOverlayCard extends StatelessWidget {
                 style: AppText.footnote(context),
               ),
             ],
+            if (ride.canChangeWorkout) ...[const SizedBox(height: LiquidSpacing.xs), _WorkoutChangeRow(ride: ride)],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Während der Einheit: Watt um einige Prozent ändern, laufenden Abschnitt überspringen.
+class _WorkoutChangeRow extends StatelessWidget {
+  const _WorkoutChangeRow({required this.ride});
+
+  final IndoorRideController ride;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = ride.workoutIntensity;
+    void change(int delta) => ride.setWorkoutIntensity(percent + delta);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: LiquidSpacing.s,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: const ValueKey('quads:watt-weniger'),
+              tooltip: 'Watt ${TrainerWorkout.intensityStep} % senken',
+              onPressed: percent > TrainerWorkout.minimumIntensity ? () => change(-TrainerWorkout.intensityStep) : null,
+              icon: const Icon(Icons.remove),
+            ),
+            Text('$percent % Watt', key: const ValueKey('quads:watt-anteil'), style: AppText.callout(context)),
+            IconButton(
+              key: const ValueKey('quads:watt-mehr'),
+              tooltip: 'Watt ${TrainerWorkout.intensityStep} % erhöhen',
+              onPressed: percent < TrainerWorkout.maximumIntensity ? () => change(TrainerWorkout.intensityStep) : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        if (ride.canSkipSegment)
+          TextButton.icon(
+            key: const ValueKey('quads:abschnitt-weiter'),
+            onPressed: ride.skipSegment,
+            icon: const Icon(Icons.skip_next),
+            label: const Text('Abschnitt überspringen'),
+          ),
+      ],
     );
   }
 }

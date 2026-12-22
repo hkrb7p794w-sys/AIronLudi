@@ -25,6 +25,7 @@ import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
 import '../support/memory_indoor_route_store.dart';
+import '../support/road_simulation.dart';
 
 /// GPX nach Norden, je 0,001° (≈ 111 m).
 Uint8List _gpx(String name, List<double> elevations, {double lat = 50}) => Uint8List.fromList(
@@ -757,7 +758,7 @@ void main() {
 
     // Automatische Pause: bis zum ersten Tritt leicht, dann die Strecke.
     expect(ride.autoPaused, isTrue);
-    expect(link.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+    expect(link.written(Ftms.controlPoint).last, roadSimulation(0));
     link.ride(watts: 150, cadence: 0);
     await tester.pump(const Duration(seconds: 1));
     expect(ride.autoPaused, isFalse);

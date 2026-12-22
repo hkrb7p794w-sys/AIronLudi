@@ -13,6 +13,7 @@ import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/ride_export.dart';
 import '../../services/trainer/ride_history.dart';
 import '../../services/trainer/ride_log.dart';
+import '../../services/trainer/ride_restore.dart';
 import '../../services/widgets/widget_providers.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
@@ -269,6 +270,13 @@ final rideExportProvider = Provider<RideExport>((ref) {
     intervalsAthlete: ref.watch(coachSettingsProvider).seasonPlan.intervalsAthlete,
   );
 });
+
+final rideRestoreProvider = Provider<RideRestore>(
+  (ref) => RideRestore(export: ref.watch(rideExportProvider), settings: ref.watch(settingsStoreProvider)),
+);
+
+/// Fahrten, die im Verlauf fehlen und sich zurückholen lassen.
+final lostRidesProvider = FutureProvider.autoDispose<List<LostRide>>((ref) => ref.watch(rideRestoreProvider).find());
 
 /// Squad mit Freunden (je Benutzer); lebt über den Bildschirm hinaus, damit Wartebereich und Fahrt nicht abreißen.
 final squadProvider = ChangeNotifierProvider<SquadController>(

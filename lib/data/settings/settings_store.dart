@@ -182,6 +182,9 @@ abstract final class SettingsKeys {
   /// Radtyp auch am Trainer spüren (Luft- und Rollwiderstand, Gewicht; fehlt = an).
   static const trainerBikeFeel = 'trainer.bikeFeel';
 
+  /// Fehlende Fahrten, die nicht mehr zum Zurückholen angeboten werden (Kennungen).
+  static const trainerIgnoredRides = 'trainer.ignoredRides';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

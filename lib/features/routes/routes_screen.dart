@@ -121,6 +121,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                 ),
             ],
           ),
+          const _HeightRefreshSection(),
           FormSection(
             header: 'Archiv',
             footer: archive.isEmpty
@@ -313,6 +314,41 @@ class RouteArchiveScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Höhenmeter der bis zum 22.12.2026 gespeicherten Routen neu berechnen; verschwindet, wenn nichts mehr zu tun ist.
+class _HeightRefreshSection extends ConsumerWidget {
+  const _HeightRefreshSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(routeStoreProvider);
+    final refresh = ref.watch(routeHeightRefreshProvider);
+    final count = refresh.pending.length;
+    if (count == 0 && !refresh.isRunning && refresh.message == null) return const SizedBox.shrink();
+    return FormSection(
+      footer:
+          'Bei früher gespeicherten Routen fehlen oft Hügel auf geraden Straßen. Die App fragt die Höhen neu ab; der '
+          'Verlauf der Route bleibt gleich. An die Uhr oder zu Garmin gesendete Routen danach neu senden.',
+      children: [
+        ListTile(
+          key: const ValueKey('routen:hoehen'),
+          leading: const Icon(Icons.terrain),
+          title: const Text('Höhenmeter neu berechnen'),
+          subtitle: Text(
+            refresh.isRunning
+                ? '${refresh.done} von ${refresh.total} fertig'
+                : refresh.message ?? (count == 1 ? 'Für 1 Route' : 'Für $count Routen'),
+          ),
+          trailing: refresh.isRunning
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : null,
+          enabled: !refresh.isRunning && count > 0,
+          onTap: () => unawaited(refresh.run()),
+        ),
+      ],
     );
   }
 }

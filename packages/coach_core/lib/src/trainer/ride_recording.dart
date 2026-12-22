@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../fit/fit_decoder.dart';
 import '../fit/fit_encoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_workout.dart';
@@ -104,6 +105,50 @@ final class RideRecording {
     return marks;
   }
 
+  /// Fahrt aus ihrer FIT-Datei ([fit]); `null` ohne Messpunkte. Der Titel steht nicht in der Datei.
+  static RideRecording? fromFit(FitActivity activity, {required String title}) {
+    if (activity.records.isEmpty) return null;
+    var distance = 0.0;
+    final samples = [
+      for (final record in activity.records)
+        RideSample(
+          power: record.power?.round(),
+          cadence: record.cadence,
+          heartRate: record.heartRate?.round(),
+          speed: record.speed ?? 0,
+          distance: distance = record.distance ?? distance,
+          time: FitEncoder.date(record.timestamp),
+          latitude: record.latitude,
+          longitude: record.longitude,
+          altitude: record.altitude,
+        ),
+    ];
+    final laps = <RideLapMark>[];
+    for (final lap in activity.laps) {
+      final start = lap.startTime;
+      if (start == null) continue;
+      // Der erste Messpunkt einer Runde trägt das Ende ihrer ersten Sekunde.
+      final index = activity.records.indexWhere((record) => record.timestamp > start);
+      if (index < 0) continue;
+      laps.add((
+        start: index,
+        kind: switch (lap.intensity) {
+          FitLapIntensity.warmup => WorkoutStepKind.warmup,
+          FitLapIntensity.cooldown => WorkoutStepKind.cooldown,
+          FitLapIntensity.recovery => WorkoutStepKind.recovery,
+          _ => activity.laps.length > 1 ? WorkoutStepKind.interval : null,
+        },
+      ));
+    }
+    return RideRecording(
+      title: title,
+      samples: samples,
+      route: activity.records.any((record) => record.latitude != null),
+      laps: laps,
+      ftp: activity.thresholdPower?.round(),
+    );
+  }
+
   static List<RideLapMark> _cleanLaps(List<RideLapMark> laps, int count) {
     final kept = <RideLapMark>[];
     for (final lap in [...laps]..sort((a, b) => a.start.compareTo(b.start))) {
@@ -140,11 +185,12 @@ final class RideRecording {
   /// Eintrag für den Verlauf (Kennung im Bereich nachgetragener Aktivitäten; eine spätere Kopie aus Garmin Connect
   /// erkennt die Zusammenführung an Sportart und Startzeit). Die Kennung folgt aus dem Beginn: Dieselbe Fahrt noch
   /// einmal zu speichern ersetzt den Eintrag, statt ihn zu verdoppeln.
-  GarminActivity activity() {
+  /// [id]: vorhandene Kennung behalten (aus der FIT-Datei wiederhergestellt; sie kennt nur ganze Sekunden).
+  GarminActivity activity({int? id}) {
     final summary = this.summary;
     final milliseconds = start.millisecondsSinceEpoch;
     final unique = idRangeStart + (milliseconds % 60000) * (2048 - idRangeStart) ~/ 60000;
-    final id = -ManualActivity.idOffset - (milliseconds ~/ 60000) * 2048 - unique - 1;
+    id ??= -ManualActivity.idOffset - (milliseconds ~/ 60000) * 2048 - unique - 1;
     final local = start.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
     final speeds = [for (final sample in samples) sample.speed];

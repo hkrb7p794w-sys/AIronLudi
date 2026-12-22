@@ -551,4 +551,38 @@ void main() {
       expect(PairedTrainerDevice.fromJson({'id': ''}), isNull);
     });
   });
+
+  group('Einheit während der Fahrt ändern', () {
+    const workout = TrainerWorkout(
+      title: 'Test',
+      segments: [
+        TrainerSegment(seconds: 101, startWatts: 100, endWatts: 200, kind: WorkoutStepKind.warmup),
+        TrainerSegment(seconds: 60, startWatts: 250, kind: WorkoutStepKind.interval, target: '100 % FTP'),
+        TrainerSegment(seconds: 60, startWatts: 120, kind: WorkoutStepKind.recovery),
+      ],
+    );
+
+    test('Abschnitt überspringen: der nächste beginnt sofort, Gefahrenes bleibt', () {
+      final skipped = workout.skipping(51);
+      expect(skipped.totalSeconds, 51 + 120);
+      expect(skipped.at(50)!.targetWatts, 150);
+      expect(skipped.at(51)!.index, 1);
+      expect(skipped.at(51)!.secondsIn, 0);
+      // Genau am Anfang eines Abschnitts fällt er ganz weg.
+      expect(workout.skipping(101).segments, hasLength(2));
+      expect(workout.skipping(101).at(101)!.targetWatts, 120);
+      expect(identical(workout.skipping(170), workout), isTrue, reason: 'letzter Abschnitt');
+    });
+
+    test('Watt ab dem laufenden Abschnitt, mehrfach ohne Rundungsfehler', () {
+      final more = workout.withIntensity(110, base: workout, from: 1);
+      expect(more.segments[0].endWatts, 200);
+      expect(more.segments[1].startWatts, 275);
+      expect(more.segments[1].target, isEmpty);
+      expect(more.segments[2].startWatts, 132);
+      final back = more.withIntensity(100, base: workout, from: 1);
+      expect(back.segments[1].startWatts, 250);
+      expect(back.segments[1].target, '100 % FTP');
+    });
+  });
 }

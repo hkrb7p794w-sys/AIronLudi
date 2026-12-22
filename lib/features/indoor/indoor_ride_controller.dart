@@ -104,6 +104,7 @@ class IndoorRideController extends ChangeNotifier {
 
   RideKind _kind = RideKind.free;
   TrainerWorkout? _workout;
+  _WorkoutChange? _change;
   IndoorRoute? _route;
   RideLimit _limit = _open;
   bool _goalReached = false;
@@ -370,7 +371,7 @@ class IndoorRideController extends ChangeNotifier {
     _pacing = _kind == RideKind.route && _workout == null ? pacing : null;
     _pacingErg = _pacing != null && pacingErg && devices.canHoldPower;
     _pulseOffset = 0;
-    _pulseSegment = null;
+    _pulseSegment = _change = null;
     _ghost = ghost && _route != null ? records?.call().best[RideRecords.keyOf(_route!, _limit)] : null;
     _recordNews = const [];
     _fuel = fuel;
@@ -541,6 +542,8 @@ class IndoorRideController extends ChangeNotifier {
     _gradePercent = 0;
     notifyListeners();
   }
+
+  void _changed() => notifyListeners();
 
   /// Steigungsgrenze des Trainers ändern (`null` = keine Grenze).
   void setMaxGrade(int? percent) {
