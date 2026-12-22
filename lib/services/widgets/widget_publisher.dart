@@ -74,7 +74,18 @@ final class WidgetPublisher {
   );
 
   /// Wasser aus dem Widget als Einträge speichern (beim Öffnen, vor dem Neuberechnen).
-  Future<int> takeQueuedActions({DateTime? now}) async {
+  ///
+  /// Nacheinander, auch wenn Start und Rückkehr zusammenfallen, und mit der Kennung des Eintrags als Kennung der
+  /// Mahlzeit: So zählt ein Glas auch dann nur einmal, wenn die App zwischen Speichern und Leeren endet.
+  Future<int> takeQueuedActions({DateTime? now}) {
+    final run = _taking.then((_) => _takeQueuedActions(now: now));
+    _taking = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void> _taking = Future.value();
+
+  Future<int> _takeQueuedActions({DateTime? now}) async {
     if (isDemo || !await store.isAvailable) return 0;
     final current = now ?? DateTime.now();
     final today = CalendarDay.fromDate(current);
@@ -83,6 +94,7 @@ final class WidgetPublisher {
     for (final entry in pending) {
       await meals.save(
         StoredMeal(
+          id: entry.id,
           day: entry.day,
           createdAt: entry.at,
           category: NutritionController.category(entry.at.toLocal()),

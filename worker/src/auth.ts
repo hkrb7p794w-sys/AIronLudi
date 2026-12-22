@@ -17,7 +17,15 @@ import type { Env } from "./types";
 export type Principal =
   | { kind: "owner" }
   | { kind: "guest"; id: string }
-  | { kind: "account"; id: string; username: string; displayName: string; admin: boolean };
+  | {
+      kind: "account";
+      id: string;
+      username: string;
+      displayName: string;
+      admin: boolean;
+      /** Gast-Token, mit dem das Konto angelegt wurde. */
+      guestId?: string;
+    };
 
 const GUEST_PREFIX = "g1.";
 const GUEST_ID = /^[a-z0-9]{12}$/;
@@ -34,7 +42,7 @@ export function tokensMatch(given: string, expected: string): boolean {
   return diff === 0;
 }
 
-async function signature(master: string, id: string): Promise<string> {
+async function hmac(master: string, text: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(master),
@@ -42,8 +50,15 @@ async function signature(master: string, id: string): Promise<string> {
     false,
     ["sign"],
   );
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`guest:${id}`));
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
   return [...new Uint8Array(mac)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+const signature = (master: string, id: string): Promise<string> => hmac(master, `guest:${id}`);
+
+/** Kennung eines Anschlusses zum Begrenzen anonymer Anfragen; ohne das Haupt-Token nicht auf die Adresse zurückführbar. */
+export async function originHash(master: string, address: string): Promise<string> {
+  return (await hmac(master, `origin:${address}`)).slice(0, 32);
 }
 
 export async function guestToken(master: string, id: string): Promise<string> {
@@ -86,6 +101,7 @@ export async function authenticate(header: string, env: Env, now = Date.now()): 
           username: account.username,
           displayName: account.displayName,
           admin: account.isAdmin,
+          ...(account.guestId ? { guestId: account.guestId } : {}),
         }
       : null;
   }
@@ -102,4 +118,17 @@ export async function authenticate(header: string, env: Env, now = Date.now()): 
 export function principalKey(principal: Principal): string {
   if (principal.kind === "owner") return "owner";
   return principal.kind === "guest" ? `guest:${principal.id}` : `acct:${principal.id}`;
+}
+
+/**
+ * Kennungen, unter denen dieselbe Person vor der Anmeldung am Konto gespeichert hat: das Gast-Token, mit dem sie das
+ * Konto angelegt hat, bzw. das Haupt-Token bei Konten der Betreiberin oder des Betreibers. Einträge darunter gehören
+ * weiter ihr.
+ */
+export function earlierKeys(principal: Principal): string[] {
+  if (principal.kind !== "account") return [];
+  return [
+    ...(principal.guestId ? [`guest:${principal.guestId}`] : []),
+    ...(principal.admin ? ["owner"] : []),
+  ];
 }

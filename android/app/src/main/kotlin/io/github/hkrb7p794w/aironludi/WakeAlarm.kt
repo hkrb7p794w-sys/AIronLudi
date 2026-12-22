@@ -22,7 +22,7 @@ import java.util.Calendar
 object WakeAlarm {
     private const val PREFERENCES = "aironludi.alarm"
     private const val CHANNEL_ID = "wake_alarm"
-    private const val NOTIFICATION_ID = 4712
+    private const val NOTIFICATION_ID = 4713
     const val RING = "io.github.hkrb7p794w.aironludi.WAKE_ALARM"
     const val STOP = "io.github.hkrb7p794w.aironludi.WAKE_ALARM_STOP"
 
@@ -31,7 +31,9 @@ object WakeAlarm {
         "alarms" -> listOfNotNull(preferences(context).getString("id", null))
         "schedule" -> schedule(context, arguments)
         "cancel" -> {
-            cancel(context)
+            // Ein neuer Wecker ersetzt den alten an Ort und Stelle; das Löschen des alten trifft ihn nicht.
+            val id = arguments?.get("id") as? String
+            if (id == null || id == preferences(context).getString("id", null)) cancel(context)
             null
         }
         else -> throw IllegalArgumentException(method)
@@ -41,8 +43,10 @@ object WakeAlarm {
 
     private fun manager(context: Context) = context.getSystemService(AlarmManager::class.java)
 
+    /** Genaue Alarme und Mitteilungen erlaubt? Das Klingeln selbst ist eine Mitteilung und bliebe sonst stumm. */
     private fun canSchedule(context: Context) =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager(context).canScheduleExactAlarms()
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager(context).canScheduleExactAlarms()) &&
+            context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     private fun schedule(context: Context, arguments: Map<*, *>?): Boolean {
         val id = arguments?.get("id") as? String ?: return false
@@ -155,13 +159,17 @@ object WakeAlarm {
     }
 }
 
-/** Klingeln, „Aus“ und Neustart des Geräts. */
+/** Klingeln, „Aus“, Neustart des Geräts sowie geänderte Uhrzeit oder Zeitzone (Reise). */
 class WakeAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             WakeAlarm.RING -> WakeAlarm.ring(context)
             WakeAlarm.STOP -> WakeAlarm.stop(context)
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> WakeAlarm.arm(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            -> WakeAlarm.arm(context)
         }
     }
 }

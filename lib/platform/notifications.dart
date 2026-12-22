@@ -133,12 +133,7 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
   /// Richtet das Plugin samt Zeitzone und Aktionen ein; [onAnswer] bekommt Antippen und Aktionen.
   static Future<DeviceNotificationCenter> create({required void Function(NotificationAnswer answer) onAnswer}) async {
     tz_data.initializeTimeZones();
-    try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
-    } on Object {
-      // Unbekannte Zone: UTC bleibt (Erinnerungen dann evtl. verschoben, aber vorhanden).
-    }
+    await _readTimeZone();
     final plugin = FlutterLocalNotificationsPlugin();
     final darwin = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -157,7 +152,8 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
             DarwinNotificationAction.plain(
               NotificationCategories.skipAction,
               'Diese Woche auslassen',
-              options: {DarwinNotificationActionOption.destructive},
+              // Ohne `foreground` startet iOS dafür nur eine Hintergrund-Engine, in der die App nicht läuft.
+              options: {DarwinNotificationActionOption.destructive, DarwinNotificationActionOption.foreground},
             ),
           ],
         ),
@@ -182,6 +178,16 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
       if (launch!.notificationResponse case final response?) handle(response);
     }
     return DeviceNotificationCenter._(plugin);
+  }
+
+  /// Zeitzone des Geräts übernehmen; auf Reisen ändert sie sich, während die App weiterläuft.
+  static Future<void> _readTimeZone() async {
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zone.identifier));
+    } on Object {
+      // Unbekannte Zone: Die bisherige bleibt (Erinnerungen dann evtl. verschoben, aber vorhanden).
+    }
   }
 
   static Map<String, String> _info(String? payload) {
@@ -228,6 +234,7 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
 
   @override
   Future<void> add(LocalNotification notification) async {
+    await _readTimeZone();
     final day = notification.day;
     var date = tz.TZDateTime(
       tz.local,
@@ -242,7 +249,20 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
     if (date.isBefore(now)) {
       // Tägliche Wiederholung: nächstes Vorkommen dieser Uhrzeit (das Plugin verlangt einen Zeitpunkt in der Zukunft).
       if (!notification.repeatsDaily) return;
-      date = date.add(const Duration(days: 1));
+      // Kalendertag weiter statt 24 Stunden: Am Tag der Zeitumstellung bleibt die Uhrzeit gleich.
+      date = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day +
+            (now.hour * 3600 + now.minute * 60 + now.second >=
+                    notification.hour * 3600 + notification.minute * 60 + notification.second
+                ? 1
+                : 0),
+        notification.hour,
+        notification.minute,
+        notification.second,
+      );
     }
     await _plugin.zonedSchedule(
       id: numericID(notification.id),

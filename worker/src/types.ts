@@ -145,6 +145,11 @@ export class ProviderError extends Error {
 
 const ATTEMPT_MS = 75_000;
 
+/** Abbruch durch `attemptSignal` (der Anbieter hat nicht rechtzeitig geantwortet). */
+export function isTimeout(error: unknown): boolean {
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
 /** Zeit für einen einzelnen Versuch: begrenzt, und nie länger als die App noch wartet. */
 export function attemptMilliseconds(request: GenerateRequest, deps: Deps): number {
   if (request.deadline === undefined) return ATTEMPT_MS;

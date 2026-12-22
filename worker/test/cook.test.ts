@@ -187,23 +187,23 @@ describe("Freigabe für gemeinsame Rezepte", () => {
       call("POST", "/v1/share/cook", share),
       store,
       now,
-      "guest:lena",
+      ["guest:lena"],
       () => "abcdefghij",
     );
     expect((created as Response).status).toBe(200);
 
-    const read = await handleShare(call("GET", "/v1/share/cook/abcdefghij"), store, now, "owner");
+    const read = await handleShare(call("GET", "/v1/share/cook/abcdefghij"), store, now, ["owner"]);
     const body = (await (read as Response).json()) as Record<string, unknown>;
     expect(body.name).toBe("Lena");
     expect(body.owner).toBeUndefined();
 
-    const foreign = await handleShare(call("DELETE", "/v1/share/cook/abcdefghij"), store, now, "owner");
+    const foreign = await handleShare(call("DELETE", "/v1/share/cook/abcdefghij"), store, now, ["owner"]);
     expect((foreign as Response).status).toBe(403);
     const foreignUpdate = await handleShare(
       call("PUT", "/v1/share/cook/abcdefghij", { name: "X" }),
       store,
       now,
-      "owner",
+      ["owner"],
     );
     expect((foreignUpdate as Response).status).toBe(403);
 
@@ -211,21 +211,21 @@ describe("Freigabe für gemeinsame Rezepte", () => {
       call("PUT", "/v1/share/cook/abcdefghij", { ...share, kcal: 1700 }),
       store,
       now,
-      "guest:lena",
+      ["guest:lena"],
     );
     expect((update as Response).status).toBe(200);
     const stored = JSON.parse(store.data.get("cook:abcdefghij") ?? "{}") as Record<string, unknown>;
     expect(stored.kcal).toBe(1700);
 
-    await handleShare(call("DELETE", "/v1/share/cook/abcdefghij"), store, now, "guest:lena");
-    const gone = await handleShare(call("GET", "/v1/share/cook/abcdefghij"), store, now, "owner");
+    await handleShare(call("DELETE", "/v1/share/cook/abcdefghij"), store, now, ["guest:lena"]);
+    const gone = await handleShare(call("GET", "/v1/share/cook/abcdefghij"), store, now, ["owner"]);
     expect((gone as Response).status).toBe(404);
   });
 
   it("ist getrennt von geteilten Mahlzeiten", async () => {
     const store = memoryStore();
-    await handleShare(call("POST", "/v1/share/cook", share), store, now, "a", () => "abcdefghij");
-    const meal = await handleShare(call("GET", "/v1/share/meal/abcdefghij"), store, now, "a");
+    await handleShare(call("POST", "/v1/share/cook", share), store, now, ["a"], () => "abcdefghij");
+    const meal = await handleShare(call("GET", "/v1/share/meal/abcdefghij"), store, now, ["a"]);
     expect((meal as Response).status).toBe(404);
   });
 

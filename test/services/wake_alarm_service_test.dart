@@ -74,6 +74,18 @@ void main() {
     expect(service.lastError, isNotNull);
   });
 
+  test('abgelehnter neuer Wecker lässt den bisherigen stehen', () async {
+    final bridge = _FakeBridge();
+    final service = WakeAlarmService(store: store, bridge: bridge);
+    await service.schedule(WakeTime(hour: 6, minute: 30), repeats: WakeRepeat.weekdays);
+    final first = service.stored!.id;
+    bridge.allow = false;
+    expect(await service.schedule(WakeTime(hour: 7, minute: 0), repeats: WakeRepeat.once), isFalse);
+    expect(bridge.active, {first});
+    expect(service.stored?.time, WakeTime(hour: 6, minute: 30));
+    expect(service.lastError, contains('bisherige Wecker bleibt'));
+  });
+
   test('ohne native Brücke: nicht unterstützt', () async {
     final service = WakeAlarmService(store: store);
     await service.refreshState();
