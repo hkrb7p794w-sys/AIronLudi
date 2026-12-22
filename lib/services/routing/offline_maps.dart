@@ -111,6 +111,9 @@ final class OfflineMapStore extends ChangeNotifier {
   final Set<String> _cancelled = {};
   final Map<String, String> _errors = {};
 
+  /// Laufendes Aufräumen und Schreiben des Index, nacheinander.
+  Future<void> _housekeeping = Future.value();
+
   List<OfflineMapEntry> get entries => _entries.values.toList()..sort((a, b) => b.savedAt.compareTo(a.savedAt));
 
   OfflineMapEntry? entry(String routeId) => _entries[routeId];
@@ -125,7 +128,10 @@ final class OfflineMapStore extends ChangeNotifier {
     final root = _root;
     if (root == null) return null;
     for (final candidate in [style, if (style == 'dark') 'light' else 'dark']) {
-      if (_stored[candidate]!.contains(tile)) return File(_tilePath(root, candidate, tile));
+      if (!_stored[candidate]!.contains(tile)) continue;
+      // Fehlt die Datei (z. B. vom System gelöscht), kommt die Kachel aus dem Netz.
+      final file = File(_tilePath(root, candidate, tile));
+      if (file.existsSync()) return file;
     }
     return null;
   }
@@ -170,7 +176,8 @@ final class OfflineMapStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kacheln für [route] laden (fehlende aus dem Netz, vorhandene wiederverwenden). Ersetzt eine frühere Ablage.
+  /// Kacheln für [route] laden (fehlende aus dem Netz, vorhandene wiederverwenden). Ersetzt eine frühere Ablage. Ist
+  /// die Route schon vollständig gespeichert, ist es „Aktualisieren“: Dann kommt jede Kachel neu aus dem Netz.
   Future<void> save(PlannedRoute route, WorkerTiles tiles, {required bool dark}) async {
     await load();
     final root = _root;
@@ -179,23 +186,34 @@ final class OfflineMapStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (_downloads.containsKey(route.id)) return;
+    final previous = _entries[route.id];
     final style = dark ? 'dark' : 'light';
+    final refresh = previous != null && previous.complete && previous.style == style;
     final keys = OfflineTiles.forRoute(route.points);
     _cancelled.remove(route.id);
     _errors.remove(route.id);
     _downloads[route.id] = OfflineDownload(done: 0, total: keys.length);
     notifyListeners();
+    await _housekeeping;
     var done = 0;
     var bytes = 0;
     var failed = 0;
     final loaded = <TileKey>[];
     final queue = keys.toList();
+    // Beim Aktualisieren bleibt eine Kachel, die gerade nicht kommt, in der alten Fassung.
+    Future<void> keepOld(TileKey tile, File file) async {
+      if (!refresh || !file.existsSync()) return;
+      bytes += file.lengthSync();
+      loaded.add(tile);
+    }
+
     Future<void> worker() async {
       while (queue.isNotEmpty && !_cancelled.contains(route.id)) {
         final tile = queue.removeLast();
         final file = File(_tilePath(root, style, tile));
         try {
-          if (await file.exists()) {
+          if (!refresh && await file.exists()) {
             bytes += await file.length();
             loaded.add(tile);
           } else {
@@ -209,15 +227,20 @@ final class OfflineMapStore extends ChangeNotifier {
             );
             if (response.isSuccess && response.body.isNotEmpty) {
               await file.parent.create(recursive: true);
-              await file.writeAsBytes(response.body, flush: true);
+              // Erst daneben schreiben: Ein Abbruch hinterlässt keine halbe Kachel, die als geladen gilt.
+              final part = File('${file.path}.${route.id}.part');
+              await part.writeAsBytes(response.body, flush: true);
+              await part.rename(file.path);
               bytes += response.body.length;
               loaded.add(tile);
             } else {
               failed++;
+              await keepOld(tile, file);
             }
           }
         } on HttpTransportException {
           failed++;
+          await keepOld(tile, file);
         } on FileSystemException {
           failed++;
         }
@@ -245,13 +268,16 @@ final class OfflineMapStore extends ChangeNotifier {
       routeId: route.id,
       name: route.name,
       style: style,
-      savedAt: _now(),
+      // Nur ganz Aktualisiertes gilt wieder volle 30 Tage.
+      savedAt: refresh && failed > 0 ? previous.savedAt : _now(),
       bytes: bytes,
       tiles: loaded..sort(),
-      complete: failed == 0,
+      complete: failed == 0 || loaded.length == keys.length,
     );
     if (failed > 0) {
-      _errors[route.id] = '$failed von ${keys.length} Kacheln fehlen. Erneut versuchen lädt nur die fehlenden.';
+      _errors[route.id] = loaded.length == keys.length
+          ? '$failed von ${keys.length} Kacheln ließen sich nicht aktualisieren. Die bisherige Karte bleibt.'
+          : '$failed von ${keys.length} Kacheln fehlen. Erneut versuchen lädt nur die fehlenden.';
     }
     _rebuildStored();
     await _writeIndex(root);
@@ -286,7 +312,18 @@ final class OfflineMapStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _writeIndex(Directory root) async {
+  Future<void> _writeIndex(Directory root) => _next(() => _writeIndexNow(root));
+
+  Future<void> _deleteUnused(Directory root) => _next(() => _deleteUnusedNow(root));
+
+  /// Datei-Arbeiten mehrerer Vorgänge nacheinander; ein Fehler hält die folgenden nicht auf.
+  Future<void> _next(Future<void> Function() work) {
+    final result = _housekeeping.then((_) => work());
+    _housekeeping = result.catchError((Object _) {});
+    return result;
+  }
+
+  Future<void> _writeIndexNow(Directory root) async {
     await root.create(recursive: true);
     final index = File(p.join(root.path, 'index.json'));
     await index.writeAsString(
@@ -297,12 +334,14 @@ final class OfflineMapStore extends ChangeNotifier {
     );
   }
 
-  /// Kacheldateien ohne Eintrag löschen (nach Entfernen oder Abbruch).
-  Future<void> _deleteUnused(Directory root) async {
+  /// Kacheldateien ohne Eintrag löschen (nach Entfernen oder Abbruch). Läuft noch ein Download, wartet das bis zu
+  /// dessen Ende: Seine Kacheln haben noch keinen Eintrag und gingen sonst verloren.
+  Future<void> _deleteUnusedNow(Directory root) async {
     for (final style in _stored.keys) {
       final folder = Directory(p.join(root.path, style));
       if (!await folder.exists()) continue;
       await for (final item in folder.list(recursive: true)) {
+        if (_downloads.isNotEmpty) return;
         if (item is! File) continue;
         final relative = p.split(p.relative(item.path, from: folder.path));
         if (relative.length != 3) continue;

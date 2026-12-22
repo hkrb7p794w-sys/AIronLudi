@@ -109,6 +109,57 @@ void main() {
     expect(transport.requests.length - before, lessThan(maps.entry('a')!.tiles.length));
   });
 
+  void expectAllThere(OfflineMapStore maps, String id) {
+    for (final tile in maps.entry(id)!.tiles) {
+      expect(maps.tileFile(tile, style: 'light')?.existsSync(), isTrue, reason: '$id ${tile.path}');
+    }
+  }
+
+  test('zwei Downloads gleichzeitig, Entfernen dabei: keine Kachel geht verloren', () async {
+    transport = FakeHttpTransport((request) async {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+      return HttpResponse(200, List.filled(100, 1));
+    });
+    final maps = store();
+    await maps.save(route('alt', 180), tiles, dark: false);
+    final long = maps.save(route('a', 0), tiles, dark: false);
+    final other = maps.save(route('b', 90), tiles, dark: false);
+    await maps.remove('alt');
+    await Future.wait([long, other]);
+    expect(maps.entry('a')!.complete && maps.entry('b')!.complete, isTrue);
+    expectAllThere(maps, 'a');
+    expectAllThere(maps, 'b');
+    // Nichts Überflüssiges bleibt liegen.
+    final files = folder.listSync(recursive: true).whereType<File>().where((file) => file.path.endsWith('.png'));
+    expect(files.length, {...maps.entry('a')!.tiles, ...maps.entry('b')!.tiles}.length);
+  });
+
+  test('Aktualisieren lädt neu; ohne Netz bleibt die alte Karte mit ihrem Ablauf', () async {
+    final maps = store();
+    await maps.save(route('a', 0), tiles, dark: false);
+    final count = transport.requests.length;
+    now = now.add(const Duration(days: 10));
+    await maps.save(route('a', 0), tiles, dark: false);
+    expect(transport.requests.length, count * 2);
+    expect(maps.entry('a')!.savedAt, now);
+    final saved = now;
+    now = now.add(const Duration(days: 10));
+    transport = FakeHttpTransport((_) => throw const HttpTransportException('offline'));
+    final offline = store();
+    await offline.save(route('a', 0), tiles, dark: false);
+    expect(offline.entry('a')!.savedAt.isAtSameMomentAs(saved), isTrue);
+    expect(offline.error('a'), contains('bisherige Karte bleibt'));
+    expectAllThere(offline, 'a');
+  });
+
+  test('fehlende Datei: Kachel kommt aus dem Netz', () async {
+    final maps = store();
+    await maps.save(route('a', 0), tiles, dark: false);
+    final tile = maps.entry('a')!.tiles.first;
+    maps.tileFile(tile, style: 'light')!.deleteSync();
+    expect(maps.tileFile(tile, style: 'light'), isNull);
+  });
+
   test('kein Netz: nichts gespeichert, Fehler mit Hinweis', () async {
     transport = FakeHttpTransport((_) => throw const HttpTransportException('offline'));
     final maps = store();

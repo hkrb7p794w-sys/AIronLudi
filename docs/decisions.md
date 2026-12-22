@@ -4468,3 +4468,16 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Körpergewicht:** Ohne nächstes Gewicht bleiben die letzten Wiederholungen vorbelegt (Swift begann unten neu).
 - **„Rückgängig“ im Gym** gilt bis zum nächsten abgehakten Satz, weil es den ganzen Stand davor wiederherstellt.
 - **Nachholen** verschiebt nur die verpasste Einheit. Hat der Tag mehrere, entsteht dafür ein eigener Plan der Woche.
+
+## 2026-12-22 – Prüfung der App: Routen, Offline-Karten, Uhr-Karte
+
+- **Route folgen:** `RouteFollower` führt mehrere mögliche Lagen auf der Linie mit und wählt die, deren Fortschritt zur
+  zurückgelegten Strecke passt. Ein einzelner Ausreißer ändert nichts, eine Abkürzung gilt nach wenigen Messungen. Der
+  angezeigte Fortschritt geht nur zurück, wenn drei Messungen in Folge mehr als 60 m dahinter liegen.
+- **Uhr-Karte:** Rücksprünge kosten wie Vorwärtssprünge, Abschnitte gegen die Laufrichtung (letzte 15 m) zählen
+  schlechter. Nachgerechnet mit GPS-Rauschen: Hin und zurück 0 statt 20 von 20 Läufen falsch.
+- **Höhen beim Speichern:** Vereinfacht wird auch nach der Höhe (höchstens 1,5 m Abweichung). Schon gespeicherte Routen
+  bleiben, wie sie sind.
+- **Offline-Karten:** „Aktualisieren“ lädt jede Kachel neu. Klappt das nicht ganz, bleibt die alte Karte mit ihrem
+  bisherigen Ablauf. Aufgeräumt wird erst, wenn kein Download mehr läuft. Mit der Route verschwindet auch ihre Karte.
+- **Garmin-Kurs:** erst anlegen, dann den alten löschen.

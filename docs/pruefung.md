@@ -75,3 +75,11 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Gym | „Rückgängig“ löschte inzwischen abgehakte Sätze; doppeltes „Beenden“ speicherte zweimal | mittel |
 | Plan (persönlich) | „Nachholen“ verschob auch andere, schon erledigte Einheiten des Tages | mittel |
 | Wettkämpfe | Import erkannte „A-Rennen“, „C-Rennen“ und „Saisonhöhepunkt“ nicht | niedrig |
+| Route folgen | Fortschritt sprang nach vorn (kurze Runde, Hin- und Rückweg, Kreuzung): „Ziel erreicht“ am Start, falsche Abseits-Meldungen, keine Hinweise | hoch |
+| Garmin-Uhr (Karte) | Rückweg auf derselben Straße zählte rückwärts (nachgerechnet, auf der Uhr noch zu prüfen) | hoch |
+| Offline-Karten | Zweiter Download oder Entfernen löschte Kacheln des laufenden Downloads | hoch |
+| Routen speichern | Hügel auf geraden Straßen verschwanden: Höhenmeter, Dauer, Garmin-Kurs und AIronQuads zu flach | hoch |
+| Offline-Karten | „Aktualisieren“ lud nichts; abgebrochenes Schreiben ließ halbe Kacheln zurück | mittel |
+| Garmin-Uhr (Karte) | Zweimal über dieselbe Kreuzung: nur ein Abbiegehinweis | mittel |
+| Garmin-Kurs | Alter Kurs wurde gelöscht, bevor der neue stand | mittel |
+| Routen | Gelöschte Route ließ ihre Offline-Karte liegen; Laufvorschlag rechnete ohne eigene Pace | niedrig |

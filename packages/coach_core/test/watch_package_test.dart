@@ -29,9 +29,8 @@ OsmWays grid() {
 }
 
 /// Runde auf dem Raster: 500 m Ost, 500 m Nord, 500 m West, zurück nach Süd.
-PlannedRoute loop() {
+PlannedRoute loop([List<(int, int)> corners = const [(0, 0), (500, 0), (500, 500), (0, 500), (0, 0)]]) {
   final projection = LocalProjection(start);
-  final corners = [(0, 0), (500, 0), (500, 500), (0, 500), (0, 0)];
   final points = <GeoPoint>[];
   for (var i = 1; i < corners.length; i++) {
     final (ax, ay) = corners[i - 1];
@@ -40,7 +39,7 @@ PlannedRoute loop() {
       points.add(projection.unproject(ax + (bx - ax) * step / 10, ay + (by - ay) * step / 10));
     }
   }
-  points.add(start);
+  points.add(projection.unproject(corners.last.$1.toDouble(), corners.last.$2.toDouble()));
   return PlannedRoute(
     id: 'r1',
     username: 'anna',
@@ -119,6 +118,18 @@ void main() {
       expect(ny, inInclusiveRange(ay < by ? ay : by, ay < by ? by : ay));
     }
     expect(main.maneuvers.map((maneuver) => main.points[maneuver.pointIndex]), [(500, 0), (500, 500), (0, 500)]);
+  });
+
+  test('Zweimal über dieselbe Kreuzung: beide Male ein Hinweis', () {
+    final route = loop(const [(0, 0), (200, 0), (200, 200), (400, 200), (400, 0), (200, 0), (200, -200)]);
+    final main = WatchPackage.build(route: route, osm: grid(), corridorMeters: 150).main;
+    expect(main.maneuvers.map((maneuver) => main.points[maneuver.pointIndex]), [
+      (200, 0),
+      (200, 200),
+      (400, 200),
+      (400, 0),
+      (200, 0),
+    ]);
   });
 
   test('Binärformat: kodieren, in Teile zerlegen, dekodieren', () {

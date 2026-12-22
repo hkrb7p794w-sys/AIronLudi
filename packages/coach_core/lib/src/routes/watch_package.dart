@@ -335,16 +335,14 @@ final class WatchPackage {
     // Ohne Wegenetz (Overpass nicht erreichbar): Abbiegungen aus der Form der Route.
     if (nodes.isEmpty) return _shapeManeuvers(points, cumulative, back, ahead);
     final result = <WatchManeuver>[];
-    for (final (node, segment) in attach) {
-      if (degree[node] < 3) continue;
-      // Abbiegen nur an einem Routenpunkt (nach dem Vereinfachen bleiben dort die Knicke).
-      final position = nodes[node];
-      final pointIndex = [
-        segment,
-        segment + 1,
-      ].where((i) => i > 0 && i < points.length - 1 && _dist2(points[i], position) <= 15 * 15).firstOrNull;
-      if (pointIndex == null) continue;
-      if (result.any((maneuver) => maneuver.pointIndex == pointIndex)) continue;
+    final junctions = [
+      for (final node in {for (final (node, _) in attach) node})
+        if (degree[node] >= 3) nodes[node],
+    ];
+    // Abbiegen nur an einem Routenpunkt (nach dem Vereinfachen bleiben dort die Knicke). Führt die Route zweimal über
+    // dieselbe Kreuzung, zählt jeder Durchgang.
+    for (var pointIndex = 1; pointIndex < points.length - 1; pointIndex++) {
+      if (!junctions.any((junction) => _dist2(points[pointIndex], junction) <= 15 * 15)) continue;
       final from = points[back(pointIndex, 20)];
       final at = points[pointIndex];
       final to = points[ahead(pointIndex, 20)];
