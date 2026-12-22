@@ -301,6 +301,8 @@ class TrainerDevices extends ChangeNotifier {
     _problem = null;
     _lastCommand = null;
     _changed();
+    // Inzwischen braucht wieder eine Ansicht die Geräte (AIronQuads gleich erneut geöffnet).
+    if (_users > 0 && !_disposed) await connectPaired();
   }
 
   /// Vergisst den Trainer bzw. einen Controller ([id]) oder alle Controller (ohne [id]).

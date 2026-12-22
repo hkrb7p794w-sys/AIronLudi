@@ -1,0 +1,93 @@
+/// Zwischenstand einer laufenden Fahrt als Textzeilen: zuerst der Kopf, dann je Messwert eine Zeile. Zeilen werden nur
+/// angehängt; bricht die App mitten im Schreiben ab, fehlt höchstens die letzte.
+library;
+
+import 'dart:convert';
+
+import '../garmin/garmin_workout.dart';
+import 'ride_recording.dart';
+import 'ride_summary.dart';
+
+abstract final class RideLogFormat {
+  static const version = 1;
+
+  static String header({required String title, required bool route, List<RideLapMark> laps = const [], int? ftp}) =>
+      jsonEncode({
+        'v': version,
+        'title': title,
+        'route': route,
+        'ftp': ?ftp,
+        'laps': [
+          for (final lap in laps) [lap.start, lap.kind?.name],
+        ],
+      });
+
+  /// Messwert mit Uhrzeit (ohne Uhrzeit gehört er nicht in die Aufzeichnung).
+  static String line(RideSample sample) => jsonEncode([
+    sample.time?.millisecondsSinceEpoch,
+    sample.power,
+    sample.cadence,
+    sample.heartRate,
+    sample.speed,
+    sample.distance,
+    sample.latitude,
+    sample.longitude,
+    sample.altitude,
+  ]);
+
+  /// Aufzeichnung aus den Zeilen; `null` ohne lesbaren Kopf oder ohne Messwerte. Unlesbare Zeilen fallen weg.
+  static RideRecording? parse(Iterable<String> lines) {
+    final Map<Object?, Object?> head;
+    switch (_decode(lines.firstOrNull)) {
+      case final Map<Object?, Object?> json when json['v'] == version:
+        head = json;
+      default:
+        return null;
+    }
+    double? number(Object? value) => value is num ? value.toDouble() : null;
+    int? whole(Object? value) => value is num ? value.toInt() : null;
+    final samples = <RideSample>[];
+    for (final line in lines.skip(1)) {
+      final json = _decode(line);
+      if (json is! List || json.length < 9) continue;
+      final time = whole(json[0]);
+      if (time == null) continue;
+      samples.add(
+        RideSample(
+          time: DateTime.fromMillisecondsSinceEpoch(time),
+          power: whole(json[1]),
+          cadence: number(json[2]),
+          heartRate: whole(json[3]),
+          speed: number(json[4]) ?? 0,
+          distance: number(json[5]) ?? 0,
+          latitude: number(json[6]),
+          longitude: number(json[7]),
+          altitude: number(json[8]),
+        ),
+      );
+    }
+    if (samples.isEmpty) return null;
+    final laps = head['laps'];
+    return RideRecording(
+      title: head['title'] is String ? head['title']! as String : 'Fahrt (AIronQuads)',
+      route: head['route'] == true,
+      ftp: whole(head['ftp']),
+      samples: samples,
+      laps: [
+        if (laps is List)
+          for (final lap in laps)
+            if (lap is List && lap.length == 2 && lap[0] is int)
+              (start: lap[0] as int, kind: WorkoutStepKind.values.where((kind) => kind.name == lap[1]).firstOrNull),
+      ],
+    );
+  }
+
+  static Object? _decode(String? line) {
+    if (line == null || line.isEmpty) return null;
+    try {
+      return jsonDecode(line);
+    } on FormatException {
+      return null;
+    }
+  }
+}

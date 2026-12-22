@@ -246,6 +246,14 @@ class _RootShellState extends ConsumerState<RootShell> {
 
   static String _title(GymController gym) => gym.active?.title ?? '';
 
+  /// Fahrt in AIronQuads, die ein Absturz oder das System unterbrochen hat, in den Verlauf holen.
+  Future<void> _recoverRides() async {
+    final rides = await ref.read(rideHistoryProvider).recover();
+    if (rides.isEmpty || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(const SnackBar(content: Text('Deine unterbrochene Fahrt steht jetzt im Verlauf.')));
+  }
+
   Future<void> _shareRoutes() async {
     final service = ref.read(sharedRouteServiceProvider);
     if (!service.isAvailable) return;
@@ -272,6 +280,7 @@ class _RootShellState extends ConsumerState<RootShell> {
         gym.perform(action);
       }
     });
+    if (!model.isDemo) await _step('Zurückkehren: Unterbrochene Fahrt', _recoverRides);
     await _step('Zurückkehren: Widget-Aktionen', widgets.takeQueuedActions);
     await _step('Zurückkehren: Widgets', widgets.publish);
     await _step('Zurückkehren: Abruf', model.syncIfDue);

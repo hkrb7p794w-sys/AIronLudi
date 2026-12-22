@@ -105,6 +105,21 @@ void main() {
     expect(service.pendingFtpTest, isTrue);
   });
 
+  test('Erster FTP-Test: nur für Radfahrende, tägliches Öffnen schiebt nichts hinaus', () async {
+    final coach = settings();
+    final center = FakeNotificationCenter();
+    final service = ReminderService(settings: coach, center: center);
+    await service.refresh(seasonSchedule: null, now: DateTime(2026, 12, 16, 9));
+    expect(center.pending.containsKey(FtpRetest.reminderId), isFalse);
+    coach.profile = coach.profile.copy()..sports = const [TrainingSport.run, TrainingSport.bike];
+    for (final day in [16, 17, 18, 19]) {
+      await service.refresh(seasonSchedule: null, now: DateTime(2026, 12, day, 9));
+      expect(center.pending[FtpRetest.reminderId]?.day, CalendarDay(2026, 12, 19));
+    }
+    await service.refresh(seasonSchedule: null, now: DateTime(2026, 12, 19, 19));
+    expect(center.pending[FtpRetest.reminderId]?.day, CalendarDay(2026, 12, 26));
+  });
+
   test('ohne Erlaubnis nichts geplant; Antworten aus Mitteilungen', () async {
     final coach = settings();
     final center = FakeNotificationCenter(granted: false);

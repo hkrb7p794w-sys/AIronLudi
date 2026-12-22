@@ -4,22 +4,30 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../app/user_providers.dart';
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
+import '../../services/fuel/fuel_diary_writer.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/ride_export.dart';
+import '../../services/trainer/ride_history.dart';
+import '../../services/trainer/ride_log.dart';
 import '../../services/widgets/widget_providers.dart';
 import '../endurance/endurance_controller.dart';
 import 'indoor_ride_controller.dart';
 import 'ride_live_activity.dart';
 import 'squad_controller.dart';
 
-/// FTP für AIronQuads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans; `null` = unbekannt.
+/// FTP für AIronQuads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans, ohne Plan der letzte eigene
+/// FTP-Test; `null` = unbekannt.
 final indoorFtpProvider = Provider<int?>((ref) {
   final settings = ref.watch(coachSettingsProvider);
   if (settings.profile.mode == ProfileMode.season) return settings.season.ftpWatts;
-  return ref.watch(enduranceControllerProvider.select((controller) => controller.plan?.request.thresholds.ftpWatts));
+  final planned = ref.watch(
+    enduranceControllerProvider.select((controller) => controller.plan?.request.thresholds.ftpWatts),
+  );
+  return planned ?? TestHistory.latest(TestKind.ftp, settings.tests)?.value.round();
 });
 
 /// Körpergewicht für Physik und Trainer: letzte eigene Wägung, sonst 75 kg.
@@ -46,7 +54,8 @@ final indoorPlanOptionsProvider = Provider<List<IndoorPlanOption>>((ref) {
   );
 });
 
-/// Neue FTP übernehmen: im Saisonplan als Testwert (mit Verlauf), sonst als Schwelle des Ausdauerplans.
+/// Neue FTP übernehmen: im Saisonplan als Testwert (mit Verlauf), sonst mit Datum bei den eigenen Tests und,
+/// falls es einen Ausdauerplan gibt, als dessen Schwelle.
 final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
   return (ftp) async {
     final settings = ref.read(coachSettingsProvider);
@@ -54,6 +63,9 @@ final indoorSaveFtpProvider = Provider<Future<void> Function(int ftp)>((ref) {
       settings.record(TestKind.ftp, ftp.toDouble());
       return;
     }
+    // Ohne die Saisonwerte anzufassen; das Datum steuert auch die Erinnerung an den nächsten Test.
+    final test = TestRecord(kind: TestKind.ftp, value: ftp.toDouble(), day: CalendarDay.today());
+    settings.tests = TestHistory.adding(test, settings.tests);
     final endurance = ref.read(enduranceControllerProvider);
     final thresholds = endurance.plan?.request.thresholds;
     if (thresholds == null) return;
@@ -154,6 +166,10 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
       ref.invalidate(indoorSetupProvider);
     },
     ftp: ref.read(indoorFtpProvider),
+    currentFtp: () => ref.read(indoorFtpProvider),
+    log: ref.watch(rideLogProvider),
+    onFinished: (recording) => unawaited(ref.read(rideHistoryProvider).finished(recording)),
+    onFuelRequest: (index) => unawaited(_takeFuel(ref, index)),
     shifting: ShiftingMode.values.where((mode) => mode.name == stored).firstOrNull,
     onShiftingChanged: (mode) => mode == null
         ? store.remove(SettingsKeys.trainerShifting)
@@ -188,6 +204,34 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
   ref.onDispose(live.detach);
   return ride;
 });
+
+/// Einnahme vom Sperrbildschirm oder Controller abhaken, wenn die Karte der Verpflegung nicht zu sehen ist.
+Future<void> _takeFuel(Ref ref, int index) async {
+  final ride = ref.read(indoorRideProvider);
+  final plan = ride.fuel;
+  if (plan == null || ride.fuelStates[index] == RideFuelState.taken) return;
+  ride.markFuel(index, RideFuelState.taken);
+  try {
+    await logFuelIntake(
+      ref.read(mealRepositoryProvider),
+      plan.intra[index],
+      planID: ride.fuelPlanID ?? 'squads',
+      title: ride.route?.title ?? 'AIronQuads',
+      at: DateTime.now(),
+    );
+  } on Object {
+    // Nicht im Tagebuch: wieder offen, damit die Karte sie erneut zeigt.
+    if (ref.mounted) ride.markFuel(index, RideFuelState.open);
+  }
+}
+
+/// Zwischenstand der laufenden Fahrt (je Benutzer).
+final rideLogProvider = Provider<RideLog>((ref) => RideLog(ref.watch(userDirectoryProvider)));
+
+/// Fertige Fahrten in den Verlauf; lebt über den Bildschirm hinaus.
+final rideHistoryProvider = ChangeNotifierProvider<RideHistory>(
+  (ref) => RideHistory(export: () => ref.read(rideExportProvider), log: ref.watch(rideLogProvider)),
+);
 
 /// Fertige Fahrt speichern und übertragen.
 final rideExportProvider = Provider<RideExport>((ref) {

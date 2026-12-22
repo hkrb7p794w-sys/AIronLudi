@@ -14,10 +14,20 @@ void main() {
     test('Tag der nächsten Erinnerung', () {
       // Letzter Test vor 2 Wochen, Abstand 6 → in 4 Wochen.
       expect(FtpRetest.dueDay(lastTest: today.adding(-14), today: today, weeks: 6), today.adding(28));
-      // Überfällig → morgen.
-      expect(FtpRetest.dueDay(lastTest: today.adding(-70), today: today, weeks: 6), today.adding(1));
-      // Ohne Test → ab heute plus Abstand (gibt Zeit für einen ersten Test).
-      expect(FtpRetest.dueDay(lastTest: null, today: today, weeks: 6), today.adding(42));
+      // Überfällig seit 27 Tagen → jede Woche am selben Wochentag, also morgen.
+      expect(FtpRetest.dueDay(lastTest: today.adding(-69), today: today, weeks: 6), today.adding(1));
+      // Ohne Test → der nächste Samstag (16.12.2026 ist ein Mittwoch).
+      expect(FtpRetest.dueDay(lastTest: null, today: today, weeks: 6), CalendarDay(2026, 12, 19));
+    });
+
+    test('Tägliches Öffnen schiebt die Erinnerung nicht hinaus', () {
+      for (final lastTest in [null, today.adding(-60)]) {
+        final due = FtpRetest.dueDay(lastTest: lastTest, today: today, weeks: 6);
+        for (var day = today; day <= due; day = day.adding(1)) {
+          expect(FtpRetest.dueDay(lastTest: lastTest, today: day, weeks: 6), due);
+        }
+        expect(FtpRetest.dueDay(lastTest: lastTest, today: due.adding(1), weeks: 6), due.adding(7));
+      }
     });
 
     test('Abstand wird begrenzt', () {

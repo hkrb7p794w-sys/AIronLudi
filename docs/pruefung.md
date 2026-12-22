@@ -35,3 +35,16 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Wochenbericht | Gym an einem Tag mit Lauf oder Rad fehlte | niedrig |
 | Morgenbericht | Zeile „Erholung“ widersprach dem Kopf | niedrig |
 | Health | Bei gesperrtem iPhone verschwanden Gewichte bis zum nächsten Öffnen | niedrig |
+| AIronQuads | Absturz oder Beenden der App während der Fahrt: ganze Fahrt weg | kritisch |
+| AIronQuads | Fahrt fehlte im Verlauf oder stand mehrfach da (große Schrift, Ende bei gesperrtem Bildschirm) | hoch |
+| AIronQuads | „FTP übernehmen“ ohne Ausdauerplan tat nichts, meldete aber Erfolg | hoch |
+| AIronQuads | Nächste Fahrt rechnete nach dem Übernehmen noch mit der alten FTP | mittel |
+| AIronQuads | Abgebrochener FTP-Test bot eine viel zu niedrige FTP an | mittel |
+| Erinnerungen | Erinnerung an den FTP-Test kam bei täglicher Nutzung nie | mittel |
+| AIronQuads, Squads | Zone 2 oder feste Watt ohne Ende ließen sich nicht mit Freunden fahren | mittel |
+| AIronQuads | Trainer blieb getrennt, wenn man die Seite verließ und gleich wieder öffnete | mittel |
+| AIronQuads | Schaltknöpfe bei sehr großer Schrift praktisch nicht zu treffen | mittel |
+| AIronQuads | Verpflegung vom Sperrbildschirm oder Controller abhaken konnte verpuffen | mittel |
+| Health (Android) | Nach Health Connect exportierte Fahrten und Gym-Einheiten kamen als zweite Aktivität zurück | mittel |
+| AIronQuads | Abbruch beim Schreiben konnte das Verzeichnis der Strecken zerstören | niedrig |
+| AIronQuads | Ansage „24 Stunden“ bei offenen Fahrten; gekürzte Watt in Zwift-Workouts ohne Hinweis | niedrig |

@@ -1,6 +1,7 @@
 import '../fuel/fuel_plan.dart';
 import '../garmin/garmin_workout.dart';
 import '../util/german_format.dart';
+import 'power_hold.dart';
 import 'route_climbs.dart';
 import 'trainer_workout.dart';
 
@@ -86,7 +87,7 @@ abstract final class RideCues {
         ? 'von $start auf $end Watt'
         : '$start Watt';
     final parts = [
-      '$name: ${duration(segment.seconds)}',
+      if (segment.seconds >= PowerHold.openSeconds) name else '$name: ${duration(segment.seconds)}',
       target,
       if (segment.cadence case final cadence?) 'Trittfrequenz $cadence',
     ];
@@ -148,6 +149,8 @@ abstract final class RideCues {
     if (position != null) {
       final name = _name(position.segment);
       final target = _watts(position.segment.wattsAt(position.secondsIn) + offset);
+      // „Ohne Ende“ (24 Stunden) hat keine Restzeit.
+      if (position.segment.seconds >= PowerHold.openSeconds) return '$name, $target Watt.';
       return '$name, noch ${duration(position.remainingInSegment)}, $target Watt.';
     }
     final parts = [

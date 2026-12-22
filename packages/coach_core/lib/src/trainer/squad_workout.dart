@@ -2,6 +2,8 @@
 /// FTP. Der Worker (`worker/src/squads.ts`) bekommt die Abschnitte in Promille der FTP von wem den Squad erstellt.
 library;
 
+import 'dart:math' as math;
+
 import '../coach/live_heart_rate.dart';
 import '../garmin/garmin_workout.dart';
 import 'trainer_workout.dart';
@@ -23,18 +25,20 @@ final class SquadWorkout {
   int get totalSeconds => segments.fold(0, (sum, segment) => sum + segment.seconds);
 
   /// Aus einer Einheit mit den Watt aus [ftp]; Pulsbereiche werden mit [maxHeartRate] zur Zone, damit sie bei allen
-  /// zum eigenen Puls passen. Mehr als [maxSegments] Abschnitte bzw. [maxSeconds] fallen weg.
+  /// zum eigenen Puls passen. Mehr als [maxSegments] Abschnitte bzw. [maxSeconds] fallen weg; ein
+  /// Abschnitt darüber hinaus (offene Dauer) wird auf den Rest gekürzt.
   static SquadWorkout from(TrainerWorkout workout, {required int ftp, int? maxHeartRate, bool erg = true}) {
     int permille(int watts) => ftp <= 0 ? 0 : (watts / ftp * 1000).round().clamp(0, 3000);
     final segments = <SquadSegment>[];
     var total = 0;
     for (final segment in workout.segments) {
-      if (segments.length == maxSegments || total + segment.seconds > maxSeconds) break;
-      total += segment.seconds;
+      if (segments.length == maxSegments || total == maxSeconds) break;
+      final seconds = math.min(segment.seconds, maxSeconds - total);
+      total += seconds;
       final heartRate = segment.heartRate;
       segments.add(
         SquadSegment(
-          seconds: segment.seconds,
+          seconds: seconds,
           start: permille(segment.startWatts),
           end: permille(segment.endWatts),
           kind: segment.kind,

@@ -22,6 +22,7 @@ import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
+import 'indoor_step_buttons.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
 import 'indoor_zone2_views.dart';
@@ -601,7 +602,7 @@ class _ErgCard extends StatelessWidget {
             _ => 'Angepasst um ${offset > 0 ? '+' : ''}$offset W.',
           }, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           const SizedBox(height: LiquidSpacing.m),
-          _StepButtons(
+          IndoorStepButtons(
             downLabel: '−${ride.ergStepWatts} W',
             upLabel: '+${ride.ergStepWatts} W',
             onDown: () => ride.shift(-1),
@@ -680,7 +681,7 @@ class _GearCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _StepButtons(
+          IndoorStepButtons(
             downLabel: 'Leichter',
             upLabel: 'Schwerer',
             onDown: () => ride.shift(-1),
@@ -739,61 +740,6 @@ class _GearCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StepButtons extends StatelessWidget {
-  const _StepButtons({
-    required this.downLabel,
-    required this.upLabel,
-    required this.onDown,
-    required this.onUp,
-    required this.center,
-  });
-
-  final String downLabel;
-  final String upLabel;
-  final VoidCallback onDown;
-  final VoidCallback onUp;
-  final Widget? center;
-
-  @override
-  Widget build(BuildContext context) {
-    // Wenig Innenabstand und eine Zeile: „Leichter“/„Schwerer“ sollen nie mitten im Wort umbrechen; bei großer Schrift
-    // wird der Text eher etwas kleiner.
-    final size = FilledButton.styleFrom(
-      minimumSize: const Size(64, 56),
-      padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.s),
-    );
-    return Row(
-      children: [
-        Expanded(
-          child: FilledButton.tonalIcon(
-            key: const ValueKey('quads:runter'),
-            style: tonalButtonStyle(context, size),
-            onPressed: onDown,
-            icon: const Icon(Icons.remove),
-            label: FittedBox(fit: BoxFit.scaleDown, child: Text(downLabel, maxLines: 1)),
-          ),
-        ),
-        if (center case final center?)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.m),
-            child: center,
-          )
-        else
-          const SizedBox(width: LiquidSpacing.m),
-        Expanded(
-          child: FilledButton.tonalIcon(
-            key: const ValueKey('quads:hoch'),
-            style: tonalButtonStyle(context, size),
-            onPressed: onUp,
-            icon: const Icon(Icons.add),
-            label: FittedBox(fit: BoxFit.scaleDown, child: Text(upLabel, maxLines: 1)),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -179,11 +179,22 @@ final class EnduranceController extends ChangeNotifier {
 
   /// Schwellen für die Belastung: aus dem Ausdauerplan, sonst im Saisonplan die eigenen Testwerte.
   static AthleteThresholds thresholdsFor(EndurancePlan? plan, CoachSettings settings) =>
-      plan?.request.thresholds ?? suggestedThresholds(settings.profile, settings.season);
+      plan?.request.thresholds ?? suggestedThresholds(settings.profile, settings.season, tests: settings.tests);
 
-  /// Schwellen als Vorschlag: im Saisonplan die eigenen Testwerte, sonst nichts (keine Saisonwerte für andere).
-  static AthleteThresholds suggestedThresholds(UserProfile profile, SeasonConfig season, {int? lactateThreshold}) {
-    if (profile.mode != ProfileMode.season) return AthleteThresholds(runThresholdHeartRate: lactateThreshold);
+  /// Schwellen als Vorschlag: im Saisonplan die eigenen Testwerte, sonst nur ein eigener FTP-Test aus [tests] (keine
+  /// Saisonwerte für andere).
+  static AthleteThresholds suggestedThresholds(
+    UserProfile profile,
+    SeasonConfig season, {
+    int? lactateThreshold,
+    List<TestRecord> tests = const [],
+  }) {
+    if (profile.mode != ProfileMode.season) {
+      return AthleteThresholds(
+        ftpWatts: TestHistory.latest(TestKind.ftp, tests)?.value.round(),
+        runThresholdHeartRate: lactateThreshold,
+      );
+    }
     return AthleteThresholds(
       runThresholdPace: season.thresholdPaceSecondsPerKm,
       ftpWatts: season.ftpWatts,

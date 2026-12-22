@@ -18,8 +18,11 @@ final class HealthImportService extends ChangeNotifier {
     required this._activities,
     this.sources,
     this.reportStore,
-    this.ownBundle = 'io.github.hkrb7p794w.coach',
+    this.ownBundle = iosBundle,
   });
+
+  static const iosBundle = 'io.github.hkrb7p794w.coach';
+  static const androidBundle = 'io.github.hkrb7p794w.gym';
 
   static const enabledKey = SettingsKeys.healthImportEnabled;
   static const lastImportKey = SettingsKeys.healthLastImport;

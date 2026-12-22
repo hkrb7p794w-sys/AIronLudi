@@ -155,7 +155,8 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
     super.initState();
     final settings = ref.read(coachSettingsProvider);
     final existing = ref.read(enduranceControllerProvider).plan?.request.thresholds;
-    final thresholds = existing ?? EnduranceController.suggestedThresholds(settings.profile, settings.season);
+    final thresholds =
+        existing ?? EnduranceController.suggestedThresholds(settings.profile, settings.season, tests: settings.tests);
     _fields = ThresholdFields(thresholds);
     final today = CalendarDay.today();
     final profile = settings.profile;
@@ -478,7 +479,7 @@ class _AdHocWorkoutScreenState extends ConsumerState<AdHocWorkoutScreen> {
     final settings = ref.watch(coachSettingsProvider);
     final thresholds =
         controller.plan?.request.thresholds ??
-        EnduranceController.suggestedThresholds(settings.profile, settings.season);
+        EnduranceController.suggestedThresholds(settings.profile, settings.season, tests: settings.tests);
     final workout = EnduranceWorkouts.build(sport: _sport, type: _type, minutes: _minutes, thresholds: thresholds);
     return Scaffold(
       appBar: AppBar(title: const Text('Einzelne Einheit')),

@@ -234,7 +234,8 @@ final class PluginHealthSource implements HealthSource {
       maxHeartRate: rates.isEmpty ? null : rates.reduce((a, b) => a > b ? a : b),
       elevationGain: null,
       sourceName: point.sourceName,
-      sourceBundle: point.sourceId,
+      // Health Connect liefert keine Kennung, dafür als Namen den Paketnamen der App.
+      sourceBundle: point.sourceId.isEmpty ? point.sourceName : point.sourceId,
     );
   }
 

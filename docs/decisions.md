@@ -4380,3 +4380,16 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Wochenbericht:** Eine Gym-Einheit zählt auch an einem Tag mit Lauf oder Rad (Swift ließ sie weg).
 - **Health:** Die erste, angeschnittene Nacht des Zeitraums wird verworfen. War das iPhone gesperrt, bleiben Gewichte
   und Zeitpunkt des letzten Abrufs, der nächste Abruf holt nach.
+
+## 2026-12-22 – AIronQuads: Zwischenstand, Speichern, FTP
+
+- **Zwischenstand:** Während der Fahrt schreibt die App alle 15 s die neuen Messwerte in eine Datei je Benutzer
+  (`laufende-fahrten/`, Format `RideLogFormat`). Endet die App unerwartet, steht die Fahrt beim nächsten Öffnen im
+  Verlauf (ab einer Minute); gelöscht wird die Datei erst nach dem Speichern.
+- **Speichern:** Der Dienst `RideHistory` speichert beim Ende der Fahrt, nicht mehr die Karte auf dem Bildschirm. Die
+  Kennung folgt aus dem Beginn der Fahrt, erneutes Speichern ersetzt also den Eintrag.
+- **FTP ohne Saisonplan:** „FTP übernehmen“ hält den Test mit Datum fest (`coach.tests`, ohne Saisonwerte zu ändern).
+  Ohne Ausdauerplan gilt der letzte eigene Test für AIronQuads, Belastung und als Vorschlag im Ausdauerplan.
+- **FTP-Tests:** Rampe erst ab einer ganzen Stufe nach dem Einfahren, 20-Minuten-Test nur mit vollständigem Testblock.
+- **Erinnerung an den FTP-Test:** fester Tag statt „ab heute gerechnet“: ohne Test samstags (nur wer Radfahren angegeben
+  hat), überfällig jede Woche am Wochentag des Termins. Vorher schob jedes Öffnen der App den Termin hinaus.

@@ -219,6 +219,7 @@ export 'src/trainer/ride_cues.dart';
 export 'src/trainer/ride_fuel.dart';
 export 'src/trainer/ride_goal.dart';
 export 'src/trainer/ride_live.dart';
+export 'src/trainer/ride_log.dart';
 export 'src/trainer/ride_recording.dart';
 export 'src/trainer/ride_records.dart';
 export 'src/trainer/ride_summary.dart';

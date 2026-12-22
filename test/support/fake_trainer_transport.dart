@@ -70,6 +70,9 @@ class FakeTrainerLink implements TrainerLink {
   final usedServices = <String>{};
   bool closed = false;
 
+  /// So lange dauert das Trennen (echte Geräte brauchen einen Moment).
+  Duration? closeDelay;
+
   /// Fähigkeiten (FTMS Feature): Trittfrequenz, Leistung, Zielleistung, Simulation.
   List<int> features = const [0x02, 0x40, 0x00, 0x00, 0x08, 0x20, 0x00, 0x00];
 
@@ -130,5 +133,8 @@ class FakeTrainerLink implements TrainerLink {
   Stream<bool> get connection => _connection.stream;
 
   @override
-  Future<void> close() async => closed = true;
+  Future<void> close() async {
+    if (closeDelay case final delay?) await Future<void>.delayed(delay);
+    closed = true;
+  }
 }
