@@ -4392,8 +4392,6 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Grenzen:** Bei Überlast von brouter.de bleibt es bei Valhalla, mit Straßen wie bisher. Die Variante „Ausgewogen“
   ohne Wunsch plant weiter mit Valhalla.
 
-<<<<<<< HEAD
-
 ## 2026-12-22 – AIronQuads: Strecken in 3D
 
 - **Anlass:** Wunsch vom 22.12.2026: „Ich will die Strecken doch gerne in 3D/Street-View-Optik haben“ (am 13.12.2026
@@ -4423,9 +4421,9 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   folgen nur der Entfernung, weil steile Hänge sonst an Kachelgrenzen aufreißen.
 - **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.
 - **Akku:** 3D rechnet mehr als 2D. Liegt das Vollbild über der Seite, ruht die Karte darunter.
-- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza, Heilbronn), nicht auf einem iPhone. Bildrate und Akku dort
-  sind offen.
-=======
+- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza, Heilbronn), nicht auf einem
+  iPhone. Bildrate und Akku dort sind offen.
+
 ## 2026-12-22 – Prüfung der ganzen App: Verbindungen und Wecker
 
 - **Anlass:** Auftrag vom 22.12.2026, die ganze App zu prüfen. Funde und Stand: `docs/pruefung.md`.
@@ -4436,4 +4434,3 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   SQLite-Bibliothek damit nach wenigen Millisekunden aufgab.
 - **Wecker:** Ohne Erlaubnis für Mitteilungen gilt der Wecker unter Android als nicht erlaubt, weil er sonst stumm
   bliebe. Der bisherige Wecker wird erst gelöscht, wenn der neue steht (Swift löschte zuerst).
->>>>>>> origin/main
