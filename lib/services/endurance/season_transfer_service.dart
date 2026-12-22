@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/secure/secret_store.dart';
 import '../../data/settings/coach_settings.dart';
+import '../garmin/garmin_calendar.dart';
 import '../garmin/garmin_connect_session.dart';
 import '../http/http_transport.dart';
 import 'intervals_client.dart';
@@ -61,20 +60,8 @@ final class SeasonTransferService extends ChangeNotifier {
     _ => '$error',
   };
 
-  Future<int?> _createGarmin(SeasonTransferItem item) async {
-    final body = utf8.encode(jsonEncode(GarminWorkout.payload(item.watch!)));
-    final response = decodeGarminJson(
-      await _connect.sendJson(method: 'POST', path: GarminWorkout.createPath, json: body),
-    );
-    final id = GarminWorkout.workoutID(response);
-    if (id == null) return null;
-    await _connect.sendJson(
-      method: 'POST',
-      path: GarminWorkout.schedulePath(id),
-      json: utf8.encode(jsonEncode(GarminWorkout.scheduleBody(item.day))),
-    );
-    return id;
-  }
+  Future<int?> _createGarmin(SeasonTransferItem item) =>
+      GarminCalendar.create(_connect.sendJson, payload: GarminWorkout.payload(item.watch!), day: item.day);
 
   /// Überträgt die kommenden [SeasonTransfer.days] Tage aus [schedule] (wirksamer Plan); [activities] und [gymDays]
   /// markieren Erledigtes. Liefert die Zusammenfassung oder `null`, wenn nichts zu tun war.
@@ -111,7 +98,7 @@ final class SeasonTransferService extends ChangeNotifier {
           synced: options.garmin,
           today: today,
           create: _createGarmin,
-          delete: (id) => _connect.sendJson(method: 'DELETE', path: GarminWorkout.workoutPath(id), json: const []),
+          delete: (id) => GarminCalendar.delete(_connect.sendJson, id),
           describe: _detail,
         );
         lines.add(result.summary('Uhr'));

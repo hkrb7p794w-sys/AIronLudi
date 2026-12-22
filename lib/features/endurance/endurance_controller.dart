@@ -58,6 +58,8 @@ final class EnduranceController extends ChangeNotifier {
     final previous = plan;
     if (previous != null) await exporter.removeUpcoming(previous, today: today);
     plan = TrainingPlanEngine.generate(request, now: _clock())..autoSyncGarmin = previous?.autoSyncGarmin ?? false;
+    // Was sich nicht löschen ließ, holt der nächste Abgleich nach.
+    if (previous != null) plan!.synced.addAll(_upcoming(previous));
     await _save();
     notifyListeners();
     await refresh();
@@ -67,10 +69,19 @@ final class EnduranceController extends ChangeNotifier {
     final current = plan;
     if (current == null) return;
     await exporter.removeUpcoming(current, today: today);
+    final left = _upcoming(current).length;
+    message = left == 0
+        ? null
+        : '$left Einheiten stehen noch im Garmin-Kalender (keine Verbindung). Bitte dort in Garmin Connect löschen.';
     plan = null;
     await store.delete();
     notifyListeners();
   }
+
+  Map<String, SyncedWorkout> _upcoming(EndurancePlan plan) => {
+    for (final entry in plan.synced.entries)
+      if (entry.value.day >= today) entry.key: entry.value,
+  };
 
   /// Anpassen an Aktivitäten und Erholung, dann (falls eingeschaltet) Garmin-Kalender abgleichen.
   Future<void> refresh() async {

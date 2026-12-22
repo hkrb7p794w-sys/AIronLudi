@@ -1,11 +1,46 @@
 // Port von GarminWorkoutTests.swift und den FIT-Fällen aus GymBookTests.swift.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('Workouts für die Uhr', () {
+    test('Einheiten aus mehreren Teilen verlieren nichts', () {
+      String steps(String text, [WorkoutSport sport = WorkoutSport.run]) =>
+          GarminWorkout.summary(GarminWorkout.plan(name: 'x', sport: sport, text: text).steps).toString();
+      expect(
+        steps('15 min einlaufen · 30 min so schnell wie gleichmäßig möglich'),
+        '[Aufwärmen: 15 min, Belastung: 30 min, Ausklang: bis Runden-Taste]',
+      );
+      expect(steps('Sa: 2:00 h Z2 (116–128 W) + 15 min Koppellauf', WorkoutSport.bike), '[Belastung: 120 min]');
+      expect(steps('60 min Zone 2, darin 4×1 min zügig'), '[Belastung: 60 min]');
+      expect(steps('28 km locker (6:00–6:35), letzte 5 km @ 5:25'), '[Belastung: 28 km]');
+      expect(steps('So 02.05.: MARATHON – erste 5 km bewusst langsamer'), '[Belastung: bis Runden-Taste]');
+      expect(
+        steps('Mi: 30 min locker + 4×1 min @ 4:55 · So: Halbmarathon-Test'),
+        '[Belastung: 30 min, 4 × (Belastung: 1 min, Erholung: bis Runden-Taste), Ausklang: bis Runden-Taste]',
+      );
+    });
+
+    test('Rad aus den genauen Abschnitten mit Zielwatt', () {
+      final plan = GarminWorkout.bikePlan(name: 'Z01', text: '', blocks: ZwiftLibrary.workouts['Z01']!, ftp: 200);
+      expect(plan.steps.first, const ExecutableStep.warmup(EndSeconds(600), note: '100–150 W'));
+      final repeat = plan.steps[1] as RepeatStep;
+      expect(repeat.count, 3);
+      expect(repeat.steps.first, const ExecutableStep.interval(EndSeconds(600), note: '176–180 W'));
+    });
+
+    test('Kein Text des Saisonplans zeigt Platzhalter', () {
+      final schedule = SeasonSchedule.load(File('assets/season-plan.json').readAsStringSync())!;
+      for (final week in schedule.weeks) {
+        for (final unit in schedule.units(week, config: SeasonConfig.standard)) {
+          expect('${unit.title} ${unit.detail}', isNot(contains('§')), reason: week.w);
+        }
+      }
+    });
+
     test('Intervalle aus dem Plantext', () {
       final plan = GarminWorkout.plan(
         name: 'Schwelle 4×2 km',

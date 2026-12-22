@@ -4419,3 +4419,18 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Sicherungsordner auf dem iPhone** über ein Lesezeichen, das die App speichert und vor jedem Schreiben auflöst. Ein
   Pfad allein erlaubt iOS nicht für fremde Ordner. Wer schon einen Ordner gewählt hatte, wählt ihn einmal neu; bis dahin
   steht der Fehler auf der Seite „Datensicherung“.
+
+## 2026-12-22 – Prüfung der App: Gym und Plan
+
+- **Ende einer vergessenen Einheit:** Liegt der letzte abgehakte Satz mehr als eine Stunde zurück, endet die Einheit dort
+  (`GymSession.lastSetAt`, `finishedAt`). Laufende Einheiten aus der Vorversion ohne diesen Zeitpunkt zählen nach fünf
+  Stunden mit drei Minuten je Satz. Schon gespeicherte Einheiten bleiben unverändert.
+- **Workouts bei Garmin und intervals.icu:** Nur „nicht gefunden“ gilt als gelöscht. Bei jedem anderen Fehler bleibt das
+  Workout gemerkt und das neue wird erst angelegt, wenn das alte weg ist. Scheitert das Einplanen, wird das gerade
+  angelegte Workout wieder gelöscht (`GarminCalendar`).
+- **Plantext an die Uhr:** Jeder Teil mit Dauer, Strecke oder Wiederholung wird ein Schritt; der Koppellauf nach dem Rad
+  gehört nicht zur Rad-Einheit. Was nicht eindeutig ist, läuft bis zur Runden-Taste mit dem Text als Notiz. Rad-Einheiten
+  mit genauen Abschnitten kommen mit diesen statt aus dem Text.
+- **Körpergewicht:** Ohne nächstes Gewicht bleiben die letzten Wiederholungen vorbelegt (Swift begann unten neu).
+- **„Rückgängig“ im Gym** gilt bis zum nächsten abgehakten Satz, weil es den ganzen Stand davor wiederherstellt.
+- **Nachholen** verschiebt nur die verpasste Einheit. Hat der Tag mehrere, entsteht dafür ein eigener Plan der Woche.

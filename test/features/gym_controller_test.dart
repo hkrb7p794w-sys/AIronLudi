@@ -342,6 +342,74 @@ void main() {
     expect(gym.finished?.summary.minutes, 30);
   });
 
+  test('Vergessen zu beenden: Ende ist der letzte Satz, auch aus einer älteren Version', () async {
+    for (final known in [true, false]) {
+      final gym = controller();
+      gym.update(sessions: const [], activities: const [], days: const [], now: now);
+      gym.startEmpty(now: now);
+      gym.addExercise(ExerciseLibrary.byID['bankdruecken']!);
+      final exercise = gym.active!.exercises.first;
+      gym.complete(set: 0, of: exercise.id, now: now.add(const Duration(minutes: 40)));
+      if (!known) gym.active!.lastSetAt = null;
+      final saved = await gym.finish(
+        repository: repository,
+        writer: StubWriter(),
+        now: now.add(const Duration(hours: 20)),
+      );
+      final minutes = known ? 40 : 3;
+      expect(saved!.end, now.add(Duration(minutes: minutes)));
+      expect(gym.finished?.summary.minutes, minutes);
+    }
+  });
+
+  test('Rückgängig gibt es nur bis zum nächsten Satz, sonst ginge er verloren', () {
+    final gym = controller();
+    gym.update(sessions: const [], activities: const [], days: const [], now: now);
+    gym.startEmpty(now: now);
+    gym.addExercise(ExerciseLibrary.byID['bankdruecken']!);
+    final id = gym.active!.exercises.first.id;
+    gym.complete(set: 0, of: id, now: now);
+    gym.toggleDone(set: 0, of: id, now: now);
+    expect(gym.undoLabel, isNotNull);
+    gym.complete(set: 1, of: id, now: now);
+    expect(gym.undoLabel, isNull);
+    gym.undo();
+    expect(gym.active!.exercises.first.sets[1].done, isTrue);
+  });
+
+  test('Doppelt „Beenden“ speichert die Einheit einmal', () async {
+    final gym = controller();
+    gym.update(sessions: const [], activities: const [], days: const [], now: now);
+    gym.startEmpty(now: now);
+    gym.addExercise(ExerciseLibrary.byID['bankdruecken']!);
+    gym.complete(set: 0, of: gym.active!.exercises.first.id, now: now);
+    final writer = StubWriter();
+    await Future.wait([for (var tap = 0; tap < 2; tap++) gym.finish(repository: repository, writer: writer, now: now)]);
+    expect(writer.saved, hasLength(1));
+  });
+
+  test('Körpergewicht: mit dem Ziel erreicht bleiben die letzten Wiederholungen stehen', () {
+    final gym = controller();
+    final item = ExerciseLibrary.byID.values.firstWhere((item) => item.id == 'klimmzug');
+    GymSession old(int days) => GymSession(
+      workoutKey: null,
+      title: 'Pull',
+      start: now.subtract(Duration(days: days)),
+      exercises: [
+        LoggedExercise(
+          exerciseID: item.id,
+          name: item.name,
+          group: item.group,
+          sets: [for (var set = 0; set < 3; set++) LoggedSet(reps: 20, weightKg: 0, done: true)],
+        ),
+      ],
+    );
+    gym.update(sessions: [old(3), old(7)], activities: const [], days: const [], now: now);
+    gym.startEmpty(now: now);
+    gym.addExercise(item);
+    expect(gym.active!.exercises.first.sets.map((set) => set.reps), everyElement(20));
+  });
+
   test('Pause: ±15 s, Ende mit Ton nur pünktlich, Stoppuhr für Halteübungen', () {
     final gym = controller();
     gym.update(sessions: const [], activities: const [], days: const [], now: now);

@@ -65,3 +65,13 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Datensicherung (iPhone) | Automatische Sicherung hatte keinen Zugriff auf den gewählten Ordner (am Gerät noch zu prüfen) | hoch |
 | Konto | „Abbrechen“ während der Registrierung: Wiederherstellungscode nie gezeigt | mittel |
 | Chat, Kommentare | Fehler im Protokoll, wenn die Seite während einer Antwort geschlossen wurde | niedrig |
+| Gym | „Beenden“ vergessen: Die Einheit dauerte bis zum nächsten Öffnen (z. B. 20 Stunden), auch in Belastung und Health | hoch |
+| Garmin, Zwift | Workout im Kalender ließ sich nicht löschen: vergessen und doppelt neu angelegt | hoch |
+| An Uhr senden | Einheiten aus mehreren Teilen kamen verkürzt auf die Uhr (30-min-Test als 15 min, 2 h Rad als 15 min) | hoch |
+| Plan | Zweite Zwift-Einheit zeigte Platzhalter statt Watt („§W77§“) | mittel |
+| Plan | Einheit nach „Ablehnen“ und Wochenplan nach einer Anpassung zeigten den alten Stand | mittel |
+| Ausdauerplan | Eine ausgefallene Schlüsseleinheit wurde mehrmals in der Woche nachgeholt | mittel |
+| Gym | Körpergewichtsübungen begannen nach erreichtem Ziel wieder mit den wenigsten Wiederholungen | mittel |
+| Gym | „Rückgängig“ löschte inzwischen abgehakte Sätze; doppeltes „Beenden“ speicherte zweimal | mittel |
+| Plan (persönlich) | „Nachholen“ verschob auch andere, schon erledigte Einheiten des Tages | mittel |
+| Wettkämpfe | Import erkannte „A-Rennen“, „C-Rennen“ und „Saisonhöhepunkt“ nicht | niedrig |

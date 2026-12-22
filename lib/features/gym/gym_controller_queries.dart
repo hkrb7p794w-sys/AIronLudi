@@ -102,8 +102,9 @@ extension GymControllerQueries on GymController {
     }
     if (progress.where((item) => item.exerciseID == exerciseID).firstOrNull case final item?) {
       switch (item.status) {
-        case ProgressStatus.increase when recovered != false:
-          return (weight: item.nextWeightKg ?? item.weightKg, reps: [range.lower]);
+        // Ohne nächstes Gewicht (Körpergewicht) bleiben die Wiederholungen: Unten neu anzufangen wäre leichter.
+        case ProgressStatus.increase when recovered != false && item.nextWeightKg != null:
+          return (weight: item.nextWeightKg!, reps: [range.lower]);
         case ProgressStatus.restart:
           return (weight: item.nextWeightKg ?? item.weightKg, reps: [range.lower]);
         default:

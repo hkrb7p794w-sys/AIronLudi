@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/training_data_reload.dart';
 
+import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
@@ -82,11 +83,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
       config: settings.season,
       decisions: settings.competitionDecisions,
       routines: settings.gym.routines,
+      schedule: ref.read(seasonScheduleProvider),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Anpassung übernommen (KI, Zeitrahmen, Schwimm-Pace): der wirksame Plan ist ein anderer.
+    ref.listen(seasonScheduleProvider, (_, _) => unawaited(_reload()));
     // Saisonwerte oder Wettkampf-Entscheidungen geändert: Einheiten neu aufbauen.
     ref.listen(coachSettingsProvider, (_, _) => unawaited(_reload()));
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
@@ -355,9 +359,10 @@ class _SeasonOverviewSheetState extends State<SeasonOverviewSheet> {
 /// Eine Einheit im Detail: Ablauf mit Paces/Watt, Ausrüstung, Wettkampf-Entscheidung, Grundlage (Port von
 /// `PlanUnitDetailView`).
 class PlanUnitDetailScreen extends ConsumerWidget {
-  const PlanUnitDetailScreen({super.key, required this.unit, required this.week});
+  const PlanUnitDetailScreen({super.key, required PlannedUnit unit, required this.week}) : _opened = unit;
 
-  final PlannedUnit unit;
+  /// Stand beim Öffnen; eine Wettkampf-Entscheidung auf dieser Seite ändert die Einheit ([_unit]).
+  final PlannedUnit _opened;
   final PlanWeek week;
 
   /// Sportart für „An Uhr senden“ aus dem Text; Schwimmen kommt mit seinen Schritten (`GarminWorkout.swimPlan`).
@@ -366,6 +371,17 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     PlannedUnitKind.bike || PlannedUnitKind.bikeOptional => WorkoutSport.bike,
     PlannedUnitKind.swim || PlannedUnitKind.gym => null,
   };
+
+  PlannedUnit _unit(CoachSettings settings, SeasonSchedule? schedule) {
+    if (!_opened.isCompetition || schedule == null) return _opened;
+    final units = schedule.units(
+      week,
+      config: settings.season,
+      routines: settings.gym.routines,
+      decisions: settings.competitionDecisions,
+    );
+    return units.where((unit) => unit.kind == _opened.kind).firstOrNull ?? _opened;
+  }
 
   /// Heute, wenn die Woche läuft oder vorbei ist; bei künftigen Wochen ihr Montag.
   static CalendarDay defaultDay(PlanWeek week, {CalendarDay? today}) {
@@ -393,6 +409,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
+    final unit = _unit(settings, ref.watch(seasonScheduleProvider));
     final tokens = PlanTokens(settings.season);
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
@@ -412,6 +429,13 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           )
         : sport == null
         ? null
+        : unit.bikeBlocks?.isNotEmpty ?? false
+        ? GarminWorkout.bikePlan(
+            name: unit.title,
+            text: unit.detail,
+            blocks: unit.bikeBlocks!,
+            ftp: settings.season.ftpWatts,
+          )
         : GarminWorkout.plan(name: unit.title, sport: sport, text: unit.detail.isEmpty ? unit.title : unit.detail);
     final automatic = switch (unit.kind) {
       PlannedUnitKind.swim => settings.seasonPlan.syncSwim,

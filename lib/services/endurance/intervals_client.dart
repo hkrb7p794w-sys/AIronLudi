@@ -6,9 +6,10 @@ import '../http/http_transport.dart';
 
 /// Fehler von intervals.icu mit einer Meldung für die Person.
 final class IntervalsError implements Exception {
-  const IntervalsError(this.message);
+  const IntervalsError(this.message, {this.status});
 
   final String message;
+  final int? status;
 
   @override
   String toString() => message;
@@ -57,7 +58,9 @@ final class IntervalsClient {
     if (response.status == 401 || response.status == 403) {
       throw const IntervalsError('intervals.icu lehnt den API-Key ab – bitte prüfen.');
     }
-    if (response.status == 404) throw const IntervalsError('Athleten-ID bei intervals.icu nicht gefunden.');
+    if (response.status == 404) {
+      throw const IntervalsError('Athleten-ID bei intervals.icu nicht gefunden.', status: 404);
+    }
     if (!response.isSuccess) throw IntervalsError('intervals.icu antwortet mit Status ${response.status}.');
     if (response.body.isEmpty) return (response.status, const JsonValue(null));
     try {
@@ -119,6 +122,12 @@ final class IntervalsClient {
     return json['id']?.doubleValue?.toInt();
   }
 
-  Future<void> deleteEvent({required String athlete, required int id}) =>
-      _send('DELETE', 'athlete/${_athlete(athlete)}/events/$id');
+  /// Gibt es das Workout dort nicht mehr, ist das Ziel erreicht.
+  Future<void> deleteEvent({required String athlete, required int id}) async {
+    try {
+      await _send('DELETE', 'athlete/${_athlete(athlete)}/events/$id');
+    } on IntervalsError catch (error) {
+      if (error.status != 404) rethrow;
+    }
+  }
 }

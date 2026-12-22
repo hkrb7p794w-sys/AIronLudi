@@ -5,6 +5,7 @@ import '../coach/heart_rate_recording.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
+import 'active_session_state.dart';
 import 'exercise_catalog.dart';
 import 'workout_names.dart';
 
@@ -297,6 +298,7 @@ final class GymSession {
     required this.exercises,
     this.garmin,
     this.heartRate,
+    this.lastSetAt,
   }) : id = id ?? newUuid();
 
   String id;
@@ -311,6 +313,9 @@ final class GymSession {
 
   /// Puls vom Pulssender (Live-Puls); fehlt ohne gekoppelten Sender und bei älteren Einheiten.
   HeartRateSummary? heartRate;
+
+  /// Letzter abgehakter Satz (Ende einer vergessenen Einheit); fehlt bei älteren Einheiten.
+  DateTime? lastSetAt;
 
   /// Kalendertag in der Zeitzone des Geräts.
   CalendarDay get day => CalendarDay.fromDate(start.toLocal());
@@ -330,6 +335,7 @@ final class GymSession {
     exercises: [for (final exercise in exercises) exercise.copy()],
     garmin: garmin,
     heartRate: heartRate,
+    lastSetAt: lastSetAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -341,6 +347,7 @@ final class GymSession {
     'exercises': [for (final exercise in exercises) exercise.toJson()],
     'garmin': ?garmin?.toJson(),
     'heartRate': ?heartRate?.toJson(),
+    if (lastSetAt case final last?) 'lastSetAt': swiftDateToJson(last),
   };
 
   static GymSession? fromJson(Object? json) {
@@ -368,8 +375,20 @@ final class GymSession {
       garmin: garmin,
       // Neues Feld der Flutter-App: unlesbar = ohne Puls, die Einheit selbst bleibt erhalten.
       heartRate: HeartRateSummary.fromJson(json['heartRate']),
+      lastSetAt: swiftDateFromJson(json['lastSetAt']),
     );
   }
+
+  /// Ende beim Speichern um [now]: Liegt der letzte Satz mehr als [forgottenAfter] zurück, wurde „Beenden“ vergessen
+  /// und die Einheit endete dort. Ohne Zeitpunkt (ältere Version) zählt nach [ActiveSessionState.runningHours] eine
+  /// Schätzung von drei Minuten je Satz.
+  DateTime finishedAt(DateTime now) {
+    if (lastSetAt case final last?) return now.difference(last) > forgottenAfter ? last : now;
+    if (now.difference(start) <= ActiveSessionState.runningHours) return now;
+    return start.add(Duration(minutes: 3 * doneSetCount));
+  }
+
+  static const forgottenAfter = Duration(hours: 1);
 
   @override
   bool operator ==(Object other) =>

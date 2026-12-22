@@ -34,7 +34,17 @@ enum RacePriority implements RawEnum {
   static RacePriority? lenient(Object? raw) {
     final text = '${raw ?? ''}'.trim().toLowerCase();
     if (text.isEmpty) return null;
-    if (text == 'a' || text == '1' || text.contains('haupt') || text.contains('hoehepunkt')) return a;
+    // „A-Rennen“, „Priorität C“, „B (wichtig)“: der einzelne Buchstabe entscheidet.
+    if (RegExp(r'(?:^|[^a-zäöüß0-9])([abc])(?=$|[^a-zäöüß0-9])').firstMatch(text) case final letter?) {
+      return values.byName(letter.group(1)!);
+    }
+    if (text == 'a' ||
+        text == '1' ||
+        text.contains('haupt') ||
+        text.contains('hoehepunkt') ||
+        text.contains('höhepunkt')) {
+      return a;
+    }
     if (text == 'b' || text == '2' || text.contains('wichtig')) return b;
     if (text == 'c' || text == '3' || text.contains('training') || text.contains('test')) return c;
     return null;

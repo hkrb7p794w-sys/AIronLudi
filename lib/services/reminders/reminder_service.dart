@@ -243,6 +243,13 @@ final class ReminderService extends ChangeNotifier {
     unawaited(_center?.removeDelivered(['$identifierPrefix${day.iso}']));
   }
 
+  /// Nur eine Einheit verschieben, andere des Tages bleiben stehen (Nachholen einer verpassten).
+  void moveSlot(SessionSlot slot, {required CalendarDay from, required Weekday to}) {
+    _settings.planAdjustments = _settings.planAdjustments
+      ..moveSlot(slot, from: Weekday.of(from), to: to, base: _settings.profile.schedule, inWeekOf: from);
+    unawaited(_center?.removeDelivered(['$identifierPrefix${from.iso}']));
+  }
+
   /// Antippen oder Aktion einer Mitteilung.
   void handle(NotificationAnswer answer) {
     final kind = answer.info['kind'];

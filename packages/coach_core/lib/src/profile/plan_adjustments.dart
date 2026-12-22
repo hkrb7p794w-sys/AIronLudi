@@ -128,6 +128,25 @@ final class PlanAdjustments {
     _changes.add(PlanChange(week: monday(inWeekOf), from: weekday, to: to));
   }
 
+  /// Nur eine Einheit des Tages verschieben: Hat der Tag weitere (vielleicht schon erledigte), bleiben sie stehen.
+  void moveSlot(
+    SessionSlot slot, {
+    required Weekday from,
+    required Weekday to,
+    required WeekSchedule base,
+    required CalendarDay inWeekOf,
+  }) {
+    if (from == to) return;
+    final current = schedule(base, inWeekOf: inWeekOf);
+    final slots = [...current.slots(from)];
+    if (slots.length < 2 || !slots.remove(slot)) return move(from, to: to, inWeekOf: inWeekOf);
+    setWeekPlan(
+      current.withSlots(slots, from).withSlots([...current.slots(to), slot], to),
+      base: base,
+      inWeekOf: inWeekOf,
+    );
+  }
+
   /// Ausnahmen der Woche zurücknehmen, die diesen Tag betreffen (von dort weg oder dorthin verschoben).
   void undo(Weekday weekday, {required CalendarDay inWeekOf}) {
     final week = monday(inWeekOf);
