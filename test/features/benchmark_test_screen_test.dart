@@ -72,9 +72,12 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
+    // Im Saisonplan keine Kachel Ausdauerplan; Almere wie die übrigen Rennen mit Tagen (Rückmeldung vom 22.12.2026).
+    expect(find.text('Ausdauerplan'), findsNothing);
     final tile = find.text('Stadtlauf');
     await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('30 Tage'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Almere · ca\. \d+:\d\d h$')), findsOneWidget);
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);

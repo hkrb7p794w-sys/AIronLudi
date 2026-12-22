@@ -4282,3 +4282,12 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
     Grundlinie von 0,75 je Region seiner Disziplinen; beim Triathlon zählen Regionen mehrerer Disziplinen mehrfach.
   - Der Grund steht wie bisher unter der Einheit („Heute geplant: Schwimmen 45 min“, „Wettkampf „Marathon“ in
     9 Wochen“). Der Saisonplan nennt keine Dauer je Einheit; sie zählt wie 45 Minuten.
+
+## 2026-12-22 – Training: kein zweiter Plan neben dem Saisonplan, Almere mit Tagen
+
+- **Anlass:** Rückmeldung vom 22.12.2026: Wozu die Kachel Ausdauerplan, wenn es den Saisonplan gibt? Und alle Rennen
+  zeigen die Tage bis zum Start, nur Almere die Zielzeit.
+- **Umsetzung:** Im Saisonplan erscheint die Kachel Ausdauerplan nur noch, wenn schon ein Ausdauerplan besteht; der
+  Saisonplan steuert die Ausdauereinheiten, ein zweiter Plan daneben widerspräche ihm. Im persönlichen Profil bleibt
+  sie. Die Kachel Almere zeigt groß die Tage bis zum Start und darunter „Almere · ca. <Zielzeit> h“. Weitere
+  Wettkämpfe ändern den festen Saisonplan nicht; sie zählen für KI, Export und Mobility.

@@ -27,9 +27,11 @@ Future<ProviderContainer> _openTraining(WidgetTester tester, {UserProfile? profi
 }
 
 Future<void> _openRow(WidgetTester tester, String title) async {
-  await tester.scrollUntilVisible(find.text(title), 300, scrollable: find.byType(Scrollable).last);
+  // Almere zeigt Zielzeit im Bereich („Almere · ca. 5:54 h“), daher Anfang des Textes.
+  final row = title == 'Almere' ? find.textContaining(RegExp('^Almere ·')) : find.text(title);
+  await tester.scrollUntilVisible(row, 300, scrollable: find.byType(Scrollable).last);
   await tester.pumpAndSettle();
-  await tester.tap(find.text(title).last);
+  await tester.tap(row.last);
   await tester.pumpAndSettle();
 }
 

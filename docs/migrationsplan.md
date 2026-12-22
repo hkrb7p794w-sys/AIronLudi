@@ -622,3 +622,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Wettkämpfe als Kacheln im Reiter Training (Saison bzw. Wettkämpfe); Benchmarks antippbar mit Testanleitung und Eintragen (`BenchmarkTestScreen`, `BenchmarkTests`) (21.12.2026). Tests: `benchmark_test_screen_test.dart` | erledigt |
 | Ich › Profil: Zeile „Saisonplan“ mit Hauptrennen und Marathon, Zähler „geplant“ mit Saisonrennen, Wettkampfliste beginnt mit „Hauptrennen“; Kachel Ausdauerplan ohne „Erstellen“ als Kernwert (21.12.2026). Tests: `races_screen_test.dart`, `race_calculators_test.dart` | erledigt |
 | Mobility nach heute geplanter Einheit und nächstem Wettkampf (`MobilityRace`, `plannedMinutes`) (21.12.2026). Tests: `mobility_planned_test.dart` | erledigt |
+| Training: Kachel Ausdauerplan im Saisonplan nur mit bestehendem Plan; Almere mit Tagen bis zum Start, Zielzeit klein (22.12.2026). Tests: `benchmark_test_screen_test.dart`, `discipline_pages_test.dart` | erledigt |
