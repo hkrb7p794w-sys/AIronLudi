@@ -144,6 +144,21 @@ final class FakePois implements RoutePoiSource {
   }
 }
 
+/// Belag und Wegart: halb Asphaltstraße, halb Schotter-Feldweg.
+final class FakeSurface implements RouteSurfaceSource {
+  int requests = 0;
+
+  @override
+  Future<RouteSurface> surface(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    requests++;
+    final length = Geo.length(points);
+    return RouteSurface([
+      SurfaceSegment(startMeters: 0, endMeters: length / 2, surface: SurfaceKind.asphalt, way: WayType.street),
+      SurfaceSegment(startMeters: length / 2, endMeters: length, surface: SurfaceKind.gravel, way: WayType.track),
+    ]);
+  }
+}
+
 /// Overpass gestört.
 final class FailingFeatures extends FakeFeatures {
   @override
@@ -209,6 +224,7 @@ Future<ProviderContainer> openPlanner(
           routeFeatureSourceProvider.overrideWithValue(features ?? FakeFeatures()),
           placeSearchProvider.overrideWithValue(places ?? FakePlaces()),
           routePoiSourceProvider.overrideWithValue(FakePois()),
+          routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
           locationSourceProvider.overrideWithValue(location ?? FakeLocation()),
           garminCourseTargetProvider.overrideWithValue(fakeGarmin),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
@@ -269,6 +285,7 @@ void main() {
             routingBackendProvider.overrideWithValue(routing),
             routeFeatureSourceProvider.overrideWithValue(features),
             routePoiSourceProvider.overrideWithValue(FakePois()),
+            routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
             locationSourceProvider.overrideWithValue(FakeLocation()),
             garminCourseTargetProvider.overrideWithValue(fakeGarmin),
             weatherSourceProvider.overrideWithValue(weather),

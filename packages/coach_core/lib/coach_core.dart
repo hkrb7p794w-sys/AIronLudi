@@ -188,6 +188,7 @@ export 'src/routes/planned_route.dart';
 export 'src/routes/route_planner.dart';
 export 'src/routes/route_planning.dart';
 export 'src/routes/route_pois.dart';
+export 'src/routes/route_surface.dart';
 export 'src/routes/route_templates.dart';
 export 'src/routes/route_tools.dart';
 export 'src/routes/route_weather.dart';
