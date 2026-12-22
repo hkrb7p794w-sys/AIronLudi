@@ -113,6 +113,18 @@ final class Secrets {
 
   String? string(SecretKey key) => _values[key];
 
+  /// Liest einen Schlüssel neu aus dem sicheren Speicher: Hintergrundabruf und Siri-Kurzbefehle laufen mit einem
+  /// eigenen [Secrets] und können ihn inzwischen erneuert haben. Fehlt er dort oder ist er nicht lesbar, bleibt der
+  /// bekannte Wert.
+  Future<String?> refresh(SecretKey key) async {
+    try {
+      if (await _store.read(key) case final value? when value.isNotEmpty) _values[key] = value;
+    } on Object {
+      // Nicht lesbar (z. B. Schlüsselbund gesperrt): weiter mit dem bekannten Wert.
+    }
+    return _values[key];
+  }
+
   /// Leer oder `null` löscht den Eintrag.
   Future<void> set(SecretKey key, String? value) {
     if (value == null || value.isEmpty) {

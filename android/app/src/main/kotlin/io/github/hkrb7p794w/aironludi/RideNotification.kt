@@ -15,7 +15,7 @@ import android.content.Context
  */
 object RideNotification {
     private const val CHANNEL_ID = "ride"
-    const val NOTIFICATION_ID = 4712
+    const val NOTIFICATION_ID = 4714
 
     fun update(context: Context, state: Map<*, *>?, title: String?, running: Boolean = false) {
         val manager = context.getSystemService(NotificationManager::class.java)

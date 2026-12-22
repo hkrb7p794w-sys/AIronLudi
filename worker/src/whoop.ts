@@ -10,6 +10,7 @@
  *                             refresh_token } → Antwort von WHOOP (access_token, expires_in, refresh_token, scope)
  */
 
+import { readLimited } from "./tasks-util";
 import type { Deps, Env } from "./types";
 
 export const WHOOP_AUTHORIZE_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
@@ -110,7 +111,7 @@ export async function handleWhoop(request: Request, env: Env, deps: Deps): Promi
   if (url.pathname !== "/v1/whoop/token") return json(404, { error: "Nicht gefunden" });
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = JSON.parse(await request.text());
+    const parsed: unknown = JSON.parse((await readLimited(request, 16_384)) ?? "");
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
       throw new Error("kein Objekt");
     body = parsed as Record<string, unknown>;
@@ -154,7 +155,9 @@ export async function handleWhoop(request: Request, env: Env, deps: Deps): Promi
   }
   if (!response.ok) {
     // 400/401 von WHOOP: Code abgelaufen oder Refresh-Token schon verbraucht – neu verbinden.
-    const invalid = response.status === 400 || response.status === 401;
+    // `invalid_client` heißt: Client-ID oder Secret im Worker sind falsch; die Verbindung der Person ist in Ordnung.
+    const invalid =
+      (response.status === 400 || response.status === 401) && payload.error !== "invalid_client";
     deps.log(`whoop token ${response.status}`);
     return json(invalid ? 400 : 502, {
       error: invalid

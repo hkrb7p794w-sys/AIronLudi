@@ -330,11 +330,15 @@ export function mergeMeals(output: unknown): unknown {
   if (objects.length === 1) return objects[0];
   const titles = objects.map((meal) => text(meal.titel, 40)).filter(Boolean);
   const hints = objects.map((meal) => text(meal.hinweis, 200)).filter(Boolean);
+  const forgotten = objects.flatMap((meal) =>
+    Array.isArray(meal.vielleicht_vergessen) ? meal.vielleicht_vergessen : [],
+  );
   const categories = new Set(objects.map((meal) => meal.kategorie ?? null));
   return {
     titel: titles.join(" + ").slice(0, 40) || "Mahlzeiten",
     kategorie: categories.size === 1 ? [...categories][0] : null,
     hinweis: hints.join(" "),
     items: objects.flatMap((meal) => (Array.isArray(meal.items) ? meal.items : [])),
+    ...(forgotten.length > 0 ? { vielleicht_vergessen: forgotten } : {}),
   };
 }

@@ -38,11 +38,20 @@ import {
   OwnKeyError,
   parseOwnKey,
 } from "./anthropic";
-import { authenticate, bearerToken, guestToken, newGuestID, principalKey, tokensMatch } from "./auth";
+import {
+  authenticate,
+  bearerToken,
+  earlierKeys,
+  guestToken,
+  newGuestID,
+  originHash,
+  principalKey,
+  tokensMatch,
+} from "./auth";
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
 import { GroundingError } from "./grounding";
-import { handleLeague, type LeagueStore } from "./league";
+import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { handleShare, type ShareStore, sharePage } from "./share";
@@ -62,11 +71,11 @@ import {
   recordUsage,
   type UsageStore,
 } from "./usage";
-import { handleWatch, isWatchDeviceRoute, type WatchStore } from "./watch";
+import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } from "./watch";
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.12.0";
+export const VERSION = "0.13.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -103,6 +112,27 @@ export { tokensMatch };
 function defaultCache(): MapsCache | undefined {
   const storage = (globalThis as { caches?: { default?: MapsCache } }).caches;
   return storage?.default;
+}
+
+/**
+ * Wie `handle`, aber mit lesbarer Antwort, wenn die Ablage ausfällt (z. B. Tageskontingent von KV oder D1 erschöpft):
+ * Ohne das bekäme die App nur eine Fehlerseite von Cloudflare.
+ */
+export async function handleSafely(
+  request: Request,
+  env: Env,
+  deps: Deps = defaultDeps,
+  cache?: MapsCache,
+): Promise<Response> {
+  try {
+    return await handle(request, env, deps, cache);
+  } catch (error) {
+    deps.log(`[worker] ${new URL(request.url).pathname.split("/").slice(0, 3).join("/")}: ${String(error)}`);
+    return json(503, {
+      error: "Der Speicher des Servers ist gerade nicht verfügbar. Bitte später erneut versuchen.",
+      code: "storage_unavailable",
+    });
+  }
 }
 
 export async function handle(
@@ -189,16 +219,24 @@ export async function handle(
       return json(503, { error: "Worker ist nicht konfiguriert (COACH_APP_TOKEN fehlt)" });
     // Die Uhr meldet sich mit ihrem Geräteschlüssel (kein App-Token); alles andere nur mit Anmeldung.
     let principal: string | null = null;
+    let earlier: string[] = [];
+    let origin: string | undefined;
     if (!isWatchDeviceRoute(pathname)) {
       const signedIn = await authenticate(request.headers.get("authorization") ?? "", env, deps.now());
       if (!signedIn) return json(401, { error: "Nicht autorisiert", code: "unauthorized" });
       principal = principalKey(signedIn);
+      earlier = earlierKeys(signedIn);
+    } else if (pathname === "/v1/watch/hello") {
+      origin = await originHash(env.COACH_APP_TOKEN, request.headers.get("cf-connecting-ip") ?? "");
     }
     return (
       (await handleWatch(request, {
         store: env.LEAGUE as unknown as WatchStore | undefined,
         principal,
+        earlier,
         now: deps.now(),
+        ...(env.DB ? { db: env.DB as unknown as SqlDatabase } : {}),
+        ...(origin ? { origin } : {}),
       })) ?? json(404, { error: "Nicht gefunden" })
     );
   }
@@ -229,6 +267,15 @@ export async function handle(
         now: deps.now(),
         principal: accountPrincipal,
         sessionToken: isSessionToken(token) ? token : undefined,
+        cleanup: async () => {
+          if (!env.LEAGUE || accountPrincipal?.kind !== "account") return;
+          // Einträge unter dem Haupt-Token bleiben: Es kann auf weiteren Geräten in Gebrauch sein.
+          const keys = [principalKey(accountPrincipal), ...earlierKeys(accountPrincipal)];
+          for (const key of keys.filter((item) => item !== "owner")) {
+            await removeWatchData(env.LEAGUE as unknown as WatchStore, key);
+            await removeLeagueEntries(env.LEAGUE as unknown as LeagueStore, key);
+          }
+        },
       })) ?? json(404, { error: "Nicht gefunden" })
     );
   }
@@ -285,10 +332,11 @@ export async function handle(
     return json(200, await ownSummary(env, usageStore, principal, deps.now()));
   }
 
+  const callers: [string, ...string[]] = [principalKey(principal), ...earlierKeys(principal)];
   if (isShare) {
     const store = env.LEAGUE as unknown as ShareStore | undefined;
     return (
-      (await handleShare(request, store, new Date(deps.now()), principalKey(principal))) ??
+      (await handleShare(request, store, new Date(deps.now()), callers)) ??
       json(404, { error: "Nicht gefunden" })
     );
   }
@@ -296,7 +344,7 @@ export async function handle(
   if (isLeague) {
     const store = env.LEAGUE as unknown as LeagueStore | undefined;
     return (
-      (await handleLeague(request, store, new Date(deps.now()), principalKey(principal))) ??
+      (await handleLeague(request, store, new Date(deps.now()), callers)) ??
       json(404, { error: "Nicht gefunden" })
     );
   }
@@ -499,5 +547,5 @@ async function generateOwnKey(
 }
 
 export default {
-  fetch: (request, env) => handle(request, env),
+  fetch: (request, env) => handleSafely(request, env),
 } satisfies ExportedHandler<Env>;

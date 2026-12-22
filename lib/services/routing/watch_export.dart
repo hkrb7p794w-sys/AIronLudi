@@ -168,6 +168,13 @@ final class WatchExportService {
       throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).');
     }
     try {
+      try {
+        final body = jsonDecode(utf8.decode(await ai.send('v1/watch/routes', method: 'DELETE')));
+        return body is Map && body['removed'] is int ? body['removed'] as int : 0;
+      } on AIHttpError catch (error) {
+        // Älterer Worker: kennt nur das Löschen einzelner Routen.
+        if (error.status != 405) rethrow;
+      }
       final body = jsonDecode(utf8.decode(await ai.send('v1/watch/routes', method: 'GET')));
       final routes = body is Map && body['routes'] is List ? body['routes'] as List : const <Object?>[];
       var removed = 0;

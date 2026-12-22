@@ -132,7 +132,17 @@ void main() {
   });
 
   test('Von der Uhr nehmen: alle bereitliegenden Routen werden gelöscht', () async {
-    handler = (request) => request.method == 'GET'
+    // Neuer Worker: eine Anfrage für alle.
+    handler = (_) => (200, {'routes': <Object?>[], 'removed': 2});
+    final service = WatchExportService(ai: ai, backend: FakeRouting(), network: GridNetwork());
+    expect(await service.clear(), 2);
+    expect([for (final request in requests) '${request.method} ${request.url.path}'], ['DELETE /v1/watch/routes']);
+    requests.clear();
+
+    // Älterer Worker: einzeln.
+    handler = (request) => request.url.path == '/v1/watch/routes' && request.method == 'DELETE'
+        ? (405, {'error': 'Nur GET'})
+        : request.method == 'GET'
         ? (
             200,
             {
@@ -143,11 +153,10 @@ void main() {
             },
           )
         : (200, {'routes': <Object?>[]});
-    final service = WatchExportService(ai: ai, backend: FakeRouting(), network: GridNetwork());
     expect(await service.clear(), 2);
     expect(
       [for (final request in requests) '${request.method} ${request.url.path}'],
-      ['GET /v1/watch/routes', 'DELETE /v1/watch/routes/r-2', 'DELETE /v1/watch/routes/r-1'],
+      ['DELETE /v1/watch/routes', 'GET /v1/watch/routes', 'DELETE /v1/watch/routes/r-2', 'DELETE /v1/watch/routes/r-1'],
     );
 
     handler = (_) => (200, {'routes': <Object?>[]});

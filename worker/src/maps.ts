@@ -10,6 +10,7 @@
  * die freien Kontingente reichen. Rundwege zusätzlich mit Tageslimit je Person (MAPS_DAILY_LIMIT, Standard 200).
  */
 
+import { readLimited } from "./tasks-util";
 import type { Deps, Env } from "./types";
 
 export const ROUNDTRIP_TTL_SECONDS = 24 * 60 * 60;
@@ -163,7 +164,7 @@ async function roundTrip(request: Request, context: MapsContext): Promise<Respon
     });
   let body: unknown;
   try {
-    body = JSON.parse(await request.text());
+    body = JSON.parse((await readLimited(request, 16_384)) ?? "");
   } catch {
     return json(400, { error: "Ungültiges JSON" });
   }
@@ -186,7 +187,12 @@ async function roundTrip(request: Request, context: MapsContext): Promise<Respon
         error: "Tageslimit für Rundwege erreicht – morgen geht es weiter.",
         code: "maps_quota",
       });
-    await context.counters.put(counterKey, String(used + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+    try {
+      await context.counters.put(counterKey, String(used + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+    } catch (error) {
+      // Zähler nie zur Fehlerquelle machen (KV-Schreibgrenze), wie in usage.ts.
+      deps.log(`[maps] Zählen fehlgeschlagen: ${String(error)}`);
+    }
   }
 
   let response: Response;

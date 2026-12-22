@@ -123,16 +123,20 @@ final class WakeAlarmService extends ChangeNotifier {
     lastError = null;
     final id = newUuid();
     try {
-      if (stored case final old?) await _bridge.cancel(old.id);
       final ok = await _bridge.schedule(id: id, time: time, repeats: repeats);
       state = await _bridge.state();
       if (!ok) {
-        lastError = 'Wecker sind nicht erlaubt.';
+        lastError = stored == null
+            ? 'Wecker oder Mitteilungen sind nicht erlaubt.'
+            : 'Wecker oder Mitteilungen sind nicht erlaubt. Der bisherige Wecker bleibt gestellt.';
         notifyListeners();
         return false;
       }
+      // Den alten erst löschen, wenn der neue steht: Sonst klingelt bei einer Ablehnung keiner von beiden.
+      final old = stored;
       stored = StoredWakeAlarm(id: id, time: time, repeats: repeats);
       await _store.setJson(storedKey, stored!.toJson());
+      if (old != null) await _bridge.cancel(old.id);
       notifyListeners();
       return true;
     } on Object catch (error) {

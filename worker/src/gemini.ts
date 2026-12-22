@@ -11,6 +11,7 @@ import {
   type Env,
   type GenerateRequest,
   type GenerateResult,
+  isTimeout,
   ProviderError,
   type Usage,
 } from "./types";
@@ -196,6 +197,8 @@ async function tryModel(
         signal: attemptSignal(request, deps),
       });
     } catch (error) {
+      // Zeitüberschreitung: Ein weiterer Versuch würde die Zeit der übrigen Anbieter verbrauchen.
+      if (isTimeout(error)) throw new ProviderError(`Gemini (${model}): Zeitüberschreitung`, false);
       lastError = new ProviderError(`Netzwerkfehler (${model}): ${String(error)}`, true);
       continue;
     }
