@@ -11,7 +11,10 @@ const hamburg = GeoPoint(53.5511, 9.9937);
 
 /// Test-Router: läuft die Wegpunkte ab und tut so, als wäre das Wegenetz um [factor] länger als die Luftlinie.
 final class FakeBackend implements RoutingBackend {
-  FakeBackend({this.factor = 1.4, this.failFirst = 0, this.unavailable = false, this.hill = 0});
+  FakeBackend({this.factor = 1.4, this.failFirst = 0, this.unavailable = false, this.hill = 0, this.engines});
+
+  /// Router je Anfrage der Reihe nach (sonst „Test“), z. B. erst Valhalla, dann BRouter.
+  final List<String>? engines;
 
   final double factor;
   int failFirst;
@@ -53,7 +56,8 @@ final class FakeBackend implements RoutingBackend {
       }
     }
     points.add(waypoints.last);
-    return RoutedPath(points: points, distanceMeters: Geo.length(points) * factor, engine: 'Test');
+    final engine = engines == null ? 'Test' : engines![math.min(calls.length - 1, engines!.length - 1)];
+    return RoutedPath(points: points, distanceMeters: Geo.length(points) * factor, engine: engine);
   }
 
   @override
@@ -455,6 +459,25 @@ void main() {
     RoutePlanner planner(RoutingBackend backend) =>
         RoutePlanner(backend, newID: () => 'id${counter++}', now: () => DateTime.utc(2026, 11, 21, 8));
 
+    test('Natur-Wunsch: Valhalla-Antwort (BRouter gebremst) beendet die Suche nicht, BRouter-Route gewinnt', () async {
+      const request = RouteRequest(
+        discipline: RouteDiscipline.run,
+        shape: RouteShape.loop,
+        start: berlin,
+        distanceMeters: 10000,
+        preferences: {RoutePreference.nature},
+      );
+      const valhalla = ValhallaFormat.engineName;
+      final mixed = FakeBackend(engines: [valhalla, BRouterFormat.engineName]);
+      final routes = await planner(mixed).generate(request, username: 'anna', variants: [RouteVariant.balanced]);
+      expect(routes.single.engine, BRouterFormat.engineName);
+      // Nur Valhalla erreichbar: nach höchstens drei Versuchen genügt die passende Länge.
+      final only = FakeBackend(engines: [valhalla]);
+      final fallback = await planner(only).generate(request, username: 'anna', variants: [RouteVariant.balanced]);
+      expect(fallback.single.engine, valhalla);
+      expect(only.calls.length, lessThanOrEqualTo(RoutePlanner.maxAttempts));
+    });
+
     test('Rundweg: drei Varianten in der Toleranz, mit Höhen und Benutzer', () async {
       final backend = FakeBackend(hill: 3000);
       const request = RouteRequest(
@@ -793,6 +816,7 @@ void main() {
         'consider_river': '1',
         'consider_noise': '1',
         'consider_traffic': '1',
+        'allow_ferries': '0',
       });
       expect(
         BRouterFormat.profileOptions(RouteDiscipline.walk, RouteVariant.hilly, preferences: {RoutePreference.nature}),

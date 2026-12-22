@@ -296,6 +296,8 @@ abstract final class BRouterFormat {
       if (discipline.isBike) 'consider_traffic': '1',
       // Höhenmeter-Fokus: Steigungen nicht meiden.
       if (variant == RouteVariant.hilly) 'consider_elevation': '0',
+      // Das Rennrad-Profil nimmt sonst Fähren (Hamburg: jede Runde am Wasser verworfen, im Echttest am 22.12.2026).
+      if (discipline == RouteDiscipline.roadBike) 'allow_ferries': '0',
     };
   }
 
