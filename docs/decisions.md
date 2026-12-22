@@ -4100,3 +4100,23 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   `sources.parallelRestored`) setzt früher ersetzte Trainings von Garmin, WHOOP, Polar und Fitbit auf „gelöscht“ und
   lässt Garmin bzw. WHOOP ihre Trainings einmal vollständig nachladen (13 Wochen bzw. Erstabruf), damit sie zurückkommen.
   Ersetzte Health-Kopien bleiben ersetzt.
+
+## 2026-12-22 – AIronQuads: Strecken in 3D
+
+- **Anlass:** Wunsch vom 22.12.2026: „Ich will die Strecken doch gerne in 3D/Street-View-Optik haben“ (am 13.12.2026
+  war 3D zugunsten der 2D-Navigationskarte zurückgestellt).
+- **Lösung:** Während der Fahrt zeigt die Karte (auch im Vollbild) die Sicht von hinten auf den Fahrer: Gelände, Straßen
+  in echter Breite, Wasser, Häuser mit Höhe, Wald mit Bäumen, davor die Strecke. Freunde im Squad und Ghost als Punkte.
+  Mit einem Knopf zurück zu 2D (`trainer.map3d`, nur auf diesem Telefon, fehlt = 3D). Die Vorschau bleibt 2D.
+- **Technik:** MapLibre GL JS 5.24.2 (BSD-3) in einer WebView, Seite in `assets/map3d`. Die native MapLibre-Bibliothek
+  kann kein 3D-Gelände. Version 6 liefert nur noch ES-Module mit eigener Worker-Datei, deshalb 5. Die Bibliothek liegt
+  in der App (rund 1 MB), wird also nicht nachgeladen. Bibliothek nur zusammen mit `ride.js` aktualisieren: Für die
+  Streckenlinie leert `ride.js` einen internen Zwischenspeicher (`terrain.tileManager.freeRtt`).
+- **Daten:** Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel und Konto) und Höhen aus den Terrain Tiles
+  bei AWS. Beide Dienste sehen damit wie jeder Kartendienst den gefahrenen Ausschnitt und die IP-Adresse.
+- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Häuser haben keine echten Fassaden.
+- **Kein echtes Street View:** Google verlangt einen eigenen Schlüssel mit hinterlegter Zahlung, frei sind 5 000 Bilder
+  im Monat, und zwischen den Bildern springt die Ansicht. Googles fotorealistische 3D-Kacheln sind im EWR gesperrt.
+- **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.
+- **Akku:** 3D rechnet mehr als 2D. Liegt das Vollbild über der Seite, ruht die Karte darunter.
+- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza), nicht auf einem iPhone.

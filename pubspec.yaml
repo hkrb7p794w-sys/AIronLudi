@@ -83,6 +83,8 @@ dependencies:
   universal_ble: ^3.4.2
   # Ansagen in AIronQuads: Sprachausgabe des Systems (iOS AVSpeechSynthesizer, Android TextToSpeech). MIT.
   flutter_tts: ^4.2.5
+  # 3D-Ansicht der Fahrt in AIronQuads (MapLibre GL JS aus assets/map3d in einer WebView). BSD-3.
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -102,6 +104,7 @@ dev_dependencies:
   build_runner: ^2.17.1
   drift_dev: ^2.35.3
   shared_preferences_platform_interface: ^2.4.2
+  webview_flutter_platform_interface: ^2.15.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -112,6 +115,8 @@ flutter:
   assets:
     # Pausentöne der Gym-Einheit (wie in der iPhone-App).
     - assets/sounds/
+    # 3D-Ansicht der Fahrt in AIronQuads (MapLibre GL JS, BSD-3).
+    - assets/map3d/
     # Bundeslebensmittelschlüssel 4.0 (liegt bei der Logik in coach_core, geladen beim Start).
     - packages/coach_core/assets/bls.tsv
     - packages/coach_core/assets/season-plan.json

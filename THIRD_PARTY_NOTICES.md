@@ -59,3 +59,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## MapLibre GL JS
+
+`assets/map3d/maplibre-gl.js` und `maplibre-gl.css` (Version 5.24.2, unverändert bis auf den Verweis auf die Source Map)
+stammen aus [maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js), BSD-3-Clause; voller Text in
+`assets/map3d/LICENSE.txt`. Kartendaten © OpenStreetMap-Mitwirkende (ODbL), Schema © OpenMapTiles, Kacheln von
+OpenFreeMap; Gelände: Terrain Tiles (Mapzen, AWS Open Data).

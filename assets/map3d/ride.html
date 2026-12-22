@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de" data-dark="{{DARK}}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>{{CSS}}</style>
+<style>html,body,#map{margin:0;width:100%;height:100%;overflow:hidden;background:#d6e9f8}html[data-dark="true"] body,html[data-dark="true"] #map{background:#1d2b3d}#rider{position:absolute;left:0;top:0;opacity:0;pointer-events:none;transform-origin:50% 94%}</style>
+</head><body><div id="map"></div>
+<svg id="rider" viewBox="0 0 60 120" width="60" height="120" aria-hidden="true">
+<ellipse cx="30" cy="113" rx="17" ry="4" fill="#000" opacity=".25"/>
+<rect x="27.5" y="66" width="5" height="47" rx="2.5" fill="#1b1d22"/>
+<path d="M24 66 L20 90 L24 103" fill="none" stroke="#c98f6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M36 66 L40 84 L37 97" fill="none" stroke="#c98f6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 103 h8 M33 97 h8" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<path d="M17 58 q13 -8 26 0 l-2 14 q-11 6 -22 0 z" fill="#20242c"/>
+<path d="M15 32 q15 -10 30 0 l-3 28 q-12 6 -24 0 z" fill="#ff5a1f"/>
+<path d="M16 35 L9 50 L15 58 M44 35 L51 50 L45 58" fill="none" stroke="#ff5a1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 17 a11 12 0 0 1 22 0 l-2 7 h-18 z" fill="#fff"/><path d="M26 7 v15 M30 5.500 v17 M34 7 v15" stroke="#1e7bff" stroke-width="2"/>
+</svg>
+<script>{{LIBRARY}}</script>
+<script>{{RIDE}}</script>
+</body></html>
