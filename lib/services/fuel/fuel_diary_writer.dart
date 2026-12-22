@@ -54,7 +54,8 @@ Map<FuelPhase, StoredMeal> fuelDiaryConflicts(
 
 /// Übernimmt Phasen eines Plans ins Ernährungstagebuch: je Phase eine Mahlzeit „Snack“ auf dem Tag des Plans zur
 /// Uhrzeit der Phase, mit Markierung im Hinweis. Frühere Einträge desselben Plans werden ersetzt – außer vorher/danach,
-/// wenn sie schon in echte Lebensmittel geändert wurden (dann tragen sie keine Markierung mehr).
+/// wenn sie schon in echte Lebensmittel geändert wurden (dann tragen sie keine Markierung mehr). Einträge an einem
+/// anderen, vergangenen Tag bleiben.
 Future<FuelDiaryResult> writeFuelPlanToDiary(
   MealRepository meals,
   FuelPlan plan, {
@@ -65,6 +66,7 @@ Future<FuelDiaryResult> writeFuelPlanToDiary(
 }) async {
   final times = fuelDiaryTimes(plan, now: now);
   final day = plan.scenario.day ?? CalendarDay.fromDate(now ?? DateTime.now());
+  final today = CalendarDay.fromDate(now ?? DateTime.now());
   final candidates = {
     for (final meal in [...await meals.byIDs(previousMealIDs), ...await meals.day(day)]) meal.id: meal,
   };
@@ -72,6 +74,8 @@ Future<FuelDiaryResult> writeFuelPlanToDiary(
   for (final meal in candidates.values) {
     final marker = FuelDiary.marker(meal.hint);
     if (marker == null || marker.planID != planID) continue;
+    // Anderer, schon vergangener Tag: Das ist gegessen und bleibt stehen (derselbe Plan für eine neue Einheit).
+    if (meal.day != day && meal.day < today) continue;
     await meals.delete(meal.id);
     removed.add(meal);
   }

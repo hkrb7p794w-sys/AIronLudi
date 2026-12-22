@@ -21,6 +21,7 @@ final class SavedFuelPlan {
     this.everyday = false,
     this.mealChoices = const {},
     this.consumedStock = const {},
+    this.loggedDay,
   });
 
   final String id;
@@ -43,6 +44,18 @@ final class SavedFuelPlan {
   /// Beim Übernehmen aus dem Vorrat genommen (wird bei erneutem Übernehmen bzw. „Rückgängig“ zurückgebucht).
   final Map<String, double> consumedStock;
 
+  /// Tag, an dem die Einträge im Tagebuch stehen (fehlt bei älteren Plänen).
+  final CalendarDay? loggedDay;
+
+  /// Bleiben die bisherigen Einträge stehen, wenn der Plan am [day] neu übernommen wird? Ja, wenn sie an einem anderen,
+  /// schon vergangenen Tag stehen: Das ist gegessen.
+  bool keepsLogged(CalendarDay day, {required CalendarDay today}) {
+    final logged = loggedAt;
+    if (logged == null) return false;
+    final previous = loggedDay ?? scenario.day ?? CalendarDay.fromDate(logged);
+    return previous != day && previous < today;
+  }
+
   /// Nicht mehr im Tagebuch.
   SavedFuelPlan unlogged() => SavedFuelPlan(
     id: id,
@@ -62,6 +75,7 @@ final class SavedFuelPlan {
     bool? everyday,
     Map<String, String>? mealChoices,
     Map<String, double>? consumedStock,
+    CalendarDay? loggedDay,
   }) => SavedFuelPlan(
     id: id,
     scenario: scenario ?? this.scenario,
@@ -72,6 +86,7 @@ final class SavedFuelPlan {
     everyday: everyday ?? this.everyday,
     mealChoices: mealChoices ?? this.mealChoices,
     consumedStock: consumedStock ?? this.consumedStock,
+    loggedDay: loggedDay ?? this.loggedDay,
   );
 
   Map<String, Object?> toJson() => {
@@ -84,6 +99,7 @@ final class SavedFuelPlan {
     if (everyday) 'everyday': true,
     if (mealChoices.isNotEmpty) 'meals': mealChoices,
     if (consumedStock.isNotEmpty) 'consumed': consumedStock,
+    if (loggedDay case final day?) 'loggedDay': day.iso,
   };
 
   static SavedFuelPlan? fromJson(Object? json) {
@@ -119,6 +135,7 @@ final class SavedFuelPlan {
           for (final MapEntry(:key, :value) in consumed.entries)
             if (key is String && value is num && value > 0) key: value.toDouble(),
       },
+      loggedDay: json['loggedDay'] is String ? CalendarDay.tryParse(json['loggedDay'] as String) : null,
     );
   }
 }
@@ -166,10 +183,13 @@ final class FuelLibrary {
     }
   }
 
-  /// Nutzbarer Vorrat am [day] (nicht abgelaufen, Produkt bekannt).
-  Map<String, double> usableStock(CalendarDay day) => {
+  /// Nutzbarer Vorrat am [day] (nicht abgelaufen, Produkt bekannt). [returned]: was ein erneutes Übernehmen des Plans
+  /// vorher zurückbucht.
+  Map<String, double> usableStock(CalendarDay day, {Map<String, double> returned = const {}}) => {
     for (final MapEntry(:key, :value) in stock.entries)
-      if (value.count > 0 && !value.expiredOn(day) && product(key) != null) key: value.count,
+      if (value.count + (returned[key] ?? 0) case final count
+          when count > 0 && !value.expiredOn(day) && product(key) != null)
+        key: count,
   };
 
   /// Mindesthaltbarkeit des nutzbaren Vorrats.

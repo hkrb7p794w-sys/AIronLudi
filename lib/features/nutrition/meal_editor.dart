@@ -573,6 +573,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   value: item.per100g[nutrient],
                   onChanged: (value) {
                     item.per100g[nutrient] = value;
+                    item.corrected = true;
                     _changed();
                   },
                 ),
@@ -727,6 +728,7 @@ class _AmendSectionState extends State<AmendSection> {
       _working = false;
       if (result == null) {
         _note = widget.controller.errorMessage;
+        widget.controller.errorMessage = null;
         return;
       }
       if (result.items.isEmpty) {

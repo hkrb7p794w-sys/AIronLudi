@@ -166,6 +166,28 @@ abstract final class WeightTrend {
     );
   }
 
+  /// Nach einer Anpassung so viele Tage warten: Vorher zeigt das Gewicht die Wirkung noch nicht.
+  static const adviceIntervalDays = 14;
+
+  /// Vorschlag wie [advice]; nach einer Anpassung an [adjusted] zwei Wochen lang ohne neuen Schritt.
+  static WeightTrendAdvice adviceAfter({
+    required WeightTrendAdvice advice,
+    required CalendarDay? adjusted,
+    required CalendarDay today,
+  }) {
+    if (advice.kilocalories == 0 || adjusted == null || adjusted > today) return advice;
+    final next = adjusted.adding(adviceIntervalDays);
+    if (today >= next) return advice;
+    return WeightTrendAdvice(
+      kind: WeightAdviceKind.onTrack,
+      message:
+          'Du hast deine Kalorien am ${GermanFormat.date(adjusted)} angepasst. Bis das Gewicht die Wirkung zeigt, '
+          'dauert es etwa zwei Wochen; ab ${GermanFormat.date(next)} prüft die App erneut.',
+      kilocalories: 0,
+      evidenceIDs: advice.evidenceIDs,
+    );
+  }
+
   /// Vergleich des Verlaufs mit dem geplanten Tempo. [plannedPercent] negativ = abnehmen, `null` = Gewicht halten.
   /// [safety]: Schutzstufe aus `GoalRules.weightGuard`; ohne Ziele kein Vorschlag, bei `noDeficit` nie weniger essen.
   static WeightTrendAdvice advice({

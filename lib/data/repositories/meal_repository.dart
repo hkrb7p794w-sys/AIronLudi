@@ -150,21 +150,27 @@ final class MealRepository {
 
   /// Lebensmittel für Vorschläge, Suche und KI-Hinweise merken (wie `remember` im Swift-ViewModel): neue anlegen,
   /// bei bekannten Menge und Portion übernehmen („du nimmst meist 40 g“); eigene Nährwerte bleiben, nur von der KI
-  /// geschätzte werden durch bessere ersetzt. Nutzung zählen.
+  /// geschätzte werden durch bessere ersetzt und von Hand berichtigte (`MealItem.corrected`) übernommen. Nutzung zählen.
   Future<void> rememberFoods(Iterable<MealItem> items, {DateTime? at}) => _db.transaction(() async {
     final now = at ?? DateTime.now();
     for (final item in items) {
+      // „Nur Kalorien“: 100 g stehen dort für die ganze Portion – als Lebensmittel wären das falsche Nährwerte.
+      if (item.isQuickEstimate) continue;
       final key = foodKey(item);
       final existing = await (_db.select(_db.foodRecords)..where((t) => t.key.equals(key))).getSingleOrNull();
       var payload = encodeJson(item.toJson());
       if (existing != null) {
         payload = existing.payload;
         final stored = decodeJson(existing.payload, MealItem.fromJson);
-        if (stored != null) {
+        if (stored != null && stored.isQuickEstimate) {
+          payload = encodeJson(item.toJson());
+        } else if (stored != null) {
           stored
             ..grams = item.grams
             ..portion = item.portion ?? stored.portion;
-          if (stored.source == MealItemSource.ai && item.source != MealItemSource.ai) stored.per100g = item.per100g;
+          if (item.corrected || (stored.source == MealItemSource.ai && item.source != MealItemSource.ai)) {
+            stored.per100g = item.per100g;
+          }
           payload = encodeJson(stored.toJson());
         }
       }
@@ -205,19 +211,17 @@ final class MealRepository {
   }
 
   /// Eigene Lebensmittel, häufig genutzte zuerst (wie `@Query(sort: \FoodRecord.useCount, order: .reverse)`).
+  /// Schätzungen aus „Nur Kalorien“, die frühere Versionen mit abgelegt haben, bleiben außen vor.
   Future<List<StoredFood>> foods() async {
     final query = _db.select(_db.foodRecords)
       ..orderBy([(t) => OrderingTerm(expression: t.useCount, mode: OrderingMode.desc)]);
-    return [
-      for (final row in await query.get())
-        StoredFood(
-          key: row.key,
-          name: row.name,
-          item: decodeJson(row.payload, MealItem.fromJson),
-          lastUsed: row.lastUsed,
-          useCount: row.useCount,
-        ),
-    ];
+    final result = <StoredFood>[];
+    for (final row in await query.get()) {
+      final item = decodeJson(row.payload, MealItem.fromJson);
+      if (item != null && item.isQuickEstimate) continue;
+      result.add(StoredFood(key: row.key, name: row.name, item: item, lastUsed: row.lastUsed, useCount: row.useCount));
+    }
+    return result;
   }
 
   /// Namen der am häufigsten genutzten Lebensmittel (Hinweis an die KI-Analyse).

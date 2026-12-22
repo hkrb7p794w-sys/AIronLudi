@@ -4393,3 +4393,16 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **FTP-Tests:** Rampe erst ab einer ganzen Stufe nach dem Einfahren, 20-Minuten-Test nur mit vollständigem Testblock.
 - **Erinnerung an den FTP-Test:** fester Tag statt „ab heute gerechnet“: ohne Test samstags (nur wer Radfahren angegeben
   hat), überfällig jede Woche am Wochentag des Termins. Vorher schob jedes Öffnen der App den Termin hinaus.
+
+## 2026-12-22 – Prüfung der App: Ernährung
+
+- **„Nur Kalorien“ ist kein Lebensmittel.** Die Schätzung steht als 100 g für die ganze Portion. Bisher merkte sich die
+  App das als „je 100 g“ und rechnete damit spätere KI-Mahlzeiten gleichen Namens. Solche alten Einträge bleiben in der
+  Datenbank, werden aber übergangen und beim nächsten echten Eintrag gleichen Namens ersetzt.
+- **Kalorien-Anpassung nur alle zwei Wochen** (`NutritionSettings.energyAdjustedDay`): Der Text versprach das schon, die
+  App bot den nächsten Schritt aber sofort wieder an.
+- **Verpflegungsplan für einen neuen Tag:** Einträge und Vorrat vergangener anderer Tage bleiben, denn das ist gegessen.
+  Am selben Tag und bei verschobenen künftigen Einheiten wird weiter ersetzt.
+- **Berichtigte Nährwerte** (`MealItem.corrected`, nur während der Bearbeitung) gelten auch für das gemerkte Lebensmittel.
+- **Freigabe zurückziehen** meldet Fehler, anders als in Swift: Die Mahlzeit ist sonst noch abrufbar, ohne dass man es
+  weiß.

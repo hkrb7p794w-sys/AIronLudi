@@ -48,3 +48,15 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Health (Android) | Nach Health Connect exportierte Fahrten und Gym-Einheiten kamen als zweite Aktivität zurück | mittel |
 | AIronQuads | Abbruch beim Schreiben konnte das Verzeichnis der Strecken zerstören | niedrig |
 | AIronQuads | Ansage „24 Stunden“ bei offenen Fahrten; gekürzte Watt in Zwift-Workouts ohne Hinweis | niedrig |
+| Rezepte, Kochplan, Angebote | Allergene übersehen: Erdnüsse, Hühnereier, Spätzle, Gouda, Matjes und viele mehr | hoch |
+| Tagebuch | „Nur Kalorien“ (Pizza, 800 kcal) verfälschte spätere Einträge gleichen Namens auf ein Vielfaches | hoch |
+| Verpflegung | Plan für die nächste Einheit übernommen: Gegessenes am alten Tag verschwand | hoch |
+| Verpflegung | „Rückgängig“ nach dem Schließen des Plans tat nichts | mittel |
+| Verpflegung | Erneutes Übernehmen rechnete mit zu wenig Vorrat | mittel |
+| Gewicht | Kalorien-Anpassung ließ sich mehrmals hintereinander übernehmen | mittel |
+| Gewicht | Vertippte Wägung blieb nach der Korrektur am selben Tag das Körpergewicht | mittel |
+| Tagebuch | Von Hand berichtigte Nährwerte waren beim nächsten Scan wieder falsch | mittel |
+| Tagebuch | Gewählte Mahlzeit ging bei Scannen, KI, Manuell und „Nur kcal“ verloren | niedrig |
+| Tagebuch | Open Food Facts gestört: „Produkt nicht gefunden“ | niedrig |
+| Eigene Rezepte | „Rückgängig“ gab die Portion nicht zurück | niedrig |
+| Mahlzeit teilen | „Freigabe zurückgezogen“ auch bei Fehlschlag; Fehler beim Reste-Foto ohne Text | niedrig |
