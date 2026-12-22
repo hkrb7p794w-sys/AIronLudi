@@ -78,7 +78,8 @@ void main() {
     final decoded = AppBackup.decode(backup.encoded());
     expect(decoded, backup);
     expect(decoded.activities.single.id, -4611686082000000001);
-    expect(AppBackup.isBackedUp('trainer.bike'), isTrue);
+    // Bewusst nur auf diesem Telefon (Entscheidung vom 14.12.2026).
+    expect(AppBackup.isBackedUp('trainer.bike'), isFalse);
     expect(AppBackup.isBackedUp('social.autoShare'), isTrue);
     expect(AppBackup.isBackedUp('bluetooth.trainer'), isFalse);
     expect(AppBackup.isBackedUp('backup.bookmark'), isFalse);

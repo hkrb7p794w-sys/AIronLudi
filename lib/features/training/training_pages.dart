@@ -50,92 +50,103 @@ FlTitlesData _titles({double? interval}) => FlTitlesData(
 
 /// Erholungsverläufe, Werte von heute und Schlafphasen (Port von `RecoverySections`).
 class RecoveryScreen extends StatelessWidget {
-  const RecoveryScreen({super.key, required this.controller});
+  const RecoveryScreen({super.key, required this.controller, required this.onRefresh});
 
   final TrainingController controller;
+
+  /// „Nach unten ziehen“: Datenquellen abrufen und neu laden.
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Erholung')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          if (controller.recovery.isEmpty && controller.tiles.isEmpty)
-            FormSection(
-              children: [
-                ListTile(
-                  title: Text(
-                    'Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.',
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                  ),
+      body: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              if (controller.recovery.isEmpty && controller.tiles.isEmpty)
+                FormSection(
+                  children: [
+                    ListTile(
+                      title: Text(
+                        'Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.',
+                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),
-          if (controller.tiles.isNotEmpty)
-            FormSection(
-              header: 'Werte von heute',
-              footer:
-                  'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
-                  '(Garmin-Konto in den Einstellungen).',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = math.max(1, (constraints.maxWidth / 108).floor());
-                      final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final tile in controller.tiles)
-                            Container(
-                              width: width,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 2,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      tile.value,
-                                      style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
-                                    ),
+              for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),
+              if (controller.tiles.isNotEmpty)
+                FormSection(
+                  header: 'Werte von heute',
+                  footer:
+                      'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
+                      '(Garmin-Konto in den Einstellungen).',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = math.max(1, (constraints.maxWidth / 108).floor());
+                          final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final tile in controller.tiles)
+                                Container(
+                                  width: width,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  Text(
-                                    tile.title,
-                                    style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    spacing: 2,
+                                    children: [
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          tile.value,
+                                          style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                      Text(
+                                        tile.title,
+                                        style: AppText.caption(context)
+                                            .copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          if (controller.sleepStages case final night?)
-            FormSection(
-              header: 'Schlafphasen (${DateFormat('EEE, d. MMM', 'de_DE').format(night.day.referenceDate)})',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SleepStages(metrics: night),
+              if (controller.sleepStages case final night?)
+                FormSection(
+                  header: 'Schlafphasen (${DateFormat('EEE, d. MMM', 'de_DE').format(night.day.referenceDate)})',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SleepStages(metrics: night),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

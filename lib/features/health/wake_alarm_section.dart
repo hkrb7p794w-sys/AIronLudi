@@ -102,6 +102,7 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
             title: Text('Wecker löschen', style: TextStyle(color: AppColors.of(context).alert)),
             onTap: () async {
               await alarms.cancel();
+              if (!mounted) return;
               setState(() => _confirmation = null);
               _syncSleepCoach();
             },

@@ -409,7 +409,7 @@ final class AppBackup {
   /// Krafteinheit.
   static bool isBackedUp(String key) {
     if (key == 'ai.workerURL') return true;
-    if (extraKeys.contains(key) || key.startsWith('trainer.')) return true;
+    if (extraKeys.contains(key)) return true;
     return key.startsWith('coach.') && !excludedKeys.contains(key);
   }
 

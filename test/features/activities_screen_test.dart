@@ -1,6 +1,8 @@
 // Verlauf: Meine/Freunde, Filter, Detailseite; „Nach dem Training“ auf Heute.
 import 'dart:async';
 
+import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/activities/activity_detail_screen.dart';
@@ -9,6 +11,7 @@ import 'package:aironludi/features/activities/post_workout_section.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +43,24 @@ Future<ProviderContainer> _start(WidgetTester tester, List<GarminActivity> activ
 }
 
 void main() {
+  testWidgets('Datenbankfehler: Hinweis mit „Erneut versuchen“ statt „Noch keine Aktivitäten“', (tester) async {
+    final broken = CoachDatabase(NativeDatabase.memory());
+    addTearDown(broken.close);
+    await tester.runAsync(() => broken.customStatement('DROP TABLE activity_records'));
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () =>
+            app(onboarded: true, overrides: [activityRepositoryProvider.overrideWithValue(ActivityRepository(broken))]),
+      ) as Widget,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.text('Noch keine Aktivitäten'), findsNothing);
+    expect(find.text('Erneut versuchen'), findsOneWidget);
+  });
+
   testWidgets('Meine mit 2 000 Aktivitäten: nur sichtbare Wochen gebaut, Suche rechnet den Feed nicht neu', (
     tester,
   ) async {

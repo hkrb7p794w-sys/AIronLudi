@@ -60,7 +60,7 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Tagebuch | Open Food Facts gestört: „Produkt nicht gefunden“ | niedrig |
 | Eigene Rezepte | „Rückgängig“ gab die Portion nicht zurück | niedrig |
 | Mahlzeit teilen | „Freigabe zurückgezogen“ auch bei Fehlschlag; Fehler beim Reste-Foto ohne Text | niedrig |
-| Datensicherung | Nachgetragene Aktivitäten, AIronQuads-Fahrten und Trainer-Einstellungen fehlten in der Sicherung | hoch |
+| Datensicherung | Nachgetragene Aktivitäten und AIronQuads-Fahrten fehlten in der Sicherung | hoch |
 | Datensicherung (iPhone) | Nach dem Einspielen tat „App schließen“ nichts, alte Werte konnten die Sicherung überschreiben | hoch |
 | Datensicherung (iPhone) | Automatische Sicherung hatte keinen Zugriff auf den gewählten Ordner (am Gerät noch zu prüfen) | hoch |
 | Konto | „Abbrechen“ während der Registrierung: Wiederherstellungscode nie gezeigt | mittel |
@@ -83,3 +83,7 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Garmin-Uhr (Karte) | Zweimal über dieselbe Kreuzung: nur ein Abbiegehinweis | mittel |
 | Garmin-Kurs | Alter Kurs wurde gelöscht, bevor der neue stand | mittel |
 | Routen | Gelöschte Route ließ ihre Offline-Karte liegen; Laufvorschlag rechnete ohne eigene Pace | niedrig |
+| Verlauf | Beim Laden und bei einem Datenbankfehler stand „Noch keine Aktivitäten“ | niedrig |
+| Vorschläge auf Heute | „Rückgängig“ nahm später Übernommenes still mit zurück; es wird jetzt wieder angeboten | niedrig |
+| Trends | Wochen ohne Training fehlten auf der Achse | niedrig |
+| Erholung | „Ziehe nach unten“ tat nichts | niedrig |

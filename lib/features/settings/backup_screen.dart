@@ -252,8 +252,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 'Führt zusammen: Vorhandene Krafteinheiten, Mahlzeiten und eigene Aktivitäten (nachgetragen oder in '
                 'AIronQuads gefahren) bleiben, fehlende kommen dazu. Die Einstellungen werden durch die der Sicherung '
                 'ersetzt. Nicht enthalten sind Zugangsdaten (Uhr, WHOOP, App-Token) – die gibst du nach einer '
-                'Neuinstallation neu ein –, der Sekundenverlauf der Fahrten, Indoor-Strecken als Datei sowie aktuelle '
-                'Rezeptideen und Angebote. Werte deiner Datenquellen kommen beim nächsten Abruf von selbst wieder.',
+                'Neuinstallation neu ein –, der Sekundenverlauf der Fahrten, Einstellungen und Strecken von AIronQuads '
+                'sowie aktuelle Rezeptideen und Angebote. Werte deiner Datenquellen kommen beim nächsten Abruf von selbst wieder.',
             children: [
               ListTile(
                 leading: const Icon(Icons.download_outlined),

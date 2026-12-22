@@ -4446,7 +4446,8 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Eigene Aktivitäten kommen mit.** Was nur in der App steht (nachgetragen, in AIronQuads gefahren), fehlte in der
   Sicherung und war nach einer Neuinstallation weg. Neues Feld `activities`, nur wenn es welche gibt; das Format bleibt
   Version 1, ältere Dateien und die Swift-App lesen weiter. Bewusst nicht enthalten: Sekundenverlauf (FIT) der Fahrten,
-  Indoor-Strecken als Datei, aktuelle Rezeptideen und Angebote – das steht jetzt auch auf der Seite.
+  Indoor-Strecken als Datei, Einstellungen von AIronQuads (`trainer.*`, Entscheidung vom 14.12.2026), aktuelle
+  Rezeptideen und Angebote – das steht jetzt auch auf der Seite.
 - **Neu aufbauen statt App schließen.** iOS erlaubt keiner App, sich zu beenden; der Knopf tat nichts, und der alte Stand
   im Arbeitsspeicher konnte das Eingespielte überschreiben. Jetzt liest die App die Einstellungen sofort neu und baut
   sich danach auf wie bei einem Benutzerwechsel.

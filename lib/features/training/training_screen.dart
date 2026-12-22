@@ -121,6 +121,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     }
   }
 
+  Future<void> _refresh() async {
+    await ref.read(appModelProvider).syncNow();
+    await _reload();
+  }
+
   Future<void> _reload() async {
     final today = CalendarDay.today();
     final sync = ref.read(garminSyncServiceProvider);
@@ -243,10 +248,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     return Scaffold(
       appBar: AppBar(title: CollapsingTitle(child: Text(widget.section.title))),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(appModelProvider).syncNow();
-          await _reload();
-        },
+        onRefresh: _refresh,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
@@ -329,7 +331,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                         ? '–'
                         : formatNumber(recovery.trend.latest?.value, unit: recovery.unit, digits: recovery.digits),
                     caption: 'HRV, Ruhepuls, Schlaf',
-                    onTap: () => _open((_) => RecoveryScreen(controller: controller)),
+                    onTap: () => _open((_) => RecoveryScreen(controller: controller, onRefresh: _refresh)),
                   ),
                 if (!_isPlan)
                   _HubRow(

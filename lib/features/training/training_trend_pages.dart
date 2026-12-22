@@ -31,7 +31,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
       for (final sport in TrainingSport.values)
         if (minutes.any((entry) => entry.sport == sport)) sport,
     ];
-    final mondays = {for (final entry in minutes) entry.monday}.toList()..sort();
+    // Wochen ohne Training gehören als Lücke auf die Achse, sonst sieht eine Pause wie durchgehendes Training aus.
+    final trained = {for (final entry in minutes) entry.monday}.toList()..sort();
+    final mondays = [
+      if (trained.isNotEmpty)
+        for (var monday = trained.first; monday <= today; monday = monday.adding(7)) monday,
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Trends')),
       body: ListView(
