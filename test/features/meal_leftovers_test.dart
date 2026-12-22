@@ -118,6 +118,18 @@ void main() {
     return draft;
   }
 
+  testWidgets('„Sichern“ doppelt getippt: nur eine Mahlzeit', (tester) async {
+    await openEditor(tester, MealDraft(title: 'Nudeln', category: MealCategory.lunch, hint: '', items: pasta()));
+    final save = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.runAsync(() async {
+      save.onPressed!();
+      save.onPressed!();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    final stored = await tester.runAsync(() => MealRepository(db).all());
+    expect(stored, hasLength(1));
+  });
+
   testWidgets('neue Mahlzeit vom Foto: „Wie viel isst du davon?“ statt „Menge für alle“', (tester) async {
     final draft = await openEditor(
       tester,

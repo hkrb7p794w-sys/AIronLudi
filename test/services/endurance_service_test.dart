@@ -1,4 +1,5 @@
 // Ausdauerplan: Speicher je Benutzer, Export-Dateien und Abgleich mit dem Garmin-Kalender.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -221,6 +222,39 @@ void main() {
   });
 
   group('Controller', () {
+    test('Während des Abgleichs geändert oder gelöscht: der alte Plan kommt nicht zurück', () async {
+      var gate = Completer<void>();
+      var waiting = false;
+      final controller = EnduranceController(
+        store: EndurancePlanStore(settings, username: 'anna'),
+        exporter: exporter(FakeGarmin()),
+        activities: (_, _) async {
+          if (waiting) await gate.future;
+          return const [];
+        },
+        metrics: (_, _) async => const [],
+        clock: () => DateTime(2026, 11, 17, 7),
+      );
+      await controller.create(request('anna'));
+
+      waiting = true;
+      var running = controller.refresh();
+      await controller.updateThresholds(const AthleteThresholds(ftpWatts: 333));
+      gate.complete();
+      await running;
+      expect(controller.plan!.request.thresholds.ftpWatts, 333);
+      expect(EndurancePlanStore(settings, username: 'anna').load()!.request.thresholds.ftpWatts, 333);
+
+      gate = Completer<void>();
+      running = controller.refresh();
+      await controller.delete();
+      gate.complete();
+      await running;
+      expect(controller.plan, isNull);
+      expect(EndurancePlanStore(settings, username: 'anna').load(), isNull);
+      expect(controller.isBusy, isFalse);
+    });
+
     test('Erstellen, Anpassen an Erholung, automatischer Abgleich, Löschen', () async {
       final garmin = FakeGarmin();
       var metrics = <DailyMetrics>[];

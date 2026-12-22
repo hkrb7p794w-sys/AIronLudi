@@ -85,38 +85,56 @@ final class EnduranceController extends ChangeNotifier {
 
   /// Anpassen an Aktivitäten und Erholung, dann (falls eingeschaltet) Garmin-Kalender abgleichen.
   Future<void> refresh() async {
-    final current = plan;
-    if (current == null || isBusy) return;
+    if (plan == null || isBusy) return;
     isBusy = true;
     notifyListeners();
     try {
-      final day = today;
-      final from = current.firstDay.adding(-90);
-      final (activities, days) = await (_activities(from, day), _metrics(day.adding(-8), day)).wait;
-      final result = TrainingPlanEngine.adapt(
-        current,
-        activities: activities,
-        metrics: days,
-        today: day,
-        now: _clock(),
-      );
-      plan = result.plan;
-      recovery = TrainingPlanEngine.recoveryToday(days, today: day);
-      load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
-      if (result.changed) {
-        message = result.changes.length == 1
-            ? 'Plan angepasst: ${result.changes.single.reason}'
-            : '${result.changes.length} Einheiten angepasst.';
+      // Während des Abgleichs geändert (neue Schwellen, neuer Plan): mit dem neuen Stand noch einmal.
+      var done = false;
+      while (!done) {
+        final current = plan;
+        done = current == null || await _refresh(current);
       }
-      if (result.plan.autoSyncGarmin && exporter.canSend) {
-        final sync = await exporter.syncCalendar(result.plan, today: day);
-        if (sync.changed || sync.message != null || sync.failed > 0) message = sync.summary;
-      }
-      await _save();
     } finally {
       isBusy = false;
       notifyListeners();
     }
+  }
+
+  /// Ein Durchgang mit [current]; `false`, wenn der Plan inzwischen ein anderer ist oder gelöscht wurde. Dann wird
+  /// nichts davon übernommen, sonst käme der alte Plan zurück.
+  Future<bool> _refresh(EndurancePlan current) async {
+    final day = today;
+    final from = current.firstDay.adding(-90);
+    final (activities, days) = await (_activities(from, day), _metrics(day.adding(-8), day)).wait;
+    if (!identical(plan, current)) return false;
+    final result = TrainingPlanEngine.adapt(current, activities: activities, metrics: days, today: day, now: _clock());
+    plan = result.plan;
+    recovery = TrainingPlanEngine.recoveryToday(days, today: day);
+    load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
+    if (result.changed) {
+      message = result.changes.length == 1
+          ? 'Plan angepasst: ${result.changes.single.reason}'
+          : '${result.changes.length} Einheiten angepasst.';
+    }
+    if (result.plan.autoSyncGarmin && exporter.canSend) {
+      final sync = await exporter.syncCalendar(result.plan, today: day);
+      if (sync.changed || sync.message != null || sync.failed > 0) message = sync.summary;
+      if (!identical(plan, result.plan)) {
+        // Was der Abgleich noch angelegt hat, gehört zum neuen Plan bzw. wird mit dem gelöschten entfernt.
+        final left = _upcoming(result.plan);
+        if (plan case final next?) {
+          for (final MapEntry(:key, :value) in left.entries) {
+            next.synced.putIfAbsent(key, () => value);
+          }
+        } else {
+          await exporter.removeUpcoming(result.plan, today: day);
+        }
+        return false;
+      }
+    }
+    await _save();
+    return true;
   }
 
   Future<void> setAutoSync(bool on) async {

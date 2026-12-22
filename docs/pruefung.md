@@ -85,5 +85,8 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Routen | Gelöschte Route ließ ihre Offline-Karte liegen; Laufvorschlag rechnete ohne eigene Pace | niedrig |
 | Verlauf | Beim Laden und bei einem Datenbankfehler stand „Noch keine Aktivitäten“ | niedrig |
 | Vorschläge auf Heute | „Rückgängig“ nahm später Übernommenes still mit zurück; es wird jetzt wieder angeboten | niedrig |
+| Ausdauerplan | Während des Abgleichs geänderte Schwellen oder ein gelöschter Plan wurden vom alten Stand überschrieben | mittel |
+| Ernährung | „Sichern“ doppelt getippt legte die Mahlzeit zweimal an | niedrig |
+| AIronQuads | Nur der Workout-Name geändert: „Zurück“ verwarf ihn ohne Nachfrage | niedrig |
 | Trends | Wochen ohne Training fehlten auf der Achse | niedrig |
 | Erholung | „Ziehe nach unten“ tat nichts | niedrig |
