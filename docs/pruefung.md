@@ -90,3 +90,121 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | AIronQuads | Nur der Workout-Name geändert: „Zurück“ verwarf ihn ohne Nachfrage | niedrig |
 | Trends | Wochen ohne Training fehlten auf der Achse | niedrig |
 | Erholung | „Ziehe nach unten“ tat nichts | niedrig |
+
+## Funktionen
+
+Eine Zeile je Punkt der Funktionsübersicht in `AGENTS.md`. **Wie geprüft:** „Probe“ = mit Rechenprobe oder neuem Test
+ausgeführt, „Test“ = vorhandene oder neue automatische Tests, „gelesen“ = nur am Code geprüft. Nichts davon lief auf
+einem echten iPhone, einer Uhr oder an einem Trainer.
+
+### Heute
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Kopfbild, Designs | Test | in Ordnung |
+| Ringe Schlaf, Erholung, Belastung | Probe, Test | Fehler bei Erholung und Belastung behoben |
+| Tagesampel, „Jetzt dran“ | gelesen, Test | in Ordnung |
+| Vorschläge zum Plan | gelesen | „Rückgängig“ behoben |
+| Ernährung heute, Wochenüberblick | gelesen, Test | in Ordnung |
+| Dashboard anpassen | gelesen | in Ordnung |
+| Morgenbericht | Probe, Test | Widerspruch behoben |
+
+### Training
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Belastung heute | Probe, Test | mehrere Fehler behoben |
+| Wochenplan, Saison | Probe, Test | Fehler behoben |
+| Adaptiver Ausdauerplan | Probe, Test | Fehler behoben, auch bei Änderungen während des Abgleichs |
+| Übertragung an Garmin und intervals.icu | Probe mit Attrappe | Fehler behoben; echter Dienst nicht angesprochen |
+| Gym: Live-Einheit, Progression, Verlauf | Probe, Test | Fehler behoben; Pulsgurt nicht prüfbar |
+| AIronQuads: Trainer, ERG, Simulation, Schalten | gelesen, Test mit simuliertem Trainer | in Ordnung bis auf den Radtyp (siehe Offen) |
+| AIronQuads: Zwift Click, Tasten | gelesen, Test | in Ordnung laut Protokoll; kein Gerät |
+| AIronQuads: Zone 2, feste Watt, Pause, Radtyp, Kalibrieren | Probe, Test | Squads ohne Ende behoben, sonst in Ordnung |
+| AIronQuads: FTP-Test und Übernahme | Probe, Test | Fehler behoben |
+| AIronQuads: Strecken, Rennkatalog, Höhen, Wind, Anstiege, Rennplan | gelesen, Probe | Speichern bei Abbruch behoben, sonst in Ordnung |
+| AIronQuads: eigene Workouts, `.zwo` | Probe, Test | Fehler behoben |
+| AIronQuads: Verpflegung, Ansagen, Sperrbildschirm | gelesen, Test | Fehler behoben; Ton und Sperrbildschirm nicht prüfbar |
+| AIronQuads: Bestzeiten, Ghost, Squads, Events | gelesen, Test | in Ordnung bis auf „ohne Ende“ (behoben) |
+| AIronQuads: Aufzeichnung nach Verlauf, FIT, Garmin, Health | Probe, Test | Verlust und Doppelte behoben |
+| Routenplaner, Untergrund, Archiv, Erkundung | gelesen, Probe | Höhen und Laufvorschlag behoben |
+| Route folgen, Sprachnavigation | Probe, Test | Runden sowie Hin- und Rückweg behoben |
+| Offline-Karten | Probe, Test | Fehler behoben |
+| Verpflegung (Fuel Planner), Produkte, Vorrat, Profil | Probe, Test; Zahlen mit dem Dokument verglichen | Fehler behoben |
+| Gesundheit, HRV, Mobility | gelesen, Test | in Ordnung; HRV ohne Brustgurt |
+
+### Verlauf
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Aktivitäten aus allen Quellen, Doppelte | Probe, Test | gelöschte Fahrten und Doppelte behoben |
+| Laden, Leer, Fehler | Test | fehlte, behoben |
+| Erholung, Herzfrequenz, Trends, Schlaf | gelesen, Test | Kleineres behoben |
+| Fitness & Form, Wochenbericht, Disziplinen | Probe, Test | Gym im Wochenbericht behoben, sonst in Ordnung |
+
+### Ernährung
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Tagebuch, Tagesziele, Gewicht | Probe, Test | Fehler behoben |
+| Suche, BLS, Open Food Facts, Barcode | Probe mit echter Tabelle | Fehler behoben; Getränke siehe Offen |
+| Foto, Reste-Foto, Text, Diktat | Probe mit Attrappe | Fehler behoben; Güte der KI nicht prüfbar |
+| Rezepte, Kochplan, Vorrat, Angebote | gelesen, Probe | Prüfung auf Allergene und Ernährungsweise behoben, sonst in Ordnung |
+| Mahlzeit teilen | gelesen, Test | in Ordnung |
+
+### Ich
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Profil, Ziele, Wettkämpfe A/B/C | gelesen, Probe | Import behoben |
+| Garmin, WHOOP, Health | Probe mit Attrappe | Trennungen und gekürzter Schlaf behoben; echte Konten nicht genutzt |
+| Konto, Freunde, Feed, Rangliste, Challenges | gelesen, Test | Doppelte in der Rangliste behoben |
+| Begleiter, Abzeichen, Liga | gelesen, Test | Zählung behoben |
+| KI: Empfehlungen, Chat, Export, Import, eigene Quellen | gelesen, Test | in Ordnung; Datenschutzmodus „reduziert“ hält |
+| Datensicherung, Benutzerwechsel | Probe, Test | Fehler behoben |
+| Einstellungen, Erinnerungen, Fehlerprotokoll | gelesen, Test | in Ordnung |
+
+### Querschnitt
+
+| Funktion | Wie geprüft | Ergebnis |
+|---|---|---|
+| Siri-Kurzbefehle, Widgets, Live-Aktivitäten | Dart, Swift und Kotlin verglichen | in Ordnung laut Code; siehe Offen |
+| Wecker, Mitteilungen, Hintergrundabruf | Probe, gelesen | Fehler behoben |
+| Worker | alle Tests, gelesen | Fehler behoben |
+| AIronLudi-Karte (Garmin) | Format und Rechnung nachgestellt | Laufrichtung behoben; auf der Uhr nicht geprüft |
+| AIronLudi-Watt (Garmin) | gelesen | in Ordnung laut Code |
+
+**Kette Fahrt → Verlauf → Belastung → Plan → Kalorienziel:** Sie brach an drei Stellen (Fahrt gelöscht, Belastung ohne
+FTP, Krafteinheit doppelt). Alle drei sind behoben und mit Tests abgesichert.
+
+## Offen
+
+| Punkt | Stand |
+|---|---|
+| Radtyp ändert den Widerstand am Trainer nicht, der Text sagt es aber | Entscheidung |
+| Kalorienziel am Zielgewicht wechselt nicht auf Halten | Entscheidung |
+| Geplantes Training zählt nicht im Kalorienziel | Entscheidung |
+| Schon gelöschte Fahrten, Höhen gespeicherter Routen, gekürzte Schlafnächte nachträglich berichtigen | Entscheidung |
+| Knopf auf dem Sperrbildschirm, wenn iOS die App beendet hat | Verdacht, nur am iPhone klärbar |
+| Workouts nur aus Apple Health: Kalorienziel evtl. bis etwa 75 kcal je Trainingsstunde zu niedrig | Verdacht, echte Daten nötig |
+| Offline-Karte beim Kaltstart ohne Netz: erste Kacheln evtl. leer | Verdacht, niedrig |
+| Erinnerung an die Schlafenszeit wird nur beim Öffnen des Schlaf-Coachs neu berechnet | bestätigt, niedrig, wie in der Swift-App |
+| Getränke aus Open Food Facts zählen nicht zum Wasser | bestätigt, niedrig |
+| Halteübungen stehen im Verlauf als „45 Wdh.“ statt Sekunden | bestätigt, Kosmetik |
+
+## Vorschläge
+
+Nichts davon ist gebaut. Sortiert nach Nutzen im Verhältnis zum Aufwand.
+
+| Nr. | Vorschlag | Aufwand |
+|---|---|---|
+| 1 | Hinweis, wenn die letzte Sicherung zu alt ist | klein |
+| 2 | Workout-Abschnitt überspringen und Watt während der Fahrt um einige Prozent anpassen | klein |
+| 3 | Gespeicherte Gym-Einheit nachträglich berichtigen | mittel |
+| 4 | Kilometer für Schuhe und Radteile mit Hinweis zum Wechsel | mittel |
+| 5 | GPX-Datei in den Routenplaner übernehmen | klein |
+| 6 | Rad-Leistungskurve (beste Watt über 5 s bis 60 min) | mittel |
+| 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein |
+| 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein |
+| 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß |
+| 10 | Monats- und Jahresrückblick | mittel |

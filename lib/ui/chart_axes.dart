@@ -35,6 +35,14 @@ bool isOffGridEdge(double value, {required double min, required double max, requ
   return (steps - steps.roundToDouble()).abs() > 1e-6;
 }
 
+/// Randwert einer Zeitachse, der die Beschriftung daneben überdecken würde (näher als eine halbe Rasterweite).
+bool isCrowdedEdge(double value, {required double min, required double max, required double interval}) {
+  if (!isOffGridEdge(value, min: min, max: max, interval: interval)) return false;
+  final below = (value / interval).floorToDouble() * interval;
+  final neighbour = value == min ? below + interval : below;
+  return neighbour >= min && neighbour <= max && (neighbour - value).abs() < interval / 2;
+}
+
 /// Zahl für eine Achse: ganze Zahl ab Rasterweite 1, sonst mit Komma.
 String axisNumber(double value, {required double interval}) =>
     interval >= 1 ? GermanFormat.decimal(value.roundToDouble()) : GermanFormat.number(value);

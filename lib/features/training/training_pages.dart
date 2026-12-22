@@ -21,6 +21,13 @@ String formatNumber(double? value, {String unit = '', int digits = 0}) {
   return unit.isEmpty ? text : '$text $unit';
 }
 
+/// Veränderung mit Vorzeichen; was auf 0 rundet, steht als „0“ da, nicht als „-0“ oder „+0“.
+String formatChange(double value, {String unit = '', int digits = 0}) {
+  final rounded = double.parse(value.toStringAsFixed(digits));
+  if (rounded == 0) return formatNumber(0, unit: unit, digits: digits);
+  return '${rounded > 0 ? '+' : ''}${formatNumber(value, unit: unit, digits: digits)}';
+}
+
 String formatDuration(double seconds) {
   final minutes = (seconds / 60).round();
   return minutes >= 60 ? '${minutes ~/ 60} h ${minutes % 60} min' : '$minutes min';
@@ -41,7 +48,14 @@ FlTitlesData _titles({double? interval}) => FlTitlesData(
     sideTitles: SideTitles(
       showTitles: true,
       interval: interval,
-      getTitlesWidget: (value, meta) => SideTitleWidget(meta: meta, child: AxisLabel(_dayLabel(value))),
+      getTitlesWidget: (value, meta) =>
+          isCrowdedEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)
+          ? const SizedBox.shrink()
+          : SideTitleWidget(
+              meta: meta,
+              fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+              child: AxisLabel(_dayLabel(value)),
+            ),
     ),
   ),
 );
@@ -235,7 +249,7 @@ class TrendCardView extends StatelessWidget {
               ),
               if (change != null)
                 Text(
-                  '${change >= 0 ? '+' : ''}${formatNumber(change, unit: card.unit, digits: card.digits)} zum Vormonat',
+                  '${formatChange(change, unit: card.unit, digits: card.digits)} zum Vormonat',
                   style: secondary.copyWith(color: changeColor),
                 ),
             ],

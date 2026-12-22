@@ -360,7 +360,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     for (final discipline in RouteDiscipline.values)
                       ButtonSegment(
                         value: discipline,
-                        label: Text(discipline.label, textAlign: TextAlign.center),
+                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(discipline.label)),
                       ),
                   ],
                   selected: {c.discipline},
