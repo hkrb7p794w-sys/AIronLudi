@@ -394,8 +394,8 @@
         map.addLayer(world.layer);
         // Sanftere Stufen zwischen nahen und fernen Kacheln, sonst reißen steile Hänge an der Grenze auf.
         // Die Stufe folgt deshalb nur der Entfernung (Abstände in Punkten: zum Rand der Kachel und zum Fahrer).
-        // Stufe 20 reicht aus der Nähe (gut 2 cm je Punkt) und spart ein Drittel der Kacheln.
-        map.terrain.tileManager.maxzoom = 20;
+        // Stufe 21 reicht aus der Nähe (gut 1 cm je Punkt) und spart Kacheln; ab 20 sieht man Treppen in den Linien.
+        map.terrain.tileManager.maxzoom = 21;
         map.getSource('dem').calculateTileZoom = (zoom, flat, up, middle) => {
           const far = Math.max(0, Math.log2(Math.hypot(flat, up) / middle));
           return zoom - far - Math.max(0, far - 7) * 0.8;
