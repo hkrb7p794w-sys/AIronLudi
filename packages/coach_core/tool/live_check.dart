@@ -151,8 +151,8 @@ Future<void> _surface(List<GeoPoint> waypoints) async {
       final difficulty = RouteDifficulty.of(discipline: discipline, points: points, surface: surface);
       String shares<T>(List<SurfaceShare<T>> list, String Function(T kind) label) =>
           list.map((share) => '${label(share.kind)} ${(share.fraction * 100).round()} %').join(', ');
-      return '${points.length} Punkte; Belag: ${shares(surface.surfaces, (kind) => kind.label)}; '
-          'Wegart: ${shares(surface.ways, (kind) => kind.label)}; ${difficulty.level.label}';
+      return '${points.length} Punkte; Untergrund: ${shares(surface.surfaces, (kind) => kind.label)}; '
+          'Wegtypen: ${shares(surface.ways, (kind) => kind.label)}; ${difficulty.level.label}';
     });
     await _pause();
   }

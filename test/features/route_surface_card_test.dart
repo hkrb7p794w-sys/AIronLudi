@@ -3,6 +3,7 @@ import 'package:aironludi/features/routes/route_surface_card.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,18 +57,36 @@ void main() {
     // Rennrad auf 50 % Schotter: technisch schwer.
     expect(find.text('Schwer'), findsOneWidget);
     expect(find.text('Technik: Schwer'), findsOneWidget);
+    expect(find.text('Anspruchsvoll, sichere Fahrtechnik nötig'), findsOneWidget);
+    expect(find.text('Kondition: Leicht'), findsOneWidget);
     expect(find.text('50 % unbefestigt – mit dem Rennrad mühsam'), findsOneWidget);
+    expect(find.text('WEGTYPEN'), findsOneWidget);
+    expect(find.text('UNTERGRUND'), findsOneWidget);
     expect(find.text('Asphalt'), findsOneWidget);
     expect(find.text('Schotter'), findsOneWidget);
-    expect(find.text('Feld- und Waldweg'), findsOneWidget);
+    expect(find.text('Nebenstraße'), findsOneWidget);
+    expect(find.text('Feldweg'), findsOneWidget);
     expect(find.text('2,0 km'), findsNWidgets(4));
     expect(find.text('50 %'), findsNWidgets(4));
+  });
+
+  testWidgets('Antippen einer Kategorie hebt sie hervor, nochmal antippen hebt auf', (tester) async {
+    final planned = route();
+    await pumpCard(tester, planned, FakeSurface());
+    final container = ProviderScope.containerOf(tester.element(find.byType(RouteSurfaceCard)));
+    await tester.tap(find.text('Feldweg'));
+    await tester.pump();
+    expect(container.read(surfaceHighlightProvider(planned.id)), WayType.track);
+    expect(find.byIcon(Icons.visibility), findsOneWidget);
+    await tester.tap(find.text('Feldweg'));
+    await tester.pump();
+    expect(container.read(surfaceHighlightProvider(planned.id)), isNull);
   });
 
   testWidgets('Gravel auf Schotter ist leicht', (tester) async {
     await pumpCard(tester, route(discipline: RouteDiscipline.gravel), FakeSurface());
     expect(find.text('Leicht'), findsOneWidget);
-    expect(find.text('Technisch einfach'), findsOneWidget);
+    expect(find.text('Gut befahrbare Wege'), findsOneWidget);
   });
 
   testWidgets('Wegdaten gestört: Hinweis und „Erneut versuchen“', (tester) async {
@@ -78,5 +97,27 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await tester.pumpAndSettle();
     expect(find.text('Schotter'), findsOneWidget);
+  });
+
+  testWidgets('Karte: hervorgehobene Kategorie als eigene Linie', (tester) async {
+    final planned = route();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [routeSurfaceSourceProvider.overrideWithValue(FakeSurface())],
+        child: MaterialApp(
+          home: FlutterMap(
+            options: const MapOptions(),
+            children: [SurfaceHighlightLayer(route: planned)],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(PolylineLayer), findsNothing);
+    final container = ProviderScope.containerOf(tester.element(find.byType(SurfaceHighlightLayer)));
+    container.read(surfaceHighlightProvider(planned.id).notifier).state = SurfaceKind.gravel;
+    await tester.pumpAndSettle();
+    final layer = tester.widget<PolylineLayer>(find.byType(PolylineLayer));
+    expect(layer.polylines.length, 1);
+    expect(layer.polylines.single.color, SurfaceColors.surface(SurfaceKind.gravel));
   });
 }

@@ -29,7 +29,7 @@ void main() {
       expect(SurfaceKind.fromValhalla('paved_smooth'), SurfaceKind.asphalt);
       expect(SurfaceKind.fromValhalla('paved'), SurfaceKind.asphalt);
       expect(SurfaceKind.fromValhalla('paved_rough'), SurfaceKind.cobbles);
-      expect(SurfaceKind.fromValhalla('compacted'), SurfaceKind.gravel);
+      expect(SurfaceKind.fromValhalla('compacted'), SurfaceKind.compacted);
       expect(SurfaceKind.fromValhalla('gravel'), SurfaceKind.gravel);
       expect(SurfaceKind.fromValhalla('dirt'), SurfaceKind.natural);
       expect(SurfaceKind.fromValhalla('path'), SurfaceKind.natural);
@@ -40,11 +40,16 @@ void main() {
       expect(WayType.fromValhalla(use: 'cycleway'), WayType.cycleway);
       expect(WayType.fromValhalla(use: 'road', roadClass: 'primary'), WayType.mainRoad);
       expect(WayType.fromValhalla(use: 'road', roadClass: 'primary', cycleLane: 'separated'), WayType.cycleway);
-      expect(WayType.fromValhalla(use: 'road', roadClass: 'residential'), WayType.street);
+      expect(WayType.fromValhalla(use: 'road', roadClass: 'residential'), WayType.minorRoad);
+      expect(WayType.fromValhalla(use: 'road', roadClass: 'tertiary'), WayType.road);
+      expect(WayType.fromValhalla(use: 'footway', surface: SurfaceKind.natural), WayType.path);
+      expect(WayType.fromValhalla(use: 'footway', sacScale: 1), WayType.path);
+      expect(WayType.fromValhalla(use: 'footway', sacScale: 3), WayType.alpinePath);
       expect(WayType.fromValhalla(use: 'track'), WayType.track);
       expect(WayType.fromValhalla(use: 'footway'), WayType.footway);
       expect(WayType.fromValhalla(use: 'steps'), WayType.steps);
-      expect(WayType.fromValhalla(use: 'ferry'), WayType.other);
+      expect(WayType.fromValhalla(use: 'ferry'), WayType.ferry);
+      expect(WayType.fromValhalla(use: 'other'), WayType.other);
     });
   });
 
@@ -100,8 +105,9 @@ void main() {
         points: line(5000, elevation: (_) => 40),
       );
       expect(difficulty.level, DifficultyLevel.easy);
-      expect(difficulty.reasons.first, startsWith('Kondition leicht: 5,0 km'));
-      expect(difficulty.reasons, contains('Technisch einfach'));
+      expect(difficulty.reasons.first, startsWith('5,0 km und'));
+      expect(difficulty.fitnessText, 'Für jedes Fitnesslevel');
+      expect(difficulty.techniqueText, 'Gut begehbare Wege');
     });
 
     test('Leistungskilometer: zu Fuß 100 hm = 1 km, mit dem Rad 40 hm = 1 km', () {
@@ -174,5 +180,20 @@ void main() {
       expect(difficulty.level, DifficultyLevel.hard);
       expect(difficulty.reasons, contains('Anspruchsvolle Bergwege (SAC 3)'));
     });
+  });
+
+  test('Linien je Kategorie zum Hervorheben auf der Karte', () {
+    final points = line(3000);
+    final surface = RouteSurface(
+      ValhallaTraceFormat.parse({
+        'edges': [edge(1), edge(1, surface: 'gravel', use: 'track'), edge(1)],
+      }, lengthMeters: 3000),
+    );
+    final asphalt = surface.lines(points, (segment) => segment.surface == SurfaceKind.asphalt);
+    expect(asphalt.length, 2);
+    expect(Geo.length(asphalt.first), closeTo(1000, 1));
+    final gravel = surface.lines(points, (segment) => segment.surface == SurfaceKind.gravel).single;
+    expect(Geo.distance(gravel.first, points.first), closeTo(1000, 1));
+    expect(Geo.length(gravel), closeTo(1000, 1));
   });
 }

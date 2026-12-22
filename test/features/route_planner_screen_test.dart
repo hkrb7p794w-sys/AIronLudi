@@ -153,7 +153,7 @@ final class FakeSurface implements RouteSurfaceSource {
     requests++;
     final length = Geo.length(points);
     return RouteSurface([
-      SurfaceSegment(startMeters: 0, endMeters: length / 2, surface: SurfaceKind.asphalt, way: WayType.street),
+      SurfaceSegment(startMeters: 0, endMeters: length / 2, surface: SurfaceKind.asphalt, way: WayType.minorRoad),
       SurfaceSegment(startMeters: length / 2, endMeters: length, surface: SurfaceKind.gravel, way: WayType.track),
     ]);
   }

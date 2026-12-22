@@ -79,6 +79,10 @@ final routeSurfaceProvider = FutureProvider.autoDispose.family<RouteSurface, Pla
   retry: (_, _) => null,
 );
 
+/// Hervorgehobene Kategorie je Route (`SurfaceKind` oder `WayType`, sonst `null`): Antippen in „Untergrund &
+/// Schwierigkeit“ markiert die passenden Stücke auf der Karte.
+final surfaceHighlightProvider = StateProvider.autoDispose.family<Object?, String>((ref, routeID) => null);
+
 final locationSourceProvider = Provider<LocationSource>((ref) => const DeviceLocationSource());
 
 final explorationImportProvider = Provider<ExplorationImport>(

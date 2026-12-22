@@ -4296,6 +4296,13 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 
 - **Anlass:** Wunsch vom 22.12.2026: Funktionen von komoot in die App übernehmen, zuerst Untergrund &
   Schwierigkeit, danach Sprachnavigation und Offline-Karten (je eigene PR). Neue Funktion, keine Swift-Vorlage.
+- **Vorbild komoot (Rückmeldung vom 22.12.2026: „orientiere dich an komoot“):** Aufbau, Begriffe und Bedienung
+  folgen komoot – Schwierigkeit Leicht/Mittelschwer/Schwer mit Kondition und Technik samt Kurzbeschreibung,
+  getrennte Listen „Wegtypen“ (Radweg, Nebenstraße, Straße, Hauptstraße, Feldweg, Fußweg, Pfad, Alpiner Pfad,
+  Treppe, Fähre) und „Untergrund“ (Asphalt, Pflaster, Befestigt, Schotter, Naturbelag), Antippen einer Kategorie
+  hebt ihre Stücke auf der Karte hervor. Texte, Farben und Gestaltung sind eigene (Designsystem der App). Fußwege
+  ohne festen Belag oder mit SAC 1–2 zählen als Pfad, ab SAC 3 als Alpiner Pfad; `tertiary` ist Straße, kleinere
+  Straßen sind Nebenstraßen.
 - **Kein Reverse Engineering von komoot:** Die Daten und Schnittstellen von komoot werden nicht genutzt oder
   nachgebaut (Nutzungsbedingungen, inoffizielle Schnittstellen können jederzeit wegfallen, das Repo ist öffentlich).
   Grundlage ist wie im übrigen Routenplaner OpenStreetMap über die freien Dienste der FOSSGIS.

@@ -22,6 +22,7 @@ import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
+import 'route_surface_card.dart';
 import 'watch_map_tile.dart';
 
 part 'route_map_layers.dart';
@@ -194,6 +195,7 @@ class PlannerMap extends StatelessWidget {
                     ),
                 ],
               ),
+              if (selected case final route?) SurfaceHighlightLayer(route: route),
               if (selected case final route?) DirectionArrows(points: route.points, color: variantColor(route.variant)),
               if (selected case final route?)
                 KilometerMarkers(points: route.points, color: variantColor(route.variant)),

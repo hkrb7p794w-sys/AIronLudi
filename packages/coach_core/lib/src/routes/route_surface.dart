@@ -4,7 +4,8 @@ import 'geo.dart';
 import 'route_planning.dart';
 import 'routing_formats.dart';
 
-/// Belag eines Wegstücks (aus OSM `surface`, über Valhalla zusammengefasst).
+/// Untergrund eines Wegstücks (aus OSM `surface`, über Valhalla zusammengefasst). Einteilung wie in gängigen
+/// Outdoor-Planern (z. B. komoot): Asphalt, Pflaster, befestigt, Schotter, Naturbelag.
 enum SurfaceKind {
   /// `paved_smooth`, `paved`: Asphalt, Beton.
   asphalt('Asphalt'),
@@ -12,7 +13,10 @@ enum SurfaceKind {
   /// `paved_rough`: Pflaster, Kopfsteinpflaster, rauer Belag.
   cobbles('Pflaster'),
 
-  /// `compacted`, `gravel`: verdichteter Schotter, Splitt.
+  /// `compacted`: verdichtete Deckschicht (wassergebundene Wege, Forstautobahn).
+  compacted('Befestigt'),
+
+  /// `gravel`: loser Schotter, Splitt.
   gravel('Schotter'),
 
   /// `dirt`, `path`, `impassable`: Erde, Gras, Waldboden.
@@ -28,7 +32,8 @@ enum SurfaceKind {
   static SurfaceKind fromValhalla(Object? value) => switch (value) {
     'paved_smooth' || 'paved' => asphalt,
     'paved_rough' => cobbles,
-    'compacted' || 'gravel' => gravel,
+    'compacted' => compacted,
+    'gravel' => gravel,
     'dirt' || 'path' || 'impassable' => natural,
     _ => unknown,
   };
@@ -37,43 +42,65 @@ enum SurfaceKind {
   bool get isPaved => this == asphalt || this == cobbles;
 }
 
-/// Art des Wegs (aus OSM `highway`, über Valhalla `use` und `road_class`).
+/// Wegtyp (aus OSM `highway`, über Valhalla `use`, `road_class`, Belag und SAC-Skala). Einteilung wie in gängigen
+/// Outdoor-Planern (z. B. komoot): vom Radweg über Neben- und Hauptstraßen bis zum alpinen Pfad.
 enum WayType {
   /// Radweg, auch baulich getrennter Radweg neben der Straße (`cycle_lane=separated`), MTB-Weg.
   cycleway('Radweg'),
 
-  /// Ruhige Straße: Wohn-, Neben- und Erschließungsstraßen (`tertiary` und kleiner).
-  street('Straße'),
+  /// Nebenstraße: Wohn-, Erschließungs- und Zufahrtsstraßen, verkehrsberuhigte Bereiche.
+  minorRoad('Nebenstraße'),
+
+  /// Straße: Kreis- und Verbindungsstraßen (`tertiary`).
+  road('Straße'),
 
   /// Hauptstraße (`primary`, `secondary`, `trunk`, `motorway`).
   mainRoad('Hauptstraße'),
 
   /// Feld- und Waldweg (`track`).
-  track('Feld- und Waldweg'),
+  track('Feldweg'),
 
-  /// Fußweg, Gehweg, Pfad.
-  footway('Fußweg und Pfad'),
+  /// Fußweg und Gehweg mit festem Belag.
+  footway('Fußweg'),
+
+  /// Pfad: Fußweg ohne festen Belag oder Wanderweg (SAC 1–2).
+  path('Pfad'),
+
+  /// Alpiner Pfad: ab SAC 3 (anspruchsvolles Bergwandern).
+  alpinePath('Alpiner Pfad'),
 
   /// Treppe.
   steps('Treppe'),
 
-  /// Fähre, Rampe oder ohne Angabe.
+  /// Fähre.
+  ferry('Fähre'),
+
+  /// Rampe oder ohne Angabe.
   other('Sonstiges');
 
   const WayType(this.label);
 
   final String label;
 
-  static WayType fromValhalla({Object? use, Object? roadClass, Object? cycleLane}) {
+  static WayType fromValhalla({
+    Object? use,
+    Object? roadClass,
+    Object? cycleLane,
+    SurfaceKind surface = SurfaceKind.unknown,
+    int sacScale = 0,
+  }) {
+    if (sacScale >= 3) return alpinePath;
     switch (use) {
       case 'cycleway' || 'mountain_bike':
         return cycleway;
       case 'footway' || 'sidewalk' || 'pedestrian' || 'path' || 'elevator' || 'pedestrian_crossing':
-        return footway;
+        return sacScale >= 1 || !(surface.isPaved || surface == SurfaceKind.unknown) ? path : footway;
       case 'steps':
         return steps;
       case 'track':
         return track;
+      case 'ferry' || 'rail-ferry':
+        return ferry;
       case 'road' ||
           'living_street' ||
           'service_road' ||
@@ -85,7 +112,8 @@ enum WayType {
         if (cycleLane == 'separated') return cycleway;
         return switch (roadClass) {
           'motorway' || 'trunk' || 'primary' || 'secondary' => mainRoad,
-          _ => street,
+          'tertiary' => road,
+          _ => minorRoad,
         };
       default:
         return other;
@@ -160,6 +188,48 @@ final class RouteSurface {
       meters[segment.sacScale] = (meters[segment.sacScale] ?? 0) + segment.lengthMeters;
     }
     return meters.entries.where((entry) => entry.value >= minMeters).map((entry) => entry.key).fold(0, math.max);
+  }
+
+  /// Linienstücke der Route ([points]), deren Wegstück [test] erfüllt – zum Hervorheben auf der Karte. Die Grenzen
+  /// werden auf der Linie zwischen zwei Punkten eingesetzt.
+  List<List<GeoPoint>> lines(List<GeoPoint> points, bool Function(SurfaceSegment segment) test) {
+    if (points.length < 2) return const [];
+    final cumulative = Geo.cumulative(points);
+    final scale = totalMeters > 0 ? cumulative.last / totalMeters : 1.0;
+    final result = <List<GeoPoint>>[];
+    for (final segment in segments.where(test)) {
+      final from = segment.startMeters * scale;
+      final to = segment.endMeters * scale;
+      final line = <GeoPoint>[_at(points, cumulative, from)];
+      for (var index = 0; index < points.length; index++) {
+        if (cumulative[index] > from && cumulative[index] < to) line.add(points[index]);
+      }
+      line.add(_at(points, cumulative, to));
+      // Aneinanderstoßende Stücke zu einer Linie verbinden.
+      if (result.isNotEmpty && Geo.distance(result.last.last, line.first) < 0.5) {
+        result.last.addAll(line.skip(1));
+      } else {
+        result.add(line);
+      }
+    }
+    return result;
+  }
+
+  static GeoPoint _at(List<GeoPoint> points, List<double> cumulative, double meters) {
+    if (meters <= 0) return points.first;
+    for (var index = 1; index < points.length; index++) {
+      if (cumulative[index] >= meters) {
+        final span = cumulative[index] - cumulative[index - 1];
+        final fraction = span <= 0 ? 0.0 : (meters - cumulative[index - 1]) / span;
+        final a = points[index - 1];
+        final b = points[index];
+        return GeoPoint(
+          a.latitude + (b.latitude - a.latitude) * fraction,
+          a.longitude + (b.longitude - a.longitude) * fraction,
+        );
+      }
+    }
+    return points.last;
   }
 
   List<SurfaceShare<T>> _shares<T>(List<T> kinds, T Function(SurfaceSegment) kindOf) {
@@ -297,7 +367,13 @@ abstract final class ValhallaTraceFormat {
           (
             length: kilometers * 1000,
             surface: SurfaceKind.fromValhalla(edge['surface']),
-            way: WayType.fromValhalla(use: edge['use'], roadClass: edge['road_class'], cycleLane: edge['cycle_lane']),
+            way: WayType.fromValhalla(
+              use: edge['use'],
+              roadClass: edge['road_class'],
+              cycleLane: edge['cycle_lane'],
+              surface: SurfaceKind.fromValhalla(edge['surface']),
+              sacScale: edge['sac_scale'] is num ? (edge['sac_scale'] as num).toInt() : 0,
+            ),
             sac: edge['sac_scale'] is num ? (edge['sac_scale'] as num).toInt().clamp(0, 6) : 0,
           ),
     ];
@@ -321,7 +397,7 @@ abstract final class ValhallaTraceFormat {
 /// Schwierigkeitsstufe einer Route.
 enum DifficultyLevel {
   easy('Leicht'),
-  moderate('Mittel'),
+  moderate('Mittelschwer'),
   hard('Schwer');
 
   const DifficultyLevel(this.label);
@@ -334,7 +410,15 @@ enum DifficultyLevel {
 /// Schwierigkeit einer Route aus Kondition (Länge und Höhenmeter) und Technik (Steilheit, Belag, Wanderweg-Skala).
 /// Regeln deterministisch, Begründung in `docs/decisions.md` („Untergrund und Schwierigkeit“).
 final class RouteDifficulty {
-  const RouteDifficulty({required this.fitness, required this.technique, required this.reasons, this.steepestPercent});
+  const RouteDifficulty({
+    required this.discipline,
+    required this.fitness,
+    required this.technique,
+    required this.reasons,
+    this.steepestPercent,
+  });
+
+  final RouteDiscipline discipline;
 
   /// Kondition: Leistungskilometer gegen die Grenzen der Disziplin.
   final DifficultyLevel fitness;
@@ -349,6 +433,23 @@ final class RouteDifficulty {
   final double? steepestPercent;
 
   DifficultyLevel get level => fitness.max(technique);
+
+  /// Kurzbeschreibung der Kondition.
+  String get fitnessText => switch (fitness) {
+    DifficultyLevel.easy => 'Für jedes Fitnesslevel',
+    DifficultyLevel.moderate => 'Gute Grundkondition nötig',
+    DifficultyLevel.hard => 'Sehr gute Kondition nötig',
+  };
+
+  /// Kurzbeschreibung der Technik, zu Fuß und mit dem Rad verschieden.
+  String get techniqueText => switch ((technique, discipline.onFoot)) {
+    (DifficultyLevel.easy, true) => 'Gut begehbare Wege',
+    (DifficultyLevel.easy, false) => 'Gut befahrbare Wege',
+    (DifficultyLevel.moderate, true) => 'Stellenweise steil oder uneben',
+    (DifficultyLevel.moderate, false) => 'Stellenweise anspruchsvoll, etwas Fahrtechnik hilft',
+    (DifficultyLevel.hard, true) => 'Trittsicherheit und Erfahrung nötig',
+    (DifficultyLevel.hard, false) => 'Anspruchsvoll, sichere Fahrtechnik nötig',
+  };
 
   /// Länge, über die die Steigung gemessen wird (kürzere Rampen sind meist Messfehler im Geländemodell).
   static const gradeWindowMeters = 100.0;
@@ -386,7 +487,7 @@ final class RouteDifficulty {
         : DifficultyLevel.easy;
     final km = (stats.distanceMeters / 1000).toStringAsFixed(stats.distanceMeters < 10000 ? 1 : 0).replaceAll('.', ',');
     final ascent = stats.hasElevation ? ' und ${stats.ascentMeters.round()} hm' : '';
-    reasons.add('Kondition ${fitness.label.toLowerCase()}: $km km$ascent');
+    reasons.add('$km km$ascent');
 
     var technique = DifficultyLevel.easy;
     final steepest = steepestGrade(points);
@@ -420,7 +521,7 @@ final class RouteDifficulty {
         case RouteDiscipline.gravel:
           final natural = surface.shareWhere((segment) => segment.surface == SurfaceKind.natural);
           final trails = surface.segments
-              .where((segment) => segment.way == WayType.footway && segment.surface == SurfaceKind.natural)
+              .where((segment) => segment.way == WayType.path || segment.way == WayType.alpinePath)
               .fold(0.0, (sum, segment) => sum + segment.lengthMeters);
           if (natural > 0.4 || trails > 3000) {
             technique = technique.max(DifficultyLevel.moderate);
@@ -441,8 +542,13 @@ final class RouteDifficulty {
           if (steps >= 200) reasons.add('${steps.round()} m Treppen');
       }
     }
-    if (technique == DifficultyLevel.easy) reasons.add('Technisch einfach');
-    return RouteDifficulty(fitness: fitness, technique: technique, reasons: reasons, steepestPercent: steepest);
+    return RouteDifficulty(
+      discipline: discipline,
+      fitness: fitness,
+      technique: technique,
+      reasons: reasons,
+      steepestPercent: steepest,
+    );
   }
 
   /// Größte Steigung oder größtes Gefälle in Prozent über [gradeWindowMeters] (geglättete Höhen); ohne Höhen `null`.
