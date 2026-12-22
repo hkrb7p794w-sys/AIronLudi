@@ -764,13 +764,55 @@ void main() {
       expect(roadPaved['avoid_bad_surfaces'], 1.0);
       expect(
         BRouterFormat.profile(RouteDiscipline.gravel, RouteVariant.balanced, preferences: {RoutePreference.nature}),
-        'mtb',
+        'trekking-noferries',
       );
       expect(BRouterFormat.profile(RouteDiscipline.gravel, RouteVariant.balanced), 'gravel');
       expect(
         BRouterFormat.profile(RouteDiscipline.roadBike, RouteVariant.balanced, preferences: {RoutePreference.water}),
-        'trekking-noferries',
+        'fastbike-lowtraffic',
       );
+    });
+
+    test('BRouter mit Natur-Bewertung: Wald, Wasser, Verkehr je nach Wunsch und Variante', () {
+      expect(BRouterFormat.prefersNature(RouteVariant.balanced, const {}), isFalse);
+      expect(BRouterFormat.prefersNature(RouteVariant.balanced, {RoutePreference.water}), isTrue);
+      expect(BRouterFormat.prefersNature(RouteVariant.green, const {}), isTrue);
+      expect(BRouterFormat.prefersNature(RouteVariant.green, {RoutePreference.paved}), isFalse);
+      // Asphalt und Wasser zusammen: am Wasser, aber auf Rennrad-Profil.
+      expect(
+        BRouterFormat.prefersNature(RouteVariant.balanced, {RoutePreference.paved, RoutePreference.water}),
+        isTrue,
+      );
+      expect(BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced), isEmpty);
+      expect(
+        BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced, preferences: {RoutePreference.water}),
+        {'consider_river': '1', 'consider_noise': '1'},
+      );
+      expect(BRouterFormat.profileOptions(RouteDiscipline.roadBike, RouteVariant.green), {
+        'consider_forest': '1',
+        'consider_river': '1',
+        'consider_noise': '1',
+        'consider_traffic': '1',
+      });
+      expect(
+        BRouterFormat.profileOptions(RouteDiscipline.walk, RouteVariant.hilly, preferences: {RoutePreference.nature}),
+        {'consider_forest': '1', 'consider_noise': '1', 'consider_elevation': '0'},
+      );
+      final uri = BRouterFormat.uri(
+        [berlin, hamburg],
+        discipline: RouteDiscipline.run,
+        variant: RouteVariant.balanced,
+        preferences: {RoutePreference.nature},
+      );
+      expect(uri.queryParameters['profile'], 'hiking-mountain');
+      expect(uri.queryParameters['profile:consider_forest'], '1');
+      expect(
+        BRouterFormat.profile(RouteDiscipline.run, RouteVariant.balanced, preferences: {RoutePreference.paved}),
+        'shortest',
+      );
+      expect(BRouterFormat.isBusy(403, ''), isTrue);
+      expect(BRouterFormat.isBusy(400, 'operation killed by thread-priority-watchdog after 0 seconds'), isTrue);
+      expect(BRouterFormat.isBusy(400, 'target island detected for section 0'), isFalse);
     });
 
     test('Overpass: Abfrage für Wasser und Natur, Antwort mit Punkten und Gewässerlinien', () {
