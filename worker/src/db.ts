@@ -169,6 +169,13 @@ const SCHEMA = [
   )`,
   "CREATE INDEX IF NOT EXISTS shared_routes_owner ON shared_routes(owner)",
   "CREATE INDEX IF NOT EXISTS shared_routes_created ON shared_routes(created_at)",
+  // Offene Kopplungscodes der Uhr (watch.ts), 15 Minuten gültig; `origin` ist ein Hash zum Begrenzen, keine Adresse.
+  `CREATE TABLE IF NOT EXISTS watch_codes (
+    code TEXT PRIMARY KEY,
+    device TEXT NOT NULL UNIQUE,
+    origin TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
 ];
 
 const ready = new WeakMap<SqlDatabase, Promise<void>>();

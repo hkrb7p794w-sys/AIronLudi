@@ -179,4 +179,17 @@ void main() {
     expect(File('${folder.path}/${WidgetSnapshot.fileName}').existsSync(), isFalse);
     expect(host.reloads, 0);
   });
+
+  test('Wasser aus dem Widget zählt bei gleichzeitigen Übernahmen einmal', () async {
+    final queue = WidgetActionQueue()..addWater(250, at: now.subtract(const Duration(hours: 1)));
+    final file = File('${folder.path}/${WidgetActionQueue.fileName}')..writeAsStringSync(jsonEncode(queue.toJson()));
+    final widgets = publisher(DirectoryWidgetHost(folder));
+    await Future.wait([widgets.takeQueuedActions(now: now), widgets.takeQueuedActions(now: now)]);
+    expect(await MealRepository(db).all(), hasLength(1));
+
+    // Abbruch zwischen Speichern und Leeren: Der Eintrag steht noch in der Datei.
+    file.writeAsStringSync(jsonEncode(queue.toJson()));
+    await publisher(DirectoryWidgetHost(folder)).takeQueuedActions(now: now);
+    expect(await MealRepository(db).all(), hasLength(1));
+  });
 }

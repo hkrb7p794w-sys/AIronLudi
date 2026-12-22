@@ -138,26 +138,42 @@ final class WhoopService extends ChangeNotifier {
     return _refreshing ??= _refresh(token).whenComplete(() => _refreshing = null);
   }
 
-  Future<WhoopToken> _refresh(WhoopToken token) async {
-    final refresh = token.refreshToken;
-    if (refresh == null) {
-      await _forget();
-      throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
-    }
-    try {
-      final fresh = await _exchange({'grant_type': 'refresh_token', 'refresh_token': refresh});
-      final next = fresh.refreshToken == null
-          ? WhoopToken(accessToken: fresh.accessToken, refreshToken: refresh, expiresAt: fresh.expiresAt)
-          : fresh;
-      await _store(next);
-      return next;
-    } on WhoopError catch (error) {
-      if (error.reconnect) {
+  /// WHOOP macht das Refresh-Token mit jeder Erneuerung ungültig. Hintergrundabruf und Siri-Kurzbefehle erneuern mit
+  /// eigenem Speicher; deshalb vor dem Erneuern und vor dem Löschen nachsehen, ob dort schon ein neueres liegt.
+  Future<WhoopToken> _refresh(WhoopToken known) async {
+    var token = await _renewedElsewhere(known) ?? known;
+    if (token.accessToken != known.accessToken && !token.isExpired(_clock())) return token;
+    for (var attempt = 0; ; attempt++) {
+      final refresh = token.refreshToken;
+      if (refresh == null) {
         await _forget();
         throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
       }
-      rethrow;
+      try {
+        final fresh = await _exchange({'grant_type': 'refresh_token', 'refresh_token': refresh});
+        final next = fresh.refreshToken == null
+            ? WhoopToken(accessToken: fresh.accessToken, refreshToken: refresh, expiresAt: fresh.expiresAt)
+            : fresh;
+        await _store(next);
+        return next;
+      } on WhoopError catch (error) {
+        if (!error.reconnect) rethrow;
+        final newer = attempt == 0 ? await _renewedElsewhere(token) : null;
+        if (newer == null) {
+          await _forget();
+          throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
+        }
+        if (!newer.isExpired(_clock())) return newer;
+        token = newer;
+      }
     }
+  }
+
+  /// Token aus dem sicheren Speicher, wenn es ein anderes als [known] ist.
+  Future<WhoopToken?> _renewedElsewhere(WhoopToken known) async {
+    await _secrets.refresh(SecretKey.whoopToken);
+    final stored = _token;
+    return stored == null || stored.accessToken == known.accessToken ? null : stored;
   }
 
   /// Trennen: Zugang bei WHOOP widerrufen (wenn möglich) und alles auf dem Gerät löschen.

@@ -119,7 +119,7 @@ async function handleCookShare(
   request: Request,
   store: ShareStore,
   now: Date,
-  caller: string,
+  callers: [string, ...string[]],
   code: () => string,
   id: string | undefined,
 ): Promise<Response> {
@@ -135,7 +135,7 @@ async function handleCookShare(
     }
   };
   const save = (shareCode: string, share: Record<string, unknown>) =>
-    store.put(`cook:${shareCode}`, JSON.stringify({ ...share, expiresAt, owner: caller }), {
+    store.put(`cook:${shareCode}`, JSON.stringify({ ...share, expiresAt, owner: callers[0] }), {
       expirationTtl: COOK_TTL_SECONDS,
     });
 
@@ -158,7 +158,8 @@ async function handleCookShare(
   }
   const { owner, ...share } = JSON.parse(stored) as Record<string, unknown>;
   if (request.method === "GET") return json(200, share);
-  if (owner !== caller) return json(403, { error: "Nur wer freigegeben hat, kann das ändern" });
+  if (!callers.includes(String(owner)))
+    return json(403, { error: "Nur wer freigegeben hat, kann das ändern" });
   if (request.method === "DELETE") {
     await store.delete(`cook:${id}`);
     return json(200, { ok: true });
@@ -174,14 +175,14 @@ export async function handleShare(
   request: Request,
   store: ShareStore | undefined,
   now: Date,
-  caller = "owner",
+  callers: [string, ...string[]] = ["owner"],
   code: () => string = () => newCode(),
 ): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   const cook = /^\/v1\/share\/cook(?:\/([^/]+))?$/.exec(pathname);
   if (cook) {
     if (!store) return json(503, { error: "Teilen nicht eingerichtet (KV fehlt)" });
-    return handleCookShare(request, store, now, caller, code, cook[1]);
+    return handleCookShare(request, store, now, callers, code, cook[1]);
   }
   const match = /^\/v1\/share\/meal(?:\/([^/]+))?$/.exec(pathname);
   if (!match) return null;
@@ -204,7 +205,7 @@ export async function handleShare(
     const expiresAt = new Date(now.getTime() + SHARE_TTL_SECONDS * 1000).toISOString();
     await store.put(
       `share:${shareCode}`,
-      JSON.stringify({ ...meal, sharedAt: now.toISOString(), expiresAt, owner: caller }),
+      JSON.stringify({ ...meal, sharedAt: now.toISOString(), expiresAt, owner: callers[0] }),
       {
         expirationTtl: SHARE_TTL_SECONDS,
       },
@@ -223,7 +224,7 @@ export async function handleShare(
   }
   const { owner, ...meal } = JSON.parse(stored) as Record<string, unknown>;
   if (request.method === "DELETE") {
-    if (owner !== undefined && owner !== caller)
+    if (owner !== undefined && !callers.includes(String(owner)))
       return json(403, { error: "Nur wer geteilt hat, kann zurückziehen" });
     await store.delete(`share:${id}`);
     return json(200, { ok: true });

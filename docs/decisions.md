@@ -4358,3 +4358,13 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   das Netz. Ist der Worker offline nicht erreichbar, gehen fehlende Kacheln an OSM wie bisher. Abbiegehinweise
   kommen ohne Netz aus der Linie (siehe Sprachnavigation), Untergrund und Wetter brauchen Netz.
 
+## 2026-12-22 – Prüfung der ganzen App: Verbindungen und Wecker
+
+- **Anlass:** Auftrag vom 22.12.2026, die ganze App zu prüfen. Funde und Stand: `docs/pruefung.md`.
+- **WHOOP und Garmin:** Hintergrundabruf und Siri-Kurzbefehle haben eigenen Speicher und erneuern den Zugang selbst.
+  Die App liest vor dem Erneuern und vor dem Abmelden den sicheren Speicher neu und übernimmt ein dort schon
+  erneuertes Token. Garmin erneuert nie zweimal gleichzeitig; Abruflimit und Serverfehler melden nicht mehr ab.
+- **Datenbank:** Eigener Warte-Handler (bis fünf Sekunden) statt `PRAGMA busy_timeout`, weil die mitgelieferte
+  SQLite-Bibliothek damit nach wenigen Millisekunden aufgab.
+- **Wecker:** Ohne Erlaubnis für Mitteilungen gilt der Wecker unter Android als nicht erlaubt, weil er sonst stumm
+  bliebe. Der bisherige Wecker wird erst gelöscht, wenn der neue steht (Swift löschte zuerst).

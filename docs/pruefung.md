@@ -1,0 +1,25 @@
+# Prüfung der ganzen App
+
+Auftrag vom 22.12.2026, geprüft ab Stand `74e0f7f`. Diese Datei wird laufend nachgeführt. Vor den Änderungen waren
+Format, Analyse, alle Tests der App, von `coach_core` und vom Worker grün; die Fehler unten hatte kein Test bemerkt.
+
+Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel** = falsches Verhalten mit Umweg;
+**niedrig** = Rest.
+
+## Behoben
+
+| Bereich | Fehler | Schwere |
+|---|---|---|
+| WHOOP | Hintergrundabruf erneuerte den Zugang, die offene App trennte danach die Verbindung | hoch |
+| Garmin | Gleichzeitige Abrufe erneuerten doppelt, Serverfehler galten als „bitte neu anmelden“ | hoch |
+| Datenbank | Gleichzeitiges Schreiben von App und Hintergrundabruf brach ab, der Wert ging verloren | hoch |
+| Wecker (Android) | „Mahlzeiten heute“ oder eine Fahrt löschte den klingelnden Wecker | hoch |
+| Wecker (Android) | Ohne Erlaubnis für Mitteilungen blieb der Wecker stumm, galt aber als gestellt | mittel |
+| Wecker | Neuer Wecker abgelehnt: Der alte war schon gelöscht | mittel |
+| Mitteilungen (iPhone) | „Diese Woche auslassen“ in der Mitteilung tat nichts | mittel |
+| Mitteilungen, Wecker | Zeitzone nur beim Start gelesen, auf Reisen falsche Uhrzeit | niedrig |
+| Widget | Wasser zählte in seltenen Fällen doppelt | niedrig |
+| Garmin-Uhr (Worker) | Nach dem Anlegen eines Kontos kamen Routen nicht mehr auf der Uhr an | hoch |
+| Garmin-Uhr (Worker) | „Von der Uhr nehmen“ ließ Routen liegen | mittel |
+| Liga (Worker) | Nach dem Anlegen eines Kontos doppelter Eintrag in der Rangliste | mittel |
+| KI (Worker) | Antwortete ein Anbieter nicht, wartete die App zu lange auf den nächsten | mittel |

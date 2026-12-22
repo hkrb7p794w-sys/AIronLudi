@@ -42,7 +42,8 @@ export interface LeagueStore {
   list(options: {
     prefix: string;
     limit?: number;
-  }): Promise<{ keys: { name: string; metadata?: unknown }[] }>;
+    cursor?: string;
+  }): Promise<{ keys: { name: string; metadata?: unknown }[]; list_complete?: boolean; cursor?: string }>;
 }
 
 export const LEAGUE_TTL_SECONDS = 90 * 24 * 3600;
@@ -109,12 +110,24 @@ export function mondayOf(now: Date): string {
   return monday.toISOString().slice(0, 10);
 }
 
+/** Einträge einer Person aus allen Ranglisten nehmen (Konto gelöscht). */
+export async function removeLeagueEntries(store: LeagueStore, owner: string): Promise<void> {
+  let cursor: string | undefined;
+  do {
+    const page = await store.list({ prefix: "league:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const key of page.keys)
+      if ((key.metadata as StoredEntry | undefined)?.owner === owner) await store.delete(key.name);
+    cursor = page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+}
+
 /** Bearbeitet /v1/league/…; `null`, wenn der Pfad nicht passt. Die Anmeldung prüft der Aufrufer. */
 export async function handleLeague(
   request: Request,
   store: LeagueStore | undefined,
   now: Date,
-  caller = "owner",
+  /** Kennung der Person, dahinter frühere (siehe `earlierKeys` in auth.ts). */
+  callers: [string, ...string[]] = ["owner"],
 ): Promise<Response | null> {
   const { pathname, searchParams } = new URL(request.url);
   const match = /^\/v1\/league\/([^/]+)(?:\/members\/([^/]+))?$/.exec(pathname);
@@ -142,7 +155,7 @@ export async function handleLeague(
     return json(405, { error: "Nur PUT oder DELETE" });
   const { keys } = await store.list({ prefix, limit: MAX_MEMBERS + 1 });
   const existing = keys.find((k) => k.name === key)?.metadata as StoredEntry | undefined;
-  if (existing?.owner !== undefined && existing.owner !== caller) {
+  if (existing?.owner !== undefined && !callers.includes(existing.owner)) {
     return json(403, { error: "Eintrag gehört jemand anderem" });
   }
   if (request.method === "DELETE") {
@@ -163,7 +176,7 @@ export async function handleLeague(
     return json(409, { error: "Rangliste ist voll" });
   }
   // Alles in den Metadaten (≤ 1024 Bytes): Eine list()-Abfrage liefert die ganze Rangliste.
-  const stored: StoredEntry = { ...entry, owner: caller };
+  const stored: StoredEntry = { ...entry, owner: callers[0] };
   await store.put(key, "", { metadata: stored, expirationTtl: LEAGUE_TTL_SECONDS });
   return json(200, { member: entry });
 }

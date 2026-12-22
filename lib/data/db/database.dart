@@ -1,5 +1,9 @@
+import 'dart:io' show sleep;
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:sqlite3/common.dart' show CommonDatabase;
+import 'package:sqlite3/sqlite3.dart' show Database;
 
 part 'database.g.dart';
 
@@ -154,7 +158,25 @@ final class CoachDatabase extends _$CoachDatabase {
 
   /// Datei `coach.sqlite` im Anwendungsverzeichnis.
   /// [name]: Datei je Benutzer (`UserLocation.databaseName`), `coach` für den ursprünglichen.
-  factory CoachDatabase.open({String name = 'coach'}) => CoachDatabase(driftDatabase(name: name));
+  factory CoachDatabase.open({String name = 'coach'}) => CoachDatabase(
+    driftDatabase(
+      name: name,
+      native: DriftNativeOptions(setup: configureConnection),
+    ),
+  );
+
+  /// Hintergrundabruf und Siri-Kurzbefehle öffnen dieselbe Datei. Schreiben beide im selben Moment, wartet SQLite bis
+  /// zu fünf Sekunden, statt sofort mit „database is locked“ abzubrechen. Bewusst nicht `PRAGMA busy_timeout`: Die
+  /// mitgelieferte SQLite-Bibliothek gab damit schon nach einem Bruchteil der Zeit auf (gemessen 35 ms statt 2 s).
+  /// Statisch, weil sie im Isolate der Datenbank läuft.
+  static void configureConnection(CommonDatabase db) {
+    if (db is Database) db.busyHandler = _waitForLock;
+  }
+
+  static bool _waitForLock(int attempt) {
+    sleep(const Duration(milliseconds: 20));
+    return attempt < 250;
+  }
 
   @override
   int get schemaVersion => 2;

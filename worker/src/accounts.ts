@@ -84,6 +84,8 @@ export interface AccountContext {
   principal: Principal | null;
   /** Rohes Sitzungs-Token, falls mit einer Sitzung angemeldet (für „dieses Gerät abmelden“). */
   sessionToken?: string;
+  /** Räumt beim Löschen eines Kontos auf, was nicht in der Datenbank liegt (Uhr-Routen, Rangliste). */
+  cleanup?: () => Promise<void>;
 }
 
 // MARK: - Regeln (gleiche Regeln in der App: CoachCore `AccountRules`, Android `AccountRules`)
@@ -228,16 +230,23 @@ export async function accountForSession(
   db: SqlDatabase,
   token: string,
   now: number,
-): Promise<Account | null> {
+): Promise<(Account & { guestId?: string }) | null> {
   await ensureSchema(db);
   const tokenHash = await sha256Hex(token);
   const row = await db
     .prepare(
-      `SELECT a.id, a.username, a.display_name, a.is_admin, s.last_used FROM sessions s
+      `SELECT a.id, a.username, a.display_name, a.is_admin, a.guest_id, s.last_used FROM sessions s
        JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?`,
     )
     .bind(tokenHash)
-    .first<{ id: string; username: string; display_name: string; is_admin: number; last_used: number }>();
+    .first<{
+      id: string;
+      username: string;
+      display_name: string;
+      is_admin: number;
+      guest_id: string | null;
+      last_used: number;
+    }>();
   if (!row) return null;
   if (row.last_used < now - SESSION_TTL_MS) {
     await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
@@ -246,7 +255,13 @@ export async function accountForSession(
   if (now - row.last_used > TOUCH_INTERVAL_MS) {
     await db.prepare("UPDATE sessions SET last_used = ? WHERE token_hash = ?").bind(now, tokenHash).run();
   }
-  return { id: row.id, username: row.username, displayName: row.display_name, isAdmin: row.is_admin === 1 };
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    isAdmin: row.is_admin === 1,
+    ...(row.guest_id ? { guestId: row.guest_id } : {}),
+  };
 }
 
 // MARK: - HTTP
@@ -299,22 +314,28 @@ async function findAccount(db: SqlDatabase, username: string): Promise<AccountRo
     .first<AccountRow>();
 }
 
-async function registerFailure(db: SqlDatabase, row: AccountRow, now: number): Promise<void> {
-  const failures = row.failed_logins + 1;
-  const lock = failures >= MAX_FAILED_LOGINS ? now + LOCK_MS : row.locked_until;
-  await db
-    .prepare("UPDATE accounts SET failed_logins = ?, locked_until = ? WHERE id = ?")
-    .bind(failures >= MAX_FAILED_LOGINS ? 0 : failures, lock, row.id)
+/**
+ * Zählt einen Versuch, **bevor** Passwort oder Code geprüft werden, in einer Anweisung: So zählen auch gleichzeitige
+ * Versuche einzeln. Der letzte erlaubte Versuch setzt die Sperre schon; stimmt er, hebt `clearFailures` sie auf.
+ * Liefert die Sperr-Antwort, wenn kein Versuch mehr frei ist.
+ */
+async function reserveAttempt(db: SqlDatabase, row: AccountRow, now: number): Promise<Response | null> {
+  const reserved = await db
+    .prepare(
+      `UPDATE accounts SET
+         failed_logins = CASE WHEN failed_logins + 1 >= ? THEN 0 ELSE failed_logins + 1 END,
+         locked_until = CASE WHEN failed_logins + 1 >= ? THEN ? ELSE locked_until END
+       WHERE id = ? AND locked_until <= ?`,
+    )
+    .bind(MAX_FAILED_LOGINS, MAX_FAILED_LOGINS, now + LOCK_MS, row.id, now)
     .run();
+  if ((reserved.meta?.changes ?? 1) > 0) return null;
+  const current = await findAccount(db, row.username);
+  return lockedResponse(Math.max(current?.locked_until ?? 0, now + 1), now);
 }
 
 async function clearFailures(db: SqlDatabase, row: AccountRow): Promise<void> {
-  if (row.failed_logins > 0 || row.locked_until > 0) {
-    await db
-      .prepare("UPDATE accounts SET failed_logins = 0, locked_until = 0 WHERE id = ?")
-      .bind(row.id)
-      .run();
-  }
+  await db.prepare("UPDATE accounts SET failed_logins = 0, locked_until = 0 WHERE id = ?").bind(row.id).run();
 }
 
 async function register(
@@ -381,8 +402,9 @@ async function register(
         ctx.now,
       )
       .run();
-  } catch {
-    // Gleichzeitige Registrierung mit demselben Namen oder Gast-Token (UNIQUE).
+  } catch (error) {
+    // Gleichzeitige Registrierung mit demselben Namen oder Gast-Token (UNIQUE); alles andere ist ein Ausfall.
+    if (!/unique/i.test(String(error))) throw error;
     return fail(409, "Dieser Benutzername ist schon vergeben.", "username_taken");
   }
   if (inviteCode) {
@@ -411,9 +433,9 @@ async function login(db: SqlDatabase, body: Record<string, unknown>, ctx: Accoun
   const row = await findAccount(db, username);
   // Unbekannte Namen ohne Hash-Rechnung abweisen: Benutzernamen sind über die Freundessuche ohnehin auffindbar.
   if (!row) return fail(401, WRONG_LOGIN, "wrong_login");
-  if (row.locked_until > ctx.now) return lockedResponse(row.locked_until, ctx.now);
+  const locked = await reserveAttempt(db, row, ctx.now);
+  if (locked) return locked;
   if (!(await verifyPassword(password, row.pw_hash))) {
-    await registerFailure(db, row, ctx.now);
     return fail(401, WRONG_LOGIN, "wrong_login");
   }
   await clearFailures(db, row);
@@ -430,12 +452,13 @@ async function recover(
   const row = username ? await findAccount(db, username) : null;
   const wrong = "Benutzername oder Wiederherstellungscode falsch.";
   if (!row) return fail(401, wrong, "wrong_recovery");
-  if (row.locked_until > ctx.now) return lockedResponse(row.locked_until, ctx.now);
+  const locked = await reserveAttempt(db, row, ctx.now);
+  if (locked) return locked;
   const given = new TextEncoder().encode(await recoveryHash(String(body.recoveryCode ?? "")));
   if (!equalBytes(given, new TextEncoder().encode(row.recovery_hash))) {
-    await registerFailure(db, row, ctx.now);
     return fail(401, wrong, "wrong_recovery");
   }
+  await clearFailures(db, row);
   const passwordError = passwordProblem(body.newPassword, row.username);
   if (passwordError) return fail(400, passwordError, "weak_password");
   const recoveryCode = newRecoveryCode();
@@ -483,11 +506,12 @@ async function changePassword(
   ctx: AccountContext,
 ): Promise<Response> {
   const row = await passwordRow(db, account);
-  if (row.locked_until > ctx.now) return lockedResponse(row.locked_until, ctx.now);
+  const locked = await reserveAttempt(db, row, ctx.now);
+  if (locked) return locked;
   if (!(await verifyPassword(String(body.oldPassword ?? ""), row.pw_hash))) {
-    await registerFailure(db, row, ctx.now);
     return fail(401, "Das bisherige Passwort stimmt nicht.", "wrong_password");
   }
+  await clearFailures(db, row);
   const passwordError = passwordProblem(body.newPassword, row.username);
   if (passwordError) return fail(400, passwordError, "weak_password");
   const current = ctx.sessionToken ? await sha256Hex(ctx.sessionToken) : "";
@@ -519,11 +543,13 @@ async function deleteAccount(
   ctx: AccountContext,
 ): Promise<Response> {
   const row = await passwordRow(db, account);
-  if (row.locked_until > ctx.now) return lockedResponse(row.locked_until, ctx.now);
+  const locked = await reserveAttempt(db, row, ctx.now);
+  if (locked) return locked;
   if (!(await verifyPassword(String(body.password ?? ""), row.pw_hash))) {
-    await registerFailure(db, row, ctx.now);
     return fail(401, "Das Passwort stimmt nicht.", "wrong_password");
   }
+  // Zuerst die Ablage außerhalb der Datenbank: Scheitert sie, bleibt das Konto und Löschen lässt sich wiederholen.
+  await ctx.cleanup?.();
   await db.batch(ACCOUNT_CLEANUP.map((statement) => statement(db, row.id)));
   return json(200, { ok: true });
 }

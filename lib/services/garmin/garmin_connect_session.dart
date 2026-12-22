@@ -227,33 +227,73 @@ final class GarminConnectSession {
 
   // Token
 
+  /// Läuft gerade eine Erneuerung, warten weitere Abrufe darauf (wie bei WHOOP): Das alte Refresh-Token kann danach
+  /// ungültig sein, eine zweite gleichzeitige Erneuerung würde abmelden.
+  Future<ConnectToken>? _refreshing;
+
   Future<ConnectToken> validToken({bool forceRefresh = false}) async {
+    if (_refreshing case final running?) return running;
     final token = _storedToken();
     if (token == null) throw GarminConnectError.needsLogin;
-    final now = _clock();
-    if (!forceRefresh && !token.needsRefresh(now: now)) return token;
-    final request = GarminConnect.refresh(token);
-    if (request == null) throw GarminConnectError.needsLogin;
-    final response = await _send(request, _api);
-    final fresh = response.isSuccess
-        ? ConnectToken.fromResponse(response.body, clientID: token.clientID, now: now)
-        : null;
-    if (fresh == null) {
-      // Abgelehnt: neu anmelden. Netz- oder Serverfehler: altes Token behalten, solange es gilt.
-      if (response.status == 400 || response.status == 401) await logout();
-      if (token.expiresAt.isAfter(now) && response.status >= 500) return token;
+    if (!forceRefresh && !token.needsRefresh(now: _clock())) return token;
+    return _refreshing = _refresh(token).whenComplete(() => _refreshing = null);
+  }
+
+  Future<ConnectToken> _refresh(ConnectToken known) async {
+    // Der Hintergrundabruf hat eigenen Speicher und kann inzwischen erneuert haben.
+    var token = await _renewedElsewhere(known) ?? known;
+    if (token.accessToken != known.accessToken && !token.needsRefresh(now: _clock())) return token;
+    for (var attempt = 0; ; attempt++) {
+      final now = _clock();
+      final request = GarminConnect.refresh(token);
+      if (request == null) throw GarminConnectError.needsLogin;
+      final response = await _send(request, _api);
+      final fresh = response.isSuccess
+          ? ConnectToken.fromResponse(response.body, clientID: token.clientID, now: now)
+          : null;
+      if (fresh != null) {
+        final merged = fresh.refreshToken == null
+            ? ConnectToken(
+                accessToken: fresh.accessToken,
+                refreshToken: token.refreshToken,
+                clientID: fresh.clientID,
+                expiresAt: fresh.expiresAt,
+              )
+            : fresh;
+        await _store(merged);
+        return merged;
+      }
+      if (response.status == 400 || response.status == 401) {
+        // Abgelehnt: neu anmelden – außer das Token ist inzwischen anderswo erneuert worden.
+        final newer = attempt == 0 ? await _renewedElsewhere(token) : null;
+        if (newer == null) {
+          await logout();
+          throw GarminConnectError.needsLogin;
+        }
+        if (!newer.needsRefresh(now: _clock())) return newer;
+        token = newer;
+        continue;
+      }
+      // Abruflimit oder Serverfehler: Die Anmeldung gilt weiter, das alte Token, solange es nicht abgelaufen ist.
+      if (response.status == 429 || response.status >= 500) {
+        if (token.expiresAt.isAfter(now)) return token;
+        throw GarminAPIError.from(status: response.status, isTokenExchange: false)!;
+      }
       throw GarminConnectError.needsLogin;
     }
-    final merged = fresh.refreshToken == null
-        ? ConnectToken(
-            accessToken: fresh.accessToken,
-            refreshToken: token.refreshToken,
-            clientID: fresh.clientID,
-            expiresAt: fresh.expiresAt,
-          )
-        : fresh;
-    await _store(merged);
-    return merged;
+  }
+
+  /// Token aus dem sicheren Speicher, wenn es ein anderes als [known] ist.
+  Future<ConnectToken?> _renewedElsewhere(ConnectToken known) async {
+    final before = _cachedToken;
+    await _secrets.refresh(SecretKey.garminConnectToken);
+    _cachedToken = null;
+    final stored = _storedToken();
+    if (stored == null || stored.accessToken == known.accessToken) {
+      _cachedToken = before;
+      return null;
+    }
+    return _cachedToken = stored;
   }
 
   Future<void> _store(ConnectToken token) async {

@@ -88,7 +88,8 @@ export function groundChat(output: unknown, requestText: string, input: Record<s
     .map((claim) => `${claim.value} ${claim.unit}`);
   const unknown = [...[...numbersIn(antwort)].filter((n) => !backed.has(n)), ...wrongUnit];
   if (unknown.length > 0)
-    throw new GroundingError(`Chat-Antwort mit unbelegten Zahlen: ${unknown.join(", ")}`);
+    // Nur die Anzahl: Die Meldung landet im Protokoll, dort gehören keine Körperwerte hin.
+    throw new GroundingError(`Chat-Antwort mit unbelegten Zahlen (${unknown.length})`);
   const allowed = new Set(evidenceFrom(input).map((item) => item.id));
   const quellen = [...new Set(list(record.quellen, 10, 60))].filter((id) => allowed.has(id));
   return { antwort, quellen };
