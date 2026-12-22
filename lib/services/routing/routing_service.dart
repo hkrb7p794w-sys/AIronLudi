@@ -586,3 +586,53 @@ final class ValhallaSurfaceSource implements RouteSurfaceSource {
     return _cache[key] = result;
   }
 }
+
+/// Abbiegehinweise auf Deutsch über Valhalla `trace_route` (FOSSGIS, ohne Schlüssel), lange Routen in Stücken; gleiche
+/// Linien aus dem Zwischenspeicher.
+final class ValhallaDirectionsSource implements RouteDirectionsSource {
+  ValhallaDirectionsSource(this.transport, {RateGate? gate})
+    : gate = gate ?? RateGate(const Duration(milliseconds: 1100));
+
+  final HttpTransport transport;
+  final RateGate gate;
+  final Map<String, RouteDirections> _cache = {};
+
+  @override
+  Future<RouteDirections> directions(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    if (points.length < 2) return RouteDirections.empty;
+    final key = '${discipline.rawValue}|${Geo.encodePolyline(points)}';
+    if (_cache[key] case final cached?) return cached;
+    final chunks = <List<RouteManeuver>>[];
+    var offset = 0.0;
+    for (final chunk in ValhallaTraceFormat.chunks(points)) {
+      final length = Geo.length(chunk);
+      final response = await gate.run(() async {
+        try {
+          return await sendWithRetry(
+            transport,
+            HttpRequest(
+              method: 'POST',
+              url: ValhallaDirectionsFormat.uri,
+              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              body: utf8.encode(jsonEncode(ValhallaDirectionsFormat.body(chunk, discipline: discipline))),
+              timeout: const Duration(seconds: 40),
+            ),
+          );
+        } on HttpTransportException catch (error) {
+          throw RoutingUnavailable('Abbiegehinweise nicht erreichbar: ${error.message}');
+        }
+      });
+      if (response.status == 429 || response.status >= 500) {
+        gate.backOff(const Duration(seconds: 5));
+        throw const RoutingUnavailable('Die Abbiegehinweise sind gerade überlastet.');
+      }
+      final json = _HttpEngine.decode(response);
+      if (!response.isSuccess && json == null) throw RoutingUnavailable('Abbiegehinweise: Status ${response.status}.');
+      chunks.add(ValhallaDirectionsFormat.parse(json, lengthMeters: length, offsetMeters: offset));
+      offset += length;
+    }
+    final result = RouteDirections(ValhallaDirectionsFormat.joined(chunks), fromStreetData: true);
+    if (_cache.length >= 20) _cache.remove(_cache.keys.first);
+    return _cache[key] = result;
+  }
+}
