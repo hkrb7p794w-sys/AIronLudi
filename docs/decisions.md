@@ -4358,3 +4358,37 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   das Netz. Ist der Worker offline nicht erreichbar, gehen fehlende Kacheln an OSM wie bisher. Abbiegehinweise
   kommen ohne Netz aus der Linie (siehe Sprachnavigation), Untergrund und Wetter brauchen Netz.
 
+## 2026-12-22 – Routenplaner: Natur-Routing über BRouter (von komoot gelernt)
+
+- **Anlass:** Wunsch vom 22.12.2026, die Routenerstellung von komoot zu übernehmen („funktioniert bisher nur so
+  semi“): Straßen würden bevorzugt, Kanäle und Wälder gemieden, auch wenn „Wald & Natur“ oder „Am Wasser“ gewählt ist.
+  An Hauptstraßen vorbei sei in Ordnung. Den Algorithmus von komoot gibt es nicht offen; übernommen ist das Prinzip:
+  Wegstücke nach Sportart und Umgebung bewerten (Wald, Wasser, Verkehr), nicht nur nach Wegart.
+- **Ursache:** Valhalla bewertet nur Wegarten und Belag. Die Wegpunkte lagen zwar auf passenden Wegen (Overpass),
+  dazwischen wählte Valhalla aber den kürzesten guten Weg, oft die Straße neben dem Wald oder Kanal.
+- **Lösung:** BRouter (brouter.de) kennt für jedes Wegstück, wie viel davon im Wald, am Wasser und in Verkehr oder
+  Lärm liegt (Pseudo-Merkmale `estimated_forest_class`, `estimated_river_class`, `estimated_noise_class`,
+  `estimated_traffic_class`, für ganz Europa). Seine Profile `hiking-mountain` (Laufen, Spazieren),
+  `fastbike-lowtraffic` (Rennrad, Fähren aus) und `trekking-noferries` (Gravel) schalten die Bewertung mit
+  `profile:consider_forest|river|noise|traffic=1` in der Anfrage ein. Bei „Wald & Natur“, „Am Wasser“ oder der
+  Variante „Im Grünen“ (ohne Asphalt-Wunsch) plant deshalb BRouter zuerst, Valhalla nur als Ausweich (auch wenn BRouter
+  keinen Weg findet). Ohne diese Wünsche bleibt Valhalla die erste Wahl.
+- **Messung (22.12.2026, Wegdaten über Valhalla `trace_attributes`):**
+
+  | Fall | Valhalla | BRouter mit Bewertung |
+  |---|---|---|
+  | Berlin-Treptow, Lauf 10 km, Wasser und Wald | Straße 25 %, Wege 48 % | Straße 0 %, Wege 82–93 % |
+  | München, Lauf 10 km, Wasser | Hauptstraße 10–20 %, Wege 63–69 % | Hauptstraße 0 %, Wege 93–99 % |
+  | Hamburg, Rennrad 40 km, Wasser | Hauptstraße 22 % | Hauptstraße 4 % |
+  | Potsdam, Gravel 30 km, Wald | Hauptstraße 1–6 % | Hauptstraße 1–2 % (Wege ähnlich) |
+
+  Direkt zwischen zwei Punkten sank der Hauptstraßen-Anteil mit BRouter von 52–59 % auf 2–18 %, dafür lagen 58–95 % der
+  Strecke am Wasser oder im Grünen.
+- **Robustheit:** brouter.de ist ein freier Einzelserver. Bei vielen Anfragen kommt 403 (Anfragebremse) oder
+  „operation killed by thread-priority-watchdog“ (Überlast). Beides gilt jetzt als Störung: einmal 3 s warten, dann
+  Valhalla, BRouter wird 20 s übersprungen. Abstand zwischen BRouter-Anfragen 2 s statt 1,5 s. Kommt bei Natur-Wunsch
+  eine Antwort von Valhalla, zählt sie wie 5 % Distanzfehler und beendet die Suche erst ab dem dritten Versuch, damit
+  eine BRouter-Route noch gewinnen kann.
+- **Grenzen:** Bei Überlast von brouter.de bleibt es bei Valhalla, mit Straßen wie bisher. Die Variante „Ausgewogen“
+  ohne Wunsch plant weiter mit Valhalla.
+

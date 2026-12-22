@@ -11,7 +11,10 @@ const hamburg = GeoPoint(53.5511, 9.9937);
 
 /// Test-Router: läuft die Wegpunkte ab und tut so, als wäre das Wegenetz um [factor] länger als die Luftlinie.
 final class FakeBackend implements RoutingBackend {
-  FakeBackend({this.factor = 1.4, this.failFirst = 0, this.unavailable = false, this.hill = 0});
+  FakeBackend({this.factor = 1.4, this.failFirst = 0, this.unavailable = false, this.hill = 0, this.engines});
+
+  /// Router je Anfrage der Reihe nach (sonst „Test“), z. B. erst Valhalla, dann BRouter.
+  final List<String>? engines;
 
   final double factor;
   int failFirst;
@@ -53,7 +56,8 @@ final class FakeBackend implements RoutingBackend {
       }
     }
     points.add(waypoints.last);
-    return RoutedPath(points: points, distanceMeters: Geo.length(points) * factor, engine: 'Test');
+    final engine = engines == null ? 'Test' : engines![math.min(calls.length - 1, engines!.length - 1)];
+    return RoutedPath(points: points, distanceMeters: Geo.length(points) * factor, engine: engine);
   }
 
   @override
@@ -455,6 +459,25 @@ void main() {
     RoutePlanner planner(RoutingBackend backend) =>
         RoutePlanner(backend, newID: () => 'id${counter++}', now: () => DateTime.utc(2026, 11, 21, 8));
 
+    test('Natur-Wunsch: Valhalla-Antwort (BRouter gebremst) beendet die Suche nicht, BRouter-Route gewinnt', () async {
+      const request = RouteRequest(
+        discipline: RouteDiscipline.run,
+        shape: RouteShape.loop,
+        start: berlin,
+        distanceMeters: 10000,
+        preferences: {RoutePreference.nature},
+      );
+      const valhalla = ValhallaFormat.engineName;
+      final mixed = FakeBackend(engines: [valhalla, BRouterFormat.engineName]);
+      final routes = await planner(mixed).generate(request, username: 'anna', variants: [RouteVariant.balanced]);
+      expect(routes.single.engine, BRouterFormat.engineName);
+      // Nur Valhalla erreichbar: nach höchstens drei Versuchen genügt die passende Länge.
+      final only = FakeBackend(engines: [valhalla]);
+      final fallback = await planner(only).generate(request, username: 'anna', variants: [RouteVariant.balanced]);
+      expect(fallback.single.engine, valhalla);
+      expect(only.calls.length, lessThanOrEqualTo(RoutePlanner.maxAttempts));
+    });
+
     test('Rundweg: drei Varianten in der Toleranz, mit Höhen und Benutzer', () async {
       final backend = FakeBackend(hill: 3000);
       const request = RouteRequest(
@@ -764,13 +787,56 @@ void main() {
       expect(roadPaved['avoid_bad_surfaces'], 1.0);
       expect(
         BRouterFormat.profile(RouteDiscipline.gravel, RouteVariant.balanced, preferences: {RoutePreference.nature}),
-        'mtb',
+        'trekking-noferries',
       );
       expect(BRouterFormat.profile(RouteDiscipline.gravel, RouteVariant.balanced), 'gravel');
       expect(
         BRouterFormat.profile(RouteDiscipline.roadBike, RouteVariant.balanced, preferences: {RoutePreference.water}),
-        'trekking-noferries',
+        'fastbike-lowtraffic',
       );
+    });
+
+    test('BRouter mit Natur-Bewertung: Wald, Wasser, Verkehr je nach Wunsch und Variante', () {
+      expect(BRouterFormat.prefersNature(RouteVariant.balanced, const {}), isFalse);
+      expect(BRouterFormat.prefersNature(RouteVariant.balanced, {RoutePreference.water}), isTrue);
+      expect(BRouterFormat.prefersNature(RouteVariant.green, const {}), isTrue);
+      expect(BRouterFormat.prefersNature(RouteVariant.green, {RoutePreference.paved}), isFalse);
+      // Asphalt und Wasser zusammen: am Wasser, aber auf Rennrad-Profil.
+      expect(
+        BRouterFormat.prefersNature(RouteVariant.balanced, {RoutePreference.paved, RoutePreference.water}),
+        isTrue,
+      );
+      expect(BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced), isEmpty);
+      expect(
+        BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced, preferences: {RoutePreference.water}),
+        {'consider_river': '1', 'consider_noise': '1'},
+      );
+      expect(BRouterFormat.profileOptions(RouteDiscipline.roadBike, RouteVariant.green), {
+        'consider_forest': '1',
+        'consider_river': '1',
+        'consider_noise': '1',
+        'consider_traffic': '1',
+        'allow_ferries': '0',
+      });
+      expect(
+        BRouterFormat.profileOptions(RouteDiscipline.walk, RouteVariant.hilly, preferences: {RoutePreference.nature}),
+        {'consider_forest': '1', 'consider_noise': '1', 'consider_elevation': '0'},
+      );
+      final uri = BRouterFormat.uri(
+        [berlin, hamburg],
+        discipline: RouteDiscipline.run,
+        variant: RouteVariant.balanced,
+        preferences: {RoutePreference.nature},
+      );
+      expect(uri.queryParameters['profile'], 'hiking-mountain');
+      expect(uri.queryParameters['profile:consider_forest'], '1');
+      expect(
+        BRouterFormat.profile(RouteDiscipline.run, RouteVariant.balanced, preferences: {RoutePreference.paved}),
+        'shortest',
+      );
+      expect(BRouterFormat.isBusy(403, ''), isTrue);
+      expect(BRouterFormat.isBusy(400, 'operation killed by thread-priority-watchdog after 0 seconds'), isTrue);
+      expect(BRouterFormat.isBusy(400, 'target island detected for section 0'), isFalse);
     });
 
     test('Overpass: Abfrage für Wasser und Natur, Antwort mit Punkten und Gewässerlinien', () {
