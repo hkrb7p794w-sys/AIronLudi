@@ -4398,7 +4398,7 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Anlass:** Wunsch vom 22.12.2026: „Ich will die Strecken doch gerne in 3D/Street-View-Optik haben“ (am 13.12.2026
   war 3D zugunsten der 2D-Navigationskarte zurückgestellt).
 - **Lösung:** Während der Fahrt zeigt die Karte (auch im Vollbild) die Sicht von hinten auf den Fahrer: Gelände, Straßen
-  in echter Breite, Wasser, Häuser mit Höhe, Wald mit Bäumen, davor die Strecke. Freunde im Squad und Ghost als Punkte.
+  in echter Breite, Wasser, Häuser mit Höhe, Wald mit Bäumen, davor die Strecke. Freunde im Squad und Ghost fahren mit.
   Mit einem Knopf zurück zu 2D (`trainer.map3d`, nur auf diesem Telefon, fehlt = 3D). Die Vorschau bleibt 2D.
 - **Technik:** MapLibre GL JS 5.24.2 (BSD-3) in einer WebView, Seite in `assets/map3d`. Die native MapLibre-Bibliothek
   kann kein 3D-Gelände. Version 6 liefert nur noch ES-Module mit eigener Worker-Datei, deshalb 5. Die Bibliothek liegt
@@ -4411,14 +4411,16 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Farben kommen aus OpenStreetMap, soweit eingetragen.
 - **Kein echtes Street View:** Google verlangt einen eigenen Schlüssel mit hinterlegter Zahlung, frei sind 5 000 Bilder
   im Monat, und zwischen den Bildern springt die Ansicht. Googles fotorealistische 3D-Kacheln sind im EWR gesperrt.
-- **Luftbilder** (Nachtrag, Wunsch „noch etwas realistischer“): Auf dem Gelände liegen amtliche Luftbilder, wo ein Land
-  sie offen und ohne Schlüssel anbietet (`assets/map3d/photos.js`): Niederlande, Flandern, Frankreich, Österreich,
-  Schweiz, Spanien, Bayern, Baden-Württemberg, Hessen, NRW, Rheinland-Pfalz, Saarland, Niedersachsen, Thüringen,
-  Sachsen, Brandenburg mit Berlin, Mecklenburg-Vorpommern. Je Kachel zählt der erste Dienst mit Bild. Fehlt es, bleibt
-  die gezeichnete Landschaft. Nicht enthalten: Hamburg, Bremen, Schleswig-Holstein, Sachsen-Anhalt, Luxemburg, Polen,
-  Norwegen (Dienste von hier aus nicht erreichbar, also ungeprüft), Italien, Dänemark. Die USA fehlen, weil der offene
-  Dienst dort zu grob ist. Die Dienste sehen wie jeder Kartendienst Ausschnitt und IP-Adresse; ihre Namen stehen in
-  der Quellenangabe auf der Karte.
+- **Gezeichnete Welt statt Luftbilder** (Nachtrag): Auf den Wunsch „noch etwas realistischer“ lagen zuerst amtliche
+  Luftbilder auf dem Gelände. Die reine Animation gefiel besser, deshalb sind die Bilder wieder weg und die Zeichnung
+  selbst ist realistischer: `world.js` zeichnet mit three.js 0.188 (MIT, 0,6 MB) Laub- und Nadelbäume, Gras,
+  Leitpfosten, Häuser mit Fenstern und Dach sowie einen Radfahrer, dessen Beine mit der gemessenen Trittfrequenz
+  treten; Freunde und Ghost fahren als weitere Radfahrer mit. Sonne, Schatten und Wolken gehören dazu.
+- **Geschätzt** sind Plätze und Arten der Bäume, Gras, Leitpfosten, Fenster, Dachformen und die Fahrbahn: Straße und
+  Mittellinie entlang der Strecke zeichnet die App selbst mit 5,6 m Breite.
+- **Flüssig bleiben:** Die Umgebung entsteht alle 120 m neu, in kleinen Schritten neben der Fahrt. Die Geländestufen
+  folgen nur der Entfernung, weil steile Hänge sonst an Kachelgrenzen aufreißen.
 - **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.
 - **Akku:** 3D rechnet mehr als 2D. Liegt das Vollbild über der Seite, ruht die Karte darunter.
-- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza), nicht auf einem iPhone.
+- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza, Heilbronn), nicht auf einem iPhone. Bildrate und Akku dort
+  sind offen.

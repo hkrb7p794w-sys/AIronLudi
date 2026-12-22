@@ -500,7 +500,14 @@ class IndoorRouteRideCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                IndoorRideMap(route: route, distance: ride.distanceMeters, ghost: ghost, friends: friends, height: 300),
+                IndoorRideMap(
+                  route: route,
+                  distance: ride.distanceMeters,
+                  ghost: ghost,
+                  friends: friends,
+                  cadence: ride.pedaling ? ride.devices.cadence : null,
+                  height: 300,
+                ),
                 Positioned(
                   top: LiquidSpacing.s,
                   right: LiquidSpacing.s,

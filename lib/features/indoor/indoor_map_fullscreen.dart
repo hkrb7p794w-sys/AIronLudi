@@ -58,6 +58,7 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
               distance: ride.distanceMeters,
               ghost: ghost,
               friends: friends,
+              cadence: ride.pedaling ? devices.cadence : null,
               height: constraints.maxHeight,
               radius: 0,
               attribution: false,

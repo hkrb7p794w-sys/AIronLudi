@@ -82,6 +82,7 @@ void main() {
     expect(find.text('3D-Karte lädt …'), findsOneWidget);
     expect(first.baseUrl, startsWith('https://'));
     expect(first.page, contains('maplibregl'));
+    expect(first.page, contains('rideWorld'));
     expect(first.page, isNot(contains('{{')));
     first.say('page');
     expect(first.scripts.single, startsWith('ride3d.setRoute([[8.0,50.0],'));
@@ -93,10 +94,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(first.scripts.last, startsWith('ride3d.move('));
-    // Die Herausgeber der Luftbilder stehen in der Quellenangabe.
-    first.say('photos:basemap.at');
+    // Die Beine treten mit der echten Trittfrequenz, in der Pause ruhen sie.
+    expect(first.scripts.last, contains('"cadence":90'));
+    ride.pause();
     await tester.pump();
-    expect(find.textContaining('Luftbild: © basemap.at'), findsOneWidget);
+    expect(first.scripts.last, contains('"cadence":0'));
+    ride.resume();
+    await tester.pump();
+    expect(find.textContaining('OpenStreetMap'), findsWidgets);
     await guidelines(tester);
 
     // Auf 2D und zurück; die Wahl bleibt gespeichert.

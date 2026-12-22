@@ -44,16 +44,6 @@ final class Map3dSetting extends Notifier<Map3dState> {
 
 final map3dProvider = NotifierProvider<Map3dSetting, Map3dState>(Map3dSetting.new);
 
-/// Herausgeber der gezeigten Luftbilder, wie die 3D-Seite sie meldet (leer = gezeichnete Landschaft).
-final class Map3dPhotos extends Notifier<String> {
-  @override
-  String build() => '';
-
-  void show(String credit) => state = credit;
-}
-
-final map3dPhotosProvider = NotifierProvider<Map3dPhotos, String>(Map3dPhotos.new);
-
 /// Knopf auf der Karte: 3D ↔ 2D.
 class Map3dToggle extends ConsumerWidget {
   const Map3dToggle({super.key});
@@ -71,13 +61,12 @@ class Map3dToggle extends ConsumerWidget {
   }
 }
 
-/// Quellenangabe der 3D-Karte (Lizenzen von OpenStreetMap, OpenMapTiles, Gelände und Luftbildern verlangen sie).
-class Map3dAttribution extends ConsumerWidget {
+/// Quellenangabe der 3D-Karte (Lizenzen von OpenStreetMap, OpenMapTiles und Gelände verlangen sie).
+class Map3dAttribution extends StatelessWidget {
   const Map3dAttribution({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final photos = ref.watch(map3dPhotosProvider);
+  Widget build(BuildContext context) {
     return LiquidSurface(
       radius: LiquidRadii.pill,
       strong: true,
@@ -86,10 +75,7 @@ class Map3dAttribution extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Text(
-          [
-            '© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen',
-            if (photos.isNotEmpty) 'Luftbild: © $photos',
-          ].join('\n'),
+          '© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen',
           textAlign: TextAlign.end,
           style: AppText.caption(context),
         ),
@@ -106,6 +92,7 @@ class IndoorRideMap extends ConsumerWidget {
     required this.distance,
     this.ghost,
     this.friends = const [],
+    this.cadence,
     required this.height,
     this.radius = LiquidRadii.card,
     this.attribution = true,
@@ -115,6 +102,9 @@ class IndoorRideMap extends ConsumerWidget {
   final double distance;
   final double? ghost;
   final List<RouteFriend> friends;
+
+  /// Trittfrequenz für die Beine des Fahrers in 3D; in der Pause keine.
+  final double? cadence;
   final double height;
   final double radius;
 
@@ -151,6 +141,7 @@ class IndoorRideMap extends ConsumerWidget {
                 distance: distance,
                 ghost: ghost,
                 friends: friends,
+                cadence: cadence,
                 dark: dark,
                 // Liegt das Vollbild darüber, ruht die Karte darunter (Akku).
                 active: ModalRoute.of(context)?.isCurrent ?? true,
@@ -175,6 +166,7 @@ class _Ride3dView extends ConsumerStatefulWidget {
     required this.distance,
     required this.ghost,
     required this.friends,
+    required this.cadence,
     required this.dark,
     required this.active,
   });
@@ -183,6 +175,7 @@ class _Ride3dView extends ConsumerStatefulWidget {
   final double distance;
   final double? ghost;
   final List<RouteFriend> friends;
+  final double? cadence;
   final bool dark;
   final bool active;
 
@@ -209,11 +202,12 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
   Future<void> _load() async {
     try {
       Future<String> asset(String name) => rootBundle.loadString('assets/map3d/$name', cache: false);
-      final [page, css, library, photos, ride] = await [
+      final [page, css, library, three, world, ride] = await [
         asset('ride.html'),
         asset('maplibre-gl.css'),
         asset('maplibre-gl.js'),
-        asset('photos.js'),
+        asset('three.js'),
+        asset('world.js'),
         asset('ride.js'),
       ].wait;
       if (!mounted) return;
@@ -225,7 +219,8 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
             .replaceFirst('{{DARK}}', '${widget.dark}')
             .replaceFirst('{{CSS}}', css)
             .replaceFirst('{{LIBRARY}}', library)
-            .replaceFirst('{{PHOTOS}}', photos)
+            .replaceFirst('{{THREE}}', three)
+            .replaceFirst('{{WORLD}}', world)
             .replaceFirst('{{RIDE}}', ride),
         baseUrl: 'https://aironludi.invalid/',
       );
@@ -249,8 +244,6 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
         setState(() => _ready = true);
       case 'error':
         _fail();
-      case _ when message.startsWith('photos:'):
-        ref.read(map3dPhotosProvider.notifier).show(message.substring('photos:'.length));
     }
   }
 
@@ -279,8 +272,8 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
   String _position() {
     final here = RideCamera.at(widget.route, widget.distance);
     Map<String, Object> other(double meters, Color color) {
-      final at = widget.route.at(meters);
-      return {'lng': at.longitude, 'lat': at.latitude, 'color': _css(color)};
+      final at = RideCamera.at(widget.route, meters);
+      return {'lng': at.longitude, 'lat': at.latitude, 'bearing': at.bearing, 'color': _css(color)};
     }
 
     return jsonEncode({
@@ -288,6 +281,7 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
       'lat': here.latitude,
       'bearing': here.bearing,
       'distance': here.lapDistance,
+      'cadence': widget.cadence?.round() ?? 0,
       'others': [
         if (widget.ghost case final ghost?) other(ghost, AppPalette.mapGrey),
         for (final friend in widget.friends) other(friend.meters, friend.color),
