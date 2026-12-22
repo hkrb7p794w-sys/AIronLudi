@@ -4406,3 +4406,16 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Berichtigte Nährwerte** (`MealItem.corrected`, nur während der Bearbeitung) gelten auch für das gemerkte Lebensmittel.
 - **Freigabe zurückziehen** meldet Fehler, anders als in Swift: Die Mahlzeit ist sonst noch abrufbar, ohne dass man es
   weiß.
+
+## 2026-12-22 – Prüfung der App: Datensicherung
+
+- **Eigene Aktivitäten kommen mit.** Was nur in der App steht (nachgetragen, in AIronQuads gefahren), fehlte in der
+  Sicherung und war nach einer Neuinstallation weg. Neues Feld `activities`, nur wenn es welche gibt; das Format bleibt
+  Version 1, ältere Dateien und die Swift-App lesen weiter. Bewusst nicht enthalten: Sekundenverlauf (FIT) der Fahrten,
+  Indoor-Strecken als Datei, aktuelle Rezeptideen und Angebote – das steht jetzt auch auf der Seite.
+- **Neu aufbauen statt App schließen.** iOS erlaubt keiner App, sich zu beenden; der Knopf tat nichts, und der alte Stand
+  im Arbeitsspeicher konnte das Eingespielte überschreiben. Jetzt liest die App die Einstellungen sofort neu und baut
+  sich danach auf wie bei einem Benutzerwechsel.
+- **Sicherungsordner auf dem iPhone** über ein Lesezeichen, das die App speichert und vor jedem Schreiben auflöst. Ein
+  Pfad allein erlaubt iOS nicht für fremde Ordner. Wer schon einen Ordner gewählt hatte, wählt ihn einmal neu; bis dahin
+  steht der Fehler auf der Seite „Datensicherung“.

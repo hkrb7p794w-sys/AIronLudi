@@ -2,6 +2,7 @@ import ActivityKit
 import AppIntents
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
 import WidgetKit
 import workmanager_apple
@@ -68,10 +69,19 @@ final class FileBridge: NSObject, FlutterSceneLifeCycleDelegate {
   func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "aironludi/files", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
-      guard let self, call.method == "take" else { return result(FlutterMethodNotImplemented) }
-      self.collectInbox()
-      result(self.pending)
-      self.pending = []
+      guard let self else { return result(FlutterMethodNotImplemented) }
+      switch call.method {
+      case "take":
+        self.collectInbox()
+        result(self.pending)
+        self.pending = []
+      case "pickBackupFolder":
+        MainActor.assumeIsolated { BackupFolder.shared.pick(result) }
+      case "writeBackup":
+        BackupFolder.write(call.arguments as? [String: String] ?? [:], result)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
     self.channel = channel
   }
@@ -944,3 +954,74 @@ enum AlarmBridge {
     }
   }
 #endif
+
+/// Ordner für die automatische Sicherung. Der Zugriff auf einen fremden Ordner gilt nur über ein Lesezeichen
+/// (security-scoped bookmark), das die App speichert und vor jedem Schreiben auflöst.
+@MainActor
+final class BackupFolder: NSObject, UIDocumentPickerDelegate {
+  static let shared = BackupFolder()
+
+  private var result: FlutterResult?
+
+  func pick(_ result: @escaping FlutterResult) {
+    guard self.result == nil,
+      let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+        .first(where: { $0.activationState == .foregroundActive }),
+      var top = scene.keyWindow?.rootViewController
+    else { return result(FlutterError(code: "busy", message: "Die Auswahl ist gerade nicht möglich.", details: nil)) }
+    while let presented = top.presentedViewController { top = presented }
+    self.result = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+    picker.delegate = self
+    top.present(picker, animated: true)
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    result?(nil)
+    result = nil
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    defer { result = nil }
+    guard let url = urls.first else {
+      result?(nil)
+      return
+    }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    do {
+      let bookmark = try url.bookmarkData()
+      result?(["name": url.lastPathComponent, "bookmark": bookmark.base64EncodedString()])
+    } catch {
+      result?(FlutterError(code: "bookmark", message: error.localizedDescription, details: nil))
+    }
+  }
+
+  /// Erst vollständig neben die alte Datei kopieren, dann tauschen; die bisherige bleibt als „…-vorher.json“.
+  nonisolated static func write(_ arguments: [String: String], _ result: @escaping FlutterResult) {
+    do {
+      guard let bookmark = arguments["bookmark"].flatMap({ Data(base64Encoded: $0) }), let source = arguments["source"],
+        let name = arguments["name"], let previousName = arguments["previousName"]
+      else { return result(FlutterError(code: "arguments", message: "Angaben fehlen.", details: nil)) }
+      var stale = false
+      let folder = try URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
+      let scoped = folder.startAccessingSecurityScopedResource()
+      defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+      let manager = FileManager.default
+      let target = folder.appendingPathComponent(name)
+      let previous = folder.appendingPathComponent(previousName)
+      let temporary = folder.appendingPathComponent(name + ".tmp")
+      try? manager.removeItem(at: temporary)
+      try manager.copyItem(at: URL(fileURLWithPath: source), to: temporary)
+      if manager.fileExists(atPath: target.path) {
+        try? manager.removeItem(at: previous)
+        try manager.moveItem(at: target, to: previous)
+      }
+      try manager.moveItem(at: temporary, to: target)
+      let renewed = stale ? (try? folder.bookmarkData()) : nil
+      result(renewed?.base64EncodedString())
+    } catch {
+      result(FlutterError(code: "write", message: error.localizedDescription, details: nil))
+    }
+  }
+}

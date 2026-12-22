@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:aironludi/data/backup/backup_service.dart';
 import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:coach_core/coach_core.dart';
@@ -223,6 +225,83 @@ void main() {
       await db.close();
     });
 
+    test(
+      'Was nur in der App steht, kommt mit: nachgetragene Aktivitäten, Fahrten, Trainer- und Teilen-Einstellungen',
+      () async {
+        final source = memory();
+        final settings = await SettingsStore.open(source);
+        final run = ManualActivity.make(
+          sport: TrainingSport.run,
+          start: DateTime(2026, 12, 20, 9),
+          minutes: 45,
+          effort: 6,
+        );
+        final ride = RideRecording(
+          title: 'Feierabend',
+          samples: [
+            for (var second = 0; second < 90; second++)
+              RideSample(time: DateTime.utc(2026, 12, 21, 18).add(Duration(seconds: second)), power: 180, distance: 8),
+          ],
+          route: false,
+        ).activity();
+        final garmin = GarminActivity(4711)..startLocal = '2026-12-19 08:00:00';
+        await ActivityRepository(source).upsertAll([run, ride, garmin]);
+        await settings.setString(SettingsKeys.trainerBike, 'gravel');
+        await settings.setBool(SettingsKeys.socialAutoShare, true);
+        await settings.setString(SettingsKeys.recipesOfferStore, 'Lidl');
+        await settings.setString(SettingsKeys.backupBookmark, 'nur dieses Gerät');
+        final backup = AppBackup.decode((await BackupService(source, settings).make()).encoded());
+        expect(backup.summary, contains('2 eigene Aktivitäten'));
+
+        final target = memory();
+        final targetSettings = await SettingsStore.open(target);
+        final service = BackupService(target, targetSettings);
+        expect((await service.restore(backup)).activities, 2);
+        expect((await service.restore(backup)).activities, 0);
+        final restored = await ActivityRepository(target).all();
+        expect({for (final activity in restored) activity.id}, {run.id, ride.id});
+        expect(restored.firstWhere((activity) => activity.id == run.id).toJson(), run.toJson());
+        expect(targetSettings.string(SettingsKeys.trainerBike), 'gravel');
+        expect(targetSettings.boolValue(SettingsKeys.socialAutoShare), isTrue);
+        expect(targetSettings.string(SettingsKeys.recipesOfferStore), 'Lidl');
+        expect(targetSettings.contains(SettingsKeys.backupBookmark), isFalse);
+        await source.close();
+        await target.close();
+      },
+    );
+
+    test('Nach dem Einspielen neu gelesen: Ein neues Gewicht überschreibt die eingespielten nicht', () async {
+      final db = memory();
+      final store = await SettingsStore.open(db);
+      final settings = CoachSettings(store); // hält den leeren Stand
+      final other = memory();
+      final otherStore = await SettingsStore.open(other);
+      CoachSettings(otherStore).logWeight(80, on: const CalendarDay(2026, 12, 1));
+      await BackupService(db, store).restore(await BackupService(other, otherStore).make());
+      settings
+        ..reload()
+        ..logWeight(79, on: const CalendarDay(2026, 12, 22));
+      expect([for (final entry in settings.weights) entry.kilograms], [80, 79]);
+      await db.close();
+      await other.close();
+    });
+
+    test('iPhone: Ordner über das Lesezeichen, erneuertes wird gespeichert, Fehler gemerkt', () async {
+      final db = memory();
+      final settings = await SettingsStore.open(db);
+      final access = _FolderAccess();
+      final service = BackupService(db, settings, folderAccess: access);
+      await settings.setString(SettingsKeys.backupFolder, 'iCloud Drive');
+      await settings.setString(SettingsKeys.backupBookmark, 'alt');
+      expect(await service.backupToFolder(force: true), isTrue);
+      expect(access.written.single, ('alt', AppBackup.fileName, AppBackup.previousFileName));
+      expect(settings.string(SettingsKeys.backupBookmark), 'neu');
+      access.fails = true;
+      expect(await service.backupToFolder(force: true), isFalse);
+      expect(settings.string(SettingsKeys.backupLastError), 'Ordner nicht gefunden');
+      await db.close();
+    });
+
     test('Ordner: die vorige Sicherung bleibt erhalten', () async {
       final directory = Directory.systemTemp.createTempSync('coach-backup');
       final db = memory();
@@ -262,4 +341,25 @@ void main() {
     expect(broken.settings.boolValue(SettingsKeys.showsEvidence), isTrue);
     await broken.database.close();
   });
+}
+
+final class _FolderAccess implements BackupFolderAccess {
+  final written = <(String, String, String)>[];
+  bool fails = false;
+
+  @override
+  Future<({String name, String bookmark})?> pick() async => null;
+
+  @override
+  Future<String?> write(
+    List<int> bytes, {
+    required String bookmark,
+    required String name,
+    required String previousName,
+  }) async {
+    if (fails) throw const BackupFolderError('Ordner nicht gefunden');
+    AppBackup.decode(bytes);
+    written.add((bookmark, name, previousName));
+    return 'neu';
+  }
 }

@@ -201,6 +201,21 @@ void main() {
     session.dispose();
   });
 
+  test('Neu aufbauen nach dem Einspielen: gleicher Benutzer, frischer Stand aus der Datenbank', () async {
+    final session = await start();
+    final old = session.container;
+    await old.read(mealRepositoryProvider).save(meal('Linsen'));
+    final stale = old.read(settingsStoreProvider);
+    await session.restart();
+    expect(session.user.isLegacy, isTrue);
+    expect(session.generation, 1);
+    expect(identical(session.container, old), isFalse);
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Linsen');
+    // Späte Schreibvorgänge des alten Stands landen nirgends.
+    await stale.setString(SettingsKeys.privacy, 'alt');
+    expect(session.container.read(settingsStoreProvider).string(SettingsKeys.privacy), isNull);
+  });
+
   test('löschen entfernt den ganzen Speicher des Benutzers, andere bleiben unberührt', () async {
     final session = await start();
     await session.container.read(secretsProvider).set(SecretKey.aiAppToken, 'token-a');

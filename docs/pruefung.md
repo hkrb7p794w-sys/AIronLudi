@@ -60,3 +60,8 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | Tagebuch | Open Food Facts gestört: „Produkt nicht gefunden“ | niedrig |
 | Eigene Rezepte | „Rückgängig“ gab die Portion nicht zurück | niedrig |
 | Mahlzeit teilen | „Freigabe zurückgezogen“ auch bei Fehlschlag; Fehler beim Reste-Foto ohne Text | niedrig |
+| Datensicherung | Nachgetragene Aktivitäten, AIronQuads-Fahrten und Trainer-Einstellungen fehlten in der Sicherung | hoch |
+| Datensicherung (iPhone) | Nach dem Einspielen tat „App schließen“ nichts, alte Werte konnten die Sicherung überschreiben | hoch |
+| Datensicherung (iPhone) | Automatische Sicherung hatte keinen Zugriff auf den gewählten Ordner (am Gerät noch zu prüfen) | hoch |
+| Konto | „Abbrechen“ während der Registrierung: Wiederherstellungscode nie gezeigt | mittel |
+| Chat, Kommentare | Fehler im Protokoll, wenn die Seite während einer Antwort geschlossen wurde | niedrig |

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,6 +70,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     ref.watch(databaseProvider),
     ref.watch(settingsStoreProvider),
     owner: user.isLegacy ? null : user.username,
+    folderAccess: Platform.isIOS ? const IosBackupFolderAccess() : null,
   );
 });
 

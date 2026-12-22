@@ -307,6 +307,33 @@ final class BackupFood {
   int get hashCode => Object.hash(key, name, useCount);
 }
 
+/// Eine gesicherte Aktivität, die nur in der App steht (nachgetragen oder in AIronQuads gefahren).
+final class BackupActivity {
+  BackupActivity({required this.id, required List<int> payload}) : payload = Uint8List.fromList(payload);
+
+  final int id;
+
+  /// `GarminActivity` als JSON.
+  final Uint8List payload;
+
+  /// Kennung als Text: Sie ist größer, als manche JSON-Leser als Zahl genau behalten.
+  Map<String, Object?> toJson() => {'id': '$id', 'payload': base64.encode(payload)};
+
+  static BackupActivity? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'] is String ? int.tryParse(json['id'] as String) : null;
+    final payload = _bytes(json['payload']);
+    return id == null || payload == null ? null : BackupActivity(id: id, payload: payload);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BackupActivity && other.id == id && const ListEquality<int>().equals(other.payload, payload);
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
 /// Fehler beim Einlesen einer Sicherung.
 sealed class BackupFailure implements Exception {
   const BackupFailure();
@@ -346,7 +373,8 @@ final class BackupNewerVersion extends BackupFailure {
   int get hashCode => version.hashCode;
 }
 
-/// Datensicherung der App als eine JSON-Datei: Einstellungen, Krafteinheiten, Mahlzeiten und eigene Lebensmittel.
+/// Datensicherung der App als eine JSON-Datei: Einstellungen, Krafteinheiten, Mahlzeiten, eigene Lebensmittel und
+/// Aktivitäten, die nur in der App stehen ([activities]; fehlt in älteren Dateien, die Swift-App überliest es).
 /// Nicht enthalten: Zugangsdaten aus dem sicheren Speicher (Garmin, App-Token) und Garmin-/Health-Daten, die beim
 /// nächsten Abruf ohnehin wiederkommen. Einspielen führt zusammen: Vorhandenes bleibt, Fehlendes kommt dazu;
 /// Einstellungen werden ersetzt. Das Format ist das der Swift-App (Umzug in beide Richtungen).
@@ -358,6 +386,7 @@ final class AppBackup {
     required this.gym,
     required this.meals,
     required this.foods,
+    this.activities = const [],
   });
 
   static const currentVersion = 1;
@@ -373,16 +402,35 @@ final class AppBackup {
   final List<BackupGym> gym;
   final List<BackupMeal> meals;
   final List<BackupFood> foods;
+  final List<BackupActivity> activities;
 
   /// Gesichert werden die App-Einstellungen (`coach.…`) und die Worker-Adresse. Nicht: Abrufstände von Garmin und
   /// Health (sonst fehlten nach dem Einspielen ältere Aktivitäten), der laufende Wecker und die gerade offene
   /// Krafteinheit.
   static bool isBackedUp(String key) {
     if (key == 'ai.workerURL') return true;
+    if (extraKeys.contains(key) || key.startsWith('trainer.')) return true;
     return key.startsWith('coach.') && !excludedKeys.contains(key);
   }
 
   static const excludedKeys = {'coach.wakeAlarm'};
+
+  /// Einstellungen außerhalb von `coach.…`, die sonst nach einer Neuinstallation fehlten. Das automatische Teilen nur
+  /// zusammen mit seinem Beginn und dem schon Geteilten, sonst ginge Altes noch einmal an die Freunde.
+  static const extraKeys = {
+    'gym.showsList',
+    'gym.restPanelCollapsed',
+    'mealsLiveActivity',
+    'mealsLiveReminders',
+    'recipes.offerStore',
+    'recipes.offersAutoOff',
+    'recipes.offersIgnored',
+    'social.autoShare',
+    'social.autoShareSince',
+    'social.autoShareHintDismissed',
+    'social.shareSummaryOnly',
+    'social.sharedPosts',
+  };
 
   Map<String, Object?> toJson() => {
     'version': version,
@@ -391,6 +439,7 @@ final class AppBackup {
     'gym': [for (final item in gym) item.toJson()],
     'meals': [for (final item in meals) item.toJson()],
     'foods': [for (final item in foods) item.toJson()],
+    if (activities.isNotEmpty) 'activities': [for (final item in activities) item.toJson()],
   };
 
   /// JSON wie in Swift (`.iso8601`, `.sortedKeys`).
@@ -412,7 +461,15 @@ final class AppBackup {
     final gym = _list(json['gym'], BackupGym.fromJson);
     final meals = _list(json['meals'], BackupMeal.fromJson);
     final foods = _list(json['foods'], BackupFood.fromJson);
-    if (createdAt == null || rawSettings is! Map || gym == null || meals == null || foods == null) {
+    final activities = json['activities'] == null
+        ? const <BackupActivity>[]
+        : _list(json['activities'], BackupActivity.fromJson);
+    if (createdAt == null ||
+        rawSettings is! Map ||
+        gym == null ||
+        meals == null ||
+        foods == null ||
+        activities == null) {
       throw const BackupUnreadable();
     }
     final settings = <String, BackupValue>{};
@@ -421,7 +478,15 @@ final class AppBackup {
       if (key is! String || decoded == null) throw const BackupUnreadable();
       settings[key] = decoded;
     }
-    return AppBackup(version: version, createdAt: createdAt, settings: settings, gym: gym, meals: meals, foods: foods);
+    return AppBackup(
+      version: version,
+      createdAt: createdAt,
+      settings: settings,
+      gym: gym,
+      meals: meals,
+      foods: foods,
+      activities: activities,
+    );
   }
 
   static List<T>? _list<T>(Object? json, T? Function(Object?) read) {
@@ -438,6 +503,7 @@ final class AppBackup {
   /// Kurzbeschreibung für die Bestätigung vor dem Einspielen.
   String get summary =>
       '${gym.length} Krafteinheiten, ${meals.length} Mahlzeiten, ${foods.length} eigene Lebensmittel, '
+      '${activities.isEmpty ? '' : '${activities.length} eigene Aktivitäten, '}'
       '${settings.length} Einstellungen';
 
   /// Automatische Sicherung fällig (nie gesichert oder länger als [autoInterval] her).
@@ -463,7 +529,8 @@ final class AppBackup {
       const MapEquality<String, BackupValue>().equals(other.settings, settings) &&
       const ListEquality<BackupGym>().equals(other.gym, gym) &&
       const ListEquality<BackupMeal>().equals(other.meals, meals) &&
-      const ListEquality<BackupFood>().equals(other.foods, foods);
+      const ListEquality<BackupFood>().equals(other.foods, foods) &&
+      const ListEquality<BackupActivity>().equals(other.activities, activities);
 
   @override
   int get hashCode => Object.hash(version, createdAt.millisecondsSinceEpoch, settings.length, gym.length);

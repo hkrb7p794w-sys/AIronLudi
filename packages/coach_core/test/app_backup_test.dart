@@ -64,6 +64,26 @@ void main() {
     expect(AppBackup.isBackedUp('backup.folderBookmark'), isFalse);
   });
 
+  test('Eigene Aktivitäten: zusätzliches Feld, ältere Dateien ohne es bleiben lesbar', () {
+    final base = sample();
+    expect(base.toJson().containsKey('activities'), isFalse);
+    final backup = AppBackup(
+      createdAt: base.createdAt,
+      settings: const {},
+      gym: const [],
+      meals: const [],
+      foods: const [],
+      activities: [BackupActivity(id: -4611686082000000001, payload: utf8.encode('{}'))],
+    );
+    final decoded = AppBackup.decode(backup.encoded());
+    expect(decoded, backup);
+    expect(decoded.activities.single.id, -4611686082000000001);
+    expect(AppBackup.isBackedUp('trainer.bike'), isTrue);
+    expect(AppBackup.isBackedUp('social.autoShare'), isTrue);
+    expect(AppBackup.isBackedUp('bluetooth.trainer'), isFalse);
+    expect(AppBackup.isBackedUp('backup.bookmark'), isFalse);
+  });
+
   test('fremde und neuere Dateien werden abgelehnt', () {
     expect(() => AppBackup.decode(utf8.encode('hallo')), throwsA(const BackupUnreadable()));
     expect(() => AppBackup.decode(utf8.encode('{"version":1}')), throwsA(const BackupUnreadable()));
