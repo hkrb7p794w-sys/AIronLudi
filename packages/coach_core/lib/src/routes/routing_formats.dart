@@ -250,27 +250,56 @@ abstract final class ValhallaFormat {
 abstract final class BRouterFormat {
   static const engineName = 'BRouter';
 
+  /// Natur-Bewertung gefragt („Wald & Natur“, „Am Wasser“ oder die Variante „Im Grünen“ ohne Asphalt-Wunsch): Dann
+  /// plant BRouter zuerst, weil seine Profile Wald, Wasser und Verkehr je Wegstück kennen (Pseudo-Merkmale
+  /// `estimated_forest_class`, `estimated_river_class`, `estimated_traffic_class`). Valhalla kennt nur Wegarten und
+  /// führt deshalb oft über Straßen am Wald vorbei – im Echttest am 22.12.2026 sank der Hauptstraßen-Anteil mit
+  /// BRouter von 52–59 % auf 2–18 %.
+  static bool prefersNature(RouteVariant variant, Set<RoutePreference> preferences) =>
+      preferences.contains(RoutePreference.nature) ||
+      preferences.contains(RoutePreference.water) ||
+      (variant == RouteVariant.green && !preferences.contains(RoutePreference.paved));
+
   static String profile(
     RouteDiscipline discipline,
     RouteVariant variant, {
     Set<RoutePreference> preferences = const {},
-  }) => switch (discipline) {
-    RouteDiscipline.run ||
-    RouteDiscipline.walk => preferences.contains(RoutePreference.paved) ? 'shortest' : 'hiking-mountain',
-    // Profile, die es auf brouter.de gibt (im Echttest geprüft); „Am Wasser“ ohne Fähren.
-    RouteDiscipline.roadBike =>
-      preferences.contains(RoutePreference.nature) || variant == RouteVariant.green
-          ? 'fastbike-lowtraffic'
-          : (preferences.contains(RoutePreference.water) ? 'trekking-noferries' : 'fastbike'),
-    RouteDiscipline.gravel =>
-      preferences.contains(RoutePreference.paved)
-          ? 'trekking'
-          : preferences.contains(RoutePreference.nature)
-          ? 'mtb'
-          : preferences.contains(RoutePreference.water)
-          ? 'trekking-noferries'
-          : 'gravel',
-  };
+  }) {
+    final nature = prefersNature(variant, preferences);
+    final paved = preferences.contains(RoutePreference.paved);
+    // Nur Profile mit den Schaltern `consider_*` (im Echttest geprüft); „noferries“ ohne Fähren.
+    return switch (discipline) {
+      RouteDiscipline.run || RouteDiscipline.walk => paved && !nature ? 'shortest' : 'hiking-mountain',
+      RouteDiscipline.roadBike => nature ? 'fastbike-lowtraffic' : 'fastbike',
+      RouteDiscipline.gravel =>
+        nature
+            ? 'trekking-noferries'
+            : paved
+            ? 'trekking'
+            : 'gravel',
+    };
+  }
+
+  /// Schalter des Profils (`profile:<name>=1` in der Anfrage): Wald, Wasser, wenig Verkehr und Lärm.
+  static Map<String, String> profileOptions(
+    RouteDiscipline discipline,
+    RouteVariant variant, {
+    Set<RoutePreference> preferences = const {},
+  }) {
+    if (!prefersNature(variant, preferences)) return const {};
+    final green = variant == RouteVariant.green;
+    return {
+      if (preferences.contains(RoutePreference.nature) || green) 'consider_forest': '1',
+      if (preferences.contains(RoutePreference.water) || green) 'consider_river': '1',
+      'consider_noise': '1',
+      // Nur die Radprofile kennen den Verkehr.
+      if (discipline.isBike) 'consider_traffic': '1',
+      // Höhenmeter-Fokus: Steigungen nicht meiden.
+      if (variant == RouteVariant.hilly) 'consider_elevation': '0',
+      // Das Rennrad-Profil nimmt sonst Fähren (Hamburg: jede Runde am Wasser verworfen, im Echttest am 22.12.2026).
+      if (discipline == RouteDiscipline.roadBike) 'allow_ferries': '0',
+    };
+  }
 
   static Uri uri(
     List<GeoPoint> waypoints, {
@@ -284,7 +313,19 @@ abstract final class BRouterFormat {
     'profile': profile(discipline, variant, preferences: preferences),
     'alternativeidx': '0',
     'format': 'geojson',
+    for (final MapEntry(:key, :value) in profileOptions(discipline, variant, preferences: preferences).entries)
+      'profile:$key': value,
   });
+
+  /// Antwort, die auf Überlast deutet (Anfragebremse 403/429, Serverfehler, „thread-priority-watchdog“): ein Fall
+  /// für den Ausweich-Router, kein „kein Weg“.
+  static bool isBusy(int status, String body) =>
+      status == 403 ||
+      status == 429 ||
+      status >= 500 ||
+      body.contains('watchdog') ||
+      body.contains('<html') ||
+      body.toLowerCase().contains('busy');
 
   static RoutedPath parse(String body) {
     final Object? json;
