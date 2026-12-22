@@ -9,6 +9,7 @@ import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_screens.dart';
+import '../gear/gear_screen.dart';
 import '../health/mobility_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/send_to_watch_screen.dart';
@@ -581,7 +582,8 @@ class TodayHintsSection extends ConsumerWidget {
         : null;
     final load = snapshot.load;
     final loadWarning = load?.warning;
-    if (run.warning == null && loadWarning == null && sleep == null) return const SizedBox.shrink();
+    final gear = dueGear(settings.gear, activities);
+    if (run.warning == null && loadWarning == null && sleep == null && gear.isEmpty) return const SizedBox.shrink();
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return FormSection(
       header: 'Hinweise',
@@ -597,6 +599,13 @@ class TodayHintsSection extends ConsumerWidget {
                   text: 'Ins Bett um ${SleepCoach.clock(sleep.bedtimeMinutes)}',
                   icon: Icons.bedtime,
                   color: AppPalette.indigo,
+                ),
+              if (gear.firstOrNull case final item?)
+                _HintChip(
+                  text: gear.length == 1 ? '${item.name} wechseln' : '${gear.length} Teile wechseln',
+                  icon: Icons.build_outlined,
+                  color: AppColors.of(context).caution,
+                  onTap: () => open(const GearScreen()),
                 ),
               if (run.warning case final warning?)
                 _HintChip(

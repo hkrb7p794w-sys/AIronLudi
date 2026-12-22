@@ -63,6 +63,9 @@ abstract final class SettingsKeys {
 
   /// Eigene Notizen je Aktivität (Schlüssel: Aktivitäts-ID).
   static const activityNotes = 'coach.activityNotes';
+
+  /// Schuhe, Räder und Radteile mit Zuordnung (`GearLibrary`).
+  static const gear = 'coach.gear';
   static const closedReviews = 'coach.closedReviews';
   static const dismissedSuggestions = 'coach.dismissedSuggestions';
   static const wakeAlarm = 'coach.wakeAlarm';

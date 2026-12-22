@@ -28,6 +28,7 @@ import 'garmin/activity_stores.dart';
 import 'garmin/garmin_client.dart';
 import 'garmin/garmin_connect_session.dart';
 import 'garmin/garmin_sync_service.dart';
+import 'garmin/power_curve_service.dart';
 import 'gym/garmin_strength_service.dart';
 import 'health/health_import_service.dart';
 import 'health/health_source.dart';
@@ -166,6 +167,18 @@ final squadServiceProvider = Provider<SquadService>(
   // Das Konto nur lesen: Ein Squad soll nicht bei jeder Änderung am Konto neu entstehen.
   (ref) => SquadService(ai: ref.watch(aiClientProvider), account: ref.read(accountServiceProvider)),
 );
+
+/// Rad-Leistungskurve aus den Dateien der Uhr.
+final powerCurveServiceProvider = Provider<PowerCurveService>((ref) {
+  final sync = ref.watch(garminSyncServiceProvider);
+  final client = ref.watch(garminClientProvider);
+  return PowerCurveService(
+    reports: sync.reportStore,
+    download: sync.activityFile,
+    // Bei jedem Durchgang fragen: Die Anmeldung kann inzwischen dazugekommen sein.
+    isConnected: () => client.isConfigured,
+  );
+});
 
 /// Dateien von außen („Öffnen in“, „Teilen › AIronLudi“), z. B. GPX-Strecken für AIronQuads.
 final incomingFilesProvider = Provider<IncomingFiles>((ref) {

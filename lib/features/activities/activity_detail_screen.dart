@@ -14,6 +14,7 @@ import '../../ui/components.dart';
 import '../../ui/route_map.dart';
 import '../../ui/series_chart.dart';
 import '../../ui/tokens.dart';
+import '../gear/activity_gear_section.dart';
 import '../gym/gym_screen.dart';
 import '../social/social_views.dart';
 import 'activity_note_section.dart';
@@ -170,6 +171,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
             loading: _loading,
             afterHeader: [
               ActivityNoteSection(activityID: current.id),
+              ActivityGearSection(activity: current),
               if (current.sport == ActivitySport.strength) _LinkedGymSection(activity: current),
             ],
           ),

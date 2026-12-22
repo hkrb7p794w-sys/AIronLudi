@@ -20,6 +20,7 @@ import '../../ui/week_minutes_chart.dart';
 import '../endurance/endurance_controller.dart';
 import '../endurance/endurance_screens.dart';
 import '../fuel/fuel_planner_screen.dart';
+import '../gear/gear_screen.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/body_battery_screen.dart';
@@ -31,6 +32,7 @@ import '../routes/routes_screen.dart';
 import '../settings/races_screen.dart';
 import '../today/today_controller.dart';
 import 'discipline_pages.dart';
+import 'power_curve_screen.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
 import 'training_pages.dart';
@@ -243,6 +245,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       today: today,
     );
     final recovery = controller.recovery.firstOrNull;
+    final gearDue = dueGear(settings.gear, _activities).length;
     final season = settings.season;
     final estimate = RaceEstimate(config: season, tests: settings.tests, today: today);
     return Scaffold(
@@ -370,6 +373,30 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: formPercent == null ? '–' : FormZone.of(formPercent).label,
                     caption: 'Belastung der Uhr',
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
+                    title: 'Schuhe & Räder',
+                    symbol: 'shoe',
+                    color: AppPalette.brown,
+                    value: switch (gearDue) {
+                      0 => '',
+                      1 => '1 Wechsel fällig',
+                      _ => '$gearDue Wechsel fällig',
+                    },
+                    valueColor: AppColors.of(context).caution,
+                    caption: 'Kilometer je Schuh, Rad und Teil',
+                    onTap: () => _open((_) => const GearScreen()),
+                  ),
+                if (!_isPlan &&
+                    (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
+                  _HubRow(
+                    title: 'Leistungskurve',
+                    symbol: 'bolt.heart',
+                    color: AppPalette.cyan,
+                    value: '',
+                    caption: 'Beste Watt über 5 s bis 60 min',
+                    onTap: () => _open((_) => const PowerCurveScreen()),
                   ),
                 if (!_isPlan)
                   _HubRow(

@@ -4590,3 +4590,14 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   an Freunde noch an die KI.
 - **Eigene Lebensmittel** (Ich › Ernährung): ändern, umbenennen, löschen. Eingetragene Mahlzeiten bleiben unverändert.
   Gibt es den neuen Namen schon, gilt der neue Stand und die Nutzung zählt zusammen.
+
+## 2026-12-22 – Kilometer für Schuhe und Radteile, Rad-Leistungskurve
+
+- **Schuhe & Räder** (Verlauf): je Schuh, Rad und Teil Kilometer seit dem Einsatz plus die vorher gefahrenen, mit eigener
+  Wechselgrenze (`GearLibrary`, Einstellung `coach.gear`). Aktivitäten zählen für das Standard-Material ihrer Sportart,
+  eine andere Zuordnung geht in der Aktivität. Kilometer werden aus den Aktivitäten gerechnet und nicht gespeichert:
+  Löschen oder Nachtragen stimmt dadurch immer. Grenzen sind Vorschläge und änderbar. Reifen und Bremsbeläge zählen auf
+  dem Trainer nicht mit. „Heute“ weist erst hin, wenn der Wechsel fällig ist.
+- **Leistungskurve** (Verlauf): beste Watt über 5 s bis 60 min, sechs Wochen gegen ein halbes Jahr (`PowerCurve`). Die
+  Bestwerte stehen im Aktivitätsbericht (`powerBests`). Ältere Berichte werden aus geladenen Dateien nachgerechnet,
+  fehlende Dateien nur auf Knopfdruck von Garmin geholt (höchstens 15 je Durchgang). Pausen zählen als 0 W.

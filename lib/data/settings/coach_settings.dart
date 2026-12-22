@@ -96,6 +96,7 @@ final class CoachSettings extends ChangeNotifier {
     );
     _efforts = _store.read(SettingsKeys.efforts, _ints, const <String, int>{});
     _activityNotes = _store.read(SettingsKeys.activityNotes, _texts, const <String, String>{});
+    _gear = _store.read(SettingsKeys.gear, GearLibrary.fromJson, const GearLibrary());
     _closedReviews = _store.read(SettingsKeys.closedReviews, _strings, <String>[]);
     _dismissedSuggestions = _store.read(SettingsKeys.dismissedSuggestions, _strings, <String>[]);
     _heartRate = _store.read(SettingsKeys.heartRate, HeartRateOverrides.fromJson, HeartRateOverrides());
@@ -534,6 +535,15 @@ final class CoachSettings extends ChangeNotifier {
       if (note.isNotEmpty) id: note,
     };
     _changed(SettingsKeys.activityNotes, _activityNotes);
+  }
+
+  late GearLibrary _gear;
+
+  /// Schuhe, Räder und Radteile.
+  GearLibrary get gear => _gear;
+  set gear(GearLibrary v) {
+    _gear = v;
+    _changed(SettingsKeys.gear, v.toJson());
   }
 
   late List<String> _closedReviews;
