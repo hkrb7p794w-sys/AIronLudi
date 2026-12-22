@@ -118,7 +118,7 @@ class RecoveryScreen extends StatelessWidget {
                                   width: width,
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                                    color: theme.colorScheme.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Column(

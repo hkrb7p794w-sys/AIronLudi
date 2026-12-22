@@ -9,6 +9,7 @@ void main() {
     expect(crowded(6), isTrue); // 7 steht direkt daneben
     expect(crowded(33), isFalse); // 28 ist weit genug weg
     expect(crowded(14), isFalse);
+    expect(isCrowdedEdge(33, min: 6, max: 33, interval: 7, minGap: 0.8), isTrue); // lange Beschriftung
   });
 
   test('Veränderung: gerundete Null ohne Vorzeichen', () {

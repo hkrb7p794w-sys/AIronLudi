@@ -90,6 +90,9 @@ Schwere: **hoch** = Datenverlust, falsche Werte, Funktion fällt aus; **mittel**
 | AIronQuads | Nur der Workout-Name geändert: „Zurück“ verwarf ihn ohne Nachfrage | niedrig |
 | Trends | Wochen ohne Training fehlten auf der Achse | niedrig |
 | Erholung | „Ziehe nach unten“ tat nichts | niedrig |
+| Worker | Seit dem 15.12. scheiterte jede Bereitstellung: Offene Events, Reste-Foto und neuere Korrekturen fehlten auf dem Server | hoch |
+| Gym | Schwarze Schrift auf den farbigen Knöpfen im hellen Design; Kacheln im Abschluss kaum lesbar | niedrig |
+| Diagramme | Datumsangaben überlappten oder waren abgeschnitten; Veränderung zeigte „-0“ | niedrig |
 
 ## Funktionen
 
@@ -190,6 +193,7 @@ FTP, Krafteinheit doppelt). Alle drei sind behoben und mit Tests abgesichert.
 | Offline-Karte beim Kaltstart ohne Netz: erste Kacheln evtl. leer | Verdacht, niedrig |
 | Erinnerung an die Schlafenszeit wird nur beim Öffnen des Schlaf-Coachs neu berechnet | bestätigt, niedrig, wie in der Swift-App |
 | Getränke aus Open Food Facts zählen nicht zum Wasser | bestätigt, niedrig |
+| Kleine Telefone mit großer Schrift: einzelne Wörter brechen mitten um („Ausdauerpla-n“, „Fok-us“) | bestätigt, Kosmetik |
 | Halteübungen stehen im Verlauf als „45 Wdh.“ statt Sekunden | bestätigt, Kosmetik |
 
 ## Vorschläge
