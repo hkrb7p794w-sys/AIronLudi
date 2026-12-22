@@ -535,3 +535,54 @@ final class OverpassNetworkSource implements WatchNetworkSource {
     throw const RoutingUnavailable('Das Wegenetz (Overpass) ist gerade nicht erreichbar.');
   }
 }
+
+/// Untergrund und Wegart entlang einer Route über Valhalla `trace_attributes` (FOSSGIS, ohne Schlüssel). Lange Routen
+/// in Stücken; gleiche Linien kommen aus dem Zwischenspeicher.
+final class ValhallaSurfaceSource implements RouteSurfaceSource {
+  ValhallaSurfaceSource(this.transport, {RateGate? gate}) : gate = gate ?? RateGate(const Duration(milliseconds: 1100));
+
+  final HttpTransport transport;
+  final RateGate gate;
+  final Map<String, RouteSurface> _cache = {};
+
+  @override
+  Future<RouteSurface> surface(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    if (points.length < 2) return RouteSurface.empty;
+    final key = '${discipline.rawValue}|${Geo.encodePolyline(points)}';
+    if (_cache[key] case final cached?) return cached;
+    final segments = <SurfaceSegment>[];
+    var offset = 0.0;
+    for (final chunk in ValhallaTraceFormat.chunks(points)) {
+      final length = Geo.length(chunk);
+      final response = await gate.run(() async {
+        try {
+          return await sendWithRetry(
+            transport,
+            HttpRequest(
+              method: 'POST',
+              url: ValhallaTraceFormat.uri,
+              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              body: utf8.encode(jsonEncode(ValhallaTraceFormat.body(chunk, discipline: discipline))),
+              timeout: const Duration(seconds: 40),
+            ),
+          );
+        } on HttpTransportException catch (error) {
+          throw RoutingUnavailable('Wegdaten nicht erreichbar: ${error.message}');
+        }
+      });
+      if (response.status == 429 || response.status >= 500) {
+        gate.backOff(const Duration(seconds: 5));
+        throw const RoutingUnavailable('Die Wegdaten sind gerade überlastet, bitte kurz warten.');
+      }
+      final json = _HttpEngine.decode(response);
+      if (!response.isSuccess && json == null) {
+        throw RoutingUnavailable('Wegdaten: Status ${response.status}.');
+      }
+      segments.addAll(ValhallaTraceFormat.parse(json, lengthMeters: length, offsetMeters: offset));
+      offset += length;
+    }
+    final result = RouteSurface(segments);
+    if (_cache.length >= 30) _cache.remove(_cache.keys.first);
+    return _cache[key] = result;
+  }
+}

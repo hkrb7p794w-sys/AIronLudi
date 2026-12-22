@@ -106,6 +106,7 @@ class _Results extends StatelessWidget {
                 ],
               ),
             ),
+            RouteSurfaceCard(route: route),
             Wrap(
               spacing: 8,
               runSpacing: 8,

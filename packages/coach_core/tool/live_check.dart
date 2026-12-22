@@ -125,6 +125,39 @@ Future<void> _planner() async {
   }
 }
 
+/// Untergrund und Schwierigkeit: Route bei Valhalla holen, wie gespeichert vereinfachen und per `trace_attributes`
+/// aufschlüsseln (`--untergrund` prüft nur das).
+Future<void> _surface(List<GeoPoint> waypoints) async {
+  for (final discipline in [RouteDiscipline.roadBike, RouteDiscipline.gravel, RouteDiscipline.run]) {
+    await _check('Valhalla Untergrund ${discipline.rawValue}', () async {
+      final body = ValhallaFormat.routeBody(waypoints, discipline: discipline, variant: RouteVariant.balanced);
+      final (status, text) = await _post(ValhallaFormat.routeUri, jsonEncode(body));
+      if (status != 200) throw 'Route: Status $status ${_head(text)}';
+      // Wie eine gespeicherte Route: vereinfacht, auf geraden Stücken weite Punktabstände.
+      final points = PlannedRoute.storable(ValhallaFormat.parseRoute(jsonDecode(text)).points);
+      await _pause();
+      final segments = <SurfaceSegment>[];
+      var offset = 0.0;
+      for (final chunk in ValhallaTraceFormat.chunks(points)) {
+        final body = ValhallaTraceFormat.body(chunk, discipline: discipline);
+        final (status, text) = await _post(ValhallaTraceFormat.uri, jsonEncode(body));
+        if (status >= 500) throw 'Status $status ${_head(text)}';
+        final length = Geo.length(chunk);
+        segments.addAll(ValhallaTraceFormat.parse(jsonDecode(text), lengthMeters: length, offsetMeters: offset));
+        offset += length;
+      }
+      final surface = RouteSurface(segments);
+      if (surface.isEmpty) throw 'keine Wegstücke';
+      final difficulty = RouteDifficulty.of(discipline: discipline, points: points, surface: surface);
+      String shares<T>(List<SurfaceShare<T>> list, String Function(T kind) label) =>
+          list.map((share) => '${label(share.kind)} ${(share.fraction * 100).round()} %').join(', ');
+      return '${points.length} Punkte; Untergrund: ${shares(surface.surfaces, (kind) => kind.label)}; '
+          'Wegtypen: ${shares(surface.ways, (kind) => kind.label)}; ${difficulty.level.label}';
+    });
+    await _pause();
+  }
+}
+
 Future<void> main(List<String> arguments) async {
   if (arguments.contains('--planer')) {
     await _planner();
@@ -135,6 +168,13 @@ Future<void> main(List<String> arguments) async {
   }
   const start = GeoPoint(52.5163, 13.3777); // Berlin, Brandenburger Tor
   final waypoints = RouteWaypointPlanner.loop(start: start, geometricLength: 8000, bearingDegrees: 30);
+  if (arguments.contains('--untergrund')) {
+    await _surface(waypoints);
+    _client.close();
+    stdout.writeln(_failures == 0 ? 'Alle Prüfungen bestanden.' : '$_failures Prüfungen fehlgeschlagen.');
+    exitCode = _failures == 0 ? 0 : 1;
+    return;
+  }
 
   for (final discipline in RouteDiscipline.values) {
     await _check('Valhalla ${discipline.rawValue}', () async {
@@ -153,6 +193,8 @@ Future<void> main(List<String> arguments) async {
     return '${ValhallaFormat.parseHeight(jsonDecode(text), waypoints.length)}';
   });
   await _pause();
+
+  await _surface(waypoints);
 
   for (final discipline in RouteDiscipline.values) {
     for (final preferences in [

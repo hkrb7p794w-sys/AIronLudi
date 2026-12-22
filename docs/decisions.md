@@ -4291,3 +4291,33 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Saisonplan steuert die Ausdauereinheiten, ein zweiter Plan daneben widerspräche ihm. Im persönlichen Profil bleibt
   sie. Die Kachel Almere zeigt groß die Tage bis zum Start und darunter „Almere · ca. <Zielzeit> h“. Weitere
   Wettkämpfe ändern den festen Saisonplan nicht; sie zählen für KI, Export und Mobility.
+
+## 2026-12-22 – Routenplaner: Untergrund und Schwierigkeit (komoot-Funktionen, Teil 1)
+
+- **Anlass:** Wunsch vom 22.12.2026: Funktionen von komoot in die App übernehmen, zuerst Untergrund &
+  Schwierigkeit, danach Sprachnavigation und Offline-Karten (je eigene PR). Neue Funktion, keine Swift-Vorlage.
+- **Vorbild komoot (Rückmeldung vom 22.12.2026: „orientiere dich an komoot“):** Aufbau, Begriffe und Bedienung
+  folgen komoot – Schwierigkeit Leicht/Mittelschwer/Schwer mit Kondition und Technik samt Kurzbeschreibung,
+  getrennte Listen „Wegtypen“ (Radweg, Nebenstraße, Straße, Hauptstraße, Feldweg, Fußweg, Pfad, Alpiner Pfad,
+  Treppe, Fähre) und „Untergrund“ (Asphalt, Pflaster, Befestigt, Schotter, Naturbelag), Antippen einer Kategorie
+  hebt ihre Stücke auf der Karte hervor. Texte, Farben und Gestaltung sind eigene (Designsystem der App). Fußwege
+  ohne festen Belag oder mit SAC 1–2 zählen als Pfad, ab SAC 3 als Alpiner Pfad; `tertiary` ist Straße, kleinere
+  Straßen sind Nebenstraßen.
+- **Kein Reverse Engineering von komoot:** Die Daten und Schnittstellen von komoot werden nicht genutzt oder
+  nachgebaut (Nutzungsbedingungen, inoffizielle Schnittstellen können jederzeit wegfallen, das Repo ist öffentlich).
+  Grundlage ist wie im übrigen Routenplaner OpenStreetMap über die freien Dienste der FOSSGIS.
+- **Wegdaten:** Valhalla `trace_attributes` mit `map_snap` für jede Linie (auch BRouter, gezeichnet oder vereinfacht
+  gespeichert). Die Linie wird auf 30 m Punktabstand verdichtet, sonst findet `map_snap` auf geraden Stücken keinen
+  Weg (Echttest am 22.12.2026: Fehler 444 bei 2 km Abstand); lange Routen gehen in Stücken bis 100 km (Grenze des
+  Servers 200 km). Die Längen der Wegstücke werden auf die Länge der eigenen Linie gestreckt, damit die Anteile zu
+  Distanz und Höhenprofil passen. Ein Radweg neben der Straße zählt als Radweg nur bei `cycle_lane=separated`.
+  Keine automatische Wiederholung bei Fehlern (öffentlicher Server), stattdessen „Erneut versuchen“. Nicht
+  gespeichert (keine Schemaänderung), im Speicher je Benutzer zwischengespeichert.
+- **Schwierigkeit (Regeln, keine KI):** Stufe = schwerere von Kondition und Technik.
+  - Kondition: Leistungskilometer = km + hm/100 zu Fuß (Faustregel im Wanderwesen) bzw. km + hm/40 mit dem Rad
+    (1000 hm ≈ 25 km Ebene). Leicht bis / schwer über: Spazieren 6/15, Laufen 12/25, Gravel 40/90, Rennrad 50/110.
+  - Technik: steilstes Stück über 100 m (geglättete Höhen) ab 10 % mittel und ab 15 % schwer mit dem Rad, zu Fuß
+    15/25 %. Rennrad: über 5 % unbefestigt mittel, über 20 % schwer, über 15 % Pflaster mittel. Gravel: über 40 %
+    Naturbelag oder über 3 km naturbelassene Pfade mittel. Zu Fuß: SAC 2 mittel, ab SAC 3 schwer (je mindestens
+    100 m). Ohne Wegdaten gilt die Stufe aus Länge und Höhen.
+

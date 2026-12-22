@@ -65,6 +65,24 @@ final routePoisProvider = FutureProvider.autoDispose.family<List<RoutePoi>, Plan
   }
 });
 
+/// Untergrund und Wegart entlang einer Route (Valhalla); in Tests überschreibbar.
+final routeSurfaceSourceProvider = Provider<RouteSurfaceSource>((ref) {
+  final transport = DioTransport();
+  ref.onDispose(transport.close);
+  return ValhallaSurfaceSource(transport);
+});
+
+/// Aufschlüsselung nach Belag und Wegart für eine Route. Ohne automatische Wiederholung (öffentlicher Server): bei
+/// Fehlern zeigt die Karte „Erneut versuchen“.
+final routeSurfaceProvider = FutureProvider.autoDispose.family<RouteSurface, PlannedRoute>(
+  (ref, route) => ref.read(routeSurfaceSourceProvider).surface(route.points, discipline: route.discipline),
+  retry: (_, _) => null,
+);
+
+/// Hervorgehobene Kategorie je Route (`SurfaceKind` oder `WayType`, sonst `null`): Antippen in „Untergrund &
+/// Schwierigkeit“ markiert die passenden Stücke auf der Karte.
+final surfaceHighlightProvider = StateProvider.autoDispose.family<Object?, String>((ref, routeID) => null);
+
 final locationSourceProvider = Provider<LocationSource>((ref) => const DeviceLocationSource());
 
 final explorationImportProvider = Provider<ExplorationImport>(
