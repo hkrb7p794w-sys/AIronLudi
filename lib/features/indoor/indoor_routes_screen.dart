@@ -163,9 +163,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     if (!opened && mounted) setState(() => _error = 'Die Seite ließ sich nicht öffnen.');
   }
 
-  Future<void> _catalog() async {
-    final course = await Navigator.of(context)
-        .push<RaceCourse>(MaterialPageRoute(builder: (_) => IndoorRaceCatalogScreen(openUrl: _open)));
+  Future<void> _catalog([RaceFilter filter = RaceFilter.all]) async {
+    final course = await Navigator.of(context).push<RaceCourse>(
+      MaterialPageRoute(
+        builder: (_) => IndoorRaceCatalogScreen(openUrl: _open, filter: filter),
+      ),
+    );
     if (course != null && mounted) await _course(course);
   }
 
@@ -280,8 +283,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
           FormSection(
             header: 'Deine Rennen',
             footer:
-                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst lädt Roth '
-                'sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
+                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst laden Roth '
+                'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
                 'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
                 'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
                 'Danach öffnet das Rennen die gespeicherte Strecke.',
@@ -290,11 +293,20 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 if (RaceCourses.featured.contains(course.id))
                   ..._courseRows(course, raceRoutes[course.id], sharedRaces[course.id]),
               ListTile(
+                key: const ValueKey('quads:tour-de-france'),
+                enabled: _busy == null,
+                leading: const Icon(Icons.directions_bike),
+                title: const Text(CyclingCourses.tour),
+                subtitle: const Text('Alle 21 Etappen'),
+                trailing: const DisclosureChevron(),
+                onTap: () => _catalog(RaceFilter.tourDeFrance),
+              ),
+              ListTile(
                 key: const ValueKey('quads:alle-rennen'),
                 enabled: _busy == null,
                 leading: const Icon(Icons.list_alt),
                 title: const Text('Alle Rennen'),
-                subtitle: Text('${RaceCourses.all.length} Rennen von Ironman, Ironman 70.3 und Challenge'),
+                subtitle: Text('${RaceCourses.all.length} Rennen: Ironman, 70.3, Challenge und Radrennen'),
                 trailing: const DisclosureChevron(),
                 onTap: _catalog,
               ),

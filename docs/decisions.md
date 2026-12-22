@@ -4392,6 +4392,38 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Grenzen:** Bei Überlast von brouter.de bleibt es bei Valhalla, mit Straßen wie bisher. Die Variante „Ausgewogen“
   ohne Wunsch plant weiter mit Valhalla.
 
+## 2026-12-22 – AIronQuads: Strecken in 3D
+
+- **Anlass:** Wunsch vom 22.12.2026: „Ich will die Strecken doch gerne in 3D/Street-View-Optik haben“ (am 13.12.2026
+  war 3D zugunsten der 2D-Navigationskarte zurückgestellt).
+- **Lösung:** Während der Fahrt zeigt die Karte (auch im Vollbild) die Sicht von hinten auf den Fahrer: Gelände, Straßen
+  in echter Breite, Wasser, Häuser mit Höhe, Wald mit Bäumen, davor die Strecke. Freunde im Squad und Ghost fahren mit.
+  Mit einem Knopf zurück zu 2D (`trainer.map3d`, nur auf diesem Telefon, fehlt = 3D). Die Vorschau bleibt 2D.
+- **Technik:** MapLibre GL JS 5.24.2 (BSD-3) in einer WebView, Seite in `assets/map3d`. Die native MapLibre-Bibliothek
+  kann kein 3D-Gelände. Version 6 liefert nur noch ES-Module mit eigener Worker-Datei, deshalb 5. Die Bibliothek liegt
+  in der App (rund 1 MB), wird also nicht nachgeladen. Bibliothek nur zusammen mit `ride.js` aktualisieren: Für die
+  Streckenlinie leert `ride.js` einen internen Zwischenspeicher (`terrain.tileManager.freeRtt`).
+- **Daten:** Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel und Konto) und Höhen aus den Terrain Tiles
+  bei AWS. Beide Dienste sehen damit wie jeder Kartendienst den gefahrenen Ausschnitt und die IP-Adresse.
+- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Bäume und Häuser zwischen
+  Kamera und Fahrer entfallen, damit sie ihn nicht verdecken. Häuser haben keine echten Fassaden;
+  Farben kommen aus OpenStreetMap, soweit eingetragen.
+- **Kein echtes Street View:** Google verlangt einen eigenen Schlüssel mit hinterlegter Zahlung, frei sind 5 000 Bilder
+  im Monat, und zwischen den Bildern springt die Ansicht. Googles fotorealistische 3D-Kacheln sind im EWR gesperrt.
+- **Gezeichnete Welt statt Luftbilder** (Nachtrag): Auf den Wunsch „noch etwas realistischer“ lagen zuerst amtliche
+  Luftbilder auf dem Gelände. Die reine Animation gefiel besser, deshalb sind die Bilder wieder weg und die Zeichnung
+  selbst ist realistischer: `world.js` zeichnet mit three.js 0.188 (MIT, 0,6 MB) Laub- und Nadelbäume, Gras,
+  Leitpfosten, Häuser mit Fenstern und Dach sowie einen Radfahrer, dessen Beine mit der gemessenen Trittfrequenz
+  treten; Freunde und Ghost fahren als weitere Radfahrer mit. Sonne, Schatten und Wolken gehören dazu.
+- **Geschätzt** sind Plätze und Arten der Bäume, Gras, Leitpfosten, Fenster, Dachformen und die Fahrbahn: Straße und
+  Mittellinie entlang der Strecke zeichnet die App selbst mit 5,6 m Breite.
+- **Flüssig bleiben:** Die Umgebung entsteht alle 120 m neu, in kleinen Schritten neben der Fahrt. Die Geländestufen
+  folgen nur der Entfernung, weil steile Hänge sonst an Kachelgrenzen aufreißen.
+- **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.
+- **Akku:** 3D rechnet mehr als 2D. Liegt das Vollbild über der Seite, ruht die Karte darunter.
+- **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza, Heilbronn), nicht auf einem
+  iPhone. Bildrate und Akku dort sind offen.
+
 ## 2026-12-22 – Prüfung der ganzen App: Verbindungen und Wecker
 
 - **Anlass:** Auftrag vom 22.12.2026, die ganze App zu prüfen. Funde und Stand: `docs/pruefung.md`.
@@ -4491,3 +4523,17 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Änderung:** `wrangler deploy --secrets-file` überträgt beides in einer Version. Ein einmaliger Abbruch heilt mit dem
   nächsten Lauf. Bereitstellungen laufen nacheinander (`concurrency`).
 - **Unverändert:** welche Secrets übertragen werden; nicht gesetzte bleiben im Worker, wie sie sind.
+
+## 2026-12-22 – AIronQuads: Mallorca 312 und Tour de France 2027
+
+- **Anlass:** Wunsch vom 22.12.2026: „Füge bei den Strecken noch Mallorca 312 hinzu sowie die Etappen der Tour de France
+  2027 inkl. GPX.“
+- **Lösung:** `CyclingCourses` ergänzt den Rennkatalog um beide, mit eigenen Filtern und Gruppen; die Etappen stehen in
+  ihrer Reihenfolge. Unter „Strecken“ führt ein Eintrag direkt zu den Etappen, Mallorca 312 steht bei „Deine Rennen“.
+- **GPX:** Tippen lädt die Datei wie bei Challenge Roth direkt aufs Gerät: Mallorca 312 beim Veranstalter, die Etappen
+  bei cyclingstage.com, das sie zum freien Download anbietet. Im Repo liegen nur die Adressen, keine fremden Dateien.
+- **Geprüft am 22.12.2026:** alle 22 Dateien geladen und mit `GpxReader` gelesen; Höhen vorhanden, Länge höchstens 2 km
+  neben der Angabe.
+- **Grenzen:** Die Datei von Mallorca 312 ist die von 2025, eine neuere bietet der Veranstalter noch nicht an. Die
+  Dateien der Etappen stammen von cyclingstage.com, nicht vom Veranstalter der Tour. Ändert ein Anbieter die Adresse,
+  meldet die App den Fehler; die Datei lässt sich dann über „Datei laden“ öffnen.

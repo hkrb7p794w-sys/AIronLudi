@@ -10,6 +10,7 @@ import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../routes/route_parts.dart';
+import 'indoor_map_3d.dart';
 import 'indoor_map_fullscreen.dart';
 import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
@@ -499,23 +500,29 @@ class IndoorRouteRideCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                IndoorRouteMap(
+                IndoorRideMap(
                   route: route,
                   distance: ride.distanceMeters,
                   ghost: ghost,
                   friends: friends,
+                  cadence: ride.pedaling ? ride.devices.cadence : null,
                   height: 300,
                 ),
                 Positioned(
                   top: LiquidSpacing.s,
                   right: LiquidSpacing.s,
-                  child: IconButton.filledTonal(
-                    key: const ValueKey('quads:karte-vollbild'),
-                    tooltip: 'Karte im Vollbild',
-                    icon: const Icon(Icons.fullscreen),
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => const IndoorMapFullscreen())),
+                  child: Column(
+                    children: [
+                      IconButton.filledTonal(
+                        key: const ValueKey('quads:karte-vollbild'),
+                        tooltip: 'Karte im Vollbild',
+                        icon: const Icon(Icons.fullscreen),
+                        onPressed: () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => const IndoorMapFullscreen())),
+                      ),
+                      const Map3dToggle(),
+                    ],
                   ),
                 ),
               ],

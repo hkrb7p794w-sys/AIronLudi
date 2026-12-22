@@ -471,6 +471,9 @@ class IndoorRideController extends ChangeNotifier {
   /// Rampe oder 20-Minuten-Test: ohne automatische Pause, am Ende mit FTP ([testFtp]).
   bool get isFtpTest => _kind == RideKind.rampTest || _kind == RideKind.ftpTest20;
 
+  /// Es wird gerade gefahren (keine Pause).
+  bool get pedaling => _active;
+
   /// Fährt und wartet nicht auf den nächsten Tritt: Befehle gehen an den Trainer.
   bool get _active => _phase == RidePhase.riding && !_autoPaused;
 

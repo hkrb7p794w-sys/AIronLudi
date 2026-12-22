@@ -422,6 +422,29 @@ void main() {
       expect(RaceCourses.byId('ironman-703-bahrain')!.region, RaceRegion.africaMiddleEast);
     });
 
+    test('Radrennen (22.12.2026): Mallorca 312 und 21 Etappen der Tour de France 2027, alle mit direktem Download', () {
+      final tour = RaceCourses.search('', filter: RaceFilter.tourDeFrance);
+      expect([for (final course in tour) course.stage], [for (var stage = 1; stage <= 21; stage++) stage]);
+      expect({for (final course in tour) course.download}, hasLength(21));
+      expect(tour.first.download, endsWith('/2027/stage-1.gpx'));
+      expect(tour[8].download, endsWith('/2027/stage-9-route.gpx'));
+      expect(tour[8].title, 'Tour de France 2027, Etappe 9 (Villars-les-Dombes – Grand Colombier)');
+      expect(tour[8].distanceClass, '162 km, Berge');
+      final mallorca = RaceCourses.search('', filter: RaceFilter.granFondo).single;
+      expect(mallorca.id, 'mallorca-312');
+      expect(mallorca.title, 'Mallorca 312 (Radmarathon)');
+      expect(Uri.parse(mallorca.download!).host, 'mallorca312.com');
+      expect([for (final course in RaceCourses.search('portet')) course.stage], [18]);
+      for (final course in [mallorca, ...tour]) {
+        expect(Uri.parse(course.download!).scheme, 'https');
+      }
+      for (final course in RaceCourses.all) {
+        expect(RaceCourses.groups, contains(course.group), reason: course.id);
+      }
+      expect(RaceCourses.byId('ironman-frankfurt')!.title, 'Ironman Frankfurt (Langdistanz)');
+      expect(RaceCourses.byId('ironman-frankfurt')!.group, 'Europa');
+    });
+
     test('Suche nach Name, Ort oder Land ohne Rücksicht auf Akzente', () {
       List<String> ids(String text, [RaceFilter filter = RaceFilter.all]) => [
         for (final course in RaceCourses.search(text, filter: filter)) course.id,

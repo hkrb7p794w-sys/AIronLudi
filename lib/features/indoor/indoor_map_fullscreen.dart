@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/liquid.dart';
+import 'indoor_map_3d.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
-import 'indoor_route_views.dart';
 import 'indoor_summary_view.dart';
 import 'squad_views.dart';
 
@@ -53,13 +53,22 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
       body: LayoutBuilder(
         builder: (context, constraints) => Stack(
           children: [
-            IndoorRouteMap(
+            IndoorRideMap(
               route: route,
               distance: ride.distanceMeters,
               ghost: ghost,
               friends: friends,
+              cadence: ride.pedaling ? devices.cadence : null,
               height: constraints.maxHeight,
               radius: 0,
+              attribution: false,
+            ),
+            const Positioned(
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                child: Padding(padding: EdgeInsets.all(LiquidSpacing.m), child: Map3dToggle()),
+              ),
             ),
             // Oben links schließen; unten die Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
             Positioned(
@@ -85,12 +94,23 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.all(LiquidSpacing.m),
-                  child: RideMetricGrid(
-                    metrics: [
-                      (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung'),
-                      (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
-                      (value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}', unit: '%', label: 'Steigung'),
-                      (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: LiquidSpacing.s,
+                    children: [
+                      if (ref.watch(map3dProvider).shown) const Map3dAttribution(),
+                      RideMetricGrid(
+                        metrics: [
+                          (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung'),
+                          (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
+                          (
+                            value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}',
+                            unit: '%',
+                            label: 'Steigung',
+                          ),
+                          (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel),
+                        ],
+                      ),
                     ],
                   ),
                 ),
