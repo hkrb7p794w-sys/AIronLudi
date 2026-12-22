@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_route_detail_screen.dart';
@@ -170,11 +171,11 @@ void main() {
   });
 
   testWidgets('Nur eine kaputte Datei: Hinweis, was zu tun ist; nichts geöffnet', (tester) async {
-    files.waiting.add(copy('notizen.txt', 'kein gpx'));
+    files.waiting.add(copy('notizen.xml', 'kein gpx'));
     await open(tester);
 
     expect(store.routes, isEmpty);
-    expect(find.textContaining('„notizen.txt“ nicht geladen.'), findsOneWidget);
+    expect(find.textContaining('„notizen.xml“ nicht geladen.'), findsOneWidget);
     expect(find.textContaining('Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.'), findsOneWidget);
     expect(find.byType(IndoorScreen), findsNothing);
   });
@@ -198,5 +199,19 @@ void main() {
     expect(container.read(indoorRideProvider).phase, RidePhase.riding);
     container.read(indoorRideProvider).finish();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Trainingsplan aus Claude (Textdatei) öffnet den KI-Import mit dem Text, Kopie gelöscht', (tester) async {
+    await open(tester);
+    const plan = '# Trainingsplan ab 21.12.2026\n\nMontag: Schwimmen 2.000 m';
+    final file = copy('Trainingsplan-ab-2026-12-21.txt', '\uFEFF$plan');
+    files.arrive(file);
+    await settle(tester);
+
+    expect(find.byType(CoachImportScreen), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField).first);
+    expect(field.controller?.text, plan);
+    expect(store.routes, isEmpty);
+    expect(Directory(p.dirname(file.path)).existsSync(), isFalse);
   });
 }

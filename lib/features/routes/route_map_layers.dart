@@ -282,7 +282,9 @@ class ElevationProfileChart extends StatelessWidget {
     final low = samples.map((sample) => sample.elevation).reduce(math.min);
     final high = samples.map((sample) => sample.elevation).reduce(math.max);
     final padding = math.max(10.0, (high - low) * 0.15);
+    final scale = ChartScale.nice(low - padding, high + padding, ticks: 3);
     final maxX = samples.last.kilometers;
+    final xInterval = ChartScale.axisInterval(maxX <= 0 ? 1 : maxX, ticks: 4);
     return Semantics(
       label:
           'Höhenprofil: von ${low.round()} bis ${high.round()} Meter, ${route.stats.ascentMeters.round()} Höhenmeter '
@@ -294,12 +296,12 @@ class ElevationProfileChart extends StatelessWidget {
           LineChartData(
             minX: 0,
             maxX: maxX <= 0 ? 1 : maxX,
-            minY: (low - padding).floorToDouble(),
-            maxY: (high + padding).ceilToDouble(),
+            minY: scale.min,
+            maxY: scale.max,
             clipData: const FlClipData.all(),
             gridData: FlGridData(
               drawVerticalLine: false,
-              horizontalInterval: math.max(5, ((high - low + 2 * padding) / 3).roundToDouble()),
+              horizontalInterval: scale.interval,
               getDrawingHorizontalLine: (_) => FlLine(color: LiquidTheme.of(context).track, strokeWidth: 1),
             ),
             lineTouchData: LineTouchData(
@@ -335,25 +337,21 @@ class ElevationProfileChart extends StatelessWidget {
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 38,
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text('${value.round()}', style: AppText.caption(context).copyWith(color: secondary)),
-                  ),
-                ),
-              ),
+              leftTitles: valueAxis(reservedSize: 38, interval: scale.interval),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 22,
-                  interval: math.max(0.5, (maxX / 4).ceilToDouble()),
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text('${value.round()} km', style: AppText.caption(context).copyWith(color: secondary)),
-                  ),
+                  interval: xInterval,
+                  getTitlesWidget: (value, meta) {
+                    if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: AxisLabel(value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} km'),
+                    );
+                  },
                 ),
               ),
             ),

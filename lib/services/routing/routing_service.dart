@@ -165,7 +165,14 @@ final class ValhallaEngine extends _HttpEngine {
 
 /// BRouter (`brouter.de`) als Ausweich-Router; Höhen kommen mit der Strecke.
 final class BRouterEngine extends _HttpEngine {
-  BRouterEngine(super.transport, {RateGate? gate}) : super(gate: gate ?? RateGate(const Duration(milliseconds: 1500)));
+  BRouterEngine(super.transport, {RateGate? gate, Future<void> Function(Duration)? pause})
+    : _pause = pause ?? Future<void>.delayed,
+      super(gate: gate ?? RateGate(const Duration(milliseconds: 2000)));
+
+  /// Wartezeit vor dem einen weiteren Versuch bei Überlast (brouter.de bremst kurze Folgen von Anfragen mit 403).
+  static const busyPause = Duration(seconds: 3);
+
+  final Future<void> Function(Duration) _pause;
 
   @override
   String get name => BRouterFormat.engineName;
@@ -182,17 +189,29 @@ final class BRouterEngine extends _HttpEngine {
     double? distanceMeters,
     Set<RoutePreference> preferences = const {},
   }) async {
-    final response = await send(
-      HttpRequest(
-        method: 'GET',
-        url: BRouterFormat.uri(waypoints, discipline: discipline, variant: variant, preferences: preferences),
-        headers: const {'User-Agent': _HttpEngine.userAgent},
-        timeout: const Duration(seconds: 40),
-      ),
+    final request = HttpRequest(
+      method: 'GET',
+      url: BRouterFormat.uri(waypoints, discipline: discipline, variant: variant, preferences: preferences),
+      headers: const {'User-Agent': _HttpEngine.userAgent},
+      timeout: const Duration(seconds: 40),
     );
-    final body = utf8.decode(response.body, allowMalformed: true);
-    if (!response.isSuccess) throw NoRouteFound(body.trim().isEmpty ? 'Kein Weg gefunden.' : body.trim());
-    return BRouterFormat.parse(body);
+    for (var attempt = 0; ; attempt++) {
+      final response = await send(request);
+      final body = utf8.decode(response.body, allowMalformed: true);
+      if (response.isSuccess) return BRouterFormat.parse(body);
+      if (BRouterFormat.isBusy(response.status, body)) {
+        // Überlast: einmal kurz warten, dann dem Ausweich-Router überlassen (nicht als „kein Weg“ werten).
+        if (attempt == 0) {
+          await _pause(busyPause);
+          continue;
+        }
+        throw RoutingUnavailable(
+          'BRouter ist gerade ausgelastet (${response.status}).',
+          retryAfter: const Duration(seconds: 20),
+        );
+      }
+      throw NoRouteFound(body.trim().isEmpty ? 'Kein Weg gefunden.' : body.trim());
+    }
   }
 
   @override
@@ -200,7 +219,9 @@ final class BRouterEngine extends _HttpEngine {
       Future.error(const RoutingUnavailable('BRouter liefert keine Höhen einzeln.'));
 }
 
-/// Router mit Ausweichen: zuerst Valhalla, bei Störung (nicht bei „kein Weg“) BRouter. Ein gestörter Router wird
+/// Router mit Ausweichen: zuerst Valhalla, bei Störung (nicht bei „kein Weg“) BRouter. Mit Natur-Wunsch („Wald &
+/// Natur“, „Am Wasser“, Variante „Im Grünen“) zuerst BRouter, dessen Profile Wald, Wasser und Verkehr kennen
+/// ([BRouterFormat.prefersNature]); findet BRouter keinen Weg, versucht es Valhalla. Ein gestörter Router wird
 /// für [cooldown] übersprungen. Gleiche Anfragen kommen aus dem Zwischenspeicher (z. B. nach „Neu würfeln“ zurück).
 final class FallbackRoutingBackend implements RoutingBackend {
   FallbackRoutingBackend(this.engines, {this.cooldown = const Duration(minutes: 2), DateTime Function()? now})
@@ -244,8 +265,16 @@ final class FallbackRoutingBackend implements RoutingBackend {
     ].join('|');
     if (_cache[key] case final cached?) return cached;
     RoutingUnavailable? lastProblem;
-    final candidates = engines.where(_available).toList();
-    for (final engine in candidates.isEmpty ? engines : candidates) {
+    NoRouteFound? noRoute;
+    final nature = BRouterFormat.prefersNature(variant, preferences);
+    final available = engines.where(_available).toList();
+    final ordered = [...available.isEmpty ? engines : available];
+    if (nature) {
+      ordered.sort(
+        (a, b) => (a.name == BRouterFormat.engineName ? 0 : 1) - (b.name == BRouterFormat.engineName ? 0 : 1),
+      );
+    }
+    for (final engine in ordered) {
       try {
         final path = await engine.route(
           waypoints,
@@ -262,8 +291,13 @@ final class FallbackRoutingBackend implements RoutingBackend {
         _disabledUntil[engine.name] = _now().add(
           error.retryAfter == null ? cooldown : Duration(seconds: math.max(error.retryAfter!.inSeconds, 10)),
         );
+      } on NoRouteFound catch (error) {
+        // Bei Natur-Wunsch darf Valhalla es noch versuchen; sonst ist „kein Weg“ endgültig.
+        if (!nature) rethrow;
+        noRoute ??= error;
       }
     }
+    if (noRoute != null) throw noRoute;
     throw lastProblem ?? const RoutingUnavailable('Kein Router erreichbar.');
   }
 
@@ -533,5 +567,106 @@ final class OverpassNetworkSource implements WatchNetworkSource {
       }
     }
     throw const RoutingUnavailable('Das Wegenetz (Overpass) ist gerade nicht erreichbar.');
+  }
+}
+
+/// Untergrund und Wegart entlang einer Route über Valhalla `trace_attributes` (FOSSGIS, ohne Schlüssel). Lange Routen
+/// in Stücken; gleiche Linien kommen aus dem Zwischenspeicher.
+final class ValhallaSurfaceSource implements RouteSurfaceSource {
+  ValhallaSurfaceSource(this.transport, {RateGate? gate}) : gate = gate ?? RateGate(const Duration(milliseconds: 1100));
+
+  final HttpTransport transport;
+  final RateGate gate;
+  final Map<String, RouteSurface> _cache = {};
+
+  @override
+  Future<RouteSurface> surface(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    if (points.length < 2) return RouteSurface.empty;
+    final key = '${discipline.rawValue}|${Geo.encodePolyline(points)}';
+    if (_cache[key] case final cached?) return cached;
+    final segments = <SurfaceSegment>[];
+    var offset = 0.0;
+    for (final chunk in ValhallaTraceFormat.chunks(points)) {
+      final length = Geo.length(chunk);
+      final response = await gate.run(() async {
+        try {
+          return await sendWithRetry(
+            transport,
+            HttpRequest(
+              method: 'POST',
+              url: ValhallaTraceFormat.uri,
+              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              body: utf8.encode(jsonEncode(ValhallaTraceFormat.body(chunk, discipline: discipline))),
+              timeout: const Duration(seconds: 40),
+            ),
+          );
+        } on HttpTransportException catch (error) {
+          throw RoutingUnavailable('Wegdaten nicht erreichbar: ${error.message}');
+        }
+      });
+      if (response.status == 429 || response.status >= 500) {
+        gate.backOff(const Duration(seconds: 5));
+        throw const RoutingUnavailable('Die Wegdaten sind gerade überlastet, bitte kurz warten.');
+      }
+      final json = _HttpEngine.decode(response);
+      if (!response.isSuccess && json == null) {
+        throw RoutingUnavailable('Wegdaten: Status ${response.status}.');
+      }
+      segments.addAll(ValhallaTraceFormat.parse(json, lengthMeters: length, offsetMeters: offset));
+      offset += length;
+    }
+    final result = RouteSurface(segments);
+    if (_cache.length >= 30) _cache.remove(_cache.keys.first);
+    return _cache[key] = result;
+  }
+}
+
+/// Abbiegehinweise auf Deutsch über Valhalla `trace_route` (FOSSGIS, ohne Schlüssel), lange Routen in Stücken; gleiche
+/// Linien aus dem Zwischenspeicher.
+final class ValhallaDirectionsSource implements RouteDirectionsSource {
+  ValhallaDirectionsSource(this.transport, {RateGate? gate})
+    : gate = gate ?? RateGate(const Duration(milliseconds: 1100));
+
+  final HttpTransport transport;
+  final RateGate gate;
+  final Map<String, RouteDirections> _cache = {};
+
+  @override
+  Future<RouteDirections> directions(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    if (points.length < 2) return RouteDirections.empty;
+    final key = '${discipline.rawValue}|${Geo.encodePolyline(points)}';
+    if (_cache[key] case final cached?) return cached;
+    final chunks = <List<RouteManeuver>>[];
+    var offset = 0.0;
+    for (final chunk in ValhallaTraceFormat.chunks(points)) {
+      final length = Geo.length(chunk);
+      final response = await gate.run(() async {
+        try {
+          return await sendWithRetry(
+            transport,
+            HttpRequest(
+              method: 'POST',
+              url: ValhallaDirectionsFormat.uri,
+              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              body: utf8.encode(jsonEncode(ValhallaDirectionsFormat.body(chunk, discipline: discipline))),
+              timeout: const Duration(seconds: 40),
+            ),
+          );
+        } on HttpTransportException catch (error) {
+          throw RoutingUnavailable('Abbiegehinweise nicht erreichbar: ${error.message}');
+        }
+      });
+      if (response.status == 429 || response.status >= 500) {
+        gate.backOff(const Duration(seconds: 5));
+        throw const RoutingUnavailable('Die Abbiegehinweise sind gerade überlastet.');
+      }
+      final json = _HttpEngine.decode(response);
+      if (!response.isSuccess && json == null) throw RoutingUnavailable('Abbiegehinweise: Status ${response.status}.');
+      chunks.add(ValhallaDirectionsFormat.parse(json, lengthMeters: length, offsetMeters: offset));
+      offset += length;
+    }
+    final result = RouteDirections(ValhallaDirectionsFormat.joined(chunks), fromStreetData: true);
+    if (_cache.length >= 20) _cache.remove(_cache.keys.first);
+    return _cache[key] = result;
   }
 }

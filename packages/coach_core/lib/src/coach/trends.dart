@@ -102,4 +102,20 @@ abstract final class VO2MaxHistory {
     return [for (final entry in best.entries) DayValue(day: entry.key, value: entry.value)]
       ..sort((a, b) => a.day.compareTo(b.day));
   }
+
+  /// Tageswerte aus Garmin (`maxmet`, Laufen bzw. [cycling] Rad) und Apple Health / Health Connect (Wunsch vom
+  /// 21.12.2026: VO2max übertragen) zusammen mit den Werten aus Einheiten; je Tag der Tageswert vor der Einheit.
+  static List<DayValue> combined(
+    List<GarminActivity> activities,
+    List<DailyMetrics> metrics, {
+    required ActivitySport sport,
+  }) {
+    final byDay = {for (final value in values(activities, sport: sport)) value.day: value.value};
+    for (final day in metrics) {
+      final value = sport == ActivitySport.bike ? day.vo2MaxCycling : day.vo2Max;
+      if (value != null && value > 10) byDay[day.day] = value;
+    }
+    return [for (final entry in byDay.entries) DayValue(day: entry.key, value: entry.value)]
+      ..sort((a, b) => a.day.compareTo(b.day));
+  }
 }

@@ -18,6 +18,7 @@ import 'route_detail_screen.dart';
 import 'route_draw_screen.dart';
 import 'route_parts.dart';
 import 'route_planner_controller.dart';
+import 'route_surface_card.dart';
 
 part 'route_planner_parts.dart';
 

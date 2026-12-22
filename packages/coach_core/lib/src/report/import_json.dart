@@ -18,6 +18,8 @@ abstract final class ImportJson {
     'empfehlungen',
     'verwerfen',
     'saisonplan',
+    'rad_workouts',
+    'wettkaempfe',
   };
 
   /// Kandidaten in Reihenfolge: ironludi-Blöcke, andere Blöcke, ganzer Text, größtes Objekt im Text.
@@ -164,6 +166,12 @@ abstract final class ImportJson {
     'tipps': 'hinweise',
     'recommendations': 'empfehlungen',
     'dismiss': 'verwerfen',
+    'radworkouts': 'rad_workouts',
+    'races': 'wettkaempfe',
+    'competitions': 'wettkaempfe',
+    'wettbewerbe': 'wettkaempfe',
+    'bike_workouts': 'rad_workouts',
+    'zwift_workouts': 'rad_workouts',
     'season_plan': 'saisonplan',
     'seasonplan': 'saisonplan',
     'season': 'saisonplan',

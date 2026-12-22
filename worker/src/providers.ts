@@ -3,7 +3,7 @@
  * kommen hier dazu, ohne Aufgaben, Prompts oder die App zu ändern. Die App wählt nur eine Vorliebe
  * (`auto`, `privat` oder einen Anbieter); welche Anbieter eingerichtet sind, entscheidet der Worker.
  */
-import { generateWithGemini } from "./gemini";
+import { DEFAULT_MODEL as DEFAULT_GEMINI_MODEL, generateWithGemini } from "./gemini";
 import { generateWithGroq } from "./groq";
 import {
   compatBase,
@@ -53,7 +53,7 @@ export const PROVIDERS: ProviderDefinition[] = [
     id: "gemini",
     label: "Google Gemini",
     enabled: (env) => Boolean(env.GEMINI_API_KEY),
-    model: (env) => env.GEMINI_MODEL?.trim() || "gemini-3.6-flash",
+    model: (env) => env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
     usesInputsForTraining: true,
     vision: true,
     pdf: true,
@@ -142,6 +142,7 @@ export type Preference = "auto" | "privat" | ProviderId;
 export const TASK_ROUTES: Record<string, ProviderId[]> = {
   meal_analyze: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
   meal_amend: ["gemini", "github", "mistral", "groq", "workers_ai", "cerebras"],
+  meal_leftovers: ["gemini", "github", "mistral", "groq", "workers_ai"],
   nutrition_label: ["gemini", "github", "mistral", "groq", "workers_ai"],
   weekly_menu: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],
   weekly_recipes: ["cerebras", "gemini", "github", "groq", "workers_ai", "mistral"],

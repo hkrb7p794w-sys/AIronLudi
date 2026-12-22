@@ -7,11 +7,14 @@ import '../gym/gym_coach.dart';
 import '../gym/routine.dart';
 import '../json/json_value.dart';
 import '../nutrition/food_search.dart';
+import '../profile/race_entry.dart';
 import '../profile/schedule_check.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
+import '../trainer/custom_workout.dart';
 import '../util/enum_codec.dart';
 import '../util/text_prefix.dart';
+import 'bike_workout_import.dart';
 import 'import_json.dart';
 import 'markdown_plan.dart';
 import 'season_plan_exchange.dart';
@@ -68,6 +71,12 @@ final class ImportPreview {
   /// Geprüfte Änderungen am Saisonplan (Schwimmen, Rad/Zwift, Laufeinheiten einzelner Wochen).
   List<SeasonChangeProposal> seasonChanges = [];
 
+  /// Rad-Workouts für „Eigene Workouts“ in AIronQuads (`rad_workouts` und eigene Rad-Schritte im Saisonplan).
+  List<ImportedBikeWorkout> bikeWorkouts = [];
+
+  /// Neue oder geänderte Wettkämpfe für die Wettkampfliste (`wettkaempfe`).
+  List<RaceEntry> races = [];
+
   bool get isEmpty =>
       routines.isEmpty &&
       schedule == null &&
@@ -75,7 +84,9 @@ final class ImportPreview {
       notes.isEmpty &&
       insights.isEmpty &&
       dismiss.isEmpty &&
-      seasonChanges.isEmpty;
+      seasonChanges.isEmpty &&
+      bikeWorkouts.isEmpty &&
+      races.isEmpty;
 }
 
 /// Fehler beim Lesen der KI-Antwort.
@@ -146,6 +157,12 @@ final class ImportSelection {
   /// IDs der übernommenen Saisonplan-Änderungen (`SeasonChangeProposal.id`).
   Set<String> seasonChanges = {};
 
+  /// IDs der Rad-Workouts, die unter „Eigene Workouts“ gespeichert werden.
+  Set<String> bikeWorkouts = {};
+
+  /// IDs der übernommenen Wettkämpfe.
+  Set<String> races = {};
+
   /// Vorschlag: gleichnamige Routinen ersetzen, neue hinzufügen; Wochenplan und Hinweise wie von der KI.
   static ImportSelection defaults(
     ImportPreview preview, {
@@ -179,6 +196,8 @@ final class ImportSelection {
         if (byID[id] case final existing? when existing.origin == InsightOrigin.ai) id,
     };
     selection.seasonChanges = {for (final proposal in preview.seasonChanges) proposal.id};
+    selection.bikeWorkouts = {for (final workout in preview.bikeWorkouts) workout.id};
+    selection.races = {for (final race in preview.races) race.id};
     return selection;
   }
 
@@ -349,7 +368,46 @@ abstract final class CoachImport {
         );
       }
     }
+    preview.races = Races.read(
+      json,
+      existing: profile.races,
+      today: CalendarDay.fromDate(now ?? DateTime.now()),
+      now: now ?? DateTime.now(),
+      corrections: preview.corrections,
+    );
+    preview.bikeWorkouts = BikeWorkoutImport.read(json, corrections: preview.corrections);
+    // Eigene Rad-Schritte im Saisonplan zusätzlich in die Bibliothek: auch nach der Woche wieder abrufbar.
+    for (final proposal in preview.seasonChanges) {
+      final blocks = proposal.change.bike;
+      if (proposal.reset || blocks == null || blocks.isEmpty) continue;
+      final workout = BikeWorkoutImport.workout(proposal.change.title, blocks);
+      if (preview.bikeWorkouts.any((item) => item.id == workout.id)) continue;
+      preview.bikeWorkouts.add(
+        ImportedBikeWorkout(workout: workout, reason: proposal.change.reason, fromSeasonPlan: true),
+      );
+    }
     return preview;
+  }
+
+  /// Eigene Workouts nach dem Übernehmen: gewählte Rad-Workouts ersetzen ein Workout mit gleicher Kennung oder
+  /// gleichem Titel (die Kennung bleibt, Verweise darauf gelten weiter), neue kommen dazu.
+  static List<CustomWorkout> applyBikeWorkouts(
+    ImportPreview preview, {
+    required ImportSelection selection,
+    required List<CustomWorkout> existing,
+  }) {
+    final result = [...existing];
+    for (final incoming in preview.bikeWorkouts) {
+      if (!selection.bikeWorkouts.contains(incoming.id)) continue;
+      final title = incoming.title.toLowerCase();
+      final index = result.indexWhere((item) => item.id == incoming.id || item.title.toLowerCase() == title);
+      if (index < 0) {
+        result.add(incoming.workout);
+      } else {
+        result[index] = result[index].copyWith(title: incoming.title, blocks: incoming.workout.blocks);
+      }
+    }
+    return result;
   }
 
   /// Empfehlungen aus `empfehlungen`. Mit `id` („thema.betreff“) ersetzen sie die Empfehlung mit dieser ID; die
@@ -719,5 +777,14 @@ abstract final class CoachImport {
       selection.notes.isNotEmpty ||
       preview.insights.any((insight) => selection.insights.contains(insight.id)) ||
       preview.dismiss.any(selection.dismiss.contains) ||
-      preview.seasonChanges.any((proposal) => selection.seasonChanges.contains(proposal.id));
+      preview.seasonChanges.any((proposal) => selection.seasonChanges.contains(proposal.id)) ||
+      preview.bikeWorkouts.any((workout) => selection.bikeWorkouts.contains(workout.id)) ||
+      preview.races.any((race) => selection.races.contains(race.id));
+
+  /// Wettkampfliste nach dem Übernehmen.
+  static List<RaceEntry> races(
+    ImportPreview preview, {
+    required ImportSelection selection,
+    required List<RaceEntry> existing,
+  }) => Races.merge(existing, preview.races.where((race) => selection.races.contains(race.id)));
 }

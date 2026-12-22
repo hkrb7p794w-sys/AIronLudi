@@ -15,12 +15,15 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/routing/garmin_course_service.dart';
+import '../../services/routing/offline_maps.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/routing/worker_maps.dart';
 import '../../services/share/export_folders.dart';
+import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
+import 'route_surface_card.dart';
 import 'watch_map_tile.dart';
 
 part 'route_map_layers.dart';
@@ -51,11 +54,19 @@ class BaseTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final worker = ref.watch(workerTilesProvider).value;
     final cacheOff = OsmTiles.cacheDisabled ? DisabledMapCachingProvider() : null;
-    if (worker != null) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Offline gespeicherte Kacheln zuerst (gibt es nur mit Worker-Kacheln, siehe `OfflineMapStore`).
+    final offline = ref.watch(offlineMapStoreProvider);
+    if (worker != null || offline.entries.isNotEmpty) {
       return TileLayer(
-        urlTemplate: worker.urlTemplate(dark: Theme.of(context).brightness == Brightness.dark),
+        urlTemplate: worker?.urlTemplate(dark: dark) ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         userAgentPackageName: 'io.github.hkrb7p794w.gym',
-        tileProvider: NetworkTileProvider(headers: worker.headers, cachingProvider: cacheOff),
+        tileProvider: OfflineFirstTileProvider(
+          store: offline,
+          style: dark ? 'dark' : 'light',
+          headers: worker?.headers,
+          cachingProvider: cacheOff,
+        ),
       );
     }
     return TileLayer(
@@ -193,6 +204,7 @@ class PlannerMap extends StatelessWidget {
                     ),
                 ],
               ),
+              if (selected case final route?) SurfaceHighlightLayer(route: route),
               if (selected case final route?) DirectionArrows(points: route.points, color: variantColor(route.variant)),
               if (selected case final route?)
                 KilometerMarkers(points: route.points, color: variantColor(route.variant)),

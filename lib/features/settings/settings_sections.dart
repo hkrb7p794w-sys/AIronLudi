@@ -13,6 +13,8 @@ import '../../data/settings/appearance.dart';
 import '../../platform/notifications.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/design_theme.dart';
+import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import '../onboarding/personalization_widgets.dart';
@@ -31,30 +33,84 @@ String timeText(BuildContext context, int hour, int minute) =>
     MaterialLocalizations.of(context)
         .formatTimeOfDay(TimeOfDay(hour: hour, minute: minute), alwaysUse24HourFormat: true);
 
-/// Darstellung: Wie System, Hell, Dunkel.
+/// Darstellung: Design (Schlicht, Athletisch, Ausdauer) und Wie System, Hell, Dunkel.
 class AppearanceSettingsSection extends ConsumerWidget {
   const AppearanceSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(appearanceProvider);
-    return FormSection(
-      footer: '„Wie System“ folgt dem Dunkelmodus des Geräts. Widgets richten sich immer nach dem System.',
+    final design = ref.watch(appDesignProvider);
+    return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: SegmentedButton<AppAppearance>(
-            segments: [
-              for (final appearance in AppAppearance.values)
-                ButtonSegment(value: appearance, label: Text(appearance.title)),
-            ],
-            selected: {current},
-            onSelectionChanged: (selection) => ref.read(appearanceProvider.notifier).select(selection.first),
-          ),
+        FormSection(
+          header: 'Design',
+          footer:
+              'Athletisch und Ausdauer sind immer dunkel und zeigen unter „Heute“ ein Bild zu deiner Einheit des '
+              'Tages – Schwimmen, Rad, Laufen, Kraft oder Ruhetag.',
+          children: [
+            for (final option in AppDesign.values)
+              ListTile(
+                leading: _DesignSwatch(design: DesignTheme.forDesign(option)),
+                title: Text(option.title),
+                subtitle: Text(option.subtitle),
+                trailing: option == design
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: 'ausgewählt')
+                    : null,
+                selected: option == design,
+                onTap: () => ref.read(appDesignProvider.notifier).select(option),
+              ),
+          ],
+        ),
+        FormSection(
+          header: 'Darstellung',
+          footer: design.isSporty
+              ? 'Das Design „${design.title}“ ist immer dunkel. Widgets richten sich nach dem System.'
+              : '„Wie System“ folgt dem Dunkelmodus des Geräts. Widgets richten sich immer nach dem System.',
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: SegmentedButton<AppAppearance>(
+                segments: [
+                  for (final appearance in AppAppearance.values)
+                    ButtonSegment(value: appearance, label: Text(appearance.title)),
+                ],
+                selected: {current},
+                onSelectionChanged: design.isSporty
+                    ? null
+                    : (selection) => ref.read(appearanceProvider.notifier).select(selection.first),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
+}
+
+/// Kleine Vorschau eines Designs: Grundton mit Akzentstreifen.
+class _DesignSwatch extends StatelessWidget {
+  const _DesignSwatch({required this.design});
+
+  final DesignTheme design;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 40,
+      height: 40,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: design.isSporty ? design.heroBase : LiquidTheme.of(context).base,
+        borderRadius: LiquidRadii.innerAll,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Transform.rotate(
+        angle: -0.5,
+        child: Center(child: Container(width: 10, height: 64, color: design.accent)),
+      ),
+    ),
+  );
 }
 
 /// Erinnerung an geplante Einheiten: an/aus, Uhrzeit, Status der Mitteilungen.

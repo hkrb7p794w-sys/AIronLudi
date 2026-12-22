@@ -115,6 +115,8 @@ flutter:
   assets:
     # Pausentöne der Gym-Einheit (wie in der iPhone-App).
     - assets/sounds/
+    # Kopfbilder der sportlichen Designs auf „Heute“ (mit KI erzeugt, Schwarz-Weiß, 1200 × 800).
+    - assets/hero/
     # 3D-Ansicht der Fahrt in AIronQuads (MapLibre GL JS, BSD-3).
     - assets/map3d/
     # Bundeslebensmittelschlüssel 4.0 (liegt bei der Logik in coach_core, geladen beim Start).

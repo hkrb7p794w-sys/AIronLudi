@@ -2,14 +2,15 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../app/user_providers.dart';
 import '../../data/repositories/route_repository.dart';
 import '../../data/storage.dart';
-import '../../data/users/current_user.dart';
 import '../http/http_transport.dart';
 import '../providers.dart';
 import 'exploration_import.dart';
 import 'garmin_course_service.dart';
 import 'location_source.dart';
+import 'offline_maps.dart';
 import 'route_stores.dart';
 import 'route_weather_service.dart';
 import 'routing_service.dart';
@@ -65,6 +66,40 @@ final routePoisProvider = FutureProvider.autoDispose.family<List<RoutePoi>, Plan
   }
 });
 
+/// Untergrund und Wegart entlang einer Route (Valhalla); in Tests überschreibbar.
+final routeSurfaceSourceProvider = Provider<RouteSurfaceSource>((ref) {
+  final transport = DioTransport();
+  ref.onDispose(transport.close);
+  return ValhallaSurfaceSource(transport);
+});
+
+/// Aufschlüsselung nach Belag und Wegart für eine Route. Ohne automatische Wiederholung (öffentlicher Server): bei
+/// Fehlern zeigt die Karte „Erneut versuchen“.
+final routeSurfaceProvider = FutureProvider.autoDispose.family<RouteSurface, PlannedRoute>(
+  (ref, route) => ref.read(routeSurfaceSourceProvider).surface(route.points, discipline: route.discipline),
+  retry: (_, _) => null,
+);
+
+/// Hervorgehobene Kategorie je Route (`SurfaceKind` oder `WayType`, sonst `null`): Antippen in „Untergrund &
+/// Schwierigkeit“ markiert die passenden Stücke auf der Karte.
+final surfaceHighlightProvider = StateProvider.autoDispose.family<Object?, String>((ref, routeID) => null);
+
+/// Abbiegehinweise aus dem Straßennetz (Valhalla); in Tests überschreibbar.
+final routeDirectionsSourceProvider = Provider<RouteDirectionsSource>((ref) {
+  final transport = DioTransport();
+  ref.onDispose(transport.close);
+  return ValhallaDirectionsSource(transport);
+});
+
+/// Abbiegehinweise für „Route folgen“: aus dem Straßennetz, ohne Netz aus der Form der Linie (scheitert nie).
+final routeDirectionsProvider = FutureProvider.autoDispose.family<RouteDirections, PlannedRoute>((ref, route) async {
+  try {
+    return await ref.read(routeDirectionsSourceProvider).directions(route.points, discipline: route.discipline);
+  } on Object {
+    return ManeuverDetector.fromGeometry(route.points);
+  }
+}, retry: (_, _) => null);
+
 final locationSourceProvider = Provider<LocationSource>((ref) => const DeviceLocationSource());
 
 final explorationImportProvider = Provider<ExplorationImport>(
@@ -85,6 +120,14 @@ final roundTripSourceProvider = Provider<RoundTripSource?>((ref) => WorkerRoundT
 
 /// Kacheln über den Worker (mit dunklem Stil), sonst `null` = OSM-Kacheln. Einmal je Sitzung gefragt.
 final workerTilesProvider = FutureProvider<WorkerTiles?>((ref) => WorkerTiles.probe(ref.watch(aiClientProvider)));
+
+/// Offline-Karten des Benutzers (Kacheln entlang gespeicherter Routen); lädt den Index beim ersten Lesen.
+final offlineMapStoreProvider = ChangeNotifierProvider<OfflineMapStore>((ref) {
+  final shared = ref.watch(workerTransportProvider);
+  final transport = shared ?? DioTransport();
+  if (shared == null) ref.onDispose(transport.close);
+  return OfflineMapStore(folder: ref.watch(userDirectoryProvider), transport: transport)..load();
+});
 
 /// Wetter für den geplanten Tag (Open-Meteo); in Tests überschreibbar.
 final weatherSourceProvider = Provider<WeatherSource>((ref) {

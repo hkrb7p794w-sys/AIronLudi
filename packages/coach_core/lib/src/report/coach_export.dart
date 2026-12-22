@@ -5,6 +5,7 @@ import '../analysis/activity_details.dart';
 import '../analysis/activity_report.dart';
 import '../analysis/activity_source.dart';
 import '../calendar/calendar_day.dart';
+import '../endurance/endurance_plan.dart';
 import '../evidence/user_sources.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/daily_metrics.dart';
@@ -15,8 +16,10 @@ import '../gym/routine.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
 import '../nutrition/weight_trend.dart';
+import '../profile/race_entry.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
+import 'bike_workout_import.dart';
 import 'season_plan_exchange.dart';
 
 /// Eine Mahlzeit, wie sie exportiert wird (die App liest sie aus der Datenbank).
@@ -182,6 +185,13 @@ abstract final class CoachExport {
         '  },',
       ],
       if (season) ...SeasonPlanExport.example,
+      '  "rad_workouts": [',
+      '    {"titel": "Sweet Spot 3×12", "begruendung": "…", "schritte": [{"art": "warmup", "min": 10, "ftp": 0.5, '
+          '"ftp_bis": 0.75}, {"n": 3, "schritte": [{"min": 12, "ftp": 0.9}, {"art": "erholung", "min": 4, '
+          '"ftp": 0.55}]}, {"art": "ausklang", "min": 8, "ftp": 0.6, "ftp_bis": 0.4}]}',
+      '  ],',
+      '  "wettkaempfe": [{"name": "Stadtlauf Halbmarathon", "datum": "2027-04-11", "art": "halfMarathon", '
+          '"prioritaet": "C", "zielzeit": "1:45"}],',
       '  "hinweise": ["Kurzer Hinweis, der in der App angezeigt wird"],',
       '  "empfehlungen": [',
       '    {"id": "erholung.schlaf", "thema": "erholung", "betreff": "schlaf", "titel": "Vor harten Tagen 8 h schlafen",',
@@ -204,6 +214,16 @@ abstract final class CoachExport {
         SeasonPlanExport.rules
       else
         '- Mein Ausdauerplan ist ein fester Saisonplan; schlage dafür keine Wochenplan-Änderungen vor.',
+      '- `rad_workouts`: Rad-Workouts, die ich in AIronQuads (Smart-Trainer) jederzeit fahren kann – die App speichert '
+          'sie unter „Eigene Workouts“ (gleicher `titel` ersetzt das frühere). `schritte` wie bei Rad im Saisonplan: '
+          '`art` (warmup, intervall, erholung, ausklang), `min`, `ftp` als Anteil der FTP, `ftp_bis` für einen Bereich '
+          'bzw. eine Rampe; Wiederholung mit `n` und `schritte`. Abschnitte 30 s bis 120 min, 30–200 % FTP, höchstens '
+          '${BikeWorkoutImport.maxWorkouts} Workouts. Rad-Einheiten mit eigenen `schritte` im Saisonplan speichert die App zusätzlich dort.',
+      '- `wettkaempfe`: nur wenn ich dir neue Wettkämpfe nenne oder du sie aus meinen Angaben kennst – die App nimmt '
+          'sie in meine Wettkampfliste auf (gleicher Name und Tag aktualisiert). `art`: '
+          '${EnduranceEvent.values.map((event) => event.rawValue).join(', ')}; `prioritaet` A (Saisonhöhepunkt), B '
+          '(wichtig) oder C (Trainingswettkampf); `zielzeit` h:mm (optional). Berücksichtige alle Wettkämpfe im Profil '
+          'bei Belastung, Entlastung und Plan.',
       '- Ernährungsziele berechnet die App selbst (mit Schutzgrenzen); Vorschläge dazu bitte nur als Text.',
       '- `empfehlungen`: deine Empfehlungen für den Bereich „KI“ der App. Mit der `id` einer Empfehlung aus '
           '„Empfehlungen der App“ ersetzt du diese (bestätigen, korrigieren oder schärfen); ohne `id` ist sie neu. '
@@ -260,6 +280,8 @@ abstract final class CoachExport {
       '- Ziel: ${profile.goal.label}',
       '- Sportarten: ${profile.sports.map((sport) => '${sport.label} (${profile.level(sport).label})').join(', ')}',
       if (event != null) '- Wettkampf: ${event.name} am ${event.date.iso}',
+      for (final race in Races.sorted(profile.races))
+        '- ${race.priority == RacePriority.a ? 'Wettkampf' : 'Weiterer Wettkampf'}: ${race.summary}',
       if (profile.health.isNotEmpty) '- Gesundheit: ${profile.health.map((flag) => flag.label).join('; ')}',
       '- Ausstattung: ${Equipment.values.where(input.equipment.contains).map((item) => item.label).join(', ')}',
       if (profile.mode == ProfileMode.personal) ...[

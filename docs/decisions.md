@@ -4101,6 +4101,298 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   lässt Garmin bzw. WHOOP ihre Trainings einmal vollständig nachladen (13 Wochen bzw. Erstabruf), damit sie zurückkommen.
   Ersetzte Health-Kopien bleiben ersetzt.
 
+## 2026-12-21 – Diagramme: glatte Achsen und geglättete Linien
+
+- **Problem:** Achsen mit krummen Randwerten (33,3 / 7,2), überlappenden Beschriftungen und stark verrauschten Linien
+  (Rückmeldung mit Screenshot einer Aktivität).
+- **Lösung:** `ChartScale.nice` legt Grenzen und Rasterweite auf 1/2/2,5/5 × 10ⁿ, Pace in 5 s … 10 min; die x-Achse
+  zeigt nur Werte auf dem Raster. `SeriesSmoothing.forChart` glättet mit einem gleitenden Mittelwert (Fenster nach
+  Auflösung) und dünnt auf höchstens 240 Punkte aus. Kopfzeile mit Ø und Maximum statt Werten an jeder Linie.
+  Höhenprofile nutzen dieselbe Skala. Weitere Diagramme folgen schrittweise mit `SeriesChart`.
+
+## 2026-12-21 – AIronQuads: Feste Watt und Radtyp
+
+- **Feste Watt** (wie der ERG-Modus bei Zwift): eine Zielleistung, die der Trainer hält, egal wie schnell man tritt.
+  Hoch- und Runterschalten ändert sie um 5, 10 oder 25 W (gewählt beim Start, Standard 10 W). Grenzen 50–1500 W.
+  Vorschläge nach FTP (Locker 55 %, Grundlage 65 %, Tempo 82 %, Sweet Spot 90 %, Schwelle 100 %). Läuft offen
+  (intern ein Abschnitt von 24 h ohne Restzeit) oder nach Zeit, km oder Strecke.
+- **Radtyp:** Die Simulation rechnete fest mit einem Rennrad. `BikeType` setzt CdA, Rollwiderstand und Radgewicht
+  (Werte aus üblichen Messungen: z. B. Rennrad 0,32 m² / 0,0040, Gravel auf Schotter 0,36 / 0,0055, im Gelände
+  0,0090, MTB 0,45 / 0,0080). Damit kommt die Geschwindigkeit bei gleichen Watt der Fahrt draußen näher. Gespeichert
+  in `trainer.bike`, Standard Rennrad (bisheriges Verhalten).
+
+## 2026-12-21 – Ernährung: Anteil der Portion und Reste-Foto
+
+- Beim Foto-Eintrag und bei gespeicherten Mahlzeiten fragt der Editor „Wie viel isst du davon?“ (Anteil der ganzen
+  Portion). Nach dem Essen lässt ein Foto der Reste die KI (Worker-Task `meal_leftovers`) je Lebensmittel schätzen,
+  was übrig blieb; die App zieht das ab. Der Worker begrenzt die Reste auf 0 bis zur servierten Menge und verwirft
+  unbekannte Nummern, damit eine falsche Antwort nie mehr abzieht als gegessen wurde.
+
+## 2026-12-21 – VO2max von Garmin und WHOOP
+
+- **Garmin:** `maxMetrics` liefert Werte für Laufen (`generic`) und Rad (`cycling`). Bisher überschrieb der Radwert den
+  Laufwert. Jetzt getrennt (`vo2MaxCycling`), die Trends nutzen Tageswerte vor dem Profil.
+- **WHOOP:** Die WHOOP-API (v2) bietet keinen VO2max-Wert (nur Körpermaße mit maximaler Herzfrequenz). Schreibt WHOOP
+  VO2max in Apple Health bzw. Health Connect, liest die App ihn von dort (bestehender Health-Import). Ein eigener
+  Abruf ist erst möglich, wenn WHOOP den Wert in der API anbietet.
+
+## 2026-12-21 – Siri: Plan vorlesen und Mahlzeit eintragen
+
+- **Umsetzung:** App-Kurzbefehle (AppIntents, keine Siri-Berechtigung nötig, funktioniert auch mit SideStore):
+  „Was steht heute an in AIronLudi“ liest Einheiten, Tagesampel und Kalorien vor; „Mahlzeit in AIronLudi eintragen“
+  fragt „Was hast du gegessen?“ und trägt die Antwort per KI ein (Uhrzeit jetzt, Mahlzeit nach KI bzw. Uhrzeit).
+  Läuft wie „Daten aktualisieren“ in einer eigenen Engine ohne Oberfläche (`SiriRequest`, Kanal `aironludi/siri`).
+- **Grenze:** App-Kurzbefehle erlauben keinen freien Text in der Phrase selbst; „Ich habe X gegessen“ in einem Satz
+  geht deshalb nicht, Siri fragt nach. Scheitert die Auswertung (offline, KI überlastet) oder dauert sie über 25 s,
+  bleibt der Text als automatischer Eintrag in der Warteschlange und wird später nachgetragen.
+- **Android:** Kein Siri. Google Assistant (App Actions) ist vorerst nicht umgesetzt.
+- **Erweiterung (21.12.2026, Wunsch „Möglichkeiten über Siri erweitern“):** neun App-Kurzbefehle (iOS erlaubt
+  höchstens zehn). Vorlesen: Plan, Erholung (Erholung, Schlaf, HRV, Ruhepuls, Body Battery, Belastung, Tagesampel),
+  Ernährung (Kalorien und Rest, Eiweiß, Wasser), Woche (Einheiten, Minuten, Krafteinheiten, Serie). Eintragen:
+  Mahlzeit, Wasser (Glas 250 ml, kleine Flasche 330 ml, Flasche 500 ml, Liter; fest, damit die Menge in der Phrase
+  stehen kann: „Ein Glas Wasser in AIronLudi eintragen“), Gewicht (Siri fragt nach; 30–300 kg, sonst nichts
+  eingetragen; Vergleich mit der letzten Wägung). Öffnen: ein Kurzbefehl mit Auswahl (Mahlzeit erfassen, Training
+  starten, Morgenbericht, Schlaf, Woche, Trainingsplan, KI-Analyse) über die Links `coach://open/<route>` der Widgets.
+  Einheiten wie „ms“, „bpm“, „h“ schreibt `VoiceAnswers` für die Sprachausgabe aus. Im Demo-Modus wird nichts
+  eingetragen.
+## 2026-12-21 – Designs zur Auswahl und Kopfbild zum Training des Tages
+
+- **Anlass:** Wunsch vom 21.12.2026 (Anfrage eines Kollegen mit zwei Entwürfen in Schwarz und Rot): ein
+  trainingsbezogenes Design, oben auf „Heute“ ein Bild, das sich nach dem Training des Tages richtet. Der Nutzer selbst
+  mag es schlicht – deshalb eine Auswahl durchgängiger Designs statt eines Umbaus. Neue Funktion, kein Swift-Vorbild.
+- **Designs (`AppDesign`, Ich › Allgemein › Design):** „Schlicht“ ist das bisherige Clean Liquid Design und bleibt
+  Standard. „Athletisch“ (Schwarz/Rot) und „Ausdauer“ (Schwarz/Orange) sind immer dunkel (die Darstellung Hell/Dunkel
+  ist dann gesperrt), färben Akzent, Knöpfe, Tab-Leiste und Hintergrund-Leuchten ein und setzen die großen Titel
+  schwer, kursiv und in Versalien mit einem Akzentstrich. Farben in `DesignTheme` (`lib/ui/design_theme.dart`), alle
+  ≥ 4,5 : 1 (geprüft in `test/features/app_design_test.dart`). Gespeichert unter `appDesign` wie `appAppearance`
+  (gerätebezogen, nicht in der Sicherung).
+- **Akzent und Ampel:** Im Design „Athletisch“ ist der Akzent rot, in „Ausdauer“ orange – also ähnlich wie „handeln“
+  bzw. „eingeschränkt“. Bewusst so gewünscht; Bewertungen bleiben an Ringen, Abzeichen und Text erkennbar, die
+  Ampelfarben selbst ändern sich nicht. Wer das stört, bleibt bei „Schlicht“.
+- **Kopfbild (`TrainingHeroHeader`):** je Motiv ein Foto in Schwarz-Weiß (`assets/hero/<motiv>.jpg`, 1200 × 800,
+  zusammen rund 630 KB), mit KI erzeugt (Figma, Auftrag vom 21.12.2026, keine Bildrechte Dritter). Die Entwürfe des
+  Kollegen trugen das IRONMAN-Logo auf der Badekappe; auf Wunsch des Nutzers steht dort „IRONDAWG“, sonst zeigen die
+  Bilder keine Marken. Darüber links Abdunklung für den Titel, ein Schimmer der Akzentfarbe und schräge Streifen.
+  Fehlt ein Bild, springt eine gezeichnete Fassung ein (Linienmotiv und großes Sportsymbol). Motiv nach
+  `TrainingHero.forItems` aus „Jetzt dran“: die nächste offene Einheit, sonst die erste des Tages, ohne Einheit
+  „Ruhetag“; dazu eine Zeile („Zug um Zug.“, „Erholung ist Training.“). Wechselt die Einheit, blendet das Bild über
+  (bei „Bewegung reduzieren“ sofort).
+
+## 2026-12-21 – Trainingsplan aus Claude über „Teilen › AIronLudi“
+
+- **Anlass:** Wunsch vom 21.12.2026: Ein Trainingsplan aus Claude (Textdatei, z. B. „Trainingsplan-ab-2026-12-21“)
+  soll im Teilen-Menü AIronLudi anbieten und die Daten sicher übernehmen.
+- **iOS:** Neuer Dokumenttyp „Trainingsplan von der KI“ (Rolle Viewer, Rang Alternate) für `public.plain-text`,
+  `net.daringfireball.markdown` und `public.json`. Damit steht AIronLudi in der App-Reihe des Teilen-Menüs; die Datei
+  kommt wie GPX und `.zwo` über `aironludi/files` (FileBridge filtert nicht nach Typ).
+- **Android:** `ReceiveFileActivity` nimmt zusätzlich SEND/VIEW mit `text/plain`, `text/markdown` und
+  `application/json` an. Geteilter Text ohne Datei (`EXTRA_TEXT`) wird als `ki-antwort.txt` im Cache abgelegt.
+- **App:** `PlanFile` (Endungen txt, md, json oder keine; höchstens 2 MB; UTF-8 tolerant, ohne BOM) erkennt die
+  Datei. Sie öffnet den KI-Import mit dem Text und prüft sofort. Übernommen wird wie bisher erst nach der Vorschau.
+  Andere Endungen (z. B. `.xml`) bleiben ein Fehler mit Hinweis.
+
+## 2026-12-21 – Gemini 3.8 Flash als Standard, weitere kostenlose Modelle
+
+- **Anlass:** Frage vom 21.12.2026 nach neuen kostenlosen Gemini-Versionen und weiteren freien Modellen.
+- **Stand laut Preisliste von Google (12/2026):** Kostenlos nutzbar sind `gemini-3.8-flash`, `gemini-3.6-flash`,
+  `gemini-4-hydrogen` und `gemini-helium` (dazu Flash-Lite-Varianten); `gemini-4-carbon` und `gemini-4-neon` nur mit
+  Abrechnung. Im kostenlosen Kontingent darf Google Eingaben zur Verbesserung nutzen – deshalb bleibt der
+  Datenschutzmodus „reduziert“ Standard.
+- **Änderung:** Standard im Worker und in `wrangler.jsonc` ist `gemini-3.8-flash` (vorher 3.6). `gemini-4-hydrogen`
+  lässt sich über die Variable `GEMINI_MODEL` setzen. JSON-Modus und Denkbudget gelten für alle Modelle ab Gemini 3
+  (`isModernGemini`, auch für künftige Namen wie Gemini 4). Worker 0.12.0.
+- **Suche (Angebote der Woche):** Die Google-Suche gibt es im kostenlosen Kontingent laut Preisliste nicht für
+  Gemini 3/4. `GEMINI_SEARCH_MODEL` bleibt deshalb `gemini-2.5-flash`. Google führt 2.5 als veraltet. Fällt die Suche
+  dort weg, greift wie bisher der Prospekt von Hand.
+- **Weitere freie Anbieter** unterstützt der Worker schon (Keys als Worker-Secrets, nie in der App): Groq, Cerebras,
+  Mistral, Cloudflare Workers AI, GitHub Models und jeder OpenAI-kompatible Dienst (z. B. OpenRouter mit freien
+  Modellen) über `openai_compat`.
+
+## 2026-12-21 – Rad-Workouts aus Claude direkt in AIronQuads
+
+- **Anlass:** Frage vom 21.12.2026: Enthalten die Planexporte aus Claude auch Schwimm- und Radworkouts, die direkt in
+  AIronQuads abrufbar sind? Ziel: so wenig Handarbeit wie möglich.
+- **Bisher:** Im Modus Saisonplan konnte Claude unter `saisonplan.aenderungen` Schwimmeinheiten (Strecken und Zeiten
+  relativ zur CSS) und Radeinheiten (Zwift-Kürzel oder eigene Schritte) einzelner Wochen ändern. Sie gehen
+  automatisch an Uhr und Zwift; in AIronQuads stehen sie unter den Einheiten der nächsten 7 Tage. Eine Bibliothek gab
+  es dafür nicht.
+- **Neu:** Block `rad_workouts` (Titel, Begründung, `schritte` im Rad-Format des Saisonplans) in beiden Modi.
+  `BikeWorkoutImport` prüft Grenzen (1–30 Wiederholungen, Abschnitte 30 s bis 120 min, 30–200 % FTP, höchstens 5 h,
+  höchstens 12 Workouts). Es macht daraus eigene Workouts in % FTP: Aufwärmen und Ausklang mit Bereich als Rampe,
+  andere Bereiche mit der Mitte. Eigene Rad-Schritte aus `saisonplan` kommen zusätzlich in die Bibliothek.
+  Gespeichert wird nach der Vorschau unter „Eigene Workouts“ (`coach.trainerWorkouts`, Teil der Sicherung); ein
+  Workout mit gleichem Titel wird ersetzt und behält seine Kennung. Die Anleitung im Export beschreibt den Block.
+- **Schwimmen** bleibt wie bisher im Saisonplan (Uhr). Für den persönlichen Plan gibt es keine Schwimm-Bibliothek in
+  der App; dort erzeugt der Ausdauerplan die Einheiten selbst.
+
+## 2026-12-21 – Weitere Wettkämpfe
+
+- **Anlass:** Wunsch vom 21.12.2026: neue Wettkämpfe in der App anlegen, die bei Analysen und neuen Plänen zählen.
+- **Daten:** `RaceEntry` (Name, Tag, Art als `EnduranceEvent`, Priorität A/B/C, Zielzeit, Notiz) als Liste
+  `UserProfile.races`. Gespeichert im Profil (`coach.profile`, Schlüssel `races` nur, wenn es welche gibt). Damit ist
+  sie Teil der Sicherung, und ältere Profile bleiben lesbar. Kaputte Einträge fallen einzeln weg.
+- **Wirkung:** Der Ausdauerplan bietet die Wettkämpfe als Ziel an (`EnduranceGoals.known`; Hauptwettkampf und
+  Saisonrennen gehen bei gleichem Tag vor). Der KI-Chat und die Auswertungen der KI bekommen die kommenden acht
+  (`Races.contextLines` in `ChatContext.lines`). Der Export für Claude listet alle im Profil und bittet darum, sie bei
+  Belastung und Plan zu berücksichtigen. Die Rennwochen des festen Saisonplans ändern sich dadurch nicht.
+- **Import:** Claude kann im Block `wettkaempfe` neue vorschlagen (Art und Priorität großzügig gelesen, Zielzeit
+  h:mm). Nur kommende werden übernommen; gleicher Name und Tag aktualisiert einen vorhandenen.
+- **Oberfläche:** Ich › Wettkämpfe (Liste kommend/vergangen, anlegen, bearbeiten, löschen), auch über die Suche.
+- **Nachtrag (Rückmeldung vom 21.12.2026):** Die Art „10 km“ als Vorgabe ließ Triathlons übersehen. Die Art folgt
+  jetzt dem Namen, bis sie selbst gewählt ist („Challenge …“ → Triathlon Mitteldistanz, „Ironman …“ → Langdistanz).
+  Hauptrennen und Marathon des Saisonplans bzw. der Hauptwettkampf aus dem Profil stehen unter „Schon hinterlegt“
+  (`EnduranceGoals.fixed`). Sie werden durch die Liste weder überschrieben noch gelöscht. Wer eins davon noch einmal
+  einträgt (gleicher Name oder Tag, `EnduranceGoals.duplicateOf`), bekommt einen Hinweis; im Ausdauerplan zählt ein
+  Rennen je Tag nur einmal.
+- **Im Reiter Training:** Die nächsten vier eigenen Wettkämpfe stehen als Kacheln unter „Saison“ neben Almere und
+  Marathon (im persönlichen Profil unter „Wettkämpfe“), mit Tagen bis zum Start, Datum und Priorität.
+
+## 2026-12-21 – Benchmarks: Antippen zeigt den Test
+
+- **Anlass:** Wunsch vom 21.12.2026: Bei „kein Test“ unter Almere › Aktualität der Benchmarks soll das Antippen
+  zeigen, was zu tun ist.
+- **Umsetzung:** Jede Zeile öffnet `BenchmarkTestScreen` mit dem Ablauf in Schritten (CSS-Test; FTP-Test in
+  AIronQuads oder Zwift bzw. Rad-Schnitt; 30-min-Lauftest bzw. Koppellauf) und gleich darunter dem Eintragen. Die
+  Eingaben sind dieselben wie auf den Disziplinseiten (`BenchmarkTests`, dorthin herausgezogen), die Werte zählen also
+  überall gleich. Ein Test gilt wie bisher 56 Tage.
+
+## 2026-12-21 – Ich › Profil: Saisonplan klarer, Hauptrennen in der Wettkampfliste
+
+- **Anlass:** Rückmeldung vom 21.12.2026: „Du nutzt den Saisonplan (Challenge Almere)“ ergab wenig Sinn, und unter
+  „Wettkämpfe · 2 geplant“ fehlten Almere und der Marathon.
+- **Umsetzung:** Die Zeile heißt jetzt „Saisonplan“ mit „Training auf <Hauptrennen> (Datum) und Marathon (Datum)“ und
+  öffnet Saison & Rennen. Die Wettkampfliste beginnt mit „Hauptrennen“ (aus dem Saisonplan bzw. dem Profil, mit Tagen
+  bis zum Start, antippen öffnet Saison & Rennen). Der Zähler unter Ich zählt alle kommenden Rennen, ein Rennen je Tag
+  (`EnduranceGoals.known`). Gespeichert wird weiter getrennt: Saisonrennen in `SeasonConfig`, weitere in
+  `UserProfile.races`.
+- **Kachel Ausdauerplan (Reiter Training):** Ohne Plan stand „Erstellen“ als Kernwert und las sich wie ein leerer
+  Bereich. Jetzt steht dort „Ausdauerplan“ mit Erklärung (im Saisonplan: „Optional: eigener Plan, z. B. für weitere
+  Wettkämpfe“; sonst „Noch keiner – auf ein Rennen hin erstellen“).
+
+## 2026-12-21 – Mobility passend zur Einheit und zum Wettkampf
+
+- **Anlass:** Wunsch vom 21.12.2026: Mobility-Übungen sollen zu den Einheiten passen und auf die Wettkämpfe hin
+  sinnvoll sein, nicht zufällig. Bisher zählten nur Absolviertes (Gym 48 h, Ausdauer seit gestern), Tests und
+  Beschwerden; ohne diese galt die feste Reihenfolge der Regionen (Sprunggelenke, Hüfte …).
+- **Umsetzung (`MobilityPlanner`, Regeln, keine KI):**
+  - Heute noch offene Einheiten (Saisonplan bzw. eigener Wochenplan) setzen die Regionen ihrer Sportart nach vorn
+    (Laufen: Sprunggelenke, Hüftbeuger, Beinrückseite, Hüfte; Rad: Hüftbeuger, Brustwirbelsäule, Beinrückseite;
+    Schwimmen: Schultern, Brustwirbelsäule), Gewicht 0,75–1,5, etwas weniger als schon Absolviertes (bis 2).
+  - Der nächste Wettkampf mit Art in höchstens 26 Wochen (`MobilityRace.next` aus `EnduranceGoals.known`) gibt eine
+    Grundlinie von 0,75 je Region seiner Disziplinen; beim Triathlon zählen Regionen mehrerer Disziplinen mehrfach.
+  - Der Grund steht wie bisher unter der Einheit („Heute geplant: Schwimmen 45 min“, „Wettkampf „Marathon“ in
+    9 Wochen“). Der Saisonplan nennt keine Dauer je Einheit; sie zählt wie 45 Minuten.
+
+## 2026-12-22 – Training: kein zweiter Plan neben dem Saisonplan, Almere mit Tagen
+
+- **Anlass:** Rückmeldung vom 22.12.2026: Wozu die Kachel Ausdauerplan, wenn es den Saisonplan gibt? Und alle Rennen
+  zeigen die Tage bis zum Start, nur Almere die Zielzeit.
+- **Umsetzung:** Im Saisonplan erscheint die Kachel Ausdauerplan nur noch, wenn schon ein Ausdauerplan besteht; der
+  Saisonplan steuert die Ausdauereinheiten, ein zweiter Plan daneben widerspräche ihm. Im persönlichen Profil bleibt
+  sie. Die Kachel Almere zeigt groß die Tage bis zum Start und darunter „Almere · ca. <Zielzeit> h“. Weitere
+  Wettkämpfe ändern den festen Saisonplan nicht; sie zählen für KI, Export und Mobility.
+
+## 2026-12-22 – Routenplaner: Untergrund und Schwierigkeit (komoot-Funktionen, Teil 1)
+
+- **Anlass:** Wunsch vom 22.12.2026: Funktionen von komoot in die App übernehmen, zuerst Untergrund &
+  Schwierigkeit, danach Sprachnavigation und Offline-Karten (je eigene PR). Neue Funktion, keine Swift-Vorlage.
+- **Vorbild komoot (Rückmeldung vom 22.12.2026: „orientiere dich an komoot“):** Aufbau, Begriffe und Bedienung
+  folgen komoot – Schwierigkeit Leicht/Mittelschwer/Schwer mit Kondition und Technik samt Kurzbeschreibung,
+  getrennte Listen „Wegtypen“ (Radweg, Nebenstraße, Straße, Hauptstraße, Feldweg, Fußweg, Pfad, Alpiner Pfad,
+  Treppe, Fähre) und „Untergrund“ (Asphalt, Pflaster, Befestigt, Schotter, Naturbelag), Antippen einer Kategorie
+  hebt ihre Stücke auf der Karte hervor. Texte, Farben und Gestaltung sind eigene (Designsystem der App). Fußwege
+  ohne festen Belag oder mit SAC 1–2 zählen als Pfad, ab SAC 3 als Alpiner Pfad; `tertiary` ist Straße, kleinere
+  Straßen sind Nebenstraßen.
+- **Kein Reverse Engineering von komoot:** Die Daten und Schnittstellen von komoot werden nicht genutzt oder
+  nachgebaut (Nutzungsbedingungen, inoffizielle Schnittstellen können jederzeit wegfallen, das Repo ist öffentlich).
+  Grundlage ist wie im übrigen Routenplaner OpenStreetMap über die freien Dienste der FOSSGIS.
+- **Wegdaten:** Valhalla `trace_attributes` mit `map_snap` für jede Linie (auch BRouter, gezeichnet oder vereinfacht
+  gespeichert). Die Linie wird auf 30 m Punktabstand verdichtet, sonst findet `map_snap` auf geraden Stücken keinen
+  Weg (Echttest am 22.12.2026: Fehler 444 bei 2 km Abstand); lange Routen gehen in Stücken bis 100 km (Grenze des
+  Servers 200 km). Die Längen der Wegstücke werden auf die Länge der eigenen Linie gestreckt, damit die Anteile zu
+  Distanz und Höhenprofil passen. Ein Radweg neben der Straße zählt als Radweg nur bei `cycle_lane=separated`.
+  Keine automatische Wiederholung bei Fehlern (öffentlicher Server), stattdessen „Erneut versuchen“. Nicht
+  gespeichert (keine Schemaänderung), im Speicher je Benutzer zwischengespeichert.
+- **Schwierigkeit (Regeln, keine KI):** Stufe = schwerere von Kondition und Technik.
+  - Kondition: Leistungskilometer = km + hm/100 zu Fuß (Faustregel im Wanderwesen) bzw. km + hm/40 mit dem Rad
+    (1000 hm ≈ 25 km Ebene). Leicht bis / schwer über: Spazieren 6/15, Laufen 12/25, Gravel 40/90, Rennrad 50/110.
+  - Technik: steilstes Stück über 100 m (geglättete Höhen) ab 10 % mittel und ab 15 % schwer mit dem Rad, zu Fuß
+    15/25 %. Rennrad: über 5 % unbefestigt mittel, über 20 % schwer, über 15 % Pflaster mittel. Gravel: über 40 %
+    Naturbelag oder über 3 km naturbelassene Pfade mittel. Zu Fuß: SAC 2 mittel, ab SAC 3 schwer (je mindestens
+    100 m). Ohne Wegdaten gilt die Stufe aus Länge und Höhen.
+
+## 2026-12-22 – Routenplaner: Sprachnavigation (komoot-Funktionen, Teil 2)
+
+- **Anlass:** Wunsch vom 22.12.2026, komoot-Funktionen zu übernehmen und sich an komoot zu orientieren. Neue
+  Funktion, keine Swift-Vorlage.
+- **Hinweise:** Valhalla `trace_route` (FOSSGIS) mit `map_snap` und `language: de-DE` für jede Linie, wie bei
+  Untergrund und Wegtypen verdichtet und in Stücken bis 100 km; Lage der Hinweise aus den Längen der Manöver, auf die
+  eigene Linie gestreckt. Die Sätze bildet die App selbst aus Typ, Straßenname und Ausfahrt (einheitlich für Anzeige
+  und Sprache, statt der Texte von Valhalla). Namenswechsel ohne Abbiegen entfallen. Leichte Knicke ohne Straßenname
+  entfallen ebenfalls (zu Fuß sonst an jedem Gehwegübergang, im Echttest 81 Hinweise auf 10 km), ebenso gleiche
+  Hinweise unter 15 m Abstand. Ohne Netz oder bei Störung: Knicke der Linie ab 35° (gemessen 25 m davor und danach,
+  näher als 30 m zusammengefasst; ab 60° abbiegen, ab 120° scharf, ab 160° wenden). Die App startet sofort mit den
+  geschätzten Hinweisen und wechselt auf die aus dem Straßennetz, sobald sie da sind.
+- **Ansagen (Regeln, keine KI):** Rad bei 400, 120 und 25 m („Jetzt …“), zu Fuß bei 150 und 15 m; jede Stufe je
+  Hinweis höchstens einmal, übersprungene Stufen nicht nachgeholt. Folgt ein Hinweis höchstens 60 m später, wird er
+  mit „danach …“ angehängt. Abseits der Route keine Hinweise, dafür „Du hast die Route verlassen“ und „Zurück auf der
+  Route“; dazu „Navigation gestartet“ und „Du hast dein Ziel erreicht“. Entfernungen gesprochen auf 50 m gerundet
+  (unter 100 m auf 10 m), ab 950 m in Kilometern. Ausgabe über `RideVoice` von AIronQuads (Ansage wie Navigation,
+  Musik leiser, auch bei gesperrtem Bildschirm), abschaltbar mit dem Lautsprecher-Knopf.
+
+## 2026-12-22 – Routenplaner: Offline-Karten (komoot-Funktionen, Teil 3)
+
+- **Anlass:** Wunsch vom 22.12.2026 („Kartenbereich und Route offline speichern“). Neue Funktion, keine
+  Swift-Vorlage.
+- **Nur über den Worker:** Die Nutzungsregeln der OSM-Kachelserver verbieten das Vorab-Laden von Gebieten. MapTiler
+  (Kacheln über den Worker) erlaubt Ergebnisse in einem vorübergehenden App-Zwischenspeicher für eine Person. Daher
+  speichert die App Kacheln nur, wenn der Worker Kacheln anbietet, legt sie je Benutzer ab und räumt sie nach 30 Tagen
+  auf (vorher „Aktualisieren“). Ohne Worker erklärt die Karte das und bietet „Erneut versuchen“.
+- **Was gespeichert wird:** Ein Korridor statt einer Fläche, wie in Navigationsapps: 400 m links und rechts der Route,
+  Zoom 10–16. Das sind bei 10 km einige Hundert Kacheln (wenige MB). Höchstens 3000 Kacheln je Route; darüber fallen
+  die feinsten Stufen weg, mindestens bis Zoom 12 bleibt alles. Kacheln teilen sich Routen; Entfernen löscht nur, was
+  keine andere Route braucht. Geladen wird mit vier Anfragen gleichzeitig; fehlende Kacheln ergeben „Teilweise offline
+  verfügbar“, ein neuer Versuch lädt nur die fehlenden. Gespeichert wird der Stil der aktuellen Darstellung (hell oder
+  dunkel); fehlt er, nimmt die Karte den anderen.
+- **Anzeige:** Alle Karten der App (Planer, Routenansicht, „Route folgen“) lesen zuerst gespeicherte Kacheln, dann
+  das Netz. Ist der Worker offline nicht erreichbar, gehen fehlende Kacheln an OSM wie bisher. Abbiegehinweise
+  kommen ohne Netz aus der Linie (siehe Sprachnavigation), Untergrund und Wetter brauchen Netz.
+
+## 2026-12-22 – Routenplaner: Natur-Routing über BRouter (von komoot gelernt)
+
+- **Anlass:** Wunsch vom 22.12.2026, die Routenerstellung von komoot zu übernehmen („funktioniert bisher nur so
+  semi“): Straßen würden bevorzugt, Kanäle und Wälder gemieden, auch wenn „Wald & Natur“ oder „Am Wasser“ gewählt ist.
+  An Hauptstraßen vorbei sei in Ordnung. Den Algorithmus von komoot gibt es nicht offen; übernommen ist das Prinzip:
+  Wegstücke nach Sportart und Umgebung bewerten (Wald, Wasser, Verkehr), nicht nur nach Wegart.
+- **Ursache:** Valhalla bewertet nur Wegarten und Belag. Die Wegpunkte lagen zwar auf passenden Wegen (Overpass),
+  dazwischen wählte Valhalla aber den kürzesten guten Weg, oft die Straße neben dem Wald oder Kanal.
+- **Lösung:** BRouter (brouter.de) kennt für jedes Wegstück, wie viel davon im Wald, am Wasser und in Verkehr oder
+  Lärm liegt (Pseudo-Merkmale `estimated_forest_class`, `estimated_river_class`, `estimated_noise_class`,
+  `estimated_traffic_class`, für ganz Europa). Seine Profile `hiking-mountain` (Laufen, Spazieren),
+  `fastbike-lowtraffic` (Rennrad, Fähren aus) und `trekking-noferries` (Gravel) schalten die Bewertung mit
+  `profile:consider_forest|river|noise|traffic=1` in der Anfrage ein. Bei „Wald & Natur“, „Am Wasser“ oder der
+  Variante „Im Grünen“ (ohne Asphalt-Wunsch) plant deshalb BRouter zuerst, Valhalla nur als Ausweich (auch wenn BRouter
+  keinen Weg findet). Ohne diese Wünsche bleibt Valhalla die erste Wahl.
+- **Messung (22.12.2026, Wegdaten über Valhalla `trace_attributes`):**
+
+  | Fall | Valhalla | BRouter mit Bewertung |
+  |---|---|---|
+  | Berlin-Treptow, Lauf 10 km, Wasser und Wald | Straße 25 %, Wege 48 % | Straße 0 %, Wege 82–93 % |
+  | München, Lauf 10 km, Wasser | Hauptstraße 10–20 %, Wege 63–69 % | Hauptstraße 0 %, Wege 93–99 % |
+  | Hamburg, Rennrad 40 km, Wasser | Hauptstraße 22 % | Hauptstraße 4 % |
+  | Potsdam, Gravel 30 km, Wald | Hauptstraße 1–6 % | Hauptstraße 1–2 % (Wege ähnlich) |
+
+  Direkt zwischen zwei Punkten sank der Hauptstraßen-Anteil mit BRouter von 52–59 % auf 2–18 %, dafür lagen 58–95 % der
+  Strecke am Wasser oder im Grünen.
+- **Robustheit:** brouter.de ist ein freier Einzelserver. Bei vielen Anfragen kommt 403 (Anfragebremse) oder
+  „operation killed by thread-priority-watchdog“ (Überlast). Beides gilt jetzt als Störung: einmal 3 s warten, dann
+  Valhalla, BRouter wird 20 s übersprungen. Abstand zwischen BRouter-Anfragen 2 s statt 1,5 s. Kommt bei Natur-Wunsch
+  eine Antwort von Valhalla, zählt sie wie 5 % Distanzfehler und beendet die Suche erst ab dem dritten Versuch, damit
+  eine BRouter-Route noch gewinnen kann.
+- **Grenzen:** Bei Überlast von brouter.de bleibt es bei Valhalla, mit Straßen wie bisher. Die Variante „Ausgewogen“
+  ohne Wunsch plant weiter mit Valhalla.
+
+
 ## 2026-12-22 – AIronQuads: Strecken in 3D
 
 - **Anlass:** Wunsch vom 22.12.2026: „Ich will die Strecken doch gerne in 3D/Street-View-Optik haben“ (am 13.12.2026

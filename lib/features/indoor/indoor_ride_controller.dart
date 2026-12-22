@@ -8,32 +8,6 @@ import '../../services/trainer/trainer_devices.dart';
 
 part 'indoor_ride_goal.dart';
 
-/// Was gefahren wird.
-enum RideKind {
-  /// Freie Fahrt: schalten, Steigung selbst wählen.
-  free,
-
-  /// Einheit aus dem Plan im ERG-Modus (der Trainer hält die Watt).
-  workout,
-
-  /// FTP-Rampentest.
-  rampTest,
-
-  /// FTP-Test über 20 Minuten.
-  ftpTest20,
-
-  /// Zone 2: Der Trainer hält im ERG die Grundlagen-Watt aus der FTP (mit Pulssender dem Puls folgend). Gefahren wird
-  /// eine feste Zeit, eine Distanz oder – über [RideKind.route] – eine Strecke.
-  zone2,
-
-  /// Strecke nachfahren: die Steigung kommt aus dem Höhenprofil, geschaltet wird wie in der freien Fahrt. Mit einem
-  /// Workout hält der Trainer im ERG dessen Watt (die Strecke bestimmt nur das Tempo) oder die Steigung bleibt der
-  /// Widerstand und das Workout zeigt die Ziele ([IndoorRideController.routeErg]).
-  route,
-}
-
-enum RidePhase { ready, riding, paused, finished }
-
 /// Eine Fahrt in AIronQuads (Entscheidung vom 13.12.2026): jede Sekunde Werte aufzeichnen, Widerstand nachführen und
 /// Schaltbefehle des Controllers umsetzen. In der freien Fahrt schaltet der Controller die Gänge, im ERG-Modus
 /// verschiebt er das Ziel um je 5 W.
@@ -41,7 +15,8 @@ class IndoorRideController extends ChangeNotifier {
   IndoorRideController({
     required this.devices,
     required this.heartRateMonitor,
-    required this.setup,
+    required this._setup,
+    this.onBikeChanged,
     required this.ftp,
     ShiftingMode? shifting,
     this.onShiftingChanged,
@@ -71,7 +46,11 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Puls vom Pulssender (sonst vom Trainer, falls er einen weiterreicht).
   final int? Function() heartRateMonitor;
-  final RideSetup setup;
+  RideSetup _setup;
+
+  /// Fahrer und Rad für die Physik.
+  RideSetup get setup => _setup;
+  final void Function(BikeType bike)? onBikeChanged;
 
   /// FTP für Einheiten und Rampentest; `null` = unbekannt.
   final int? ftp;
@@ -91,7 +70,7 @@ class IndoorRideController extends ChangeNotifier {
   final Duration tick;
   final DateTime Function() _clock;
 
-  /// Schritt des Ziels im ERG-Modus je Tastendruck.
+  /// Schritt des Ziels im ERG-Modus je Tastendruck (Vorgabe; bei festen Watt wählbar, [ergStepWatts]).
   static const ergStep = 5;
 
   static const RideLimit _open = (meters: null, seconds: null);
@@ -139,6 +118,7 @@ class IndoorRideController extends ChangeNotifier {
   int _gear = VirtualGears.startGear;
   double _gradePercent = 0;
   int _ergOffset = 0;
+  int _ergStep = ergStep;
   ShiftingMode? _chosenShifting;
   int _elapsed = 0;
   double _speed = 0;
@@ -249,6 +229,9 @@ class IndoorRideController extends ChangeNotifier {
   int get gear => _gear;
   double get gradePercent => _gradePercent;
   int get ergOffset => _ergOffset;
+
+  /// Watt je Schaltvorgang im ERG-Modus dieser Fahrt.
+  int get ergStepWatts => _ergStep;
   int get elapsed => _elapsed;
 
   /// Virtuelles Tempo in km/h (aus Leistung, Steigung und Gewicht).
@@ -266,7 +249,7 @@ class IndoorRideController extends ChangeNotifier {
   bool get isErg =>
       _kind == RideKind.workout ||
       isFtpTest ||
-      (_kind == RideKind.zone2 && _workout != null) ||
+      ((_kind == RideKind.zone2 || _kind == RideKind.power) && _workout != null) ||
       (_kind == RideKind.route && _workout != null && _routeErg) ||
       (_kind == RideKind.route && _pacing != null && _pacingErg);
 
@@ -345,17 +328,18 @@ class IndoorRideController extends ChangeNotifier {
     bool pacingErg = false,
     FuelPlan? fuel,
     bool ghost = true,
+    int? ergStep,
   }) {
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
       RideKind.free => null,
-      RideKind.workout || RideKind.route || RideKind.zone2 => workout,
+      RideKind.workout || RideKind.route || RideKind.zone2 || RideKind.power => workout,
       RideKind.rampTest => RampTest.workout(ftp: ftp),
       RideKind.ftpTest20 => TwentyMinuteTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
-    // Zone 2 nach Zeit oder Distanz hat keine Strecke, aber eine Grenze.
-    _limit = (_route == null && _kind != RideKind.zone2) ? _open : limit;
+    // Zone 2 und feste Watt nach Zeit oder Distanz haben keine Strecke, aber eine Grenze.
+    _limit = (_route == null && _kind != RideKind.zone2 && _kind != RideKind.power) ? _open : limit;
     _goalReached = false;
     _onward = _route == null ? null : onward;
     _goalMeters = null;
@@ -381,6 +365,7 @@ class IndoorRideController extends ChangeNotifier {
     _distance = 0;
     _samples.clear();
     _ergOffset = 0;
+    _ergStep = ergStep ?? IndoorRideController.ergStep;
     _testFtp = null;
     _summary = null;
     _recording = null;
@@ -562,6 +547,15 @@ class IndoorRideController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Radtyp wechseln (Luft- und Rollwiderstand, Gewicht); wirkt sofort auf Tempo und Widerstand.
+  void setBike(BikeType bike) {
+    if (bike == _setup.bike) return;
+    _setup = _setup.withBike(bike);
+    onBikeChanged?.call(bike);
+    if (_active) _send(force: true);
+    notifyListeners();
+  }
+
   void setGearHardness(int percent) {
     final value = GearHardness.clamp(percent);
     if (value == _gearHardness) return;
@@ -574,7 +568,7 @@ class IndoorRideController extends ChangeNotifier {
   /// Schalten: +1 schwerer, −1 leichter. Im ERG-Modus verschiebt es das Ziel.
   void shift(int delta) {
     if (isErg) {
-      _ergOffset += delta * ergStep;
+      _ergOffset += delta * _ergStep;
     } else {
       final next = VirtualGears.clamp(_gear + delta);
       if (next == _gear) return;

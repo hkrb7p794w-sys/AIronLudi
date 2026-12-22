@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/ai/prompt_library_screen.dart';
+import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -70,6 +71,27 @@ void main() {
     await tester.pump();
     await _tap(tester, find.text('Prüfen'));
     expect(find.textContaining('Kein Plan im App-Format'), findsOneWidget);
+  });
+
+  testWidgets('Import: Rad-Workouts aus Claude landen unter „Eigene Workouts“ in AIronQuads', (tester) async {
+    final container = await _open(tester, const CoachImportScreen());
+    await tester.enterText(
+      find.byType(TextField),
+      '```ironludi\n{"modell": "Claude", "rad_workouts": [{"titel": "Sweet Spot 3×12", "schritte": [{"art": '
+      '"warmup", "min": 10, "ftp": 0.5, "ftp_bis": 0.75}, {"n": 3, "schritte": [{"min": 12, "ftp": 0.9}, {"art": '
+      '"erholung", "min": 4, "ftp": 0.55}]}, {"art": "ausklang", "min": 8, "ftp": 0.6, "ftp_bis": 0.4}]}]}\n```',
+    );
+    await tester.pump();
+    await _tap(tester, find.text('Prüfen'));
+    expect(find.text('RAD-WORKOUTS FÜR AIRONQUADS'), findsOneWidget);
+    expect(find.text('66 min · 3×12 min @ 90 % FTP'), findsOneWidget);
+    await _tap(tester, find.text('Auswahl übernehmen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    final saved = container.read(customWorkoutsProvider).single;
+    expect(saved.title, 'Sweet Spot 3×12');
+    expect(saved.totalSeconds, 66 * 60);
+    expect(find.text('Rad-Workouts ansehen'), findsOneWidget);
   });
 
   testWidgets('Import: Saisonplan-Änderung prüfen, übernehmen, wirksamer Plan folgt', (tester) async {

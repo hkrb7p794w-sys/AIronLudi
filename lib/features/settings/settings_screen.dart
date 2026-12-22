@@ -35,6 +35,7 @@ import 'error_log_screen.dart';
 import 'heart_rate_sensor_screen.dart';
 import 'lock_screen_settings.dart';
 import 'nutrition_settings_screen.dart';
+import 'races_screen.dart';
 import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
@@ -257,6 +258,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.healthDiagnostics => const HealthDiagnosticsScreen(),
     SettingsPage.errorLog => const ErrorLogScreen(),
     SettingsPage.goals => const PersonalGoalsSettingsScreen(),
+    SettingsPage.races => const RacesScreen(),
     SettingsPage.users => const UsersScreen(),
     SettingsPage.friends => const FriendsScreen(),
     SettingsPage.aiHub => const AIScreen(),
@@ -321,9 +323,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   : 'Plan, Ernährung und Empfehlungen passen sich an dein Profil an.',
               children: [
                 if (season) ...[
+                  // Klarer als „Du nutzt den Saisonplan (…)“ (Rückmeldung vom 21.12.2026): Plan und Ziele nennen.
                   ListTile(
                     leading: Icon(AppSymbols.of('flag.checkered')),
-                    title: Text('Du nutzt den Saisonplan (${settings.season.mainRaceName}).'),
+                    title: const Text('Saisonplan'),
+                    subtitle: Text(
+                      'Training auf ${settings.season.mainRaceName} '
+                      '(${GermanFormat.date(settings.season.mainRaceDate)}) und Marathon '
+                      '(${GermanFormat.date(settings.season.marathonDate)})',
+                    ),
+                    trailing: const DisclosureChevron(),
+                    onTap: () => _push(_destination(SettingsPage.season)),
                   ),
                   ListTile(
                     title: const Text('Zu persönlichem Profil wechseln'),
@@ -350,6 +360,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Ziele & Prioritäten'),
                   trailing: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
+                ),
+                ListTile(
+                  title: const Text('Wettkämpfe'),
+                  trailing: Text(
+                    // Hauptrennen und Marathon zählen mit (Rückmeldung vom 21.12.2026); ab heute, ein Rennen je Tag.
+                    '${EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length} geplant',
+                    style: AppText.footnote(context),
+                  ),
+                  onTap: () => _push(const RacesScreen()),
                 ),
               ],
             ),

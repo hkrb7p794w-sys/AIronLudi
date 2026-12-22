@@ -6,6 +6,7 @@ import '../garmin/garmin_activity.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../util/enum_codec.dart';
 import 'personalization.dart';
+import 'race_entry.dart';
 import 'week_schedule.dart';
 
 /// Sportarten, aus denen Nutzer:innen wählen.
@@ -314,6 +315,7 @@ final class UserProfile {
     this.goalHistory = const [],
     this.tracker = const TrackerSetup(),
     this.nutritionGoal,
+    this.races = const [],
   }) : levels = levels ?? {},
        schedule = schedule ?? WeekSchedule();
 
@@ -346,6 +348,9 @@ final class UserProfile {
   /// Selbst gewählte Richtung der Ernährung („Ernährungsziel“; `null` = aus [goal] abgeleitet). Unabhängig von den
   /// Trainingszielen: Wer für einen Wettkampf trainiert, kann trotzdem zunehmen wollen (neu in AIronLudi).
   NutritionGoal? nutritionGoal;
+
+  /// Weitere Wettkämpfe neben [event] bzw. den Rennen des Saisonplans (neu in AIronLudi, 21.12.2026).
+  List<RaceEntry> races;
 
   /// Gewünschte Richtung der Ernährung: [nutritionGoal], sonst aus [goal] (vor Schutzgrenzen und erreichtem Ziel).
   NutritionGoal get intendedNutritionGoal =>
@@ -439,6 +444,7 @@ final class UserProfile {
     'goalHistory': [for (final entry in goalHistory) entry.toJson()],
     'tracker': tracker.toJson(),
     'nutritionGoal': ?nutritionGoal?.rawValue,
+    if (races.isNotEmpty) 'races': [for (final race in races) race.toJson()],
   };
 
   /// Tolerantes Dekodieren wie in Swift: Jedes Feld fällt für sich auf den Standard zurück, wenn es fehlt oder nicht
@@ -460,6 +466,7 @@ final class UserProfile {
       goalHistory: listStrict(json['goalHistory'], PersonalGoals.fromJson) ?? const [],
       tracker: TrackerSetup.fromJson(json['tracker']),
       nutritionGoal: enumFromRaw(NutritionGoal.values, json['nutritionGoal']),
+      races: RaceEntry.listFromJson(json['races']),
     );
   }
 

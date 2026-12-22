@@ -24,3 +24,20 @@ extension AppAppearanceThemeMode on AppAppearance {
     AppAppearance.dark => ThemeMode.dark,
   };
 }
+
+/// Gewähltes Design (Ich › Allgemein, Abschnitt „Design“): „Schlicht“ oder eines der sportlichen Designs.
+final appDesignProvider = NotifierProvider<AppDesignController, AppDesign>(AppDesignController.new);
+
+class AppDesignController extends Notifier<AppDesign> {
+  @override
+  AppDesign build() => AppDesign.fromStored(ref.read(preferencesProvider).getString(AppDesign.storageKey));
+
+  Future<void> select(AppDesign design) async {
+    state = design;
+    await ref.read(preferencesProvider).setString(AppDesign.storageKey, design.name);
+  }
+}
+
+/// Sportliche Designs sind immer dunkel; sonst gilt die gewählte Darstellung.
+ThemeMode themeModeFor(AppAppearance appearance, AppDesign design) =>
+    design.isSporty ? ThemeMode.dark : appearance.themeMode;

@@ -167,3 +167,43 @@ describe("meal_amend", () => {
     expect(result.verworfen).toBe(1);
   });
 });
+
+describe("meal_leftovers", () => {
+  const input = {
+    positionen: [
+      { name: "Nudeln gekocht", menge_g: 250 },
+      { name: "Tomatensoße", menge_g: 150 },
+    ],
+  };
+
+  it("Prompt nennt die servierten Positionen mit Nummer", async () => {
+    const { mealLeftoversPrompt } = await import("../src/nutrition");
+    const prompt = mealLeftoversPrompt(input);
+    expect(prompt).toContain("1. Nudeln gekocht (250 g serviert)");
+    expect(prompt).toContain("2. Tomatensoße (150 g serviert)");
+    expect(findTask("meal_leftovers")?.allowImages).toBe(true);
+  });
+
+  it("begrenzt Reste auf 0 bis serviert und verwirft Unbekanntes", async () => {
+    const { groundLeftovers } = await import("../src/nutrition");
+    const output = {
+      reste: [
+        { nr: 1, rest_g: 80 },
+        { nr: 2, rest_g: 400 },
+        { nr: 1, rest_g: 10 },
+        { nr: 7, rest_g: 20 },
+        { nr: 2, rest_g: "viel" },
+      ],
+      hinweis: "Soße schwer zu schätzen",
+    };
+    const result = groundLeftovers(output, "", input) as {
+      reste: { nr: number; rest_g: number }[];
+      hinweis: string;
+    };
+    expect(result.reste).toEqual([
+      { nr: 1, rest_g: 80 },
+      { nr: 2, rest_g: 150 },
+    ]);
+    expect(result.hinweis).toBe("Soße schwer zu schätzen");
+  });
+});

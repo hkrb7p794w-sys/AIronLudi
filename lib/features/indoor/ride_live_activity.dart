@@ -98,6 +98,7 @@ final class RideLiveActivity {
     RideKind.rampTest => 'FTP-Test',
     RideKind.ftpTest20 => 'FTP-Test 20 min',
     RideKind.zone2 => 'Zone 2',
+    RideKind.power => 'Feste Watt',
     RideKind.route => ride.route?.title ?? 'Strecke',
   };
 

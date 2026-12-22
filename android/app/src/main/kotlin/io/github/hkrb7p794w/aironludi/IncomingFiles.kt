@@ -16,8 +16,8 @@ import java.util.UUID
 
 /**
  * Kanal `aironludi/files`: Dateien, die die App über „Öffnen mit“ bzw. „Teilen › AIronLudi“ bekommt (GPX-Strecken,
- * ZIP mit GPX). [ReceiveFileActivity] kopiert sie in einen eigenen Ordner unter `cache/incoming`; Dart holt sie mit
- * `take` ab und erfährt über `arrived` von neuen. Die Liste lebt im Prozess, so kommt auch eine Datei an, die vor dem
+ * ZIP mit GPX, `.zwo`, Trainingspläne der KI als Text). [ReceiveFileActivity] kopiert sie in einen eigenen Ordner
+ * unter `cache/incoming`; Dart holt sie mit `take` ab und erfährt über `arrived` von neuen. Die Liste lebt im Prozess, so kommt auch eine Datei an, die vor dem
  * Start von Flutter eintrifft.
  */
 object IncomingFiles {
@@ -64,6 +64,25 @@ object IncomingFiles {
                 intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
             }
         )?.filterNotNull() ?: emptyList()
+
+    /** Text aus „Teilen“ (`EXTRA_TEXT`), wenn keine Datei dabei ist; leer = `null`. */
+    fun sharedText(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+    }
+
+    /** Geteilten Text wie eine Datei ablegen (`ki-antwort.txt`), damit Dart ihn wie eine Datei abholt. */
+    fun writeText(context: Context, text: String): Map<String, String>? {
+        return try {
+            val folder = File(File(context.cacheDir, "incoming"), UUID.randomUUID().toString())
+            if (!folder.mkdirs()) return null
+            val target = File(folder, "ki-antwort.txt")
+            target.writeText(text.take(MAX_BYTES.toInt()))
+            mapOf("path" to target.absolutePath, "name" to target.name)
+        } catch (error: Exception) {
+            null
+        }
+    }
 
     /** Kopie mit dem Namen beim Absender; `null`, wenn sich die Datei nicht lesen lässt. */
     fun copy(context: Context, uri: Uri): Map<String, String>? {
@@ -113,14 +132,17 @@ class ReceiveFileActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uris = IncomingFiles.uris(intent)
-        if (savedInstanceState != null || uris.isEmpty()) {
+        // Geteilter Text ohne Datei (z. B. Antwort aus der Claude-App): als Textdatei für den KI-Import.
+        val text = if (uris.isEmpty()) IncomingFiles.sharedText(intent) else null
+        if (savedInstanceState != null || (uris.isEmpty() && text == null)) {
             finish()
             return
         }
         val context = applicationContext
         // Kopieren im Hintergrund: Dateien aus der Cloud werden erst beim Lesen geladen.
         Thread {
-            val files = uris.mapNotNull { IncomingFiles.copy(context, it) }
+            val files = uris.mapNotNull { IncomingFiles.copy(context, it) } +
+                listOfNotNull(text?.let { IncomingFiles.writeText(context, it) })
             runOnUiThread {
                 IncomingFiles.add(files)
                 packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->

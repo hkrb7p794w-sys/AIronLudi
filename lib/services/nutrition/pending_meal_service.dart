@@ -147,6 +147,23 @@ final class PendingMealService {
     return logged;
   }
 
+  /// Per Sprache gesagte Mahlzeit (Siri, „Ich habe … gegessen“): gleich auswerten und eintragen, mit der Uhrzeit von
+  /// jetzt. Scheitert die Auswertung, bleibt der Text als automatischer Eintrag in der Warteschlange (Hintergrund oder
+  /// nächstes Öffnen); der Fehler wird weitergereicht.
+  Future<StoredMeal> logSpoken(String text) async {
+    final item = PendingAnalysis(text: text.trim(), hasPhoto: false, mealTime: _clock(), autoLog: true);
+    store.put(item);
+    final foods = await _meals.foods();
+    StoredMeal? logged;
+    final done = await analyze(
+      item,
+      foods: foods,
+      then: (item, analysis) async => logged = await log(item, analysis, foods),
+    );
+    if (!done || logged == null) throw StateError('Die Mahlzeit wird gerade schon ausgewertet.');
+    return logged!;
+  }
+
   /// Bleiben automatische Einträge offen (für die Planung des nächsten Hintergrundlaufs)?
   bool get hasAutoLog => store.load().any((item) => item.autoLog);
 

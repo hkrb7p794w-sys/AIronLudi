@@ -245,6 +245,7 @@ final class RoutePlanner {
     (double, double)? below;
     (double, double)? above;
     final wantsElevation = request.elevationGainMeters != null;
+    final nature = BRouterFormat.prefersNature(variant, request.preferences);
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) onProgress?.call('${variant.label}: Distanz wird angepasst ($attempt/${maxAttempts - 1}) …');
       var waypoints = switch (request.shape) {
@@ -322,6 +323,11 @@ final class RoutePlanner {
         overlap: RouteScore.overlap(path.points),
       );
       if (attractors.isNotEmpty) score -= PreferenceSnapper.coverage(path.points, attractors) * 0.03;
+      // Natur-Wunsch, aber die Antwort kam von Valhalla (BRouter gerade gebremst): Valhalla kennt Wald und Wasser nicht
+      // und führt oft über Straßen daneben. So zählt sie wie 5 % Distanzfehler und beendet die Suche nicht sofort –
+      // spätestens nach drei Versuchen genügt sie, damit ein gestörter BRouter die Planung nicht ausbremst.
+      final natureMissed = nature && path.engine == ValhallaFormat.engineName;
+      if (natureMissed) score += 0.05;
       if (score < bestScore) {
         best = path;
         bestScore = score;
@@ -331,7 +337,7 @@ final class RoutePlanner {
           (stats.ascentMeters - targetGain).abs() <= math.max(targetGain * 0.25, 30),
         _ => true,
       };
-      if (request.withinTolerance(path.distanceMeters) && elevationOK) break;
+      if (request.withinTolerance(path.distanceMeters) && elevationOK && (!natureMissed || attempt >= 2)) break;
       // Direkt zum Ziel ist schon zu lang: kürzer geht nicht.
       if (waypoints.length == 2 && path.distanceMeters > target) break;
       final routed = path.distanceMeters;

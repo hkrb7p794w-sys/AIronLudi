@@ -13,8 +13,10 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
+import 'indoor_bike_views.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
+import 'indoor_power_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
@@ -120,6 +122,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             RideKind.rampTest => 'FTP-Test',
             RideKind.ftpTest20 => 'FTP-Test 20 min',
             RideKind.zone2 => 'Zone 2',
+            RideKind.power => 'Feste Watt',
             RideKind.route => ride.route?.title ?? 'Strecke',
           }),
           actions: [
@@ -163,38 +166,20 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
   }
 }
 
-/// Zone-2-Fahrt wählen und starten: nach Zeit oder Kilometern gleich los, auf einer Strecke erst die Strecke wählen.
-Future<void> _startZone2(BuildContext context, WidgetRef ref) async {
-  final ftp = ref.read(indoorFtpProvider) ?? 200;
-  final maxHeartRate = ref.read(maxHeartRateProvider).value?.value;
-  final choice = await showZone2Sheet(context, ftp: ftp, maxHeartRate: maxHeartRate);
-  if (choice == null || !context.mounted) return;
-  final ride = ref.read(indoorRideProvider);
-  switch (choice.limit) {
-    case Zone2Limit.time:
-      ride.start(
-        kind: RideKind.zone2,
-        workout: Zone2.workout(ftp: ftp, minutes: choice.minutes, maxHeartRate: maxHeartRate),
-      );
-    case Zone2Limit.distance:
-      ride.start(
-        kind: RideKind.zone2,
-        workout: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
-        limit: (meters: choice.kilometers * 1000.0, seconds: null),
-      );
-    case Zone2Limit.route:
-      await _rideRoute(
-        context,
-        ref,
-        Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
-        zone2: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
-      );
-  }
-}
+/// Strecke in der Liste wählen.
+Future<RouteRide?> _pickRoute(BuildContext context) =>
+    Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen()));
 
 /// Gewählte Strecke aus der Vorschau: mit Freunden in den Wartebereich des Squads, sonst losfahren. Mit [zone2] wird die
-/// Strecke locker in Zone 2 im ERG gefahren (Rennplan, Ghost und ein anderes Workout entfallen dann).
-Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> chosen, {TrainerWorkout? zone2}) async {
+/// Strecke locker in Zone 2 bzw. mit festen Watt im ERG gefahren (Rennplan, Ghost und ein anderes Workout entfallen
+/// dann); [ergStep] sind die Watt je Schaltvorgang.
+Future<void> _rideRoute(
+  BuildContext context,
+  WidgetRef ref,
+  Future<RouteRide?> chosen, {
+  TrainerWorkout? zone2,
+  int? ergStep,
+}) async {
   var choice = await chosen;
   if (choice == null || !context.mounted) return;
   if (zone2 != null) {
@@ -231,6 +216,7 @@ Future<void> _rideRoute(BuildContext context, WidgetRef ref, Future<RouteRide?> 
         pacingErg: choice.pacingErg,
         fuel: choice.fuel,
         ghost: choice.ghost,
+        ergStep: ergStep,
       );
 }
 
@@ -331,11 +317,7 @@ class _StartView extends ConsumerWidget {
               title: 'Strecke fahren',
               caption: 'Eigene GPX-Strecken, Ironman und Challenge',
               enabled: true,
-              onTap: () => _rideRoute(
-                context,
-                ref,
-                Navigator.of(context).push<RouteRide>(MaterialPageRoute(builder: (_) => const IndoorRoutesScreen())),
-              ),
+              onTap: () => _rideRoute(context, ref, _pickRoute(context)),
             ),
             _StartRow(
               key: const ValueKey('quads:zone2'),
@@ -345,7 +327,24 @@ class _StartView extends ConsumerWidget {
                   ? 'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke'
                   : 'Grundlage ${zone2Caption(ftp: ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value)}',
               enabled: ready && devices.canHoldPower,
-              onTap: () => _startZone2(context, ref),
+              onTap: () => startZone2(
+                context,
+                ref,
+                onRoute: (workout) => _rideRoute(context, ref, _pickRoute(context), zone2: workout),
+              ),
+            ),
+            _StartRow(
+              key: const ValueKey('quads:watt'),
+              icon: Icons.bolt_outlined,
+              title: 'Feste Watt',
+              caption: powerHoldCaption(ref),
+              enabled: ready && devices.canHoldPower,
+              onTap: () => startPowerHold(
+                context,
+                ref,
+                onRoute: (workout, step) =>
+                    _rideRoute(context, ref, _pickRoute(context), zone2: workout, ergStep: step),
+              ),
             ),
             _StartRow(
               key: const ValueKey('quads:ftp'),
@@ -393,6 +392,7 @@ class _StartView extends ConsumerWidget {
                 ),
               ),
             ),
+            BikeTypeTile(ride: ride),
           ],
         ),
         FormSection(
@@ -592,14 +592,18 @@ class _ErgCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Ziel ${ride.targetWatts ?? '–'} W', style: AppText.headline(context)),
-          Text(
-            offset == 0 ? 'Der Trainer hält die Leistung.' : 'Angepasst um ${offset > 0 ? '+' : ''}$offset W.',
-            style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-          ),
+          Text(switch (ride.kind) {
+            RideKind.power => [
+              if (PowerHold.percentOfFtp(ride.targetWatts ?? 0, ride.ftp) case final percent?) '$percent % FTP',
+              'Hoch- und Runterschalten ändert die Watt um ${ride.ergStepWatts} W.',
+            ].join(' · '),
+            _ when offset == 0 => 'Der Trainer hält die Leistung.',
+            _ => 'Angepasst um ${offset > 0 ? '+' : ''}$offset W.',
+          }, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           const SizedBox(height: LiquidSpacing.m),
           _StepButtons(
-            downLabel: '−${IndoorRideController.ergStep} W',
-            upLabel: '+${IndoorRideController.ergStep} W',
+            downLabel: '−${ride.ergStepWatts} W',
+            upLabel: '+${ride.ergStepWatts} W',
             onDown: () => ride.shift(-1),
             onUp: () => ride.shift(1),
             center: null,

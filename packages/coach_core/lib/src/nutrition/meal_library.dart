@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
+import '../json/json_value.dart';
 import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import 'meal.dart';
@@ -171,4 +172,55 @@ abstract final class MealPortion {
   /// „75 % von 500 g“.
   static String label(List<MealItem> items) =>
       '${(eatenFraction(items) * 100).round()} % von ${GermanFormat.number(plannedGrams(items).roundToDouble())} g';
+}
+
+/// Reste-Foto nach dem Essen (Wunsch vom 21.12.2026): Die KI (`meal_leftovers`) schätzt je Position die übrigen Gramm;
+/// gegessen ist die ursprüngliche Menge minus Rest. Wie bei [MealPortion] bleibt die ursprüngliche Menge erhalten
+/// (`plannedGrams`), sodass sich die Anpassung jederzeit zurücknehmen lässt.
+abstract final class MealLeftovers {
+  /// Eingabe für die KI: Positionen mit ursprünglicher Menge (Reihenfolge = Nummer ab 1).
+  static Map<String, Object?> input(List<MealItem> items) => {
+    'positionen': [
+      for (final item in items) {'name': item.name, 'menge_g': item.plannedGrams ?? item.grams},
+    ],
+  };
+
+  /// Übrige Gramm je Position (Index ab 0) aus der Antwort; unbekannte Nummern entfallen.
+  static ({Map<int, double> rests, String hint}) parse(JsonValue output, {required int count}) {
+    final rests = <int, double>{};
+    for (final entry in output['reste']?.arrayValue ?? const <JsonValue>[]) {
+      final number = entry['nr']?.doubleValue;
+      final grams = entry['rest_g']?.doubleValue;
+      if (number == null || grams == null || !grams.isFinite) continue;
+      final index = number.round() - 1;
+      if (index < 0 || index >= count || rests.containsKey(index)) continue;
+      rests[index] = grams < 0 ? 0 : grams;
+    }
+    return (rests: rests, hint: output['hinweis']?.stringValue ?? '');
+  }
+
+  /// Gegessene Mengen: ursprüngliche Menge minus Rest (nie unter 0, nie über die ursprüngliche Menge). Positionen ohne
+  /// Angabe bleiben, wie sie sind; ganz übrig gebliebene haben danach 0 g und fallen beim Speichern weg.
+  static List<MealItem> apply(List<MealItem> items, Map<int, double> rests) => [
+    for (final (index, item) in items.indexed)
+      switch (rests[index]) {
+        null => item.copy(),
+        final rest => () {
+          final base = item.plannedGrams ?? item.grams;
+          final eaten = ((base - rest.clamp(0, base)) * 10).roundToDouble() / 10;
+          return item.copy()
+            ..grams = eaten
+            ..plannedGrams = (eaten - base).abs() < 0.05 ? null : base;
+        }(),
+      },
+  ];
+
+  /// „Reste: 120 g Nudeln, 40 g Soße“ bzw. „Nichts übrig“.
+  static String summary(List<MealItem> items, Map<int, double> rests) {
+    final parts = [
+      for (final (index, item) in items.indexed)
+        if ((rests[index] ?? 0) >= 1) '${GermanFormat.number(rests[index]!.roundToDouble())} g ${item.name}',
+    ];
+    return parts.isEmpty ? 'Nichts übrig – alles gegessen.' : 'Übrig: ${parts.join(', ')}';
+  }
 }

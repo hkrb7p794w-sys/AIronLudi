@@ -12,6 +12,7 @@ import '../nutrition/nutrition_planner.dart';
 import '../nutrition/weight_trend.dart';
 import '../profile/input_check.dart';
 import '../profile/personalization.dart';
+import '../profile/race_entry.dart';
 import '../profile/run_plan.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
@@ -230,6 +231,7 @@ abstract final class ChatContext {
         '${target == null ? '' : ', Zielzeit ${InputCheck.time(target.toDouble())}'}.',
       );
     }
+    lines.addAll(Races.contextLines(profile.races, today: today ?? CalendarDay.today()));
     final recommendation = facts.recommendation;
     if (recommendation != null) {
       // Gründe enthalten Messwerte; im reduzierten Modus nur die Einordnung.

@@ -156,6 +156,61 @@ export function groundAmend(output: unknown, _requestText: string, input: Record
   return { ...limitItems(record, fresh), verworfen: items.length - fresh.length };
 }
 
+/** Reste-Foto (Wunsch vom 21.12.2026): Positionen der gegessenen Mahlzeit mit Nummer und ursprünglicher Menge. */
+function leftoverItems(input: Record<string, unknown>): { nr: number; name: string; grams: number }[] {
+  const raw = Array.isArray(input.positionen) ? input.positionen.slice(0, 40) : [];
+  return raw.flatMap((entry, index) => {
+    const record = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+    const name = text(record.name, 80);
+    const grams = typeof record.menge_g === "number" && Number.isFinite(record.menge_g) ? record.menge_g : 0;
+    return name && grams > 0 ? [{ nr: index + 1, name, grams }] : [];
+  });
+}
+
+/** Was liegt nach dem Essen noch auf dem Teller? Je Position die übrige Menge in Gramm. */
+export function mealLeftoversPrompt(input: Record<string, unknown>): string {
+  const items = leftoverItems(input)
+    .map((item) => `${item.nr}. ${item.name} (${Math.round(item.grams)} g serviert)`)
+    .join("\n");
+  return `Du schätzt in einer deutschen Ernährungs-App, was von einer Mahlzeit übrig geblieben ist. Antworte NUR mit JSON.
+
+Serviert war:
+${items || "(nichts)"}
+
+Das Foto zeigt den Teller bzw. die Reste NACH dem Essen.
+
+Regeln:
+- Schätze je Position, wie viel Gramm davon auf dem Foto noch übrig sind (0, wenn nichts mehr da ist).
+- Nie mehr als serviert. Was du nicht sicher erkennst, schätze vorsichtig und nenne es im hinweis.
+- Ist der Teller leer, sind alle Reste 0. Zeigt das Foto kein Essen, liefere reste: [] und erkläre es im hinweis.
+- Keine neuen Positionen erfinden.
+
+Form: {"reste": [{"nr": 1, "rest_g": 40}], "hinweis": "<kurzer Satz oder leer>"}
+Hinweise auf Deutsch mit echten Umlauten.`;
+}
+
+/** Reste auf bekannte Positionen und 0 … serviert begrenzen; doppelte Nummern zählen einmal. */
+export function groundLeftovers(
+  output: unknown,
+  _requestText: string,
+  input: Record<string, unknown>,
+): unknown {
+  const record = (typeof output === "object" && output !== null ? output : {}) as Record<string, unknown>;
+  const served = new Map(leftoverItems(input).map((item) => [item.nr, item.grams]));
+  const raw = Array.isArray(record.reste) ? record.reste : [];
+  const seen = new Set<number>();
+  const reste = raw.flatMap((entry) => {
+    const rest = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+    const nr = typeof rest.nr === "number" ? Math.round(rest.nr) : Number.NaN;
+    const grams = typeof rest.rest_g === "number" && Number.isFinite(rest.rest_g) ? rest.rest_g : Number.NaN;
+    const max = served.get(nr);
+    if (max === undefined || Number.isNaN(grams) || seen.has(nr)) return [];
+    seen.add(nr);
+    return [{ nr, rest_g: Math.round(Math.min(Math.max(grams, 0), max) * 10) / 10 }];
+  });
+  return { reste, hinweis: text(record.hinweis, 300) };
+}
+
 function plausibleItem(item: unknown): boolean {
   const entry = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const grams = entry.menge_g;

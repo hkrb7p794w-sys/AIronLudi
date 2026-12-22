@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
@@ -16,6 +17,7 @@ import 'race_calculators.dart';
 import 'training_controller.dart';
 import 'training_pages.dart';
 
+part 'benchmark_tests.dart';
 part 'discipline_screens.dart';
 
 String _day(CalendarDay day) => DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate);

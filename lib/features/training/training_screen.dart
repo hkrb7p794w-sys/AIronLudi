@@ -28,6 +28,7 @@ import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
 import '../routes/routes_screen.dart';
+import '../settings/races_screen.dart';
 import 'discipline_pages.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
@@ -254,13 +255,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       (_) => settings.profile.mode == ProfileMode.season ? const PlanScreen() : const MyWeekScreen(),
                     ),
                   ),
-                if (_isPlan)
+                // Im Saisonplan steuert dieser die Ausdauereinheiten; ein zweiter Plan daneben widerspräche ihm
+                // (Rückmeldung vom 22.12.2026). Die Kachel erscheint dort nur, wenn schon ein Ausdauerplan besteht.
+                if (_isPlan && (settings.profile.mode != ProfileMode.season || endurancePlan != null))
                   _HubRow(
                     title: 'Ausdauerplan',
                     symbol: 'figure.run',
                     color: AppPalette.deepOrange,
-                    value: enduranceSummary ?? 'Erstellen',
-                    caption: 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                    // Ohne Plan kein „Erstellen“ als Kernwert (Rückmeldung vom 21.12.2026: las sich wie ein leerer Bereich).
+                    value: enduranceSummary ?? '',
+                    caption: switch ((endurancePlan, settings.profile.mode)) {
+                      (_?, _) => 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                      (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
+                    },
                     onTap: () => _open((_) => const EnduranceScreen()),
                   ),
                 // AIronQuads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
@@ -429,10 +436,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                   header: 'Saison',
                   children: [
                     _HubRow(
-                      title: 'Almere',
+                      // Wie die übrigen Rennen die Tage bis zum Start groß (Rückmeldung vom 22.12.2026), Zielzeit klein.
+                      title: 'Almere · ca. ${RaceEstimate.hoursMinutes(estimate.totalMinutes)} h',
                       symbol: 'flag.checkered',
                       color: AppPalette.teal,
-                      value: '${RaceEstimate.hoursMinutes(estimate.totalMinutes)} h',
+                      value: '${math.max(today.daysUntil(season.mainRaceDate), 0)} Tage',
                       caption: 'geschätzte Zielzeit',
                       onTap: () => _open((_) => const AlmereScreen()),
                     ),
@@ -444,6 +452,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       caption: GermanFormat.date(season.marathonDate),
                       onTap: () => _open((_) => const MarathonScreen()),
                     ),
+                    // Eigene Wettkämpfe (Ich › Wettkämpfe) gleich daneben.
+                    ..._raceRows(settings.profile, today),
                   ],
                 ),
             ] else if (!_isPlan)
@@ -470,11 +480,31 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       ),
                 ],
               ),
+            if (_isPlan && settings.profile.mode != ProfileMode.season && settings.profile.races.isNotEmpty)
+              if (_raceRows(settings.profile, today) case final rows when rows.isNotEmpty)
+                _HubGrid(header: 'Wettkämpfe', children: rows),
           ],
         ),
       ),
     );
   }
+
+  /// Kommende eigene Wettkämpfe als Kacheln (höchstens vier): Tage bis zum Start, Datum und Priorität.
+  List<_HubRow> _raceRows(UserProfile profile, CalendarDay today) => [
+    for (final race in Races.upcoming(profile.races, today: today).take(4))
+      _HubRow(
+        title: race.name,
+        symbol: race.event.isTriathlon ? 'flag.checkered' : race.event.primary.symbol,
+        color: switch (race.priority) {
+          RacePriority.a => AppPalette.teal,
+          RacePriority.b => AppPalette.pink,
+          RacePriority.c => AppPalette.indigo,
+        },
+        value: '${today.daysUntil(race.day)} Tage',
+        caption: '${GermanFormat.date(race.day)} · ${race.priority.short}',
+        onTap: () => _open((_) => RaceEditScreen(race: race)),
+      ),
+  ];
 }
 
 /// Kachel der Übersicht: Symbol, Kernwert groß, Bereich klein; Details erst beim Antippen.

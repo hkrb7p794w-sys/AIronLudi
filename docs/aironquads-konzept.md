@@ -408,6 +408,14 @@ sind nicht nötig.
   Stelle gleitet sie in knapp einer Sekunde an (Position linear, Drehung auf dem kürzeren Weg). Gefahrenes hell, der
   Rest kräftig mit weißem Rand. Auf einer Strecke steht die Karte oben über den Messwerten.
 
+## Feste Watt und Radtyp (21.12.2026)
+
+- **Feste Watt:** Startzeile „Feste Watt“. Der Trainer hält eine Zielleistung im ERG (Vorschläge nach FTP von Locker
+  bis Schwelle). Hoch- und Runterschalten (Zwift Click, Tasten, Knöpfe in der App) ändert sie um 5, 10 oder 25 W.
+  Offen oder nach Zeit, km oder Strecke (`PowerHold`, `RideKind.power`).
+- **Radtyp:** In der Startansicht wählbar (Rennrad, Aero, Zeitfahren/Triathlon, Gravel Schotter/Gelände, MTB,
+  Trekking). Setzt CdA, Rollwiderstand und Radgewicht der Simulation (`BikeType`, Einstellung `trainer.bike`).
+
 ## Warum nicht Incyclist oder ein anderes Programm
 
 Geprüft am 12./13.12.2026: Incyclist (frei, Click v2 seit 26.12.1, Street View nur am PC, kein FTP-Test, für den

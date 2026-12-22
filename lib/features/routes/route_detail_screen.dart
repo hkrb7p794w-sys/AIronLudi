@@ -13,7 +13,9 @@ import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
 import 'follow_route_screen.dart';
+import 'offline_map_card.dart';
 import 'route_parts.dart';
+import 'route_surface_card.dart';
 import 'route_weather_card.dart';
 
 /// Gespeicherte Route: Karte, Kennzahlen, Höhenprofil; übernehmen in eine Einheit, exportieren, umbenennen, löschen.
@@ -116,6 +118,10 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
               ],
             ),
           ),
+          const SizedBox(height: LiquidSpacing.m),
+          RouteSurfaceCard(route: route),
+          const SizedBox(height: LiquidSpacing.m),
+          OfflineMapCard(route: route),
           if (!route.isCompleted) ...[
             const SizedBox(height: LiquidSpacing.m),
             RouteWeatherCard(
