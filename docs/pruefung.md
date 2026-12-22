@@ -204,11 +204,11 @@ Alle zehn sind beauftragt (22.12.2026). Sortiert nach Nutzen im Verhältnis zum 
 |---|---|---|---|
 | 1 | Hinweis, wenn die letzte Sicherung zu alt ist | klein | gebaut |
 | 2 | Workout-Abschnitt überspringen und Watt während der Fahrt um einige Prozent anpassen | klein | gebaut |
-| 3 | Gespeicherte Gym-Einheit nachträglich berichtigen | mittel | offen |
+| 3 | Gespeicherte Gym-Einheit nachträglich berichtigen | mittel | gebaut |
 | 4 | Kilometer für Schuhe und Radteile mit Hinweis zum Wechsel | mittel | offen |
 | 5 | GPX-Datei in den Routenplaner übernehmen | klein | gebaut |
 | 6 | Rad-Leistungskurve (beste Watt über 5 s bis 60 min) | mittel | offen |
-| 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein | offen |
-| 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein | offen |
+| 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein | gebaut |
+| 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein | gebaut |
 | 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß | offen |
 | 10 | Monats- und Jahresrückblick | mittel | offen |

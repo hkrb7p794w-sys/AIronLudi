@@ -60,6 +60,9 @@ abstract final class SettingsKeys {
   /// verpasst.
   static const scheduleSince = 'coach.scheduleSince';
   static const efforts = 'coach.efforts';
+
+  /// Eigene Notizen je Aktivität (Schlüssel: Aktivitäts-ID).
+  static const activityNotes = 'coach.activityNotes';
   static const closedReviews = 'coach.closedReviews';
   static const dismissedSuggestions = 'coach.dismissedSuggestions';
   static const wakeAlarm = 'coach.wakeAlarm';

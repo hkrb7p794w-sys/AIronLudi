@@ -58,6 +58,17 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     });
   }
 
+  Future<void> _edit() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => GymSessionEditScreen(session: _record.session)),
+    );
+    if (saved != true || !mounted) return;
+    await _run(() async {
+      final health = _record.savedToHealth ? ' In $healthStoreName bleibt der frühere Stand.' : '';
+      return 'Berichtigt. Bestleistungen und Vorschläge rechnen mit den neuen Werten.$health';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _record.session;
@@ -65,7 +76,15 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(session.title),
-        actions: [GymShareButton(onShare: (context) => shareSession(context, ref, session))],
+        actions: [
+          IconButton(
+            key: const ValueKey('gym:berichtigen'),
+            tooltip: 'Einheit berichtigen',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: _working ? null : _edit,
+          ),
+          GymShareButton(onShare: (context) => shareSession(context, ref, session)),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

@@ -95,6 +95,7 @@ final class CoachSettings extends ChangeNotifier {
       null,
     );
     _efforts = _store.read(SettingsKeys.efforts, _ints, const <String, int>{});
+    _activityNotes = _store.read(SettingsKeys.activityNotes, _texts, const <String, String>{});
     _closedReviews = _store.read(SettingsKeys.closedReviews, _strings, <String>[]);
     _dismissedSuggestions = _store.read(SettingsKeys.dismissedSuggestions, _strings, <String>[]);
     _heartRate = _store.read(SettingsKeys.heartRate, HeartRateOverrides.fromJson, HeartRateOverrides());
@@ -153,6 +154,13 @@ final class CoachSettings extends ChangeNotifier {
 
   static Map<String, int>? _ints(Object? json) => json is Map && json.values.every((value) => value is int)
       ? {for (final MapEntry(:key, :value) in json.entries) '$key': value as int}
+      : null;
+
+  static Map<String, String>? _texts(Object? json) => json is Map
+      ? {
+          for (final MapEntry(:key, :value) in json.entries)
+            if (value is String) '$key': value,
+        }
       : null;
 
   static CompetitionDecisions? _decisions(Object? json) {
@@ -510,6 +518,22 @@ final class CoachSettings extends ChangeNotifier {
   set efforts(Map<String, int> v) {
     _efforts = v;
     _changed(SettingsKeys.efforts, v);
+  }
+
+  late Map<String, String> _activityNotes;
+
+  /// Eigene Notizen je Aktivität (Schlüssel: Aktivitäts-ID).
+  Map<String, String> get activityNotes => _activityNotes;
+
+  /// Notiz setzen; leerer Text löscht sie.
+  void setActivityNote(String id, String text) {
+    final note = text.trim();
+    _activityNotes = {
+      for (final MapEntry(:key, :value) in _activityNotes.entries)
+        if (key != id) key: value,
+      if (note.isNotEmpty) id: note,
+    };
+    _changed(SettingsKeys.activityNotes, _activityNotes);
   }
 
   late List<String> _closedReviews;

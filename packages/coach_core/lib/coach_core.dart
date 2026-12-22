@@ -91,6 +91,7 @@ export 'src/gym/gym_overview.dart';
 export 'src/gym/gym_plan.dart';
 export 'src/gym/gym_progression.dart';
 export 'src/gym/gym_session.dart';
+export 'src/gym/gym_session_edit.dart';
 export 'src/gym/gym_share.dart';
 export 'src/gym/gym_stats.dart';
 export 'src/gym/gym_tools.dart';

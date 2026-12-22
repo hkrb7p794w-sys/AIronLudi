@@ -4580,3 +4580,13 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **GPX:** „GPX-Datei laden“ unter „Routen“ übernimmt GPX oder ZIP als frei geplante Route; die Sportart wählt man dabei.
   Fehlende Höhen kommen aus dem Geländemodell, ohne Netz bleibt die Route ohne Höhenmeter. Dateien über „Öffnen in“
   gehen weiter an AIronQuads.
+
+## 2026-12-22 – Nachträglich ändern: Gym-Einheit, Notiz, eigene Lebensmittel
+
+- **Gym-Einheit berichtigen** (Stift in der gespeicherten Einheit): Beginn, Dauer, Gewicht, Wiederholungen, Sätze und
+  Übungen (`GymSessionEdit`). Bestleistungen und Progression rechnen danach mit den neuen Werten. Health und Garmin
+  behalten den früheren Stand; für Garmin gibt es dort „Sätze erneut übertragen“.
+- **Notiz je Aktivität** in den Einstellungen des Benutzers (`coach.activityNotes`), also in der Sicherung. Sie geht weder
+  an Freunde noch an die KI.
+- **Eigene Lebensmittel** (Ich › Ernährung): ändern, umbenennen, löschen. Eingetragene Mahlzeiten bleiben unverändert.
+  Gibt es den neuen Namen schon, gilt der neue Stand und die Nutzung zählt zusammen.
