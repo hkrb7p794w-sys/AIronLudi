@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
@@ -60,7 +61,10 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     if (widget.start case final start?) _route.setStart(start);
   }
 
-  int? get _thresholdPace => ref.read(enduranceControllerProvider).plan?.request.thresholds.runThresholdPace;
+  int? get _thresholdPace => EnduranceController.thresholdsFor(
+    ref.read(enduranceControllerProvider).plan,
+    ref.read(coachSettingsProvider),
+  ).runThresholdPace;
 
   // Abschnitte routen
 

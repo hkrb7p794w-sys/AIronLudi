@@ -55,6 +55,11 @@ abstract final class RampTest {
     return best == null ? null : (best * ftpShare).round();
   }
 
+  /// FTP aus der Aufzeichnung eines Rampentests: Es zählt nur, was nach dem Einfahren kommt, und erst ab einer ganzen
+  /// Stufe – ein früher Abbruch ergäbe sonst eine viel zu niedrige FTP.
+  static int? ftpOfRide(List<int> wattsPerSecond) =>
+      ftp(wattsPerSecond.length <= warmupSeconds ? const [] : wattsPerSecond.sublist(warmupSeconds));
+
   /// Abbruch erkennen: nach dem Einfahren 10 Sekunden lang unter 50 U/min (oder gar nicht mehr getreten).
   static bool exhausted({required int elapsed, required List<double?> recentCadence}) {
     if (elapsed < warmupSeconds + stepSeconds || recentCadence.length < 10) return false;
@@ -116,6 +121,12 @@ abstract final class TwentyMinuteTest {
   static int? ftp(List<int> wattsPerSecond) {
     final best = RideSummary.bestAverage(wattsPerSecond, testSeconds);
     return best == null ? null : (best * ftpShare).round();
+  }
+
+  /// FTP aus der Aufzeichnung eines Tests: nur mit vollständig gefahrenem Testblock (Einfahren zählt nicht mit).
+  static int? ftpOfRide(List<int> wattsPerSecond) {
+    const start = warmupSeconds + openerSeconds + easySeconds;
+    return ftp(wattsPerSecond.length <= start ? const [] : wattsPerSecond.sublist(start));
   }
 }
 

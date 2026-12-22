@@ -66,7 +66,11 @@ void main() {
           TrainerSegment(seconds: 2 * 3600, startWatts: 150, kind: WorkoutStepKind.interval),
         ],
       );
-      expect(SquadWorkout.from(tooLong, ftp: 200).totalSeconds, 11 * 3600);
+      expect(
+        SquadWorkout.from(tooLong, ftp: 200).totalSeconds,
+        SquadWorkout.maxSeconds,
+        reason: 'der Rest wird gekürzt',
+      );
       expect(SquadWorkout.fromJson({'segments': <Object>[]}), isNull);
       expect(
         SquadWorkout.fromJson({

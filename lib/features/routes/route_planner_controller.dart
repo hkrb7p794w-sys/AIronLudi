@@ -5,6 +5,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../services/providers.dart';
 import '../../services/routing/route_stores.dart';
 import '../../services/routing/routing_providers.dart';
 import '../endurance/endurance_controller.dart';
@@ -361,6 +362,9 @@ final routePlannerControllerProvider = ChangeNotifierProvider<RoutePlannerContro
     backend: () => ref.read(routingBackendProvider),
     features: () => ref.read(routeFeatureSourceProvider),
     roundTrips: () => ref.read(roundTripSourceProvider),
-    runThresholdPace: () => ref.read(enduranceControllerProvider).plan?.request.thresholds.runThresholdPace,
+    runThresholdPace: () => EnduranceController.thresholdsFor(
+      ref.read(enduranceControllerProvider).plan,
+      ref.read(coachSettingsProvider),
+    ).runThresholdPace,
   ),
 );

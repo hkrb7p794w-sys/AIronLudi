@@ -99,6 +99,7 @@ final class FuelStore extends ChangeNotifier {
       everyday: everyday,
       mealChoices: mealChoices,
       consumedStock: existing?.consumedStock ?? const {},
+      loggedDay: existing?.loggedDay,
     );
     _library.savePlan(saved);
     await _persist();
@@ -111,25 +112,35 @@ final class FuelStore extends ChangeNotifier {
   }
 
   /// Ins Tagebuch übernommen, mit den angelegten Mahlzeiten und dem aus dem Vorrat Genommenen. Was beim letzten
-  /// Übernehmen abgebucht wurde, wird vorher zurückgebucht (sonst zählte es doppelt).
-  Future<void> markLogged(String id, List<String> mealIDs, {Map<String, double> consumed = const {}}) async {
+  /// Übernehmen abgebucht wurde, wird vorher zurückgebucht (sonst zählte es doppelt) – außer die bisherigen Einträge
+  /// bleiben stehen ([keepPrevious], siehe `SavedFuelPlan.keepsLogged`).
+  Future<void> markLogged(
+    String id,
+    List<String> mealIDs, {
+    Map<String, double> consumed = const {},
+    CalendarDay? day,
+    bool keepPrevious = false,
+  }) async {
     final existing = plan(id);
     if (existing == null) return;
+    if (!keepPrevious) {
+      _library.consume({for (final MapEntry(:key, :value) in existing.consumedStock.entries) key: -value});
+    }
     _library
-      ..consume({for (final MapEntry(:key, :value) in existing.consumedStock.entries) key: -value})
       ..consume(consumed)
-      ..savePlan(existing.copyWith(loggedAt: _now(), loggedMealIDs: mealIDs, consumedStock: consumed));
+      ..savePlan(existing.copyWith(loggedAt: _now(), loggedMealIDs: mealIDs, consumedStock: consumed, loggedDay: day));
     await _persist();
   }
 
   /// „Rückgängig“: früheren Stand wiederherstellen (vorher nicht im Tagebuch bzw. mit den alten Einträgen); der Vorrat
-  /// bekommt das zuletzt Abgebuchte zurück und verliert wieder, was der frühere Stand abgebucht hatte.
-  Future<void> restoreLogged(SavedFuelPlan previous) async {
+  /// bekommt das zuletzt Abgebuchte zurück und verliert wieder, was der frühere Stand abgebucht hatte (mit
+  /// [keptPrevious] war das nie zurückgebucht).
+  Future<void> restoreLogged(SavedFuelPlan previous, {bool keptPrevious = false}) async {
     final current = plan(previous.id);
     if (current == null) return;
     _library
       ..consume({for (final MapEntry(:key, :value) in current.consumedStock.entries) key: -value})
-      ..consume(previous.consumedStock)
+      ..consume(keptPrevious ? const {} : previous.consumedStock)
       ..savePlan(previous);
     await _persist();
   }
@@ -138,7 +149,8 @@ final class FuelStore extends ChangeNotifier {
 
   Map<String, FuelStock> get stock => Map.unmodifiable(_library.stock);
 
-  Map<String, double> usableStock(CalendarDay day) => _library.usableStock(day);
+  Map<String, double> usableStock(CalendarDay day, {Map<String, double> returned = const {}}) =>
+      _library.usableStock(day, returned: returned);
   Map<String, CalendarDay> bestBefore(CalendarDay day) => _library.bestBefore(day);
   List<FuelProduct> expired(CalendarDay day) => _library.expired(day);
 
@@ -148,13 +160,13 @@ final class FuelStore extends ChangeNotifier {
   }
 
   /// Produkte für einen Plan: die gewählten und – mit „Vorrat zuerst“ – alles Vorrätige, das unterwegs passt.
-  List<FuelProduct> setupWithStock(List<String> ids, CalendarDay day) {
+  List<FuelProduct> setupWithStock(List<String> ids, CalendarDay day, {Map<String, double> returned = const {}}) {
     final chosen = resolve(ids);
     if (!profile.useStockFirst) return chosen;
     final known = {for (final product in chosen) product.id};
     return [
       ...chosen,
-      for (final id in usableStock(day).keys)
+      for (final id in usableStock(day, returned: returned).keys)
         if (!known.contains(id))
           if (product(id) case final product?
               when product.isDrink || product.kind.isSolid || product.kind == FuelProductKind.electrolyte)

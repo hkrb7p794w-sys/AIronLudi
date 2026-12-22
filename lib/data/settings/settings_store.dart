@@ -194,6 +194,9 @@ abstract final class SettingsKeys {
   static const backupLastAuto = 'backup.lastAuto';
   static const backupLastError = 'backup.lastError';
   static const backupFolder = 'backup.folder';
+
+  /// iPhone: Lesezeichen des Sicherungsordners (Base64); [backupFolder] ist dann nur der Name.
+  static const backupBookmark = 'backup.bookmark';
   static const accountProfile = 'account.profile';
   static const garminConnectEmail = 'garminConnect.email';
   static const garminConnectDisplayName = 'garminConnect.displayName';

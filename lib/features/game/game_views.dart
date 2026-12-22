@@ -100,7 +100,7 @@ class MotivationSections extends ConsumerWidget {
               CompanionContext(
                 plannedToday: _plannedToday(ref, today),
                 trainedToday: days.contains(today),
-                recovery: snapshot.metrics == null ? null : snapshot.recommendation.level,
+                recovery: snapshot.recovery?.level,
                 week: summary.week,
                 missedYesterday: summary.missedYesterday(today),
               ),
@@ -152,7 +152,7 @@ class _GameSectionState extends ConsumerState<GameSection> {
   Future<void> _loadMeals() async {
     final meals = await ref.read(mealRepositoryProvider).all();
     if (!mounted) return;
-    setState(() => _mealDays = {for (final meal in meals.take(2000)) meal.day});
+    setState(() => _mealDays = {for (final meal in meals) meal.day});
   }
 
   /// Trainingsminuten je Tag aus Aktivitäten und Krafteinheiten (für Challenges).
@@ -161,14 +161,19 @@ class _GameSectionState extends ConsumerState<GameSection> {
     final since = widget.today.adding(-14);
     for (final activity in widget.activities) {
       final day = activity.day;
-      final seconds = activity.movingSeconds ?? activity.durationSeconds;
+      final seconds = activity.activeSeconds;
       if (day == null || day < since || seconds == null) continue;
       result[day] = (result[day] ?? 0) + (seconds / 60).round();
     }
-    for (final record in widget.gym.take(60)) {
+    // Krafttraining mit Uhr steht schon unter den Aktivitäten.
+    final strengthDays = {
+      for (final activity in widget.activities)
+        if (activity.sport == ActivitySport.strength) ?activity.day,
+    };
+    for (final record in widget.gym) {
       final session = record.session;
       final end = session.end;
-      if (session.day < since || end == null) continue;
+      if (session.day < since || end == null || strengthDays.contains(session.day)) continue;
       result[session.day] = (result[session.day] ?? 0) + (end.difference(session.start).inSeconds / 60).round();
     }
     return result;

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../services/trainer/ride_log.dart';
 import '../../services/trainer/trainer_devices.dart';
 
 part 'indoor_ride_goal.dart';
@@ -17,7 +18,11 @@ class IndoorRideController extends ChangeNotifier {
     required this.heartRateMonitor,
     required this._setup,
     this.onBikeChanged,
-    required this.ftp,
+    required this._ftp,
+    this.currentFtp,
+    this.log,
+    this.onFinished,
+    this.onFuelRequest,
     ShiftingMode? shifting,
     this.onShiftingChanged,
     int gradeFeel = GradeFeel.standard,
@@ -52,8 +57,20 @@ class IndoorRideController extends ChangeNotifier {
   RideSetup get setup => _setup;
   final void Function(BikeType bike)? onBikeChanged;
 
-  /// FTP für Einheiten und Rampentest; `null` = unbekannt.
-  final int? ftp;
+  /// FTP für Einheiten und Rampentest; `null` = unbekannt. Beim Start der Fahrt frisch gelesen ([currentFtp]).
+  int? get ftp => _ftp;
+  int? _ftp;
+  final int? Function()? currentFtp;
+
+  /// Zwischenstand auf dem Gerät: Bricht die App ab, geht die Fahrt nicht verloren.
+  final RideLog? log;
+  int _logged = 0;
+
+  /// Bekommt die Aufzeichnung, sobald die Fahrt endet (Speichern im Verlauf).
+  final void Function(RideRecording recording)? onFinished;
+
+  /// Abhaken der Einnahme (Index), wenn gerade keine Karte der Verpflegung zu sehen ist.
+  final void Function(int index)? onFuelRequest;
   final void Function(ShiftingMode? mode)? onShiftingChanged;
   final void Function(int percent)? onGradeFeelChanged;
   final void Function(int percent)? onGearHardnessChanged;
@@ -72,6 +89,9 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Schritt des Ziels im ERG-Modus je Tastendruck (Vorgabe; bei festen Watt wählbar, [ergStepWatts]).
   static const ergStep = 5;
+
+  /// So oft (Sekunden) geht der Zwischenstand aufs Gerät.
+  static const logEvery = 15;
 
   static const RideLimit _open = (meters: null, seconds: null);
 
@@ -330,6 +350,7 @@ class IndoorRideController extends ChangeNotifier {
     bool ghost = true,
     int? ergStep,
   }) {
+    if (currentFtp case final current?) _ftp = current();
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
     _workout = switch (_kind) {
       RideKind.free => null,
@@ -369,6 +390,11 @@ class IndoorRideController extends ChangeNotifier {
     _testFtp = null;
     _summary = null;
     _recording = null;
+    _logged = 0;
+    log?.begin(
+      start: _clock(),
+      header: RideLogFormat.header(title: _recordingTitle, route: _route != null, laps: _laps, ftp: _ftp),
+    );
     _beginStretch();
     _lastCommand = null;
     _sinceCommand = 0;
@@ -384,6 +410,7 @@ class IndoorRideController extends ChangeNotifier {
   void pause() {
     if (_phase != RidePhase.riding) return;
     _phase = RidePhase.paused;
+    _writeLog();
     _autoPaused = false;
     _timer?.cancel();
     // Ohne Ziel tritt es sich leicht, bis es weitergeht.
@@ -465,19 +492,6 @@ class IndoorRideController extends ChangeNotifier {
     _send(force: true);
   }
 
-  void _lightResistance() {
-    unawaited(devices.apply(const SetSimulation(0)));
-    _lastCommand = const SetSimulation(0);
-  }
-
-  /// Neuer Abschnitt nach Start oder Pause; nie vor dem letzten Messwert.
-  void _beginStretch() {
-    final now = _clock();
-    final last = _samples.lastOrNull?.time;
-    _stretchStart = last != null && now.isBefore(last) ? last : now;
-    _stretchFirst = _samples.length;
-  }
-
   /// Beendet die Fahrt und wertet sie aus.
   void finish() {
     if (_phase == RidePhase.finished || _phase == RidePhase.ready) return;
@@ -486,13 +500,13 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.finished;
     _autoPaused = false;
     _summary = RideSummary.of(_samples);
-    _recording = RideRecording(
-      title: _recordingTitle,
-      samples: _samples,
-      route: _route != null,
-      laps: _workout == null ? const [] : RideRecording.workoutLaps(_workout!),
-      ftp: ftp,
-    );
+    _recording = RideRecording(title: _recordingTitle, samples: _samples, route: _route != null, laps: _laps, ftp: ftp);
+    _writeLog();
+    if (onFinished case final finished?) {
+      finished(_recording!);
+    } else {
+      log?.release();
+    }
     _testFtp = _ftpFromTest();
     _updateRecords();
     unawaited(devices.apply(const SetSimulation(0)));
@@ -612,8 +626,14 @@ class IndoorRideController extends ChangeNotifier {
           resume();
         }
       case ControllerAction.fuelTaken:
-        // Das Abhaken samt Ernährungstagebuch übernimmt die Karte der Verpflegung.
-        if (fuelDue case final due?) _fuelRequests.add(due);
+        // Abhaken samt Ernährungstagebuch: die Karte der Verpflegung, ohne sie (Bildschirm gesperrt) [onFuelRequest].
+        if (fuelDue case final due?) {
+          if (_fuelRequests.hasListener) {
+            _fuelRequests.add(due);
+          } else {
+            onFuelRequest?.call(due);
+          }
+        }
       case ControllerAction.announce:
         announce();
     }
@@ -673,6 +693,7 @@ class IndoorRideController extends ChangeNotifier {
         altitude: (_route?.hasElevation ?? false) ? here?.elevation : null,
       ),
     );
+    if (_samples.length - _logged >= logEvery) _writeLog();
     if (_kind == RideKind.rampTest) {
       final recent = [
         for (final sample in _samples.skip(_samples.length > 10 ? _samples.length - 10 : 0)) sample.cadence,
@@ -753,24 +774,6 @@ class IndoorRideController extends ChangeNotifier {
     unawaited(devices.apply(command));
   }
 
-  /// Pulszone im ERG: neue Verschiebung je Abschnitt, dann alle 15 s nachführen.
-  void _followPulse(int? heartRate) {
-    final at = position;
-    if (at == null) return;
-    if (at.index != _pulseSegment) {
-      _pulseSegment = at.index;
-      _pulseOffset = 0;
-    }
-    final range = at.segment.heartRate;
-    if (!isErg || range == null) return;
-    _pulseOffset = HeartRateErg.adjust(
-      offset: _pulseOffset,
-      secondsIn: at.secondsIn,
-      heartRate: heartRate,
-      range: range,
-    );
-  }
-
   /// Steigung und Gegenwind an der Stelle [position] der Strecke.
   void _follow(RoutePosition position) {
     _gradePercent = _roundGrade(position.slope);
@@ -783,6 +786,9 @@ class IndoorRideController extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    // Mitten in der Fahrt verworfen: Der Zwischenstand kommt beim nächsten Öffnen in den Verlauf.
+    if (_active) _writeLog();
+    if (_phase != RidePhase.finished) log?.release();
     unawaited(_actions.cancel());
     unawaited(_fuelRequests.close());
     super.dispose();

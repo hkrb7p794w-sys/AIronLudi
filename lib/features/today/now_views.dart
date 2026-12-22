@@ -368,9 +368,10 @@ class _SuggestionsSectionState extends ConsumerState<SuggestionsSection> {
             leading: const Icon(Icons.check),
             title: Text('Übernommen: ${entry.title}'),
             trailing: TextButton(
+              // Der Stand davor kennt später Übernommenes nicht: Das wird mit zurückgenommen und wieder angeboten.
               onPressed: () => setState(() {
                 settings.planAdjustments = entry.previous;
-                _applied.remove(entry);
+                _applied.removeRange(_applied.indexOf(entry), _applied.length);
               }),
               child: const Text('Rückgängig'),
             ),

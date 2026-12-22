@@ -34,6 +34,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
   MealShareCreated? _created;
   String? _error;
   bool _revoked = false;
+  String? _revokeError;
 
   MealShareService get _service => ref.read(mealShareServiceProvider);
 
@@ -116,13 +117,15 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
                 ListTile(
                   leading: Icon(Icons.cancel_outlined, color: AppColors.of(context).alert),
                   title: Text('Freigabe zurückziehen', style: TextStyle(color: AppColors.of(context).alert)),
+                  subtitle: _revokeError == null ? null : Text('Nicht zurückgezogen: $_revokeError'),
                   onTap: () async {
+                    // Anders als in Swift: Ein Fehler wird gezeigt, die Mahlzeit ist dann noch abrufbar.
                     try {
                       await _service.revoke(created.code);
-                    } on Object {
-                      // Wie in Swift: Fehler beim Zurückziehen werden nicht gemeldet.
+                      if (mounted) setState(() => _revoked = true);
+                    } on Object catch (error) {
+                      if (mounted) setState(() => _revokeError = _errorText(error));
                     }
-                    if (mounted) setState(() => _revoked = true);
                   },
                 ),
               ],

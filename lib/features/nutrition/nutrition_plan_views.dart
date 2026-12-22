@@ -559,7 +559,7 @@ class NutritionWeekScreen extends StatelessWidget {
                               showTitles: true,
                               getTitlesWidget: (value, meta) => SideTitleWidget(
                                 meta: meta,
-                                child: Text(Weekday.of(summary.days[value.toInt()].day).short),
+                                child: AxisLabel(Weekday.of(summary.days[value.toInt()].day).short),
                               ),
                             ),
                           ),

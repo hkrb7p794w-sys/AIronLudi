@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../garmin/strength_duplicates.dart';
 import '../profile/plan_adjustments.dart';
 import '../util/german_format.dart';
 import 'fitness_form.dart';
@@ -69,16 +70,19 @@ final class WeeklyReport {
   }) {
     final monday = from;
     final end = monday.adding(6);
-    final inWeek = activities.where((activity) {
+    final inWeek = StrengthDuplicates.removing(activities).where((activity) {
       final day = activity.day;
       return day != null && monday <= day && day <= end;
     }).toList();
     final totals = WeeklyTotals();
-    final activityDays = {for (final activity in inWeek) ?activity.day};
-    // Gym-Einheiten, die nicht schon als Garmin-Aktivität zählen.
+    final strengthDays = {
+      for (final activity in inWeek)
+        if (activity.sport == ActivitySport.strength) ?activity.day,
+    };
+    // Gym-Einheiten, die nicht schon als Krafttraining der Uhr zählen (ein Lauf am selben Tag ist etwas anderes).
     final extraGym = {
       for (final day in gymDays)
-        if (monday <= day && day <= end && !activityDays.contains(day)) day,
+        if (monday <= day && day <= end && !strengthDays.contains(day)) day,
     };
     totals.sessions = inWeek.length + extraGym.length;
     totals.minutes = (inWeek.fold(0.0, (sum, activity) => sum + (activity.durationSeconds ?? 0)) / 60).roundToDouble();

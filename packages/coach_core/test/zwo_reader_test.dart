@@ -82,7 +82,10 @@ void main() {
     expect(blocks[1].steps.last.targetLabel, '50–40 % FTP');
     expect(blocks[2].steps.single.value, 200);
     expect(blocks[3].steps.single.value, 30);
-    expect(result.notes, ['Höchstens 30 Wiederholungen']);
+    expect(result.notes, [
+      'Höchstens 30 Wiederholungen',
+      'Leistung nur von 30 bis 200 % FTP, Werte darüber und darunter angepasst',
+    ]);
   });
 
   test('Ohne Namen gilt der Dateiname; Unbekanntes wird übersprungen und gezählt', () {

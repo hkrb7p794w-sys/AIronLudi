@@ -13,7 +13,7 @@ class SummaryGrid extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 64),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(

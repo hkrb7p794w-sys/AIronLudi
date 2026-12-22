@@ -312,7 +312,8 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                 controller: _title,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Name'),
-                onChanged: (_) => _changed = true,
+                // Neu bauen, damit „Zurück“ auch nach einer reinen Namensänderung nachfragt.
+                onChanged: _changed ? null : (_) => setState(() => _changed = true),
               ),
             ),
             const SizedBox(height: LiquidSpacing.m),

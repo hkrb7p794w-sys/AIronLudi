@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../garmin/garmin_calendar.dart';
 import '../garmin/garmin_connect_session.dart';
 
 /// Sendet eine JSON-Anfrage an Garmin Connect (Methode, Pfad, Körper) und liefert die Antwort.
@@ -99,26 +100,10 @@ final class WorkoutExporterService {
 
   // Garmin
 
-  Future<int?> _create(EnduranceWorkout workout, CalendarDay day) async {
-    final body = utf8.encode(jsonEncode(GarminEnduranceWorkout.payload(workout)));
-    final response = decodeGarminJson(await _send(method: 'POST', path: GarminWorkout.createPath, json: body));
-    final id = GarminWorkout.workoutID(response);
-    if (id == null) return null;
-    await _send(
-      method: 'POST',
-      path: GarminWorkout.schedulePath(id),
-      json: utf8.encode(jsonEncode(GarminWorkout.scheduleBody(day))),
-    );
-    return id;
-  }
+  Future<int?> _create(EnduranceWorkout workout, CalendarDay day) =>
+      GarminCalendar.create(_send, payload: GarminEnduranceWorkout.payload(workout), day: day);
 
-  Future<void> _delete(int id) async {
-    try {
-      await _send(method: 'DELETE', path: GarminWorkout.workoutPath(id), json: const []);
-    } on Object {
-      // Schon gelöscht oder nicht erreichbar: bleibt eben stehen.
-    }
-  }
+  Future<void> _delete(int id) => GarminCalendar.delete(_send, id);
 
   static String _detail(Object error) => switch (error) {
     GarminAPIError(:final message) || GarminConnectError(:final message) => message,
@@ -171,20 +156,28 @@ final class WorkoutExporterService {
         if (entry.value.day < today.adding(-60)) plan.synced.remove(entry.key);
         continue;
       }
-      await _delete(entry.value.workoutID);
-      plan.synced.remove(entry.key);
-      removed += 1;
+      try {
+        await _delete(entry.value.workoutID);
+        plan.synced.remove(entry.key);
+        removed += 1;
+      } on Object catch (error) {
+        // Gemerkt lassen: Der nächste Abgleich löscht es.
+        failed += 1;
+        if (removed == 0) return _givenUp(error, removed: removed, failed: failed);
+      }
     }
     for (final slot in wanted.values) {
       final fingerprint = WorkoutExport.fingerprint(slot.current, slot.day);
       final previous = plan.synced[slot.id];
       if (previous?.fingerprint == fingerprint) continue;
       try {
-        if (previous != null) await _delete(previous.workoutID);
+        if (previous != null) {
+          await _delete(previous.workoutID);
+          plan.synced.remove(slot.id);
+        }
         final id = await _create(slot.current, slot.day);
         if (id == null) {
           failed += 1;
-          plan.synced.remove(slot.id);
           continue;
         }
         plan.synced[slot.id] = SyncedWorkout(workoutID: id, fingerprint: fingerprint, day: slot.day);
@@ -195,26 +188,29 @@ final class WorkoutExporterService {
         }
       } on Object catch (error) {
         failed += 1;
-        if (failed == 1 && created + replaced == 0) {
-          // Erster Versuch scheitert: vermutlich grundsätzlich (Anmeldung, Netz) – nicht weiter versuchen.
-          return CalendarSyncResult(
-            removed: removed,
-            failed: failed,
-            message: 'Abgleich hat nicht geklappt: ${_detail(error)}',
-          );
-        }
+        // Erster Versuch scheitert: vermutlich grundsätzlich (Anmeldung, Netz) – nicht weiter versuchen.
+        if (failed == 1 && created + replaced == 0) return _givenUp(error, removed: removed, failed: failed);
       }
     }
     return CalendarSyncResult(created: created, replaced: replaced, removed: removed, failed: failed);
   }
 
-  /// Alle kommenden übertragenen Workouts entfernen (beim Löschen des Plans oder Ausschalten des Abgleichs).
+  static CalendarSyncResult _givenUp(Object error, {required int removed, required int failed}) =>
+      CalendarSyncResult(removed: removed, failed: failed, message: 'Abgleich hat nicht geklappt: ${_detail(error)}');
+
+  /// Alle kommenden übertragenen Workouts entfernen (beim Löschen des Plans oder Ausschalten des Abgleichs). Was sich
+  /// nicht löschen ließ, bleibt in `plan.synced`.
   Future<int> removeUpcoming(EndurancePlan plan, {required CalendarDay today}) async {
     if (plan.username != username || !canSend) return 0;
     var removed = 0;
     for (final entry in [...plan.synced.entries]) {
       if (entry.value.day < today) continue;
-      await _delete(entry.value.workoutID);
+      try {
+        await _delete(entry.value.workoutID);
+      } on Object {
+        // Ohne Netz oder Anmeldung scheitern auch die übrigen.
+        break;
+      }
       plan.synced.remove(entry.key);
       removed += 1;
     }

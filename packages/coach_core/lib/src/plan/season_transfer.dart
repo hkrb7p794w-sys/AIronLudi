@@ -260,7 +260,7 @@ final class TransferSyncResult {
 
 /// Gleicht übertragene Workouts mit dem Gewünschten ab (wie der Kalender-Abgleich des Ausdauerplans): neue anlegen,
 /// geänderte (anderer Fingerabdruck) ersetzen, nicht mehr gewollte kommende löschen. Vergangene und erledigte
-/// bleiben stehen. Ändert [synced].
+/// bleiben stehen. Ändert [synced]. [delete] meldet nur echte Fehler; ein schon gelöschtes Workout ist keiner.
 Future<TransferSyncResult> syncTransfers({
   required List<SeasonTransferItem> wanted,
   required Set<String> done,
@@ -275,6 +275,11 @@ Future<TransferSyncResult> syncTransfers({
   var replaced = 0;
   var removed = 0;
   var failed = 0;
+  TransferSyncResult givenUp(Object error) => TransferSyncResult(
+    removed: removed,
+    failed: failed,
+    message: 'hat nicht geklappt: ${describe?.call(error) ?? '$error'}',
+  );
   for (final entry in [...synced.entries]) {
     if (byID.containsKey(entry.key)) continue;
     if (entry.value.day < today || done.contains(entry.key)) {
@@ -283,27 +288,26 @@ Future<TransferSyncResult> syncTransfers({
     }
     try {
       await delete(entry.value.workoutID);
-    } on Object {
-      // Schon gelöscht oder nicht erreichbar: bleibt eben stehen.
+      synced.remove(entry.key);
+      removed += 1;
+    } on Object catch (error) {
+      // Gemerkt lassen: Der nächste Abgleich löscht es. Vergessen hieße, es bliebe für immer stehen.
+      failed += 1;
+      if (removed == 0) return givenUp(error);
     }
-    synced.remove(entry.key);
-    removed += 1;
   }
   for (final item in byID.values) {
     final previous = synced[item.id];
     if (previous?.fingerprint == item.fingerprint) continue;
     try {
       if (previous != null) {
-        try {
-          await delete(previous.workoutID);
-        } on Object {
-          // Bleibt stehen; das neue ersetzt es in der App.
-        }
+        // Scheitert das Löschen, bleibt das alte gemerkt und wird beim nächsten Abgleich ersetzt.
+        await delete(previous.workoutID);
+        synced.remove(item.id);
       }
       final id = await create(item);
       if (id == null) {
         failed += 1;
-        synced.remove(item.id);
         continue;
       }
       synced[item.id] = SyncedWorkout(workoutID: id, fingerprint: item.fingerprint, day: item.day);
@@ -314,15 +318,8 @@ Future<TransferSyncResult> syncTransfers({
       }
     } on Object catch (error) {
       failed += 1;
-      synced.remove(item.id);
-      if (failed == 1 && created + replaced == 0) {
-        // Erster Versuch scheitert: vermutlich grundsätzlich (Anmeldung, Netz) – nicht weiter versuchen.
-        return TransferSyncResult(
-          removed: removed,
-          failed: failed,
-          message: 'hat nicht geklappt: ${describe?.call(error) ?? '$error'}',
-        );
-      }
+      // Erster Versuch scheitert: vermutlich grundsätzlich (Anmeldung, Netz) – nicht weiter versuchen.
+      if (failed == 1 && created + replaced == 0) return givenUp(error);
     }
   }
   return TransferSyncResult(created: created, replaced: replaced, removed: removed, failed: failed);

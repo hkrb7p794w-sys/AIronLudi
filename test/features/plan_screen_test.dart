@@ -1,4 +1,5 @@
 // Plan: Saisonplan Woche für Woche mit Einheit im Detail, eigene Woche mit Nachtragen und verpasster Einheit.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aironludi/data/storage.dart';
@@ -72,6 +73,44 @@ void main() {
     await tester.tap(find.text('Fertig'));
     await tester.pumpAndSettle();
     expect(find.byType(SeasonOverviewSheet), findsNothing);
+  });
+
+  testWidgets('Wettkampf-Einheit abgelehnt: Die Seite zeigt sofort die Alternative', (tester) async {
+    final container = await _openPlan(tester, UserProfile.seasonPlan);
+    final settings = container.read(coachSettingsProvider);
+    late PlanWeek week;
+    late PlannedUnit unit;
+    late String alternative;
+    for (final candidate in _schedule.weeks) {
+      final units = _schedule.units(candidate, config: settings.season).where((unit) => unit.isCompetition);
+      if (units.isEmpty) continue;
+      week = candidate;
+      unit = units.first;
+      alternative = _schedule
+          .units(
+            week,
+            config: settings.season,
+            decisions: {SeasonSchedule.decisionKey(week, unit.kind): PlannedUnitDecision.rejected},
+          )
+          .firstWhere((other) => other.kind == unit.kind)
+          .detail;
+      if (alternative != unit.detail) break;
+    }
+    unawaited(
+      Navigator.of(tester.element(find.byType(PlanScreen))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PlanUnitDetailScreen(unit: unit, week: week),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(alternative), findsNothing);
+    settings.competitionDecisions = {
+      ...settings.competitionDecisions,
+      SeasonSchedule.decisionKey(week, unit.kind): PlannedUnitDecision.rejected,
+    };
+    await tester.pumpAndSettle();
+    expect(find.text(alternative), findsWidgets);
   });
 
   testWidgets('Krafteinheit zeigt den geänderten Trainingsplan statt der Vorlage', (tester) async {

@@ -25,10 +25,13 @@ final class FoodLogItems extends FoodLogResult {
 }
 
 final class FoodLogOther extends FoodLogResult {
-  const FoodLogOther(this.other);
+  const FoodLogOther(this.other, {this.category});
 
   /// `null` = KI (Foto oder Text).
   final CaptureOther? other;
+
+  /// Ausdrücklich gewählte Mahlzeit; `null` = nach Uhrzeit bzw. Vorschlag der KI.
+  final MealCategory? category;
 }
 
 String _number(double value) => GermanFormat.number(value.roundToDouble());
@@ -69,6 +72,7 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
     this.own = const [],
     this.picks = const [],
     this.category,
+    this.categoryChosen = false,
     this.eaten,
     this.targets,
     this.initialQuery = '',
@@ -80,6 +84,9 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
   /// Vorschläge ohne Suchbegriff (`ProductSearch.picks`).
   final List<MealItem> picks;
   final MealCategory? category;
+
+  /// [category] stammt vom Nutzer („+“ bei „Mittagessen“), nicht aus der Uhrzeit.
+  final bool categoryChosen;
 
   /// Heute schon gegessen und Tagesziele (für die Anzeige oben).
   final NutrientValues? eaten;
@@ -93,6 +100,7 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
 class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   late final _query = TextEditingController(text: widget.initialQuery);
   late MealCategory _category = widget.category ?? MealCategory.guess(hour: DateTime.now().hour, minute: 0);
+  late bool _categoryChosen = widget.categoryChosen;
   ProductFilter _filter = const ProductFilter();
   Timer? _debounce;
   final _online = <String, List<FoodProduct>>{};
@@ -185,7 +193,13 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
-        title: _CategoryChip(category: _category, onChanged: (category) => setState(() => _category = category)),
+        title: _CategoryChip(
+          category: _category,
+          onChanged: (category) => setState(() {
+            _category = category;
+            _categoryChosen = true;
+          }),
+        ),
         actions: [
           if (widget.targets?[Nutrient.kcal] case final goal? when goal > 0)
             Padding(
@@ -199,7 +213,10 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       ),
       body: Column(
         children: [
-          _Ways(onSelect: (other) => Navigator.of(context).pop(FoodLogOther(other))),
+          _Ways(
+            onSelect: (other) =>
+                Navigator.of(context).pop(FoodLogOther(other, category: _categoryChosen ? _category : null)),
+          ),
           const Divider(height: 1),
           Expanded(
             child: ListView(

@@ -495,7 +495,21 @@ abstract final class TrainingPlanEngine {
         for (final slot in ordered)
           if (slot.week == week.index && slot.status == SlotStatus.missed && slot.baseline.type.isKey) slot,
       ];
-      if (missed.firstOrNull case final lost?) {
+      String makeUpReason(PlanSlot lost) =>
+          'Nachgeholt: ${lost.baseline.title} vom ${_weekday(lost.day)} ${GermanFormat.date(lost.day)} '
+          'ist ausgefallen.';
+      // Schon nachgeholt (erledigt): nicht ein zweites Mal einsetzen.
+      final completed = {
+        for (final slot in ordered)
+          if (slot.status == SlotStatus.completed) slot.id,
+      };
+      bool madeUp(PlanSlot lost) => next.adjustments.any(
+        (entry) =>
+            entry.cause == AdjustmentCause.missed &&
+            entry.reason == makeUpReason(lost) &&
+            completed.contains(entry.slotID),
+      );
+      if (missed.where((slot) => !madeUp(slot)).firstOrNull case final lost?) {
         final targets =
             [
               for (final slot in upcoming)
@@ -514,9 +528,7 @@ abstract final class TrainingPlanEngine {
             lost.baseline.type,
             lost.baseline.minutes,
             cause: AdjustmentCause.missed,
-            reason:
-                'Nachgeholt: ${lost.baseline.title} vom ${_weekday(lost.day)} ${GermanFormat.date(lost.day)} '
-                'ist ausgefallen.',
+            reason: makeUpReason(lost),
           );
         }
       }

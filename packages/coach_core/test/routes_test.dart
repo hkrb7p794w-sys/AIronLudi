@@ -1749,6 +1749,87 @@ void main() {
       expect(follower.update(Geo.destination(north, 90, 250)).progressMeters, closeTo(1300, 10));
     });
 
+    // Strecken, auf denen die Linie mehrfach vorbeiführt; dazu GPS-Rauschen wie im Freien.
+    List<GeoPoint> route(List<(double, double)> corners) => [
+      for (final (east, north) in corners) Geo.destination(Geo.destination(berlin, 0, north), 90, east),
+    ];
+    final cases = {
+      'kurze Quadratrunde': route([(0, 0), (0, 300), (300, 300), (300, 0), (0, 0)]),
+      'hin und zurück': route([(0, 0), (0, 1500), (0, 0)]),
+      'hin und zurück, 3 m daneben': route([(0, 0), (0, 2000), (3, 2000), (3, 0)]),
+      'Stiel mit Schleife': route([(0, 0), (0, 600), (300, 600), (300, 900), (0, 900), (0, 600), (0, 0)]),
+      'kreuzt sich selbst': route([(0, 0), (0, 800), (600, 800), (600, 400), (-600, 400), (-600, 0), (0, 0)]),
+    };
+    for (final MapEntry(key: name, value: line) in cases.entries) {
+      test('Rauschen: $name', () {
+        for (var seed = 0; seed < 5; seed++) {
+          final random = math.Random(seed);
+          double noise() => (random.nextDouble() + random.nextDouble() + random.nextDouble() - 1.5) * 4;
+          final follower = RouteFollower(line);
+          final cumulative = Geo.cumulative(line);
+          var (east, north) = (0.0, 0.0);
+          for (var meters = 0.0; meters <= follower.totalMeters; meters += 4) {
+            final index = cumulative.lastIndexWhere((value) => value <= meters).clamp(0, line.length - 2);
+            final on = Geo.destination(
+              line[index],
+              Geo.bearing(line[index], line[index + 1]),
+              meters - cumulative[index],
+            );
+            east = east * 0.8 + noise();
+            north = north * 0.8 + noise();
+            final state = follower.update(Geo.destination(Geo.destination(on, 90, east), 0, north));
+            expect(state.progressMeters, closeTo(meters, 60), reason: 'Lauf $seed bei $meters m');
+            expect(state.isOffRoute, isFalse, reason: 'Lauf $seed bei $meters m');
+            if (meters < follower.totalMeters - 100) expect(state.arrived, isFalse, reason: 'Lauf $seed, $meters m');
+          }
+          expect(follower.update(line.last).arrived, isTrue);
+        }
+      });
+    }
+
+    test('Ein GPS-Ausreißer auf einen späteren Teil der Route ändert nichts, eine Abkürzung schon', () {
+      final follower = RouteFollower(route([(0, 0), (0, 1000), (300, 1000), (300, 0)]));
+      GeoPoint at(double east, double north) => route([(east, north)]).single;
+      for (var north = 0.0; north <= 500; north += 10) {
+        follower.update(at(0, north));
+      }
+      expect(follower.update(at(300, 700)).progressMeters, closeTo(500, 15));
+      expect(follower.update(at(0, 510)).progressMeters, closeTo(510, 15));
+      // Quer hinüber auf die andere Seite: nach kurzer Zeit gilt der spätere Teil.
+      for (var east = 0.0; east <= 300; east += 10) {
+        follower.update(at(east, 510));
+      }
+      late FollowState state;
+      for (var north = 500.0; north >= 400; north -= 10) {
+        state = follower.update(at(300, north));
+      }
+      expect(state.isOffRoute, isFalse);
+      expect(state.progressMeters, closeTo(1000 + 300 + 600, 20));
+    });
+
+    test('Speichern behält Hügel auf gerader Straße', () {
+      final points = [
+        for (var index = 0; index <= 250; index++)
+          Geo.destination(
+            berlin,
+            0,
+            index * 20.0,
+          ).withElevation(50 + 12 * (1 - math.cos(index * 20 / 1250 * 2 * math.pi))),
+      ];
+      final stored = PlannedRoute.storable(points);
+      expect(stored.length, lessThan(80));
+      double climb(List<GeoPoint> line) {
+        var sum = 0.0;
+        for (var index = 1; index < line.length; index++) {
+          sum += math.max(0, line[index].elevation! - line[index - 1].elevation!);
+        }
+        return sum;
+      }
+
+      expect(climb(points), closeTo(96, 1));
+      expect(climb(stored), closeTo(96, 4));
+    });
+
     test('Abseits erst nach zwei Messungen, Ankunft am Ende', () {
       final follower = RouteFollower(loop);
       follower.update(Geo.destination(berlin, 0, 400));

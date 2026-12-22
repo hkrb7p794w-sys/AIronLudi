@@ -111,7 +111,10 @@ class _UndoBarState extends State<_UndoBar> {
 
 /// „Nur Kalorien“: Restaurant, Kantine, unterwegs – Schätzung ohne Lebensmittel.
 class QuickEntryScreen extends StatefulWidget {
-  const QuickEntryScreen({super.key});
+  const QuickEntryScreen({super.key, this.category});
+
+  /// Vorgewählte Mahlzeit, sonst nach Uhrzeit.
+  final MealCategory? category;
 
   @override
   State<QuickEntryScreen> createState() => _QuickEntryScreenState();
@@ -123,7 +126,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
-  MealCategory _category = NutritionController.category(DateTime.now());
+  late MealCategory _category = widget.category ?? NutritionController.category(DateTime.now());
 
   @override
   void initState() {

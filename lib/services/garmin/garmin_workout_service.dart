@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:coach_core/coach_core.dart';
 
 import '../../data/settings/coach_settings.dart';
+import 'garmin_calendar.dart';
 import 'garmin_connect_session.dart';
 
 /// Sendet eine Einheit als Workout in den Garmin-Connect-Kalender; von dort kommt sie beim nächsten Synchronisieren auf
@@ -22,21 +21,11 @@ abstract final class GarminWorkoutService {
     final key = SentWorkouts.key(name: plan.name, day: day);
     try {
       if (settings.sentWorkouts.ids[key] case final old?) {
-        // Altes Workout entfernen (samt Kalendereintrag); scheitert das, bleibt es eben stehen.
-        try {
-          await connect.sendJson(method: 'DELETE', path: GarminWorkout.workoutPath(old), json: const []);
-        } on Object {
-          // Bleibt stehen.
-        }
+        // Altes Workout entfernen (samt Kalendereintrag); scheitert das, bleibt es das eine und gesendet wird später.
+        await GarminCalendar.delete(connect.sendJson, old);
       }
-      final body = utf8.encode(jsonEncode(GarminWorkout.payload(plan)));
-      final response = decodeGarminJson(
-        await connect.sendJson(method: 'POST', path: GarminWorkout.createPath, json: body),
-      );
-      final id = GarminWorkout.workoutID(response);
+      final id = await GarminCalendar.create(connect.sendJson, payload: GarminWorkout.payload(plan), day: day);
       if (id == null) return 'Garmin hat die Einheit nicht angenommen.';
-      final schedule = utf8.encode(jsonEncode(GarminWorkout.scheduleBody(day)));
-      await connect.sendJson(method: 'POST', path: GarminWorkout.schedulePath(id), json: schedule);
       final sent = SentWorkouts(ids: {...settings.sentWorkouts.ids})
         ..prune(CalendarDay.fromDate(now ?? DateTime.now()));
       sent.ids[key] = id;

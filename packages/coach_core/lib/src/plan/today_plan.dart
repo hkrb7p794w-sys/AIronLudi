@@ -5,6 +5,8 @@ import '../coach/heart_rate_zones.dart';
 import '../coach/recovery_level.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
+import '../profile/user_profile.dart';
+import '../profile/week_schedule.dart';
 import 'season_schedule.dart';
 
 /// Baustein des Wochenrahmens.
@@ -90,7 +92,21 @@ final class WeekFrame {
 }
 
 /// Sportart einer Zeile im Tagesplan.
-enum TodayPlanSport { swim, bike, run, strength, rest }
+enum TodayPlanSport {
+  swim,
+  bike,
+  run,
+  strength,
+  rest;
+
+  TrainingSport? get trainingSport => switch (this) {
+    swim => TrainingSport.swim,
+    bike => TrainingSport.bike,
+    run => TrainingSport.run,
+    strength => TrainingSport.strength,
+    rest => null,
+  };
+}
 
 /// Eine Zeile im Tagesplan.
 final class TodayPlanItem {
@@ -452,6 +468,22 @@ final class TodayPlan {
   final List<TodayPlanItem> rest;
   final String hint;
   final String advice;
+
+  /// Heute noch offene Einheiten für die Belastung („Meine Belastung heute“). „Sa oder So“ zählt erst am Sonntag als
+  /// geplant, Läufe ohne festen Tag gar nicht.
+  List<SessionSlot> plannedSlots(CalendarDay today) => [
+    for (final item in items)
+      if (item.sport.trainingSport case final sport?
+          when !item.done && !(item.title.contains('(Sa oder So)') && today.weekdayIndex < 6))
+        SessionSlot(
+          sport,
+          item.title.startsWith('Lang') || item.title.startsWith('Longrun')
+              ? SessionIntensity.long
+              : item.hardness == 2
+              ? SessionIntensity.hard
+              : SessionIntensity.easy,
+        ),
+  ];
 
   /// Erledigtes der Woche von [weekOf] bis einschließlich [upTo]: Garmin-/Health-Aktivitäten (Rad nur mit Distanz)
   /// und Krafteinheiten aus Garmin und App. Liefert auch die Krafttage für `gymDays`.

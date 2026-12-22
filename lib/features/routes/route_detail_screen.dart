@@ -290,6 +290,9 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     );
     if (confirmed != true) return;
     await ref.read(routeStoreProvider).delete(route.id);
+    // Mit der Route verschwindet auch der einzige Weg, ihre Offline-Karte zu löschen.
+    final offline = ref.read(offlineMapStoreProvider)..cancel(route.id);
+    await offline.remove(route.id);
     if (mounted) Navigator.of(context).pop();
   }
 }

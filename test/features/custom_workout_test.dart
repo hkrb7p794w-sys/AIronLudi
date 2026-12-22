@@ -118,6 +118,22 @@ void main() {
     return container;
   }
 
+  testWidgets('Nur der Name geändert: „Zurück“ fragt nach, statt still zu verwerfen', (tester) async {
+    await open(tester);
+    final workout = CustomWorkout.templates().first;
+    final navigator = Navigator.of(tester.element(find.byType(IndoorScreen)));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => CustomWorkoutEditorScreen(workout: workout))));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('quads:workout-titel')), 'Neuer Name');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Änderungen verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomWorkoutEditorScreen), findsOneWidget);
+  });
+
   testWidgets('Eigene Workouts: Vorlage anpassen, sichern, im ERG fahren', (tester) async {
     final semantics = tester.ensureSemantics();
     final container = await open(tester);

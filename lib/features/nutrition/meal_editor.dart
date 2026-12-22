@@ -30,6 +30,7 @@ class MealEditorScreen extends ConsumerStatefulWidget {
 class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
   MealDraft get draft => widget.draft;
   late final _title = TextEditingController(text: draft.title);
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -83,8 +84,11 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
         actions: [
           TextButton(
             onPressed: () async {
+              // Zweites Tippen während des Speicherns legte die Mahlzeit doppelt an.
+              if (_saving) return;
+              _saving = true;
               draft.title = _title.text;
-              await widget.controller.save(draft);
+              await widget.controller.save(draft).whenComplete(() => _saving = false);
               if (widget.controller.draft == null && context.mounted) Navigator.of(context).pop();
               if (widget.controller.errorMessage case final message? when context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -573,6 +577,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   value: item.per100g[nutrient],
                   onChanged: (value) {
                     item.per100g[nutrient] = value;
+                    item.corrected = true;
                     _changed();
                   },
                 ),
@@ -727,6 +732,7 @@ class _AmendSectionState extends State<AmendSection> {
       _working = false;
       if (result == null) {
         _note = widget.controller.errorMessage;
+        widget.controller.errorMessage = null;
         return;
       }
       if (result.items.isEmpty) {

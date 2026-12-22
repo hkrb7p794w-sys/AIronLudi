@@ -152,6 +152,36 @@ void main() {
     expect(store.setupWithStock(const [], raceDay), isEmpty);
   });
 
+  test('Erneut übernehmen: Der Plan rechnet mit dem, was dabei zurückgebucht wird', () async {
+    final db = CoachDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = FuelStore(await SettingsStore.open(db), username: 'anna');
+    await store.setStock('builtin.gel', const FuelStock(count: 10));
+    final id = await store.savePlan(halfMarathon().scenario, ['builtin.gel']);
+    for (var round = 0; round < 3; round++) {
+      final returned = store.plan(id)!.consumedStock;
+      expect(store.usableStock(raceDay, returned: returned)['builtin.gel'], 10);
+      await store.markLogged(id, ['m$round'], consumed: {'builtin.gel': 6}, day: raceDay);
+      expect(store.stock['builtin.gel']!.count, 4);
+    }
+    // Auch wenn alles verbraucht ist, bleibt es für denselben Plan verfügbar.
+    await store.markLogged(id, ['x'], consumed: {'builtin.gel': 10}, day: raceDay);
+    final saved = store.plan(id)!;
+    expect(store.usableStock(raceDay), isEmpty);
+    expect(store.setupWithStock(const [], raceDay, returned: saved.consumedStock), hasLength(1));
+
+    // Derselbe Plan eine Woche später: Das Gegessene bleibt gegessen, auch im Vorrat.
+    final next = raceDay.adding(7);
+    expect(saved.keepsLogged(next, today: next), isTrue);
+    expect(saved.keepsLogged(raceDay, today: next), isFalse);
+    expect(saved.keepsLogged(next, today: raceDay.adding(-1)), isFalse, reason: 'verschobene künftige Einheit');
+    await store.setStock('builtin.gel', const FuelStock(count: 6));
+    await store.markLogged(id, ['y'], consumed: {'builtin.gel': 2}, day: next, keepPrevious: true);
+    expect(store.stock['builtin.gel']!.count, 4);
+    await store.restoreLogged(saved, keptPrevious: true);
+    expect(store.stock['builtin.gel']!.count, 6);
+  });
+
   group('Tagebuch ohne Doppelzählung', () {
     late CoachDatabase db;
     late MealRepository meals;
@@ -197,6 +227,24 @@ void main() {
       await undoFuelDiary(meals, second);
       stored = await meals.day(raceDay);
       expect({for (final meal in stored) meal.id}, {for (final meal in first.saved) meal.id});
+    });
+
+    test('Derselbe Plan für einen neuen Tag: Was am alten Tag gegessen wurde, bleibt', () async {
+      final first = await writeFuelPlanToDiary(meals, halfMarathon(), planID: 'P', phases: {...FuelPhase.values});
+      final ids = [for (final meal in first.saved) meal.id];
+      final scenario = halfMarathon().scenario.copyWith(day: () => raceDay.adding(7));
+      final next = FuelPlanner.plan(scenario, setup: [FuelProducts.classicGel]);
+      final later = await writeFuelPlanToDiary(
+        meals,
+        next,
+        planID: 'P',
+        phases: {...FuelPhase.values},
+        previousMealIDs: ids,
+        now: DateTime(2026, 12, 13, 8),
+      );
+      expect(later.removed, isEmpty);
+      expect(await meals.day(raceDay), hasLength(3));
+      expect(await meals.day(raceDay.adding(7)), hasLength(3));
     });
 
     test('Echte Mahlzeit ersetzt den Platzhalter, Rückgängig holt ihn zurück', () async {
@@ -340,6 +388,22 @@ void main() {
     await tester.pumpAndSettle();
     final saved = container.read(fuelStoreProvider).plans.single;
     expect(saved.loggedMealIDs.length, 3);
+
+    // Plan schließen, dann „Rückgängig“ in der noch sichtbaren Meldung.
+    Navigator.of(tester.element(find.byType(FuelPlanScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(FuelPlanScreen), findsNothing);
+    await tester.tap(find.text('Rückgängig'));
+    for (var round = 0; round < 5; round++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(container.read(fuelStoreProvider).plans.single.loggedAt, isNull);
+    final left = await tester.runAsync(() => container.read(mealRepositoryProvider).day(CalendarDay.today()));
+    expect(left, isEmpty);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Aus dem Ausdauerplan: Werte übernommen, geänderte Einheit erkannt', (tester) async {

@@ -467,20 +467,24 @@ void main() {
       await GarminCourseService.send(route, isLoggedIn: true, sender: sender);
       expect(requests, [
         'POST /course-service/course',
-        'DELETE /course-service/course/100',
         'POST /course-service/course',
+        'DELETE /course-service/course/100',
       ]);
       expect(route.garminCourseID, 101);
     });
 
     test('Ablehnung oder Fehler: verständliche Meldung, ID bleibt', () async {
       final route = course()..garminCourseID = 7;
+      var deleted = false;
       final rejected = await GarminCourseService.send(
         route,
         isLoggedIn: true,
-        sender: ({required method, required path, required json}) async =>
-            method == 'POST' ? utf8.encode('{"message":"nope"}') : Uint8List(0),
+        sender: ({required method, required path, required json}) async {
+          deleted = deleted || method == 'DELETE';
+          return method == 'POST' ? utf8.encode('{"message":"nope"}') : Uint8List(0);
+        },
       );
+      expect(deleted, isFalse);
       expect(rejected, isA<GarminCourseFailed>());
       expect(rejected.message, contains('FIT'));
       final failed = await GarminCourseService.send(

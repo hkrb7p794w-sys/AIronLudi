@@ -11,15 +11,26 @@ import '../repositories/meal_repository.dart';
 import '../repositories/route_repository.dart';
 import '../settings/coach_settings.dart';
 import '../settings/settings_store.dart';
+import 'backup_folder_access.dart';
+
+export 'backup_folder_access.dart';
 
 /// Ergebnis des Einspielens.
 final class RestoreResult {
-  const RestoreResult({this.gym = 0, this.meals = 0, this.foods = 0, this.settings = 0, this.extras});
+  const RestoreResult({
+    this.gym = 0,
+    this.meals = 0,
+    this.foods = 0,
+    this.settings = 0,
+    this.activities = 0,
+    this.extras,
+  });
 
   final int gym;
   final int meals;
   final int foods;
   final int settings;
+  final int activities;
 
   /// Nur Android-Sicherung: Pläne, eigene Übungen, Favoriten, Rezepte und Gewichte (statt Einstellungen).
   final int? extras;
@@ -29,7 +40,8 @@ final class RestoreResult {
       '$gym Krafteinheiten, $meals Mahlzeiten, $foods Lebensmittel und $extras Pläne, Übungen, Favoriten, Rezepte und '
           'Gewichte ergänzt.',
     null =>
-      '$gym Krafteinheiten, $meals Mahlzeiten und $foods Lebensmittel ergänzt, $settings Einstellungen übernommen.',
+      '$gym Krafteinheiten, $meals Mahlzeiten${activities == 0 ? '' : ', $activities Aktivitäten'} und $foods '
+          'Lebensmittel ergänzt, $settings Einstellungen übernommen.',
   };
 }
 
@@ -37,7 +49,7 @@ final class RestoreResult {
 /// (wie `BackupService` der Swift-App, gleiches Dateiformat). Automatisch sichert die App höchstens einmal je
 /// `AppBackup.autoInterval` in einen selbst gewählten Ordner.
 final class BackupService {
-  BackupService(this._db, this._settings, {this.owner});
+  BackupService(this._db, this._settings, {this.owner, this.folderAccess});
 
   final CoachDatabase _db;
   final SettingsStore _settings;
@@ -46,12 +58,19 @@ final class BackupService {
   /// der Swift-App). So überschreiben sich zwei Benutzer im selben Ordner nicht gegenseitig.
   final String? owner;
 
+  /// Zugriff auf den gewählten Ordner beim iPhone; `null` = der Ordner ist ein gewöhnlicher Pfad (Android, Tests).
+  final BackupFolderAccess? folderAccess;
+
   // Erstellen
 
   Future<AppBackup> make({DateTime? now}) async {
     final gym = await _db.select(_db.gymSessionRecords).get();
     final meals = await _db.select(_db.mealRecords).get();
     final foods = await _db.select(_db.foodRecords).get();
+    // Nur was allein in der App steht; der Rest kommt beim nächsten Abruf aus den Datenquellen wieder.
+    final activities = await (_db.select(
+      _db.activityRecords,
+    )..where((t) => t.garminID.isSmallerThanValue(-ManualActivity.idOffset))).get();
     // Routen liegen in einer eigenen Tabelle, in der Sicherung aber wie bisher unter `coach.routes`.
     final routes = await RouteRepository(_db).libraryJson();
     return AppBackup(
@@ -88,6 +107,7 @@ final class BackupService {
             useCount: row.useCount,
           ),
       ],
+      activities: [for (final row in activities) BackupActivity(id: row.garminID, payload: row.payload)],
     );
   }
 
@@ -123,7 +143,7 @@ final class BackupService {
   /// bleibt unverändert. Einstellungen werden ersetzt. Einträge, deren Inhalt nicht lesbar ist, fallen weg (wie in
   /// Swift).
   Future<RestoreResult> restore(AppBackup backup) async {
-    var (gymCount, mealCount, foodCount) = (0, 0, 0);
+    var (gymCount, mealCount, foodCount, activityCount) = (0, 0, 0, 0);
     await _db.transaction(() async {
       final gymIDs = {for (final row in await _db.select(_db.gymSessionRecords).get()) row.id};
       for (final entry in AppBackup.missing(backup.gym, key: (BackupGym item) => item.id, existing: gymIDs)) {
@@ -181,9 +201,37 @@ final class BackupService {
             );
         foodCount += 1;
       }
+
+      final activityIDs = {for (final row in await _db.select(_db.activityRecords).get()) row.garminID};
+      final activities = AppBackup.missing(
+        backup.activities,
+        key: (BackupActivity item) => item.id,
+        existing: activityIDs,
+      );
+      for (final entry in activities) {
+        final activity = _decode(entry.payload, GarminActivity.fromJson);
+        if (activity == null || activity.id != entry.id || !ManualActivity.isManual(entry.id)) continue;
+        await _db
+            .into(_db.activityRecords)
+            .insert(
+              ActivityRecordsCompanion.insert(
+                garminID: Value(entry.id),
+                dayKey: activity.day?.iso ?? '',
+                startLocal: activity.startLocal ?? '',
+                payload: entry.payload,
+              ),
+            );
+        activityCount += 1;
+      }
     });
     final settings = await _settings.restore(backup.settings);
-    return RestoreResult(gym: gymCount, meals: mealCount, foods: foodCount, settings: settings);
+    return RestoreResult(
+      gym: gymCount,
+      meals: mealCount,
+      foods: foodCount,
+      settings: settings,
+      activities: activityCount,
+    );
   }
 
   /// Sicherung der bisherigen Android-App einspielen (`KotlinBackup`). Wie [restore] zusammenführend: Vorhandenes
@@ -332,11 +380,19 @@ final class BackupService {
     final lastDate = last == null ? null : DateTime.fromMicrosecondsSinceEpoch((last * 1e6).round(), isUtc: true);
     if (!force && !AppBackup.isDue(last: lastDate, now: current)) return false;
     try {
-      await write(
-        await make(now: current),
-        folder: Directory(path),
-        owner: owner,
-      );
+      final backup = await make(now: current);
+      final bookmark = _settings.string(SettingsKeys.backupBookmark);
+      if (folderAccess case final access? when bookmark != null) {
+        final renewed = await access.write(
+          backup.encoded(),
+          bookmark: bookmark,
+          name: folderFileName(owner),
+          previousName: folderFileName(owner, previous: true),
+        );
+        if (renewed != null) await _settings.setString(SettingsKeys.backupBookmark, renewed);
+      } else {
+        await write(backup, folder: Directory(path), owner: owner);
+      }
       await _settings.setDouble(SettingsKeys.backupLastAuto, current.microsecondsSinceEpoch / 1e6);
       await _settings.remove(SettingsKeys.backupLastError);
       return true;

@@ -4402,3 +4402,92 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   SQLite-Bibliothek damit nach wenigen Millisekunden aufgab.
 - **Wecker:** Ohne Erlaubnis für Mitteilungen gilt der Wecker unter Android als nicht erlaubt, weil er sonst stumm
   bliebe. Der bisherige Wecker wird erst gelöscht, wenn der neue steht (Swift löschte zuerst).
+
+## 2026-12-22 – Prüfung der ganzen App: Fahrten, Belastung, Health
+
+- **Fahrt aus AIronQuads:** gilt beim Zusammenführen als eigenes Gerät, nicht als Kopie aus Apple Health, und ist die
+  Hauptaufzeichnung vor Uhr und WHOOP (sie hat Leistung und Strecke). Beide bleiben im Verlauf. Nur die zu Garmin
+  hochgeladene Datei derselben Fahrt (Start, Dauer und Leistung gleich) ersetzt sie wie bisher. Früher gespeicherte
+  Fahrten erkennt die App an ihrer Kennung.
+- **Belastung im Saisonplan:** rechnet ohne Ausdauerplan mit den eigenen Testwerten und zählt offene Einheiten des
+  Tages als geplant. „Sa oder So“ zählt erst am Sonntag, Läufe ohne festen Tag gar nicht.
+- **Wochenbericht:** Eine Gym-Einheit zählt auch an einem Tag mit Lauf oder Rad (Swift ließ sie weg).
+- **Health:** Die erste, angeschnittene Nacht des Zeitraums wird verworfen. War das iPhone gesperrt, bleiben Gewichte
+  und Zeitpunkt des letzten Abrufs, der nächste Abruf holt nach.
+
+## 2026-12-22 – AIronQuads: Zwischenstand, Speichern, FTP
+
+- **Zwischenstand:** Während der Fahrt schreibt die App alle 15 s die neuen Messwerte in eine Datei je Benutzer
+  (`laufende-fahrten/`, Format `RideLogFormat`). Endet die App unerwartet, steht die Fahrt beim nächsten Öffnen im
+  Verlauf (ab einer Minute); gelöscht wird die Datei erst nach dem Speichern.
+- **Speichern:** Der Dienst `RideHistory` speichert beim Ende der Fahrt, nicht mehr die Karte auf dem Bildschirm. Die
+  Kennung folgt aus dem Beginn der Fahrt, erneutes Speichern ersetzt also den Eintrag.
+- **FTP ohne Saisonplan:** „FTP übernehmen“ hält den Test mit Datum fest (`coach.tests`, ohne Saisonwerte zu ändern).
+  Ohne Ausdauerplan gilt der letzte eigene Test für AIronQuads, Belastung und als Vorschlag im Ausdauerplan.
+- **FTP-Tests:** Rampe erst ab einer ganzen Stufe nach dem Einfahren, 20-Minuten-Test nur mit vollständigem Testblock.
+- **Erinnerung an den FTP-Test:** fester Tag statt „ab heute gerechnet“: ohne Test samstags (nur wer Radfahren angegeben
+  hat), überfällig jede Woche am Wochentag des Termins. Vorher schob jedes Öffnen der App den Termin hinaus.
+
+## 2026-12-22 – Prüfung der App: Ernährung
+
+- **„Nur Kalorien“ ist kein Lebensmittel.** Die Schätzung steht als 100 g für die ganze Portion. Bisher merkte sich die
+  App das als „je 100 g“ und rechnete damit spätere KI-Mahlzeiten gleichen Namens. Solche alten Einträge bleiben in der
+  Datenbank, werden aber übergangen und beim nächsten echten Eintrag gleichen Namens ersetzt.
+- **Kalorien-Anpassung nur alle zwei Wochen** (`NutritionSettings.energyAdjustedDay`): Der Text versprach das schon, die
+  App bot den nächsten Schritt aber sofort wieder an.
+- **Verpflegungsplan für einen neuen Tag:** Einträge und Vorrat vergangener anderer Tage bleiben, denn das ist gegessen.
+  Am selben Tag und bei verschobenen künftigen Einheiten wird weiter ersetzt.
+- **Berichtigte Nährwerte** (`MealItem.corrected`, nur während der Bearbeitung) gelten auch für das gemerkte Lebensmittel.
+- **Freigabe zurückziehen** meldet Fehler, anders als in Swift: Die Mahlzeit ist sonst noch abrufbar, ohne dass man es
+  weiß.
+
+## 2026-12-22 – Prüfung der App: Datensicherung
+
+- **Eigene Aktivitäten kommen mit.** Was nur in der App steht (nachgetragen, in AIronQuads gefahren), fehlte in der
+  Sicherung und war nach einer Neuinstallation weg. Neues Feld `activities`, nur wenn es welche gibt; das Format bleibt
+  Version 1, ältere Dateien und die Swift-App lesen weiter. Bewusst nicht enthalten: Sekundenverlauf (FIT) der Fahrten,
+  Indoor-Strecken als Datei, Einstellungen von AIronQuads (`trainer.*`, Entscheidung vom 14.12.2026), aktuelle
+  Rezeptideen und Angebote – das steht jetzt auch auf der Seite.
+- **Neu aufbauen statt App schließen.** iOS erlaubt keiner App, sich zu beenden; der Knopf tat nichts, und der alte Stand
+  im Arbeitsspeicher konnte das Eingespielte überschreiben. Jetzt liest die App die Einstellungen sofort neu und baut
+  sich danach auf wie bei einem Benutzerwechsel.
+- **Sicherungsordner auf dem iPhone** über ein Lesezeichen, das die App speichert und vor jedem Schreiben auflöst. Ein
+  Pfad allein erlaubt iOS nicht für fremde Ordner. Wer schon einen Ordner gewählt hatte, wählt ihn einmal neu; bis dahin
+  steht der Fehler auf der Seite „Datensicherung“.
+
+## 2026-12-22 – Prüfung der App: Gym und Plan
+
+- **Ende einer vergessenen Einheit:** Liegt der letzte abgehakte Satz mehr als eine Stunde zurück, endet die Einheit dort
+  (`GymSession.lastSetAt`, `finishedAt`). Laufende Einheiten aus der Vorversion ohne diesen Zeitpunkt zählen nach fünf
+  Stunden mit drei Minuten je Satz. Schon gespeicherte Einheiten bleiben unverändert.
+- **Workouts bei Garmin und intervals.icu:** Nur „nicht gefunden“ gilt als gelöscht. Bei jedem anderen Fehler bleibt das
+  Workout gemerkt und das neue wird erst angelegt, wenn das alte weg ist. Scheitert das Einplanen, wird das gerade
+  angelegte Workout wieder gelöscht (`GarminCalendar`).
+- **Plantext an die Uhr:** Jeder Teil mit Dauer, Strecke oder Wiederholung wird ein Schritt; der Koppellauf nach dem Rad
+  gehört nicht zur Rad-Einheit. Was nicht eindeutig ist, läuft bis zur Runden-Taste mit dem Text als Notiz. Rad-Einheiten
+  mit genauen Abschnitten kommen mit diesen statt aus dem Text.
+- **Körpergewicht:** Ohne nächstes Gewicht bleiben die letzten Wiederholungen vorbelegt (Swift begann unten neu).
+- **„Rückgängig“ im Gym** gilt bis zum nächsten abgehakten Satz, weil es den ganzen Stand davor wiederherstellt.
+- **Nachholen** verschiebt nur die verpasste Einheit. Hat der Tag mehrere, entsteht dafür ein eigener Plan der Woche.
+
+## 2026-12-22 – Prüfung der App: Routen, Offline-Karten, Uhr-Karte
+
+- **Route folgen:** `RouteFollower` führt mehrere mögliche Lagen auf der Linie mit und wählt die, deren Fortschritt zur
+  zurückgelegten Strecke passt. Ein einzelner Ausreißer ändert nichts, eine Abkürzung gilt nach wenigen Messungen. Der
+  angezeigte Fortschritt geht nur zurück, wenn drei Messungen in Folge mehr als 60 m dahinter liegen.
+- **Uhr-Karte:** Rücksprünge kosten wie Vorwärtssprünge, Abschnitte gegen die Laufrichtung (letzte 15 m) zählen
+  schlechter. Nachgerechnet mit GPS-Rauschen: Hin und zurück 0 statt 20 von 20 Läufen falsch.
+- **Höhen beim Speichern:** Vereinfacht wird auch nach der Höhe (höchstens 1,5 m Abweichung). Schon gespeicherte Routen
+  bleiben, wie sie sind.
+- **Offline-Karten:** „Aktualisieren“ lädt jede Kachel neu. Klappt das nicht ganz, bleibt die alte Karte mit ihrem
+  bisherigen Ablauf. Aufgeräumt wird erst, wenn kein Download mehr läuft. Mit der Route verschwindet auch ihre Karte.
+- **Garmin-Kurs:** erst anlegen, dann den alten löschen.
+
+## 2026-12-22 – Worker: Secrets und Code in einem Schritt bereitstellen
+
+- **Anlass:** Am 15.12.2026 brach eine Bereitstellung bei Cloudflare ab (Code 10013). Die neue Version war hochgeladen,
+  aber nicht aktiv. Der Workflow übertrug die Secrets immer vor dem Code; das lehnt Wrangler in diesem Zustand ab.
+  Dadurch schlug jede weitere Bereitstellung fehl, der Worker blieb auf dem Stand vom 15.12.
+- **Änderung:** `wrangler deploy --secrets-file` überträgt beides in einer Version. Ein einmaliger Abbruch heilt mit dem
+  nächsten Lauf. Bereitstellungen laufen nacheinander (`concurrency`).
+- **Unverändert:** welche Secrets übertragen werden; nicht gesetzte bleiben im Worker, wie sie sind.

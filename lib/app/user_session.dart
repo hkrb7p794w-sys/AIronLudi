@@ -98,6 +98,16 @@ final class UserSession extends ChangeNotifier {
   Future<void> switchTo(String id) async {
     if (isSwitching || id == user.id) return;
     if (directory.byID(id) == null) throw const UserDirectoryError('Diesen Benutzer gibt es nicht.');
+    await _reopen(id);
+  }
+
+  /// Alles des aktiven Benutzers frisch aus seinem Speicher aufbauen (nach dem Einspielen einer Sicherung). iOS lässt
+  /// eine App sich nicht selbst beenden, und der alte Stand im Arbeitsspeicher würde die Sicherung überschreiben.
+  Future<void> restart() async {
+    if (!isSwitching) await _reopen(user.id);
+  }
+
+  Future<void> _reopen(String id) async {
     isSwitching = true;
     notifyListeners();
     try {

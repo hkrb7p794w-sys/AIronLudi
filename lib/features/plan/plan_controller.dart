@@ -7,7 +7,7 @@ final class PlanController extends ChangeNotifier {
     weekIndex = currentWeekIndex;
   }
 
-  final SeasonSchedule? schedule;
+  SeasonSchedule? schedule;
   CalendarDay today;
 
   /// Index der angezeigten Woche in `schedule.weeks`.
@@ -74,8 +74,10 @@ final class PlanController extends ChangeNotifier {
     required SeasonConfig config,
     required CompetitionDecisions decisions,
     List<Routine> routines = const [],
+    SeasonSchedule? schedule,
     DateTime? now,
   }) {
+    if (schedule != null) this.schedule = schedule;
     today = CalendarDay.fromDate(now ?? DateTime.now());
     _activities = activities;
     _gymDays = gymDays;

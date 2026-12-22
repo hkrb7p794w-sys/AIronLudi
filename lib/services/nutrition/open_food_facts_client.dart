@@ -71,6 +71,8 @@ final class OpenFoodFactsClient {
     } on HttpTransportException catch (error) {
       throw FoodLookupError.network(error.message);
     }
+    // Nur 404 heißt „gibt es nicht“; bei Überlastung oder Störung lohnt ein neuer Versuch.
+    if (!response.isSuccess && response.status != 404) throw FoodLookupError.network('Antwort ${response.status}');
     final JsonValue json;
     try {
       json = JsonValue(jsonDecode(utf8.decode(response.body)));

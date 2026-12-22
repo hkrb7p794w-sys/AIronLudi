@@ -1,5 +1,6 @@
 // Port von `NutritionViewModelTests` und `PersonalizationAppTests.nutritionUsesTheOwnWeekPlan`.
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
@@ -10,6 +11,7 @@ import 'package:aironludi/features/nutrition/nutrition_controller.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
+import 'package:aironludi/services/nutrition/pending_meal_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +54,143 @@ void main() {
       clock: () => friday,
     );
   }
+
+  test('„Nur Kalorien“ wird kein Lebensmittel und verfälscht keine KI-Mahlzeit', () async {
+    final quick = QuickMealItem.quick(name: 'Pizza', kilocalories: 800);
+    await meals.rememberFoods([quick]);
+    expect(await meals.foods(), isEmpty);
+    // Alt-Eintrag einer früheren Version.
+    await meals.storeFood(quick);
+    expect(await meals.foods(), isEmpty);
+    final fromAI = MealItem(
+      name: 'Pizza',
+      grams: 400,
+      source: MealItemSource.ai,
+      per100g: NutrientValues({Nutrient.kcal: 240}),
+    );
+    expect(MealAnalyzer.preferKnownFood(fromAI, await meals.foods()).amounts[Nutrient.kcal], 960);
+    await meals.rememberFoods([fromAI]);
+    expect((await meals.foods()).single.item!.per100g[Nutrient.kcal], 240);
+  });
+
+  test('Von Hand berichtigte Nährwerte gelten beim nächsten Scan', () async {
+    MealItem scanned(double kcal) => MealItem(
+      name: 'Müsli',
+      grams: 60,
+      source: MealItemSource.openFoodFacts,
+      barcode: '4000000000006',
+      per100g: NutrientValues({Nutrient.kcal: kcal}),
+    );
+    await meals.storeFood(scanned(40));
+    await meals.rememberFoods([scanned(41)]);
+    expect((await meals.foods()).single.item!.per100g[Nutrient.kcal], 40, reason: 'ohne Korrektur bleibt es');
+    await meals.rememberFoods([scanned(400)..corrected = true]);
+    expect((await meals.foods()).single.item!.per100g[Nutrient.kcal], 400);
+  });
+
+  test('Eigenes Rezept: Rückgängig gibt die Portion zurück', () async {
+    settings.ownRecipes = [
+      OwnRecipe(
+        id: 'chili',
+        name: 'Chili',
+        ingredients: [
+          MealItem(
+            name: 'Bohnen',
+            grams: 1000,
+            source: MealItemSource.manual,
+            per100g: NutrientValues({Nutrient.kcal: 100}),
+          ),
+        ],
+        portions: 4,
+        remainingPortions: 3,
+      ),
+    ];
+    final model = controller();
+    await model.logOwnRecipe(settings.ownRecipes.single);
+    expect(settings.ownRecipes.single.remainingPortions, 2);
+    await model.undoLastLog();
+    expect(settings.ownRecipes.single.remainingPortions, 3);
+    expect(await meals.all(), isEmpty);
+  });
+
+  test('Fehler beim Reste-Foto geht an den Editor, nicht an den Screen dahinter', () async {
+    final model = controller();
+    var notified = 0;
+    model.addListener(() => notified++);
+    final items = [QuickMealItem.quick(name: 'Pizza', kilocalories: 800)];
+    expect(await model.leftovers(items, Uint8List(0)), isNull);
+    expect(model.errorMessage, isNotNull);
+    expect(notified, 0);
+  });
+
+  test('Vorgewählte Mahlzeit gilt auch beim Scannen', () async {
+    await meals.storeFood(
+      MealItem(
+        name: 'Müsli',
+        grams: 60,
+        source: MealItemSource.openFoodFacts,
+        barcode: '4000000000006',
+        per100g: NutrientValues({Nutrient.kcal: 400}),
+      ),
+    );
+    final model = controller()..preferredCategory = MealCategory.dinner;
+    await model.lookup('4000000000006', await meals.foods());
+    expect(model.draft!.category, MealCategory.dinner);
+    expect(model.preferredCategory, isNull);
+  });
+
+  test('Open Food Facts gestört: kein „Produkt nicht gefunden“', () async {
+    Future<FoodLookupError> error(int status) async {
+      final client = OpenFoodFactsClient(transport: FakeHttpTransport((_) => HttpResponse(status, utf8.encode('{}'))));
+      try {
+        await client.product('4000000000006');
+      } on FoodLookupError catch (error) {
+        return error;
+      }
+      fail('Fehler erwartet');
+    }
+
+    expect(await error(503), isA<FoodLookupNetwork>());
+    expect(await error(404), FoodLookupError.notFound);
+  });
+
+  test('Wägung am selben Tag berichtigt oder gelöscht: Körpergewicht zieht nach', () {
+    final today = CalendarDay.fromDate(friday);
+    void refresh() => settings.refreshGoalGuards(settings.weights, day: today);
+    settings.logWeight(80, on: today.adding(-3));
+    refresh();
+    settings.logWeight(97, on: today);
+    refresh();
+    expect(settings.nutrition.weightKilograms, 97);
+    settings.logWeight(79, on: today);
+    refresh();
+    expect(settings.nutrition.weightKilograms, 79);
+    settings.removeWeight(today);
+    refresh();
+    expect(settings.nutrition.weightKilograms, 80);
+    // Eine Eingabe in den Einstellungen bleibt gültig, bis eine neue Wägung kommt.
+    settings.nutrition = settings.nutrition.copy()..weightKilograms = 78;
+    refresh();
+    expect(settings.nutrition.weightKilograms, 78);
+  });
+
+  test('Anpassung aus dem Gewichtsverlauf: nächster Schritt erst nach zwei Wochen', () {
+    final today = CalendarDay.fromDate(friday);
+    const advice = WeightTrendAdvice(
+      kind: WeightAdviceKind.eatLess,
+      message: 'weniger',
+      kilocalories: -250,
+      evidenceIDs: [],
+    );
+    WeightTrendAdvice after(CalendarDay? adjusted) =>
+        WeightTrend.adviceAfter(advice: advice, adjusted: adjusted, today: today);
+    expect(after(null).kilocalories, -250);
+    expect(after(today).kilocalories, 0);
+    expect(after(today.adding(-13)).kilocalories, 0);
+    expect(after(today.adding(-14)).kilocalories, -250);
+    final settings = NutritionSettings()..energyAdjustedDay = today;
+    expect(settings.copy().energyAdjustedDay, today);
+  });
 
   test('gespeicherte Mahlzeit zählt zu den Summen von heute', () async {
     final model = controller()..update(meals: const [], activities: const [], profile: null, hasGarminData: false);

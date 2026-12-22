@@ -133,13 +133,18 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
       // Über der Tab-Leiste, damit „Übernehmen“ nicht verdeckt ist.
       useRootNavigator: true,
       isScrollControlled: true,
-      builder: (_) => _LogSheet(plan: plan, conflicts: conflicts, relog: previous?.loggedAt != null),
+      builder: (_) => _LogSheet(
+        plan: plan,
+        conflicts: conflicts,
+        relog: previous?.loggedAt != null && !previous!.keepsLogged(day, today: CalendarDay.today()),
+      ),
     );
     if (phases == null || phases.isEmpty || !mounted) return;
     final id = await _ensureSaved();
     if (id == null || !mounted) return;
     final store = ref.read(fuelStoreProvider);
     final before = store.plan(id);
+    final keepPrevious = before?.keepsLogged(day, today: CalendarDay.today()) ?? false;
     final result = await writeFuelPlanToDiary(
       meals,
       plan,
@@ -153,7 +158,13 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         for (final item in plan.packing)
           if (item.fromStock > 0) item.product.id: item.fromStock.toDouble(),
     };
-    await store.markLogged(id, [for (final meal in result.saved) meal.id], consumed: consumed);
+    await store.markLogged(
+      id,
+      [for (final meal in result.saved) meal.id],
+      consumed: consumed,
+      day: day,
+      keepPrevious: keepPrevious,
+    );
     if (!mounted) return;
     unawaited(HapticFeedback.mediumImpact());
     final where = day == CalendarDay.today() ? 'heute' : 'am ${GermanFormat.date(day)}';
@@ -167,17 +178,27 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
             '${result.removed.isNotEmpty ? ' (bisherige ersetzt)' : ''}'
             '${consumed.isEmpty ? '' : ' · ${consumed.values.fold(0.0, (a, b) => a + b).round()} aus dem Vorrat abgebucht'}',
           ),
-          action: SnackBarAction(label: 'Rückgängig', onPressed: () => unawaited(_undo(meals, result, before))),
+          action: SnackBarAction(
+            label: 'Rückgängig',
+            onPressed: () => unawaited(_undo(meals, store, id, result, before, keptPrevious: keepPrevious)),
+          ),
         ),
       );
   }
 
-  Future<void> _undo(MealRepository meals, FuelDiaryResult result, SavedFuelPlan? before) async {
+  /// Ohne `ref` und Zustand: Die Meldung steht noch da, wenn der Plan schon geschlossen ist.
+  static Future<void> _undo(
+    MealRepository meals,
+    FuelStore store,
+    String id,
+    FuelDiaryResult result,
+    SavedFuelPlan? before, {
+    required bool keptPrevious,
+  }) async {
     await undoFuelDiary(meals, result);
-    final store = ref.read(fuelStoreProvider);
-    final current = _planID == null ? null : store.plan(_planID!);
+    final current = store.plan(id);
     if (current == null) return;
-    await store.restoreLogged(before ?? current.unlogged());
+    await store.restoreLogged(before ?? current.unlogged(), keptPrevious: keptPrevious);
   }
 
   /// Plan mit Sportnahrung (gewählt plus Vorrat) oder mit Alltagslebensmitteln.
@@ -189,11 +210,16 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
     }
     final chosen = store.resolve(_productIDs);
     final useStock = store.profile.useStockFirst;
+    // Erneut übernehmen bucht das Frühere zuerst zurück: Es steht dem Plan also zur Verfügung.
+    final saved = _planID == null ? null : store.plan(_planID!);
+    final returned = saved == null || saved.keepsLogged(day, today: CalendarDay.today())
+        ? const <String, double>{}
+        : saved.consumedStock;
     return FuelPlanner.plan(
       _scenario,
-      setup: store.setupWithStock(_productIDs, day),
+      setup: store.setupWithStock(_productIDs, day, returned: returned),
       missingProducts: _productIDs.length - chosen.length,
-      stock: useStock ? store.usableStock(day) : const {},
+      stock: useStock ? store.usableStock(day, returned: returned) : const {},
       bestBefore: useStock ? store.bestBefore(day) : const {},
     );
   }

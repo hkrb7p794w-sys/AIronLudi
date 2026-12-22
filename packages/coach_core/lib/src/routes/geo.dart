@@ -175,17 +175,20 @@ abstract final class Geo {
   }
 
   /// Douglas-Peucker mit Toleranz in Metern; erster und letzter Punkt bleiben.
-  static List<GeoPoint> simplify(List<GeoPoint> points, double toleranceMeters) {
+  static List<GeoPoint> simplify(List<GeoPoint> points, double toleranceMeters, {double? elevationTolerance}) {
     if (points.length < 3 || toleranceMeters <= 0) return [...points];
     final origin = points.first;
     final projected = [for (final point in points) _project(point, origin)];
     final keep = List<bool>.filled(points.length, false)
       ..[0] = true
       ..[points.length - 1] = true;
+    final along = elevationTolerance == null ? const <double>[] : cumulative(points);
     final stack = <(int, int)>[(0, points.length - 1)];
     while (stack.isNotEmpty) {
       final (first, last) = stack.removeLast();
       if (last - first < 2) continue;
+      final low = points[first].elevation;
+      final high = points[last].elevation;
       final a = projected[first];
       final b = projected[last];
       final dx = b.x - a.x;
@@ -201,6 +204,14 @@ abstract final class Geo {
         } else {
           final t = (((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared).clamp(0.0, 1.0);
           distance = math.sqrt(math.pow(p.x - (a.x + t * dx), 2) + math.pow(p.y - (a.y + t * dy), 2));
+        }
+        // Höhe gegen die gerade Steigung dazwischen, auf dieselbe Skala wie der seitliche Abstand gebracht.
+        final elevation = points[index].elevation;
+        if (elevationTolerance != null && elevation != null && low != null && high != null) {
+          final span = along[last] - along[first];
+          final share = span <= 0 ? 0.0 : (along[index] - along[first]) / span;
+          final height = (elevation - (low + (high - low) * share)).abs();
+          distance = math.max(distance, height / elevationTolerance * toleranceMeters);
         }
         if (distance > farthest) {
           farthest = distance;

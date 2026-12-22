@@ -29,6 +29,7 @@ import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/races_screen.dart';
+import '../today/today_controller.dart';
 import 'discipline_pages.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
@@ -120,6 +121,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     }
   }
 
+  Future<void> _refresh() async {
+    await ref.read(appModelProvider).syncNow();
+    await _reload();
+  }
+
   Future<void> _reload() async {
     final today = CalendarDay.today();
     final sync = ref.read(garminSyncServiceProvider);
@@ -150,6 +156,21 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     );
   }
 
+  /// Offene Einheiten des Saisonplans heute (dieselbe Tagesansicht wie unter „Heute“).
+  List<SessionSlot> _seasonSlots(CalendarDay today, TodayState state) {
+    final schedule = ref.read(seasonScheduleProvider);
+    if (schedule == null) return const [];
+    return TodayController.todayPlanFor(
+      schedule: schedule,
+      activities: _activities,
+      gymDays: [for (final record in _gym) record.session.day],
+      settings: ref.read(coachSettingsProvider),
+      today: today,
+      recommendation: state.recommendation,
+      hasMetrics: state.isKnown,
+    ).plannedSlots(today);
+  }
+
   /// „Meine Belastung heute“ wie unter „Heute“ (Ampel aus den Tageswerten und der Form).
   DailyStrain _strain(CalendarDay today, {required List<FormPoint> formPoints}) {
     final settings = ref.read(coachSettingsProvider);
@@ -168,12 +189,12 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       activities: _activities,
       plannedToday: settings.profile.mode == ProfileMode.personal
           ? settings.schedule(today).slots(Weekday.values[today.weekdayIndex])
-          : const [],
+          : _seasonSlots(today, state),
       enduranceToday: endurance?.slotsOn(today) ?? const [],
       recovery: state.isKnown ? state.recommendation : null,
       today: today,
       gymMinutesToday: gymMinutes,
-      thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
+      thresholds: EnduranceController.thresholdsFor(endurance, settings),
       // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
       todayMetrics: _days.where((metrics) => metrics.day == today).firstOrNull,
       // HFmax nach der gemeinsamen Regel (wie Herzfrequenz-Seite und Live-Puls).
@@ -227,10 +248,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     return Scaffold(
       appBar: AppBar(title: CollapsingTitle(child: Text(widget.section.title))),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(appModelProvider).syncNow();
-          await _reload();
-        },
+        onRefresh: _refresh,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
@@ -313,7 +331,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                         ? '–'
                         : formatNumber(recovery.trend.latest?.value, unit: recovery.unit, digits: recovery.digits),
                     caption: 'HRV, Ruhepuls, Schlaf',
-                    onTap: () => _open((_) => RecoveryScreen(controller: controller)),
+                    onTap: () => _open((_) => RecoveryScreen(controller: controller, onRefresh: _refresh)),
                   ),
                 if (!_isPlan)
                   _HubRow(

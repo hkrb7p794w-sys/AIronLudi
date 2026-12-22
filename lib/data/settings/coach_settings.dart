@@ -638,10 +638,28 @@ final class CoachSettings extends ChangeNotifier {
   void logWeight(double kilograms, {CalendarDay? on}) {
     final day = on ?? _today;
     final cutoff = day.adding(-365);
+    final before = weights.where((entry) => entry.day == day).firstOrNull;
+    // Korrektur der schon übernommenen Wägung: noch einmal als Körpergewicht übernehmen.
+    if (before != null && before.kilograms != kilograms) _reapplyWeight(day);
     weights = [
       ...weights.where((entry) => entry.day != day && entry.day >= cutoff),
       WeightEntry(day: day, kilograms: kilograms, source: WeightSource.manual),
     ]..sort((a, b) => a.day.compareTo(b.day));
+  }
+
+  /// Wägung löschen; war sie das Körpergewicht, gilt wieder die Wägung davor.
+  void removeWeight(CalendarDay day) {
+    weights = [
+      for (final entry in weights)
+        if (entry.day != day) entry,
+    ];
+    _reapplyWeight(day);
+  }
+
+  void _reapplyWeight(CalendarDay day) {
+    if (nutrition.lastAppliedWeighInDay != day) return;
+    final earlier = weights.where((entry) => entry.day < day).lastOrNull;
+    nutrition = nutrition.copy()..lastAppliedWeighInDay = earlier?.day.adding(-1) ?? day.adding(-1);
   }
 
   int? get halfMarathonSeconds => TestHistory.latest(TestKind.halfMarathon, tests)?.value.toInt();

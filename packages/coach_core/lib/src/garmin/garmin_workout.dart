@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../plan/bike_workouts.dart';
 import '../plan/season_schedule.dart';
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
@@ -190,6 +191,18 @@ abstract final class GarminWorkout {
   static WorkoutPlan plan({required String name, required WorkoutSport sport, required String text}) {
     final note = _prefix(text, 250);
     final description = _prefix(text, 1000);
+    if (_segments(text, sport: sport, note: note) case final steps? when steps.isNotEmpty) {
+      return WorkoutPlan(name: name, sport: sport, description: description, steps: steps);
+    }
+    // „So 02.05.: MARATHON – erste 5 km langsamer“: Teilangaben sind nicht die Einheit.
+    if (!RegExp(r'^\s*\d').hasMatch(text) && RegExp(r'\b(?:erste|letzte)n?\s+\d').hasMatch(text)) {
+      return WorkoutPlan(
+        name: name,
+        sport: sport,
+        description: description,
+        steps: [ExecutableStep.interval(const EndLapButton(), note: note)],
+      );
+    }
     if (repeatsPattern(text) case final repeats?) {
       return WorkoutPlan(
         name: name,
@@ -227,6 +240,114 @@ abstract final class GarminWorkout {
       description: description,
       steps: [ExecutableStep.interval(const EndLapButton(), note: note)],
     );
+  }
+
+  /// Rad-Einheit aus ihren genauen Abschnitten (wie im `.zwo`), Zielwatt als Notiz.
+  static WorkoutPlan bikePlan({
+    required String name,
+    required String text,
+    required List<BikeBlock> blocks,
+    required int ftp,
+  }) {
+    ExecutableStep step(BikeStep step) {
+      String value(double fraction) => '${ftp > 0 ? (fraction * ftp).round() : (fraction * 100).round()}';
+      final low = value(step.low);
+      final high = value(step.high);
+      final target = '${low == high ? low : '$low–$high'} ${ftp > 0 ? 'W' : '% FTP'}';
+      final cadence = step.cadence == null ? '' : ', ${step.cadence} U/min';
+      return ExecutableStep(
+        switch (step.kind) {
+          BikeStepKind.warmup => WorkoutStepKind.warmup,
+          BikeStepKind.interval => WorkoutStepKind.interval,
+          BikeStepKind.recovery => WorkoutStepKind.recovery,
+          BikeStepKind.cooldown => WorkoutStepKind.cooldown,
+        },
+        EndSeconds(step.seconds),
+        note: '$target$cadence',
+      );
+    }
+
+    return WorkoutPlan(
+      name: name,
+      sport: WorkoutSport.bike,
+      description: _prefix(text, 1000),
+      steps: [
+        for (final block in blocks)
+          switch (block) {
+            BikeStep() => step(block),
+            BikeRepeat(:final count, :final steps) => RepeatStep(count, [for (final inner in steps) step(inner)]),
+          },
+      ],
+    );
+  }
+
+  /// Einheiten aus mehreren Teilen („15 min einlaufen · 30 min so schnell wie möglich“, „30 min locker + 4×1 km“,
+  /// „2:30 h Z2, darin 2×20 min“): jeder Teil, der mit einer Dauer, Strecke oder Wiederholung beginnt, wird ein
+  /// Schritt. `null`, wenn der Text nicht so anfängt oder nur aus einer Wiederholung bzw. einer Angabe besteht (dafür
+  /// gilt das Bisherige).
+  static List<WorkoutStep>? _segments(String text, {required WorkoutSport sport, required String note}) {
+    // Wochentag („Sa:“, „Di/Mi“) und Gesamtdauer („35 min: 3×3 min …“) vor dem Ablauf.
+    final body = text
+        .replaceFirst(RegExp(r'^\s*(?:(?:Mo|Di|Mi|Do|Fr|Sa|So)(?:/(?:Mo|Di|Mi|Do|Fr|Sa|So))?:?\s+)(?=\d)'), '')
+        .replaceFirst(RegExp(r'^\s*\d+ min:\s*(?=\d+\s*[×x])'), '');
+    final steps = <WorkoutStep>[];
+    var hours = false;
+    var repeats = 0;
+    for (final (index, part) in body.split(' · ').indexed) {
+      // „… · 55 min“ am Ende ist die Gesamtdauer.
+      if (index > 0 && RegExp(r'^\s*\d+ min\s*$').hasMatch(part)) continue;
+      for (final raw in part.split(' + ')) {
+        final segment = raw.trim();
+        // Der Lauf danach ist eine eigene Einheit auf der Uhr.
+        if (sport == WorkoutSport.bike && segment.contains('Koppellauf')) continue;
+        if (RegExp(r'^\d+\s*[×x]').hasMatch(segment)) {
+          final repeat = repeatsPattern(segment);
+          if (repeat == null) return null;
+          repeats += 1;
+          steps.add(
+            RepeatStep(repeat.count, [
+              ExecutableStep.interval(repeat.work, note: _prefix(segment, 250)),
+              ExecutableStep.recovery(
+                repeat.recoverySeconds == null ? const EndLapButton() : EndSeconds(repeat.recoverySeconds!),
+              ),
+            ]),
+          );
+          continue;
+        }
+        final hour = RegExp(r'^(\d+):(\d\d) h\b').firstMatch(segment);
+        final single = RegExp(r'^(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(min|km)\b').firstMatch(segment);
+        final WorkoutEnd? end = hour != null
+            ? EndSeconds(int.parse(hour.group(1)!) * 3600 + int.parse(hour.group(2)!) * 60)
+            : single == null
+            ? null
+            : single.group(2) == 'km'
+            ? EndMeters((_number(single.group(1)!)! * 1000).round())
+            : EndSeconds((_number(single.group(1)!)! * 60).round());
+        if (end == null) {
+          // Beginnt der Text nicht mit dem Ablauf, ist er so nicht lesbar; spätere Sätze sind Hinweise.
+          if (steps.isEmpty) return null;
+          if (RegExp(r'^\d').hasMatch(segment)) {
+            steps.add(ExecutableStep.interval(const EndLapButton(), note: _prefix(segment, 250)));
+          }
+          continue;
+        }
+        hours = hours || hour != null;
+        final easy = RegExp('einlaufen|einrollen').hasMatch(segment);
+        steps.add(
+          ExecutableStep(easy ? WorkoutStepKind.warmup : WorkoutStepKind.interval, end, note: _prefix(segment, 250)),
+        );
+      }
+    }
+    final contains = repeatsPattern(body) != null;
+    // Eine Wiederholung oder eine Angabe allein liest der bisherige Weg; „60 min …, darin 4×1 min“ bleibt hier.
+    if (steps.length == 1 && (repeats == 1 || (!hours && !contains))) return null;
+    if (steps.length > 1) {
+      if (steps.first is RepeatStep) {
+        steps.insert(0, const ExecutableStep.warmup(EndLapButton(), note: 'Einlaufen bzw. Einrollen'));
+      }
+      steps.add(const ExecutableStep.cooldown(EndLapButton(), note: 'Auslaufen'));
+    }
+    return steps;
   }
 
   static double? _number(String text) => double.tryParse(text.replaceAll(',', '.'));

@@ -6,6 +6,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../health/health_import.dart';
+import '../trainer/ride_recording.dart';
 import '../util/fnv.dart';
 import 'data_provider.dart';
 
@@ -88,6 +89,7 @@ abstract final class MetricsMerge {
           m.recoveryHours != null,
     DataKind.body =>
       m.vo2Max != null ||
+          m.vo2MaxCycling != null ||
           m.fitnessAge != null ||
           m.enduranceScore != null ||
           m.spo2Average != null ||
@@ -156,6 +158,7 @@ abstract final class MetricsMerge {
       case DataKind.body:
         t
           ..vo2Max = m.vo2Max
+          ..vo2MaxCycling = m.vo2MaxCycling
           ..fitnessAge = m.fitnessAge
           ..enduranceScore = m.enduranceScore
           ..spo2Average = m.spo2Average
@@ -196,11 +199,32 @@ abstract final class ActivityMerge {
   static DataProvider provider(GarminActivity activity) =>
       activity.provider ?? (activity.id < 0 ? DataProvider.appleHealth : DataProvider.garmin);
 
+  /// In AIronQuads gefahren und hier aufgezeichnet: ein eigenes Gerät, keine Kopie aus Apple Health.
+  static bool isOwnRide(GarminActivity activity) => activity.provider == null && RideRecording.isRide(activity.id);
+
+  /// Verschiedene Herkunft? Nur dann können zwei Einträge dieselbe Einheit sein.
+  static bool _differs(GarminActivity a, GarminActivity b) =>
+      provider(a) != provider(b) || isOwnRide(a) != isOwnRide(b);
+
+  static bool _relayed(GarminActivity activity) => isRelay(provider(activity)) && !isOwnRide(activity);
+
+  /// Ist [other] die zu Garmin hochgeladene Datei der Fahrt [ride]? Dann stimmen Start, Dauer und Leistung überein;
+  /// die Uhr am Handgelenk hat keine Leistung oder eigene Zeiten.
+  static bool _isUpload(TimedActivity other, TimedActivity ride) {
+    if (provider(other.activity) != DataProvider.garmin) return false;
+    final (start, rideStart) = (other.start, ride.start);
+    if (start == null || rideStart == null || start.difference(rideStart).inSeconds.abs() > 120) return false;
+    bool close(double? a, double? b, double slack) => a != null && b != null && (a - b).abs() <= slack;
+    final (duration, power) = (ride.activity.durationSeconds ?? 0, ride.activity.averagePower ?? 0);
+    return close(other.activity.durationSeconds, duration, math.max(30, duration * 0.03)) &&
+        close(other.activity.averagePower, power, math.max(3, power * 0.03));
+  }
+
   /// Gibt der Anbieter nur weiter, was Geräte geschrieben haben (Apple Health / Health Connect)?
   static bool isRelay(DataProvider provider) => provider == DataProvider.appleHealth;
 
   /// Ist [b] eine bloße Kopie von [a] (oder umgekehrt) und nicht die eigene Aufzeichnung eines zweiten Geräts?
-  static bool _isCopy(GarminActivity a, GarminActivity b) => isRelay(provider(a)) || isRelay(provider(b));
+  static bool _isCopy(GarminActivity a, GarminActivity b) => _relayed(a) || _relayed(b);
 
   /// [utcOffset] ersetzt für Tests die Zeitzone des Geräts (Swift: `TimeZone`).
   static ActivityMergePlan plan(
@@ -210,13 +234,23 @@ abstract final class ActivityMerge {
     Duration? utcOffset,
   }) {
     final order = preferences.order(DataKind.activities, connected: {...connected, ...activities.map(provider)});
+    final superseded = <int, int>{};
+    // Zu Garmin hochgeladene Fahrten zuerst: Die Kopie dort ersetzt die eigene Fahrt.
+    final timedAll = [for (final activity in activities) _timed(activity, utcOffset)];
+    for (final ride in timedAll.where((entry) => isOwnRide(entry.activity))) {
+      final upload = timedAll.where((entry) => _isUpload(entry, ride)).firstOrNull;
+      if (upload != null) superseded[ride.activity.id] = upload.activity.id;
+    }
+    final uploads = superseded.values.toSet();
     int rank(GarminActivity activity) {
+      // Fahrten aus AIronQuads tragen Leistung und Strecke; Uhr und Band haben nur den Puls.
+      if (isOwnRide(activity) || uploads.contains(activity.id)) return -1;
       final index = order.indexOf(provider(activity));
       return index < 0 ? order.length : index;
     }
 
     // Bevorzugte Quelle zuerst, bei gleicher Quelle die längere (vollständigere) Aufzeichnung.
-    final sorted = [...activities]
+    final sorted = activities.where((activity) => !superseded.containsKey(activity.id)).toList()
       ..sort((a, b) {
         final byRank = rank(a).compareTo(rank(b));
         if (byRank != 0) return byRank;
@@ -226,11 +260,10 @@ abstract final class ActivityMerge {
       });
     final kept = <TimedActivity>[];
     final parallels = <TimedActivity>[];
-    final superseded = <int, int>{};
     final parallel = <int, int>{};
     for (final activity in sorted) {
       final timed = _timed(activity, utcOffset);
-      bool matches(TimedActivity other) => provider(other.activity) != provider(activity) && sameSession(other, timed);
+      bool matches(TimedActivity other) => _differs(other.activity, activity) && sameSession(other, timed);
       final match = kept.where(matches).firstOrNull;
       if (match != null) {
         if (_isCopy(match.activity, activity)) {
@@ -242,7 +275,7 @@ abstract final class ActivityMerge {
         continue;
       }
       // Eine Health-Kopie der Zweitaufzeichnung (z. B. WHOOP schreibt nach Apple Health) ist ebenfalls nur eine Kopie.
-      final copied = isRelay(provider(activity)) ? parallels.where(matches).firstOrNull : null;
+      final copied = _relayed(activity) ? parallels.where(matches).firstOrNull : null;
       if (copied != null) {
         superseded[activity.id] = copied.activity.id;
       } else {
@@ -271,10 +304,7 @@ abstract final class ActivityMerge {
   static bool hasDuplicate(GarminActivity activity, Iterable<GarminActivity> others, {Duration? utcOffset}) {
     final timed = _timed(activity, utcOffset);
     return others.any(
-      (other) =>
-          provider(other) != provider(activity) &&
-          _isCopy(other, activity) &&
-          sameSession(_timed(other, utcOffset), timed),
+      (other) => _differs(other, activity) && _isCopy(other, activity) && sameSession(_timed(other, utcOffset), timed),
     );
   }
 

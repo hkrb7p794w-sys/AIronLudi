@@ -18,17 +18,22 @@ abstract final class FtpRetest {
   static const reminderId = 'coach.reminder.ftp-retest';
   static const reminderKind = 'ftpRetest';
 
+  /// Erinnerung an den ersten Test: samstags.
+  static const firstWeekday = DateTime.saturday;
+
   static const hour = 18;
   static const minute = 0;
 
   static const title = 'FTP aktualisieren';
 
-  /// Tag der nächsten Erinnerung: letzter Test (ohne Test ab [today]) plus [weeks] Wochen, nie in der Vergangenheit –
-  /// ein überfälliger Test wird auf morgen gelegt.
+  /// Tag der nächsten Erinnerung, frühestens [today]: letzter Test plus [weeks] Wochen, danach jede Woche am selben
+  /// Wochentag. Ohne Test der nächste [firstWeekday]. Der Tag hängt nicht davon ab, wann neu geplant wird – sonst schöbe
+  /// jedes Öffnen der App die Erinnerung weiter hinaus.
   static CalendarDay dueDay({CalendarDay? lastTest, required CalendarDay today, int weeks = defaultWeeks}) {
-    final span = weeks.clamp(minWeeks, maxWeeks);
-    final due = (lastTest ?? today).adding(span * 7);
-    return due > today ? due : today.adding(1);
+    if (lastTest == null) return today.adding((firstWeekday - 1 - today.weekdayIndex) % 7);
+    final due = lastTest.adding(weeks.clamp(minWeeks, maxWeeks) * 7);
+    if (due >= today) return due;
+    return due.adding((due.daysUntil(today) + 6) ~/ 7 * 7);
   }
 
   /// Fällig: seit dem letzten Test sind mindestens [weeks] Wochen vergangen (oder es gibt noch keinen).

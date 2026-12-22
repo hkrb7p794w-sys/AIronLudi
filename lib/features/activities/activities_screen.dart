@@ -56,6 +56,8 @@ class ActivitiesScreen extends ConsumerStatefulWidget {
   ConsumerState<ActivitiesScreen> createState() => _ActivitiesScreenState();
 }
 
+enum _LoadState { loading, ready, failed }
+
 class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     with PendingRouteHandler<ActivitiesScreen>, TrainingDataReload<ActivitiesScreen> {
   /// Neue Aktivität, Tageswerte oder Gym-Einheit in der Datenbank (gleich aus welcher Quelle): neu laden.
@@ -81,6 +83,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   List<StoredGymSession> _gym = const [];
   FeedFilter _filter = const FeedFilter();
   bool _searching = false;
+  _LoadState _loadState = _LoadState.loading;
 
   @override
   void initState() {
@@ -90,15 +93,23 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   }
 
   Future<void> _reload() async {
-    final results = await (
-      ref.read(activityRepositoryProvider).all(includeParallel: true),
-      ref.read(gymRepositoryProvider).all(),
-    ).wait;
+    final List<GarminActivity> activities;
+    final List<StoredGymSession> gym;
+    try {
+      (activities, gym) = await (
+        ref.read(activityRepositoryProvider).all(includeParallel: true),
+        ref.read(gymRepositoryProvider).all(),
+      ).wait;
+    } on Object {
+      if (mounted) setState(() => _loadState = _LoadState.failed);
+      return;
+    }
     if (!mounted) return;
     setState(() {
+      _loadState = _LoadState.ready;
       _feedCache = null;
-      _activities = [...results.$1]..sort((a, b) => (b.startLocal ?? '').compareTo(a.startLocal ?? ''));
-      _gym = [...results.$2]..sort((a, b) => b.session.start.compareTo(a.session.start));
+      _activities = [...activities]..sort((a, b) => (b.startLocal ?? '').compareTo(a.startLocal ?? ''));
+      _gym = [...gym]..sort((a, b) => b.session.start.compareTo(a.session.start));
     });
   }
 
@@ -365,7 +376,17 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
             ],
           ),
         ),
-        if (all.isEmpty)
+        if (all.isEmpty && _loadState == _LoadState.loading)
+          const SliverToBoxAdapter(child: LoadingNotice(text: 'Aktivitäten werden geladen …'))
+        else if (all.isEmpty && _loadState == _LoadState.failed)
+          SliverToBoxAdapter(
+            child: ErrorNotice(
+              title: 'Die Aktivitäten ließen sich nicht laden',
+              message: 'Deine Daten sind weiter gespeichert.',
+              onRetry: () => unawaited(_reload()),
+            ),
+          )
+        else if (all.isEmpty)
           SliverToBoxAdapter(
             child: _Empty(
               title: 'Noch keine Aktivitäten',

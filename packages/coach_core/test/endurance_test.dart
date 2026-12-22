@@ -362,6 +362,23 @@ void main() {
         now: now,
       );
       expect(later.changes, isEmpty);
+      // Nachgeholt und erledigt: kein zweites Mal.
+      final done = TrainingPlanEngine.adapt(
+        later.plan,
+        activities: [
+          activity(
+            30,
+            target.day,
+            target.current.sport == EnduranceSport.run ? 'running' : 'cycling',
+            minutes: target.current.minutes,
+          ),
+        ],
+        metrics: const [],
+        today: tempo.day.adding(3),
+        now: now,
+      );
+      expect(done.plan.slot(target.id)!.status, SlotStatus.completed);
+      expect(done.changes.where((change) => change.cause == AdjustmentCause.missed), isEmpty);
     });
 
     test(

@@ -185,17 +185,17 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
             password: _password.text,
             invite: _inviteCode.text,
           );
-          setState(() => _recoveryCode = code);
+          if (mounted) setState(() => _recoveryCode = code);
         case AccountAuthMode.recover:
           final code = await account.recover(
             username: _username.text,
             recoveryCode: _recovery.text,
             newPassword: _password.text,
           );
-          setState(() => _recoveryCode = code);
+          if (mounted) setState(() => _recoveryCode = code);
       }
     } on Object catch (error) {
-      setState(() => _error = _errorText(error));
+      if (mounted) setState(() => _error = _errorText(error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -232,91 +232,95 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
         decoration: InputDecoration(labelText: label),
       ),
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
-        leadingWidth: 100,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          FormSection(
-            footer: widget.invite == null
-                ? null
-                : 'Du wurdest eingeladen. Lege dein eigenes Konto an – nur du kennst dein Passwort.',
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<AccountAuthMode>(
-                    segments: [
-                      for (final mode in AccountAuthMode.values) ButtonSegment(value: mode, label: Text(mode.title)),
-                    ],
-                    selected: {_mode},
-                    showSelectedIcon: false,
-                    onSelectionChanged: widget.invite != null
-                        ? null
-                        : (selection) => setState(() {
-                            _mode = selection.first;
-                            _error = null;
-                          }),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (_showsServer)
+    return PopScope(
+      canPop: !_working,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title),
+          // Läuft die Anfrage, bleibt die Seite offen: Der Wiederherstellungscode wird nur einmal gezeigt.
+          leading: BarTextButton('Abbrechen', onPressed: _working ? null : () => Navigator.of(context).pop()),
+          leadingWidth: 100,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
             FormSection(
-              header: 'Server',
+              footer: widget.invite == null
+                  ? null
+                  : 'Du wurdest eingeladen. Lege dein eigenes Konto an – nur du kennst dein Passwort.',
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    controller: _server,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: const InputDecoration(hintText: 'https://coach-ai.<name>.workers.dev'),
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<AccountAuthMode>(
+                      segments: [
+                        for (final mode in AccountAuthMode.values) ButtonSegment(value: mode, label: Text(mode.title)),
+                      ],
+                      selected: {_mode},
+                      showSelectedIcon: false,
+                      onSelectionChanged: widget.invite != null
+                          ? null
+                          : (selection) => setState(() {
+                              _mode = selection.first;
+                              _error = null;
+                            }),
+                    ),
                   ),
                 ),
               ],
             ),
-          FormSection(
-            footer: hints.isEmpty ? null : hints.join('\n'),
-            children: [
-              field(_username, 'Benutzername'),
-              if (_mode == AccountAuthMode.register) field(_displayName, 'Anzeigename (z. B. Vorname)'),
-              if (_mode == AccountAuthMode.recover) field(_recovery, 'Wiederherstellungscode', code: true),
-              field(_password, _mode == AccountAuthMode.recover ? 'Neues Passwort' : 'Passwort', secret: true),
-              if (_mode != AccountAuthMode.login) field(_repeated, 'Passwort wiederholen', secret: true),
-              if (_needsInvite) field(_inviteCode, 'Einladungscode', code: true),
-            ],
-          ),
-          FormSection(
-            footer: _error,
-            children: [
-              ListTile(
-                enabled: _canSubmit,
-                title: Text(switch (_mode) {
-                  AccountAuthMode.login => 'Anmelden',
-                  AccountAuthMode.register => 'Konto erstellen',
-                  AccountAuthMode.recover => 'Passwort zurücksetzen',
-                }),
-                textColor: Theme.of(context).colorScheme.primary,
-                trailing: _working
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : null,
-                onTap: _submit,
+            if (_showsServer)
+              FormSection(
+                header: 'Server',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _server,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      decoration: const InputDecoration(hintText: 'https://coach-ai.<name>.workers.dev'),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          if (_error case final error?)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(error, style: TextStyle(color: AppColors.of(context).alert)),
+            FormSection(
+              footer: hints.isEmpty ? null : hints.join('\n'),
+              children: [
+                field(_username, 'Benutzername'),
+                if (_mode == AccountAuthMode.register) field(_displayName, 'Anzeigename (z. B. Vorname)'),
+                if (_mode == AccountAuthMode.recover) field(_recovery, 'Wiederherstellungscode', code: true),
+                field(_password, _mode == AccountAuthMode.recover ? 'Neues Passwort' : 'Passwort', secret: true),
+                if (_mode != AccountAuthMode.login) field(_repeated, 'Passwort wiederholen', secret: true),
+                if (_needsInvite) field(_inviteCode, 'Einladungscode', code: true),
+              ],
             ),
-        ],
+            FormSection(
+              footer: _error,
+              children: [
+                ListTile(
+                  enabled: _canSubmit,
+                  title: Text(switch (_mode) {
+                    AccountAuthMode.login => 'Anmelden',
+                    AccountAuthMode.register => 'Konto erstellen',
+                    AccountAuthMode.recover => 'Passwort zurücksetzen',
+                  }),
+                  textColor: Theme.of(context).colorScheme.primary,
+                  trailing: _working
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : null,
+                  onTap: _submit,
+                ),
+              ],
+            ),
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(error, style: TextStyle(color: AppColors.of(context).alert)),
+              ),
+          ],
+        ),
       ),
     );
   }

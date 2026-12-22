@@ -1,8 +1,24 @@
 // Gemeinsame Diagramm-Achsen (Roast B-30): deutsches Zahlenformat, keine krummen Randwerte.
+import 'package:aironludi/features/training/training_pages.dart' show formatChange;
 import 'package:aironludi/ui/chart_axes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Zeitachse: Randwert direkt neben einer Rasterlinie fällt weg, einer mit Abstand bleibt', () {
+    bool crowded(double value) => isCrowdedEdge(value, min: 6, max: 33, interval: 7);
+    expect(crowded(6), isTrue); // 7 steht direkt daneben
+    expect(crowded(33), isFalse); // 28 ist weit genug weg
+    expect(crowded(14), isFalse);
+    expect(isCrowdedEdge(33, min: 6, max: 33, interval: 7, minGap: 0.8), isTrue); // lange Beschriftung
+  });
+
+  test('Veränderung: gerundete Null ohne Vorzeichen', () {
+    expect(formatChange(-0.3, unit: 'ms'), '0 ms');
+    expect(formatChange(0.2, unit: 'ms'), '0 ms');
+    expect(formatChange(1.6, unit: 'bpm'), '+2 bpm');
+    expect(formatChange(-0.4, unit: 'h', digits: 1), '-0,4 h');
+  });
+
   test('Zahlen mit Komma, ganze Zahlen ab Rasterweite 1', () {
     expect(axisNumber(1.35, interval: 0.01), '1,35');
     expect(axisNumber(1.4, interval: 0.1), '1,4');

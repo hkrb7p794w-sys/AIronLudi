@@ -322,6 +322,20 @@ void main() {
       );
     });
 
+    test('Nachholen verschiebt nur die eine Einheit des Tages', () {
+      const run = SessionSlot(TrainingSport.run);
+      const gym = SessionSlot(TrainingSport.strength);
+      final base = WeekSchedule([
+        for (final day in Weekday.values) day == Weekday.monday ? const [run, gym] : const <SessionSlot>[],
+      ]);
+      final adjustments = PlanAdjustments()
+        ..moveSlot(run, from: Weekday.monday, to: Weekday.thursday, base: base, inWeekOf: today);
+      final week = adjustments.schedule(base, inWeekOf: today);
+      expect(week.slots(Weekday.monday), [gym]);
+      expect(week.slots(Weekday.thursday), [run]);
+      expect(adjustments.schedule(base, inWeekOf: today.adding(7)), base);
+    });
+
     test('Vorschlag zeigt neue Regelkonflikte', () {
       final base = profile();
       final after = base.schedule.withSlots([

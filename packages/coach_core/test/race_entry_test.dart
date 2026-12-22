@@ -58,6 +58,17 @@ void main() {
     expect(Races.contextLines([past], today: today), isEmpty);
   });
 
+  test('Priorität in Worten', () {
+    for (final (text, priority) in [
+      ('A-Rennen', RacePriority.a),
+      ('C-Rennen', RacePriority.c),
+      ('Priorität B', RacePriority.b),
+      ('Saisonhöhepunkt', RacePriority.a),
+    ]) {
+      expect(RacePriority.lenient(text), priority, reason: text);
+    }
+  });
+
   test('Art, Priorität und Zielzeit aus Antworten der KI', () {
     expect(Races.eventFrom('Ironman 70.3'), EnduranceEvent.triMiddle);
     expect(Races.eventFrom('Langdistanz'), EnduranceEvent.triFull);

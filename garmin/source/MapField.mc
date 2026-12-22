@@ -47,6 +47,12 @@ class MapField extends WatchUi.DataField {
     private var _segment as Number = 0;
     private var _progress as Float = 0.0;
     private var _offRoute as Float = 0.0;
+    // Laufrichtung (m Ost, m Nord) seit dem Ankerpunkt, für den Abgleich mit der Route.
+    private var _hasAnchor as Boolean = false;
+    private var _anchorX as Float = 0.0;
+    private var _anchorY as Float = 0.0;
+    private var _headingX as Float = 0.0;
+    private var _headingY as Float = 0.0;
     private var _nearestX as Float = 0.0;
     private var _nearestY as Float = 0.0;
 
@@ -107,6 +113,20 @@ class MapField extends WatchUi.DataField {
             to = count - 1;
         }
         var reference = _progress;
+        // Laufrichtung aus den letzten 15 m: Auf einem Hin- und Rückweg über dieselbe Straße liegen zwei Abschnitte
+        // gleich nah; ohne die Richtung zählte die Strecke nach der Wende rückwärts.
+        var moveX = x - _anchorX;
+        var moveY = y - _anchorY;
+        if (!_hasAnchor) {
+            _hasAnchor = true;
+            _anchorX = x;
+            _anchorY = y;
+        } else if (moveX * moveX + moveY * moveY >= 15.0 * 15.0) {
+            _headingX = moveX;
+            _headingY = moveY;
+            _anchorX = x;
+            _anchorY = y;
+        }
         var bestScore = 1.0e9;
         var best = 1.0e9;
         var xs = routePackage.pointXs;
@@ -131,7 +151,13 @@ class MapField extends WatchUi.DataField {
             var distance = Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
             var progress = (routePackage.cumulative[i] + t * Math.sqrt(length2)).toFloat();
             var jump = progress - reference - 150.0;
+            if (jump < 0) {
+                jump = reference - progress - 50.0;
+            }
             var score = distance + (jump > 0 ? jump * (lost ? 0.05 : 0.2) : 0.0);
+            if (_headingX * dx + _headingY * dy < 0) {
+                score += 25.0;
+            }
             if (score < bestScore) {
                 bestScore = score;
                 best = distance;
@@ -153,6 +179,9 @@ class MapField extends WatchUi.DataField {
         _segment = 0;
         _progress = 0.0;
         _offRoute = 0.0;
+        _hasAnchor = false;
+        _headingX = 0.0;
+        _headingY = 0.0;
         _x = null;
         _y = null;
     }
