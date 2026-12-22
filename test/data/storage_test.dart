@@ -225,50 +225,48 @@ void main() {
       await db.close();
     });
 
-    test(
-      'Was nur in der App steht, kommt mit: nachgetragene Aktivitäten, Fahrten, Trainer- und Teilen-Einstellungen',
-      () async {
-        final source = memory();
-        final settings = await SettingsStore.open(source);
-        final run = ManualActivity.make(
-          sport: TrainingSport.run,
-          start: DateTime(2026, 12, 20, 9),
-          minutes: 45,
-          effort: 6,
-        );
-        final ride = RideRecording(
-          title: 'Feierabend',
-          samples: [
-            for (var second = 0; second < 90; second++)
-              RideSample(time: DateTime.utc(2026, 12, 21, 18).add(Duration(seconds: second)), power: 180, distance: 8),
-          ],
-          route: false,
-        ).activity();
-        final garmin = GarminActivity(4711)..startLocal = '2026-12-19 08:00:00';
-        await ActivityRepository(source).upsertAll([run, ride, garmin]);
-        await settings.setString(SettingsKeys.trainerBike, 'gravel');
-        await settings.setBool(SettingsKeys.socialAutoShare, true);
-        await settings.setString(SettingsKeys.recipesOfferStore, 'Lidl');
-        await settings.setString(SettingsKeys.backupBookmark, 'nur dieses Gerät');
-        final backup = AppBackup.decode((await BackupService(source, settings).make()).encoded());
-        expect(backup.summary, contains('2 eigene Aktivitäten'));
+    test('Was nur in der App steht, kommt mit: nachgetragene Aktivitäten, Fahrten, Teilen-Einstellungen', () async {
+      final source = memory();
+      final settings = await SettingsStore.open(source);
+      final run = ManualActivity.make(
+        sport: TrainingSport.run,
+        start: DateTime(2026, 12, 20, 9),
+        minutes: 45,
+        effort: 6,
+      );
+      final ride = RideRecording(
+        title: 'Feierabend',
+        samples: [
+          for (var second = 0; second < 90; second++)
+            RideSample(time: DateTime.utc(2026, 12, 21, 18).add(Duration(seconds: second)), power: 180, distance: 8),
+        ],
+        route: false,
+      ).activity();
+      final garmin = GarminActivity(4711)..startLocal = '2026-12-19 08:00:00';
+      await ActivityRepository(source).upsertAll([run, ride, garmin]);
+      await settings.setString(SettingsKeys.trainerBike, 'gravel');
+      await settings.setBool(SettingsKeys.socialAutoShare, true);
+      await settings.setString(SettingsKeys.recipesOfferStore, 'Lidl');
+      await settings.setString(SettingsKeys.backupBookmark, 'nur dieses Gerät');
+      final backup = AppBackup.decode((await BackupService(source, settings).make()).encoded());
+      expect(backup.summary, contains('2 eigene Aktivitäten'));
 
-        final target = memory();
-        final targetSettings = await SettingsStore.open(target);
-        final service = BackupService(target, targetSettings);
-        expect((await service.restore(backup)).activities, 2);
-        expect((await service.restore(backup)).activities, 0);
-        final restored = await ActivityRepository(target).all();
-        expect({for (final activity in restored) activity.id}, {run.id, ride.id});
-        expect(restored.firstWhere((activity) => activity.id == run.id).toJson(), run.toJson());
-        expect(targetSettings.string(SettingsKeys.trainerBike), 'gravel');
-        expect(targetSettings.boolValue(SettingsKeys.socialAutoShare), isTrue);
-        expect(targetSettings.string(SettingsKeys.recipesOfferStore), 'Lidl');
-        expect(targetSettings.contains(SettingsKeys.backupBookmark), isFalse);
-        await source.close();
-        await target.close();
-      },
-    );
+      final target = memory();
+      final targetSettings = await SettingsStore.open(target);
+      final service = BackupService(target, targetSettings);
+      expect((await service.restore(backup)).activities, 2);
+      expect((await service.restore(backup)).activities, 0);
+      final restored = await ActivityRepository(target).all();
+      expect({for (final activity in restored) activity.id}, {run.id, ride.id});
+      expect(restored.firstWhere((activity) => activity.id == run.id).toJson(), run.toJson());
+      // Einstellungen von AIronQuads bleiben bewusst auf dem Telefon (Entscheidung vom 14.12.2026).
+      expect(targetSettings.contains(SettingsKeys.trainerBike), isFalse);
+      expect(targetSettings.boolValue(SettingsKeys.socialAutoShare), isTrue);
+      expect(targetSettings.string(SettingsKeys.recipesOfferStore), 'Lidl');
+      expect(targetSettings.contains(SettingsKeys.backupBookmark), isFalse);
+      await source.close();
+      await target.close();
+    });
 
     test('Nach dem Einspielen neu gelesen: Ein neues Gewicht überschreibt die eingespielten nicht', () async {
       final db = memory();
