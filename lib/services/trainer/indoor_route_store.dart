@@ -214,7 +214,7 @@ class IndoorRouteStore {
     final course = RaceCourses.byId(courseId);
     final saved = SavedIndoorRoute(
       id: route.hash,
-      title: course == null ? route.title : '${course.name} (${course.distanceClass})',
+      title: course?.title ?? route.title,
       length: route.length,
       elevationGain: flat ? 0 : route.elevationGain,
       isLoop: route.isLoop,
@@ -324,7 +324,7 @@ class IndoorRouteStore {
     return result;
   }
 
-  /// Lädt die Datei einer Rennstrecke direkt beim Veranstalter und importiert sie.
+  /// Lädt die Datei einer Rennstrecke direkt (Veranstalter bzw. Anbieter der Datei) und importiert sie.
   Future<SavedIndoorRoute> download(RaceCourse course, {DateTime? now}) async {
     final url = course.download;
     if (url == null) throw const IndoorRouteDownloadException('Für diese Strecke gibt es keinen direkten Download.');
@@ -334,7 +334,7 @@ class IndoorRouteStore {
         HttpRequest(method: 'GET', url: Uri.parse(url), timeout: const Duration(seconds: 60)),
       );
       if (!response.isSuccess) {
-        throw IndoorRouteDownloadException('Der Veranstalter antwortet nicht wie erwartet (${response.status}).');
+        throw IndoorRouteDownloadException('Der Anbieter der Datei antwortet nicht wie erwartet (${response.status}).');
       }
       if (response.body.length > maxBytes) throw const IndoorRouteDownloadException('Die Datei ist zu groß.');
       return await import(response.body, fileName: p.basename(Uri.parse(url).path), courseId: course.id, now: now);

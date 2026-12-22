@@ -31,7 +31,7 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
     final course = RaceCourses.byId(courseId);
     final saved = SavedIndoorRoute(
       id: route.hash,
-      title: course == null ? route.title : '${course.name} (${course.distanceClass})',
+      title: course?.title ?? route.title,
       length: route.length,
       elevationGain: flat ? 0 : route.elevationGain,
       isLoop: route.isLoop,

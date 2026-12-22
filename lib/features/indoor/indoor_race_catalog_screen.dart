@@ -58,14 +58,18 @@ List<Widget> raceCourseRows(
     ),
 ];
 
-/// AIronQuads › Strecken › Alle Rennen: Ironman, Ironman 70.3 und Challenge mit Suche, Filter und Gruppen nach Region.
+/// AIronQuads › Strecken › Alle Rennen: Ironman, Ironman 70.3, Challenge und Radrennen mit Suche, Filter und Gruppen
+/// (Triathlons nach Region).
 /// Gibt das gewählte Rennen zurück (`Navigator.pop` mit [RaceCourse]); die Strecken-Seite öffnet dann die gespeicherte
 /// Strecke, lädt die Datei oder öffnet die Seite mit der Radstrecke (Veranstalter, Ride with GPS oder Websuche).
 class IndoorRaceCatalogScreen extends ConsumerStatefulWidget {
-  const IndoorRaceCatalogScreen({super.key, required this.openUrl});
+  const IndoorRaceCatalogScreen({super.key, required this.openUrl, this.filter = RaceFilter.all});
 
   /// Öffnet eine Seite im Browser (Trainingsrunde, Websuche).
   final ValueChanged<Uri> openUrl;
+
+  /// Filter beim Öffnen.
+  final RaceFilter filter;
 
   @override
   ConsumerState<IndoorRaceCatalogScreen> createState() => _IndoorRaceCatalogScreenState();
@@ -73,7 +77,7 @@ class IndoorRaceCatalogScreen extends ConsumerStatefulWidget {
 
 class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScreen> {
   final _search = TextEditingController();
-  var _filter = RaceFilter.all;
+  late var _filter = widget.filter;
 
   @override
   void initState() {
@@ -149,13 +153,12 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
                 ),
               ],
             ),
-          for (final region in RaceRegion.values)
-            if (results.where((course) => course.region == region).toList() case final inRegion
-                when inRegion.isNotEmpty)
+          for (final group in RaceCourses.groups)
+            if (results.where((course) => course.group == group).toList() case final inGroup when inGroup.isNotEmpty)
               FormSection(
-                header: '${region.label} (${inRegion.length})',
+                header: '$group (${inGroup.length})',
                 children: [
-                  for (final course in inRegion)
+                  for (final course in inGroup)
                     ...raceCourseRows(
                       course,
                       saved: saved[course.id],
@@ -168,7 +171,8 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
           if (results.isNotEmpty)
             FormSection(
               footer:
-                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst öffnen '
+                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt, ebenso die Etappen '
+                  'der Tour de France, Mallorca 312 und Challenge Roth. Sonst öffnen '
                   'die meisten Rennen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX exportieren), '
                   'die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen oder mit „Teilen '
                   '› AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert und für alle geteilt. '

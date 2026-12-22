@@ -4434,3 +4434,17 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   SQLite-Bibliothek damit nach wenigen Millisekunden aufgab.
 - **Wecker:** Ohne Erlaubnis für Mitteilungen gilt der Wecker unter Android als nicht erlaubt, weil er sonst stumm
   bliebe. Der bisherige Wecker wird erst gelöscht, wenn der neue steht (Swift löschte zuerst).
+
+## 2026-12-22 – AIronQuads: Mallorca 312 und Tour de France 2027
+
+- **Anlass:** Wunsch vom 22.12.2026: „Füge bei den Strecken noch Mallorca 312 hinzu sowie die Etappen der Tour de France
+  2027 inkl. GPX.“
+- **Lösung:** `CyclingCourses` ergänzt den Rennkatalog um beide, mit eigenen Filtern und Gruppen; die Etappen stehen in
+  ihrer Reihenfolge. Unter „Strecken“ führt ein Eintrag direkt zu den Etappen, Mallorca 312 steht bei „Deine Rennen“.
+- **GPX:** Tippen lädt die Datei wie bei Challenge Roth direkt aufs Gerät: Mallorca 312 beim Veranstalter, die Etappen
+  bei cyclingstage.com, das sie zum freien Download anbietet. Im Repo liegen nur die Adressen, keine fremden Dateien.
+- **Geprüft am 22.12.2026:** alle 22 Dateien geladen und mit `GpxReader` gelesen; Höhen vorhanden, Länge höchstens 2 km
+  neben der Angabe.
+- **Grenzen:** Die Datei von Mallorca 312 ist die von 2025, eine neuere bietet der Veranstalter noch nicht an. Die
+  Dateien der Etappen stammen von cyclingstage.com, nicht vom Veranstalter der Tour. Ändert ein Anbieter die Adresse,
+  meldet die App den Fehler; die Datei lässt sich dann über „Datei laden“ öffnen.
