@@ -571,6 +571,38 @@ void main() {
       expect(synced.keys, ['2027-01-04|swim']);
     });
 
+    test('Was sich nicht löschen lässt, bleibt gemerkt und wird nicht doppelt angelegt', () async {
+      final synced = <String, SyncedWorkout>{};
+      final wanted = plan().of(TransferTarget.garmin);
+      var next = 1;
+      var offline = false;
+      final server = <int>{};
+      Future<TransferSyncResult> run(List<SeasonTransferItem> items) => syncTransfers(
+        wanted: items,
+        done: const {},
+        synced: synced,
+        today: today,
+        create: (_) async {
+          server.add(next);
+          return next++;
+        },
+        delete: (id) async => offline ? throw StateError('offline') : server.remove(id),
+      );
+      await run(wanted);
+      final count = server.length;
+      synced.updateAll((_, old) => SyncedWorkout(workoutID: old.workoutID, fingerprint: 'alt', day: old.day));
+      offline = true;
+      expect((await run(wanted)).message, startsWith('hat nicht geklappt'));
+      expect((await run(const [])).message, startsWith('hat nicht geklappt'));
+      expect(synced, hasLength(count));
+      expect(server, hasLength(count));
+      offline = false;
+      expect((await run(wanted)).replaced, count);
+      expect(server, hasLength(count));
+      expect((await run(const [])).removed, count);
+      expect(server, isEmpty);
+    });
+
     test('Scheitert der erste Versuch, bricht der Abgleich ab', () async {
       final result = await syncTransfers(
         wanted: plan().of(TransferTarget.intervals),

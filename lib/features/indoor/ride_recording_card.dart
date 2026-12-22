@@ -30,50 +30,8 @@ class RideRecordingCard extends ConsumerStatefulWidget {
 }
 
 class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
-  GarminActivity? _saved;
-  bool _saving = false;
-  bool _removed = false;
-  Object? _error;
   final _results = <_Target, String>{};
   final _busy = <_Target>{};
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.recording.isWorthSaving) unawaited(_save());
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final saved = await ref.read(rideExportProvider).saveToHistory(widget.recording);
-      if (mounted) {
-        setState(() {
-          _saved = saved;
-          _removed = false;
-        });
-      }
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _remove() async {
-    final saved = _saved;
-    if (saved == null) return;
-    await ref.read(rideExportProvider).remove(saved);
-    if (mounted) {
-      setState(() {
-        _saved = null;
-        _removed = true;
-      });
-    }
-  }
 
   Future<void> _run(_Target target, Future<String> Function() action) async {
     if (_busy.contains(target)) return;
@@ -98,6 +56,9 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
   Widget build(BuildContext context) {
     final recording = widget.recording;
     final export = ref.watch(rideExportProvider);
+    final history = ref.watch(rideHistoryProvider);
+    // Der Stand gehört zur zuletzt beendeten Fahrt.
+    final current = identical(history.recording, recording);
     final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     Widget tile(_Target target, IconData icon, String title, {String? hint, bool enabled = true}) {
       final busy = _busy.contains(target);
@@ -125,26 +86,31 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         title: const Text('Nicht gespeichert'),
         subtitle: Text('Unter einer Minute – zu kurz für den Verlauf.', style: muted),
       );
-    } else if (_error case final error?) {
-      status = ErrorNotice(title: 'Nicht im Verlauf gespeichert', message: '$error', onRetry: _save, busy: _saving);
-    } else if (_saved != null) {
+    } else if (history.error case final error? when current) {
+      status = ErrorNotice(
+        title: 'Nicht im Verlauf gespeichert',
+        message: '$error',
+        onRetry: history.save,
+        busy: history.saving,
+      );
+    } else if (current && history.saved != null) {
       status = ListTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
         title: const Text('Im Verlauf gespeichert'),
         subtitle: Text(recording.title, style: muted),
         trailing: TextButton(
           key: const ValueKey('quads:verlauf-loeschen'),
-          onPressed: _remove,
+          onPressed: history.remove,
           child: const Text('Löschen'),
         ),
       );
-    } else if (_removed) {
+    } else if (current && history.removed) {
       status = ListTile(
         leading: Icon(Icons.history, color: AppColors.muted(context)),
         title: const Text('Nicht im Verlauf'),
         trailing: TextButton(
           key: const ValueKey('quads:verlauf-speichern'),
-          onPressed: _saving ? null : _save,
+          onPressed: history.saving ? null : history.save,
           child: const Text('Speichern'),
         ),
       );

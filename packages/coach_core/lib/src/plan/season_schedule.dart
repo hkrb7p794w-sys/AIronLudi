@@ -350,7 +350,9 @@ final class SeasonSchedule {
       );
     }
     if (week.z2.isNotEmpty) {
-      units.add(PlannedUnit(kind: PlannedUnitKind.bikeOptional, title: 'Zweite Zwift-Einheit', detail: week.z2));
+      units.add(
+        PlannedUnit(kind: PlannedUnitKind.bikeOptional, title: 'Zweite Zwift-Einheit', detail: tokens.fill(week.z2)),
+      );
     }
     if (week.s.isNotEmpty) {
       final (title, detail) = split(tokens.fill(week.s), fallbackTitle: week.sc);

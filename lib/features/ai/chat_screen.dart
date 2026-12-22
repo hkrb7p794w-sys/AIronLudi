@@ -59,6 +59,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _append(_Message message) {
+    if (!mounted) return;
     setState(() => _messages.add(message));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {

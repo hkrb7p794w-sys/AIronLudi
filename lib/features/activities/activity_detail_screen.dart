@@ -610,7 +610,7 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
   }
 
   Future<void> _find() async {
-    final records = (await ref.read(gymRepositoryProvider).all()).take(60).toList();
+    final records = await ref.read(gymRepositoryProvider).all();
     final activity = widget.activity;
     final linked = records.where((record) => record.session.garmin?.activityID == activity.id).firstOrNull;
     final start = activityStart(activity);

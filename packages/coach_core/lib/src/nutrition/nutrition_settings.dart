@@ -354,6 +354,9 @@ final class NutritionSettings {
   /// Tag der zuletzt als Körpergewicht übernommenen Wägung.
   CalendarDay? lastAppliedWeighInDay;
 
+  /// Tag der letzten Anpassung aus dem Gewichtsverlauf; der nächste Schritt kommt erst nach zwei Wochen.
+  CalendarDay? energyAdjustedDay;
+
   /// Letzter Wochen-Check-in (Gewichtsverlauf angesehen bzw. übersprungen), siehe `NutritionCheckIn`.
   CalendarDay? lastCheckInDay;
 
@@ -387,6 +390,7 @@ final class NutritionSettings {
     'energyAdjustmentKilocalories': energyAdjustmentKilocalories,
     'weightTargetsWithheld': weightTargetsWithheld,
     'lastAppliedWeighInDay': ?lastAppliedWeighInDay?.toJson(),
+    'energyAdjustedDay': ?energyAdjustedDay?.toJson(),
     'lastCheckInDay': ?lastCheckInDay?.toJson(),
     'proteinPerKilogram': ?proteinPerKilogram,
     'fatSharePercent': ?fatSharePercent,
@@ -414,6 +418,7 @@ final class NutritionSettings {
       ..energyAdjustmentKilocalories = (jsonDouble(json['energyAdjustmentKilocalories']) ?? 0).clamp(-500, 500)
       ..weightTargetsWithheld = json['weightTargetsWithheld'] == true
       ..lastAppliedWeighInDay = _day(json['lastAppliedWeighInDay'])
+      ..energyAdjustedDay = _day(json['energyAdjustedDay'])
       ..lastCheckInDay = _day(json['lastCheckInDay'])
       ..proteinPerKilogram = jsonDouble(json['proteinPerKilogram'])?.clamp(proteinRange.$1, proteinRange.$2)
       ..fatSharePercent = jsonDouble(json['fatSharePercent'])?.clamp(fatShareRange.$1, fatShareRange.$2)

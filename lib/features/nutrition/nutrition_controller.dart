@@ -61,6 +61,9 @@ final class NutritionController extends ChangeNotifier {
   ///
   /// [replaced]: Platzhalter des Fuel Planners, die diese Mahlzeit ersetzt hat (kommen bei „Rückgängig“ zurück).
   ({StoredMeal record, String label, List<StoredMeal> replaced})? lastLogged;
+
+  /// Zuletzt eingetragenes eigenes Rezept mit dem Vorrat davor (für „Rückgängig“).
+  ({String mealID, String recipeID, double? remaining})? _lastRecipe;
   NutritionTargets? targets;
   NutrientValues totals = NutrientValues();
 
@@ -450,8 +453,29 @@ final class NutritionController extends ChangeNotifier {
     for (final placeholder in last.replaced) {
       await _meals.save(placeholder);
     }
+    if (_lastRecipe case final cooked? when cooked.mealID == last.record.id) {
+      _settings.ownRecipes = [
+        for (final recipe in _settings.ownRecipes)
+          if (recipe.id == cooked.recipeID) (recipe..remainingPortions = cooked.remaining) else recipe,
+      ];
+    }
     lastLogged = null;
     _changed();
+  }
+
+  /// Portion (oder Gramm) eines eigenen Rezepts vom Topf eintragen und den Vorrat verringern.
+  Future<void> logOwnRecipe(OwnRecipe recipe, {double? grams, DateTime? now}) async {
+    final item = recipe.item(grams: grams);
+    await log(title: recipe.name, category: category(now ?? _clock()), items: [item], now: now);
+    final stored = _settings.ownRecipes.where((other) => other.id == recipe.id).firstOrNull;
+    if (stored == null) return;
+    if (lastLogged case final last?) {
+      _lastRecipe = (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions);
+    }
+    _settings.ownRecipes = [
+      for (final other in _settings.ownRecipes)
+        if (other.id == recipe.id) (other..consume(item.grams)) else other,
+    ];
   }
 
   void clearLastLogged() {
@@ -555,8 +579,8 @@ final class NutritionController extends ChangeNotifier {
       errorMessage = null;
       return (items: [for (final item in amendment.items) preferKnownFood(item, foods)], hint: amendment.hint);
     } on Object catch (error) {
+      // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
       errorMessage = error is AIClientError ? error.message : '$error';
-      _changed();
       return null;
     }
   }
@@ -582,8 +606,8 @@ final class NutritionController extends ChangeNotifier {
         hint: parsed.hint,
       );
     } on Object catch (error) {
+      // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
       errorMessage = error is AIClientError ? error.message : '$error';
-      _changed();
       return null;
     }
   }
@@ -610,7 +634,7 @@ final class NutritionController extends ChangeNotifier {
       if (existing != null) {
         existing.items = [...existing.items, fresh];
       } else {
-        draft = MealDraft(title: fresh.name, category: category(_clock()), hint: '', items: [fresh]);
+        draft = MealDraft(title: fresh.name, category: currentCategory(_clock()), hint: '', items: [fresh]);
       }
     });
   }

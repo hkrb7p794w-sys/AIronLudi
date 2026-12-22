@@ -78,8 +78,11 @@ final class PlannedRoute {
   /// Höchstzahl gespeicherter Punkte (vereinfacht auf ~3 m genau, sonst gleichmäßig ausgedünnt).
   static const maxStoredPoints = 2500;
 
+  /// Höhen dürfen beim Vereinfachen höchstens so weit abweichen, sonst verschwänden Hügel auf geraden Straßen.
+  static const elevationTolerance = 1.5;
+
   static List<GeoPoint> storable(List<GeoPoint> points) {
-    final simplified = Geo.simplify(points, 3);
+    final simplified = Geo.simplify(points, 3, elevationTolerance: elevationTolerance);
     return Geo.thin(simplified, maxStoredPoints);
   }
 

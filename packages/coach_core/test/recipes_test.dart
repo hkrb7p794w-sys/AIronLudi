@@ -192,6 +192,48 @@ void main() {
   });
 
   group('Rezeptregeln', () {
+    test('Allergene: Mehrzahl, Umlaute und Sorten; Gegenproben', () {
+      const hits = {
+        'Erdnüsse, geröstet': Allergen.peanuts,
+        'Hühnereier': Allergen.egg,
+        'Freilandeier': Allergen.egg,
+        'Eiweiß': Allergen.egg,
+        'Spätzle': Allergen.gluten,
+        'Linguine': Allergen.gluten,
+        'Baguette': Allergen.gluten,
+        'Blätterteig': Allergen.gluten,
+        'Semmelknödel': Allergen.gluten,
+        'Gouda': Allergen.lactose,
+        'Emmentaler': Allergen.lactose,
+        'Crème fraîche': Allergen.lactose,
+        'Matjes': Allergen.fish,
+        'Wolfsbarsch': Allergen.fish,
+        'Anchovis': Allergen.fish,
+        'Oktopus': Allergen.shellfish,
+      };
+      for (final MapEntry(key: name, value: allergen) in hits.entries) {
+        expect(violations(name, Diet.omnivore, {allergen}), [allergen.label], reason: name);
+      }
+      expect(violations('Hühnereier', Diet.vegan), ['Ei']);
+      expect(violations('Gouda', Diet.vegan), ['Milchprodukte']);
+      const harmless = {
+        'Kokosmilch': Allergen.lactose,
+        'Butternusskürbis': Allergen.lactose,
+        'Granatapfel': Allergen.lactose,
+        'Rinderoberschale': Allergen.lactose,
+        'Klassische Gemüsebrühe': Allergen.lactose,
+        'Muskatnuss': Allergen.nuts,
+        'Erdnüsse': Allergen.nuts,
+        'Buchweizen': Allergen.gluten,
+        'Schweineschmalz': Allergen.gluten,
+        'Kartoffelbrei': Allergen.egg,
+        'Austernpilze': Allergen.shellfish,
+      };
+      for (final MapEntry(key: name, value: allergen) in harmless.entries) {
+        expect(violations(name, Diet.omnivore, {allergen}), isEmpty, reason: name);
+      }
+    });
+
     test('Ernährungsweise', () {
       expect(violations('Hähnchenbrust', Diet.vegetarian), ['Fleisch']);
       expect(violations('Lachsfilet', Diet.pescetarian), isEmpty);

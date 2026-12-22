@@ -485,6 +485,9 @@ final class GymController extends ChangeNotifier {
     final exercise = session.exercises[exerciseIndex];
     if (set >= exercise.sets.length || exercise.sets[set].done) return;
     exercise.sets[set].done = true;
+    session.lastSetAt = _now(now);
+    // „Rückgängig“ stellt den ganzen Stand davor wieder her – ab jetzt ginge dieser Satz dabei verloren.
+    undoLabel = _undoSession = null;
     // Nach Aufwärmsätzen die Aufwärmpause aus den Einstellungen, sonst die Pause der Übung.
     final rest = exercise.sets[set].kind == SetKind.warmup ? gym.restWarmup : exercise.restSeconds;
     lastDone = (exercise: of, set: set);
@@ -611,14 +614,12 @@ final class GymController extends ChangeNotifier {
   void undo() {
     final session = _undoSession;
     if (session == null) return;
-    _undoSession = null;
-    undoLabel = null;
+    undoLabel = _undoSession = null;
     _setActive(session);
   }
 
   void clearUndo() {
-    undoLabel = null;
-    _undoSession = null;
+    undoLabel = _undoSession = null;
     notifyListeners();
   }
 
@@ -693,8 +694,7 @@ final class GymController extends ChangeNotifier {
     hold = null;
     lastDone = null;
     focusExerciseID = null;
-    undoLabel = null;
-    _undoSession = null;
+    undoLabel = _undoSession = null;
   }
 
   /// Nach dem Abschluss-Bildschirm.
@@ -713,7 +713,7 @@ final class GymController extends ChangeNotifier {
     DateTime? now,
   }) async {
     final current = active;
-    if (current == null) return null;
+    if (current == null || isSaving) return null;
     final time = _now(now);
     var session = current.copy();
     if (completingOpenSets) session = WorkoutFlow.completingOpenSets(session);
@@ -726,7 +726,7 @@ final class GymController extends ChangeNotifier {
       notifyListeners();
       return null;
     }
-    session.end = time;
+    session.end = session.finishedAt(time);
     // Garmin: erst die Aufzeichnung der Uhr suchen und dort die Sätze ergänzen (`GarminStrengthService`). Immer
     // vormerken, wenn der Abgleich an ist – auch ohne Anmeldung gerade jetzt; der nächste Abruf holt es nach.
     final syncsGarmin = gym.uploadsToGarmin;

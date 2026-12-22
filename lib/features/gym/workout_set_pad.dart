@@ -291,7 +291,11 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
               onPressed: _save,
-              child: Text('Übernehmen', style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold)),
+              child: Text(
+                'Übernehmen',
+                style: AppText.headline(context)
+                    .copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimary),
+              ),
             ),
           ],
         ),

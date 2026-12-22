@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../app/user_providers.dart';
 import '../../data/repositories/route_repository.dart';
 import '../../data/storage.dart';
+import '../../features/endurance/endurance_controller.dart';
 import '../http/http_transport.dart';
 import '../providers.dart';
 import 'exploration_import.dart';
@@ -149,6 +150,10 @@ final runRouteSuggesterProvider = Provider<RunRouteSuggester>(
     location: ref.watch(locationSourceProvider),
     features: ref.watch(routeFeatureSourceProvider),
     roundTrips: ref.watch(roundTripSourceProvider),
+    runThresholdPace: EnduranceController.thresholdsFor(
+      ref.watch(enduranceControllerProvider).plan,
+      ref.watch(coachSettingsProvider),
+    ).runThresholdPace,
   ),
 );
 

@@ -62,6 +62,19 @@ void main() {
     rolle.dispose();
   });
 
+  test('Seite verlassen und gleich wieder öffnen: Der Trainer verbindet sich wieder', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    rolle.acquire();
+    transport.links['T1']!.closeDelay = const Duration(milliseconds: 30);
+    rolle
+      ..release()
+      ..acquire();
+    await settle(120);
+    expect(rolle.trainerState, TrainerLinkState.connected);
+    rolle.dispose();
+  });
+
   test('Trainer koppeln: Kontrolle anfordern, Werte lesen, Zwift-Schaltung starten', () async {
     final rolle = devices();
     await rolle.pair(d100);

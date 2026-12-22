@@ -753,8 +753,14 @@ final class FollowState {
   double get fraction => totalMeters <= 0 ? 0 : (progressMeters / totalMeters).clamp(0, 1).toDouble();
 }
 
-/// Folgt einer Route mit Positionen vom Gerät: Fortschritt entlang der Linie (nur vorwärts suchend, damit Rundwege
-/// am Start nicht gleich als „fertig“ gelten), Abweichung und Ankunft.
+/// Eine mögliche Lage auf der Linie: Fortschritt, letzte Position nahe der Linie und bisherige Kosten.
+typedef _Track = ({double progress, GeoPoint anchor, double cost, bool onRoute, double distance});
+
+/// Folgt einer Route mit Positionen vom Gerät: Fortschritt entlang der Linie, Abweichung und Ankunft.
+///
+/// Wo die Linie mehrfach vorbeiführt (Start und Ziel am selben Ort, Hin- und Rückweg, Kreuzung mit sich selbst), reicht
+/// der nächste Punkt nicht. Darum laufen mehrere Lagen mit; es zählt die, deren Fortschritt am besten zur
+/// zurückgelegten Strecke passt. Ein einzelner GPS-Ausreißer verwirft die bisherige Lage nicht.
 final class RouteFollower {
   RouteFollower(List<GeoPoint> route, {this.offRouteDistance = 50, this.confirmations = 2})
     : _points = route,
@@ -771,37 +777,73 @@ final class RouteFollower {
 
   double _progress = 0;
   int _offCount = 0;
+  int _backCount = 0;
+  List<_Track> _tracks = const [];
 
   double get totalMeters => _cumulative.isEmpty ? 0 : _cumulative.last;
 
-  /// Suchfenster nach vorn bzw. zurück (m) ab dem bisherigen Fortschritt.
-  static const lookAhead = 1500.0, lookBack = 150.0;
+  /// Kosten: Sprung auf der Linie (höchstens), eine Messung abseits (zwei davon wiegen einen Sprung auf), Abstand zur
+  /// Linie ([_noise] m sind normal) und Meter, um die Fortschritt und zurückgelegte Strecke auseinanderliegen.
+  static const _jumpCost = 15.0, _offCost = 12.5, _noise = 10.0, _metersPerCost = 10.0;
+
+  /// So weit zurück muss die Lage dreimal in Folge liegen, bevor auch der angezeigte Fortschritt zurückgeht.
+  static const _backMeters = 60.0;
 
   FollowState update(GeoPoint position) {
     if (_points.length < 2) {
       return const FollowState(progressMeters: 0, totalMeters: 0, offRouteMeters: 0, isOffRoute: false, arrived: false);
     }
-    var bestDistance = double.infinity;
-    var bestProgress = _progress;
-    for (var index = 1; index < _points.length; index++) {
-      final from = _cumulative[index - 1];
-      final to = _cumulative[index];
-      if (to < _progress - lookBack || from > _progress + lookAhead) continue;
-      final a = _points[index - 1];
-      final b = _points[index];
-      final distance = Geo.distanceToSegment(position, a, b);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        final length = to - from;
-        final along = length <= 0 ? 0.0 : (Geo.distance(a, position).clamp(0, length)).toDouble();
-        bestProgress = from + along;
+    final (candidates, nearest) = _candidates(position);
+    final next = <_Track>[];
+    for (final (progress, distance) in candidates) {
+      final emission = distance * distance / (2 * _noise * _noise);
+      // Am Anfang ist der Beginn der Route wahrscheinlicher als ihr Ende am selben Ort.
+      var cost = _tracks.isEmpty ? math.min(10, progress / 100) : double.infinity;
+      for (final track in _tracks) {
+        final moved = Geo.distance(track.anchor, position);
+        final difference = progress - track.progress - moved;
+        final gap = difference.abs();
+        // Um eine Ecke ist der Weg länger als die Luftlinie seit der letzten Messung: bis zur Hälfte mehr kostet wenig.
+        final scale = difference > 0 && difference <= moved / 2 ? _metersPerCost * 3 : _metersPerCost;
+        cost = math.min(cost, track.cost + math.min(_jumpCost, gap / scale) + gap / 2000);
       }
+      next.add((
+        progress: progress,
+        anchor: position,
+        cost: cost.toDouble() + emission,
+        onRoute: true,
+        distance: distance,
+      ));
     }
-    final onRoute = bestDistance <= offRouteDistance;
-    if (onRoute) {
+    for (final track in _tracks) {
+      next.add((
+        progress: track.progress,
+        anchor: track.anchor,
+        cost: track.cost + _offCost,
+        onRoute: false,
+        distance: nearest,
+      ));
+    }
+    next.sort((a, b) => a.cost.compareTo(b.cost));
+    final best = next.firstOrNull;
+    if (best != null) {
+      _tracks = [
+        for (final track in next.take(24))
+          if (track.cost - best.cost < 60)
+            (
+              progress: track.progress,
+              anchor: track.anchor,
+              cost: track.cost - best.cost,
+              onRoute: track.onRoute,
+              distance: track.distance,
+            ),
+      ];
+    }
+    if (best != null && best.onRoute) {
       _offCount = 0;
-      // Fortschritt nur nach vorn (kleine Rücksprünge des GPS ignorieren).
-      if (bestProgress > _progress) _progress = bestProgress;
+      _backCount = best.progress < _progress - _backMeters ? _backCount + 1 : 0;
+      // Kleine Rücksprünge des GPS ignorieren.
+      if (best.progress > _progress || _backCount >= 3) _progress = best.progress;
     } else {
       _offCount++;
     }
@@ -810,9 +852,45 @@ final class RouteFollower {
     return FollowState(
       progressMeters: _progress,
       totalMeters: totalMeters,
-      offRouteMeters: bestDistance,
+      offRouteMeters: best != null && best.onRoute ? best.distance : nearest,
       isOffRoute: _offCount >= confirmations,
       arrived: arrived,
     );
+  }
+
+  /// Stellen der Linie, an denen man sein könnte (Fortschritt, Abstand): örtlich nächste Punkte innerhalb von
+  /// [offRouteDistance]. Dazu der kleinste Abstand zur ganzen Linie.
+  (List<(double, double)>, double) _candidates(GeoPoint position) {
+    final cosLat = math.cos(position.latitude * math.pi / 180);
+    const meters = Geo.earthRadius * math.pi / 180;
+    double x(GeoPoint p) => (p.longitude - position.longitude) * meters * cosLat;
+    double y(GeoPoint p) => (p.latitude - position.latitude) * meters;
+    // Je Abschnitt der nächste Punkt: Fortschritt, Abstand und Lage auf dem Abschnitt (0…1).
+    final feet = <(double, double, double)>[];
+    var nearest = double.infinity;
+    for (var index = 1; index < _points.length; index++) {
+      final a = _points[index - 1];
+      final b = _points[index];
+      final dx = x(b) - x(a);
+      final dy = y(b) - y(a);
+      final length = dx * dx + dy * dy;
+      if (length == 0 && _points.length > 2) continue;
+      final t = length == 0 ? 0.0 : (-(x(a) * dx + y(a) * dy) / length).clamp(0.0, 1.0);
+      final px = x(a) + t * dx;
+      final py = y(a) + t * dy;
+      final distance = math.sqrt(px * px + py * py);
+      nearest = math.min(nearest, distance);
+      feet.add((_cumulative[index - 1] + t * (_cumulative[index] - _cumulative[index - 1]), distance, t));
+    }
+    final result = <(double, double)>[];
+    for (var index = 0; index < feet.length; index++) {
+      final (progress, distance, t) = feet[index];
+      if (distance > offRouteDistance) continue;
+      // Ein Endpunkt ist nur dann örtlich am nächsten, wenn er es auch für den Nachbarabschnitt ist (einmal gezählt).
+      if (t == 0 && index > 0) continue;
+      if (t == 1 && index + 1 < feet.length && feet[index + 1].$3 > 0) continue;
+      result.add((progress, distance));
+    }
+    return (result, nearest);
   }
 }

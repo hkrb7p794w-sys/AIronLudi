@@ -46,6 +46,8 @@ abstract final class ZwoReader {
     var shortened = false;
     var freeRide = false;
     var maxEffort = false;
+    var capped = false;
+    final range = CustomTarget.ftpPercent.range;
     final element = RegExp(
       r'<([A-Za-z_][\w-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'
       "'[^']*'"
@@ -54,7 +56,15 @@ abstract final class ZwoReader {
     for (final match in element.allMatches(body.group(2)!)) {
       final name = match.group(1)!.toLowerCase();
       final attributes = _attributes(match.group(2) ?? '');
-      double? number(String key) => double.tryParse(attributes[key.toLowerCase()] ?? '');
+      double? number(String key) {
+        final value = double.tryParse(attributes[key.toLowerCase()] ?? '');
+        if (value != null && key.contains('Power')) {
+          final percent = (value * 100).round();
+          if (percent < range.min || percent > range.max) capped = true;
+        }
+        return value;
+      }
+
       int? seconds(String key) {
         final value = number(key);
         if (value == null || value <= 0) return null;
@@ -152,6 +162,7 @@ abstract final class ZwoReader {
     }
     if (freeRide) notes.add('Freies Fahren wird zu $freeRidePercent % FTP');
     if (maxEffort) notes.add('Vollgas wird zu $maxEffortPercent % FTP');
+    if (capped) notes.add('Leistung nur von ${range.min} bis ${range.max} % FTP, Werte darüber und darunter angepasst');
     if (shortened) notes.add('Abschnitte unter ${CustomStep.minSeconds} s dauern ${CustomStep.minSeconds} s');
     final title = _unescape(_leaf(text.substring(0, body.start), 'name') ?? '').trim();
     return (

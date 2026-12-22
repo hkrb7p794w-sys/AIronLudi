@@ -529,6 +529,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
           own: _searchableFoods(chosen),
           picks: ProductSearch.picks(MealRepository.entries(_meals), category: chosen, today: _controller.day),
           category: chosen,
+          categoryChosen: category != null,
           eaten: _controller.totals,
           targets: _controller.targets?.values,
         ),
@@ -540,10 +541,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         final names = items.map((item) => item.name).toList();
         final title = names.length <= 2 ? names.join(', ') : '${names.take(2).join(', ')} +${names.length - 2}';
         await _after(_controller.log(title: title, category: category, items: items));
-      case FoodLogOther(other: null):
-        await _showCapture();
-      case FoodLogOther(:final other?):
-        await _handleOther(other);
+      case FoodLogOther(:final other, :final category):
+        // Gewählte Mahlzeit auch für Scannen, KI, Manuell und „Nur kcal“; nach einem Abbruch gilt sie nicht weiter.
+        _controller.preferredCategory = category;
+        await (other == null ? _showCapture() : _handleOther(other));
+        _controller.preferredCategory = null;
       case null:
         await _reload();
     }
@@ -581,7 +583,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         }
       case CaptureOther.quick:
         final quick = await Navigator.of(context).push<(String, MealCategory, MealItem)>(
-          MaterialPageRoute(fullscreenDialog: true, builder: (_) => const QuickEntryScreen()),
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => QuickEntryScreen(category: _controller.preferredCategory),
+          ),
         );
         if (quick != null) {
           await _after(_controller.log(title: quick.$1, category: quick.$2, items: [quick.$3]));
@@ -736,18 +741,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     );
   }
 
-  /// Portion (oder Gramm) vom Topf eintragen und den Vorrat verringern.
-  Future<void> _logOwnRecipe(OwnRecipe recipe, {double? grams}) async {
-    final item = recipe.item(grams: grams);
-    await _after(
-      _controller.log(title: recipe.name, category: NutritionController.category(DateTime.now()), items: [item]),
-    );
-    final settings = ref.read(coachSettingsProvider);
-    settings.ownRecipes = [
-      for (final other in settings.ownRecipes)
-        if (other.id == recipe.id) (other..consume(item.grams)) else other,
-    ];
-  }
+  Future<void> _logOwnRecipe(OwnRecipe recipe, {double? grams}) =>
+      _after(_controller.logOwnRecipe(recipe, grams: grams));
 
   /// Mahlzeiten nach Kategorie mit Summe je Kategorie; Wasser steht beim Wasser-Balken.
   List<Widget> _mealsSection() {

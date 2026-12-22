@@ -613,7 +613,17 @@ abstract final class RecipePlanner {
   ];
   static const fish = [
     'fisch', 'lachs', 'thunfisch', 'forelle', 'kabeljau', 'seelachs', 'hering', 'makrele', 'sardine', 'sardelle', //
-    'dorsch', 'zander', 'pangasius', 'scholle', 'rotbarsch',
+    'dorsch', 'zander', 'pangasius', 'scholle', 'barsch', 'matjes', 'anchovi', 'anschovi', 'dorade', 'tilapia', //
+    'heilbutt',
+    'karpfen',
+    'saibling',
+    'seeteufel',
+    'seehecht',
+    'sprotte',
+    'kaviar',
+    'surimi',
+    'steinbeißer',
+    'bückling',
   ];
   static const shellfish = [
     'garnele',
@@ -625,11 +635,32 @@ abstract final class RecipePlanner {
     'languste',
     'krebs',
     'tintenfisch',
-    'calamari',
+    'calamar',
+    'kalmar',
+    'oktopus',
+    'octopus',
+    'pulpo',
+    'gamba',
+    'auster',
   ];
+
+  /// Pilze, keine Muscheln.
+  static const oysterMushroom = ['austernpilz', 'austernseitling'];
   static const dairy = [
     'milch', 'joghurt', 'quark', 'käse', 'sahne', 'butter', 'skyr', 'mozzarella', 'parmesan', 'feta', 'schmand', //
-    'ricotta', 'molke', 'kefir', 'ghee', 'mascarpone', 'halloumi', 'whey',
+    'ricotta', 'molke', 'kefir', 'ghee', 'mascarpone', 'halloumi', 'whey', 'gouda', 'emmentaler', 'edamer', //
+    'tilsiter', 'cheddar', 'camembert', 'brie', 'gorgonzola', 'roquefort', 'gruyère', 'gruyere', 'greyerzer', //
+    'appenzeller',
+    'pecorino',
+    'padano',
+    'manchego',
+    'provolone',
+    'burrata',
+    'raclette',
+    'fraîche',
+    'fraiche',
+    'rahm', //
+    'topfen', 'casein', 'kasein', 'ayran', 'labneh', 'yoghurt', 'yogurt',
   ];
   static const plantPrefixes = [
     'hafer',
@@ -644,14 +675,29 @@ abstract final class RecipePlanner {
     'dinkel',
     'pflanz',
     'vegan',
+    'butternu',
   ];
   static const gluten = [
     'weizen', 'dinkel', 'roggen', 'gerste', 'hafer', 'nudel', 'pasta', 'spaghetti', 'penne', 'brot', 'brötchen', //
-    'couscous', 'bulgur', 'seitan', 'mehl', 'grieß', 'toast', 'tortilla', 'wrap', 'semmel', 'lasagne', 'gnocchi',
+    'couscous', 'bulgur', 'seitan', 'mehl', 'grieß', 'toast', 'tortilla', 'wrap', 'semmel', 'lasagne', 'gnocchi', //
+    'spätzle', 'linguine', 'tagliatelle', 'fusilli', 'farfalle', 'rigatoni', 'makkaroni', 'maccheroni', 'tortellini', //
+    'tortelloni',
+    'ravioli',
+    'cannelloni',
+    'orzo',
+    'ramen',
+    'udon',
+    'baguette',
+    'ciabatta',
+    'focaccia',
+    'knödel',
+    'teig', //
+    'croissant', 'brezel', 'zwieback', 'cracker', 'keks', 'kuchen', 'waffel', 'pizza', 'fladen', 'bagel', 'paniert', //
+    'grünkern', 'emmer', 'einkorn', 'malz',
   ];
   static const glutenFree = [
     'glutenfrei', 'buchweizen', 'reismehl', 'maismehl', 'reisnudel', 'glasnudel', 'polenta', 'kichererbsenmehl', //
-    'mandelmehl', 'kokosmehl',
+    'mandelmehl', 'kokosmehl', 'reiswaffel', 'maiswaffel', 'reisteig', 'schmalz',
   ];
   static const nuts = [
     'mandel',
@@ -662,7 +708,7 @@ abstract final class RecipePlanner {
     'pekannuss',
     'macadamia',
     'paranuss',
-    'nüsse',
+    'nüss',
     'nuss',
   ];
   static const soy = ['soja', 'tofu', 'edamame', 'tempeh', 'miso'];
@@ -701,6 +747,8 @@ abstract final class RecipePlanner {
         word.startsWith('eier') ||
         word.startsWith('eigelb') ||
         word.startsWith('eiklar') ||
+        word == 'eiweiß' ||
+        (word.endsWith('eier') && !word.endsWith('breier')) ||
         (word.endsWith('ei') && word.runes.length > 3 && !word.endsWith('brei')),
   );
 
@@ -718,7 +766,7 @@ abstract final class RecipePlanner {
         result.add('Fleisch');
       }
       if ((diet == Diet.vegetarian || diet == Diet.vegan) &&
-          (containsAny(name, fish) || containsAny(name, shellfish))) {
+          (containsAny(name, fish) || containsAny(name, shellfish, except: oysterMushroom))) {
         result.add('Fisch');
       }
       if (diet == Diet.vegan) {
@@ -742,12 +790,16 @@ abstract final class RecipePlanner {
       final hit = switch (allergen) {
         Allergen.gluten => containsAny(name, gluten) && !glutenFree.any(lower.contains),
         Allergen.lactose => isDairy(name) && !lower.contains('laktosefrei'),
-        Allergen.nuts => containsAny(name, nuts, except: const ['erdnuss', 'muskatnuss', 'kokosnuss']),
-        Allergen.peanuts => lower.contains('erdnuss'),
+        Allergen.nuts => containsAny(
+          name,
+          nuts,
+          except: const ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
+        ),
+        Allergen.peanuts => lower.contains('erdnuss') || lower.contains('erdnüss'),
         Allergen.egg => isEgg(name),
         Allergen.soy => containsAny(name, soy),
         Allergen.fish => containsAny(name, fish),
-        Allergen.shellfish => containsAny(name, shellfish),
+        Allergen.shellfish => containsAny(name, shellfish, except: oysterMushroom),
         Allergen.sesame => containsAny(name, sesame),
       };
       if (hit) result.add(allergen.label);

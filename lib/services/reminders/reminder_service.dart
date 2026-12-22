@@ -143,9 +143,11 @@ final class ReminderService extends ChangeNotifier {
     }
 
     // FTP regelmäßig neu testen (AIronQuads): nach dem letzten Test fällig.
-    if (config.ftpRetest) {
-      final lastTest = TestHistory.latest(TestKind.ftp, _settings.tests)?.day;
-      final due = FtpRetest.dueDay(lastTest: lastTest, today: today, weeks: config.ftpRetestWeeks);
+    final lastTest = TestHistory.latest(TestKind.ftp, _settings.tests)?.day;
+    // An den ersten Test nur erinnern, wer Rad fährt.
+    if (config.ftpRetest && (lastTest != null || _settings.profile.trains(TrainingSport.bike))) {
+      final from = _minutes(now) < FtpRetest.hour * 60 + FtpRetest.minute ? today : today.adding(1);
+      final due = FtpRetest.dueDay(lastTest: lastTest, today: from, weeks: config.ftpRetestWeeks);
       await center.add(
         LocalNotification(
           id: FtpRetest.reminderId,
@@ -239,6 +241,13 @@ final class ReminderService extends ChangeNotifier {
   void move(CalendarDay day, {required Weekday to}) {
     _settings.planAdjustments = _settings.planAdjustments..move(Weekday.of(day), to: to, inWeekOf: day);
     unawaited(_center?.removeDelivered(['$identifierPrefix${day.iso}']));
+  }
+
+  /// Nur eine Einheit verschieben, andere des Tages bleiben stehen (Nachholen einer verpassten).
+  void moveSlot(SessionSlot slot, {required CalendarDay from, required Weekday to}) {
+    _settings.planAdjustments = _settings.planAdjustments
+      ..moveSlot(slot, from: Weekday.of(from), to: to, base: _settings.profile.schedule, inWeekOf: from);
+    unawaited(_center?.removeDelivered(['$identifierPrefix${from.iso}']));
   }
 
   /// Antippen oder Aktion einer Mitteilung.

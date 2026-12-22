@@ -205,7 +205,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                 ),
                 ListTile(
                   title: Text('Zurücksetzen', style: TextStyle(color: AppColors.of(context).alert)),
-                  onTap: () => _change(settings, (value) => value.energyAdjustmentKilocalories = 0),
+                  onTap: () => _change(settings, (value) {
+                    value
+                      ..energyAdjustmentKilocalories = 0
+                      ..energyAdjustedDay = null;
+                  }),
                 ),
               ],
             ),
@@ -218,10 +222,10 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                   key: ValueKey(entry.id),
                   direction: entry.source == WeightSource.manual ? DismissDirection.endToStart : DismissDirection.none,
                   background: Container(color: AppColors.of(context).alert),
-                  onDismissed: (_) => settings.weights = [
-                    for (final other in settings.weights)
-                      if (other.day != entry.day) other,
-                  ],
+                  onDismissed: (_) {
+                    settings.removeWeight(entry.day);
+                    model.refreshGoalGuards();
+                  },
                   child: ListTile(
                     title: Text(GermanFormat.date(entry.day)),
                     trailing: Row(
@@ -388,11 +392,15 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         ),
       ];
     } else if (planKnown) {
-      final value = WeightTrend.advice(
-        result: result,
-        plannedPercent: plannedPercent,
-        currentAdjustment: settings.nutrition.energyAdjustmentKilocalories,
-        safety: safety,
+      final value = WeightTrend.adviceAfter(
+        advice: WeightTrend.advice(
+          result: result,
+          plannedPercent: plannedPercent,
+          currentAdjustment: settings.nutrition.energyAdjustmentKilocalories,
+          safety: safety,
+        ),
+        adjusted: settings.nutrition.energyAdjustedDay,
+        today: CalendarDay.today(),
       );
       advice = [
         ListTile(
@@ -412,7 +420,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             title: Text(
               'Übernehmen (${value.kilocalories > 0 ? '+' : '−'}${GermanFormat.grouped(value.kilocalories.abs())} kcal pro Tag)',
             ),
-            onTap: () => _change(settings, (nutrition) => nutrition.energyAdjustmentKilocalories += value.kilocalories),
+            onTap: () => _change(settings, (nutrition) {
+              nutrition
+                ..energyAdjustmentKilocalories += value.kilocalories
+                ..energyAdjustedDay = CalendarDay.today();
+            }),
           ),
       ];
     } else {
@@ -465,10 +477,20 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                       sideTitles: SideTitles(
                         showTitles: true,
                         interval: 7,
-                        getTitlesWidget: (value, meta) => SideTitleWidget(
-                          meta: meta,
-                          child: Text(_shortDate(start.adding(value.round())), style: AppText.caption(context)),
-                        ),
+                        getTitlesWidget: (value, meta) =>
+                            isCrowdedEdge(
+                              value,
+                              min: meta.min,
+                              max: meta.max,
+                              interval: meta.appliedInterval,
+                              minGap: 0.8,
+                            )
+                            ? const SizedBox.shrink()
+                            : SideTitleWidget(
+                                meta: meta,
+                                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                                child: AxisLabel(_shortDate(start.adding(value.round()))),
+                              ),
                       ),
                     ),
                     leftTitles: valueAxis(reservedSize: 36),

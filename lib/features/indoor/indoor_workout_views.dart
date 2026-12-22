@@ -188,11 +188,13 @@ class WorkoutOverlayCard extends StatelessWidget {
             const SizedBox(height: LiquidSpacing.s),
             if (ride.workout case final workout?)
               WorkoutProfile(workout: workout, height: 40, elapsed: position.elapsed),
-            const SizedBox(height: LiquidSpacing.xs),
-            Text(
-              'Gesamt noch ${workoutClock(position.remaining)}',
-              style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-            ),
+            if (position.segment.seconds < PowerHold.openSeconds) ...[
+              const SizedBox(height: LiquidSpacing.xs),
+              Text(
+                'Gesamt noch ${workoutClock(position.remaining)}',
+                style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+              ),
+            ],
             if (next != null) ...[
               const SizedBox(height: LiquidSpacing.xs),
               Text(

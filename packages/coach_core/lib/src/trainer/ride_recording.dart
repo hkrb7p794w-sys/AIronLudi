@@ -42,6 +42,10 @@ final class RideRecording {
   /// Eigener Bereich der Kennung im Bereich nachgetragener Aktivitäten (`ManualActivity`, dort 0–1279).
   static const idRangeStart = 1536;
 
+  /// Fahrt aus AIronQuads (gilt auch für früher gespeicherte, die kein eigenes Merkmal tragen).
+  static bool isRide(int id) =>
+      ManualActivity.isManual(id) && (-id - ManualActivity.idOffset - 1) % 2048 >= idRangeStart;
+
   final String title;
   final List<RideSample> samples;
   final bool route;
@@ -134,11 +138,13 @@ final class RideRecording {
   }
 
   /// Eintrag für den Verlauf (Kennung im Bereich nachgetragener Aktivitäten; eine spätere Kopie aus Garmin Connect
-  /// erkennt die Zusammenführung an Sportart und Startzeit).
-  GarminActivity activity({math.Random? random}) {
+  /// erkennt die Zusammenführung an Sportart und Startzeit). Die Kennung folgt aus dem Beginn: Dieselbe Fahrt noch
+  /// einmal zu speichern ersetzt den Eintrag, statt ihn zu verdoppeln.
+  GarminActivity activity() {
     final summary = this.summary;
-    final unique = idRangeStart + (random ?? math.Random()).nextInt(2048 - idRangeStart);
-    final id = -ManualActivity.idOffset - (start.millisecondsSinceEpoch ~/ 60000) * 2048 - unique - 1;
+    final milliseconds = start.millisecondsSinceEpoch;
+    final unique = idRangeStart + (milliseconds % 60000) * (2048 - idRangeStart) ~/ 60000;
+    final id = -ManualActivity.idOffset - (milliseconds ~/ 60000) * 2048 - unique - 1;
     final local = start.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
     final speeds = [for (final sample in samples) sample.speed];

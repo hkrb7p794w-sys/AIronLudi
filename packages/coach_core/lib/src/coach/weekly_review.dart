@@ -185,7 +185,7 @@ abstract final class TrainingTrends {
       final day = activity.day;
       final meters = activity.distanceMeters;
       final heartRate = activity.averageHeartRate;
-      final seconds = activity.movingSeconds ?? activity.durationSeconds;
+      final seconds = activity.activeSeconds;
       if (activity.sport != ActivitySport.run ||
           SessionKind.of(activity) != SessionKind.easy ||
           day == null ||

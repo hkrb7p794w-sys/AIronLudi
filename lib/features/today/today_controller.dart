@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
+import '../endurance/endurance_controller.dart';
 
 /// Was die Ansicht „Heute“ zeigt.
 final class TodaySnapshot {
@@ -18,9 +19,17 @@ final class TodaySnapshot {
     this.sessions,
     this.focus,
     this.load,
+    this.hasRecovery = true,
   });
 
   final DailyMetrics? metrics;
+
+  /// Gibt es Werte zur Erholung (Schlaf, HRV …)? Ein Tag nur mit Schritten hat keine – dann zeigt die App „unbekannt“
+  /// statt „Gut“.
+  final bool hasRecovery;
+
+  /// Ampel nur mit Erholungswerten, sonst `null`.
+  Recommendation? get recovery => hasRecovery ? recommendation : null;
 
   /// `true`, wenn für heute noch keine Werte vorliegen und die von gestern gezeigt werden.
   final bool isFromYesterday;
@@ -80,12 +89,12 @@ final class TodayController extends ChangeNotifier {
       activities: activities,
       plannedToday: settings.profile.mode == ProfileMode.personal
           ? settings.schedule(today).slots(Weekday.values[today.weekdayIndex])
-          : const [],
+          : snapshot.today?.plannedSlots(today) ?? const [],
       enduranceToday: endurance?.slotsOn(today) ?? const [],
-      recovery: snapshot.metrics == null ? null : snapshot.recommendation,
+      recovery: snapshot.recovery,
       today: today,
       gymMinutesToday: gymMinutes,
-      thresholds: endurance?.request.thresholds ?? const AthleteThresholds(),
+      thresholds: EnduranceController.thresholdsFor(endurance, settings),
       // Strain wie bei WHOOP: WHOOP-Wert bzw. Puls über den ganzen Tag (heutige Tageswerte).
       todayMetrics: days.where((metrics) => metrics.day == today).firstOrNull,
       // HFmax nach der gemeinsamen Regel (wie Herzfrequenz-Seite und Live-Puls).
@@ -182,6 +191,7 @@ final class TodayController extends ChangeNotifier {
     }
     snapshot = TodaySnapshot(
       metrics: metrics,
+      hasRecovery: hasRecovery,
       isFromYesterday: metrics != null && metrics.day < today,
       recommendation: recommendation,
       plan: plan,
@@ -280,7 +290,7 @@ final class TodayController extends ChangeNotifier {
         input = PersonalNote.input(
           profile: settings.coachingProfile,
           advice: advice,
-          recommendation: snapshot.metrics == null ? null : snapshot.recommendation,
+          recommendation: snapshot.recovery,
           metrics: snapshot.metrics,
           week: snapshot.sessions,
           today: snapshot.plan.today,
@@ -336,11 +346,7 @@ final class TodayController extends ChangeNotifier {
       noteSource = cached.source;
       noteEvidence = [...snapshot.recommendation.evidenceIDs, ...cached.sources];
     } else if (advice != null) {
-      notePoints = PersonalNote.fallback(
-        advice: advice,
-        recommendation: snapshot.metrics == null ? null : snapshot.recommendation,
-        week: snapshot.sessions,
-      );
+      notePoints = PersonalNote.fallback(advice: advice, recommendation: snapshot.recovery, week: snapshot.sessions);
       noteSource = fallbackSource;
       noteEvidence = [...advice.evidenceIDs, if (snapshot.metrics != null) ...snapshot.recommendation.evidenceIDs];
     } else {

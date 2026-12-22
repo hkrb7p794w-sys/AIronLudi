@@ -31,7 +31,7 @@ enum RideKind {
 
 enum RidePhase { ready, riding, paused, finished }
 
-/// Wertung am Ziel, Weiterfahren danach, Titel und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
+/// Wertung am Ziel, Weiterfahren danach, Titel, Zwischenstand, Pulszone und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
 extension _RideGoalRecords on IndoorRideController {
   /// Titel der Aufzeichnung im Verlauf.
   String get _recordingTitle => switch (_kind) {
@@ -48,8 +48,8 @@ extension _RideGoalRecords on IndoorRideController {
   int? _ftpFromTest() {
     final watts = [for (final sample in _samples) sample.power ?? 0];
     return switch (_kind) {
-      RideKind.rampTest => RampTest.ftp(watts),
-      RideKind.ftpTest20 => TwentyMinuteTest.ftp(watts),
+      RideKind.rampTest => RampTest.ftpOfRide(watts),
+      RideKind.ftpTest20 => TwentyMinuteTest.ftpOfRide(watts),
       _ => null,
     };
   }
@@ -108,5 +108,43 @@ extension _RideGoalRecords on IndoorRideController {
     _pacing = null;
     _pacingErg = false;
     _say(const RideCue(tone: CueTone.done, speech: 'Ziel erreicht. Du fährst weiter, bis du beendest.'));
+  }
+
+  /// Neuer Abschnitt nach Start oder Pause; nie vor dem letzten Messwert.
+  void _beginStretch() {
+    final now = _clock();
+    final last = _samples.lastOrNull?.time;
+    _stretchStart = last != null && now.isBefore(last) ? last : now;
+    _stretchFirst = _samples.length;
+  }
+
+  List<RideLapMark> get _laps => _workout == null ? const [] : RideRecording.workoutLaps(_workout!);
+
+  void _writeLog() {
+    log?.append(_samples.skip(_logged));
+    _logged = _samples.length;
+  }
+
+  /// Pulszone im ERG: neue Verschiebung je Abschnitt, dann alle 15 s nachführen.
+  void _followPulse(int? heartRate) {
+    final at = position;
+    if (at == null) return;
+    if (at.index != _pulseSegment) {
+      _pulseSegment = at.index;
+      _pulseOffset = 0;
+    }
+    final range = at.segment.heartRate;
+    if (!isErg || range == null) return;
+    _pulseOffset = HeartRateErg.adjust(
+      offset: _pulseOffset,
+      secondsIn: at.secondsIn,
+      heartRate: heartRate,
+      range: range,
+    );
+  }
+
+  void _lightResistance() {
+    unawaited(devices.apply(const SetSimulation(0)));
+    _lastCommand = const SetSimulation(0);
   }
 }

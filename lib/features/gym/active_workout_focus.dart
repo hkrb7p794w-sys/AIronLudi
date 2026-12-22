@@ -453,7 +453,7 @@ class _NextExercisePreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -500,7 +500,11 @@ class _DoneButton extends ConsumerWidget {
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60), shape: shape),
         onPressed: finish,
         icon: const Icon(Icons.sports_score),
-        label: Text('Einheit beenden', style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold)),
+        label: Text(
+          'Einheit beenden',
+          style: AppText.headline(context)
+              .copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimary),
+        ),
       );
     }
     final set = target.set;
@@ -517,7 +521,10 @@ class _DoneButton extends ConsumerWidget {
       ),
       onPressed: () => gym.complete(set: set, of: exercise.id),
       icon: const Icon(Icons.check),
-      label: Text('Satz erledigt', style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold)),
+      label: Text(
+        'Satz erledigt',
+        style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
+      ),
     );
   }
 }

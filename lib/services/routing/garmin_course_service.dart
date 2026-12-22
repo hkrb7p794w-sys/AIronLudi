@@ -51,19 +51,20 @@ abstract final class GarminCourseService {
       );
     }
     try {
-      if (route.garminCourseID case final old?) {
-        // Alten Kurs entfernen; scheitert das (z. B. in Garmin Connect schon gelöscht), bleibt er eben stehen.
-        try {
-          await sender(method: 'DELETE', path: GarminCourse.coursePath(old), json: const []);
-        } on Object {
-          // Bleibt stehen.
-        }
-      }
       final body = utf8.encode(jsonEncode(GarminCourse.payload(route)));
       final response = decodeGarminJson(await sender(method: 'POST', path: GarminCourse.createPath, json: body));
       final id = GarminCourse.courseID(response.raw);
       if (id == null) return const GarminCourseFailed('Garmin hat den Kurs nicht angenommen. Teile ihn als FIT-Datei.');
+      final old = route.garminCourseID;
       route.garminCourseID = id;
+      // Alten Kurs erst jetzt entfernen: Scheitert das Anlegen, ist er noch da.
+      if (old != null) {
+        try {
+          await sender(method: 'DELETE', path: GarminCourse.coursePath(old), json: const []);
+        } on Object {
+          // In Garmin Connect schon gelöscht oder nicht erreichbar: bleibt eben stehen.
+        }
+      }
       return GarminCourseSent(id);
     } on Object catch (error) {
       final detail = switch (error) {

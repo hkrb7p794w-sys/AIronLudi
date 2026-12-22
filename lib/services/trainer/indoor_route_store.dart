@@ -367,7 +367,10 @@ class IndoorRouteStore {
   Future<void> _writeIndex(List<SavedIndoorRoute> routes) async {
     final file = await _index();
     await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode([for (final route in routes) route.toJson()]), flush: true);
+    // Erst daneben schreiben, dann tauschen: Ein Abbruch mittendrin lässt das alte Verzeichnis stehen.
+    final next = File('${file.path}.neu');
+    await next.writeAsString(jsonEncode([for (final route in routes) route.toJson()]), flush: true);
+    await next.rename(file.path);
   }
 
   /// Text der GPX-Datei; bei einem ZIP die erste GPX-Datei darin (ohne macOS-Beiwerk).

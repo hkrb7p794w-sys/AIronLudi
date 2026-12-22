@@ -69,6 +69,7 @@ final class MealItem {
     this.blsCode,
     this.searchTerm,
     this.plannedGrams,
+    this.corrected = false,
   }) : id = id ?? newUuid();
 
   /// Wasser als Getränk (Schnell-Eintrag), Menge in ml.
@@ -104,6 +105,9 @@ final class MealItem {
 
   /// Menge vor einer Portionsanpassung („nur 75 % gegessen“); `null` = nie angepasst.
   double? plannedGrams;
+
+  /// Nährwerte gerade von Hand berichtigt: gelten ab jetzt auch für das gemerkte Lebensmittel (nicht gespeichert).
+  bool corrected;
 
   NutrientValues get amounts => per100g.scaledToGrams(grams);
 
@@ -152,6 +156,7 @@ final class MealItem {
     blsCode: blsCode,
     searchTerm: searchTerm,
     plannedGrams: plannedGrams,
+    corrected: corrected,
   );
 
   /// JSON wie das synthetisierte `Codable` in Swift (fehlende Optionale entfallen).

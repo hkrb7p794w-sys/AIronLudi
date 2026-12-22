@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
@@ -370,6 +371,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(coachSettingsProvider).season.ftpWatts, 266);
     semantics.dispose();
+  });
+
+  testWidgets('Große Schrift: Die Fahrt steht genau einmal im Verlauf, mit und ohne Scrollen', (tester) async {
+    final container = await open(tester, pairController: false);
+    final ride = container.read(indoorRideProvider)..start();
+    for (var index = 0; index < 70; index++) {
+      await second(tester);
+    }
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pump();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:runter')), 200);
+    expect(tester.getSize(find.byKey(const ValueKey('quads:runter'))).width, greaterThan(64));
+    // Ende ohne neues Bild (Bildschirm gesperrt).
+    await tester.runAsync(() async {
+      ride.finish();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    Future<int> count() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      final all = await tester.runAsync(container.read(activityRepositoryProvider).all);
+      return all!.where((activity) => RideRecording.isRide(activity.id)).length;
+    }
+
+    expect(await count(), 1);
+    await tester.pumpAndSettle();
+    for (var round = 0; round < 3; round++) {
+      await tester.fling(find.byType(ListView).last, const Offset(0, -2000), 4000);
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(ListView).last, const Offset(0, 2000), 4000);
+      await tester.pumpAndSettle();
+    }
+    expect(await count(), 1);
+  });
+
+  testWidgets('FTP übernehmen ohne Saisonplan und ohne Ausdauerplan: gilt sofort und für die nächste Fahrt', (
+    tester,
+  ) async {
+    final container = await open(tester, pairController: false);
+    final settings = container.read(coachSettingsProvider);
+    final season = settings.season.ftpWatts;
+    final ride = container.read(indoorRideProvider);
+    expect(container.read(indoorFtpProvider), isNull);
+    await container.read(indoorSaveFtpProvider)(225);
+    await tester.pumpAndSettle();
+    expect(container.read(indoorFtpProvider), 225);
+    expect(settings.tests.single.value, 225);
+    expect(settings.season.ftpWatts, season, reason: 'Saisonwerte bleiben unberührt');
+    expect(EnduranceController.thresholdsFor(null, settings).ftpWatts, 225);
+    ride.start();
+    expect(ride.ftp, 225);
+    ride.finish();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Ohne gekoppelten Trainer: koppeln statt fahren', (tester) async {

@@ -59,7 +59,7 @@ class _HoldControlsState extends State<_HoldControls> {
             icon: const Icon(Icons.stop),
             label: Text(
               'Stopp – Zeit übernehmen',
-              style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold),
+              style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
             ),
           ),
           TextButton(
@@ -86,7 +86,7 @@ class _HoldControlsState extends State<_HoldControls> {
             icon: const Icon(Icons.timer),
             label: Text(
               target > 0 ? 'Start · Ziel $target s' : 'Stoppuhr starten',
-              style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold),
+              style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
             ),
           ),
         ),

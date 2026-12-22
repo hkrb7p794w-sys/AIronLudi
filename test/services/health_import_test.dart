@@ -1,6 +1,7 @@
 // Import aus Apple Health bzw. Health Connect gegen eine nachgebildete Quelle.
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
+import 'package:aironludi/data/repositories/source_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/services/garmin/activity_stores.dart';
 import 'package:aironludi/services/health/health_import_service.dart';
@@ -11,6 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart' show HealthDataType, HealthErrorCode, HealthException;
 
 final class FakeHealthSource implements HealthSource {
+  @override
+  bool wasLocked = false;
+
+  /// Gesperrtes iPhone: Jede Abfrage liefert nichts.
+  bool locked = false;
+
   final Map<HealthQuantity, List<HealthQuantitySample>> samples = {};
   List<SleepSample> nights = [];
   List<HealthWorkout> workoutList = [];
@@ -32,6 +39,8 @@ final class FakeHealthSource implements HealthSource {
     required DateTime to,
   }) async {
     if (failing.contains(kind)) throw StateError('kaputt');
+    if (locked) wasLocked = true;
+    if (locked) return const [];
     return [
       for (final sample in samples[kind] ?? const <HealthQuantitySample>[])
         if (!sample.start.isBefore(from) && !sample.start.isAfter(to)) sample,
@@ -39,7 +48,11 @@ final class FakeHealthSource implements HealthSource {
   }
 
   @override
-  Future<List<SleepSample>> sleep({required DateTime from, required DateTime to}) async => nights;
+  Future<List<SleepSample>> sleep({required DateTime from, required DateTime to}) async => [
+    // Wie HealthKit mit `strictStartDate`: nur Phasen, die im Zeitraum beginnen.
+    for (final night in nights)
+      if (!night.start.isBefore(from) && !night.start.isAfter(to)) night,
+  ];
 
   @override
   Future<List<HealthWorkout>> workouts({required DateTime from, required DateTime to}) async => workoutList;
@@ -120,6 +133,52 @@ void main() {
     expect(service.lastImport, now);
     expect(service.lastResult, startsWith('1 Tage, 1 neue Aktivitäten aus den Gesundheitsdaten'));
     expect(service.lastProblem, 'Nicht lesbar: Atemfrequenz');
+  });
+
+  test('tägliche Abrufe kürzen den Schlaf nicht', () async {
+    final source = FakeHealthSource()
+      ..nights = [
+        for (var day = 1; day <= 12; day++)
+          for (var part = 0; part < 8; part++)
+            SleepSample(
+              start: DateTime(2026, 11, day, 23 + part),
+              end: DateTime(2026, 11, day, 24 + part),
+              stage: SleepStage.core,
+              source: 'watch',
+            ),
+      ];
+    final service = HealthImportService(
+      source: source,
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+      sources: SourceStore(db, settings),
+    )..isEnabled = true;
+    for (var day = 3; day <= 13; day++) {
+      await service.importNow(garminConnected: false, now: DateTime(2026, 11, day, 9));
+    }
+    final hours = [for (final day in await MetricsRepository(db).all()) (day.sleepSeconds ?? 0) / 3600];
+    expect(hours, hasLength(12));
+    expect(hours, everyElement(8.0));
+  });
+
+  test('gesperrtes iPhone: Gewichte und Zeitpunkt des letzten Abrufs bleiben', () async {
+    final source = FakeHealthSource()..samples[HealthQuantity.bodyMass] = [sample(yesterday, 71.5)];
+    final service = HealthImportService(
+      source: source,
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: false, now: now);
+    final last = service.lastImport;
+    source.locked = true;
+    await service.importNow(garminConnected: false, now: now.add(const Duration(hours: 1)));
+    expect(service.weights, hasLength(1));
+    expect(service.lastImport, last);
+    source.locked = false;
+    await service.importNow(garminConnected: false, now: now.add(const Duration(hours: 2)));
+    expect(service.lastImport, isNot(last));
   });
 
   test('ausgeschaltet: kein Import', () async {

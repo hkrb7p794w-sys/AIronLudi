@@ -250,7 +250,7 @@ abstract final class ActivityFeed {
   /// Laufen min/km, Schwimmen min/100 m, Rad km/h.
   static String? pace(GarminActivity activity) {
     final meters = activity.distanceMeters;
-    final seconds = activity.movingSeconds ?? activity.durationSeconds;
+    final seconds = activity.activeSeconds;
     if (meters == null || meters <= 0 || seconds == null || seconds <= 0) return null;
     return switch (activity.sport) {
       ActivitySport.run => '${GermanFormat.minutesSeconds((seconds / (meters / 1000)).round())} /km',

@@ -198,9 +198,14 @@ void main() {
       ).activity().typeKey,
       'virtual_ride',
     );
-    // Zwei Fahrten zur selben Minute bekommen verschiedene Kennungen, beide im eigenen Bereich.
-    final ids = {for (var index = 0; index < 20; index++) recording.activity().id};
-    expect(ids.length, greaterThan(1));
+    // Dieselbe Fahrt behält ihre Kennung (erneut speichern verdoppelt nichts), eine andere in derselben Minute nicht.
+    expect(recording.activity().id, activity.id);
+    expect(RideRecording.isRide(activity.id), isTrue);
+    final later = RideRecording(
+      title: 'Freie Fahrt',
+      samples: _ride(start: start.add(const Duration(seconds: 2)), seconds: 60),
+    );
+    expect(later.activity().id, isNot(activity.id));
   });
 
   test('Unter einer Minute nicht speichern', () {

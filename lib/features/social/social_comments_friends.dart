@@ -42,10 +42,11 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
     final value = trimmed.runes.length > 280 ? String.fromCharCodes(trimmed.runes.take(280)) : trimmed;
     try {
       await ref.read(socialServiceProvider).comment(widget.post, value);
+      if (!mounted) return;
       _text.clear();
       await _load();
     } on Object catch (error) {
-      setState(() => _error = _errorText(error));
+      if (mounted) setState(() => _error = _errorText(error));
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../app/user_providers.dart';
+import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/endurance/endurance_plan_store.dart';
 import '../../services/endurance/workout_exporter_service.dart';
@@ -57,6 +58,8 @@ final class EnduranceController extends ChangeNotifier {
     final previous = plan;
     if (previous != null) await exporter.removeUpcoming(previous, today: today);
     plan = TrainingPlanEngine.generate(request, now: _clock())..autoSyncGarmin = previous?.autoSyncGarmin ?? false;
+    // Was sich nicht löschen ließ, holt der nächste Abgleich nach.
+    if (previous != null) plan!.synced.addAll(_upcoming(previous));
     await _save();
     notifyListeners();
     await refresh();
@@ -66,45 +69,72 @@ final class EnduranceController extends ChangeNotifier {
     final current = plan;
     if (current == null) return;
     await exporter.removeUpcoming(current, today: today);
+    final left = _upcoming(current).length;
+    message = left == 0
+        ? null
+        : '$left Einheiten stehen noch im Garmin-Kalender (keine Verbindung). Bitte dort in Garmin Connect löschen.';
     plan = null;
     await store.delete();
     notifyListeners();
   }
 
+  Map<String, SyncedWorkout> _upcoming(EndurancePlan plan) => {
+    for (final entry in plan.synced.entries)
+      if (entry.value.day >= today) entry.key: entry.value,
+  };
+
   /// Anpassen an Aktivitäten und Erholung, dann (falls eingeschaltet) Garmin-Kalender abgleichen.
   Future<void> refresh() async {
-    final current = plan;
-    if (current == null || isBusy) return;
+    if (plan == null || isBusy) return;
     isBusy = true;
     notifyListeners();
     try {
-      final day = today;
-      final from = current.firstDay.adding(-90);
-      final (activities, days) = await (_activities(from, day), _metrics(day.adding(-8), day)).wait;
-      final result = TrainingPlanEngine.adapt(
-        current,
-        activities: activities,
-        metrics: days,
-        today: day,
-        now: _clock(),
-      );
-      plan = result.plan;
-      recovery = TrainingPlanEngine.recoveryToday(days, today: day);
-      load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
-      if (result.changed) {
-        message = result.changes.length == 1
-            ? 'Plan angepasst: ${result.changes.single.reason}'
-            : '${result.changes.length} Einheiten angepasst.';
+      // Während des Abgleichs geändert (neue Schwellen, neuer Plan): mit dem neuen Stand noch einmal.
+      var done = false;
+      while (!done) {
+        final current = plan;
+        done = current == null || await _refresh(current);
       }
-      if (result.plan.autoSyncGarmin && exporter.canSend) {
-        final sync = await exporter.syncCalendar(result.plan, today: day);
-        if (sync.changed || sync.message != null || sync.failed > 0) message = sync.summary;
-      }
-      await _save();
     } finally {
       isBusy = false;
       notifyListeners();
     }
+  }
+
+  /// Ein Durchgang mit [current]; `false`, wenn der Plan inzwischen ein anderer ist oder gelöscht wurde. Dann wird
+  /// nichts davon übernommen, sonst käme der alte Plan zurück.
+  Future<bool> _refresh(EndurancePlan current) async {
+    final day = today;
+    final from = current.firstDay.adding(-90);
+    final (activities, days) = await (_activities(from, day), _metrics(day.adding(-8), day)).wait;
+    if (!identical(plan, current)) return false;
+    final result = TrainingPlanEngine.adapt(current, activities: activities, metrics: days, today: day, now: _clock());
+    plan = result.plan;
+    recovery = TrainingPlanEngine.recoveryToday(days, today: day);
+    load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
+    if (result.changed) {
+      message = result.changes.length == 1
+          ? 'Plan angepasst: ${result.changes.single.reason}'
+          : '${result.changes.length} Einheiten angepasst.';
+    }
+    if (result.plan.autoSyncGarmin && exporter.canSend) {
+      final sync = await exporter.syncCalendar(result.plan, today: day);
+      if (sync.changed || sync.message != null || sync.failed > 0) message = sync.summary;
+      if (!identical(plan, result.plan)) {
+        // Was der Abgleich noch angelegt hat, gehört zum neuen Plan bzw. wird mit dem gelöschten entfernt.
+        final left = _upcoming(result.plan);
+        if (plan case final next?) {
+          for (final MapEntry(:key, :value) in left.entries) {
+            next.synced.putIfAbsent(key, () => value);
+          }
+        } else {
+          await exporter.removeUpcoming(result.plan, today: day);
+        }
+        return false;
+      }
+    }
+    await _save();
+    return true;
   }
 
   Future<void> setAutoSync(bool on) async {
@@ -176,9 +206,24 @@ final class EnduranceController extends ChangeNotifier {
     await refresh();
   }
 
-  /// Schwellen als Vorschlag: im Saisonplan die eigenen Testwerte, sonst nichts (keine Saisonwerte für andere).
-  static AthleteThresholds suggestedThresholds(UserProfile profile, SeasonConfig season, {int? lactateThreshold}) {
-    if (profile.mode != ProfileMode.season) return AthleteThresholds(runThresholdHeartRate: lactateThreshold);
+  /// Schwellen für die Belastung: aus dem Ausdauerplan, sonst im Saisonplan die eigenen Testwerte.
+  static AthleteThresholds thresholdsFor(EndurancePlan? plan, CoachSettings settings) =>
+      plan?.request.thresholds ?? suggestedThresholds(settings.profile, settings.season, tests: settings.tests);
+
+  /// Schwellen als Vorschlag: im Saisonplan die eigenen Testwerte, sonst nur ein eigener FTP-Test aus [tests] (keine
+  /// Saisonwerte für andere).
+  static AthleteThresholds suggestedThresholds(
+    UserProfile profile,
+    SeasonConfig season, {
+    int? lactateThreshold,
+    List<TestRecord> tests = const [],
+  }) {
+    if (profile.mode != ProfileMode.season) {
+      return AthleteThresholds(
+        ftpWatts: TestHistory.latest(TestKind.ftp, tests)?.value.round(),
+        runThresholdHeartRate: lactateThreshold,
+      );
+    }
     return AthleteThresholds(
       runThresholdPace: season.thresholdPaceSecondsPerKm,
       ftpWatts: season.ftpWatts,

@@ -226,6 +226,7 @@ final healthImportServiceProvider = ChangeNotifierProvider<HealthImportService>(
     activities: ActivityRepository(db),
     sources: ref.watch(sourceStoreProvider),
     reportStore: ActivityReportStore(folder: folders.support, cacheFolder: folders.cache),
+    ownBundle: Platform.isAndroid ? HealthImportService.androidBundle : HealthImportService.iosBundle,
   );
 });
 

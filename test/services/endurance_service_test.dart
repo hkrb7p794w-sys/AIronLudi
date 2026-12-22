@@ -1,4 +1,5 @@
 // Ausdauerplan: Speicher je Benutzer, Export-Dateien und Abgleich mit dem Garmin-Kalender.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,10 +34,14 @@ final class FakeGarmin {
   var next = 100;
   var loggedIn = true;
   var fail = false;
+  var failSchedule = false;
+  var gone = false;
 
   Future<List<int>> send({required String method, required String path, required List<int> json}) async {
     calls.add((method, path));
     if (fail) throw const SocketException('offline');
+    if (failSchedule && path.startsWith('/workout-service/schedule/')) throw const SocketException('offline');
+    if (gone && method == 'DELETE') throw const GarminRejectedRequest(404);
     if (method == 'POST' && path == GarminWorkout.createPath) {
       bodies.add(jsonDecode(utf8.decode(json)) as Map<String, Object?>);
       next += 1;
@@ -177,6 +182,27 @@ void main() {
       expect(fourth.summary, startsWith('Garmin-Kalender:'));
     });
 
+    test('Einplanen scheitert: Workout wieder gelöscht; Löschen scheitert: bleibt gemerkt', () async {
+      final garmin = FakeGarmin()..failSchedule = true;
+      final plan = TrainingPlanEngine.generate(request('anna'), now: DateTime.utc(2026, 11, 16), id: 'A');
+      await exporter(garmin).syncCalendar(plan, today: monday);
+      expect(plan.synced, isEmpty);
+      expect(garmin.count('DELETE'), garmin.count('POST', prefix: GarminWorkout.createPath));
+
+      garmin.failSchedule = false;
+      await exporter(garmin).syncCalendar(plan, today: monday);
+      final count = plan.synced.length;
+      garmin.fail = true;
+      expect(await exporter(garmin).removeUpcoming(plan, today: monday), 0);
+      expect(plan.synced, hasLength(count));
+      // In Garmin Connect von Hand gelöscht: gilt als entfernt.
+      garmin
+        ..fail = false
+        ..gone = true;
+      expect(await exporter(garmin).removeUpcoming(plan, today: monday), count);
+      expect(plan.synced, isEmpty);
+    });
+
     test('ohne Anmeldung, fremder Plan, Netzfehler', () async {
       final garmin = FakeGarmin();
       final plan = TrainingPlanEngine.generate(request('anna'), now: DateTime.utc(2026, 11, 16), id: 'A');
@@ -196,6 +222,39 @@ void main() {
   });
 
   group('Controller', () {
+    test('Während des Abgleichs geändert oder gelöscht: der alte Plan kommt nicht zurück', () async {
+      var gate = Completer<void>();
+      var waiting = false;
+      final controller = EnduranceController(
+        store: EndurancePlanStore(settings, username: 'anna'),
+        exporter: exporter(FakeGarmin()),
+        activities: (_, _) async {
+          if (waiting) await gate.future;
+          return const [];
+        },
+        metrics: (_, _) async => const [],
+        clock: () => DateTime(2026, 11, 17, 7),
+      );
+      await controller.create(request('anna'));
+
+      waiting = true;
+      var running = controller.refresh();
+      await controller.updateThresholds(const AthleteThresholds(ftpWatts: 333));
+      gate.complete();
+      await running;
+      expect(controller.plan!.request.thresholds.ftpWatts, 333);
+      expect(EndurancePlanStore(settings, username: 'anna').load()!.request.thresholds.ftpWatts, 333);
+
+      gate = Completer<void>();
+      running = controller.refresh();
+      await controller.delete();
+      gate.complete();
+      await running;
+      expect(controller.plan, isNull);
+      expect(EndurancePlanStore(settings, username: 'anna').load(), isNull);
+      expect(controller.isBusy, isFalse);
+    });
+
     test('Erstellen, Anpassen an Erholung, automatischer Abgleich, Löschen', () async {
       final garmin = FakeGarmin();
       var metrics = <DailyMetrics>[];

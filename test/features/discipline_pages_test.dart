@@ -18,6 +18,8 @@ Future<ProviderContainer> _openTraining(WidgetTester tester, {UserProfile? profi
   final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
   if (profile != null) container.read(coachSettingsProvider).profile = profile;
   await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+  // Der Verlauf zeigt „Wird geladen“, bis die Datenbank antwortet (echte Zeit).
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pumpAndSettle();
   // Auswertungen (früher Reiter Training) liegen im Reiter Verlauf.
   await tester.tap(find.byTooltip('Auswertungen'));

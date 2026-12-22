@@ -567,7 +567,7 @@ class MissedSessionSection extends ConsumerWidget {
             leading: const Icon(Icons.subdirectory_arrow_right),
             title: Text('Am ${makeUp.long} nachholen'),
             onTap: () {
-              reminders.move(session.day, to: makeUp);
+              reminders.moveSlot(session.slot, from: session.day, to: makeUp);
               handle(settings, [missed.id]);
             },
           ),

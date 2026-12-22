@@ -41,6 +41,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Nie zwei Bereitstellungen gleichzeitig: Sonst kann eine ältere die neuere überholen.
+    concurrency:
+      group: worker-deploy
+      cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -120,6 +124,17 @@ jobs:
         working-directory: worker
         run: npm ci
 
+      # Secrets gehen zusammen mit dem Code in dieselbe Version (`--secrets-file`). Vorher einzeln übertragen lehnt
+      # Wrangler sie ab, sobald die neueste Version nicht aktiv ist – nach einem Abbruch schlug so jede weitere
+      # Bereitstellung fehl (docs/decisions.md, 22.12.2026). Nicht genannte Secrets bleiben im Worker unverändert.
+      - name: Secrets für die Bereitstellung
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          NAMES: ${{ steps.secrets.outputs.names }}
+        run: |
+          umask 077
+          jq -n '[env.NAMES | split("\n")[] | select(. != "") | {(.): env[.]}] | add' > "$RUNNER_TEMP/worker-secrets.json"
+
       - name: Deploy
         id: deploy
         if: steps.secrets.outputs.ready == 'true'
@@ -129,7 +144,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
           packageManager: npm
-          secrets: ${{ steps.secrets.outputs.names }}
+          command: deploy --secrets-file ${{ runner.temp }}/worker-secrets.json
+
+      - name: Secrets-Datei entfernen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/worker-secrets.json"
 
       - name: Adresse für die App
         if: steps.secrets.outputs.ready == 'true'
