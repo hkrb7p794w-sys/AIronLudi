@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de" data-dark="{{DARK}}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>{{CSS}}</style>
+<style>
+html,body,#map{margin:0;width:100%;height:100%;overflow:hidden}
+#map{background:none}
+#sky{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#4a8fd6 0%,#8fbfe8 22%,#d9e6ee 40%)}
+#clouds{position:absolute;left:0;top:0;height:40%;width:800%}
+html[data-dark="true"] #sky{background:linear-gradient(#0a1426 0%,#152640 24%,#1d2b3d 40%)}
+</style>
+</head><body><div id="sky"><canvas id="clouds" width="2048" height="320"></canvas></div><div id="map"></div>
+<script>{{LIBRARY}}</script>
+<script>{{THREE}}</script>
+<script>{{WORLD}}</script>
+<script>{{RIDE}}</script>
+</body></html>

@@ -169,6 +169,9 @@ abstract final class SettingsKeys {
   /// Fahrt auf dem Sperrbildschirm (Live-Aktivität bzw. laufende Mitteilung; fehlt = an).
   static const trainerLiveActivity = 'trainer.liveActivity';
 
+  /// Karte der Fahrt in AIronQuads in 3D (fehlt = an); nur auf diesem Telefon.
+  static const trainerMap3d = 'trainer.map3d';
+
   /// Nach Distanz oder Zeit aus „Wie weit?“ weiterfahren statt die Fahrt zu beenden (fehlt = aus).
   static const trainerOnward = 'trainer.onward';
 

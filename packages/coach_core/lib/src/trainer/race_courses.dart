@@ -1,4 +1,5 @@
-/// Rennstrecken für AIronQuads: alle Ironman-, Ironman-70.3- und Challenge-Rennen mit Lang- oder Mitteldistanz.
+/// Rennstrecken für AIronQuads: alle Ironman-, Ironman-70.3- und Challenge-Rennen mit Lang- oder Mitteldistanz, dazu
+/// Radrennen (Mallorca 312, Etappen der Tour de France 2027, `cycling_courses.dart`).
 ///
 /// Fremde GPX-Dateien liegen nicht im Repo (öffentlich, Rechte der Veranstalter). Die App lädt sie beim Nutzer:
 /// direkt, wo der Veranstalter eine Datei anbietet, sonst öffnet sie die offizielle Seite bzw. die Suche nach der
@@ -8,11 +9,14 @@
 library;
 
 import '../nutrition/food_search.dart';
+import 'cycling_courses.dart';
 import 'race_course_links.dart';
 
 enum RaceSeries {
   ironman('Ironman'),
-  challenge('Challenge');
+  challenge('Challenge'),
+  mallorca312('Mallorca 312'),
+  tourDeFrance('Tour de France');
 
   const RaceSeries(this.label);
 
@@ -27,7 +31,13 @@ enum RaceDistance {
   middle('Mitteldistanz'),
 
   /// Challenge „100“: 2 km, 80 km, 18 km – ersetzt seit 2027 die meisten Mitteldistanzen von Challenge.
-  hundred('100er-Distanz');
+  hundred('100er-Distanz'),
+
+  /// Radmarathon, z. B. Mallorca 312.
+  granFondo('Radmarathon'),
+
+  /// Etappe einer Rundfahrt.
+  stage('Etappe');
 
   const RaceDistance(this.label);
 
@@ -73,7 +83,9 @@ enum RaceFilter {
   all('Alle'),
   ironman('Ironman'),
   ironman703('Ironman 70.3'),
-  challenge('Challenge');
+  challenge('Challenge'),
+  tourDeFrance('Tour de France'),
+  granFondo('Radmarathon');
 
   const RaceFilter(this.label);
 
@@ -84,6 +96,8 @@ enum RaceFilter {
     ironman => course.series == RaceSeries.ironman && course.distance == RaceDistance.full,
     ironman703 => course.series == RaceSeries.ironman && course.distance == RaceDistance.middle,
     challenge => course.series == RaceSeries.challenge,
+    tourDeFrance => course.series == RaceSeries.tourDeFrance,
+    granFondo => course.distance == RaceDistance.granFondo,
   };
 }
 
@@ -101,6 +115,8 @@ final class RaceCourse {
     this.searchQuery,
     this.note,
     this.trainingLap,
+    this.stage,
+    this.stageFacts,
   });
 
   final String id;
@@ -129,8 +145,24 @@ final class RaceCourse {
   /// Trainingsrunde des Veranstalters, falls die Rennstrecke noch nicht freigegeben ist.
   final String? trainingLap;
 
-  /// „Langdistanz“, „Mitteldistanz“ oder „100er-Distanz“.
-  String get distanceClass => distance.label;
+  /// Nummer der Etappe bei einer Rundfahrt.
+  final int? stage;
+
+  /// Länge und Art der Etappe, z. B. „162 km, Berge“.
+  final String? stageFacts;
+
+  /// „Langdistanz“, „Mitteldistanz“, „100er-Distanz“ oder „Radmarathon“; bei Etappen Länge und Art.
+  String get distanceClass => stageFacts ?? distance.label;
+
+  /// Name der gespeicherten Strecke: „Ironman Frankfurt (Langdistanz)“, bei Etappen mit Start und Ziel.
+  String get title => '$name (${stage == null ? distanceClass : place})';
+
+  /// Überschrift im Katalog: Region, bei Radrennen das Rennen.
+  String get group => switch (series) {
+    RaceSeries.tourDeFrance => CyclingCourses.tour,
+    RaceSeries.mallorca312 => RaceDistance.granFondo.label,
+    _ => region.label,
+  };
 
   RaceRegion get region => RaceRegion.of(country) ?? RaceRegion.europe;
 
@@ -165,9 +197,10 @@ abstract final class RaceCourses {
     'ironman-703-duisburg',
     'challenge-roth',
     'challenge-almere-middle',
+    'mallorca-312',
   };
 
-  /// Alle Rennen; Reihenfolge: Ironman, Ironman 70.3, Challenge (in der App nach Region und Name sortiert).
+  /// Alle Rennen; Reihenfolge: Ironman, Ironman 70.3, Challenge (in der App nach Region und Name sortiert), Radrennen.
   static final all = <RaceCourse>[
     for (final (id, name, place, country) in _ironman)
       RaceCourse(
@@ -201,6 +234,14 @@ abstract final class RaceCourses {
           country: country,
           page: RaceCourseLinks.page(_challengeId(id, distance)),
         ),
+    ...CyclingCourses.all,
+  ];
+
+  /// Überschriften im Katalog in ihrer Reihenfolge.
+  static final groups = <String>[
+    for (final region in RaceRegion.values) region.label,
+    CyclingCourses.tour,
+    RaceDistance.granFondo.label,
   ];
 
   /// Kennung der Langdistanz ohne Zusatz, sonst mit „-middle“ bzw. „-hundred“.
@@ -210,7 +251,7 @@ abstract final class RaceCourses {
   static RaceCourse? byId(String? id) => all.where((course) => course.id == id).firstOrNull;
 
   /// Rennen zum Suchtext (Name, Ort oder Land; ohne Rücksicht auf Akzente) und Filter; sortiert nach dem Namen ohne
-  /// Serie (wie im Katalog), bei gleichem Namen die längere Distanz zuerst.
+  /// Serie (wie im Katalog), bei gleichem Namen die längere Distanz zuerst; Etappen nach Nummer.
   static List<RaceCourse> search(String text, {RaceFilter filter = RaceFilter.all}) {
     final words = searchKey(text).split(' ').where((word) => word.isNotEmpty).toList();
     final found = [
@@ -220,6 +261,7 @@ abstract final class RaceCourses {
           course,
     ];
     int order(RaceCourse a, RaceCourse b) {
+      if ((a.stage, b.stage) case (final first?, final second?)) return first.compareTo(second);
       final byName = searchKey(a.shortName).compareTo(searchKey(b.shortName));
       return byName != 0 ? byName : a.distance.index.compareTo(b.distance.index);
     }

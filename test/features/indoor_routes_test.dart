@@ -279,6 +279,34 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Tour de France 2027 (22.12.2026): Etappen in Reihenfolge, Tippen lädt die Datei; Mallorca 312', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, screen: IndoorRoutesScreen(pickFile: () async => null));
+    final mallorca = find.byKey(const ValueKey('quads:rennen:mallorca-312'));
+    await tester.ensureVisible(mallorca);
+    expect(find.descendant(of: mallorca, matching: find.byIcon(Icons.download)), findsOneWidget);
+    final entry = find.byKey(const ValueKey('quads:tour-de-france'));
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('TOUR DE FRANCE 2027 (21)'), findsOneWidget);
+    double top(int stage) => tester.getTopLeft(find.byKey(ValueKey('quads:rennen:tour-de-france-2027-$stage'))).dy;
+    expect(top(2), greaterThan(top(1)));
+    expect(find.textContaining('184 km, flach · Edinburgh – Carlisle'), findsOneWidget);
+    await _guidelines(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'grand colombier');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:rennen:tour-de-france-2027-9')));
+    await tester.pumpAndSettle();
+    expect(store.downloads, ['tour-de-france-2027-9']);
+    expect(store.routes.keys.single.title, 'Tour de France 2027, Etappe 9 (Villars-les-Dombes – Grand Colombier)');
+    semantics.dispose();
+  });
+
   testWidgets('Alle Rennen: Suche, Filter, Seite öffnen, die nächste Datei bekommt den Namen des Rennens', (
     tester,
   ) async {
@@ -297,7 +325,7 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Rennen von Ironman, Ironman 70.3 und Challenge'), findsOneWidget);
+    expect(find.textContaining('Rennen: Ironman, 70.3, Challenge und Radrennen'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('quads:alle-rennen')));
     await tester.pumpAndSettle();
     expect(find.text('Alle Rennen'), findsOneWidget);

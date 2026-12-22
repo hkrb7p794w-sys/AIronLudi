@@ -31,6 +31,30 @@ enum RideKind {
 
 enum RidePhase { ready, riding, paused, finished }
 
+/// Anzeigen während der Fahrt: Abstand zum Plan, Schnitt der letzten Sekunden, nächster Anstieg.
+extension RideLiveValues on IndoorRideController {
+  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan oder vor dem ersten Meter.
+  int? get pacingAhead {
+    final pacing = _pacing;
+    if (pacing == null || _distance <= 0) return null;
+    return (pacing.secondsAt(_distance) - _elapsed).round();
+  }
+
+  /// Mittlere Leistung der letzten [seconds] Sekunden (ohne Pausen); `null` ohne Messwerte.
+  int? recentPower({int seconds = 30}) {
+    final recent = [for (final sample in _samples.skip(math.max(0, _samples.length - seconds))) ?sample.power];
+    if (recent.isEmpty) return null;
+    return (recent.reduce((a, b) => a + b) / recent.length).round();
+  }
+
+  /// Anstieg, in dem der Fahrer gerade ist, sonst der nächste (nur auf Strecken).
+  ClimbAhead? get climbAhead {
+    final route = _route;
+    if (route == null) return null;
+    return RouteClimbs.ahead(_climbs, route.at(_distance).lapDistance, isLoop: route.isLoop, lapLength: route.length);
+  }
+}
+
 /// Wertung am Ziel, Weiterfahren danach, Titel, Zwischenstand, Pulszone und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
 extension _RideGoalRecords on IndoorRideController {
   /// Titel der Aufzeichnung im Verlauf.
