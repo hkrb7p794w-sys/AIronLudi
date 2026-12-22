@@ -2,14 +2,15 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../app/user_providers.dart';
 import '../../data/repositories/route_repository.dart';
 import '../../data/storage.dart';
-import '../../data/users/current_user.dart';
 import '../http/http_transport.dart';
 import '../providers.dart';
 import 'exploration_import.dart';
 import 'garmin_course_service.dart';
 import 'location_source.dart';
+import 'offline_maps.dart';
 import 'route_stores.dart';
 import 'route_weather_service.dart';
 import 'routing_service.dart';
@@ -119,6 +120,14 @@ final roundTripSourceProvider = Provider<RoundTripSource?>((ref) => WorkerRoundT
 
 /// Kacheln über den Worker (mit dunklem Stil), sonst `null` = OSM-Kacheln. Einmal je Sitzung gefragt.
 final workerTilesProvider = FutureProvider<WorkerTiles?>((ref) => WorkerTiles.probe(ref.watch(aiClientProvider)));
+
+/// Offline-Karten des Benutzers (Kacheln entlang gespeicherter Routen); lädt den Index beim ersten Lesen.
+final offlineMapStoreProvider = ChangeNotifierProvider<OfflineMapStore>((ref) {
+  final shared = ref.watch(workerTransportProvider);
+  final transport = shared ?? DioTransport();
+  if (shared == null) ref.onDispose(transport.close);
+  return OfflineMapStore(folder: ref.watch(userDirectoryProvider), transport: transport)..load();
+});
 
 /// Wetter für den geplanten Tag (Open-Meteo); in Tests überschreibbar.
 final weatherSourceProvider = Provider<WeatherSource>((ref) {

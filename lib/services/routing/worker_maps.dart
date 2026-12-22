@@ -60,6 +60,14 @@ final class WorkerTiles {
     return '${text.endsWith('/') ? text : '$text/'}v1/maps/tiles/${dark ? 'dark' : 'light'}/{z}/{x}/{y}.png';
   }
 
+  /// Adresse einer einzelnen Kachel (für Offline-Karten).
+  Uri tileUri(TileKey tile, {required bool dark}) => Uri.parse(
+    urlTemplate(dark: dark)
+        .replaceFirst('{z}', '${tile.z}')
+        .replaceFirst('{x}', '${tile.x}')
+        .replaceFirst('{y}', '${tile.y}'),
+  );
+
   Map<String, String> get headers => {'Authorization': 'Bearer $token'};
 
   static const attribution = '© MapTiler © OpenStreetMap-Mitwirkende';
