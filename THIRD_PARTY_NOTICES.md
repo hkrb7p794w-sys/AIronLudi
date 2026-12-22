@@ -65,4 +65,6 @@ SOFTWARE.
 `assets/map3d/maplibre-gl.js` und `maplibre-gl.css` (Version 5.24.2, unverändert bis auf den Verweis auf die Source Map)
 stammen aus [maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js), BSD-3-Clause; voller Text in
 `assets/map3d/LICENSE.txt`. Kartendaten © OpenStreetMap-Mitwirkende (ODbL), Schema © OpenMapTiles, Kacheln von
-OpenFreeMap; Gelände: Terrain Tiles (Mapzen, AWS Open Data).
+OpenFreeMap; Gelände: Terrain Tiles (Mapzen, AWS Open Data). Luftbilder: amtliche offene Dienste, Herausgeber und
+Adressen in `assets/map3d/photos.js` (u. a. CC BY 4.0 und Datenlizenz Deutschland – Namensnennung 2.0), zur Laufzeit
+geladen und auf der Karte genannt.

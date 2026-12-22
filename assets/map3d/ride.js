@@ -6,15 +6,33 @@
   const c = dark
     ? { ground: '#26332a', grass: '#2b3d2d', wood: '#1f3524', farm: '#34382a', town: '#2d3034', sand: '#4a4433', water: '#16344f',
         road: '#4a4d54', edge: '#6b6e75', path: '#5a5040', rail: '#5d5d63', house: ['#4a4a52', '#5b5a63', '#6b6a75'],
-        crown: ['#274a2d', '#2f5a35', '#23442b'], trunk: '#3b2f25', sky: '#0b1a33', horizon: '#2a3f5f', fog: '#1d2b3d' }
+        crown: ['#1c3323', '#22402a', '#192c1f'], leaf: ['#26402a', '#2d4a2f', '#223a27'], trunk: '#2e251d',
+        roof: ['#4a3029', '#41352e', '#3b3d43'], sky: '#0b1a33', horizon: '#2a3f5f', fog: '#1d2b3d' }
     : { ground: '#c3d6a0', grass: '#a9cc7f', wood: '#86b06a', farm: '#d9d8a0', town: '#d9d6cc', sand: '#ecdfae', water: '#5aa9dc',
-        road: '#8b8f96', edge: '#f4f4f0', path: '#cdb891', rail: '#8f8b88', house: ['#efe3d0', '#e2cdb4', '#d3d6dc'],
-        crown: ['#4f8f45', '#5fa24f', '#44803f'], trunk: '#7a5a3c', sky: '#4f9be8', horizon: '#d6e9f8', fog: '#dcebf5' };
+        road: '#8b8f96', edge: '#f4f4f0', path: '#cdb891', rail: '#8f8b88', house: ['#ece4d6', '#ddd0bd', '#c9ccd1'],
+        crown: ['#3a5f38', '#446b3e', '#335532'], leaf: ['#56803f', '#648d47', '#4a7339'], trunk: '#6b543f',
+        roof: ['#a9604a', '#8a6a56', '#86878a'], sky: '#4f9be8', horizon: '#d6e9f8', fog: '#dcebf5' };
 
   // Breite in echten Metern: ab Zoom 14 verdoppelt jede Stufe die Pixel je Meter (512er-Kacheln, etwa 50° Breite).
   let metersPerPixel20 = 0.0746 * Math.cos((50 * Math.PI) / 180);
   const meters = (value) => ['interpolate', ['exponential', 2], ['zoom'],
     12, ['*', value, 1 / (metersPerPixel20 * 256)], 20, ['*', value, 1 / metersPerPixel20]];
+  // Wandfarbe nach Höhe, wenn OpenStreetMap keine kennt; Häuser zwischen Kamera und Fahrer entfallen (showHouses).
+  const walls = ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 4, ['to-color', c.house[0]], 15, ['to-color', c.house[1]], 50, ['to-color', c.house[2]]];
+  // Ausgeblendet heißt: weit über dem Bild; Transparenz je Haus und Filter nach Zustand kennt MapLibre nicht.
+  const unlessHidden = (value) => ['case', ['boolean', ['feature-state', 'hidden'], false], 100000, value];
+  const height = ['coalesce', ['get', 'render_height'], 6];
+  // Dach als dünne Platte in Ziegelrot, Braun oder Grau (hohe Häuser grau); Fassaden kennt OpenStreetMap nicht.
+  const buildings = (suffix, from) => [
+    { id: `houses${suffix}`, type: 'fill-extrusion', ...from, paint: {
+      'fill-extrusion-color': dark ? walls : ['to-color', ['get', 'colour'], walls],
+      'fill-extrusion-height': unlessHidden(height),
+      'fill-extrusion-base': unlessHidden(['coalesce', ['get', 'render_min_height'], 0]), 'fill-extrusion-vertical-gradient': true } },
+    { id: `roofs${suffix}`, type: 'fill-extrusion', ...from, paint: {
+      'fill-extrusion-color': ['case', ['>', height, 16], c.roof[2],
+        ['match', ['%', ['floor', ['*', 10, height]], 4], 0, c.roof[0], 1, c.roof[1], 2, c.roof[0], c.roof[2]]],
+      'fill-extrusion-height': unlessHidden(['+', height, 0.6]), 'fill-extrusion-base': unlessHidden(height) } },
+  ];
   // Je Straßenart eine eigene Ebene: Hinge die Breite von den Daten ab, rechnete MapLibre sie je Kachel mit deren Stufe,
   // und die Straßen würden in der Ferne zu schmal.
   const widths = { track: 3, path: 2.2, service: 4, minor: 6, tertiary: 7, secondary: 8, primary: 9, trunk: 11, motorway: 14 };
@@ -35,8 +53,9 @@
       osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       dem: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
         tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] },
+      photo: { type: 'raster', tiles: ['photo://{z}/{x}/{y}'], tileSize: 256, minzoom: 11, maxzoom: 19 },
       route: { type: 'geojson', data: empty },
-      trees: { type: 'geojson', data: empty }, others: { type: 'geojson', data: empty },
+      trees: { type: 'geojson', data: empty }, spared: { type: 'geojson', data: empty }, others: { type: 'geojson', data: empty },
     },
     layers: [
       { id: 'ground', type: 'background', paint: { 'background-color': c.ground } },
@@ -53,16 +72,14 @@
       { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 13,
         filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': c.rail, 'line-width': meters(2.5) } },
       ...paved.map((kind) => way('edge', kind, c.edge, 0.8)), ...paved.map((kind) => way('road', kind, c.road, 0)),
+      { id: 'photo', type: 'raster', source: 'photo', paint: { 'raster-fade-duration': 0, 'raster-saturation': 0.12,
+        'raster-contrast': 0.08, 'raster-brightness-min': dark ? 0 : 0.12, 'raster-brightness-max': dark ? 0.38 : 1 } },
       { id: 'route-edge', type: 'line', source: 'route', layout: round, filter: ['!', ['get', 'done']],
         paint: { 'line-color': '#ffffff', 'line-width': meters(2.6) } },
       { id: 'route', type: 'line', source: 'route', layout: round,
         paint: { 'line-color': ['case', ['get', 'done'], '#9cc4ff', '#1e7bff'], 'line-width': meters(1.8) } },
-      { id: 'houses', type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 14,
-        filter: ['!=', ['get', 'hide_3d'], true],
-        paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6],
-          4, c.house[0], 15, c.house[1], 50, c.house[2]],
-          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
-          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-vertical-gradient': true } },
+      ...buildings('', { source: 'osm', 'source-layer': 'building', minzoom: 14, filter: ['!=', ['get', 'hide_3d'], true] }),
+      ...buildings('-near', { source: 'spared' }),
       { id: 'trees', type: 'fill-extrusion', source: 'trees',
         paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'] } },
       { id: 'others', type: 'circle', source: 'others', paint: { 'circle-radius': 9, 'circle-color': ['get', 'color'],
@@ -74,8 +91,60 @@
       'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.6, 'atmosphere-blend': 0 },
   };
 
-  let map, route = [], along = [], shown = null, from = null, to = null, started = 0, ready = false, treesAt = null, trees = [], hidden = null, running = false;
+  let map, route = [], along = [], shown = null, from = null, to = null, started = 0, ready = false, treesAt = null, trees = [], hidden = null, houses = [], flat = new Set(), blocked = null, running = false;
   const duration = 1000;
+
+  const area = (polygon) => {
+    const xs = polygon[0].map((p) => p[0]), ys = polygon[0].map((p) => p[1]);
+    return { polygon, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+  };
+  const contains = ({ polygon, box }, x, y) => {
+    if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) return false;
+    let hit = false;
+    for (const ring of polygon) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+    }
+    return hit;
+  };
+
+  function collectHouses(here, kx, ky) {
+    houses = [];
+    blocked = null;
+    for (const house of map.querySourceFeatures('osm', { sourceLayer: 'building' })) {
+      if (house.id === undefined) continue;
+      for (const polygon of house.geometry.type === 'Polygon' ? [house.geometry.coordinates] : house.geometry.coordinates) {
+        const [lng, lat] = polygon[0][0];
+        if (house.properties.hide_3d || Math.abs(lng - here.lng) * kx > 1500 || Math.abs(lat - here.lat) * ky > 1500) continue;
+        houses.push({ ...area(polygon), id: house.id, properties: house.properties, height: house.properties.render_height ?? 6 });
+      }
+    }
+  }
+
+  /// Häuser in der Sichtlinie von der Kamera (rund 115 m hinter und 24 m über dem Fahrer) weglassen. Die Kacheln fassen
+  /// viele Häuser zu einem Objekt zusammen: Das Objekt wird ausgeblendet, seine übrigen Häuser zeichnet `spared`.
+  function showHouses() {
+    const at = to || shown, angle = (at.bearing * Math.PI) / 180;
+    const kx = 111320 * Math.cos((at.lat * Math.PI) / 180), ky = 110540, blocking = new Set();
+    for (let back = 0; back <= 125; back += 5) {
+      for (const side of [-6, 0, 6]) {
+        const lng = at.lng + (side * Math.cos(angle) - back * Math.sin(angle)) / kx, lat = at.lat + (-side * Math.sin(angle) - back * Math.cos(angle)) / ky;
+        for (const house of houses) if (house.height > back * 0.18 - 1 && contains(house, lng, lat)) blocking.add(house);
+      }
+    }
+    const key = [...blocking].map((house) => `${house.id}:${house.box[0]}`).sort().join();
+    if (key === blocked) return;
+    blocked = key;
+    const now = new Set([...blocking].map((house) => house.id));
+    map.getSource('spared').setData({ type: 'FeatureCollection', features: houses.filter((house) => now.has(house.id) && !blocking.has(house))
+      .map((house) => ({ type: 'Feature', properties: house.properties, geometry: { type: 'Polygon', coordinates: house.polygon } })) });
+    const state = (id, value) => map.setFeatureState({ source: 'osm', sourceLayer: 'building', id }, { hidden: value });
+    for (const id of flat) if (!now.has(id)) state(id, false);
+    for (const id of now) if (!flat.has(id)) state(id, true);
+    flat = now;
+  }
 
   /// Bäume nur dort, wo OpenStreetMap Wald zeigt; die Plätze im Wald sind geschätzt, aber immer dieselben.
   function plantTrees() {
@@ -89,25 +158,30 @@
     const rings = [];
     for (const wood of woods) {
       for (const polygon of wood.geometry.type === 'Polygon' ? [wood.geometry.coordinates] : wood.geometry.coordinates) {
-        const xs = polygon[0].map((p) => p[0]), ys = polygon[0].map((p) => p[1]);
-        rings.push({ polygon, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+        rings.push(area(polygon));
       }
     }
-    const inside = (x, y) => rings.some(({ polygon, box }) => {
-      if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) return false;
-      let hit = false;
-      for (const ring of polygon) {
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const [xi, yi] = ring[i], [xj, yj] = ring[j];
-          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-        }
-      }
-      return hit;
-    });
+    const inside = (x, y) => rings.some((area) => contains(area, x, y));
+    collectHouses(here, kx, ky);
     // Abstand zur Strecke, damit kein Baum auf der Fahrbahn steht.
     const near = route.filter((p) => Math.abs(p[0] - here.lng) * kx < 420 && Math.abs(p[1] - here.lat) * ky < 420)
       .map((p) => [p[0] * kx, p[1] * ky]);
+    // Auch auf anderen Straßen stehen keine Bäume: belegte Felder von 5 m.
+    const taken = new Set(), field = 5;
+    for (const road of map.querySourceFeatures('osm', { sourceLayer: 'transportation', filter: ['!', ['in', ['get', 'class'], ['literal', ['path', 'ferry']]]] })) {
+      const parts = road.geometry.type === 'LineString' ? [road.geometry.coordinates] : road.geometry.type === 'MultiLineString' ? road.geometry.coordinates : [];
+      for (const part of parts) {
+        for (let i = 1; i < part.length; i++) {
+          const ax = part[i - 1][0] * kx, ay = part[i - 1][1] * ky, dx = part[i][0] * kx - ax, dy = part[i][1] * ky - ay;
+          if (Math.hypot(ax - here.lng * kx, ay - here.lat * ky) > 1500) continue;
+          const count = Math.min(400, Math.ceil(Math.hypot(dx, dy) / field)) || 1;
+          for (let k = 0; k <= count; k++) taken.add(`${Math.floor((ax + (dx * k) / count) / field)},${Math.floor((ay + (dy * k) / count) / field)}`);
+        }
+      }
+    }
     const clear = (x, y) => {
+      const cx = Math.floor(x / field), cy = Math.floor(y / field);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (taken.has(`${cx + i},${cy + j}`)) return false;
       for (let i = 1; i < near.length; i++) {
         const [ax, ay] = near[i - 1], dx = near[i][0] - ax, dy = near[i][1] - ay, len = dx * dx + dy * dy;
         if (len > 40000) continue;
@@ -126,22 +200,29 @@
         const a = cellX + i, b = cellY + j;
         const x = (a + random(a, b, 1) * 0.8) * step, y = (b + random(a, b, 2) * 0.8) * step;
         if (!inside(x / kx, y / ky) || !clear(x, y)) continue;
-        const height = 8 + random(a, b, 3) * 9, radius = 2 + random(a, b, 4) * 1.4, color = c.crown[Math.floor(random(a, b, 5) * 3)];
+        const leafy = random(a, b, 6) < 0.6, height = 9 + random(a, b, 3) * 9, radius = (leafy ? 2.8 : 2.1) + random(a, b, 4) * 1.4;
+        const color = (leafy ? c.leaf : c.crown)[Math.floor(random(a, b, 5) * 3)], twist = random(a, b, 7) * 6;
         const features = [];
         const add = (r, base, top, fillColor) => {
           const ring = [];
-          for (let k = 0; k <= 6; k++) ring.push([(x + r * Math.cos((k % 6) * 1.0472)) / kx, (y + r * Math.sin((k % 6) * 1.0472)) / ky]);
+          for (let k = 0; k <= 8; k++) {
+            // Leicht unregelmäßiger Umriss, damit nicht jeder Baum gleich aussieht.
+            const n = k % 8, angle = twist + n * 0.7854, reach = r * (0.88 + 0.24 * random(a + n, b, 8));
+            ring.push([(x + reach * Math.cos(angle)) / kx, (y + reach * Math.sin(angle)) / ky]);
+          }
           features.push({ type: 'Feature', properties: { base, top, color: fillColor }, geometry: { type: 'Polygon', coordinates: [ring] } });
         };
-        add(0.35, 0, height * 0.3, c.trunk);
-        add(radius, height * 0.25, height * 0.6, color);
-        add(radius * 0.7, height * 0.6, height * 0.85, color);
-        add(radius * 0.35, height * 0.85, height, color);
+        add(0.3, 0, height * 0.35, c.trunk);
+        // Laubbäume rund, Nadelbäume spitz: Anteil der Höhe und Breite je Stufe.
+        const tiers = leafy ? [[0.22, 0.7], [0.34, 1], [0.6, 0.95], [0.78, 0.72], [0.92, 0.4], [1]]
+          : [[0.14, 1], [0.32, 0.8], [0.5, 0.6], [0.68, 0.4], [0.84, 0.2], [1]];
+        for (let k = 0; k < 5; k++) add(radius * tiers[k][1], height * tiers[k][0], height * tiers[k + 1][0], color);
         trees.push({ lng: x / kx, lat: y / ky, features });
       }
     }
     hidden = null;
     showTrees();
+    showHouses();
   }
 
   /// Bäume zwischen Kamera (gut 100 m hinter dem Fahrer) und Fahrer weglassen, sonst verdecken sie ihn in Kurven.
@@ -184,6 +265,8 @@
     if (t < 1) requestAnimationFrame(frame); else running = false;
   }
 
+  window.ridePhotos.onCredit = (names) => tell(`photos:${names}`);
+
   window.ride3d = {
     setRoute(points, distances) { route = points; along = distances; treesAt = null; },
     move(next) {
@@ -199,6 +282,7 @@
         ({ type: 'Feature', properties: { color: o.color }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
       plantTrees();
       showTrees();
+      showHouses();
     },
     start(first) {
       metersPerPixel20 = 0.0746 * Math.cos((first.lat * Math.PI) / 180);

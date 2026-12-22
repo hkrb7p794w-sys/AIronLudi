@@ -44,6 +44,16 @@ final class Map3dSetting extends Notifier<Map3dState> {
 
 final map3dProvider = NotifierProvider<Map3dSetting, Map3dState>(Map3dSetting.new);
 
+/// Herausgeber der gezeigten Luftbilder, wie die 3D-Seite sie meldet (leer = gezeichnete Landschaft).
+final class Map3dPhotos extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void show(String credit) => state = credit;
+}
+
+final map3dPhotosProvider = NotifierProvider<Map3dPhotos, String>(Map3dPhotos.new);
+
 /// Knopf auf der Karte: 3D ↔ 2D.
 class Map3dToggle extends ConsumerWidget {
   const Map3dToggle({super.key});
@@ -61,26 +71,31 @@ class Map3dToggle extends ConsumerWidget {
   }
 }
 
-/// Quellenangabe der 3D-Karte (Lizenzen von OpenStreetMap, OpenMapTiles und den Geländekacheln verlangen sie).
-class Map3dAttribution extends StatelessWidget {
+/// Quellenangabe der 3D-Karte (Lizenzen von OpenStreetMap, OpenMapTiles, Gelände und Luftbildern verlangen sie).
+class Map3dAttribution extends ConsumerWidget {
   const Map3dAttribution({super.key});
 
   @override
-  Widget build(BuildContext context) => LiquidSurface(
-    radius: LiquidRadii.pill,
-    strong: true,
-    shadow: false,
-    blur: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: Text(
-        '© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppText.caption(context),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photos = ref.watch(map3dPhotosProvider);
+    return LiquidSurface(
+      radius: LiquidRadii.pill,
+      strong: true,
+      shadow: false,
+      blur: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Text(
+          [
+            '© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen',
+            if (photos.isNotEmpty) 'Luftbild: © $photos',
+          ].join('\n'),
+          textAlign: TextAlign.end,
+          style: AppText.caption(context),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Karte während der Fahrt (Wunsch vom 22.12.2026): 3D aus der Sicht hinter dem Fahrer, sonst die Navigationskarte.
@@ -194,10 +209,11 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
   Future<void> _load() async {
     try {
       Future<String> asset(String name) => rootBundle.loadString('assets/map3d/$name', cache: false);
-      final [page, css, library, ride] = await [
+      final [page, css, library, photos, ride] = await [
         asset('ride.html'),
         asset('maplibre-gl.css'),
         asset('maplibre-gl.js'),
+        asset('photos.js'),
         asset('ride.js'),
       ].wait;
       if (!mounted) return;
@@ -209,6 +225,7 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
             .replaceFirst('{{DARK}}', '${widget.dark}')
             .replaceFirst('{{CSS}}', css)
             .replaceFirst('{{LIBRARY}}', library)
+            .replaceFirst('{{PHOTOS}}', photos)
             .replaceFirst('{{RIDE}}', ride),
         baseUrl: 'https://aironludi.invalid/',
       );
@@ -232,6 +249,8 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
         setState(() => _ready = true);
       case 'error':
         _fail();
+      case _ when message.startsWith('photos:'):
+        ref.read(map3dPhotosProvider.notifier).show(message.substring('photos:'.length));
     }
   }
 

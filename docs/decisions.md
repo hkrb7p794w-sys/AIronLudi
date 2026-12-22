@@ -4406,10 +4406,19 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Streckenlinie leert `ride.js` einen internen Zwischenspeicher (`terrain.tileManager.freeRtt`).
 - **Daten:** Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel und Konto) und Höhen aus den Terrain Tiles
   bei AWS. Beide Dienste sehen damit wie jeder Kartendienst den gefahrenen Ausschnitt und die IP-Adresse.
-- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Bäume zwischen Kamera
-  und Fahrer entfallen, damit sie ihn nicht verdecken. Häuser haben keine echten Fassaden.
+- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Bäume und Häuser zwischen
+  Kamera und Fahrer entfallen, damit sie ihn nicht verdecken. Häuser haben keine echten Fassaden;
+  Farben kommen aus OpenStreetMap, soweit eingetragen.
 - **Kein echtes Street View:** Google verlangt einen eigenen Schlüssel mit hinterlegter Zahlung, frei sind 5 000 Bilder
   im Monat, und zwischen den Bildern springt die Ansicht. Googles fotorealistische 3D-Kacheln sind im EWR gesperrt.
+- **Luftbilder** (Nachtrag, Wunsch „noch etwas realistischer“): Auf dem Gelände liegen amtliche Luftbilder, wo ein Land
+  sie offen und ohne Schlüssel anbietet (`assets/map3d/photos.js`): Niederlande, Flandern, Frankreich, Österreich,
+  Schweiz, Spanien, Bayern, Baden-Württemberg, Hessen, NRW, Rheinland-Pfalz, Saarland, Niedersachsen, Thüringen,
+  Sachsen, Brandenburg mit Berlin, Mecklenburg-Vorpommern. Je Kachel zählt der erste Dienst mit Bild. Fehlt es, bleibt
+  die gezeichnete Landschaft. Nicht enthalten: Hamburg, Bremen, Schleswig-Holstein, Sachsen-Anhalt, Luxemburg, Polen,
+  Norwegen (Dienste von hier aus nicht erreichbar, also ungeprüft), Italien, Dänemark. Die USA fehlen, weil der offene
+  Dienst dort zu grob ist. Die Dienste sehen wie jeder Kartendienst Ausschnitt und IP-Adresse; ihre Namen stehen in
+  der Quellenangabe auf der Karte.
 - **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.
 - **Akku:** 3D rechnet mehr als 2D. Liegt das Vollbild über der Seite, ruht die Karte darunter.
 - **Grenze:** Mit Bildern im Browser geprüft (Almere, Roth, Alpen, Nizza), nicht auf einem iPhone.

@@ -93,6 +93,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(first.scripts.last, startsWith('ride3d.move('));
+    // Die Herausgeber der Luftbilder stehen in der Quellenangabe.
+    first.say('photos:basemap.at');
+    await tester.pump();
+    expect(find.textContaining('Luftbild: © basemap.at'), findsOneWidget);
     await guidelines(tester);
 
     // Auf 2D und zurück; die Wahl bleibt gespeichert.
