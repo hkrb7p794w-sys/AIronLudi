@@ -10,6 +10,7 @@ import '../../platform/notifications.dart';
 import '../../services/providers.dart';
 import '../../services/routing/location_source.dart';
 import '../../services/routing/routing_providers.dart';
+import '../../services/trainer/ride_voice.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
@@ -18,6 +19,8 @@ import 'route_parts.dart';
 /// Unterwegs der Route folgen: eigener Standort live auf der Karte, Restdistanz und Fortschritt, Warnung mit Vibration,
 /// sobald man die Route verlässt. Läuft auch bei gesperrtem Bildschirm weiter (iOS: blaue Standortanzeige, Android:
 /// Mitteilung „Route folgen“); dann warnt eine Mitteilung mit Ton und Vibration. Auf Wunsch bleibt der Bildschirm an.
+/// Sprachnavigation wie in Outdoor-Apps (z. B. komoot): oben der nächste Abbiegehinweis mit Entfernung, Ansagen in
+/// Stufen („In 400 Metern links abbiegen“ … „Jetzt links abbiegen“), abschaltbar.
 class FollowRouteScreen extends ConsumerStatefulWidget {
   const FollowRouteScreen({super.key, required this.route});
 
@@ -34,6 +37,17 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     offRouteDistance: widget.route.discipline.isBike ? 60 : 50,
   );
   StreamSubscription<GeoPoint>? _positions;
+
+  /// Sofort aus der Form der Linie, ersetzt durch Hinweise aus dem Straßennetz, sobald sie geladen sind.
+  late TurnByTurn _nav = TurnByTurn(
+    ManeuverDetector.fromGeometry(widget.route.points),
+    discipline: widget.route.discipline,
+  );
+  NavigationUpdate? _guidance;
+
+  /// Ansagen an (Knopf oben); Hinweise stehen immer da.
+  bool _voiceOn = true;
+  late final RideVoice _voice = ref.read(rideVoiceProvider);
   final _watch = Stopwatch();
   Timer? _ticker;
   GeoPoint? _position;
@@ -59,7 +73,19 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     WidgetsBinding.instance.addObserver(this);
     // Für Warnungen bei gesperrtem Bildschirm einmal nach Mitteilungen fragen.
     unawaited(_notifications?.permission(requestIfNeeded: true));
+    unawaited(_loadDirections());
     _start();
+  }
+
+  Future<void> _loadDirections() async {
+    final directions = await ref.read(routeDirectionsProvider(widget.route).future);
+    if (!mounted || !directions.fromStreetData) return;
+    setState(() => _nav = TurnByTurn(directions, discipline: widget.route.discipline)..continueFrom(_nav));
+  }
+
+  void _setVoiceOn(bool value) {
+    setState(() => _voiceOn = value);
+    if (!value) _voice.stop();
   }
 
   @override
@@ -113,7 +139,19 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     if (state.arrived && !(previous?.arrived ?? false)) {
       _alert(strong: false, title: 'Ziel erreicht', body: '„${widget.route.name}“ geschafft.');
     }
+    final guidance = _nav.update(
+      progressMeters: state.progressMeters,
+      offRoute: state.isOffRoute,
+      arrived: state.arrived,
+    );
+    if (_voiceOn) {
+      for (final sentence in guidance.speech) {
+        _voice.play(RideCue(speech: sentence));
+      }
+    }
+    if (guidance.speech.any((sentence) => sentence.startsWith('Jetzt'))) unawaited(HapticFeedback.selectionClick());
     setState(() {
+      _guidance = guidance;
       _position = position;
       _state = state;
       _problem = null;
@@ -132,6 +170,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_positions?.cancel());
     _ticker?.cancel();
+    _voice.stop();
     if (_keepScreenOn) unawaited(_screenAwake(false));
     unawaited(_notifications?.removeDelivered([_alertID]));
     super.dispose();
@@ -215,6 +254,17 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
+                    tooltip: _voiceOn ? 'Ansagen aus' : 'Ansagen an',
+                    isSelected: _voiceOn,
+                    icon: const Icon(Icons.volume_off_outlined),
+                    selectedIcon: const Icon(Icons.volume_up),
+                    onPressed: () => _setVoiceOn(!_voiceOn),
+                  ),
+                ),
+                LiquidSurface(
+                  radius: LiquidRadii.pill,
+                  strong: true,
+                  child: IconButton(
                     tooltip: _keepScreenOn ? 'Bildschirm darf ausgehen' : 'Bildschirm anlassen',
                     isSelected: _keepScreenOn,
                     icon: const Icon(Icons.light_mode_outlined),
@@ -236,6 +286,13 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
               ],
             ),
           ),
+          if (_guidance case final guidance? when state != null && !state.arrived && !offRoute)
+            Positioned(
+              top: padding.top + 66,
+              left: 12,
+              right: 12,
+              child: ManeuverBanner(guidance: guidance),
+            ),
           Positioned(
             left: LiquidSpacing.page,
             right: LiquidSpacing.page,
@@ -297,6 +354,71 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Nächster Abbiegehinweis: Pfeil, Entfernung, Anweisung und was kurz danach folgt.
+class ManeuverBanner extends StatelessWidget {
+  const ManeuverBanner({super.key, required this.guidance});
+
+  final NavigationUpdate guidance;
+
+  static IconData icon(ManeuverType type) => switch (type) {
+    ManeuverType.depart || ManeuverType.straight => Icons.straight,
+    ManeuverType.slightLeft => Icons.turn_slight_left,
+    ManeuverType.left => Icons.turn_left,
+    ManeuverType.sharpLeft => Icons.turn_sharp_left,
+    ManeuverType.slightRight => Icons.turn_slight_right,
+    ManeuverType.right => Icons.turn_right,
+    ManeuverType.sharpRight => Icons.turn_sharp_right,
+    ManeuverType.uTurn => Icons.u_turn_left,
+    ManeuverType.roundabout => Icons.roundabout_right,
+    ManeuverType.arrive => Icons.sports_score,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final next = guidance.next;
+    final then = guidance.then;
+    final scheme = Theme.of(context).colorScheme;
+    final distance = guidance.distanceToNext;
+    final title = next == null ? 'Geradeaus bis zum Ziel' : next.instruction;
+    final label = next == null || distance == null ? title : 'In ${NavigationMath.shownDistance(distance)}: $title';
+    return Semantics(
+      liveRegion: true,
+      label: then == null ? label : '$label, danach ${then.instruction}',
+      excludeSemantics: true,
+      child: LiquidCard(
+        strong: true,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          spacing: 12,
+          children: [
+            Icon(next == null ? Icons.straight : icon(next.type), size: 40, color: scheme.primary),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (next != null && distance != null)
+                    Text(NavigationMath.shownDistance(distance), style: LiquidText.kpi(context, size: 26)),
+                  Text(title, style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600)),
+                  if (then != null)
+                    Row(
+                      spacing: 4,
+                      children: [
+                        Text('danach', style: LiquidText.label(context)),
+                        Icon(icon(then.type), size: 18, color: AppColors.muted(context)),
+                        Flexible(child: Text(then.instruction, style: LiquidText.label(context))),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -83,6 +83,22 @@ final routeSurfaceProvider = FutureProvider.autoDispose.family<RouteSurface, Pla
 /// Schwierigkeit“ markiert die passenden Stücke auf der Karte.
 final surfaceHighlightProvider = StateProvider.autoDispose.family<Object?, String>((ref, routeID) => null);
 
+/// Abbiegehinweise aus dem Straßennetz (Valhalla); in Tests überschreibbar.
+final routeDirectionsSourceProvider = Provider<RouteDirectionsSource>((ref) {
+  final transport = DioTransport();
+  ref.onDispose(transport.close);
+  return ValhallaDirectionsSource(transport);
+});
+
+/// Abbiegehinweise für „Route folgen“: aus dem Straßennetz, ohne Netz aus der Form der Linie (scheitert nie).
+final routeDirectionsProvider = FutureProvider.autoDispose.family<RouteDirections, PlannedRoute>((ref, route) async {
+  try {
+    return await ref.read(routeDirectionsSourceProvider).directions(route.points, discipline: route.discipline);
+  } on Object {
+    return ManeuverDetector.fromGeometry(route.points);
+  }
+}, retry: (_, _) => null);
+
 final locationSourceProvider = Provider<LocationSource>((ref) => const DeviceLocationSource());
 
 final explorationImportProvider = Provider<ExplorationImport>(

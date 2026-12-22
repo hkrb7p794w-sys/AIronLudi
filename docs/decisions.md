@@ -4321,3 +4321,22 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
     Naturbelag oder über 3 km naturbelassene Pfade mittel. Zu Fuß: SAC 2 mittel, ab SAC 3 schwer (je mindestens
     100 m). Ohne Wegdaten gilt die Stufe aus Länge und Höhen.
 
+## 2026-12-22 – Routenplaner: Sprachnavigation (komoot-Funktionen, Teil 2)
+
+- **Anlass:** Wunsch vom 22.12.2026, komoot-Funktionen zu übernehmen und sich an komoot zu orientieren. Neue
+  Funktion, keine Swift-Vorlage.
+- **Hinweise:** Valhalla `trace_route` (FOSSGIS) mit `map_snap` und `language: de-DE` für jede Linie, wie bei
+  Untergrund und Wegtypen verdichtet und in Stücken bis 100 km; Lage der Hinweise aus den Längen der Manöver, auf die
+  eigene Linie gestreckt. Die Sätze bildet die App selbst aus Typ, Straßenname und Ausfahrt (einheitlich für Anzeige
+  und Sprache, statt der Texte von Valhalla). Namenswechsel ohne Abbiegen entfallen. Leichte Knicke ohne Straßenname
+  entfallen ebenfalls (zu Fuß sonst an jedem Gehwegübergang, im Echttest 81 Hinweise auf 10 km), ebenso gleiche
+  Hinweise unter 15 m Abstand. Ohne Netz oder bei Störung: Knicke der Linie ab 35° (gemessen 25 m davor und danach,
+  näher als 30 m zusammengefasst; ab 60° abbiegen, ab 120° scharf, ab 160° wenden). Die App startet sofort mit den
+  geschätzten Hinweisen und wechselt auf die aus dem Straßennetz, sobald sie da sind.
+- **Ansagen (Regeln, keine KI):** Rad bei 400, 120 und 25 m („Jetzt …“), zu Fuß bei 150 und 15 m; jede Stufe je
+  Hinweis höchstens einmal, übersprungene Stufen nicht nachgeholt. Folgt ein Hinweis höchstens 60 m später, wird er
+  mit „danach …“ angehängt. Abseits der Route keine Hinweise, dafür „Du hast die Route verlassen“ und „Zurück auf der
+  Route“; dazu „Navigation gestartet“ und „Du hast dein Ziel erreicht“. Entfernungen gesprochen auf 50 m gerundet
+  (unter 100 m auf 10 m), ab 950 m in Kilometern. Ausgabe über `RideVoice` von AIronQuads (Ansage wie Navigation,
+  Musik leiser, auch bei gesperrtem Bildschirm), abschaltbar mit dem Lautsprecher-Knopf.
+

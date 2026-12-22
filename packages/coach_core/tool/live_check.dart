@@ -158,6 +158,37 @@ Future<void> _surface(List<GeoPoint> waypoints) async {
   }
 }
 
+/// Sprachnavigation: Route holen, wie gespeichert vereinfachen und per `trace_route` Abbiegehinweise auf Deutsch holen
+/// (`--navigation` prüft nur das).
+Future<void> _directions(List<GeoPoint> waypoints) async {
+  for (final discipline in [RouteDiscipline.roadBike, RouteDiscipline.run]) {
+    await _check('Valhalla Abbiegehinweise ${discipline.rawValue}', () async {
+      final body = ValhallaFormat.routeBody(waypoints, discipline: discipline, variant: RouteVariant.balanced);
+      final (status, text) = await _post(ValhallaFormat.routeUri, jsonEncode(body));
+      if (status != 200) throw 'Route: Status $status ${_head(text)}';
+      final points = PlannedRoute.storable(ValhallaFormat.parseRoute(jsonDecode(text)).points);
+      await _pause();
+      final chunks = <List<RouteManeuver>>[];
+      var offset = 0.0;
+      for (final chunk in ValhallaTraceFormat.chunks(points)) {
+        final body = ValhallaDirectionsFormat.body(chunk, discipline: discipline);
+        final (status, text) = await _post(ValhallaDirectionsFormat.uri, jsonEncode(body));
+        if (status >= 500) throw 'Status $status ${_head(text)}';
+        final length = Geo.length(chunk);
+        chunks.add(ValhallaDirectionsFormat.parse(jsonDecode(text), lengthMeters: length, offsetMeters: offset));
+        offset += length;
+      }
+      final maneuvers = ValhallaDirectionsFormat.joined(chunks);
+      final turns = TurnByTurn.announced(RouteDirections(maneuvers, fromStreetData: true));
+      if (turns.isEmpty) throw 'keine Abbiegehinweise';
+      final geometry = ManeuverDetector.fromGeometry(points).maneuvers.where((item) => item.type.isAnnounced);
+      return '${turns.length} Hinweise (aus der Linie geschätzt: ${geometry.length}), z. B. '
+          '${turns.take(3).map((item) => '${item.atMeters.round()} m ${item.instruction}').join(' | ')}';
+    });
+    await _pause();
+  }
+}
+
 Future<void> main(List<String> arguments) async {
   if (arguments.contains('--planer')) {
     await _planner();
@@ -168,8 +199,16 @@ Future<void> main(List<String> arguments) async {
   }
   const start = GeoPoint(52.5163, 13.3777); // Berlin, Brandenburger Tor
   final waypoints = RouteWaypointPlanner.loop(start: start, geometricLength: 8000, bearingDegrees: 30);
+  if (arguments.contains('--navigation')) {
+    await _directions(waypoints);
+    _client.close();
+    stdout.writeln(_failures == 0 ? 'Alle Prüfungen bestanden.' : '$_failures Prüfungen fehlgeschlagen.');
+    exitCode = _failures == 0 ? 0 : 1;
+    return;
+  }
   if (arguments.contains('--untergrund')) {
     await _surface(waypoints);
+    await _directions(waypoints);
     _client.close();
     stdout.writeln(_failures == 0 ? 'Alle Prüfungen bestanden.' : '$_failures Prüfungen fehlgeschlagen.');
     exitCode = _failures == 0 ? 0 : 1;

@@ -159,6 +159,21 @@ final class FakeSurface implements RouteSurfaceSource {
   }
 }
 
+/// Abbiegehinweise aus dem Straßennetz: nach 200 m links auf den Waldweg.
+final class FakeDirections implements RouteDirectionsSource {
+  int requests = 0;
+
+  @override
+  Future<RouteDirections> directions(List<GeoPoint> points, {required RouteDiscipline discipline}) async {
+    requests++;
+    return RouteDirections([
+      const RouteManeuver(type: ManeuverType.depart, atMeters: 0),
+      const RouteManeuver(type: ManeuverType.left, atMeters: 200, street: 'Waldweg'),
+      RouteManeuver(type: ManeuverType.arrive, atMeters: Geo.length(points)),
+    ], fromStreetData: true);
+  }
+}
+
 /// Overpass gestört.
 final class FailingFeatures extends FakeFeatures {
   @override
@@ -225,6 +240,7 @@ Future<ProviderContainer> openPlanner(
           placeSearchProvider.overrideWithValue(places ?? FakePlaces()),
           routePoiSourceProvider.overrideWithValue(FakePois()),
           routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
+          routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
           locationSourceProvider.overrideWithValue(location ?? FakeLocation()),
           garminCourseTargetProvider.overrideWithValue(fakeGarmin),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
@@ -286,6 +302,7 @@ void main() {
             routeFeatureSourceProvider.overrideWithValue(features),
             routePoiSourceProvider.overrideWithValue(FakePois()),
             routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
+            routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
             locationSourceProvider.overrideWithValue(FakeLocation()),
             garminCourseTargetProvider.overrideWithValue(fakeGarmin),
             weatherSourceProvider.overrideWithValue(weather),
