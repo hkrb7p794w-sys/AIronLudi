@@ -38,6 +38,24 @@ final indoorSetupProvider = Provider<RideSetup>((ref) {
   return RideSetup.forBike(bike, riderKg: latest?.kilograms ?? 75);
 });
 
+/// Radtyp auch am Trainer spüren (Entscheidung vom 22.12.2026, Standard an): Luft- und Rollwiderstand und Gewicht des
+/// gewählten Rads gehen an den Trainer. Aus: feste Werte, der Radtyp ändert nur das Tempo.
+final bikeFeelProvider = NotifierProvider<BikeFeel, bool>(BikeFeel.new);
+
+class BikeFeel extends Notifier<bool> {
+  @override
+  bool build() {
+    final store = ref.watch(settingsStoreProvider);
+    return !store.contains(SettingsKeys.trainerBikeFeel) || store.boolValue(SettingsKeys.trainerBikeFeel);
+  }
+
+  void set(bool on) {
+    state = on;
+    final store = ref.read(settingsStoreProvider);
+    unawaited(on ? store.remove(SettingsKeys.trainerBikeFeel) : store.setBool(SettingsKeys.trainerBikeFeel, false));
+  }
+}
+
 /// Rad-Einheiten aus dem Plan für AIronQuads.
 final indoorPlanOptionsProvider = Provider<List<IndoorPlanOption>>((ref) {
   final settings = ref.watch(coachSettingsProvider);
@@ -157,6 +175,11 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
   final voice = ref.watch(rideVoiceProvider);
   // Wer die Seite der Fahrt verlässt, will keine Ansage mehr hören.
   ref.onDispose(voice.stop);
+  ref.listen(
+    bikeFeelProvider,
+    (_, on) => devices.bike = on ? ref.read(indoorSetupProvider) : null,
+    fireImmediately: true,
+  );
   final ride = IndoorRideController(
     devices: devices,
     heartRateMonitor: () => heartRate.beatsPerMinute,
@@ -164,6 +187,7 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     onBikeChanged: (bike) {
       unawaited(store.setString(SettingsKeys.trainerBike, bike.name));
       ref.invalidate(indoorSetupProvider);
+      if (ref.read(bikeFeelProvider)) devices.bike = RideSetup.forBike(bike);
     },
     ftp: ref.read(indoorFtpProvider),
     currentFtp: () => ref.read(indoorFtpProvider),

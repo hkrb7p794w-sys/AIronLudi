@@ -5,10 +5,12 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
 import '../coach/template_item.dart';
+import '../endurance/endurance_plan.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_profile.dart';
 import '../garmin/strength_duplicates.dart';
 import '../profile/goal_rules.dart';
+import '../profile/session_match.dart';
 import '../util/german_format.dart';
 import 'goal_plan.dart';
 import 'nutrient.dart';
@@ -164,6 +166,84 @@ abstract final class NutritionPlanner {
     return strengthKeys.any(key.contains);
   }
 
+  /// Offene Einheiten aus [items]: ohne abgehakte und ohne die, für die in [activities] schon etwas aufgezeichnet ist.
+  /// Zugeordnet wird wie bei Soll/Ist ([SessionMatcher]): je Aktivität eine Einheit, erst gleiche Sportart (die längste
+  /// Aktivität zuerst), dann andere Ausdauer als Ersatz; unter 15 Minuten zählt eine Aktivität für keine Einheit.
+  static List<TemplateItem> openItems(List<TemplateItem> items, List<GarminActivity> activities) {
+    final candidates = [
+      for (final activity in StrengthDuplicates.removing(activities))
+        if ((activity.durationSeconds ?? 0) >= SessionMatcher.minimumSeconds) activity,
+    ]..sort((a, b) => (b.durationSeconds ?? 0).compareTo(a.durationSeconds ?? 0));
+    bool take(bool Function(ActivitySport sport) fits) {
+      final index = candidates.indexWhere((activity) => fits(activity.sport));
+      if (index < 0) return false;
+      candidates.removeAt(index);
+      return true;
+    }
+
+    // Abgehakte zuerst: Ihre Aktivität darf keine andere Einheit erledigen.
+    final unmatched = [
+      for (final item in [...items.where((item) => item.done), ...items.where((item) => !item.done)])
+        if (!take(
+          (sport) => switch (item.kind) {
+            TemplateItemKind.run => sport == ActivitySport.run,
+            TemplateItemKind.bike => sport == ActivitySport.bike,
+            TemplateItemKind.strength => sport == ActivitySport.strength,
+            TemplateItemKind.swimOrLegs => sport == ActivitySport.swim || sport == ActivitySport.strength,
+            TemplateItemKind.optional => sport == ActivitySport.other,
+          },
+        ))
+          item,
+    ];
+    return [
+      for (final item in unmatched)
+        if (!item.done &&
+            !((item.kind == TemplateItemKind.run ||
+                    item.kind == TemplateItemKind.bike ||
+                    item.kind == TemplateItemKind.swimOrLegs) &&
+                take(
+                  (sport) => sport == ActivitySport.run || sport == ActivitySport.bike || sport == ActivitySport.swim,
+                )))
+          item,
+    ];
+  }
+
+  /// Einheiten des Tages aus Wochenplan ([schedule]) und Ausdauerplan ([endurance]). Der Ausdauerplan geht vor: Seine
+  /// Einheiten ersetzen die des Wochenplans in derselben Sportart; ausgefallene fallen weg.
+  static List<TemplateItem> withEndurance(List<TemplateItem> schedule, List<PlanSlot> endurance) {
+    final slots = endurance.where((slot) => !slot.current.isRest).toList();
+    TemplateItemKind kind(PlanSlot slot) => switch (slot.current.sport) {
+      EnduranceSport.run => TemplateItemKind.run,
+      EnduranceSport.bike => TemplateItemKind.bike,
+      EnduranceSport.swim => TemplateItemKind.swimOrLegs,
+    };
+    final replaced = slots.map(kind).toSet();
+    return [
+      for (final item in schedule)
+        if (!replaced.contains(item.kind)) item,
+      for (final slot in slots)
+        if (slot.status != SlotStatus.missed)
+          TemplateItem(
+            kind: kind(slot),
+            text: slot.current.title,
+            done: slot.status == SlotStatus.completed,
+            minutes: slot.current.minutes,
+            plannedType: _dayType(
+              endurance: slot.current.minutes.toDouble(),
+              total: slot.current.minutes.toDouble(),
+              load: slot.current.load,
+            ),
+          ),
+    ];
+  }
+
+  static DayType _dayType({required double endurance, required double total, required double load}) {
+    if (endurance >= 240) return DayType.veryHard;
+    if (endurance >= 90 || load >= 150) return DayType.hard;
+    if (endurance >= 45 || total >= 75 || load >= 80) return DayType.moderate;
+    return total >= 20 ? DayType.light : DayType.restDay;
+  }
+
   static DayClassification classify(List<GarminActivity> activities) {
     double minutes(GarminActivity activity) => (activity.durationSeconds ?? 0) / 60;
     final endurance = activities.where((activity) => isEndurance(activity.typeKey)).map(minutes).sum;
@@ -172,18 +252,7 @@ abstract final class NutritionPlanner {
         .map(minutes)
         .sum;
     final load = activities.map((activity) => activity.trainingLoad).nonNulls.sum;
-    final DayType type;
-    if (endurance >= 240) {
-      type = DayType.veryHard;
-    } else if (endurance >= 90 || load >= 150) {
-      type = DayType.hard;
-    } else if (endurance >= 45 || total >= 75 || load >= 80) {
-      type = DayType.moderate;
-    } else if (total >= 20) {
-      type = DayType.light;
-    } else {
-      type = DayType.restDay;
-    }
+    final type = _dayType(endurance: endurance, total: total, load: load.toDouble());
     return DayClassification(
       type: type,
       enduranceMinutes: endurance.roundToDouble(),
@@ -245,15 +314,18 @@ abstract final class NutritionPlanner {
     var dayType = classification.type;
     var source = hasGarminData ? TargetsSource.garmin : TargetsSource.none;
     // Sagt die Ampel „Pause“, wird die geplante Einheit nicht mitgegessen; bei „locker“ höchstens ein leichter Tag.
-    var plannedType = plannedDayType(planItems);
+    // Geplantes zählt, bis es erledigt ist: Nach dem Krafttraining am Morgen gehört die Radfahrt am Abend weiter dazu.
+    final open = openItems(planItems, activities);
+    var plannedType = plannedDayType(open);
     if (recovery == RecoveryLevel.pause) plannedType = null;
     if (recovery == RecoveryLevel.locker && plannedType != null && plannedType > DayType.light) {
       plannedType = DayType.light;
     }
     // Selbst gewählter Ruhetag: geplante Einheiten zählen nicht mit (aufgezeichnete schon).
     if (dayAdjustment?.kind == DayAdjustmentKind.rest) plannedType = null;
-    if (activities.isEmpty && plannedType != null && plannedType > dayType) {
-      dayType = plannedType;
+    final countsPlan = plannedType != null && plannedType > DayType.restDay;
+    if (countsPlan) {
+      if (plannedType > dayType) dayType = plannedType;
       source = TargetsSource.planned;
     }
     final bmr = mifflinStJeor(profile);
@@ -265,16 +337,14 @@ abstract final class NutritionPlanner {
       final minutes = (activity.durationSeconds ?? 0) / 60;
       return sum + math.max(0, (activity.calories ?? 0) - baselinePerMinute * minutes);
     });
-    if (source == TargetsSource.planned) {
+    if (countsPlan) {
       // Netto-Verbrauch der geplanten Einheit: MET × kg × Stunden abzüglich Grundbedarf × PAL für diese Zeit.
       double net(double met, double minutes) => math.max(0, met * weight * minutes / 60 - baselinePerMinute * minutes);
-      final timed = recovery == RecoveryLevel.locker
-          ? <TemplateItem>[]
-          : planItems.where((item) => item.minutes != null);
+      final timed = recovery == RecoveryLevel.locker ? <TemplateItem>[] : open.where((item) => item.minutes != null);
       if (timed.isEmpty) {
-        exerciseKcal = net(dayType.plannedMET, dayType.plannedMinutes);
+        exerciseKcal += net(plannedType.plannedMET, plannedType.plannedMinutes);
       } else {
-        exerciseKcal = timed.fold<double>(0, (sum, item) {
+        exerciseKcal += timed.fold<double>(0, (sum, item) {
           final met = item.kind == TemplateItemKind.strength ? DayType.light.plannedMET : DayType.moderate.plannedMET;
           return sum + net(met, (item.minutes ?? 0).toDouble());
         });

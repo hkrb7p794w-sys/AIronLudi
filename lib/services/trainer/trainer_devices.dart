@@ -99,6 +99,7 @@ class TrainerDevices extends ChangeNotifier {
   bool _hubActive = false;
   bool _weightsSent = false;
   double _riderKg = 75;
+  RideSetup? _bike;
   int? _power;
   double? _cadence;
   double? _speedKmh;
@@ -225,6 +226,35 @@ class TrainerDevices extends ChangeNotifier {
     _weightsSent = false;
   }
 
+  /// Rad, dessen Luft-, Rollwiderstand und Gewicht der Trainer bekommt (Entscheidung vom 22.12.2026); `null` = die
+  /// festen Werte wie bis dahin, der Radtyp ändert dann nur das angezeigte Tempo.
+  RideSetup? get bike => _bike;
+  set bike(RideSetup? value) {
+    if (value?.bike == _bike?.bike) return;
+    _bike = value;
+    _weightsSent = false;
+  }
+
+  List<int> _simulation(double gradePercent, double windSpeed) => switch (_bike) {
+    final bike? => Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed, crr: bike.crr, cw: bike.cw),
+    null => Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed),
+  };
+
+  List<int> _zwiftSimulation(double gradePercent, double windSpeed) => switch (_bike) {
+    final bike? => ZwiftProtocol.simulation(
+      gradePercent: gradePercent,
+      windSpeed: windSpeed,
+      crr: bike.crr,
+      cwa: bike.cw,
+    ),
+    null => ZwiftProtocol.simulation(gradePercent: gradePercent, windSpeed: windSpeed),
+  };
+
+  List<int> _weights() => switch (_bike) {
+    final bike? => ZwiftProtocol.weights(riderKg: _riderKg, bikeKg: bike.bikeKg),
+    null => ZwiftProtocol.weights(riderKg: _riderKg),
+  };
+
   Future<void> scan() async {
     if (_scanning || !await _ready()) return;
     final transport = _transport!;
@@ -332,18 +362,18 @@ class TrainerDevices extends ChangeNotifier {
         case SetTargetPower(:final watts):
           await _ftms(link, Ftms.targetPower(watts));
         case SetSimulation(:final gradePercent, :final windSpeed):
-          await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
+          await _ftms(link, _simulation(gradePercent, windSpeed));
         case SetTrainerGear(:final ratio, :final gradePercent, :final windSpeed):
           final zwift = _trainer.zwiftService;
           if (!_hubActive || zwift == null) {
-            await _ftms(link, Ftms.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
+            await _ftms(link, _simulation(gradePercent, windSpeed));
             return;
           }
           if (!_weightsSent) {
-            await _zwift(link, zwift, ZwiftProtocol.weights(riderKg: _riderKg));
+            await _zwift(link, zwift, _weights());
             _weightsSent = true;
           }
-          await _zwift(link, zwift, ZwiftProtocol.simulation(gradePercent: gradePercent, windSpeed: windSpeed));
+          await _zwift(link, zwift, _zwiftSimulation(gradePercent, windSpeed));
           await _zwift(link, zwift, ZwiftProtocol.gearRatio(ratio));
       }
     } catch (error) {

@@ -1,8 +1,10 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 
 /// Zeile „Rad“ (Wunsch vom 21.12.2026): Radtyp für Tempo und Widerstand wie draußen – Rennrad, Zeitfahrrad, Gravel,
@@ -27,6 +29,28 @@ class BikeTypeTile extends StatelessWidget {
         final chosen = await showBikeTypeSheet(context, selected: bike);
         if (chosen != null) ride.setBike(chosen);
       },
+    );
+  }
+}
+
+/// Schalter „Radtyp am Trainer spüren“ (Entscheidung vom 22.12.2026).
+class BikeFeelTile extends ConsumerWidget {
+  const BikeFeelTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(bikeFeelProvider);
+    return SwitchListTile.adaptive(
+      key: const ValueKey('quads:rad-spueren'),
+      secondary: const Icon(Icons.tune),
+      title: const Text('Radtyp am Trainer spüren'),
+      subtitle: Text(
+        on
+            ? 'Der Trainer bekommt Luft- und Rollwiderstand und Gewicht dieses Rads.'
+            : 'Der Trainer tritt sich mit jedem Rad gleich; der Radtyp ändert nur das Tempo.',
+      ),
+      value: on,
+      onChanged: ref.read(bikeFeelProvider.notifier).set,
     );
   }
 }

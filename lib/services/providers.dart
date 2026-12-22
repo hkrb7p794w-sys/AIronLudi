@@ -103,7 +103,7 @@ final aiClientProvider = Provider<AIClient>((ref) {
 
 /// App-Einstellungen (`coach.*`).
 final coachSettingsProvider = ChangeNotifierProvider<CoachSettings>(
-  (ref) => CoachSettings(ref.watch(settingsStoreProvider)),
+  (ref) => CoachSettings(ref.watch(settingsStoreProvider), username: ref.watch(currentUserProvider).username),
 );
 
 final leagueServiceProvider = ChangeNotifierProvider<LeagueService>(

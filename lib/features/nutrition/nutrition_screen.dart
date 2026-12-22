@@ -18,6 +18,7 @@ import '../../ui/components.dart';
 import '../../ui/large_title.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import '../endurance/endurance_controller.dart';
 import '../fuel/fuel_planner_screen.dart';
 import '../recipes/recipe_views.dart';
 import '../settings/nutrition_settings_screen.dart';
@@ -290,6 +291,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     listenPendingRoutes();
     // Neuer Kalendertag (Mitternacht, Rückkehr in die App): neu laden wie `onDayChange`.
     ref.listen(currentDayProvider, (_, _) => unawaited(_reload()));
+    // Neuer oder angepasster Ausdauerplan ändert die Tagesziele.
+    ref.listen(enduranceControllerProvider, (_, _) => unawaited(_reload()));
     final settings = ref.watch(coachSettingsProvider);
     final controller = _controller;
     final isToday = controller.day == controller.today;
@@ -686,6 +689,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
             settings: settings,
             profile: profile,
             hasGarminData: _days.isNotEmpty,
+            today: _controller.today,
           ).values,
       },
       trainedDays: {for (final activity in _activities) ?activity.day},

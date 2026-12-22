@@ -179,6 +179,9 @@ abstract final class SettingsKeys {
   /// Radtyp für die Fahrphysik (`BikeType.name`; fehlt = Rennrad).
   static const trainerBike = 'trainer.bike';
 
+  /// Radtyp auch am Trainer spüren (Luft- und Rollwiderstand, Gewicht; fehlt = an).
+  static const trainerBikeFeel = 'trainer.bikeFeel';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

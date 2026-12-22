@@ -82,17 +82,15 @@ final class RecipeController extends ChangeNotifier {
   /// Tage des Zeitraums, für die es noch keine Rezepte gibt.
   List<RecipeDayTarget> get missing => RecipePlanner.missing(targets, plan: plan);
 
-  /// Geplante Einheiten eines Tages: eigener Wochenplan (mit Ausnahmen) oder Saisonplan.
+  /// Geplante Einheiten eines Tages: eigener Wochenplan (mit Ausnahmen) oder Saisonplan, dazu der Ausdauerplan.
   static ({List<TemplateItem> items, List<String> sessions}) planned(CalendarDay day, CoachSettings settings) {
+    final List<TemplateItem> week;
     if (settings.profile.mode == ProfileMode.personal) {
-      final schedule = settings.schedule(day);
-      final weekday = Weekday.of(day);
-      return (
-        items: schedule.templateItems(weekday),
-        sessions: [for (final slot in schedule.slots(weekday)) slot.title],
-      );
+      week = settings.schedule(day).templateItems(Weekday.of(day));
+    } else {
+      week = SeasonPlan.state(today: day, config: settings.season, week: WeeklyVolume()).todayFixed;
     }
-    final items = SeasonPlan.state(today: day, config: settings.season, week: WeeklyVolume()).todayFixed;
+    final items = NutritionPlanner.withEndurance(week, settings.endurancePlan?.slotsOn(day) ?? const []);
     return (items: items, sessions: [for (final item in items) item.text]);
   }
 

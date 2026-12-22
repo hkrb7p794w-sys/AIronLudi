@@ -394,6 +394,7 @@ class _StartView extends ConsumerWidget {
               ),
             ),
             BikeTypeTile(ride: ride),
+            const BikeFeelTile(),
           ],
         ),
         FormSection(

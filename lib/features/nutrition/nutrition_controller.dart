@@ -151,6 +151,7 @@ final class NutritionController extends ChangeNotifier {
       profile: profile,
       hasGarminData: hasGarminData,
       recovery: day == today ? recovery : null,
+      today: today,
     );
     intake = FoodAggregation.of([
       for (final meal in meals)
