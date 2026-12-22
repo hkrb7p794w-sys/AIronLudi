@@ -4406,7 +4406,8 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   Streckenlinie leert `ride.js` einen internen Zwischenspeicher (`terrain.tileManager.freeRtt`).
 - **Daten:** Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel und Konto) und Höhen aus den Terrain Tiles
   bei AWS. Beide Dienste sehen damit wie jeder Kartendienst den gefahrenen Ausschnitt und die IP-Adresse.
-- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Häuser haben keine echten Fassaden.
+- **Bäume** stehen nur, wo OpenStreetMap Wald zeigt; ihre Plätze darin sind geschätzt. Bäume zwischen Kamera
+  und Fahrer entfallen, damit sie ihn nicht verdecken. Häuser haben keine echten Fassaden.
 - **Kein echtes Street View:** Google verlangt einen eigenen Schlüssel mit hinterlegter Zahlung, frei sind 5 000 Bilder
   im Monat, und zwischen den Bildern springt die Ansicht. Googles fotorealistische 3D-Kacheln sind im EWR gesperrt.
 - **Rückfall:** Lädt die 3D-Karte 25 s lang nicht oder verliert sie die Grafik, erscheint die 2D-Karte mit Hinweis.

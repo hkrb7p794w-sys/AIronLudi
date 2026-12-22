@@ -74,7 +74,7 @@
       'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.6, 'atmosphere-blend': 0 },
   };
 
-  let map, route = [], along = [], shown = null, from = null, to = null, started = 0, ready = false, treesAt = null, running = false;
+  let map, route = [], along = [], shown = null, from = null, to = null, started = 0, ready = false, treesAt = null, trees = [], hidden = null, running = false;
   const duration = 1000;
 
   /// Bäume nur dort, wo OpenStreetMap Wald zeigt; die Plätze im Wald sind geschätzt, aber immer dieselben.
@@ -117,7 +117,8 @@
       return true;
     };
     const random = (a, b, n) => { const v = Math.sin(a * 127.1 + b * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
-    const step = 13, reach = 300, features = [];
+    const step = 13, reach = 300;
+    trees = [];
     const cellX = Math.round((here.lng * kx) / step), cellY = Math.round((here.lat * ky) / step), cells = Math.ceil(reach / step);
     for (let i = -cells; i <= cells; i++) {
       for (let j = -cells; j <= cells; j++) {
@@ -126,6 +127,7 @@
         const x = (a + random(a, b, 1) * 0.8) * step, y = (b + random(a, b, 2) * 0.8) * step;
         if (!inside(x / kx, y / ky) || !clear(x, y)) continue;
         const height = 8 + random(a, b, 3) * 9, radius = 2 + random(a, b, 4) * 1.4, color = c.crown[Math.floor(random(a, b, 5) * 3)];
+        const features = [];
         const add = (r, base, top, fillColor) => {
           const ring = [];
           for (let k = 0; k <= 6; k++) ring.push([(x + r * Math.cos((k % 6) * 1.0472)) / kx, (y + r * Math.sin((k % 6) * 1.0472)) / ky]);
@@ -135,9 +137,26 @@
         add(radius, height * 0.25, height * 0.6, color);
         add(radius * 0.7, height * 0.6, height * 0.85, color);
         add(radius * 0.35, height * 0.85, height, color);
+        trees.push({ lng: x / kx, lat: y / ky, features });
       }
     }
-    map.getSource('trees').setData({ type: 'FeatureCollection', features });
+    hidden = null;
+    showTrees();
+  }
+
+  /// Bäume zwischen Kamera (gut 100 m hinter dem Fahrer) und Fahrer weglassen, sonst verdecken sie ihn in Kurven.
+  function showTrees() {
+    const at = to || shown, angle = (at.bearing * Math.PI) / 180;
+    const kx = 111320 * Math.cos((at.lat * Math.PI) / 180), ky = 110540;
+    const blocks = (tree) => {
+      const x = (tree.lng - at.lng) * kx, y = (tree.lat - at.lat) * ky;
+      const back = -(x * Math.sin(angle) + y * Math.cos(angle)), side = Math.abs(x * Math.cos(angle) - y * Math.sin(angle));
+      return back > -4 && back < 115 && side < 8;
+    };
+    const gone = trees.map(blocks), key = gone.reduce((all, value, i) => (value ? `${all},${i}` : all), '');
+    if (key === hidden) return;
+    hidden = key;
+    map.getSource('trees').setData({ type: 'FeatureCollection', features: trees.flatMap((tree, i) => (gone[i] ? [] : tree.features)) });
   }
 
   function lines(distance, here) {
@@ -179,6 +198,7 @@
       map.getSource('others').setData({ type: 'FeatureCollection', features: next.others.map((o) =>
         ({ type: 'Feature', properties: { color: o.color }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
       plantTrees();
+      showTrees();
     },
     start(first) {
       metersPerPixel20 = 0.0746 * Math.cos((first.lat * Math.PI) / 180);
