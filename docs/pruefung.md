@@ -185,8 +185,8 @@ FTP, Krafteinheit doppelt). Alle drei sind behoben und mit Tests abgesichert.
 | Punkt | Stand |
 |---|---|
 | Radtyp ändert den Widerstand am Trainer nicht, der Text sagt es aber | Entscheidung |
-| Kalorienziel am Zielgewicht wechselt nicht auf Halten | Entscheidung |
-| Geplantes Training zählt nicht im Kalorienziel | Entscheidung |
+| Rund um das Zielgewicht springt das Kalorienziel mit jeder Wägung (Beispiel: 1921 → 2385 → 1977 kcal), und die Anpassung aus dem Gewichtsverlauf geht dabei verloren | Entscheidung |
+| Kalorienziel: Schon eine kurze Aktivität streicht die geplante Haupteinheit (Beispiel: 3760 → 2485 kcal nach 20 min Spaziergang); der adaptive Ausdauerplan zählt gar nicht | Entscheidung |
 | Schon gelöschte Fahrten, Höhen gespeicherter Routen, gekürzte Schlafnächte nachträglich berichtigen | Entscheidung |
 | Knopf auf dem Sperrbildschirm, wenn iOS die App beendet hat | Verdacht, nur am iPhone klärbar |
 | Workouts nur aus Apple Health: Kalorienziel evtl. bis etwa 75 kcal je Trainingsstunde zu niedrig | Verdacht, echte Daten nötig |
