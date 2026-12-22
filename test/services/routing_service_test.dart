@@ -45,6 +45,13 @@ Map<String, Object?> brouterTrip(List<GeoPoint> points) => {
   ],
 };
 
+var _busyCalls = 0;
+
+/// Erst die Anfragebremse (403), dann Überlast mit Klartext.
+HttpResponse transport403(HttpRequest request) => (_busyCalls++).isEven
+    ? HttpResponse(403, utf8.encode('<html><head><title>403 Forbidden</title></head></html>'))
+    : HttpResponse(400, utf8.encode('operation killed by thread-priority-watchdog after 0 seconds'));
+
 RateGate instantGate() => RateGate(Duration.zero, wait: (_) async {});
 
 void main() {
@@ -73,13 +80,13 @@ void main() {
         ValhallaEngine(transport, gate: instantGate()),
         BRouterEngine(transport, gate: instantGate()),
       ]);
-      final path = await backend.route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.green);
+      final path = await backend.route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.balanced);
       expect(path.engine, BRouterFormat.engineName);
       expect(path.hasElevation, isTrue);
-      await backend.route([end, start], discipline: RouteDiscipline.run, variant: RouteVariant.green);
+      await backend.route([end, start], discipline: RouteDiscipline.run, variant: RouteVariant.balanced);
       expect(transport.requests.where((request) => request.url.host == 'valhalla1.openstreetmap.de').length, 1);
       // Gleiche Anfrage: aus dem Zwischenspeicher.
-      await backend.route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.green);
+      await backend.route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.balanced);
       expect(transport.requests.length, 3);
     });
 
@@ -141,24 +148,60 @@ void main() {
       expect(transport.requests.single.url, ValhallaFormat.heightUri);
     });
 
-    test('Wegarten gehen an Valhalla und BRouter', () async {
+    test('Natur-Wunsch: zuerst BRouter mit Wald- und Verkehrsbewertung, ohne Weg dort dann Valhalla', () async {
+      var brouterHasRoute = true;
       final transport = FakeHttpTransport((request) {
-        if (request.url.host == 'valhalla1.openstreetmap.de') return json({'error': 'busy'}, status: 503);
-        return json(brouterTrip([start, end]));
+        if (request.url.host == 'brouter.de') {
+          return brouterHasRoute
+              ? json(brouterTrip([start, end]))
+              : HttpResponse(400, utf8.encode('target island detected for section 0'));
+        }
+        return json(valhallaTrip([start, end]));
       });
       final backend = FallbackRoutingBackend([
         ValhallaEngine(transport, gate: instantGate()),
         BRouterEngine(transport, gate: instantGate()),
       ]);
-      await backend.route(
+      final path = await backend.route(
         [start, end],
         discipline: RouteDiscipline.gravel,
         variant: RouteVariant.balanced,
         preferences: {RoutePreference.nature},
       );
-      final body = jsonDecode(utf8.decode(transport.requests.first.body!)) as Map<String, Object?>;
+      expect(path.engine, BRouterFormat.engineName);
+      final query = transport.requests.single.url.queryParameters;
+      expect(query['profile'], 'trekking-noferries');
+      expect(query['profile:consider_forest'], '1');
+      expect(query['profile:consider_traffic'], '1');
+
+      brouterHasRoute = false;
+      final fallback = await backend.route(
+        [end, start],
+        discipline: RouteDiscipline.gravel,
+        variant: RouteVariant.balanced,
+        preferences: {RoutePreference.nature},
+      );
+      expect(fallback.engine, ValhallaFormat.engineName);
+      final body = jsonDecode(utf8.decode(transport.requests.last.body!)) as Map<String, Object?>;
       expect(((body['costing_options']! as Map)['bicycle'] as Map)['bicycle_type'], 'Mountain');
-      expect(transport.requests.last.url.queryParameters['profile'], 'mtb');
+    });
+
+    test('BRouter ausgelastet (403, „watchdog“): einmal warten, dann Valhalla statt „kein Weg“', () async {
+      final pauses = <Duration>[];
+      final transport = FakeHttpTransport((request) {
+        if (request.url.host == 'brouter.de') {
+          return transport403(request);
+        }
+        return json(valhallaTrip([start, end]));
+      });
+      final backend = FallbackRoutingBackend([
+        ValhallaEngine(transport, gate: instantGate()),
+        BRouterEngine(transport, gate: instantGate(), pause: (duration) async => pauses.add(duration)),
+      ]);
+      final path = await backend.route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.green);
+      expect(path.engine, ValhallaFormat.engineName);
+      expect(pauses, [BRouterEngine.busyPause]);
+      expect(transport.requests.where((request) => request.url.host == 'brouter.de').length, 2);
     });
 
     test('Overpass: POST mit Abfrage, Knoten und Gewässer, Zwischenspeicher, Ausweichen auf Spiegel, Ausfall meldet Fehler', () async {
