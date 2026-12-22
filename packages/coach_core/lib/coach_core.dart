@@ -184,6 +184,7 @@ export 'src/routes/exploration.dart';
 export 'src/routes/favorite_places.dart';
 export 'src/routes/geo.dart';
 export 'src/routes/geocoding.dart';
+export 'src/routes/offline_tiles.dart';
 export 'src/routes/planned_route.dart';
 export 'src/routes/route_navigation.dart';
 export 'src/routes/route_planner.dart';

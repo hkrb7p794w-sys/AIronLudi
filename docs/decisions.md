@@ -4340,3 +4340,21 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
   (unter 100 m auf 10 m), ab 950 m in Kilometern. Ausgabe über `RideVoice` von AIronQuads (Ansage wie Navigation,
   Musik leiser, auch bei gesperrtem Bildschirm), abschaltbar mit dem Lautsprecher-Knopf.
 
+## 2026-12-22 – Routenplaner: Offline-Karten (komoot-Funktionen, Teil 3)
+
+- **Anlass:** Wunsch vom 22.12.2026 („Kartenbereich und Route offline speichern“). Neue Funktion, keine
+  Swift-Vorlage.
+- **Nur über den Worker:** Die Nutzungsregeln der OSM-Kachelserver verbieten das Vorab-Laden von Gebieten. MapTiler
+  (Kacheln über den Worker) erlaubt Ergebnisse in einem vorübergehenden App-Zwischenspeicher für eine Person. Daher
+  speichert die App Kacheln nur, wenn der Worker Kacheln anbietet, legt sie je Benutzer ab und räumt sie nach 30 Tagen
+  auf (vorher „Aktualisieren“). Ohne Worker erklärt die Karte das und bietet „Erneut versuchen“.
+- **Was gespeichert wird:** Ein Korridor statt einer Fläche, wie in Navigationsapps: 400 m links und rechts der Route,
+  Zoom 10–16. Das sind bei 10 km einige Hundert Kacheln (wenige MB). Höchstens 3000 Kacheln je Route; darüber fallen
+  die feinsten Stufen weg, mindestens bis Zoom 12 bleibt alles. Kacheln teilen sich Routen; Entfernen löscht nur, was
+  keine andere Route braucht. Geladen wird mit vier Anfragen gleichzeitig; fehlende Kacheln ergeben „Teilweise offline
+  verfügbar“, ein neuer Versuch lädt nur die fehlenden. Gespeichert wird der Stil der aktuellen Darstellung (hell oder
+  dunkel); fehlt er, nimmt die Karte den anderen.
+- **Anzeige:** Alle Karten der App (Planer, Routenansicht, „Route folgen“) lesen zuerst gespeicherte Kacheln, dann
+  das Netz. Ist der Worker offline nicht erreichbar, gehen fehlende Kacheln an OSM wie bisher. Abbiegehinweise
+  kommen ohne Netz aus der Linie (siehe Sprachnavigation), Untergrund und Wetter brauchen Netz.
+
