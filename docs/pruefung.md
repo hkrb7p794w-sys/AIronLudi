@@ -170,7 +170,7 @@ einem echten iPhone, einer Uhr oder an einem Trainer.
 |---|---|---|
 | Siri-Kurzbefehle, Widgets, Live-Aktivitäten | Dart, Swift und Kotlin verglichen | in Ordnung laut Code; siehe Offen |
 | Wecker, Mitteilungen, Hintergrundabruf | Probe, gelesen | Fehler behoben |
-| Worker | alle Tests, gelesen | Fehler behoben |
+| Worker | alle Tests, gelesen | Fehler behoben; seit dem 15.12. nicht mehr bereitgestellt, Ursache behoben |
 | AIronLudi-Karte (Garmin) | Format und Rechnung nachgestellt | Laufrichtung behoben; auf der Uhr nicht geprüft |
 | AIronLudi-Watt (Garmin) | gelesen | in Ordnung laut Code |
 

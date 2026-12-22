@@ -4482,3 +4482,12 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Offline-Karten:** „Aktualisieren“ lädt jede Kachel neu. Klappt das nicht ganz, bleibt die alte Karte mit ihrem
   bisherigen Ablauf. Aufgeräumt wird erst, wenn kein Download mehr läuft. Mit der Route verschwindet auch ihre Karte.
 - **Garmin-Kurs:** erst anlegen, dann den alten löschen.
+
+## 2026-12-22 – Worker: Secrets und Code in einem Schritt bereitstellen
+
+- **Anlass:** Am 15.12.2026 brach eine Bereitstellung bei Cloudflare ab (Code 10013). Die neue Version war hochgeladen,
+  aber nicht aktiv. Der Workflow übertrug die Secrets immer vor dem Code; das lehnt Wrangler in diesem Zustand ab.
+  Dadurch schlug jede weitere Bereitstellung fehl, der Worker blieb auf dem Stand vom 15.12.
+- **Änderung:** `wrangler deploy --secrets-file` überträgt beides in einer Version. Ein einmaliger Abbruch heilt mit dem
+  nächsten Lauf. Bereitstellungen laufen nacheinander (`concurrency`).
+- **Unverändert:** welche Secrets übertragen werden; nicht gesetzte bleiben im Worker, wie sie sind.
