@@ -111,26 +111,24 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
             ),
           Padding(
             padding: const EdgeInsets.all(LiquidSpacing.page),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: LiquidSpacing.s,
-              children: [
-                FilledButton(
-                  key: const ValueKey('quads:zurueckholen'),
-                  onPressed: enabled
-                      ? () => _run((restore) => restore.restore(_selection), 'Die Fahrten stehen wieder im Verlauf.')
-                      : null,
-                  child: Text(count == 1 ? '1 Fahrt zurückholen' : '$count Fahrten zurückholen'),
-                ),
-                TextButton(
-                  key: const ValueKey('quads:ausblenden'),
-                  onPressed: enabled
-                      ? () => _run((restore) => restore.ignore(_selection), 'Die Fahrten werden nicht mehr angeboten.')
-                      : null,
-                  child: const Text('Auswahl nicht mehr anbieten'),
-                ),
-              ],
+            child: FilledButton(
+              key: const ValueKey('quads:zurueckholen'),
+              onPressed: enabled
+                  ? () => _run((restore) => restore.restore(_selection), 'Die Fahrten stehen wieder im Verlauf.')
+                  : null,
+              child: Text(count == 1 ? '1 Fahrt zurückholen' : '$count Fahrten zurückholen'),
             ),
+          ),
+          FormSection(
+            children: [
+              ListTile(
+                key: const ValueKey('quads:ausblenden'),
+                leading: const Icon(Icons.visibility_off_outlined),
+                title: const Text('Auswahl nicht mehr anbieten'),
+                enabled: enabled,
+                onTap: () => _run((restore) => restore.ignore(_selection), 'Die Fahrten werden nicht mehr angeboten.'),
+              ),
+            ],
           ),
         ],
       ),

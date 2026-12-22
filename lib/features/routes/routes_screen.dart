@@ -9,16 +9,21 @@ import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import '../indoor/indoor_routes_screen.dart';
 import 'address_field.dart';
 import 'exploration_screen.dart';
 import 'route_detail_screen.dart';
+import 'route_gpx_import.dart';
 import 'route_parts.dart';
 import 'route_planner_controller.dart';
 import 'route_planner_screen.dart';
 
 /// Routen: neue Route planen, offene Routen, Archiv der abgeschlossenen und – optional – Gebiete & Erkundung.
 class RoutesScreen extends ConsumerStatefulWidget {
-  const RoutesScreen({super.key});
+  const RoutesScreen({super.key, this.pickFile = pickRouteFile});
+
+  /// Dateiauswahl für „GPX-Datei laden“ (in Tests ersetzt).
+  final Future<PickedRouteFile?> Function() pickFile;
 
   @override
   ConsumerState<RoutesScreen> createState() => _RoutesScreenState();
@@ -94,6 +99,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               ),
             ),
           ),
+          FormSection(children: [RouteGpxImportTile(pickFile: widget.pickFile)]),
           if (store.hasForeignRoutes)
             const FormSection(
               footer:

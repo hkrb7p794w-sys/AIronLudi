@@ -1,7 +1,14 @@
 // Fehlende Fahrten zurückholen und Höhenmeter neu berechnen: die beiden Bereiche in der App.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/routes/route_detail_screen.dart';
+import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/routes_screen.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/ride_restore.dart';
@@ -26,6 +33,14 @@ RideRecording _ride() => RideRecording(
       ),
   ],
 );
+
+/// Datenbank und Isolate (echte Zeit) und Folgeschritte der Oberfläche wechseln sich ab.
+Future<void> _settle(WidgetTester tester) async {
+  for (var round = 0; round < 6; round++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
 
 void main() {
   Future<ProviderContainer> open(WidgetTester tester, Widget screen, List<dynamic> overrides) async {
@@ -71,6 +86,60 @@ void main() {
     expect(find.text('Die Fahrten stehen wieder im Verlauf.'), findsOneWidget);
   });
 
+  testWidgets('Routen: GPX-Datei laden, Sportart wählen, Höhen aus dem Geländemodell', (tester) async {
+    OsmTiles.cacheDisabled = true;
+    final gpx = GpxWriter.xml(
+      name: 'Seerunde',
+      points: const [GeoPoint(50, 8), GeoPoint(50.01, 8), GeoPoint(50.02, 8)],
+    );
+    final files = [
+      (name: 'notiz.txt', bytes: Uint8List.fromList(utf8.encode('keine Strecke'))),
+      (name: 'see.gpx', bytes: Uint8List.fromList(utf8.encode(gpx))),
+    ];
+    final container = await open(tester, RoutesScreen(pickFile: () async => files.removeAt(0)), [
+      routingBackendProvider.overrideWithValue(FakeRouting()),
+    ]);
+    final entry = find.byKey(const ValueKey('routen:gpx'));
+    await tester.tap(entry);
+    await tester.pump();
+    await _settle(tester);
+    expect(find.textContaining('Keine GPX-Datei'), findsOneWidget);
+
+    await tester.tap(entry);
+    await tester.pump();
+    await _settle(tester);
+    expect(find.text('Wofür ist die Route?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('routen:gpx-gravel')));
+    await tester.pump();
+    await _settle(tester);
+    final route = container.read(routeStoreProvider).openRoutes.single;
+    expect(route.name, 'Seerunde');
+    expect(route.discipline, RouteDiscipline.gravel);
+    expect(route.stats.distanceMeters, closeTo(2224, 5));
+    expect(route.points.first.elevation, 50);
+    expect(find.byType(RouteDetailScreen), findsOneWidget);
+    // Fristen der Dienste auf der Detailseite (Wetter, Belag) ablaufen lassen.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('Heute: Hinweis auf fehlende Sicherung, zwei Wochen verschiebbar', (tester) async {
+    final container = await open(tester, const SizedBox(), []);
+    Navigator.of(tester.element(find.byType(LiquidTabBar, skipOffstage: false)), rootNavigator: true).pop();
+    await tester.pumpAndSettle();
+    final hint = find.byKey(const ValueKey('heute:sicherung'));
+    expect(hint, findsNothing);
+    final settings = container.read(settingsStoreProvider);
+    final old = DateTime.now().subtract(const Duration(days: 20)).microsecondsSinceEpoch / 1e6;
+    unawaited(settings.setDouble(SettingsKeys.backupWatchedSince, old));
+    await _settle(tester);
+    expect(find.text('Noch keine Datensicherung'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('heute:sicherung-spaeter')));
+    await tester.tap(find.byKey(const ValueKey('heute:sicherung-spaeter')));
+    await _settle(tester);
+    expect(hint, findsNothing);
+  });
+
   testWidgets('Routen: Höhenmeter neu berechnen', (tester) async {
     final container = await open(tester, const RoutesScreen(), [
       routingBackendProvider.overrideWithValue(FakeRouting()),
@@ -78,8 +147,8 @@ void main() {
     expect(find.text('Höhenmeter neu berechnen'), findsNothing);
     const points = [GeoPoint(50, 8, elevation: 10), GeoPoint(50.02, 8, elevation: 10)];
     final store = container.read(routeStoreProvider);
-    await tester.runAsync(
-      () => store.save(
+    unawaited(
+      store.save(
         PlannedRoute(
           id: 'alt',
           username: store.username,
@@ -97,15 +166,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _settle(tester);
     final entry = find.byKey(const ValueKey('routen:hoehen'));
     await tester.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
     await tester.ensureVisible(entry);
     await tester.pumpAndSettle();
     expect(find.text('Für 1 Route'), findsOneWidget);
     await tester.tap(entry);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('1 Route neu berechnet.'), findsOneWidget);
     expect(store.route('alt')!.points.first.elevation, 50);
   });

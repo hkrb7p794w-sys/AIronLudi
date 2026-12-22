@@ -199,6 +199,12 @@ abstract final class SettingsKeys {
   static const socialShareSummaryOnly = 'social.shareSummaryOnly';
   static const backupLastAuto = 'backup.lastAuto';
   static const backupLastError = 'backup.lastError';
+
+  /// Hinweis auf eine zu alte Sicherung (`BackupReminder`): zuletzt von Hand gesichert, seit wann die App ohne Sicherung
+  /// läuft und wann „In zwei Wochen erinnern“ gewählt wurde.
+  static const backupLastManual = 'backup.lastManual';
+  static const backupWatchedSince = 'backup.watchedSince';
+  static const backupSnoozedAt = 'backup.snoozedAt';
   static const backupFolder = 'backup.folder';
 
   /// iPhone: Lesezeichen des Sicherungsordners (Base64); [backupFolder] ist dann nur der Name.

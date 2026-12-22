@@ -170,6 +170,7 @@ export 'src/profile/user_profile.dart';
 export 'src/profile/week_load.dart';
 export 'src/profile/week_schedule.dart';
 export 'src/report/app_backup.dart';
+export 'src/report/backup_reminder.dart';
 export 'src/report/bike_workout_import.dart';
 export 'src/report/coach_export.dart';
 export 'src/report/coach_import.dart';

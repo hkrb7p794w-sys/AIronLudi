@@ -61,18 +61,27 @@ final class RouteHeightRefresh extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _refresh(PlannedRoute route) async {
-    final samples = RouteTerrain.samples(route.points);
+  /// [points] mit Höhen aus dem Geländemodell, dazu Stützpunkte alle 50 m. Wirft, wenn der Dienst nicht antwortet oder
+  /// mehr als 10 % der Höhen fehlen.
+  static Future<List<GeoPoint>> refine(
+    List<GeoPoint> points,
+    Future<List<double?>> Function(List<GeoPoint> points) elevations,
+  ) async {
+    final samples = RouteTerrain.samples(points);
     final heights = <double?>[];
     for (final batch in RouteTerrain.batches(samples)) {
-      final answer = await _backend.elevations(batch);
+      final answer = await elevations(batch);
       heights.addAll([for (var i = 0; i < batch.length; i++) i < answer.length ? answer[i] : null]);
     }
     // Viele Lücken ergäben wieder zu wenig Höhenmeter.
     if (heights.nonNulls.length * 10 < samples.length * 9) {
       throw const TerrainUnavailable('Für diese Strecke gibt es keine vollständigen Höhendaten.');
     }
-    final points = RouteTerrain.refine(route.points, samples, heights);
+    return RouteTerrain.refine(points, samples, heights);
+  }
+
+  Future<void> _refresh(PlannedRoute route) async {
+    final points = await refine(route.points, _backend.elevations);
     // Zwischenzeitlich umbenannt, verplant oder umgedreht: nur bei gleichem Verlauf übernehmen.
     await _store.replace(
       route.id,

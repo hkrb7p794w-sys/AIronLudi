@@ -4525,3 +4525,12 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - Verlauf, Name und Zuordnung bleiben. Punkte alle 50 m kommen dazu, die geschätzte Dauer ändert sich mit den
   Höhenmetern. Fehlen mehr als 10 % der Höhen, bleibt die Route unverändert.
 - Gekürzte Schlafnächte werden nicht neu eingelesen (Entscheidung des Nutzers).
+
+## 2026-12-22 – Hinweis auf alte Sicherung, GPX im Routenplaner
+
+- **Sicherung:** „Heute“ zeigt einen Hinweis, wenn die tägliche Sicherung seit 7 Tagen ausbleibt, die letzte von Hand 30
+  Tage her ist oder es nach 14 Tagen noch keine gibt (`BackupReminder`). „In zwei Wochen erinnern“ blendet ihn so lange
+  aus. Von Hand zählt eine Sicherung erst, wenn das Teilen nicht abgebrochen wurde.
+- **GPX:** „GPX-Datei laden“ unter „Routen“ übernimmt GPX oder ZIP als frei geplante Route; die Sportart wählt man dabei.
+  Fehlende Höhen kommen aus dem Geländemodell, ohne Netz bleibt die Route ohne Höhenmeter. Dateien über „Öffnen in“
+  gehen weiter an AIronQuads.
