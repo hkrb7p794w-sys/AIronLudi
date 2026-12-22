@@ -255,7 +255,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       (_) => settings.profile.mode == ProfileMode.season ? const PlanScreen() : const MyWeekScreen(),
                     ),
                   ),
-                if (_isPlan)
+                // Im Saisonplan steuert dieser die Ausdauereinheiten; ein zweiter Plan daneben widerspräche ihm
+                // (Rückmeldung vom 22.12.2026). Die Kachel erscheint dort nur, wenn schon ein Ausdauerplan besteht.
+                if (_isPlan && (settings.profile.mode != ProfileMode.season || endurancePlan != null))
                   _HubRow(
                     title: 'Ausdauerplan',
                     symbol: 'figure.run',
@@ -264,7 +266,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: enduranceSummary ?? '',
                     caption: switch ((endurancePlan, settings.profile.mode)) {
                       (_?, _) => 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
-                      (null, ProfileMode.season) => 'Optional: eigener Plan, z. B. für weitere Wettkämpfe',
                       (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
                     },
                     onTap: () => _open((_) => const EnduranceScreen()),
@@ -435,10 +436,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                   header: 'Saison',
                   children: [
                     _HubRow(
-                      title: 'Almere',
+                      // Wie die übrigen Rennen die Tage bis zum Start groß (Rückmeldung vom 22.12.2026), Zielzeit klein.
+                      title: 'Almere · ca. ${RaceEstimate.hoursMinutes(estimate.totalMinutes)} h',
                       symbol: 'flag.checkered',
                       color: AppPalette.teal,
-                      value: '${RaceEstimate.hoursMinutes(estimate.totalMinutes)} h',
+                      value: '${math.max(today.daysUntil(season.mainRaceDate), 0)} Tage',
                       caption: 'geschätzte Zielzeit',
                       onTap: () => _open((_) => const AlmereScreen()),
                     ),
