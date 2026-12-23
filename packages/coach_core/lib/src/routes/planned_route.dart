@@ -28,6 +28,7 @@ final class PlannedRoute {
     this.garminCourseID,
     Duration? duration,
     int? runThresholdPace,
+    this.heightsRefined = false,
   }) : stats = RouteStats.of(points),
        duration =
            duration ??
@@ -63,6 +64,9 @@ final class PlannedRoute {
   /// Kurs in Garmin Connect (nach „Direkt an Garmin senden“); erneutes Senden ersetzt ihn.
   int? garminCourseID;
 
+  /// Höhen nach dem Speichern neu berechnet ([withHeights]).
+  final bool heightsRefined;
+
   bool get isCompleted => completedAt != null;
 
   /// Anteil der Strecke auf den gewählten Wegearten (0…1), soweit messbar.
@@ -86,6 +90,44 @@ final class PlannedRoute {
     return Geo.thin(simplified, maxStoredPoints);
   }
 
+  /// Bis zu diesem Tag gespeicherte Routen verloren beim Vereinfachen Hügel auf geraden Straßen.
+  static final refinedSince = DateTime.utc(2026, 12, 23);
+
+  /// Höhenmeter womöglich zu niedrig, weil früher gespeichert und noch nicht neu berechnet ([withHeights]).
+  bool get hasCoarseHeights => !heightsRefined && createdAt.isBefore(refinedSince);
+
+  /// Dieselbe Route mit neu bestimmten Höhen in [points]; die Dauer ändert sich im selben Verhältnis wie die Schätzung
+  /// aus Distanz und Höhenmetern.
+  PlannedRoute withHeights(List<GeoPoint> points) {
+    final stored = storable(points);
+    double estimate(RouteStats stats) => RouteDuration.estimate(
+      discipline: discipline,
+      distanceMeters: stats.distanceMeters,
+      ascentMeters: stats.ascentMeters,
+    ).inSeconds.toDouble();
+    final before = estimate(stats);
+    final after = estimate(RouteStats.of(stored));
+    return PlannedRoute(
+      id: id,
+      username: username,
+      name: name,
+      request: request,
+      variant: variant,
+      points: stored,
+      engine: engine,
+      createdAt: createdAt,
+      plannedDay: plannedDay,
+      slotID: slotID,
+      slotTitle: slotTitle,
+      preferenceShare: preferenceShare,
+      completedAt: completedAt,
+      activityID: activityID,
+      garminCourseID: garminCourseID,
+      duration: before <= 0 ? duration : Duration(seconds: (duration.inSeconds * after / before).round()),
+      heightsRefined: true,
+    );
+  }
+
   /// Dieselbe Route andersherum (z. B. wegen des Winds). Ein Kurs in Garmin Connect passt dann nicht mehr.
   PlannedRoute reversed() => PlannedRoute(
     id: id,
@@ -103,6 +145,7 @@ final class PlannedRoute {
     completedAt: completedAt,
     activityID: activityID,
     duration: duration,
+    heightsRefined: heightsRefined,
   );
 
   Map<String, Object?> toJson() => {
@@ -123,6 +166,7 @@ final class PlannedRoute {
     if (completedAt case final completed?) 'completedAt': swiftDateToJson(completed),
     'activityID': ?activityID,
     'garminCourseID': ?garminCourseID,
+    if (heightsRefined) 'heightsRefined': true,
     if (preferenceShare case final share?) 'preferenceShare': (share * 100).round() / 100,
   };
 
@@ -166,6 +210,7 @@ final class PlannedRoute {
       completedAt: swiftDateFromJson(json['completedAt']),
       activityID: json['activityID'] is num ? (json['activityID'] as num).toInt() : null,
       garminCourseID: json['garminCourseID'] is num ? (json['garminCourseID'] as num).toInt() : null,
+      heightsRefined: json['heightsRefined'] == true,
     );
   }
 

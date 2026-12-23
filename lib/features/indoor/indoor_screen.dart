@@ -26,6 +26,7 @@ import 'indoor_step_buttons.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
 import 'indoor_zone2_views.dart';
+import 'lost_rides_views.dart';
 import 'squad_event_views.dart';
 import 'squad_lobby_screen.dart';
 import 'squad_views.dart';
@@ -394,6 +395,7 @@ class _StartView extends ConsumerWidget {
               ),
             ),
             BikeTypeTile(ride: ride),
+            const BikeFeelTile(),
           ],
         ),
         FormSection(
@@ -434,6 +436,7 @@ class _StartView extends ConsumerWidget {
           onStart: (workout) =>
               ride.start(kind: RideKind.workout, workout: ref.read(customTrainerWorkoutProvider)(workout)),
         ),
+        const LostRidesSection(),
       ],
     );
   }

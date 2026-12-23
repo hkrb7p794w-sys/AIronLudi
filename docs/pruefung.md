@@ -121,7 +121,7 @@ einem echten iPhone, einer Uhr oder an einem Trainer.
 | Adaptiver Ausdauerplan | Probe, Test | Fehler behoben, auch bei Änderungen während des Abgleichs |
 | Übertragung an Garmin und intervals.icu | Probe mit Attrappe | Fehler behoben; echter Dienst nicht angesprochen |
 | Gym: Live-Einheit, Progression, Verlauf | Probe, Test | Fehler behoben; Pulsgurt nicht prüfbar |
-| AIronQuads: Trainer, ERG, Simulation, Schalten | gelesen, Test mit simuliertem Trainer | in Ordnung bis auf den Radtyp (siehe Offen) |
+| AIronQuads: Trainer, ERG, Simulation, Schalten | gelesen, Test mit simuliertem Trainer | in Ordnung; Radtyp seit 22.12.2026 am Trainer |
 | AIronQuads: Zwift Click, Tasten | gelesen, Test | in Ordnung laut Protokoll; kein Gerät |
 | AIronQuads: Zone 2, feste Watt, Pause, Radtyp, Kalibrieren | Probe, Test | Squads ohne Ende behoben, sonst in Ordnung |
 | AIronQuads: FTP-Test und Übernahme | Probe, Test | Fehler behoben |
@@ -184,10 +184,10 @@ FTP, Krafteinheit doppelt). Alle drei sind behoben und mit Tests abgesichert.
 
 | Punkt | Stand |
 |---|---|
-| Radtyp ändert den Widerstand am Trainer nicht, der Text sagt es aber | Entscheidung |
-| Rund um das Zielgewicht springt das Kalorienziel mit jeder Wägung (Beispiel: 1921 → 2385 → 1977 kcal), und die Anpassung aus dem Gewichtsverlauf geht dabei verloren | Entscheidung |
-| Kalorienziel: Schon eine kurze Aktivität streicht die geplante Haupteinheit (Beispiel: 3760 → 2485 kcal nach 20 min Spaziergang); der adaptive Ausdauerplan zählt gar nicht | Entscheidung |
-| Schon gelöschte Fahrten, Höhen gespeicherter Routen, gekürzte Schlafnächte nachträglich berichtigen | Entscheidung |
+| Radtyp ändert den Widerstand am Trainer nicht, der Text sagt es aber | behoben am 22.12.2026 |
+| Rund um das Zielgewicht springt das Kalorienziel mit jeder Wägung (Beispiel: 1921 → 2385 → 1977 kcal), und die Anpassung aus dem Gewichtsverlauf geht dabei verloren | behoben am 22.12.2026 |
+| Kalorienziel: Schon eine kurze Aktivität streicht die geplante Haupteinheit (Beispiel: 3760 → 2485 kcal nach 20 min Spaziergang); der adaptive Ausdauerplan zählt gar nicht | behoben am 22.12.2026 |
+| Schon gelöschte Fahrten, Höhen gespeicherter Routen, gekürzte Schlafnächte nachträglich berichtigen | Fahrten und Routen behoben am 22.12.2026; Schlafnächte bleiben, wie sie sind |
 | Knopf auf dem Sperrbildschirm, wenn iOS die App beendet hat | Verdacht, nur am iPhone klärbar |
 | Workouts nur aus Apple Health: Kalorienziel evtl. bis etwa 75 kcal je Trainingsstunde zu niedrig | Verdacht, echte Daten nötig |
 | Offline-Karte beim Kaltstart ohne Netz: erste Kacheln evtl. leer | Verdacht, niedrig |
@@ -198,17 +198,17 @@ FTP, Krafteinheit doppelt). Alle drei sind behoben und mit Tests abgesichert.
 
 ## Vorschläge
 
-Nichts davon ist gebaut. Sortiert nach Nutzen im Verhältnis zum Aufwand.
+Alle zehn sind beauftragt (22.12.2026). Sortiert nach Nutzen im Verhältnis zum Aufwand.
 
-| Nr. | Vorschlag | Aufwand |
-|---|---|---|
-| 1 | Hinweis, wenn die letzte Sicherung zu alt ist | klein |
-| 2 | Workout-Abschnitt überspringen und Watt während der Fahrt um einige Prozent anpassen | klein |
-| 3 | Gespeicherte Gym-Einheit nachträglich berichtigen | mittel |
-| 4 | Kilometer für Schuhe und Radteile mit Hinweis zum Wechsel | mittel |
-| 5 | GPX-Datei in den Routenplaner übernehmen | klein |
-| 6 | Rad-Leistungskurve (beste Watt über 5 s bis 60 min) | mittel |
-| 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein |
-| 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein |
-| 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß |
-| 10 | Monats- und Jahresrückblick | mittel |
+| Nr. | Vorschlag | Aufwand | Stand |
+|---|---|---|---|
+| 1 | Hinweis, wenn die letzte Sicherung zu alt ist | klein | gebaut |
+| 2 | Workout-Abschnitt überspringen und Watt während der Fahrt um einige Prozent anpassen | klein | gebaut |
+| 3 | Gespeicherte Gym-Einheit nachträglich berichtigen | mittel | offen |
+| 4 | Kilometer für Schuhe und Radteile mit Hinweis zum Wechsel | mittel | offen |
+| 5 | GPX-Datei in den Routenplaner übernehmen | klein | gebaut |
+| 6 | Rad-Leistungskurve (beste Watt über 5 s bis 60 min) | mittel | offen |
+| 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein | offen |
+| 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein | offen |
+| 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß | offen |
+| 10 | Monats- und Jahresrückblick | mittel | offen |

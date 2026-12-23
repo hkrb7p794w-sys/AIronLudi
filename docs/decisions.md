@@ -4537,3 +4537,46 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Grenzen:** Die Datei von Mallorca 312 ist die von 2025, eine neuere bietet der Veranstalter noch nicht an. Die
   Dateien der Etappen stammen von cyclingstage.com, nicht vom Veranstalter der Tour. Ändert ein Anbieter die Adresse,
   meldet die App den Fehler; die Datei lässt sich dann über „Datei laden“ öffnen.
+
+## 2026-12-22 – Kalorienziel: Gewichtstrend und offene Einheiten
+
+Antworten des Nutzers auf die offenen Punkte aus `docs/pruefung.md`.
+
+- **Gewicht nach Trend:** Ob das Zielgewicht erreicht ist, entscheidet der Trend (sonst das 7-Tage-Mittel), nicht die
+  letzte Wägung. Ist das Ziel einmal erreicht, gilt es erst bei mehr als 1 kg Abstand wieder als offen
+  (`GoalRules.targetToleranceKilograms`). Eine selbst eingetragene Gewichtsangabe gilt weiter sofort.
+- **Die Anpassung aus dem Gewichtsverlauf** bleibt beim Wechsel zwischen Abnehmen und Halten erhalten.
+- **Geplante Einheiten zählen, bis sie erledigt sind** (`NutritionPlanner.openItems`): Das Ziel addiert Aufgezeichnetes
+  und noch Offenes. Ein Spaziergang streicht die Haupteinheit nicht mehr. Der adaptive Ausdauerplan zählt mit und geht
+  dem Saisonplan vor. An vergangenen Tagen zählt nur Aufgezeichnetes, außer es gibt gar keine Aktivität.
+
+## 2026-12-22 – AIronQuads: Radtyp am Trainer, Einheit während der Fahrt ändern, fehlende Fahrten
+
+- **Radtyp am Trainer:** Rollwiderstand und Luftwiderstand des gewählten Rads gehen an den Trainer, das Rad fühlt sich
+  also verschieden schwer an. Abschaltbar („Radtyp am Trainer spüren“, `trainer.bikeFeel`, Standard an); aus gelten die
+  bisherigen festen Werte.
+- **Einheit ändern:** Watt in Schritten von 5 % (50 bis 150 % der Vorgabe) und „Abschnitt überspringen“. Beides wirkt ab
+  jetzt; Gefahrenes bleibt in Runden und Auswertung, wie es war.
+- **Fehlende Fahrten zurückholen:** Durch frühere Fehler verschwanden Fahrten aus dem Verlauf, ihre FIT-Datei blieb im
+  Zwischenspeicher. AIronQuads bietet sie zur Auswahl an, statt sie still einzutragen, denn auch absichtlich gelöschte
+  können dabei sein. Steht schon eine Radfahrt derselben Zeit im Verlauf, wird nichts angeboten. Der frühere Name fehlt
+  in der Datei. Wer eine Fahrt löscht, löscht ab jetzt auch ihre Datei.
+
+## 2026-12-22 – Höhenmeter früher gespeicherter Routen
+
+Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der Prüfung der Routen.
+
+- Unter „Routen“ gibt es „Höhenmeter neu berechnen“ für alle bis zum 22.12.2026 gespeicherten Routen (`RouteHeightRefresh`).
+  Auf Knopfdruck statt von selbst, weil die Punkte der Routen dafür an den Höhendienst gehen.
+- Verlauf, Name und Zuordnung bleiben. Punkte alle 50 m kommen dazu, die geschätzte Dauer ändert sich mit den
+  Höhenmetern. Fehlen mehr als 10 % der Höhen, bleibt die Route unverändert.
+- Gekürzte Schlafnächte werden nicht neu eingelesen (Entscheidung des Nutzers).
+
+## 2026-12-22 – Hinweis auf alte Sicherung, GPX im Routenplaner
+
+- **Sicherung:** „Heute“ zeigt einen Hinweis, wenn die tägliche Sicherung seit 7 Tagen ausbleibt, die letzte von Hand 30
+  Tage her ist oder es nach 14 Tagen noch keine gibt (`BackupReminder`). „In zwei Wochen erinnern“ blendet ihn so lange
+  aus. Von Hand zählt eine Sicherung erst, wenn das Teilen nicht abgebrochen wurde.
+- **GPX:** „GPX-Datei laden“ unter „Routen“ übernimmt GPX oder ZIP als frei geplante Route; die Sportart wählt man dabei.
+  Fehlende Höhen kommen aus dem Geländemodell, ohne Netz bleibt die Route ohne Höhenmeter. Dateien über „Öffnen in“
+  gehen weiter an AIronQuads.

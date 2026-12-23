@@ -37,6 +37,17 @@ final class TrainerSegment {
   /// Pulsbereich in bpm (Pulszone als Ziel): Im ERG führt die App die Watt so nach, dass der Puls darin bleibt.
   final ({int low, int high})? heartRate;
 
+  TrainerSegment _with({int? seconds, int? startWatts, int? endWatts, String? target}) => TrainerSegment(
+    seconds: seconds ?? this.seconds,
+    startWatts: startWatts ?? this.startWatts,
+    endWatts: endWatts ?? this.endWatts,
+    kind: kind,
+    label: label,
+    cadence: cadence,
+    target: target ?? this.target,
+    heartRate: heartRate,
+  );
+
   bool get isRamp => startWatts != endWatts;
 
   /// Zielleistung [second] Sekunden nach Beginn des Abschnitts.
@@ -103,6 +114,48 @@ final class TrainerWorkout {
     }
     return null;
   }
+
+  /// Leistung während der Fahrt anpassen: höchstens halb so viel weniger oder mehr, in Schritten von 5 %.
+  static const intensityStep = 5;
+  static const minimumIntensity = 50;
+  static const maximumIntensity = 150;
+
+  /// Einheit ohne den Rest des Abschnitts, der nach [elapsed] Sekunden läuft: Er endet dort, der nächste beginnt. Nach
+  /// dem letzten Abschnitt kommt nichts mehr; dann bleibt alles, wie es ist.
+  TrainerWorkout skipping(int elapsed) {
+    final position = at(elapsed);
+    if (position == null || position.next == null) return this;
+    final current = position.segment;
+    return TrainerWorkout(
+      title: title,
+      segments: [
+        ...segments.take(position.index),
+        if (position.secondsIn > 0)
+          current._with(seconds: position.secondsIn, endWatts: current.wattsAt(position.secondsIn - 1)),
+        ...segments.skip(position.index + 1),
+      ],
+    );
+  }
+
+  /// Diese Einheit ab Abschnitt [from] mit [percent] % der Watt aus [base] (gleiche Abschnitte, ursprüngliche Watt);
+  /// davor bleibt sie, wie sie gefahren wurde.
+  TrainerWorkout withIntensity(int percent, {required TrainerWorkout base, required int from}) => TrainerWorkout(
+    title: title,
+    segments: [
+      for (final (index, segment) in segments.indexed)
+        if (index < from)
+          segment
+        else if (percent == 100)
+          base.segments[index]
+        else
+          base.segments[index]._with(
+            startWatts: (base.segments[index].startWatts * percent / 100).round(),
+            endWatts: (base.segments[index].endWatts * percent / 100).round(),
+            // „95 % FTP“ stimmt nicht mehr; ein Pulsbereich gilt weiter.
+            target: base.segments[index].heartRate == null ? '' : null,
+          ),
+    ],
+  );
 
   /// Rad-Einheit aus dem Ausdauerplan mit Watt aus der FTP. `null` für andere Sportarten, Ruhetage oder Einheiten ohne
   /// Zeitangaben. Aufwärmen und Ausklang steigen bzw. fallen wie im Zwift-Export (`ZwiftWorkoutFile`).

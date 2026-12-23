@@ -238,6 +238,17 @@ final class RouteStore extends ChangeNotifier {
     await _persist(changed: [route], before: before);
   }
 
+  /// Ersetzt eine vorhandene Route an ihrem Platz; wurde sie inzwischen gelöscht, geschieht nichts.
+  Future<void> replace(String id, PlannedRoute Function(PlannedRoute current) change) async {
+    await ready;
+    final index = _library.routes.indexWhere((route) => route.id == id);
+    if (index < 0) return;
+    final changed = change(_library.routes[index]);
+    _library.routes[index] = changed;
+    notifyListeners();
+    await _persist(changed: [changed]);
+  }
+
   Future<void> delete(String id) async {
     await ready;
     final before = {for (final route in _library.routes) route.id};

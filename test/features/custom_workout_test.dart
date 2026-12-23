@@ -22,6 +22,7 @@ import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
 import '../support/memory_indoor_route_store.dart';
+import '../support/road_simulation.dart';
 
 /// Flache GPX nach Norden, je 0,001° (≈ 111 m).
 Uint8List _flat(String name, int count) => Uint8List.fromList(
@@ -202,6 +203,7 @@ void main() {
     expect(find.text('jetzt 100 W'), findsOneWidget);
     expect(find.textContaining('Danach: Intervall 1/2 · 180 W · 11:00'), findsOneWidget);
     await _guidelines(tester);
+    expect(ride.canSkipSegment, isTrue);
 
     // Automatische Pause (14.12.2026): drei Sekunden ohne Treten, dann steht die Uhr der Einheit, und der Trainer
     // lässt los; mit dem nächsten Tritt geht es mit dem Ziel weiter.
@@ -212,7 +214,7 @@ void main() {
     }
     expect(ride.autoPaused, isTrue);
     final paused = ride.elapsed;
-    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+    expect(trainer.written(Ftms.controlPoint).last, roadSimulation(0));
     await tester.pump(const Duration(seconds: 5));
     expect(ride.elapsed, paused);
     expect(find.text('Pause – tritt an, dann geht es weiter.'), findsOneWidget);
@@ -224,6 +226,44 @@ void main() {
     ride.finish();
     await tester.pumpAndSettle();
     semantics.dispose();
+  });
+
+  testWidgets('Watt um 5 % ändern und Abschnitt überspringen', (tester) async {
+    final container = await open(tester);
+    final ride = container.read(indoorRideProvider);
+    final trainer = transport.links['T1']!;
+    ride.start(
+      kind: RideKind.workout,
+      workout: const TrainerWorkout(
+        title: 'Test',
+        segments: [
+          TrainerSegment(seconds: 300, startWatts: 200, kind: WorkoutStepKind.interval, label: 'Hart'),
+          TrainerSegment(seconds: 300, startWatts: 100, kind: WorkoutStepKind.recovery, label: 'Locker'),
+        ],
+      ),
+    );
+    trainer.ride(watts: 200, cadence: 90);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final more = find.byKey(const ValueKey('quads:watt-mehr'));
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pump();
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.targetPower(210));
+    expect(find.text('105 % Watt'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:abschnitt-weiter')));
+    await tester.pump();
+    expect(ride.position!.segment.label, 'Locker');
+    expect(trainer.written(Ftms.controlPoint).last, Ftms.targetPower(105));
+    expect(ride.canSkipSegment, isFalse, reason: 'letzter Abschnitt');
+    expect(find.byKey(const ValueKey('quads:abschnitt-weiter')), findsNothing);
+    ride
+      ..finish()
+      ..start(kind: RideKind.rampTest);
+    expect(ride.canChangeWorkout, isFalse);
+    expect(ride.workoutIntensity, 100);
+    ride.finish();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Workout auf einer Strecke: Simulation oder ERG, Pulszone führt die Watt nach', (tester) async {

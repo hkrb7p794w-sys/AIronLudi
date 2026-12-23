@@ -79,4 +79,45 @@ void main() {
     ride.finish();
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('Radtyp geht an den Trainer, abschaltbar', (tester) async {
+    final container = await open(tester);
+    final ride = container.read(indoorRideProvider);
+    final link = transport.links['T1']!;
+    List<int> last() => link.written(Ftms.controlPoint).last;
+    ride
+      ..setBike(BikeType.mtb)
+      ..start();
+    await tester.pump(const Duration(seconds: 1));
+    final devices = container.read(trainerDevicesProvider);
+    await devices.apply(const SetSimulation(1));
+    final mtb = RideSetup.forBike(BikeType.mtb);
+    expect(last(), Ftms.simulation(gradePercent: 1, crr: mtb.crr, cw: mtb.cw));
+    expect(last().sublist(5), [80, 27]);
+
+    container.read(bikeFeelProvider.notifier).set(false);
+    await tester.pump();
+    await devices.apply(const SetSimulation(1));
+    expect(last(), Ftms.simulation(gradePercent: 1), reason: 'feste Werte wie bisher');
+    expect(container.read(settingsStoreProvider).boolValue(SettingsKeys.trainerBikeFeel), isFalse);
+    ride.setBike(BikeType.aero);
+    await devices.apply(const SetSimulation(1));
+    expect(last(), Ftms.simulation(gradePercent: 1));
+    ride.finish();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Schalter „Radtyp am Trainer spüren“', (tester) async {
+    final container = await open(tester);
+    final tile = find.byKey(const ValueKey('quads:rad-spueren'));
+    await tester.scrollUntilVisible(tile, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(container.read(bikeFeelProvider), isFalse);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(container.read(bikeFeelProvider), isTrue);
+    expect(container.read(settingsStoreProvider).contains(SettingsKeys.trainerBikeFeel), isFalse);
+  });
 }

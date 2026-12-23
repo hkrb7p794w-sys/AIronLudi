@@ -36,6 +36,7 @@ import '../health/morning_report_views.dart';
 import '../plan/my_week_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
+import 'backup_reminder_section.dart';
 import 'now_views.dart';
 import 'sync_status_section.dart';
 import 'today_controller.dart';
@@ -287,6 +288,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               const LargeTitleHeader('Heute'),
             // Abrufstatus: was ist passiert, was kann ich tun (erneut abrufen, Garmin-Diagnose).
             SyncStatusSection(model: model),
+            const BackupReminderSection(),
             // Nur ohne Quelle und ohne Tageswerte der letzten sieben Tage (z. B. aus einer Sicherung oder Hand-Eingabe);
             // mit direktem Weg zu den Datenquellen statt nur einem Text.
             if (showsConnectSourceHint(

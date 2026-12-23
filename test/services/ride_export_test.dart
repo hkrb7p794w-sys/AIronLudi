@@ -1,5 +1,6 @@
 // Fahrt in AIronQuads speichern und übertragen: Verlauf, Garmin Connect, Health, intervals.icu.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
@@ -11,6 +12,7 @@ import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/health/health_writer.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/trainer/ride_export.dart';
+import 'package:aironludi/services/trainer/ride_restore.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,7 +79,7 @@ void main() {
     await db.close();
   });
 
-  RideExport make({bool garminLogin = true, String? intervalsKey = 'geheim'}) {
+  RideExport make({bool garminLogin = true, String? intervalsKey = 'geheim', String? folder}) {
     final token = ConnectToken(
       accessToken: _connectToken,
       refreshToken: 'r1',
@@ -87,7 +89,7 @@ void main() {
     final secrets = Secrets.memory({if (garminLogin) SecretKey.garminConnectToken: jsonEncode(token.toJson())});
     return RideExport(
       activities: ActivityRepository(db),
-      reports: ActivityReportStore(),
+      reports: ActivityReportStore(folder: folder, cacheFolder: folder),
       garmin: GarminConnectSession(
         secrets: secrets,
         settings: store,
@@ -123,6 +125,50 @@ void main() {
     expect(report.samples, isNotEmpty);
     await export.remove(activity);
     expect(await ActivityRepository(db).byID(activity.id), isNull);
+  });
+
+  test('Fehlende Fahrt aus der FIT-Datei zurückholen, ausblenden, nicht doppelt', () async {
+    final folder = Directory.systemTemp.createTempSync('fahrten');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final export = make(folder: folder.path);
+    final restore = RideRestore(export: export, settings: store);
+    final activities = ActivityRepository(db);
+    final saved = await export.saveToHistory(_ride());
+    expect(await restore.find(), isEmpty);
+
+    // Aus dem Verlauf verschwunden, die Datei liegt noch da.
+    await activities.delete([saved.id]);
+    final lost = await restore.find();
+    expect(lost.single.id, saved.id);
+    await restore.restore(lost);
+    final back = (await activities.byID(saved.id))!;
+    expect(back.startLocal, saved.startLocal);
+    expect(back.typeKey, 'virtual_ride');
+    expect(back.durationSeconds, 90);
+    expect(back.distanceMeters, closeTo(810, 0.1));
+    expect(back.averagePower, 220);
+    expect(back.averageHeartRate, 135);
+    expect(back.trainingLoad, saved.trainingLoad, reason: 'FTP steht in der Datei');
+    expect(export.reports.report(saved.id), isNotNull);
+    expect(await restore.find(), isEmpty);
+
+    // Die Kopie aus Garmin Connect steht schon im Verlauf: nichts anbieten.
+    await activities.delete([saved.id]);
+    final copy = GarminActivity(4711)
+      ..typeKey = 'virtual_ride'
+      ..startLocal = saved.startLocal
+      ..durationSeconds = 90;
+    await activities.upsert(copy);
+    expect(await restore.find(), isEmpty);
+    await activities.delete([copy.id]);
+    await restore.ignore(await restore.find());
+    expect(await restore.find(), isEmpty);
+    expect(export.reports.cachedFile(saved.id), isNotNull, reason: 'Ausblenden löscht nichts');
+
+    // Absichtlich gelöscht: Die Datei geht mit.
+    await store.remove(SettingsKeys.trainerIgnoredRides);
+    await export.remove(await export.saveToHistory(_ride()));
+    expect(await restore.find(), isEmpty);
   });
 
   test('Garmin Connect: FIT-Datei hochladen, doppelt erkannt, ohne Anmeldung kein Knopf', () async {

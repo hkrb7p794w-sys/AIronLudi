@@ -6,7 +6,9 @@ import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/features/nutrition/day_targets.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
+import 'package:aironludi/services/endurance/endurance_plan_store.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/social/league_service.dart';
 import 'package:coach_core/coach_core.dart';
@@ -95,6 +97,85 @@ void main() {
       season.applyProfileToNutrition(null, day: friday);
       expect(season.nutrition.weeklyWeightChangePercent, isNull);
     });
+  });
+
+  test('Am Zielgewicht wechselt das Kalorienziel nicht mit jeder Wägung, die Anpassung bleibt', () {
+    final settings = personal(const [TrainingSport.run], FitnessGoal.loseWeight);
+    settings.profile = settings.profile..targets = const ImprovementTargets(targetWeightKilograms: 75);
+    settings.nutrition = settings.nutrition
+      ..weightKilograms = 76
+      ..heightCentimeters = 180
+      ..age = 36;
+    settings.applyProfileToNutrition(null, day: friday);
+    settings.nutrition = settings.nutrition.copy()..energyAdjustmentKilocalories = 120;
+    final goals = <NutritionGoal>[];
+    void weigh(int offset, double kilograms) {
+      final day = friday.adding(offset);
+      settings.logWeight(kilograms, on: day);
+      settings.refreshGoalGuards(settings.weights, day: day);
+      goals.add(settings.nutrition.goal);
+    }
+
+    for (final (index, kilograms) in const [75.4, 74.9, 75.3, 75.0, 75.2].indexed) {
+      weigh(index, kilograms);
+    }
+    expect(goals.toSet(), {NutritionGoal.lose}, reason: 'Der Mittelwert liegt noch über dem Ziel.');
+    for (final (index, kilograms) in const [74.4, 74.2, 74.3, 75.3, 74.9, 75.4].indexed) {
+      weigh(5 + index, kilograms);
+    }
+    expect(goals.last, NutritionGoal.maintain);
+    expect(goals.sublist(goals.indexOf(NutritionGoal.maintain)).toSet(), {NutritionGoal.maintain});
+    expect(settings.nutrition.energyAdjustmentKilocalories, 120);
+  });
+
+  test('Ausdauerplan zählt im Kalorienziel, ein fremder nicht; vergangene Tage nur mit Aufzeichnung', () async {
+    final day = CalendarDay(2026, 12, 22);
+    EndurancePlan plan(String username) => EndurancePlan(
+      id: 'p',
+      username: username,
+      request: TrainingPlanRequest(
+        username: username,
+        mode: PlanningMode.period,
+        sports: const [EnduranceSport.bike],
+        start: day,
+        weeklyMinutes: 240,
+        days: const [Weekday.tuesday],
+        longDay: Weekday.tuesday,
+      ),
+      createdAt: DateTime(2026, 12),
+      weeks: [PlanWeekInfo(index: 0, monday: day.adding(-1), phase: EndurancePhase.base, minutes: 240)],
+      slots: [
+        PlanSlot(
+          id: 'a',
+          day: day,
+          week: 0,
+          phase: EndurancePhase.base,
+          baseline: EnduranceWorkouts.build(
+            sport: EnduranceSport.bike,
+            type: EnduranceWorkoutType.endurance,
+            minutes: 120,
+            thresholds: const AthleteThresholds(),
+          ),
+        ),
+      ],
+    );
+    final settings = CoachSettings(store, username: 'anna')
+      ..profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
+    NutritionTargets targets({CalendarDay? today, List<GarminActivity> activities = const []}) => DayTargets.forDay(
+      day,
+      activities: activities,
+      settings: settings,
+      profile: null,
+      hasGarminData: true,
+      today: today ?? day,
+    );
+    expect(targets().dayType, DayType.restDay);
+    await store.setJson(SettingsKeys.endurancePlan, plan('ben').toJson());
+    expect(targets().dayType, DayType.restDay);
+    await EndurancePlanStore(store, username: 'anna').save(plan('anna'));
+    expect(targets().dayType, DayType.hard);
+    final earlier = GarminActivity(1)..startLocal = '2026-12-01 07:00:00';
+    expect(targets(today: day.adding(1), activities: [earlier]).dayType, DayType.restDay);
   });
 
   test(

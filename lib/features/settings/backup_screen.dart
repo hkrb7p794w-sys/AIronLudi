@@ -93,6 +93,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   }
 
+  Future<void> _share(File file) async {
+    final result = await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+    if (result.status == ShareResultStatus.dismissed || !mounted) return;
+    await ref
+        .read(settingsStoreProvider)
+        .setDouble(SettingsKeys.backupLastManual, DateTime.now().microsecondsSinceEpoch / 1e6);
+  }
+
   Future<void> _restore() async {
     final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
     final path = files.isEmpty ? null : files.first.path;
@@ -236,7 +244,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 ListTile(
                   leading: const Icon(Icons.ios_share),
                   title: const Text('Sicherung teilen oder in „Dateien“ sichern'),
-                  onTap: () => SharePlus.instance.share(ShareParams(files: [XFile(file.path)])),
+                  onTap: () => _share(file),
                 )
               else
                 ListTile(

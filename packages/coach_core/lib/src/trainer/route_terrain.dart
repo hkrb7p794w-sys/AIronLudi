@@ -72,6 +72,22 @@ abstract final class RouteTerrain {
       [for (final sample in samples.skip(start).take(batchSize)) sample.point],
   ];
 
+  /// Strecke mit den Punkten von [points] und allen Stützpunkten, Höhen aus [heights]. Für gespeicherte Routen, deren
+  /// Punkte zu weit auseinanderliegen, um Hügel dazwischen zu zeigen. Wirft [TerrainUnavailable] ohne Höhen.
+  static List<GeoPoint> refine(List<GeoPoint> points, List<TerrainSample> samples, List<double?> heights) {
+    final along = distances(points);
+    final merged = <GeoPoint>[];
+    var next = 0;
+    for (var index = 0; index < points.length; index++) {
+      while (next < samples.length && samples[next].distance < along[index] - 1) {
+        if (index > 0 && samples[next].distance > along[index - 1] + 1) merged.add(samples[next].point);
+        next += 1;
+      }
+      merged.add(points[index]);
+    }
+    return apply(merged, samples, heights);
+  }
+
   /// Überträgt die Höhen der Stützpunkte ([heights], gleiche Reihenfolge wie [samples]) auf alle Punkte. Lücken im
   /// Geländemodell (Wasser, Rand) werden linear überbrückt. Wirft [TerrainUnavailable], wenn keine Höhe kam.
   static List<GeoPoint> apply(List<GeoPoint> points, List<TerrainSample> samples, List<double?> heights) {

@@ -131,7 +131,21 @@ abstract final class GoalRules {
   /// Was die App aus dem Ziel macht. Richtung: [UserProfile.weightGoal] (selbst gewähltes Ernährungsziel vor dem
   /// abgeleiteten). Tempo: aus Zielgewicht und Zeitraum ([GoalTimeline], ab [today]), sonst aus der Tempo-Stufe, sonst
   /// der Standard – immer im Korridor ([EnergyCorridor]), damit Ziel, Tagesziel und Prognose zusammenpassen.
-  static GoalAssessment assess(UserProfile profile, BodyProfile body, {CalendarDay? today}) {
+  /// Spielraum am Zielgewicht: Ist es erreicht, ändert die App das Gewicht erst wieder, wenn der Trend so weit davon
+  /// entfernt ist. Von Tag zu Tag schwankt das Gewicht durch Wasser und Mahlzeiten um etwa diesen Wert.
+  static const targetToleranceKilograms = 1.0;
+
+  /// [trendKilograms]: Gewicht laut Verlauf ([goalWeight]) für den Vergleich mit dem Zielgewicht; ohne Angabe das
+  /// Körpergewicht. [holding]: Die App hält das Gewicht schon – dann gilt [targetToleranceKilograms].
+  static GoalAssessment assess(
+    UserProfile profile,
+    BodyProfile body, {
+    CalendarDay? today,
+    double? trendKilograms,
+    bool holding = false,
+  }) {
+    final compared = trendKilograms ?? body.weightKilograms;
+    final tolerance = holding ? targetToleranceKilograms : 0.0;
     final goal = profile.weightGoal;
     final notes = <String>[];
     final evidence = <String>[];
@@ -222,7 +236,7 @@ abstract final class GoalRules {
 
     switch (goal) {
       case FitnessGoal.loseWeight:
-        if (target != null && target >= body.weightKilograms) return reachedTarget();
+        if (target != null && compared <= target + tolerance) return reachedTarget();
         var rate = pace?.percent(NutritionGoal.lose) ?? defaultLossPercentPerWeek;
         if (target != null && weeks != null) {
           final targetBody = BodyProfile(
@@ -268,7 +282,7 @@ abstract final class GoalRules {
           blocksWeightChange: false,
         );
       case FitnessGoal.buildMuscle || FitnessGoal.gainWeight:
-        if (target != null && target <= body.weightKilograms) return reachedTarget();
+        if (target != null && compared >= target - tolerance) return reachedTarget();
         var rate =
             pace?.percent(NutritionGoal.gain) ??
             (goal == FitnessGoal.gainWeight ? maxGainPercentPerWeek : defaultGainPercentPerWeek);
@@ -312,8 +326,12 @@ abstract final class GoalRules {
 
   /// Überträgt das Ergebnis in die Ernährungseinstellungen. Wechselt die Richtung (z. B. von Abnehmen zu Zunehmen),
   /// beginnt die Anpassung aus dem Verlauf neu: Sie wurde am alten Tempo gemessen und würde das neue Ziel verfälschen.
-  static void apply(GoalAssessment assessment, NutritionSettings settings) {
-    if (assessment.nutritionGoal.direction != settings.goal.direction) settings.energyAdjustmentKilocalories = 0;
+  /// [keepsAdjustment]: Die App wechselt selbst zwischen „Ändern“ und „Halten“ (Zielgewicht erreicht oder verlassen);
+  /// das Ziel ist dasselbe, der gemessene Verbrauch bleibt gültig.
+  static void apply(GoalAssessment assessment, NutritionSettings settings, {bool keepsAdjustment = false}) {
+    if (!keepsAdjustment && assessment.nutritionGoal.direction != settings.goal.direction) {
+      settings.energyAdjustmentKilocalories = 0;
+    }
     settings
       ..goal = assessment.nutritionGoal
       ..weeklyWeightChangePercent = assessment.weeklyChangePercent
@@ -337,6 +355,25 @@ abstract final class GoalRules {
       ..lastAppliedWeighInDay = latest.day
       ..weightKilograms = (latest.kilograms * 10).roundToDouble() / 10;
     return true;
+  }
+
+  /// Gewicht für den Vergleich mit dem Zielgewicht: Trend der letzten vier Wochen bis zur neuesten Wägung, bei zu
+  /// wenigen Wägungen der Mittelwert ihrer letzten sieben Tage. Eine einzelne Wägung entscheidet so nicht. `null`
+  /// ohne aktuelle Wägung oder wenn seitdem ein anderes Gewicht eingegeben wurde (dann gilt die Eingabe).
+  static double? goalWeight(NutritionSettings settings, Iterable<WeightEntry> entries, {required CalendarDay today}) {
+    final recent = WeightTrend.merged(entries)
+        .where((entry) => entry.day <= today && entry.day >= today.adding(-30))
+        .toList();
+    if (recent.isEmpty) return null;
+    final latest = recent.last;
+    if (((latest.kilograms * 10).roundToDouble() / 10 - (settings.weightKilograms ?? 0)).abs() > 0.05) return null;
+    final trend = WeightTrend.trend(recent, today: latest.day);
+    if (trend != null) return trend.trendKilograms;
+    final week = [
+      for (final entry in recent)
+        if (entry.day > latest.day.adding(-7)) entry.kilograms,
+    ];
+    return week.fold(0.0, (sum, value) => sum + value) / week.length;
   }
 
   /// Hat sich geändert, ob das Gewicht gehalten wird (Grenze oder Zielgewicht erreicht bzw. wieder verlassen)? Ein

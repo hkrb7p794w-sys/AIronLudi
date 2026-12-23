@@ -124,6 +124,30 @@ final class ActivityReportStore {
     }
   }
 
+  /// Kennungen aller zwischengespeicherten FIT-Dateien.
+  List<int> get cachedFileIds {
+    try {
+      final folder = _fitFolder;
+      if (folder == null) return const [];
+      return [
+        for (final file in Directory(folder).listSync())
+          if (p.extension(file.path) == '.fit') ?int.tryParse(p.basenameWithoutExtension(file.path)),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// Datei einer gelöschten Aktivität entfernen, sonst böte die App sie zum Zurückholen an.
+  void removeFile(int id) {
+    try {
+      final file = fitFile(id);
+      if (file != null && file.existsSync()) file.deleteSync();
+    } on Object {
+      // Nur ein Zwischenspeicher.
+    }
+  }
+
   void cacheFile(List<int> data, {required int id}) {
     final file = fitFile(id);
     if (file == null) return;

@@ -31,6 +31,30 @@ enum RideKind {
 
 enum RidePhase { ready, riding, paused, finished }
 
+/// Anzeigen während der Fahrt: Abstand zum Plan, Schnitt der letzten Sekunden, nächster Anstieg.
+extension RideLiveValues on IndoorRideController {
+  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan oder vor dem ersten Meter.
+  int? get pacingAhead {
+    final pacing = _pacing;
+    if (pacing == null || _distance <= 0) return null;
+    return (pacing.secondsAt(_distance) - _elapsed).round();
+  }
+
+  /// Mittlere Leistung der letzten [seconds] Sekunden (ohne Pausen); `null` ohne Messwerte.
+  int? recentPower({int seconds = 30}) {
+    final recent = [for (final sample in _samples.skip(math.max(0, _samples.length - seconds))) ?sample.power];
+    if (recent.isEmpty) return null;
+    return (recent.reduce((a, b) => a + b) / recent.length).round();
+  }
+
+  /// Anstieg, in dem der Fahrer gerade ist, sonst der nächste (nur auf Strecken).
+  ClimbAhead? get climbAhead {
+    final route = _route;
+    if (route == null) return null;
+    return RouteClimbs.ahead(_climbs, route.at(_distance).lapDistance, isLoop: route.isLoop, lapLength: route.length);
+  }
+}
+
 /// Wertung am Ziel, Weiterfahren danach, Titel, Zwischenstand, Pulszone und FTP-Auswertung (eigene Datei wegen der Grenze von 800 Zeilen).
 extension _RideGoalRecords on IndoorRideController {
   /// Titel der Aufzeichnung im Verlauf.
@@ -146,5 +170,52 @@ extension _RideGoalRecords on IndoorRideController {
   void _lightResistance() {
     unawaited(devices.apply(const SetSimulation(0)));
     _lastCommand = const SetSimulation(0);
+  }
+}
+
+/// Einheit während der Fahrt geändert: ursprüngliche Watt der verbleibenden Abschnitte und der gewählte Anteil.
+class _WorkoutChange {
+  _WorkoutChange(this.base);
+
+  TrainerWorkout base;
+  int percent = 100;
+}
+
+/// Abschnitt überspringen und Watt um einige Prozent ändern (Vorschlag aus der Prüfung vom 22.12.2026).
+extension RideWorkoutChanges on IndoorRideController {
+  /// Einheit mit festen Abschnitten; nicht bei FTP-Tests (die Auswertung braucht den ganzen Ablauf) und nicht bei
+  /// offenen Abschnitten (feste Watt, Zone 2 nach Kilometern).
+  bool get canChangeWorkout =>
+      !isFtpTest &&
+      (_phase == RidePhase.riding || _phase == RidePhase.paused) &&
+      (position?.segment.seconds ?? PowerHold.openSeconds) < PowerHold.openSeconds;
+
+  bool get canSkipSegment => canChangeWorkout && position?.next != null;
+
+  /// Anteil der geplanten Watt, mit dem gefahren wird (100 = wie geplant).
+  int get workoutIntensity => _change?.percent ?? 100;
+
+  /// Ab dem laufenden Abschnitt [percent] % der geplanten Watt.
+  void setWorkoutIntensity(int percent) {
+    final at = position;
+    if (!canChangeWorkout || at == null) return;
+    final value = percent.clamp(TrainerWorkout.minimumIntensity, TrainerWorkout.maximumIntensity);
+    if (value == workoutIntensity) return;
+    final change = _change ??= _WorkoutChange(_workout!);
+    change.percent = value;
+    _workout = _workout!.withIntensity(value, base: change.base, from: at.index);
+    if (_phase == RidePhase.riding && !_autoPaused) _send(force: true);
+    _changed();
+  }
+
+  /// Der laufende Abschnitt endet jetzt, der nächste beginnt; die Einheit wird um den Rest kürzer.
+  void skipSegment() {
+    if (!canSkipSegment) return;
+    _change?.base = _change!.base.skipping(_elapsed);
+    _workout = _workout!.skipping(_elapsed);
+    _pulseSegment = null;
+    if (_phase == RidePhase.riding && !_autoPaused) _send(force: true);
+    RideCues.workout(_workout!, _elapsed, offset: _ergOffset).forEach(_say);
+    _changed();
   }
 }

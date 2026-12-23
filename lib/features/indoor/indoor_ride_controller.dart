@@ -104,6 +104,7 @@ class IndoorRideController extends ChangeNotifier {
 
   RideKind _kind = RideKind.free;
   TrainerWorkout? _workout;
+  _WorkoutChange? _change;
   IndoorRoute? _route;
   RideLimit _limit = _open;
   bool _goalReached = false;
@@ -279,20 +280,6 @@ class IndoorRideController extends ChangeNotifier {
   /// Plan-Watt an der aktuellen Stelle (ohne Verschiebung).
   int? get pacingWatts => _pacing?.wattsAt(_distance);
 
-  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan oder vor dem ersten Meter.
-  int? get pacingAhead {
-    final pacing = _pacing;
-    if (pacing == null || _distance <= 0) return null;
-    return (pacing.secondsAt(_distance) - _elapsed).round();
-  }
-
-  /// Mittlere Leistung der letzten [seconds] Sekunden (ohne Pausen); `null` ohne Messwerte.
-  int? recentPower({int seconds = 30}) {
-    final recent = [for (final sample in _samples.skip(math.max(0, _samples.length - seconds))) ?sample.power];
-    if (recent.isEmpty) return null;
-    return (recent.reduce((a, b) => a + b) / recent.length).round();
-  }
-
   /// Schaltung, mit der gefahren wird; ohne Wahl schaltet der Trainer selbst, wenn er kann, sonst rechnet die App –
   /// auch, wenn die Strecke steiler ist, als der Trainer im SIM-Modus schafft ([routeBeyondTrainer]). „Im Trainer“
   /// ohne antwortende Zwift-Schaltung rechnet ebenfalls die App ([shiftingUnavailable]): sonst bliebe der Gang ohne
@@ -316,13 +303,6 @@ class IndoorRideController extends ChangeNotifier {
   /// Die Strecke ist steiler, als der Trainer im SIM-Modus schafft.
   bool get routeBeyondTrainer =>
       _route != null && TrainerGradeLimit.exceeded(_route!, _maxGrade, gradeFeel: _gradeFeel);
-
-  /// Anstieg, in dem der Fahrer gerade ist, sonst der nächste (nur auf Strecken).
-  ClimbAhead? get climbAhead {
-    final route = _route;
-    if (route == null) return null;
-    return RouteClimbs.ahead(_climbs, route.at(_distance).lapDistance, isLoop: route.isLoop, lapLength: route.length);
-  }
 
   /// Was der Trainer zuletzt bekommen hat (zur Anzeige des Widerstands).
   TrainerCommand? get lastCommand => _lastCommand;
@@ -370,7 +350,7 @@ class IndoorRideController extends ChangeNotifier {
     _pacing = _kind == RideKind.route && _workout == null ? pacing : null;
     _pacingErg = _pacing != null && pacingErg && devices.canHoldPower;
     _pulseOffset = 0;
-    _pulseSegment = null;
+    _pulseSegment = _change = null;
     _ghost = ghost && _route != null ? records?.call().best[RideRecords.keyOf(_route!, _limit)] : null;
     _recordNews = const [];
     _fuel = fuel;
@@ -544,6 +524,8 @@ class IndoorRideController extends ChangeNotifier {
     _gradePercent = 0;
     notifyListeners();
   }
+
+  void _changed() => notifyListeners();
 
   /// Steigungsgrenze des Trainers ändern (`null` = keine Grenze).
   void setMaxGrade(int? percent) {

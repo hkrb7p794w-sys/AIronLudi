@@ -107,6 +107,24 @@ void main() {
     rolle.dispose();
   });
 
+  test('Radtyp: Luft- und Rollwiderstand und Gewicht auch für die Zwift-Schaltung', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    final link = transport.links['T1']!..emit(ZwiftProtocol.measurement, [0x03, 0x08, 0xc8, 0x01, 0x10, 0x5a]);
+    expect(rolle.hasVirtualGears, isTrue);
+    await rolle.apply(const SetTrainerGear(ratio: 2.4, gradePercent: 3));
+    link.writes.clear();
+    final gravel = RideSetup.forBike(BikeType.gravelOffroad);
+    rolle.bike = gravel;
+    await rolle.apply(const SetTrainerGear(ratio: 2.4, gradePercent: 3));
+    expect(link.written(ZwiftProtocol.command), [
+      ZwiftProtocol.weights(riderKg: 75, bikeKg: gravel.bikeKg),
+      ZwiftProtocol.simulation(gradePercent: 3, crr: gravel.crr, cwa: gravel.cw),
+      ZwiftProtocol.gearRatio(2.4),
+    ]);
+    rolle.dispose();
+  });
+
   test('Ohne Zwift-Schaltung: Gang wird zur Steigung über FTMS', () async {
     transport.services['T1'] = {Ftms.service};
     final rolle = devices();

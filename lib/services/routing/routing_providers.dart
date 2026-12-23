@@ -12,6 +12,7 @@ import 'exploration_import.dart';
 import 'garmin_course_service.dart';
 import 'location_source.dart';
 import 'offline_maps.dart';
+import 'route_height_refresh.dart';
 import 'route_stores.dart';
 import 'route_weather_service.dart';
 import 'routing_service.dart';
@@ -34,6 +35,11 @@ final routingBackendProvider = Provider<RoutingBackend>((ref) {
   ref.onDispose(transport.close);
   return FallbackRoutingBackend.standard(transport);
 });
+
+/// Höhenmeter früher gespeicherter Routen neu berechnen; läuft weiter, wenn man die Seite verlässt.
+final routeHeightRefreshProvider = ChangeNotifierProvider<RouteHeightRefresh>(
+  (ref) => RouteHeightRefresh(ref.read(routeStoreProvider), ref.watch(routingBackendProvider)),
+);
 
 /// Wege der gewünschten Art (Wald, Wasser, Radwege) aus OSM über Overpass; in Tests überschreibbar.
 final routeFeatureSourceProvider = Provider<RouteFeatureSource?>((ref) {

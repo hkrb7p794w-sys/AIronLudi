@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
+import '../support/road_simulation.dart';
 
 /// Merkt sich die Fahrten, die in Health gespeichert würden.
 final class _RideWriter implements RideSaving {
@@ -150,7 +151,7 @@ void main() {
     await tester.tap(find.text('Über die Steigung'));
     await tester.pumpAndSettle();
     expect(find.text('Über die Steigung'), findsOneWidget);
-    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0));
+    expect(trainer.written(Ftms.controlPoint).last, roadSimulation(0));
 
     for (var index = 0; index < 60; index++) {
       await second(tester);
@@ -228,7 +229,7 @@ void main() {
     final trainer = transport.links['T1']!;
     expect(ride.autoPaused, isTrue);
     expect(find.text('Tritt an, dann läuft die Zeit.'), findsOneWidget);
-    expect(trainer.written(Ftms.controlPoint).last, Ftms.simulation(gradePercent: 0), reason: 'leicht antreten');
+    expect(trainer.written(Ftms.controlPoint).last, roadSimulation(0), reason: 'leicht antreten');
     await _guidelines(tester);
     await tester.pump(const Duration(seconds: 4));
     expect(ride.elapsed, 0);

@@ -94,6 +94,9 @@ final class FitActivity {
   final List<FitRecord> records;
   final List<FitLap> laps;
   final List<FitSet> sets;
+
+  /// FTP zum Zeitpunkt der Aktivität (`session`, Feld 45).
+  double? thresholdPower;
 }
 
 enum FitFailureKind { notFit, truncated, undefinedLocalMessage }
@@ -300,6 +303,8 @@ abstract final class FitDecoder {
             ..maxPower = values[20]
             ..calories = values[11],
         );
+      case 18:
+        activity.thresholdPower = values[45] ?? activity.thresholdPower;
       case 225:
         activity.sets.add(
           FitSet(

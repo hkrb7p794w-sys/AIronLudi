@@ -5,6 +5,7 @@ import '../../data/settings/coach_settings.dart';
 /// Tagesziele der Ernährung aus Plan, Aktivitäten und Erholung (Heute, Ernährung, Widgets, KI-Fakten).
 abstract final class DayTargets {
   /// Tagesziele für einen Tag: Saisonplan aus der Musterwoche, persönliches Profil aus den eigenen Einheiten.
+  /// Einheiten des Ausdauerplans gehen vor; Geplantes zählt, bis es erledigt ist.
   /// [nutrition] ersetzt die gespeicherten Ernährungseinstellungen (Vorschau im Ernährungsziel).
   static NutritionTargets forDay(
     CalendarDay day, {
@@ -14,9 +15,10 @@ abstract final class DayTargets {
     required bool hasGarminData,
     RecoveryLevel? recovery,
     NutritionSettings? nutrition,
+    CalendarDay? today,
   }) {
     final dayActivities = activities.where((activity) => activity.day == day).toList();
-    final List<TemplateItem> planItems;
+    List<TemplateItem> planItems;
     if (settings.profile.mode == ProfileMode.season) {
       final week = WeeklyVolume.from(activities, weekContaining: day);
       planItems = SeasonPlan.state(today: day, config: settings.season, week: week).todayFixed;
@@ -31,6 +33,9 @@ abstract final class DayTargets {
       )?.sessions.where((session) => session.weekday == weekday).map((session) => session.minutes).toList();
       planItems = schedule.templateItems(weekday, runMinutes: runs ?? const []);
     }
+    planItems = NutritionPlanner.withEndurance(planItems, settings.endurancePlan?.slotsOn(day) ?? const []);
+    // An vergangenen Tagen zählt, was aufgezeichnet wurde – außer es gibt gar keine Aufzeichnungen.
+    if (day < (today ?? CalendarDay.today()) && activities.isNotEmpty) planItems = const [];
     // Krankheit zählt wie „Pause“: Die geplante Einheit findet nicht statt.
     final sick = settings.illnessDay;
     final isSick = sick != null && sick <= day && sick.daysUntil(day) <= MissedSessions.illnessEasyDays;

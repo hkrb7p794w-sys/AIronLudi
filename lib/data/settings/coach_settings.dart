@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../services/endurance/endurance_plan_store.dart';
 import 'settings_store.dart';
 
 /// Einstellungen der App (Port von `CoachSettings`): Saison, Profil, KI, Ernährung, Plan und mehr – jeder Wert unter
 /// seinem Schlüssel der Swift-App (`coach.*`) als JSON. Gespeichert wird beim Zuweisen (wie `didSet`); wer ein Objekt
 /// ändert, weist es danach erneut zu (`settings.league = settings.league..code = 'x'`).
 final class CoachSettings extends ChangeNotifier {
-  CoachSettings(this._store, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
+  CoachSettings(this._store, {DateTime Function()? clock, this.username}) : _clock = clock ?? DateTime.now {
     _load();
   }
 
@@ -604,10 +605,38 @@ final class CoachSettings extends ChangeNotifier {
     if (withheld) updated.energyAdjustmentKilocalories = 0;
     GoalRules.updateWeight(updated, entries, today: today);
     if (profile.mode == ProfileMode.personal) {
-      final assessment = GoalRules.assess(profile, updated.profile(garmin, on: today), today: today);
-      if (GoalRules.holdChanged(assessment, updated)) GoalRules.apply(assessment, updated);
+      // Der Trend entscheidet, nicht die einzelne Wägung: Sonst wechselt das Kalorienziel nahe am Zielgewicht täglich.
+      final assessment = GoalRules.assess(
+        profile,
+        updated.profile(garmin, on: today),
+        today: today,
+        trendKilograms: GoalRules.goalWeight(updated, entries, today: today),
+        holding: updated.weeklyWeightChangePercent == null,
+      );
+      if (GoalRules.holdChanged(assessment, updated)) {
+        GoalRules.apply(assessment, updated, keepsAdjustment: true);
+      }
     }
     if (updated != nutrition) nutrition = updated;
+  }
+
+  /// Benutzername des Kontos, dem diese Einstellungen gehören (für [endurancePlan]).
+  final String? username;
+
+  Uint8List? _enduranceData;
+  EndurancePlan? _endurancePlan;
+
+  /// Gespeicherter Ausdauerplan dieses Benutzers; ein Plan eines anderen Kontos zählt nicht. Neu gelesen wird nur nach
+  /// einer Änderung.
+  EndurancePlan? get endurancePlan {
+    final owner = username;
+    final data = _store.data(SettingsKeys.endurancePlan);
+    if (owner == null || data == null) return null;
+    if (!identical(data, _enduranceData)) {
+      _enduranceData = data;
+      _endurancePlan = EndurancePlanStore(_store, username: owner).load();
+    }
+    return _endurancePlan;
   }
 
   /// Wochenplan der Woche, die [day] enthält, mit Ausnahmen.

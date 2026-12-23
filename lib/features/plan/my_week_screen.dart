@@ -243,6 +243,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () async {
                               await ref.read(activityRepositoryProvider).delete([activity.id]);
+                              ref.read(garminSyncServiceProvider).reportStore.removeFile(activity.id);
                               await _reload();
                             },
                           )
