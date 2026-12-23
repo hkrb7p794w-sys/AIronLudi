@@ -8,10 +8,11 @@ import 'package:aironludi/features/gym/gym_heart_rate_view.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/features/gym/muscle_views.dart';
+import 'package:aironludi/features/gym/workout_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,11 +64,16 @@ void main() {
   testWidgets('Saisonplan: Push startet mit dem geänderten Trainingsplan, nicht mit der Vorlage', (tester) async {
     final container = await openGym(tester, mode: ProfileMode.season, routines: [editedPush()]);
     expect(find.byType(GymScreen), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Andere Einheit starten'), 200, scrollable: find.byType(Scrollable).last);
-    await tester.tap(find.text('Andere Einheit starten'));
+    await tester.scrollUntilVisible(find.text('Andere Einheit wählen'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Andere Einheit wählen'));
     await tester.pumpAndSettle();
     // Eintrag im Menü (liegt über der Liste, die heute vielleicht auch „Push“ zeigt).
     await tester.tap(find.text(WorkoutNames.push).last);
+    await tester.pumpAndSettle();
+    // Erst die Vorschau, noch keine Einheit (Rückmeldung vom 23.12.2026).
+    expect(find.byType(WorkoutPreviewScreen), findsOneWidget);
+    expect(container.read(gymControllerProvider).active, isNull);
+    await tester.tap(find.text('Training starten'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
@@ -77,6 +83,113 @@ void main() {
     expect(active.exercises.last.exerciseID, 'beinheben');
     expect(tester.takeException(), isNull);
     container.read(gymControllerProvider).cancelActive();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Trainingsplan antippen: Vorschau, Übung nur für heute entfernen, dann starten', (tester) async {
+    final push = editedPush();
+    final container = await openGym(tester, routines: [push]);
+    final gym = container.read(gymControllerProvider);
+    final planned = push.items.length;
+    await tester.tap(find.text('Trainingspläne'));
+    await tester.pumpAndSettle();
+
+    // Zurück aus der Vorschau startet nichts.
+    await tester.tap(find.text(push.name));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutPreviewScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(gym.active, isNull);
+
+    await tester.tap(find.text(push.name));
+    await tester.pumpAndSettle();
+    final first = push.items.first;
+    await tester.tap(find.byTooltip('${first.name} entfernen'));
+    await tester.pumpAndSettle();
+    expect(find.text(first.name), findsNothing);
+    await tester.tap(find.text('Training starten'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+    expect(gym.active!.exercises, hasLength(planned - 1));
+    expect(container.read(coachSettingsProvider).gym.routines.single.items, hasLength(planned));
+
+    // Läuft schon eine Einheit mit erledigtem Satz, ersetzt sie ein anderer Plan nur nach Rückfrage.
+    gym.toggleDone(set: 0, of: gym.active!.exercises.first.id);
+    gym.skipRest();
+    final running = gym.active!.id;
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ausblenden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trainingspläne'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Starten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Laufende Einheit ersetzen?'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(gym.active!.id, running);
+    gym.cancelActive();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Übungen ordnen: entfernen mit Rückgängig, Supersatz; Menü der Übung ohne Übergeordnetes', (
+    tester,
+  ) async {
+    final container = await openGym(tester);
+    await tester.tap(find.text('Freies Training'));
+    await tester.pumpAndSettle();
+    final gym = container.read(gymControllerProvider);
+    for (final id in ['bankdruecken', 'kniebeuge', 'beinheben']) {
+      gym.addExercise(ExerciseLibrary.byID[id]!);
+    }
+    final names = [for (final exercise in gym.active!.exercises) exercise.name];
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liste'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Optionen für ${names.first}'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ersetzen …'), findsOneWidget);
+    expect(find.text('Reihenfolge ändern …'), findsNothing);
+    expect(find.textContaining('Supersatz'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Übungen ordnen …'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('${names[1]} entfernen'));
+    await tester.pumpAndSettle();
+    expect(gym.active!.exercises.map((exercise) => exercise.name), [names[0], names[2]]);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(gym.active!.exercises.map((exercise) => exercise.name), names);
+
+    await tester.tap(find.byTooltip('Supersatz: ${names[0]} mit ${names[1]}'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/3 Sätze · Supersatz A1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Supersatz mit ${names[0]} auflösen'));
+    await tester.pumpAndSettle();
+    expect(gym.active!.exercises.every((exercise) => exercise.supersetID == null), isTrue);
+
+    // Am Griff ziehen: erste Übung ans Ende.
+    final handle = find.byIcon(Icons.drag_handle).first;
+    await tester.timedDrag(handle, const Offset(0, 260), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(gym.active!.exercises.last.name, names.first);
+    await tester.tap(find.text('Fertig'));
+    await tester.pumpAndSettle();
+
+    // Tippen auf den Namen öffnet die Übung auf der Fokus-Karte.
+    await tester.tap(find.text(names[2]));
+    await tester.pumpAndSettle();
+    expect(find.text('Satz erledigt'), findsOneWidget);
+    expect(gym.focusExerciseID, gym.active!.exercises.firstWhere((exercise) => exercise.name == names[2]).id);
+    expect(tester.takeException(), isNull);
+    gym.cancelActive();
     await tester.pumpAndSettle();
   });
 

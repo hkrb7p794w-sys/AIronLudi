@@ -21,6 +21,9 @@ enum HeartRateProblem {
   /// Verbindung kam nicht zustande oder brach ab und ließ sich nicht wiederherstellen.
   unreachable,
 
+  /// Gerät erreichbar, bietet aber keinen Puls an (Uhr ohne „Herzfrequenz übertragen“).
+  notBroadcasting,
+
   /// Unerwarteter Fehler der Bibliothek.
   failed,
 }
@@ -76,9 +79,12 @@ class HeartRateMonitor extends ChangeNotifier {
   /// Es wurde mindestens einmal gesucht (für „nichts gefunden“).
   bool get hasScanned => _scanned;
 
-  /// Gefundene Sender, die stärksten zuerst.
-  List<FoundHeartRateSensor> get found =>
-      _found.values.toList()..sort((a, b) => (b.rssi ?? -999).compareTo(a.rssi ?? -999));
+  /// Gefundene Sender: erst die mit Puls, darin die stärksten zuerst.
+  List<FoundHeartRateSensor> get found => _found.values.toList()
+    ..sort((a, b) {
+      if (a.sendsHeartRate != b.sendsHeartRate) return a.sendsHeartRate ? -1 : 1;
+      return (b.rssi ?? -999).compareTo(a.rssi ?? -999);
+    });
 
   PairedHeartRateSensor? get paired => PairedHeartRateSensor.fromJson(_store.json(SettingsKeys.heartRateSensor));
 
@@ -127,17 +133,26 @@ class HeartRateMonitor extends ChangeNotifier {
     _scanning = true;
     _scanned = true;
     _changed();
-    _scanResults = transport.scanResults.listen((sensor) {
-      _found[sensor.id] = sensor;
-      _changed();
-    });
+    _scanResults = transport.scanResults.listen(_addFound);
     try {
       await transport.startScan();
       _scanTimer = Timer(scanDuration, () => unawaited(stopScan()));
     } catch (error) {
       await stopScan();
       _fail(error);
+      return;
     }
+    // Eine Uhr, die schon mit dem Telefon verbunden ist (Garmin Connect), taucht in der Suche oft nicht auf.
+    try {
+      (await transport.connectedSensors()).forEach(_addFound);
+    } catch (error) {
+      debugPrint('Verbundene Pulssender: $error');
+    }
+  }
+
+  void _addFound(FoundHeartRateSensor sensor) {
+    _found[sensor.id] = _found[sensor.id]?.merge(sensor) ?? sensor;
+    _changed();
   }
 
   Future<void> stopScan() async {
@@ -218,8 +233,8 @@ class HeartRateMonitor extends ChangeNotifier {
           return _setProblem(HeartRateProblem.bluetoothOff);
         case BleAvailability.poweredOn || BleAvailability.unknown:
           _watchAvailability();
-          // Der Hinweis „nicht erreichbar“ bleibt stehen, bis die Verbindung wieder steht.
-          if (_problem != HeartRateProblem.unreachable) _problem = null;
+          // Der Hinweis „nicht erreichbar“ bzw. „sendet keinen Puls“ bleibt stehen, bis die Verbindung wieder steht.
+          if (!_isLinkProblem) _problem = null;
           return true;
       }
     } on MissingPluginException {
@@ -276,20 +291,23 @@ class HeartRateMonitor extends ChangeNotifier {
       }, onError: (_) {});
       _state = HeartRateLinkState.connected;
       _attempt = 0;
-      if (_problem == HeartRateProblem.unreachable) _problem = null;
+      if (_isLinkProblem) _problem = null;
       _changed();
-    } catch (_) {
-      if (generation == _generation) _lost(id);
+    } catch (error) {
+      if (generation == _generation) _lost(id, missingService: error is HeartRateServiceMissing);
     }
   }
 
-  void _lost(String id) {
+  bool get _isLinkProblem => _problem == HeartRateProblem.unreachable || _problem == HeartRateProblem.notBroadcasting;
+
+  void _lost(String id, {bool missingService = false}) {
+    final problem = missingService ? HeartRateProblem.notBroadcasting : HeartRateProblem.unreachable;
     unawaited(_closeLink());
     // Solange eine Ansicht den Puls braucht, immer weiter versuchen: erst schnell, dann im Abstand des letzten Versuchs.
     // Eine Uhr sendet den Puls oft erst, wenn „Herzfrequenz übertragen“ an ist – das kann nach dem Start der Fahrt sein
     // (Rückmeldung vom 19.12.2026).
     if (_users > 0 && retryDelays.isNotEmpty && _problem != HeartRateProblem.bluetoothOff) {
-      if (_attempt >= retryDelays.length) _problem = HeartRateProblem.unreachable;
+      if (missingService || _attempt >= retryDelays.length) _problem = problem;
       _state = HeartRateLinkState.reconnecting;
       final generation = _generation;
       _retryTimer = Timer(retryDelays[math.min(_attempt, retryDelays.length - 1)], () {
@@ -298,7 +316,7 @@ class HeartRateMonitor extends ChangeNotifier {
       _attempt += 1;
     } else {
       _state = HeartRateLinkState.disconnected;
-      _problem = _problem == HeartRateProblem.bluetoothOff ? _problem : HeartRateProblem.unreachable;
+      _problem = _problem == HeartRateProblem.bluetoothOff ? _problem : problem;
       _attempt = 0;
     }
     _changed();

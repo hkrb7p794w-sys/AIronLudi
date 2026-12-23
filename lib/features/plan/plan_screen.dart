@@ -17,6 +17,7 @@ import '../fuel/fuel_for_slot.dart';
 import '../routes/route_for_slot.dart';
 import 'plan_controller.dart';
 import 'send_to_watch_screen.dart';
+import 'start_unit.dart';
 
 /// Farbe und Symbol je Einheit (wie `SportStyle.swift`).
 extension PlannedUnitKindStyle on PlannedUnitKind {
@@ -135,6 +136,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
                     for (final unit in controller.units)
                       _PlanUnitRow(
                         unit: unit,
+                        start: controller.isCurrentWeek && !unit.done
+                            ? UnitStart.of(unit, ref, when: 'Diese Woche')
+                            : null,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => PlanUnitDetailScreen(unit: unit, week: week),
@@ -227,9 +231,12 @@ class _WeekHeader extends StatelessWidget {
 }
 
 class _PlanUnitRow extends StatelessWidget {
-  const _PlanUnitRow({required this.unit, required this.onTap});
+  const _PlanUnitRow({required this.unit, required this.onTap, this.start});
 
   final PlannedUnit unit;
+
+  /// Direkt loslegen (laufende Woche, noch offen); Tippen auf die Zeile zeigt weiter die Einheit im Detail.
+  final UnitStart? start;
   final VoidCallback onTap;
 
   @override
@@ -253,7 +260,15 @@ class _PlanUnitRow extends StatelessWidget {
           ? Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: 'erledigt')
           : unit.decision == PlannedUnitDecision.open
           ? Icon(Icons.help_outline, color: AppColors.of(context).caution, semanticLabel: 'Entscheidung offen')
-          : const DisclosureChevron(),
+          : switch (start) {
+              final start? => IconButton(
+                tooltip: '${unit.title}: ${start.label}',
+                iconSize: 32,
+                icon: Icon(Icons.play_circle_fill, color: Theme.of(context).colorScheme.primary),
+                onPressed: () => start.start(context),
+              ),
+              null => const DisclosureChevron(),
+            },
     ),
   );
 }
@@ -485,6 +500,17 @@ class PlanUnitDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (UnitStart.of(
+                unit,
+                ref,
+                when: week.monday == CalendarDay.today().adding(-CalendarDay.today().weekdayIndex)
+                    ? 'Diese Woche'
+                    : week.monday == null
+                    ? 'Saisonplan'
+                    : 'Woche ab ${_short(week.monday!)}',
+              )
+              case final start?)
+            UnitStartSection(start: start),
           if (unit.adjustment case final adjustment?)
             FormSection(
               header: 'Angepasst',
@@ -722,6 +748,7 @@ class SessionGuideScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (UnitStart.ofSlot(slot) case final start?) UnitStartSection(start: start),
           ...unitGuideSections(UnitGuides.guideForSlot(slot)),
           if (day case final day?) RouteForSessionSection(slot: slot, day: day, minutes: minutes),
           FuelForSessionSection(slot: slot, day: day, minutes: minutes),

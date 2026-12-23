@@ -4668,3 +4668,128 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Trainer bleibt Trainer,** auch wenn er seine Watt zusätzlich wie ein Wattmesser sendet.
 - Ein fehlender Sensor zeigt keinen Fehler (er schläft, bis sich die Kurbel dreht), nur seinen Stand unter „Geräte“.
 - Am echten Sensor noch nicht geprüft; die Tests bilden die Meldungen nach dem Bluetooth-Standard nach.
+
+## 2026-12-23 – AIronQuads: Workouts als Text und aus `.fit`, Zeit im Rennkatalog
+
+- **Als Text schreiben** (`WorkoutText`): eine Zeile je Abschnitt, Wiederholungen mit „3x“, sofort mit Vorschau. Fester
+  Parser, keine KI. Was er nicht versteht, meldet er mit der Zeile, und „Weiter“ bleibt gesperrt; nichts wird geraten.
+  „Zone 2“ ist wie überall in AIronQuads die Pulszone. Enge Spannen („88-93 %“) meinen die Mitte, weite eine Rampe;
+  Aufwärmen steigt, Ausklang fällt.
+- **`.fit`** (`FitWorkoutReader`): Workouts aus Garmin Connect, TrainingPeaks oder intervals.icu, mit Wiederholungen,
+  Watt, % der FTP, Leistungs- und Pulszonen und Trittfrequenz. Was im ERG nicht geht (Rundentaste, Strecke statt Zeit,
+  Abschnitt ohne Ziel), bekommt einen festen Ersatz mit Hinweis. `.fit` geht nur über „Workout-Datei importieren“: Die App
+  meldet sich bei iOS und Android nicht für `.fit` an, weil das meist aufgezeichnete Aktivitäten sind.
+- **Fahrzeit im Rennkatalog:** wie in „Strecken“ bei gespeicherten und geteilten Rennen.
+- **Doppelte Arbeit:** Weiterfahren, Fahrzeit, FTP je Fahrt und Leistungsverlauf entstanden am selben Tag zweimal. Es gilt
+  die Fassung aus #278; die zweite steht nur noch im Git-Verlauf.
+
+## 2026-12-23 – Gym: Vorschau vor dem Start, Übungen ordnen
+
+Rückmeldung des Nutzers; weicht von der Swift-App ab.
+
+- **Vorschau:** Ein Trainingsplan (Liste, Leiste unter „Nächste Einheit“, „Andere Einheit wählen“) startet beim Antippen nicht
+  mehr, sondern zeigt Übungen, Sätze und Startwerte. Verschieben, Verbinden und Entfernen gelten dort nur für heute. Die
+  Uhr läuft ab „Training starten“. Ausdrückliche Startknöpfe, „Freies Training“, Schnellaktion, Widget und Link starten
+  weiter direkt.
+- **Laufende Einheit:** Ein Start aus den Trainingsplänen ersetzte sie bisher stillschweigend; mit erledigten Sätzen kommt
+  jetzt eine Rückfrage.
+- **„Mehr › Übungen ordnen …“** gilt für die ganze Einheit: Reihenfolge, Supersätze, Übung entfernen (mit „Rückgängig“).
+- **Menü der Übung** enthält nur noch, was diese Übung betrifft. Doppeltes entfällt: „Satz hinzufügen“ in der Liste und
+  „Überspringen“ auf der Fokus-Karte stehen schon daneben. „Auf der Fokus-Karte zeigen“ ist jetzt Tippen auf den Namen.
+
+## 2026-12-23 – AIronQuads: Querformat auf Tablets, zu Freunden springen
+
+- **Anlass:** Wunsch vom 23.12.2026 nach dem Vergleich mit tunacycling.
+- **iPad:** Die App läuft dort jetzt als iPad-App (`TARGETED_DEVICE_FAMILY` 1,2) statt als vergrößerte iPhone-App und dreht
+  sich in alle Richtungen. Telefone bleiben im Hochformat. Android-Tablets (kürzere Seite ab 600 dp) dürfen sich ebenso
+  drehen; das Manifest bleibt hochkant, die App gibt die Drehung beim Start frei.
+- **Anordnung:** Alle Seiten sind für Telefonbreite gebaut und stehen auf breiten Fenstern als Spalte von 840 Punkten in der
+  Mitte (`WideLayout`). Nur die Fahrt nutzt die ganze Breite: links Karte bzw. Workout, rechts Werte und Bedienung; im
+  Vollbild links alle Werte, unten Leistungsband und Höhenprofil.
+- **Teilen auf dem iPad:** Das Menü braucht dort eine Ausgangsstelle, sonst öffnet es sich nicht (`shareOrigin`).
+- **Zum Freund springen:** im Squad auf einer Strecke, ab 100 m Abstand, vor oder zurück, mit Nachfrage. Nicht zu Freunden im
+  Ziel und nicht ans eigene Ziel, denn das würde die Fahrt beenden.
+- **Was zählt:** Kilometer und Höhenmeter nur selbst gefahren. Bestzeiten, Anstiege, Ghost und der Abstand zum Rennplan
+  entfallen nach einem Sprung. Die Rangliste im Squad ordnet weiter nach der Stelle auf der Strecke; andere sehen nicht, dass
+  jemand gesprungen ist (dafür müsste der Worker es weitergeben).
+
+## 2026-12-23 – 3D-Animation zu jeder Gym-Übung
+
+- **Eigener Zeichner statt WebView oder fertiger Videos:** Die Figur entsteht aus Gelenkwinkeln, einem Netz und Dreiecken
+  auf der Flutter-Leinwand. Das läuft ohne Netz und ohne Ladezeit, braucht keine Modelldateien oder Lizenzen, passt zu hell
+  und dunkel, ergibt auch die Vorschaubilder in Listen und lässt sich testen. three.js bleibt den Karten vorbehalten.
+- **Ein Ablauf je Übung** (`ExerciseMotions.table`). Tests prüfen, dass keine Übung der Bibliothek fehlt, Hände und Füße ihr
+  Ziel erreichen, nichts im Boden steckt und die Bewegung nicht springt.
+- **Eigene Übungen** zeigen die ähnlichste Bewegung (erst nach dem Namen, dann nach Muskel und Gerät) mit dem Hinweis
+  „Ähnliche Bewegung: …“. Ohne Muskelgruppe („Andere“) gibt es keine Animation, statt eine falsche zu zeigen.
+- **Akku:** Im Detail laufen zehn, in der laufenden Einheit drei Wiederholungen, danach bleibt ein Standbild mit Abspielknopf.
+  Bei „Bewegung reduzieren“ startet die Animation nur auf Knopfdruck.
+- **Laufende Einheit:** Die Animation steht über der Eingabe, auf kleinen Geräten und bei großer Schrift darunter.
+- Maschinen sind vereinfacht: Hebelarme fahren aus, statt einer echten Mechanik zu folgen. Einarmige und einbeinige Übungen
+  zeigen die rechte Seite.
+
+## 2026-12-23 – Mobility-Übungen in 3D statt als Strichfigur
+
+- Alle 20 Übungen laufen mit derselben 3D-Figur wie die Gym-Übungen (`MobilityMotions`, `ExerciseFigure`): drehbar,
+  anhaltbar, mit Wand, Matte, Türrahmen oder Bank. Sie ersetzt die Strichfigur vom 29.11.2026 (`DrillMotion`,
+  `DrillFigure`); Hinweise wie „Ansicht von oben“ entfallen, weil sich die Figur drehen lässt.
+- **Grün statt Rot:** Bei Mobility zeigt die Farbe, wo es dehnt oder beweglich wird, nicht die Kraftarbeit.
+- Dehnungen gehen langsam in die Endstellung und halten sie. Einseitige Übungen zeigen die rechte Seite.
+
+## 2026-12-23 – Aus der Woche direkt in die Einheit
+
+- **Startknopf in der Zeile** bei offenen Kraft- und Rad-Einheiten der laufenden Woche; Tippen auf die Zeile zeigt weiter die
+  Einheit im Detail. Dort steht der Knopf in jeder Woche und auch bei erledigten Einheiten.
+- **Kraft** öffnet die Vorschau vor dem Start (läuft die Einheit schon, wird sie fortgesetzt), **Rad** die Workout-Vorschau
+  in AIronQuads. Nichts startet ohne eigenen Knopfdruck. Beim FTP-Test öffnet sich nur AIronQuads.
+- **Zweite Rad-Einheit:** Das Workout steht nur im Text („optional: Z04 locker“) und wird über sein Kürzel gefunden. Ausfahrten
+  im Freien haben keinen Knopf.
+- **Laufen und Schwimmen** begleitet die App nicht selbst; dort bleibt „An Uhr senden“.
+- **Eigener Wochenplan** (ohne Saison): Er nennt keine Workouts, darum führt der Knopf auf der Seite der Einheit nur zu Gym bzw.
+  AIronQuads.
+
+## 2026-12-23 – Fokus-Karte ohne Scrollen, Puls in der Einheit nur auf Wunsch
+
+- **Rückmeldung vom Gerät:** Die 3D-Animation schob Gewicht und Wiederholungen aus dem Bild. Jetzt passt das Wesentliche
+  (Übung, Satz, Gewicht, Wiederholungen, „Satz erledigt“, Pause) immer in den sichtbaren Bereich; die Animation bekommt
+  nur den übrigen Platz. Reicht er nicht, steht sie darunter, in der Pause auch die Übungsleiste. „Zuletzt“, Notizen,
+  Aufwärmen und „Danach“ folgen beim Scrollen.
+- Auf kurzen Bildschirmen (unter 740 pt) beginnt das Pausenfeld klein, bis man es selbst umstellt.
+- Hohe Geräte (Kabelturm) enden am Rand der Animation, statt in den Text darüber zu ragen.
+- **Puls (`GymSettings.usesHeartRate`) ist standardmäßig aus**, auch wenn ein Sender gekoppelt ist: keine Verbindung,
+  keine Leiste, keine Aufzeichnung. Einschalten und Sender verbinden unter Gym › „Puls in der Einheit“. Wer „Pause endet,
+  wenn der Puls gesunken ist“ schon nutzt, behält den Puls. AIronQuads und die HRV-Messung sind davon unabhängig.
+
+## 2026-12-23 – Pulssender: Garmin-Uhren in der Suche finden
+
+- **Anlass:** Rückmeldung vom 23.12.2026: Trotz „Herzfrequenz übertragen“ an den Uhren findet die Suche sie nicht.
+- **Lücken im Code (am Gerät noch nicht nachgestellt):** Gesucht wurde nur nach neuen Meldungen, die den Dienst „Heart
+  Rate“ nennen. Eine Uhr, die schon mit dem Telefon verbunden ist (Garmin Connect), kann darin fehlen; eine Uhr, deren
+  Meldung den Dienst nicht nennt, wurde ohne Hinweis weggefiltert.
+- **Lösung:** Die Suche fragt zusätzlich das System nach verbundenen Geräten (`connectedSensors`) und nimmt Meldungen
+  mit Garmins Herstellerkennung an, wenn der Name zu einer Uhr passt. Uhren ohne Pulsdienst stehen mit Hinweis in der
+  Liste. Verbindet die App, ohne dass das Gerät Puls anbietet, steht sofort „Das Gerät sendet keinen Puls“ da; solange
+  eine Ansicht den Puls braucht, versucht sie es weiter und übernimmt ihn, sobald die Übertragung läuft.
+- **Geräte des Nutzers:** Forerunner 265 und Garmin Cirqa. Das Cirqa meldet beim Übertragen laut einem Nutzerbericht
+  (Kommentar bei dcrainmaker.com, von Garmin nicht bestätigt) nur Garmins Dienst FE1F statt „Heart Rate“. Darum nimmt
+  die Suche auch FE1F an und schließt bekannte andere Garmin-Geräte (Edge, Index …) am Namen aus. Ob Puls kommt, zeigt
+  sich erst beim Verbinden.
+- **Android:** verbundene Geräte ohne Dienstfilter, weil die Bibliothek dafür den Hauptthread blockieren würde.
+- **Grenze:** Uhren, die nur über ANT+ übertragen, kann kein Telefon ohne ANT+ empfangen; der Hinweis sagt das.
+- **Abweichung von Swift:** keine Vorlage in Coach-App.
+
+## 2026-12-23 – Workouts auf der Uhr schalten von selbst weiter
+
+- **Anlass:** Wunsch vom 23.12.2026: Beim Aufwärmen musste oft eine Taste gedrückt werden, damit das Workout weitergeht.
+- **Ursache:** Nennt der Plantext keine Dauer („4×2 km @ 4:55, 90 s Trab“), endeten Einlaufen und Auslaufen, teils auch
+  die Pausen, mit der Runden-Taste – so auch in der Swift-App.
+- **Lösung:** Ohne Angabe gelten feste Zeiten: Einlaufen 15 min und Auslaufen 10 min (wie in der Anleitung zur
+  Einheit), Rad 10 und 5 min (wie in den Zwift-Workouts), Pausen so lang wie die Belastung (1–3 min), nach Strecken bis
+  400 m 1 min, sonst 2 min. Erholung im CSS-Test 10 min. Früher weiter geht es jederzeit mit der Runden-Taste.
+- **Lauftest:** Die letzten 20 min sind ein eigener Schritt; bisher riet die Anleitung zur Runden-Taste, die im Workout
+  den Test beendet hätte.
+- **Schwimmen im adaptiven Plan:** Pausen am Rand als `fixed.rest` wie im Saisonplan.
+- **Bleibt offen:** Einheiten ohne lesbare Dauer oder Strecke (Wettkampf, „nach Gefühl“) sind ein einziger Schritt.
+- **Schon Übertragenes:** Der Abgleich erkennt den geänderten Inhalt und ersetzt die Workouts der nächsten Tage; von
+  Hand gesendete Workouts sendet man bei Bedarf neu.
+- **Abweichung von Swift:** dort Runden-Taste.

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
 /// Fehlerprotokoll unter Ich › Technik › Diagnose: was in der App schiefging, zum Kopieren oder Teilen bei einer
@@ -46,7 +47,9 @@ class ErrorLogScreen extends ConsumerWidget {
                   title: const Text('Protokoll teilen'),
                   textColor: Theme.of(context).colorScheme.primary,
                   iconColor: Theme.of(context).colorScheme.primary,
-                  onTap: () => unawaited(SharePlus.instance.share(ShareParams(text: text()))),
+                  onTap: () => unawaited(
+                    SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), text: text())),
+                  ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.copy),

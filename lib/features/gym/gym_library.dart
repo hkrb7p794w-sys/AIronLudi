@@ -10,6 +10,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'exercise_history_charts.dart';
+import 'exercise_motion_view.dart';
 import 'exercise_picker.dart';
 import 'gym_controller.dart';
 import 'gym_share_views.dart';
@@ -204,6 +205,23 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+            if (ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise) != null)
+              FormSection(
+                header: 'Ausführung in 3D',
+                footer: 'Zum Drehen seitlich wischen. Rot: beanspruchte Muskeln.',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: ExerciseMotionView(
+                      exerciseID: exercise.id,
+                      name: exercise.name,
+                      group: exercise.group,
+                      info: exercise,
+                      custom: gymSettings.customExercises,
+                    ),
+                  ),
+                ],
+              ),
             FormSection(
               header: 'Beanspruchte Muskeln',
               children: [
@@ -378,10 +396,13 @@ class EquipmentSettingsScreen extends ConsumerWidget {
 
 /// Eigene Routinen und Vorschläge passend zu Profil und Ausstattung (Port von `RoutinesView`).
 class RoutinesScreen extends ConsumerWidget {
-  const RoutinesScreen({super.key, required this.gym, required this.start});
+  const RoutinesScreen({super.key, required this.gym, required this.start, required this.preview});
 
   final GymController gym;
+
+  /// Sofort starten (Wiedergabe-Knopf) bzw. erst ansehen (Tippen auf den Plan).
   final void Function(Routine routine) start;
+  final void Function(Routine routine) preview;
 
   static Routine duplicate(Routine routine) => Routine(
     name: '${routine.name} (Kopie)',
@@ -432,7 +453,7 @@ class RoutinesScreen extends ConsumerWidget {
           ),
           FormSection(
             header: 'Meine Trainingspläne',
-            footer: 'Antippen startet, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
+            footer: 'Antippen zeigt den Plan vor dem Start, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
             children: [
               if (routines.isEmpty)
                 ListTile(
@@ -464,7 +485,7 @@ class RoutinesScreen extends ConsumerWidget {
                           '${routine.items.length} Übungen · '
                           '${routine.items.fold<int>(0, (sum, item) => sum + item.sets)} Sätze',
                         ),
-                        onTap: () => start(routine),
+                        onTap: () => preview(routine),
                         onLongPress: () => changeGym(settings, (gym) => gym.routines.add(duplicate(routine))),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,

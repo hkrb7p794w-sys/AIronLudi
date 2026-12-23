@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../services/providers.dart';
 import 'indoor_providers.dart';
 
 /// Gewählte Workout-Datei: Name und Inhalt.
@@ -31,14 +31,15 @@ Future<Uint8List> readWorkoutFile(String path) async {
   return file.readAsBytes();
 }
 
-/// Workout-Datei (`.zwo`, `.erg`, `.mrc`) lesen und unter „Eigene Workouts“ speichern. Gibt das Workout und den Hinweis für die Person zurück
+/// Workout-Datei ([WorkoutFile.endings]) lesen und unter „Eigene Workouts“ speichern. Gibt das Workout und den Hinweis für die Person zurück
 /// (was übernommen wurde und was anders ist als in der Datei).
 Future<(CustomWorkout, String)> importWorkoutFile(WidgetRef ref, PickedWorkoutFile file) async {
-  final result = WorkoutFile.parse(
-    utf8.decode(file.bytes, allowMalformed: true),
+  final result = WorkoutFile.read(
+    file.bytes,
     fileName: file.name,
     id: newCustomWorkoutId(),
     fallbackTitle: p.basenameWithoutExtension(file.name),
+    maxHeartRate: ref.read(maxHeartRateProvider).value?.value,
   );
   await ref.read(customWorkoutsProvider.notifier).save(result.workout);
   final details = [

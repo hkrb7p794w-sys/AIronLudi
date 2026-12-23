@@ -117,6 +117,24 @@ void main() {
     expect(messages.first.$1, 0, reason: 'Datei-Kennung zuerst');
   });
 
+  test('Sprung zu Freunden: der Höhenunterschied dazwischen zählt nicht', () {
+    RideSample sample(int second, double latitude, double altitude) => RideSample(
+      distance: second * 8.0,
+      time: start.add(Duration(seconds: second)),
+      latitude: latitude,
+      longitude: 8,
+      altitude: altitude,
+    );
+    final recording = RideRecording(
+      title: 'Sprung',
+      samples: [sample(1, 50, 100), sample(2, 50.00007, 101), sample(3, 50.02, 180), sample(4, 50.02007, 182)],
+      route: true,
+    );
+    expect(recording.elevationGain, 3);
+    expect(recording.elevationLoss, 0);
+    expect(recording.summary.distanceMeters, 32);
+  });
+
   test('FIT: Strecke mit Position und Höhe als virtuelle Radfahrt', () {
     final recording = RideRecording(
       title: 'Challenge Roth',

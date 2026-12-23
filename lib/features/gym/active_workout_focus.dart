@@ -1,6 +1,8 @@
 part of 'active_workout_screen.dart';
 
-class FocusCard extends ConsumerWidget {
+/// Fokus-Karte: Titel, Animation, Gewicht und Wiederholungen passen ohne Scrollen auf den Bildschirm („Satz erledigt“
+/// steht fest darunter). Notizen, letzte Leistungen und die nächste Übung folgen beim Scrollen.
+class FocusCard extends ConsumerStatefulWidget {
   const FocusCard({super.key, required this.session, required this.gym, required this.edit});
 
   final GymSession session;
@@ -8,45 +10,135 @@ class FocusCard extends ConsumerWidget {
   final void Function(String exerciseID, int set, SetField field) edit;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FocusCard> createState() => _FocusCardState();
+}
+
+class _FocusCardState extends ConsumerState<FocusCard> {
+  final _scroll = ScrollController();
+
+  /// Zuletzt gezeigte Übung: Bei einer neuen steht wieder das Wesentliche im Bild.
+  String? _shown;
+
+  GymSession get session => widget.session;
+  GymController get gym => widget.gym;
+
+  /// Ab dieser Höhe (bei normaler Schrift) passt die Übungsleiste bzw. die Animation über die Eingabe.
+  static const _stripFrom = 400.0;
+  static const _motionFrom = 500.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _follow(String? exerciseID) {
+    if (_shown != null && exerciseID != _shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+    _shown = exerciseID;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final target = focusTarget(session, gym.focusExerciseID);
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _ExerciseStrip(session: session, gym: gym, shown: target?.exercise),
-        const SizedBox(height: 18),
-        if (target == null)
-          _allDone(context)
-        else ...[
-          _header(context, session.exercises[target.exercise], target.set),
-          const SizedBox(height: 14),
-          if (target.set case final set?)
-            _SetEditor(exercise: session.exercises[target.exercise], index: set, gym: gym, edit: edit)
-          else
-            _exerciseDone(context, session.exercises[target.exercise]),
-          const SizedBox(height: 14),
-          ExerciseNotes(exercise: session.exercises[target.exercise], gym: gym, set: target.set, offersWarmUp: true),
-          if (target.set case final set?)
-            if (WorkoutFlow.upcoming(FlowPosition(exercise: target.exercise, set: set), session) case final next?
-                when next.exercise == target.exercise)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Text(
-                  'Als Nächstes: Satz ${next.set + 1} · ${setValues(session.exercises[next.exercise].sets[next.set])}',
-                  textAlign: TextAlign.center,
-                  style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
+    final exercise = target == null ? null : session.exercises[target.exercise];
+    _follow(exercise?.id);
+    final gymSettings = ref.watch(coachSettingsProvider).gym;
+    final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(10) / 10);
+    final strip = _ExerciseStrip(session: session, gym: gym, shown: target?.exercise);
+    const padding = EdgeInsets.symmetric(horizontal: 16);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final set = target?.set;
+        final stripOnTop = set == null || constraints.maxHeight >= _stripFrom * scale;
+        final motionOnTop = set != null && constraints.maxHeight >= _motionFrom * scale;
+        return SingleChildScrollView(
+          controller: _scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Das Wesentliche: mindestens so hoch wie der sichtbare Bereich, die Animation füllt den Rest.
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: motionOnTop ? constraints.maxHeight : 0),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: padding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (stripOnTop) ...[const SizedBox(height: 8), strip, const SizedBox(height: 8)],
+                        if (exercise == null)
+                          _allDone(context)
+                        else ...[
+                          _header(context, exercise, set),
+                          if (motionOnTop)
+                            Expanded(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 96),
+                                child: _motion(exercise, gymSettings),
+                              ),
+                            )
+                          else
+                            const SizedBox(height: 8),
+                          if (set != null)
+                            _SetEditor(exercise: exercise, index: set, gym: gym, edit: widget.edit)
+                          else
+                            _exerciseDone(context, exercise),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
-          if (WorkoutFlow.nextExercise(target.exercise, session) case final following?)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: _NextExercisePreview(exercise: session.exercises[following], gym: gym),
-            ),
-        ],
-      ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    if (!stripOnTop) strip,
+                    if (target != null && exercise != null) ..._more(context, exercise, target.exercise, set),
+                    if (exercise != null && set != null && !motionOnTop) _motion(exercise, gymSettings, height: 150),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
+
+  /// Weiteres zur Übung, das erst beim Scrollen kommt.
+  List<Widget> _more(BuildContext context, LoggedExercise exercise, int index, int? set) => [
+    ExerciseNotes(exercise: exercise, gym: gym, set: set, offersWarmUp: true),
+    if (set != null) RecentPerformances(exercise: exercise, gym: gym),
+    if (set != null)
+      if (WorkoutFlow.upcoming(FlowPosition(exercise: index, set: set), session) case final next?
+          when next.exercise == index)
+        Text(
+          'Als Nächstes: Satz ${next.set + 1} · ${setValues(exercise.sets[next.set])}',
+          textAlign: TextAlign.center,
+          style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+    if (WorkoutFlow.nextExercise(index, session) case final following?)
+      _NextExercisePreview(exercise: session.exercises[following], gym: gym),
+  ];
+
+  /// Ausführung der Übung in 3D: drei Wiederholungen, danach Standbild mit Abspielknopf.
+  Widget _motion(LoggedExercise exercise, GymSettings settings, {double? height}) => ExerciseMotionView(
+    key: ValueKey(exercise.id),
+    exerciseID: exercise.exerciseID,
+    name: exercise.name,
+    group: exercise.group,
+    info: settings.exercise(exercise.exerciseID),
+    custom: settings.customExercises,
+    height: height,
+    cycles: 3,
+  );
 
   Widget _header(BuildContext context, LoggedExercise exercise, int? set) {
     final theme = Theme.of(context);
@@ -54,31 +146,43 @@ class FocusCard extends ConsumerWidget {
     final secondary = theme.colorScheme.onSurfaceVariant;
     // Auf der getönten Liquid-Fläche reicht das Akzentblau nicht für 4,5 : 1 – dunkler wie auf getönten Knöpfen.
     final linkOnTint = TextButton.styleFrom(foregroundColor: theme.colorScheme.onPrimaryContainer);
+    // Uhr, Name und Menü in einer Zeile, damit die Eingabe ohne Scrollen ins Bild passt.
     return Column(
-      spacing: 4,
       children: [
-        Row(
-          children: [
-            Text(
-              elapsedText(session.start, DateTime.now()),
-              style: AppText.footnote(context).copyWith(color: secondary, fontFeatures: [FontFeature.tabularFigures()]),
-            ),
-            const Spacer(),
-            ExerciseMenu(exercise: exercise, gym: gym),
-          ],
-        ),
         if (label != null)
           Text(
             'Supersatz $label',
             style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
           ),
-        Text(
-          exercise.name,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: exercise.skipped ? secondary : null,
-          ),
+        Row(
+          children: [
+            SizedBox(
+              width: 48,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  elapsedText(session.start, DateTime.now()),
+                  style: AppText.footnote(context)
+                      .copyWith(color: secondary, fontFeatures: [FontFeature.tabularFigures()]),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                exercise.name,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: exercise.skipped ? secondary : null,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 48,
+              child: ExerciseMenu(exercise: exercise, gym: gym),
+            ),
+          ],
         ),
         if (exercise.skipped)
           Text(
@@ -271,32 +375,26 @@ class _SetEditor extends ConsumerWidget {
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Column(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [
-              _ValueColumn(
-                text: weight.value,
-                unit: weight.unit,
-                label: 'Gewicht',
-                minus: () => gym.setWeight(math.max(lowest, set.weightKg - step), set: index, of: exercise.id),
-                plus: () => gym.setWeight(set.weightKg + step, set: index, of: exercise.id),
-                edit: () => edit(exercise.id, index, SetField.weight),
-              ),
-              _ValueColumn(
-                text: '${set.reps}',
-                unit: ExerciseUnits.repsUnit(exercise.exerciseID, isTime: isTime),
-                label: isTime ? 'Sekunden' : 'Wiederholungen',
-                minus: () => gym.setReps(set.reps - (isTime ? 5 : 1), set: index, of: exercise.id),
-                plus: () => gym.setReps(set.reps + (isTime ? 5 : 1), set: index, of: exercise.id),
-                edit: () => edit(exercise.id, index, SetField.reps),
-              ),
-            ],
+          _ValueColumn(
+            text: weight.value,
+            unit: weight.unit,
+            label: 'Gewicht',
+            minus: () => gym.setWeight(math.max(lowest, set.weightKg - step), set: index, of: exercise.id),
+            plus: () => gym.setWeight(set.weightKg + step, set: index, of: exercise.id),
+            edit: () => edit(exercise.id, index, SetField.weight),
           ),
-          RecentPerformances(exercise: exercise, gym: gym),
+          _ValueColumn(
+            text: '${set.reps}',
+            unit: ExerciseUnits.repsUnit(exercise.exerciseID, isTime: isTime),
+            label: isTime ? 'Sekunden' : 'Wiederholungen',
+            minus: () => gym.setReps(set.reps - (isTime ? 5 : 1), set: index, of: exercise.id),
+            plus: () => gym.setReps(set.reps + (isTime ? 5 : 1), set: index, of: exercise.id),
+            edit: () => edit(exercise.id, index, SetField.reps),
+          ),
         ],
       ),
     );
@@ -359,7 +457,7 @@ class _ValueColumn extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 onTap: edit,
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 92),
+                  constraints: const BoxConstraints(minHeight: 80),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -167,7 +167,9 @@ void main() {
         final semantics = tester.ensureSemantics();
         final container = await open(tester, device);
         final settings = container.read(coachSettingsProvider);
-        settings.gym = settings.gym..restByHeartRate = true;
+        settings.gym = settings.gym
+          ..usesHeartRate = true
+          ..restByHeartRate = true;
         final gym = container.read(gymControllerProvider)
           ..startEmpty()
           ..addExercise(ExerciseLibrary.byID['bankdruecken']!);

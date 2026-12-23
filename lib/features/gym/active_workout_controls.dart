@@ -184,7 +184,10 @@ class _RestPanel extends ConsumerWidget {
     if (end == null || !end.isAfter(now)) return const SizedBox.shrink();
     final remaining = end.difference(now).inSeconds + 1;
     final countdown = '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
-    final collapsed = store.boolValue(SettingsKeys.gymRestPanelCollapsed);
+    // Auf kurzen Bildschirmen zunächst klein, damit Gewicht und Wiederholungen des nächsten Satzes sichtbar bleiben.
+    final collapsed = store.hasValue(SettingsKeys.gymRestPanelCollapsed)
+        ? store.boolValue(SettingsKeys.gymRestPanelCollapsed)
+        : MediaQuery.sizeOf(context).height < 740;
     final theme = Theme.of(context);
     if (collapsed) {
       return Material(
@@ -216,10 +219,10 @@ class _RestPanel extends ConsumerWidget {
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: 10,
+          spacing: 8,
           children: [
             Row(
               children: [
@@ -267,7 +270,10 @@ class _RestPanel extends ConsumerWidget {
                   child: FilledButton.tonal(
                     style: tonalButtonStyle(context),
                     onPressed: gym.skipRest,
-                    child: const Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
                   ),
                 ),
               ],
@@ -335,33 +341,6 @@ class _ReserveQuestion extends ConsumerWidget {
   }
 }
 
-class _UndoToast extends StatelessWidget {
-  const _UndoToast({required this.label, required this.onUndo});
-
-  final String label;
-  final VoidCallback onUndo;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    elevation: 3,
-    shape: const StadiumBorder(),
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          TextButton(
-            onPressed: onUndo,
-            child: const Text('Rückgängig', style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// Liste aller Übungen mit ihren Sätzen.
 class WorkoutList extends ConsumerWidget {
   const WorkoutList({
@@ -370,12 +349,16 @@ class WorkoutList extends ConsumerWidget {
     required this.gym,
     required this.edit,
     required this.addExercise,
+    required this.showFocus,
   });
 
   final GymSession session;
   final GymController gym;
   final void Function(String exerciseID, int set, SetField field) edit;
   final VoidCallback addExercise;
+
+  /// Übung auf der Fokus-Karte öffnen (Tippen auf den Namen).
+  final ValueChanged<String> showFocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -413,13 +396,25 @@ class WorkoutList extends ConsumerWidget {
                             style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
                           ),
                         Expanded(
-                          child: Text(
-                            exercise.name + (exercise.skipped ? ' · übersprungen' : ''),
-                            style: AppText.headline(context)
-                                .copyWith(fontWeight: FontWeight.bold, color: exercise.skipped ? secondary : null),
+                          child: Semantics(
+                            button: true,
+                            hint: 'Auf der Fokus-Karte zeigen',
+                            child: InkWell(
+                              onTap: () => showFocus(exercise.id),
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: 44),
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  exercise.name + (exercise.skipped ? ' · übersprungen' : ''),
+                                  style: AppText.headline(
+                                    context,
+                                  ).copyWith(fontWeight: FontWeight.bold, color: exercise.skipped ? secondary : null),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        ExerciseMenu(exercise: exercise, gym: gym, showsFocus: true),
+                        ExerciseMenu(exercise: exercise, gym: gym, inList: true),
                       ],
                     ),
                   ),

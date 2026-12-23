@@ -70,22 +70,33 @@ abstract final class IndoorPlan {
     if (week == null) return const [];
     return [
       for (final unit in schedule.units(week, config: season, decisions: decisions))
-        if (unit.kind == PlannedUnitKind.bike)
-          if (unit.zwiftCode == 'RAMP')
-            IndoorPlanOption(title: unit.title, caption: 'Diese Woche · FTP-Test', rampTest: true)
-          else if (unit.bikeBlocks case final blocks? when blocks.isNotEmpty)
-            if (TrainerWorkout.fromEndurance(
-                  BikeWorkouts.workout(blocks, title: unit.title, ftp: ftp, note: unit.detail),
-                  ftp: ftp,
-                )
-                case final workout?)
-              IndoorPlanOption(
-                title: unit.title,
-                caption: 'Diese Woche · ${(workout.totalSeconds / 60).round()} min',
-                workout: workout,
-              ),
+        if (unit.kind == PlannedUnitKind.bike) ?forUnit(unit, ftp: ftp),
     ];
   }
+
+  /// Eine Rad-Einheit des Saisonplans zum Fahren. Die zweite, optionale Einheit nennt ihr Workout nur im Text
+  /// („optional: Z04 locker“); Ausfahrten ohne Workout und andere Sportarten ergeben `null`.
+  static IndoorPlanOption? forUnit(PlannedUnit unit, {required int ftp, String when = 'Diese Woche'}) {
+    if (unit.kind != PlannedUnitKind.bike && unit.kind != PlannedUnitKind.bikeOptional) return null;
+    if (unit.zwiftCode == ZwiftLibrary.ramp) {
+      return IndoorPlanOption(title: unit.title, caption: '$when · FTP-Test', rampTest: true);
+    }
+    final code = unit.kind == PlannedUnitKind.bikeOptional ? _code.firstMatch(unit.detail)?.group(0) : null;
+    final blocks = code == null ? unit.bikeBlocks : ZwiftLibrary.blocks(code);
+    if (blocks == null || blocks.isEmpty) return null;
+    final workout = TrainerWorkout.fromEndurance(
+      BikeWorkouts.workout(blocks, title: unit.title, ftp: ftp, note: unit.detail),
+      ftp: ftp,
+    );
+    if (workout == null) return null;
+    return IndoorPlanOption(
+      title: unit.title,
+      caption: '$when · ${(workout.totalSeconds / 60).round()} min',
+      workout: workout,
+    );
+  }
+
+  static final _code = RegExp(r'\bZ\d{2}\b');
 
   static String _day(CalendarDay day, CalendarDay today) => switch (today.daysUntil(day)) {
     0 => 'Heute',

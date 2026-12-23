@@ -13,6 +13,7 @@ import 'indoor_providers.dart';
 import 'indoor_shared_workouts.dart';
 import 'indoor_workout_views.dart';
 import 'workout_import.dart';
+import 'workout_text_screen.dart';
 
 /// AIronQuads › Eigene Workouts (Auftrag vom 13.12.2026): anlegen, bearbeiten, löschen; Vorlagen als Kopie übernehmen.
 class CustomWorkoutsScreen extends ConsumerWidget {
@@ -21,7 +22,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
   /// Dateiauswahl für „Workout-Datei importieren“ (in Tests ersetzt).
   final Future<PickedWorkoutFile?> Function() pickFile;
 
-  /// Workout-Datei (`.zwo`, `.erg`, `.mrc`) wählen, speichern und zum Ansehen öffnen; Fehler als Hinweis mit dem, was zu tun ist.
+  /// Workout-Datei ([WorkoutFile.endings]) wählen, speichern und zum Ansehen öffnen; Fehler als Hinweis mit dem, was zu tun ist.
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     void show(String message) => messenger
@@ -90,8 +91,8 @@ class CustomWorkoutsScreen extends ConsumerWidget {
           FormSection(
             header: 'Importieren',
             footer:
-                'Workouts aus Zwift, TrainerRoad und Workout-Editoren als .zwo, .erg oder .mrc. Du kannst eine solche '
-                'Datei auch antippen und mit AIronLudi öffnen.',
+                'Workouts aus Zwift, TrainerRoad und Workout-Editoren als .zwo, .erg oder .mrc, dazu .fit aus '
+                'Garmin Connect. .zwo, .erg und .mrc kannst du auch antippen und mit AIronLudi öffnen.',
             children: [
               ListTile(
                 key: const ValueKey('quads:workout-import'),
@@ -99,6 +100,16 @@ class CustomWorkoutsScreen extends ConsumerWidget {
                 title: const Text('Workout-Datei importieren'),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(_import(context, ref)),
+              ),
+              ListTile(
+                key: const ValueKey('quads:workout-text'),
+                leading: const Icon(Icons.edit_note),
+                title: const Text('Workout als Text schreiben'),
+                subtitle: const Text('Zum Beispiel „3x 8 min 100 % + 4 min 55 %“'),
+                trailing: const DisclosureChevron(),
+                onTap: () => unawaited(
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkoutTextScreen())),
+                ),
               ),
             ],
           ),

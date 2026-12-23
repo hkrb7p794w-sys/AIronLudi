@@ -9,7 +9,8 @@ import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import 'gym_providers.dart';
 
-/// Live-Puls in der Live-Einheit (Verbesserung 15): erscheint nur mit gekoppeltem Pulssender. Solange die Leiste
+/// Live-Puls in der Live-Einheit (Verbesserung 15): erscheint nur, wenn der Puls in den Gym-
+/// Einstellungen eingeschaltet und ein Pulssender gekoppelt ist. Solange die Leiste
 /// sichtbar ist, hält sie die Verbindung offen; danach trennt der Monitor (Akku).
 class LivePulseBar extends ConsumerStatefulWidget {
   const LivePulseBar({super.key});
@@ -56,6 +57,10 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
       // Sender länger weg (z. B. Uhr sendet noch nicht): die App sucht weiter, bis er wieder da ist.
       HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.unreachable => (
         'Puls nicht erreichbar – sucht weiter …',
+        false,
+      ),
+      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => (
+        'Uhr sendet noch keinen Puls',
         false,
       ),
       HeartRateLinkState.reconnecting => ('Puls: verbindet erneut …', false),

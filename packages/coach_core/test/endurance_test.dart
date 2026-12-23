@@ -587,6 +587,18 @@ void main() {
       );
     });
 
+    test('Schwimmen auf der Uhr: Pause am Rand zählt von selbst herunter, kein Schritt wartet auf eine Taste', () {
+      final swim = EnduranceWorkouts.build(
+        sport: EnduranceSport.swim,
+        type: EnduranceWorkoutType.threshold,
+        minutes: 45,
+        thresholds: thresholds,
+      );
+      final text = jsonEncode(GarminEnduranceWorkout.payload(swim));
+      expect(text, contains('fixed.rest'));
+      expect(text, isNot(contains('lap.button')));
+    });
+
     test('Fingerabdruck und Dateiname', () {
       final day = CalendarDay(2026, 11, 20);
       expect(WorkoutExport.fingerprint(bike, day), WorkoutExport.fingerprint(bike, day));

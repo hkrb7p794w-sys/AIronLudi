@@ -24,6 +24,7 @@ import 'gym_providers.dart';
 import 'gym_session_edit_screen.dart';
 import 'gym_share_views.dart';
 import 'muscle_views.dart';
+import 'workout_parts.dart' show WorkoutPreviewScreen;
 
 part 'gym_history_screens.dart';
 
@@ -37,11 +38,14 @@ String _duration(Duration duration) {
 /// Gym (Bereich im Reiter Training): Einheit von heute starten, Planen und Auswerten, letzte Einheiten
 /// (Port von `GymView.swift`).
 class GymScreen extends ConsumerStatefulWidget {
-  const GymScreen({super.key, this.startWorkout = false});
+  const GymScreen({super.key, this.startWorkout = false, this.openWorkout});
 
   /// Von „Training starten“ (Schnellaktion, Widget, Link): laufende Einheit öffnen, sonst die heutige des Plans starten;
   /// ohne Plan für heute bleibt die Auswahl hier.
   final bool startWorkout;
+
+  /// Aus der Wochenübersicht: gleich die Vorschau dieser Einheit öffnen bzw. sie fortsetzen, wenn sie schon läuft.
+  final Workout? openWorkout;
 
   @override
   ConsumerState<GymScreen> createState() => _GymScreenState();
@@ -55,7 +59,9 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     super.initState();
     unawaited(
       _reload(loadHints: true).then((_) {
-        if (!mounted || !widget.startWorkout) return;
+        if (!mounted) return;
+        if (widget.openWorkout case final workout?) return unawaited(_openPlanned(workout));
+        if (!widget.startWorkout) return;
         final gym = ref.read(gymControllerProvider);
         if (gym.active == null) {
           final workout = gym.todayWorkout;
@@ -98,6 +104,66 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const ActiveWorkoutScreen()));
     if (mounted) await _reload();
+  }
+
+  /// Plan erst ansehen und für heute anpassen; gestartet wird nur mit „Training starten“.
+  Future<GymSession?> _preview(BuildContext context, GymSession draft) => Navigator.of(context).push(
+    MaterialPageRoute<GymSession>(
+      builder: (_) => WorkoutPreviewScreen(draft: draft, recovered: ref.read(gymControllerProvider).recovered),
+    ),
+  );
+
+  Future<void> _previewAndOpen(GymSession draft) async {
+    final session = await _preview(context, draft);
+    if (session == null || !mounted) return;
+    ref.read(gymControllerProvider).begin(session);
+    await _open();
+  }
+
+  /// Einheit aus der Wochenübersicht. Ohne Start geht es dorthin zurück, nicht auf die Gym-Seite.
+  Future<void> _openPlanned(Workout workout) async {
+    final gym = ref.read(gymControllerProvider);
+    if (gym.active?.workoutKey == workout.key) return _open();
+    final session = await _preview(context, gym.draftWorkout(workout));
+    if (!mounted) return;
+    if (session == null || !await _mayReplaceActive(context)) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    if (!mounted) return;
+    gym.begin(session);
+    await _open();
+  }
+
+  /// Eine laufende Einheit mit erledigten Sätzen wird nur nach Rückfrage ersetzt.
+  Future<bool> _mayReplaceActive(BuildContext context) async {
+    final gym = ref.read(gymControllerProvider);
+    if (gym.active case final active? when active.doneSetCount > 0) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Laufende Einheit ersetzen?'),
+          content: Text('„${active.title}“ läuft noch. Ihre ${active.doneSetCount} erledigten Sätze gehen verloren.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: Text('Ersetzen', style: TextStyle(color: AppColors.of(dialog).alert)),
+            ),
+          ],
+        ),
+      );
+      return replace ?? false;
+    }
+    return true;
+  }
+
+  /// Aus den Trainingsplänen starten: Liste schließen und Einheit öffnen.
+  Future<void> _startFromRoutines(BuildContext routines, GymSession session) async {
+    if (!await _mayReplaceActive(routines) || !mounted || !routines.mounted) return;
+    ref.read(gymControllerProvider).begin(session);
+    Navigator.of(routines).pop();
+    await _open();
   }
 
   Future<void> _push(Widget Function(BuildContext context) builder) async {
@@ -149,6 +215,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                   routine == null ? gym.startEmpty() : gym.startRoutine(routine);
                   unawaited(_open());
                 },
+                preview: (routine) => unawaited(_previewAndOpen(gym.draftRoutine(routine))),
               )
             else
               _TodaySection(
@@ -157,6 +224,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                   workout == null ? gym.startEmpty() : gym.startWorkout(workout);
                   unawaited(_open());
                 },
+                preview: (workout) => unawaited(_previewAndOpen(gym.draftWorkout(workout))),
               ),
             if (gym.message case final message?)
               FormSection(
@@ -174,10 +242,10 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                   onTap: () => _push(
                     (context) => RoutinesScreen(
                       gym: gym,
-                      start: (routine) {
-                        gym.startRoutine(routine);
-                        Navigator.of(context).pop();
-                        unawaited(_open());
+                      start: (routine) => unawaited(_startFromRoutines(context, gym.draftRoutine(routine))),
+                      preview: (routine) async {
+                        final session = await _preview(context, gym.draftRoutine(routine));
+                        if (session != null && context.mounted) await _startFromRoutines(context, session);
                       },
                     ),
                   ),
@@ -223,10 +291,11 @@ class _GymScreenState extends ConsumerState<GymScreen> {
 /// Krafttraining für Profile ohne Saisonplan: Karte „Nächste Einheit“ (Rotation der eigenen Routinen) mit großem
 /// Start-Knopf, darunter die übrigen Routinen als Leiste.
 class _PersonalGymSection extends ConsumerWidget {
-  const _PersonalGymSection({required this.gym, required this.start});
+  const _PersonalGymSection({required this.gym, required this.start, required this.preview});
 
   final GymController gym;
   final void Function(Routine? routine) start;
+  final void Function(Routine routine) preview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -294,11 +363,7 @@ class _PersonalGymSection extends ConsumerWidget {
             spacing: 8,
             children: [
               for (final routine in routines.where((routine) => routine.id != next?.id))
-                OutlinedButton.icon(
-                  onPressed: () => start(routine),
-                  icon: const Icon(Icons.play_circle_outline),
-                  label: Text(routine.name),
-                ),
+                OutlinedButton(onPressed: () => preview(routine), child: Text(routine.name)),
               OutlinedButton.icon(
                 onPressed: () => start(null),
                 icon: const Icon(Icons.add),
@@ -332,10 +397,11 @@ class _Warning extends StatelessWidget {
 
 /// Saisonplan: Einheit laut Plan für heute, andere Einheit oder freies Training.
 class _TodaySection extends StatelessWidget {
-  const _TodaySection({required this.gym, required this.start});
+  const _TodaySection({required this.gym, required this.start, required this.preview});
 
   final GymController gym;
   final void Function(Workout? workout) start;
+  final void Function(Workout workout) preview;
 
   @override
   Widget build(BuildContext context) {
@@ -391,13 +457,16 @@ class _TodaySection extends StatelessWidget {
           ),
         // Freies Training als eigener Wert: ein Eintrag ohne Wert (`null`) würde nie ausgewählt.
         PopupMenuButton<(Workout?,)>(
-          onSelected: (choice) => start(choice.$1),
+          onSelected: (choice) => switch (choice.$1) {
+            final workout? => preview(workout),
+            null => start(null),
+          },
           itemBuilder: (_) => [
             for (final workout in gym.plan.workouts) PopupMenuItem(value: (workout,), child: Text(workout.name)),
             const PopupMenuItem(value: (null,), child: Text('Freies Training')),
           ],
           child: ListTile(
-            title: Text('Andere Einheit starten', style: TextStyle(color: theme.colorScheme.primary)),
+            title: Text('Andere Einheit wählen', style: TextStyle(color: theme.colorScheme.primary)),
             trailing: const Icon(Icons.expand_more),
           ),
         ),

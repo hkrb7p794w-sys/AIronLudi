@@ -181,6 +181,22 @@ void main() {
       expect(RoutineRotation.next(routines: [a, b], sessions: sessions)?.name, 'A');
       expect(RoutineRotation.next(routines: [a, b], sessions: [sessions[0]])?.name, 'B');
       expect(RoutineRotation.estimatedMinutes(a), 10);
+      final prepared = GymSession(
+        workoutKey: null,
+        title: a.name,
+        start: DateTime(2026, 12, 23),
+        exercises: [
+          for (final item in a.items)
+            LoggedExercise(
+              exerciseID: item.exerciseID,
+              name: item.name,
+              group: MuscleGroup.other,
+              sets: [for (var set = 0; set < item.sets; set++) LoggedSet(reps: 8, weightKg: 0, done: false)],
+              restSeconds: item.restSeconds,
+            ),
+        ],
+      );
+      expect(RoutineRotation.estimatedSessionMinutes(prepared), 10);
     });
 
     test('Vergleich mit der letzten gleichen Einheit', () {

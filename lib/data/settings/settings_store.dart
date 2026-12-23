@@ -316,6 +316,9 @@ final class SettingsStore {
     _ => false,
   };
 
+  /// Schon einmal gesetzt (sonst gilt der Standard des Bausteins).
+  bool hasValue(String key) => _values.containsKey(key);
+
   int? intValue(String key) => switch (_values[key]) {
     BackupInt(:final value) => value,
     BackupDouble(:final value) => value.truncate(),

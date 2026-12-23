@@ -112,10 +112,13 @@ final class FitFailure implements Exception {
 }
 
 final class _Field {
-  const _Field(this.number, this.size);
+  const _Field(this.number, this.size, this.isText);
 
   final int number;
   final int size;
+
+  /// Grundtyp „string“ (7).
+  final bool isText;
 }
 
 final class _Definition {
@@ -151,6 +154,15 @@ abstract final class FitDecoder {
 
   static FitActivity decode(List<int> bytes) {
     final activity = FitActivity();
+    visit(bytes, (global, values, _) => _apply(global, values, activity));
+    return activity;
+  }
+
+  /// Ruft [onMessage] für jede Datennachricht auf: globale Nummer, Zahlen und Texte je Feldnummer.
+  static void visit(
+    List<int> bytes,
+    void Function(int global, Map<int, double> values, Map<int, String> texts) onMessage,
+  ) {
     var start = 0;
     // Mehrere FIT-Dateien können aneinanderhängen.
     while (start + 12 <= bytes.length &&
@@ -158,14 +170,18 @@ abstract final class FitDecoder {
       final headerSize = bytes[start];
       final dataSize = bytes[start + 4] | bytes[start + 5] << 8 | bytes[start + 6] << 16 | bytes[start + 7] << 24;
       final end = start + headerSize + dataSize < bytes.length ? start + headerSize + dataSize : bytes.length;
-      _decodeMessages(bytes, start + headerSize, end, activity);
+      _decodeMessages(bytes, start + headerSize, end, onMessage);
       start = end + 2; // CRC
     }
     if (start <= 0) throw const FitFailure(FitFailureKind.notFit);
-    return activity;
   }
 
-  static void _decodeMessages(List<int> bytes, int begin, int end, FitActivity activity) {
+  static void _decodeMessages(
+    List<int> bytes,
+    int begin,
+    int end,
+    void Function(int global, Map<int, double> values, Map<int, String> texts) onMessage,
+  ) {
     final definitions = <int, _Definition>{};
     var position = begin;
     var lastTimestamp = 0;
@@ -187,9 +203,9 @@ abstract final class FitDecoder {
         lastTimestamp = timestamp & 0xFFFFFFFF;
         final definition = definitions[local];
         if (definition == null) throw FitFailure(FitFailureKind.undefinedLocalMessage, local);
-        final values = _readValues(definition, read);
+        final (values, texts) = _readValues(definition, read);
         values[253] = lastTimestamp.toDouble();
-        _apply(definition.global, values, activity);
+        onMessage(definition.global, values, texts);
         continue;
       }
       final local = header & 0x0F;
@@ -201,7 +217,7 @@ abstract final class FitDecoder {
         final fields = <_Field>[];
         for (var index = 0; index < fixed[4]; index++) {
           final field = read(3);
-          fields.add(_Field(field[0], field[1]));
+          fields.add(_Field(field[0], field[1], field[2] == 0x07));
         }
         var developerBytes = 0;
         if (header & 0x20 != 0) {
@@ -219,19 +235,25 @@ abstract final class FitDecoder {
       } else {
         final definition = definitions[local];
         if (definition == null) throw FitFailure(FitFailureKind.undefinedLocalMessage, local);
-        final values = _readValues(definition, read);
+        final (values, texts) = _readValues(definition, read);
         final timestamp = values[253];
         if (timestamp != null) lastTimestamp = timestamp.toInt();
-        _apply(definition.global, values, activity);
+        onMessage(definition.global, values, texts);
       }
     }
   }
 
-  /// Rohwerte je Feldnummer; ungültige Werte (alle Bits gesetzt) fehlen.
-  static Map<int, double> _readValues(_Definition definition, List<int> Function(int count) read) {
+  /// Rohwerte und Texte je Feldnummer; ungültige Werte (alle Bits gesetzt) fehlen.
+  static (Map<int, double>, Map<int, String>) _readValues(_Definition definition, List<int> Function(int count) read) {
     final values = <int, double>{};
+    var texts = const <int, String>{};
     for (final field in definition.fields) {
       final raw = read(field.size);
+      if (field.isText) {
+        final text = utf8.decode(raw.takeWhile((byte) => byte != 0).toList(), allowMalformed: true);
+        if (text.isNotEmpty) texts = {...texts, field.number: text};
+        continue;
+      }
       if (!const [1, 2, 4].contains(field.size)) continue;
       var value = 0;
       final ordered = definition.bigEndian ? raw : raw.reversed;
@@ -242,7 +264,7 @@ abstract final class FitDecoder {
       if (value != invalid) values[field.number] = value.toDouble();
     }
     read(definition.developerBytes);
-    return values;
+    return (values, texts);
   }
 
   /// Vorzeichenbehafteter 32-Bit-Wert aus dem vorzeichenlos gelesenen Rohwert.

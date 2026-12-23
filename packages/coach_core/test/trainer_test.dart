@@ -446,6 +446,28 @@ void main() {
     });
   });
 
+  group('Einheit der Woche in AIronQuads (23.12.2026)', () {
+    PlannedUnit unit(PlannedUnitKind kind, String detail, {String? code}) =>
+        PlannedUnit(kind: kind, title: 'Rad', detail: detail)
+          ..zwiftCode = code
+          ..bikeBlocks = code == null ? null : ZwiftLibrary.blocks(code);
+
+    test('Workout der Bibliothek, FTP-Test und Kürzel im Text der zweiten Einheit', () {
+      final long = IndoorPlan.forUnit(unit(PlannedUnitKind.bike, '90 min Zone 2', code: 'Z13'), ftp: 180)!;
+      expect(long.workout!.totalSeconds, 90 * 60);
+      expect(long.caption, 'Diese Woche · 90 min');
+      final ramp = IndoorPlan.forUnit(unit(PlannedUnitKind.bike, 'Test', code: 'RAMP'), ftp: 180)!;
+      expect((ramp.rampTest, ramp.workout), (true, null));
+      final optional = IndoorPlan.forUnit(unit(PlannedUnitKind.bikeOptional, 'optional: Z04 locker'), ftp: 180)!;
+      expect(optional.workout!.totalSeconds, 60 * 60);
+    });
+
+    test('Ausfahrt ohne Workout und andere Sportarten: nichts zu fahren', () {
+      expect(IndoorPlan.forUnit(unit(PlannedUnitKind.bikeOptional, 'Sa: 1:45 h Z2 locker'), ftp: 180), isNull);
+      expect(IndoorPlan.forUnit(unit(PlannedUnitKind.quality, 'Z04'), ftp: 180), isNull);
+    });
+  });
+
   group('Automatische Pause (14.12.2026)', () {
     test('Treten erkennt Leistung oder Trittfrequenz, nicht das Auslaufen des Schwungrads', () {
       expect(AutoPause.pedaling(power: 120, cadence: null), isTrue);

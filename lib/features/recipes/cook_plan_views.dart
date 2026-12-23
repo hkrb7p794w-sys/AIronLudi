@@ -11,6 +11,7 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/cook_share_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../nutrition/meal_editor.dart';
 import '../nutrition/nutrition_controller.dart';

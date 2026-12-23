@@ -121,7 +121,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quads:workout-import')));
     await tester.pumpAndSettle();
     expect(
-      find.text('Workout nicht importiert. Keine Zwift-Workout-Datei. Wähle ein Rad-Workout als .zwo, .erg oder .mrc.'),
+      find.text(
+        'Workout nicht importiert. Keine Zwift-Workout-Datei. Wähle ein Rad-Workout als .zwo, .erg, .mrc oder .fit.',
+      ),
       findsOneWidget,
     );
     expect(container.read(customWorkoutsProvider), isEmpty);
@@ -155,5 +157,59 @@ void main() {
     expect(container.read(customWorkoutsProvider).single.title, 'Zwei mal zehn');
     expect(store.routes, isEmpty);
     expect(folder.existsSync(), isFalse);
+  });
+
+  testWidgets('Als Text schreiben: Beispiel, Vorschau, Fehler mit Zeile, weiter zum Sichern', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    await openWorkouts(tester, () async => null);
+    await tester.tap(find.byKey(const ValueKey('quads:workout-text')));
+    await tester.pumpAndSettle();
+    TextButton next() => tester.widget<TextButton>(find.byKey(const ValueKey('quads:text-weiter')));
+    expect(next().onPressed, isNull);
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+    await tester.enterText(find.byKey(const ValueKey('quads:text-eingabe')), '10 min 60 %\n5 min');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quads:text-summe')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:text-fehler:2')), findsOneWidget);
+    expect(next().onPressed, isNull);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+    await tester.enterText(find.byKey(const ValueKey('quads:text-eingabe')), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:text-beispiel')));
+    await tester.pumpAndSettle();
+    expect(next().onPressed, isNotNull);
+    // Zurück fragt nach, damit der Text nicht verloren geht.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Text verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quads:text-weiter')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomWorkoutEditorScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:workout-sichern')));
+    await tester.pumpAndSettle();
+    final workout = container.read(customWorkoutsProvider).single;
+    expect(workout.title, 'Schwelle 3 × 8');
+    expect(workout.blocks[1].repeat, 3);
+    expect(tester.takeException(), isNull);
+
+    // Verwerfen verlässt die Seite.
+    await tester.tap(find.byKey(const ValueKey('quads:workout-text')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('quads:text-eingabe')), 'x');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verwerfen'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomWorkoutsScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:text-eingabe')), findsNothing);
+    semantics.dispose();
   });
 }

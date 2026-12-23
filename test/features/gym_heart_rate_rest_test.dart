@@ -31,7 +31,9 @@ void main() {
     transport = FakeHeartRateTransport();
     alarm = FakeRestAlarm();
     now = DateTime(2026, 12, 10, 18);
-    settings = GymSettings()..restByHeartRate = true;
+    settings = GymSettings()
+      ..usesHeartRate = true
+      ..restByHeartRate = true;
     await store.setJson(
       SettingsKeys.heartRateSensor,
       const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson(),

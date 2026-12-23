@@ -12,7 +12,7 @@ void main() {
           GarminWorkout.summary(GarminWorkout.plan(name: 'x', sport: sport, text: text).steps).toString();
       expect(
         steps('15 min einlaufen · 30 min so schnell wie gleichmäßig möglich'),
-        '[Aufwärmen: 15 min, Belastung: 30 min, Ausklang: bis Runden-Taste]',
+        '[Aufwärmen: 15 min, Belastung: 30 min, Ausklang: 10 min]',
       );
       expect(steps('Sa: 2:00 h Z2 (116–128 W) + 15 min Koppellauf', WorkoutSport.bike), '[Belastung: 120 min]');
       expect(steps('60 min Zone 2, darin 4×1 min zügig'), '[Belastung: 60 min]');
@@ -20,8 +20,77 @@ void main() {
       expect(steps('So 02.05.: MARATHON – erste 5 km bewusst langsamer'), '[Belastung: bis Runden-Taste]');
       expect(
         steps('Mi: 30 min locker + 4×1 min @ 4:55 · So: Halbmarathon-Test'),
-        '[Belastung: 30 min, 4 × (Belastung: 1 min, Erholung: bis Runden-Taste), Ausklang: bis Runden-Taste]',
+        '[Belastung: 30 min, 4 × (Belastung: 1 min, Erholung: 1 min), Ausklang: 10 min]',
       );
+    });
+
+    test('Die Uhr schaltet von selbst weiter: kein Schritt wartet auf die Runden-Taste', () {
+      bool waits(List<WorkoutStep> steps) => steps.any(
+        (step) => switch (step) {
+          ExecutableStep(:final end) => end is EndLapButton,
+          RepeatStep(:final steps) => waits(steps),
+          RestStep() => false,
+        },
+      );
+      final schedule = SeasonSchedule.load(File('assets/season-plan.json').readAsStringSync())!;
+      var checked = 0;
+      for (final week in schedule.weeks) {
+        for (final unit in schedule.units(week, config: SeasonConfig.standard)) {
+          final sport = switch (unit.kind) {
+            PlannedUnitKind.gym => null,
+            PlannedUnitKind.swim => WorkoutSport.swim,
+            PlannedUnitKind.bike || PlannedUnitKind.bikeOptional => WorkoutSport.bike,
+            _ => WorkoutSport.run,
+          };
+          if (sport == null) continue;
+          final plan = sport == WorkoutSport.swim
+              ? GarminWorkout.swimPlan(name: unit.title, text: unit.detail, steps: unit.swimSteps)
+              : GarminWorkout.plan(name: unit.title, sport: sport, text: unit.detail);
+          // Ein einziger Schritt ohne lesbare Dauer (Wettkampf, „nach Gefühl“) läuft einfach bis zum Stoppen.
+          if (plan.steps.length < 2) continue;
+          expect(waits(plan.steps), isFalse, reason: '${week.w} ${unit.title}: ${unit.detail}');
+          checked += 1;
+        }
+      }
+      expect(checked, greaterThan(50));
+    });
+
+    test('Rad kürzer ein- und ausrollen, Pausen ohne Angabe nach der Belastung', () {
+      String steps(String text, WorkoutSport sport) =>
+          GarminWorkout.summary(GarminWorkout.plan(name: 'x', sport: sport, text: text).steps).toString();
+      expect(
+        steps('35 min: 3×3 min @ 142 W + 3×30 s @ 196 W · Rennwoche', WorkoutSport.bike),
+        '[Aufwärmen: 10 min, 3 × (Belastung: 3 min, Erholung: 3 min), 3 × (Belastung: 30 s, Erholung: 1 min), '
+        'Ausklang: 5 min]',
+      );
+      expect(
+        steps('30 min locker + 4×1 km @ 5:25', WorkoutSport.run),
+        '[Belastung: 30 min, 4 × (Belastung: 1 km, Erholung: 2 min), Ausklang: 10 min]',
+      );
+      expect(steps('2×30 min locker (Fr mit 4 Steigerungen)', WorkoutSport.run), '[Belastung: 30 min]');
+    });
+
+    test('Lauftest: die letzten 20 min sind eine eigene Runde', () {
+      final plan = GarminWorkout.plan(
+        name: 'Test',
+        sport: WorkoutSport.run,
+        text: '15 min einlaufen · 30 min so schnell wie möglich · Ø-Pace der letzten 20 min = neue Schwellenpace',
+      );
+      expect(GarminWorkout.summary(plan.steps), [
+        'Aufwärmen: 15 min',
+        'Belastung: 10 min',
+        'Belastung: 20 min',
+        'Ausklang: 10 min',
+      ]);
+    });
+
+    test('CSS-Test: Erholung auf Zeit statt bis zur Taste', () {
+      final plan = GarminWorkout.swimPlan(
+        name: 'CSS',
+        text: '',
+        steps: const [SwimStep(t: 'rec', note: '5–10 min locker schwimmen, dann Runden-Taste')],
+      );
+      expect(plan.steps.single, const ExecutableStep.recovery(EndSeconds(600), note: '5–10 min locker schwimmen'));
     });
 
     test('Rad aus den genauen Abschnitten mit Zielwatt', () {
@@ -87,7 +156,8 @@ void main() {
       expect(payload['sportType']?['sportTypeKey']?.stringValue, 'running');
       final steps = payload['workoutSegments']!.arrayValue!.first['workoutSteps']!.arrayValue!;
       expect(steps.length, 3);
-      expect(steps[0]['endCondition']?['conditionTypeKey']?.stringValue, 'lap.button');
+      expect(steps[0]['endCondition']?['conditionTypeKey']?.stringValue, 'time');
+      expect(steps[0]['endConditionValue']?.intValue, 900);
       final group = steps[1];
       expect(group['type']?.stringValue, 'RepeatGroupDTO');
       expect(group['numberOfIterations']?.intValue, 3);
@@ -142,9 +212,9 @@ void main() {
     test('Kurzfassung für die Vorschau', () {
       final plan = GarminWorkout.plan(name: 'S', sport: WorkoutSport.run, text: '4×2 km @ 4:20 /km, 90 s Trab');
       expect(GarminWorkout.summary(plan.steps), [
-        'Aufwärmen: bis Runden-Taste',
+        'Aufwärmen: 15 min',
         '4 × (Belastung: 2 km, Erholung: 90 s)',
-        'Ausklang: bis Runden-Taste',
+        'Ausklang: 10 min',
       ]);
     });
   });

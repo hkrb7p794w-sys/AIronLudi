@@ -38,7 +38,12 @@ void main() {
   late FakeHeartRateTransport transport;
   const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool paired = false, LiveActivityHost? activities}) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    bool paired = false,
+    bool usesHeartRate = true,
+    LiveActivityHost? activities,
+  }) async {
     transport = FakeHeartRateTransport();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -53,6 +58,8 @@ void main() {
         ],
       ),
     ) as UncontrolledProviderScope;
+    final settings = root.container.read(coachSettingsProvider);
+    settings.gym = settings.gym..usesHeartRate = usesHeartRate;
     if (paired) {
       // Gilt sofort im Speicher; das Schreiben in die Datenbank läuft nebenher.
       root.container
@@ -110,6 +117,25 @@ void main() {
     await pop(tester);
   });
 
+  testWidgets('Pulssender: verbundene Uhr ohne Puls steht mit Hinweis in der Liste', (tester) async {
+    await open(tester);
+    transport
+      ..serviceMissing = true
+      ..connected = const [
+        FoundHeartRateSensor(id: 'AA:03', name: 'Forerunner 965', sendsHeartRate: false, isConnected: true),
+      ];
+    await push(tester, const HeartRateSensorScreen());
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('erst „Herzfrequenz übertragen“ starten'), findsOneWidget);
+    await tester.tap(find.text('Forerunner 965'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Das Gerät sendet keinen Puls'), findsOneWidget);
+    await pop(tester);
+  });
+
   testWidgets('Pulssender: nichts gefunden, Bluetooth aus, keine Erlaubnis', (tester) async {
     await open(tester);
     await push(tester, const HeartRateSensorScreen());
@@ -117,7 +143,7 @@ void main() {
     await tester.tap(find.text('Suchen'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 16));
-    expect(find.text('Kein Pulssender gefunden.'), findsOneWidget);
+    expect(find.textContaining('Kein Pulssender gefunden.'), findsOneWidget);
     expect(find.text('Erneut suchen'), findsOneWidget);
 
     transport.state = BleAvailability.poweredOff;
@@ -143,6 +169,31 @@ void main() {
     expect(find.byType(LivePulseBar), findsOneWidget);
     expect(find.textContaining('Puls'), findsNothing);
     expect(transport.connectedIds, isEmpty, reason: 'ohne Sender kein Bluetooth');
+    container.read(gymControllerProvider).cancelActive();
+    await pop(tester);
+  });
+
+  testWidgets('Live-Einheit: Puls ist aus, bis man ihn in den Gym-Einstellungen einschaltet', (tester) async {
+    final container = await open(tester, paired: true, usesHeartRate: false);
+    container.read(gymControllerProvider).startEmpty();
+    await push(tester, const ActiveWorkoutScreen());
+    expect(find.byType(LivePulseBar), findsNothing);
+    expect(transport.connectedIds, isEmpty);
+
+    Navigator.of(tester.element(find.byType(ActiveWorkoutScreen)))
+        .push(MaterialPageRoute<void>(builder: (_) => const GymSettingsScreen()));
+    await tester.pumpAndSettle();
+    final toggle = find.text('Puls anzeigen und aufzeichnen');
+    await tester.scrollUntilVisible(toggle, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Pause endet, wenn der Puls gesunken ist'), findsNothing);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('HRM-Pro'), findsOneWidget);
+    expect(transport.connectedIds, ['AA:01']);
+    await pop(tester);
+    expect(find.byType(LivePulseBar), findsOneWidget);
     container.read(gymControllerProvider).cancelActive();
     await pop(tester);
   });

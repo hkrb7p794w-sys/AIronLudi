@@ -7,6 +7,7 @@ import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/wide_layout.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +86,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(IndoorMapFullscreen), findsNothing);
     expect(find.byType(IndoorScreen), findsOneWidget);
+  });
+
+  testWidgets('Querformat auf dem Tablet: Karte und Werte nebeneinander, im Vollbild links alle Werte', (tester) async {
+    final container = await open(tester);
+    final ride = container.read(indoorRideProvider)
+      ..start(
+        kind: RideKind.route,
+        route: IndoorRoute.fromPoints(const [
+          GeoPoint(50, 8, elevation: 100),
+          GeoPoint(50.01, 8, elevation: 130),
+          GeoPoint(50.02, 8, elevation: 110),
+        ], title: 'T'),
+      );
+    await tester.pumpAndSettle();
+    final split = find.byKey(const ValueKey('quads:querformat'));
+    expect(split, findsNothing);
+
+    // iPad quer.
+    tester.view.physicalSize = const Size(2360, 1640);
+    tester.view.devicePixelRatio = 2;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(split).width, 1180);
+    expect(find.byKey(const ValueKey('quads:pause')).hitTestable(), findsOneWidget);
+    await guidelines(tester);
+
+    await tester.tap(find.byKey(const ValueKey('quads:karte-vollbild')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quads:vollbild-quer')), findsOneWidget);
+    for (final label in ['Leistung', 'Trittfrequenz', 'Puls', 'Tempo', 'Steigung', 'Noch']) {
+      expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+    }
+    await guidelines(tester);
+
+    // Zurück ins Hochformat: wieder untereinander.
+    tester.view.physicalSize = const Size(1640, 2360);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quads:vollbild-quer')), findsNothing);
+    await guidelines(tester);
+
+    // Nach der Fahrt steht die Seite im Querformat als Spalte in der Mitte.
+    tester.view.physicalSize = const Size(2360, 1640);
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(IndoorScreen)).width, WideLayout.columnWidth);
+    expect(tester.getCenter(find.byType(IndoorScreen)).dx, 590);
   });
 
   testWidgets('Schwerste Gänge: Auswahl, Übersetzung an den Trainer, gespeichert', (tester) async {

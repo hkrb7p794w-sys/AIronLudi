@@ -23,7 +23,8 @@ final class GymHeartRateRest {
   HeartRateRestWatch? _watch;
 
   /// Schwelle der laufenden Pause; `null` ohne Pause nach Puls.
-  static int? thresholdFor(GymSettings settings, {int? maxHeartRate}) => settings.restByHeartRate
+  static int? thresholdFor(GymSettings settings, {int? maxHeartRate}) =>
+      settings.usesHeartRate && settings.restByHeartRate
       ? HeartRateRestWatch.thresholdFor(own: settings.restReadyHeartRate, maxHeartRate: maxHeartRate)
       : null;
 

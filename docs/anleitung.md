@@ -354,3 +354,15 @@ jeder Anfrage geht er verschlüsselt an den KI-Worker, der ihn nur für diese An
 | „Anthropic hat deinen Claude-API-Key abgelehnt“ / „Guthaben aufgebraucht“ | Key bzw. Guthaben in der Claude Console prüfen; mit *Bei leerem Guthaben kostenlos weiter* läuft die KI bis dahin über die kostenlosen Anbieter |
 | „In der Zwischenablage steht noch der Prompt“ | In Claude die Antwort kopieren (Kopieren-Symbol unter der Antwort), dann erneut *Antwort übernehmen* |
 | Claude öffnet sich nicht | Der Prompt liegt trotzdem in der Zwischenablage: Claude selbst öffnen und einfügen, oder *An andere KI-App senden* |
+
+## Datenseiten auf der Garmin (Empfehlung, Forerunner 265)
+
+Ändern: Aktivität öffnen, **UP** halten › Einstellungen der Aktivität › *Datenseiten*, oder in Garmin Connect. Während
+eines gesendeten Workouts zeigt die Uhr zusätzlich ihre eigene Workout-Seite.
+
+| Aktivität | Seite 1 | Seite 2 | Seite 3 |
+|---|---|---|---|
+| Laufen (locker, lang) | Herzfrequenz, HF-Zone, Durchschnittspace, Distanz | AIronLudi-Karte (ein Feld) | Timer, Trittfrequenz, Anstieg gesamt |
+| Laufen (Intervalle, Schwelle) | Rundenpace, Schrittdauer (Rest), Herzfrequenz | Rundenzeit, Rundendistanz, Pace der letzten Runde | Timer, Distanz, AIronLudi-Karte als eigene Seite |
+| Schwimmen (Becken) | Intervalldistanz, Intervallzeit, Intervallpace | Distanz, Timer, Swolf des Intervalls | Pausentimer, Wiederholung bei |
+| Rad | 3-s-Leistung, Herzfrequenz, Trittfrequenz, Schrittdauer (Rest) | Geschwindigkeit, Distanz, Timer | Steigung, Anstieg gesamt, Rundenleistung |
