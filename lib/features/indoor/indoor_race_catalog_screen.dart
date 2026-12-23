@@ -18,6 +18,7 @@ List<Widget> raceCourseRows(
   required ValueChanged<Uri> onOpen,
   SavedIndoorRoute? saved,
   SharedRoute? shared,
+  required String Function(double length, double gain) time,
   bool busy = false,
 }) => [
   ListTile(
@@ -30,11 +31,13 @@ List<Widget> raceCourseRows(
         course.distanceClass,
         'Strecke gespeichert',
         routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+        time(saved.length, saved.elevationGain),
       ].join(' · '),
       (null, final shared?) => [
         course.distanceClass,
         'Strecke ${sharedByLabel(shared)}',
         routeFacts(length: shared.length, gain: shared.elevationGain, isLoop: shared.isLoop),
+        time(shared.length, shared.elevationGain),
       ].join(' · '),
       _ => [course.distanceClass, course.location, ?course.note].join(' · '),
     }),
@@ -99,6 +102,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
 
   @override
   Widget build(BuildContext context) {
+    final time = ref.watch(routeTimeProvider);
     final results = RaceCourses.search(_search.text, filter: _filter);
     final saved = IndoorRouteStore.byCourse(ref.watch(indoorRoutesProvider).value ?? const []);
     final shared = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
@@ -165,6 +169,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
                       shared: shared[course.id],
                       onTap: () => Navigator.of(context).pop(course),
                       onOpen: widget.openUrl,
+                      time: time,
                     ),
                 ],
               ),

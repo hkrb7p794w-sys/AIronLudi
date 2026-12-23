@@ -387,7 +387,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('quads:rennen-suche')), 'Bad Schönborn');
     await tester.pumpAndSettle();
-    expect(find.textContaining('Mitteldistanz · Strecke gespeichert · '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'Mitteldistanz · Strecke gespeichert · .* · ≈ ')), findsOneWidget);
     final pages = opened.length;
     await tester.tap(find.byKey(const ValueKey('quads:rennen:ironman-703-kraichgau')));
     await tester.pumpAndSettle();

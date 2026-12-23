@@ -3,15 +3,31 @@
 /// Punkte bilden einen Abschnitt, verschiedene Werte eine Rampe, zwei Punkte zur selben Zeit einen Sprung.
 library;
 
+import 'dart:convert';
+
+import '../fit/fit_decoder.dart';
 import '../garmin/garmin_workout.dart';
 import 'custom_workout.dart';
+import 'fit_workout_reader.dart';
 import 'zwo_reader.dart';
 
 /// Workout-Dateien, die AIronQuads liest.
 abstract final class WorkoutFile {
-  static const endings = '.zwo, .erg oder .mrc';
+  static const endings = '.zwo, .erg, .mrc oder .fit';
 
-  static bool matches(String fileName) => ZwoReader.isZwo(fileName) || ErgReader.isErg(fileName);
+  static bool matches(String fileName) =>
+      ZwoReader.isZwo(fileName) || ErgReader.isErg(fileName) || FitWorkoutReader.isFit(fileName);
+
+  /// Liest den Inhalt einer Datei; FIT ist binär, alles andere Text. [maxHeartRate] ordnet Pulsbereiche in bpm ein.
+  static ZwoImport read(
+    List<int> bytes, {
+    required String fileName,
+    required String id,
+    required String fallbackTitle,
+    int? maxHeartRate,
+  }) => FitWorkoutReader.isFit(fileName) || FitDecoder.looksLikeFit(bytes)
+      ? FitWorkoutReader.parse(bytes, id: id, fallbackTitle: fallbackTitle, maxHeartRate: maxHeartRate)
+      : parse(utf8.decode(bytes, allowMalformed: true), fileName: fileName, id: id, fallbackTitle: fallbackTitle);
 
   /// Liest [text] nach der Endung von [fileName].
   static ZwoImport parse(String text, {required String fileName, required String id, required String fallbackTitle}) =>

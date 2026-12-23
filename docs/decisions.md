@@ -4657,3 +4657,17 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Teilen nur mit Freunden,** nicht wie Strecken mit allen, und nur, was ausdrücklich geteilt wird. Der Worker bekommt
   Name und Abschnitte, keine FTP. Änderungen gehen beim Sichern mit. Klappt das Beenden beim Löschen nicht, steht das
   Workout unter „Von Freunden“ als „von dir“; dort lässt es sich speichern und das Teilen erneut beenden.
+
+## 2026-12-23 – AIronQuads: Workouts als Text und aus `.fit`, Zeit im Rennkatalog
+
+- **Als Text schreiben** (`WorkoutText`): eine Zeile je Abschnitt, Wiederholungen mit „3x“, sofort mit Vorschau. Fester
+  Parser, keine KI. Was er nicht versteht, meldet er mit der Zeile, und „Weiter“ bleibt gesperrt; nichts wird geraten.
+  „Zone 2“ ist wie überall in AIronQuads die Pulszone. Enge Spannen („88-93 %“) meinen die Mitte, weite eine Rampe;
+  Aufwärmen steigt, Ausklang fällt.
+- **`.fit`** (`FitWorkoutReader`): Workouts aus Garmin Connect, TrainingPeaks oder intervals.icu, mit Wiederholungen,
+  Watt, % der FTP, Leistungs- und Pulszonen und Trittfrequenz. Was im ERG nicht geht (Rundentaste, Strecke statt Zeit,
+  Abschnitt ohne Ziel), bekommt einen festen Ersatz mit Hinweis. `.fit` geht nur über „Workout-Datei importieren“: Die App
+  meldet sich bei iOS und Android nicht für `.fit` an, weil das meist aufgezeichnete Aktivitäten sind.
+- **Fahrzeit im Rennkatalog:** wie in „Strecken“ bei gespeicherten und geteilten Rennen.
+- **Doppelte Arbeit:** Weiterfahren, Fahrzeit, FTP je Fahrt und Leistungsverlauf entstanden am selben Tag zweimal. Es gilt
+  die Fassung aus #278; die zweite steht nur noch im Git-Verlauf.

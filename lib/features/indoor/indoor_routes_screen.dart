@@ -184,6 +184,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     shared: shared,
     onTap: _busy == null ? () => _course(course) : null,
     onOpen: _open,
+    time: ref.watch(routeTimeProvider),
     busy: _busy == course.id,
   );
 
