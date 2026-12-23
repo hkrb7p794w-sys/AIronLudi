@@ -4725,6 +4725,18 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **Grün statt Rot:** Bei Mobility zeigt die Farbe, wo es dehnt oder beweglich wird, nicht die Kraftarbeit.
 - Dehnungen gehen langsam in die Endstellung und halten sie. Einseitige Übungen zeigen die rechte Seite.
 
+## 2026-12-23 – Aus der Woche direkt in die Einheit
+
+- **Startknopf in der Zeile** bei offenen Kraft- und Rad-Einheiten der laufenden Woche; Tippen auf die Zeile zeigt weiter die
+  Einheit im Detail. Dort steht der Knopf in jeder Woche und auch bei erledigten Einheiten.
+- **Kraft** öffnet die Vorschau vor dem Start (läuft die Einheit schon, wird sie fortgesetzt), **Rad** die Workout-Vorschau
+  in AIronQuads. Nichts startet ohne eigenen Knopfdruck. Beim FTP-Test öffnet sich nur AIronQuads.
+- **Zweite Rad-Einheit:** Das Workout steht nur im Text („optional: Z04 locker“) und wird über sein Kürzel gefunden. Ausfahrten
+  im Freien haben keinen Knopf.
+- **Laufen und Schwimmen** begleitet die App nicht selbst; dort bleibt „An Uhr senden“.
+- **Eigener Wochenplan** (ohne Saison): Er nennt keine Workouts, darum führt der Knopf auf der Seite der Einheit nur zu Gym bzw.
+  AIronQuads.
+
 ## 2026-12-23 – Fokus-Karte ohne Scrollen, Puls in der Einheit nur auf Wunsch
 
 - **Rückmeldung vom Gerät:** Die 3D-Animation schob Gewicht und Wiederholungen aus dem Bild. Jetzt passt das Wesentliche

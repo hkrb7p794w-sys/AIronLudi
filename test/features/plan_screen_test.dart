@@ -4,8 +4,13 @@ import 'dart:io';
 
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/coach_exchange.dart';
+import 'package:aironludi/features/gym/active_workout_screen.dart';
+import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/workout_parts.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/plan/my_week_screen.dart';
 import 'package:aironludi/features/plan/plan_screen.dart';
+import 'package:aironludi/features/plan/start_unit.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -111,6 +116,85 @@ void main() {
     };
     await tester.pumpAndSettle();
     expect(find.text(alternative), findsWidgets);
+  });
+
+  testWidgets('Aus der Einheit direkt starten: Gym-Vorschau, Workout in AIronQuads; Laufen ohne Knopf', (tester) async {
+    final container = await _openPlan(tester, UserProfile.seasonPlan);
+    final config = container.read(coachSettingsProvider).season;
+    final week = _schedule.weeks.firstWhere((week) => week.zc == 'Z04' && week.q.isNotEmpty);
+    final units = _schedule.units(week, config: config);
+    Future<void> open(PlannedUnit unit) async {
+      unawaited(
+        Navigator.of(tester.element(find.byType(PlanScreen, skipOffstage: false))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PlanUnitDetailScreen(unit: unit, week: week),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final gymUnit = units.firstWhere((unit) => unit.kind == PlannedUnitKind.gym);
+    await open(gymUnit);
+    await tester.tap(find.text('Training vorbereiten'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutPreviewScreen), findsOneWidget);
+    final gym = container.read(gymControllerProvider);
+    expect(gym.active, isNull);
+    // Zurück ohne Start: wieder bei der Einheit, nicht auf der Gym-Seite.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanUnitDetailScreen), findsOneWidget);
+    await tester.tap(find.text('Training vorbereiten'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Training starten'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+    expect(gym.active!.workoutKey, gymUnit.gymWorkout!.key);
+    gym.cancelActive();
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(ActiveWorkoutScreen))).popUntil((route) => route.isFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Woche'));
+    await tester.pumpAndSettle();
+
+    await open(units.firstWhere((unit) => unit.kind == PlannedUnitKind.quality));
+    expect(find.byType(UnitStartSection), findsNothing);
+    Navigator.of(tester.element(find.byType(PlanUnitDetailScreen))).pop();
+    await tester.pumpAndSettle();
+
+    final bike = units.firstWhere((unit) => unit.kind == PlannedUnitKind.bike);
+    await open(bike);
+    await tester.tap(find.text('In AIronQuads fahren'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IndoorScreen), findsOneWidget);
+    final ride = find.byKey(const ValueKey('quads:workout-fahren'));
+    expect(ride, findsOneWidget);
+    // Ohne verbundenen Trainer kein Losfahren.
+    expect(tester.widget<FilledButton>(ride).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Wochenübersicht: Startknopf an Kraft- und Rad-Einheiten der laufenden Woche', (tester) async {
+    await _openPlan(tester, UserProfile.seasonPlan);
+    // Außerhalb der Saison zeigt die Seite keine laufende Woche.
+    final week = _schedule.week(CalendarDay.today());
+    if (week == null) return;
+    final unit = _schedule
+        .units(week, config: SeasonConfig())
+        .where((unit) => unit.kind == PlannedUnitKind.gym)
+        .firstOrNull;
+    if (unit == null) return;
+    final start = find.byTooltip('${unit.title}: Training vorbereiten');
+    await tester.scrollUntilVisible(start, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(start);
+    await tester.pumpAndSettle();
+    await tester.tap(start);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutPreviewScreen), findsOneWidget);
   });
 
   testWidgets('Krafteinheit zeigt den geänderten Trainingsplan statt der Vorlage', (tester) async {

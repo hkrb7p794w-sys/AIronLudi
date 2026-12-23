@@ -40,10 +40,13 @@ import 'workout_library_screen.dart';
 /// Training › AIronQuads: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
 /// virtuellen Gängen und Zwift Click, Einheiten aus dem Plan im ERG-Modus und der FTP-Rampentest.
 class IndoorScreen extends ConsumerStatefulWidget {
-  const IndoorScreen({super.key, this.openRoute});
+  const IndoorScreen({super.key, this.openRoute, this.openPlan});
 
   /// Gleich die Vorschau dieser Strecke öffnen (Datei von außen, z. B. „Teilen › AIronLudi“).
   final SavedIndoorRoute? openRoute;
+
+  /// Gleich die Vorschau dieser Einheit aus dem Plan öffnen (Wochenübersicht); der FTP-Test startet nur von Hand.
+  final IndoorPlanOption? openPlan;
 
   @override
   ConsumerState<IndoorScreen> createState() => _IndoorScreenState();
@@ -64,6 +67,11 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
       ..acquire();
     _heartRate.acquire();
     _rideFtp;
+    if (widget.openPlan case final option?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openPlan(option));
+      });
+    }
     if (widget.openRoute case final saved?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -77,6 +85,15 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
         );
       });
     }
+  }
+
+  /// Vorschau der Einheit; „Losfahren“ startet sie. Eine laufende oder noch nicht gesicherte Fahrt bleibt stehen.
+  Future<void> _openPlan(IndoorPlanOption option) async {
+    final ride = ref.read(indoorRideProvider);
+    final planned = option.workout;
+    if (planned == null || ride.phase != RidePhase.ready) return;
+    final workout = await showTrainerWorkoutPreview(context, planned, note: option.caption);
+    if (workout != null && mounted) ride.start(kind: RideKind.workout, workout: workout);
   }
 
   @override

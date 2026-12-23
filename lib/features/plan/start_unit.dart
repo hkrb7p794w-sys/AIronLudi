@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../ui/components.dart';
+import '../gym/gym_screen.dart';
+import '../indoor/indoor_providers.dart';
+import '../indoor/indoor_screen.dart';
+
+/// Wohin eine Einheit aus dem Plan direkt führt: Kraft in die Gym-Vorschau, Rad-Workouts nach AIronQuads.
+final class UnitStart {
+  const UnitStart({required this.label, required this.icon, required this.open});
+
+  final String label;
+  final IconData icon;
+  final Widget Function() open;
+
+  void start(BuildContext context) =>
+      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => open())));
+
+  /// `null`, wenn die App die Einheit nicht selbst begleitet (Laufen, Schwimmen, Ausfahrt ohne Workout).
+  /// [when]: Woche der Einheit für die Vorschau.
+  static UnitStart? of(PlannedUnit unit, WidgetRef ref, {required String when}) {
+    if (unit.gymWorkout case final workout?) {
+      return UnitStart(
+        label: 'Training vorbereiten',
+        icon: Icons.play_arrow,
+        open: () => GymScreen(openWorkout: workout),
+      );
+    }
+    final ftp = ref.watch(indoorFtpProvider) ?? 200;
+    final option = IndoorPlan.forUnit(unit, ftp: ftp, when: when);
+    if (option == null) return null;
+    return UnitStart(
+      label: option.rampTest ? 'AIronQuads öffnen' : 'In AIronQuads fahren',
+      icon: Icons.play_arrow,
+      open: () => IndoorScreen(openPlan: option),
+    );
+  }
+
+  /// Einheit des eigenen Wochenplans: Sie nennt nur Sportart und Intensität, darum der Bereich statt eines Workouts.
+  static UnitStart? ofSlot(SessionSlot slot) => switch (slot.sport) {
+    TrainingSport.strength => UnitStart(label: 'Gym öffnen', icon: Icons.fitness_center, open: () => const GymScreen()),
+    TrainingSport.bike => UnitStart(
+      label: 'AIronQuads öffnen',
+      icon: Icons.pedal_bike,
+      open: () => const IndoorScreen(),
+    ),
+    _ => null,
+  };
+}
+
+/// Großer Knopf auf der Seite einer Einheit.
+class UnitStartSection extends StatelessWidget {
+  const UnitStartSection({super.key, required this.start});
+
+  final UnitStart start;
+
+  @override
+  Widget build(BuildContext context) => FormSection(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          onPressed: () => start.start(context),
+          icon: Icon(start.icon),
+          label: Text(start.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ),
+    ],
+  );
+}
