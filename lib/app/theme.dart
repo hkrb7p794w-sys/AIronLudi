@@ -166,6 +166,10 @@ abstract final class AppTheme {
       onInverseSurface: brightness == Brightness.dark ? Colors.black : Colors.white,
       inversePrimary: ios.accent,
     );
+    // Textknöpfe und Symbole stehen oft direkt auf dem Hintergrund, etwa in der Navigationsleiste: Auf den
+    // Lichtflecken oben erreicht der Akzent nur 4,1 : 1 (hell) bzw. 3,7 : 1 (dunkel), dieser Ton mindestens 4,7 : 1.
+    // Die sportlichen Akzente genügen dort selbst.
+    final action = sporty ? ios.accent : scheme.onPrimaryContainer;
     final base = ThemeData(colorScheme: scheme, brightness: brightness, useMaterial3: true);
     final text = _textTheme(base.textTheme, ios, sporty: sporty);
     final cardShape = RoundedRectangleBorder(
@@ -216,13 +220,13 @@ abstract final class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: ios.accent,
+        foregroundColor: action,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: ios.accent),
-        actionsIconTheme: IconThemeData(color: ios.accent),
+        iconTheme: IconThemeData(color: action),
+        actionsIconTheme: IconThemeData(color: action),
         titleTextStyle: text.titleMedium?.copyWith(color: ios.label, fontWeight: FontWeight.w600),
       ),
       cardTheme: CardThemeData(
@@ -284,9 +288,9 @@ abstract final class AppTheme {
         ).copyWith(overlayColor: pressGlow),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(textStyle: plainButtonText, foregroundColor: ios.accent),
+        style: TextButton.styleFrom(textStyle: plainButtonText, foregroundColor: action),
       ),
-      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: ios.accent)),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: action)),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: sporty ? designTheme.accentFill : ios.accent,
         foregroundColor: Colors.white,
