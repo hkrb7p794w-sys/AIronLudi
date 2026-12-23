@@ -16,6 +16,7 @@ import '../routes/route_parts.dart';
 import '../routes/routes_screen.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'record_controller.dart';
+import 'record_interval_screen.dart';
 import 'record_map.dart';
 import 'record_providers.dart';
 import 'record_settings_screen.dart';
@@ -145,8 +146,50 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                       ),
                 onTap: () => unawaited(_chooseRoute()),
               ),
-              if (route == null)
+              if (route == null && record.workout == null)
                 _GoalTile(goal: record.goal, goals: _goals(record.sport), label: _goalLabel, onChanged: record.setGoal),
+              ListTile(
+                key: const ValueKey('aufzeichnen:einheit'),
+                leading: const Icon(Icons.timer_outlined),
+                title: const Text('Intervalle'),
+                subtitle: Text(switch (record.workout) {
+                  null => 'Ohne',
+                  final workout => [
+                    if (!workout.summary.contains(workout.name)) workout.name,
+                    workout.summary,
+                  ].join('\n'),
+                }),
+                trailing: record.workout == null
+                    ? const DisclosureChevron()
+                    : IconButton(
+                        tooltip: 'Ohne Intervalle',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => record.setWorkout(null),
+                      ),
+                onTap: () => unawaited(
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecordIntervalScreen())),
+                ),
+              ),
+              if (record.sport.usesPace && record.workout == null)
+                ListTile(
+                  key: const ValueKey('aufzeichnen:pace'),
+                  leading: const Icon(Icons.speed),
+                  title: const Text('Zielpace'),
+                  subtitle: Text(
+                    record.pace == null ? 'Ohne' : '${TrackPaceChoice.label(record.pace)}, mit Ansage bei Abweichung',
+                  ),
+                  trailing: record.pace == null
+                      ? const DisclosureChevron()
+                      : IconButton(
+                          tooltip: 'Ohne Zielpace',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => record.setPace(null),
+                        ),
+                  onTap: () async {
+                    final picked = await pickPace(context, record.pace);
+                    if (picked != null) record.setPace(picked);
+                  },
+                ),
             ],
           ),
           FormSection(
@@ -171,9 +214,12 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                 title: const Text('Runden und Ansagen'),
                 subtitle: Text(
                   [
-                    lap == null ? 'Runden von Hand' : 'Runde alle ${TrackFormat.lapLength(lap)}',
+                    if (record.workout != null)
+                      'Runden nach den Intervallen'
+                    else
+                      lap == null ? 'Runden von Hand' : 'Runde alle ${TrackFormat.lapLength(lap)}',
                     settings.voice ? 'mit Ansage' : 'ohne Ansage',
-                    if (settings.autoPause) 'automatische Pause',
+                    if (settings.autoPause && record.workout == null) 'automatische Pause',
                   ].join(' · '),
                 ),
                 trailing: const DisclosureChevron(),
@@ -197,9 +243,13 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
               FilledButton.icon(
                 key: const ValueKey('aufzeichnen:start'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                onPressed: (record.problem?.canOpenSettings ?? false) ? null : record.start,
-                icon: const Icon(Icons.play_arrow),
-                label: Text('${record.sport.title} starten'),
+                onPressed: (record.problem?.canOpenSettings ?? false) ? null : record.launch,
+                icon: Icon(record.countdown == null ? Icons.play_arrow : Icons.close),
+                label: Text(
+                  record.countdown == null
+                      ? '${record.sport.title} starten'
+                      : 'Start in ${record.countdown} – abbrechen',
+                ),
               ),
             ],
           ),

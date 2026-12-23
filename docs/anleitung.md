@@ -271,6 +271,15 @@ Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
 4. Beenden: erst **Pause**, dann **Beenden**. Die Aktivität steht ab einer Minute im Verlauf und lässt sich an Garmin,
    Health oder als FIT-Datei (z. B. für Strava) weitergeben.
 
+**Intervalle und Zielpace:** Unter *Intervalle* stellst du Aufwärmen, Wiederholungen, Erholung und Ausklang ein, auf Wunsch
+mit Zielpace. Einen Lauf aus dem Plan öffnest du über *Lauf aufzeichnen* auf seiner Seite; die Schritte sind dann schon
+drin. Die Stimme sagt jeden Wechsel an und meldet, wenn du deutlich zu schnell oder zu langsam bist. „Nächster“ springt
+zum nächsten Schritt.
+
+**Versehentlich beendet?** *Doch weiter aufzeichnen* setzt dieselbe Aktivität fort. Hat das Telefon die App unterbrochen,
+steht die Aufzeichnung beim nächsten Öffnen bis zu zwei Stunden lang als Pause in der Leiste; danach geht sie in den
+Verlauf.
+
 Die Seite darfst du unterwegs verlassen; über den Reitern bleibt eine Leiste mit Strecke und Zeit. Zeichnest du
 gleichzeitig mit einer Garmin-Uhr auf, zählt die Uhr und nichts doppelt.
 

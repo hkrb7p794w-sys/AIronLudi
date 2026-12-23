@@ -1,5 +1,6 @@
 import '../util/enum_codec.dart';
 import 'track_sport.dart';
+import 'track_workout.dart';
 
 /// Was die Ansage je Runde enthält (die Distanz kommt immer).
 enum TrackCueField implements RawEnum {
@@ -26,6 +27,9 @@ final class TrackSettings {
     this.autoPause = true,
     this.keepScreenOn = false,
     this.liveActivity = true,
+    this.countdown = true,
+    this.showsMap = true,
+    this.intervals = const TrackIntervals(),
   });
 
   static const defaultFields = {TrackCueField.time, TrackCueField.lapPace};
@@ -51,6 +55,15 @@ final class TrackSettings {
   /// Auf dem Sperrbildschirm zeigen.
   final bool liveActivity;
 
+  /// Vor dem Start drei Sekunden herunterzählen.
+  final bool countdown;
+
+  /// Unterwegs die Karte; sonst Strecke, Zeit und Pace groß.
+  final bool showsMap;
+
+  /// Zuletzt eingestellte Intervalle.
+  final TrackIntervals intervals;
+
   /// Rundenlänge; `null` = nur von Hand.
   int? lapMeters(TrackSport sport) => switch (laps[sport] ?? sport.defaultLap) {
     0 => null,
@@ -66,6 +79,9 @@ final class TrackSettings {
     bool? autoPause,
     bool? keepScreenOn,
     bool? liveActivity,
+    bool? countdown,
+    bool? showsMap,
+    TrackIntervals? intervals,
   }) => TrackSettings(
     sport: sport ?? this.sport,
     laps: laps ?? this.laps,
@@ -75,6 +91,9 @@ final class TrackSettings {
     autoPause: autoPause ?? this.autoPause,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     liveActivity: liveActivity ?? this.liveActivity,
+    countdown: countdown ?? this.countdown,
+    showsMap: showsMap ?? this.showsMap,
+    intervals: intervals ?? this.intervals,
   );
 
   TrackSettings withLap(TrackSport sport, int? meters) => copyWith(laps: {...laps, sport: meters ?? 0});
@@ -88,6 +107,9 @@ final class TrackSettings {
     'autoPause': autoPause,
     'keepScreenOn': keepScreenOn,
     'liveActivity': liveActivity,
+    'countdown': countdown,
+    'showsMap': showsMap,
+    'intervals': intervals.toJson(),
   };
 
   static TrackSettings fromJson(Object? json) {
@@ -110,6 +132,9 @@ final class TrackSettings {
       autoPause: flag('autoPause', fallback: true),
       keepScreenOn: flag('keepScreenOn', fallback: false),
       liveActivity: flag('liveActivity', fallback: true),
+      countdown: flag('countdown', fallback: true),
+      showsMap: flag('showsMap', fallback: true),
+      intervals: TrackIntervals.fromJson(json['intervals']),
     );
   }
 }
@@ -121,6 +146,12 @@ final class TrackGoal {
 
   final double? meters;
   final int? seconds;
+
+  /// Voraussichtlich noch so viele Sekunden bei [speed] m/s; `null` ohne Tempo.
+  double? remainingSeconds({required double meters, required int seconds, required double speed}) {
+    if (this.seconds case final target?) return (target - seconds).clamp(0, target).toDouble();
+    return speed < 0.3 ? null : (this.meters! - meters).clamp(0, this.meters!) / speed;
+  }
 
   double progress({required double meters, required int seconds}) {
     final share = this.meters != null ? meters / this.meters! : seconds / this.seconds!;

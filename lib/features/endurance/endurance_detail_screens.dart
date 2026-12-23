@@ -217,8 +217,16 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
     }
     final controller = ref.read(enduranceControllerProvider);
     final primary = Theme.of(context).colorScheme.primary;
+    final guided = TrackWorkout.ofEndurance(workout);
     return Column(
       children: [
+        if (guided != null)
+          UnitStartSection(
+            start: UnitStart.record(
+              workout.sport == EnduranceSport.bike ? TrackSport.bike : TrackSport.run,
+              workout: guided,
+            ),
+          ),
         FormSection(
           header: 'Ablauf',
           footer: '${workout.load.round()} Belastungspunkte (TSS) geplant.',

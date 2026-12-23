@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
@@ -62,6 +63,11 @@ class RecordController extends ChangeNotifier {
   /// Nach einem Fehler der Ortung erneut versuchen.
   static const _retryAfter = Duration(seconds: 5);
 
+  /// So alt darf eine unterbrochene Aufzeichnung sein, damit sie weiterlaufen kann.
+  static const resumable = Duration(hours: 2);
+
+  static const _countdownFrom = 3;
+
   /// Ältere Messungen taugen nicht als Startpunkt.
   static const _freshFix = Duration(seconds: 10);
 
@@ -69,9 +75,16 @@ class RecordController extends ChangeNotifier {
   TrackSport _sport;
   PlannedRoute? _route;
   TrackGoal? _goal;
+  TrackWorkout? _workout;
+  int? _pace;
+  String? _title;
+  int? _countdown;
+  Timer? _countdownTimer;
   RecordPhase _phase = RecordPhase.ready;
   TrackRecorder? _recorder;
   TrackCueTracker _cues = TrackCueTracker();
+  TrackWorkoutRunner? _runner;
+  TrackPaceGuard _guard = TrackPaceGuard();
   RideRecording? _recording;
   RouteFollower? _follower;
   TurnByTurn? _nav;
@@ -98,6 +111,38 @@ class RecordController extends ChangeNotifier {
   TrackSport get sport => _sport;
   PlannedRoute? get route => _route;
   TrackGoal? get goal => _goal;
+
+  /// Geführte Einheit; sie bestimmt die Runden.
+  TrackWorkout? get workout => _workout;
+
+  /// Zielpace für die ganze Aktivität in Sekunden je Kilometer (nur zu Fuß).
+  int? get pace => _pace;
+
+  /// Sekunden bis zum Start; `null` = zählt nicht.
+  int? get countdown => _countdown;
+
+  /// Laufender Schritt der Einheit; `null` ohne Einheit oder nach dem letzten.
+  TrackStep? get step => _runner?.step;
+  TrackStep? get nextStep => _runner?.next;
+  String? get stepRemaining => _runner?.remaining(seconds: elapsed, meters: distance);
+
+  /// Vorgabe, die gerade gilt.
+  TrackPace? get targetPace {
+    if (!_sport.usesPace) return null;
+    if (step case final step?) return step.pace;
+    return _pace == null ? null : TrackPace.perKilometer(_pace!);
+  }
+
+  /// Sekunden bis zum Ziel bzw. Ende der Route beim bisherigen Schnitt; `null`, solange er nichts aussagt.
+  double? get remainingSeconds {
+    final speed = averageSpeed;
+    if (elapsed < 60) return null;
+    if (_route != null) {
+      final left = _following?.remainingMeters;
+      return left == null || speed < 0.3 ? null : left / speed;
+    }
+    return _goal?.remainingSeconds(meters: distance, seconds: elapsed, speed: speed);
+  }
 
   /// Nur während der Aufzeichnung und in der Zusammenfassung.
   TrackRecorder? get recorder => _recorder;
@@ -139,20 +184,29 @@ class RecordController extends ChangeNotifier {
     return TrackSignal.of(latest.fix.accuracy);
   }
 
-  /// Fortschritt zum Ziel bzw. auf der Route (0–1); `null` ohne.
-  double? get progress =>
-      _route != null ? _following?.fraction ?? 0 : _goal?.progress(meters: distance, seconds: elapsed);
+  /// Fortschritt im Schritt der Einheit, auf der Route bzw. zum Ziel (0–1); `null` ohne.
+  double? get progress => step != null
+      ? _runner!.progress(seconds: elapsed, meters: distance)
+      : _route != null
+      ? _following?.fraction ?? 0
+      : _goal?.progress(meters: distance, seconds: elapsed);
 
   // Seite
 
   /// Seite offen: Vor dem Start schon orten, damit die ersten Meter zählen. [sport] und [route] sind die Vorauswahl; eine
   /// laufende Aufzeichnung bleibt, wie sie ist. Meldet sich erst nach dem Aufbau der Seite.
-  void open({TrackSport? sport, PlannedRoute? route}) {
+  void open({TrackSport? sport, PlannedRoute? route, TrackWorkout? workout}) {
     _viewers++;
     if (_phase == RecordPhase.finished) _reset();
     if (_phase == RecordPhase.ready) {
       if (sport != null) _sport = sport;
       if (route != null) _choose(route);
+      // Ein neuer Einstieg bringt keine Einheit vom vorigen mit.
+      if (sport != null || route != null || workout != null) _guideBy(workout);
+      _listen();
+      _useHeart();
+    } else if (_fixes == null) {
+      // Nach einer Unterbrechung wiederhergestellt: erst jetzt orten.
       _listen();
       _useHeart();
     }
@@ -162,13 +216,17 @@ class RecordController extends ChangeNotifier {
   /// Seite zu: Ohne laufende Aufzeichnung ist die Ortung aus.
   void close() {
     if (_viewers > 0) _viewers--;
-    if (_viewers == 0 && _phase != RecordPhase.running) _release();
+    if (_viewers > 0) return;
+    _stopCountdown();
+    if (_phase != RecordPhase.running) _release();
   }
 
   // Vorbereitung
 
   void setSport(TrackSport sport) {
     if (_phase != RecordPhase.ready || sport == _sport) return;
+    // Eine Zielpace gibt es auf dem Rad nicht.
+    if (sport.usesPace != _sport.usesPace) _workout = null;
     _sport = sport;
     if (_route case final route? when !sport.fits(route.discipline)) _setRoute(null);
     updateSettings(_settings.copyWith(sport: sport));
@@ -177,7 +235,30 @@ class RecordController extends ChangeNotifier {
   void setGoal(TrackGoal? goal) {
     if (_phase != RecordPhase.ready) return;
     _goal = goal;
-    if (goal != null) _setRoute(null);
+    if (goal != null) {
+      _setRoute(null);
+      _workout = null;
+    }
+    _changed();
+  }
+
+  /// Einheit mit Schritten; geht auch entlang einer Route.
+  void setWorkout(TrackWorkout? workout) {
+    if (_phase != RecordPhase.ready) return;
+    _guideBy(workout);
+    _changed();
+  }
+
+  void _guideBy(TrackWorkout? workout) {
+    _workout = workout;
+    if (workout == null) return;
+    _goal = null;
+    _pace = null;
+  }
+
+  void setPace(int? pace) {
+    if (_phase != RecordPhase.ready) return;
+    _pace = pace;
     _changed();
   }
 
@@ -233,15 +314,53 @@ class RecordController extends ChangeNotifier {
 
   // Ablauf
 
-  /// Beginnen; ohne Freigabe der Ortung bleibt es bei der Meldung.
+  /// Beginnen, auf Wunsch nach einem Countdown: Zeit, das Telefon einzustecken. Noch einmal tippen bricht ihn ab.
+  void launch() {
+    if (_countdown != null) {
+      _stopCountdown();
+      _changed();
+      return;
+    }
+    if (_phase != RecordPhase.ready || (_problem?.canOpenSettings ?? false)) return;
+    if (!_settings.countdown) {
+      start();
+      return;
+    }
+    _countdown = _countdownFrom;
+    _say(const RideCue(tone: CueTone.countdown));
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final left = _countdown! - 1;
+      if (left <= 0) {
+        if (!start()) _changed();
+        return;
+      }
+      _countdown = left;
+      _say(const RideCue(tone: CueTone.countdown));
+      _changed();
+    });
+    _changed();
+  }
+
+  void _stopCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _countdown = null;
+  }
+
+  /// Sofort beginnen; ohne Freigabe der Ortung bleibt es bei der Meldung.
   bool start() {
+    _stopCountdown();
     if (_phase != RecordPhase.ready || (_problem?.canOpenSettings ?? false)) return false;
     final now = _clock();
     final recorder = _recorder = TrackRecorder(
       sport: _sport,
-      autoPause: _settings.autoPause,
-      lapMeters: _settings.lapMeters(_sport),
+      // Bei einer Einheit setzen die Schritte die Runden, und die Erholung im Stehen zählt weiter.
+      autoPause: _settings.autoPause && _workout == null,
+      lapMeters: _workout == null ? _settings.lapMeters(_sport) : null,
     );
+    final runner = _runner = _workout == null ? null : TrackWorkoutRunner(_workout!);
+    _guard = TrackPaceGuard();
+    _title = null;
     _cues = TrackCueTracker(minutes: _settings.cueMinutes, goal: _goal);
     _track
       ..clear()
@@ -253,19 +372,38 @@ class RecordController extends ChangeNotifier {
     _phase = RecordPhase.running;
     _log.begin(
       start: now,
-      header: RideLogFormat.header(title: _titleAt(now), route: true, sport: _sport, weight: _weight()),
+      header: _header(now, laps: [if (runner?.step case final step?) (start: 0, kind: step.kind)]),
     );
     final latest = _latest;
-    recorder.start(now, from: latest != null && now.difference(latest.at) <= _freshFix ? latest.fix : null);
+    recorder.start(
+      now,
+      from: latest != null && now.difference(latest.at) <= _freshFix ? latest.fix : null,
+      kind: runner?.step?.kind,
+    );
     _extendTrack();
     _useHeart();
     _setAwake(_settings.keepScreenOn);
     // Neu anmelden: ab jetzt auch bei gesperrtem Bildschirm.
     _listen();
-    if (_ticks) _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    _startTimer();
     _say(TrackCues.started);
+    if (runner != null) _say(runner.announce(_sport));
     _changed();
     return true;
+  }
+
+  String _header(DateTime start, {List<RideLapMark> laps = const []}) => RideLogFormat.header(
+    title: _titleAt(start),
+    route: true,
+    laps: laps,
+    sport: _sport,
+    weight: _weight(),
+    routeID: _route?.id,
+  );
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (_ticks) _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
   void togglePause() {
@@ -274,6 +412,10 @@ class RecordController extends ChangeNotifier {
     final now = _clock();
     if (recorder.isPaused) {
       recorder.resume(now);
+      if (_fixes == null) {
+        _listen();
+        _useHeart();
+      }
       _track.add([]);
       _say(TrackCues.resumed);
     } else {
@@ -284,8 +426,13 @@ class RecordController extends ChangeNotifier {
     _changed();
   }
 
-  /// Runde von Hand.
+  /// Runde von Hand; in einer Einheit der nächste Schritt.
   void lap() {
+    if (step != null) {
+      if (_recorder?.state == TrackState.recording) _nextStep();
+      _changed();
+      return;
+    }
     final event = _recorder?.lap(_clock());
     if (event != null) _handle([event]);
     _changed();
@@ -301,13 +448,99 @@ class RecordController extends ChangeNotifier {
     _phase = RecordPhase.finished;
     _setAwake(false);
     _release();
-    final recording = _recording = recorder.recording(
-      title: _titleAt(recorder.startedAt ?? _clock()),
-      weight: _weight(),
-    );
-    _onFinished(recording);
+    _onFinished(_recording = _record(recorder));
     _say(TrackCues.finished(meters: recorder.distance, seconds: recorder.samples.length));
     _changed();
+  }
+
+  RideRecording _record(TrackRecorder recorder) =>
+      recorder.recording(title: _titleAt(recorder.startedAt ?? _clock()), weight: _weight(), sport: _sport);
+
+  /// Fertige Aufzeichnung berichtigen; der Eintrag im Verlauf wird ersetzt.
+  void edit({required String title, required TrackSport sport}) {
+    final recorder = _recorder;
+    if (recorder == null || _phase != RecordPhase.finished) return;
+    final before = _titleAt(recorder.startedAt ?? _clock());
+    _sport = sport;
+    final name = title.trim();
+    // Unverändert folgt der Name weiter der Sportart.
+    if (name.isNotEmpty && name != before) _title = name;
+    _onFinished(_recording = _record(recorder));
+    _changed();
+  }
+
+  /// Versehentlich beendet: dieselbe Aufzeichnung weiterführen. Der Eintrag im Verlauf wird beim nächsten Ende ersetzt.
+  void continueRecording() {
+    final recorder = _recorder;
+    if (recorder == null || _phase != RecordPhase.finished) return;
+    final now = _clock();
+    recorder.reopen(now);
+    _phase = RecordPhase.running;
+    _recording = null;
+    _log
+      ..begin(
+        start: now,
+        header: _header(recorder.startedAt ?? now, laps: recorder.lapMarks),
+      )
+      ..append(recorder.samples);
+    _logged = recorder.samples.length;
+    _continue(recorder);
+    _say(TrackCues.reopened);
+    _changed();
+  }
+
+  /// Vom System oder einem Absturz unterbrochene Aufzeichnung übernehmen: Sie steht in der Pause, „Weiter“ setzt sie
+  /// fort. `false`, wenn sie zu alt ist oder schon eine andere läuft.
+  bool restore(File file, RideRecording recording, {PlannedRoute? route}) {
+    final sport = recording.sport;
+    if (_phase != RecordPhase.ready || _viewers > 0 || sport == null) return false;
+    if (_clock().difference(recording.end) > resumable) return false;
+    _sport = sport;
+    _setRoute(route);
+    _goal = null;
+    _workout = null;
+    _runner = null;
+    _title = recording.title;
+    _recorder = TrackRecorder.restore(
+      recording,
+      sport: sport,
+      autoPause: _settings.autoPause,
+      lapMeters: _settings.lapMeters(sport),
+    );
+    _cues = TrackCueTracker(minutes: _settings.cueMinutes, from: recording.samples.length);
+    _track.clear();
+    DateTime? before;
+    for (final sample in recording.samples) {
+      final (latitude, longitude) = (sample.latitude, sample.longitude);
+      if (latitude == null || longitude == null) continue;
+      if (before == null || sample.time!.difference(before) > const Duration(seconds: 2)) _track.add([]);
+      before = sample.time;
+      final point = GeoPoint(latitude, longitude);
+      final last = _track.last.lastOrNull;
+      if (last == null || Geo.distance(last, point) >= 4) _track.last.add(point);
+    }
+    if (_track.isEmpty) _track.add([]);
+    _log.resume(file);
+    _logged = recording.samples.length;
+    _recording = null;
+    _withoutSignal = 0;
+    _signalLost = false;
+    _guard = TrackPaceGuard();
+    _phase = RecordPhase.running;
+    _setAwake(_settings.keepScreenOn);
+    _startTimer();
+    _changed();
+    return true;
+  }
+
+  void _continue(TrackRecorder recorder) {
+    _withoutSignal = 0;
+    _signalLost = false;
+    _track.add([]);
+    _useHeart();
+    _setAwake(_settings.keepScreenOn);
+    _listen();
+    _startTimer();
   }
 
   /// Zusammenfassung schließen: bereit für die nächste Aufzeichnung.
@@ -326,6 +559,10 @@ class RecordController extends ChangeNotifier {
     _recorder = null;
     _recording = null;
     _goal = null;
+    _workout = null;
+    _runner = null;
+    _pace = null;
+    _title = null;
     _track.clear();
     _setRoute(null);
   }
@@ -335,7 +572,7 @@ class RecordController extends ChangeNotifier {
     if (action == ControllerAction.pauseResume) togglePause();
   }
 
-  String _titleAt(DateTime start) => _route?.name ?? _sport.titleAt(start);
+  String _titleAt(DateTime start) => _title ?? _route?.name ?? _workout?.name ?? _sport.titleAt(start);
 
   // Ortung und Uhr
 
@@ -412,10 +649,36 @@ class RecordController extends ChangeNotifier {
         ),
       );
       cues.forEach(_say);
+      _guide(recorder, now, seconds);
     }
     _watchSignal(recorder, now);
     _writeLog();
     _changed();
+  }
+
+  /// Schritte der Einheit und Zielpace.
+  void _guide(TrackRecorder recorder, DateTime now, int seconds) {
+    if (_runner case final runner? when !runner.isDone) {
+      if (runner.isDue(seconds: seconds, meters: recorder.distance)) {
+        _nextStep();
+      } else {
+        runner.cues(seconds: seconds, meters: recorder.distance).forEach(_say);
+      }
+    }
+    final cue = _guard.update(target: targetPace, speed: recorder.currentSpeed(now), seconds: seconds);
+    if (cue != null) _say(cue);
+  }
+
+  void _nextStep() {
+    final (recorder, runner) = (_recorder, _runner);
+    if (recorder == null || runner == null) return;
+    final now = _clock();
+    final finished = runner.step;
+    final next = runner.next?.kind;
+    final event = recorder.lap(now, next: next);
+    if (event != null) _log.lap(recorder.lapMarks[event.lap.number].start, kind: next);
+    runner.advance(seconds: recorder.elapsed(now), meters: recorder.distance);
+    _say(runner.announce(_sport, finished: finished?.kind == WorkoutStepKind.interval ? event?.lap : null));
   }
 
   void _watchSignal(TrackRecorder recorder, DateTime now) {
@@ -499,6 +762,7 @@ class RecordController extends ChangeNotifier {
   }
 
   void _release() {
+    _stopCountdown();
     unawaited(_fixes?.cancel());
     _fixes = null;
     _retryAt = null;

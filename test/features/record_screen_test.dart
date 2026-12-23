@@ -1,6 +1,8 @@
 // Aufzeichnung unterwegs (Auftrag vom 23.12.2026): Laufen und Radfahren mit dem Telefon, frei oder entlang einer Route.
 import 'dart:async';
+import 'dart:io';
 
+import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/features/record/record_controller.dart';
 import 'package:aironludi/features/record/record_live_view.dart';
 import 'package:aironludi/features/record/record_providers.dart';
@@ -54,7 +56,12 @@ void main() {
   late double meters;
   late List<RecordAlert> alerts;
 
-  Future<void> launch(WidgetTester tester, {Size size = const Size(1170, 2532), double ratio = 3}) async {
+  Future<void> launch(
+    WidgetTester tester, {
+    Size size = const Size(1170, 2532),
+    double ratio = 3,
+    Directory? folder,
+  }) async {
     OsmTiles.cacheDisabled = true;
     location = FakeTrackLocation();
     voice = FakeRideVoice();
@@ -70,6 +77,7 @@ void main() {
         onboarded: true,
         overrides: [
           trackLocationProvider.overrideWithValue(location),
+          if (folder != null) userDirectoryProvider.overrideWithValue(() async => folder),
           recordTicksProvider.overrideWithValue(false),
           recordClockProvider.overrideWithValue(() => now),
           recordAlertProvider.overrideWithValue(alerts.add),
@@ -98,6 +106,16 @@ void main() {
         rootNavigator: true,
       ).push(MaterialPageRoute<void>(builder: (_) => RecordScreen(route: route))),
     );
+    await settle(tester);
+  }
+
+  /// Start mit Countdown (drei Sekunden).
+  Future<void> begin(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
+    await tester.pump();
+    for (var second = 0; second < 3; second++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await settle(tester);
   }
 
@@ -136,8 +154,7 @@ void main() {
     await settle(tester);
     expect(find.textContaining('GPS gut'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
-    await settle(tester);
+    await begin(tester);
     expect(find.byType(RecordLiveView), findsOneWidget);
     // Ab jetzt auch bei gesperrtem Bildschirm.
     expect(location.watches, [false, true]);
@@ -198,8 +215,7 @@ void main() {
     expect(find.textContaining('Parkrunde'), findsOneWidget);
     location.send(fix());
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
-    await settle(tester);
+    await begin(tester);
     await run(tester, 20);
     expect(find.byType(ManeuverBanner), findsOneWidget);
     expect(voice.speech, contains(startsWith('In ')));
@@ -280,8 +296,7 @@ void main() {
     expect(tester.takeException(), isNull);
     location.send(fix());
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
-    await settle(tester);
+    await begin(tester);
     await run(tester, 70);
     expect(tester.takeException(), isNull);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -293,5 +308,208 @@ void main() {
     await settle(tester);
     expect(find.byType(RecordSummaryView), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Countdown lässt sich abbrechen und abschalten', (tester) async {
+    await launch(tester);
+    await open(tester);
+    final record = container.read(recordProvider);
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
+    await tester.pump();
+    expect(find.text('Start in 3 – abbrechen'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Start in 2 – abbrechen'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:start')));
+    await tester.pump(const Duration(seconds: 5));
+    expect(record.phase, RecordPhase.ready);
+    record
+      ..updateSettings(record.settings.copyWith(countdown: false))
+      ..launch();
+    expect(record.phase, RecordPhase.running);
+  });
+
+  testWidgets('Intervalle: einstellen, führen, Schritte als Runden, große Werte', (tester) async {
+    await launch(tester);
+    await open(tester);
+    final record = container.read(recordProvider);
+    record.updateSettings(
+      record.settings.copyWith(
+        intervals: const TrackIntervals(
+          count: 2,
+          workMeters: 200,
+          restSeconds: 30,
+          warmupMinutes: 0,
+          cooldownMinutes: 0,
+          pace: 300,
+        ),
+      ),
+    );
+    final tile = find.byKey(const ValueKey('aufzeichnen:einheit'));
+    await tester.ensureVisible(tile);
+    await settle(tester);
+    await tester.tap(tile);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Mehr'));
+    await settle(tester);
+    expect(find.text('3 Wiederholungen'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('intervalle:uebernehmen')));
+    await settle(tester);
+    expect(record.workout!.name, '3 × 200 m');
+    // Intervalle bestimmen Ziel und Pace selbst.
+    expect(find.byKey(const ValueKey('aufzeichnen:ziel')), findsNothing);
+    location.send(fix());
+    await settle(tester);
+    await begin(tester);
+    expect(voice.speech, contains(startsWith('Intervall 1 von 3: 200 Meter.')));
+    expect(find.textContaining('Intervall 1 von 3 · noch'), findsOneWidget);
+    await run(tester, 60);
+    expect(record.step!.kind, WorkoutStepKind.interval);
+    expect(voice.speech, contains(startsWith('Etwas schneller.')));
+    expect(host.ride.last!.detail, startsWith('Intervall 1 von 3 · noch'));
+    await run(tester, 25);
+    expect(record.step!.kind, WorkoutStepKind.recovery);
+    expect(voice.speech, contains(startsWith('Geschafft in 1 Minute')));
+    // Erholung im Stehen zählt weiter.
+    await run(tester, 32, speed: 0);
+    expect(record.step!.name, 'Intervall 2 von 3');
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:runde')));
+    await settle(tester);
+    expect(record.step!.kind, WorkoutStepKind.recovery);
+
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:ansicht')));
+    await settle(tester);
+    expect(find.byTooltip('Karte zeigen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    record.togglePause();
+    record.finish();
+    expect(record.recording!.title, '3 × 200 m');
+    expect(record.recording!.laps.map((lap) => lap.kind).take(3), [
+      WorkoutStepKind.interval, WorkoutStepKind.recovery, WorkoutStepKind.interval, //
+    ]);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await settle(tester);
+  });
+
+  testWidgets('Nach dem Ende: Name und Sportart ändern, Anstrengung, doch weiterlaufen', (tester) async {
+    await launch(tester);
+    await open(tester);
+    final record = container.read(recordProvider);
+    location.send(fix());
+    await settle(tester);
+    await begin(tester);
+    await run(tester, 90);
+    record
+      ..togglePause()
+      ..finish();
+    Future<void> save() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await settle(tester);
+    }
+
+    await save();
+    final first = container.read(recordHistoryProvider).saved!;
+    expect(first.name, 'Lauf am Morgen');
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:bearbeiten')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('aufzeichnen:name')), 'Mit dem Hund');
+    await tester.tap(find.text('Gehen').last);
+    await tester.tap(find.byKey(const ValueKey('aufzeichnen:sichern')));
+    await save();
+    final edited = container.read(recordHistoryProvider).saved!;
+    expect((edited.id, edited.name, edited.typeKey), (first.id, 'Mit dem Hund', 'walking'));
+
+    final effort = find.bySemanticsLabel('Anstrengung 4 von 10');
+    await tester.scrollUntilVisible(effort, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(effort);
+    await settle(tester);
+    await tester.tap(effort);
+    await settle(tester);
+    expect(container.read(coachSettingsProvider).efforts['${first.id}'], 4);
+
+    now = now.add(const Duration(minutes: 5));
+    final more = find.byKey(const ValueKey('aufzeichnen:doch-weiter'));
+    await tester.scrollUntilVisible(more, 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(more);
+    await settle(tester);
+    await tester.tap(more);
+    await settle(tester);
+    expect(record.isRunning, isTrue);
+    await run(tester, 60);
+    record
+      ..togglePause()
+      ..finish();
+    await save();
+    final last = container.read(recordHistoryProvider).saved!;
+    expect((last.id, last.name), (first.id, 'Mit dem Hund'));
+    expect(last.durationSeconds, closeTo(150, 3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Unterbrochen: eine frische Aufzeichnung geht weiter, eine alte kommt in den Verlauf', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('aufzeichnung');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    await launch(tester, folder: folder);
+    final log = container.read(recordLogProvider);
+    var ready = false;
+    unawaited(log.ready.then((_) => ready = true));
+    for (var round = 0; !ready && round < 50; round++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    List<RideSample> samples(DateTime from) => [
+      for (var second = 1; second <= 120; second++)
+        RideSample(
+          time: from.add(Duration(seconds: second)),
+          distance: second * 2.5,
+          latitude: Geo.destination(_start, 0, second * 2.5).latitude,
+          longitude: _start.longitude,
+          altitude: 40,
+        ),
+    ];
+    final fresh = now.subtract(const Duration(minutes: 10));
+    final old = now.subtract(const Duration(hours: 5));
+    for (final from in [old, fresh]) {
+      log
+        ..begin(
+          start: from,
+          header: RideLogFormat.header(title: 'Lauf am Morgen', route: true, sport: TrackSport.run),
+        )
+        ..append(samples(from))
+        ..release();
+    }
+    final record = container.read(recordProvider);
+    final history = container.read(recordHistoryProvider);
+    // Der Ordner entsteht außerhalb der Testuhr, darum nicht direkt auf das Ergebnis warten.
+    Future<List<GarminActivity>> recover() async {
+      List<GarminActivity>? found;
+      unawaited(history.recover(adopt: record.restore).then((value) => found = value));
+      for (var round = 0; found == null && round < 50; round++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      return found!;
+    }
+
+    final saved = await recover();
+    expect(saved, hasLength(1));
+    expect(record.isPaused, isTrue);
+    expect(record.distance, closeTo(300, 1));
+    // Erst mit „Weiter“ wird wieder geortet.
+    expect(location.isListening, isFalse);
+    // Beim nächsten Zurückkehren ist sie nicht noch einmal dran.
+    expect(await recover(), isEmpty);
+    await settle(tester);
+    expect(find.text('Lauf: Pause'), findsOneWidget);
+    record.togglePause();
+    expect(location.watches.last, isTrue);
+    meters = 300;
+    await run(tester, 40);
+    expect(record.distance, closeTo(400, 8));
+    record
+      ..togglePause()
+      ..finish();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    expect(history.saved!.durationSeconds, closeTo(160, 2));
+    await settle(tester);
   });
 }

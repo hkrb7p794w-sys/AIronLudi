@@ -51,6 +51,7 @@ abstract final class TrackFormat {
 /// Was die Stimme unterwegs sagt – kurz und in ganzen Wörtern, die die Sprachausgabe sicher liest.
 abstract final class TrackCues {
   static const started = RideCue(tone: CueTone.change, speech: 'Aufzeichnung gestartet.');
+  static const reopened = RideCue(tone: CueTone.change, speech: 'Aufzeichnung läuft weiter.');
   static const paused = RideCue(speech: 'Pause.');
   static const autoPaused = RideCue(speech: 'Automatische Pause.');
   static const resumed = RideCue(speech: 'Weiter.');
@@ -114,6 +115,9 @@ abstract final class TrackCues {
   /// Volle Kilometer als „Kilometer 3“, sonst die Strecke.
   static String _mark(double meters) => meters % 1000 == 0 ? 'Kilometer ${(meters / 1000).round()}' : distance(meters);
 
+  /// Pace bzw. Tempo in Worten; `null` ohne Bewegung.
+  static String? speed(TrackSport sport, double? speed) => _pace(sport, speed);
+
   static String? _pace(TrackSport sport, double? speed, {String prefix = ''}) {
     if (speed == null || TrackFormat.pace(sport, speed) == '–') return null;
     return sport.usesPace
@@ -126,11 +130,12 @@ abstract final class TrackCues {
 
 /// Ansagen nach Zeit und zum Ziel; jede höchstens einmal.
 final class TrackCueTracker {
-  TrackCueTracker({this.minutes, this.goal});
+  /// [from]: schon vergangene Sekunden einer fortgesetzten Aufzeichnung.
+  TrackCueTracker({this.minutes, this.goal, int from = 0}) : _said = minutes == null ? 0 : from ~/ (minutes * 60);
 
   final int? minutes;
   final TrackGoal? goal;
-  int _said = 0;
+  int _said;
   bool _half = false;
   bool _reached = false;
 

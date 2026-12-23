@@ -14,10 +14,13 @@ import 'record_summary_view.dart';
 /// Laufen, Gehen oder Radfahren mit dem Telefon aufzeichnen (Auftrag vom 23.12.2026): vorbereiten, unterwegs, Auswertung.
 /// Zurück lässt eine laufende Aufzeichnung weiterlaufen; die Leiste über den Reitern führt wieder hierher.
 class RecordScreen extends ConsumerStatefulWidget {
-  const RecordScreen({super.key, this.sport, this.route});
+  const RecordScreen({super.key, this.sport, this.route, this.workout});
 
   final TrackSport? sport;
   final PlannedRoute? route;
+
+  /// Einheit aus dem Plan.
+  final TrackWorkout? workout;
 
   /// Über den Reitern öffnen, damit die Karte den ganzen Bildschirm hat; nur eine Seite zur Zeit.
   static void open(BuildContext context, WidgetRef ref, {TrackSport? sport, PlannedRoute? route}) {
@@ -42,7 +45,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
   @override
   void initState() {
     super.initState();
-    _record.open(sport: widget.sport, route: widget.route);
+    _record.open(sport: widget.sport, route: widget.route, workout: widget.workout);
     // Freigabe in den Einstellungen erteilt: beim Zurückkehren gleich weitermachen.
     _lifecycle = AppLifecycleListener(
       onResume: () {

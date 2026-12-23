@@ -46,7 +46,19 @@ final class RideLog {
   }
 
   /// Runde ab dem Messwert mit dem Index [start]; geht mit den nächsten Messwerten auf den Speicher.
-  void lap(int start) => _current?.waiting.writeln(RideLogFormat.lap(start));
+  void lap(int start, {WorkoutStepKind? kind}) => _current?.waiting.writeln(RideLogFormat.lap(start, kind: kind));
+
+  /// Liegen gebliebenen Zwischenstand [file] weiterschreiben.
+  void resume(File file) => _current = _Draft(p.basename(file.path));
+
+  /// Kopfzeile eines Zwischenstands.
+  String? header(File file) {
+    try {
+      return file.readAsLinesSync().firstOrNull;
+    } on Object {
+      return null;
+    }
+  }
 
   void _flush() {
     final draft = _current;

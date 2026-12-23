@@ -5,10 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import '../activities/activity_detail_screen.dart';
+import '../activities/activity_note_section.dart';
+import '../activities/post_workout_section.dart' show EffortPicker;
+import '../gear/activity_gear_section.dart';
 import '../indoor/indoor_summary_view.dart';
 import '../indoor/ride_recording_card.dart';
 import 'record_map.dart';
@@ -32,6 +37,15 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
     await ref.read(routeStoreProvider).setCompleted(route, completed: true);
   }
 
+  Future<void> _edit(RideRecording recording) async {
+    final record = ref.read(recordProvider);
+    final picked = await showDialog<({String title, TrackSport sport})>(
+      context: context,
+      builder: (_) => _EditDialog(title: recording.title, sport: record.sport),
+    );
+    if (picked != null) record.edit(title: picked.title, sport: picked.sport);
+  }
+
   @override
   Widget build(BuildContext context) {
     final record = ref.watch(recordProvider);
@@ -47,12 +61,27 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
     final id = record.route?.id;
     final route = id == null ? null : ref.watch(routeStoreProvider).route(id);
     final pause = recording.samples.isEmpty ? 0 : recording.elapsedSeconds - seconds;
+    final history = ref.watch(recordHistoryProvider);
+    final saved = identical(history.recording, recording) ? history.saved : null;
+    final settings = ref.watch(coachSettingsProvider);
+    final effort = saved == null ? null : settings.efforts['${saved.id}'];
+    final bests = TrackAnalysis.bests(recording.samples, sport);
+    final flat = TrackAnalysis.flatSpeed(recording.samples, sport, ascent: recording.elevationGain);
     final hasTrack = record.track.any((part) => part.length > 1);
     return Scaffold(
       appBar: AppBar(
         title: Text(recording.title),
         automaticallyImplyLeading: false,
-        actions: [BarTextButton('Fertig', onPressed: () => Navigator.of(context).maybePop())],
+        actions: [
+          if (saved != null)
+            IconButton(
+              key: const ValueKey('aufzeichnen:bearbeiten'),
+              tooltip: 'Name und Sportart ändern',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => unawaited(_edit(recording)),
+            ),
+          BarTextButton('Fertig', onPressed: () => Navigator.of(context).maybePop()),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -79,6 +108,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                   unit: unit,
                   label: 'Ø $name',
                 ),
+                if (flat != null) (value: TrackFormat.pace(sport, flat), unit: unit, label: 'Ø auf flacher Strecke'),
                 (
                   value: TrackFormat.pace(sport, maxSpeed),
                   unit: unit,
@@ -97,7 +127,62 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
             padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
             child: RideRecordingCard(recording: recording, history: recordHistoryProvider),
           ),
-          if (recorder.laps.isNotEmpty) RecordLaps(recorder: recorder),
+          if (saved != null) ...[
+            FormSection(
+              children: [
+                if (effort == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: EffortPicker(
+                      pick: (value) => settings.efforts = {...settings.efforts, '${saved.id}': value},
+                    ),
+                  )
+                else
+                  ListTile(
+                    leading: const Icon(Icons.bolt),
+                    title: Text('Anstrengung $effort/10'),
+                    subtitle: const Text('Antippen zum Ändern'),
+                    onTap: () => settings.efforts = {
+                      for (final entry in settings.efforts.entries)
+                        if (entry.key != '${saved.id}') entry.key: entry.value,
+                    },
+                  ),
+              ],
+            ),
+            ActivityNoteSection(activityID: saved.id),
+            ActivityGearSection(activity: saved),
+            FormSection(
+              children: [
+                ListTile(
+                  key: const ValueKey('aufzeichnen:details'),
+                  leading: const Icon(Icons.show_chart),
+                  title: const Text('Verlauf und alle Werte'),
+                  subtitle: const Text('Pace, Puls und Höhe über die Strecke'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => unawaited(
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => ActivityDetailScreen(activity: saved))),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (bests.isNotEmpty)
+            FormSection(
+              header: 'Schnellste Abschnitte',
+              children: [
+                for (final best in bests)
+                  LabeledRow(
+                    label: best.label,
+                    value: [
+                      TrackFormat.clock(best.seconds),
+                      // Beim einzelnen Kilometer ist die Zeit schon die Pace.
+                      if (best.meters != 1000) TrackFormat.paceText(sport, best.meters / best.seconds),
+                    ].join(' · '),
+                  ),
+              ],
+            ),
+          if (recorder.laps.isNotEmpty) RecordLaps(recorder: recorder, sport: sport),
           if (route != null && !route.isCompleted)
             FormSection(
               children: [
@@ -121,6 +206,16 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
             ),
           const SizedBox(height: LiquidSpacing.l),
           Padding(
+            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 0, LiquidSpacing.page, LiquidSpacing.s),
+            child: OutlinedButton.icon(
+              key: const ValueKey('aufzeichnen:doch-weiter'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              onPressed: record.continueRecording,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Doch weiter aufzeichnen'),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
@@ -134,15 +229,74 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
   }
 }
 
+/// Name und Sportart berichtigen.
+class _EditDialog extends StatefulWidget {
+  const _EditDialog({required this.title, required this.sport});
+
+  final String title;
+  final TrackSport sport;
+
+  @override
+  State<_EditDialog> createState() => _EditDialogState();
+}
+
+class _EditDialogState extends State<_EditDialog> {
+  late final _title = TextEditingController(text: widget.title);
+  late TrackSport _sport = widget.sport;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Aktivität bearbeiten'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LiquidSpacing.m,
+        children: [
+          TextField(
+            key: const ValueKey('aufzeichnen:name'),
+            controller: _title,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Name'),
+          ),
+          FlowChips<TrackSport>(
+            items: TrackSport.values,
+            label: (sport) => sport.label,
+            isSelected: (sport) => sport == _sport,
+            onToggle: (sport) => setState(() => _sport = sport),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+      TextButton(
+        key: const ValueKey('aufzeichnen:sichern'),
+        onPressed: () => Navigator.of(context).pop((title: _title.text, sport: _sport)),
+        child: const Text('Sichern'),
+      ),
+    ],
+  );
+}
+
 /// Runden mit Balken: je länger, desto schneller; die schnellste ist hervorgehoben.
 class RecordLaps extends StatelessWidget {
-  const RecordLaps({super.key, required this.recorder});
+  const RecordLaps({super.key, required this.recorder, required this.sport});
 
   final TrackRecorder recorder;
 
+  /// Kann nachträglich berichtigt sein.
+  final TrackSport sport;
+
   @override
   Widget build(BuildContext context) {
-    final sport = recorder.sport;
     final rest = recorder.currentLap(DateTime.now());
     // Der angefangene Rest nach der letzten vollen Runde gehört dazu.
     final laps = [
@@ -156,6 +310,11 @@ class RecordLaps extends StatelessWidget {
           totalSeconds: recorder.samples.length.toDouble(),
         ),
     ];
+    // In einer Einheit ist jede Runde ein Schritt; danach geht es ohne Art weiter.
+    String name(TrackLap lap) => switch (recorder.lapMarks.elementAtOrNull(lap.number - 1)?.kind) {
+      final kind? => RideCues.kindName(kind),
+      null => 'Runde',
+    };
     final best = laps.map((lap) => lap.speed).reduce((a, b) => a > b ? a : b);
     final scheme = Theme.of(context).colorScheme;
     return FormSection(
@@ -164,7 +323,7 @@ class RecordLaps extends StatelessWidget {
         for (final lap in laps)
           Semantics(
             label:
-                'Runde ${lap.number}: ${RouteFormat.distance(lap.meters)}, ${TrackFormat.clock(lap.seconds)}, '
+                '${name(lap)} ${lap.number}: ${RouteFormat.distance(lap.meters)}, ${TrackFormat.clock(lap.seconds)}, '
                 '${TrackFormat.paceText(sport, lap.speed)}'
                 '${lap.averageHeartRate == null ? '' : ', Puls ${lap.averageHeartRate}'}',
             excludeSemantics: true,
@@ -179,7 +338,7 @@ class RecordLaps extends StatelessWidget {
                     spacing: LiquidSpacing.m,
                     children: [
                       Text(
-                        '${lap.number} · ${RouteFormat.distance(lap.meters)}',
+                        '${lap.number} · ${name(lap) == 'Runde' ? '' : '${name(lap)} · '}${RouteFormat.distance(lap.meters)}',
                         style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
                       ),
                       Text(

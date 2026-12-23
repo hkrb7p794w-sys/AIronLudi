@@ -44,6 +44,7 @@ class _RecordLiveViewState extends ConsumerState<RecordLiveView> {
     final offRoute = following?.isOffRoute ?? false;
     final colors = AppColors.of(context);
     final voice = record.settings.voice;
+    final showsMap = record.settings.showsMap;
     final (String status, Color? tint) = switch (record.recorder?.state) {
       TrackState.paused => ('Pause', colors.caution),
       TrackState.autoPaused => ('Automatische Pause', colors.caution),
@@ -61,12 +62,9 @@ class _RecordLiveViewState extends ConsumerState<RecordLiveView> {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: RecordMap(
-                    controller: _map,
-                    track: record.track,
-                    route: record.route,
-                    position: record.position,
-                  ),
+                  child: showsMap
+                      ? RecordMap(controller: _map, track: record.track, route: record.route, position: record.position)
+                      : _BigValues(record: record, top: padding.top + 76),
                 ),
                 Positioned(
                   top: padding.top + 10,
@@ -110,13 +108,20 @@ class _RecordLiveViewState extends ConsumerState<RecordLiveView> {
                             onPressed: () => record.updateSettings(record.settings.copyWith(voice: !voice)),
                           ),
                           _RoundButton(
-                            tooltip: _followCamera ? 'Karte frei bewegen' : 'Karte mitführen',
-                            icon: _followCamera ? Icons.navigation : Icons.navigation_outlined,
-                            onPressed: () {
-                              setState(() => _followCamera = !_followCamera);
-                              _moveTo(record.position);
-                            },
+                            key: const ValueKey('aufzeichnen:ansicht'),
+                            tooltip: showsMap ? 'Werte groß zeigen' : 'Karte zeigen',
+                            icon: showsMap ? Icons.format_size : Icons.map_outlined,
+                            onPressed: () => record.updateSettings(record.settings.copyWith(showsMap: !showsMap)),
                           ),
+                          if (showsMap)
+                            _RoundButton(
+                              tooltip: _followCamera ? 'Karte frei bewegen' : 'Karte mitführen',
+                              icon: _followCamera ? Icons.navigation : Icons.navigation_outlined,
+                              onPressed: () {
+                                setState(() => _followCamera = !_followCamera);
+                                _moveTo(record.position);
+                              },
+                            ),
                         ],
                       ),
                       if (record.guidance case final guidance?
@@ -136,7 +141,7 @@ class _RecordLiveViewState extends ConsumerState<RecordLiveView> {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.tooltip, required this.icon, required this.onPressed});
+  const _RoundButton({super.key, required this.tooltip, required this.icon, required this.onPressed});
 
   final String tooltip;
   final IconData icon;
@@ -180,7 +185,7 @@ class _Panel extends ConsumerWidget {
         unit: unit,
         label: 'Runde ${lap.number}',
       ),
-      if (following != null)
+      if (record.step == null && following != null)
         (value: RouteFormat.distance(following.remainingMeters), unit: null, label: 'noch auf der Route')
       else
         (value: TrackFormat.kilometers(lap.meters), unit: 'km', label: 'in Runde ${lap.number}'),
@@ -188,6 +193,7 @@ class _Panel extends ConsumerWidget {
     ];
     final progress = record.progress;
     final last = record.recorder?.laps.lastOrNull;
+    final left = record.step == null ? record.remainingSeconds : null;
     return LiquidSurface(
       strong: true,
       child: SafeArea(
@@ -206,23 +212,30 @@ class _Panel extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: LiquidSpacing.m,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: _Value(
-                              value: TrackFormat.kilometers(record.distance),
-                              unit: 'km',
-                              label: 'Strecke',
-                              large: true,
+                      if (record.step case final step?)
+                        _StepHeader(record: record, step: step)
+                      else if (record.targetPace != null)
+                        _PaceHint(record: record),
+                      if (record.settings.showsMap)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: _Value(
+                                value: TrackFormat.kilometers(record.distance),
+                                unit: 'km',
+                                label: 'Strecke',
+                                large: true,
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: _Value(value: TrackFormat.clock(record.elapsed), label: 'Zeit', large: true),
-                          ),
-                        ],
-                      ),
+                            Expanded(
+                              child: _Value(value: TrackFormat.clock(record.elapsed), label: 'Zeit', large: true),
+                            ),
+                          ],
+                        ),
                       if (progress != null) LiquidProgressBar(value: progress, semanticsLabel: 'Fortschritt'),
+                      if (left != null && left > 0)
+                        Text('Noch etwa ${_about(left)} bis zum Ziel', style: LiquidText.label(context)),
                       for (var row = 0; row < metrics.length; row += 3)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,6 +261,107 @@ class _Panel extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+String _about(double seconds) {
+  final minutes = (seconds / 60).ceil();
+  return minutes < 60 ? '$minutes min' : '${minutes ~/ 60} h ${minutes % 60} min';
+}
+
+/// Laufender Schritt der Einheit: was, wie lange noch, welche Pace und was danach kommt.
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.record, required this.step});
+
+  final RecordController record;
+  final TrackStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = record.nextStep;
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Text([step.name, ?record.stepRemaining].join(' · '), style: AppText.headline(context)),
+          if (step.pace != null)
+            _PaceHint(record: record)
+          else if (step.note.isNotEmpty && step.note.length <= 60)
+            Text(step.note, style: AppText.callout(context)),
+          Text(
+            next == null ? 'Letzter Schritt' : 'Danach: ${next.name}, ${next.length}',
+            style: LiquidText.label(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Zielpace und ob das Tempo gerade passt.
+class _PaceHint extends StatelessWidget {
+  const _PaceHint({required this.record});
+
+  final RecordController record;
+
+  @override
+  Widget build(BuildContext context) {
+    final pace = record.targetPace;
+    if (pace == null) return const SizedBox.shrink();
+    final colors = AppColors.of(context);
+    final speed = record.currentSpeed;
+    final (String? hint, Color? color) = switch (TrackPaceGuard.side(pace, speed)) {
+      _ when speed == null || record.isPaused => (null, null),
+      -1 => ('schneller', colors.caution),
+      1 => ('langsamer', colors.caution),
+      _ => ('passt', colors.good),
+    };
+    return Text(
+      [
+        'Ziel ${TrackFormat.pace(record.sport, pace.fastest)}–${TrackFormat.paceText(record.sport, pace.slowest)}',
+        ?hint,
+      ].join(' · '),
+      style: AppText.callout(context).copyWith(color: color, fontWeight: FontWeight.w600),
+    );
+  }
+}
+
+/// Statt der Karte: Strecke, Pace und Zeit so groß, dass ein Blick im Laufen reicht.
+class _BigValues extends StatelessWidget {
+  const _BigValues({required this.record, required this.top});
+
+  final RecordController record;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final sport = record.sport;
+    final values = [
+      (value: TrackFormat.kilometers(record.distance), unit: 'km', label: 'Strecke'),
+      (
+        value: TrackFormat.pace(sport, record.currentSpeed),
+        unit: TrackFormat.paceUnit(sport),
+        label: TrackFormat.paceName(sport),
+      ),
+      (value: TrackFormat.clock(record.elapsed), unit: null, label: 'Zeit'),
+    ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(LiquidSpacing.page, top, LiquidSpacing.page, LiquidSpacing.s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final value in values)
+            Expanded(
+              child: FittedBox(
+                alignment: AlignmentDirectional.centerStart,
+                child: _Value(value: value.value, unit: value.unit, label: value.label, large: true),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -322,8 +436,8 @@ class _Buttons extends StatelessWidget {
                     HapticFeedback.selectionClick();
                     record.lap();
                   },
-                  icon: const Icon(Icons.flag_outlined),
-                  label: const Text('Runde'),
+                  icon: Icon(record.step == null ? Icons.flag_outlined : Icons.skip_next),
+                  label: Text(record.step == null ? 'Runde' : 'Nächster'),
                 ),
         ),
         Expanded(

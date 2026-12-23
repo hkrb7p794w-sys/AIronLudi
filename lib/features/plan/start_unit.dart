@@ -39,8 +39,8 @@ final class UnitStart {
     final option = IndoorPlan.forUnit(unit, ftp: ftp, when: when);
     if (option == null) {
       return switch (unit.kind.sport) {
-        ActivitySport.run => _record(TrackSport.run),
-        ActivitySport.bike => _record(TrackSport.bike),
+        ActivitySport.run => record(TrackSport.run, workout: workoutOf(unit)),
+        ActivitySport.bike => record(TrackSport.bike),
         _ => null,
       };
     }
@@ -59,14 +59,20 @@ final class UnitStart {
       icon: Icons.pedal_bike,
       open: () => const IndoorScreen(),
     ),
-    TrainingSport.run => _record(TrackSport.run),
+    TrainingSport.run => record(TrackSport.run),
     _ => null,
   };
 
-  static UnitStart _record(TrackSport sport) => UnitStart(
+  /// Schritte aus dem Plantext, dieselben wie auf der Uhr.
+  static TrackWorkout? workoutOf(PlannedUnit unit) => TrackWorkout.ofPlan(
+    GarminWorkout.plan(name: unit.title, sport: WorkoutSport.run, text: unit.detail.isEmpty ? unit.title : unit.detail),
+  );
+
+  /// Aufzeichnung mit dem Telefon, auf Wunsch entlang der Schritte einer Einheit.
+  static UnitStart record(TrackSport sport, {TrackWorkout? workout}) => UnitStart(
     label: sport.isBike ? 'Ausfahrt aufzeichnen' : 'Lauf aufzeichnen',
     icon: Icons.radio_button_checked,
-    open: () => RecordScreen(sport: sport),
+    open: () => RecordScreen(sport: sport, workout: workout),
     overTabs: true,
   );
 }

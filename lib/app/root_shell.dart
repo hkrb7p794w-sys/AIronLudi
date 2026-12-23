@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:coach_core/coach_core.dart'
     show
@@ -12,6 +13,8 @@ import 'package:coach_core/coach_core.dart'
         LiveHeartRateZone,
         LockScreenPulse,
         MealShare,
+        RideLogFormat,
+        RideRecording,
         RoutineLink,
         SquadLink,
         SyncPlan,
@@ -46,6 +49,7 @@ import '../services/background/background_refresh.dart';
 import '../services/gym/rest_alarm.dart';
 import '../services/providers.dart';
 import '../services/reminders/reminder_service.dart';
+import '../services/routing/routing_providers.dart';
 import '../services/update/app_update_service.dart';
 import '../services/whoop/whoop_service.dart';
 import '../services/widgets/widget_providers.dart';
@@ -252,11 +256,23 @@ class _RootShellState extends ConsumerState<RootShell> {
   /// Fahrt in AIronQuads, die ein Absturz oder das System unterbrochen hat, in den Verlauf holen.
   Future<void> _recoverRides() async {
     final rides = await ref.read(rideHistoryProvider).recover();
-    final tracks = await ref.read(recordHistoryProvider).recover();
+    final tracks = await ref.read(recordHistoryProvider).recover(adopt: _resumeRecording);
     if ((rides.isEmpty && tracks.isEmpty) || !mounted) return;
     final what = tracks.isEmpty ? 'Fahrt' : 'Aufzeichnung';
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text('Deine unterbrochene $what steht jetzt im Verlauf.')));
+  }
+
+  /// Eine eben erst unterbrochene Aufzeichnung läuft weiter statt in den Verlauf zu gehen.
+  bool _resumeRecording(File file, RideRecording recording) {
+    if (!mounted) return false;
+    final id = RideLogFormat.routeID(ref.read(recordLogProvider).header(file));
+    final route = id == null ? null : ref.read(routeStoreProvider).route(id);
+    if (!ref.read(recordProvider).restore(file, recording, route: route)) return false;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Deine Aufzeichnung wurde unterbrochen. Über die Leiste unten geht es weiter.')),
+    );
+    return true;
   }
 
   Future<void> _shareRoutes() async {

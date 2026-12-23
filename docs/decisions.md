@@ -4972,6 +4972,21 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   Kopie erkannt. Neue Herkunft `recorded` („AIronLudi“), auch für Fahrten aus AIronQuads.
 - **Standort** nur, solange die Seite offen ist oder die Aufzeichnung läuft; die Strecke bleibt auf dem Gerät und geht nur
   auf Knopfdruck an Garmin, Health oder intervals.icu. Hintergrundortung mit „Beim Verwenden der App“.
+- **Vergleich mit Strava, adidas Running, Nike Run Club, Garmin und Apple** (Auftrag vom 23.12.2026, soweit aus deren
+  Seiten und Berichten bekannt). Ergänzt:
+  - **Geführte Intervalle** (`TrackWorkout`): selbst eingestellt oder aus Saison- und Ausdauerplan, mit denselben
+    Schritten wie für die Uhr. Jeder Schritt ist eine Runde; die automatische Pause ist dabei aus, damit die Erholung im
+    Stehen weiterzählt.
+  - **Zielpace** ±10 s/km (Bereiche ±8 s) mit Ansage: frühestens nach 25 s, wenn es 12 s lang nicht passt, höchstens jede
+    Minute. Aus dem Plantext nur, wenn genau eine Pace für den ganzen Schritt dasteht.
+  - **Countdown** (abschaltbar), Ansicht mit großen Werten statt Karte, voraussichtliche Restzeit zu Ziel oder Routenende.
+  - **Fortsetzen:** nach versehentlichem Beenden, und bis zwei Stunden nach einem Abbruch durch das System. Der Eintrag im
+    Verlauf behält seine Kennung.
+  - **Danach:** Name und Sportart berichtigen, Anstrengung, Notiz und Schuh; schnellste Abschnitte dieser Aktivität (mit
+    Pausen gerechnet, kein Vergleich mit früheren) und bei Hügeln der Schnitt umgerechnet auf flache Strecke (Minetti
+    2002).
+  - **Bewusst nicht dabei:** Standort live mit anderen teilen (Eingriff in den Datenschutz und den Worker, eigene
+    Entscheidung) und das Laufband (ohne GPS nicht messbar; dafür gibt es „Nachtragen“).
 - **Grenzen:** Kalorien sind aus Gewicht und Tempo geschätzt. GPS, Ansagen bei gesperrtem Bildschirm und Akkuverbrauch
   lassen sich nur auf einem echten Gerät beurteilen.
 - **Abweichung von Swift:** dort gibt es keine Aufzeichnung.

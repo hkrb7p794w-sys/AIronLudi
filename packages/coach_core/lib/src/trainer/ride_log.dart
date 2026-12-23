@@ -21,6 +21,7 @@ abstract final class RideLogFormat {
     int? ftp,
     TrackSport? sport,
     double? weight,
+    String? routeID,
   }) => jsonEncode({
     'v': version,
     'title': title,
@@ -28,13 +29,20 @@ abstract final class RideLogFormat {
     'ftp': ?ftp,
     'sport': ?sport?.rawValue,
     'weight': ?weight,
+    'routeID': ?routeID,
     'laps': [
       for (final lap in laps) [lap.start, lap.kind?.name],
     ],
   });
 
   /// Runde, die erst unterwegs entsteht: Index des ersten Messwerts.
-  static String lap(int start) => jsonEncode({'lap': start});
+  static String lap(int start, {WorkoutStepKind? kind}) => jsonEncode({'lap': start, 'kind': ?kind?.name});
+
+  /// Route, der die Aufzeichnung folgt, aus der Kopfzeile.
+  static String? routeID(String? header) => switch (_decode(header)) {
+    {'routeID': final String id} => id,
+    _ => null,
+  };
 
   /// Messwert mit Uhrzeit (ohne Uhrzeit gehört er nicht in die Aufzeichnung).
   static String line(RideSample sample) => jsonEncode([
@@ -64,7 +72,9 @@ abstract final class RideLogFormat {
     final marks = <RideLapMark>[];
     for (final line in lines.skip(1)) {
       final json = _decode(line);
-      if (json case {'lap': final int start}) marks.add((start: start, kind: null));
+      if (json case {'lap': final int start}) {
+        marks.add((start: start, kind: _kind((json as Map)['kind'])));
+      }
       if (json is! List || json.length < 9) continue;
       final time = whole(json[0]);
       if (time == null) continue;
@@ -94,12 +104,13 @@ abstract final class RideLogFormat {
       laps: [
         if (laps is List)
           for (final lap in laps)
-            if (lap is List && lap.length == 2 && lap[0] is int)
-              (start: lap[0] as int, kind: WorkoutStepKind.values.where((kind) => kind.name == lap[1]).firstOrNull),
+            if (lap is List && lap.length == 2 && lap[0] is int) (start: lap[0] as int, kind: _kind(lap[1])),
         ...marks,
       ],
     );
   }
+
+  static WorkoutStepKind? _kind(Object? name) => WorkoutStepKind.values.where((kind) => kind.name == name).firstOrNull;
 
   static Object? _decode(String? line) {
     if (line == null || line.isEmpty) return null;

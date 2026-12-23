@@ -77,11 +77,13 @@ class RideHistory extends ChangeNotifier {
     _changed();
   }
 
-  /// Fahrten, die ein Abbruch der App unterbrochen hat, in den Verlauf holen. Liefert die gespeicherten.
-  Future<List<GarminActivity>> recover() async {
+  /// Fahrten, die ein Abbruch der App unterbrochen hat, in den Verlauf holen. Liefert die gespeicherten. [adopt]
+  /// übernimmt eine, die stattdessen weiterlaufen soll.
+  Future<List<GarminActivity>> recover({bool Function(File file, RideRecording recording)? adopt}) async {
     final recovered = <GarminActivity>[];
     for (final (file, recording) in await _log.open()) {
       if (file.path == _draft?.path && (_saving || _error != null)) continue;
+      if (recording != null && adopt != null && adopt(file, recording)) continue;
       if (recording != null && recording.isWorthSaving) recovered.add(await _export().saveToHistory(recording));
       _log.delete(file);
     }

@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../garmin/garmin_workout.dart';
 import '../routes/geo.dart';
 import '../trainer/ride_recording.dart';
 import '../trainer/ride_summary.dart';
@@ -116,6 +117,31 @@ typedef _Mark = ({int start, double meters, double seconds});
 final class TrackRecorder {
   TrackRecorder({required this.sport, this.autoPause = true, this.lapMeters});
 
+  /// Unterbrochene Aufzeichnung ab ihrem Zwischenstand, in der Pause: [resume] setzt sie fort.
+  TrackRecorder.restore(RideRecording recording, {required this.sport, this.autoPause = true, this.lapMeters}) {
+    final kept = recording.samples;
+    samples.addAll(kept);
+    _startedAt = recording.start;
+    _distance = kept.last.distance;
+    for (final sample in kept) {
+      _climb.add(sample.altitude);
+    }
+    _altitude = kept.last.altitude;
+    _marks.add((start: 0, kind: recording.laps.first.kind));
+    final length = lapMeters?.toDouble();
+    for (final mark in recording.laps.skip(1)) {
+      final (before, after) = (kept[mark.start - 1].distance, mark.start < 2 ? 0.0 : kept[mark.start - 2].distance);
+      // Eine Runde nach Distanz endet auf die volle Länge, auch wenn der Messwert knapp dahinter liegt.
+      final full = length == null ? null : (before / length).floor() * length;
+      final automatic = full != null && full > 0 && after < full;
+      final meters = automatic ? full : before;
+      final seconds = mark.start.toDouble();
+      _closeLap(meters: meters, seconds: seconds, index: mark.start, manual: !automatic, next: mark.kind);
+      if (automatic) _splitStart = (start: mark.start, meters: meters, seconds: seconds);
+    }
+    _state = TrackState.paused;
+  }
+
   final TrackSport sport;
   final bool autoPause;
 
@@ -219,11 +245,12 @@ final class TrackRecorder {
   int? get averageHeartRate => RideSummary.of(samples).averageHeartRate;
 
   /// Beginn; [from]: letzte Messung davor, damit die ersten Meter zählen.
-  void start(DateTime now, {TrackFix? from}) {
+  /// [kind]: Art des ersten Schritts einer geführten Einheit.
+  void start(DateTime now, {TrackFix? from, WorkoutStepKind? kind}) {
     if (_state != TrackState.ready) return;
     _state = TrackState.recording;
     _startedAt = _segmentStart = now;
-    _marks.add((start: 0, kind: null));
+    _marks.add((start: 0, kind: kind));
     if (from != null && from.isUsable) {
       _heardAt = now;
       _accuracy = from.accuracy;
@@ -335,12 +362,18 @@ final class TrackRecorder {
     }
   }
 
-  /// Runde von Hand; `null` in der Pause oder direkt nach der letzten.
-  TrackLapEvent? lap(DateTime now) {
+  /// Runde von Hand; `null` in der Pause oder direkt nach der letzten. [next]: Art des Schritts, der jetzt beginnt.
+  TrackLapEvent? lap(DateTime now, {WorkoutStepKind? next}) {
     if (_state != TrackState.recording) return null;
     _flush(now);
     if (samples.length <= _lapStart.start) return null;
-    final lap = _closeLap(meters: _distance, seconds: samples.length.toDouble(), index: samples.length, manual: true);
+    final lap = _closeLap(
+      meters: _distance,
+      seconds: samples.length.toDouble(),
+      index: samples.length,
+      manual: true,
+      next: next,
+    );
     return TrackLapEvent(lap, lap);
   }
 
@@ -349,8 +382,23 @@ final class TrackRecorder {
     _state = TrackState.finished;
   }
 
-  RideRecording recording({required String title, double? weight}) =>
-      RideRecording(title: title, samples: samples, route: true, laps: _marks, sport: sport, weight: weight);
+  /// Doch noch nicht fertig: weiter ab [now]; die Zeit dazwischen zählt als Pause.
+  void reopen(DateTime now) {
+    if (_state != TrackState.finished) return;
+    _state = TrackState.paused;
+    _anchor = _last = null;
+    resume(now);
+  }
+
+  /// [sport]: berichtigte Sportart, sonst die der Aufzeichnung.
+  RideRecording recording({required String title, double? weight, TrackSport? sport}) => RideRecording(
+    title: title,
+    samples: samples,
+    route: true,
+    laps: _marks,
+    sport: sport ?? this.sport,
+    weight: weight,
+  );
 
   _Anchor _toAnchor(TrackFix fix, DateTime time) {
     final height = fix.altitude;
@@ -439,10 +487,16 @@ final class TrackRecorder {
     }
   }
 
-  TrackLap _closeLap({required double meters, required double seconds, required int index, bool manual = false}) {
+  TrackLap _closeLap({
+    required double meters,
+    required double seconds,
+    required int index,
+    bool manual = false,
+    WorkoutStepKind? next,
+  }) {
     final lap = _lapSince(_lapStart, meters: meters, seconds: seconds, index: index, manual: manual);
     laps.add(lap);
-    _marks.add((start: index, kind: null));
+    _marks.add((start: index, kind: next));
     _lapStart = (start: index, meters: meters, seconds: seconds);
     return lap;
   }

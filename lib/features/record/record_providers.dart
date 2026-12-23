@@ -126,6 +126,10 @@ final class RecordLiveActivity extends RideLivePresenter {
       now: now,
       goalProgress: record.progress,
       navigation: _navigation(record),
+      step: switch (record.step) {
+        final step? => [step.name, ?record.stepRemaining].join(' · '),
+        _ => null,
+      },
       heartRate: beats,
       heartRateZone: beats == null ? null : LiveHeartRateZone.zone(beats, maxHeartRate?.call()),
     );

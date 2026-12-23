@@ -100,9 +100,16 @@ class RecordSettingsScreen extends ConsumerWidget {
             header: 'Unterwegs',
             children: [
               SwitchListTile.adaptive(
+                key: const ValueKey('aufzeichnung:countdown'),
+                title: const Text('Countdown vor dem Start'),
+                subtitle: const Text('Drei Sekunden, um das Telefon einzustecken'),
+                value: settings.countdown,
+                onChanged: (on) => change(settings.copyWith(countdown: on)),
+              ),
+              SwitchListTile.adaptive(
                 key: const ValueKey('aufzeichnung:auto-pause'),
                 title: const Text('Automatische Pause'),
-                subtitle: const Text('Hält die Zeit an, solange du stehst, etwa an der Ampel'),
+                subtitle: const Text('Hält die Zeit an, solange du stehst, etwa an der Ampel; nicht bei Intervallen'),
                 value: settings.autoPause,
                 onChanged: (on) => change(settings.copyWith(autoPause: on)),
               ),

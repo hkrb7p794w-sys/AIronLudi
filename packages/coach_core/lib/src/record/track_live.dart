@@ -9,6 +9,7 @@ abstract final class TrackLive {
     required DateTime now,
     double? goalProgress,
     String? navigation,
+    String? step,
     int? heartRate,
     int? heartRateZone,
   }) {
@@ -25,7 +26,7 @@ abstract final class TrackLive {
       headline: '${TrackFormat.kilometers(recorder.distance)} km',
       detail: recorder.signal(now) == TrackSignal.none && !recorder.isPaused
           ? 'Kein GPS-Signal'
-          : 'Runde ${lap.number} · ${TrackFormat.kilometers(lap.meters)} km',
+          : step ?? 'Runde ${lap.number} · ${TrackFormat.kilometers(lap.meters)} km',
       next: navigation,
       elapsed: elapsed,
       paused: recorder.isPaused,
