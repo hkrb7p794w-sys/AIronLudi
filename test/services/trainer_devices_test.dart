@@ -671,4 +671,106 @@ void main() {
       rolle.dispose();
     });
   });
+
+  group('Eigene Sensoren (Auftrag vom 23.12.2026)', () {
+    final meter = FoundTrainerDevice(
+      id: 'P1',
+      name: 'Assioma',
+      rssi: -50,
+      services: {fullBleUuid(CyclingPower.service)},
+    );
+    final cadence = FoundTrainerDevice(id: 'K1', rssi: -70, services: {fullBleUuid(CyclingCadence.service)});
+
+    /// Watt, dazu Kurbelumdrehungen und Zeit in Sekunden.
+    List<int> power(int watts, [int? turns, int seconds = 0]) => [
+      if (turns == null) 0x00 else 0x20, 0x00, watts & 0xff, watts >> 8, //
+      if (turns != null) ...[turns, 0, 0, seconds * 4],
+    ];
+
+    setUp(() {
+      transport
+        ..services['P1'] = {CyclingPower.service}
+        ..services['K1'] = {CyclingCadence.service};
+    });
+
+    test('Suche: Art und Name; ein Trainer mit Watt-Dienst bleibt Trainer', () async {
+      final rolle = devices();
+      await rolle.scan();
+      transport
+        ..found(meter)
+        ..found(cadence)
+        ..found(
+          FoundTrainerDevice(
+            id: 'T1',
+            name: 'D100',
+            rssi: -80,
+            services: {fullBleUuid(CyclingPower.service), fullBleUuid(Ftms.service)},
+          ),
+        );
+      await settle(1);
+      expect(
+        [for (final device in rolle.found) (device.label, device.role)],
+        [
+          ('Assioma', TrainerDeviceRole.powerMeter),
+          ('Trittfrequenzsensor', TrainerDeviceRole.cadenceSensor),
+          ('D100', TrainerDeviceRole.trainer),
+        ],
+      );
+      rolle.dispose();
+    });
+
+    test('Werte gehen denen des Trainers vor; veraltet oder getrennt gilt wieder der Trainer', () async {
+      final rolle = devices()..acquire();
+      await rolle.pair(d100);
+      await rolle.pair(meter);
+      await rolle.pair(cadence);
+      final (trainer, watts, crank) = (transport.links['T1']!, transport.links['P1']!, transport.links['K1']!);
+      trainer.ride(watts: 200, cadence: 80);
+      expect((rolle.power, rolle.cadence), (200, 80));
+
+      watts.emit(CyclingPower.measurement, power(210, 1));
+      // Eine Umdrehung reicht noch nicht für die Trittfrequenz.
+      expect((rolle.power, rolle.cadence), (210, 80));
+      now = now.add(const Duration(seconds: 2));
+      trainer.ride(watts: 200, cadence: 80);
+      watts.emit(CyclingPower.measurement, power(212, 4, 2));
+      expect((rolle.power, rolle.cadence), (212, 90));
+
+      crank.emit(CyclingCadence.measurement, [0x02, 1, 0, 0, 0]);
+      now = now.add(const Duration(seconds: 1));
+      crank.emit(CyclingCadence.measurement, [0x02, 2, 0, 0, 4]);
+      expect((rolle.power, rolle.cadence), (212, 60));
+      expect((rolle.trainerPower, rolle.trainerCadence), (200, 80));
+      expect([for (final sensor in rolle.sensors) (sensor.power, sensor.cadence)], [(212, 90), (null, 60)]);
+
+      now = now.add(const Duration(seconds: 4));
+      trainer.ride(watts: 190, cadence: 79);
+      expect((rolle.power, rolle.cadence), (190, 79));
+
+      watts.emit(CyclingPower.measurement, power(205));
+      expect(rolle.power, 205);
+      watts.drop();
+      expect(rolle.power, 190);
+      expect(rolle.problem, isNull);
+      // Verbindet sich von selbst wieder, der Trainer blieb verbunden.
+      await settle(40);
+      expect(rolle.sensors.first.state, TrainerLinkState.connected);
+      expect(transport.connectedIds.where((id) => id == 'T1'), hasLength(1));
+      rolle.dispose();
+    });
+
+    test('Kopplung bleibt gespeichert und lässt sich einzeln vergessen', () async {
+      final rolle = devices();
+      await rolle.pair(meter);
+      await rolle.pair(cadence);
+      rolle.dispose();
+      final next = devices()..acquire();
+      await settle();
+      expect([for (final sensor in next.sensors) sensor.state], everyElement(TrainerLinkState.connected));
+      await next.forget(TrainerDeviceRole.powerMeter);
+      expect(next.sensors.single.role, TrainerDeviceRole.cadenceSensor);
+      expect(store.contains(SettingsKeys.powerMeter), isFalse);
+      next.dispose();
+    });
+  });
 }

@@ -4658,6 +4658,17 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   Name und Abschnitte, keine FTP. Änderungen gehen beim Sichern mit. Klappt das Beenden beim Löschen nicht, steht das
   Workout unter „Von Freunden“ als „von dir“; dort lässt es sich speichern und das Teilen erneut beenden.
 
+## 2026-12-23 – AIronQuads: eigener Wattmesser und Trittfrequenzsensor
+
+- **Vorrang:** Watt vom eigenen Wattmesser, sonst vom Trainer. Trittfrequenz vom eigenen Sensor, sonst vom Wattmesser, sonst
+  vom Trainer. Kommt 3 s nichts oder bricht die Verbindung ab, gelten sofort wieder die Werte des Trainers; die Fahrt
+  läuft ohne Lücke weiter, und die App verbindet den Sensor im Hintergrund neu.
+- **ERG regelt weiter der Trainer** nach seiner eigenen Messung. Ein Angleichen an den Wattmesser gibt es nicht; die
+  angezeigten Watt können deshalb vom Ziel abweichen. Das steht unter „Eigene Sensoren“.
+- **Trainer bleibt Trainer,** auch wenn er seine Watt zusätzlich wie ein Wattmesser sendet.
+- Ein fehlender Sensor zeigt keinen Fehler (er schläft, bis sich die Kurbel dreht), nur seinen Stand unter „Geräte“.
+- Am echten Sensor noch nicht geprüft; die Tests bilden die Meldungen nach dem Bluetooth-Standard nach.
+
 ## 2026-12-23 – AIronQuads: Workouts als Text und aus `.fit`, Zeit im Rennkatalog
 
 - **Als Text schreiben** (`WorkoutText`): eine Zeile je Abschnitt, Wiederholungen mit „3x“, sofort mit Vorschau. Fester
