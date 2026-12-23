@@ -11,7 +11,7 @@ import 'gym_heart_rate_rest.dart';
 /// Eine Einheit für App und Live-Aktivität (deren Knöpfe laufen auch ohne geöffnete Gym-Ansicht) – wie
 /// `GymViewModel.shared`.
 ///
-/// Mit gekoppeltem Pulssender zeichnet [GymHeartRateRecording] den Puls der offenen Einheit auf; beim Beenden kommt er
+/// Mit eingeschaltetem Puls und gekoppeltem Pulssender zeichnet [GymHeartRateRecording] den Puls der offenen Einheit auf; beim Beenden kommt er
 /// mit der maximalen Herzfrequenz für die Zonen in die gespeicherte Einheit (Verbesserung 20).
 final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
   final store = ref.watch(settingsStoreProvider);
@@ -25,6 +25,7 @@ final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
     gym: controller,
     monitor: ref.watch(heartRateMonitorProvider.notifier),
     store: store,
+    enabled: () => ref.read(coachSettingsProvider).gym.usesHeartRate,
   );
   // Pause nach Puls (Verbesserung 22); HFmax nur lesen, nicht beobachten.
   final rest = GymHeartRateRest(
@@ -34,6 +35,10 @@ final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
     maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
   );
   ref
+    ..listen(
+      coachSettingsProvider.select((settings) => settings.gym.usesHeartRate),
+      (_, _) => recording.settingsChanged(),
+    )
     ..onDispose(recording.dispose)
     ..onDispose(rest.dispose);
   controller.heartRateFor = (session) =>

@@ -38,7 +38,12 @@ void main() {
   late FakeHeartRateTransport transport;
   const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool paired = false, LiveActivityHost? activities}) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    bool paired = false,
+    bool usesHeartRate = true,
+    LiveActivityHost? activities,
+  }) async {
     transport = FakeHeartRateTransport();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -53,6 +58,8 @@ void main() {
         ],
       ),
     ) as UncontrolledProviderScope;
+    final settings = root.container.read(coachSettingsProvider);
+    settings.gym = settings.gym..usesHeartRate = usesHeartRate;
     if (paired) {
       // Gilt sofort im Speicher; das Schreiben in die Datenbank läuft nebenher.
       root.container
@@ -143,6 +150,31 @@ void main() {
     expect(find.byType(LivePulseBar), findsOneWidget);
     expect(find.textContaining('Puls'), findsNothing);
     expect(transport.connectedIds, isEmpty, reason: 'ohne Sender kein Bluetooth');
+    container.read(gymControllerProvider).cancelActive();
+    await pop(tester);
+  });
+
+  testWidgets('Live-Einheit: Puls ist aus, bis man ihn in den Gym-Einstellungen einschaltet', (tester) async {
+    final container = await open(tester, paired: true, usesHeartRate: false);
+    container.read(gymControllerProvider).startEmpty();
+    await push(tester, const ActiveWorkoutScreen());
+    expect(find.byType(LivePulseBar), findsNothing);
+    expect(transport.connectedIds, isEmpty);
+
+    Navigator.of(tester.element(find.byType(ActiveWorkoutScreen)))
+        .push(MaterialPageRoute<void>(builder: (_) => const GymSettingsScreen()));
+    await tester.pumpAndSettle();
+    final toggle = find.text('Puls anzeigen und aufzeichnen');
+    await tester.scrollUntilVisible(toggle, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Pause endet, wenn der Puls gesunken ist'), findsNothing);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('HRM-Pro'), findsOneWidget);
+    expect(transport.connectedIds, ['AA:01']);
+    await pop(tester);
+    expect(find.byType(LivePulseBar), findsOneWidget);
     container.read(gymControllerProvider).cancelActive();
     await pop(tester);
   });

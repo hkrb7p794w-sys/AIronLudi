@@ -74,8 +74,9 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
         children: [
           const FormSection(
             footer:
-                'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. Die Live-Einheit zeigt '
-                'dann Puls und Zone; verbunden wird nur, solange sie offen ist.',
+                'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. In der '
+                'Live-Einheit erscheinen Puls und Zone, wenn du sie unter „Gym“ › „Puls in der Einheit“ einschaltest; '
+                'verbunden wird nur, solange sie offen ist.',
             children: [],
           ),
           if (problem != null)

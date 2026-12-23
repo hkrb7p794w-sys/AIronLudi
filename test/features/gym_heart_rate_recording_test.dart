@@ -21,6 +21,7 @@ void main() {
   late GymRepository repository;
   late FakeHeartRateTransport transport;
   late DateTime now;
+  late bool enabled;
   final disposers = <void Function()>[];
 
   setUpAll(() => initializeDateFormatting('de_DE'));
@@ -31,6 +32,7 @@ void main() {
     repository = GymRepository(db);
     transport = FakeHeartRateTransport();
     now = DateTime(2026, 12, 10, 18);
+    enabled = true;
   });
 
   tearDown(() async {
@@ -51,7 +53,13 @@ void main() {
   ({GymController gym, HeartRateMonitor monitor, GymHeartRateRecording recording}) open({int? maxHeartRate = 200}) {
     final monitor = HeartRateMonitor(transport: transport, store: store, clock: () => now);
     final gym = GymController(store: store, clock: () => now);
-    final recording = GymHeartRateRecording(gym: gym, monitor: monitor, store: store, clock: () => now);
+    final recording = GymHeartRateRecording(
+      gym: gym,
+      monitor: monitor,
+      store: store,
+      enabled: () => enabled,
+      clock: () => now,
+    );
     gym.heartRateFor = (session) => recording.finish(session, () async => maxHeartRate);
     disposers.addAll([monitor.dispose, recording.dispose]);
     return (gym: gym, monitor: monitor, recording: recording);
@@ -116,6 +124,26 @@ void main() {
     final heartRate = (await repository.all()).single.session.heartRate!;
     expect(heartRate.averageBpm, 120);
     expect(heartRate.zoneSeconds, isEmpty);
+  });
+
+  test('Puls ausgeschaltet: keine Verbindung; Einschalten verbindet, Ausschalten trennt', () async {
+    await pair();
+    enabled = false;
+    final (:gym, monitor: _, :recording) = open();
+    gym.startEmpty(now: now);
+    await settle();
+    expect(transport.connectedIds, isEmpty);
+
+    enabled = true;
+    recording.settingsChanged();
+    await settle();
+    expect(transport.connectedIds, ['AA:01']);
+
+    enabled = false;
+    recording.settingsChanged();
+    await settle();
+    expect(transport.link!.closed, isTrue);
+    gym.cancelActive();
   });
 
   test('ohne gekoppelten Sender: keine Verbindung, Einheit ohne Puls', () async {

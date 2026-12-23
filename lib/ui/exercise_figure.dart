@@ -29,7 +29,9 @@ class ExerciseFigure extends StatefulWidget {
 
   /// Beschreibung für Bildschirmleser.
   final String label;
-  final double height;
+
+  /// Höhe; `null`: füllt den Platz, den der umgebende Baustein vorgibt.
+  final double? height;
   final int cycles;
 
   /// Farbe der hervorgehobenen Muskeln, sonst die der Kraftübungen.
@@ -126,6 +128,7 @@ class _ExerciseFigureState extends State<ExerciseFigure> with TickerProviderStat
     return SizedBox(
       height: widget.height,
       width: double.infinity,
+      // Hohe Geräte (Kabelturm) enden am Rand der Fläche, statt in den Text darüber zu ragen.
       child: Stack(
         children: [
           Positioned.fill(
@@ -138,15 +141,17 @@ class _ExerciseFigureState extends State<ExerciseFigure> with TickerProviderStat
                 onHorizontalDragStart: (_) => _turning.stop(),
                 onHorizontalDragUpdate: (details) => _view.value -= details.delta.dx * 0.6,
                 // Rechts bleibt Platz für die Knöpfe.
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 48),
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _FigurePainter(
-                        renderer: _renderer,
-                        time: _time,
-                        view: _view,
-                        colors: FigureColors.of(context, effort: widget.color),
+                child: ClipRect(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 48),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _FigurePainter(
+                          renderer: _renderer,
+                          time: _time,
+                          view: _view,
+                          colors: FigureColors.of(context, effort: widget.color),
+                        ),
                       ),
                     ),
                   ),

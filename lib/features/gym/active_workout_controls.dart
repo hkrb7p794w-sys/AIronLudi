@@ -184,7 +184,10 @@ class _RestPanel extends ConsumerWidget {
     if (end == null || !end.isAfter(now)) return const SizedBox.shrink();
     final remaining = end.difference(now).inSeconds + 1;
     final countdown = '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
-    final collapsed = store.boolValue(SettingsKeys.gymRestPanelCollapsed);
+    // Auf kurzen Bildschirmen zunächst klein, damit Gewicht und Wiederholungen des nächsten Satzes sichtbar bleiben.
+    final collapsed = store.hasValue(SettingsKeys.gymRestPanelCollapsed)
+        ? store.boolValue(SettingsKeys.gymRestPanelCollapsed)
+        : MediaQuery.sizeOf(context).height < 740;
     final theme = Theme.of(context);
     if (collapsed) {
       return Material(
@@ -216,10 +219,10 @@ class _RestPanel extends ConsumerWidget {
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: 10,
+          spacing: 8,
           children: [
             Row(
               children: [
@@ -267,7 +270,10 @@ class _RestPanel extends ConsumerWidget {
                   child: FilledButton.tonal(
                     style: tonalButtonStyle(context),
                     onPressed: gym.skipRest,
-                    child: const Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
                   ),
                 ),
               ],

@@ -24,7 +24,9 @@ class ExerciseMotionView extends StatelessWidget {
 
   /// Eigene Übungen des Nutzers, für die Muskeln.
   final List<ExerciseInfo> custom;
-  final double height;
+
+  /// Höhe der Figur; `null`: füllt die vorgegebene Höhe.
+  final double? height;
   final int cycles;
 
   @override
@@ -32,15 +34,16 @@ class ExerciseMotionView extends StatelessWidget {
     final match = ExerciseMotions.match(exerciseID, name: name, info: info);
     if (match == null) return const SizedBox.shrink();
     final note = AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final figure = ExerciseFigure(
+      motion: match.motion,
+      involvement: MuscleMap.involvement(exerciseID, group: group, custom: custom),
+      label: '3D-Animation: ${match.similarTo?.name ?? name}',
+      height: height,
+      cycles: cycles,
+    );
     return Column(
       children: [
-        ExerciseFigure(
-          motion: match.motion,
-          involvement: MuscleMap.involvement(exerciseID, group: group, custom: custom),
-          label: '3D-Animation: ${match.similarTo?.name ?? name}',
-          height: height,
-          cycles: cycles,
-        ),
+        if (height == null) Expanded(child: figure) else figure,
         if (match.similarTo case final similar?)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),

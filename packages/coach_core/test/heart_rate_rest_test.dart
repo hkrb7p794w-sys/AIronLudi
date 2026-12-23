@@ -76,6 +76,14 @@ void main() {
       expect(again.restReadyHeartRate, 120);
     });
 
+    test('Puls in der Einheit: aus, außer die Pause endete schon nach Puls', () {
+      expect(GymSettings.fromJson(jsonDecode('{}')).usesHeartRate, isFalse);
+      expect(GymSettings.fromJson({'restByHeartRate': true}).usesHeartRate, isTrue);
+      expect(GymSettings.fromJson({'restByHeartRate': true, 'usesHeartRate': false}).usesHeartRate, isFalse);
+      final on = GymSettings()..usesHeartRate = true;
+      expect(GymSettings.fromJson(jsonDecode(jsonEncode(on.toJson()))).usesHeartRate, isTrue);
+    });
+
     test('unplausible Schwelle gilt als automatisch', () {
       for (final value in [20, 250, 'hoch']) {
         expect(GymSettings.fromJson({'restReadyHeartRate': value}).restReadyHeartRate, isNull);
