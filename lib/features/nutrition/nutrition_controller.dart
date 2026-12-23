@@ -62,7 +62,8 @@ final class NutritionController extends ChangeNotifier {
   /// Zuletzt per Schnell-Leiste eingetragen – für „Rückgängig“.
   ///
   /// [replaced]: Platzhalter des Fuel Planners, die diese Mahlzeit ersetzt hat (kommen bei „Rückgängig“ zurück).
-  ({StoredMeal record, String label, List<StoredMeal> replaced})? lastLogged;
+  /// [also]: gleichzeitig eingetragene Mahlzeiten (ganzer Tag kopiert).
+  ({StoredMeal record, String label, List<StoredMeal> replaced, List<StoredMeal> also})? lastLogged;
 
   /// Mahlzeit vor der letzten Änderung (gelöscht, verschoben, andere Menge) – für „Rückgängig“.
   ({StoredMeal previous, String label})? lastChange;
@@ -106,6 +107,9 @@ final class NutritionController extends ChangeNotifier {
     for (final item in pending)
       if (item.id != analyzingID) item,
   ];
+
+  /// Solange „Erfassen“ offen ist: Ergebnisse der KI gehen dorthin in den Korb statt als eigener Entwurf in den Editor.
+  ValueChanged<MealDraft>? collect;
 
   List<Recipe> nowSuggestions = [];
   List<String> nowNotes = [];
@@ -247,7 +251,12 @@ final class NutritionController extends ChangeNotifier {
       final logged = await service.processDue();
       if (logged.isNotEmpty) {
         final last = logged.last;
-        lastLogged = (record: last, label: '${last.title} automatisch nachgetragen', replaced: const <StoredMeal>[]);
+        lastLogged = (
+          record: last,
+          label: '${last.title} automatisch nachgetragen',
+          replaced: const <StoredMeal>[],
+          also: const [],
+        );
       }
     } finally {
       isWorking = false;
@@ -311,13 +320,14 @@ final class NutritionController extends ChangeNotifier {
         item,
         foods: foods,
         then: (current, analysis) {
-          draft = _draftFrom(
+          final result = _draftFrom(
             analysis,
             text: current.text,
             foods: foods,
             photo: service.store.photo(current),
             pending: current,
           );
+          reportFailure ? _deliver(result) : draft = result;
           succeeded = true;
         },
       );
@@ -390,13 +400,6 @@ final class NutritionController extends ChangeNotifier {
     });
   }
 
-  /// Entwurf mit einem bekannten Lebensmittel (Suche), Menge wie zuletzt.
-  void draftWithItem(MealItem item, {DateTime? now}) {
-    final fresh = MealPortion.restored(item)..id = newUuid();
-    draft = MealDraft(title: item.name, category: currentCategory(now ?? _clock()), hint: '', items: [fresh]);
-    _changed();
-  }
-
   /// Zeitpunkt für einen Eintrag am gewählten Tag: heute jetzt, sonst derselbe Tag zur aktuellen Uhrzeit.
   DateTime timestamp({DateTime? now}) {
     final at = now ?? _clock();
@@ -429,7 +432,12 @@ final class NutritionController extends ChangeNotifier {
     await _meals.rememberFoods(fresh, at: at);
     final replaced = await _meals.replaceFuelPlaceholders(record);
     lastChange = null;
-    lastLogged = (record: record, label: _replacedLabel(label ?? '$title eingetragen', replaced), replaced: replaced);
+    lastLogged = (
+      record: record,
+      label: _replacedLabel(label ?? '$title eingetragen', replaced),
+      replaced: replaced,
+      also: const [],
+    );
     _changed();
   }
 
@@ -453,11 +461,13 @@ final class NutritionController extends ChangeNotifier {
         (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions),
       ];
     }
-    _settings.ownRecipes = [
-      for (final other in _settings.ownRecipes)
-        if (other.id == recipe.id) (other..consume(grams)) else other,
-    ];
+    _takeFromStock(recipe, grams);
   }
+
+  void _takeFromStock(OwnRecipe recipe, double grams) => _settings.ownRecipes = [
+    for (final other in _settings.ownRecipes)
+      if (other.id == recipe.id) (other..consume(grams)) else other,
+  ];
 
   void edit(StoredMeal record) {
     draft = MealDraft(
@@ -501,10 +511,18 @@ final class NutritionController extends ChangeNotifier {
     var succeeded = false;
     await _work(() async {
       final analysis = await MealAnalyzer.request(_ai, _settings, text: text, photo: photo, foods: foods);
-      draft = _draftFrom(analysis, text: text, foods: foods, photo: photo);
+      _deliver(_draftFrom(analysis, text: text, foods: foods, photo: photo));
       succeeded = true;
     });
     return succeeded;
+  }
+
+  void _deliver(MealDraft result) {
+    if (collect case final collect?) {
+      collect(result);
+    } else {
+      draft = result;
+    }
   }
 
   MealDraft _draftFrom(
@@ -654,10 +672,19 @@ final class NutritionController extends ChangeNotifier {
       await _meals.save(record);
       final replaced = await _meals.replaceFuelPlaceholders(record);
       if (replaced.isNotEmpty) {
-        lastLogged = (record: record, label: _replacedLabel('$title eingetragen', replaced), replaced: replaced);
+        lastLogged = (
+          record: record,
+          label: _replacedLabel('$title eingetragen', replaced),
+          replaced: replaced,
+          also: const [],
+        );
       }
     }
     await _meals.rememberFoods(items, at: _clock());
+    for (final recipe in draft.recipes) {
+      final item = items.where((item) => item.name == recipe.name).firstOrNull;
+      if (item != null) _takeFromStock(recipe, item.grams);
+    }
     this.draft = null;
     lastSaved = _clock();
     _changed();

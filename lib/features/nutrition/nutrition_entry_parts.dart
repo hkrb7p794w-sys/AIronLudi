@@ -1,19 +1,18 @@
 part of 'nutrition_screen.dart';
 
-/// Zeile mit großem „+“ (sofort eintragen); optional öffnet Antippen den Entwurf.
+/// Zeile mit großem „+“ (sofort eintragen).
 class _QuickRow extends StatelessWidget {
-  const _QuickRow({required this.title, required this.detail, required this.onAdd, this.onOpen});
+  const _QuickRow({required this.title, required this.detail, required this.onAdd});
 
   final String title;
   final String detail;
   final VoidCallback onAdd;
-  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) => ListTile(
     title: Text(title, maxLines: 2),
     subtitle: Text(detail),
-    onTap: onOpen ?? onAdd,
+    onTap: onAdd,
     trailing: IconButton(
       tooltip: '$title eintragen',
       iconSize: 32,

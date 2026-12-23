@@ -92,6 +92,28 @@ void main() {
     clock: () => now,
   );
 
+  test(
+    'Erfassen offen: Ergebnis geht in den Korb, auch nach „Erneut versuchen“; danach wieder in den Editor',
+    () async {
+      final model = controller();
+      final collected = <MealDraft>[];
+      model.collect = collected.add;
+      status = 503;
+      expect(await model.analyze('', photo: photo, foods: const []), isFalse);
+      expect(collected, isEmpty);
+      status = 200;
+      expect(await model.retryItem(model.failedAnalysis!.item, const []), isTrue);
+      expect(collected.single.title, 'Käsespätzle');
+      expect(model.draft, isNull);
+      expect(pendingStore().load(), isEmpty);
+
+      model.collect = null;
+      expect(await model.analyze('', photo: photo, foods: const []), isTrue);
+      expect(model.draft?.title, 'Käsespätzle');
+      expect(collected, hasLength(1));
+    },
+  );
+
   test('KI überlastet: Foto bleibt gesichert, „Erneut versuchen“ ohne neues Foto öffnet den Editor', () async {
     final model = controller();
     status = 503;

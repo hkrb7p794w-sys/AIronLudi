@@ -1,8 +1,10 @@
 // Ernährungsansicht: Schnelleintrag, Mahlzeitenliste, Übersicht anpassen.
 import 'dart:convert';
 
+import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
+import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
 import 'package:aironludi/services/providers.dart';
@@ -69,9 +71,7 @@ void main() {
     expect(find.textContaining(RegExp(r'^– / 1[16] mg$')), findsOneWidget);
   });
 
-  testWidgets('Schnellsuche: Markenprodukt aus Open Food Facts (Nutella) mit Nährwerten, „+“ trägt ein', (
-    tester,
-  ) async {
+  testWidgets('Lupe: dieselbe Suche wie „+“, Markenprodukt aus Open Food Facts (Nutella) eintragen', (tester) async {
     final requests = <Uri>[];
     final transport = FakeHttpTransport((request) {
       requests.add(request.url);
@@ -111,17 +111,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Suchen'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Nutella');
+    expect(find.byType(ProductSearchScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Nutella');
     await tester.pump();
     // Erst nach der Tipp-Pause online.
     expect(requests, isEmpty);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(requests.single.host, 'search.openfoodfacts.org');
-    expect(find.text('MARKENPRODUKTE'), findsOneWidget);
+    expect(find.text('Markenprodukte'), findsWidgets);
     expect(find.text('Nutella (Ferrero)'), findsOneWidget);
-    expect(find.textContaining('je 100 g: 539 kcal · 6 g P · 58 g KH · 31 g F'), findsOneWidget);
-    await tester.tap(find.byTooltip('Nutella (Ferrero) eintragen'));
+    await tester.tap(find.byTooltip('Nutella (Ferrero) hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eintragen (1)'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(NutritionScreen)));
@@ -129,6 +131,55 @@ void main() {
     final item = meals!.single.items.single;
     expect((item.name, item.grams, item.barcode), ('Nutella (Ferrero)', 15.0, '3017620422003'));
     expect(NutritionSummary.totals(meals.single.items)[Nutrient.kcal], closeTo(80.85, 0.01));
+  });
+
+  testWidgets('Ganzen Tag kopieren: gestern nach heute, abwählen, alles auf einmal zurücknehmen', (tester) async {
+    final today = CalendarDay.today();
+    final yesterday = today.adding(-1);
+    StoredMeal meal(MealCategory category, int hour, MealItem item) => StoredMeal(
+      day: yesterday,
+      createdAt: DateTime(yesterday.year, yesterday.month, yesterday.day, hour),
+      category: category,
+      title: item.name,
+      items: [item],
+    );
+    final scope = (await tester.runAsync(() async {
+      final scope = await app(onboarded: true) as UncontrolledProviderScope;
+      // Vor dem Start der Oberfläche, sonst warten Schreiben und Neuladen aufeinander.
+      for (final entry in [
+        meal(MealCategory.breakfast, 8, QuickMealItem.quick(name: 'Müsli', kilocalories: 400)),
+        meal(MealCategory.lunch, 12, QuickMealItem.quick(name: 'Pizza', kilocalories: 900)),
+        meal(MealCategory.other, 15, MealItem.water(milliliters: 500)),
+        meal(MealCategory.dinner, 19, QuickMealItem.quick(name: 'Suppe', kilocalories: 300)),
+      ]) {
+        await scope.container.read(mealRepositoryProvider).save(entry);
+      }
+      return scope;
+    }))!;
+    final repository = scope.container.read(mealRepositoryProvider);
+    await tester.pumpWidget(scope);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ernährung')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await _reveal(tester, find.text('Anderen Tag hierher kopieren'));
+    await tester.tap(find.text('Anderen Tag hierher kopieren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kopieren · 1.600 kcal'), findsOneWidget);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Pizza'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kopieren · 700 kcal'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    final copied = (await tester.runAsync(() => repository.day(today)))!;
+    expect(copied.map((entry) => entry.title), ['Müsli', 'Suppe']);
+    expect(find.text('2 Einträge kopiert'), findsOneWidget);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(() => repository.day(today)), isEmpty);
+    expect(await tester.runAsync(() => repository.day(yesterday)), hasLength(4));
   });
 
   testWidgets('Tagebuch: Nachschlag und halbe Portion am Eintrag, löschen mit Rückgängig, „+“ je Mahlzeit', (
