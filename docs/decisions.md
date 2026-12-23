@@ -4624,3 +4624,22 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   Serie und weitester Einheit (`PeriodReview`). Ein laufender Zeitraum wird mit demselben Abschnitt davor verglichen.
 - **Wochenbericht:** Bei sehr großer Schrift fehlten Zeilen, weil der Wert keinen Platz hatte; er rutscht jetzt darunter
   (`ComparedRow`).
+
+## 2026-12-23 – AIronQuads: weiterfahren, Fahrzeit, FTP für eine Fahrt, Leistungsverlauf
+
+Anlass: Vergleich mit den öffentlichen Seiten von Tuna Cycling und Auftrag vom 23.12.2026 (Punkte 1, 3, 5 und 6). Ideen
+übernommen, kein Code und keine Bilder.
+
+- **Später weiterfahren** (`RouteProgress`, Einstellung `coach.trainerProgress`, in der Sicherung): Gemerkt wird der
+  weiteste Stand, der vom Anfang an ohne Lücke gefahren wurde. Ein einzelner Anstieg mitten auf der Strecke fängt sie
+  nicht an, eine kurze Fahrt vom Start setzt den Stand nicht zurück. Unter 1 km zählt nicht, die letzten 500 m gelten als
+  geschafft (ein kürzeres Stück lässt sich nicht fahren). Auf Rundkursen zählt eine Runde. Der Stand wird alle 15 s
+  geschrieben, damit er auch nach einem Absturz fast stimmt.
+- **Fahrzeit** (`GradeProfile`): je Strecke Meter pro Prozent Steigung im Verzeichnis, daraus die Zeit für die eigene FTP,
+  das Gewicht und den Radtyp. Angenommen sind 75 % der FTP in der Ebene, ohne Wind und Pausen. Ältere Einträge und
+  geteilte Strecken kennen nur Länge und Höhenmeter und werden geschätzt, bis die Strecke geladen ist.
+- **FTP für diese Fahrt** (70–110 % in 5er-Schritten): ändert Einheiten, Zone 2, Vorschläge für feste Watt, Rennplan und
+  Squad-Workouts. Auswertung und FTP-Tests nehmen weiter die eigene FTP, sonst wäre die Belastung falsch. Abschnitte mit
+  festen Watt bleiben, wie sie sind. Nach der Fahrt gilt wieder 100 %.
+- **Leistungsverlauf**: die letzten 10 Minuten in Zonenfarben unter der Karte, auch im Vollbild. Die Farben sind
+  Kategorien, keine Bewertung.

@@ -31,6 +31,57 @@ final indoorFtpProvider = Provider<int?>((ref) {
   return planned ?? TestHistory.latest(TestKind.ftp, settings.tests)?.value.round();
 });
 
+/// Anteil der FTP für die nächste Fahrt (müde Tage, Wunsch vom 23.12.2026). Gilt nur, solange AIronQuads offen ist, und
+/// nur für eine Fahrt; die gespeicherte FTP bleibt.
+final rideFtpPercentProvider = NotifierProvider.autoDispose<RideFtpPercent, int>(RideFtpPercent.new);
+
+class RideFtpPercent extends Notifier<int> {
+  @override
+  int build() => RideFtp.standard;
+
+  void set(int percent) => state = RideFtp.clamp(percent);
+}
+
+/// FTP, mit der die nächste Fahrt gerechnet wird (Einheiten, Zone 2, feste Watt, Rennplan); `null` = unbekannt und
+/// nicht angepasst. Auswertung und FTP-Tests nehmen immer [indoorFtpProvider].
+final indoorRideFtpProvider = Provider.autoDispose<int?>((ref) {
+  final ftp = ref.watch(indoorFtpProvider);
+  final percent = ref.watch(rideFtpPercentProvider);
+  return percent == RideFtp.standard ? ftp : RideFtp.watts(ftp ?? 200, percent);
+});
+
+/// Angefangene Strecken (`coach.trainerProgress`, Teil der Sicherung), je Kennung der gespeicherten Strecke.
+final routeProgressProvider = NotifierProvider<RouteProgressController, Map<String, RouteProgress>>(
+  RouteProgressController.new,
+);
+
+class RouteProgressController extends Notifier<Map<String, RouteProgress>> {
+  @override
+  Map<String, RouteProgress> build() =>
+      RouteProgress.mapFromJson(ref.watch(settingsStoreProvider).json(SettingsKeys.trainerProgress));
+
+  /// Stand nach [distance] Metern ab [origin]; geschafft löscht ihn.
+  void record(RouteOrigin origin, double distance) =>
+      _set(origin.id, RouteProgress.after(state[origin.id], origin: origin, distance: distance, date: DateTime.now()));
+
+  void clear(String id) => _set(id, null);
+
+  void _set(String id, RouteProgress? progress) {
+    if (identical(state[id], progress)) return;
+    state = {
+      for (final MapEntry(:key, :value) in state.entries)
+        if (key != id) key: value,
+      id: ?progress,
+    };
+    final store = ref.read(settingsStoreProvider);
+    unawaited(
+      state.isEmpty
+          ? store.remove(SettingsKeys.trainerProgress)
+          : store.setJson(SettingsKeys.trainerProgress, RouteProgress.mapToJson(state)),
+    );
+  }
+}
+
 /// Körpergewicht für Physik und Trainer: letzte eigene Wägung, sonst 75 kg.
 final indoorSetupProvider = Provider<RideSetup>((ref) {
   final weights = ref.watch(coachSettingsProvider.select((settings) => settings.weights));
@@ -58,10 +109,10 @@ class BikeFeel extends Notifier<bool> {
 }
 
 /// Rad-Einheiten aus dem Plan für AIronQuads.
-final indoorPlanOptionsProvider = Provider<List<IndoorPlanOption>>((ref) {
+final indoorPlanOptionsProvider = Provider.autoDispose<List<IndoorPlanOption>>((ref) {
   final settings = ref.watch(coachSettingsProvider);
   final endurance = ref.watch(enduranceControllerProvider);
-  final ftp = ref.watch(indoorFtpProvider) ?? 200;
+  final ftp = ref.watch(indoorRideFtpProvider) ?? 200;
   return IndoorPlan.options(
     seasonMode: settings.profile.mode == ProfileMode.season,
     today: endurance.today,
@@ -130,8 +181,8 @@ class CustomWorkoutsController extends Notifier<List<CustomWorkout>> {
 }
 
 /// Workout zum Fahren: Watt aus der FTP (ohne FTP 200 W), Pulszonen mit der maximalen Herzfrequenz.
-final customTrainerWorkoutProvider = Provider<TrainerWorkout Function(CustomWorkout workout)>((ref) {
-  final ftp = ref.watch(indoorFtpProvider) ?? 200;
+final customTrainerWorkoutProvider = Provider.autoDispose<TrainerWorkout Function(CustomWorkout workout)>((ref) {
+  final ftp = ref.watch(indoorRideFtpProvider) ?? 200;
   final maxHeartRate = ref.watch(maxHeartRateProvider).value?.value;
   return (workout) => workout.toTrainer(ftp: ftp, maxHeartRate: maxHeartRate);
 });
@@ -193,7 +244,12 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     ftp: ref.read(indoorFtpProvider),
     currentFtp: () => ref.read(indoorFtpProvider),
     log: ref.watch(rideLogProvider),
-    onFinished: (recording) => unawaited(ref.read(rideHistoryProvider).finished(recording)),
+    onFinished: (recording) {
+      unawaited(ref.read(rideHistoryProvider).finished(recording));
+      // „FTP für diese Fahrt“ gilt nur für eine.
+      ref.read(rideFtpPercentProvider.notifier).set(RideFtp.standard);
+    },
+    onProgress: ref.read(routeProgressProvider.notifier).record,
     onFuelRequest: (index) => unawaited(_takeFuel(ref, index)),
     shifting: ShiftingMode.values.where((mode) => mode.name == stored).firstOrNull,
     onShiftingChanged: (mode) => mode == null

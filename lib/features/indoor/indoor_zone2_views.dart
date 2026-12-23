@@ -141,7 +141,7 @@ Future<void> startZone2(
   WidgetRef ref, {
   required Future<void> Function(TrainerWorkout workout) onRoute,
 }) async {
-  final ftp = ref.read(indoorFtpProvider) ?? 200;
+  final ftp = ref.read(indoorRideFtpProvider) ?? 200;
   final maxHeartRate = ref.read(maxHeartRateProvider).value?.value;
   final choice = await showZone2Sheet(context, ftp: ftp, maxHeartRate: maxHeartRate);
   if (choice == null || !context.mounted) return;

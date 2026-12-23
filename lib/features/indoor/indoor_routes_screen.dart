@@ -16,9 +16,9 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_race_catalog_screen.dart';
+import 'indoor_resume_views.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_import.dart';
-import 'indoor_route_views.dart';
 import 'indoor_shared_routes.dart';
 
 /// Gewählte Datei: Name und Inhalt.
@@ -185,6 +185,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     onTap: _busy == null ? () => _course(course) : null,
     onOpen: _open,
     busy: _busy == course.id,
+    time: ref.watch(rideTimeProvider),
   );
 
   @override
@@ -193,6 +194,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final pending = ref.watch(pendingRaceCourseProvider);
     final raceRoutes = IndoorRouteStore.byCourse(routes.value ?? const []);
     final sharedRaces = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
+    final time = ref.watch(rideTimeProvider);
+    final progress = ref.watch(routeProgressProvider);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
@@ -225,7 +228,9 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                       title: Text(saved.title),
                       subtitle: Text(
                         [
-                          routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+                          savedRouteFacts(saved, time),
+                          if (progress[saved.id] case final stand?)
+                            'angefangen, km ${GermanFormat.decimal(stand.meters / 1000)}',
                           if (saved.heights == RouteHeights.none) 'ohne Höhen',
                           if (saved.private) 'nur für mich',
                           if (saved.sharedBy case final by? when by.isNotEmpty) 'von $by',
@@ -287,7 +292,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
                 'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
                 'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
-                'Danach öffnet das Rennen die gespeicherte Strecke.',
+                'Danach öffnet das Rennen die gespeicherte Strecke. Zeiten mit ≈ gelten für 75 % deiner FTP.',
             children: [
               for (final course in RaceCourses.all)
                 if (RaceCourses.featured.contains(course.id))

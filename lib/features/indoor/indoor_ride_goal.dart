@@ -40,6 +40,11 @@ extension RideLiveValues on IndoorRideController {
     return (pacing.secondsAt(_distance) - _elapsed).round();
   }
 
+  /// Leistung je Sekunde für den Leistungsverlauf ([PowerHistory]), älteste zuerst.
+  List<int?> get powerHistory => [
+    for (final sample in _samples.skip(math.max(0, _samples.length - PowerHistory.seconds))) sample.power,
+  ];
+
   /// Mittlere Leistung der letzten [seconds] Sekunden (ohne Pausen); `null` ohne Messwerte.
   int? recentPower({int seconds = 30}) {
     final recent = [for (final sample in _samples.skip(math.max(0, _samples.length - seconds))) ?sample.power];
@@ -147,6 +152,7 @@ extension _RideGoalRecords on IndoorRideController {
   void _writeLog() {
     log?.append(_samples.skip(_logged));
     _logged = _samples.length;
+    if (_origin case final origin? when _phase != RidePhase.ready) onProgress?.call(origin, _distance);
   }
 
   /// Pulszone im ERG: neue Verschiebung je Abschnitt, dann alle 15 s nachführen.

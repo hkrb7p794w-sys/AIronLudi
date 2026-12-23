@@ -22,6 +22,7 @@ class IndoorRideController extends ChangeNotifier {
     this.currentFtp,
     this.log,
     this.onFinished,
+    this.onProgress,
     this.onFuelRequest,
     ShiftingMode? shifting,
     this.onShiftingChanged,
@@ -68,6 +69,10 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Bekommt die Aufzeichnung, sobald die Fahrt endet (Speichern im Verlauf).
   final void Function(RideRecording recording)? onFinished;
+
+  /// Stand auf einer gespeicherten Strecke (gefahrene Meter ab ihrem Startpunkt) zum späteren Weiterfahren.
+  final void Function(RouteOrigin origin, double distance)? onProgress;
+  RouteOrigin? _origin;
 
   /// Abhaken der Einnahme (Index), wenn gerade keine Karte der Verpflegung zu sehen ist.
   final void Function(int index)? onFuelRequest;
@@ -329,6 +334,7 @@ class IndoorRideController extends ChangeNotifier {
     FuelPlan? fuel,
     bool ghost = true,
     int? ergStep,
+    RouteOrigin? origin,
   }) {
     if (currentFtp case final current?) _ftp = current();
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
@@ -339,6 +345,7 @@ class IndoorRideController extends ChangeNotifier {
       RideKind.ftpTest20 => TwentyMinuteTest.workout(ftp: ftp),
     };
     _route = _kind == RideKind.route ? route : null;
+    _origin = _route == null ? null : origin;
     // Zone 2 und feste Watt nach Zeit oder Distanz haben keine Strecke, aber eine Grenze.
     _limit = (_route == null && _kind != RideKind.zone2 && _kind != RideKind.power) ? _open : limit;
     _goalReached = false;
@@ -503,7 +510,7 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.ready;
     _autoPaused = false;
     _workout = null;
-    _route = null;
+    _route = _origin = null;
     _pacing = null;
     _pacingErg = false;
     _limit = _open;
@@ -772,6 +779,7 @@ class IndoorRideController extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     // Mitten in der Fahrt verworfen: Der Zwischenstand kommt beim nächsten Öffnen in den Verlauf.
+    _origin = null;
     if (_active) _writeLog();
     if (_phase != RidePhase.finished) log?.release();
     unawaited(_actions.cancel());

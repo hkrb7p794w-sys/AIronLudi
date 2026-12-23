@@ -219,7 +219,7 @@ Future<void> startPowerHold(
   final store = ref.read(settingsStoreProvider);
   final choice = await showPowerHoldSheet(
     context,
-    ftp: ref.read(indoorFtpProvider),
+    ftp: ref.read(indoorRideFtpProvider),
     watts: store.intValue(SettingsKeys.trainerHoldWatts),
     step: store.intValue(SettingsKeys.trainerHoldStep),
   );

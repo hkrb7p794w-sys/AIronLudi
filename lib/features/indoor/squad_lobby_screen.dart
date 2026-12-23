@@ -62,17 +62,17 @@ Future<void> openSquadLobby(
   await navigator.push(MaterialPageRoute<void>(builder: (_) => SquadLobbyScreen(options: create)));
 }
 
-/// Workout für den Squad: in Promille der eigenen FTP, Pulsbereiche als Zone – so fährt es jede Person nach ihrer FTP.
+/// Workout für den Squad: in Promille der FTP für diese Fahrt, Pulsbereiche als Zone – so fährt es jede Person nach ihrer FTP.
 SquadWorkout shareWorkout(WidgetRef ref, TrainerWorkout workout, {bool erg = true}) => SquadWorkout.from(
   workout,
-  ftp: ref.read(indoorFtpProvider) ?? 200,
+  ftp: ref.read(indoorRideFtpProvider) ?? 200,
   maxHeartRate: ref.read(maxHeartRateProvider).value?.value,
   erg: erg,
 );
 
 /// Workout des Squads mit der eigenen FTP (ohne FTP 200 W) und dem eigenen Maximalpuls.
 TrainerWorkout? ownSquadWorkout(WidgetRef ref, SquadWorkout? workout) => workout?.toTrainer(
-  ftp: ref.read(indoorFtpProvider) ?? 200,
+  ftp: ref.read(indoorRideFtpProvider) ?? 200,
   maxHeartRate: ref.read(maxHeartRateProvider).value?.value,
 );
 
@@ -136,6 +136,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
         pacingErg: options?.pacingErg ?? false,
         fuel: options?.fuel,
         ghost: options?.ghost ?? true,
+        origin: options?.origin,
       );
     }
     final devices = ref.read(trainerDevicesProvider);

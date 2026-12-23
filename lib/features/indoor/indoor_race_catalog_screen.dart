@@ -6,7 +6,7 @@ import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import 'indoor_providers.dart';
-import 'indoor_route_views.dart';
+import 'indoor_resume_views.dart';
 import 'indoor_shared_routes.dart';
 
 /// Zeilen eines Rennens: das Rennen selbst und, falls es eine gibt, die Trainingsrunde des Veranstalters. Ist die
@@ -18,6 +18,7 @@ List<Widget> raceCourseRows(
   required ValueChanged<Uri> onOpen,
   SavedIndoorRoute? saved,
   SharedRoute? shared,
+  required int Function(GradeProfile profile) time,
   bool busy = false,
 }) => [
   ListTile(
@@ -26,15 +27,11 @@ List<Widget> raceCourseRows(
     leading: const Icon(Icons.emoji_events_outlined),
     title: Text(course.name),
     subtitle: Text(switch ((saved, shared)) {
-      (final saved?, _) => [
-        course.distanceClass,
-        'Strecke gespeichert',
-        routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
-      ].join(' · '),
+      (final saved?, _) => [course.distanceClass, 'Strecke gespeichert', savedRouteFacts(saved, time)].join(' · '),
       (null, final shared?) => [
         course.distanceClass,
         'Strecke ${sharedByLabel(shared)}',
-        routeFacts(length: shared.length, gain: shared.elevationGain, isLoop: shared.isLoop),
+        sharedRouteFacts(shared, time),
       ].join(' · '),
       _ => [course.distanceClass, course.location, ?course.note].join(' · '),
     }),
@@ -165,6 +162,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
                       shared: shared[course.id],
                       onTap: () => Navigator.of(context).pop(course),
                       onOpen: widget.openUrl,
+                      time: ref.watch(rideTimeProvider),
                     ),
                 ],
               ),
