@@ -361,6 +361,74 @@ void main() {
       expect(snapshot().display(day.adding(2)).healthIsOld, isTrue);
     });
 
+    test('neuer Tag mit bekanntem Plan: Einheiten und Ziele statt „App öffnen“', () {
+      final next = day.adding(1);
+      final stored = snapshot()
+        ..upcoming = [
+          WidgetDay(
+            day: next,
+            sessions: const [WidgetSession(title: 'Pull', target: '50 min', done: false, symbol: 'dumbbell')],
+            kcalTarget: 2000,
+            proteinTarget: 140,
+            carbsTarget: 220,
+            fatTarget: 70,
+            waterTarget: 2600,
+            gym: 'Pull',
+            gymDetail: '50 min',
+          ),
+          WidgetDay(day: day.adding(2)),
+        ]
+        ..races = [
+          WidgetRace(name: 'Heute-Lauf', day: day),
+          WidgetRace(name: 'Triathlon', day: day.adding(30), detail: 'Triathlon Mitteldistanz', main: true),
+        ];
+      stored.gym!.nextIsForDay = true;
+      expect(WidgetSnapshot.fromJson(jsonDecode(jsonEncode(stored.toJson()))), stored);
+
+      final display = stored.display(next);
+      expect(display.day, next);
+      final shown = display.snapshot;
+      expect(shown.today.headline, 'Heute: Pull');
+      // Die Tagesampel braucht die letzte Nacht, der Wochenstand gilt weiter.
+      expect(shown.today.level, isNull);
+      expect(shown.today.week, '2/5 Einheiten · 90 min');
+      expect(shown.today.nextSession?.title, 'Pull');
+      expect(shown.nutrition?.kcalRemaining, 2000);
+      expect(shown.nutrition?.carbs, 0);
+      expect(shown.nutrition?.carbsTarget, 220);
+      expect(shown.nutrition?.meals?.first.target, 500);
+      expect((shown.gym?.next, shown.gym?.nextDetail), ('Pull', '50 min'));
+      expect(shown.upcoming?.map((item) => item.day), [day.adding(2)]);
+      expect(shown.races?.map((race) => race.name), ['Triathlon']);
+
+      final free = stored.display(day.adding(2)).snapshot;
+      expect(free.today.headline, 'Heute frei');
+      expect(free.gym?.next, isNull);
+      // Hinter dem letzten bekannten Tag bleibt die Bitte ums Öffnen.
+      expect(stored.display(day.adding(3)).snapshot.today.headline, 'Neuer Tag – App öffnen');
+    });
+
+    test('Wettkämpfe: ab heute, Saisonrennen nur im Saisonplan, Hauptwettkampf bleibt dabei', () {
+      final season = SeasonConfig()
+        ..mainRaceName = 'Saisonrennen'
+        ..mainRaceDate = day.adding(200)
+        ..marathonDate = day.adding(100);
+      final personal = UserProfile.seasonPlan
+        ..mode = ProfileMode.personal
+        ..event = EventGoal(name: 'Mein Marathon', date: day.adding(90), kind: EventKind.marathon)
+        ..races = [
+          RaceEntry(id: 'alt', name: 'Vorbei', day: day.adding(-1), event: EnduranceEvent.run10k),
+          for (var index = 0; index < 6; index++)
+            RaceEntry(id: '$index', name: 'Lauf $index', day: day.adding(index), event: EnduranceEvent.run10k),
+        ];
+      final races = WidgetRace.upcoming(profile: personal, season: season, today: day);
+      expect(races.map((race) => race.name), ['Lauf 0', 'Lauf 1', 'Lauf 2', 'Lauf 3', 'Mein Marathon']);
+      expect(races.where((race) => race.main).single.name, 'Mein Marathon');
+
+      final own = WidgetRace.upcoming(profile: UserProfile.seasonPlan, season: season, today: day);
+      expect(own.map((race) => (race.name, race.main)), [('Marathon', false), ('Saisonrennen', true)]);
+    });
+
     test('neue Woche setzt die Kraft-Zählung zurück', () {
       // 04.11.2026 ist ein Mittwoch; Montag darauf ist der 09.11.
       final display = snapshot().display(const CalendarDay(2026, 11, 9));

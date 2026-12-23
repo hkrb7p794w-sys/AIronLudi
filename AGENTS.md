@@ -82,6 +82,9 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   `aironludi/refresh` (nur iOS: Kurzbefehl „Daten aktualisieren“, eigene Engine ohne Oberfläche), `aironludi/siri` (nur iOS: Siri-Kurzbefehle, ebenso),
   `aironludi/files` (GPX/ZIP, `.zwo`, `.erg`, `.mrc` und Text-/Markdown-/JSON-Dateien mit KI-Antworten von außen: „Öffnen in“, „Teilen › AIronLudi“) – Namen auf Dart-,
   Swift- und Kotlin-Seite gemeinsam ändern. Ohne native Gegenseite (Tests) gilt „nicht unterstützt“.
+- **Homescreen-Widgets:** Der Stand (`WidgetSnapshot`) enthält auch die nächsten sieben Tage und die Wettkämpfe. Felder in
+  `widget_snapshot.dart`, `WidgetCore.swift` und `HomeWidgets.kt` gemeinsam ändern, neue nur optional; Kacheln tragen
+  auf beiden Plattformen dieselben Schlüssel (`test/services/widget_publisher_test.dart`).
 
 ## UI-Regeln
 

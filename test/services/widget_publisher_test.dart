@@ -15,6 +15,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late CoachDatabase db;
@@ -191,5 +192,66 @@ void main() {
     file.writeAsStringSync(jsonEncode(queue.toJson()));
     await publisher(DirectoryWidgetHost(folder)).takeQueuedActions(now: now);
     expect(await MealRepository(db).all(), hasLength(1));
+  });
+
+  test('Kommende Tage, Wettkämpfe, Kohlenhydrate und Fett stehen im Stand', () async {
+    final host = DirectoryWidgetHost(folder);
+    final widgets = publisher(host);
+    widgets.settings.profile = widgets.settings.profile.copy()
+      ..schedule = WeekSchedule([
+        const [],
+        const [SessionSlot(TrainingSport.strength, SessionIntensity.easy)],
+        const [],
+        const [SessionSlot(TrainingSport.run, SessionIntensity.long)],
+        const [],
+        const [],
+        const [],
+      ])
+      ..event = EventGoal(name: 'Stadtlauf', date: today.adding(42), kind: EventKind.run10k);
+    await widgets.publish(now: now);
+    final snapshot = (await WidgetStore(host).loadSnapshot())!;
+    expect(snapshot.nutrition!.carbs, 0);
+    expect(snapshot.races!.single.name, 'Stadtlauf');
+    expect(snapshot.upcoming!.map((item) => item.day), [for (var i = 1; i <= 7; i++) today.adding(i)]);
+    // 16.11.2026 ist ein Montag.
+    final tuesday = snapshot.upcoming!.first;
+    expect(tuesday.sessions.single.symbol, TrainingSport.strength.symbol);
+    expect(tuesday.sessions.single.done, isFalse);
+    expect(tuesday.gym, tuesday.sessions.single.title);
+    expect(snapshot.upcoming![1].sessions, isEmpty);
+    expect(snapshot.upcoming![2].sessions.single.symbol, TrainingSport.run.symbol);
+    // Nächste Woche: derselbe Wochenplan.
+    expect(snapshot.upcoming!.last.sessions, isEmpty);
+    expect(snapshot.display(today.adding(1)).snapshot.today.nextSession, tuesday.sessions.single);
+  });
+
+  test('Kachel-Katalog und Widgets sind auf iPhone und Android gleich', () {
+    final swift = File(p.join('ios', 'CoachWidgets', 'HomeWidgets.swift')).readAsStringSync();
+    final main = p.join('android', 'app', 'src', 'main');
+    final kotlin = File(p.join(main, 'kotlin', 'io', 'github', 'hkrb7p794w', 'aironludi', 'HomeWidgets.kt'))
+        .readAsStringSync();
+
+    Map<String, String> entries(String source, String start, String end, RegExp pattern) {
+      final from = source.indexOf(start);
+      final part = source.substring(from, source.indexOf(end, from));
+      return {for (final match in pattern.allMatches(part)) match.group(1)!: match.group(2)!};
+    }
+
+    final ios = entries(
+      swift.substring(swift.indexOf('enum WidgetTile')),
+      'caseDisplayRepresentations',
+      '\n  ]',
+      RegExp(r'\.(\w+): "([^"]+)"'),
+    );
+    final android = entries(kotlin, 'val options = listOf(', '\n    )', RegExp(r'"(\w+)" to "([^"]+)"'));
+    expect(android.keys.toSet(), ios.keys.toSet());
+    expect(android.keys, containsAll(['carbs', 'fat', 'race']));
+
+    // Jedes Android-Widget ist angemeldet und wird aktualisiert.
+    final manifest = File(p.join(main, 'AndroidManifest.xml')).readAsStringSync();
+    for (final widget in ['RaceWidget', 'WeekPlanWidget']) {
+      expect(manifest, contains('android:name=".$widget"'));
+      expect(kotlin, contains('$widget::class.java'));
+    }
   });
 }

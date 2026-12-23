@@ -178,6 +178,8 @@ final class WidgetPublisher {
         settings: settings,
         gymDays: gymDays,
         gym: [for (final session in sessions) GymItem.fromSession(session)],
+        // Wie im Reiter: Einheiten des Ausdauerplans gehören dazu.
+        enduranceToday: endurancePlan?.call()?.slotsOn(today) ?? const [],
         now: current,
       );
     final todaySnapshot = controller.snapshot;
@@ -194,16 +196,7 @@ final class WidgetPublisher {
     final todayPart = WidgetToday(
       level: focus?.level ?? report.level,
       headline: focus?.headline ?? report.headline,
-      sessions: [
-        for (final item in focus?.items ?? const <TodayFocusItem>[])
-          if (item.sport case final sport?)
-            WidgetSession(
-              title: item.title,
-              target: item.target,
-              done: item.status == SessionStatus.done,
-              symbol: sport.symbol,
-            ),
-      ],
+      sessions: _sessions(focus?.items ?? const []),
       week: focus?.progress.text,
       weekFraction: focus?.progress.fraction,
     );
@@ -337,6 +330,8 @@ final class WidgetPublisher {
       gym: gymPart,
       health: WidgetSnapshot.healthFrom(report, bodyBattery: battery),
       vitals: vitals,
+      upcoming: _upcoming(today, activities: recentActivities, gymDays: gymDays, hasGarminData: days.isNotEmpty),
+      races: WidgetRace.upcoming(profile: settings.profile, season: settings.season, today: today),
     );
     // Mahlzeiten-Anzeigen: nur Tage mit eingetragenem Essen (Wasser allein zählt nicht), lückenlos.
     final foodDays = {
@@ -354,5 +349,81 @@ final class WidgetPublisher {
     final streak = DailyStreak.compute(activeDays: activeDays, today: today, lookback: 120);
     result.streak = WidgetStreak(days: streak.current, activeToday: streak.activeToday);
     return result;
+  }
+
+  static List<WidgetSession> _sessions(List<TodayFocusItem> items) => [
+    for (final item in items)
+      if (item.sport case final sport?)
+        WidgetSession(
+          title: item.title,
+          target: item.target,
+          done: item.status == SessionStatus.done,
+          symbol: sport.symbol,
+        ),
+  ];
+
+  /// Plan und Tagesziele der nächsten Tage, damit die Widgets nach Mitternacht nicht leer sind. Dieselben Regeln wie
+  /// am Tag selbst, ohne Tagesampel (die Nacht davor ist noch unbekannt).
+  List<WidgetDay> _upcoming(
+    CalendarDay today, {
+    required List<GarminActivity> activities,
+    required List<CalendarDay> gymDays,
+    required bool hasGarminData,
+  }) {
+    final weeks = <CalendarDay, SessionWeek>{};
+    final endurance = endurancePlan?.call();
+    return [
+      for (var offset = 1; offset <= WidgetDay.count; offset++)
+        () {
+          final day = today.adding(offset);
+          final planned = switch (schedule) {
+            _ when settings.profile.mode == ProfileMode.personal => TodayFocus.personalItems(
+              weeks[PlanAdjustments.monday(day)] ??= TodayController.sessionWeek(
+                settings: settings,
+                activities: activities,
+                gymDays: gymDays,
+                today: today,
+                weekOf: day,
+              ),
+              day,
+            ),
+            final schedule? => TodayFocus.seasonItems(
+              TodayController.todayPlanFor(
+                schedule: schedule,
+                activities: activities,
+                gymDays: gymDays,
+                settings: settings,
+                today: day,
+                recommendation: RecoveryEvaluator.today(days: const [], form: const [], today: day).recommendation,
+                hasMetrics: false,
+              ),
+            ),
+            null => const <TodayFocusItem>[],
+          };
+          final items = TodayFocus.mergeEndurance(
+            planned,
+            TodayFocus.enduranceItems(endurance?.slotsOn(day) ?? const []),
+          );
+          final targets = DayTargets.forDay(
+            day,
+            activities: activities,
+            settings: settings,
+            profile: garminProfile(),
+            hasGarminData: hasGarminData,
+          ).values;
+          final strength = items.where((item) => item.sport == TrainingSport.strength).firstOrNull;
+          return WidgetDay(
+            day: day,
+            sessions: _sessions(items),
+            kcalTarget: targets[Nutrient.kcal],
+            proteinTarget: targets[Nutrient.protein],
+            carbsTarget: targets[Nutrient.carbs],
+            fatTarget: targets[Nutrient.fat],
+            waterTarget: targets[Nutrient.water],
+            gym: strength?.title,
+            gymDetail: strength?.target,
+          );
+        }(),
+    ];
   }
 }
