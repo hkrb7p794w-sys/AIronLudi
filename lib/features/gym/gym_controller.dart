@@ -15,6 +15,7 @@ import '../../services/gym/rest_alarm.dart';
 import '../../services/health/health_writer.dart';
 import 'gym_export.dart';
 
+part 'gym_controller_drafts.dart';
 part 'gym_controller_queries.dart';
 
 /// Einheit im Wochenplan.
@@ -181,96 +182,11 @@ final class GymController extends ChangeNotifier {
 
   // Laufende Einheit
 
-  /// Eigener Trainingsplan, der die Einheit des Plans ersetzt (gleicher Name, siehe `PlanRoutines`): Wer z. B. „Push“
-  /// unter „Trainingspläne“ anpasst, trainiert genau diesen Plan, nicht die Vorlage.
-  Routine? routineFor(Workout workout) => gym.routines.forWorkout(workout);
-
-  /// Startet eine Einheit aus dem Plan, vorbefüllt mit den letzten Werten bzw. der Progression. Gibt es einen
-  /// angepassten Trainingsplan gleichen Namens, startet dieser (Übungen, Sätze, Pausen, Supersätze); der Schlüssel
-  /// bleibt der des Plans, damit der Vergleich mit der letzten gleichen Einheit weiter passt.
-  void startWorkout(Workout workout, {DateTime? now}) {
-    if (routineFor(workout) case final routine?) {
-      startRoutine(routine, now: now, workoutKey: workout.key);
-      return;
-    }
-    final exercises = [
-      for (final planned in workout.exercises)
-        () {
-          final rule = planned.rule;
-          final suggestion = prefillPlanned(rule.id, planned: planned);
-          return LoggedExercise(
-            exerciseID: rule.id,
-            name: planned.name,
-            group: rule.group,
-            sets: [
-              for (var index = 0; index < math.max(planned.sets, 1); index++)
-                LoggedSet(
-                  reps: _at(suggestion.reps, index) ?? suggestion.reps.lastOrNull ?? 0,
-                  weightKg: suggestion.weight,
-                  done: false,
-                ),
-            ],
-            restSeconds: gym.rest(
-              rule.id,
-              compound: gym.exercise(rule.id)?.compound ?? false,
-              planned: planned.restSeconds,
-            ),
-          );
-        }(),
-    ];
-    _setActive(GymSession(workoutKey: workout.key, title: workout.name, start: _now(now), exercises: exercises));
-  }
-
-  /// Startet eine eigene Routine, vorbefüllt mit den letzten Werten bzw. der Progression ([prefillRoutine]).
-  /// [workoutKey]: Schlüssel der Einheit, wenn die Routine eine Einheit des Plans ersetzt (sonst der der Routine).
-  void startRoutine(Routine routine, {DateTime? now, String? workoutKey}) {
-    final exercises = [
-      for (final item in routine.items)
-        () {
-          final info = gym.exercise(item.exerciseID);
-          final suggestion = prefillRoutine(item);
-          return LoggedExercise(
-            exerciseID: item.exerciseID,
-            name: item.name,
-            group: info?.group ?? MuscleGroup.other,
-            sets: [
-              for (var index = 0; index < item.sets; index++)
-                LoggedSet(
-                  reps: _at(suggestion.reps, index) ?? suggestion.reps.lastOrNull ?? item.upperReps,
-                  weightKg: suggestion.weight,
-                  done: false,
-                ),
-            ],
-            restSeconds: gym.rest(item.exerciseID, compound: info?.compound ?? false, planned: item.restSeconds),
-          );
-        }(),
-    ];
-    // „Supersatz mit nächster Übung“ aus der Routine: Ketten bekommen eine gemeinsame Kennung.
-    String? group;
-    for (final (index, item) in routine.items.indexed) {
-      if (index >= exercises.length) break;
-      final linked = index > 0 && routine.items[index - 1].supersetWithNext;
-      if (item.supersetWithNext || linked) {
-        if (!linked) group = newUuid();
-        exercises[index].supersetID = group;
-      } else {
-        group = null;
-      }
-    }
-    _setActive(
-      GymSession(
-        workoutKey: workoutKey ?? RoutineRotation.key(routine),
-        title: routine.name,
-        start: _now(now),
-        exercises: exercises,
-      ),
-    );
-  }
+  /// Vorbereitete Einheit starten; die Uhr läuft ab jetzt, nicht ab dem Öffnen der Vorschau.
+  void begin(GymSession session, {DateTime? now}) => _setActive(session..start = _now(now));
 
   void startEmpty({DateTime? now}) =>
       _setActive(GymSession(workoutKey: null, title: 'Krafttraining', start: _now(now), exercises: []));
-
-  static int? _at(List<int> values, int index) => index < values.length ? values[index] : null;
 
   void addExercise(ExerciseInfo exercise) {
     final session = active;

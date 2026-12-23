@@ -213,6 +213,20 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _setShowsList(bool showsList) async {
+    await _store.setBool(SettingsKeys.gymShowsList, showsList);
+    if (mounted) setState(() {});
+  }
+
+  void _showFocus(String exerciseID) {
+    _gym.focus(exerciseID);
+    unawaited(_setShowsList(false));
+  }
+
+  Future<void> _order() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => ReorderExercisesScreen(gym: _gym)));
+
   void _edit(String exerciseID, int set, SetField field) =>
       unawaited(_sheet<void>((_) => SetValuePad(gym: _gym, exerciseID: exerciseID, set: set, field: field)));
 
@@ -238,17 +252,19 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                   ButtonSegment(value: true, label: Text('Liste')),
                 ],
                 selected: {_showsList},
-                onSelectionChanged: (value) async {
-                  await _store.setBool(SettingsKeys.gymShowsList, value.first);
-                  if (mounted) setState(() {});
-                },
+                onSelectionChanged: (value) => _setShowsList(value.first),
               ),
         actions: [
           if (session != null) ...[
             PopupMenuButton<String>(
               tooltip: 'Mehr',
-              onSelected: (value) => value == 'add' ? _addExercise() : _confirmCancel(),
+              onSelected: (value) => unawaited(switch (value) {
+                'order' => _order(),
+                'add' => _addExercise(),
+                _ => _confirmCancel(),
+              }),
               itemBuilder: (_) => [
+                if (session.exercises.isNotEmpty) const PopupMenuItem(value: 'order', child: Text('Übungen ordnen …')),
                 PopupMenuItem(value: 'add', child: Text('Übung hinzufügen')),
                 PopupMenuItem(
                   value: 'cancel',
@@ -270,7 +286,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               children: [
                 Expanded(
                   child: _showsList
-                      ? WorkoutList(session: session, gym: gym, edit: _edit, addExercise: _addExercise)
+                      ? WorkoutList(
+                          session: session,
+                          gym: gym,
+                          edit: _edit,
+                          addExercise: _addExercise,
+                          showFocus: _showFocus,
+                        )
                       : FocusCard(session: session, gym: gym, edit: _edit),
                 ),
                 SafeArea(
@@ -308,7 +330,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               top: 8,
               left: 16,
               right: 16,
-              child: _UndoToast(label: label, onUndo: gym.undo),
+              child: UndoToast(label: label, onUndo: gym.undo),
             ),
         ],
       ),

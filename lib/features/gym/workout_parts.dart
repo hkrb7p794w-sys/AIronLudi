@@ -19,6 +19,7 @@ import 'gym_library.dart';
 import 'gym_share_views.dart';
 import 'muscle_views.dart';
 
+part 'workout_order.dart';
 part 'workout_result_parts.dart';
 part 'workout_set_pad.dart';
 
@@ -142,13 +143,17 @@ class _IconText extends StatelessWidget {
   );
 }
 
-/// Menü einer Übung: später, überspringen, ersetzen, Reihenfolge, Supersatz, Satz, Pause, Notiz, Stange, entfernen.
+/// Menü einer Übung, nur was genau diese Übung betrifft: später, überspringen, ersetzen, Pause, Notiz, Stange, Anleitung,
+/// entfernen. Reihenfolge und Supersätze stehen für die ganze Einheit unter „Mehr › Übungen ordnen …“
+/// ([ReorderExercisesScreen]).
 class ExerciseMenu extends ConsumerWidget {
-  const ExerciseMenu({super.key, required this.exercise, required this.gym, this.showsFocus = false});
+  const ExerciseMenu({super.key, required this.exercise, required this.gym, this.inList = false});
 
   final LoggedExercise exercise;
   final GymController gym;
-  final bool showsFocus;
+
+  /// In der Liste steht „Satz hinzufügen“ schon unter der Übung, auf der Fokus-Karte „Überspringen“ neben dem Satz.
+  final bool inList;
 
   static const bars = [
     (20.0, 'Langhantel 20 kg'),
@@ -182,20 +187,14 @@ class ExerciseMenu extends ConsumerWidget {
       icon: const Icon(Icons.more_horiz),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
-        if (showsFocus) item('Auf der Fokus-Karte zeigen', Icons.center_focus_strong, () => gym.focus(exercise.id)),
         if (!isLast) item('Später (Gerät belegt)', Icons.low_priority, () => gym.moveToEnd(exercise.id)),
         if (exercise.skipped)
           item('Wieder aufnehmen', Icons.undo, () => gym.resume(exercise.id))
-        else if (exercise.sets.any((set) => !set.done))
+        else if (inList && exercise.sets.any((set) => !set.done))
           item('Überspringen', Icons.skip_next, () => gym.skip(exercise.id)),
         item('Ersetzen …', Icons.swap_horiz, () => _push(context, ReplaceExerciseScreen(exercise: exercise, gym: gym))),
-        item('Reihenfolge ändern …', Icons.swap_vert, () => _push(context, ReorderExercisesScreen(gym: gym))),
-        if (exercise.supersetID != null)
-          item('Supersatz auflösen', Icons.link_off, () => gym.toggleSuperset(exercise.id))
-        else if (!isLast)
-          item('Supersatz mit ${session.exercises[index + 1].name}', Icons.link, () => gym.toggleSuperset(exercise.id)),
         const PopupMenuDivider(),
-        item('Satz hinzufügen', Icons.add_circle_outline, () => gym.addSet(exercise.id)),
+        if (!inList) item('Satz hinzufügen', Icons.add_circle_outline, () => gym.addSet(exercise.id)),
         item('Pause ${RestText.format(exercise.restSeconds)}', Icons.timer_outlined, () => _pickRest(context, ref)),
         item(note == null ? 'Notiz …' : 'Notiz ändern …', Icons.sticky_note_2_outlined, () => _editNote(context, ref)),
         if (info?.equipment.firstOrNull == Equipment.barbell)
@@ -351,40 +350,4 @@ class ReplaceExerciseScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class ReorderExercisesScreen extends StatelessWidget {
-  const ReorderExercisesScreen({super.key, required this.gym});
-
-  final GymController gym;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: gym,
-    builder: (context, _) {
-      final exercises = gym.active?.exercises ?? const <LoggedExercise>[];
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Reihenfolge'),
-          automaticallyImplyLeading: false,
-          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
-        ),
-        body: ReorderableListView(
-          onReorderItem: (from, to) => gym.moveExercises(fromOffsets: {from}, toOffset: to > from ? to + 1 : to),
-          children: [
-            for (final exercise in exercises)
-              ListTile(
-                key: ValueKey(exercise.id),
-                leading: const Icon(Icons.drag_handle),
-                title: Text(exercise.name),
-                trailing: Text(() {
-                  final progress = WorkoutFlow.progress(exercise);
-                  return '${progress.done}/${progress.total}';
-                }()),
-              ),
-          ],
-        ),
-      );
-    },
-  );
 }

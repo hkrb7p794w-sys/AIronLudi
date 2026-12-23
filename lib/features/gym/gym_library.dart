@@ -378,10 +378,13 @@ class EquipmentSettingsScreen extends ConsumerWidget {
 
 /// Eigene Routinen und Vorschläge passend zu Profil und Ausstattung (Port von `RoutinesView`).
 class RoutinesScreen extends ConsumerWidget {
-  const RoutinesScreen({super.key, required this.gym, required this.start});
+  const RoutinesScreen({super.key, required this.gym, required this.start, required this.preview});
 
   final GymController gym;
+
+  /// Sofort starten (Wiedergabe-Knopf) bzw. erst ansehen (Tippen auf den Plan).
   final void Function(Routine routine) start;
+  final void Function(Routine routine) preview;
 
   static Routine duplicate(Routine routine) => Routine(
     name: '${routine.name} (Kopie)',
@@ -432,7 +435,7 @@ class RoutinesScreen extends ConsumerWidget {
           ),
           FormSection(
             header: 'Meine Trainingspläne',
-            footer: 'Antippen startet, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
+            footer: 'Antippen zeigt den Plan vor dem Start, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
             children: [
               if (routines.isEmpty)
                 ListTile(
@@ -464,7 +467,7 @@ class RoutinesScreen extends ConsumerWidget {
                           '${routine.items.length} Übungen · '
                           '${routine.items.fold<int>(0, (sum, item) => sum + item.sets)} Sätze',
                         ),
-                        onTap: () => start(routine),
+                        onTap: () => preview(routine),
                         onLongPress: () => changeGym(settings, (gym) => gym.routines.add(duplicate(routine))),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
