@@ -15,13 +15,27 @@ abstract final class GarminWatch {
   /// Herstellerkennung von Garmin in Bluetooth-Meldungen (Bluetooth SIG, Company Identifiers 0x0087).
   static const companyId = 0x0087;
 
+  /// Garmins eigener Dienst (Bluetooth SIG, Member Service UUIDs 0xFE1F). Das Cirqa meldet beim Übertragen laut
+  /// Nutzerberichten nur ihn und nicht „Heart Rate“.
+  static const memberService = 'fe1f';
+
   /// Dienste, über die Garmin-Uhren mit Garmin Connect sprechen; dazu findet das System schon verbundene Uhren.
   static const connectServices = ['6a4e2800-667b-11e3-949a-0800200c9a66', '6a4e2401-667b-11e3-949a-0800200c9a66'];
 
   static const _names = [
     'forerunner', 'fenix', 'epix', 'venu', 'vivo', 'instinct', 'enduro', 'marq', 'descent', 'tactix', 'quatix', //
-    'approach s', 'lily', 'd2 ', 'swim 2', 'garmin',
+    'approach s', 'lily', 'd2 ', 'swim 2', 'cirqa', 'garmin',
   ];
+
+  static const _otherDevices = ['edge', 'index', 'varia', 'tacx', 'rally', 'inreach', 'etrex', 'gpsmap', 'montana'];
+
+  /// Garmin-Gerät, das den Puls senden könnte: am Namen erkannt, oder es meldet Garmins Dienst und ist kein bekanntes
+  /// anderes Gerät (Name fehlt oder ist selbst vergeben).
+  static bool mayBeWatch(String? name, {required bool hasMemberService}) {
+    if (isWatchName(name)) return true;
+    final plain = (name ?? '').trim().toLowerCase();
+    return hasMemberService && !_otherDevices.any(plain.startsWith);
+  }
 
   /// Name einer Garmin-Uhr („Forerunner 265“, „fēnix 7“, „vívoactive 5“). Radcomputer und Waagen zählen nicht.
   static bool isWatchName(String? name) {

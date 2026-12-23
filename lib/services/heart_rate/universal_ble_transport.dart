@@ -7,6 +7,7 @@ import 'heart_rate_transport.dart';
 /// Pulssender über `universal_ble` (BSD-3, Android und iOS). Einzige Stelle, die die Bibliothek kennt.
 class UniversalBleHeartRateTransport implements HeartRateTransport {
   static final _service = BleUuidParser.string(HeartRateService.service);
+  static final _garmin = BleUuidParser.string(GarminWatch.memberService);
   static final _measurement = BleUuidParser.string(HeartRateService.measurement);
 
   static BleAvailability _map(AvailabilityState state) => switch (state) {
@@ -43,15 +44,17 @@ class UniversalBleHeartRateTransport implements HeartRateTransport {
   static FoundHeartRateSensor? sensorOf(BleDevice device) {
     final sends = device.services.contains(_service);
     final name = device.rawName ?? device.name;
-    if (!sends && !GarminWatch.isWatchName(name)) return null;
+    final garmin = device.services.contains(_garmin) || device.serviceData.containsKey(_garmin);
+    if (!sends && !GarminWatch.mayBeWatch(name, hasMemberService: garmin)) return null;
     return FoundHeartRateSensor(id: device.deviceId, name: name, rssi: device.rssi, sendsHeartRate: sends);
   }
 
   @override
   Future<void> startScan() => UniversalBle.startScan(
-    // Bedingungen gelten mit „oder“. Eine Garmin-Uhr nennt den Pulsdienst nicht in jeder Meldung.
+    // Bedingungen gelten mit „oder“. Garmin-Geräte nennen den Pulsdienst nicht immer (Cirqa: nur Garmins Dienst).
     scanFilter: ScanFilter(
-      withServices: [_service],
+      withServices: [_service, _garmin],
+      withServiceData: [_garmin],
       withManufacturerData: [ManufacturerDataFilter(companyIdentifier: GarminWatch.companyId)],
     ),
     skipDuplicates: false,
@@ -77,7 +80,7 @@ class UniversalBleHeartRateTransport implements HeartRateTransport {
     }
     final sending = await UniversalBle.getSystemDevices(withServices: [_service], timeout: timeout);
     final garmin = await UniversalBle.getSystemDevices(
-      withServices: [...GarminWatch.connectServices, '180a', '180f'],
+      withServices: [...GarminWatch.connectServices, _garmin, '180a', '180f'],
       timeout: timeout,
     );
     final ids = {for (final device in sending) device.deviceId};

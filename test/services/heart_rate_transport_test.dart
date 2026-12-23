@@ -1,3 +1,4 @@
+import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
 import 'package:aironludi/services/heart_rate/universal_ble_transport.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,16 @@ void main() {
     for (final name in ['Edge 540', 'Index S2', null]) {
       expect(UniversalBleHeartRateTransport.sensorOf(BleDevice(deviceId: 'c', name: name)), isNull);
     }
+  });
+
+  test('Cirqa: am Namen oder an Garmins Dienst erkannt, Radcomputer mit diesem Dienst nicht', () {
+    FoundHeartRateSensor? found(String? name, [List<String> services = const []]) =>
+        UniversalBleHeartRateTransport.sensorOf(BleDevice(deviceId: 'd', name: name, services: services));
+    expect(found('CIRQA')?.sendsHeartRate, isFalse);
+    expect(found('Mein Band', ['FE1F']), isNotNull);
+    expect(found(null, ['FE1F']), isNotNull);
+    expect(found('Edge 540', ['FE1F']), isNull);
+    expect(found('Mein Band'), isNull);
   });
 
   test('Namen von Garmin-Uhren', () {

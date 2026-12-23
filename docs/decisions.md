@@ -4747,6 +4747,10 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   mit Garmins Herstellerkennung an, wenn der Name zu einer Uhr passt. Uhren ohne Pulsdienst stehen mit Hinweis in der
   Liste. Verbindet die App, ohne dass das Gerät Puls anbietet, steht sofort „Das Gerät sendet keinen Puls“ da; solange
   eine Ansicht den Puls braucht, versucht sie es weiter und übernimmt ihn, sobald die Übertragung läuft.
+- **Geräte des Nutzers:** Forerunner 265 und Garmin Cirqa. Das Cirqa meldet beim Übertragen laut einem Nutzerbericht
+  (Kommentar bei dcrainmaker.com, von Garmin nicht bestätigt) nur Garmins Dienst FE1F statt „Heart Rate“. Darum nimmt
+  die Suche auch FE1F an und schließt bekannte andere Garmin-Geräte (Edge, Index …) am Namen aus. Ob Puls kommt, zeigt
+  sich erst beim Verbinden.
 - **Android:** verbundene Geräte ohne Dienstfilter, weil die Bibliothek dafür den Hauptthread blockieren würde.
 - **Grenze:** Uhren, die nur über ANT+ übertragen, kann kein Telefon ohne ANT+ empfangen; der Hinweis sagt das.
 - **Abweichung von Swift:** keine Vorlage in Coach-App.

@@ -78,7 +78,8 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
         children: [
           const FormSection(
             footer:
-                'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. In der '
+                'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. Beim Garmin Cirqa die '
+                'Taste halten, bis das Lämpchen orange blinkt (vorher in Garmin Connect erlauben). In der '
                 'Live-Einheit erscheinen Puls und Zone, wenn du sie unter „Gym“ › „Puls in der Einheit“ einschaltest; '
                 'verbunden wird nur, solange sie offen ist.',
             children: [],
@@ -160,7 +161,7 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
   }
 
   static String? _detail(FoundHeartRateSensor sensor) {
-    if (!sensor.sendsHeartRate) return 'Sendet noch keinen Puls – an der Uhr „Herzfrequenz übertragen“ starten';
+    if (!sensor.sendsHeartRate) return 'Garmin-Gerät – erst „Herzfrequenz übertragen“ starten, dann koppeln';
     return sensor.isConnected ? 'Mit dem Telefon verbunden' : _signal(sensor.rssi);
   }
 

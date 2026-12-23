@@ -128,7 +128,7 @@ void main() {
     await tester.tap(find.text('Suchen'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Sendet noch keinen Puls'), findsOneWidget);
+    expect(find.textContaining('erst „Herzfrequenz übertragen“ starten'), findsOneWidget);
     await tester.tap(find.text('Forerunner 965'));
     await tester.pump();
     await tester.pump();
