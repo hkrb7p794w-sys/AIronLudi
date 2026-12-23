@@ -22,9 +22,36 @@ extension _MealsCard on _NutritionScreenState {
               ),
               for (final meal in meals) _mealRow(meal),
             ],
+          if (_copySources(_controller.day).isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.copy_all_outlined),
+              title: const Text('Anderen Tag hierher kopieren'),
+              onTap: () => unawaited(_copyDay(to: _controller.day)),
+            ),
+          if (_controller.day != _controller.today && shown.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.today_outlined),
+              title: const Text('Diesen Tag nach heute kopieren'),
+              onTap: () => unawaited(_copyDay(to: _controller.today, from: _controller.day)),
+            ),
         ],
       ),
     ];
+  }
+
+  /// Tage mit Mahlzeiten (neueste zuerst), aus denen sich nach [to] kopieren lässt.
+  List<CalendarDay> _copySources(CalendarDay to) => DayCopySheet.sources(_meals, to: to);
+
+  Future<void> _copyDay({required CalendarDay to, CalendarDay? from}) async {
+    final chosen = await showModalBottomSheet<List<StoredMeal>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => DayCopySheet(meals: _meals, to: to, today: _controller.today, from: from),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+    await _after(_controller.copyMeals(chosen, to: to));
   }
 
   Widget _mealRow(StoredMeal meal) => Dismissible(

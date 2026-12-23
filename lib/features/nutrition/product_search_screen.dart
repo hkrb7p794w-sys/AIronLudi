@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/repositories/meal_repository.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/providers.dart';
 import '../../ui/kpi_ring.dart';
@@ -12,19 +13,20 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'capture_views.dart';
 import 'meal_portion_views.dart';
+import 'nutrition_controller.dart';
 import 'product_amount_sheet.dart';
 
 export 'product_amount_sheet.dart';
 
 part 'product_search_parts.dart';
 
-/// Ergebnis der Erfassung: Positionen zum Eintragen oder ein anderer Weg (Scannen, KI, Nur kcal, Manuell).
+/// Ergebnis der Erfassung: Positionen zum Eintragen oder ein anderer Weg (Nur kcal, Manuell).
 sealed class FoodLogResult {
   const FoodLogResult();
 }
 
 final class FoodLogItems extends FoodLogResult {
-  const FoodLogItems(this.items, this.category, {this.title, this.recipes = const []});
+  const FoodLogItems(this.items, this.category, {this.title, this.recipes = const [], this.review});
 
   final List<MealItem> items;
   final MealCategory category;
@@ -34,6 +36,9 @@ final class FoodLogItems extends FoodLogResult {
 
   /// Eigene Rezepte darunter mit gegessener Menge (g): verringert deren Vorrat.
   final List<(OwnRecipe, double)> recipes;
+
+  /// „Prüfen“: vor dem Eintragen im Editor öffnen.
+  final MealDraft? review;
 }
 
 final class FoodLogOther extends FoodLogResult {
@@ -45,10 +50,9 @@ final class FoodLogOther extends FoodLogResult {
   /// Vorher schon gewählte Lebensmittel; werden eingetragen, bevor der andere Weg beginnt.
   final FoodLogItems? basket;
 
-  /// `null` = KI (Foto oder Text).
-  final CaptureOther? other;
+  final CaptureOther other;
 
-  /// Ausdrücklich gewählte Mahlzeit; `null` = nach Uhrzeit bzw. Vorschlag der KI.
+  /// Ausdrücklich gewählte Mahlzeit; `null` = nach Uhrzeit.
   final MealCategory? category;
 }
 
@@ -96,6 +100,10 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
     this.initialQuery = '',
     this.meals = const [],
     this.scan = _openScanner,
+    this.controller,
+    this.foods = const [],
+    this.capture = _openCapture,
+    this.searchNow = false,
   });
 
   /// Eigene bzw. schon genutzte Lebensmittel (häufig genutzte zuerst).
@@ -123,6 +131,22 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
       Navigator.of(context)
           .push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const BarcodeEntryScreen()));
 
+  /// Wertet Foto und Text aus; das Ergebnis kommt in den Korb. Ohne ihn fehlt der Reiter „KI“.
+  final NutritionController? controller;
+
+  /// Gemerkte Lebensmittel (Vorrang vor der Schätzung der KI).
+  final List<StoredFood> foods;
+
+  /// Foto und/oder Beschreibung aufnehmen; im Test ohne Kamera.
+  final Future<CaptureAnalyze?> Function(BuildContext context) capture;
+
+  /// Gleich ins Suchfeld (Lupe).
+  final bool searchNow;
+
+  static Future<CaptureAnalyze?> _openCapture(BuildContext context) =>
+      Navigator.of(context)
+          .push<CaptureAnalyze>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const CaptureScreen()));
+
   @override
   ConsumerState<ProductSearchScreen> createState() => _ProductSearchScreenState();
 }
@@ -138,6 +162,10 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   String? _loading;
   String? _error;
   bool _lookingUp = false;
+  bool _analyzing = false;
+
+  /// Letztes Ergebnis der KI im Korb: Foto und Hinweise für „Prüfen“.
+  MealDraft? _recognized;
 
   /// Zuerst gewählte ganze Mahlzeit; gibt dem Eintrag den Namen, solange nichts dazukommt oder wegfällt.
   ({String title, Set<String> products})? _meal;
@@ -149,10 +177,13 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   void initState() {
     super.initState();
     if (widget.initialQuery.isNotEmpty) _schedule();
+    widget.controller?.addListener(_controllerChanged);
   }
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_controllerChanged);
+    _stopCollecting();
     _debounce?.cancel();
     _query.dispose();
     super.dispose();
@@ -207,6 +238,63 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     products.forEach(_add);
   }
 
+  // KI: Foto oder Text in denselben Korb
+
+  void _controllerChanged() {
+    final working = widget.controller?.analyzingID != null;
+    if (mounted && working != _analyzing) setState(() => _analyzing = working);
+  }
+
+  /// Ab jetzt öffnet ein noch ausstehendes Ergebnis wieder den Editor – verloren geht es nicht.
+  void _stopCollecting() {
+    if (widget.controller?.collect == _addRecognized) widget.controller?.collect = null;
+  }
+
+  Future<void> _capture() async {
+    final controller = widget.controller;
+    if (controller == null || controller.isWorking) return;
+    final request = await widget.capture(context);
+    if (request == null || !mounted) return;
+    controller
+      ..preferredCategory = _categoryChosen ? _category : null
+      ..collect = _addRecognized;
+    // Schlägt es fehl, fragt der Ernährungsbildschirm nach (erneut, später automatisch, verwerfen); „Erneut“ landet
+    // ebenfalls hier im Korb.
+    await controller.analyze(request.text, photo: request.photo, foods: widget.foods);
+  }
+
+  void _addRecognized(MealDraft result) {
+    if (!mounted) return;
+    final products = result.items.map(FoodProduct.own).toList();
+    if (_basket.isEmpty && products.isNotEmpty) {
+      _meal = (title: result.title, products: {for (final product in products) product.id});
+    }
+    products.forEach(_add);
+    setState(() => _recognized = result);
+  }
+
+  /// Korb im Editor prüfen: Nährwerte, Ergänzungen per KI, Zeitpunkt.
+  void _review() {
+    final chosen = _chosen;
+    final recognized = _recognized;
+    Navigator.of(context).pop(
+      FoodLogItems(
+        chosen.items,
+        _category,
+        review: MealDraft(
+          title: chosen.title ?? '',
+          category: _category,
+          hint: recognized?.hint ?? '',
+          items: chosen.items,
+          photo: recognized?.photo,
+          possiblyMissing: recognized?.possiblyMissing ?? const [],
+          recipes: [for (final (recipe, _) in chosen.recipes) recipe],
+          fromBasket: true,
+        ),
+      ),
+    );
+  }
+
   /// Scannen mit demselben Korb: Produkt gefunden → Menge wählen → auf Wunsch gleich das nächste.
   Future<void> _scan() async {
     var next = true;
@@ -250,7 +338,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   }
 
   /// Anderer Weg; schon Gewähltes geht mit und wird vorher eingetragen.
-  void _leave(CaptureOther? other, {String? unknownBarcode}) => Navigator.of(context).pop(
+  void _leave(CaptureOther other, {String? unknownBarcode}) => Navigator.of(context).pop(
     FoodLogOther(
       other,
       category: _categoryChosen ? _category : null,
@@ -348,6 +436,8 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       for (final item in widget.own)
         if (!pickNames.contains(FoodSearch.normalized(item.name))) FoodProduct.own(item),
     ].take(12).toList();
+    // Ganze Mahlzeiten von neulich zum Wiederholen, ohne etwas zu tippen.
+    final earlier = widget.meals.where((hit) => !hit.favorite && hit.recipe == null).take(5).toList();
     final secondary = theme.colorScheme.onSurfaceVariant;
 
     Widget row(FoodProduct product) =>
@@ -393,8 +483,13 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       ),
       body: Column(
         children: [
-          _Ways(onSelect: (other) => other == CaptureOther.barcode ? unawaited(_scan()) : _leave(other)),
-          if (_lookingUp)
+          _Ways(
+            onSelect: (other) => other == CaptureOther.barcode ? unawaited(_scan()) : _leave(other),
+            onCapture: widget.controller == null ? null : () => unawaited(_capture()),
+          ),
+          if (_analyzing)
+            const _AnalyzingNotice()
+          else if (_lookingUp)
             const LinearProgressIndicator(minHeight: 2, semanticsLabel: 'Produkt wird gesucht')
           else
             const Divider(height: 1),
@@ -442,9 +537,14 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                     ),
                   if (meals.isNotEmpty)
                     _Group(title: 'Favoriten und Rezepte', children: [for (final hit in meals) mealRow(hit)]),
+                  if (earlier.isNotEmpty)
+                    _Group(title: 'Zuletzt gegessen', children: [for (final hit in earlier) mealRow(hit)]),
                   if (recent.isNotEmpty)
-                    _Group(title: 'Zuletzt verwendet', children: [for (final product in recent) row(product)]),
-                  if (picks.isEmpty && recent.isEmpty && meals.isEmpty)
+                    _Group(
+                      title: 'Zuletzt verwendete Lebensmittel',
+                      children: [for (final product in recent) row(product)],
+                    ),
+                  if (picks.isEmpty && recent.isEmpty && meals.isEmpty && earlier.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
@@ -500,8 +600,11 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
               ],
             ),
           ),
+          if (_recognized case final recognized? when !_analyzing)
+            _RecognizedNotice(result: recognized, onReview: _basket.isEmpty ? null : _review),
           _BottomBar(
             query: _query,
+            searchNow: widget.searchNow,
             basket: [for (final entry in _basket) entry.item],
             totals: _basketTotals,
             onEdit: (index) => unawaited(_choose(_basket[index].product)),
@@ -515,7 +618,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                 unawaited(_search(_key));
               }
             },
-            onLog: _basket.isEmpty ? null : _finish,
+            onLog: _basket.isEmpty || _analyzing ? null : _finish,
           ),
         ],
       ),
@@ -523,7 +626,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_close());
+        didPop ? _stopCollecting() : unawaited(_close());
       },
       child: page,
     );
@@ -626,22 +729,23 @@ class _KilocaloriePill extends StatelessWidget {
 
 /// Andere Wege zu erfassen, als Reiter über der Suche.
 class _Ways extends StatelessWidget {
-  const _Ways({required this.onSelect});
+  const _Ways({required this.onSelect, required this.onCapture});
 
-  final ValueChanged<CaptureOther?> onSelect;
+  final ValueChanged<CaptureOther> onSelect;
+  final VoidCallback? onCapture;
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     // Gewählter Reiter: Text dunkler als der Akzent, auf der getönten Leiste sonst unter 4,5 : 1.
     final selectedText = Theme.of(context).colorScheme.onPrimaryContainer;
-    Widget way(String label, IconData icon, CaptureOther? other, {bool selected = false}) => Semantics(
+    Widget way(String label, IconData icon, VoidCallback? onTap, {bool selected = false}) => Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
       child: InkWell(
-        onTap: selected ? null : () => onSelect(other),
+        onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -666,10 +770,10 @@ class _Ways extends StatelessWidget {
       child: Row(
         children: [
           way('Suchen', Icons.search, null, selected: true),
-          way('Scannen', Icons.qr_code_scanner, CaptureOther.barcode),
-          way('KI · Foto/Text', Icons.auto_awesome, null),
-          way('Nur kcal', Icons.bolt, CaptureOther.quick),
-          way('Manuell', Icons.edit_note, CaptureOther.manual),
+          way('Scannen', Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
+          if (onCapture != null) way('KI · Foto/Text', Icons.auto_awesome, onCapture),
+          way('Nur kcal', Icons.bolt, () => onSelect(CaptureOther.quick)),
+          way('Manuell', Icons.edit_note, () => onSelect(CaptureOther.manual)),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
 import 'bls.dart';
 import 'food_search.dart';
+import 'household_measures.dart';
 import 'meal.dart';
 import 'meal_category.dart';
 import 'meal_library.dart';
@@ -35,14 +36,20 @@ final class FoodProduct {
     this.servingText,
   });
 
-  factory FoodProduct.bls(BLSFood food) => FoodProduct(
-    id: 'bls:${food.code}',
-    name: food.name,
-    source: ProductSource.bls,
-    per100g: food.per100g,
-    defaultGrams: 100,
-    item: ({double grams = 100}) => food.item(grams: grams),
-  );
+  /// Beginnt mit dem üblichen Haushaltsmaß (1 EL Öl, 1 Scheibe Brot), sonst mit 100 g.
+  factory FoodProduct.bls(BLSFood food) {
+    final measure = HouseholdMeasures.of(food.name, isDrink: BLS.isDrink(food)).firstOrNull;
+    return FoodProduct(
+      id: 'bls:${food.code}',
+      name: food.name,
+      source: ProductSource.bls,
+      per100g: food.per100g,
+      servingGrams: measure?.grams,
+      servingText: measure?.name,
+      defaultGrams: measure?.grams ?? 100,
+      item: ({double grams = 100}) => food.item(grams: grams)..portion = measure,
+    );
+  }
 
   factory FoodProduct.openFoodFacts(OpenFoodFactsProduct product) => FoodProduct(
     id: 'barcode:${product.barcode}',
@@ -84,11 +91,14 @@ final class FoodProduct {
   final double? servingGrams;
   final String? servingText;
 
-  /// Menge für „+“: zuletzt gegessen (eigene), Packungsportion (Markenprodukte), sonst 100 g.
+  /// Menge für „+“: zuletzt gegessen (eigene), Packungsportion (Markenprodukte), Haushaltsmaß (BLS), sonst 100 g.
   final double defaultGrams;
 
   /// Position für die Mahlzeit mit dieser Menge.
   final MealItem Function({double grams}) item;
+
+  /// Haushaltsmaße zum Lebensmittel (EL, Scheibe, Stück …).
+  List<Portion> get measures => HouseholdMeasures.of(name, isDrink: item(grams: 1).isDrink);
 
   String get title => brand == null ? name : '$name ($brand)';
 
@@ -225,7 +235,6 @@ abstract final class ProductSearch {
     ];
   }
 
-  /// Lokale Treffer (eigene Lebensmittel zuerst, dann BLS), gefiltert.
   /// Durchsuchbare Mahlzeiten: Favoriten, eigene Rezepte, dann frühere Mahlzeiten aus mehreren Lebensmitteln (neueste
   /// zuerst); je Titel eine.
   static List<MealHit> mealHits({
@@ -266,6 +275,7 @@ abstract final class ProductSearch {
   static String? corrected(String query, {required List<MealItem> own}) =>
       FoodSearch.corrected(query, [for (final food in own) ...FoodSearch.words(food.name), ...BLS.vocabulary]);
 
+  /// Lokale Treffer (eigene Lebensmittel zuerst, dann BLS), gefiltert.
   static List<FoodProduct> local(String query, {required List<MealItem> own, required ProductFilter filter}) {
     if (FoodSearch.normalized(query).isEmpty) return [];
     final words = FoodSearch.normalized(query).split(' ').where((word) => word.isNotEmpty).toList();

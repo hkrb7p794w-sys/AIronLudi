@@ -148,10 +148,67 @@ class _FoodRow extends StatelessWidget {
   }
 }
 
+/// Während die KI auswertet: Weitersuchen geht, das Foto ist gesichert.
+class _AnalyzingNotice extends StatelessWidget {
+  const _AnalyzingNotice();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const LinearProgressIndicator(minHeight: 2, semanticsLabel: 'Wird ausgewertet'),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Text(
+          'Wird ausgewertet … du kannst inzwischen weitersuchen.',
+          style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Über dem Korb: was die KI erkannt hat, mit „Prüfen“ für Nährwerte und Ergänzungen.
+class _RecognizedNotice extends StatelessWidget {
+  const _RecognizedNotice({required this.result, required this.onReview});
+
+  final MealDraft result;
+  final VoidCallback? onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = result.items.length;
+    final uncertain = result.items.where((item) => item.confidence == 'niedrig' || item.confidence == 'mittel').length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      child: Row(
+        spacing: 12,
+        children: [
+          Icon(Icons.auto_awesome, size: 20, color: Theme.of(context).colorScheme.primary),
+          Expanded(
+            child: Text(
+              count == 0
+                  ? 'Nichts erkannt. Bitte genauer beschreiben oder unten suchen.'
+                  : '$count Lebensmittel erkannt${uncertain == 0 ? '' : ' ($uncertain unsicher)'}, Mengen geschätzt.',
+              style: AppText.footnote(context),
+            ),
+          ),
+          if (count > 0)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: onReview,
+              child: const Text('Prüfen'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Unten: Korb (antippen = Menge ändern, „x“ = entfernen), Summe, Suchfeld und „Eintragen“.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.query,
+    required this.searchNow,
     required this.basket,
     required this.totals,
     required this.onEdit,
@@ -162,6 +219,7 @@ class _BottomBar extends StatelessWidget {
   });
 
   final TextEditingController query;
+  final bool searchNow;
   final List<MealItem> basket;
   final NutrientValues totals;
   final ValueChanged<int> onEdit;
@@ -193,6 +251,9 @@ class _BottomBar extends StatelessWidget {
                     children: [
                       for (final (index, item) in basket.indexed)
                         InputChip(
+                          avatar: item.source == MealItemSource.ai
+                              ? const Icon(Icons.auto_awesome, size: 16, semanticLabel: 'Geschätzt')
+                              : null,
                           label: Text('${item.name} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
                           tooltip: 'Menge ändern',
                           onPressed: () => onEdit(index),
@@ -215,6 +276,7 @@ class _BottomBar extends StatelessWidget {
                   Expanded(
                     child: TextField(
                       controller: query,
+                      autofocus: searchNow,
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         hintText: 'Suchen',

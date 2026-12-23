@@ -327,6 +327,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Verpflegung'), 300, scrollable: find.byType(Scrollable).first);
+    // Abends steht die Tagesauswertung darüber; sonst läge die Zeile unter der schwebenden Tab-Leiste.
+    await Scrollable.ensureVisible(tester.element(find.text('Verpflegung')), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Verpflegung'));
     await tester.pumpAndSettle();
     expect(find.byType(FuelPlannerScreen), findsOneWidget);

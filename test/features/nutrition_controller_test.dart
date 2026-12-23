@@ -113,6 +113,72 @@ void main() {
     expect(await meals.all(), isEmpty);
   });
 
+  test('Tag kopieren: gleiche Uhrzeit, gegessene Menge, Original bleibt; „Rückgängig“ nimmt alles zurück', () async {
+    final model = controller();
+    final target = CalendarDay.fromDate(friday);
+    final source = target.adding(-3);
+    final item = MealItem(
+      name: 'Reis',
+      grams: 100,
+      source: MealItemSource.manual,
+      per100g: NutrientValues({Nutrient.kcal: 130}),
+      plannedGrams: 200,
+    );
+    for (final hour in [8, 19]) {
+      await meals.save(
+        StoredMeal(
+          day: source,
+          createdAt: DateTime(source.year, source.month, source.day, hour, 30),
+          category: hour == 8 ? MealCategory.breakfast : MealCategory.dinner,
+          title: 'Reis',
+          items: [item.copy()],
+        ),
+      );
+    }
+    model.selectedDay = source;
+    final originals = await meals.day(source);
+    await model.copyMeals(originals, to: target);
+    expect(model.day, target);
+    final copies = await meals.day(target);
+    expect(copies.map((meal) => (meal.createdAt.toLocal().hour, meal.createdAt.toLocal().minute)), [(8, 30), (19, 30)]);
+    expect(copies.map((meal) => meal.category), [MealCategory.breakfast, MealCategory.dinner]);
+    expect(copies.first.items.single.grams, 100);
+    expect({
+      for (final meal in [...originals, ...copies]) meal.id,
+    }, hasLength(4));
+    await model.undoLastLog();
+    expect(await meals.day(target), isEmpty);
+    expect(await meals.day(source), hasLength(2));
+  });
+
+  test('Aus dem Korb geprüft: Rezept verringert beim Sichern den Vorrat um die gegessene Menge', () async {
+    final recipe = OwnRecipe(
+      name: 'Chili',
+      ingredients: [
+        MealItem(
+          name: 'Bohnen',
+          grams: 1000,
+          source: MealItemSource.manual,
+          per100g: NutrientValues({Nutrient.kcal: 100}),
+        ),
+      ],
+      portions: 4,
+      remainingPortions: 3,
+    );
+    settings.ownRecipes = [recipe];
+    await controller().save(
+      MealDraft(
+        title: '',
+        category: MealCategory.lunch,
+        hint: '',
+        items: [recipe.item(grams: 500)],
+        recipes: [recipe],
+        fromBasket: true,
+      ),
+    );
+    expect(settings.ownRecipes.single.remainingPortions, 1);
+  });
+
   test('Fehler beim Reste-Foto geht an den Editor, nicht an den Screen dahinter', () async {
     final model = controller();
     var notified = 0;

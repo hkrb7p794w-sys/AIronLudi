@@ -1,7 +1,5 @@
 // Erfassen: Foto und Text, Schnellzugriffe, Barcode und unbekanntes Produkt.
 import 'package:aironludi/features/nutrition/capture_views.dart';
-import 'package:aironludi/features/nutrition/meal_shortcuts.dart';
-import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,41 +45,6 @@ void main() {
     await tester.pumpAndSettle();
     final result = results.single! as CaptureAnalyze;
     expect((result.text, result.photo), ('ohne Soße', photo));
-  });
-
-  testWidgets('andere Wege und Schnellzugriffe', (tester) async {
-    final logged = <String>[];
-    final opened = <String>[];
-    final item = MealItem(
-      name: 'Skyr',
-      grams: 150,
-      source: MealItemSource.manual,
-      per100g: NutrientValues({Nutrient.kcal: 60}),
-    );
-    final shortcuts = CaptureShortcuts(
-      favorites: [
-        FavoriteMeal(title: 'Skyr-Bowl', items: [item], category: MealCategory.breakfast),
-      ],
-      log: (title, _) => logged.add(title),
-      open: (title, _) => opened.add(title),
-    );
-    var results = await host(tester, () => CaptureScreen(shortcuts: shortcuts));
-    // Ohne „Zuletzt“ beginnt die Auswahl bei den Favoriten.
-    expect(find.text('150 g · 90 kcal'), findsOneWidget);
-    await tester.tap(find.byTooltip('Skyr-Bowl eintragen'));
-    await tester.pumpAndSettle();
-    expect(logged, ['Skyr-Bowl']);
-    expect(results.single, isNull);
-
-    results = await host(tester, () => CaptureScreen(shortcuts: shortcuts));
-    await tester.tap(find.text('Skyr-Bowl'));
-    await tester.pumpAndSettle();
-    expect(opened, ['Skyr-Bowl']);
-
-    results = await host(tester, () => const CaptureScreen());
-    await tester.tap(find.bySemanticsLabel('Barcode'));
-    await tester.pumpAndSettle();
-    expect((results.single! as CaptureChoose).other, CaptureOther.barcode);
   });
 
   testWidgets('Barcode von Hand: Suchen erst mit gültiger Prüfziffer', (tester) async {
