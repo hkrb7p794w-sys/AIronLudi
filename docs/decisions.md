@@ -4870,3 +4870,22 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   Kalender der Uhr öffnen. In einer Woche mit Marathon oder Hauptrennen rückt nichts auf den Wettkampftag oder dahinter.
 - **Grenze:** Verschoben wird beim Abruf (App geöffnet oder Hintergrundabruf), auf die Uhr kommt es mit deren
   Synchronisierung. Im Ausdauerplan entscheidet weiter die Anpassung des Plans über Verpasstes.
+
+## 2026-12-23 – Ernährung: Tag kopieren, Foto im Korb, eine Suche, Haushaltsmaße
+
+- **Anlass:** Auftrag vom 23.12.2026, das zu übernehmen, was andere Ernährungs-Apps besser können. Erledigt den Punkt
+  „Bewusst offen“ aus der Entscheidung davor.
+- **Ganzen Tag kopieren:** in der Karte „Mahlzeiten“, vom gewählten Tag aus in beide Richtungen („Anderen Tag hierher“,
+  „Diesen Tag nach heute“). Uhrzeit, Mahlzeit und gegessene Menge bleiben; vorhandene Einträge bleiben stehen, ein
+  „Rückgängig“ nimmt alles zurück. Wasser und Verpflegung im Training sind zunächst abgewählt, weil sie zu jenem Tag
+  gehören; Platzhalter des Fuel Planners werden nicht kopiert.
+- **Foto und Text im selben Korb:** Das Ergebnis der KI kommt zu Suche und Scan dazu (`NutritionController.collect`),
+  Schätzungen sind markiert. „Prüfen“ öffnet den ganzen Korb im Editor, mit Foto, Ergänzungen und Zeitpunkt. Schlägt
+  die Auswertung fehl, bleibt das Foto wie bisher gesichert; „Erneut versuchen“ landet ebenfalls im Korb. Wird
+  „Erfassen“ vorher geschlossen, öffnet das Ergebnis den Editor.
+- **Eine Suche:** Die Lupe öffnet „Erfassen“ mit Tastatur. Die zweite Suche auf der Seite und die Schnellliste unter
+  „KI“ entfallen; frühere Mahlzeiten stehen in „Erfassen“ schon ohne Eingabe.
+- **Haushaltsmaße:** EL, TL, Scheibe, Stück, Tasse, Glas usw. nach Art des Lebensmittels (`HouseholdMeasures`), auch
+  ohne Angabe beim Produkt. Es sind übliche Richtwerte. Das letzte bekannte Wort zählt („Butterkeks“ ist ein Keks);
+  Gerichte und Teige bekommen keine Maße. BLS-Einträge beginnen mit dem üblichen Maß statt mit 100 g.
+- **Abweichung von Swift:** dort gibt es das alles nicht. Datenformate sind unverändert.

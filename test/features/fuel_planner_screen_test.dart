@@ -327,8 +327,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Verpflegung'), 300, scrollable: find.byType(Scrollable).first);
-    // Je nach Tageszeit liegt die Zeile sonst knapp unter dem Bildrand.
-    await tester.ensureVisible(find.text('Verpflegung'));
+    // Abends steht die Tagesauswertung darüber; sonst läge die Zeile unter der schwebenden Tab-Leiste.
+    await Scrollable.ensureVisible(tester.element(find.text('Verpflegung')), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Verpflegung'));
     await tester.pumpAndSettle();

@@ -12,27 +12,16 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
-import 'meal_shortcuts.dart';
 
-/// Weitere Wege aus dem Erfassen-Bildschirm.
-enum CaptureOther { search, barcode, quick, manual }
+/// Weitere Wege neben Suche und KI.
+enum CaptureOther { barcode, quick, manual }
 
-/// Ergebnis des Erfassen-Bildschirms: Analyse von Text/Foto oder ein anderer Weg.
-sealed class CaptureResult {
-  const CaptureResult();
-}
-
-final class CaptureAnalyze extends CaptureResult {
+/// Beschreibung und/oder Foto zum Auswerten.
+final class CaptureAnalyze {
   const CaptureAnalyze(this.text, this.photo);
 
   final String text;
   final Uint8List? photo;
-}
-
-final class CaptureChoose extends CaptureResult {
-  const CaptureChoose(this.other);
-
-  final CaptureOther other;
 }
 
 /// Foto (Kamera oder Mediathek) bereits verkleinert und ohne Metadaten; `null` bei Abbruch.
@@ -42,13 +31,12 @@ Future<Uint8List?> pickMealPhoto(ImageSource source) async {
   return MealPhoto.jpeg(await file.readAsBytes());
 }
 
-/// Ein Bildschirm für alles: Foto (Kamera oder Mediathek) und Beschreibung zusammen – „Foto + ohne Soße“ ist ein
-/// Vorgang. „Sprechen“ diktiert auf Deutsch in das Textfeld (zum Korrigieren vor dem Analysieren). Darunter die
-/// anderen Wege (Port von `CaptureSheet`).
+/// KI-Erfassung: Foto (Kamera oder Mediathek) und Beschreibung zusammen – „Foto + ohne Soße“ ist ein Vorgang.
+/// „Sprechen“ diktiert auf Deutsch in das Textfeld (zum Korrigieren vor dem Analysieren). Das Ergebnis landet im Korb
+/// von „Erfassen“ (Port von `CaptureSheet`).
 class CaptureScreen extends ConsumerStatefulWidget {
-  const CaptureScreen({super.key, this.shortcuts = const CaptureShortcuts(), this.pickPhoto = pickMealPhoto});
+  const CaptureScreen({super.key, this.pickPhoto = pickMealPhoto});
 
-  final CaptureShortcuts shortcuts;
   final Future<Uint8List?> Function(ImageSource source) pickPhoto;
 
   @override
@@ -82,31 +70,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     if (photo != null && mounted) setState(() => _photo = photo);
   }
 
-  void _finish(CaptureResult result) {
+  void _finish(CaptureAnalyze result) {
     final dictation = ref.read(dictationProvider);
     if (dictation.isRecording) unawaited(dictation.stop());
     Navigator.of(context).pop(result);
   }
-
-  Widget _way(String title, IconData icon, CaptureOther other) => Expanded(
-    child: Semantics(
-      button: true,
-      label: title,
-      excludeSemantics: true,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), padding: EdgeInsets.zero),
-        onPressed: () => _finish(CaptureChoose(other)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon),
-            const SizedBox(height: 2),
-            FittedBox(child: Text(title, style: AppText.footnote(context))),
-          ],
-        ),
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +92,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final canAnalyze = _text.text.trim().isNotEmpty || _photo != null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Erfassen'),
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Foto oder Text')),
         leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
@@ -137,7 +105,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          // Erst die Wege zum Erfassen, ohne Scrollen erreichbar; Vorschläge und Rezepte kommen danach.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(
@@ -159,18 +126,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     label: const Text('Foto'),
                   ),
                 ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
-              spacing: 8,
-              children: [
-                _way('Suchen', Icons.search, CaptureOther.search),
-                _way('Barcode', Icons.qr_code_scanner, CaptureOther.barcode),
-                _way('Manuell', Icons.edit_note, CaptureOther.manual),
-                _way('Nur kcal', Icons.bolt, CaptureOther.quick),
               ],
             ),
           ),
@@ -230,7 +185,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
-          CaptureShortcutsSection(shortcuts: widget.shortcuts, done: () => Navigator.of(context).pop()),
         ],
       ),
     );

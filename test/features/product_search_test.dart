@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:aironludi/features/nutrition/capture_views.dart';
 import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
@@ -261,39 +262,34 @@ void main() {
     await tester.tap(find.text('Weiter bearbeiten'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.bySemanticsLabel('KI · Foto/Text'));
+    await tester.ensureVisible(find.bySemanticsLabel('Nur kcal'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('KI · Foto/Text'));
+    await tester.tap(find.bySemanticsLabel('Nur kcal'));
     await tester.pumpAndSettle();
-    final other = result() as FoodLogOther;
-    expect(other.other, isNull);
-    expect(other.basket!.items.single.grams, 90);
+    expect((result() as FoodLogOther).other, CaptureOther.quick);
   });
 
-  testWidgets('Andere Wege als Reiter: Scannen, KI, Nur kcal', (tester) async {
-    var scans = 0;
-    final result = await _open(
-      tester,
-      _skyr(),
-      ProductSearchScreen(
-        scan: (_) async {
-          scans++;
-          return null;
-        },
-      ),
-    );
-    expect(find.textContaining('Unten ein Lebensmittel oder Produkt suchen'), findsOneWidget);
-    expect(find.text('Eintragen'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Scannen'));
+  testWidgets('Haushaltsmaß: Öl mit einem EL im Korb, Banane aus der Packung in Stück', (tester) async {
+    final result = await _open(tester, _skyr(), ProductSearchScreen(own: [banana]));
+    await tester.enterText(find.byType(TextField), 'Olivenöl');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Olivenöl hinzufügen'));
     await tester.pumpAndSettle();
-    // Abgebrochen: die Suche bleibt offen.
-    expect(scans, 1);
-    expect(find.byType(ProductSearchScreen), findsOneWidget);
+    expect(find.text('Olivenöl · 10 g'), findsOneWidget);
 
-    await tester.ensureVisible(find.bySemanticsLabel('KI · Foto/Text'));
+    await tester.enterText(find.byType(TextField), 'Banane');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.text('Banane').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('KI · Foto/Text'));
+    await tester.tap(find.text('Stück (120 g)'));
     await tester.pumpAndSettle();
-    expect((result() as FoodLogOther).other, isNull);
+    await tester.tap(find.text('2 ×'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zur Mahlzeit hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eintragen (2)'));
+    await tester.pumpAndSettle();
+    final items = (result() as FoodLogItems).items;
+    expect(items.map((item) => item.amountLabel), ['1 × EL (10 g)', '2 × Stück (240 g)']);
   });
 }

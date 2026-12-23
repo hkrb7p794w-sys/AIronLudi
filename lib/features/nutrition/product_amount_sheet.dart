@@ -7,7 +7,8 @@ import '../../ui/components.dart';
 /// Gewählte Menge; [scanNext] = danach gleich das nächste Produkt scannen.
 typedef ProductAmount = ({MealItem item, bool scanNext});
 
-/// Menge eines Lebensmittels wählen: übliche Menge, Portion oder 100 g als Bezug, davon ½ bis 2, oder frei eingeben.
+/// Menge eines Lebensmittels wählen: übliche Menge, Portion, Haushaltsmaß (EL, Scheibe, Stück …) oder 100 g als Bezug,
+/// davon ½ bis 3, oder frei eingeben.
 class ProductAmountSheet extends StatefulWidget {
   const ProductAmountSheet({super.key, required this.product, this.basketGrams, this.scanned = false});
 
@@ -24,12 +25,24 @@ class ProductAmountSheet extends StatefulWidget {
 }
 
 class _ProductAmountSheetState extends State<ProductAmountSheet> {
-  static const _factors = [0.5, 1.0, 1.5, 2.0];
+  static const _factors = [0.5, 1.0, 1.5, 2.0, 3.0];
   static const _maximum = 5000.0;
 
   /// Bezug für ½ · 1 · 1½ · 2. Beginnt mit der Menge, die auch in der Zeile stand.
   late double _base = widget.basketGrams ?? widget.product.defaultGrams;
   late double _grams = _base;
+
+  /// Angetipptes Haushaltsmaß; der Eintrag heißt dann „2 × EL (20 g)“.
+  Portion? _measure;
+
+  /// Maße, die das Lebensmittel nicht schon selbst als Portion mitbringt.
+  late final _measures = [
+    for (final measure in widget.product.measures)
+      if (measure.grams != widget.product.servingGrams &&
+          measure.name.toLowerCase() != widget.product.servingText?.toLowerCase())
+        measure,
+  ];
+
   late final _field = TextEditingController(text: GermanFormat.number(_grams));
 
   @override
@@ -38,16 +51,25 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
     super.dispose();
   }
 
-  void _set(double grams, {double? base}) {
+  void _set(double grams, {double? base, Portion? measure}) {
     setState(() {
+      if (base != null) _measure = measure;
       _grams = (grams * 10).roundToDouble() / 10;
       _base = base ?? _base;
     });
     _field.text = GermanFormat.number(_grams);
   }
 
-  void _finish({bool scanNext = false}) =>
-      Navigator.of(context).pop<ProductAmount>((item: widget.product.item(grams: _grams), scanNext: scanNext));
+  void _finish({bool scanNext = false}) {
+    final item = widget.product.item(grams: _grams);
+    if (_measure case final measure?) {
+      item.portion = measure;
+    } else if (_base == 100 && widget.product.source == ProductSource.bls && widget.product.servingGrams != 100) {
+      // Bewusst in Gramm gewählt: „100 g“ statt „10 × EL“.
+      item.portion = null;
+    }
+    Navigator.of(context).pop<ProductAmount>((item: item, scanNext: scanNext));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +99,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
               Wrap(
                 spacing: 8,
                 children: [
-                  if (usual != serving && usual != 100)
+                  if (usual != serving && usual != 100 && !_measures.any((measure) => measure.grams == usual))
                     ChoiceChip(
                       label: Text('Zuletzt ${amount(usual)}'),
                       selected: _base == usual,
@@ -89,7 +111,13 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
                       selected: _base == serving,
                       onSelected: (_) => _set(serving, base: serving),
                     ),
-                  if (serving != 100)
+                  for (final measure in _measures)
+                    ChoiceChip(
+                      label: Text('${measure.name} (${amount(measure.grams)})'),
+                      selected: _base == measure.grams,
+                      onSelected: (_) => _set(measure.grams, base: measure.grams, measure: measure),
+                    ),
+                  if (serving != 100 && !_measures.any((measure) => measure.grams == 100))
                     ChoiceChip(
                       label: Text('100 $unit'),
                       selected: _base == 100,
