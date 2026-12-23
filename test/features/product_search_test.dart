@@ -3,7 +3,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aironludi/features/nutrition/capture_views.dart';
 import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
@@ -66,6 +65,94 @@ void main() {
     source: MealItemSource.manual,
     per100g: NutrientValues({Nutrient.kcal: 90, Nutrient.protein: 1, Nutrient.carbs: 20, Nutrient.fat: 0.3}),
   );
+
+  testWidgets('Favorit in den Korb: Name der Mahlzeit bleibt, Rezept verringert den Vorrat', (tester) async {
+    final chili = OwnRecipe(
+      name: 'Chili',
+      ingredients: [banana.copy()..name = 'Bohnen'],
+      portions: 2,
+      remainingPortions: 2,
+    );
+    final result = await _open(
+      tester,
+      _skyr(),
+      ProductSearchScreen(
+        category: MealCategory.lunch,
+        meals: ProductSearch.mealHits(
+          favorites: [
+            FavoriteMeal(title: 'Bananenteller', items: [banana, banana.copy()..name = 'Nüsse']),
+          ],
+          recipes: [chili],
+          entries: const [],
+        ),
+      ),
+    );
+    expect(find.text('Favoriten und Rezepte'), findsOneWidget);
+    await tester.tap(find.byTooltip('Bananenteller hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eintragen (2)'));
+    await tester.pumpAndSettle();
+    final logged = result()! as FoodLogItems;
+    expect(logged.title, 'Bananenteller');
+    expect(logged.recipes, isEmpty);
+
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Chili hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eintragen (1)'));
+    await tester.pumpAndSettle();
+    expect((result()! as FoodLogItems).recipes.single, (chili, 60.0));
+  });
+
+  testWidgets('Mehrere Produkte nacheinander scannen, alles in einem Korb', (tester) async {
+    final codes = ['4000000000001', '4000000000002'];
+    MealItem known(String name, String code) => banana.copy()
+      ..name = name
+      ..barcode = code;
+    final result = await _open(
+      tester,
+      _skyr(),
+      ProductSearchScreen(
+        own: [known('Skyr', codes[0]), known('Müsli', codes[1])],
+        category: MealCategory.breakfast,
+        scan: (_) async => codes.isEmpty ? null : codes.removeAt(0),
+      ),
+    );
+    await tester.tap(find.text('Scannen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hinzufügen und weiter scannen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zur Mahlzeit hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eintragen (2)'));
+    await tester.pumpAndSettle();
+    expect((result()! as FoodLogItems).items.map((item) => item.name), ['Skyr', 'Müsli']);
+  });
+
+  testWidgets('Unbekannter Barcode: geht mit dem Korb zurück zum Anlegen', (tester) async {
+    final result = await _open(
+      tester,
+      FakeHttpTransport((request) => HttpResponse(404, utf8.encode('{"status":0}'))),
+      ProductSearchScreen(picks: [banana], category: MealCategory.snack, scan: (_) async => '4000000000006'),
+    );
+    await tester.tap(find.byTooltip('Banane hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scannen'));
+    await tester.pumpAndSettle();
+    final other = result()! as FoodLogOther;
+    expect(other.unknownBarcode, '4000000000006');
+    expect(other.basket!.items.single.name, 'Banane');
+  });
+
+  testWidgets('Vertippt: ähnliche Treffer mit Hinweis', (tester) async {
+    await _open(tester, _skyr(), const ProductSearchScreen(category: MealCategory.breakfast));
+    await tester.enterText(find.byType(TextField), 'Haferfloken');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Lebensmittel'), findsWidgets);
+    expect(find.text('Ähnliche Treffer für „haferflocken“'), findsOneWidget);
+    expect(find.textContaining('Haferflocken'), findsWidgets);
+  });
 
   testWidgets('Vorschläge mit „+“, Markenprodukt mit Menge, Korb, Eintragen', (tester) async {
     final transport = _skyr();
@@ -174,22 +261,35 @@ void main() {
     await tester.tap(find.text('Weiter bearbeiten'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Scannen'));
+    await tester.ensureVisible(find.bySemanticsLabel('KI · Foto/Text'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('KI · Foto/Text'));
     await tester.pumpAndSettle();
     final other = result() as FoodLogOther;
-    expect(other.other, CaptureOther.barcode);
+    expect(other.other, isNull);
     expect(other.basket!.items.single.grams, 90);
   });
 
   testWidgets('Andere Wege als Reiter: Scannen, KI, Nur kcal', (tester) async {
-    var result = await _open(tester, _skyr(), const ProductSearchScreen());
+    var scans = 0;
+    final result = await _open(
+      tester,
+      _skyr(),
+      ProductSearchScreen(
+        scan: (_) async {
+          scans++;
+          return null;
+        },
+      ),
+    );
     expect(find.textContaining('Unten ein Lebensmittel oder Produkt suchen'), findsOneWidget);
     expect(find.text('Eintragen'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Scannen'));
     await tester.pumpAndSettle();
-    expect((result() as FoodLogOther).other, CaptureOther.barcode);
+    // Abgebrochen: die Suche bleibt offen.
+    expect(scans, 1);
+    expect(find.byType(ProductSearchScreen), findsOneWidget);
 
-    result = await _open(tester, _skyr(), const ProductSearchScreen());
     await tester.ensureVisible(find.bySemanticsLabel('KI · Foto/Text'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('KI · Foto/Text'));

@@ -16,20 +16,31 @@ import 'product_amount_sheet.dart';
 
 export 'product_amount_sheet.dart';
 
+part 'product_search_parts.dart';
+
 /// Ergebnis der Erfassung: Positionen zum Eintragen oder ein anderer Weg (Scannen, KI, Nur kcal, Manuell).
 sealed class FoodLogResult {
   const FoodLogResult();
 }
 
 final class FoodLogItems extends FoodLogResult {
-  const FoodLogItems(this.items, this.category);
+  const FoodLogItems(this.items, this.category, {this.title, this.recipes = const []});
 
   final List<MealItem> items;
   final MealCategory category;
+
+  /// Name der ganzen Mahlzeit, wenn genau ein Favorit, Rezept oder früherer Eintrag gewählt wurde.
+  final String? title;
+
+  /// Eigene Rezepte darunter mit gegessener Menge (g): verringert deren Vorrat.
+  final List<(OwnRecipe, double)> recipes;
 }
 
 final class FoodLogOther extends FoodLogResult {
-  const FoodLogOther(this.other, {this.category, this.basket});
+  const FoodLogOther(this.other, {this.category, this.basket, this.unknownBarcode});
+
+  /// Gescannt, aber nirgends bekannt: gleich zum Anlegen.
+  final String? unknownBarcode;
 
   /// Vorher schon gewählte Lebensmittel; werden eingetragen, bevor der andere Weg beginnt.
   final FoodLogItems? basket;
@@ -83,6 +94,8 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
     this.eaten,
     this.targets,
     this.initialQuery = '',
+    this.meals = const [],
+    this.scan = _openScanner,
   });
 
   /// Eigene bzw. schon genutzte Lebensmittel (häufig genutzte zuerst).
@@ -100,6 +113,16 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
   final NutrientValues? targets;
   final String initialQuery;
 
+  /// Favoriten, eigene Rezepte und frühere Mahlzeiten (`ProductSearch.mealHits`).
+  final List<MealHit> meals;
+
+  /// Barcode lesen; im Test ohne Kamera.
+  final Future<String?> Function(BuildContext context) scan;
+
+  static Future<String?> _openScanner(BuildContext context) =>
+      Navigator.of(context)
+          .push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const BarcodeEntryScreen()));
+
   @override
   ConsumerState<ProductSearchScreen> createState() => _ProductSearchScreenState();
 }
@@ -114,6 +137,13 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   final _basket = <_BasketEntry>[];
   String? _loading;
   String? _error;
+  bool _lookingUp = false;
+
+  /// Zuerst gewählte ganze Mahlzeit; gibt dem Eintrag den Namen, solange nichts dazukommt oder wegfällt.
+  ({String title, Set<String> products})? _meal;
+
+  /// Berichtigte Suchbegriffe (`null` = nichts Ähnliches), je Eingabe einmal gesucht.
+  final _corrections = <String, String?>{};
 
   @override
   void initState() {
@@ -171,19 +201,82 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     });
   }
 
-  /// Menge wählen bzw. im Korb ändern.
-  Future<void> _choose(FoodProduct product) async {
+  void _addMeal(MealHit hit) {
+    final products = hit.items.map(FoodProduct.own).toList();
+    if (_basket.isEmpty) _meal = (title: hit.title, products: {for (final product in products) product.id});
+    products.forEach(_add);
+  }
+
+  /// Scannen mit demselben Korb: Produkt gefunden → Menge wählen → auf Wunsch gleich das nächste.
+  Future<void> _scan() async {
+    var next = true;
+    while (next) {
+      if (!mounted) return;
+      final code = await widget.scan(context);
+      if (code == null || !mounted) return;
+      FoodProduct? product;
+      for (final item in widget.own) {
+        if (item.barcode == code) product = FoodProduct.own(item);
+      }
+      if (product == null) {
+        setState(() => _lookingUp = true);
+        String? problem;
+        try {
+          product = FoodProduct.openFoodFacts(await ref.read(openFoodFactsProvider).product(code));
+        } on FoodLookupError catch (error) {
+          if (error != FoodLookupError.notFound) problem = error.message;
+        } on Object catch (_) {
+          problem = 'Produkt nicht geladen. Bitte die Verbindung prüfen.';
+        }
+        if (!mounted) return;
+        setState(() => _lookingUp = false);
+        if (problem != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(problem),
+              persist: false,
+              action: SnackBarAction(label: 'Erneut scannen', onPressed: () => unawaited(_scan())),
+            ),
+          );
+          return;
+        }
+      }
+      if (product == null) {
+        _leave(CaptureOther.barcode, unknownBarcode: code);
+        return;
+      }
+      next = await _choose(product, scanned: true);
+    }
+  }
+
+  /// Anderer Weg; schon Gewähltes geht mit und wird vorher eingetragen.
+  void _leave(CaptureOther? other, {String? unknownBarcode}) => Navigator.of(context).pop(
+    FoodLogOther(
+      other,
+      category: _categoryChosen ? _category : null,
+      basket: _basket.isEmpty ? null : _chosen,
+      unknownBarcode: unknownBarcode,
+    ),
+  );
+
+  /// Menge wählen bzw. im Korb ändern; `true` = gleich das nächste Produkt scannen.
+  Future<bool> _choose(FoodProduct product, {bool scanned = false}) async {
     final before = _indexOf(product);
-    final item = await showModalBottomSheet<MealItem>(
+    final choice = await showModalBottomSheet<ProductAmount>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => ProductAmountSheet(product: product, basketGrams: before < 0 ? null : _basket[before].item.grams),
+      builder: (_) => ProductAmountSheet(
+        product: product,
+        basketGrams: before < 0 ? null : _basket[before].item.grams,
+        scanned: scanned,
+      ),
     );
-    if (item == null || !mounted) return;
+    if (choice == null || !mounted) return false;
     final index = _indexOf(product);
-    final entry = (product: product, count: 1, item: item);
+    final entry = (product: product, count: 1, item: choice.item);
     setState(() => index < 0 ? _basket.add(entry) : _basket[index] = entry);
+    return choice.scanNext;
   }
 
   int _count(FoodProduct product) => switch (_indexOf(product)) {
@@ -203,7 +296,24 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  FoodLogItems get _chosen => FoodLogItems([for (final entry in _basket) entry.item], _category);
+  FoodLogItems get _chosen {
+    final products = {for (final entry in _basket) entry.product.id};
+    final meal = _meal;
+    return FoodLogItems(
+      [for (final entry in _basket) entry.item],
+      _category,
+      title: meal != null && meal.products.length == products.length && meal.products.containsAll(products)
+          ? meal.title
+          : null,
+      recipes: [
+        for (final entry in _basket)
+          for (final hit in widget.meals)
+            if (hit.recipe case final recipe? when 'own:${recipe.name}' == entry.product.id) (recipe, entry.item.grams),
+      ],
+    );
+  }
+
+  bool _hasMeal(MealHit hit) => hit.items.every((item) => _indexOf(FoodProduct.own(item)) >= 0);
 
   NutrientValues get _basketTotals => NutritionSummary.totals([for (final entry in _basket) entry.item]);
 
@@ -213,7 +323,24 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final key = _key;
-    final local = ProductSearch.local(_query.text, own: widget.own, filter: _filter);
+    final filtered = _filter.highProtein || _filter.lowCalorie || _filter.sources.isNotEmpty;
+    var local = ProductSearch.local(_query.text, own: widget.own, filter: _filter);
+    var meals = filtered ? const <MealHit>[] : ProductSearch.meals(_query.text, hits: widget.meals);
+    // Vertippt: nichts gefunden, aber ein ähnliches Wort bekannt.
+    String? corrected;
+    if (key.isNotEmpty && local.isEmpty && meals.isEmpty && !filtered) {
+      corrected = _corrections.putIfAbsent(key, () => ProductSearch.corrected(_query.text, own: widget.own));
+      if (corrected != null) {
+        local = ProductSearch.local(corrected, own: widget.own, filter: _filter);
+        meals = ProductSearch.meals(corrected, hits: widget.meals);
+      }
+    }
+    // Rezepte stehen oben als Mahlzeit, nicht noch einmal als Lebensmittel.
+    final recipes = {
+      for (final hit in meals)
+        if (hit.recipe case final recipe?) 'own:${recipe.name}',
+    };
+    local = local.where((product) => !recipes.contains(product.id)).toList();
     final online = (_online[key] ?? const <FoodProduct>[]).where(_filter.matches).toList();
     final picks = [for (final item in widget.picks) FoodProduct.own(item)];
     final pickNames = {for (final item in widget.picks) FoodSearch.normalized(item.name)};
@@ -225,6 +352,22 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
 
     Widget row(FoodProduct product) =>
         _FoodRow(product: product, count: _count(product), onAdd: () => _add(product), onTap: () => _choose(product));
+
+    // Name beginnt mit der Eingabe: Mahlzeit zuerst. Sonst zuerst die passendsten Lebensmittel („Brokkoli“ vor
+    // „Hähnchen, Reis und Brokkoli“).
+    final start = corrected ?? key;
+    final (named, containing) = (
+      [
+        for (final hit in meals)
+          if (FoodSearch.normalized(hit.title).startsWith(start)) hit,
+      ],
+      [
+        for (final hit in meals)
+          if (!FoodSearch.normalized(hit.title).startsWith(start)) hit,
+      ],
+    );
+    final first = containing.isEmpty ? 30 : 4;
+    Widget mealRow(MealHit hit) => _MealHitRow(hit: hit, added: _hasMeal(hit), onAdd: () => _addMeal(hit));
 
     final page = Scaffold(
       appBar: AppBar(
@@ -250,16 +393,11 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       ),
       body: Column(
         children: [
-          _Ways(
-            onSelect: (other) => Navigator.of(context).pop(
-              FoodLogOther(
-                other,
-                category: _categoryChosen ? _category : null,
-                basket: _basket.isEmpty ? null : _chosen,
-              ),
-            ),
-          ),
-          const Divider(height: 1),
+          _Ways(onSelect: (other) => other == CaptureOther.barcode ? unawaited(_scan()) : _leave(other)),
+          if (_lookingUp)
+            const LinearProgressIndicator(minHeight: 2, semanticsLabel: 'Produkt wird gesucht')
+          else
+            const Divider(height: 1),
           Expanded(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -302,9 +440,11 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                       title: 'Vorschläge · ${_category.label}',
                       children: [for (final product in picks) row(product)],
                     ),
+                  if (meals.isNotEmpty)
+                    _Group(title: 'Favoriten und Rezepte', children: [for (final hit in meals) mealRow(hit)]),
                   if (recent.isNotEmpty)
                     _Group(title: 'Zuletzt verwendet', children: [for (final product in recent) row(product)]),
-                  if (picks.isEmpty && recent.isEmpty)
+                  if (picks.isEmpty && recent.isEmpty && meals.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
@@ -314,8 +454,24 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                       ),
                     ),
                 ],
-                if (local.isNotEmpty)
-                  _Group(title: 'Lebensmittel', children: [for (final product in local.take(30)) row(product)]),
+                if (corrected != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text('Ähnliche Treffer für „$corrected“', style: TextStyle(color: secondary)),
+                  ),
+                if (key.isNotEmpty) ...[
+                  if (named.isNotEmpty)
+                    _Group(title: 'Mahlzeiten und Rezepte', children: [for (final hit in named) mealRow(hit)]),
+                  if (local.isNotEmpty)
+                    _Group(title: 'Lebensmittel', children: [for (final product in local.take(first)) row(product)]),
+                  if (containing.isNotEmpty)
+                    _Group(title: 'Mahlzeiten damit', children: [for (final hit in containing) mealRow(hit)]),
+                  if (local.length > first)
+                    _Group(
+                      title: 'Weitere Lebensmittel',
+                      children: [for (final product in local.skip(first).take(30)) row(product)],
+                    ),
+                ],
                 if (_filter.includes(ProductSource.openFoodFacts) && key.length >= ProductSearch.onlineMinimumLength)
                   _Group(
                     title: 'Markenprodukte',
@@ -339,7 +495,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                         for (final product in online) row(product),
                     ],
                   ),
-                if (key.isNotEmpty && local.isEmpty && !_filter.includes(ProductSource.openFoodFacts))
+                if (key.isNotEmpty && local.isEmpty && meals.isEmpty && !_filter.includes(ProductSource.openFoodFacts))
                   const ListTile(title: Text('Nichts gefunden.')),
               ],
             ),
@@ -515,209 +671,6 @@ class _Ways extends StatelessWidget {
           way('Nur kcal', Icons.bolt, CaptureOther.quick),
           way('Manuell', Icons.edit_note, CaptureOther.manual),
         ],
-      ),
-    );
-  }
-}
-
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.children, this.footer});
-
-  final String title;
-  final String? footer;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
-          child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        ),
-        ...children,
-        if (footer case final footer?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: Text(footer, style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ),
-      ],
-    );
-  }
-}
-
-/// Eine Zeile: Symbol, Name, Kurzzeile für die übliche Menge, „+“ (im Korb mit Anzahl).
-class _FoodRow extends StatelessWidget {
-  const _FoodRow({required this.product, required this.count, required this.onAdd, required this.onTap});
-
-  final FoodProduct product;
-  final int count;
-  final VoidCallback onAdd;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDrink = product.item(grams: 1).isDrink;
-    final (icon, color) = foodIcon(product.per100g, isDrink: isDrink);
-    final grams = product.defaultGrams;
-    final serving = product.servingText;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-        child: Row(
-          spacing: 14,
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: color.withValues(alpha: 0.15),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(product.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
-                  Text(
-                    foodLine(product.per100g, grams, isDrink: isDrink) +
-                        (serving != null && product.servingGrams == grams ? ' ($serving)' : ''),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            if (product.source == ProductSource.openFoodFacts)
-              const Tooltip(message: 'Markenprodukt (Open Food Facts)', child: Icon(Icons.storefront, size: 16)),
-            Badge(
-              isLabelVisible: count > 0,
-              label: Text('$count'),
-              child: IconButton.filledTonal(
-                tooltip: '${product.title} hinzufügen',
-                icon: Icon(count > 0 ? Icons.check : Icons.add),
-                onPressed: onAdd,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Unten: Korb (antippen = Menge ändern, „x“ = entfernen), Summe, Suchfeld und „Eintragen“.
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.query,
-    required this.basket,
-    required this.totals,
-    required this.onEdit,
-    required this.onRemove,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onLog,
-  });
-
-  final TextEditingController query;
-  final List<MealItem> basket;
-  final NutrientValues totals;
-  final ValueChanged<int> onEdit;
-  final ValueChanged<int> onRemove;
-  final VoidCallback onChanged;
-  final VoidCallback onSubmitted;
-  final VoidCallback? onLog;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      elevation: 3,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              if (basket.isNotEmpty) ...[
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      for (final (index, item) in basket.indexed)
-                        InputChip(
-                          label: Text('${item.name} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
-                          tooltip: 'Menge ändern',
-                          onPressed: () => onEdit(index),
-                          onDeleted: () => onRemove(index),
-                          deleteButtonTooltipMessage: 'Entfernen',
-                        ),
-                    ],
-                  ),
-                ),
-                Text(
-                  '${basket.length} ${basket.length == 1 ? 'Position' : 'Positionen'} · '
-                  '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal · ${_number(totals[Nutrient.protein] ?? 0)} g Protein · '
-                  '${_number(totals[Nutrient.carbs] ?? 0)} g KH · ${_number(totals[Nutrient.fat] ?? 0)} g Fett',
-                  style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
-              Row(
-                spacing: 10,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: query,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Suchen',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: ListenableBuilder(
-                          listenable: query,
-                          builder: (_, _) => query.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  tooltip: 'Leeren',
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    query.clear();
-                                    onChanged();
-                                  },
-                                ),
-                        ),
-                        isDense: true,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(99),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      onChanged: (_) => onChanged(),
-                      onSubmitted: (_) => onSubmitted(),
-                    ),
-                  ),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    onPressed: onLog,
-                    child: Text(basket.isEmpty ? 'Eintragen' : 'Eintragen (${basket.length})'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

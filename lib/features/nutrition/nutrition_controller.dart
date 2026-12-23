@@ -68,7 +68,7 @@ final class NutritionController extends ChangeNotifier {
   ({StoredMeal previous, String label})? lastChange;
 
   /// Zuletzt eingetragenes eigenes Rezept mit dem Vorrat davor (für „Rückgängig“).
-  ({String mealID, String recipeID, double? remaining})? _lastRecipe;
+  List<({String mealID, String recipeID, double? remaining})> _lastRecipes = const [];
   NutritionTargets? targets;
   NutrientValues totals = NutrientValues();
 
@@ -440,14 +440,22 @@ final class NutritionController extends ChangeNotifier {
   Future<void> logOwnRecipe(OwnRecipe recipe, {double? grams, DateTime? now}) async {
     final item = recipe.item(grams: grams);
     await log(title: recipe.name, category: currentCategory(now ?? _clock()), items: [item], now: now);
+    consumeRecipe(recipe, item.grams);
+  }
+
+  /// Vorrat eines Rezepts um die gerade eingetragene Menge verringern („Rückgängig“ stellt ihn wieder her).
+  void consumeRecipe(OwnRecipe recipe, double grams) {
     final stored = _settings.ownRecipes.where((other) => other.id == recipe.id).firstOrNull;
     if (stored == null) return;
     if (lastLogged case final last?) {
-      _lastRecipe = (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions);
+      _lastRecipes = [
+        if (_lastRecipes.firstOrNull?.mealID == last.record.id) ..._lastRecipes,
+        (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions),
+      ];
     }
     _settings.ownRecipes = [
       for (final other in _settings.ownRecipes)
-        if (other.id == recipe.id) (other..consume(item.grams)) else other,
+        if (other.id == recipe.id) (other..consume(grams)) else other,
     ];
   }
 

@@ -4817,3 +4817,18 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   - „Wie gestern“ blieb nach dem Eintragen stehen; „Woche“ hieß auch bei älteren Wochen „Diese Woche“.
 - **Abweichung von Swift:** Aufbau des Tagebuchs, Mengenauswahl und „Rückgängig“ gibt es dort so nicht. Datenformate
   sind unverändert (`plannedGrams` gab es schon).
+
+## 2026-12-23 – Erfassen: ein Korb für Suche, Scan und ganze Mahlzeiten
+
+- **Anlass:** Wunsch vom 23.12.2026, den Ernährungsteil mit den führenden Apps zu vergleichen. Schnelle Apps zeigen
+  Treffer schon beim Tippen, haben den Verlauf griffbereit und bieten Portionen statt nur Gramm. Das gab es bereits;
+  es blieben drei Lücken.
+- **Scannen:** Der Barcode führt nicht mehr aus der Suche heraus in einen eigenen Eintrag. Das Produkt landet im
+  selben Korb, „Hinzufügen und weiter scannen“ nimmt gleich das nächste. Unbekannte Codes gehen wie bisher zum Anlegen.
+- **Ganze Mahlzeiten:** Favoriten, eigene Rezepte und frühere Mahlzeiten stehen in der Suche (bisher nur unter „KI“).
+  „+“ legt alle Lebensmittel daraus in den Korb, dort einzeln änderbar; der Name der Mahlzeit bleibt. Rezepte
+  verringern auch auf diesem Weg ihren Vorrat, „Rückgängig“ stellt ihn wieder her.
+- **Tippfehler:** Ohne Treffer sucht die App nach dem ähnlichsten bekannten Wort und sagt das dazu.
+- **Reihenfolge:** Beginnt der Name einer Mahlzeit mit der Eingabe, steht sie oben; sonst zuerst vier Lebensmittel.
+- **Bewusst offen:** Fotos (KI) werden weiter ein eigener Eintrag, und einen ganzen Tag kopieren geht noch nicht.
+- **Abweichung von Swift:** dort gibt es keinen Korb.

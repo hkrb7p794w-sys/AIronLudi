@@ -77,6 +77,48 @@ void main() {
     expect(product.amount(Nutrient.carbs, 15), closeTo(8.625, 0.001));
   });
 
+  test('Tippfehler: ähnliches Wort, sonst nichts', () {
+    const known = ['haferflocken', 'hafer', 'brokkoli', 'banane', 'milch'];
+    expect(FoodSearch.corrected('Haferfloken', known), 'haferflocken');
+    expect(FoodSearch.corrected('Borkkoli', known), 'brokkoli');
+    expect(FoodSearch.corrected('Bananne', known), 'banane');
+    // Richtig geschrieben, zu kurz oder eine Marke: keine Berichtigung.
+    expect(FoodSearch.corrected('Banane', known), isNull);
+    expect(FoodSearch.corrected('Mlch', known), isNull);
+    expect(FoodSearch.corrected('Milka', known), isNull);
+    expect(FoodSearch.corrected('Banane Nutella', known), isNull);
+  });
+
+  test('Mahlzeiten: Favoriten, Rezepte, frühere Einträge; je Titel eine, ganze Mengen', () {
+    MealItem food(String name, double grams) => MealItem(
+      name: name,
+      grams: grams,
+      source: MealItemSource.manual,
+      per100g: NutrientValues({Nutrient.kcal: 100}),
+    );
+    const day = CalendarDay(2026, 12, 1);
+    MealEntry entry(String title, List<MealItem> items) =>
+        MealEntry(day: day, date: day.referenceDate, category: MealCategory.lunch, title: title, items: items);
+    final hits = ProductSearch.mealHits(
+      favorites: [
+        FavoriteMeal(title: 'Nudeln mit Pesto', items: [food('Nudeln', 250), food('Pesto', 40)]),
+      ],
+      recipes: [
+        OwnRecipe(name: 'Chili', ingredients: [food('Bohnen', 800)], portions: 4),
+      ],
+      entries: [
+        entry('Nudeln mit Pesto', [food('Nudeln', 100), food('Pesto', 10)]),
+        entry('Nudeln mit Tomate', MealPortion.adjusted([food('Nudeln', 200), food('Tomate', 100)], 0.5)),
+        entry('Apfel', [food('Apfel', 150)]),
+      ],
+    );
+    expect(hits.map((hit) => hit.title), ['Nudeln mit Pesto', 'Chili', 'Nudeln mit Tomate']);
+    expect(hits[1].items.single.grams, 200);
+    expect(hits[2].items.first.grams, 200);
+    expect(ProductSearch.meals('', hits: hits).map((hit) => hit.title), ['Nudeln mit Pesto', 'Chili']);
+    expect(ProductSearch.meals('nudeln tom', hits: hits).single.title, 'Nudeln mit Tomate');
+  });
+
   test('lokal: Treffer am Wortanfang vor Treffern im Wort', () {
     MealItem food(String name) =>
         MealItem(name: name, grams: 100, source: MealItemSource.manual, per100g: NutrientValues({Nutrient.kcal: 100}));

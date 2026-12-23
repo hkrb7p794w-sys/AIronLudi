@@ -550,6 +550,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
           picks: ProductSearch.picks(MealRepository.entries(_meals), category: chosen, today: _controller.day),
           category: chosen,
           categoryChosen: category != null,
+          meals: ProductSearch.mealHits(
+            favorites: ref.read(coachSettingsProvider).favoriteMeals,
+            recipes: ref.read(coachSettingsProvider).ownRecipes,
+            entries: MealRepository.entries(_meals),
+          ),
           eaten: _controller.totals,
           targets: _controller.targets?.values,
         ),
@@ -559,13 +564,17 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     switch (result) {
       case final FoodLogItems chosen:
         await _logItems(chosen);
-      case FoodLogOther(:final other, :final category, :final basket):
+      case FoodLogOther(:final other, :final category, :final basket, :final unknownBarcode):
         // Schon Gewähltes erst eintragen, dann scannen bzw. fotografieren – sonst ginge die Auswahl verloren.
         if (basket != null) await _logItems(basket);
         if (!mounted) return;
         // Gewählte Mahlzeit auch für Scannen, KI, Manuell und „Nur kcal“; nach einem Abbruch gilt sie nicht weiter.
         _controller.preferredCategory = category;
-        await (other == null ? _showCapture() : _handleOther(other));
+        if (unknownBarcode != null) {
+          await _draftForMissing(unknownBarcode);
+        } else {
+          await (other == null ? _showCapture() : _handleOther(other));
+        }
         _controller.preferredCategory = null;
       case null:
         await _reload();
@@ -574,8 +583,14 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
 
   Future<void> _logItems(FoodLogItems chosen) {
     final names = chosen.items.map((item) => item.name).toList();
-    final title = names.length <= 2 ? names.join(', ') : '${names.take(2).join(', ')} +${names.length - 2}';
-    return _after(_controller.log(title: title, category: chosen.category, items: chosen.items));
+    final title =
+        chosen.title ?? (names.length <= 2 ? names.join(', ') : '${names.take(2).join(', ')} +${names.length - 2}');
+    return _after(() async {
+      await _controller.log(title: title, category: chosen.category, items: chosen.items);
+      for (final (recipe, grams) in chosen.recipes) {
+        _controller.consumeRecipe(recipe, grams);
+      }
+    }());
   }
 
   /// KI-Erfassung: Foto und Text zusammen, darunter Barcode, manuell und „Nur Kalorien“.

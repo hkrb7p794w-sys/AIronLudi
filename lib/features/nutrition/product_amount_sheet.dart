@@ -4,9 +4,15 @@ import 'package:flutter/services.dart';
 
 import '../../ui/components.dart';
 
+/// Gewählte Menge; [scanNext] = danach gleich das nächste Produkt scannen.
+typedef ProductAmount = ({MealItem item, bool scanNext});
+
 /// Menge eines Lebensmittels wählen: übliche Menge, Portion oder 100 g als Bezug, davon ½ bis 2, oder frei eingeben.
 class ProductAmountSheet extends StatefulWidget {
-  const ProductAmountSheet({super.key, required this.product, this.basketGrams});
+  const ProductAmountSheet({super.key, required this.product, this.basketGrams, this.scanned = false});
+
+  /// Vom Barcode-Scan: bietet „Hinzufügen und weiter scannen“ an.
+  final bool scanned;
 
   final FoodProduct product;
 
@@ -40,6 +46,9 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
     _field.text = GermanFormat.number(_grams);
   }
 
+  void _finish({bool scanNext = false}) =>
+      Navigator.of(context).pop<ProductAmount>((item: widget.product.item(grams: _grams), scanNext: scanNext));
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -54,6 +63,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
     final servingText = product.servingText ?? 'Portion';
     final servingLabel = RegExp(r'\d').hasMatch(servingText) ? servingText : '$servingText (${amount(serving ?? 0)})';
     final usual = product.defaultGrams;
+    final valid = _grams > 0 && _grams <= _maximum;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -121,10 +131,15 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
               FilledButton.icon(
                 icon: Icon(widget.basketGrams == null ? Icons.add : Icons.check),
                 label: Text(widget.basketGrams == null ? 'Zur Mahlzeit hinzufügen' : 'Menge ändern'),
-                onPressed: _grams > 0 && _grams <= _maximum
-                    ? () => Navigator.of(context).pop(product.item(grams: _grams))
-                    : null,
+                onPressed: valid ? _finish : null,
               ),
+              if (widget.scanned)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Hinzufügen und weiter scannen'),
+                  onPressed: valid ? () => _finish(scanNext: true) : null,
+                ),
             ],
           ),
         ),

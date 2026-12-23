@@ -64,7 +64,7 @@ extension NutritionMealActions on NutritionController {
     for (final placeholder in last.replaced) {
       await _meals.save(placeholder);
     }
-    if (_lastRecipe case final cooked? when cooked.mealID == last.record.id) {
+    for (final cooked in _lastRecipes.reversed.where((cooked) => cooked.mealID == last.record.id)) {
       _settings.ownRecipes = [
         for (final recipe in _settings.ownRecipes)
           if (recipe.id == cooked.recipeID) (recipe..remainingPortions = cooked.remaining) else recipe,

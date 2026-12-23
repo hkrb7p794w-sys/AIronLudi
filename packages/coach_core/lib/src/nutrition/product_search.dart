@@ -5,6 +5,7 @@ import 'food_search.dart';
 import 'meal.dart';
 import 'meal_category.dart';
 import 'meal_library.dart';
+import 'meal_planning.dart';
 import 'nutrient.dart';
 import 'open_food_facts.dart';
 import 'quick_log.dart';
@@ -130,6 +131,20 @@ final class ProductFilter {
   );
 }
 
+/// Ganze Mahlzeit als Treffer: Favorit, eigenes Rezept (eine Portion) oder frühere Mahlzeit.
+final class MealHit {
+  const MealHit({required this.title, required this.items, this.recipe, this.favorite = false});
+
+  final String title;
+  final List<MealItem> items;
+
+  /// Eigenes Rezept: Eintragen verringert dessen Vorrat.
+  final OwnRecipe? recipe;
+  final bool favorite;
+
+  String get label => recipe != null ? 'Rezept' : (favorite ? 'Favorit' : 'Mahlzeit');
+}
+
 /// Produktsuche über eigene Lebensmittel, den BLS (offline) und Open Food Facts (online, Markenprodukte).
 abstract final class ProductSearch {
   /// Vorschläge ohne Suchbegriff: einzelne Lebensmittel, die um diese Zeit (gleiche Mahlzeit) am häufigsten gegessen
@@ -211,6 +226,46 @@ abstract final class ProductSearch {
   }
 
   /// Lokale Treffer (eigene Lebensmittel zuerst, dann BLS), gefiltert.
+  /// Durchsuchbare Mahlzeiten: Favoriten, eigene Rezepte, dann frühere Mahlzeiten aus mehreren Lebensmitteln (neueste
+  /// zuerst); je Titel eine.
+  static List<MealHit> mealHits({
+    required List<FavoriteMeal> favorites,
+    required List<OwnRecipe> recipes,
+    required List<MealEntry> entries,
+  }) {
+    final seen = <String>{};
+    bool fresh(String title) => seen.add(FoodSearch.normalized(title));
+    final history = [
+      for (final entry in entries)
+        if (entry.items.length > 1) entry,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    return [
+      for (final favorite in favorites)
+        if (favorite.items.isNotEmpty && fresh(favorite.title))
+          MealHit(title: favorite.title, items: favorite.items, favorite: true),
+      for (final recipe in recipes)
+        if (recipe.totalGrams > 0 && fresh(recipe.name))
+          MealHit(title: recipe.name, items: [recipe.item()], recipe: recipe),
+      for (final entry in history)
+        if (fresh(entry.title))
+          MealHit(title: entry.title, items: [for (final item in entry.items) MealPortion.restored(item)]),
+    ];
+  }
+
+  /// Ohne Suchbegriff nur Favoriten und Rezepte, sonst alle, in deren Titel jedes Wort vorkommt.
+  static List<MealHit> meals(String query, {required List<MealHit> hits, int limit = 5}) {
+    final words = FoodSearch.words(query);
+    return [
+      for (final hit in hits)
+        if (words.isEmpty ? hit.favorite || hit.recipe != null : words.every(FoodSearch.normalized(hit.title).contains))
+          hit,
+    ].take(limit).toList();
+  }
+
+  /// Berichtigter Suchbegriff bei Tippfehlern, nach eigenen Lebensmitteln und dem BLS.
+  static String? corrected(String query, {required List<MealItem> own}) =>
+      FoodSearch.corrected(query, [for (final food in own) ...FoodSearch.words(food.name), ...BLS.vocabulary]);
+
   static List<FoodProduct> local(String query, {required List<MealItem> own, required ProductFilter filter}) {
     if (FoodSearch.normalized(query).isEmpty) return [];
     final words = FoodSearch.normalized(query).split(' ').where((word) => word.isNotEmpty).toList();
