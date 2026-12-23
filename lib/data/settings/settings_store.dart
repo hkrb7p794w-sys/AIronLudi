@@ -187,6 +187,9 @@ abstract final class SettingsKeys {
   /// Nach dem Workout auf der Strecke weiterfahren (fehlt = an).
   static const trainerAfterWorkout = 'trainer.afterWorkout';
 
+  /// Verfügbare Zeit in Minuten für den Workout-Vorschlag.
+  static const trainerMinutes = 'trainer.minutes';
+
   /// Angefangene Strecken (`RouteProgress`, höchstens fünf); die Strecken selbst liegen auch nur auf diesem Telefon.
   static const trainerProgress = 'trainer.routeProgress';
 

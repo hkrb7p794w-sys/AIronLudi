@@ -178,6 +178,7 @@ class _SquadWorkoutPicker extends ConsumerWidget {
             footer: 'Die Watt rechnet jede Person mit ihrer eigenen FTP.',
             children: [for (final workout in templates) custom(workout)],
           ),
+          FormSection(header: 'Bibliothek', children: [for (final entry in WorkoutLibrary.all) custom(entry.workout)]),
         ],
       ),
     );

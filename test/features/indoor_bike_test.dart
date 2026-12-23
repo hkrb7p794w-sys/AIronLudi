@@ -52,6 +52,8 @@ void main() {
     expect(ride.setup.bike, BikeType.road);
     final row = find.byKey(const ValueKey('quads:rad'));
     await tester.scrollUntilVisible(row, 200);
+    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.textContaining('Rennrad'), findsWidgets);
     await tester.tap(row);
@@ -112,6 +114,8 @@ void main() {
     final container = await open(tester);
     final tile = find.byKey(const ValueKey('quads:rad-spueren'));
     await tester.scrollUntilVisible(tile, 200);
+    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();

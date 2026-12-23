@@ -15,7 +15,7 @@ typedef PickedWorkoutFile = ({String name, Uint8List bytes});
 /// Kennung für ein neues eigenes Workout.
 String newCustomWorkoutId() => 'w${DateTime.now().microsecondsSinceEpoch}';
 
-/// Dateiauswahl des Systems (jede Datei zulassen, weil die Systeme „zwo“ nicht kennen).
+/// Dateiauswahl des Systems (jede Datei zulassen, weil die Systeme die Endungen nicht kennen).
 Future<PickedWorkoutFile?> pickWorkoutFile() async {
   final files = await FilePicker.pickFiles();
   final file = files.firstOrNull;
@@ -31,11 +31,12 @@ Future<Uint8List> readWorkoutFile(String path) async {
   return file.readAsBytes();
 }
 
-/// Zwift-Workout lesen und unter „Eigene Workouts“ speichern. Gibt das Workout und den Hinweis für die Person zurück
-/// (was übernommen wurde und was anders ist als in Zwift).
-Future<(CustomWorkout, String)> importZwoWorkout(WidgetRef ref, PickedWorkoutFile file) async {
-  final result = ZwoReader.parse(
+/// Workout-Datei (`.zwo`, `.erg`, `.mrc`) lesen und unter „Eigene Workouts“ speichern. Gibt das Workout und den Hinweis für die Person zurück
+/// (was übernommen wurde und was anders ist als in der Datei).
+Future<(CustomWorkout, String)> importWorkoutFile(WidgetRef ref, PickedWorkoutFile file) async {
+  final result = WorkoutFile.parse(
     utf8.decode(file.bytes, allowMalformed: true),
+    fileName: file.name,
     id: newCustomWorkoutId(),
     fallbackTitle: p.basenameWithoutExtension(file.name),
   );
@@ -51,6 +52,6 @@ Future<(CustomWorkout, String)> importZwoWorkout(WidgetRef ref, PickedWorkoutFil
 
 /// Was ist passiert, was kann ich tun – für eine Datei, die sich nicht als Workout laden ließ.
 String workoutImportError(Object error) => switch (error) {
-  ZwoFormatException(:final message) => '$message. Wähle ein Rad-Workout als .zwo-Datei.',
-  _ => 'Die Datei ließ sich nicht lesen. Wähle ein Rad-Workout als .zwo-Datei.',
+  ZwoFormatException(:final message) => '$message. Wähle ein Rad-Workout als ${WorkoutFile.endings}.',
+  _ => 'Die Datei ließ sich nicht lesen. Wähle ein Rad-Workout als ${WorkoutFile.endings}.',
 };

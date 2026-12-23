@@ -7,7 +7,7 @@ import 'trainer_workout.dart';
 
 /// Eine Einheit aus dem Plan, die in AIronQuads gefahren werden kann.
 final class IndoorPlanOption {
-  const IndoorPlanOption({required this.title, required this.caption, this.workout, this.rampTest = false});
+  const IndoorPlanOption({required this.title, required this.caption, this.workout, this.rampTest = false, this.day});
 
   final String title;
 
@@ -16,6 +16,9 @@ final class IndoorPlanOption {
 
   /// Abschnitte mit Watt; `null` beim Rampentest.
   final TrainerWorkout? workout;
+
+  /// Tag im Ausdauerplan; `null` im Saisonplan (gilt für die Woche).
+  final CalendarDay? day;
 
   /// Die Woche sieht den FTP-Rampentest vor.
   final bool rampTest;
@@ -50,6 +53,7 @@ abstract final class IndoorPlan {
               title: slot.current.title,
               caption: '${_day(slot.day, today)} · ${(workout.totalSeconds / 60).round()} min',
               workout: workout,
+              day: slot.day,
             ),
     ];
   }
