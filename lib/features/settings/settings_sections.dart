@@ -16,6 +16,7 @@ import '../../ui/components.dart';
 import '../../ui/design_theme.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../onboarding/personalization_widgets.dart';
 import 'data_sources_screen.dart';
@@ -579,6 +580,7 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
           title: const Text('Android-Link teilen'),
           onTap: () => SharePlus.instance.share(
             ShareParams(
+              sharePositionOrigin: shareOrigin(),
               subject: 'IronLudi für Android',
               text: 'Hier kannst du IronLudi (Gym und Ernährung) für Android laden und mit der KI verbinden: $link',
             ),
@@ -611,7 +613,7 @@ class SideStoreRows extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.ios_share),
         title: const Text('SideStore-Quelle teilen'),
-        onTap: () => SharePlus.instance.share(ShareParams(uri: source)),
+        onTap: () => SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), uri: source)),
       ),
       ListTile(
         leading: const Icon(Icons.copy),

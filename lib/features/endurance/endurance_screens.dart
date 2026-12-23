@@ -10,6 +10,7 @@ import '../../app/user_providers.dart';
 import '../../services/endurance/workout_exporter_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../fuel/fuel_for_slot.dart';
 import '../routes/route_for_slot.dart';

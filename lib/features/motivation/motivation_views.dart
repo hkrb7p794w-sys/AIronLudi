@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -454,6 +455,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                     title: const Text('Einladungslink teilen'),
                     onTap: () => SharePlus.instance.share(
                       ShareParams(
+                        sharePositionOrigin: shareOrigin(),
                         subject: 'AIronLudi-Rangliste',
                         text: 'Mach mit in meiner AIronLudi-Rangliste! $invite',
                       ),

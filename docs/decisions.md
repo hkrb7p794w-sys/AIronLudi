@@ -4672,6 +4672,22 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Doppelte Arbeit:** Weiterfahren, Fahrzeit, FTP je Fahrt und Leistungsverlauf entstanden am selben Tag zweimal. Es gilt
   die Fassung aus #278; die zweite steht nur noch im Git-Verlauf.
 
+## 2026-12-23 – AIronQuads: Querformat auf Tablets, zu Freunden springen
+
+- **Anlass:** Wunsch vom 23.12.2026 nach dem Vergleich mit tunacycling.
+- **iPad:** Die App läuft dort jetzt als iPad-App (`TARGETED_DEVICE_FAMILY` 1,2) statt als vergrößerte iPhone-App und dreht
+  sich in alle Richtungen. Telefone bleiben im Hochformat. Android-Tablets (kürzere Seite ab 600 dp) dürfen sich ebenso
+  drehen; das Manifest bleibt hochkant, die App gibt die Drehung beim Start frei.
+- **Anordnung:** Alle Seiten sind für Telefonbreite gebaut und stehen auf breiten Fenstern als Spalte von 840 Punkten in der
+  Mitte (`WideLayout`). Nur die Fahrt nutzt die ganze Breite: links Karte bzw. Workout, rechts Werte und Bedienung; im
+  Vollbild links alle Werte, unten Leistungsband und Höhenprofil.
+- **Teilen auf dem iPad:** Das Menü braucht dort eine Ausgangsstelle, sonst öffnet es sich nicht (`shareOrigin`).
+- **Zum Freund springen:** im Squad auf einer Strecke, ab 100 m Abstand, vor oder zurück, mit Nachfrage. Nicht zu Freunden im
+  Ziel und nicht ans eigene Ziel, denn das würde die Fahrt beenden.
+- **Was zählt:** Kilometer und Höhenmeter nur selbst gefahren. Bestzeiten, Anstiege, Ghost und der Abstand zum Rennplan
+  entfallen nach einem Sprung. Die Rangliste im Squad ordnet weiter nach der Stelle auf der Strecke; andere sehen nicht, dass
+  jemand gesprungen ist (dafür müsste der Worker es weitergeben).
+
 ## 2026-12-23 – 3D-Animation zu jeder Gym-Übung
 
 - **Eigener Zeichner statt WebView oder fertiger Videos:** Die Figur entsteht aus Gelenkwinkeln, einem Netz und Dreiecken

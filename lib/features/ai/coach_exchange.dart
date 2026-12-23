@@ -17,6 +17,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
 import '../indoor/custom_workout_screens.dart';
@@ -331,7 +332,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                   title: Text(_files.length == 1 ? 'Datei teilen' : '${_files.length} Dateien teilen'),
                   onTap: () async {
                     final files = await writeExportFiles(_files);
-                    await SharePlus.instance.share(ShareParams(files: files));
+                    await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), files: files));
                   },
                 ),
                 if (_format != ExportFormat.csv)

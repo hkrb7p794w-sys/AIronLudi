@@ -12,6 +12,7 @@ import '../../services/providers.dart';
 import '../../services/trainer/trainer_devices.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';
 import 'indoor_providers.dart';
@@ -293,6 +294,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   title: const Text('Link teilen'),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
+                      sharePositionOrigin: shareOrigin(),
                       subject: 'AIronQuads',
                       text: 'Fahr mit mir „${current.title}“ in AIronQuads: $share (Code ${current.code})',
                     ),

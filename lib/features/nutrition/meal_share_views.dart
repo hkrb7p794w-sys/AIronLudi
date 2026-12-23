@@ -12,6 +12,7 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/meal_share_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';
 import 'nutrition_controller.dart';
@@ -100,6 +101,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
                   title: const Text('Nachricht teilen'),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
+                      sharePositionOrigin: shareOrigin(),
                       text: MealShare.message(
                         title: widget.title,
                         kilocalories: _meal.kilocalories,

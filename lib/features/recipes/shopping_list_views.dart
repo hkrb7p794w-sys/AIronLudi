@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_parts.dart';
 import 'offer_controller.dart';
@@ -122,6 +123,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             icon: const Icon(Icons.ios_share),
             onPressed: () => SharePlus.instance.share(
               ShareParams(
+                sharePositionOrigin: shareOrigin(),
                 subject: 'Einkaufsliste',
                 text: items
                     .map(

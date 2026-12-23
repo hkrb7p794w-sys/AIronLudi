@@ -33,10 +33,11 @@ enum RidePhase { ready, riding, paused, finished }
 
 /// Anzeigen während der Fahrt: Abstand zum Plan, Schnitt der letzten Sekunden, nächster Anstieg.
 extension RideLiveValues on IndoorRideController {
-  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan oder vor dem ersten Meter.
+  /// Sekunden vor (+) oder hinter (−) dem Plan an der aktuellen Stelle; `null` ohne Plan, vor dem ersten Meter und nach
+  /// einem Sprung.
   int? get pacingAhead {
     final pacing = _pacing;
-    if (pacing == null || _distance <= 0) return null;
+    if (pacing == null || _distance <= 0 || _jumped) return null;
     return (pacing.secondsAt(_distance) - _elapsed).round();
   }
 
@@ -84,6 +85,10 @@ extension _RideGoalRecords on IndoorRideController {
     final route = _route;
     final records = this.records;
     if (route == null || records == null || _samples.isEmpty) return;
+    if (_jumped) {
+      _recordNews = _goalNews;
+      return;
+    }
     final date = _clock();
     if (_goalMeters case final goal?) {
       // Strecke und Ziel sind am Ziel gewertet; jetzt nur noch die Anstiege danach.
@@ -178,6 +183,39 @@ extension _RideGoalRecords on IndoorRideController {
   void _lightResistance() {
     unawaited(devices.apply(const SetSimulation(0)));
     _lastCommand = const SetSimulation(0);
+  }
+}
+
+/// Zu Freunden im Squad springen (Wunsch vom 23.12.2026): an ihrer Stelle auf der Strecke weiterfahren.
+extension RideJump on IndoorRideController {
+  /// Näher dran lohnt kein Sprung.
+  static const minimumMeters = 100.0;
+
+  /// Nach einem Sprung zählt die Fahrt nicht für Bestzeiten.
+  bool get hasJumped => _jumped;
+
+  /// Selbst gefahrene Meter, ohne Übersprungenes; [distanceMeters] ist die Stelle auf der Strecke.
+  double get riddenMeters => _distance - _jumpMeters;
+
+  /// Geht nur auf einer Strecke und nicht ans Ziel oder darüber hinaus: Das würde die Fahrt beenden.
+  bool canJumpTo(double meters) {
+    final route = _route;
+    if (route == null || (_phase != RidePhase.riding && _phase != RidePhase.paused)) return false;
+    if (meters < 0 || (meters - _distance).abs() < minimumMeters || route.at(meters).finished) return false;
+    return _limit.meters == null || meters < _limit.meters!;
+  }
+
+  /// Weiter bei [meters] auf der Strecke; Zeit und Tempo laufen weiter, der Ghost entfällt.
+  bool jumpTo(double meters) {
+    if (!canJumpTo(meters)) return false;
+    _jumpMeters += meters - _distance;
+    _distance = meters;
+    _jumped = true;
+    _ghost = null;
+    _follow(_route!.at(meters));
+    if (_active) _send(force: true);
+    _changed();
+    return true;
   }
 }
 

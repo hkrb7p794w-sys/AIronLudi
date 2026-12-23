@@ -287,7 +287,10 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                     leading: const Icon(Icons.send_outlined),
                     title: const Text('Link senden'),
                     onTap: () => SharePlus.instance.share(
-                      ShareParams(text: 'Meine Freigabe für gemeinsame Rezepte: $releaseLink'),
+                      ShareParams(
+                        sharePositionOrigin: shareOrigin(),
+                        text: 'Meine Freigabe für gemeinsame Rezepte: $releaseLink',
+                      ),
                     ),
                   ),
                 ListTile(
@@ -309,6 +312,7 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                   title: const Text('Person einladen'),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
+                      sharePositionOrigin: shareOrigin(),
                       text:
                           'Magst du Rezepte mit mir zusammen planen? Du entscheidest selbst, was du freigibst: $invite',
                     ),
