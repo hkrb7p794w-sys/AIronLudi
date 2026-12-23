@@ -89,7 +89,12 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
     subtitle: Text(
       [
         sharedByLabel(route),
-        routeFacts(length: route.length, gain: route.elevationGain, isLoop: route.isLoop),
+        routeFacts(
+          length: route.length,
+          gain: route.elevationGain,
+          isLoop: route.isLoop,
+          time: ref.watch(routeTimeProvider)(route.length, route.elevationGain),
+        ),
       ].join(' · '),
     ),
     trailing: widget.busy == route.id

@@ -193,6 +193,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final pending = ref.watch(pendingRaceCourseProvider);
     final raceRoutes = IndoorRouteStore.byCourse(routes.value ?? const []);
     final sharedRaces = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
+    final time = ref.watch(routeTimeProvider);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
       appBar: AppBar(title: const Text('Strecken')),
@@ -225,7 +226,12 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                       title: Text(saved.title),
                       subtitle: Text(
                         [
-                          routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
+                          routeFacts(
+                            length: saved.length,
+                            gain: saved.elevationGain,
+                            isLoop: saved.isLoop,
+                            time: time(saved.length, saved.elevationGain),
+                          ),
                           if (saved.heights == RouteHeights.none) 'ohne Höhen',
                           if (saved.private) 'nur für mich',
                           if (saved.sharedBy case final by? when by.isNotEmpty) 'von $by',

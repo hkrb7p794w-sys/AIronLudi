@@ -16,13 +16,15 @@ import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_bike_views.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
+import 'indoor_power_band.dart';
 import 'indoor_power_views.dart';
 import 'indoor_providers.dart';
+import 'indoor_resistance_cards.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
-import 'indoor_step_buttons.dart';
+import 'indoor_start_views.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
 import 'indoor_zone2_views.dart';
@@ -48,6 +50,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
   late final TrainerDevices _devices = ref.read(trainerDevicesProvider);
   late final HeartRateMonitor _heartRate = ref.read(heartRateMonitorProvider);
   late final Future<void> Function(bool on) _screenAwake = ref.read(screenAwakeProvider);
+  late final RideFtp _rideFtp = ref.read(rideFtpProvider.notifier);
   bool _awake = false;
 
   @override
@@ -57,6 +60,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
       ..riderKg = ref.read(indoorSetupProvider).riderKg
       ..acquire();
     _heartRate.acquire();
+    _rideFtp;
     if (widget.openRoute case final saved?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -75,6 +79,7 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
   @override
   void dispose() {
     if (_awake) unawaited(_screenAwake(false));
+    _rideFtp.clearLater();
     _devices.release();
     _heartRate.release();
     super.dispose();
@@ -110,6 +115,10 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
     final ride = ref.watch(indoorRideProvider);
     final riding = ride.phase == RidePhase.riding || ride.phase == RidePhase.paused;
     _keepAwake(riding);
+    // Die andere FTP gilt nur für eine Fahrt.
+    ref.listen(indoorRideProvider.select((ride) => ride.phase), (_, phase) {
+      if (phase == RidePhase.finished) _rideFtp.clearLater();
+    });
     return PopScope(
       canPop: !riding,
       onPopInvokedWithResult: (didPop, _) {
@@ -198,6 +207,8 @@ Future<void> _rideRoute(
       ghost: false,
       squad: choice.squad,
       event: choice.event,
+      origin: choice.origin,
+      afterWorkout: false,
     );
   }
   if (choice.squad) {
@@ -219,6 +230,8 @@ Future<void> _rideRoute(
         fuel: choice.fuel,
         ghost: choice.ghost,
         ergStep: ergStep,
+        origin: choice.origin,
+        afterWorkout: choice.afterWorkout,
       );
 }
 
@@ -301,6 +314,17 @@ class _StartView extends ConsumerWidget {
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HeartRateSensorScreen())),
             ),
           ],
+        ),
+        ResumeRoutesSection(
+          onResume: (saved, progress) => _rideRoute(
+            context,
+            ref,
+            Navigator.of(context).push<RouteRide>(
+              MaterialPageRoute(
+                builder: (_) => IndoorRouteDetailScreen(saved: saved, resume: progress),
+              ),
+            ),
+          ),
         ),
         FormSection(
           header: 'Fahren',
@@ -394,6 +418,7 @@ class _StartView extends ConsumerWidget {
                 ),
               ),
             ),
+            const RideFtpTile(),
             BikeTypeTile(ride: ride),
             const BikeFeelTile(),
           ],
@@ -553,7 +578,7 @@ class _RideView extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: LiquidSpacing.m),
-        if (ride.isErg) _ErgCard(ride: ride) else _GearCard(ride: ride, devices: devices),
+        if (ride.isErg) ErgCard(ride: ride) else GearCard(ride: ride, devices: devices),
         const SizedBox(height: LiquidSpacing.l),
         Row(
           children: [
@@ -577,172 +602,11 @@ class _RideView extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: LiquidSpacing.l),
+        PowerBandCard(ride: ride),
+        const SizedBox(height: LiquidSpacing.m),
+        ErgSwitch(ride: ride),
       ],
-    );
-  }
-}
-
-/// ERG: Ziel verschieben (auch mit dem Click).
-class _ErgCard extends StatelessWidget {
-  const _ErgCard({required this.ride});
-
-  final IndoorRideController ride;
-
-  @override
-  Widget build(BuildContext context) {
-    final offset = ride.ergOffset;
-    return LiquidCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Ziel ${ride.targetWatts ?? '–'} W', style: AppText.headline(context)),
-          Text(switch (ride.kind) {
-            RideKind.power => [
-              if (PowerHold.percentOfFtp(ride.targetWatts ?? 0, ride.ftp) case final percent?) '$percent % FTP',
-              'Hoch- und Runterschalten ändert die Watt um ${ride.ergStepWatts} W.',
-            ].join(' · '),
-            _ when offset == 0 => 'Der Trainer hält die Leistung.',
-            _ => 'Angepasst um ${offset > 0 ? '+' : ''}$offset W.',
-          }, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
-          const SizedBox(height: LiquidSpacing.m),
-          IndoorStepButtons(
-            downLabel: '−${ride.ergStepWatts} W',
-            upLabel: '+${ride.ergStepWatts} W',
-            onDown: () => ride.shift(-1),
-            onUp: () => ride.shift(1),
-            center: null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Freie Fahrt: Gang und Steigung.
-class _GearCard extends StatelessWidget {
-  const _GearCard({required this.ride, required this.devices});
-
-  final IndoorRideController ride;
-  final TrainerDevices devices;
-
-  Future<void> _chooseShifting(BuildContext context) async {
-    // Im Record, damit „Automatisch“ (null) vom Schließen ohne Wahl zu unterscheiden ist.
-    final chosen = await showDialog<({ShiftingMode? mode})>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Schaltung'),
-        children: [
-          for (final mode in [null, ...ShiftingMode.values])
-            SimpleDialogOption(
-              key: ValueKey('quads:schaltung:${mode?.name ?? 'auto'}'),
-              onPressed: () => Navigator.of(context).pop((mode: mode)),
-              child: ListTile(
-                title: Text(mode?.label ?? 'Automatisch'),
-                subtitle: Text(switch (mode) {
-                  null => 'Im Trainer, wenn er die Zwift-Schaltung hat und die Steigung schafft, sonst berechnet.',
-                  ShiftingMode.trainer => 'Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).',
-                  ShiftingMode.simulated => 'Die App rechnet aus Gang und Trittfrequenz die Watt.',
-                  ShiftingMode.grade => 'Jeder Gang macht die Steigung um 0,5 % steiler oder flacher.',
-                }),
-                trailing: ride.chosenShifting == mode ? const Icon(Icons.check) : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    if (chosen != null) ride.setShifting(chosen.mode);
-  }
-
-  Future<void> _chooseHardness(BuildContext context) async {
-    final chosen = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Schwerste Gänge'),
-        children: [
-          for (final percent in GearHardness.choices)
-            SimpleDialogOption(
-              key: ValueKey('quads:gaenge:$percent'),
-              onPressed: () => Navigator.of(context).pop(percent),
-              child: ListTile(
-                title: Text(GearHardness.label(percent)),
-                subtitle: Text(
-                  'Gang 24: Übersetzung ${GermanFormat.decimal(VirtualGears.ratio(VirtualGears.count, hardness: percent))}',
-                ),
-                trailing: ride.gearHardness == percent ? const Icon(Icons.check) : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    if (chosen != null) ride.setGearHardness(chosen);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = VirtualGears.ratio(ride.gear, hardness: ride.gearHardness);
-    return LiquidCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IndoorStepButtons(
-            downLabel: 'Leichter',
-            upLabel: 'Schwerer',
-            onDown: () => ride.shift(-1),
-            onUp: () => ride.shift(1),
-            center: Semantics(
-              container: true,
-              label: 'Gang ${ride.gear} von ${VirtualGears.count}',
-              excludeSemantics: true,
-              child: Column(
-                children: [
-                  Text('${ride.gear}', style: LiquidText.kpi(context, size: 44)),
-                  Text('Gang · ${GermanFormat.decimal(ratio)}', style: LiquidText.label(context)),
-                ],
-              ),
-            ),
-          ),
-          if (ride.route == null) ...[
-            const SizedBox(height: LiquidSpacing.m),
-            Text(
-              'Steigung ${ride.gradePercent > 0 ? '+' : ''}${GermanFormat.decimal(ride.gradePercent)} %',
-              style: AppText.headline(context),
-            ),
-            Slider(
-              key: const ValueKey('quads:steigung'),
-              min: -5,
-              max: 15,
-              divisions: 40,
-              value: ride.gradePercent,
-              label: '${GermanFormat.decimal(ride.gradePercent)} %',
-              semanticFormatterCallback: (value) => 'Steigung ${GermanFormat.decimal(value)} Prozent',
-              onChanged: ride.setGrade,
-            ),
-          ],
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Schaltung'),
-            subtitle: Text(switch (ride.chosenShifting) {
-              _ when ride.shiftingUnavailable => 'Im Trainer – die Schaltung antwortet nicht, die App rechnet',
-              final chosen? => chosen.label,
-              null => '${ride.shifting.label} (automatisch)',
-            }),
-            trailing: const DisclosureChevron(),
-            onTap: () => _chooseShifting(context),
-          ),
-          ListTile(
-            key: const ValueKey('quads:gaenge'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Schwerste Gänge'),
-            subtitle: Text(
-              ride.gearHardness == GearHardness.standard
-                  ? 'Wie Zwift – zu leicht? Hier schwerer machen'
-                  : '${GearHardness.label(ride.gearHardness)} – die oberen Gänge sind schwerer',
-            ),
-            trailing: const DisclosureChevron(),
-            onTap: () => _chooseHardness(context),
-          ),
-        ],
-      ),
     );
   }
 }

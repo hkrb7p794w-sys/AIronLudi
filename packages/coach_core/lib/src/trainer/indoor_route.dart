@@ -240,6 +240,9 @@ final class IndoorRoute {
     }
   }
 
+  /// Punkt der Strecke, an dem ein Stück ab [from] Metern tatsächlich beginnt ([part], [startingAt]).
+  double snapped(double from) => from <= 0 ? 0 : points[_segment(from.clamp(0.0, length))].distance;
+
   /// Gleiche Strecke mit anderem Titel.
   IndoorRoute withTitle(String title) => IndoorRoute._(
     title: title,

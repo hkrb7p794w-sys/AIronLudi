@@ -19,6 +19,7 @@ import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_record_views.dart';
+import 'indoor_ride_controller.dart';
 import 'indoor_route_part_views.dart';
 import 'indoor_route_views.dart';
 import 'indoor_shared_routes.dart';
@@ -29,7 +30,8 @@ import 'squad_event_views.dart';
 /// zum Weiterfahren danach (`onward`, nur mit „Am Ziel weiterfahren“), ein
 /// Workout (im ERG oder in der Simulation) oder ein Rennplan (Plan-Watt als Ziel oder im ERG), der Verpflegungsplan,
 /// ob gegen die Bestzeit gefahren wird (Ghost) und ob daraus ein Squad mit Freunden werden soll („Mit Freunden
-/// fahren“), auf Wunsch als Event mit fester Startzeit („Als Event planen“).
+/// fahren“), auf Wunsch als Event mit fester Startzeit („Als Event planen“); dazu die gespeicherte Strecke mit
+/// Startpunkt (zum späteren Weiterfahren) und ob es nach dem Workout weitergeht.
 typedef RouteRide = ({
   IndoorRoute route,
   RideWind wind,
@@ -43,14 +45,19 @@ typedef RouteRide = ({
   bool ghost,
   bool squad,
   SquadEventPlan? event,
+  RouteOrigin? origin,
+  bool afterWorkout,
 });
 
 /// Vorschau einer Strecke: Karte, Höhenprofil, Glättung, Höhen aus dem Geländemodell, Wind und Steigungsgefühl;
 /// „Losfahren“ gibt sie an AIronQuads zurück.
 class IndoorRouteDetailScreen extends ConsumerStatefulWidget {
-  const IndoorRouteDetailScreen({super.key, required this.saved});
+  const IndoorRouteDetailScreen({super.key, required this.saved, this.resume});
 
   final SavedIndoorRoute saved;
+
+  /// Angefangene Fahrt, die hier weitergehen soll: Startpunkt und Rest sind schon gewählt.
+  final RouteProgress? resume;
 
   @override
   ConsumerState<IndoorRouteDetailScreen> createState() => _IndoorRouteDetailScreenState();
@@ -70,11 +77,13 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
   Future<RideWind?>? _weather;
 
   /// Wie weit: ganze Strecke, Kilometer ab einem Startpunkt oder Zeit.
-  RideGoal _goal = const RideGoal.whole();
+  late RideGoal _goal = widget.resume?.goal ?? const RideGoal.whole();
 
   /// Eigenes Workout auf der Strecke (`null` = ohne) und ob der Trainer dessen Watt hält (ERG).
   String? _workoutId;
   bool _erg = true;
+  late bool _afterWorkout =
+      !_settings.contains(SettingsKeys.trainerAfterWorkout) || _settings.boolValue(SettingsKeys.trainerAfterWorkout);
 
   /// Rennplan (nur ohne Workout): Zielintensität (`null` = Vorschlag nach der Länge) und ob der Trainer die Plan-Watt
   /// hält; der Plan der Vorschau ist zwischengespeichert, weil er auf langen Strecken etwas Zeit kostet.
@@ -198,6 +207,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
             workout: workout,
             pacing: pacing,
             intensity: _fuelIntensity,
+            workoutEnds: !_afterWorkout,
           )
         : null;
     if (mounted) {
@@ -214,6 +224,14 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
         ghost: _ghost,
         squad: squad,
         event: event,
+        origin: RouteOrigin.at(
+          route,
+          id: _saved.id,
+          title: _saved.title,
+          wanted: _goal.startOn(route),
+          progress: ref.read(routeProgressProvider).where((entry) => entry.id == _saved.id).firstOrNull,
+        ),
+        afterWorkout: _afterWorkout,
       ));
     }
   }
@@ -339,6 +357,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
       workout: workout,
       pacing: workout == null && _pacing ? _pacingPlan(route, _previewWind()) : null,
       intensity: _fuelIntensity,
+      workoutEnds: !_afterWorkout,
     );
   }
 
@@ -388,7 +407,14 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                   children: [
                     IndoorRouteMap(route: route),
                     const SizedBox(height: LiquidSpacing.m),
-                    _RouteFacts(route: route),
+                    _RouteFacts(
+                      route: route,
+                      seconds: RouteEstimate.ofRoute(
+                        route,
+                        ftp: ref.watch(indoorFtpProvider) ?? 200,
+                        setup: ref.watch(indoorSetupProvider),
+                      ),
+                    ),
                     if (route.hasElevation) ...[
                       const SizedBox(height: LiquidSpacing.m),
                       _SmoothingCard(level: _smoothing, onChanged: _setSmoothing),
@@ -409,6 +435,11 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 erg: _erg,
                 onWorkout: (id) => setState(() => _workoutId = id),
                 onErg: (erg) => setState(() => _erg = erg),
+                afterWorkout: _afterWorkout,
+                onAfterWorkout: (value) {
+                  setState(() => _afterWorkout = value);
+                  unawaited(_settings.setBool(SettingsKeys.trainerAfterWorkout, value));
+                },
               ),
               if (_workoutId == null)
                 IndoorRoutePacingSection(
@@ -508,9 +539,12 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
 
 /// Länge, Höhenmeter, steilste Stelle und Höhenprofil.
 class _RouteFacts extends StatelessWidget {
-  const _RouteFacts({required this.route});
+  const _RouteFacts({required this.route, required this.seconds});
 
   final IndoorRoute route;
+
+  /// Geschätzte Fahrzeit bei 75 % FTP.
+  final int seconds;
 
   @override
   Widget build(BuildContext context) => LiquidCard(
@@ -525,6 +559,12 @@ class _RouteFacts extends StatelessWidget {
             LiquidMetric(value: '${route.elevationGain.round()}', unit: 'hm', label: 'Bergauf'),
             LiquidMetric(value: GermanFormat.decimal(route.steepest), unit: '%', label: 'Steilste Stelle'),
           ],
+        ),
+        const SizedBox(height: LiquidSpacing.s),
+        Text(
+          '${RouteEstimate.label(seconds)} bei ${(RouteEstimate.ftpShare * 100).round()} % FTP',
+          key: const ValueKey('quads:strecke-zeit'),
+          style: AppText.callout(context),
         ),
         const SizedBox(height: LiquidSpacing.m),
         IndoorElevationProfile(route: route),

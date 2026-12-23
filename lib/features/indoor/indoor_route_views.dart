@@ -22,8 +22,9 @@ typedef RouteFriend = ({String name, String initial, double meters, Color color}
 String routeKilometers(double meters) => '${GermanFormat.decimal(meters / 1000)} km';
 
 /// Kurzbeschreibung einer Strecke: Länge, Höhenmeter, Runde.
-String routeFacts({required double length, required double gain, required bool isLoop}) =>
-    [routeKilometers(length), '${gain.round()} hm', if (isLoop) 'Runde'].join(' · ');
+/// Mit [time] auch die geschätzte Fahrzeit ([routeTimeProvider]).
+String routeFacts({required double length, required double gain, required bool isLoop, String? time}) =>
+    [routeKilometers(length), '${gain.round()} hm', ?time, if (isLoop) 'Runde'].join(' · ');
 
 /// Karte der Strecke (OpenStreetMap bzw. Kacheln des Workers). Ohne [distance] zeigt sie die ganze Strecke nach Norden
 /// ausgerichtet. Mit [distance] (Meter seit dem Start) ist sie eine Navigationsansicht wie in Karten-Apps

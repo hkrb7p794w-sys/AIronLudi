@@ -20,9 +20,33 @@ import 'indoor_ride_controller.dart';
 import 'ride_live_activity.dart';
 import 'squad_controller.dart';
 
-/// FTP für AIronQuads: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans, ohne Plan der letzte eigene
+/// FTP, mit der AIronQuads rechnet: die nur für diese Fahrt gewählte ([rideFtpProvider]), sonst die aus dem Profil.
+final indoorFtpProvider = Provider<int?>((ref) => ref.watch(rideFtpProvider) ?? ref.watch(profileFtpProvider));
+
+/// Andere FTP nur für die nächste Fahrt (Wunsch vom 23.12.2026); `null` = wie im Profil. Nur im Speicher; endet mit der
+/// Fahrt bzw. mit dem Verlassen von AIronQuads.
+final rideFtpProvider = NotifierProvider<RideFtp, int?>(RideFtp.new);
+
+class RideFtp extends Notifier<int?> {
+  static const min = 50;
+  static const max = 500;
+
+  @override
+  int? build() => null;
+
+  void set(int? watts) => state = watts?.clamp(min, max);
+
+  /// Zurück zum Profil, sobald der Bildschirm abgebaut ist.
+  void clearLater() => unawaited(
+    Future.microtask(() {
+      if (ref.mounted) state = null;
+    }),
+  );
+}
+
+/// FTP aus dem Profil: im Saisonplan der Testwert, sonst die Schwelle des Ausdauerplans, ohne Plan der letzte eigene
 /// FTP-Test; `null` = unbekannt.
-final indoorFtpProvider = Provider<int?>((ref) {
+final profileFtpProvider = Provider<int?>((ref) {
   final settings = ref.watch(coachSettingsProvider);
   if (settings.profile.mode == ProfileMode.season) return settings.season.ftpWatts;
   final planned = ref.watch(
@@ -141,6 +165,41 @@ final indoorRoutesProvider = FutureProvider.autoDispose<List<SavedIndoorRoute>>(
   (ref) => ref.watch(indoorRouteStoreProvider).list(),
 );
 
+/// Geschätzte Fahrzeit („≈ 1:25 h“) aus Länge und Höhenmetern bei 75 % der FTP (ohne FTP 200 W).
+final routeTimeProvider = Provider<String Function(double length, double gain)>((ref) {
+  final ftp = ref.watch(indoorFtpProvider) ?? 200;
+  final setup = ref.watch(indoorSetupProvider);
+  return (length, gain) =>
+      RouteEstimate.label(RouteEstimate.ofFacts(length: length, gain: gain, ftp: ftp, setup: setup));
+});
+
+/// Angefangene Strecken, die neueste zuerst.
+final routeProgressProvider = NotifierProvider<RouteProgressController, List<RouteProgress>>(
+  RouteProgressController.new,
+);
+
+class RouteProgressController extends Notifier<List<RouteProgress>> {
+  @override
+  List<RouteProgress> build() =>
+      RouteProgress.listFromJson(ref.watch(settingsStoreProvider).json(SettingsKeys.trainerProgress));
+
+  void update(RouteProgress progress) => _set(RouteProgress.updated(state, progress));
+
+  void remove(String id) => _set([
+    for (final entry in state)
+      if (entry.id != id) entry,
+  ]);
+
+  void _set(List<RouteProgress> entries) {
+    state = entries;
+    unawaited(
+      ref.read(settingsStoreProvider).setJson(SettingsKeys.trainerProgress, [
+        for (final entry in entries) entry.toJson(),
+      ]),
+    );
+  }
+}
+
 /// Rennen, dessen Seite zuletzt geöffnet wurde: Die nächste geladene Datei bekommt seinen Namen, auch wenn sie von
 /// außen kommt („Öffnen in“, „Teilen › AIronLudi“). Nur im Speicher und je Benutzer.
 final pendingRaceCourseProvider = NotifierProvider<PendingRaceCourse, RaceCourse?>(PendingRaceCourse.new);
@@ -192,6 +251,8 @@ final indoorRideProvider = ChangeNotifierProvider.autoDispose<IndoorRideControll
     },
     ftp: ref.read(indoorFtpProvider),
     currentFtp: () => ref.read(indoorFtpProvider),
+    profileFtp: () => ref.read(profileFtpProvider),
+    onProgress: (progress) => ref.read(routeProgressProvider.notifier).update(progress),
     log: ref.watch(rideLogProvider),
     onFinished: (recording) => unawaited(ref.read(rideHistoryProvider).finished(recording)),
     onFuelRequest: (index) => unawaited(_takeFuel(ref, index)),

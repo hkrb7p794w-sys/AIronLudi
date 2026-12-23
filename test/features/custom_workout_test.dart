@@ -349,17 +349,22 @@ void main() {
     expect(ride.targetWatts, 125);
     expect(find.text('Watt -5 für den Puls'), findsOneWidget);
     await _guidelines(tester);
-    // Das Workout endet, damit die Fahrt.
-    for (var second = 0; second < 150 && ride.phase == RidePhase.riding; second++) {
+    // Das Workout endet; die Fahrt geht auf der Strecke weiter (Vorgabe seit dem 23.12.2026).
+    for (var second = 0; second < 150 && ride.workout != null; second++) {
       transport.links['T1']!.ride(watts: 125, cadence: 90, heartRate: 128);
       await tester.pump(const Duration(seconds: 1));
     }
-    await tester.pumpAndSettle();
-    expect(ride.phase, RidePhase.finished);
+    expect(ride.phase, RidePhase.riding);
     expect(ride.elapsed, 300);
-    expect(ride.goalReached, isTrue);
+    expect(ride.isErg, isFalse);
+    transport.links['T1']!.ride(watts: 125, cadence: 90, heartRate: 128);
+    await tester.pump(const Duration(seconds: 1));
+    ride.finish();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(ride.goalReached, isFalse, reason: 'die Strecke ist noch nicht zu Ende');
     expect(ride.recording!.title, 'Kurz · Lang');
-    expect(ride.recording!.laps, hasLength(2));
+    expect(ride.recording!.laps, hasLength(3));
     semantics.dispose();
   });
 }

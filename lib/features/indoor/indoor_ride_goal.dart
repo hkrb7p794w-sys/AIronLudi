@@ -65,7 +65,7 @@ extension _RideGoalRecords on IndoorRideController {
     RideKind.ftpTest20 => 'FTP-Test 20 Minuten',
     RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
     RideKind.power => 'Feste Watt (AIronQuads)',
-    RideKind.route => [?_workout?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
+    RideKind.route => [?(_workout ?? _pastWorkout)?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
   };
 
   /// FTP aus einem Test: Rampe 75 % der besten Minute, 20-Minuten-Test 95 % der besten 20 Minuten.
@@ -107,7 +107,7 @@ extension _RideGoalRecords on IndoorRideController {
         samples: _samples,
         date: date,
         elevationGain: (_recording ?? RideRecording(title: '', samples: _samples, route: true)).elevationGain,
-        workout: _workout?.title,
+        workout: (_workout ?? _pastWorkout)?.title,
       ),
       climbs: RideRecords.climbResults(route: route, climbs: _climbs, samples: _samples, date: date),
       completed: completed,
@@ -129,6 +129,8 @@ extension _RideGoalRecords on IndoorRideController {
     _onward = null;
     _climbs = RouteClimbs.find(onward);
     _ghost = null;
+    // Mit dem Rennplan endet auch sein Ziel im ERG.
+    if (_pacing != null) _ergChoice = null;
     _pacing = null;
     _pacingErg = false;
     _say(const RideCue(tone: CueTone.done, speech: 'Ziel erreicht. Du fährst weiter, bis du beendest.'));
@@ -142,7 +144,13 @@ extension _RideGoalRecords on IndoorRideController {
     _stretchFirst = _samples.length;
   }
 
-  List<RideLapMark> get _laps => _workout == null ? const [] : RideRecording.workoutLaps(_workout!);
+  List<RideLapMark> get _laps => switch (_workout ?? _pastWorkout) {
+    null => const [],
+    final workout => [
+      ...RideRecording.workoutLaps(workout),
+      if (_pastWorkout != null) (start: _workoutEnd, kind: null),
+    ],
+  };
 
   void _writeLog() {
     log?.append(_samples.skip(_logged));

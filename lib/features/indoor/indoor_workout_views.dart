@@ -329,6 +329,8 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
     required this.erg,
     required this.onWorkout,
     required this.onErg,
+    required this.afterWorkout,
+    required this.onAfterWorkout,
   });
 
   final String? workoutId;
@@ -336,12 +338,19 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
   final ValueChanged<String?> onWorkout;
   final ValueChanged<bool> onErg;
 
+  /// Nach dem Workout weiterfahren statt die Fahrt zu beenden.
+  final bool afterWorkout;
+  final ValueChanged<bool> onAfterWorkout;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workouts = ref.watch(customWorkoutsProvider);
     final chosen = workouts.where((workout) => workout.id == workoutId).firstOrNull;
     final ends = chosen == null
         ? ''
+        : afterWorkout
+        ? ' Das Workout dauert ${CustomWorkout.durationLabel(chosen.totalSeconds)}; danach fährst du die Strecke in '
+              'der Simulation weiter.'
         : ' Die Fahrt endet mit dem Workout nach ${CustomWorkout.durationLabel(chosen.totalSeconds)} – oder vorher am '
               'Ende der Strecke bzw. nach deiner Wahl unter „Wie weit?“.';
     return FormSection(
@@ -387,6 +396,14 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
               selected: {erg},
               onSelectionChanged: (selection) => onErg(selection.first),
             ),
+          ),
+        if (chosen != null)
+          SwitchListTile.adaptive(
+            key: const ValueKey('quads:nach-workout'),
+            value: afterWorkout,
+            onChanged: onAfterWorkout,
+            title: const Text('Nach dem Workout weiterfahren'),
+            subtitle: const Text('Die Fahrt endet dann erst am Ziel der Strecke.'),
           ),
       ],
     );
