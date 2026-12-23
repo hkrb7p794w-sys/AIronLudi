@@ -212,6 +212,7 @@ export 'src/trainer/auto_pause.dart';
 export 'src/trainer/controller_buttons.dart';
 export 'src/trainer/custom_workout.dart';
 export 'src/trainer/cycling_courses.dart';
+export 'src/trainer/cycling_sensors.dart';
 export 'src/trainer/erg_reader.dart';
 export 'src/trainer/ftms.dart';
 export 'src/trainer/ftp_retest.dart';
