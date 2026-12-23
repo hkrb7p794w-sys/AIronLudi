@@ -13,6 +13,15 @@ extension _NutritionSections on _NutritionScreenState {
           shrinkWrap: true,
           children: [
             ListTile(
+              leading: const Icon(Icons.pie_chart_outline),
+              title: const Text('Gegessene Menge ändern'),
+              subtitle: const Text('Halbe Portion, ¾, Nachschlag …'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                unawaited(_changePortion(meal));
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.replay),
               title: const Text('Erneut eintragen'),
               onTap: () {
@@ -29,14 +38,6 @@ extension _NutritionSections on _NutritionScreenState {
                   _after(_controller.move(meal, target));
                 },
               ),
-            ListTile(
-              leading: const Icon(Icons.pie_chart_outline),
-              title: const Text('Gegessene Menge anpassen'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _controller.edit(meal);
-              },
-            ),
             if (favorite != null)
               ListTile(
                 leading: const Icon(Icons.star_border),

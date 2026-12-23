@@ -279,6 +279,53 @@ void main() {
     expect(MealRepository.entries(water), isEmpty);
   });
 
+  test('Menge ändern, verschieben, löschen: Rückgängig stellt den Eintrag her', () async {
+    final model = controller()..update(meals: const [], activities: const [], profile: null, hasGarminData: false);
+    final rice = MealItem(
+      name: 'Reis',
+      grams: 200,
+      source: MealItemSource.manual,
+      per100g: NutrientValues({Nutrient.kcal: 130}),
+    );
+    await model.log(title: 'Reis', category: MealCategory.lunch, items: [rice]);
+    Future<StoredMeal> stored() async => (await meals.all()).single;
+
+    expect(await model.changePortion(await stored(), MealPortion.adjusted((await stored()).items, 1.5)), isTrue);
+    expect((await stored()).items.single.grams, 300);
+    expect(model.lastChange?.label, 'Reis: 1½ Portionen · 300 statt 200 g');
+    // Noch einmal: von der ganzen Portion aus, nicht von den 300 g.
+    await model.changePortion(await stored(), MealPortion.adjusted((await stored()).items, 0.5));
+    expect((await stored()).items.single.grams, 100);
+    await model.undoLastChange();
+    expect((await stored()).items.single.grams, 300);
+
+    await model.move(await stored(), MealCategory.dinner);
+    await model.undoLastChange();
+    expect((await stored()).category, MealCategory.lunch);
+
+    await model.delete(await stored());
+    expect(await meals.all(), isEmpty);
+    await model.undoLastChange();
+    expect((await stored()).title, 'Reis');
+    expect(model.lastChange, isNull);
+
+    final none = [(await stored()).items.single.copy()..grams = 0];
+    expect(await model.changePortion(await stored(), none), isFalse);
+    expect(model.errorMessage, isNotNull);
+  });
+
+  test('Halb gegessen: gemerkt wird die ganze Portion', () async {
+    final rice = MealItem(
+      name: 'Reis',
+      grams: 200,
+      source: MealItemSource.manual,
+      per100g: NutrientValues({Nutrient.kcal: 130}),
+    );
+    await meals.rememberFoods(MealPortion.adjusted([rice], 0.5));
+    final food = (await meals.foods()).single.item!;
+    expect((food.grams, food.plannedGrams), (200, null));
+  });
+
   test('persönliches Profil: Ziele aus dem eigenen Wochenplan', () {
     final profile = UserProfile(
       mode: ProfileMode.personal,

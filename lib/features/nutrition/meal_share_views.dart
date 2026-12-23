@@ -13,6 +13,7 @@ import '../../services/nutrition/meal_share_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/share_origin.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';
 import 'nutrition_controller.dart';
@@ -143,9 +144,13 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
           else if (_error case final error?)
             FormSection(
               children: [
-                ListTile(
-                  leading: Icon(Icons.warning_amber, color: AppColors.of(context).caution),
-                  title: Text(error, style: TextStyle(color: AppColors.of(context).caution)),
+                ErrorNotice(
+                  title: 'Nicht geteilt',
+                  message: error,
+                  onRetry: () {
+                    setState(() => _error = null);
+                    unawaited(_create());
+                  },
                 ),
               ],
             )

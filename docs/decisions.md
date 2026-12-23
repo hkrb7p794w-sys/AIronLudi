@@ -4794,6 +4794,45 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   Hand gesendete Workouts sendet man bei Bedarf neu.
 - **Abweichung von Swift:** dort Runden-Taste.
 
+## 2026-12-23 – Ernährung: Menge am Eintrag, Tagebuch als eine Karte
+
+- **Anlass:** Wunsch vom 23.12.2026: bei einer Mahlzeit wählen, wie viel gegessen wurde (½, ¾, 1½ bei Nachschlag);
+  dazu die Rückmeldung, dass der Ernährungsteil insgesamt noch nicht gut funktioniert.
+- **Gegessene Menge:** ¼, ½, ¾, 1, 1½, 2 und ein Regler (5–200 %) – am Eintrag im Tagebuch (Knopf „1 ×“) und oben im
+  Editor, für jede Mahlzeit. Gerechnet wird immer von der ganzen Portion aus. „Menge für alle“ entfällt: Es rechnete bei
+  jedem Tippen auf die schon geänderte Menge.
+- **Tagebuch:** eine Karte mit allen Mahlzeiten und je einem „+“, das die Mahlzeit gleich vorwählt; sie steht im
+  Standard direkt unter dem Wasser (eigene Reihenfolgen bleiben). Ernährungsziel, Tagesziel und Makroziele liegen hinter
+  einer Zeile „Ziel“. Wochenstreifen mit Punkt an Tagen mit Einträgen und „Heute“.
+- **Behobene Fehler:**
+  - Löschen, Verschieben und Mengenänderung hatten kein „Rückgängig“.
+  - Ein falsch eingetragenes Wasser ließ sich nach fünf Sekunden nicht mehr löschen.
+  - Gewählte Lebensmittel gingen beim Wechsel zu „Scannen“ oder „KI“ verloren; sie werden jetzt vorher eingetragen.
+    Schließen und „Abbrechen“ fragen nach, wenn etwas verloren ginge.
+  - Nach einer halben Portion schlug die App künftig die Hälfte vor und schleppte den alten Anteil mit.
+  - Antippen in der Suche zeigte eine andere Menge als die Zeile; ein leeres Mengenfeld trug die alte Menge ein.
+  - Mengen im Editor änderten auch das Rezept im Wochenplan (`MealDraft` arbeitet jetzt mit Kopien).
+  - Ein Rezept aus einer halb gegessenen Mahlzeit übernahm nur die halben Zutaten.
+  - „+“ beim Abendessen galt nicht für „Schnell wieder eintragen“ und eigene Rezepte.
+  - „Wie gestern“ blieb nach dem Eintragen stehen; „Woche“ hieß auch bei älteren Wochen „Diese Woche“.
+- **Abweichung von Swift:** Aufbau des Tagebuchs, Mengenauswahl und „Rückgängig“ gibt es dort so nicht. Datenformate
+  sind unverändert (`plannedGrams` gab es schon).
+
+## 2026-12-23 – Erfassen: ein Korb für Suche, Scan und ganze Mahlzeiten
+
+- **Anlass:** Wunsch vom 23.12.2026, den Ernährungsteil mit den führenden Apps zu vergleichen. Schnelle Apps zeigen
+  Treffer schon beim Tippen, haben den Verlauf griffbereit und bieten Portionen statt nur Gramm. Das gab es bereits;
+  es blieben drei Lücken.
+- **Scannen:** Der Barcode führt nicht mehr aus der Suche heraus in einen eigenen Eintrag. Das Produkt landet im
+  selben Korb, „Hinzufügen und weiter scannen“ nimmt gleich das nächste. Unbekannte Codes gehen wie bisher zum Anlegen.
+- **Ganze Mahlzeiten:** Favoriten, eigene Rezepte und frühere Mahlzeiten stehen in der Suche (bisher nur unter „KI“).
+  „+“ legt alle Lebensmittel daraus in den Korb, dort einzeln änderbar; der Name der Mahlzeit bleibt. Rezepte
+  verringern auch auf diesem Weg ihren Vorrat, „Rückgängig“ stellt ihn wieder her.
+- **Tippfehler:** Ohne Treffer sucht die App nach dem ähnlichsten bekannten Wort und sagt das dazu.
+- **Reihenfolge:** Beginnt der Name einer Mahlzeit mit der Eingabe, steht sie oben; sonst zuerst vier Lebensmittel.
+- **Bewusst offen:** Fotos (KI) werden weiter ein eigener Eintrag, und einen ganzen Tag kopieren geht noch nicht.
+- **Abweichung von Swift:** dort gibt es keinen Korb.
+
 ## 2026-12-23 – Gym: 105 neue Übungen, bessere Suche, Bestwerte und „Zuletzt“ je Satz
 
 - **Anlass:** Rückmeldung vom 23.12.2026: Der Gym-Teil hat Verbesserungspotenzial, auch in der Bedienung; Vergleich mit

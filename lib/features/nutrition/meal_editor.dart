@@ -1,14 +1,19 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/repositories/meal_repository.dart';
+import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'bls_views.dart';
 import 'meal_leftovers_views.dart';
+import 'meal_portion_views.dart';
 import 'nutrition_controller.dart';
 
 bool isUncertain(MealItem item) => item.confidence == 'niedrig' || item.confidence == 'mittel';
@@ -31,6 +36,35 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
   MealDraft get draft => widget.draft;
   late final _title = TextEditingController(text: draft.title);
   bool _saving = false;
+  late final String _before = _snapshot;
+
+  String get _snapshot => jsonEncode([
+    _title.text,
+    draft.category.rawValue,
+    draft.date?.toIso8601String(),
+    for (final item in draft.items) item.toJson(),
+  ]);
+
+  /// Geändert oder frisch von der KI ausgewertet: Abbrechen würde Arbeit wegwerfen.
+  bool get _hasUnsaved => (draft.record == null && (draft.photo != null || draft.date != null)) || _snapshot != _before;
+
+  @override
+  void initState() {
+    super.initState();
+    _before;
+  }
+
+  Future<void> _cancel() async {
+    if (_hasUnsaved) {
+      final discard = await confirmDiscard(
+        context,
+        title: draft.record == null ? 'Mahlzeit verwerfen?' : 'Änderungen verwerfen?',
+        message: draft.record == null ? 'Sie ist noch nicht eingetragen.' : 'Der Eintrag bleibt, wie er war.',
+      );
+      if (!discard) return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
@@ -76,10 +110,20 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
   Widget build(BuildContext context) {
     final ai = ref.watch(aiClientProvider);
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_cancel());
+      },
+      child: _page(context, ai, muted),
+    );
+  }
+
+  Widget _page(BuildContext context, AIClient ai, TextStyle muted) {
     return Scaffold(
       appBar: AppBar(
         title: Text(draft.record == null ? 'Neue Mahlzeit' : 'Mahlzeit bearbeiten'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        leading: BarTextButton('Abbrechen', onPressed: _cancel),
         leadingWidth: 100,
         actions: [
           TextButton(
@@ -103,6 +147,20 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
           FormSection(
             children: [DraftSummary(items: draft.items, remainingBefore: _remainingBefore)],
           ),
+          // Bei jeder Mahlzeit gleich oben: Anteil oder Nachschlag wählen, Reste fotografieren.
+          if (draft.items.any((item) => item.name.trim().isNotEmpty && (item.plannedGrams ?? item.grams) > 0))
+            EatenAmountSection(
+              items: draft.items,
+              header: draft.record == null ? 'Wie viel isst du davon?' : null,
+              onChanged: (items) => setState(() => draft.items = items),
+              leftovers: draft.record == null && draft.photo == null
+                  ? null
+                  : LeftoversTile(
+                      items: draft.items,
+                      controller: widget.controller,
+                      onChanged: (items) => setState(() => draft.items = items),
+                    ),
+            ),
           FormSection(
             children: [
               Padding(
@@ -186,43 +244,6 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
               foods: widget.foods,
               onChanged: () => setState(() {}),
             ),
-          // Gespeichert oder vom Foto: Anteil wählen bzw. Reste fotografieren (Wunsch vom 21.12.2026).
-          if (draft.items.isNotEmpty && (draft.record != null || draft.photo != null))
-            EatenAmountSection(
-              items: draft.items,
-              header: draft.record == null ? 'Wie viel isst du davon?' : null,
-              onChanged: (items) => setState(() => draft.items = items),
-              leftovers: LeftoversTile(
-                items: draft.items,
-                controller: widget.controller,
-                onChanged: (items) => setState(() => draft.items = items),
-              ),
-            ),
-          if (draft.items.isNotEmpty && draft.record == null && draft.photo == null)
-            FormSection(
-              header: 'Menge für alle',
-              footer: 'Halbe Portion gegessen oder doppelt? Alle Positionen auf einmal anpassen.',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      for (final factor in const [0.5, 1.5, 2.0])
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: OutlinedButton(
-                              onPressed: () =>
-                                  setState(() => draft.items = [for (final item in draft.items) item.scaledBy(factor)]),
-                              child: Text('× ${PortionGuess.format(factor)}'),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           const SizedBox(height: 24),
         ],
       ),
@@ -261,7 +282,9 @@ class DraftSummary extends StatelessWidget {
               ),
               if (after != null)
                 Text(
-                  after >= 0 ? 'danach ${after.round()} übrig' : 'danach ${(-after).round()} drüber',
+                  after >= 0
+                      ? 'danach ${GermanFormat.grouped(after)} übrig'
+                      : 'danach ${GermanFormat.grouped(-after)} drüber',
                   style: TextStyle(
                     color: after >= 0 ? theme.colorScheme.onSurfaceVariant : AppColors.of(context).alert,
                   ),
@@ -318,7 +341,7 @@ class _ItemRow extends StatelessWidget {
               child: const CircleAvatar(radius: 4, backgroundColor: AppPalette.amber),
             )
           : null,
-      title: Text(item.name.isEmpty ? 'Neue Position' : item.name, maxLines: 1),
+      title: Text(item.name.isEmpty ? 'Neue Position' : item.name, maxLines: 2),
       subtitle: Text(
         // Geschützte Leerzeichen: Zahl und Einheit bleiben bei großer Schrift zusammen.
         '${item.amountLabel} · ${(amounts[Nutrient.kcal] ?? 0).round()} kcal · '
@@ -629,61 +652,6 @@ class _NutrientFieldState extends State<_NutrientField> {
       ),
     ),
   );
-}
-
-/// Gegessene Menge einer gespeicherten Mahlzeit anteilig anpassen.
-class EatenAmountSection extends StatelessWidget {
-  const EatenAmountSection({super.key, required this.items, required this.onChanged, this.header, this.leftovers});
-
-  final List<MealItem> items;
-  final ValueChanged<List<MealItem>> onChanged;
-
-  /// Überschrift statt „Gegessen: …“ (neue Mahlzeit vom Foto).
-  final String? header;
-
-  /// „Reste fotografieren“ unter dem Regler.
-  final Widget? leftovers;
-
-  @override
-  Widget build(BuildContext context) {
-    final fraction = MealPortion.eatenFraction(items);
-    return FormSection(
-      header: header == null ? 'Gegessen: ${MealPortion.label(items)}' : '$header · ${MealPortion.label(items)}',
-      footer:
-          'Kalorien und Nährwerte passen sich anteilig an. Nur dieser Eintrag ändert sich – Rezepte und Favoriten '
-          'bleiben, wie sie sind.',
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              for (final preset in MealPortion.presets)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: (fraction - preset).abs() < 0.005
-                        ? FilledButton(onPressed: () {}, child: Text('${(preset * 100).round()} %'))
-                        : OutlinedButton(
-                            onPressed: () => onChanged(MealPortion.adjusted(items, preset)),
-                            child: Text('${(preset * 100).round()} %'),
-                          ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Slider(
-          value: fraction.clamp(0.05, 1.5),
-          min: 0.05,
-          max: 1.5,
-          divisions: 29,
-          label: 'Gegessen',
-          onChanged: (value) => onChanged(MealPortion.adjusted(items, (value * 20).round() / 20)),
-        ),
-        ?leftovers,
-      ],
-    );
-  }
 }
 
 /// „Fehlt etwas?“ im Entwurf: per Text oder über Hinweise auf oft Übersehenes ergänzen. Die KI liefert nur neue
