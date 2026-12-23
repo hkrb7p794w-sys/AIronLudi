@@ -169,6 +169,15 @@ const SCHEMA = [
   )`,
   "CREATE INDEX IF NOT EXISTS shared_routes_owner ON shared_routes(owner)",
   "CREATE INDEX IF NOT EXISTS shared_routes_created ON shared_routes(created_at)",
+  // Mit Freunden geteilte Workouts (shared-workouts.ts); die Kennung gilt je Person.
+  `CREATE TABLE IF NOT EXISTS shared_workouts (
+    owner TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    blocks TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (owner, id)
+  )`,
   // Offene Kopplungscodes der Uhr (watch.ts), 15 Minuten gültig; `origin` ist ein Hash zum Begrenzen, keine Adresse.
   `CREATE TABLE IF NOT EXISTS watch_codes (
     code TEXT PRIMARY KEY,

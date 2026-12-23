@@ -16,7 +16,7 @@ import java.util.UUID
 
 /**
  * Kanal `aironludi/files`: Dateien, die die App über „Öffnen mit“ bzw. „Teilen › AIronLudi“ bekommt (GPX-Strecken,
- * ZIP mit GPX, `.zwo`, Trainingspläne der KI als Text). [ReceiveFileActivity] kopiert sie in einen eigenen Ordner
+ * ZIP mit GPX, `.zwo`, `.erg`, `.mrc`, Trainingspläne der KI als Text). [ReceiveFileActivity] kopiert sie in einen eigenen Ordner
  * unter `cache/incoming`; Dart holt sie mit `take` ab und erfährt über `arrived` von neuen. Die Liste lebt im Prozess, so kommt auch eine Datei an, die vor dem
  * Start von Flutter eintrifft.
  */

@@ -33,6 +33,7 @@ import 'squad_event_views.dart';
 import 'squad_lobby_screen.dart';
 import 'squad_views.dart';
 import 'trainer_devices_screen.dart';
+import 'workout_library_screen.dart';
 
 /// Training › AIronQuads: Fahren auf dem Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026). Freie Fahrt mit
 /// virtuellen Gängen und Zwift Click, Einheiten aus dem Plan im ERG-Modus und der FTP-Rampentest.
@@ -448,6 +449,7 @@ class _StartView extends ConsumerWidget {
             ],
           ],
         ),
+        const WorkoutSuggestionSection(),
         const IndoorSquadSection(),
         IndoorEventSection(
           onPlanRoute: () => _rideRoute(

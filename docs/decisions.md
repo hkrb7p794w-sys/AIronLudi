@@ -4642,3 +4642,18 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   Höhenmetern (Anstiege mit 5 % angenommen), in der Vorschau aus dem Höhenprofil; gerundet auf 5 Minuten.
 - **FTP nur für diese Fahrt:** bleibt im Speicher und endet mit der Fahrt oder beim Verlassen von AIronQuads. Aufzeichnung
   und Belastung rechnen weiter mit der FTP aus dem Profil, sonst wären Fahrten nicht vergleichbar.
+
+## 2026-12-23 – AIronQuads: Workout-Bibliothek, Vorschlag, Teilen
+
+- **Bibliothek:** 22 selbst zusammengestellte Workouts in % der FTP, je leicht, mittel oder hart. Sie stehen im Code, nicht
+  im Speicher; erst „Speichern“ legt eines unter „Eigene Workouts“ ab.
+- **Vorschlag für heute:** Regeln, keine KI (`WorkoutAdvisor`). Erholung nötig → höchstens 45 min locker; eingeschränkt, heute
+  schon trainiert oder gestern hart → leicht; vorgestern hart oder keine Werte zur Erholung → mittel; sonst hart. Steht eine
+  Rad-Einheit im Plan, gilt der Plan, außer die Ampel ist nicht grün. Im Saisonplan zählt die Einheit der Woche, bis in
+  der Woche gefahren wurde. Krafttraining zählt nicht als harte Einheit (wie im Wochenbericht). Wer krank gemeldet ist,
+  bekommt keinen Vorschlag.
+- **`.erg` und `.mrc`:** Nennt eine `.erg`-Datei die FTP, werden die Watt zu Prozent, sonst bleiben feste Watt. Gleiche
+  Folgen von Abschnitten werden zu Wiederholungen, damit sich das Workout bearbeiten lässt.
+- **Teilen nur mit Freunden,** nicht wie Strecken mit allen, und nur, was ausdrücklich geteilt wird. Der Worker bekommt
+  Name und Abschnitte, keine FTP. Änderungen gehen beim Sichern mit. Klappt das Beenden beim Löschen nicht, steht das
+  Workout unter „Von Freunden“ als „von dir“; dort lässt es sich speichern und das Teilen erneut beenden.
