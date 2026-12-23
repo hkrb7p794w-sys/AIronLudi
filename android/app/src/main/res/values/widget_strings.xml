@@ -6,6 +6,8 @@
     <string name="widget_health_description">Body Battery, Schlaf, HRV und mehr aus dem Morgenbericht</string>
     <string name="widget_vitals_description">Übersicht: Erholung, Belastung, HRV und Kalorien</string>
     <string name="widget_gym_description">Nächste Einheit, laufende Einheit und Wochenstand</string>
+    <string name="widget_race_description">Tage bis zum nächsten Wettkampf</string>
+    <string name="widget_week_plan_description">Einheiten von heute und den nächsten Tagen</string>
     <string name="widget_rings_description">Die drei Ringe von „Heute“ mit Body Battery</string>
     <string name="widget_sleep_ring_description">Schlaf der letzten Nacht und Body Battery</string>
     <string name="widget_recovery_ring_description">Erholung von heute und Body Battery</string>

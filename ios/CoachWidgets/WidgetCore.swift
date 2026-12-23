@@ -379,6 +379,10 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
   public var mealStreak: Streak?
   /// Erholung und Belastung von heute (Widget „Erholung & Belastung“); fehlt in älteren Ständen.
   public var vitals: Vitals?
+  /// Plan und Ziele der nächsten Tage (ohne heute); fehlt in älteren Ständen.
+  public var upcoming: [PlannedDay]?
+  /// Kommende Wettkämpfe, der nächste zuerst; fehlt in älteren Ständen.
+  public var races: [Race]?
 
   public init(
     createdAt: Date, day: CalendarDay, today: Today, nutrition: Nutrition?, gym: Gym?, health: [Health]
@@ -465,11 +469,21 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var lastMeal: LastMeal?
     /// kcal je Mahlzeit (Frühstück, Mittag, Abend, Snacks); `nil` bei Ständen von vor dem Mahlzeiten-Widget.
     public var meals: [MealPart]?
+    /// Kohlenhydrate und Fett in Gramm mit Ziel; `nil` bei älteren Ständen.
+    public var carbs: Double?
+    public var carbsTarget: Double?
+    public var fat: Double?
+    public var fatTarget: Double?
 
     public init(
       kcal: Double, kcalTarget: Double?, protein: Double, proteinTarget: Double?, waterMilliliters: Double,
-      waterTarget: Double?, lastMeal: LastMeal?, meals: [MealPart]? = nil
+      waterTarget: Double?, lastMeal: LastMeal?, meals: [MealPart]? = nil, carbs: Double? = nil,
+      carbsTarget: Double? = nil, fat: Double? = nil, fatTarget: Double? = nil
     ) {
+      self.carbs = carbs
+      self.carbsTarget = carbsTarget
+      self.fat = fat
+      self.fatTarget = fatTarget
       self.kcal = kcal
       self.kcalTarget = kcalTarget
       self.protein = protein
@@ -486,10 +500,54 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var kcalFraction: Double? { Self.fraction(kcal, kcalTarget) }
     public var proteinFraction: Double? { Self.fraction(protein, proteinTarget) }
     public var waterFraction: Double? { Self.fraction(waterMilliliters, waterTarget) }
+    public var carbsFraction: Double? { carbs.flatMap { Self.fraction($0, carbsTarget) } }
+    public var fatFraction: Double? { fat.flatMap { Self.fraction($0, fatTarget) } }
 
     static func fraction(_ value: Double, _ target: Double?) -> Double? {
       guard let target, target > 0 else { return nil }
       return min(max(value / target, 0), 1)
+    }
+  }
+
+  /// Ein kommender Tag: geplante Einheiten und Tagesziele (`WidgetDay` in Dart). Damit zeigen die Widgets nach
+  /// Mitternacht den Plan des neuen Tages, auch wenn die App noch nicht offen war.
+  public struct PlannedDay: Codable, Equatable, Sendable {
+    public var day: CalendarDay
+    public var sessions: [Session]
+    public var kcalTarget: Double?
+    public var proteinTarget: Double?
+    public var carbsTarget: Double?
+    public var fatTarget: Double?
+    public var waterTarget: Double?
+    /// Krafteinheit des Tages laut Plan (Gym-Widget).
+    public var gym: String?
+    public var gymDetail: String?
+
+    public init(day: CalendarDay, sessions: [Session]) {
+      self.day = day
+      self.sessions = sessions
+    }
+
+    /// Überschrift am neuen Tag: Die Tagesampel ist ohne die letzte Nacht noch unbekannt.
+    public var headline: String { 
+      sessions.isEmpty ? "Heute frei" : "Heute: " + sessions.map(\.title).joined(separator: ", ")
+    }
+  }
+
+  /// Ein kommender Wettkampf für den Countdown (`WidgetRace` in Dart).
+  public struct Race: Codable, Equatable, Sendable {
+    public var name: String
+    public var day: CalendarDay
+    /// Art des Wettkampfs („Triathlon Mitteldistanz“).
+    public var detail: String
+    /// Hauptwettkampf der Saison bzw. Priorität A.
+    public var main: Bool
+
+    public init(name: String, day: CalendarDay, detail: String, main: Bool) {
+      self.name = name
+      self.day = day
+      self.detail = detail
+      self.main = main
     }
   }
 
@@ -699,9 +757,9 @@ public enum HealthMetric: String, Codable, CaseIterable, Sendable {
 // MARK: - Anzeige
 
 extension WidgetSnapshot {
-  /// Stand für die Anzeige an `day`: Am neuen Tag ist nichts gegessen und nichts geplant bekannt (keine Schätzung –
-  /// das Widget bittet ums Öffnen der App); Gesundheitswerte gelten ab dem Folgetag als alt. Wartende
-  /// Wasser-Einträge aus dem Widget zählen sofort mit.
+  /// Stand für die Anzeige an `day`: Am neuen Tag ist nichts gegessen; Einheiten und Tagesziele kommen aus
+  /// `upcoming`. Ist der Tag dort nicht enthalten, bittet das Widget ums Öffnen der App (keine Schätzung).
+  /// Gesundheitswerte gelten ab dem Folgetag als alt. Wartende Wasser-Einträge aus dem Widget zählen sofort mit.
   public func display(on day: CalendarDay, queue: WidgetActionQueue = WidgetActionQueue()) -> Display {
     var snapshot = self
     let isCurrent = day == self.day
@@ -714,20 +772,31 @@ extension WidgetSnapshot {
         snapshot.streak = nil
         snapshot.mealStreak = nil
       }
-      snapshot.today = Today(level: nil, headline: "Neuer Tag – App öffnen")
+      let planned = upcoming?.first { $0.day == day }
+      let sameWeek = day.adding(days: -day.weekdayIndex) == self.day.adding(days: -self.day.weekdayIndex)
+      snapshot.today = Today(
+        level: nil, headline: planned?.headline ?? "Neuer Tag – App öffnen", sessions: planned?.sessions ?? [],
+        // Der Wochenstand gilt bis Sonntag weiter.
+        week: sameWeek ? today.week : nil, weekFraction: sameWeek ? today.weekFraction : nil)
+      snapshot.upcoming = upcoming?.filter { $0.day > day }
+      snapshot.races = races?.filter { $0.day >= day }
       // Erholung der neuen Nacht und Belastung des neuen Tages sind unbekannt.
       snapshot.vitals = nil
       snapshot.nutrition = nutrition.map { _ in
         Nutrition(
-          kcal: 0, kcalTarget: nil, protein: 0, proteinTarget: nil, waterMilliliters: 0, waterTarget: nil,
-          lastMeal: nil, meals: MealSplit.order.map { MealPart(category: $0, kcal: 0, target: nil) })
+          kcal: 0, kcalTarget: planned?.kcalTarget, protein: 0, proteinTarget: planned?.proteinTarget,
+          waterMilliliters: 0, waterTarget: planned?.waterTarget, lastMeal: nil,
+          meals: MealSplit.order.map {
+            MealPart(category: $0, kcal: 0, target: MealSplit.target($0, dayKilocalories: planned?.kcalTarget))
+          },
+          carbs: 0, carbsTarget: planned?.carbsTarget, fat: 0, fatTarget: planned?.fatTarget)
       }
       if var gym = snapshot.gym {
         gym.running = false
         gym.runningTitle = nil
         if gym.nextIsForDay == true {
-          gym.next = "App öffnen"
-          gym.nextDetail = nil
+          gym.next = planned == nil ? "App öffnen" : planned?.gym
+          gym.nextDetail = planned?.gymDetail
         }
         // Neue Woche: Zählung beginnt von vorn.
         if day.adding(days: -day.weekdayIndex) != self.day.adding(days: -self.day.weekdayIndex) { gym.weekDone = 0 }
@@ -739,11 +808,13 @@ extension WidgetSnapshot {
       nutrition.waterMilliliters += pendingWater
       snapshot.nutrition = nutrition
     }
-    return Display(snapshot: snapshot, isCurrent: isCurrent, healthIsOld: day > self.day)
+    return Display(snapshot: snapshot, day: day, isCurrent: isCurrent, healthIsOld: day > self.day)
   }
 
   public struct Display: Equatable, Sendable {
     public var snapshot: WidgetSnapshot
+    /// Gezeigter Tag. Nicht `.now`: WidgetKit zeichnet den Eintrag für Mitternacht schon vorher.
+    public var day: CalendarDay
     /// Stand ist von heute.
     public var isCurrent: Bool
     /// Gesundheitswerte stammen nicht von der letzten Nacht: Der Stand ist von einem früheren Tag.

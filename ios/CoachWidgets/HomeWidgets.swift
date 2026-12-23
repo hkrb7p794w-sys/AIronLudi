@@ -18,18 +18,20 @@ struct HomeEntry<Config: Sendable>: TimelineEntry {
 }
 
 enum HomeTimeline {
-  /// Jetzt und ab Mitternacht (neuer Tag ohne Mahlzeiten und Plan); danach liest das Widget neu.
+  /// Jetzt und je ein Eintrag für die nächsten Mitternächte (neuer Tag ohne Mahlzeiten, mit dem Plan aus `upcoming`).
+  /// Ab der ersten Mitternacht liest das Widget neu; die weiteren Tage gelten, falls iOS das hinauszögert.
   static func entries<Config: Sendable>(config: Config, now: Date = .now) -> Timeline<HomeEntry<Config>> {
     let snapshot = WidgetStore.loadSnapshot()
     let queue = WidgetStore.loadQueue()
     let calendar = Calendar.current
     let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
     let midnight = tomorrow.addingTimeInterval(60)
-    let entries = [now, midnight].map { date in
+    let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: midnight) }
+    let entries = ([now] + days).map { date in
       HomeEntry(
         date: date, display: snapshot?.display(on: CalendarDay(date: date), queue: queue), config: config)
     }
-    return Timeline(entries: entries, policy: .atEnd)
+    return Timeline(entries: entries, policy: .after(midnight))
   }
 
   static func preview<Config: Sendable>(config: Config) -> HomeEntry<Config> {
@@ -178,13 +180,15 @@ struct TodayWidgetIntent: WidgetConfigurationIntent {
 }
 
 enum NutritionWidgetDisplay: String, AppEnum {
-  case remaining, eaten, protein, lastMeal
+  case remaining, eaten, protein, carbs, fat, lastMeal
 
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Anzeige"
   static let caseDisplayRepresentations: [NutritionWidgetDisplay: DisplayRepresentation] = [
     .remaining: "Verbleibende Kalorien",
     .eaten: "Tageskalorien",
     .protein: "Protein",
+    .carbs: "Kohlenhydrate",
+    .fat: "Fett",
     .lastMeal: "Letzte Mahlzeit",
   ]
 }
@@ -454,6 +458,9 @@ enum Style {
 enum WidgetTile: String, AppEnum, CaseIterable {
   case training, gym, calories, protein, water, week, bodyBattery, recovery, strain, sleep, hrv, steps, stress
   case activeCalories, heartRate, streak, mealStreak, restingHeartRate
+  case carbs, fat
+  /// Tage bis zum nächsten Wettkampf.
+  case race
   /// Tagesampel mit Empfehlung („Locker / verkürzt“) – Standard der Überschrift im Heute-Widget.
   case dayStatus
   /// „+250 ml Wasser“ als Knopf (wie im Ernährungs-Widget) bzw. „Mahlzeit erfassen“ als Verknüpfung.
@@ -481,6 +488,9 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     .streak: "Serie",
     .mealStreak: "Mahlzeiten-Serie",
     .restingHeartRate: "Ruhepuls",
+    .carbs: "Kohlenhydrate",
+    .fat: "Fett",
+    .race: "Wettkampf (Countdown)",
     .dayStatus: "Tagesampel (Empfehlung)",
     .addWater: "Wasser +250 ml (Knopf)",
     .capture: "Mahlzeit erfassen",
@@ -503,11 +513,15 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .hrv: "HRV"
     case .steps: "Schritte"
     case .stress: "Stress"
-    case .activeCalories: "Kalorien"
+    // Nicht „Kalorien“: So heißt schon die Kachel der übrigen Kalorien.
+    case .activeCalories: "Aktiv"
     case .heartRate: "Ø Puls"
     case .streak: "Serie"
     case .mealStreak: "Mahlzeiten"
     case .restingHeartRate: "Ruhepuls"
+    case .carbs: "KH"
+    case .fat: "Fett"
+    case .race: "Wettkampf"
     case .dayStatus: "Heute"
     case .addWater: "Wasser"
     case .capture: "Erfassen"
@@ -521,7 +535,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .training: .plan
     case .gym: .startWorkout
     case .calories: .logMeal
-    case .protein, .water: .nutrition
+    case .protein, .water, .carbs, .fat: .nutrition
+    case .race: .plan
     case .week: .week
     case .bodyBattery: .bodyBattery
     case .recovery, .hrv, .steps, .stress, .heartRate, .restingHeartRate: .health
@@ -580,6 +595,27 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.value = Style.grams(nutrition.protein)
       tile.short = "\(Int(nutrition.protein.rounded()))"
       tile.active = nutrition.protein > 0
+    case .carbs:
+      guard let nutrition = snapshot.nutrition, let carbs = nutrition.carbs else { break }
+      tile.emoji = "🍞"
+      tile.fraction = nutrition.carbsFraction
+      tile.value = Style.grams(carbs)
+      tile.short = "\(Int(carbs.rounded()))"
+      tile.active = carbs > 0
+    case .fat:
+      guard let nutrition = snapshot.nutrition, let fat = nutrition.fat else { break }
+      tile.emoji = "🥑"
+      tile.fraction = nutrition.fatFraction
+      tile.value = Style.grams(fat)
+      tile.short = "\(Int(fat.rounded()))"
+      tile.active = fat > 0
+    case .race:
+      guard let race = snapshot.races?.first else { break }
+      let days = display.day.days(until: race.day)
+      tile.fraction = 1
+      tile.value = RaceText.countdown(days)
+      tile.short = days == 0 ? "heute" : "\(days)"
+      tile.active = true
     case .water:
       guard let nutrition = snapshot.nutrition else { break }
       tile.emoji = "💧"
@@ -735,6 +771,9 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     case .heartRate: "heart.fill"
     case .streak, .mealStreak: "flame.fill"
     case .restingHeartRate: "heart.circle.fill"
+    case .carbs: "leaf.fill"
+    case .fat: "drop.halffull"
+    case .race: "flag.checkered"
     case .dayStatus: "circle.fill"
     case .addWater: "drop.fill"
     case .capture: "camera.fill"
@@ -1243,6 +1282,8 @@ struct NutritionWidgetView: View {
     case .protein:
       nutrition.proteinTarget.map { "Protein \(Style.grams(nutrition.protein)) / \(Style.grams($0))" }
         ?? "Protein \(Style.grams(nutrition.protein))"
+    case .carbs: Self.macro("KH", nutrition.carbs, nutrition.carbsTarget)
+    case .fat: Self.macro("Fett", nutrition.fat, nutrition.fatTarget)
     case .lastMeal:
       nutrition.lastMeal.map { "\($0.title) · \($0.at.formatted(date: .omitted, time: .shortened))" }
         ?? "Noch keine Mahlzeit"
@@ -1250,7 +1291,31 @@ struct NutritionWidgetView: View {
   }
 
   private func fraction(_ nutrition: WidgetSnapshot.Nutrition) -> Double? {
-    choice == .protein ? nutrition.proteinFraction : nutrition.kcalFraction
+    switch choice {
+    case .protein: nutrition.proteinFraction
+    case .carbs: nutrition.carbsFraction
+    case .fat: nutrition.fatFraction
+    default: nutrition.kcalFraction
+    }
+  }
+
+  /// „KH 180 g / 310 g“; ältere Stände kennen den Wert nicht.
+  private static func macro(_ name: String, _ value: Double?, _ target: Double?) -> String {
+    guard let value else { return "\(name) –" }
+    return target.map { "\(name) \(Style.grams(value)) / \(Style.grams($0))" } ?? "\(name) \(Style.grams(value))"
+  }
+
+  /// Emoji, Titel, Symbol und kurzer Wert der gewählten Anzeige.
+  private func parts(_ nutrition: WidgetSnapshot.Nutrition) -> (
+    emoji: String, title: String, symbol: String, value: String
+  ) {
+    func short(_ grams: Double?) -> String { grams.map { "\(Int($0.rounded()))" } ?? "–" }
+    switch choice {
+    case .protein: return ("💪", "Protein", "bolt.fill", short(nutrition.protein))
+    case .carbs: return ("🍞", "Kohlenhydrate", "leaf.fill", short(nutrition.carbs))
+    case .fat: return ("🥑", "Fett", "drop.halffull", short(nutrition.fat))
+    default: return ("🍽️", "Kalorien", "fork.knife", Style.kcal(nutrition.kcalRemaining ?? nutrition.kcal))
+    }
   }
 
   /// Ein großer Ring für den gewählten Wert.
@@ -1264,8 +1329,8 @@ struct NutritionWidgetView: View {
           value: "\(meal.at.formatted(date: .omitted, time: .shortened)) · \(Style.kcal(meal.kcal)) kcal", size: 64)
       } else {
         RingTile(
-          emoji: choice == .protein ? "💪" : "🍽️", fraction: fraction(nutrition),
-          title: choice == .protein ? "Protein" : "Kalorien", value: headline(nutrition),
+          emoji: parts(nutrition).emoji, fraction: fraction(nutrition), title: parts(nutrition).title,
+          value: headline(nutrition),
           active: nutrition.kcal > 0, size: 64)
       }
     }
@@ -1288,9 +1353,7 @@ struct NutritionWidgetView: View {
 
   private func circular(_ nutrition: WidgetSnapshot.Nutrition) -> some View {
     LockCircle(
-      symbol: choice == .protein ? "bolt.fill" : "fork.knife", fraction: fraction(nutrition),
-      value: choice == .protein
-        ? "\(Int(nutrition.protein.rounded()))" : Style.kcal(nutrition.kcalRemaining ?? nutrition.kcal))
+      symbol: parts(nutrition).symbol, fraction: fraction(nutrition), value: parts(nutrition).value)
   }
 
   /// Die ersten drei gewählten Werte als Ringe (Knopf und Erfassen als Werte), darüber der Hauptwert und die Serie.
@@ -1440,6 +1503,269 @@ struct GymWidgetView: View {
         symbol: "calendar", fraction: fraction, badge: fraction == 1 ? .check : .hidden, title: "Woche",
         value: gym.weekText, size: size)
     }
+  }
+}
+
+// MARK: - Plan-Widgets (Heute, Wettkampf, Wochenplan, Gym)
+
+/// Widgets rund um den Plan; eigenes Bündel, damit das Haupt-Bündel unter der Grenze von `WidgetBundleBuilder` bleibt.
+struct PlanWidgets: WidgetBundle {
+  var body: some Widget {
+    TodayHomeWidget()
+    RaceHomeWidget()
+    WeekPlanHomeWidget()
+    GymHomeWidget()
+  }
+}
+
+/// Texte des Countdowns und der Tage (gleich in Kachel, Widgets und unter Android).
+enum RaceText {
+  static let weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+  /// „heute“, „morgen“, „42 Tage“
+  static func countdown(_ days: Int) -> String {
+    switch days {
+    case 0: "heute"
+    case 1: "morgen"
+    default: "\(days) Tage"
+    }
+  }
+
+  /// „Sa, 11.09.2027“
+  static func date(_ day: CalendarDay) -> String { "\(weekdays[day.weekdayIndex]), \(GermanFormat.date(day))" }
+}
+
+enum RaceChoice: String, AppEnum {
+  case next, main
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Wettkampf"
+  static let caseDisplayRepresentations: [RaceChoice: DisplayRepresentation] = [
+    .next: "Nächster Wettkampf",
+    .main: "Hauptwettkampf",
+  ]
+}
+
+struct RaceWidgetIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Wettkampf"
+  static let description = IntentDescription("Tage bis zum nächsten Wettkampf oder zum Hauptwettkampf.")
+
+  @Parameter(title: "Wettkampf", default: .next) var choice: RaceChoice
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+struct WeekPlanWidgetIntent: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Wochenplan"
+
+  @Parameter(title: "Kopfzeile rechts", default: .week) var headerRight: WidgetTile
+  @Parameter(title: "Darstellung", default: .automatic) var style: WidgetStyle
+  init() {}
+}
+
+/// Countdown bis zum Wettkampf; mittelgroß mit den Wettkämpfen danach, auch für den Sperrbildschirm.
+struct RaceHomeWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.race, intent: RaceWidgetIntent.self,
+      provider: ConfiguredHomeProvider<RaceWidgetIntent>()
+    ) { entry in
+      RaceWidgetView(display: entry.display, choice: entry.config.choice)
+        .widgetURL(AppRoute.plan.url)
+        .widgetBackground(entry.config.style)
+    }
+    .configurationDisplayName("Wettkampf")
+    .description("Tage bis zum nächsten Wettkampf – auch für den Sperrbildschirm.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+/// Heute und die nächsten Tage mit ihren Einheiten.
+struct WeekPlanHomeWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: WidgetStore.Kind.weekPlan, intent: WeekPlanWidgetIntent.self,
+      provider: ConfiguredHomeProvider<WeekPlanWidgetIntent>()
+    ) { entry in
+      WeekPlanWidgetView(display: entry.display, headerRight: entry.config.headerRight)
+        .widgetURL(AppRoute.week.url)
+        .widgetBackground(entry.config.style)
+    }
+    .configurationDisplayName("Wochenplan")
+    .description("Einheiten von heute und den nächsten Tagen, groß eine ganze Woche.")
+    .supportedFamilies([.systemMedium, .systemLarge])
+  }
+}
+
+struct RaceWidgetView: View {
+  let display: WidgetSnapshot.Display?
+  let choice: RaceChoice
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    if let display {
+      let races = display.snapshot.races ?? []
+      // Ohne eigenen Hauptwettkampf zählt der nächste.
+      let race = (choice == .main ? races.first { $0.main } : nil) ?? races.first
+      if let race {
+        content(race, others: races.filter { $0 != race }, today: display.day)
+      } else {
+        empty
+      }
+    } else {
+      NoDataView()
+    }
+  }
+
+  @ViewBuilder
+  private func content(_ race: WidgetSnapshot.Race, others: [WidgetSnapshot.Race], today: CalendarDay) -> some View {
+    let days = today.days(until: race.day)
+    switch family {
+    case .accessoryCircular:
+      LockCircle(symbol: "flag.checkered", fraction: 1, value: days == 0 ? "heute" : "\(days)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(race.name): \(RaceText.countdown(days))")
+    case .accessoryRectangular:
+      LockRow(
+        symbol: "flag.checkered", fraction: 1, title: race.name, value: RaceText.countdown(days),
+        detail: RaceText.date(race.day), streak: nil)
+    case .accessoryInline:
+      Text("\(race.name) · \(RaceText.countdown(days))")
+    case .systemMedium:
+      HStack(alignment: .top, spacing: 14) {
+        countdown(race, days: days)
+        if !others.isEmpty {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("Weitere").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            ForEach(Array(others.prefix(3).enumerated()), id: \.offset) { _, other in
+              VStack(alignment: .leading, spacing: 0) {
+                Text(other.name).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(RaceText.countdown(today.days(until: other.day))).font(.caption).monospacedDigit()
+                  .foregroundStyle(.secondary)
+              }
+              .accessibilityElement(children: .combine)
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    default:
+      countdown(race, days: days)
+    }
+  }
+
+  private func countdown(_ race: WidgetSnapshot.Race, days: Int) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Label("Wettkampf", systemImage: "flag.checkered").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        .lineLimit(1)
+      Spacer(minLength: 0)
+      if days > 1 {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+          Text("\(days)").font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+          Text("Tage").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+      } else {
+        Text(days == 0 ? "Heute" : "Morgen").font(.system(size: 34, weight: .bold, design: .rounded)).lineLimit(1)
+          .minimumScaleFactor(0.6)
+      }
+      Text(race.name).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+      Text(RaceText.date(race.day)).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(race.name), \(RaceText.countdown(days)), \(RaceText.date(race.day))")
+  }
+
+  @ViewBuilder private var empty: some View {
+    switch family {
+    case .accessoryCircular: LockCircle(symbol: "flag.checkered", value: "–")
+    case .accessoryInline: Text("Kein Wettkampf")
+    default:
+      VStack(alignment: .leading, spacing: 4) {
+        Image(systemName: "flag.checkered")
+        Text("Kein Wettkampf eingetragen").font(.caption.bold())
+        if family != .accessoryRectangular {
+          Text("Unter Ich › Wettkämpfe anlegen.").font(.caption2).foregroundStyle(.secondary)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+  }
+}
+
+struct WeekPlanWidgetView: View {
+  let display: WidgetSnapshot.Display?
+  var headerRight: WidgetTile = .week
+  @Environment(\.widgetFamily) private var family
+
+  private struct Row: Identifiable {
+    let day: CalendarDay
+    let sessions: [WidgetSnapshot.Session]
+    let race: WidgetSnapshot.Race?
+    let isToday: Bool
+    var id: CalendarDay { day }
+
+    var text: String {
+      let titles =
+        sessions.count == 1 && !sessions[0].target.isEmpty
+        ? "\(sessions[0].title) · \(sessions[0].target)" : sessions.map(\.title).joined(separator: ", ")
+      return [race?.name, titles.isEmpty ? nil : titles].compactMap { $0 }.joined(separator: " · ")
+    }
+  }
+
+  private func rows(_ display: WidgetSnapshot.Display) -> [Row] {
+    let snapshot = display.snapshot
+    let days = [(display.day, snapshot.today.sessions)] + (snapshot.upcoming ?? []).map { ($0.day, $0.sessions) }
+    return days.prefix(family == .systemLarge ? 7 : 4).map { day, sessions in
+      Row(
+        day: day, sessions: sessions, race: snapshot.races?.first { $0.day == day }, isToday: day == display.day)
+    }
+  }
+
+  var body: some View {
+    if let display {
+      VStack(alignment: .leading, spacing: family == .systemLarge ? 10 : 6) {
+        WidgetHeader(title: "Wochenplan", corner: HeaderCorner(headerRight, display: display))
+        // Ohne kommende Tage (älterer Stand oder lange nicht geöffnet) keine leere Woche vortäuschen.
+        if display.snapshot.upcoming?.isEmpty ?? true {
+          Text("AIronLudi öffnen, um den Plan der nächsten Tage zu laden").font(.footnote)
+            .foregroundStyle(.secondary)
+          Spacer(minLength: 0)
+        } else {
+          ForEach(rows(display)) { row in
+            line(row)
+            if family == .systemLarge { Spacer(minLength: 0) }
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    } else {
+      NoDataView()
+    }
+  }
+
+  private func line(_ row: Row) -> some View {
+    let done = !row.sessions.isEmpty && row.sessions.allSatisfy(\.done)
+    let free = row.text.isEmpty
+    return HStack(spacing: 8) {
+      Text(row.isToday ? "Heute" : RaceText.weekdays[row.day.weekdayIndex])
+        .font(.footnote.weight(row.isToday ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        .foregroundStyle(row.isToday ? AnyShapeStyle(Style.accent) : AnyShapeStyle(.primary))
+        .frame(width: 42, alignment: .leading)
+      Image(
+        systemName: row.race != nil
+          ? "flag.checkered" : done ? "checkmark.circle.fill" : row.sessions.first?.symbol ?? "moon.zzz"
+      )
+      .font(.footnote).frame(width: 20)
+      .foregroundStyle(free ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+      Text(free ? "frei" : row.text).font(.footnote).lineLimit(1)
+        .foregroundStyle(free ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+      Spacer(minLength: 0)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      "\(row.isToday ? "Heute" : RaceText.date(row.day)): \(free ? "frei" : row.text)\(done ? ", erledigt" : "")")
   }
 }
 
@@ -2332,7 +2658,7 @@ enum SampleSnapshot {
       meals: [
         .init(category: .breakfast, kcal: 520, target: 600), .init(category: .lunch, kcal: 680, target: 840),
         .init(category: .dinner, kcal: 0, target: 720), .init(category: .snack, kcal: 250, target: 240),
-      ]),
+      ], carbs: 180, carbsTarget: 310, fat: 48, fatTarget: 75),
     gym: .init(
       next: "Push", nextDetail: "6 Übungen · ca. 55 min", running: false, runningTitle: nil,
       last: .init(title: "Pull", day: CalendarDay(date: .now).adding(days: -2), sets: 18, volumeKg: 7_400),
@@ -2350,6 +2676,20 @@ extension WidgetSnapshot {
   fileprivate func withStreak() -> WidgetSnapshot {
     var copy = self
     copy.streak = Streak(days: 34, activeToday: true)
+    let plan: [(String, String, String)?] = [
+      ("Lockerer Lauf", "45 min", "figure.run"), ("Pull", "6 Übungen", "dumbbell"), nil,
+      ("Schwimmen", "2.000 m", "figure.pool.swim"), ("Lange Radeinheit", "150 min", "figure.outdoor.cycle"),
+      ("Longrun", "16 km", "figure.run"), nil,
+    ]
+    copy.upcoming = plan.enumerated().map { index, item in
+      PlannedDay(
+        day: day.adding(days: index + 1),
+        sessions: item.map { [Session(title: $0.0, target: $0.1, done: false, symbol: $0.2)] } ?? [])
+    }
+    copy.races = [
+      Race(name: "Halbmarathon", day: day.adding(days: 42), detail: "Halbmarathon", main: false),
+      Race(name: "Triathlon", day: day.adding(days: 133), detail: "Triathlon Mitteldistanz", main: true),
+    ]
     copy.mealStreak = Streak(days: 34, activeToday: true)
     copy.vitals = Vitals(
       recovery: "87 %", recoveryFraction: 0.87, recoveryStatus: .good, strain: "15,6", strainFraction: 15.6 / 21,

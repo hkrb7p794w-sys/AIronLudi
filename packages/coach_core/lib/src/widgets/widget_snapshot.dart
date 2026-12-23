@@ -4,12 +4,16 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
+import '../coach/season_plan.dart';
 import '../coach/today_kpis.dart';
+import '../endurance/endurance_goals.dart';
 import '../health/morning_report.dart';
 import '../nutrition/hydration.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/nutrient.dart';
+import '../profile/race_entry.dart';
+import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
 
@@ -230,6 +234,10 @@ final class WidgetNutrition {
     required this.waterTarget,
     required this.lastMeal,
     this.meals,
+    this.carbs,
+    this.carbsTarget,
+    this.fat,
+    this.fatTarget,
   });
 
   final double kcal;
@@ -245,12 +253,20 @@ final class WidgetNutrition {
   /// kcal je Mahlzeit (Frühstück, Mittag, Abend, Snacks); `null` bei Ständen von vor dem Mahlzeiten-Widget.
   final List<WidgetMealPart>? meals;
 
+  /// Kohlenhydrate und Fett in Gramm mit Ziel; `null` bei älteren Ständen.
+  final double? carbs;
+  final double? carbsTarget;
+  final double? fat;
+  final double? fatTarget;
+
   /// Übrig (negativ = darüber); `null` ohne Ziel.
   double? get kcalRemaining => kcalTarget == null ? null : kcalTarget! - kcal;
 
   double? get kcalFraction => _fraction(kcal, kcalTarget);
   double? get proteinFraction => _fraction(protein, proteinTarget);
   double? get waterFraction => _fraction(waterMilliliters, waterTarget);
+  double? get carbsFraction => carbs == null ? null : _fraction(carbs!, carbsTarget);
+  double? get fatFraction => fat == null ? null : _fraction(fat!, fatTarget);
 
   WidgetNutrition copy() => WidgetNutrition(
     kcal: kcal,
@@ -261,6 +277,10 @@ final class WidgetNutrition {
     waterTarget: waterTarget,
     lastMeal: lastMeal,
     meals: meals,
+    carbs: carbs,
+    carbsTarget: carbsTarget,
+    fat: fat,
+    fatTarget: fatTarget,
   );
 
   Map<String, Object?> toJson() => {
@@ -272,6 +292,10 @@ final class WidgetNutrition {
     'waterTarget': ?waterTarget,
     'lastMeal': ?lastMeal?.toJson(),
     'meals': ?meals?.map((meal) => meal.toJson()).toList(),
+    'carbs': ?carbs,
+    'carbsTarget': ?carbsTarget,
+    'fat': ?fat,
+    'fatTarget': ?fatTarget,
   };
 
   static WidgetNutrition? fromJson(Object? json) {
@@ -282,9 +306,17 @@ final class WidgetNutrition {
     final (waterTargetOk, waterTarget) = _opt(json['waterTarget'], _num);
     final (lastOk, last) = _opt(json['lastMeal'], WidgetLastMeal.fromJson);
     final (mealsOk, meals) = _opt(json['meals'], (value) => listStrict(value, WidgetMealPart.fromJson));
+    final (carbsOk, carbs) = _opt(json['carbs'], _num);
+    final (carbsTargetOk, carbsTarget) = _opt(json['carbsTarget'], _num);
+    final (fatOk, fat) = _opt(json['fat'], _num);
+    final (fatTargetOk, fatTarget) = _opt(json['fatTarget'], _num);
     if (kcal == null ||
         protein == null ||
         water == null ||
+        !carbsOk ||
+        !carbsTargetOk ||
+        !fatOk ||
+        !fatTargetOk ||
         !kcalTargetOk ||
         !proteinTargetOk ||
         !waterTargetOk ||
@@ -301,6 +333,10 @@ final class WidgetNutrition {
       waterTarget: waterTarget,
       lastMeal: last,
       meals: meals,
+      carbs: carbs,
+      carbsTarget: carbsTarget,
+      fat: fat,
+      fatTarget: fatTarget,
     );
   }
 
@@ -314,10 +350,14 @@ final class WidgetNutrition {
       other.waterMilliliters == waterMilliliters &&
       other.waterTarget == waterTarget &&
       other.lastMeal == lastMeal &&
-      const ListEquality<WidgetMealPart>().equals(other.meals, meals);
+      const ListEquality<WidgetMealPart>().equals(other.meals, meals) &&
+      other.carbs == carbs &&
+      other.carbsTarget == carbsTarget &&
+      other.fat == fat &&
+      other.fatTarget == fatTarget;
 
   @override
-  int get hashCode => Object.hash(kcal, kcalTarget, protein, waterMilliliters);
+  int get hashCode => Object.hash(kcal, kcalTarget, protein, waterMilliliters, carbs, fat);
 }
 
 final class WidgetLastSession {
@@ -695,11 +735,161 @@ final class WidgetVitals {
       Object.hash(recovery, strain, sleep, hrv, activeKilocalories, fitnessAge, age, steps, stress, averageHeartRate);
 }
 
+/// Ein kommender Tag: geplante Einheiten und Tagesziele. Damit zeigen die Widgets nach Mitternacht den Plan des neuen
+/// Tages, auch wenn die App noch nicht offen war. Die Ziele gelten, solange nichts aufgezeichnet ist.
+final class WidgetDay {
+  const WidgetDay({
+    required this.day,
+    this.sessions = const [],
+    this.kcalTarget,
+    this.proteinTarget,
+    this.carbsTarget,
+    this.fatTarget,
+    this.waterTarget,
+    this.gym,
+    this.gymDetail,
+  });
+
+  /// So viele Tage nach heute stehen im Stand.
+  static const count = 7;
+
+  final CalendarDay day;
+  final List<WidgetSession> sessions;
+  final double? kcalTarget;
+  final double? proteinTarget;
+  final double? carbsTarget;
+  final double? fatTarget;
+  final double? waterTarget;
+
+  /// Krafteinheit des Tages laut Plan (Gym-Widget).
+  final String? gym;
+  final String? gymDetail;
+
+  /// Überschrift am neuen Tag: Die Tagesampel ist ohne die letzte Nacht noch unbekannt.
+  String get headline =>
+      sessions.isEmpty ? 'Heute frei' : 'Heute: ${sessions.map((session) => session.title).join(', ')}';
+
+  Map<String, Object?> toJson() => {
+    'day': day.toJson(),
+    'sessions': [for (final session in sessions) session.toJson()],
+    'kcalTarget': ?kcalTarget,
+    'proteinTarget': ?proteinTarget,
+    'carbsTarget': ?carbsTarget,
+    'fatTarget': ?fatTarget,
+    'waterTarget': ?waterTarget,
+    'gym': ?gym,
+    'gymDetail': ?gymDetail,
+  };
+
+  static WidgetDay? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final day = _day(json['day']);
+    final sessions = listStrict(json['sessions'], WidgetSession.fromJson);
+    if (day == null || sessions == null) return null;
+    return WidgetDay(
+      day: day,
+      sessions: sessions,
+      kcalTarget: _num(json['kcalTarget']),
+      proteinTarget: _num(json['proteinTarget']),
+      carbsTarget: _num(json['carbsTarget']),
+      fatTarget: _num(json['fatTarget']),
+      waterTarget: _num(json['waterTarget']),
+      gym: _str(json['gym']),
+      gymDetail: _str(json['gymDetail']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetDay &&
+      other.day == day &&
+      const ListEquality<WidgetSession>().equals(other.sessions, sessions) &&
+      other.kcalTarget == kcalTarget &&
+      other.proteinTarget == proteinTarget &&
+      other.carbsTarget == carbsTarget &&
+      other.fatTarget == fatTarget &&
+      other.waterTarget == waterTarget &&
+      other.gym == gym &&
+      other.gymDetail == gymDetail;
+
+  @override
+  int get hashCode => Object.hash(day, kcalTarget, proteinTarget, carbsTarget, fatTarget, waterTarget, gym, gymDetail);
+}
+
+/// Ein kommender Wettkampf für den Countdown. Das Widget zählt die Tage selbst bis [day].
+final class WidgetRace {
+  const WidgetRace({required this.name, required this.day, this.detail = '', this.main = false});
+
+  /// So viele Wettkämpfe stehen im Stand.
+  static const count = 5;
+
+  final String name;
+  final CalendarDay day;
+
+  /// Art des Wettkampfs („Triathlon Mitteldistanz“).
+  final String detail;
+
+  /// Hauptwettkampf der Saison bzw. Priorität A.
+  final bool main;
+
+  /// Kommende Wettkämpfe ab [today] (einschließlich), der nächste zuerst – dieselbe Liste wie im Ausdauerplan und unter
+  /// Ich › Wettkämpfe ([EnduranceGoals.known]). Der Hauptwettkampf bleibt dabei, auch wenn vorher viele andere stehen.
+  static List<WidgetRace> upcoming({
+    required UserProfile profile,
+    required SeasonConfig season,
+    required CalendarDay today,
+  }) {
+    final mainDay = profile.mode == ProfileMode.season ? season.mainRaceDate : profile.event?.date;
+    final all = [
+      for (final goal in EnduranceGoals.known(profile, season, today: today.adding(-1)))
+        WidgetRace(
+          name: goal.name,
+          day: goal.day,
+          detail: goal.event?.label ?? '',
+          main:
+              goal.day == mainDay ||
+              profile.races.any((race) => race.day == goal.day && race.priority == RacePriority.a),
+        ),
+    ];
+    final first = all.take(count).toList();
+    final main = all.firstWhereOrNull((race) => race.main);
+    if (main != null && !first.contains(main)) first.last = main;
+    return first;
+  }
+
+  Map<String, Object?> toJson() => {'name': name, 'day': day.toJson(), 'detail': detail, 'main': main};
+
+  static WidgetRace? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final (name, day, detail, main) = (
+      _str(json['name']),
+      _day(json['day']),
+      _str(json['detail']),
+      _bool(json['main']),
+    );
+    if (name == null || day == null || detail == null || main == null) return null;
+    return WidgetRace(name: name, day: day, detail: detail, main: main);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetRace && other.name == name && other.day == day && other.detail == detail && other.main == main;
+
+  @override
+  int get hashCode => Object.hash(name, day, detail, main);
+
+  @override
+  String toString() => 'WidgetRace($name, ${day.iso}, main: $main)';
+}
+
 /// Stand für die Anzeige.
 final class WidgetDisplay {
-  const WidgetDisplay({required this.snapshot, required this.isCurrent, required this.healthIsOld});
+  const WidgetDisplay({required this.snapshot, required this.day, required this.isCurrent, required this.healthIsOld});
 
   final WidgetSnapshot snapshot;
+
+  /// Gezeigter Tag (Countdown, Wochenplan).
+  final CalendarDay day;
 
   /// Stand ist von heute.
   final bool isCurrent;
@@ -724,6 +914,8 @@ final class WidgetSnapshot {
     this.streak,
     this.mealStreak,
     this.vitals,
+    this.upcoming,
+    this.races,
     this.version = currentVersion,
   });
 
@@ -754,6 +946,12 @@ final class WidgetSnapshot {
   /// Erholung und Belastung von heute; fehlt in älteren Ständen.
   WidgetVitals? vitals;
 
+  /// Plan und Ziele der nächsten Tage ([WidgetDay.count], ohne heute); fehlt in älteren Ständen.
+  List<WidgetDay>? upcoming;
+
+  /// Kommende Wettkämpfe, der nächste zuerst; fehlt in älteren Ständen.
+  List<WidgetRace>? races;
+
   WidgetHealth? healthFor(HealthMetric metric) => health.firstWhereOrNull((item) => item.metric == metric);
 
   WidgetSnapshot copy() => WidgetSnapshot(
@@ -766,12 +964,14 @@ final class WidgetSnapshot {
     streak: streak,
     mealStreak: mealStreak,
     vitals: vitals,
+    upcoming: upcoming,
+    races: races,
     version: version,
   );
 
-  /// Stand für die Anzeige an [day]: Am neuen Tag ist nichts gegessen und nichts geplant bekannt (keine Schätzung –
-  /// das Widget bittet ums Öffnen der App); Gesundheitswerte gelten ab dem Folgetag als alt. Wartende
-  /// Wasser-Einträge aus dem Widget zählen sofort mit.
+  /// Stand für die Anzeige an [day]: Am neuen Tag ist nichts gegessen; Einheiten und Tagesziele kommen aus
+  /// [upcoming]. Ist der Tag dort nicht enthalten, bittet das Widget ums Öffnen der App (keine Schätzung).
+  /// Gesundheitswerte gelten ab dem Folgetag als alt. Wartende Wasser-Einträge aus dem Widget zählen sofort mit.
   WidgetDisplay display(CalendarDay on, {WidgetActionQueue? queue}) {
     final snapshot = copy();
     final isCurrent = on == day;
@@ -792,19 +992,42 @@ final class WidgetSnapshot {
           ..streak = null
           ..mealStreak = null;
       }
-      snapshot.today = const WidgetToday(level: null, headline: 'Neuer Tag – App öffnen');
+      final planned = upcoming?.firstWhereOrNull((item) => item.day == on);
+      final sameWeek = on.adding(-on.weekdayIndex) == day.adding(-day.weekdayIndex);
+      snapshot
+        ..today = WidgetToday(
+          level: null,
+          headline: planned?.headline ?? 'Neuer Tag – App öffnen',
+          sessions: planned?.sessions ?? const [],
+          // Der Wochenstand gilt bis Sonntag weiter.
+          week: sameWeek ? today.week : null,
+          weekFraction: sameWeek ? today.weekFraction : null,
+        )
+        ..upcoming = upcoming?.where((item) => item.day > on).toList()
+        ..races = races?.where((race) => race.day >= on).toList();
       // Erholung der neuen Nacht und Belastung des neuen Tages sind unbekannt.
       snapshot.vitals = null;
       if (nutrition != null) {
         snapshot.nutrition = WidgetNutrition(
           kcal: 0,
-          kcalTarget: null,
+          kcalTarget: planned?.kcalTarget,
           protein: 0,
-          proteinTarget: null,
+          proteinTarget: planned?.proteinTarget,
           waterMilliliters: 0,
-          waterTarget: null,
+          waterTarget: planned?.waterTarget,
           lastMeal: null,
-          meals: [for (final category in MealSplit.order) WidgetMealPart(category: category, kcal: 0, target: null)],
+          meals: [
+            for (final category in MealSplit.order)
+              WidgetMealPart(
+                category: category,
+                kcal: 0,
+                target: MealSplit.target(category, dayKilocalories: planned?.kcalTarget),
+              ),
+          ],
+          carbs: 0,
+          carbsTarget: planned?.carbsTarget,
+          fat: 0,
+          fatTarget: planned?.fatTarget,
         );
       }
       if (snapshot.gym case final gym?) {
@@ -813,8 +1036,8 @@ final class WidgetSnapshot {
           ..runningTitle = null;
         if (gym.nextIsForDay == true) {
           gym
-            ..next = 'App öffnen'
-            ..nextDetail = null;
+            ..next = planned == null ? 'App öffnen' : planned.gym
+            ..nextDetail = planned?.gymDetail;
         }
         // Neue Woche: Zählung beginnt von vorn.
         if (on.adding(-on.weekdayIndex) != day.adding(-day.weekdayIndex)) gym.weekDone = 0;
@@ -822,7 +1045,7 @@ final class WidgetSnapshot {
     }
     final pendingWater = (queue ?? WidgetActionQueue()).water(on);
     if (pendingWater > 0 && snapshot.nutrition != null) snapshot.nutrition!.waterMilliliters += pendingWater;
-    return WidgetDisplay(snapshot: snapshot, isCurrent: isCurrent, healthIsOld: on > day);
+    return WidgetDisplay(snapshot: snapshot, day: on, isCurrent: isCurrent, healthIsOld: on > day);
   }
 
   /// Gesundheitswerte aus dem Morning Report; Body Battery zusätzlich als Zahl für den Ring.
@@ -861,6 +1084,10 @@ final class WidgetSnapshot {
           target: MealSplit.target(category, dayKilocalories: targets?[Nutrient.kcal]),
         ),
     ],
+    carbs: totals[Nutrient.carbs] ?? 0,
+    carbsTarget: targets?[Nutrient.carbs],
+    fat: totals[Nutrient.fat] ?? 0,
+    fatTarget: targets?[Nutrient.fat],
   );
 
   Map<String, Object?> toJson() => {
@@ -874,6 +1101,8 @@ final class WidgetSnapshot {
     'streak': ?streak?.toJson(),
     'mealStreak': ?mealStreak?.toJson(),
     'vitals': ?vitals?.toJson(),
+    'upcoming': ?upcoming?.map((item) => item.toJson()).toList(),
+    'races': ?races?.map((race) => race.toJson()).toList(),
   };
 
   static WidgetSnapshot? fromJson(Object? json) {
@@ -888,7 +1117,11 @@ final class WidgetSnapshot {
     final (streakOk, streak) = _opt(json['streak'], WidgetStreak.fromJson);
     final (mealStreakOk, mealStreak) = _opt(json['mealStreak'], WidgetStreak.fromJson);
     final (vitalsOk, vitals) = _opt(json['vitals'], WidgetVitals.fromJson);
+    final (upcomingOk, upcoming) = _opt(json['upcoming'], (value) => listStrict(value, WidgetDay.fromJson));
+    final (racesOk, races) = _opt(json['races'], (value) => listStrict(value, WidgetRace.fromJson));
     if (version == null ||
+        !upcomingOk ||
+        !racesOk ||
         createdAt == null ||
         day == null ||
         today == null ||
@@ -911,6 +1144,8 @@ final class WidgetSnapshot {
       streak: streak,
       mealStreak: mealStreak,
       vitals: vitals,
+      upcoming: upcoming,
+      races: races,
     );
   }
 
@@ -926,7 +1161,9 @@ final class WidgetSnapshot {
       const ListEquality<WidgetHealth>().equals(other.health, health) &&
       other.streak == streak &&
       other.mealStreak == mealStreak &&
-      other.vitals == vitals;
+      other.vitals == vitals &&
+      const ListEquality<WidgetDay>().equals(other.upcoming, upcoming) &&
+      const ListEquality<WidgetRace>().equals(other.races, races);
 
   @override
   int get hashCode => Object.hash(version, day, today, nutrition, gym, streak, mealStreak, vitals);
