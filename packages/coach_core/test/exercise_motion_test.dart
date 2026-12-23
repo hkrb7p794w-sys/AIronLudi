@@ -6,6 +6,7 @@ void main() {
 
   Iterable<(String, ExerciseMotion)> motions() => [
     for (final id in ExerciseMotions.table.keys) (id, ExerciseMotions.of(id)!),
+    for (final drill in MobilityLibrary.drills) (drill.id, MobilityMotions.of(drill)!),
   ];
 
   group('ExerciseMotions', () {
@@ -16,6 +17,12 @@ void main() {
         expect(match, isNotNull, reason: info.id);
         expect(match!.similarTo, isNull, reason: info.id);
       }
+    });
+
+    test('jede Mobility-Übung hat einen Bewegungsablauf mit Wirkbereich', () {
+      final ids = MobilityLibrary.drills.map((drill) => drill.id).toSet();
+      expect(MobilityMotions.table.keys.toSet(), ids);
+      expect(MobilityMotions.focus.keys.toSet(), ids);
     });
 
     test('Haltungen sind vollständig und erreichbar', () {
@@ -102,7 +109,8 @@ void main() {
 
   test('FigureMesh: endliche Punkte, gültige Dreiecke, Muskeln eingefärbt', () {
     for (final (id, motion) in motions()) {
-      final involvement = MuscleMap.involvement(id, group: ExerciseLibrary.byID[id]!.group);
+      final involvement =
+          MobilityMotions.focus[id] ?? MuscleMap.involvement(id, group: ExerciseLibrary.byID[id]!.group);
       final mesh = FigureMesh(involvement).build(motion.pose(0.5));
       expect(mesh.points.every((value) => value.isFinite), isTrue, reason: id);
       expect(mesh.triangles.every((index) => index < mesh.length), isTrue, reason: id);
