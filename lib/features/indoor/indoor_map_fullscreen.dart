@@ -59,11 +59,7 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
         : (GermanFormat.decimal(math.max(0, route.length - position.lapDistance) / 1000), 'Noch');
     final power = (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung');
     final time = (value: rideClock(ride.elapsed), unit: null, label: 'Zeit');
-    final slope = (
-      value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}',
-      unit: '%',
-      label: 'Steigung',
-    );
+    final slope = (value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}', unit: '%', label: 'Steigung');
     final rest = (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel);
     final close = IconButton.filledTonal(
       key: const ValueKey('quads:karte-schliessen'),

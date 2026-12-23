@@ -121,9 +121,8 @@ class RawResponseScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Feldliste teilen',
             icon: const Icon(Icons.ios_share),
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(sharePositionOrigin: shareOrigin(), text: paths.join('\n')),
-            ),
+            onPressed: () =>
+                SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), text: paths.join('\n'))),
           ),
         ],
       ),

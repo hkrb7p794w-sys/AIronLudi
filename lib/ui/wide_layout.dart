@@ -41,9 +41,8 @@ class _WideLayoutState extends State<WideLayout> {
     final rotates = size.shortestSide >= WideLayout.tabletSide;
     if (rotates == (_rotates ?? false)) return;
     _rotates = rotates;
-    SystemChrome.setPreferredOrientations(
-      rotates ? DeviceOrientation.values : const [DeviceOrientation.portraitUp],
-    ).ignore();
+    SystemChrome.setPreferredOrientations(rotates ? DeviceOrientation.values : const [DeviceOrientation.portraitUp])
+        .ignore();
   }
 
   @override

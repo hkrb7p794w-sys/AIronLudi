@@ -5,9 +5,5 @@ import 'dart:ui';
 Rect? shareOrigin() {
   final view = PlatformDispatcher.instance.implicitView;
   if (view == null || view.physicalSize.isEmpty) return null;
-  return Rect.fromCenter(
-    center: (view.physicalSize / view.devicePixelRatio).center(Offset.zero),
-    width: 1,
-    height: 1,
-  );
+  return Rect.fromCenter(center: (view.physicalSize / view.devicePixelRatio).center(Offset.zero), width: 1, height: 1);
 }

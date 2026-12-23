@@ -13,8 +13,7 @@ import 'squad_controller.dart';
 List<SquadMember> jumpTargets(SquadController squad, IndoorRideController ride) => [
   if (squad.isRiding && (squad.squad?.hasRoute ?? false))
     for (final member in squad.others)
-      if (member.state case final state?
-          when !member.isStale && !state.finished && ride.canJumpTo(state.meters))
+      if (member.state case final state? when !member.isStale && !state.finished && ride.canJumpTo(state.meters))
         member,
 ];
 

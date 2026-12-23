@@ -201,7 +201,10 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
   Future<String?> _share(Future<File> Function() write, String mime) async {
     final file = await write();
     await SharePlus.instance.share(
-      ShareParams(sharePositionOrigin: shareOrigin(), files: [XFile(file.path, mimeType: mime)]),
+      ShareParams(
+        sharePositionOrigin: shareOrigin(),
+        files: [XFile(file.path, mimeType: mime)],
+      ),
     );
     return null;
   }

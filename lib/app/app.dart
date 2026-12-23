@@ -31,9 +31,7 @@ class AIronLudiApp extends ConsumerWidget {
       routerConfig: router,
       // Grundschicht unter allen Seiten, Dialogen und Sheets: Verlauf mit Lichtflecken; auf
       // Tablets stehen die Seiten davor als Spalte.
-      builder: (context, child) => LiquidBackground(
-        child: WideLayout(child: child ?? const SizedBox.shrink()),
-      ),
+      builder: (context, child) => LiquidBackground(child: WideLayout(child: child ?? const SizedBox.shrink())),
     );
   }
 }
