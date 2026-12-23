@@ -77,6 +77,7 @@ abstract final class AppSymbols {
     'figure.boxing': Icons.sports_mma,
     // Routenplaner und Gebiete.
     'bicycle': Icons.pedal_bike,
+    'shoe': Icons.roller_skating,
     'map.fill': Icons.map,
     'point.topleft.down.to.point.bottomright.curvepath': Icons.route,
     'flag.2.crossed.fill': Icons.flag_circle,

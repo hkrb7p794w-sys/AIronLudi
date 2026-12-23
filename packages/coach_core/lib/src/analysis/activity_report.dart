@@ -8,6 +8,7 @@ import '../util/german_format.dart';
 import '../util/rounding.dart';
 import 'activity_details.dart';
 import 'aerobic_decoupling.dart';
+import 'power_curve.dart';
 
 /// Abschnitt fester Länge (Laufen/Gehen 1 km, Rad 5 km, Schwimmen 100 m).
 final class ReportSplit {
@@ -159,6 +160,7 @@ final class ActivityReport {
     required this.movingSeconds,
     required this.highZonePercent,
     required this.averageCadence,
+    this.powerBests,
   });
 
   static const currentVersion = 1;
@@ -186,6 +188,9 @@ final class ActivityReport {
   /// Schritte pro Minute (Laufen) bzw. Umdrehungen pro Minute.
   final double? averageCadence;
 
+  /// Beste Watt je Dauer in Sekunden (`PowerCurve`); `null` = noch nicht ausgewertet, leer = ohne Leistung.
+  final Map<int, int>? powerBests;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'day': day.toJson(),
@@ -202,6 +207,7 @@ final class ActivityReport {
     'movingSeconds': movingSeconds,
     'highZonePercent': ?highZonePercent,
     'averageCadence': ?averageCadence,
+    if (powerBests case final bests?) 'powerBests': {for (final MapEntry(:key, :value) in bests.entries) '$key': value},
   };
 
   /// Wie das synthetisierte `Decodable`: Pflichtfelder müssen lesbar sein.
@@ -258,6 +264,13 @@ final class ActivityReport {
       movingSeconds: moving,
       highZonePercent: jsonDouble(json['highZonePercent']),
       averageCadence: jsonDouble(json['averageCadence']),
+      powerBests: switch (json['powerBests']) {
+        final Map<Object?, Object?> bests => {
+          for (final MapEntry(:key, :value) in bests.entries)
+            if (int.tryParse('$key') case final seconds? when value is int) seconds: value,
+        },
+        _ => null,
+      },
     );
   }
 }
@@ -303,6 +316,7 @@ abstract final class ActivityReportBuilder {
       movingSeconds: moving,
       highZonePercent: share == null ? null : round1HalfEven(share * 100),
       averageCadence: cadence == null ? null : (cadence * 10).roundToDouble() / 10,
+      powerBests: sport == ActivitySport.bike ? PowerCurve.bests(records) : null,
     );
   }
 

@@ -7,6 +7,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../nutrition/nutrition_goal_screen.dart';
+import '../nutrition/own_foods_screen.dart';
 import 'lock_screen_settings.dart';
 import 'macro_goals_section.dart';
 import 'settings_sections.dart';
@@ -219,6 +220,18 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 onTap: () =>
                     Navigator.of(context)
                         .push(MaterialPageRoute<void>(builder: (_) => const LockScreenSettingsScreen())),
+              ),
+            ],
+          ),
+          FormSection(
+            header: 'Lebensmittel',
+            children: [
+              ListTile(
+                title: const Text('Eigene Lebensmittel'),
+                subtitle: const Text('Gemerkte Nährwerte und Portionen ändern oder löschen'),
+                trailing: const DisclosureChevron(),
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OwnFoodsScreen())),
               ),
             ],
           ),
