@@ -38,11 +38,14 @@ String _duration(Duration duration) {
 /// Gym (Bereich im Reiter Training): Einheit von heute starten, Planen und Auswerten, letzte Einheiten
 /// (Port von `GymView.swift`).
 class GymScreen extends ConsumerStatefulWidget {
-  const GymScreen({super.key, this.startWorkout = false});
+  const GymScreen({super.key, this.startWorkout = false, this.openWorkout});
 
   /// Von „Training starten“ (Schnellaktion, Widget, Link): laufende Einheit öffnen, sonst die heutige des Plans starten;
   /// ohne Plan für heute bleibt die Auswahl hier.
   final bool startWorkout;
+
+  /// Aus der Wochenübersicht: gleich die Vorschau dieser Einheit öffnen bzw. sie fortsetzen, wenn sie schon läuft.
+  final Workout? openWorkout;
 
   @override
   ConsumerState<GymScreen> createState() => _GymScreenState();
@@ -56,7 +59,9 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     super.initState();
     unawaited(
       _reload(loadHints: true).then((_) {
-        if (!mounted || !widget.startWorkout) return;
+        if (!mounted) return;
+        if (widget.openWorkout case final workout?) return unawaited(_openPlanned(workout));
+        if (!widget.startWorkout) return;
         final gym = ref.read(gymControllerProvider);
         if (gym.active == null) {
           final workout = gym.todayWorkout;
@@ -115,13 +120,27 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     await _open();
   }
 
-  /// Aus den Trainingsplänen starten: Liste schließen und Einheit öffnen. Eine laufende Einheit mit erledigten Sätzen
-  /// wird nur nach Rückfrage ersetzt.
-  Future<void> _startFromRoutines(BuildContext routines, GymSession session) async {
+  /// Einheit aus der Wochenübersicht. Ohne Start geht es dorthin zurück, nicht auf die Gym-Seite.
+  Future<void> _openPlanned(Workout workout) async {
+    final gym = ref.read(gymControllerProvider);
+    if (gym.active?.workoutKey == workout.key) return _open();
+    final session = await _preview(context, gym.draftWorkout(workout));
+    if (!mounted) return;
+    if (session == null || !await _mayReplaceActive(context)) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    if (!mounted) return;
+    gym.begin(session);
+    await _open();
+  }
+
+  /// Eine laufende Einheit mit erledigten Sätzen wird nur nach Rückfrage ersetzt.
+  Future<bool> _mayReplaceActive(BuildContext context) async {
     final gym = ref.read(gymControllerProvider);
     if (gym.active case final active? when active.doneSetCount > 0) {
       final replace = await showDialog<bool>(
-        context: routines,
+        context: context,
         builder: (dialog) => AlertDialog(
           title: const Text('Laufende Einheit ersetzen?'),
           content: Text('„${active.title}“ läuft noch. Ihre ${active.doneSetCount} erledigten Sätze gehen verloren.'),
@@ -134,10 +153,15 @@ class _GymScreenState extends ConsumerState<GymScreen> {
           ],
         ),
       );
-      if (replace != true) return;
+      return replace ?? false;
     }
-    if (!mounted || !routines.mounted) return;
-    gym.begin(session);
+    return true;
+  }
+
+  /// Aus den Trainingsplänen starten: Liste schließen und Einheit öffnen.
+  Future<void> _startFromRoutines(BuildContext routines, GymSession session) async {
+    if (!await _mayReplaceActive(routines) || !mounted || !routines.mounted) return;
+    ref.read(gymControllerProvider).begin(session);
     Navigator.of(routines).pop();
     await _open();
   }
