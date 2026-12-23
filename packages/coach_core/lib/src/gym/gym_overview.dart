@@ -58,6 +58,15 @@ abstract final class RoutineRotation {
     final seconds = routine.items.fold(0, (sum, item) => sum + item.sets * (40 + item.restSeconds));
     return math.max(5, (seconds / 60 / 5).round() * 5);
   }
+
+  /// Dieselbe Schätzung für eine vorbereitete Einheit (Vorschau vor dem Start).
+  static int estimatedSessionMinutes(GymSession session) {
+    final seconds = session.exercises.fold(
+      0,
+      (sum, exercise) => sum + exercise.sets.length * (40 + exercise.restSeconds),
+    );
+    return math.max(5, (seconds / 60 / 5).round() * 5);
+  }
 }
 
 abstract final class SessionComparison {

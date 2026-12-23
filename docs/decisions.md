@@ -4672,6 +4672,20 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Doppelte Arbeit:** Weiterfahren, Fahrzeit, FTP je Fahrt und Leistungsverlauf entstanden am selben Tag zweimal. Es gilt
   die Fassung aus #278; die zweite steht nur noch im Git-Verlauf.
 
+## 2026-12-23 – Gym: Vorschau vor dem Start, Übungen ordnen
+
+Rückmeldung des Nutzers; weicht von der Swift-App ab.
+
+- **Vorschau:** Ein Trainingsplan (Liste, Leiste unter „Nächste Einheit“, „Andere Einheit wählen“) startet beim Antippen nicht
+  mehr, sondern zeigt Übungen, Sätze und Startwerte. Verschieben, Verbinden und Entfernen gelten dort nur für heute. Die
+  Uhr läuft ab „Training starten“. Ausdrückliche Startknöpfe, „Freies Training“, Schnellaktion, Widget und Link starten
+  weiter direkt.
+- **Laufende Einheit:** Ein Start aus den Trainingsplänen ersetzte sie bisher stillschweigend; mit erledigten Sätzen kommt
+  jetzt eine Rückfrage.
+- **„Mehr › Übungen ordnen …“** gilt für die ganze Einheit: Reihenfolge, Supersätze, Übung entfernen (mit „Rückgängig“).
+- **Menü der Übung** enthält nur noch, was diese Übung betrifft. Doppeltes entfällt: „Satz hinzufügen“ in der Liste und
+  „Überspringen“ auf der Fokus-Karte stehen schon daneben. „Auf der Fokus-Karte zeigen“ ist jetzt Tippen auf den Namen.
+
 ## 2026-12-23 – AIronQuads: Querformat auf Tablets, zu Freunden springen
 
 - **Anlass:** Wunsch vom 23.12.2026 nach dem Vergleich mit tunacycling.
