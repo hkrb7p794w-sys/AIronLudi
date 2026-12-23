@@ -141,6 +141,10 @@ abstract final class SettingsKeys {
   static const trainerController = 'bluetooth.controller';
   static const trainerController2 = 'bluetooth.controller2';
 
+  /// Eigener Wattmesser und Trittfrequenzsensor am Rad (`PairedTrainerDevice`); nur auf diesem Telefon.
+  static const powerMeter = 'bluetooth.power';
+  static const cadenceSensor = 'bluetooth.cadence';
+
   /// Linke Zwift-Click-Hälfte ohne Freischaltung durch die Zwift-App betreiben: gesperrt neu starten (Standard an,
   /// fehlt der Wert, gilt an). Nur auf diesem Telefon, nicht in der Sicherung.
   static const leftKeepAlive = 'bluetooth.leftKeepAlive';
