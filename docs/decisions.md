@@ -4580,3 +4580,14 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **GPX:** „GPX-Datei laden“ unter „Routen“ übernimmt GPX oder ZIP als frei geplante Route; die Sportart wählt man dabei.
   Fehlende Höhen kommen aus dem Geländemodell, ohne Netz bleibt die Route ohne Höhenmeter. Dateien über „Öffnen in“
   gehen weiter an AIronQuads.
+
+## 2026-12-22 – Kontrast der Textknöpfe in der Navigationsleiste
+
+- **Anlass:** Aufgabe vom 22.12.2026. „Sichern“, „Fertig“ und „Abbrechen“ stehen ohne Glas auf den Lichtflecken des
+  Hintergrunds. Der Akzent erreichte dort im ungünstigsten Fall nur 4,1 : 1 (hell) bzw. 3,7 : 1 (dunkel) statt 4,5 : 1.
+- **Lösung:** eine Stelle im Theme. Textknöpfe, Symbolknöpfe und die Navigationsleiste nutzen in „Schlicht“ den Ton für
+  Text auf getönten Flächen (`onPrimaryContainer`: hell #00509E, dunkel #409CFF, mindestens 4,7 : 1). Der Akzent selbst
+  bleibt; „Athletisch“ und „Ausdauer“ genügen schon (5,2 : 1 und 6,1 : 1).
+- **Folge:** Der Workout-Editor von AIronQuads braucht seinen getönten „Sichern“-Knopf nicht mehr und nutzt wieder den
+  einfachen Textknopf (ersetzt „Speichern-Knopf tonal“ vom 14.12.2026).
+- **Test:** `test/a11y/app_bar_contrast_test.dart`.

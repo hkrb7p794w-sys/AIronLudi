@@ -290,16 +290,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
         appBar: AppBar(
           title: Text(widget.isNew ? 'Neues Workout' : 'Workout bearbeiten'),
           actions: [
-            // Tonal statt Text: reine Akzentschrift erreicht auf dem Verlauf oben rechts kein 4,5 : 1.
-            Padding(
-              padding: const EdgeInsets.only(right: LiquidSpacing.s),
-              child: FilledButton(
-                key: const ValueKey('quads:workout-sichern'),
-                style: tonalButtonStyle(context),
-                onPressed: _save,
-                child: const Text('Sichern'),
-              ),
-            ),
+            TextButton(key: const ValueKey('quads:workout-sichern'), onPressed: _save, child: const Text('Sichern')),
           ],
         ),
         body: ListView(

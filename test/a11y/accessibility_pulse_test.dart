@@ -2,8 +2,6 @@
 // (Start, läuft, Ergebnis, Fehlschlag) und Pulsleiste der Live-Einheit. Je zweimal: iPhone mit normaler Schrift und
 // kleines Android-Gerät (360 × 640 dp) mit großer Schrift (1,3), dazu das iPhone im Dunkelmodus. Geprüft werden dieselben Richtlinien wie in
 // `accessibility_test.dart`, dazu Überläufe und abgeschnittene Texte (gemessen mit der Prüfstand-Schrift Inter).
-import 'dart:io';
-
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
@@ -16,12 +14,12 @@ import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
+import '../support/inter_font.dart';
 
 enum _Device {
   iPhone(Size(1170, 2532), 3, 1),
@@ -33,19 +31,6 @@ enum _Device {
   final double ratio;
   final double textScale;
   final Brightness brightness;
-}
-
-Future<void> _loadInter() async {
-  final weights = [
-    for (final w in [400, 500, 600, 700]) File('test/screenshots/fonts/Inter-$w.ttf').readAsBytesSync(),
-  ];
-  for (final family in ['Roboto', 'Inter', 'FlutterTest']) {
-    final loader = FontLoader(family);
-    for (final bytes in weights) {
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
-    }
-    await loader.load();
-  }
 }
 
 /// Sichtbare Texte, die mit Auslassungspunkten oder nach `maxLines` enden (wie im Prüfstand).
@@ -68,7 +53,7 @@ void main() {
   late FakeHeartRateTransport transport;
   late DateTime now;
 
-  setUpAll(_loadInter);
+  setUpAll(loadInter);
 
   Future<ProviderContainer> open(WidgetTester tester, _Device device) async {
     transport = FakeHeartRateTransport();

@@ -85,6 +85,9 @@ void _cases() {
   });
 
   testWidgets('Live-Einheit: Satz und Pause', (tester) async {
+    // Statusleiste wie auf dem iPhone (47 pt). Ganz oben am Rand zählte auf dem Verlauf der weichgezeichnete Rand der
+    // Prüfschrift als häufigste dunkle Farbe, also fälschlich als Hintergrund von „Beenden“.
+    tester.view.padding = const FakeViewPadding(top: 47 * 3);
     final handle = tester.ensureSemantics();
     final container = await _demo(tester);
     // Wie im Alltag: Training › Gym › Freies Training, dann eine Übung.
