@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,9 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/exercise_figure.dart';
 import '../../ui/tokens.dart';
+import 'exercise_browser.dart';
+import 'gym_library.dart';
+import 'gym_providers.dart';
 
 /// Filter nach Muskelgruppe als Chips („Alle“ hebt ihn auf).
 class MuscleGroupChips extends StatelessWidget {
@@ -89,7 +94,6 @@ class ExercisePickerScreen extends ConsumerStatefulWidget {
 
 class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   final _search = TextEditingController();
-  MuscleGroup? _filter;
 
   /// Gewählte Übungen in der Reihenfolge des Antippens (nur bei Mehrfachauswahl).
   final _selected = <ExerciseInfo>[];
@@ -110,11 +114,21 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     });
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _search.addListener(() => setState(() {}));
+  Future<void> _create() async {
+    final exercise = await Navigator.of(context).push<ExerciseInfo>(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => CustomExerciseEditor(initialName: _search.text)),
+    );
+    if (exercise != null && mounted) _choose(exercise);
   }
+
+  /// Anleitung, Animation und eigener Verlauf, ohne die Auswahl zu verlassen.
+  void _info(ExerciseInfo exercise) => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExerciseDetailScreen(exerciseID: exercise.id, gym: ref.read(gymControllerProvider)),
+      ),
+    ),
+  );
 
   @override
   void dispose() {
@@ -123,108 +137,92 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final gym = ref.watch(coachSettingsProvider).gym;
-    final items = ExerciseLibrary.search(_search.text, custom: gym.customExercises, available: gym.equipment);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
-        leadingWidth: 100,
-        actions: [
-          if (widget.multiple)
-            TextButton(
-              onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-              child: const Text('Hinzufügen'),
-            ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              controller: _search,
-              decoration: const InputDecoration(
-                hintText: 'Übung suchen',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-                border: OutlineInputBorder(),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
+      leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+      leadingWidth: 100,
+      actions: [
+        if (widget.multiple)
+          TextButton(
+            onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
+            child: const Text('Hinzufügen'),
+          ),
+      ],
+      bottom: ExerciseSearchBar(controller: _search, hint: 'Übung suchen'),
+    ),
+    // Im Daumenbereich, sobald etwas gewählt ist.
+    bottomNavigationBar: _selected.isEmpty
+        ? null
+        : SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
+                child: Text(_selected.length == 1 ? '1 Übung hinzufügen' : '${_selected.length} Übungen hinzufügen'),
               ),
             ),
           ),
-        ),
-      ),
-      body: ListView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          if (widget.multiple)
-            Padding(
+    body: ExerciseBrowser(
+      search: _search,
+      create: () => unawaited(_create()),
+      top: widget.multiple
+          ? Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
                 _selected.isEmpty
-                    ? 'Tippe alle Übungen an, die in den Plan sollen, dann „Hinzufügen“.'
+                    ? 'Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.'
                     : '${_selected.length} gewählt: ${_selected.map((item) => item.name).join(', ')}',
                 style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
               ),
+            )
+          : null,
+      row: (exercise) => ExerciseLabel(
+        exercise: exercise,
+        selected: widget.multiple && _isSelected(exercise),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Anleitung zu ${exercise.name}',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => _info(exercise),
             ),
-          MuscleGroupChips(selection: _filter, onChanged: (group) => setState(() => _filter = group)),
-          for (final group in MuscleGroup.values.where((group) => _filter == null || group == _filter))
-            if (items.where((item) => item.group == group).toList() case final inGroup when inGroup.isNotEmpty)
-              FormSection(
-                header: group.rawValue,
-                children: [
-                  for (final exercise in inGroup)
-                    ExerciseLabel(
-                      exercise: exercise,
-                      selected: widget.multiple && _isSelected(exercise),
-                      trailing: widget.multiple
-                          ? Icon(
-                              _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
-                              semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
-                            )
-                          : null,
-                      onTap: () => _choose(exercise),
-                    ),
-                ],
+            if (widget.multiple)
+              Icon(
+                _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
+                semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
               ),
-          FormSection(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.add),
-                title: const Text('Eigene Übung anlegen'),
-                onTap: () async {
-                  final exercise = await Navigator.of(context).push<ExerciseInfo>(
-                    MaterialPageRoute(
-                      fullscreenDialog: true,
-                      builder: (_) => CustomExerciseEditor(initialName: _search.text),
-                    ),
-                  );
-                  if (exercise != null && context.mounted) _choose(exercise);
-                },
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
+        onTap: () => _choose(exercise),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// Eigene Übung: Name, Muskel, Gerät, Erfassung; wird in den Gym-Einstellungen gespeichert.
+/// Eigene Übung anlegen oder ([exercise]) ändern und löschen; wird in den Gym-Einstellungen gespeichert.
 class CustomExerciseEditor extends ConsumerStatefulWidget {
-  const CustomExerciseEditor({super.key, this.initialName = ''});
+  const CustomExerciseEditor({super.key, this.initialName = '', this.exercise});
 
   final String initialName;
+
+  /// Vorhandene eigene Übung, die geändert wird.
+  final ExerciseInfo? exercise;
 
   @override
   ConsumerState<CustomExerciseEditor> createState() => _CustomExerciseEditorState();
 }
 
 class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
-  late final _name = TextEditingController(text: widget.initialName);
-  MuscleGroup _group = MuscleGroup.chest;
-  Equipment _equipment = Equipment.dumbbell;
-  ExerciseTracking _tracking = ExerciseTracking.weightReps;
+  late final _name = TextEditingController(text: widget.exercise?.name ?? widget.initialName);
+  late MuscleGroup _group = widget.exercise?.group ?? MuscleGroup.chest;
+  late Equipment _equipment = widget.exercise?.equipment.firstOrNull ?? Equipment.dumbbell;
+  late ExerciseTracking _tracking = widget.exercise?.tracking ?? ExerciseTracking.weightReps;
 
   @override
   void dispose() {
@@ -232,22 +230,35 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
     super.dispose();
   }
 
-  Widget _picker<T>(String label, T value, List<(T, String)> options, ValueChanged<T> onChanged) => ListTile(
-    title: Text(label),
-    trailing: DropdownButton<T>(
-      value: value,
-      underline: const SizedBox.shrink(),
-      items: [for (final (option, text) in options) DropdownMenuItem(value: option, child: Text(text))],
-      onChanged: (option) {
-        if (option != null) setState(() => onChanged(option));
-      },
-    ),
-  );
+  Future<void> _delete(ExerciseInfo exercise) async {
+    final settings = ref.read(coachSettingsProvider);
+    final plans = settings.gym.routinesWith(exercise.id);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('„${exercise.name}“ löschen?'),
+        content: Text(
+          'Gespeicherte Einheiten behalten ihre Sätze.'
+          '${plans.isEmpty ? '' : ' Aus ${plans.map((plan) => '„${plan.name}“').join(', ')} wird die Übung entfernt.'}',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text('Löschen', style: TextStyle(color: AppColors.of(dialog).alert)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    settings.gym = settings.gym..removeCustom(exercise.id);
+    Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Eigene Übung'),
+      title: Text(widget.exercise == null ? 'Eigene Übung' : 'Übung bearbeiten'),
       leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
       leadingWidth: 100,
       actions: [
@@ -262,9 +273,10 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
                       group: _group,
                       equipment: _equipment,
                       tracking: _tracking,
+                      id: widget.exercise?.id,
                     );
                     final settings = ref.read(coachSettingsProvider);
-                    settings.gym = settings.gym..addCustom(exercise);
+                    settings.gym = settings.gym..updateCustom(exercise);
                     Navigator.of(context).pop(exercise);
                   },
             child: const Text('Sichern'),
@@ -280,23 +292,46 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
                 controller: _name,
-                autofocus: true,
+                autofocus: widget.exercise == null,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
             ),
-            _picker('Muskel', _group, [for (final group in MuscleGroup.values) (group, group.rawValue)], (value) {
-              _group = value;
-            }),
-            _picker('Gerät', _equipment, [for (final item in Equipment.values) (item, item.label)], (value) {
-              _equipment = value;
-            }),
-            _picker('Erfassung', _tracking, const [
-              (ExerciseTracking.weightReps, 'Gewicht × Wiederholungen'),
-              (ExerciseTracking.reps, 'Nur Wiederholungen'),
-              (ExerciseTracking.time, 'Haltezeit (Sekunden)'),
-            ], (value) => _tracking = value),
+            MenuPickerTile<MuscleGroup>(
+              title: 'Muskel',
+              value: _group,
+              values: MuscleGroup.values,
+              label: (group) => group.rawValue,
+              onChanged: (group) => setState(() => _group = group),
+            ),
+            MenuPickerTile<Equipment>(
+              title: 'Gerät',
+              value: _equipment,
+              values: Equipment.values,
+              label: (item) => item.label,
+              onChanged: (item) => setState(() => _equipment = item),
+            ),
+            MenuPickerTile<ExerciseTracking>(
+              title: 'Erfassung',
+              value: _tracking,
+              values: ExerciseTracking.values,
+              label: (tracking) => switch (tracking) {
+                ExerciseTracking.weightReps => 'Gewicht × Wiederholungen',
+                ExerciseTracking.reps => 'Nur Wiederholungen',
+                ExerciseTracking.time => 'Haltezeit (Sekunden)',
+              },
+              onChanged: (tracking) => setState(() => _tracking = tracking),
+            ),
           ],
         ),
+        if (widget.exercise case final exercise?)
+          FormSection(
+            children: [
+              ListTile(
+                title: Text('Übung löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                onTap: () => unawaited(_delete(exercise)),
+              ),
+            ],
+          ),
       ],
     ),
   );

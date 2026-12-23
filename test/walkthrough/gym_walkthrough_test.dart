@@ -28,10 +28,11 @@ void main() {
     expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Mehr'));
     await settle(tester);
-    await tapText(tester, 'Übung hinzufügen');
+    await tapText(tester, 'Übungen hinzufügen');
     await tester.enterText(find.widgetWithText(TextField, 'Übung suchen'), 'Bankdrücken');
     await settle(tester);
     await tapText(tester, 'Bankdrücken');
+    await tapText(tester, '1 Übung hinzufügen');
     final session = gym.active!;
     expect(session.exercises.map((exercise) => exercise.exerciseID), ['bankdruecken']);
     final first = session.exercises.first;

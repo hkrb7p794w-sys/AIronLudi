@@ -35,8 +35,9 @@ String elapsedText(DateTime start, DateTime now) {
 }
 
 /// Gewicht × Wiederholungen eines Satzes, kurz.
-String setValues(LoggedSet set) =>
-    set.weightKg != 0 ? '${GermanFormat.number(set.weightKg)} kg × ${set.reps}' : '${set.reps} Wdh.';
+String setValues(LoggedSet set, {bool isTime = false}) => set.weightKg != 0
+    ? '${GermanFormat.number(set.weightKg)} kg × ${set.reps}${isTime ? ' s' : ''}'
+    : '${set.reps} ${isTime ? 's' : 'Wdh.'}';
 
 /// Gym-Einstellungen ändern und speichern.
 void changeGym(CoachSettings settings, void Function(GymSettings gym) change) {

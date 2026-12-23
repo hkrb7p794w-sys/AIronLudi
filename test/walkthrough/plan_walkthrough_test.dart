@@ -68,6 +68,8 @@ void main() {
     // Erste Fundstelle: die Zeile der Liste (die letzte wäre das Suchfeld).
     await tester.tap(find.text('Bankdrücken').first);
     await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Verlauf')));
+    await settle(tester);
     await reveal(tester, find.byType(ExerciseHistoryCharts));
     await back(tester);
     await back(tester);

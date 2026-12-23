@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../util/german_format.dart';
+import 'exercise_library.dart';
 import 'gym_session.dart';
 
 /// Ein Tag im Verlauf einer Übung.
@@ -142,6 +143,63 @@ abstract final class GymStats {
     ];
   }
 
+  /// Arbeitssätze der letzten Einheit mit dieser Übung – für die Spalte „Zuletzt“ je Satz.
+  static List<LoggedSet> previousSets(String exerciseID, {required List<GymSession> sessions}) =>
+      history(exerciseID, sessions: sessions).lastOrNull?.sets ?? const [];
+
+  /// Bestwert, den dieser gerade erledigte Satz aufstellt, gegenüber allen früheren Einheiten und den bereits
+  /// erledigten Sätzen der laufenden; `null` = keiner. Ohne Verlauf gibt es keinen Rekord, Aufwärmsätze zählen nicht.
+  static String? liveRecord(
+    LoggedSet set, {
+    required LoggedExercise of,
+    required GymSession session,
+    required List<GymSession> before,
+    bool isTime = false,
+  }) {
+    if (!set.done || set.reps <= 0 || set.kind == SetKind.warmup) return null;
+    final earlier = history(of.exerciseID, sessions: [...before.where((other) => other.id != session.id)]);
+    if (earlier.isEmpty) return null;
+    final others = [
+      for (final point in earlier) ...point.sets,
+      for (final exercise in session.exercises)
+        if (exercise.exerciseID == of.exerciseID)
+          for (final other in exercise.doneSets)
+            if (other.id != set.id) other,
+    ];
+    if (set.weightKg > 0) {
+      final heaviest = others.map((other) => other.weightKg).reduce(math.max);
+      if (set.weightKg > math.max(heaviest, 0)) return 'Neues Höchstgewicht: ${GermanFormat.number(set.weightKg)} kg';
+      if (isTime) return null;
+      double? estimate(LoggedSet value) => estimatedOneRepMax(weightKg: value.weightKg, reps: value.reps);
+      final best = estimate(set);
+      if (best != null && best > (_maxOrNull(others.map(estimate).nonNulls) ?? 0) + 0.01) {
+        return 'Bestes geschätztes 1RM: ${GermanFormat.number(best.roundToDouble())} kg';
+      }
+      return null;
+    }
+    if (set.weightKg < 0 || others.any((other) => other.weightKg > 0)) return null;
+    final most = others.where((other) => other.weightKg == 0).map((other) => other.reps).fold(0, math.max);
+    if (set.reps <= most) return null;
+    return isTime ? 'Neue Bestzeit: ${set.reps} s' : 'Neuer Bestwert: ${set.reps} Wiederholungen';
+  }
+
+  /// Kennungen der zuletzt trainierten Übungen, neueste zuerst.
+  static List<String> recentExercises(List<GymSession> sessions, {int limit = 8}) {
+    final sorted = [...sessions]..sort((a, b) => b.start.compareTo(a.start));
+    final result = <String>{};
+    for (final session in sorted) {
+      for (final exercise in session.exercises) {
+        if (exercise.doneSets.isNotEmpty) result.add(exercise.exerciseID);
+        if (result.length >= limit) return result.toList();
+      }
+    }
+    return result.toList();
+  }
+
+  /// Gewicht, das nach derselben Schätzung (Epley) für [reps] Wiederholungen reicht, auf 0,5 kg abgerundet.
+  static double weightFor({required double oneRepMaxKg, required int reps}) =>
+      ((reps <= 1 ? oneRepMaxKg : oneRepMaxKg / (1 + reps / 30)) * 2).floorToDouble() / 2;
+
   static GymRecords records(List<GymStatsPoint> points) => GymRecords(
     heaviestKg: _maxOrNull(points.map((point) => point.topWeightKg).where((value) => value > 0)),
     bestOneRepMaxKg: _maxOrNull(points.map((point) => point.oneRepMaxKg).nonNulls),
@@ -166,7 +224,10 @@ abstract final class GymStats {
         result.add('${exercise.name}: bestes geschätztes 1RM ${GermanFormat.number(best.roundToDouble())} kg');
       } else if (top == 0) {
         final reps = sets.map((set) => set.reps).reduce(math.max);
-        if (reps > (old.mostReps ?? 0)) result.add('${exercise.name}: $reps Wiederholungen – Bestwert');
+        final isTime = ExerciseLibrary.info(exercise.exerciseID)?.tracking == ExerciseTracking.time;
+        if (reps > (old.mostReps ?? 0)) {
+          result.add('${exercise.name}: $reps ${isTime ? 'Sekunden' : 'Wiederholungen'} – Bestwert');
+        }
       }
     }
     return result;

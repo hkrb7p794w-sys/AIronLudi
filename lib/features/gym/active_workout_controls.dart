@@ -360,6 +360,12 @@ class WorkoutList extends ConsumerWidget {
   /// Übung auf der Fokus-Karte öffnen (Tippen auf den Namen).
   final ValueChanged<String> showFocus;
 
+  /// Sätze mit dem, was beim letzten Mal dort stand.
+  List<(LoggedSet, LoggedSet?)> _withPrevious(LoggedExercise exercise) {
+    final previous = gym.previousSets(exercise);
+    return [for (final (index, set) in exercise.sets.indexed) (set, previous[index])];
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
@@ -375,7 +381,10 @@ class WorkoutList extends ConsumerWidget {
             style: AppText.title(context)
                 .copyWith(fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
           ),
-          trailing: Text('${session.doneSetCount} Sätze', style: TextStyle(color: secondary)),
+          trailing: Text(
+            session.doneSetCount == 1 ? '1 Satz' : '${session.doneSetCount} Sätze',
+            style: TextStyle(color: secondary),
+          ),
         ),
         for (final exercise in session.exercises)
           Card(
@@ -418,7 +427,9 @@ class WorkoutList extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  for (final (index, set) in exercise.sets.indexed)
+                  if (exercise.sets.isNotEmpty)
+                    _SetHeader(isTime: settings.gym.exercise(exercise.exerciseID)?.tracking == ExerciseTracking.time),
+                  for (final (index, (set, previous)) in _withPrevious(exercise).indexed)
                     Dismissible(
                       key: ValueKey(set.id),
                       direction: DismissDirection.endToStart,
@@ -430,6 +441,8 @@ class WorkoutList extends ConsumerWidget {
                         child: _SetRow(
                           index: index,
                           set: set,
+                          previous: previous,
+                          isRecord: gym.recordSets.contains(set.id),
                           info: settings.gym.exercise(exercise.exerciseID),
                           exerciseID: exercise.id,
                           gym: gym,
@@ -469,8 +482,59 @@ class WorkoutList extends ConsumerWidget {
               ),
             ),
           ),
-        ListTile(leading: const Icon(Icons.add), title: const Text('Übung hinzufügen'), onTap: addExercise),
+        ListTile(leading: const Icon(Icons.add), title: const Text('Übungen hinzufügen'), onTap: addExercise),
       ],
+    );
+  }
+}
+
+/// Spalten der Satzliste: Nummer, letztes Mal, Gewicht, Wiederholungen, Haken.
+abstract final class _SetColumns {
+  static const number = 26.0;
+  static const previous = 5;
+  static const weight = 5;
+  static const reps = 4;
+  static const check = 48.0;
+}
+
+/// Überschriften der Satzliste.
+class _SetHeader extends StatelessWidget {
+  const _SetHeader({required this.isTime});
+
+  final bool isTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    Widget cell(String text, int flex) => Expanded(
+      flex: flex,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, style: style),
+      ),
+    );
+    // Vorgelesen wird jeder Satz mit seinen Einheiten; die Überschrift wäre doppelt.
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 8, 2),
+        child: Row(
+          spacing: 6,
+          children: [
+            SizedBox(
+              width: _SetColumns.number,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('Satz', style: style),
+              ),
+            ),
+            cell('Zuletzt', _SetColumns.previous),
+            cell('kg', _SetColumns.weight),
+            cell(isTime ? 'Sekunden' : 'Wdh.', _SetColumns.reps),
+            const SizedBox(width: _SetColumns.check),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -481,6 +545,8 @@ class _SetRow extends StatelessWidget {
   const _SetRow({
     required this.index,
     required this.set,
+    required this.previous,
+    required this.isRecord,
     required this.info,
     required this.exerciseID,
     required this.gym,
@@ -489,6 +555,12 @@ class _SetRow extends StatelessWidget {
 
   final int index;
   final LoggedSet set;
+
+  /// Derselbe Satz beim letzten Mal; Tippen übernimmt ihn.
+  final LoggedSet? previous;
+
+  /// Hat in dieser Einheit einen Bestwert aufgestellt.
+  final bool isRecord;
   final ExerciseInfo? info;
   final String exerciseID;
   final GymController gym;
@@ -537,66 +609,126 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isTime = info?.tracking == ExerciseTracking.time;
     final weight = ExerciseUnits.weightText(set.weightKg, info: info);
+    final repsUnit = ExerciseUnits.repsUnit(info?.id ?? '', isTime: isTime);
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final big = LiquidText.kpi(context, size: 20);
+    final small = AppText.caption(context).copyWith(color: muted);
+    // Hilfe steht als „−20“, Zusatzgewicht als „+10“; die Einheit nennt die Überschrift.
+    final short = set.weightKg == 0 ? '–' : (weight.unit == 'kg Hilfe' ? '−${weight.value}' : weight.value);
+    Widget value(String text, int flex, String label, SetField field, {String? below}) => Expanded(
+      flex: flex,
+      child: Semantics(
+        label: label,
+        button: true,
+        hint: 'Ändern',
+        excludeSemantics: true,
+        child: Material(
+          color: set.done ? Colors.transparent : theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => edit(field),
+            onLongPress: () => _menu(context, isTime),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(text, style: big),
+                    if (below != null) Text(below, style: small),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final before = previous;
     return InkWell(
       onLongPress: () => _menu(context, isTime),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(16, 2, 8, 2),
         child: Row(
-          spacing: 12,
+          spacing: 6,
           children: [
             SizedBox(
-              width: 22,
+              width: _SetColumns.number,
               child: Semantics(
-                label: set.kind == SetKind.working ? 'Satz ${index + 1}' : set.kind.label,
+                container: true,
+                label: [
+                  if (set.kind == SetKind.working) 'Satz ${index + 1}' else set.kind.label,
+                  if (isRecord) 'Bestwert',
+                ].join(', '),
                 excludeSemantics: true,
-                child: Text(
-                  set.kind.badge ?? '${index + 1}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: set.kind == SetKind.working
-                        ? theme.colorScheme.onSurfaceVariant
-                        : AppColors.of(context).caution,
-                  ),
-                ),
+                child: isRecord
+                    ? const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Icon(Icons.emoji_events, size: 20, color: AppPalette.amber),
+                      )
+                    : Text(
+                        set.kind.badge ?? '${index + 1}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: set.kind == SetKind.working ? muted : AppColors.of(context).caution,
+                        ),
+                      ),
               ),
             ),
             Expanded(
-              child: InkWell(
-                onTap: () => edit(SetField.weight),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.centerLeft,
-                  // In der Liste kurz: „je Hantel“ steht auf der Fokus-Karte.
-                  child: Text(
-                    set.weightKg == 0 ? 'Körpergew.' : '${weight.value} ${weight.unit.replaceAll(' je Hantel', '')}',
-                    style: big,
-                  ),
+              flex: _SetColumns.previous,
+              child: before == null
+                  ? ExcludeSemantics(
+                      child: Center(child: Text('–', style: small)),
+                    )
+                  : Semantics(
+                      label: 'Zuletzt ${setValues(before, isTime: isTime)}',
+                      button: !set.done,
+                      hint: set.done ? null : 'Übernehmen',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: set.done ? null : () => gym.takePrevious(before, set: index, of: exerciseID),
+                        onLongPress: () => _menu(context, isTime),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              before.weightKg == 0
+                                  ? '${before.reps}${isTime ? ' s' : ''}'
+                                  : '${GermanFormat.number(before.weightKg)} × ${before.reps}${isTime ? ' s' : ''}',
+                              style: AppText.footnote(context).copyWith(color: muted),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+            value(short, _SetColumns.weight, 'Gewicht: ${weight.value} ${weight.unit}'.trim(), SetField.weight),
+            value(
+              '${set.reps}',
+              _SetColumns.reps,
+              '${set.reps} $repsUnit${set.done && set.rir != null ? ', ${set.rir} in Reserve' : ''}',
+              SetField.reps,
+              below: set.done && set.rir != null ? 'RIR ${set.rir == 4 ? '4+' : set.rir}' : null,
+            ),
+            SizedBox(
+              width: _SetColumns.check,
+              child: IconButton(
+                iconSize: 32,
+                tooltip: set.done ? 'Satz erledigt, tippen für wieder offen' : 'Satz abhaken',
+                icon: Icon(
+                  set.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: set.done ? AppColors.of(context).good : muted,
                 ),
+                onPressed: () => gym.toggleDone(set: index, of: exerciseID),
               ),
-            ),
-            InkWell(
-              onTap: () => edit(SetField.reps),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
-                alignment: Alignment.centerLeft,
-                child: Text(isTime ? '${set.reps} s' : '× ${set.reps}', style: big),
-              ),
-            ),
-            if (set.done && set.rir != null)
-              Text(
-                'RIR ${set.rir == 4 ? '4+' : set.rir}',
-                style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            IconButton(
-              iconSize: 32,
-              tooltip: set.done ? 'Satz erledigt, tippen für wieder offen' : 'Satz abhaken',
-              icon: Icon(
-                set.done ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: set.done ? AppColors.of(context).good : theme.colorScheme.onSurfaceVariant,
-              ),
-              onPressed: () => gym.toggleDone(set: index, of: exerciseID),
             ),
           ],
         ),
