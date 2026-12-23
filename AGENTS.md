@@ -63,7 +63,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   Einstellungsschlüssel `coach.*`, Link-Schemata `coach://` und `ironludi://` (Android, bisherige App).
   Bundle-/Application-ID nicht ändern (die Flutter-App ersetzt die bisherigen Apps).
 - UI-Texte auf Deutsch mit echten Umlauten, Bezeichner auf Englisch, Kommentare auf Deutsch.
-- iOS 18+, Android 8.0+ (minSdk 26), nur Hochformat.
+- iOS 18+, Android 8.0+ (minSdk 26), Telefone nur Hochformat. Tablets (iPad, Android ab 600 dp) drehen frei: Seiten stehen als
+  Spalte in der Mitte (`WideLayout`), mit `WideContent` über die ganze Breite (AIronQuads im Querformat).
 
 ## Architektur
 

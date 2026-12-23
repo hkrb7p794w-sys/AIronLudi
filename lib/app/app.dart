@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/settings/appearance.dart';
 import '../ui/liquid.dart';
+import '../ui/wide_layout.dart';
 import 'deep_links.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -28,8 +29,11 @@ class AIronLudiApp extends ConsumerWidget {
       supportedLocales: const [Locale('de', 'DE')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
-      // Grundschicht unter allen Seiten, Dialogen und Sheets: Verlauf mit Lichtflecken.
-      builder: (context, child) => LiquidBackground(child: child ?? const SizedBox.shrink()),
+      // Grundschicht unter allen Seiten, Dialogen und Sheets: Verlauf mit Lichtflecken; auf
+      // Tablets stehen die Seiten davor als Spalte.
+      builder: (context, child) => LiquidBackground(
+        child: WideLayout(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

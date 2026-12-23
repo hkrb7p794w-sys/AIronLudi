@@ -44,7 +44,7 @@ widgets.build_configurations.each do |config|
   settings['CODE_SIGN_ENTITLEMENTS'] = "#{NAME}/#{NAME}.entitlements"
   settings['GENERATE_INFOPLIST_FILE'] = 'NO'
   settings['IPHONEOS_DEPLOYMENT_TARGET'] = '18.0'
-  settings['TARGETED_DEVICE_FAMILY'] = '1'
+  settings['TARGETED_DEVICE_FAMILY'] = '1,2'
   settings['SWIFT_VERSION'] = '6.0'
   # Ohne MainActor-Voreinstellung: `@Parameter` in Konfigurations-Intents geht sonst nicht (wie in der Swift-App).
   settings['SWIFT_DEFAULT_ACTOR_ISOLATION'] = 'nonisolated'

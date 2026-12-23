@@ -11,6 +11,7 @@ import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
@@ -48,7 +49,12 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
     final recording = widget.recording;
     final folder = await ExportFolders.fresh(ExportFolders.rideExport);
     final file = File(p.join(folder.path, recording.fileName))..writeAsBytesSync(recording.fit());
-    await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'application/octet-stream')]));
+    await SharePlus.instance.share(
+      ShareParams(
+        sharePositionOrigin: shareOrigin(),
+        files: [XFile(file.path, mimeType: 'application/octet-stream')],
+      ),
+    );
     return 'Für Strava, TrainingPeaks und andere Apps.';
   }
 

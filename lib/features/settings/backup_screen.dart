@@ -15,6 +15,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
 /// Datensicherung: automatisch in einen Ordner, als Datei teilen, Sicherung einspielen.
@@ -94,7 +95,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _share(File file) async {
-    final result = await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+    final result = await SharePlus.instance.share(
+      ShareParams(sharePositionOrigin: shareOrigin(), files: [XFile(file.path)]),
+    );
     if (result.status == ShareResultStatus.dismissed || !mounted) return;
     await ref
         .read(settingsStoreProvider)

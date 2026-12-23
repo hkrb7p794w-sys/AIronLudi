@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../../ui/wide_layout.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_bike_views.dart';
 import 'indoor_fuel_views.dart';
@@ -166,12 +168,15 @@ class _IndoorScreenState extends ConsumerState<IndoorScreen> {
             ),
           ],
         ),
-        body: LiquidSwitcher(
-          child: switch (ride.phase) {
-            RidePhase.ready => const _StartView(key: ValueKey('start')),
-            RidePhase.riding || RidePhase.paused => const _RideView(key: ValueKey('ride')),
-            RidePhase.finished => const IndoorSummaryView(key: ValueKey('summary')),
-          },
+        body: WideContent(
+          enabled: riding,
+          child: LiquidSwitcher(
+            child: switch (ride.phase) {
+              RidePhase.ready => const _StartView(key: ValueKey('start')),
+              RidePhase.riding || RidePhase.paused => const _RideView(key: ValueKey('ride')),
+              RidePhase.finished => const IndoorSummaryView(key: ValueKey('summary')),
+            },
+          ),
         ),
       ),
     );
@@ -517,100 +522,163 @@ class _StartRow extends StatelessWidget {
 }
 
 /// Live-Ansicht während der Fahrt.
-class _RideView extends ConsumerWidget {
+class _RideView extends ConsumerStatefulWidget {
   const _RideView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RideView> createState() => _RideViewState();
+}
+
+class _RideViewState extends ConsumerState<_RideView> {
+  /// Die 3D-Karte zieht beim Drehen um, statt neu zu laden.
+  final _map = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
     final ride = ref.watch(indoorRideProvider);
     final devices = ref.watch(trainerDevicesProvider);
     final heartRate = ref.watch(heartRateMonitorProvider).beatsPerMinute ?? devices.heartRate;
     final position = ride.position;
     final paused = ride.phase == RidePhase.paused;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32),
-      children: [
-        if (devices.trainerState != TrainerLinkState.connected)
-          Padding(
-            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-            child: LiquidCard(
-              tint: AppColors.of(context).caution,
-              child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
+    final notices = [
+      if (devices.trainerState != TrainerLinkState.connected)
+        Padding(
+          padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+          child: LiquidCard(
+            tint: AppColors.of(context).caution,
+            child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
+          ),
+        ),
+      if (ride.autoPaused)
+        Padding(
+          padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
+          child: LiquidCard(
+            key: const ValueKey('quads:autopausiert'),
+            child: Row(
+              spacing: LiquidSpacing.s,
+              children: [
+                Icon(Icons.pause_circle_outline, color: AppColors.muted(context)),
+                Expanded(
+                  child: Text(
+                    ride.elapsed == 0 ? 'Tritt an, dann läuft die Zeit.' : 'Pause – tritt an, dann geht es weiter.',
+                    style: AppText.callout(context),
+                  ),
+                ),
+              ],
             ),
           ),
-        if (ride.autoPaused)
-          Padding(
-            padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
-            child: LiquidCard(
-              key: const ValueKey('quads:autopausiert'),
-              child: Row(
-                spacing: LiquidSpacing.s,
+        ),
+      // Fällige Verpflegung ganz oben, damit sie nicht unter der Karte verschwindet.
+      if (ride.fuel case final fuel? when ride.fuelDue != null) FuelReminderCard(ride: ride, plan: fuel),
+    ];
+    // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
+    Widget map(IndoorRoute route, {double height = 300}) => IndoorRouteRideCard(
+      key: _map,
+      ride: ride,
+      route: route,
+      friends: squadFriends(ref.watch(squadProvider)),
+      mapHeight: height,
+    );
+    final plan = [
+      SquadBoard(ride: ride),
+      if (ride.pacing case final pacing?) PacingRideCard(ride: ride, pacing: pacing),
+      if (position != null)
+        WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
+      if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),
+    ];
+    final metrics = RideMetricGrid(
+      metrics: [
+        (
+          value: devices.power?.toString() ?? '–',
+          unit: 'W',
+          label: ride.targetWatts != null ? 'Leistung · Ziel ${ride.targetWatts} W' : 'Leistung',
+        ),
+        (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
+        (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
+        (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
+        (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
+        (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: 'Strecke'),
+      ],
+    );
+    final controls = [
+      const SizedBox(height: LiquidSpacing.m),
+      if (ride.isErg) ErgCard(ride: ride) else GearCard(ride: ride, devices: devices),
+      const SizedBox(height: LiquidSpacing.l),
+      Row(
+        children: [
+          Expanded(
+            child: FilledButton.tonalIcon(
+              key: const ValueKey('quads:pause'),
+              style: tonalButtonStyle(context),
+              onPressed: paused ? ride.resume : ride.pause,
+              icon: Icon(paused ? Icons.play_arrow : Icons.pause),
+              label: Text(paused ? 'Weiter' : 'Pause'),
+            ),
+          ),
+          const SizedBox(width: LiquidSpacing.m),
+          Expanded(
+            child: FilledButton.icon(
+              key: const ValueKey('quads:ende'),
+              onPressed: ride.finish,
+              icon: const Icon(Icons.stop),
+              label: const Text('Beenden'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: LiquidSpacing.l),
+    ];
+    final band = [PowerBandCard(ride: ride), const SizedBox(height: LiquidSpacing.m)];
+    const padding = EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.s, LiquidSpacing.page, 32);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final route = ride.route;
+        if (!WideContent.fits(constraints)) {
+          return ListView(
+            padding: padding,
+            children: [
+              ...notices,
+              if (route != null) map(route),
+              ...plan,
+              metrics,
+              ...controls,
+              ...band,
+              ErgSwitch(ride: ride),
+            ],
+          );
+        }
+        // Querformat auf dem Tablet: links Karte bzw. Workout, rechts Werte und Bedienung.
+        return Row(
+          key: const ValueKey('quads:querformat'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                primary: false,
+                padding: padding.copyWith(right: LiquidSpacing.s),
                 children: [
-                  Icon(Icons.pause_circle_outline, color: AppColors.muted(context)),
-                  Expanded(
-                    child: Text(
-                      ride.elapsed == 0 ? 'Tritt an, dann läuft die Zeit.' : 'Pause – tritt an, dann geht es weiter.',
-                      style: AppText.callout(context),
-                    ),
-                  ),
+                  ...notices,
+                  if (route != null) map(route, height: math.max(300, constraints.maxHeight - 340)) else ...plan,
+                  ...band,
                 ],
               ),
             ),
-          ),
-        // Fällige Verpflegung ganz oben, damit sie nicht unter der Karte verschwindet.
-        if (ride.fuel case final fuel? when ride.fuelDue != null) FuelReminderCard(ride: ride, plan: fuel),
-        // Auf einer Strecke steht die Karte oben wie in einer Navigations-App.
-        if (ride.route case final route?)
-          IndoorRouteRideCard(ride: ride, route: route, friends: squadFriends(ref.watch(squadProvider))),
-        SquadBoard(ride: ride),
-        if (ride.pacing case final pacing?) PacingRideCard(ride: ride, pacing: pacing),
-        if (position != null)
-          WorkoutOverlayCard(ride: ride, position: position, power: devices.power, heartRate: heartRate),
-        if (ride.fuel case final fuel? when ride.fuelDue == null) FuelReminderCard(ride: ride, plan: fuel),
-        RideMetricGrid(
-          metrics: [
-            (
-              value: devices.power?.toString() ?? '–',
-              unit: 'W',
-              label: ride.targetWatts != null ? 'Leistung · Ziel ${ride.targetWatts} W' : 'Leistung',
-            ),
-            (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
-            (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
-            (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
-            (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
-            (value: GermanFormat.decimal(ride.distanceMeters / 1000), unit: 'km', label: 'Strecke'),
-          ],
-        ),
-        const SizedBox(height: LiquidSpacing.m),
-        if (ride.isErg) ErgCard(ride: ride) else GearCard(ride: ride, devices: devices),
-        const SizedBox(height: LiquidSpacing.l),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonalIcon(
-                key: const ValueKey('quads:pause'),
-                style: tonalButtonStyle(context),
-                onPressed: paused ? ride.resume : ride.pause,
-                icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-                label: Text(paused ? 'Weiter' : 'Pause'),
-              ),
-            ),
-            const SizedBox(width: LiquidSpacing.m),
-            Expanded(
-              child: FilledButton.icon(
-                key: const ValueKey('quads:ende'),
-                onPressed: ride.finish,
-                icon: const Icon(Icons.stop),
-                label: const Text('Beenden'),
+            SizedBox(
+              width: 420,
+              child: ListView(
+                primary: false,
+                padding: padding.copyWith(left: LiquidSpacing.s),
+                children: [
+                  metrics,
+                  ...controls,
+                  if (route != null) ...plan,
+                  ErgSwitch(ride: ride),
+                ],
               ),
             ),
           ],
-        ),
-        const SizedBox(height: LiquidSpacing.l),
-        PowerBandCard(ride: ride),
-        const SizedBox(height: LiquidSpacing.m),
-        ErgSwitch(ride: ride),
-      ],
+        );
+      },
     );
   }
 }

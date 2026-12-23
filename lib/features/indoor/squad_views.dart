@@ -16,6 +16,7 @@ import 'indoor_ride_controller.dart';
 import 'indoor_route_views.dart';
 import 'indoor_workout_views.dart';
 import 'squad_controller.dart';
+import 'squad_jump.dart';
 import 'squad_lobby_screen.dart';
 
 /// Startseite von AIronQuads: offene Squads und Einladungen, beitreten mit Code.
@@ -278,6 +279,7 @@ class SquadBoard extends ConsumerWidget {
       for (final member in squad.others) (member: member, state: member.state),
     ];
     final riders = ranked ? SquadGap.ranked(everyone, (rider) => rider.state) : everyone;
+    final targets = {for (final member in jumpTargets(squad, ride)) member.username};
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
@@ -302,6 +304,10 @@ class SquadBoard extends ConsumerWidget {
                 state: rider.state,
                 mine: mine,
                 ranked: ranked,
+                onJump: switch (rider.member) {
+                  final member? when targets.contains(member.username) => () => jumpToFriend(context, ref, member),
+                  _ => null,
+                },
               ),
           ],
         ),
@@ -318,9 +324,13 @@ class _SquadRow extends StatelessWidget {
     required this.state,
     required this.mine,
     this.ranked = true,
+    this.onJump,
   });
 
   final int place;
+
+  /// Zu dieser Person springen; `null`, wenn das gerade nicht geht.
+  final VoidCallback? onJump;
 
   /// Auf einer Strecke mit Platz und Abstand; im Workout mit Ziel-Watt.
   final bool ranked;
@@ -381,6 +391,14 @@ class _SquadRow extends StatelessWidget {
       title: Text(name, style: member == null ? const TextStyle(fontWeight: FontWeight.w600) : null),
       subtitle: Text('${_gap()}\n$values'),
       isThreeLine: true,
+      trailing: onJump == null
+          ? null
+          : IconButton.filledTonal(
+              key: ValueKey('quads:springen:${member?.username}'),
+              tooltip: 'Zu $name springen',
+              icon: const Icon(Icons.keyboard_double_arrow_right),
+              onPressed: onJump,
+            ),
     );
   }
 }
