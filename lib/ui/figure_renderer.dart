@@ -12,8 +12,8 @@ import 'tokens.dart';
 final class FigureColors {
   const FigureColors({required this.dark, required this.effort});
 
-  factory FigureColors.of(BuildContext context) =>
-      FigureColors(dark: Theme.of(context).brightness == Brightness.dark, effort: AppPalette.figureEffort);
+  factory FigureColors.of(BuildContext context, {Color? effort}) =>
+      FigureColors(dark: Theme.of(context).brightness == Brightness.dark, effort: effort ?? AppPalette.figureEffort);
 
   final bool dark;
 

@@ -4686,3 +4686,11 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Laufende Einheit:** Die Animation steht über der Eingabe, auf kleinen Geräten und bei großer Schrift darunter.
 - Maschinen sind vereinfacht: Hebelarme fahren aus, statt einer echten Mechanik zu folgen. Einarmige und einbeinige Übungen
   zeigen die rechte Seite.
+
+## 2026-12-23 – Mobility-Übungen in 3D statt als Strichfigur
+
+- Alle 20 Übungen laufen mit derselben 3D-Figur wie die Gym-Übungen (`MobilityMotions`, `ExerciseFigure`): drehbar,
+  anhaltbar, mit Wand, Matte, Türrahmen oder Bank. Sie ersetzt die Strichfigur vom 29.11.2026 (`DrillMotion`,
+  `DrillFigure`); Hinweise wie „Ansicht von oben“ entfallen, weil sich die Figur drehen lässt.
+- **Grün statt Rot:** Bei Mobility zeigt die Farbe, wo es dehnt oder beweglich wird, nicht die Kraftarbeit.
+- Dehnungen gehen langsam in die Endstellung und halten sie. Einseitige Übungen zeigen die rechte Seite.

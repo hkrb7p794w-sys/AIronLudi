@@ -8,7 +8,7 @@ import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
-import '../../ui/drill_figure.dart';
+import '../../ui/exercise_figure.dart';
 import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 
@@ -189,6 +189,13 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
             children: [
               for (final block in routine.blocks)
                 ExpansionTile(
+                  leading: MobilityMotions.of(block.drill) == null
+                      ? null
+                      : ExerciseThumbnail(
+                          motion: MobilityMotions.of(block.drill)!,
+                          involvement: MobilityMotions.focus[block.drill.id] ?? const {},
+                          color: AppPalette.teal,
+                        ),
                   title: Text(block.drill.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(MobilityScreen.detail(block)),
                   expandedAlignment: Alignment.centerLeft,
@@ -196,10 +203,18 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   children: [
-                    if (DrillMotions.of(block.drill) case final motion?) ...[
-                      DrillFigure(motion: motion, label: 'Animation: ${block.drill.name}'),
-                      if (motion.caption case final caption?)
-                        Text(caption, style: AppText.caption(context).copyWith(color: secondary)),
+                    if (MobilityMotions.of(block.drill) case final motion?) ...[
+                      ExerciseFigure(
+                        motion: motion,
+                        involvement: MobilityMotions.focus[block.drill.id] ?? const {},
+                        label: '3D-Animation: ${block.drill.name}',
+                        height: 240,
+                        color: AppPalette.teal,
+                      ),
+                      Text(
+                        'Zum Drehen seitlich wischen. Grün: hier wirkt die Übung.',
+                        style: AppText.caption(context).copyWith(color: secondary),
+                      ),
                       const SizedBox(height: 8),
                     ],
                     for (final (index, step) in block.drill.steps.indexed)

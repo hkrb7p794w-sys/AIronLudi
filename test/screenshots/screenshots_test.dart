@@ -322,6 +322,12 @@ final shots = <Shot>[
   Shot('43-mobility', (t) async {
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const MobilityScreen());
+    // Erste Übung aufklappen: 3D-Animation.
+    final tile = find.byType(ExpansionTile).first;
+    await Scrollable.ensureVisible(t.element(tile), alignment: 0.15);
+    await settle(t);
+    await t.tap(find.descendant(of: tile, matching: find.byType(ListTile)).first);
+    await settle(t);
   }),
   Shot('44-routenplaner', (t) async {
     await tab(t, 'Training');

@@ -19,6 +19,7 @@ class ExerciseFigure extends StatefulWidget {
     required this.label,
     this.height = 280,
     this.cycles = 10,
+    this.color,
   });
 
   final ExerciseMotion motion;
@@ -30,6 +31,9 @@ class ExerciseFigure extends StatefulWidget {
   final String label;
   final double height;
   final int cycles;
+
+  /// Farbe der hervorgehobenen Muskeln, sonst die der Kraftübungen.
+  final Color? color;
 
   @override
   State<ExerciseFigure> createState() => _ExerciseFigureState();
@@ -142,7 +146,7 @@ class _ExerciseFigureState extends State<ExerciseFigure> with TickerProviderStat
                         renderer: _renderer,
                         time: _time,
                         view: _view,
-                        colors: FigureColors.of(context),
+                        colors: FigureColors.of(context, effort: widget.color),
                       ),
                     ),
                   ),
@@ -202,11 +206,12 @@ class _FigurePainter extends CustomPainter {
 /// Kleines Standbild der Übung für Listen. Die Bilder entstehen nacheinander über mehrere Einzelbilder verteilt, damit
 /// lange Listen beim Öffnen nicht stocken, und bleiben danach im Speicher.
 class ExerciseThumbnail extends StatefulWidget {
-  const ExerciseThumbnail({super.key, required this.motion, required this.involvement, this.size = 52});
+  const ExerciseThumbnail({super.key, required this.motion, required this.involvement, this.size = 52, this.color});
 
   final ExerciseMotion motion;
   final Map<Muscle, double> involvement;
   final double size;
+  final Color? color;
 
   @override
   State<ExerciseThumbnail> createState() => _ExerciseThumbnailState();
@@ -236,7 +241,7 @@ class _ExerciseThumbnailState extends State<ExerciseThumbnail> {
 
   void _request() {
     final pixels = widget.size * math.min(3, MediaQuery.devicePixelRatioOf(context));
-    final key = (widget.motion, FigureColors.of(context), pixels);
+    final key = (widget.motion, FigureColors.of(context, effort: widget.color), pixels);
     if (key == _key) return;
     _key = key;
     _image = _Thumbnails.images[key];
