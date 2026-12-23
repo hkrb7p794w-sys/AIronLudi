@@ -58,7 +58,7 @@ nonisolated enum AppSection: String, AppEnum {
 
 /// Aktion der Knöpfe: iOS öffnet die App (gesperrt erst nach Face ID) und führt `perform` dort aus. `OpenURLIntent`
 /// ist laut Apple für Universal Links gedacht, `coach://` ist keiner; deshalb die eigene Übergabe.
-nonisolated struct OpenAppSectionIntent: OpenIntent {
+struct OpenAppSectionIntent: OpenIntent {
   static let title: LocalizedStringResource = "AIronLudi öffnen"
   /// Für die Kurzbefehle-App gibt es schon „Bereich öffnen“.
   static let isDiscoverable = false
