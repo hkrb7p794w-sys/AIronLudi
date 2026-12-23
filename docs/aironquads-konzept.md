@@ -128,6 +128,7 @@ wie bei „Pause“.
 | S27 | Mehr Wahl beim Fahren: Strecke weiterfahren, ERG und Simulation umschalten, Leistungsband in Zonenfarben, nach dem Workout auf der Strecke weiter, geschätzte Zeit, FTP nur für diese Fahrt | erledigt |
 | S28 | Workout-Bibliothek mit Suche und Filtern, Vorschlag für heute, Import von `.erg` und `.mrc`, Workouts mit Freunden teilen | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |
+| S17 | Workouts als Text schreiben und aus `.fit` lesen, Fahrzeit im Rennkatalog | erledigt |
 | 4 | Street View entlang der Strecke (eigener Google-Schlüssel, nie im Repo) | zurückgestellt (Wunsch vom 13.12.2026: es bleibt bei 2D) |
 | 5 | 3D-Ansicht im Stil von Tuna (OpenStreetMap mit Gelände; Cesium als Möglichkeit) | erledigt am 22.12.2026 mit MapLibre GL JS und three.js (Phase S25) |
 
