@@ -77,6 +77,17 @@ void main() {
     expect(product.amount(Nutrient.carbs, 15), closeTo(8.625, 0.001));
   });
 
+  test('lokal: Treffer am Wortanfang vor Treffern im Wort', () {
+    MealItem food(String name) =>
+        MealItem(name: name, grams: 100, source: MealItemSource.manual, per100g: NutrientValues({Nutrient.kcal: 100}));
+    final hits = ProductSearch.local(
+      'ei',
+      own: [food('Reis'), food('Gekochtes Ei'), food('Haferbrei'), food('Eiersalat')],
+      filter: const ProductFilter(),
+    );
+    expect(hits.take(4).map((hit) => hit.name), ['Gekochtes Ei', 'Eiersalat', 'Reis', 'Haferbrei']);
+  });
+
   test('lokal: eigene Lebensmittel zuerst, dann BLS; Filter nach Herkunft und Nährwerten', () {
     final own = [
       MealItem(

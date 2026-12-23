@@ -216,8 +216,12 @@ abstract final class ProductSearch {
     final words = FoodSearch.normalized(query).split(' ').where((word) => word.isNotEmpty).toList();
     return [
       if (filter.includes(ProductSource.own))
-        for (final food in own)
-          if (words.every(FoodSearch.normalized(food.name).contains)) FoodProduct.own(food),
+        // Wortanfang zuerst („Ei“ vor „Reis“), sonst bleibt die Reihenfolge (häufig genutzte vorn).
+        for (final atStart in const [true, false])
+          for (final food in own)
+            if (FoodSearch.normalized(food.name) case final name
+                when words.every(name.contains) && words.every((word) => ' $name'.contains(' $word')) == atStart)
+              FoodProduct.own(food),
       if (filter.includes(ProductSource.bls))
         for (final food in BLS.search(query, limit: 30)) FoodProduct.bls(food),
     ].where(filter.matches).toList();

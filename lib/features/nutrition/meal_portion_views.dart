@@ -38,7 +38,7 @@ class EatenAmountSection extends StatelessWidget {
               Text(MealPortion.label(items), style: AppText.headline(context)),
               const SizedBox(height: LiquidSpacing.s),
               Wrap(
-                spacing: 6,
+                spacing: 4,
                 children: [
                   for (final preset in MealPortion.presets)
                     ChoiceChip(
