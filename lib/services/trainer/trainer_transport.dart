@@ -19,6 +19,12 @@ enum TrainerDeviceRole {
 
   /// Zwift Click, Play oder Ride: nur Tasten.
   controller,
+
+  /// Eigener Wattmesser (Kurbel, Pedale, Nabe).
+  powerMeter,
+
+  /// Eigener Trittfrequenzsensor.
+  cadenceSensor,
 }
 
 /// Ein beim Suchen gefundenes Gerät.
@@ -49,11 +55,16 @@ final class FoundTrainerDevice {
 
   bool get isTrainer => services.contains(fullBleUuid(Ftms.service));
 
-  /// Trainer gehen vor: ein Trainer mit eingebauter Zwift-Schaltung ist kein Controller.
+  /// Trainer gehen vor: ein Trainer mit eingebauter Zwift-Schaltung ist kein Controller, und viele melden ihre Watt
+  /// zusätzlich wie ein Wattmesser.
   TrainerDeviceRole? get role => isTrainer
       ? TrainerDeviceRole.trainer
       : zwiftKind != null
       ? TrainerDeviceRole.controller
+      : services.contains(fullBleUuid(CyclingPower.service))
+      ? TrainerDeviceRole.powerMeter
+      : services.contains(fullBleUuid(CyclingCadence.service))
+      ? TrainerDeviceRole.cadenceSensor
       : null;
 
   /// Name für die Liste: Gerätename, sonst die Art des Controllers.
@@ -66,7 +77,13 @@ final class FoundTrainerDevice {
         _ => name,
       };
     }
-    return zwiftKind?.label ?? (isTrainer ? 'Smart-Trainer' : 'Unbekanntes Gerät');
+    return switch (role) {
+      TrainerDeviceRole.trainer => 'Smart-Trainer',
+      TrainerDeviceRole.controller => zwiftKind!.label,
+      TrainerDeviceRole.powerMeter => 'Wattmesser',
+      TrainerDeviceRole.cadenceSensor => 'Trittfrequenzsensor',
+      null => 'Unbekanntes Gerät',
+    };
   }
 }
 
@@ -96,7 +113,7 @@ abstract interface class TrainerTransport {
   /// Fragt die Bluetooth-Berechtigung an. `false`, wenn abgelehnt.
   Future<bool> requestPermissions();
 
-  /// Gefundene Trainer und Zwift-Controller, solange gesucht wird.
+  /// Gefundene Trainer, Zwift-Controller und Sensoren, solange gesucht wird.
   Stream<FoundTrainerDevice> get scanResults;
 
   Future<void> startScan();

@@ -127,6 +127,7 @@ wie bei „Pause“.
 | S26 | Radrennen im Rennkatalog: Mallorca 312 und alle 21 Etappen der Tour de France 2027, GPX direkt per Tipp | erledigt |
 | S27 | Mehr Wahl beim Fahren: Strecke weiterfahren, ERG und Simulation umschalten, Leistungsband in Zonenfarben, nach dem Workout auf der Strecke weiter, geschätzte Zeit, FTP nur für diese Fahrt | erledigt |
 | S28 | Workout-Bibliothek mit Suche und Filtern, Vorschlag für heute, Import von `.erg` und `.mrc`, Workouts mit Freunden teilen | erledigt |
+| S29 | Eigener Wattmesser und Trittfrequenzsensor per Bluetooth, mit Vorrang vor den Werten des Trainers | erledigt |
 | S30 | Workouts als Text schreiben und aus `.fit` lesen, Fahrzeit im Rennkatalog | erledigt |
 | S31 | Querformat auf Tablets (Fahrt zweispaltig, Vollbild mit allen Werten) und im Squad zu Freunden springen | erledigt |
 | S16 | Strecken bei Ride with GPS: 155 Rennen öffnen ihre Radstrecke dort (GPX-Export mit kostenlosem Konto, „Teilen › AIronLudi“ ordnet die Datei dem Rennen zu); Roth und Almere beim Veranstalter, ohne Link die Suche. Ist die Datei gespeichert, steht das Rennen mit seiner Strecke statt des Links da und öffnet sie; eine neue Datei zum Rennen ersetzt die alte | erledigt |

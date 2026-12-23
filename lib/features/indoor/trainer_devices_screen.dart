@@ -43,7 +43,7 @@ String trainerLinkText(TrainerLinkState state) => switch (state) {
   TrainerLinkState.disconnected => 'Nicht verbunden',
 };
 
-/// AIronQuads › Geräte: Smart-Trainer (FTMS) und Zwift Click koppeln. Solange die Seite offen ist, sind die gekoppelten
+/// AIronQuads › Geräte: Smart-Trainer (FTMS), Zwift Click und eigene Sensoren koppeln. Solange die Seite offen ist, sind die gekoppelten
 /// Geräte verbunden – zum Prüfen vor der Fahrt (Watt, Trittfrequenz, Tasten).
 class TrainerDevicesScreen extends ConsumerStatefulWidget {
   const TrainerDevicesScreen({super.key});
@@ -84,7 +84,12 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     final devices = ref.watch(trainerDevicesProvider);
     final problem = devices.problem;
     final controllers = devices.controllers;
-    final pairedIds = {devices.pairedTrainer?.id, for (final controller in controllers) controller.paired.id};
+    final sensors = devices.sensors;
+    final pairedIds = {
+      devices.pairedTrainer?.id,
+      for (final controller in controllers) controller.paired.id,
+      for (final sensor in sensors) sensor.paired.id,
+    };
     final others = devices.found.where((device) => !pairedIds.contains(device.id)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Geräte für AIronQuads')),
@@ -161,17 +166,37 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                 ),
               ],
             ),
+          if (sensors.isNotEmpty)
+            _PairedSection(
+              header: 'Eigene Sensoren',
+              symbol: Icons.sensors,
+              footer:
+                  'Ihre Werte gelten für Anzeige und Aufzeichnung und gehen denen des Trainers vor. Im ERG hält der '
+                  'Trainer die Watt weiter nach seiner eigenen Messung; die angezeigten Watt können deshalb etwas abweichen.',
+              entries: [
+                for (final sensor in sensors)
+                  (
+                    paired: sensor.paired,
+                    state: sensor.state,
+                    detail: _sensorDetail(sensor),
+                    onForget: () => devices.forget(sensor.role),
+                  ),
+              ],
+              onConnect: devices.connectPaired,
+              onDisconnect: devices.disconnect,
+            ),
           FormSection(
             header: 'Geräte in der Nähe',
             footer:
                 'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
-                'leichter. Die rechte Hälfte reicht auch allein.',
+                'leichter. Die rechte Hälfte reicht auch allein.\n\nEin eigener Wattmesser oder Trittfrequenzsensor '
+                'erscheint hier, sobald du die Kurbel drehst.',
             children: [
               if (devices.isScanning)
                 const LoadingNotice(text: 'Suche läuft …')
               else if (devices.hasScanned && others.isEmpty && problem == null)
                 EmptyNotice(
-                  text: 'Kein Trainer und kein Controller gefunden.',
+                  text: 'Kein Trainer, Controller oder Sensor gefunden.',
                   action: 'Erneut suchen',
                   icon: Icons.bluetooth_searching,
                   onAction: devices.scan,
@@ -188,14 +213,9 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
               for (final device in others)
                 ListTile(
                   key: ValueKey('quads:${device.id}'),
-                  leading: Icon(device.role == TrainerDeviceRole.trainer ? Icons.pedal_bike : Icons.gamepad_outlined),
+                  leading: Icon(_roleSymbol(device.role)),
                   title: Text(device.label),
-                  subtitle: Text(
-                    [
-                      device.role == TrainerDeviceRole.trainer ? 'Trainer' : 'Controller',
-                      ?_signal(device.rssi),
-                    ].join(' · '),
-                  ),
+                  subtitle: Text([_roleText(device.role), ?_signal(device.rssi)].join(' · ')),
                   trailing: const Text('Koppeln'),
                   onTap: () => devices.pair(device),
                 ),
@@ -209,12 +229,35 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
   static String? _trainerDetail(TrainerDevices devices) {
     if (devices.trainerState != TrainerLinkState.connected) return null;
     final parts = [
-      if (devices.power case final watts?) '$watts W',
-      if (devices.cadence case final cadence?) '${cadence.round()} U/min',
+      if (devices.trainerPower case final watts?) '$watts W',
+      if (devices.trainerCadence case final cadence?) '${cadence.round()} U/min',
       if (devices.hasVirtualGears) 'Schaltung im Trainer',
     ];
     return parts.isEmpty ? 'Tritt kurz an zum Prüfen' : parts.join(' · ');
   }
+
+  static String _sensorDetail(SensorStatus sensor) {
+    final parts = [
+      _roleText(sensor.role),
+      if (sensor.power case final watts?) '$watts W',
+      if (sensor.cadence case final cadence?) '${cadence.round()} U/min',
+    ];
+    final waiting = sensor.state == TrainerLinkState.connected && parts.length == 1;
+    return [...parts, if (waiting) 'dreh die Kurbel zum Prüfen'].join(' · ');
+  }
+
+  static String _roleText(TrainerDeviceRole? role) => switch (role) {
+    TrainerDeviceRole.trainer => 'Trainer',
+    TrainerDeviceRole.powerMeter => 'Wattmesser',
+    TrainerDeviceRole.cadenceSensor => 'Trittfrequenz',
+    TrainerDeviceRole.controller || null => 'Controller',
+  };
+
+  static IconData _roleSymbol(TrainerDeviceRole? role) => switch (role) {
+    TrainerDeviceRole.trainer => Icons.pedal_bike,
+    TrainerDeviceRole.powerMeter || TrainerDeviceRole.cadenceSensor => Icons.sensors,
+    TrainerDeviceRole.controller || null => Icons.gamepad_outlined,
+  };
 
   static String? _signal(int? rssi) => switch (rssi) {
     null => null,
@@ -227,7 +270,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
 /// Ein gekoppeltes Gerät in [_PairedSection].
 typedef _PairedEntry = ({PairedTrainerDevice paired, TrainerLinkState state, String? detail, VoidCallback onForget});
 
-/// Gekoppelte Geräte einer Art (Trainer bzw. bis zu zwei Controller) mit Stand, Verbinden/Trennen und Vergessen.
+/// Gekoppelte Geräte einer Art (Trainer, bis zu zwei Controller, eigene Sensoren) mit Stand, Verbinden/Trennen und Vergessen.
 class _PairedSection extends StatelessWidget {
   const _PairedSection({
     required this.header,
@@ -235,6 +278,7 @@ class _PairedSection extends StatelessWidget {
     required this.entries,
     required this.onConnect,
     required this.onDisconnect,
+    this.footer,
   });
 
   final String header;
@@ -242,12 +286,14 @@ class _PairedSection extends StatelessWidget {
   final List<_PairedEntry> entries;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
+  final String? footer;
 
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
       return FormSection(
         header: header,
+        footer: footer,
         children: [
           ListTile(
             leading: Icon(symbol),
@@ -265,6 +311,7 @@ class _PairedSection extends StatelessWidget {
     );
     return FormSection(
       header: header,
+      footer: footer,
       children: [
         for (final entry in entries)
           Semantics(

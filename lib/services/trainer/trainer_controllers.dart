@@ -130,7 +130,7 @@ extension _Controllers on TrainerDevices {
   }
 }
 
-/// Zustand einer Verbindung (Trainer oder Controller); [key] ist der Einstellungsschlüssel der Kopplung.
+/// Zustand einer Verbindung (Trainer, Controller oder Sensor); [key] ist der Einstellungsschlüssel der Kopplung.
 class _Slot {
   _Slot(this.role, this.key);
 
@@ -160,5 +160,10 @@ class _Slot {
   final subscriptions = <StreamSubscription<Object?>>[];
   Timer? retryTimer;
   int attempt = 0;
+
+  /// Letzte Werte eines eigenen Sensors und wann sie kamen.
+  int? power;
+  double? cadence;
+  DateTime? readingAt;
   int generation = 0;
 }
