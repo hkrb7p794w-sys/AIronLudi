@@ -20,9 +20,11 @@ import '../../ui/week_minutes_chart.dart';
 import '../endurance/endurance_controller.dart';
 import '../endurance/endurance_screens.dart';
 import '../fuel/fuel_planner_screen.dart';
+import '../gear/gear_screen.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/body_battery_screen.dart';
+import '../health/habits_screen.dart';
 import '../health/health_screen.dart';
 import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
@@ -31,6 +33,8 @@ import '../routes/routes_screen.dart';
 import '../settings/races_screen.dart';
 import '../today/today_controller.dart';
 import 'discipline_pages.dart';
+import 'period_review_screen.dart';
+import 'power_curve_screen.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
 import 'training_pages.dart';
@@ -243,6 +247,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       today: today,
     );
     final recovery = controller.recovery.firstOrNull;
+    final gearDue = dueGear(settings.gear, _activities).length;
     final season = settings.season;
     final estimate = RaceEstimate(config: season, tests: settings.tests, today: today);
     return Scaffold(
@@ -373,12 +378,54 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                   ),
                 if (!_isPlan)
                   _HubRow(
+                    title: 'Schuhe & Räder',
+                    symbol: 'shoe',
+                    color: AppPalette.brown,
+                    value: switch (gearDue) {
+                      0 => '',
+                      1 => '1 Wechsel fällig',
+                      _ => '$gearDue Wechsel fällig',
+                    },
+                    valueColor: AppColors.of(context).caution,
+                    caption: 'Kilometer je Schuh, Rad und Teil',
+                    onTap: () => _open((_) => const GearScreen()),
+                  ),
+                if (!_isPlan &&
+                    (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
+                  _HubRow(
+                    title: 'Leistungskurve',
+                    symbol: 'bolt.heart',
+                    color: AppPalette.cyan,
+                    value: '',
+                    caption: 'Beste Watt über 5 s bis 60 min',
+                    onTap: () => _open((_) => const PowerCurveScreen()),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
                     title: 'Wochenbericht',
                     symbol: 'doc.text.magnifyingglass',
                     color: AppPalette.teal,
                     value: '${report.week.sessions} Einheiten',
                     caption: 'letzte Woche',
                     onTap: () => _open((_) => WeeklyReportScreen(report: report)),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
+                    title: 'Rückblick',
+                    symbol: 'calendar',
+                    color: AppPalette.purple,
+                    value: '',
+                    caption: 'Dein Monat, dein Jahr',
+                    onTap: () => _open((_) => const PeriodReviewScreen()),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
+                    title: 'Gewohnheiten',
+                    symbol: 'list.bullet.rectangle',
+                    color: AppPalette.indigo,
+                    value: '',
+                    caption: 'Was deiner Erholung guttut',
+                    onTap: () => _open((_) => const HabitsScreen()),
                   ),
                 if (_isPlan)
                   _HubRow(

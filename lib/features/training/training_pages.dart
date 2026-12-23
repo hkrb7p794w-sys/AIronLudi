@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../ui/chart_axes.dart';
+import '../../ui/compared_row.dart';
 import '../../ui/components.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';

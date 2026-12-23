@@ -210,6 +210,7 @@ enum TodayModule implements RawEnum {
   weeklyReview('weeklyReview', 'Wochenrückblick'),
   motivation('motivation', 'Motivation und Begleiter'),
   hints('hints', 'Hinweise'),
+  habits('habits', 'Gewohnheiten (offene Fragen)'),
   week('week', 'Woche und Ziele');
 
   const TodayModule(this.rawValue, this.label);

@@ -4581,6 +4581,39 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   Fehlende Höhen kommen aus dem Geländemodell, ohne Netz bleibt die Route ohne Höhenmeter. Dateien über „Öffnen in“
   gehen weiter an AIronQuads.
 
+## 2026-12-22 – Nachträglich ändern: Gym-Einheit, Notiz, eigene Lebensmittel
+
+- **Gym-Einheit berichtigen** (Stift in der gespeicherten Einheit): Beginn, Dauer, Gewicht, Wiederholungen, Sätze und
+  Übungen (`GymSessionEdit`). Bestleistungen und Progression rechnen danach mit den neuen Werten. Health und Garmin
+  behalten den früheren Stand; für Garmin gibt es dort „Sätze erneut übertragen“.
+- **Notiz je Aktivität** in den Einstellungen des Benutzers (`coach.activityNotes`), also in der Sicherung. Sie geht weder
+  an Freunde noch an die KI.
+- **Eigene Lebensmittel** (Ich › Ernährung): ändern, umbenennen, löschen. Eingetragene Mahlzeiten bleiben unverändert.
+  Gibt es den neuen Namen schon, gilt der neue Stand und die Nutzung zählt zusammen.
+
+## 2026-12-22 – Kilometer für Schuhe und Radteile, Rad-Leistungskurve
+
+- **Schuhe & Räder** (Verlauf): je Schuh, Rad und Teil Kilometer seit dem Einsatz plus die vorher gefahrenen, mit eigener
+  Wechselgrenze (`GearLibrary`, Einstellung `coach.gear`). Aktivitäten zählen für das Standard-Material ihrer Sportart,
+  eine andere Zuordnung geht in der Aktivität. Kilometer werden aus den Aktivitäten gerechnet und nicht gespeichert:
+  Löschen oder Nachtragen stimmt dadurch immer. Grenzen sind Vorschläge und änderbar. Reifen und Bremsbeläge zählen auf
+  dem Trainer nicht mit. „Heute“ weist erst hin, wenn der Wechsel fällig ist.
+- **Leistungskurve** (Verlauf): beste Watt über 5 s bis 60 min, sechs Wochen gegen ein halbes Jahr (`PowerCurve`). Die
+  Bestwerte stehen im Aktivitätsbericht (`powerBests`). Ältere Berichte werden aus geladenen Dateien nachgerechnet,
+  fehlende Dateien nur auf Knopfdruck von Garmin geholt (höchstens 15 je Durchgang). Pausen zählen als 0 W.
+
+## 2026-12-22 – Gewohnheiten, Monats- und Jahresrückblick
+
+- **Gewohnheiten** (Verlauf): Vorschläge und eigene, je Tag Ja oder Nein, bis 13 Tage zurück (`HabitLog`, Einstellung
+  `coach.habits`). Offene Fragen zählen nicht als Nein. „Heute“ erinnert nur, solange Fragen von gestern offen sind.
+  Verglichen wird die Nacht danach (Erholung, HRV, Ruhepuls, Schlaf) im letzten halben Jahr, ab je 7 Tagen mit und ohne.
+  Als klar gilt ein Unterschied ab Welch-t 2,6; strenger als üblich, weil je Gewohnheit vier Werte verglichen werden. Die
+  App nennt es einen Zusammenhang, keinen Beweis. Die Antworten gehen weder an die KI noch an Freunde.
+- **Rückblick** (Verlauf): Monat oder Jahr mit den Summen des Wochenberichts, bewegtem Gewicht, aktiven Tagen, längster
+  Serie und weitester Einheit (`PeriodReview`). Ein laufender Zeitraum wird mit demselben Abschnitt davor verglichen.
+- **Wochenbericht:** Bei sehr großer Schrift fehlten Zeilen, weil der Wert keinen Platz hatte; er rutscht jetzt darunter
+  (`ComparedRow`).
+
 ## 2026-12-23 – AIronQuads: Mehr Wahl beim Fahren
 
 - **Strecke weiterfahren:** AIronQuads merkt sich je Strecke, wo die letzte Fahrt aufgehört hat (`RouteProgress`, höchstens

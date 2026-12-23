@@ -232,5 +232,28 @@ final class MealRepository {
     return [for (final row in await query.get()) row.name];
   }
 
+  /// Gemerktes Lebensmittel [key] durch den geänderten Stand ersetzen. Bei neuem Namen zieht es um; gibt es den Namen
+  /// schon, gilt der neue Stand und die Nutzung zählt zusammen.
+  Future<void> replaceFood(String key, MealItem item) => _db.transaction(() async {
+    Future<FoodRow?> row(String key) =>
+        (_db.select(_db.foodRecords)..where((t) => t.key.equals(key))).getSingleOrNull();
+    final old = await row(key);
+    final target = foodKey(item);
+    final other = target == key ? null : await row(target);
+    if (target != key) await deleteFood(key);
+    final lastUsed = [?old?.lastUsed, ?other?.lastUsed];
+    await _db
+        .into(_db.foodRecords)
+        .insertOnConflictUpdate(
+          FoodRecordsCompanion.insert(
+            key: target,
+            name: item.name,
+            payload: encodeJson(item.toJson()),
+            lastUsed: lastUsed.isEmpty ? DateTime.now() : lastUsed.reduce((a, b) => a.isAfter(b) ? a : b),
+            useCount: (old?.useCount ?? 0) + (other?.useCount ?? 0),
+          ),
+        );
+  });
+
   Future<void> deleteFood(String key) => (_db.delete(_db.foodRecords)..where((t) => t.key.equals(key))).go();
 }
