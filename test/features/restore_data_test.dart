@@ -64,6 +64,8 @@ void main() {
     final entry = find.byKey(const ValueKey('quads:fehlende'));
     await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).last);
     await tester.ensureVisible(entry);
+    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.text('1 Fahrt fehlt im Verlauf'), findsOneWidget);
     await tester.tap(entry);

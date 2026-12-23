@@ -242,6 +242,8 @@ class _StartView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Solange die Startseite offen ist, behalten: sonst lädt der Vorschlag bei jedem Scrollen neu.
+    ref.listen(workoutDayProvider, (_, _) {});
     final devices = ref.watch(trainerDevicesProvider);
     final heartRate = ref.watch(heartRateMonitorProvider);
     final ride = ref.read(indoorRideProvider);

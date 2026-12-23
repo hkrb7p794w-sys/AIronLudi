@@ -80,7 +80,7 @@ void main() {
     );
   });
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool signedIn = true}) async {
+  Future<ProviderContainer> open(WidgetTester tester, {bool signedIn = true, bool realDay = false}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -93,7 +93,7 @@ void main() {
           indoorRouteStoreProvider.overrideWithValue(MemoryIndoorRouteStore()),
           indoorPlanOptionsProvider.overrideWithValue(const []),
           workerTransportProvider.overrideWithValue(worker.transport),
-          workoutDayProvider.overrideWith((ref) async => day),
+          if (!realDay) workoutDayProvider.overrideWith((ref) async => day),
           if (signedIn) secretsProvider.overrideWithValue(Secrets.memory({SecretKey.accountSession: 's1.lena'})),
         ],
       ),
@@ -169,6 +169,17 @@ void main() {
     await push(tester, const IndoorScreen());
     await show(tester, 'quads:vorschlag-krank');
     expect(find.byKey(const ValueKey('quads:vorschlag')), findsNothing);
+  });
+
+  testWidgets('Vorschlag aus der echten, leeren Datenbank: ohne Werte mittel', (tester) async {
+    await open(tester, realDay: true);
+    Navigator.of(tester.element(find.byType(LiquidTabBar)))
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: WorkoutSuggestionSection())));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· Mittel'), findsOneWidget);
   });
 
   test('Tageswerte: Ampel unbekannt, letzte harte Ausdauereinheit, diese Woche gefahren', () {
