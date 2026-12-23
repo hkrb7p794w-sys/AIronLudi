@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/exercise_figure.dart';
 import '../../ui/tokens.dart';
 
 /// Filter nach Muskelgruppe als Chips („Alle“ hebt ihn auf).
@@ -32,7 +33,7 @@ class MuscleGroupChips extends StatelessWidget {
   );
 }
 
-/// Name, Geräte und „eigene Übung“.
+/// Standbild der Ausführung, Name, Geräte und „eigene Übung“.
 class ExerciseLabel extends StatelessWidget {
   const ExerciseLabel({super.key, required this.exercise, this.onTap, this.trailing, this.selected = false});
 
@@ -49,7 +50,15 @@ class ExerciseLabel extends StatelessWidget {
       exercise.equipment.map((item) => item.label).join(' / '),
       if (exercise.isCustom) 'eigene Übung',
     ].where((text) => text.isNotEmpty).join(' · ');
+    final match = ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise);
+    final shown = match?.similarTo ?? exercise;
     return ListTile(
+      leading: match == null
+          ? const SizedBox(width: 52)
+          : ExerciseThumbnail(
+              motion: match.motion,
+              involvement: MuscleMap.involvement(shown.id, group: shown.group),
+            ),
       title: Text(exercise.name),
       subtitle: detail.isEmpty ? null : Text(detail),
       trailing: trailing,
