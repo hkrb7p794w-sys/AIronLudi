@@ -10,7 +10,7 @@ import '../nutrition/nutrition_goal_screen.dart';
 import '../nutrition/own_foods_screen.dart';
 import 'lock_screen_settings.dart';
 import 'macro_goals_section.dart';
-import 'settings_sections.dart';
+import 'notification_settings_screen.dart';
 
 /// Ziel, Ernährungsweise und Körperwerte für die Tagesziele. Leere Körperwerte = Werte aus Garmin.
 class NutritionSettingsScreen extends ConsumerWidget {
@@ -29,11 +29,6 @@ class NutritionSettingsScreen extends ConsumerWidget {
     }
 
     final reminders = settings.reminders;
-    void changeMeal(MealCategory category, MealReminderSlot slot) {
-      final copy = reminders.copy();
-      copy.meals[category] = slot;
-      settings.reminders = copy;
-    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ernährung')),
@@ -168,35 +163,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 nutrition.weightKilograms ?? garmin?.weightKilograms ?? BodyProfile.fallback.weightKilograms,
             change: change,
           ),
-          FormSection(
-            header: 'Erinnerungen an Mahlzeiten',
-            footer:
-                'Zur gewohnten Zeit kommt eine Mitteilung – aber nur, wenn die Mahlzeit an dem Tag noch nicht erfasst '
-                'ist. Die Zeiten gelten in der aktuellen Zeitzone, auch auf Reisen.',
-            children: [
-              for (final category in MealReminderSettings.categories) ...[
-                SwitchListTile.adaptive(
-                  title: Text(category.label),
-                  value: reminders.meals[category]?.enabled ?? false,
-                  onChanged: (on) => changeMeal(
-                    category,
-                    (reminders.meals[category] ?? MealReminderSlot(hour: 12, minute: 0)).copyWith(enabled: on),
-                  ),
-                ),
-                if (reminders.meals[category] case final slot? when slot.enabled)
-                  ListTile(
-                    title: const Text('Uhrzeit'),
-                    trailing: Text(timeText(context, slot.hour, slot.minute)),
-                    onTap: () async {
-                      final time = await pickTime(context, slot.hour, slot.minute);
-                      if (time != null) {
-                        changeMeal(category, MealReminderSlot(enabled: true, hour: time.hour, minute: time.minute));
-                      }
-                    },
-                  ),
-              ],
-            ],
-          ),
+          const MealReminderSection(),
           FormSection(
             header: 'Erinnerung',
             children: [

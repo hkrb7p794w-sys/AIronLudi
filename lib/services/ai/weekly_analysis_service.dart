@@ -54,7 +54,7 @@ class WeeklyAnalysisService {
       if (controller.error != null) return null;
       settings.weeklyAnalysis = settings.weeklyAnalysis.copyWith(lastRun: now);
       final added = controller.added;
-      if (notify && added > 0) await _notify(added);
+      if (notify && added > 0 && settings.reminders.weeklyAnalysis) await _notify(added);
       return added;
     } on Object {
       return null;

@@ -124,6 +124,14 @@ Ganze Seite: <img src="screenshots/iphone15/hell/12-einstellungen-lang.png" widt
 |---|---|---|---|---|---|
 | <img src="screenshots/iphone15/hell/16-einst-sperrbildschirm.png" width="140"> | <img src="screenshots/iphone15/dunkel/16-einst-sperrbildschirm.png" width="140"> | <img src="screenshots/iphone15/grossschrift/16-einst-sperrbildschirm.png" width="140"> | <img src="screenshots/android-klein/hell/16-einst-sperrbildschirm.png" width="140"> | <img src="screenshots/android-klein/dunkel/16-einst-sperrbildschirm.png" width="140"> | <img src="screenshots/android-klein/grossschrift/16-einst-sperrbildschirm.png" width="140"> |
 
+## 17-einst-mitteilungen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/17-einst-mitteilungen.png" width="140"> | <img src="screenshots/iphone15/dunkel/17-einst-mitteilungen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/17-einst-mitteilungen.png" width="140"> | <img src="screenshots/android-klein/hell/17-einst-mitteilungen.png" width="140"> | <img src="screenshots/android-klein/dunkel/17-einst-mitteilungen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/17-einst-mitteilungen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/17-einst-mitteilungen-lang.png" width="220">
+
 ## 20-freunde
 
 | iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |

@@ -6,6 +6,7 @@ import '../../ui/platform_names.dart';
 /// der Seite am Ende.
 enum SettingsPage {
   general,
+  notifications,
   backup,
   motivation,
   training,
@@ -40,6 +41,7 @@ enum SettingsPage {
 
   List<String> get path => switch (this) {
     general => const ['Allgemein'],
+    notifications => const ['Mitteilungen'],
     backup => const ['Allgemein', 'Datensicherung'],
     motivation => const ['Allgemein', 'Begleiter & Rangliste'],
     training => const ['Training und Fitness'],
@@ -123,14 +125,23 @@ final _rows = <SettingsEntry>[
     SettingsPage.general,
     'Erscheinungsbild Darstellung Dunkelmodus Hell Dunkel Design',
   ),
-  const SettingsEntry('Erinnerungen', SettingsPage.general, 'Mitteilungen Benachrichtigungen'),
-  const SettingsEntry('An Trainingstagen erinnern', SettingsPage.general, 'Erinnerung Mitteilung Uhrzeit'),
-  const SettingsEntry('Morgens um 8 Uhr Morgenbericht', SettingsPage.general, 'Erinnerung Mitteilung'),
-  const SettingsEntry('Sonntags „Nächste Woche planen“', SettingsPage.general, 'Wochenplan Erinnerung Mitteilung'),
   const SettingsEntry('Datenschutz', SettingsPage.general, 'Privatsphäre KI Messwerte Einordnungen'),
   const SettingsEntry('Sicherung erstellen', SettingsPage.backup, 'Backup exportieren teilen Umzug'),
   const SettingsEntry('Sicherung einspielen', SettingsPage.backup, 'Backup importieren wiederherstellen Umzug'),
   const SettingsEntry('Begleiter anzeigen', SettingsPage.motivation, 'Daisy Motivation'),
+  // Mitteilungen
+  const SettingsEntry('Mitteilungen', SettingsPage.notifications, 'Benachrichtigungen Erinnerungen Push ausschalten'),
+  const SettingsEntry('An Trainingstagen erinnern', SettingsPage.notifications, 'Erinnerung Mitteilung Uhrzeit'),
+  const SettingsEntry('Sonntags „Nächste Woche planen“', SettingsPage.notifications, 'Wochenplan Erinnerung'),
+  const SettingsEntry('An den FTP-Test erinnern', SettingsPage.notifications, 'Erinnerung AIronQuads'),
+  const SettingsEntry('Morgens um 8 Uhr Morgenbericht', SettingsPage.notifications, 'Erinnerung'),
+  const SettingsEntry('30 min vor der Schlafenszeit', SettingsPage.notifications, 'Erinnerung Schlaf-Coach Bett'),
+  const SettingsEntry('Mahlzeit nachgetragen', SettingsPage.notifications, 'Foto Hintergrund'),
+  const SettingsEntry('Neue Wochenanalyse', SettingsPage.notifications, 'KI Empfehlungen'),
+  const SettingsEntry('Pause vorbei', SettingsPage.notifications, 'Gym Satzpause Pausenende'),
+  const SettingsEntry('Event in AIronQuads', SettingsPage.notifications, 'Squad Start Erinnerung'),
+  const SettingsEntry('Abseits der Route', SettingsPage.notifications, 'Route folgen Navigation Warnung'),
+  const SettingsEntry('Ziel der Route erreicht', SettingsPage.notifications, 'Route folgen Navigation Ankunft'),
   // Training und Fitness
   const SettingsEntry('Disziplinen', SettingsPage.training, 'Sportarten'),
   const SettingsEntry('Urlaub oder Pause', SettingsPage.training, 'Trainingspause krank Urlaub'),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/settings/coach_settings.dart';
 import '../../platform/notifications.dart';
 import '../../services/providers.dart';
 import '../../services/routing/location_source.dart';
@@ -64,6 +65,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
   /// Gemerkt, weil `ref` im `dispose` nicht mehr benutzt werden darf.
   late final Future<void> Function(bool on) _screenAwake = ref.read(screenAwakeProvider);
   late final NotificationCenterBridge? _notifications = ref.read(notificationCenterProvider);
+  late final CoachSettings _settings = ref.read(coachSettingsProvider);
 
   static const _alertID = 'coach.route.follow';
 
@@ -72,7 +74,10 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // Für Warnungen bei gesperrtem Bildschirm einmal nach Mitteilungen fragen.
-    unawaited(_notifications?.permission(requestIfNeeded: true));
+    final reminders = _settings.reminders;
+    if (reminders.offRoute || reminders.routeArrival) {
+      unawaited(_notifications?.permission(requestIfNeeded: true));
+    }
     unawaited(_loadDirections());
     _start();
   }
@@ -99,10 +104,10 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     unawaited(_screenAwake(value));
   }
 
-  /// Warnung: im Vordergrund Vibration, im Hintergrund Mitteilung (Ton und Vibration).
-  void _alert({required bool strong, required String title, required String body}) {
+  /// Warnung: im Vordergrund Vibration, im Hintergrund Mitteilung (Ton und Vibration), falls eingeschaltet ([notify]).
+  void _alert({required bool strong, required bool notify, required String title, required String body}) {
     unawaited(strong ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact());
-    if (!_foreground) unawaited(_notifications?.showNow(id: _alertID, title: title, body: body));
+    if (!_foreground && notify) unawaited(_notifications?.showNow(id: _alertID, title: title, body: body));
   }
 
   void _start() {
@@ -129,6 +134,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     if (state.isOffRoute && !(previous?.isOffRoute ?? false)) {
       _alert(
         strong: true,
+        notify: _settings.reminders.offRoute,
         title: 'Abseits der Route',
         body: '${state.offRouteMeters.round()} m neben „${widget.route.name}“ – zurück zur Linie.',
       );
@@ -137,7 +143,12 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
       unawaited(_notifications?.removeDelivered([_alertID]));
     }
     if (state.arrived && !(previous?.arrived ?? false)) {
-      _alert(strong: false, title: 'Ziel erreicht', body: '„${widget.route.name}“ geschafft.');
+      _alert(
+        strong: false,
+        notify: _settings.reminders.routeArrival,
+        title: 'Ziel erreicht',
+        body: '„${widget.route.name}“ geschafft.',
+      );
     }
     final guidance = _nav.update(
       progressMeters: state.progressMeters,

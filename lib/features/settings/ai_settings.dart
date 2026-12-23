@@ -48,7 +48,9 @@ class AISettingsSection extends ConsumerWidget {
             ),
           SwitchListTile.adaptive(
             title: const Text('Wochenanalyse'),
-            subtitle: Text(_weeklySubtitle(settings.weeklyAnalysis, ai.mode)),
+            subtitle: Text(
+              _weeklySubtitle(settings.weeklyAnalysis, ai.mode, notifies: settings.reminders.weeklyAnalysis),
+            ),
             value: settings.weeklyAnalysis.enabled && ai.mode == AIMode.full,
             onChanged: ai.mode == AIMode.full
                 ? (on) => settings.weeklyAnalysis = settings.weeklyAnalysis.copyWith(enabled: on)
@@ -79,11 +81,11 @@ class AISettingsSection extends ConsumerWidget {
 }
 
 /// Erklärung unter dem Schalter „Wochenanalyse“: was passiert, wann zuletzt, und warum er gesperrt ist.
-String _weeklySubtitle(WeeklyAnalysisSettings weekly, AIMode mode) {
+String _weeklySubtitle(WeeklyAnalysisSettings weekly, AIMode mode, {required bool notifies}) {
   if (mode != AIMode.full) return 'Nur mit „KI nutzen: Vollständig“ – sie startet ohne Antippen.';
-  const what =
+  final what =
       'Jeden Montag (beim ersten Öffnen oder im Hintergrund) wertet die KI deine Woche aus; neue Empfehlungen '
-      'kommen per Mitteilung. Kostenlos über die Anbieter im Worker.';
+      '${notifies ? 'kommen per Mitteilung' : 'stehen unter KI'}. Kostenlos über die Anbieter im Worker.';
   return switch (weekly.lastRun) {
     final last? when weekly.enabled => '$what Zuletzt: ${DateFormat('d. MMM, HH:mm', 'de_DE').format(last)}.',
     _ => what,

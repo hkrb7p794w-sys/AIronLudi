@@ -4782,3 +4782,21 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **Schon Übertragenes:** Der Abgleich erkennt den geänderten Inhalt und ersetzt die Workouts der nächsten Tage; von
   Hand gesendete Workouts sendet man bei Bedarf neu.
 - **Abweichung von Swift:** dort Runden-Taste.
+
+## 2026-12-23 – Alle Mitteilungen an einem Ort, jede einzeln schaltbar
+
+- **Anlass:** Wunsch vom 23.12.2026. Die Schalter standen auf fünf Seiten; „Pause vorbei“, Event in AIronQuads,
+  „Abseits der Route“, „Ziel erreicht“, „Mahlzeit nachgetragen“ und „Wochenanalyse ist da“ hatten keinen eigenen.
+- **Lösung:** Seite *Ich › Mitteilungen* (`NotificationSettingsScreen`) mit einem Schalter je Mitteilung, den Uhrzeiten,
+  den Live-Aktivitäten und einem Hinweis, wenn Mitteilungen im System aus sind. Der Abschnitt „Erinnerungen“ unter
+  „Allgemein“ entfällt. Schalter beim Thema (Ernährung, Schwimmen, Schlaf-Coach, Sperrbildschirm) bleiben; es ist
+  dieselbe Einstellung.
+- **Speicher:** sechs neue Felder in `ReminderSettings`, Standard an. Wer nichts ändert, bekommt dieselben Mitteilungen
+  wie bisher; ältere Sicherungen bleiben lesbar.
+- **Sofort wirksam:** Bisher plante die App erst beim nächsten Öffnen neu, eine abgeschaltete Mitteilung konnte also noch
+  kommen. Jetzt plant `RootShell` nach jeder Änderung neu, gleich auf welcher Seite.
+- **Schlafenszeit:** wird mit den übrigen Erinnerungen aus den letzten Nächten berechnet (`BedtimeReminder` in
+  `services/reminders`), nicht mehr nur beim Öffnen des Schlaf-Coaches.
+- **Nicht abschaltbar:** die laufende Android-Mitteilung, solange die App im Hintergrund Puls oder Standort liest
+  (Vorgabe des Systems). Der Wecker ist keine Mitteilung und bleibt im Morgenbericht.
+- **Abweichung von Swift:** dort verteilt und ohne die sechs neuen Schalter.

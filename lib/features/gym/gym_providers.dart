@@ -17,7 +17,10 @@ final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
   final store = ref.watch(settingsStoreProvider);
   final controller = GymController(
     store: store,
-    alarm: NotificationRestAlarm(ref.watch(notificationCenterProvider)),
+    alarm: NotificationRestAlarm(
+      ref.watch(notificationCenterProvider),
+      enabled: () => ref.read(coachSettingsProvider).reminders.restOver,
+    ),
     sound: ref.watch(restSoundPlayerProvider),
   );
   // `.notifier`: die Aufzeichnung hört selbst auf den Monitor; ein Neubau bei jedem Schlag wäre falsch.

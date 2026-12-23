@@ -161,7 +161,21 @@ final class AppModel extends ChangeNotifier {
       log: await trainingLog(),
       loggedMeals: await loggedMeals(),
       morningSummary: await morningSummary(),
+      bedtimeMinutes: await _bedtimeMinutes(),
     );
+  }
+
+  /// Schlafenszeit für heute wie im Schlaf-Coach; `null` ohne Erinnerung daran oder ohne genug Nächte.
+  Future<int?> _bedtimeMinutes() async {
+    if (!settings.sleep.reminder) return null;
+    final today = CalendarDay.fromDate(_clock());
+    final days = await metrics.range(from: today.adding(-60), to: today);
+    return SleepCoach.report(
+      days: days,
+      settings: settings.sleep,
+      goal: settings.profile.goal,
+      today: today,
+    )?.bedtimeMinutes;
   }
 
   /// Einordnung der letzten Nacht für die 8-Uhr-Mitteilung; `null`, solange die Werte von heute fehlen.

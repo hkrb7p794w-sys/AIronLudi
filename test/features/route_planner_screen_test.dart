@@ -908,6 +908,16 @@ void main() {
     location.positions.add(away);
     await tester.pump();
     expect(notifications.shown.single.$2, 'Abseits der Route');
+
+    // Unter Ich › Mitteilungen abgeschaltet: keine weitere.
+    final settings = ProviderScope.containerOf(tester.element(find.byType(FollowRouteScreen, skipOffstage: false)))
+        .read(coachSettingsProvider);
+    settings.reminders = settings.reminders.copy()..offRoute = false;
+    for (final position in [home, home, away, away]) {
+      location.positions.add(position);
+      await tester.pump();
+    }
+    expect(notifications.shown, hasLength(1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

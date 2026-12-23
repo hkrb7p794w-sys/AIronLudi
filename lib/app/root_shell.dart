@@ -41,6 +41,7 @@ import '../services/activities/live_activities.dart';
 import '../services/ai/ai_client.dart';
 import '../services/ai/weekly_analysis_service.dart';
 import '../services/background/background_refresh.dart';
+import '../services/gym/rest_alarm.dart';
 import '../services/providers.dart';
 import '../services/reminders/reminder_service.dart';
 import '../services/update/app_update_service.dart';
@@ -459,6 +460,20 @@ class _RootShellState extends ConsumerState<RootShell> {
     });
     // Ansicht oder Schalter der Live-Aktivität geändert: sofort übernehmen.
     ref.listen(coachSettingsProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
+    // Mitteilung ein- oder ausgeschaltet, Uhrzeit geändert (gleich auf welcher Seite): sofort neu planen, nicht erst beim
+    // nächsten Öffnen – sonst käme eine abgeschaltete noch.
+    ref
+      ..listen(
+        coachSettingsProvider.select((settings) => (settings.reminders, settings.sleep.reminder)),
+        (_, _) => unawaited(ref.read(appModelProvider).refreshReminders()),
+      )
+      ..listen(
+        coachSettingsProvider.select((settings) => settings.reminders.squadEvent),
+        (_, _) => unawaited(ref.read(squadProvider).remindersChanged()),
+      )
+      ..listen(coachSettingsProvider.select((settings) => settings.reminders.restOver), (_, on) {
+        if (!on) unawaited(ref.read(notificationCenterProvider)?.removePending([NotificationRestAlarm.identifier]));
+      });
     // Neuer Puls: auf den Sperrbildschirm (gedrosselt in `_updateWorkoutActivity`).
     ref.listen(heartRateMonitorProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
     final storage = ref.watch(appStorageProvider);
