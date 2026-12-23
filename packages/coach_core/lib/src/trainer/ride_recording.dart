@@ -10,6 +10,7 @@ import '../fit/fit_encoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_workout.dart';
 import '../profile/session_match.dart';
+import '../routes/geo.dart';
 import 'ride_summary.dart';
 import 'trainer_workout.dart';
 
@@ -162,17 +163,26 @@ final class RideRecording {
 
   static double _climb(List<RideSample> samples, {required bool up}) {
     var total = 0.0;
-    double? previous;
+    RideSample? previous;
     for (final sample in samples) {
       final altitude = sample.altitude;
       if (altitude == null) continue;
-      if (previous != null) {
-        final delta = altitude - previous;
+      if (previous != null && !_isJump(previous, sample)) {
+        final delta = altitude - previous.altitude!;
         if (up ? delta > 0 : delta < 0) total += delta.abs();
       }
-      previous = altitude;
+      previous = sample;
     }
     return total;
+  }
+
+  /// Zu Freunden im Squad gesprungen: Die Stelle liegt viel weiter weg, als gefahren wurde. Der Höhenunterschied
+  /// dazwischen zählt nicht als Höhenmeter.
+  static bool _isJump(RideSample a, RideSample b) {
+    final (fromLat, fromLon, toLat, toLon) = (a.latitude, a.longitude, b.latitude, b.longitude);
+    if (fromLat == null || fromLon == null || toLat == null || toLon == null) return false;
+    final apart = Geo.distance(GeoPoint(fromLat, fromLon), GeoPoint(toLat, toLon));
+    return apart > 50 && apart > 3 * (b.distance - a.distance).abs();
   }
 
   /// Dateiname wie `aironludi-rolle-2026-12-13-1805.fit`.

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
 String _errorText(Object error) => error is AIClientError ? error.message : '$error';
@@ -596,6 +597,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                   title: Text('Einladung ${_newInvite!.code} teilen'),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
+                      sharePositionOrigin: shareOrigin(),
                       text:
                           'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): $link',
                     ),

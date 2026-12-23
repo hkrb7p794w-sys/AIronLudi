@@ -504,6 +504,82 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Zu Mia springen: an ihrer Stelle weiter, nur Gefahrenes zählt, keine Bestzeit', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester);
+    // ≈ 2,1 km, stetig bergauf.
+    final route = IndoorRoute.fromPoints([
+      for (var i = 0; i < 20; i++) GeoPoint(50 + i * 0.001, 8, elevation: 100.0 + i),
+    ], title: 'Mias Runde');
+    final encoded = SquadRoute.encode(route);
+    worker
+      ..lenaHost = false
+      ..title = 'Mias Runde'
+      ..members['mia'] = 'joined'
+      ..route = {
+        'polyline': encoded.polyline,
+        'elevations': encoded.elevations,
+        'length': route.length.round(),
+        'limit': <String, Object?>{},
+      }
+      ..startAt = now.subtract(const Duration(seconds: 60));
+    final squad = container.read(squadProvider);
+    expect(await squad.open('ABC234'), isTrue);
+    final ride = container.read(indoorRideProvider)
+      ..setAutoPause(false)
+      ..start(kind: RideKind.route, route: squad.route);
+    squad.attach(
+      ride,
+      () => SquadRiderState(
+        meters: ride.distanceMeters,
+        watts: 200,
+        speedKmh: ride.speedKmh,
+        elapsed: ride.elapsed,
+        finished: false,
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await second(tester, watts: 200);
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final jump = find.byKey(const ValueKey('quads:springen:mia'));
+    await tester.scrollUntilVisible(jump, 200, scrollable: find.byType(Scrollable).first);
+    unawaited(Scrollable.ensureVisible(tester.element(jump), alignment: 0.5));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _guidelines(tester);
+    await tester.tap(jump);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Zu Mia springen?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quads:springen-ok')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Du fährst jetzt bei Mia.'), findsOneWidget);
+    expect(ride.hasJumped, isTrue);
+    expect(ride.distanceMeters, greaterThan(500));
+    expect(ride.riddenMeters, lessThan(100));
+    // Neben ihr gibt es nichts mehr zu springen.
+    expect(jump, findsNothing);
+
+    for (var i = 0; i < 3; i++) {
+      await second(tester, watts: 200);
+    }
+    expect(worker.states.last['meters'], greaterThan(500));
+    // Ans Ziel oder darüber hinaus geht es nicht.
+    expect(ride.jumpTo(squad.route!.length), isFalse);
+    ride.finish();
+    await tester.pumpAndSettle();
+    expect(ride.recording!.summary.distanceMeters, lessThan(150));
+    expect(ride.recording!.elevationGain, lessThan(3));
+    expect(ride.recordNews, isEmpty);
+    ride.reset();
+    await second(tester);
+    squad.close();
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
   testWidgets('Squad-Link während einer Fahrt (14.12.2026): die laufende Fahrt bleibt, kein Start im Squad', (
     tester,
   ) async {

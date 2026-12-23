@@ -12,6 +12,7 @@ import '../../services/gym/rest_alarm.dart';
 import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
+import 'exercise_motion_view.dart';
 import 'exercise_picker.dart';
 import 'gym_controller.dart';
 import 'gym_providers.dart';

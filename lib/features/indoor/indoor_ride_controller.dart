@@ -166,6 +166,10 @@ class IndoorRideController extends ChangeNotifier {
   int _elapsed = 0;
   double _speed = 0;
   double _distance = 0;
+
+  /// Zu Freunden übersprungene Meter (zurück negativ) und ob gesprungen wurde ([RideJump]).
+  double _jumpMeters = 0;
+  bool _jumped = false;
   final _samples = <RideSample>[];
   TrainerCommand? _lastCommand;
   int _sinceCommand = 0;
@@ -391,7 +395,8 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.riding;
     _elapsed = 0;
     _speed = 0;
-    _distance = 0;
+    _distance = _jumpMeters = 0;
+    _jumped = false;
     _samples.clear();
     _ergOffset = 0;
     _ergStep = ergStep ?? IndoorRideController.ergStep;
@@ -662,7 +667,7 @@ class IndoorRideController extends ChangeNotifier {
         cadence: cadence,
         heartRate: heartRate,
         speed: _speed,
-        distance: _distance,
+        distance: riddenMeters,
         time: (_stretchStart ?? _clock()).add(Duration(seconds: _samples.length - _stretchFirst + 1)),
         latitude: here?.latitude,
         longitude: here?.longitude,

@@ -6,15 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/liquid.dart';
+import '../../ui/wide_layout.dart';
 import 'indoor_map_3d.dart';
 import 'indoor_power_band.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
+import 'indoor_route_views.dart';
 import 'indoor_summary_view.dart';
+import 'squad_jump.dart';
 import 'squad_views.dart';
 
 /// Navigationskarte der Fahrt im Vollbild (Wunsch vom 16.12.2026): die Karte über den ganzen Bildschirm, unten die
-/// wichtigsten Werte. Geschaltet wird weiter mit dem Controller; endet die Fahrt, geht es zurück zur Auswertung.
+/// wichtigsten Werte, im Querformat auf dem Tablet links alle. Geschaltet wird weiter mit dem Controller; endet die
+/// Fahrt, geht es zurück zur Auswertung.
 class IndoorMapFullscreen extends ConsumerStatefulWidget {
   const IndoorMapFullscreen({super.key});
 
@@ -23,6 +27,9 @@ class IndoorMapFullscreen extends ConsumerStatefulWidget {
 }
 
 class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
+  /// Breite der Werte links im Querformat.
+  static const _panelWidth = 320.0;
+
   var _closing = false;
 
   void _close() {
@@ -50,75 +57,155 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
     final (restValue, restLabel) = route.isLoop
         ? ('${position.lap}', 'Runde')
         : (GermanFormat.decimal(math.max(0, route.length - position.lapDistance) / 1000), 'Noch');
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) => Stack(
-          children: [
-            IndoorRideMap(
-              route: route,
-              distance: ride.distanceMeters,
-              ghost: ghost,
-              friends: friends,
-              cadence: ride.pedaling ? devices.cadence : null,
-              height: constraints.maxHeight,
-              radius: 0,
-              attribution: false,
+    final power = (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung');
+    final time = (value: rideClock(ride.elapsed), unit: null, label: 'Zeit');
+    final slope = (value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}', unit: '%', label: 'Steigung');
+    final rest = (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel);
+    final close = IconButton.filledTonal(
+      key: const ValueKey('quads:karte-schliessen'),
+      tooltip: 'Vollbild beenden',
+      icon: const Icon(Icons.fullscreen_exit),
+      onPressed: () => Navigator.of(context).pop(),
+    );
+    final attribution = [if (ref.watch(map3dProvider).shown) const Map3dAttribution()];
+
+    /// Hochformat: unten die wichtigsten Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
+    List<Widget> portrait() => [
+      Positioned(
+        top: 0,
+        left: 0,
+        child: SafeArea(
+          child: Padding(padding: const EdgeInsets.all(LiquidSpacing.m), child: close),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(LiquidSpacing.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: LiquidSpacing.s,
+              children: [
+                ...attribution,
+                PowerBandCard(ride: ride, height: 40),
+                RideMetricGrid(metrics: [power, time, slope, rest]),
+              ],
             ),
-            const Positioned(
-              top: 0,
-              right: 0,
-              child: SafeArea(
-                child: Padding(padding: EdgeInsets.all(LiquidSpacing.m), child: Map3dToggle()),
-              ),
-            ),
-            // Oben links schließen; unten die Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
-            Positioned(
-              top: 0,
-              left: 0,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(LiquidSpacing.m),
-                  child: IconButton.filledTonal(
-                    key: const ValueKey('quads:karte-schliessen'),
-                    tooltip: 'Vollbild beenden',
-                    icon: const Icon(Icons.fullscreen_exit),
-                    onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    ];
+
+    /// Querformat auf dem Tablet: links alle Werte, unten Leistung und Höhenprofil, die Mitte bleibt frei.
+    List<Widget> landscape() {
+      final heartRate = ref.watch(heartRateMonitorProvider).beatsPerMinute ?? devices.heartRate;
+      final target = ride.targetWatts;
+      return [
+        Positioned(
+          top: 0,
+          left: 0,
+          bottom: 0,
+          width: _panelWidth,
+          child: SafeArea(
+            right: false,
+            child: SingleChildScrollView(
+              key: const ValueKey('quads:vollbild-quer'),
+              padding: const EdgeInsets.all(LiquidSpacing.m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: LiquidSpacing.s,
+                children: [
+                  close,
+                  RideMetricGrid(
+                    metrics: [
+                      target == null ? power : (value: power.value, unit: 'W', label: 'Ziel $target W'),
+                      time,
+                      (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
+                      (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
+                      (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
+                      slope,
+                      (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: 'Strecke'),
+                      rest,
+                    ],
                   ),
-                ),
+                ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(LiquidSpacing.m),
-                  child: Column(
+          ),
+        ),
+        Positioned(
+          left: _panelWidth,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            left: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 0, LiquidSpacing.m, LiquidSpacing.m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: LiquidSpacing.s,
+                children: [
+                  ...attribution,
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     spacing: LiquidSpacing.s,
                     children: [
-                      if (ref.watch(map3dProvider).shown) const Map3dAttribution(),
-                      PowerBandCard(ride: ride, height: 40),
-                      RideMetricGrid(
-                        metrics: [
-                          (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung'),
-                          (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
-                          (
-                            value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}',
-                            unit: '%',
-                            label: 'Steigung',
+                      Expanded(child: PowerBandCard(ride: ride, height: 56)),
+                      Expanded(
+                        child: LiquidCard(
+                          padding: const EdgeInsets.all(LiquidSpacing.m),
+                          child: IndoorElevationProfile(
+                            route: route,
+                            position: position,
+                            ghost: ghost == null ? null : route.at(ghost),
+                            friends: friends,
+                            height: 88,
                           ),
-                          (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel),
-                        ],
+                        ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+      ];
+    }
+
+    return WideContent(
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            children: [
+              IndoorRideMap(
+                route: route,
+                distance: ride.distanceMeters,
+                ghost: ghost,
+                friends: friends,
+                cadence: ride.pedaling ? devices.cadence : null,
+                height: constraints.maxHeight,
+                radius: 0,
+                attribution: false,
+              ),
+              const Positioned(
+                top: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.all(LiquidSpacing.m),
+                    child: Column(children: [Map3dToggle(), SquadJumpButton()]),
+                  ),
+                ),
+              ),
+              if (WideContent.fits(constraints)) ...landscape() else ...portrait(),
+            ],
+          ),
         ),
       ),
     );

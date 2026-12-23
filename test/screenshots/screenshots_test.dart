@@ -237,6 +237,17 @@ Future<void> _startGym(WidgetTester tester) async {
   await settle(tester);
 }
 
+Future<void> _openLibrary(WidgetTester tester) async {
+  await tab(tester, 'Training');
+  await tapText(tester, 'Gym');
+  await tapText(tester, 'Übungen');
+  // Vorschaubilder entstehen außerhalb der Testzeit.
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 final shots = <Shot>[
   Shot('01-heute', (t) async {}, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
@@ -311,6 +322,12 @@ final shots = <Shot>[
   Shot('43-mobility', (t) async {
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const MobilityScreen());
+    // Erste Übung aufklappen: 3D-Animation.
+    final tile = find.byType(ExpansionTile).first;
+    await Scrollable.ensureVisible(t.element(tile), alignment: 0.15);
+    await settle(t);
+    await t.tap(find.descendant(of: tile, matching: find.byType(ListTile)).first);
+    await settle(t);
   }),
   Shot('44-routenplaner', (t) async {
     await tab(t, 'Training');
@@ -385,6 +402,13 @@ final shots = <Shot>[
     }
     await tapText(t, 'Beenden');
     await tapText(t, 'Nur abgehakte speichern');
+  }, long: true),
+  // Übungsbibliothek mit Vorschaubildern und 3D-Animation.
+  Shot('63-gym-uebungen', _openLibrary),
+  Shot('64-gym-uebung', (t) async {
+    await _openLibrary(t);
+    await t.tap(find.text('Bankdrücken').first);
+    await settle(t);
   }, long: true),
 ];
 

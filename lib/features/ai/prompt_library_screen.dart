@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import 'coach_exchange.dart';
 import 'external_chat_section.dart';
 
@@ -243,7 +244,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                         final files = await writeExportFiles([
                           ExportFile(name: 'IronLudi-Prompt-$id.md', content: _composed(input)),
                         ]);
-                        await SharePlus.instance.share(ShareParams(files: files));
+                        await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), files: files));
                       },
               ),
             ],

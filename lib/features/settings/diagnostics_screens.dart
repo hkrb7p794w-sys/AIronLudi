@@ -12,6 +12,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/platform_names.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
 /// Zeigt, was Garmin tatsächlich liefert: Fehler des letzten Abrufs, befüllte Tageswerte und die Feldnamen jeder
@@ -120,7 +121,8 @@ class RawResponseScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Feldliste teilen',
             icon: const Icon(Icons.ios_share),
-            onPressed: () => SharePlus.instance.share(ShareParams(text: paths.join('\n'))),
+            onPressed: () =>
+                SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), text: paths.join('\n'))),
           ),
         ],
       ),

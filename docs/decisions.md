@@ -4685,3 +4685,42 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **„Mehr › Übungen ordnen …“** gilt für die ganze Einheit: Reihenfolge, Supersätze, Übung entfernen (mit „Rückgängig“).
 - **Menü der Übung** enthält nur noch, was diese Übung betrifft. Doppeltes entfällt: „Satz hinzufügen“ in der Liste und
   „Überspringen“ auf der Fokus-Karte stehen schon daneben. „Auf der Fokus-Karte zeigen“ ist jetzt Tippen auf den Namen.
+
+## 2026-12-23 – AIronQuads: Querformat auf Tablets, zu Freunden springen
+
+- **Anlass:** Wunsch vom 23.12.2026 nach dem Vergleich mit tunacycling.
+- **iPad:** Die App läuft dort jetzt als iPad-App (`TARGETED_DEVICE_FAMILY` 1,2) statt als vergrößerte iPhone-App und dreht
+  sich in alle Richtungen. Telefone bleiben im Hochformat. Android-Tablets (kürzere Seite ab 600 dp) dürfen sich ebenso
+  drehen; das Manifest bleibt hochkant, die App gibt die Drehung beim Start frei.
+- **Anordnung:** Alle Seiten sind für Telefonbreite gebaut und stehen auf breiten Fenstern als Spalte von 840 Punkten in der
+  Mitte (`WideLayout`). Nur die Fahrt nutzt die ganze Breite: links Karte bzw. Workout, rechts Werte und Bedienung; im
+  Vollbild links alle Werte, unten Leistungsband und Höhenprofil.
+- **Teilen auf dem iPad:** Das Menü braucht dort eine Ausgangsstelle, sonst öffnet es sich nicht (`shareOrigin`).
+- **Zum Freund springen:** im Squad auf einer Strecke, ab 100 m Abstand, vor oder zurück, mit Nachfrage. Nicht zu Freunden im
+  Ziel und nicht ans eigene Ziel, denn das würde die Fahrt beenden.
+- **Was zählt:** Kilometer und Höhenmeter nur selbst gefahren. Bestzeiten, Anstiege, Ghost und der Abstand zum Rennplan
+  entfallen nach einem Sprung. Die Rangliste im Squad ordnet weiter nach der Stelle auf der Strecke; andere sehen nicht, dass
+  jemand gesprungen ist (dafür müsste der Worker es weitergeben).
+
+## 2026-12-23 – 3D-Animation zu jeder Gym-Übung
+
+- **Eigener Zeichner statt WebView oder fertiger Videos:** Die Figur entsteht aus Gelenkwinkeln, einem Netz und Dreiecken
+  auf der Flutter-Leinwand. Das läuft ohne Netz und ohne Ladezeit, braucht keine Modelldateien oder Lizenzen, passt zu hell
+  und dunkel, ergibt auch die Vorschaubilder in Listen und lässt sich testen. three.js bleibt den Karten vorbehalten.
+- **Ein Ablauf je Übung** (`ExerciseMotions.table`). Tests prüfen, dass keine Übung der Bibliothek fehlt, Hände und Füße ihr
+  Ziel erreichen, nichts im Boden steckt und die Bewegung nicht springt.
+- **Eigene Übungen** zeigen die ähnlichste Bewegung (erst nach dem Namen, dann nach Muskel und Gerät) mit dem Hinweis
+  „Ähnliche Bewegung: …“. Ohne Muskelgruppe („Andere“) gibt es keine Animation, statt eine falsche zu zeigen.
+- **Akku:** Im Detail laufen zehn, in der laufenden Einheit drei Wiederholungen, danach bleibt ein Standbild mit Abspielknopf.
+  Bei „Bewegung reduzieren“ startet die Animation nur auf Knopfdruck.
+- **Laufende Einheit:** Die Animation steht über der Eingabe, auf kleinen Geräten und bei großer Schrift darunter.
+- Maschinen sind vereinfacht: Hebelarme fahren aus, statt einer echten Mechanik zu folgen. Einarmige und einbeinige Übungen
+  zeigen die rechte Seite.
+
+## 2026-12-23 – Mobility-Übungen in 3D statt als Strichfigur
+
+- Alle 20 Übungen laufen mit derselben 3D-Figur wie die Gym-Übungen (`MobilityMotions`, `ExerciseFigure`): drehbar,
+  anhaltbar, mit Wand, Matte, Türrahmen oder Bank. Sie ersetzt die Strichfigur vom 29.11.2026 (`DrillMotion`,
+  `DrillFigure`); Hinweise wie „Ansicht von oben“ entfallen, weil sich die Figur drehen lässt.
+- **Grün statt Rot:** Bei Mobility zeigt die Farbe, wo es dehnt oder beweglich wird, nicht die Kraftarbeit.
+- Dehnungen gehen langsam in die Endstellung und halten sie. Einseitige Übungen zeigen die rechte Seite.

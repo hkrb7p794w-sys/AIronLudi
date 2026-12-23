@@ -459,13 +459,20 @@ String? goalLabel(IndoorRideController ride) => switch ((ride.remainingSeconds, 
 };
 
 class IndoorRouteRideCard extends StatelessWidget {
-  const IndoorRouteRideCard({super.key, required this.ride, required this.route, this.friends = const []});
+  const IndoorRouteRideCard({
+    super.key,
+    required this.ride,
+    required this.route,
+    this.friends = const [],
+    this.mapHeight = 300,
+  });
 
   final IndoorRideController ride;
   final IndoorRoute route;
 
   /// Freunde im Squad (Karte und Profil).
   final List<RouteFriend> friends;
+  final double mapHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +514,7 @@ class IndoorRouteRideCard extends StatelessWidget {
                   ghost: ghost,
                   friends: friends,
                   cadence: ride.pedaling ? ride.devices.cadence : null,
-                  height: 300,
+                  height: mapHeight,
                 ),
                 Positioned(
                   top: LiquidSpacing.s,

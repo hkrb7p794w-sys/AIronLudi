@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import 'coach_exchange.dart';
 
@@ -56,7 +57,7 @@ class _ExternalChatSectionState extends ConsumerState<ExternalChatSection> {
   Future<void> _shareToOther() async {
     final text = await _prepare();
     if (text == null) return;
-    await SharePlus.instance.share(ShareParams(text: text));
+    await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), text: text));
   }
 
   void _takeAnswer() => unawaited(

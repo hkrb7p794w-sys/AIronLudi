@@ -10,6 +10,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'exercise_history_charts.dart';
+import 'exercise_motion_view.dart';
 import 'exercise_picker.dart';
 import 'gym_controller.dart';
 import 'gym_share_views.dart';
@@ -201,6 +202,23 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   ListTile(
                     leading: Icon(Icons.feedback_outlined, color: AppColors.of(context).caution),
                     title: Text(hint, style: TextStyle(color: AppColors.of(context).caution)),
+                  ),
+                ],
+              ),
+            if (ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise) != null)
+              FormSection(
+                header: 'Ausführung in 3D',
+                footer: 'Zum Drehen seitlich wischen. Rot: beanspruchte Muskeln.',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: ExerciseMotionView(
+                      exerciseID: exercise.id,
+                      name: exercise.name,
+                      group: exercise.group,
+                      info: exercise,
+                      custom: gymSettings.customExercises,
+                    ),
                   ),
                 ],
               ),
