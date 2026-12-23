@@ -4833,6 +4833,32 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **Bewusst offen:** Fotos (KI) werden weiter ein eigener Eintrag, und einen ganzen Tag kopieren geht noch nicht.
 - **Abweichung von Swift:** dort gibt es keinen Korb.
 
+## 2026-12-23 – Gym: 105 neue Übungen, bessere Suche, Bestwerte und „Zuletzt“ je Satz
+
+- **Anlass:** Rückmeldung vom 23.12.2026: Der Gym-Teil hat Verbesserungspotenzial, auch in der Bedienung; Vergleich mit
+  anderen Apps, Übungen auf Lücken prüfen.
+- **Vergleich (Angaben der Anbieter):** Üblich sind der Wert vom letzten Mal an jedem Satz, ein Hinweis auf Bestwerte
+  schon beim Abhaken, Suche mit Filter nach Muskel und Gerät und Pläne aus einer beendeten Einheit. Das fehlte.
+- **Übungen:** 372 → 477, jede mit Anleitung, beanspruchten Muskeln, 3D-Animation und Garmin-Kategorie. Ergänzt sind vor
+  allem Beine, Rumpf, Schultern sowie Varianten mit Band, Kabelzug, Maschine und eigenem Körpergewicht.
+- **Suche:** findet englische Namen und Abkürzungen („bench press“, „RDL“), Wörter in beliebiger Reihenfolge und
+  Umlaute auch ausgeschrieben; beste Treffer zuerst, eigene Übungen bei Gleichstand vorn. „Rücken“ meint die
+  Muskelgruppe und trifft „Bankdrücken“ nicht mehr. Die weiteren Namen stehen in `exercise_synonyms.dart`.
+- **Auswahl und Bibliothek:** gleiche Liste (`ExerciseBrowser`) mit Filtern, „Zuletzt trainiert“ und eigenen Übungen; in
+  der Einheit lassen sich mehrere Übungen auf einmal hinzufügen. Findet der Gerätefilter nichts, zeigt ein Tipp die
+  Treffer ohne Filter.
+- **Einheit:** Die Liste hat Spalten „Satz, Zuletzt, kg, Wdh.“; Tippen auf „Zuletzt“ übernimmt die Werte. Verglichen wird
+  der n-te Arbeitssatz mit dem n-ten, Aufwärmsätze nie. Die Fokus-Karte nennt den Wert über der Eingabe.
+- **Bestwert:** Höchstgewicht, geschätztes 1RM, Wiederholungen oder Zeit, sofort beim Abhaken. Beim ersten Training einer
+  Übung gibt es keinen Hinweis, sonst wäre jeder Satz ein Rekord.
+- **Folgende Sätze:** Der Ziffernblock übernimmt Werte auf Wunsch für alle folgenden offenen Sätze. Vorgabe bleibt „nur
+  dieser Satz“; weitergegeben werden nur geänderte Werte.
+- **Einheit wiederverwenden:** „Erneut trainieren“ und „Als Trainingsplan speichern“ in der gespeicherten Einheit, nach
+  einem freien Training auch im Abschluss.
+- **Eigene Übungen:** ändern und löschen. Die Kennung bleibt beim Umbenennen, damit der Verlauf erhalten bleibt; Löschen
+  entfernt die Übung auch aus Trainingsplänen, gespeicherte Einheiten bleiben.
+- **Abweichung von Swift:** dort nichts davon.
+
 ## 2026-12-23 – Ernährung: Tag kopieren, Foto im Korb, eine Suche, Haushaltsmaße
 
 - **Anlass:** Auftrag vom 23.12.2026, das zu übernehmen, was andere Ernährungs-Apps besser können. Erledigt den Punkt

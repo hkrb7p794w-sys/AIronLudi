@@ -234,6 +234,21 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
   }
 }
 
+/// Aus einer Einheit einen Trainingsplan machen: Der Editor öffnet sich vorbelegt, gespeichert wird erst mit
+/// „Sichern“. Gibt den Namen des neuen Plans zurück, `null` bei „Abbrechen“.
+Future<String?> saveAsRoutine(BuildContext context, WidgetRef ref, GymSession session) async {
+  final settings = ref.read(coachSettingsProvider);
+  final routine = await Navigator.of(context).push<Routine>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => RoutineEditor(routine: Routine.fromSession(session, custom: settings.gym.customExercises)),
+    ),
+  );
+  if (routine == null) return null;
+  changeGym(settings, (gym) => gym.routines.add(routine));
+  return routine.name;
+}
+
 /// KI-Trainingsplan: erst ein kurzer Fragebogen, dann ein Vorschlag aus Profil, Ausstattung und Verlauf. Die Regeln
 /// prüfen den Vorschlag (bekannte Übungen, eigene Ausstattung, Grenzen für Sätze und Pausen, Wochenvolumen).
 class GymPlanScreen extends ConsumerStatefulWidget {

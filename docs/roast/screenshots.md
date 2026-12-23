@@ -324,3 +324,23 @@ Ganze Seite: <img src="screenshots/iphone15/hell/62-gym-abschluss-lang.png" widt
 
 Ganze Seite: <img src="screenshots/iphone15/hell/64-gym-uebung-lang.png" width="220">
 
+## 65-gym-liste
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/65-gym-liste.png" width="140"> | <img src="screenshots/iphone15/dunkel/65-gym-liste.png" width="140"> | <img src="screenshots/iphone15/grossschrift/65-gym-liste.png" width="140"> | <img src="screenshots/android-klein/hell/65-gym-liste.png" width="140"> | <img src="screenshots/android-klein/dunkel/65-gym-liste.png" width="140"> | <img src="screenshots/android-klein/grossschrift/65-gym-liste.png" width="140"> |
+
+## 66-gym-auswahl
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/66-gym-auswahl.png" width="140"> | <img src="screenshots/iphone15/dunkel/66-gym-auswahl.png" width="140"> | <img src="screenshots/iphone15/grossschrift/66-gym-auswahl.png" width="140"> | <img src="screenshots/android-klein/hell/66-gym-auswahl.png" width="140"> | <img src="screenshots/android-klein/dunkel/66-gym-auswahl.png" width="140"> | <img src="screenshots/android-klein/grossschrift/66-gym-auswahl.png" width="140"> |
+
+## 67-gym-uebung-verlauf
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/iphone15/dunkel/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/iphone15/grossschrift/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/hell/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/dunkel/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/grossschrift/67-gym-uebung-verlauf.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/67-gym-uebung-verlauf-lang.png" width="220">
+

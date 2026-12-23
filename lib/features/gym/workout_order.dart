@@ -190,6 +190,12 @@ class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
   }
 }
 
+/// Deckend: Die Flächenfarbe ist durchscheinend, der Text darunter schiene sonst durch.
+Color _toastColor(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return Color.alphaBlend(colors.surfaceContainerHighest, colors.surface.withValues(alpha: 1));
+}
+
 /// „Rückgängig“ nach einer Änderung, die etwas wegnimmt.
 class UndoToast extends StatelessWidget {
   const UndoToast({super.key, required this.label, required this.onUndo});
@@ -202,7 +208,7 @@ class UndoToast extends StatelessWidget {
     elevation: 3,
     // Kein Stadion: Bei großer Schrift und langen Namen wird der Hinweis mehrzeilig.
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    color: _toastColor(context),
     child: Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
@@ -214,6 +220,38 @@ class UndoToast extends StatelessWidget {
             child: const Text('Rückgängig', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// Neuer Bestwert, gleich beim Abhaken des Satzes; nimmt keine Tipps an und verschwindet nach ein paar Sekunden.
+class RecordToast extends StatelessWidget {
+  const RecordToast({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Semantics(
+      liveRegion: true,
+      child: Material(
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        color: _toastColor(context),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            spacing: 10,
+            children: [
+              const ExcludeSemantics(child: Icon(Icons.emoji_events, color: AppPalette.amber)),
+              Expanded(
+                child: Text(label, style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );
