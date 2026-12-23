@@ -11,6 +11,39 @@ extension NutritionMealActions on NutritionController {
     now: now,
   );
 
+  /// Mahlzeiten eines anderen Tages nach [to] übernehmen, jeweils zur gleichen Uhrzeit; zeigt danach diesen Tag.
+  /// Vorhandene Einträge bleiben stehen. „Rückgängig“ nimmt alle auf einmal zurück.
+  Future<void> copyMeals(List<StoredMeal> meals, {required CalendarDay to}) async {
+    if (meals.isEmpty) return;
+    today = CalendarDay.fromDate(_clock());
+    selectedDay = to == today ? null : to;
+    final copies = <StoredMeal>[];
+    final replaced = <StoredMeal>[];
+    for (final meal in meals) {
+      final at = meal.createdAt.toLocal();
+      final copy = StoredMeal(
+        day: to,
+        createdAt: DateTime(to.year, to.month, to.day, at.hour, at.minute),
+        category: meal.category,
+        title: meal.title,
+        items: [for (final item in meal.items) item.copy()..id = newUuid()],
+      );
+      await _meals.save(copy);
+      copies.add(copy);
+      replaced.addAll(await _meals.replaceFuelPlaceholders(copy));
+    }
+    await _meals.rememberFoods([for (final copy in copies) ...copy.items], at: _clock());
+    lastChange = null;
+    final label = copies.length == 1 ? '${copies.first.title} kopiert' : '${copies.length} Einträge kopiert';
+    lastLogged = (
+      record: copies.first,
+      label: NutritionController._replacedLabel(label, replaced),
+      replaced: replaced,
+      also: copies.sublist(1),
+    );
+    _changed();
+  }
+
   Future<void> move(StoredMeal record, MealCategory category) async {
     final previous = record.copy();
     record.category = category;
@@ -60,7 +93,9 @@ extension NutritionMealActions on NutritionController {
   Future<void> undoLastLog() async {
     final last = lastLogged;
     if (last == null) return;
-    await _meals.delete(last.record.id);
+    for (final meal in [last.record, ...last.also]) {
+      await _meals.delete(meal.id);
+    }
     for (final placeholder in last.replaced) {
       await _meals.save(placeholder);
     }

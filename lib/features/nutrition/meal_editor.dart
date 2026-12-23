@@ -46,7 +46,8 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
   ]);
 
   /// Geändert oder frisch von der KI ausgewertet: Abbrechen würde Arbeit wegwerfen.
-  bool get _hasUnsaved => (draft.record == null && (draft.photo != null || draft.date != null)) || _snapshot != _before;
+  bool get _hasUnsaved =>
+      (draft.record == null && (draft.photo != null || draft.date != null || draft.fromBasket)) || _snapshot != _before;
 
   @override
   void initState() {
@@ -587,6 +588,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   _changed();
                 },
               ),
+              // Übliche Maße zum Antippen, statt Name und Gramm selbst einzutragen.
+              if (HouseholdMeasures.of(item.name, isDrink: item.isDrink) case final measures when measures.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final measure in measures)
+                          ActionChip(
+                            label: Text('${measure.name} (${GermanFormat.number(measure.grams)} $unit)'),
+                            onPressed: () {
+                              item.portion = measure;
+                              _portionName.text = measure.name;
+                              _portionGrams.text = GermanFormat.decimal(measure.grams);
+                              _inPortions = true;
+                              _changed();
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
           FormSection(

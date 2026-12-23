@@ -14,6 +14,8 @@ final class MealDraft {
     this.date,
     this.photo,
     this.possiblyMissing = const [],
+    this.recipes = const [],
+    this.fromBasket = false,
   }) : id = newUuid(),
        // Eigene Kopien: ± im Editor darf weder das Rezept im Wochenplan noch einen Vorschlag verändern.
        items = [for (final item in items) item.copy()];
@@ -35,4 +37,10 @@ final class MealDraft {
 
   /// Oft übersehene Bestandteile laut KI („Bratöl“, „Soße“) zum Antippen.
   List<String> possiblyMissing;
+
+  /// Eigene Rezepte unter den Positionen: Beim Speichern sinkt ihr Vorrat.
+  final List<OwnRecipe> recipes;
+
+  /// Aus „Erfassen“ zum Prüfen geöffnet: Abbrechen fragt nach, die Auswahl wäre sonst weg.
+  final bool fromBasket;
 }
