@@ -8,6 +8,7 @@ import '../../services/trainer/ride_log.dart';
 import '../../services/trainer/trainer_devices.dart';
 
 part 'indoor_ride_goal.dart';
+part 'indoor_ride_mode.dart';
 
 /// Eine Fahrt in AIronQuads (Entscheidung vom 13.12.2026): jede Sekunde Werte aufzeichnen, Widerstand nachführen und
 /// Schaltbefehle des Controllers umsetzen. In der freien Fahrt schaltet der Controller die Gänge, im ERG-Modus
@@ -20,6 +21,8 @@ class IndoorRideController extends ChangeNotifier {
     this.onBikeChanged,
     required this._ftp,
     this.currentFtp,
+    this.profileFtp,
+    this.onProgress,
     this.log,
     this.onFinished,
     this.onFuelRequest,
@@ -61,6 +64,14 @@ class IndoorRideController extends ChangeNotifier {
   int? get ftp => _ftp;
   int? _ftp;
   final int? Function()? currentFtp;
+
+  /// FTP aus dem Profil für die Aufzeichnung, wenn eine andere nur für diese Fahrt gilt.
+  final int? Function()? profileFtp;
+  int? get _recordedFtp => profileFtp == null ? _ftp : profileFtp!();
+
+  /// Stand auf einer gespeicherten Strecke, alle [logEvery] Sekunden und am Ende (zum Weiterfahren).
+  final void Function(RouteProgress progress)? onProgress;
+  RouteOrigin? _origin;
 
   /// Zwischenstand auf dem Gerät: Bricht die App ab, geht die Fahrt nicht verloren.
   final RideLog? log;
@@ -120,6 +131,17 @@ class IndoorRideController extends ChangeNotifier {
   /// Rennplan auf der Strecke (ohne Workout) und ob der Trainer dessen Watt hält.
   PacingPlan? _pacing;
   bool _pacingErg = false;
+
+  /// Während der Fahrt gewählt: Trainer hält Watt (`true`) oder Simulation; `null` = wie gestartet.
+  bool? _ergChoice;
+
+  /// Gehaltene Watt, wenn die Fahrt selbst kein Ziel hat.
+  int? _heldWatts;
+
+  /// Nach dem Workout auf der Strecke weiterfahren, das beendete Workout und wann es zu Ende war.
+  bool _afterWorkout = false;
+  TrainerWorkout? _pastWorkout;
+  int _workoutEnd = 0;
 
   /// Verschiebung der Watt durch die Pulszone des laufenden Abschnitts ([HeartRateErg]).
   int _pulseOffset = 0;
@@ -267,9 +289,10 @@ class IndoorRideController extends ChangeNotifier {
   /// Aufzeichnung der beendeten Fahrt (FIT-Datei, Eintrag im Verlauf).
   RideRecording? get recording => _recording;
 
-  bool get isErg =>
+  bool get isErg => isFtpTest || (_ergChoice ?? _startedErg);
+
+  bool get _startedErg =>
       _kind == RideKind.workout ||
-      isFtpTest ||
       ((_kind == RideKind.zone2 || _kind == RideKind.power) && _workout != null) ||
       (_kind == RideKind.route && _workout != null && _routeErg) ||
       (_kind == RideKind.route && _pacing != null && _pacingErg);
@@ -311,7 +334,7 @@ class IndoorRideController extends ChangeNotifier {
 
   /// Zielleistung im ERG-Modus (mit Verschiebung durch den Controller).
   int? get targetWatts {
-    final watts = position?.targetWatts ?? (_pacingErg ? pacingWatts : null);
+    final watts = position?.targetWatts ?? (isErg ? pacingWatts ?? _heldWatts : null);
     if (watts == null) return null;
     return (watts + _ergOffset + _pulseOffset).clamp(0, 2000);
   }
@@ -329,6 +352,8 @@ class IndoorRideController extends ChangeNotifier {
     FuelPlan? fuel,
     bool ghost = true,
     int? ergStep,
+    RouteOrigin? origin,
+    bool afterWorkout = false,
   }) {
     if (currentFtp case final current?) _ftp = current();
     _kind = kind == RideKind.route && route == null ? RideKind.free : kind;
@@ -351,6 +376,9 @@ class IndoorRideController extends ChangeNotifier {
     _pacingErg = _pacing != null && pacingErg && devices.canHoldPower;
     _pulseOffset = 0;
     _pulseSegment = _change = null;
+    _resetMode();
+    _afterWorkout = _route != null && afterWorkout;
+    _origin = _route == null ? null : origin;
     _ghost = ghost && _route != null ? records?.call().best[RideRecords.keyOf(_route!, _limit)] : null;
     _recordNews = const [];
     _fuel = fuel;
@@ -373,7 +401,7 @@ class IndoorRideController extends ChangeNotifier {
     _logged = 0;
     log?.begin(
       start: _clock(),
-      header: RideLogFormat.header(title: _recordingTitle, route: _route != null, laps: _laps, ftp: _ftp),
+      header: RideLogFormat.header(title: _recordingTitle, route: _route != null, laps: _laps, ftp: _recordedFtp),
     );
     _beginStretch();
     _lastCommand = null;
@@ -483,8 +511,15 @@ class IndoorRideController extends ChangeNotifier {
     _phase = RidePhase.finished;
     _autoPaused = false;
     _summary = RideSummary.of(_samples);
-    _recording = RideRecording(title: _recordingTitle, samples: _samples, route: _route != null, laps: _laps, ftp: ftp);
+    _recording = RideRecording(
+      title: _recordingTitle,
+      samples: _samples,
+      route: _route != null,
+      laps: _laps,
+      ftp: _recordedFtp,
+    );
     _writeLog();
+    _reportProgress();
     if (onFinished case final finished?) {
       finished(_recording!);
     } else {
@@ -513,6 +548,8 @@ class IndoorRideController extends ChangeNotifier {
     _goalNews = const [];
     _pulseOffset = 0;
     _pulseSegment = null;
+    _resetMode();
+    _origin = null;
     _ghost = null;
     _recordNews = const [];
     _fuel = null;
@@ -526,43 +563,6 @@ class IndoorRideController extends ChangeNotifier {
   }
 
   void _changed() => notifyListeners();
-
-  /// Steigungsgrenze des Trainers ändern (`null` = keine Grenze).
-  void setMaxGrade(int? percent) {
-    if (percent == _maxGrade) return;
-    _maxGrade = percent;
-    onMaxGradeChanged?.call(percent);
-    if (_active) _send(force: true);
-    notifyListeners();
-  }
-
-  /// Steigungsgefühl (50–150 %): Anstiege fühlen sich steiler oder flacher an.
-  void setGradeFeel(int percent) {
-    final value = GradeFeel.clamp(percent);
-    if (value == _gradeFeel) return;
-    _gradeFeel = value;
-    onGradeFeelChanged?.call(value);
-    if (_active && _route != null) _send(force: true);
-    notifyListeners();
-  }
-
-  /// Radtyp wechseln (Luft- und Rollwiderstand, Gewicht); wirkt sofort auf Tempo und Widerstand.
-  void setBike(BikeType bike) {
-    if (bike == _setup.bike) return;
-    _setup = _setup.withBike(bike);
-    onBikeChanged?.call(bike);
-    if (_active) _send(force: true);
-    notifyListeners();
-  }
-
-  void setGearHardness(int percent) {
-    final value = GearHardness.clamp(percent);
-    if (value == _gearHardness) return;
-    _gearHardness = value;
-    onGearHardnessChanged?.call(value);
-    if (_active) _send(force: true);
-    notifyListeners();
-  }
 
   /// Schalten: +1 schwerer, −1 leichter. Im ERG-Modus verschiebt es das Ziel.
   void shift(int delta) {
@@ -583,15 +583,6 @@ class IndoorRideController extends ChangeNotifier {
     final value = (percent.clamp(-5, 15) * 2).round() / 2;
     if (value == _gradePercent) return;
     _gradePercent = value;
-    if (_active) _send(force: true);
-    notifyListeners();
-  }
-
-  /// `null` = automatisch.
-  void setShifting(ShiftingMode? mode) {
-    if (mode == _chosenShifting) return;
-    _chosenShifting = mode;
-    onShiftingChanged?.call(mode);
     if (_active) _send(force: true);
     notifyListeners();
   }
@@ -678,7 +669,10 @@ class IndoorRideController extends ChangeNotifier {
         altitude: (_route?.hasElevation ?? false) ? here?.elevation : null,
       ),
     );
-    if (_samples.length - _logged >= logEvery) _writeLog();
+    if (_samples.length - _logged >= logEvery) {
+      _writeLog();
+      _reportProgress();
+    }
     if (_kind == RideKind.rampTest) {
       final recent = [
         for (final sample in _samples.skip(_samples.length > 10 ? _samples.length - 10 : 0)) sample.cadence,
@@ -689,24 +683,27 @@ class IndoorRideController extends ChangeNotifier {
       }
     }
     _followPulse(heartRate);
+    final workoutDone = _workout != null && _elapsed >= _workout!.totalSeconds;
+    final goesOn = workoutDone && _afterWorkout;
     final due = fuelDue;
     _cueTracker
         .second(
-          workout: _workout,
+          workout: goesOn ? null : _workout,
           elapsed: _elapsed,
           offset: _ergOffset,
           fuel: due == null ? null : (index: due, step: _fuel!.intra[due]),
           climb: climbAhead,
         )
         .forEach(_say);
-    final workoutDone = _workout != null && _elapsed >= _workout!.totalSeconds;
     final goal =
         (_route?.at(_distance).finished ?? false) ||
         (_limit.seconds != null && _elapsed >= _limit.seconds!) ||
         (_limit.meters != null && _distance >= _limit.meters!);
-    if (goal && !workoutDone && _onward != null && !_onward!.at(_distance).finished) {
-      _passGoal(_onward!);
-    } else if (goal || workoutDone) {
+    final pastGoal = goal && _onward != null && !_onward!.at(_distance).finished;
+    if (pastGoal && (!workoutDone || goesOn)) _passGoal(_onward!);
+    if (goesOn && (!goal || pastGoal)) {
+      _passWorkout();
+    } else if (workoutDone || (goal && !pastGoal)) {
       _goalReached = true;
       // Das Ende einer Einheit sagt `RideCues.workout` an.
       if (_workout == null || _elapsed < _workout!.totalSeconds) {

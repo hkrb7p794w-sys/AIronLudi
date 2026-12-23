@@ -82,7 +82,7 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
   Widget build(BuildContext context) {
     final ride = ref.watch(indoorRideProvider);
     final summary = ride.summary ?? RideSummary.of(const []);
-    final currentFtp = ref.watch(indoorFtpProvider);
+    final currentFtp = ref.watch(profileFtpProvider);
     final testFtp = ride.testFtp;
     String watts(int? value) => value?.toString() ?? '–';
     return ListView(

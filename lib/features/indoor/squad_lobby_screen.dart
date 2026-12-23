@@ -103,6 +103,12 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     super.dispose();
   }
 
+  /// Eigener Schalter „Nach dem Workout weiterfahren“ (fehlt = an).
+  bool get _continuesAfterWorkout {
+    final store = ref.read(settingsStoreProvider);
+    return !store.contains(SettingsKeys.trainerAfterWorkout) || store.boolValue(SettingsKeys.trainerAfterWorkout);
+  }
+
   /// Losfahren mit der Strecke bzw. dem Workout des Squads; der eigene Stand geht ab jetzt an alle.
   void _ride() {
     final squad = _squad.squad;
@@ -136,6 +142,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
         pacingErg: options?.pacingErg ?? false,
         fuel: options?.fuel,
         ghost: options?.ghost ?? true,
+        origin: options?.origin,
+        afterWorkout: options?.afterWorkout ?? _continuesAfterWorkout,
       );
     }
     final devices = ref.read(trainerDevicesProvider);

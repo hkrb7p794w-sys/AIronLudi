@@ -27,6 +27,7 @@ FuelPlan? rideFuelPlan(
   PacingPlan? pacing,
   FuelIntensity? intensity,
   DateTime? now,
+  bool workoutEnds = true,
 }) {
   final ftp = ref.read(indoorFtpProvider) ?? 200;
   final minutes = pacing != null && !pacing.repeats
@@ -37,6 +38,7 @@ FuelPlan? rideFuelPlan(
           ftp: ftp,
           setup: ref.read(indoorSetupProvider),
           workout: workout,
+          workoutEnds: workoutEnds,
         );
   if (minutes < RideFuel.minMinutes) return null;
   final store = ref.read(fuelStoreProvider);
