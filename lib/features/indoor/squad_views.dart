@@ -136,7 +136,7 @@ class _SquadWorkoutPicker extends ConsumerWidget {
       for (final template in CustomWorkout.templates())
         if (!own.any((workout) => workout.id == template.id)) template,
     ];
-    final ftp = ref.watch(indoorRideFtpProvider) ?? 200;
+    final ftp = ref.watch(indoorFtpProvider) ?? 200;
     final toTrainer = ref.watch(customTrainerWorkoutProvider);
     Widget custom(CustomWorkout workout) => ListTile(
       key: ValueKey('quads:squad-workout:${workout.id}'),

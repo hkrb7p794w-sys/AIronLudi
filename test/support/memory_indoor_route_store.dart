@@ -38,7 +38,6 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       added: DateTime(2026, 12, 13),
       courseId: courseId,
       heights: flat ? RouteHeights.none : heights ?? RouteHeights.file,
-      grades: GradeProfile.of(route),
     );
     _put(saved, route);
     return saved;
@@ -65,11 +64,7 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       heights.addAll(await elevations(batch));
     }
     final route = IndoorRoute.fromPoints(RouteTerrain.apply(points, samples, heights), title: saved.title);
-    final updated = saved.withNewHeights(
-      elevationGain: route.elevationGain,
-      heights: RouteHeights.terrain,
-      grades: GradeProfile.of(route),
-    );
+    final updated = saved.withNewHeights(elevationGain: route.elevationGain, heights: RouteHeights.terrain);
     _put(updated, route, keepSharing: false);
     onProgress?.call(1);
     return updated;
@@ -95,7 +90,6 @@ class MemoryIndoorRouteStore extends IndoorRouteStore {
       heights: route.hasElevation ? RouteHeights.file : RouteHeights.none,
       sharedId: shared.id,
       sharedBy: shared.mine ? null : shared.byName,
-      grades: GradeProfile.of(route),
     );
     _put(saved, route);
     return saved;

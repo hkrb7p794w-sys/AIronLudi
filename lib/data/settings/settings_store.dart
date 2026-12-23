@@ -99,9 +99,6 @@ abstract final class SettingsKeys {
   /// Bestzeiten in AIronQuads (`RideRecords`): je Strecke und Ziel, an Anstiegen, mit Spur für den Ghost.
   static const trainerRecords = 'coach.trainerRecords';
 
-  /// Angefangene Strecken in AIronQuads (`RouteProgress` je Kennung der Strecke) zum späteren Weiterfahren.
-  static const trainerProgress = 'coach.trainerProgress';
-
   /// AIronQuads: W/kg mit dem Squad teilen (verrät mit den Watt ungefähr das Gewicht; Standard aus).
   static const squadShareWkg = 'coach.squadShareWkg';
 

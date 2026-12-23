@@ -9,7 +9,7 @@ import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../account/account_views.dart';
 import 'indoor_providers.dart';
-import 'indoor_resume_views.dart';
+import 'indoor_route_views.dart';
 
 /// Geteilte Strecken aller mit Konto (ohne Punkte, neueste zuerst); `null` ohne Konto.
 final sharedRoutesProvider = FutureProvider.autoDispose<List<SharedRoute>?>((ref) async {
@@ -86,7 +86,12 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
     enabled: widget.onLoad != null,
     leading: const Icon(Icons.public),
     title: Text(route.title),
-    subtitle: Text([sharedByLabel(route), sharedRouteFacts(route, ref.watch(rideTimeProvider))].join(' · ')),
+    subtitle: Text(
+      [
+        sharedByLabel(route),
+        routeFacts(length: route.length, gain: route.elevationGain, isLoop: route.isLoop),
+      ].join(' · '),
+    ),
     trailing: widget.busy == route.id
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
         : const Icon(Icons.download, semanticLabel: 'Laden'),

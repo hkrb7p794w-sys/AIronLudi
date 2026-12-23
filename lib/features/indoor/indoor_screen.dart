@@ -14,12 +14,10 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../settings/heart_rate_sensor_screen.dart';
 import 'indoor_bike_views.dart';
-import 'indoor_ftp_views.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
 import 'indoor_power_views.dart';
 import 'indoor_providers.dart';
-import 'indoor_resume_views.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
@@ -200,7 +198,6 @@ Future<void> _rideRoute(
       ghost: false,
       squad: choice.squad,
       event: choice.event,
-      origin: choice.origin,
     );
   }
   if (choice.squad) {
@@ -222,7 +219,6 @@ Future<void> _rideRoute(
         fuel: choice.fuel,
         ghost: choice.ghost,
         ergStep: ergStep,
-        origin: choice.origin,
       );
 }
 
@@ -236,7 +232,6 @@ class _StartView extends ConsumerWidget {
     final heartRate = ref.watch(heartRateMonitorProvider);
     final ride = ref.read(indoorRideProvider);
     final ftp = ref.watch(indoorFtpProvider);
-    final rideFtp = ref.watch(indoorRideFtpProvider);
     final options = ref.watch(indoorPlanOptionsProvider);
     final ready = devices.trainerState == TrainerLinkState.connected;
     final problem = devices.problem;
@@ -307,15 +302,6 @@ class _StartView extends ConsumerWidget {
             ),
           ],
         ),
-        IndoorResumeSection(
-          onOpen: (route) => _rideRoute(
-            context,
-            ref,
-            Navigator.of(
-              context,
-            ).push<RouteRide>(MaterialPageRoute(builder: (_) => IndoorRouteDetailScreen(saved: route, resume: true))),
-          ),
-        ),
         FormSection(
           header: 'Fahren',
           children: [
@@ -341,7 +327,7 @@ class _StartView extends ConsumerWidget {
               title: 'Zone 2',
               caption: ftp == null
                   ? 'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke'
-                  : 'Grundlage ${zone2Caption(ftp: rideFtp ?? ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value)}',
+                  : 'Grundlage ${zone2Caption(ftp: ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value)}',
               enabled: ready && devices.canHoldPower,
               onTap: () => startZone2(
                 context,
@@ -408,16 +394,13 @@ class _StartView extends ConsumerWidget {
                 ),
               ),
             ),
-            const RideFtpTile(),
             BikeTypeTile(ride: ride),
             const BikeFeelTile(),
           ],
         ),
         FormSection(
           header: 'Aus deinem Plan',
-          footer: rideFtp == null
-              ? 'Ohne FTP rechnet die App mit 200 W. Der FTP-Test oben ermittelt deine.'
-              : 'FTP $rideFtp W',
+          footer: ftp == null ? 'Ohne FTP rechnet die App mit 200 W. Der FTP-Test oben ermittelt deine.' : 'FTP $ftp W',
           children: [
             if (options.isEmpty)
               EmptyNotice(

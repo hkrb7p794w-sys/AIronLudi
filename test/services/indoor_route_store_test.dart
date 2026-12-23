@@ -73,22 +73,6 @@ void main() {
     expect(File('${folder.path}/${IndoorRouteStore.directory}/${second.id}.gpx').existsSync(), isFalse);
   });
 
-  test('Steigungen für die Fahrzeit: beim Import gespeichert, ältere Einträge beim ersten Öffnen ergänzt', () async {
-    final saved = await store.import(gpxBytes([100, 105, 110]), fileName: 'a.gpx');
-    expect(saved.hasGrades, isTrue);
-    expect((await store.list()).single.hasGrades, isTrue);
-    final json = saved.toJson()..remove('grades');
-    final old = SavedIndoorRoute.fromJson(json)!;
-    expect(old.hasGrades, isFalse);
-    expect(old.grades.length, closeTo(old.length, 0.01), reason: 'geschätzt aus Länge und Höhenmetern');
-    await store.update(old);
-    expect((await store.list()).single.hasGrades, isFalse);
-    await store.load(old);
-    final again = (await store.list()).single;
-    expect(again.hasGrades, isTrue);
-    expect(again.grades.toJson(), saved.grades.toJson());
-  });
-
   test('Neue Datei zum selben Rennen ersetzt die alte; Strecke je Rennen', () async {
     final old = await store.import(
       gpxBytes([100, 105, 110]),
@@ -319,22 +303,13 @@ void main() {
     'Neue Höhen: von hier geteilte Strecke wird neu geteilt, geladene fremde und eigene von anderswo nicht',
     () async {
       final saved = await store.import(gpxBytes([10, 12, 14]), fileName: 'a.gpx');
-      final grades = GradeProfile.approximate(length: 1000, gain: 5);
       final heights = (elevationGain: 5.0, heights: RouteHeights.terrain);
       final mine = saved.copyWith(sharedId: () => saved.id);
-      expect(
-        mine
-            .withNewHeights(elevationGain: heights.elevationGain, heights: heights.heights, grades: grades)
-            .needsSharing,
-        isTrue,
-      );
+      expect(mine.withNewHeights(elevationGain: heights.elevationGain, heights: heights.heights).needsSharing, isTrue);
       final elsewhere = saved.copyWith(sharedId: () => 'aaaaaaaaaaaaaaaa');
-      expect(
-        elsewhere.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain, grades: grades).sharedId,
-        'aaaaaaaaaaaaaaaa',
-      );
+      expect(elsewhere.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain).sharedId, 'aaaaaaaaaaaaaaaa');
       final foreign = saved.copyWith(sharedId: () => saved.id, sharedBy: () => 'Anna');
-      final filled = foreign.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain, grades: grades);
+      final filled = foreign.withNewHeights(elevationGain: 5, heights: RouteHeights.terrain);
       expect(
         (filled.sharedId, filled.sharedBy, filled.elevationGain, filled.heights),
         (saved.id, 'Anna', 5, RouteHeights.terrain),

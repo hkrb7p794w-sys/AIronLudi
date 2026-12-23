@@ -10,7 +10,6 @@ import 'indoor_map_3d.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_summary_view.dart';
-import 'power_history_strip.dart';
 import 'squad_views.dart';
 
 /// Navigationskarte der Fahrt im Vollbild (Wunsch vom 16.12.2026): die Karte über den ganzen Bildschirm, unten die
@@ -100,7 +99,6 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                     spacing: LiquidSpacing.s,
                     children: [
                       if (ref.watch(map3dProvider).shown) const Map3dAttribution(),
-                      PowerHistoryStrip(ride: ride),
                       RideMetricGrid(
                         metrics: [
                           (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung'),

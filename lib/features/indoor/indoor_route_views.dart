@@ -14,7 +14,6 @@ import 'indoor_map_3d.dart';
 import 'indoor_map_fullscreen.dart';
 import 'indoor_record_views.dart';
 import 'indoor_ride_controller.dart';
-import 'power_history_strip.dart';
 
 /// Andere Person im Squad auf Karte und Profil: Anfangsbuchstabe, Farbe, gefahrene Meter.
 typedef RouteFriend = ({String name, String initial, double meters, Color color});
@@ -528,8 +527,6 @@ class IndoorRouteRideCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: LiquidSpacing.xs),
-            PowerHistoryStrip(ride: ride),
             const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,

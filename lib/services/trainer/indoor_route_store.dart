@@ -36,7 +36,6 @@ final class SavedIndoorRoute {
     this.sharedId,
     this.sharedBy,
     this.private = false,
-    this._grades,
   });
 
   /// Kennung aus den Koordinaten (`IndoorRoute.hash`); zugleich Dateiname.
@@ -65,13 +64,6 @@ final class SavedIndoorRoute {
   /// „Nur für mich“: wird nicht geteilt.
   final bool private;
 
-  final GradeProfile? _grades;
-
-  /// Steigungen für die voraussichtliche Fahrzeit; ältere Einträge schätzen sie aus Länge und Höhenmetern, bis die
-  /// Strecke das nächste Mal geöffnet wird.
-  GradeProfile get grades => _grades ?? GradeProfile.approximate(length: length, gain: elevationGain);
-  bool get hasGrades => _grades != null;
-
   /// Eigene Strecke (selbst geladen oder selbst geteilt), nicht von jemand anderem.
   bool get isOwn => sharedBy == null;
 
@@ -80,16 +72,8 @@ final class SavedIndoorRoute {
   bool get needsSharing => isOwn && !private && sharedId == null;
 
   /// Nach neuen Höhen: Eine von hier geteilte Strecke wird noch einmal geteilt, damit alle die Höhen bekommen.
-  SavedIndoorRoute withNewHeights({
-    required double elevationGain,
-    required RouteHeights heights,
-    required GradeProfile grades,
-  }) => copyWith(
-    elevationGain: elevationGain,
-    heights: heights,
-    sharedId: isOwn && sharedId == id ? () => null : null,
-    grades: grades,
-  );
+  SavedIndoorRoute withNewHeights({required double elevationGain, required RouteHeights heights}) =>
+      copyWith(elevationGain: elevationGain, heights: heights, sharedId: isOwn && sharedId == id ? () => null : null);
 
   SavedIndoorRoute copyWith({
     double? elevationGain,
@@ -97,7 +81,6 @@ final class SavedIndoorRoute {
     String? Function()? sharedId,
     String? Function()? sharedBy,
     bool? private,
-    GradeProfile? grades,
   }) => SavedIndoorRoute(
     id: id,
     title: title,
@@ -110,7 +93,6 @@ final class SavedIndoorRoute {
     sharedId: sharedId == null ? this.sharedId : sharedId(),
     sharedBy: sharedBy == null ? this.sharedBy : sharedBy(),
     private: private ?? this.private,
-    grades: grades ?? _grades,
   );
 
   /// Dieselbe Datei noch einmal geladen: Teilen und „Nur für mich“ bleiben wie bei [previous].
@@ -129,7 +111,6 @@ final class SavedIndoorRoute {
     'shared': ?sharedId,
     'by': ?sharedBy,
     if (private) 'private': true,
-    if (_grades case final grades?) 'grades': grades.toJson(),
   };
 
   static SavedIndoorRoute? fromJson(Object? json) {
@@ -150,7 +131,6 @@ final class SavedIndoorRoute {
       sharedId: json['shared'] as String?,
       sharedBy: json['by'] as String?,
       private: json['private'] == true,
-      grades: GradeProfile.fromJson(json['grades']),
     );
   }
 }
@@ -226,14 +206,10 @@ class IndoorRouteStore {
   }) async {
     final text = gpxText(bytes);
     final fallback = titleFromFileName(fileName);
-    final (route, flat, grades) = await Isolate.run(() {
+    final (route, flat) = await Isolate.run(() {
       final track = GpxReader.parse(text);
       final route = IndoorRoute.fromPoints(track.points, title: track.name ?? fallback, description: track.description);
-      return (
-        route,
-        RouteTerrain.needsTerrain(track.points),
-        GradeProfile.of(route.withSmoothing(RouteSmoothing.defaultLevel)),
-      );
+      return (route, RouteTerrain.needsTerrain(track.points));
     });
     final course = RaceCourses.byId(courseId);
     final saved = SavedIndoorRoute(
@@ -245,7 +221,6 @@ class IndoorRouteStore {
       added: now ?? DateTime.now(),
       courseId: courseId,
       heights: flat ? RouteHeights.none : heights ?? RouteHeights.file,
-      grades: grades,
     );
     await _save(saved, text);
     return saved;
@@ -280,16 +255,15 @@ class IndoorRouteStore {
       onProgress?.call((index + 1) / batches.length);
     }
     final title = saved.title;
-    final (gpx, gain, grades) = await Isolate.run(() {
+    final (gpx, gain) = await Isolate.run(() {
       final points = RouteTerrain.apply(track.points, samples, heights);
       final route = IndoorRoute.fromPoints(points, title: title);
       return (
         GpxWriter.xml(name: track.name ?? title, description: track.description, points: points),
         route.elevationGain,
-        GradeProfile.of(route.withSmoothing(RouteSmoothing.defaultLevel)),
       );
     });
-    final updated = saved.withNewHeights(elevationGain: gain, heights: RouteHeights.terrain, grades: grades);
+    final updated = saved.withNewHeights(elevationGain: gain, heights: RouteHeights.terrain);
     await _save(updated, gpx, keepSharing: false);
     return updated;
   }
@@ -332,7 +306,6 @@ class IndoorRouteStore {
       heights: route.hasElevation ? RouteHeights.file : RouteHeights.none,
       sharedId: shared.id,
       sharedBy: shared.mine ? null : shared.byName,
-      grades: GradeProfile.of(route.withSmoothing(RouteSmoothing.defaultLevel)),
     );
     await _save(saved, GpxWriter.xml(name: shared.title, points: points));
     return saved;
@@ -376,18 +349,11 @@ class IndoorRouteStore {
   Future<IndoorRoute> load(SavedIndoorRoute saved, {int smoothing = RouteSmoothing.defaultLevel}) async {
     final text = await (await _file(saved.id)).readAsString();
     final title = saved.title;
-    final route = await Isolate.run(() {
+    return Isolate.run(() {
       final track = GpxReader.parse(text);
       return IndoorRoute.fromPoints(track.points, title: title, description: track.description, smoothing: smoothing);
     });
-    // Einträge von früher bekommen ihre Steigungen beim ersten Öffnen nachgetragen.
-    if (!saved.hasGrades) await _addGrades(saved.id, GradeProfile.of(route));
-    return route;
   }
-
-  Future<void> _addGrades(String id, GradeProfile grades) => _locked(() async {
-    await _writeIndex([for (final route in await list()) route.id == id ? route.copyWith(grades: grades) : route]);
-  });
 
   Future<void> delete(String id) => _locked(() async {
     final file = await _file(id);
