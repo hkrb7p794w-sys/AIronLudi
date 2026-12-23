@@ -4895,3 +4895,23 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   ohne Angabe beim Produkt. Es sind übliche Richtwerte. Das letzte bekannte Wort zählt („Butterkeks“ ist ein Keks);
   Gerichte und Teige bekommen keine Maße. BLS-Einträge beginnen mit dem üblichen Maß statt mit 100 g.
 - **Abweichung von Swift:** dort gibt es das alles nicht. Datenformate sind unverändert.
+
+## 2026-12-23 – Widgets: Plan nach Mitternacht, Wettkampf, Wochenplan, Kohlenhydrate und Fett
+
+**Anlass:** Durchsicht aller Widgets (Wunsch vom 23.12.2026). Es fehlten der Countdown zum Wettkampf, ein Wochenplan
+sowie Kohlenhydrate und Fett; nach Mitternacht stand dort nur „Neuer Tag – App öffnen“, obwohl der Plan bekannt ist.
+
+- **Neuer Tag:** Der Stand enthält die nächsten sieben Tage (`WidgetSnapshot.upcoming`, `WidgetDay`): Einheiten samt
+  Ausdauerplan, Tagesziele und Krafteinheit, gerechnet mit denselben Regeln wie am Tag selbst (`TodayFocus`,
+  `DayTargets`). „Heute“, Ernährung, Mahlzeiten und Gym zeigen damit ab Mitternacht den neuen Tag. Die Tagesampel bleibt
+  grau: Ohne die letzte Nacht gibt es keine Empfehlung. Erst hinter dem letzten bekannten Tag bitten die Widgets ums
+  Öffnen. Unter iOS liegen sieben Mitternächte in der Zeitleiste, neu gelesen wird ab der ersten.
+- **Wettkampf:** Kachel `race` und eigenes Widget (iOS klein, mittel und Sperrbildschirm; Android). Dieselbe Liste wie
+  im Ausdauerplan und unter *Ich › Wettkämpfe* (`EnduranceGoals.known`), Saisonrennen also nur im Saisonplan. Das Widget
+  zählt die Tage selbst; wählbar sind der nächste Wettkampf und der Hauptwettkampf.
+- **Wochenplan:** eigenes Widget mit heute und den nächsten Tagen (iOS mittel vier, groß sieben Tage; Android sieben).
+- **Kohlenhydrate und Fett** als Kacheln und als Anzeige im Ernährungs-Widget.
+- **Bezeichnung:** Die Kachel der Aktivkalorien heißt kurz „Aktiv“ statt „Kalorien“ wie die der übrigen Kalorien.
+- **Format:** Alle Felder sind optional, ältere Stände bleiben lesbar. Der Kachel-Katalog muss auf beiden Plattformen
+  gleich sein; das prüft jetzt ein Test (`widget_publisher_test.dart`).
+- **Heute im Widget** enthält jetzt auch die Einheiten des Ausdauerplans, wie der Reiter „Heute“.

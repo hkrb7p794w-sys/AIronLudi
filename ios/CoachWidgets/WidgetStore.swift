@@ -30,6 +30,8 @@ nonisolated enum WidgetStore {
     static let recoveryRing = "io.github.hkrb7p794w.coach.widget.recoveryRing"
     static let strainRing = "io.github.hkrb7p794w.coach.widget.strainRing"
     static let fitnessAge = "io.github.hkrb7p794w.coach.widget.fitnessAge"
+    static let race = "io.github.hkrb7p794w.coach.widget.race"
+    static let weekPlan = "io.github.hkrb7p794w.coach.widget.weekPlan"
   }
 
   // MARK: Stand der App

@@ -111,6 +111,40 @@ final class TodayFocus {
   final TodayFocusProgress progress;
   final List<String> evidenceIDs;
 
+  // Einheiten eines Tages (Karte „Jetzt dran“, Widgets auch für die kommenden Tage)
+
+  /// Einheiten des eigenen Wochenplans an [day].
+  static List<TodayFocusItem> personalItems(SessionWeek week, CalendarDay day) => [
+    for (final result in week.resultsOn(day))
+      TodayFocusItem(
+        id: result.id,
+        sport: result.planned.slot.sport,
+        title: result.planned.slot.title,
+        target: result.actualMinutes == null
+            ? 'Soll ${result.planned.targetMinutes} min · ${result.planned.slot.intensity.label}'
+            : result.compareText,
+        demanding: result.planned.slot.intensity.isDemanding,
+        status: result.status,
+        chip: '',
+        detail: result.planned.slot.guide,
+      ),
+  ];
+
+  /// Einheiten des Saisonplans.
+  static List<TodayFocusItem> seasonItems(TodayPlan plan) => [
+    for (final item in plan.items)
+      TodayFocusItem(
+        id: item.id,
+        sport: sport(item.sport),
+        title: item.title,
+        target: item.caption,
+        demanding: item.hardness >= 2,
+        status: item.done ? SessionStatus.done : null,
+        chip: item.chip,
+        detail: item.detail,
+      ),
+  ];
+
   // Eigener Wochenplan
 
   static TodayFocus personal({
@@ -120,21 +154,7 @@ final class TodayFocus {
     required List<GarminActivity> activities,
     required CalendarDay today,
   }) {
-    final items = [
-      for (final result in week.resultsOn(today))
-        TodayFocusItem(
-          id: result.id,
-          sport: result.planned.slot.sport,
-          title: result.planned.slot.title,
-          target: result.actualMinutes == null
-              ? 'Soll ${result.planned.targetMinutes} min · ${result.planned.slot.intensity.label}'
-              : result.compareText,
-          demanding: result.planned.slot.intensity.isDemanding,
-          status: result.status,
-          chip: '',
-          detail: result.planned.slot.guide,
-        ),
-    ];
+    final items = personalItems(week, today);
     final level = recommendation?.level;
     final counted = week.results.where((result) => result.status.counts).toList();
     // Nur Einheiten aus dem Plan: Spaziergänge füllen ihn nicht, Krafteinheiten aus der App schon.
@@ -185,19 +205,7 @@ final class TodayFocus {
     required PlanState plan,
     required WeeklyVolume week,
   }) {
-    final items = [
-      for (final item in today.items)
-        TodayFocusItem(
-          id: item.id,
-          sport: sport(item.sport),
-          title: item.title,
-          target: item.caption,
-          demanding: item.hardness >= 2,
-          status: item.done ? SessionStatus.done : null,
-          chip: item.chip,
-          detail: item.detail,
-        ),
-    ];
+    final items = seasonItems(today);
     final level = hasMetrics ? recommendation.level : null;
     final progress = TodayFocusProgress(
       sessionsDone: plan.targets.fold(0, (sum, target) => sum + math.min(target.done, target.target.minimum)),
@@ -266,41 +274,49 @@ final class TodayFocus {
     return 'Regel: $rule${because == null ? '' : ' ($because)'} · geplant: ${planned.join(', ')}. Es gilt die Regel.';
   }
 
-  /// Einheiten des adaptiven Ausdauerplans von heute dazunehmen (Roast B-01): Der Ausdauerplan ist für seine
-  /// Sportarten genauer als der Wochenplan; gleiche Sportarten aus dem Wochenplan fallen deshalb weg. Ruhetage des
-  /// Ausdauerplans erscheinen nicht. Die Ampel und ihr Hinweis gelten auch für diese Einheiten.
-  TodayFocus withEndurance(List<PlanSlot> slots, {List<String> reasons = const []}) {
-    final endurance = [
-      for (final slot in slots)
-        if (!slot.current.isRest)
-          TodayFocusItem(
-            id: '$enduranceItemPrefix${slot.id}',
-            sport: switch (slot.current.sport) {
-              EnduranceSport.run => TrainingSport.run,
-              EnduranceSport.bike => TrainingSport.bike,
-              EnduranceSport.swim => TrainingSport.swim,
-            },
-            title: slot.current.title,
-            target:
-                'Soll ${slot.current.minutes} min · ${slot.current.type.label}'
-                '${slot.isAdapted ? ' · angepasst' : ''} · Ausdauerplan',
-            demanding: slot.current.type.isHard,
-            status: switch (slot.status) {
-              SlotStatus.completed => SessionStatus.done,
-              SlotStatus.missed => SessionStatus.missed,
-              SlotStatus.planned => SessionStatus.open,
-            },
-            chip: '',
-            detail: slot.current.note,
-          ),
-    ];
-    if (endurance.isEmpty) return this;
+  /// Einheiten des Ausdauerplans ohne Ruhetage.
+  static List<TodayFocusItem> enduranceItems(List<PlanSlot> slots) => [
+    for (final slot in slots)
+      if (!slot.current.isRest)
+        TodayFocusItem(
+          id: '$enduranceItemPrefix${slot.id}',
+          sport: switch (slot.current.sport) {
+            EnduranceSport.run => TrainingSport.run,
+            EnduranceSport.bike => TrainingSport.bike,
+            EnduranceSport.swim => TrainingSport.swim,
+          },
+          title: slot.current.title,
+          target:
+              'Soll ${slot.current.minutes} min · ${slot.current.type.label}'
+              '${slot.isAdapted ? ' · angepasst' : ''} · Ausdauerplan',
+          demanding: slot.current.type.isHard,
+          status: switch (slot.status) {
+            SlotStatus.completed => SessionStatus.done,
+            SlotStatus.missed => SessionStatus.missed,
+            SlotStatus.planned => SessionStatus.open,
+          },
+          chip: '',
+          detail: slot.current.note,
+        ),
+  ];
+
+  /// Gleiche Sportarten aus dem Wochenplan fallen weg: Der Ausdauerplan ist für sie genauer.
+  static List<TodayFocusItem> mergeEndurance(List<TodayFocusItem> items, List<TodayFocusItem> endurance) {
     final sports = {for (final item in endurance) item.sport};
-    final merged = [
+    return [
       for (final item in items)
         if (!sports.contains(item.sport)) item,
       ...endurance,
     ];
+  }
+
+  /// Einheiten des adaptiven Ausdauerplans von heute dazunehmen (Roast B-01): Der Ausdauerplan ist für seine
+  /// Sportarten genauer als der Wochenplan; gleiche Sportarten aus dem Wochenplan fallen deshalb weg. Ruhetage des
+  /// Ausdauerplans erscheinen nicht. Die Ampel und ihr Hinweis gelten auch für diese Einheiten.
+  TodayFocus withEndurance(List<PlanSlot> slots, {List<String> reasons = const []}) {
+    final endurance = enduranceItems(slots);
+    if (endurance.isEmpty) return this;
+    final merged = mergeEndurance(items, endurance);
     return TodayFocus(
       level: level,
       headline: headline,

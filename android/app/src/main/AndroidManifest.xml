@@ -287,6 +287,18 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gym_info" />
         </receiver>
+        <receiver android:name=".RaceWidget" android:exported="false" android:label="Wettkampf">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_race_info" />
+        </receiver>
+        <receiver android:name=".WeekPlanWidget" android:exported="false" android:label="Wochenplan">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week_plan_info" />
+        </receiver>
         <receiver android:name=".WaterReceiver" android:exported="false" />
         <!-- Wecker zur Aufstehzeit: Klingeln, „Aus“ und nach Neustart oder Update neu stellen. -->
         <receiver android:name=".WakeAlarmReceiver" android:exported="false">
