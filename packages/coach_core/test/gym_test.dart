@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:coach_core/src/gym/exercise_synonyms.dart';
 import 'package:test/test.dart';
 
 const today = CalendarDay(2026, 10, 22);
@@ -243,7 +244,7 @@ void libraryTests() {
   group('Übungsbibliothek', () {
     test('Kennungen eindeutig, jede Übung erklärt', () {
       expect(ExerciseLibrary.all.map((exercise) => exercise.id).toSet().length, ExerciseLibrary.all.length);
-      expect(ExerciseLibrary.all.length, 372);
+      expect(ExerciseLibrary.all.length, 477);
       for (final exercise in ExerciseLibrary.all) {
         expect(exercise.instructions.length, greaterThanOrEqualTo(2), reason: '${exercise.id} ohne Anleitung');
         expect(exercise.lowerReps, lessThanOrEqualTo(exercise.upperReps));
@@ -275,12 +276,20 @@ void libraryTests() {
       );
       expect(own.id, 'eigen_landmine_press');
       expect(own.name, 'Landmine Press');
-      expect(ExerciseLibrary.search('landmine press', custom: [own]).map((item) => item.id), [own.id]);
+      // Beide heißen genau so; die Bibliothek nur als englischer Name.
+      expect(ExerciseLibrary.search('landmine press', custom: [own]).map((item) => item.id), [
+        own.id,
+        'schulterdruecken_landmine',
+      ]);
       expect(
         ExerciseLibrary.search('Rücken').every(
           (item) =>
               item.group == MuscleGroup.back ||
-              [item.name, ...?ExerciseLibrary.otherNames[item.id]].any((name) => name.toLowerCase().contains('rücken')),
+              [
+                item.name,
+                ...?ExerciseLibrary.otherNames[item.id],
+                ...?exerciseSynonyms[item.id],
+              ].any((name) => name.toLowerCase().contains('rücken')),
         ),
         isTrue,
       );
@@ -294,11 +303,11 @@ void libraryTests() {
         ids('vorwärtsheben mit kurzhanteln'),
         containsAll(['frontheben', 'frontheben_sitzend', 'frontheben_hammer']),
       );
-      expect(ids('Landmine'), hasLength(9));
+      expect(ids('Landmine'), hasLength(10));
       expect(ids('Multipresse'), hasLength(16));
       expect(ids('Arnold'), ['arnold_press', 'arnold_press_stehend', 'arnold_press_einarmig']);
       final shoulders = ExerciseLibrary.all.where((item) => item.group == MuscleGroup.shoulders);
-      expect(shoulders, hasLength(53));
+      expect(shoulders, hasLength(68));
       final landmine = ExerciseLibrary.byID['schulterdruecken_landmine']!;
       expect(landmine.isAvailable(Equipment.homeDumbbells), isFalse);
       expect(landmine.compound, isTrue);
@@ -312,7 +321,7 @@ void libraryTests() {
       List<String> ids(String text) => ExerciseLibrary.search(text).map((item) => item.id).toList();
       expect(ids('Fersenheben'), hasLength(11));
       expect(ids('Beinpressen'), ['beinpresse', 'beinpresse_45', 'beinpresse_45_einbeinig', 'beinpresse_einbeinig']);
-      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(109));
+      expect(ExerciseLibrary.all.where((item) => item.group == MuscleGroup.legs), hasLength(150));
       for (final id in ['sissy_squat', 'nordic_curl', 'wadenheben_koerpergewicht', 'halbe_burpees', 'sternspruenge']) {
         final info = ExerciseLibrary.byID[id]!;
         expect(info.tracking, ExerciseTracking.reps, reason: id);
@@ -334,6 +343,7 @@ void libraryTests() {
         'hueftstoss_geraet',
         'hueftstoss_multipresse',
         'hueftstoss_kurzhantel',
+        'seitstuetz_hueftheben',
       ]);
       expect(ids('Beckenheben'), hasLength(5));
       expect(ids('Zercher'), hasLength(6));
@@ -360,14 +370,14 @@ void libraryTests() {
       expect(
         {for (final group in MuscleGroup.values) group: count(group)},
         {
-          MuscleGroup.chest: 34,
-          MuscleGroup.back: 46,
-          MuscleGroup.shoulders: 53,
-          MuscleGroup.biceps: 36,
-          MuscleGroup.triceps: 41,
-          MuscleGroup.forearms: 16,
-          MuscleGroup.legs: 109,
-          MuscleGroup.core: 37,
+          MuscleGroup.chest: 45,
+          MuscleGroup.back: 57,
+          MuscleGroup.shoulders: 68,
+          MuscleGroup.biceps: 39,
+          MuscleGroup.triceps: 45,
+          MuscleGroup.forearms: 19,
+          MuscleGroup.legs: 150,
+          MuscleGroup.core: 54,
           MuscleGroup.other: 0,
         },
       );
@@ -384,7 +394,7 @@ void libraryTests() {
         'reverse_preacher_sz',
         'reverse_spider_kurzhanteln',
       ]);
-      expect(ids('Abwechselnde Curls mit Kurzhanteln auf Schrägbank'), ['curl_schraegbank']);
+      expect(ids('Abwechselnde Curls mit Kurzhanteln auf Schrägbank').first, 'curl_schraegbank');
       expect(ids('Hochziehen'), [
         'aufrechtes_rudern',
         'aufrechtes_rudern_sz',

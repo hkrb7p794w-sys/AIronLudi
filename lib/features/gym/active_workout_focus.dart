@@ -367,6 +367,8 @@ class _SetEditor extends ConsumerWidget {
     final step = ExerciseLibrary.rule(exercise.exerciseID, name: exercise.name, custom: settings.customExercises).step;
     final set = exercise.sets[index];
     final weight = ExerciseUnits.weightText(set.weightKg, info: info);
+    // Derselbe Satz beim letzten Mal: das Ziel, das es zu halten oder zu schlagen gilt.
+    final previous = gym.previousSets(exercise)[index];
     // Mit Unterstützung darf das Gewicht unter 0 gehen (−20 kg = 20 kg Hilfe).
     final lowest = ExerciseUnits.allowsAssistance(info) ? -200.0 : 0.0;
     return Container(
@@ -375,25 +377,37 @@ class _SetEditor extends ConsumerWidget {
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+      child: Column(
+        spacing: 6,
         children: [
-          _ValueColumn(
-            text: weight.value,
-            unit: weight.unit,
-            label: 'Gewicht',
-            minus: () => gym.setWeight(math.max(lowest, set.weightKg - step), set: index, of: exercise.id),
-            plus: () => gym.setWeight(set.weightKg + step, set: index, of: exercise.id),
-            edit: () => edit(exercise.id, index, SetField.weight),
-          ),
-          _ValueColumn(
-            text: '${set.reps}',
-            unit: ExerciseUnits.repsUnit(exercise.exerciseID, isTime: isTime),
-            label: isTime ? 'Sekunden' : 'Wiederholungen',
-            minus: () => gym.setReps(set.reps - (isTime ? 5 : 1), set: index, of: exercise.id),
-            plus: () => gym.setReps(set.reps + (isTime ? 5 : 1), set: index, of: exercise.id),
-            edit: () => edit(exercise.id, index, SetField.reps),
+          if (previous != null)
+            Text(
+              'Zuletzt ${setValues(previous, isTime: isTime)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              _ValueColumn(
+                text: weight.value,
+                unit: weight.unit,
+                label: 'Gewicht',
+                minus: () => gym.setWeight(math.max(lowest, set.weightKg - step), set: index, of: exercise.id),
+                plus: () => gym.setWeight(set.weightKg + step, set: index, of: exercise.id),
+                edit: () => edit(exercise.id, index, SetField.weight),
+              ),
+              _ValueColumn(
+                text: '${set.reps}',
+                unit: ExerciseUnits.repsUnit(exercise.exerciseID, isTime: isTime),
+                label: isTime ? 'Sekunden' : 'Wiederholungen',
+                minus: () => gym.setReps(set.reps - (isTime ? 5 : 1), set: index, of: exercise.id),
+                plus: () => gym.setReps(set.reps + (isTime ? 5 : 1), set: index, of: exercise.id),
+                edit: () => edit(exercise.id, index, SetField.reps),
+              ),
+            ],
           ),
         ],
       ),

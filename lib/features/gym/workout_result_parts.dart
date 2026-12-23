@@ -158,7 +158,7 @@ class PlanCompleteSheet extends StatelessWidget {
 }
 
 /// Abschluss nach dem Speichern. Steht in der Einheit selbst, damit nie ein leerer Bildschirm bleibt.
-class WorkoutResultView extends StatelessWidget {
+class WorkoutResultView extends ConsumerStatefulWidget {
   const WorkoutResultView({super.key, required this.finished, required this.gym, required this.onClose});
 
   final FinishedWorkout finished;
@@ -166,7 +166,16 @@ class WorkoutResultView extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  ConsumerState<WorkoutResultView> createState() => _WorkoutResultViewState();
+}
+
+class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
+  /// Name des Trainingsplans, der gerade aus dem freien Training entstanden ist.
+  String? _savedRoutine;
+
+  @override
   Widget build(BuildContext context) {
+    final WorkoutResultView(:finished, :gym, :onClose) = widget;
     final theme = Theme.of(context);
     final secondary = AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant);
     final heading = theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold);
@@ -235,6 +244,25 @@ class WorkoutResultView extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(finished.status, style: secondary),
+        // Freies Training: mit einem Tipp zum Plan fürs nächste Mal.
+        if (finished.session case final session? when session.workoutKey == null) ...[
+          const SizedBox(height: 12),
+          if (_savedRoutine case final name?)
+            Text('„$name“ steht jetzt unter „Trainingspläne“.', style: secondary)
+          else
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final name = await saveAsRoutine(context, ref, session);
+                if (name != null && mounted) setState(() => _savedRoutine = name);
+              },
+              icon: const Icon(Icons.playlist_add),
+              label: const Text('Als Trainingsplan speichern'),
+            ),
+        ],
         if (finished.share case final share?) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(

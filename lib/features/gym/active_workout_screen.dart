@@ -51,6 +51,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   Timer? _undoTimer;
   DateTime? _scheduledRest;
   String? _undoShown;
+  Timer? _recordTimer;
+  String? _recordShown;
   int _doneSets = 0;
   int _planComplete = 0;
   int _restFinished = 0;
@@ -77,7 +79,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   void dispose() {
     NotificationRestAlarm.workoutIsOpen = false;
     _gym.removeListener(_changed);
-    for (final timer in [_ticker, _restTimer, _warningTimer, _undoTimer]) {
+    for (final timer in [_ticker, _restTimer, _warningTimer, _undoTimer, _recordTimer]) {
       timer?.cancel();
     }
     super.dispose();
@@ -100,6 +102,15 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       _undoShown = gym.undoLabel;
       _undoTimer?.cancel();
       if (gym.undoLabel != null) _undoTimer = Timer(const Duration(seconds: 5), gym.clearUndo);
+    }
+    // Neuer Bestwert: kräftiger antippen, der Hinweis verschwindet von selbst.
+    if (gym.recordLabel != _recordShown) {
+      _recordShown = gym.recordLabel;
+      _recordTimer?.cancel();
+      if (gym.recordLabel != null) {
+        unawaited(HapticFeedback.heavyImpact());
+        _recordTimer = Timer(const Duration(seconds: 5), gym.clearRecord);
+      }
     }
     // Letzter Satz des Plans: fragen, ob beendet oder weiter trainiert wird.
     if (gym.planCompleteCount != _planComplete) {
@@ -174,9 +185,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   Future<void> _addExercise() async {
-    final exercise = await Navigator.of(context)
-        .push<ExerciseInfo>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen()));
-    if (exercise != null) _gym.addExercise(exercise);
+    _gym.addExercises(await ExercisePickerScreen.pickMany(context));
   }
 
   Future<void> _showFinish() async {
@@ -251,8 +260,14 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 // Schmaler Rand, sonst bricht „Fokus“ auf kleinen Geräten um.
                 style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
                 segments: const [
-                  ButtonSegment(value: false, label: Text('Fokus')),
-                  ButtonSegment(value: true, label: Text('Liste')),
+                  ButtonSegment(
+                    value: false,
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Fokus', softWrap: false)),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Liste', softWrap: false)),
+                  ),
                 ],
                 selected: {_showsList},
                 onSelectionChanged: (value) => _setShowsList(value.first),
@@ -268,7 +283,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               }),
               itemBuilder: (_) => [
                 if (session.exercises.isNotEmpty) const PopupMenuItem(value: 'order', child: Text('Übungen ordnen …')),
-                PopupMenuItem(value: 'add', child: Text('Übung hinzufügen')),
+                PopupMenuItem(value: 'add', child: Text('Übungen hinzufügen')),
                 PopupMenuItem(
                   value: 'cancel',
                   child: Text('Einheit verwerfen', style: TextStyle(color: AppColors.of(context).alert)),
@@ -335,7 +350,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               left: 16,
               right: 16,
               child: UndoToast(label: label, onUndo: gym.undo),
-            ),
+            )
+          else if (gym.recordLabel case final label?)
+            Positioned(top: 8, left: 16, right: 16, child: RecordToast(label: label)),
         ],
       ),
     );

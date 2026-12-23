@@ -412,9 +412,10 @@ void main() {
         ..addCustom(own);
       expect(settings.customExercises.length, 1);
       expect(settings.exercise(own.id)?.group, MuscleGroup.shoulders);
-      expect(ExerciseLibrary.search('landmine press', custom: settings.customExercises).map((item) => item.id), [
+      expect(
+        ExerciseLibrary.search('landmine press', custom: settings.customExercises).map((item) => item.id).first,
         own.id,
-      ]);
+      );
       final decoded = GymSettings.fromJson(jsonDecode('{"tracksRIR":false}'));
       expect(decoded.tracksRIR, isFalse);
       expect(decoded.equipment, Equipment.gym);

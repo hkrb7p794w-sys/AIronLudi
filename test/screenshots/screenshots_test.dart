@@ -249,6 +249,30 @@ Future<void> _openLibrary(WidgetTester tester) async {
   }
 }
 
+/// Frühere Einheiten mit Bankdrücken, damit „Zuletzt“, Bestwerte und Diagramme gefüllt sind (nicht gespeichert).
+void _benchHistory(WidgetTester tester) {
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  final today = DateTime.now();
+  container.read(gymControllerProvider).sessions = [
+    for (final (days, weight, reps) in const [(24, 72.5, 9), (17, 75.0, 8), (10, 77.5, 8), (3, 80.0, 8)])
+      GymSession(
+        workoutKey: null,
+        title: 'Push',
+        start: today.subtract(Duration(days: days)),
+        exercises: [
+          LoggedExercise(
+            exerciseID: 'bankdruecken',
+            name: 'Bankdrücken',
+            group: MuscleGroup.chest,
+            sets: [
+              for (var set = 0; set < 3; set++) LoggedSet(reps: reps - set, weightKg: set == 2 ? weight - 2.5 : weight),
+            ],
+          ),
+        ],
+      ),
+  ];
+}
+
 final shots = <Shot>[
   Shot('01-heute', (t) async {}, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
@@ -414,6 +438,39 @@ final shots = <Shot>[
   Shot('64-gym-uebung', (t) async {
     await _openLibrary(t);
     await t.tap(find.text('Bankdrücken').first);
+    await settle(t);
+  }, long: true),
+  // Gym-Überarbeitung vom 23.12.2026: Liste mit „Zuletzt“, Übungsauswahl, eigener Verlauf einer Übung.
+  Shot('65-gym-liste', (t) async {
+    await _startGym(t);
+    _benchHistory(t);
+    final gym = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar))).read(gymControllerProvider);
+    gym
+      ..setWeight(82.5, set: 0, of: gym.active!.exercises.first.id)
+      ..copyToFollowing(set: 0, of: gym.active!.exercises.first.id)
+      ..addExercise(ExerciseLibrary.byID['klimmzug']!)
+      ..addExercise(ExerciseLibrary.byID['plank']!);
+    await settle(t);
+    await tapText(t, 'Liste');
+    await t.tap(find.byTooltip('Satz abhaken').first);
+    await settle(t);
+  }),
+  Shot('66-gym-auswahl', (t) async {
+    await _startGym(t);
+    await t.tap(find.byTooltip('Mehr'));
+    await settle(t);
+    await tapText(t, 'Übungen hinzufügen');
+    await t.enterText(find.widgetWithText(TextField, 'Übung suchen'), 'bench press');
+    await settle(t);
+    await t.tap(find.text('Kurzhantel-Bankdrücken').first, warnIfMissed: false);
+    await settle(t);
+  }),
+  Shot('67-gym-uebung-verlauf', (t) async {
+    await _openLibrary(t);
+    _benchHistory(t);
+    await t.tap(find.text('Bankdrücken').first);
+    await settle(t);
+    await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Verlauf')));
     await settle(t);
   }, long: true),
 ];

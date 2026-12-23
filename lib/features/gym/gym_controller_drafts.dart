@@ -94,5 +94,11 @@ extension GymControllerDrafts on GymController {
     );
   }
 
+  /// Gespeicherte Einheit noch einmal: gleiche Übungen und Satzzahl, Gewichte und Wiederholungen aus der Progression.
+  /// Der Schlüssel bleibt, damit der Vergleich mit dem letzten Mal passt.
+  GymSession draftRepeat(GymSession session, {DateTime? now}) =>
+      draftRoutine(Routine.fromSession(session, custom: gym.customExercises), now: now)
+        ..workoutKey = session.workoutKey;
+
   static int? _at(List<int> values, int index) => index < values.length ? values[index] : null;
 }

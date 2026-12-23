@@ -58,6 +58,26 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     });
   }
 
+  /// Dieselbe Einheit noch einmal: erst die Vorschau mit den Gewichten für heute, dann starten.
+  Future<void> _repeat() async {
+    final gym = ref.read(gymControllerProvider);
+    final navigator = Navigator.of(context);
+    final draft = await navigator.push<GymSession>(
+      MaterialPageRoute(
+        builder: (_) => WorkoutPreviewScreen(draft: gym.draftRepeat(_record.session), recovered: gym.recovered),
+      ),
+    );
+    if (draft == null || !mounted || !await mayReplaceActive(context, gym) || !mounted) return;
+    gym.begin(draft);
+    await navigator.push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const ActiveWorkoutScreen()));
+    if (mounted) navigator.pop();
+  }
+
+  Future<void> _saveAsRoutine() async {
+    final name = await saveAsRoutine(context, ref, _record.session);
+    if (name != null && mounted) setState(() => _message = '„$name“ steht jetzt unter „Trainingspläne“.');
+  }
+
   Future<void> _edit() async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => GymSessionEditScreen(session: _record.session)),
@@ -115,6 +135,23 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               if (_message case final message?) ListTile(title: Text(message, style: AppText.footnote(context))),
             ],
           ),
+          if (session.doneSetCount > 0)
+            FormSection(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.replay),
+                  title: const Text('Erneut trainieren'),
+                  enabled: !_working,
+                  onTap: () => unawaited(_repeat()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.playlist_add),
+                  title: const Text('Als Trainingsplan speichern'),
+                  enabled: !_working,
+                  onTap: () => unawaited(_saveAsRoutine()),
+                ),
+              ],
+            ),
           if (session.heartRate case final heartRate?) GymHeartRateSection(summary: heartRate),
           if (connect.isLoggedIn) _garminSection(connect),
           for (final exercise in session.exercises)
@@ -243,7 +280,9 @@ class GymHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
-  List<StoredGymSession> _records = const [];
+  /// `null`, solange geladen wird.
+  List<StoredGymSession>? _loaded;
+  List<StoredGymSession> get _records => _loaded ?? const [];
 
   @override
   void initState() {
@@ -254,7 +293,7 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
   Future<void> _load() async {
     final records = await ref.read(gymRepositoryProvider).all();
     if (!mounted) return;
-    setState(() => _records = [...records]..sort((a, b) => b.session.start.compareTo(a.session.start)));
+    setState(() => _loaded = [...records]..sort((a, b) => b.session.start.compareTo(a.session.start)));
   }
 
   Future<bool> _confirmDelete() async =>
@@ -279,6 +318,17 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
     appBar: AppBar(title: const Text('Verlauf')),
     body: ListView(
       children: [
+        if (_loaded?.isEmpty ?? false)
+          FormSection(
+            children: [
+              EmptyNotice(
+                icon: Icons.fitness_center,
+                text: 'Hier stehen deine Einheiten mit allen Sätzen, sobald du die erste beendet hast.',
+                action: 'Zum Training',
+                onAction: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         for (final record in _records)
           Dismissible(
             key: ValueKey(record.session.id),
@@ -291,7 +341,7 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
             ),
             confirmDismiss: (_) => _confirmDelete(),
             onDismissed: (_) async {
-              setState(() => _records = [..._records]..remove(record));
+              setState(() => _loaded = [..._records]..remove(record));
               await ref.read(gymRepositoryProvider).delete(record.session.id);
             },
             child: SessionRow(

@@ -327,6 +327,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Verpflegung'), 300, scrollable: find.byType(Scrollable).first);
+    // Der Inhalt darüber hängt von der Uhrzeit ab; aufgebaut heißt noch nicht im Bild.
+    await tester.ensureVisible(find.text('Verpflegung'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Verpflegung'));
     await tester.pumpAndSettle();
     expect(find.byType(FuelPlannerScreen), findsOneWidget);
