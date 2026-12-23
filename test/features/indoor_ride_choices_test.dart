@@ -245,6 +245,8 @@ void main() {
     final container = await open(tester);
     await container.read(indoorSaveFtpProvider)(250);
     await show(tester);
+    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tapKey(tester, 'quads:fahrt-ftp');
     await tester.tap(find.byKey(const ValueKey('quads:fahrt-ftp-weniger')));
     await tester.pump();
