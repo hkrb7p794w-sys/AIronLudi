@@ -14,8 +14,10 @@ import '../../ui/components.dart';
 import '../../ui/route_map.dart';
 import '../../ui/series_chart.dart';
 import '../../ui/tokens.dart';
+import '../gear/activity_gear_section.dart';
 import '../gym/gym_screen.dart';
 import '../social/social_views.dart';
+import 'activity_note_section.dart';
 import 'activity_parts.dart';
 
 /// Alle Details einer Aktivität wie in Garmin Connect: Übersicht, Karte, Verlauf, Runden, Abschnitte und alle
@@ -167,7 +169,11 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
             fit: _fit,
             effort: ref.watch(coachSettingsProvider).efforts['${current.id}'],
             loading: _loading,
-            afterHeader: [if (current.sport == ActivitySport.strength) _LinkedGymSection(activity: current)],
+            afterHeader: [
+              ActivityNoteSection(activityID: current.id),
+              ActivityGearSection(activity: current),
+              if (current.sport == ActivitySport.strength) _LinkedGymSection(activity: current),
+            ],
           ),
           if (_problem case final problem?)
             FormSection(

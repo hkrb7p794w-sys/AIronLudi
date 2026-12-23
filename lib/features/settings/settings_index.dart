@@ -184,6 +184,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Eigene Makroziele', SettingsPage.nutrition, 'Ruhetage Kohlenhydrate'),
   const SettingsEntry('Erinnerungen an Mahlzeiten', SettingsPage.nutrition, 'Frühstück Mittagessen Abendessen'),
   const SettingsEntry('Abends um 20 Uhr „Tag auswerten“', SettingsPage.nutrition, 'Erinnerung Mitteilung'),
+  const SettingsEntry('Eigene Lebensmittel', SettingsPage.nutrition, 'Portion Nährwerte ändern löschen verwalten'),
   const SettingsEntry('Nährwertquellen', SettingsPage.nutrition, 'BLS Open Food Facts Barcode Lebensmittel'),
   const SettingsEntry('Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island'),
   const SettingsEntry('Fahrt in AIronQuads', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island Rolle Trainer'),

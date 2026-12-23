@@ -62,14 +62,16 @@ final class WeeklyReport {
     );
   }
 
+  /// Summen ab [from], ohne [to] über sieben Tage.
   static WeeklyTotals totals({
     required List<GarminActivity> activities,
     required List<DailyMetrics> days,
     required List<CalendarDay> gymDays,
     required CalendarDay from,
+    CalendarDay? to,
   }) {
     final monday = from;
-    final end = monday.adding(6);
+    final end = to ?? monday.adding(6);
     final inWeek = StrengthDuplicates.removing(activities).where((activity) {
       final day = activity.day;
       return day != null && monday <= day && day <= end;
