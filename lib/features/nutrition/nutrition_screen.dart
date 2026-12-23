@@ -62,10 +62,31 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   Future<void> reloadTrainingData() => _reload();
 
   @override
-  Set<AppRoute> get handledRoutes => const {AppRoute.logMeal};
+  Set<AppRoute> get handledRoutes => const {AppRoute.logMeal, AppRoute.photoMeal, AppRoute.scanFood};
 
   @override
-  void handlePendingRoute(PendingRoute pending) => unawaited(_showLogger(category: pending.mealCategory));
+  void handlePendingRoute(PendingRoute pending) => unawaited(_openPending(pending));
+
+  /// Beim Start von außen erst die gespeicherten Mahlzeiten laden, sonst fehlten im Erfassen Vorschläge und eigene
+  /// Lebensmittel.
+  Future<void> _openPending(PendingRoute pending) async {
+    try {
+      await _firstLoad;
+    } on Object {
+      // Erfassen geht auch ohne Vorschläge.
+    }
+    if (!mounted) return;
+    await _showLogger(
+      category: pending.mealCategory,
+      start: switch (pending.route) {
+        AppRoute.photoMeal => FoodLogStart.photo,
+        AppRoute.scanFood => FoodLogStart.scan,
+        _ => FoodLogStart.picks,
+      },
+    );
+  }
+
+  late final Future<void> _firstLoad;
 
   late final NutritionController _controller;
   List<StoredMeal> _meals = const [];
@@ -84,7 +105,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       openFoodFacts: ref.read(openFoodFactsProvider),
       pendingStore: ref.read(pendingAnalysisStoreProvider),
     )..addListener(_controllerChanged);
-    unawaited(_reload().then((_) => _controller.retryPending(_foods)));
+    _firstLoad = _reload();
+    unawaited(_firstLoad.then((_) => _controller.retryPending(_foods)));
     // Zurück in der App: inzwischen im Hintergrund eingetragene Fotos zeigen, fällige Auswertungen nachholen.
     _lifecycle = AppLifecycleListener(
       onResume: () => unawaited(_reload().then((_) => mounted ? _controller.retryPending(_foods) : null)),
@@ -308,7 +330,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
           IconButton(
             tooltip: 'Suchen',
             icon: const Icon(Icons.search),
-            onPressed: () => unawaited(_showLogger(searchNow: true)),
+            onPressed: () => unawaited(_showLogger(start: FoodLogStart.search)),
           ),
         ],
       ),
@@ -483,8 +505,9 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   }
 
   /// Erfassen, Suche zuerst: Vorschläge zur Mahlzeit, Korb mit „+“, Eintragen in einem Schritt. Scannen und KI legen in
-  /// denselben Korb; „Nur kcal“ und „Manuell“ stehen dort als Reiter. [searchNow]: gleich mit Tastatur (Lupe).
-  Future<void> _showLogger({MealCategory? category, bool searchNow = false}) async {
+  /// denselben Korb; „Nur kcal“ und „Manuell“ stehen dort als Reiter. [start]: gleich mit Tastatur, Kamera oder
+  /// Scanner.
+  Future<void> _showLogger({MealCategory? category, FoodLogStart start = FoodLogStart.picks}) async {
     final chosen = category ?? NutritionController.category(DateTime.now());
     final result = await Navigator.of(context).push<FoodLogResult>(
       MaterialPageRoute(
@@ -503,7 +526,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
           targets: _controller.targets?.values,
           controller: _controller,
           foods: _foods,
-          searchNow: searchNow,
+          start: start,
         ),
       ),
     );

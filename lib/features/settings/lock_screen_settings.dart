@@ -26,7 +26,10 @@ Future<void> _applyLockScreen(WidgetRef ref) async {
 /// erscheinen dürfen, was die Karte der Einheit zeigt und ob die Erinnerung an Mahlzeiten dort statt als Mitteilung
 /// steht. Während einer Einheit oder Fahrt hat sie Vorrang (`LockScreenActivities`).
 class LockScreenSettingsScreen extends ConsumerStatefulWidget {
-  const LockScreenSettingsScreen({super.key});
+  const LockScreenSettingsScreen({super.key, this.ios});
+
+  /// Für Tests; sonst die Plattform des Geräts.
+  final bool? ios;
 
   @override
   ConsumerState<LockScreenSettingsScreen> createState() => _LockScreenSettingsScreenState();
@@ -104,11 +107,45 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
               ),
             ],
           ),
+          if (widget.ios ?? Platform.isIOS) const _LockScreenButtons(),
           const SizedBox(height: 24),
         ],
       ),
     );
   }
+}
+
+/// Anleitung für die Knöpfe unten am Sperrbildschirm und das Widget „Kurzbefehl“ (nur iPhone; einrichten kann sie nur
+/// die Person selbst in iOS). Die Knöpfe stehen in `ios/CoachWidgets/Controls.swift`.
+class _LockScreenButtons extends StatelessWidget {
+  const _LockScreenButtons();
+
+  @override
+  Widget build(BuildContext context) => const FormSection(
+    header: 'Knöpfe zum Schnellstart',
+    footer:
+        'Zur Wahl stehen Mahlzeit erfassen, Mahlzeit fotografieren, Barcode scannen, 250 ml Wasser, Training starten, '
+        'AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die '
+        'Aktionstaste.',
+    children: [
+      ListTile(
+        leading: Icon(Icons.flashlight_on_outlined),
+        title: Text('Statt Taschenlampe oder Kamera'),
+        subtitle: Text(
+          'Sperrbildschirm gedrückt halten › Anpassen › Sperrbildschirm. Unten beim Knopf auf „–“ und dann auf „+“ '
+          'tippen, AIronLudi suchen und wählen. Zum Auslösen den Knopf kurz gedrückt halten.',
+        ),
+      ),
+      ListTile(
+        leading: Icon(Icons.widgets_outlined),
+        title: Text('Unter der Uhr'),
+        subtitle: Text(
+          'An derselben Stelle das Feld unter der Uhr antippen und bei AIronLudi „Kurzbefehl“ wählen. Noch einmal '
+          'antippen legt fest, was er öffnet.',
+        ),
+      ),
+    ],
+  );
 }
 
 /// Schalter der drei Live-Aktivitäten (Gym-Einheit, Fahrt, Ernährung), unter „Sperrbildschirm“ und „Mitteilungen“.

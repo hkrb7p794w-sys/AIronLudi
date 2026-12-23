@@ -85,6 +85,9 @@ String foodLine(NutrientValues per100g, double grams, {bool isDrink = false}) {
   return (Icons.bakery_dining_outlined, AppPalette.brown);
 }
 
+/// Womit „Erfassen“ beginnt: Vorschläge, Tastatur (Lupe), Kamera oder Barcode-Scanner.
+enum FoodLogStart { picks, search, photo, scan }
+
 /// Lebensmittel erfassen, Suche zuerst: Vorschläge passend zur Mahlzeit, „+“ legt mit der üblichen Menge in den Korb,
 /// Antippen wählt die Menge. Eigene Lebensmittel und BLS sofort beim Tippen, Markenprodukte (Open Food Facts) kurz
 /// danach. Oben die Tageskalorien samt Korb, unten Suchfeld und „Eintragen“ – mit dem Daumen erreichbar.
@@ -103,7 +106,8 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
     this.controller,
     this.foods = const [],
     this.capture = _openCapture,
-    this.searchNow = false,
+    this.capturePhoto = _openCamera,
+    this.start = FoodLogStart.picks,
   });
 
   /// Eigene bzw. schon genutzte Lebensmittel (häufig genutzte zuerst).
@@ -140,12 +144,18 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
   /// Foto und/oder Beschreibung aufnehmen; im Test ohne Kamera.
   final Future<CaptureAnalyze?> Function(BuildContext context) capture;
 
-  /// Gleich ins Suchfeld (Lupe).
-  final bool searchNow;
+  /// Wie [capture], aber gleich mit der Kamera ([FoodLogStart.photo]).
+  final Future<CaptureAnalyze?> Function(BuildContext context) capturePhoto;
+
+  final FoodLogStart start;
 
   static Future<CaptureAnalyze?> _openCapture(BuildContext context) =>
       Navigator.of(context)
           .push<CaptureAnalyze>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const CaptureScreen()));
+
+  static Future<CaptureAnalyze?> _openCamera(BuildContext context) => Navigator.of(context).push<CaptureAnalyze>(
+    MaterialPageRoute(fullscreenDialog: true, builder: (_) => const CaptureScreen(startsCamera: true)),
+  );
 
   @override
   ConsumerState<ProductSearchScreen> createState() => _ProductSearchScreenState();
@@ -178,6 +188,17 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     super.initState();
     if (widget.initialQuery.isNotEmpty) _schedule();
     widget.controller?.addListener(_controllerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (widget.start) {
+        case FoodLogStart.photo:
+          unawaited(_capture(widget.capturePhoto));
+        case FoodLogStart.scan:
+          unawaited(_scan());
+        case FoodLogStart.picks || FoodLogStart.search:
+          break;
+      }
+    });
   }
 
   @override
@@ -250,10 +271,10 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     if (widget.controller?.collect == _addRecognized) widget.controller?.collect = null;
   }
 
-  Future<void> _capture() async {
+  Future<void> _capture(Future<CaptureAnalyze?> Function(BuildContext context) capture) async {
     final controller = widget.controller;
     if (controller == null || controller.isWorking) return;
-    final request = await widget.capture(context);
+    final request = await capture(context);
     if (request == null || !mounted) return;
     controller
       ..preferredCategory = _categoryChosen ? _category : null
@@ -485,7 +506,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
         children: [
           _Ways(
             onSelect: (other) => other == CaptureOther.barcode ? unawaited(_scan()) : _leave(other),
-            onCapture: widget.controller == null ? null : () => unawaited(_capture()),
+            onCapture: widget.controller == null ? null : () => unawaited(_capture(widget.capture)),
           ),
           if (_analyzing)
             const _AnalyzingNotice()
@@ -604,7 +625,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
             _RecognizedNotice(result: recognized, onReview: _basket.isEmpty ? null : _review),
           _BottomBar(
             query: _query,
-            searchNow: widget.searchNow,
+            searchNow: widget.start == FoodLogStart.search,
             basket: [for (final entry in _basket) entry.item],
             totals: _basketTotals,
             onEdit: (index) => unawaited(_choose(_basket[index].product)),

@@ -35,7 +35,10 @@ Future<Uint8List?> pickMealPhoto(ImageSource source) async {
 /// „Sprechen“ diktiert auf Deutsch in das Textfeld (zum Korrigieren vor dem Analysieren). Das Ergebnis landet im Korb
 /// von „Erfassen“ (Port von `CaptureSheet`).
 class CaptureScreen extends ConsumerStatefulWidget {
-  const CaptureScreen({super.key, this.pickPhoto = pickMealPhoto});
+  const CaptureScreen({super.key, this.pickPhoto = pickMealPhoto, this.startsCamera = false});
+
+  /// Gleich die Kamera öffnen („Mahlzeit fotografieren“ vom Sperrbildschirm); nach einem Abbruch bleibt die Seite.
+  final bool startsCamera;
 
   final Future<Uint8List?> Function(ImageSource source) pickPhoto;
 
@@ -56,6 +59,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   void initState() {
     super.initState();
     _text.addListener(() => setState(() {}));
+    if (widget.startsCamera) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_pick(ImageSource.camera));
+      });
+    }
   }
 
   @override
@@ -66,8 +74,17 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   }
 
   Future<void> _pick(ImageSource source) async {
-    final photo = await widget.pickPhoto(source);
-    if (photo != null && mounted) setState(() => _photo = photo);
+    try {
+      final photo = await widget.pickPhoto(source);
+      if (photo != null && mounted) setState(() => _photo = photo);
+    } on PlatformException catch (_) {
+      // Zugriff verweigert oder keine Kamera.
+      if (!mounted) return;
+      final name = source == ImageSource.camera ? 'Kamera' : 'Fotos';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$name nicht verfügbar. Bitte den Zugriff in den Einstellungen des Telefons erlauben.')),
+      );
+    }
   }
 
   void _finish(CaptureAnalyze result) {

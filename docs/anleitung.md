@@ -58,7 +58,8 @@ Niemand sonst braucht ein Konto bei Cloudflare, GitHub oder einem KI-Anbieter. D
    [`einrichtung.md`](einrichtung.md), Abschnitte 6 und 7).
 5. *Empfohlen:* *Ich › Allgemein › Datensicherung* › Ordner in iCloud Drive wählen.
 6. *Optional:* Widgets (Homescreen lange drücken › **+** › AIronLudi) und *Ich › Sperrbildschirm*
-   (Live-Aktivitäten für Gym und Ernährung).
+   (Live-Aktivitäten für Gym und Ernährung). Knöpfe statt Taschenlampe und Kamera: Sperrbildschirm gedrückt halten ›
+   *Anpassen* › *Sperrbildschirm*, unten auf **–**, dann **+** › AIronLudi, z. B. *Mahlzeit erfassen*.
 7. *Empfohlen mit Widgets:* Damit sie morgens ohne Öffnen der App die Nacht zeigen, in der **Kurzbefehle**-App unter
    *Automation* › **+** › *Tageszeit* (etwa eine halbe Stunde nach dem Aufstehen, täglich, *Sofort ausführen*, ohne
    Benachrichtigung) die Aktion **Daten aktualisieren** von AIronLudi wählen. Schritt für Schritt in der App unter

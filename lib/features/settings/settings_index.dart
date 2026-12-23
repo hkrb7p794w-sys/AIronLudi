@@ -205,6 +205,12 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Fahrt in AIronQuads', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island Rolle Trainer'),
   const SettingsEntry('Ansicht der Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Layout'),
   const SettingsEntry('Erinnerung an Mahlzeiten', SettingsPage.lockScreen, 'Live-Aktivität Mitteilung'),
+  // „Knöpfe zum Schnellstart“ stehen nur auf dem iPhone da; die Seite findet sich über die Stichwörter.
+  const SettingsEntry(
+    'Sperrbildschirm',
+    SettingsPage.lockScreen,
+    'Knöpfe Kurzbefehl Kontrollzentrum Aktionstaste Shortcut',
+  ),
   // Health und Erholung
   const SettingsEntry('Datenquellen und Vorrang', SettingsPage.health, 'Quelle Gerät Garmin WHOOP Health'),
   const SettingsEntry('Anbieter', SettingsPage.dataSources, 'Quelle Vorrang primäres Gerät Uhr'),

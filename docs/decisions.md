@@ -4907,3 +4907,22 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   ohne Angabe beim Produkt. Es sind übliche Richtwerte. Das letzte bekannte Wort zählt („Butterkeks“ ist ein Keks);
   Gerichte und Teige bekommen keine Maße. BLS-Einträge beginnen mit dem üblichen Maß statt mit 100 g.
 - **Abweichung von Swift:** dort gibt es das alles nicht. Datenformate sind unverändert.
+
+## 2026-12-23 – Knöpfe für Sperrbildschirm, Kontrollzentrum und Aktionstaste
+
+- **Anlass:** Wunsch vom 23.12.2026: Kurzbefehle für den Sperrbildschirm des iPhones, vor allem direkt eine Mahlzeit
+  erfassen (statt Taschenlampe und Kamera unten).
+- **Sieben Steuerelemente** (`ControlWidget`, iOS 18, `ios/CoachWidgets/Controls.swift`): Mahlzeit erfassen, Mahlzeit
+  fotografieren, Barcode scannen, 250 ml Wasser, Training starten, AIronQuads und „Bereich öffnen“ (frei wählbar). Dazu
+  das runde Widget „Kurzbefehl“ unter der Uhr.
+- **Neue Ziele:** `photoMeal` und `scanFood` öffnen „Erfassen“ gleich mit Kamera bzw. Scanner (`FoodLogStart`), `indoor`
+  öffnet AIronQuads. Siri („Bereich öffnen“) kennt sie auch.
+- **Öffnen der App:** `OpenIntent` in App und Erweiterung (`ios/Shared/AppSection.swift`), wie Apple es für Steuerelemente
+  verlangt. Der Link geht in der App direkt an `app_links` statt über `OpenURLIntent`, das für Universal Links gedacht
+  ist. Quelle:
+  <https://developer.apple.com/documentation/widgetkit/creating-controls-to-perform-actions-across-the-system>.
+- **Wasser** wird ohne Öffnen der App vorgemerkt (Warteschlange wie beim Widget) und beim nächsten Öffnen übernommen. Ohne
+  App Group meldet der Knopf einen Fehler, statt den Eintrag still zu verlieren.
+- **Grenzen:** Belegen kann die Knöpfe nur die Person selbst in iOS (Anleitung unter Ich › Sperrbildschirm). Gesperrt
+  verlangt iOS vor dem Öffnen Face ID.
+- **Abweichung von Swift:** dort gibt es keine Steuerelemente.

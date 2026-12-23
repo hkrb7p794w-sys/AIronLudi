@@ -28,6 +28,13 @@ void main() {
       expect(AppRoute.health.opensArea, isNull);
       expect(AppRoute.logMeal.tab, AppTab.nutrition);
       // Ziele der Widget-Kacheln (02.12.2026).
+      // Knöpfe am Sperrbildschirm (23.12.2026).
+      expect(AppRoute.photoMeal.tab, AppTab.nutrition);
+      expect(AppRoute.scanFood.tab, AppTab.nutrition);
+      expect(AppRoute.indoor.tab, AppTab.plan);
+      for (final route in [AppRoute.photoMeal, AppRoute.scanFood, AppRoute.indoor]) {
+        expect(route.hasAction, isTrue, reason: route.name);
+      }
       expect(AppRoute.plan.tab, AppTab.plan);
       expect(AppRoute.plan.hasAction, isFalse);
       expect(AppRoute.week.tab, AppTab.plan);
