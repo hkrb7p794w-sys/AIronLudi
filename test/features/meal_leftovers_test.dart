@@ -118,6 +118,37 @@ void main() {
     return draft;
   }
 
+  test('Entwurf arbeitet mit Kopien: Rezept im Plan bleibt unverändert', () {
+    final recipe = pasta();
+    final draft = MealDraft(title: 'Nudeln', category: MealCategory.lunch, hint: '', items: recipe);
+    draft.items.first.grams = 10;
+    expect(recipe.first.grams, 250);
+  });
+
+  testWidgets('Geänderte Mahlzeit: Abbrechen fragt nach', (tester) async {
+    final record = StoredMeal(
+      day: const CalendarDay(2026, 11, 13),
+      createdAt: DateTime(2026, 11, 13, 12),
+      category: MealCategory.lunch,
+      title: 'Nudeln',
+      items: pasta(),
+    );
+    final draft = await openEditor(
+      tester,
+      MealDraft(record: record, title: 'Nudeln', category: MealCategory.lunch, hint: '', items: pasta()),
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, '¾'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Änderungen verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MealEditorScreen), findsOneWidget);
+    expect(draft.items.first.grams, 187.5);
+    expect(record.items.first.grams, 250);
+  });
+
   testWidgets('„Sichern“ doppelt getippt: nur eine Mahlzeit', (tester) async {
     await openEditor(tester, MealDraft(title: 'Nudeln', category: MealCategory.lunch, hint: '', items: pasta()));
     final save = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Sichern'));
@@ -130,7 +161,7 @@ void main() {
     expect(stored, hasLength(1));
   });
 
-  testWidgets('neue Mahlzeit vom Foto: „Wie viel isst du davon?“ statt „Menge für alle“', (tester) async {
+  testWidgets('neue Mahlzeit vom Foto: „Wie viel isst du davon?“ mit ½ und Nachschlag', (tester) async {
     final draft = await openEditor(
       tester,
       MealDraft(title: 'Nudeln', category: MealCategory.lunch, hint: '', items: pasta(), photo: photo),
@@ -139,11 +170,14 @@ void main() {
     await tester.dragUntilVisible(header, find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(header, findsOneWidget);
-    expect(find.text('MENGE FÜR ALLE'), findsNothing);
-    await tester.tap(find.text('50 %'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '½'));
     await tester.pumpAndSettle();
     expect(draft.items.map((item) => item.grams), [125, 75]);
-    expect(find.textContaining('50 % VON 400 G'), findsOneWidget);
+    expect(find.text('½ Portion · 200 von 400 g'), findsOneWidget);
+    // Nachschlag: von der ganzen Portion aus, nicht von der halben.
+    await tester.tap(find.widgetWithText(ChoiceChip, '1½'));
+    await tester.pumpAndSettle();
+    expect(draft.items.map((item) => item.grams), [375, 225]);
   });
 
   testWidgets('Reste fotografieren: Kamera, KI, angepasste Mengen und Zusammenfassung', (tester) async {

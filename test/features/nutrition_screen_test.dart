@@ -131,6 +131,86 @@ void main() {
     expect(NutritionSummary.totals(meals.single.items)[Nutrient.kcal], closeTo(80.85, 0.01));
   });
 
+  testWidgets('Tagebuch: Nachschlag und halbe Portion am Eintrag, löschen mit Rückgängig, „+“ je Mahlzeit', (
+    tester,
+  ) async {
+    await openNutrition(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(NutritionScreen)));
+    final repository = container.read(mealRepositoryProvider);
+    Future<void> wait() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<double> kcal() async {
+      final meals = await tester.runAsync(repository.all);
+      return NutritionSummary.totals([for (final meal in meals!) ...meal.items])[Nutrient.kcal] ?? 0;
+    }
+
+    // Leere Mahlzeit mit eigenem „+“: Die Mahlzeit ist im Erfassen schon gewählt.
+    await _reveal(tester, find.byTooltip('Abendessen eintragen'));
+    await tester.tap(find.byTooltip('Abendessen eintragen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Nur kcal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Kalorien'), '600');
+    await tester.enterText(find.widgetWithText(TextField, 'Was war es? (optional)'), 'Kantine');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Eintragen'));
+    await wait();
+    expect((await tester.runAsync(repository.all))!.single.category, MealCategory.dinner);
+
+    final portion = find.byKey(const ValueKey('nutrition:portion:Kantine'));
+    for (final (chip, expected) in const [('1½', 900.0), ('½', 300.0)]) {
+      await _reveal(tester, portion);
+      await tester.tap(portion);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, chip));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('nutrition:portion-kcal'))).data,
+        '${expected.round()} kcal',
+      );
+      await tester.tap(find.text('Übernehmen'));
+      await wait();
+      expect(await kcal(), expected);
+      expect(find.descendant(of: portion, matching: find.text('$chip ×')), findsOneWidget);
+    }
+
+    await _reveal(tester, portion);
+    await tester.drag(portion, const Offset(-500, 0));
+    await wait();
+    expect(await kcal(), 0);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Rückgängig'));
+    await wait();
+    expect(await kcal(), 300);
+  });
+
+  testWidgets('Wasser: andere Menge und falschen Eintrag löschen', (tester) async {
+    await openNutrition(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(NutritionScreen)));
+    Future<void> wait() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+    }
+
+    // Ziele kommen aus der Datenbank.
+    await wait();
+    final row = find.textContaining(RegExp(r'^Wasser \d'));
+    await _reveal(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, '500 ml'));
+    await wait();
+    expect(await tester.runAsync(() => container.read(mealRepositoryProvider).all()), hasLength(1));
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Wasser löschen'));
+    await wait();
+    expect(await tester.runAsync(() => container.read(mealRepositoryProvider).all()), isEmpty);
+  });
+
   testWidgets('Übersicht anpassen: Karte ausblenden bleibt gespeichert', (tester) async {
     await openNutrition(tester);
     final adjust = find.text('Übersicht anpassen');

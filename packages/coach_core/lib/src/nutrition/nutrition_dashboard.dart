@@ -63,9 +63,9 @@ final class NutritionDashboard {
     NutritionCard.budget,
     NutritionCard.summary,
     NutritionCard.water,
-    NutritionCard.ideas,
-    NutritionCard.quick,
     NutritionCard.meals,
+    NutritionCard.quick,
+    NutritionCard.ideas,
     NutritionCard.nutrients,
   ];
 

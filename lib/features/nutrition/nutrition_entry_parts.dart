@@ -23,32 +23,106 @@ class _QuickRow extends StatelessWidget {
   );
 }
 
+/// Eintrag im Tagebuch: Antippen öffnet ihn, rechts die gegessene Menge (½, 1, 1½ …) und alle weiteren Aktionen.
 class _MealRow extends StatelessWidget {
-  const _MealRow({required this.meal, required this.onTap, required this.onLongPress});
+  const _MealRow({required this.meal, required this.onTap, required this.onPortion, required this.onActions});
 
   final StoredMeal meal;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback onPortion;
+  final VoidCallback onActions;
 
   @override
   Widget build(BuildContext context) {
-    final totals = NutritionSummary.totals(meal.items);
-    return ListTile(
-      title: Text(meal.title, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: Text('${GermanFormat.grouped((totals[Nutrient.kcal] ?? 0))} kcal'),
-      subtitle: Text(
-        '${meal.category.label} · Protein ${(totals[Nutrient.protein] ?? 0).round()} g · '
-        'KH ${(totals[Nutrient.carbs] ?? 0).round()} g · Fett ${(totals[Nutrient.fat] ?? 0).round()} g',
-      ),
+    final kcal = NutritionSummary.totals(meal.items)[Nutrient.kcal] ?? 0;
+    final portion = MealPortion.text(MealPortion.eatenFraction(meal.items));
+    return InkWell(
       onTap: onTap,
-      onLongPress: onLongPress,
+      onLongPress: onActions,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    meal.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  Text('${GermanFormat.grouped(kcal)} kcal', style: AppText.callout(context)),
+                  Text(
+                    macroSummary(meal.items),
+                    style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: 'Gegessene Menge von ${meal.title}: ${MealPortion.label(meal.items)}',
+              excludeSemantics: true,
+              onTap: onPortion,
+              child: OutlinedButton(
+                key: ValueKey('nutrition:portion:${meal.title}'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                onPressed: onPortion,
+                child: Text(portion.endsWith('%') ? portion : '$portion ×'),
+              ),
+            ),
+            IconButton(tooltip: 'Aktionen für ${meal.title}', icon: const Icon(Icons.more_horiz), onPressed: onActions),
+          ],
+        ),
+      ),
     );
   }
 }
 
+/// Kopf einer Mahlzeit im Tagebuch: Name, Summe und „+“, das gleich in diese Mahlzeit einträgt.
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.category, required this.kilocalories, required this.onAdd});
+
+  final MealCategory category;
+
+  /// `null` = noch nichts eingetragen.
+  final double? kilocalories;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onAdd,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(category.label, style: AppText.headline(context))),
+          if (kilocalories case final kcal?)
+            Text(
+              '${GermanFormat.grouped(kcal)} kcal',
+              style: AppText.callout(context).copyWith(color: AppColors.muted(context)),
+            ),
+          IconButton(
+            tooltip: '${category.label} eintragen',
+            icon: Icon(Icons.add_circle_outline, color: Theme.of(context).colorScheme.primary),
+            onPressed: onAdd,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// „Rückgängig“ nach einem Schnell-Eintrag; verschwindet nach 5 Sekunden.
 class _UndoBar extends StatefulWidget {
-  const _UndoBar({required this.label, required this.onUndo, required this.onTimeout});
+  const _UndoBar({super.key, required this.label, required this.onUndo, required this.onTimeout});
 
   final String label;
   final VoidCallback onUndo;
