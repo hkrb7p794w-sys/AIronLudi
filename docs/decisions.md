@@ -4748,3 +4748,21 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **Puls (`GymSettings.usesHeartRate`) ist standardmäßig aus**, auch wenn ein Sender gekoppelt ist: keine Verbindung,
   keine Leiste, keine Aufzeichnung. Einschalten und Sender verbinden unter Gym › „Puls in der Einheit“. Wer „Pause endet,
   wenn der Puls gesunken ist“ schon nutzt, behält den Puls. AIronQuads und die HRV-Messung sind davon unabhängig.
+
+## 2026-12-23 – Pulssender: Garmin-Uhren in der Suche finden
+
+- **Anlass:** Rückmeldung vom 23.12.2026: Trotz „Herzfrequenz übertragen“ an den Uhren findet die Suche sie nicht.
+- **Lücken im Code (am Gerät noch nicht nachgestellt):** Gesucht wurde nur nach neuen Meldungen, die den Dienst „Heart
+  Rate“ nennen. Eine Uhr, die schon mit dem Telefon verbunden ist (Garmin Connect), kann darin fehlen; eine Uhr, deren
+  Meldung den Dienst nicht nennt, wurde ohne Hinweis weggefiltert.
+- **Lösung:** Die Suche fragt zusätzlich das System nach verbundenen Geräten (`connectedSensors`) und nimmt Meldungen
+  mit Garmins Herstellerkennung an, wenn der Name zu einer Uhr passt. Uhren ohne Pulsdienst stehen mit Hinweis in der
+  Liste. Verbindet die App, ohne dass das Gerät Puls anbietet, steht sofort „Das Gerät sendet keinen Puls“ da; solange
+  eine Ansicht den Puls braucht, versucht sie es weiter und übernimmt ihn, sobald die Übertragung läuft.
+- **Geräte des Nutzers:** Forerunner 265 und Garmin Cirqa. Das Cirqa meldet beim Übertragen laut einem Nutzerbericht
+  (Kommentar bei dcrainmaker.com, von Garmin nicht bestätigt) nur Garmins Dienst FE1F statt „Heart Rate“. Darum nimmt
+  die Suche auch FE1F an und schließt bekannte andere Garmin-Geräte (Edge, Index …) am Namen aus. Ob Puls kommt, zeigt
+  sich erst beim Verbinden.
+- **Android:** verbundene Geräte ohne Dienstfilter, weil die Bibliothek dafür den Hauptthread blockieren würde.
+- **Grenze:** Uhren, die nur über ANT+ übertragen, kann kein Telefon ohne ANT+ empfangen; der Hinweis sagt das.
+- **Abweichung von Swift:** keine Vorlage in Coach-App.

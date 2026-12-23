@@ -10,6 +10,12 @@ class FakeHeartRateTransport implements HeartRateTransport {
 
   /// So viele der nächsten Verbindungsversuche schlagen fehl.
   int failConnects = 0;
+
+  /// Verbinden gelingt, aber das Gerät bietet keinen Puls an.
+  bool serviceMissing = false;
+
+  /// Schon mit dem Telefon verbundene Geräte.
+  List<FoundHeartRateSensor> connected = const [];
   final connectedIds = <String>[];
   bool scanning = false;
   FakeHeartRateLink? link;
@@ -41,6 +47,9 @@ class FakeHeartRateTransport implements HeartRateTransport {
   Future<void> startScan() async => scanning = true;
 
   @override
+  Future<List<FoundHeartRateSensor>> connectedSensors() async => connected;
+
+  @override
   Future<void> stopScan() async => scanning = false;
 
   @override
@@ -50,6 +59,7 @@ class FakeHeartRateTransport implements HeartRateTransport {
       failConnects -= 1;
       throw StateError('Pulssender nicht erreichbar');
     }
+    if (serviceMissing) throw const HeartRateServiceMissing();
     return link = FakeHeartRateLink();
   }
 }

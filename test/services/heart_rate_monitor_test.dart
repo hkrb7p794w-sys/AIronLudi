@@ -57,6 +57,37 @@ void main() {
     hr.dispose();
   });
 
+  test('Suchen: schon verbundene Uhr erscheint, Meldungen eines Geräts werden zusammengeführt', () async {
+    final hr = monitor();
+    transport.connected = const [
+      FoundHeartRateSensor(id: 'AA:03', name: 'Forerunner 965', sendsHeartRate: false, isConnected: true),
+    ];
+    await hr.scan();
+    transport.found(watch);
+    expect(hr.found.map((sensor) => sensor.id), ['AA:02', 'AA:03'], reason: 'mit Puls zuerst');
+    transport
+      ..found(const FoundHeartRateSensor(id: 'AA:03', rssi: -40))
+      ..found(const FoundHeartRateSensor(id: 'AA:03', rssi: -41, sendsHeartRate: false));
+    final merged = hr.found.first;
+    expect((merged.id, merged.name, merged.rssi), ('AA:03', 'Forerunner 965', -41));
+    expect(merged.sendsHeartRate && merged.isConnected, isTrue);
+    hr.dispose();
+  });
+
+  test('Uhr ohne „Herzfrequenz übertragen“: sagt das sofort und verbindet, sobald sie sendet', () async {
+    final hr = monitor();
+    transport.serviceMissing = true;
+    hr.acquire();
+    await hr.connect(watch);
+    expect(hr.problem, HeartRateProblem.notBroadcasting);
+    expect(hr.state, HeartRateLinkState.reconnecting);
+    transport.serviceMissing = false;
+    await settle(40);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(hr.problem, isNull);
+    hr.dispose();
+  });
+
   test('Koppeln merkt den Sender auf diesem Telefon, Messwerte werden zum Puls', () async {
     final hr = monitor();
     await hr.connect(strap);

@@ -117,6 +117,25 @@ void main() {
     await pop(tester);
   });
 
+  testWidgets('Pulssender: verbundene Uhr ohne Puls steht mit Hinweis in der Liste', (tester) async {
+    await open(tester);
+    transport
+      ..serviceMissing = true
+      ..connected = const [
+        FoundHeartRateSensor(id: 'AA:03', name: 'Forerunner 965', sendsHeartRate: false, isConnected: true),
+      ];
+    await push(tester, const HeartRateSensorScreen());
+    await tester.tap(find.text('Suchen'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('erst „Herzfrequenz übertragen“ starten'), findsOneWidget);
+    await tester.tap(find.text('Forerunner 965'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Das Gerät sendet keinen Puls'), findsOneWidget);
+    await pop(tester);
+  });
+
   testWidgets('Pulssender: nichts gefunden, Bluetooth aus, keine Erlaubnis', (tester) async {
     await open(tester);
     await push(tester, const HeartRateSensorScreen());
@@ -124,7 +143,7 @@ void main() {
     await tester.tap(find.text('Suchen'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 16));
-    expect(find.text('Kein Pulssender gefunden.'), findsOneWidget);
+    expect(find.textContaining('Kein Pulssender gefunden.'), findsOneWidget);
     expect(find.text('Erneut suchen'), findsOneWidget);
 
     transport.state = BleAvailability.poweredOff;
