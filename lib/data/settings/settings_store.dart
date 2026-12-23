@@ -66,6 +66,9 @@ abstract final class SettingsKeys {
 
   /// Schuhe, Räder und Radteile mit Zuordnung (`GearLibrary`).
   static const gear = 'coach.gear';
+
+  /// Gewohnheiten und Antworten je Tag (`HabitLog`).
+  static const habits = 'coach.habits';
   static const closedReviews = 'coach.closedReviews';
   static const dismissedSuggestions = 'coach.dismissedSuggestions';
   static const wakeAlarm = 'coach.wakeAlarm';

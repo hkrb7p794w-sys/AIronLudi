@@ -24,6 +24,7 @@ import '../gear/gear_screen.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/body_battery_screen.dart';
+import '../health/habits_screen.dart';
 import '../health/health_screen.dart';
 import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
@@ -32,6 +33,7 @@ import '../routes/routes_screen.dart';
 import '../settings/races_screen.dart';
 import '../today/today_controller.dart';
 import 'discipline_pages.dart';
+import 'period_review_screen.dart';
 import 'power_curve_screen.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
@@ -406,6 +408,24 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: '${report.week.sessions} Einheiten',
                     caption: 'letzte Woche',
                     onTap: () => _open((_) => WeeklyReportScreen(report: report)),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
+                    title: 'Rückblick',
+                    symbol: 'calendar',
+                    color: AppPalette.purple,
+                    value: '',
+                    caption: 'Dein Monat, dein Jahr',
+                    onTap: () => _open((_) => const PeriodReviewScreen()),
+                  ),
+                if (!_isPlan)
+                  _HubRow(
+                    title: 'Gewohnheiten',
+                    symbol: 'list.bullet.rectangle',
+                    color: AppPalette.indigo,
+                    value: '',
+                    caption: 'Was deiner Erholung guttut',
+                    onTap: () => _open((_) => const HabitsScreen()),
                   ),
                 if (_isPlan)
                   _HubRow(

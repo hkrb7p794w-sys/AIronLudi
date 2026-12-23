@@ -354,18 +354,8 @@ class WeeklyReportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    Widget row(String title, String value, String previous) => ListTile(
-      title: Text(title),
-      trailing: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: value),
-            TextSpan(text: '  ($previous)', style: secondary),
-          ],
-        ),
-      ),
-    );
+    Widget row(String title, String value, String previous) =>
+        ComparedRow(label: title, value: value, previous: previous);
     String unit(double? value, String unit) => value == null ? '–' : '${GermanFormat.number(value)} $unit';
     final week = report.week;
     final previous = report.previous;

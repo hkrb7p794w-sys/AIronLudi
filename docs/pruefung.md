@@ -210,5 +210,5 @@ Alle zehn sind beauftragt (22.12.2026). Sortiert nach Nutzen im Verhältnis zum 
 | 6 | Rad-Leistungskurve (beste Watt über 5 s bis 60 min) | mittel | gebaut |
 | 7 | Eigene Notiz je Aktivität (Anstrengung gibt es schon) | klein | gebaut |
 | 8 | Eigene Lebensmittel verwalten (ändern, löschen) | klein | gebaut |
-| 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß | offen |
-| 10 | Monats- und Jahresrückblick | mittel | offen |
+| 9 | Gewohnheiten festhalten und ihre Wirkung auf die Erholung zeigen | groß | gebaut |
+| 10 | Monats- und Jahresrückblick | mittel | gebaut |

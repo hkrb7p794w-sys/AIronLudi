@@ -31,6 +31,7 @@ import '../endurance/endurance_controller.dart';
 import '../game/game_views.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
+import '../health/habits_screen.dart';
 import '../health/health_screen.dart';
 import '../health/morning_report_views.dart';
 import '../plan/my_week_screen.dart';
@@ -435,6 +436,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ),
           ],
         ),
+      if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
         if (snapshot.focus case final focus?)
           NowSection(snapshot: snapshot, focus: focus, openDone: (item) => _doneScreen(item, snapshot.plan.today)),

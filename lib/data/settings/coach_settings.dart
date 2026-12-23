@@ -96,6 +96,7 @@ final class CoachSettings extends ChangeNotifier {
     );
     _efforts = _store.read(SettingsKeys.efforts, _ints, const <String, int>{});
     _activityNotes = _store.read(SettingsKeys.activityNotes, _texts, const <String, String>{});
+    _habits = _store.read(SettingsKeys.habits, HabitLog.fromJson, const HabitLog());
     _gear = _store.read(SettingsKeys.gear, GearLibrary.fromJson, const GearLibrary());
     _closedReviews = _store.read(SettingsKeys.closedReviews, _strings, <String>[]);
     _dismissedSuggestions = _store.read(SettingsKeys.dismissedSuggestions, _strings, <String>[]);
@@ -535,6 +536,15 @@ final class CoachSettings extends ChangeNotifier {
       if (note.isNotEmpty) id: note,
     };
     _changed(SettingsKeys.activityNotes, _activityNotes);
+  }
+
+  late HabitLog _habits;
+
+  /// Gewohnheiten und Antworten je Tag.
+  HabitLog get habits => _habits;
+  set habits(HabitLog v) {
+    _habits = v;
+    _changed(SettingsKeys.habits, v.toJson());
   }
 
   late GearLibrary _gear;

@@ -4601,3 +4601,15 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Leistungskurve** (Verlauf): beste Watt über 5 s bis 60 min, sechs Wochen gegen ein halbes Jahr (`PowerCurve`). Die
   Bestwerte stehen im Aktivitätsbericht (`powerBests`). Ältere Berichte werden aus geladenen Dateien nachgerechnet,
   fehlende Dateien nur auf Knopfdruck von Garmin geholt (höchstens 15 je Durchgang). Pausen zählen als 0 W.
+
+## 2026-12-22 – Gewohnheiten, Monats- und Jahresrückblick
+
+- **Gewohnheiten** (Verlauf): Vorschläge und eigene, je Tag Ja oder Nein, bis 13 Tage zurück (`HabitLog`, Einstellung
+  `coach.habits`). Offene Fragen zählen nicht als Nein. „Heute“ erinnert nur, solange Fragen von gestern offen sind.
+  Verglichen wird die Nacht danach (Erholung, HRV, Ruhepuls, Schlaf) im letzten halben Jahr, ab je 7 Tagen mit und ohne.
+  Als klar gilt ein Unterschied ab Welch-t 2,6; strenger als üblich, weil je Gewohnheit vier Werte verglichen werden. Die
+  App nennt es einen Zusammenhang, keinen Beweis. Die Antworten gehen weder an die KI noch an Freunde.
+- **Rückblick** (Verlauf): Monat oder Jahr mit den Summen des Wochenberichts, bewegtem Gewicht, aktiven Tagen, längster
+  Serie und weitester Einheit (`PeriodReview`). Ein laufender Zeitraum wird mit demselben Abschnitt davor verglichen.
+- **Wochenbericht:** Bei sehr großer Schrift fehlten Zeilen, weil der Wert keinen Platz hatte; er rutscht jetzt darunter
+  (`ComparedRow`).
