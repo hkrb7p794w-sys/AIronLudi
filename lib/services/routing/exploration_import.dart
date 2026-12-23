@@ -73,13 +73,17 @@ final class ExplorationImport {
     return (await store.explore([track])).firstOrNull;
   }
 
-  /// Noch nicht aufgenommene Garmin-Aktivitäten mit Strecke (jüngste zuerst), optional nur ab [since].
+  /// Datei vorhanden oder ladbar: Garmin, sonst nur eigene Aufzeichnungen mit ihrer Datei auf dem Gerät.
+  bool _hasFile(GarminActivity activity) =>
+      activity.id >= 0 || (ActivityMerge.isOwnTrack(activity) && files.cached(activity.id) != null);
+
+  /// Noch nicht aufgenommene Aktivitäten mit Strecke (jüngste zuerst), optional nur ab [since].
   List<GarminActivity> pending(List<GarminActivity> activities, {CalendarDay? since}) => [
     for (final activity in activities.reversed)
-      if (activity.id >= 0 &&
-          counts(activity) &&
+      if (counts(activity) &&
           !store.isExplored(sourceID(activity)) &&
-          (since == null || (activity.day != null && activity.day! >= since)))
+          (since == null || (activity.day != null && activity.day! >= since)) &&
+          _hasFile(activity))
         activity,
   ];
 

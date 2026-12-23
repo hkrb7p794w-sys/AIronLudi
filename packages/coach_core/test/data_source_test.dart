@@ -397,6 +397,44 @@ void main() {
       });
     });
 
+    group('Mit dem Telefon aufgezeichnet', () {
+      final track = RideRecording(
+        title: 'Lauf am Morgen',
+        route: true,
+        sport: TrackSport.run,
+        samples: [
+          for (var i = 0; i < 1800; i++)
+            RideSample(speed: 3, power: 0, time: DateTime.utc(2026, 11, 2, 7, 0, i), distance: 3.0 * (i + 1)),
+        ],
+      ).activity()..startLocal = '2026-11-02 07:00:00';
+      const everything = {DataProvider.garmin, DataProvider.whoop, DataProvider.appleHealth};
+
+      test('die Uhr geht vor, das Telefon läuft daneben und zählt nicht doppelt', () {
+        final watch = activity(4, start: '2026-11-02 07:00:40', minutes: 30)..distanceMeters = 5600;
+        final merged = plan([track, watch], SourcePreferences(), everything);
+        expect(merged.parallel, {track.id: 4});
+        expect(merged.superseded, isEmpty);
+      });
+
+      test('vor Band und Health', () {
+        final whoop = activity(-3, provider: DataProvider.whoop, start: '2026-11-02 07:01:00', minutes: 29);
+        final copy = activity(-9, start: '2026-11-02 07:00:00', minutes: 30);
+        final merged = plan([whoop, copy, track], SourcePreferences(primary: DataProvider.whoop), everything);
+        expect(merged.parallel, {-3: track.id});
+        expect(merged.superseded, {-9: track.id});
+      });
+
+      test('die zu Garmin hochgeladene Datei ersetzt sie', () {
+        final upload = activity(4, start: '2026-11-02 07:00:00', minutes: 30)..distanceMeters = track.distanceMeters;
+        expect(plan([track, upload], SourcePreferences(), everything).superseded, {track.id: 4});
+      });
+
+      test('Herkunft und Hinweise', () {
+        expect(ActivitySource.ofActivity(track), ActivitySource.recorded);
+        expect(ActivityFeed.missing(track).single, startsWith('Ohne Puls'));
+      });
+    });
+
     test('Anbieter ableiten und lokale IDs', () {
       expect(ActivityMerge.provider(GarminActivity(5)), DataProvider.garmin);
       expect(ActivityMerge.provider(GarminActivity(-5)), DataProvider.appleHealth);

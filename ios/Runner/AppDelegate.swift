@@ -758,7 +758,12 @@ enum ActivityBridge {
       elapsed: values["elapsed"] as? Int ?? 0,
       segmentEndsAt: (values["segmentEndsAt"] as? Double).map(Date.init(timeIntervalSince1970:)),
       progress: values["progress"] as? Double, paused: values["paused"] as? Bool ?? false,
-      fuel: values["fuel"] as? String)
+      fuel: values["fuel"] as? String, symbol: values["symbol"] as? String, badge: values["badge"] as? String,
+      metrics: (values["metrics"] as? [[String: Any]])?.compactMap { metric in
+        guard let value = metric["value"] as? String, let caption = metric["caption"] as? String else { return nil }
+        return RideActivityAttributes.Metric(
+          value: value, caption: caption, spoken: metric["spoken"] as? String ?? caption)
+      })
   }
 
   /// Nach jeder Änderung der Fahrt (gedrosselt in Dart); ohne Stand (keine Fahrt, ausgeschaltet) endet die Aktivität.

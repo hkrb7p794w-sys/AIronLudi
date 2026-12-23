@@ -76,20 +76,25 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
 
   /// Fahrt in AIronQuads: auf iOS Radfahren mit „drinnen“, in Health Connect Radfahren auf dem Ergometer; Strecke und
   /// Energie aus der Aufzeichnung. Die Kennung aus der Startzeit verhindert eine Kopie, wenn dieselbe Fahrt noch einmal
-  /// gespeichert wird.
+  /// gespeichert wird. Unterwegs mit dem Telefon aufgezeichnet: Laufen, Gehen oder Radfahren im Freien.
   @override
   Future<void> saveRide(RideRecording ride) async {
     await _authorize();
-    final id = 'aironludi-rolle-${ride.start.millisecondsSinceEpoch ~/ 1000}';
+    final id = 'aironludi-${ride.isOutdoor ? 'weg' : 'rolle'}-${ride.start.millisecondsSinceEpoch ~/ 1000}';
     await _write(
       () => _health.writeWorkoutData(
-        activityType: _isIOS ? HealthWorkoutActivityType.BIKING : HealthWorkoutActivityType.BIKING_STATIONARY,
+        activityType: switch (ride.sport) {
+          TrackSport.run => HealthWorkoutActivityType.RUNNING,
+          TrackSport.walk => HealthWorkoutActivityType.WALKING,
+          TrackSport.bike => HealthWorkoutActivityType.BIKING,
+          null => _isIOS ? HealthWorkoutActivityType.BIKING : HealthWorkoutActivityType.BIKING_STATIONARY,
+        },
         start: ride.start,
         end: ride.end,
         totalEnergyBurned: ride.calories,
         totalDistance: ride.summary.distanceMeters.round(),
         title: ride.title,
-        metadata: WorkoutMetadata(indoorWorkout: true, syncIdentifier: id, syncVersion: 1),
+        metadata: WorkoutMetadata(indoorWorkout: !ride.isOutdoor, syncIdentifier: id, syncVersion: 1),
         clientRecordId: id,
         clientRecordVersion: 1,
       ),

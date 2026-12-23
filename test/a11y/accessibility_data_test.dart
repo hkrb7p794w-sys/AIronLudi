@@ -93,6 +93,9 @@ void _cases() {
     // Wie im Alltag: Training › Gym › Freies Training, dann eine Übung.
     await _tab(tester, 'Training');
     await tester.scrollUntilVisible(find.text('Gym'), 200, scrollable: find.byType(Scrollable).first);
+    // Nicht unter der schwebenden Tab-Leiste antippen.
+    await tester.ensureVisible(find.text('Gym'));
+    await _settle(tester);
     await tester.tap(find.text('Gym'));
     await _settle(tester);
     await tester.scrollUntilVisible(find.text('Freies Training'), 200, scrollable: find.byType(Scrollable).last);

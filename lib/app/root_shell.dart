@@ -36,6 +36,8 @@ import '../features/motivation/motivation_views.dart';
 import '../features/nutrition/meal_share_views.dart';
 import '../features/plan/my_week_screen.dart';
 import '../features/recipes/cook_plan_views.dart';
+import '../features/record/record_bar.dart';
+import '../features/record/record_providers.dart';
 import '../features/today/plan_day_actions.dart';
 import '../services/activities/live_activities.dart';
 import '../services/ai/ai_client.dart';
@@ -77,7 +79,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     ref.read(liveActivityHostProvider).onWorkoutAction = (action) => ref.read(gymControllerProvider).perform(action);
     // Fahrt auf dem Sperrbildschirm, die ein beendeter Start der App zurückgelassen hat (iOS beendet sie nicht von
     // selbst): Beim Start läuft noch keine Fahrt.
-    if (!ref.read(rideLiveActivityProvider).shown) {
+    if (!ref.read(rideLiveActivityProvider).shown && !ref.read(recordLiveProvider).shown) {
       unawaited(ref.read(liveActivityHostProvider).updateRide(null, title: ''));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -250,9 +252,11 @@ class _RootShellState extends ConsumerState<RootShell> {
   /// Fahrt in AIronQuads, die ein Absturz oder das System unterbrochen hat, in den Verlauf holen.
   Future<void> _recoverRides() async {
     final rides = await ref.read(rideHistoryProvider).recover();
-    if (rides.isEmpty || !mounted) return;
+    final tracks = await ref.read(recordHistoryProvider).recover();
+    if ((rides.isEmpty && tracks.isEmpty) || !mounted) return;
+    final what = tracks.isEmpty ? 'Fahrt' : 'Aufzeichnung';
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text('Deine unterbrochene Fahrt steht jetzt im Verlauf.')));
+        ?.showSnackBar(SnackBar(content: Text('Deine unterbrochene $what steht jetzt im Verlauf.')));
   }
 
   Future<void> _shareRoutes() async {
@@ -490,17 +494,23 @@ class _RootShellState extends ConsumerState<RootShell> {
             )
           : shell,
       // Schwebende Glas-Leiste mit den fünf Reitern (`TabView`): Symbol über kleiner Beschriftung, gleitende Auswahl.
-      bottomNavigationBar: LiquidTabBar(
-        currentIndex: shell.currentIndex,
-        // Erneutes Tippen auf den aktiven Reiter springt an den Anfang seines Stapels.
-        onTap: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
-        items: [
-          const LiquidTabItem(icon: Icons.wb_sunny_outlined, label: 'Heute'),
-          const LiquidTabItem(icon: Icons.event_note_outlined, label: 'Training'),
-          const LiquidTabItem(icon: Icons.directions_run, label: 'Verlauf'),
-          const LiquidTabItem(icon: Icons.restaurant, label: 'Ernährung'),
-          // Freundschaftsanfragen: Freunde & Liga liegen unter „Ich“.
-          LiquidTabItem(icon: Icons.person_outline, label: 'Ich', badge: incoming),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const RecordBar(),
+          LiquidTabBar(
+            currentIndex: shell.currentIndex,
+            // Erneutes Tippen auf den aktiven Reiter springt an den Anfang seines Stapels.
+            onTap: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+            items: [
+              const LiquidTabItem(icon: Icons.wb_sunny_outlined, label: 'Heute'),
+              const LiquidTabItem(icon: Icons.event_note_outlined, label: 'Training'),
+              const LiquidTabItem(icon: Icons.directions_run, label: 'Verlauf'),
+              const LiquidTabItem(icon: Icons.restaurant, label: 'Ernährung'),
+              // Freundschaftsanfragen: Freunde & Liga liegen unter „Ich“.
+              LiquidTabItem(icon: Icons.person_outline, label: 'Ich', badge: incoming),
+            ],
+          ),
         ],
       ),
     );

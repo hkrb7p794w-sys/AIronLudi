@@ -49,6 +49,9 @@ void main() {
         'segmentEndsAt': now.millisecondsSinceEpoch / 1000 + 140,
         'progress': 400 / 1140,
         'fuel': null,
+        'symbol': null,
+        'badge': null,
+        'metrics': isEmpty,
       });
 
       // Rampe mit Verschiebung durch die Tasten; im letzten Abschnitt kein „Danach“.

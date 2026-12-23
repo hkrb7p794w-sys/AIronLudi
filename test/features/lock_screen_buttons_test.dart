@@ -8,7 +8,7 @@ import '../app_test.dart' show app;
 
 void main() {
   testWidgets('Knöpfe zum Schnellstart: Anleitung auf dem iPhone, nicht auf Android', (tester) async {
-    tester.view.physicalSize = const Size(1170, 6000);
+    tester.view.physicalSize = const Size(1170, 7500);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);

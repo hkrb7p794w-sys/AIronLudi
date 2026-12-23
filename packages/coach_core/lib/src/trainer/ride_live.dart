@@ -2,6 +2,9 @@ import '../util/german_format.dart';
 import 'ride_cues.dart';
 import 'trainer_workout.dart';
 
+/// Eigener Wert auf dem Sperrbildschirm: „5:32“, darunter klein „Schnitt /km“; [spoken] zum Vorlesen.
+typedef LiveMetric = ({String value, String caption, String spoken});
+
 /// Stand der Fahrt für den Sperrbildschirm: Live-Aktivität unter iOS, laufende Mitteilung unter Android (Kanal
 /// `aironludi/activities`, Methode `updateRide`). Nur Texte und Zahlen; die Uhren laufen auf dem Gerät selbst (Beginn
 /// der Fahrzeit und Ende des Abschnitts als Zeitpunkt), damit die App nur bei Änderungen schicken muss.
@@ -21,6 +24,9 @@ final class RideLiveState {
     this.segmentEndsAt,
     this.progress,
     this.fuel,
+    this.symbol,
+    this.badge,
+    this.metrics = const [],
   });
 
   /// „Belastung · 260 W“ bzw. auf einer Strecke ohne Workout „5,2 % Steigung“.
@@ -57,11 +63,17 @@ final class RideLiveState {
   /// Fällige Verpflegung („1 × Gel klassisch, 200 ml Wasser“); `null`, wenn nichts fällig ist.
   final String? fuel;
 
+  /// Aufzeichnung unterwegs (`TrackLive`): SF-Symbol, Schild („Lauf“) und Werte statt Watt und Trittfrequenz.
+  final String? symbol;
+  final String? badge;
+  final List<LiveMetric> metrics;
+
   /// Unterscheidet sich etwas, das sofort auf den Sperrbildschirm gehört (Pause, Ziel, Verpflegung, Uhren – ein neuer
   /// Abschnitt verschiebt seine Uhr)? Watt, Trittfrequenz, Puls, Steigung, Kilometer und Fortschritt dürfen warten
   /// ([RideLiveThrottle]); auf GPX-Strecken ändert sich die Steigung fast jede Sekunde.
   bool differsMarkedly(RideLiveState other) =>
-      next != other.next ||
+      // Unterwegs steht hier die Entfernung zum Abbiegen; sie ändert sich mit jedem Schritt.
+      (badge == null && next != other.next) ||
       paused != other.paused ||
       target != other.target ||
       fuel != other.fuel ||
@@ -90,6 +102,11 @@ final class RideLiveState {
     'segmentEndsAt': segmentEndsAt == null ? null : segmentEndsAt!.millisecondsSinceEpoch / 1000,
     'progress': progress,
     'fuel': fuel,
+    'symbol': symbol,
+    'badge': badge,
+    'metrics': [
+      for (final metric in metrics) {'value': metric.value, 'caption': metric.caption, 'spoken': metric.spoken},
+    ],
   };
 
   @override
@@ -108,7 +125,18 @@ final class RideLiveState {
       other.startedAt == startedAt &&
       other.segmentEndsAt == segmentEndsAt &&
       other.progress == progress &&
-      other.fuel == fuel;
+      other.fuel == fuel &&
+      other.symbol == symbol &&
+      other.badge == badge &&
+      _sameMetrics(other.metrics, metrics);
+
+  static bool _sameMetrics(List<LiveMetric> a, List<LiveMetric> b) {
+    if (a.length != b.length) return false;
+    for (var index = 0; index < a.length; index++) {
+      if (a[index] != b[index]) return false;
+    }
+    return true;
+  }
 
   @override
   int get hashCode => Object.hash(
@@ -126,6 +154,9 @@ final class RideLiveState {
     segmentEndsAt,
     progress,
     fuel,
+    symbol,
+    badge,
+    Object.hashAll(metrics),
   );
 
   @override

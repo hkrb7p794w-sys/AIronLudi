@@ -1,5 +1,5 @@
-/// Aufzeichnung einer Fahrt in AIronQuads: FIT-Datei für Garmin Connect, intervals.icu und andere Dienste sowie der
-/// Eintrag im Verlauf.
+/// Aufzeichnung einer Fahrt in AIronQuads oder unterwegs mit dem Telefon (`TrackRecorder`): FIT-Datei für Garmin
+/// Connect, intervals.icu und andere Dienste sowie der Eintrag im Verlauf.
 library;
 
 import 'dart:math' as math;
@@ -10,6 +10,7 @@ import '../fit/fit_encoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_workout.dart';
 import '../profile/session_match.dart';
+import '../record/track_sport.dart';
 import '../routes/geo.dart';
 import 'ride_summary.dart';
 import 'trainer_workout.dart';
@@ -27,6 +28,9 @@ final class RideRecording {
     this.route = false,
     List<RideLapMark> laps = const [],
     this.ftp,
+    this.sport,
+    this.weight,
+    this._kilocalories,
   }) : samples = [
          for (final sample in samples)
            if (sample.time != null) sample,
@@ -53,6 +57,19 @@ final class RideRecording {
   final bool route;
   final List<RideLapMark> laps;
 
+  /// Draußen mit dem Telefon aufgezeichnet; `null` = Fahrt in AIronQuads.
+  final TrackSport? sport;
+
+  /// Körpergewicht in kg für die Energie ohne Leistungsmesser; `null` = unbekannt.
+  final double? weight;
+  final int? _kilocalories;
+
+  bool get isOutdoor => sport != null;
+
+  /// Unterwegs misst nichts die Leistung; 0 Watt wären falsch.
+  late final bool _hasPower = !isOutdoor || samples.any((sample) => sample.power != null);
+  late final ClimbCounter _outdoorClimb = ClimbCounter.of(samples.map((sample) => sample.altitude));
+
   /// FTP zum Zeitpunkt der Fahrt (für IF und TSS); `null` = unbekannt.
   final int? ftp;
 
@@ -64,7 +81,12 @@ final class RideRecording {
   /// Ende der letzten Sekunde.
   DateTime get end => samples.last.time!;
 
-  RideSummary get summary => RideSummary.of(samples);
+  late final RideSummary summary = _summaryOf(samples);
+
+  RideSummary _summaryOf(List<RideSample> samples) {
+    final summary = RideSummary.of(samples);
+    return _hasPower ? summary : summary.withoutPower();
+  }
 
   /// Gefahrene Sekunden ohne Pausen.
   int get timerSeconds => samples.length;
@@ -87,13 +109,38 @@ final class RideRecording {
     return timerSeconds / 3600 * factor * factor * 100;
   }
 
-  /// Höhenmeter bergauf aus den Höhen der Strecke.
-  double get elevationGain => _climb(samples, up: true);
+  /// Höhenmeter bergauf: aus den Höhen der Strecke, unterwegs aus denen des Telefons (mit Schwelle gegen Rauschen).
+  double get elevationGain => isOutdoor ? _outdoorClimb.ascent : _climb(samples, up: true);
 
-  double get elevationLoss => _climb(samples, up: false);
+  double get elevationLoss => isOutdoor ? _outdoorClimb.descent : _climb(samples, up: false);
 
-  /// Kilokalorien ≈ Arbeit in kJ (Wirkungsgrad um 24 % gleicht den Faktor 4,184 aus).
-  int get calories => summary.kilojoules;
+  /// Kilokalorien ≈ Arbeit in kJ (Wirkungsgrad um 24 % gleicht den Faktor 4,184 aus); unterwegs geschätzt.
+  int get calories {
+    final sport = this.sport;
+    if (sport == null || _hasPower) return summary.kilojoules;
+    return _kilocalories ??
+        TrackEnergy.kilocalories(
+          sport: sport,
+          meters: summary.distanceMeters,
+          seconds: timerSeconds,
+          ascent: elevationGain,
+          weight: weight,
+        );
+  }
+
+  String get typeKey => sport?.typeKey ?? (route ? 'virtual_ride' : 'indoor_cycling');
+
+  /// Bestes Tempo in m/s; unterwegs über fünf Sekunden gemittelt, damit ein Ausreißer der Ortung nicht zählt.
+  double? get maxSpeed {
+    if (samples.isEmpty) return null;
+    if (!isOutdoor || samples.length < 6) return samples.map((sample) => sample.speed).reduce(math.max);
+    var best = 0.0;
+    for (var index = 5; index < samples.length; index++) {
+      if (samples[index].time!.difference(samples[index - 5].time!).inSeconds > 6) continue;
+      best = math.max(best, (samples[index].distance - samples[index - 5].distance) / 5);
+    }
+    return best;
+  }
 
   /// Runden aus den Abschnitten einer Einheit (jeder Abschnitt eine Runde).
   static List<RideLapMark> workoutLaps(TrainerWorkout workout) {
@@ -109,6 +156,8 @@ final class RideRecording {
   /// Fahrt aus ihrer FIT-Datei ([fit]); `null` ohne Messpunkte. Der Titel steht nicht in der Datei.
   static RideRecording? fromFit(FitActivity activity, {required String title}) {
     if (activity.records.isEmpty) return null;
+    final indoor = activity.subSport == fitIndoorCycling || activity.subSport == fitVirtualActivity;
+    final outdoor = indoor ? null : TrackSport.ofFit(activity.sport);
     var distance = 0.0;
     final samples = [
       for (final record in activity.records)
@@ -147,6 +196,8 @@ final class RideRecording {
       route: activity.records.any((record) => record.latitude != null),
       laps: laps,
       ftp: activity.thresholdPower?.round(),
+      sport: outdoor,
+      kilocalories: outdoor == null ? null : activity.calories?.round(),
     );
   }
 
@@ -185,11 +236,17 @@ final class RideRecording {
     return apart > 50 && apart > 3 * (b.distance - a.distance).abs();
   }
 
-  /// Dateiname wie `aironludi-rolle-2026-12-13-1805.fit`.
+  /// Dateiname wie `aironludi-lauf-2026-12-23-0705.fit` bzw. `aironludi-rolle-2026-12-13-1805.fit`.
   String get fileName {
     final local = start.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
-    return 'aironludi-rolle-${local.year}-${two(local.month)}-${two(local.day)}-${two(local.hour)}${two(local.minute)}.fit';
+    final kind = switch (sport) {
+      null => 'rolle',
+      TrackSport.run => 'lauf',
+      TrackSport.walk => 'gehen',
+      TrackSport.bike => 'rad',
+    };
+    return 'aironludi-$kind-${local.year}-${two(local.month)}-${two(local.day)}-${two(local.hour)}${two(local.minute)}.fit';
   }
 
   /// Eintrag für den Verlauf (Kennung im Bereich nachgetragener Aktivitäten; eine spätere Kopie aus Garmin Connect
@@ -203,7 +260,6 @@ final class RideRecording {
     id ??= -ManualActivity.idOffset - (milliseconds ~/ 60000) * 2048 - unique - 1;
     final local = start.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
-    final speeds = [for (final sample in samples) sample.speed];
     final cadences = [
       for (final sample in samples)
         if (sample.cadence case final cadence? when cadence > 0) cadence,
@@ -211,7 +267,7 @@ final class RideRecording {
     final altitudes = [for (final sample in samples) ?sample.altitude];
     return GarminActivity(id)
       ..name = title
-      ..typeKey = route ? 'virtual_ride' : 'indoor_cycling'
+      ..typeKey = typeKey
       ..startLocal =
           '${local.year.toString().padLeft(4, '0')}-${two(local.month)}-${two(local.day)} '
           '${two(local.hour)}:${two(local.minute)}:${two(local.second)}'
@@ -220,7 +276,7 @@ final class RideRecording {
       ..elapsedSeconds = elapsedSeconds.toDouble()
       ..distanceMeters = summary.distanceMeters
       ..averageSpeed = timerSeconds == 0 ? null : summary.distanceMeters / timerSeconds
-      ..maxSpeed = speeds.isEmpty ? null : speeds.reduce(math.max)
+      ..maxSpeed = maxSpeed
       ..averagePower = summary.averagePower?.toDouble()
       ..normalizedPower = summary.normalizedPower?.toDouble()
       ..maxPower = summary.maxPower?.toDouble()
@@ -250,7 +306,7 @@ final class RideRecording {
     int u16(num? value) => value == null ? 0xFFFF : value.round().clamp(0, 0xFFFE);
     int u8(num? value) => value == null ? 0xFF : value.round().clamp(0, 0xFE);
     int semicircles(double degrees) => (degrees * 2147483648 / 180).round();
-    final subSport = route ? fitVirtualActivity : fitIndoorCycling;
+    final subSport = isOutdoor ? 0 : (route ? fitVirtualActivity : fitIndoorCycling);
 
     encoder
       ..add(
@@ -310,7 +366,6 @@ final class RideRecording {
     }
 
     final summary = this.summary;
-    final speeds = [for (final sample in samples) sample.speed];
     final cadences = [for (final sample in samples) sample.cadence ?? 0];
     final firstPosition = samples.where((sample) => sample.latitude != null && sample.longitude != null).firstOrNull;
     final factor = intensityFactor;
@@ -327,14 +382,14 @@ final class RideRecording {
             FitField(3, FitBaseType.sint32, semicircles(firstPosition.latitude!)),
             FitField(4, FitBaseType.sint32, semicircles(firstPosition.longitude!)),
           ],
-          const FitField(5, FitBaseType.enumeration, fitSportCycling),
+          FitField(5, FitBaseType.enumeration, sport?.fitSport ?? fitSportCycling),
           FitField(6, FitBaseType.enumeration, subSport),
           FitField(7, FitBaseType.uint32, u32(elapsedSeconds * 1000.0)),
           FitField(8, FitBaseType.uint32, u32(timerSeconds * 1000.0)),
           FitField(9, FitBaseType.uint32, u32(summary.distanceMeters * 100)),
           FitField(11, FitBaseType.uint16, u16(calories)),
           FitField(14, FitBaseType.uint16, u16(summary.distanceMeters / timerSeconds * 1000)),
-          FitField(15, FitBaseType.uint16, u16(speeds.reduce(math.max) * 1000)),
+          FitField(15, FitBaseType.uint16, u16(maxSpeed! * 1000)),
           if (summary.averageHeartRate != null) FitField(16, FitBaseType.uint8, u8(summary.averageHeartRate)),
           if (summary.maxHeartRate != null) FitField(17, FitBaseType.uint8, u8(summary.maxHeartRate)),
           if (summary.averageCadence != null) FitField(18, FitBaseType.uint8, u8(summary.averageCadence)),
@@ -351,7 +406,7 @@ final class RideRecording {
           if (stress != null) FitField(35, FitBaseType.uint16, u16(stress * 10)),
           if (factor != null) FitField(36, FitBaseType.uint16, u16(factor * 1000)),
           if (ftp case final threshold? when threshold > 0) FitField(45, FitBaseType.uint16, u16(threshold)),
-          FitField(48, FitBaseType.uint32, u32(summary.kilojoules * 1000.0)),
+          if (_hasPower) FitField(48, FitBaseType.uint32, u32(summary.kilojoules * 1000.0)),
         ],
       )
       ..add(
@@ -381,11 +436,12 @@ final class RideRecording {
     final before = lap.start == 0 ? 0.0 : samples[lap.start - 1].distance;
     final startTime = part.first.time!.subtract(const Duration(seconds: 1));
     final elapsed = part.last.time!.difference(startTime).inSeconds;
-    final summary = RideSummary.of(part);
+    final summary = _summaryOf(part);
     final distance = part.last.distance - before;
     final speeds = [for (final sample in part) sample.speed];
     final cadences = [for (final sample in part) sample.cadence ?? 0];
     final hasAltitude = part.any((sample) => sample.altitude != null);
+    final climb = isOutdoor ? ClimbCounter.of(part.map((sample) => sample.altitude)) : null;
     int u16(num value) => value.round().clamp(0, 0xFFFE);
     int u8(num value) => value.round().clamp(0, 0xFE);
     // FIT `intensity`: 0 aktiv, 2 Aufwärmen, 3 Ausklang, 4 Erholung.
@@ -404,7 +460,7 @@ final class RideRecording {
       FitField(7, FitBaseType.uint32, elapsed * 1000),
       FitField(8, FitBaseType.uint32, part.length * 1000),
       FitField(9, FitBaseType.uint32, (distance * 100).round().clamp(0, 0xFFFFFFFE)),
-      FitField(11, FitBaseType.uint16, u16(summary.kilojoules)),
+      if (_hasPower) FitField(11, FitBaseType.uint16, u16(summary.kilojoules)),
       FitField(13, FitBaseType.uint16, u16(distance / part.length * 1000)),
       FitField(14, FitBaseType.uint16, u16(speeds.reduce(math.max) * 1000)),
       if (summary.averageHeartRate case final heart?) FitField(15, FitBaseType.uint8, u8(heart)),
@@ -416,12 +472,12 @@ final class RideRecording {
       if (summary.averagePower case final power?) FitField(19, FitBaseType.uint16, u16(power)),
       if (summary.maxPower case final power?) FitField(20, FitBaseType.uint16, u16(power)),
       if (hasAltitude) ...[
-        FitField(21, FitBaseType.uint16, u16(_climb(part, up: true))),
-        FitField(22, FitBaseType.uint16, u16(_climb(part, up: false))),
+        FitField(21, FitBaseType.uint16, u16(climb?.ascent ?? _climb(part, up: true))),
+        FitField(22, FitBaseType.uint16, u16(climb?.descent ?? _climb(part, up: false))),
       ],
       FitField(23, FitBaseType.enumeration, intensity),
       FitField(24, FitBaseType.enumeration, last ? 7 : 0), // Auslöser: Ende der Sitzung bzw. manuell
-      const FitField(25, FitBaseType.enumeration, fitSportCycling),
+      FitField(25, FitBaseType.enumeration, sport?.fitSport ?? fitSportCycling),
       FitField(39, FitBaseType.enumeration, subSport),
     ];
   }

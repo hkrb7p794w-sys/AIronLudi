@@ -6,6 +6,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../health/health_import.dart';
+import '../record/track_sport.dart';
 import '../trainer/ride_recording.dart';
 import '../util/fnv.dart';
 import 'data_provider.dart';
@@ -199,8 +200,11 @@ abstract final class ActivityMerge {
   static DataProvider provider(GarminActivity activity) =>
       activity.provider ?? (activity.id < 0 ? DataProvider.appleHealth : DataProvider.garmin);
 
-  /// In AIronQuads gefahren und hier aufgezeichnet: ein eigenes Gerät, keine Kopie aus Apple Health.
+  /// In AIronQuads gefahren oder unterwegs mit dem Telefon aufgezeichnet: ein eigenes Gerät, keine Kopie aus Apple Health.
   static bool isOwnRide(GarminActivity activity) => activity.provider == null && RideRecording.isRide(activity.id);
+
+  /// Unterwegs mit dem Telefon aufgezeichnet (`TrackRecorder`).
+  static bool isOwnTrack(GarminActivity activity) => isOwnRide(activity) && TrackSport.ofActivity(activity) != null;
 
   /// Verschiedene Herkunft? Nur dann können zwei Einträge dieselbe Einheit sein.
   static bool _differs(GarminActivity a, GarminActivity b) =>
@@ -215,6 +219,13 @@ abstract final class ActivityMerge {
     final (start, rideStart) = (other.start, ride.start);
     if (start == null || rideStart == null || start.difference(rideStart).inSeconds.abs() > 120) return false;
     bool close(double? a, double? b, double slack) => a != null && b != null && (a - b).abs() <= slack;
+    if (isOwnTrack(ride.activity)) {
+      // Ohne Leistung sieht die Aufzeichnung einer Uhr ähnlich aus: nur bei fast gleichen Zahlen ist es die Kopie.
+      final (seconds, meters) = (ride.activity.durationSeconds ?? 0, ride.activity.distanceMeters ?? 0);
+      return start.difference(rideStart).inSeconds.abs() <= 5 &&
+          close(other.activity.durationSeconds, seconds, 5) &&
+          close(other.activity.distanceMeters, meters, math.max(10, meters * 0.005));
+    }
     final (duration, power) = (ride.activity.durationSeconds ?? 0, ride.activity.averagePower ?? 0);
     return close(other.activity.durationSeconds, duration, math.max(30, duration * 0.03)) &&
         close(other.activity.averagePower, power, math.max(3, power * 0.03));
@@ -244,9 +255,12 @@ abstract final class ActivityMerge {
     final uploads = superseded.values.toSet();
     int rank(GarminActivity activity) {
       // Fahrten aus AIronQuads tragen Leistung und Strecke; Uhr und Band haben nur den Puls.
-      if (isOwnRide(activity) || uploads.contains(activity.id)) return -1;
+      if (uploads.contains(activity.id)) return -1;
+      // Aufzeichnung mit dem Telefon: nach der Uhr (sie kennt Puls und Belastung), aber vor allem anderen.
+      if (isOwnTrack(activity)) return order.firstOrNull == DataProvider.garmin ? 1 : -1;
+      if (isOwnRide(activity)) return -1;
       final index = order.indexOf(provider(activity));
-      return index < 0 ? order.length : index;
+      return (index < 0 ? order.length : index) * 2;
     }
 
     // Bevorzugte Quelle zuerst, bei gleicher Quelle die längere (vollständigere) Aufzeichnung.

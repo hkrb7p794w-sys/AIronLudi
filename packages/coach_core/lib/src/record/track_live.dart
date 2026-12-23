@@ -1,0 +1,45 @@
+import '../trainer/ride_live.dart';
+import 'track_cues.dart';
+import 'track_recorder.dart';
+
+/// Stand der Aufzeichnung für den Sperrbildschirm; nutzt die Live-Aktivität der Fahrt ([RideLiveState]).
+abstract final class TrackLive {
+  static RideLiveState? state(
+    TrackRecorder recorder, {
+    required DateTime now,
+    double? goalProgress,
+    String? navigation,
+    int? heartRate,
+    int? heartRateZone,
+  }) {
+    if (!recorder.isRunning) return null;
+    final sport = recorder.sport;
+    final elapsed = recorder.elapsed(now);
+    final lap = recorder.currentLap(now);
+    final average = recorder.averageSpeed(now);
+    final unit = TrackFormat.paceUnit(sport);
+    final name = TrackFormat.paceName(sport);
+    LiveMetric metric(String caption, double? speed) =>
+        (value: TrackFormat.pace(sport, speed), caption: '$caption $unit', spoken: '$caption $name');
+    return RideLiveState(
+      headline: '${TrackFormat.kilometers(recorder.distance)} km',
+      detail: recorder.signal(now) == TrackSignal.none && !recorder.isPaused
+          ? 'Kein GPS-Signal'
+          : 'Runde ${lap.number} · ${TrackFormat.kilometers(lap.meters)} km',
+      next: navigation,
+      elapsed: elapsed,
+      paused: recorder.isPaused,
+      heartRate: heartRate,
+      heartRateZone: heartRate == null ? null : heartRateZone,
+      startedAt: recorder.isPaused ? null : now.subtract(Duration(seconds: elapsed)),
+      progress: goalProgress,
+      symbol: sport.symbol,
+      badge: sport.title,
+      metrics: [
+        metric('Jetzt', recorder.currentSpeed(now)),
+        metric('Schnitt', average),
+        if (recorder.laps.isNotEmpty) metric('Runde', lap.seconds < 10 ? null : lap.meters / lap.seconds),
+      ],
+    );
+  }
+}

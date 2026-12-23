@@ -13,6 +13,7 @@ struct ShortcutControls: WidgetBundle {
     ScanFoodControl()
     WaterControl()
     StartWorkoutControl()
+    RecordControl()
     IndoorControl()
     SectionControl()
   }
@@ -73,6 +74,14 @@ struct StartWorkoutControl: ControlWidget {
     StaticControlConfiguration(kind: ControlKind.kind("startWorkout")) { sectionButton(.startWorkout) }
       .displayName("Training starten")
       .description("Startet die nächste Gym-Einheit oder setzt die laufende fort.")
+  }
+}
+
+struct RecordControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: ControlKind.kind("record")) { sectionButton(.record) }
+      .displayName("Aufzeichnen")
+      .description("Öffnet die Aufzeichnung für Laufen, Gehen und Radfahren.")
   }
 }
 

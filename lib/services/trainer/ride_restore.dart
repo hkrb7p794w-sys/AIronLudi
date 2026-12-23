@@ -21,6 +21,12 @@ final class RideRestore {
 
   static const title = 'AIronQuads (zurückgeholt)';
 
+  static String titleOf(FitActivity fit) {
+    final indoor = fit.subSport == RideRecording.fitIndoorCycling || fit.subSport == RideRecording.fitVirtualActivity;
+    final sport = indoor ? null : TrackSport.ofFit(fit.sport);
+    return sport == null ? title : '${sport.title} (zurückgeholt)';
+  }
+
   Set<int> get _ignored => {
     if (settings.json(SettingsKeys.trainerIgnoredRides) case final List<Object?> ids)
       for (final id in ids)
@@ -28,7 +34,7 @@ final class RideRestore {
   };
 
   /// Fehlende Fahrten, die neueste zuerst. Nicht dabei: zu kurze, ausgeblendete und solche, für die schon eine
-  /// Radfahrt derselben Zeit im Verlauf steht (z. B. die Kopie aus Garmin Connect).
+  /// Aktivität derselben Sportart und Zeit im Verlauf steht (z. B. die Kopie aus Garmin Connect).
   Future<List<LostRide>> find() async {
     final ignored = _ignored;
     final ids = export.reports.cachedFileIds.where((id) => RideRecording.isRide(id) && !ignored.contains(id)).toList();
@@ -37,7 +43,7 @@ final class RideRestore {
     final known = {for (final activity in activities) activity.id};
     final rides = [
       for (final activity in activities)
-        if (activity.sport == ActivitySport.bike) ?_span(activity),
+        if (_span(activity) case final span?) (span.$1, span.$2, activity.sport),
     ];
     final lost = <LostRide>[];
     for (final id in ids) {
@@ -45,7 +51,8 @@ final class RideRestore {
       final recording = _read(id);
       if (recording == null || !recording.isWorthSaving) continue;
       final (start, end) = (recording.start, recording.end);
-      if (rides.any((ride) => ride.$1.isBefore(end) && ride.$2.isAfter(start))) continue;
+      final sport = recording.activity().sport;
+      if (rides.any((ride) => ride.$3 == sport && ride.$1.isBefore(end) && ride.$2.isAfter(start))) continue;
       lost.add(LostRide(id: id, recording: recording));
     }
     return lost..sort((a, b) => b.recording.start.compareTo(a.recording.start));
@@ -55,7 +62,8 @@ final class RideRestore {
     final file = export.reports.cachedFile(id);
     if (file == null) return null;
     try {
-      return RideRecording.fromFit(FitDecoder.decode(file), title: title);
+      final fit = FitDecoder.decode(file);
+      return RideRecording.fromFit(fit, title: titleOf(fit));
     } on Object {
       return null;
     }

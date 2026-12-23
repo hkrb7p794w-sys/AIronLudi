@@ -5,6 +5,7 @@ import '../../data/storage.dart';
 import '../../features/endurance/endurance_controller.dart';
 import '../../features/gym/gym_providers.dart';
 import '../../features/indoor/indoor_providers.dart';
+import '../../features/record/record_providers.dart';
 import '../activities/live_activities.dart';
 import '../providers.dart';
 import 'widget_publisher.dart';
@@ -34,7 +35,7 @@ final Provider<WidgetPublisher> widgetPublisherProvider = Provider<WidgetPublish
     schedule: ref.watch(seasonScheduleProvider),
     endurancePlan: () => ref.read(enduranceControllerProvider).plan,
     liveActivities: ref.watch(liveActivityHostProvider),
-    rideShown: () => ref.read(rideLiveActivityProvider).shown,
+    rideShown: () => ref.read(rideLiveActivityProvider).shown || ref.read(recordLiveProvider).shown,
     isDemo: ref.read(appModelProvider).isDemo,
   );
 });

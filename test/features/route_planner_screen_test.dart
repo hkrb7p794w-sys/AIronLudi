@@ -408,7 +408,11 @@ void main() {
     expect(weather.calls, 1);
 
     // In AIronQuads fahren: die Route samt Höhen wird zur Strecke in AIronQuads.
-    await tester.ensureVisible(find.byKey(const ValueKey('route:rolle')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('route:rolle')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     // Ältere Hinweise (Testzeit läuft nicht von selbst) aus der Warteschlange nehmen.
     ScaffoldMessenger.of(tester.element(find.byType(RouteDetailScreen))).clearSnackBars();

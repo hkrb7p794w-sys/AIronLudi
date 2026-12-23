@@ -8,9 +8,12 @@ import 'package:path/path.dart' as p;
 /// die Fahrt beim nächsten Öffnen in den Verlauf ([open]). Ein Fehler beim Schreiben (Speicher voll) stört die Fahrt
 /// nicht. Geschrieben wird synchron: wenige Hundert Byte alle paar Sekunden.
 final class RideLog {
-  RideLog(Future<Directory> Function() folder) {
+  RideLog(Future<Directory> Function() folder, {this.name = 'laufende-fahrten'}) {
     ready = _prepare(folder);
   }
+
+  /// Unterordner: Fahrten in AIronQuads und Aufzeichnungen unterwegs liegen getrennt.
+  final String name;
 
   /// Der Ordner steht fest; bis dahin wartet, was zu schreiben ist, im Speicher.
   late final Future<void> ready;
@@ -20,7 +23,7 @@ final class RideLog {
   Future<void> _prepare(Future<Directory> Function() folder) async {
     try {
       final base = await folder();
-      _folder = Directory(p.join(base.path, 'laufende-fahrten'));
+      _folder = Directory(p.join(base.path, name));
       _flush();
     } on Object catch (error) {
       debugPrint('AIronQuads: Zwischenstand: $error');
@@ -41,6 +44,9 @@ final class RideLog {
     }
     _flush();
   }
+
+  /// Runde ab dem Messwert mit dem Index [start]; geht mit den nächsten Messwerten auf den Speicher.
+  void lap(int start) => _current?.waiting.writeln(RideLogFormat.lap(start));
 
   void _flush() {
     final draft = _current;

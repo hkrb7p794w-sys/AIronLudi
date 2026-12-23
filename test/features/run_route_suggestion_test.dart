@@ -27,7 +27,7 @@ void main() {
 
   Future<ProviderContainer> open(WidgetTester tester, FakeRouting routing, {Widget? screen}) async {
     OsmTiles.cacheDisabled = true;
-    tester.view.physicalSize = const Size(1170, 4200);
+    tester.view.physicalSize = const Size(1170, 5400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

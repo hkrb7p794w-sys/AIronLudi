@@ -7,7 +7,7 @@ import Foundation
 
 /// Rohwert = Route der App (`AppRoute`, Link `coach://open/<route>`).
 nonisolated enum AppSection: String, AppEnum {
-  case logMeal, photoMeal, scanFood, startWorkout, indoor, health, sleep, week, plan, aiAnalysis
+  case logMeal, photoMeal, scanFood, startWorkout, record, indoor, health, sleep, week, plan, aiAnalysis
 
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Bereich"
   static let caseDisplayRepresentations: [AppSection: DisplayRepresentation] = [
@@ -15,6 +15,7 @@ nonisolated enum AppSection: String, AppEnum {
     .photoMeal: DisplayRepresentation(title: "Mahlzeit fotografieren", synonyms: ["Essen fotografieren"]),
     .scanFood: DisplayRepresentation(title: "Barcode scannen", synonyms: ["Barcode", "Produkt scannen"]),
     .startWorkout: DisplayRepresentation(title: "Training starten", synonyms: ["Gym", "Krafttraining"]),
+    .record: DisplayRepresentation(title: "Aufzeichnen", synonyms: ["Lauf starten", "Radfahrt starten"]),
     .indoor: DisplayRepresentation(title: "AIronQuads", synonyms: ["Rolle", "Smart-Trainer"]),
     .health: DisplayRepresentation(title: "Morgenbericht", synonyms: ["Gesundheit"]),
     .sleep: DisplayRepresentation(title: "Schlaf"),
@@ -29,6 +30,7 @@ nonisolated enum AppSection: String, AppEnum {
     case .photoMeal: "Mahlzeit fotografieren"
     case .scanFood: "Barcode scannen"
     case .startWorkout: "Training starten"
+    case .record: "Aufzeichnen"
     case .indoor: "AIronQuads"
     case .health: "Morgenbericht"
     case .sleep: "Schlaf"
@@ -44,6 +46,7 @@ nonisolated enum AppSection: String, AppEnum {
     case .photoMeal: "camera.fill"
     case .scanFood: "barcode.viewfinder"
     case .startWorkout: "dumbbell.fill"
+    case .record: "figure.run"
     case .indoor: "bicycle"
     case .health: "heart.fill"
     case .sleep: "bed.double.fill"

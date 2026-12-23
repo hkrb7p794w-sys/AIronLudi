@@ -4946,3 +4946,32 @@ sowie Kohlenhydrate und Fett; nach Mitternacht stand dort nur „Neuer Tag – A
 - **Format:** Alle Felder sind optional, ältere Stände bleiben lesbar. Der Kachel-Katalog muss auf beiden Plattformen
   gleich sein; das prüft jetzt ein Test (`widget_publisher_test.dart`).
 - **Heute im Widget** enthält jetzt auch die Einheiten des Ausdauerplans, wie der Reiter „Heute“.
+
+## 2026-12-23 – Laufen und Radfahren mit dem Telefon aufzeichnen
+
+**Anlass:** Auftrag vom 23.12.2026: Aktivitäten beim Joggen und Radfahren am Gerät selbst aufzeichnen wie in Strava oder
+adidas Running, frei oder entlang einer geplanten Route, mit allen wichtigen Werten, Live-Aktivität und Ansage je Runde.
+Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen („doppelt zur Uhr“).
+
+- **Rechenkern** `TrackRecorder` (`coach_core/src/record`), ohne Plattform und damit prüfbar: Rauschen und Sprünge der
+  Ortung zählen nicht als Strecke, Tunnel werden überbrückt, Stehen löst die automatische Pause aus (abschaltbar),
+  Höhenmeter zählen erst ab 4 m am Stück. Je Sekunde entsteht ein `RideSample` wie in AIronQuads; dadurch gelten Verlauf,
+  FIT-Datei, Garmin, Health, intervals.icu und die Wiederherstellung nach einem Abbruch unverändert auch hier.
+- **Runden:** Laufen und Gehen je 1 km, Rad je 5 km (wählbar oder aus), dazu Runden von Hand. Die vollen Kilometer
+  bleiben auch nach einer Runde von Hand volle Kilometer.
+- **Ansagen** je Runde (Strecke, dazu wählbar Pace bzw. Tempo, Gesamtzeit, Durchschnitt, Puls), auf Wunsch alle
+  5–30 Minuten, zur Hälfte und am Ziel, bei Pause und bei verlorenem GPS. Ein Schalter gilt auch für die Navigation.
+- **Route:** dieselbe Navigation wie „Route folgen“ samt Warnung abseits der Route (Schalter unter Mitteilungen). „Route
+  folgen“ ohne Aufzeichnung bleibt. Erledigt wird die Route auf Knopfdruck, verknüpft mit der Aktivität.
+- **Beenden erst in der Pause**, damit ein Tippen in der Tasche nichts kostet. Die Seite lässt sich verlassen, die
+  Aufzeichnung läuft weiter (Leiste über den Reitern).
+- **Sperrbildschirm:** Die Live-Aktivität der Fahrt (`RideLiveState`) bekommt die optionalen Felder `symbol`, `badge` und
+  `metrics`, statt einer vierten Art. Pause und Weiter per Knopf. Neues Steuerelement „Aufzeichnen“.
+- **Mehrere Quellen:** Läuft die Uhr von Garmin mit, zählt sie (Puls, Belastung) und das Telefon steht daneben; vor
+  WHOOP und Health zählt das Telefon. Die eigene, zu Garmin hochgeladene Datei wird nur bei fast gleichen Zahlen als
+  Kopie erkannt. Neue Herkunft `recorded` („AIronLudi“), auch für Fahrten aus AIronQuads.
+- **Standort** nur, solange die Seite offen ist oder die Aufzeichnung läuft; die Strecke bleibt auf dem Gerät und geht nur
+  auf Knopfdruck an Garmin, Health oder intervals.icu. Hintergrundortung mit „Beim Verwenden der App“.
+- **Grenzen:** Kalorien sind aus Gewicht und Tempo geschätzt. GPS, Ansagen bei gesperrtem Bildschirm und Akkuverbrauch
+  lassen sich nur auf einem echten Gerät beurteilen.
+- **Abweichung von Swift:** dort gibt es keine Aufzeichnung.

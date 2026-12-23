@@ -242,9 +242,9 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>AIronLudi wandelt deine diktierte Mahlzeit in Text um, wenn möglich direkt auf dem iPhone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>AIronLudi nutzt deinen Standort nur auf Wunsch: als Startpunkt im Routenplaner und bei „Route folgen“, auch bei gesperrtem Bildschirm, bis du beendest. Er verlässt das Gerät nur als Start der Routenanfrage.</string>
+	<string>AIronLudi nutzt deinen Standort nur auf Wunsch: als Startpunkt im Routenplaner, bei „Route folgen“ und beim Aufzeichnen von Läufen und Radfahrten, auch bei gesperrtem Bildschirm, bis du beendest. Er verlässt das Gerät nur als Start der Routenanfrage.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>AIronLudi ortet im Hintergrund nur, solange du „Route folgen“ nutzt, um dich bei gesperrtem Bildschirm zu warnen, wenn du die Route verlässt.</string>
+	<string>AIronLudi ortet im Hintergrund nur, solange du eine Aktivität aufzeichnest oder „Route folgen“ nutzt: für deine Strecke und die Warnung, wenn du die Route verlässt.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>AIronLudi nutzt Fotos aus deiner Mediathek für Mahlzeiten und das Bild deines Begleiters.</string>
 </dict>

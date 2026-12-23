@@ -10,6 +10,7 @@ enum SettingsPage {
   backup,
   motivation,
   training,
+  recording,
   gym,
   exercises,
   equipment,
@@ -73,6 +74,7 @@ enum SettingsPage {
     friends => const ['Freunde'],
     aiHub => const ['KI'],
     heartRateSensor => const ['Training und Fitness', 'Pulssender'],
+    recording => const ['Training und Fitness', 'Aufzeichnung'],
   };
 
   /// Titel der Seite (letztes Stück des Wegs).
@@ -145,6 +147,10 @@ final _rows = <SettingsEntry>[
   // Training und Fitness
   const SettingsEntry('Disziplinen', SettingsPage.training, 'Sportarten'),
   const SettingsEntry('Urlaub oder Pause', SettingsPage.training, 'Trainingspause krank Urlaub'),
+  const SettingsEntry('Runden', SettingsPage.recording, 'Aufzeichnen Lauf Rad GPS Kilometer Ansage Tracking'),
+  const SettingsEntry('Ansagen', SettingsPage.recording, 'Aufzeichnen Stimme Sprachansage Pace Kilometer'),
+  const SettingsEntry('Automatische Pause', SettingsPage.recording, 'Aufzeichnen Ampel Auto-Pause'),
+  const SettingsEntry('Bildschirm anlassen', SettingsPage.recording, 'Aufzeichnen Display'),
   const SettingsEntry('Garmin-Konto', SettingsPage.training, 'Garmin Connect anmelden abmelden abrufen'),
   const SettingsEntry('WHOOP', SettingsPage.training, 'Whoop verbinden trennen'),
   const SettingsEntry('Satzpausen', SettingsPage.gym, 'Pause Pausenzeit zwischen Sätzen'),
@@ -202,6 +208,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Eigene Lebensmittel', SettingsPage.nutrition, 'Portion Nährwerte ändern löschen verwalten'),
   const SettingsEntry('Nährwertquellen', SettingsPage.nutrition, 'BLS Open Food Facts Barcode Lebensmittel'),
   const SettingsEntry('Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island'),
+  const SettingsEntry('Aufzeichnung unterwegs', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island Lauf Rad GPS'),
   const SettingsEntry('Fahrt in AIronQuads', SettingsPage.lockScreen, 'Live-Aktivität Dynamic Island Rolle Trainer'),
   const SettingsEntry('Ansicht der Gym-Einheit', SettingsPage.lockScreen, 'Live-Aktivität Layout'),
   const SettingsEntry('Erinnerung an Mahlzeiten', SettingsPage.lockScreen, 'Live-Aktivität Mitteilung'),

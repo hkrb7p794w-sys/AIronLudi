@@ -259,6 +259,21 @@ Die Routen kommen von öffentlichen, kostenlosen OSM-Diensten (Valhalla der FOSS
 Wege über Overpass; Adressen über Photon bzw. Nominatim). Sind sie
 überlastet, hilft es, kurz zu warten.
 
+## Laufen und Radfahren aufzeichnen
+
+*Training › Aufzeichnen* zeichnet mit dem GPS des Telefons auf, eine Uhr brauchst du dafür nicht.
+
+1. Laufen, Gehen oder Radfahren wählen; auf Wunsch eine geplante **Route** oder ein **Ziel** (Kilometer oder Minuten).
+2. Beim ersten Mal den Standort erlauben: *Beim Verwenden der App* und **Genauer Standort** an. Das reicht auch bei
+   gesperrtem Bildschirm.
+3. Warten, bis „GPS gut“ dasteht, dann starten. Nach jeder Runde (Laufen 1 km, Rad 5 km) kommt eine Ansage, auch über
+   Kopfhörer. Länge und Inhalt stellst du unter *Runden und Ansagen* ein.
+4. Beenden: erst **Pause**, dann **Beenden**. Die Aktivität steht ab einer Minute im Verlauf und lässt sich an Garmin,
+   Health oder als FIT-Datei (z. B. für Strava) weitergeben.
+
+Die Seite darfst du unterwegs verlassen; über den Reitern bleibt eine Leiste mit Strecke und Zeit. Zeichnest du
+gleichzeitig mit einer Garmin-Uhr auf, zählt die Uhr und nichts doppelt.
+
 ## Live-Puls im Gym (Pulssender)
 
 1. Brustgurt anlegen oder an der Garmin-Uhr **Herzfrequenz übertragen** einschalten (wo die Funktion steht, hängt

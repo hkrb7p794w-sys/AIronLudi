@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/share/export_folders.dart';
+import '../../services/trainer/ride_history.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
@@ -22,9 +24,12 @@ enum _Target { garmin, health, intervals, file }
 /// Nach der Fahrt (Entscheidung vom 13.12.2026): Die Fahrt steht ab einer Minute von selbst im Verlauf (wieder
 /// löschbar); von hier geht sie nach Garmin Connect, in Health, zu intervals.icu oder als FIT-Datei an andere Apps.
 class RideRecordingCard extends ConsumerStatefulWidget {
-  const RideRecordingCard({super.key, required this.recording});
+  const RideRecordingCard({super.key, required this.recording, this.history});
 
   final RideRecording recording;
+
+  /// Woher der Stand des Speicherns kommt; ohne Angabe die Fahrten in AIronQuads.
+  final ChangeNotifierProvider<RideHistory>? history;
 
   @override
   ConsumerState<RideRecordingCard> createState() => _RideRecordingCardState();
@@ -62,7 +67,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
   Widget build(BuildContext context) {
     final recording = widget.recording;
     final export = ref.watch(rideExportProvider);
-    final history = ref.watch(rideHistoryProvider);
+    final history = ref.watch(widget.history ?? rideHistoryProvider);
     // Der Stand gehört zur zuletzt beendeten Fahrt.
     final current = identical(history.recording, recording);
     final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));

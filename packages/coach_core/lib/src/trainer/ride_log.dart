@@ -5,22 +5,36 @@ library;
 import 'dart:convert';
 
 import '../garmin/garmin_workout.dart';
+import '../record/track_sport.dart';
+import '../util/enum_codec.dart';
 import 'ride_recording.dart';
 import 'ride_summary.dart';
 
 abstract final class RideLogFormat {
   static const version = 1;
 
-  static String header({required String title, required bool route, List<RideLapMark> laps = const [], int? ftp}) =>
-      jsonEncode({
-        'v': version,
-        'title': title,
-        'route': route,
-        'ftp': ?ftp,
-        'laps': [
-          for (final lap in laps) [lap.start, lap.kind?.name],
-        ],
-      });
+  /// [sport] und [weight] nur bei einer Aufzeichnung unterwegs.
+  static String header({
+    required String title,
+    required bool route,
+    List<RideLapMark> laps = const [],
+    int? ftp,
+    TrackSport? sport,
+    double? weight,
+  }) => jsonEncode({
+    'v': version,
+    'title': title,
+    'route': route,
+    'ftp': ?ftp,
+    'sport': ?sport?.rawValue,
+    'weight': ?weight,
+    'laps': [
+      for (final lap in laps) [lap.start, lap.kind?.name],
+    ],
+  });
+
+  /// Runde, die erst unterwegs entsteht: Index des ersten Messwerts.
+  static String lap(int start) => jsonEncode({'lap': start});
 
   /// Messwert mit Uhrzeit (ohne Uhrzeit gehört er nicht in die Aufzeichnung).
   static String line(RideSample sample) => jsonEncode([
@@ -47,8 +61,10 @@ abstract final class RideLogFormat {
     double? number(Object? value) => value is num ? value.toDouble() : null;
     int? whole(Object? value) => value is num ? value.toInt() : null;
     final samples = <RideSample>[];
+    final marks = <RideLapMark>[];
     for (final line in lines.skip(1)) {
       final json = _decode(line);
+      if (json case {'lap': final int start}) marks.add((start: start, kind: null));
       if (json is! List || json.length < 9) continue;
       final time = whole(json[0]);
       if (time == null) continue;
@@ -72,12 +88,15 @@ abstract final class RideLogFormat {
       title: head['title'] is String ? head['title']! as String : 'Fahrt (AIronQuads)',
       route: head['route'] == true,
       ftp: whole(head['ftp']),
+      sport: enumFromRaw(TrackSport.values, head['sport']),
+      weight: number(head['weight']),
       samples: samples,
       laps: [
         if (laps is List)
           for (final lap in laps)
             if (lap is List && lap.length == 2 && lap[0] is int)
               (start: lap[0] as int, kind: WorkoutStepKind.values.where((kind) => kind.name == lap[1]).firstOrNull),
+        ...marks,
       ],
     );
   }

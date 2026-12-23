@@ -423,6 +423,7 @@ final class AppBackup {
     'mealsLiveActivity',
     'mealsLiveReminders',
     'recipes.offerStore',
+    'record.settings',
     'recipes.offersAutoOff',
     'recipes.offersIgnored',
     'social.autoShare',

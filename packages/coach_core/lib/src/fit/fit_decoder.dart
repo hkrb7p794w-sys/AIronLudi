@@ -97,6 +97,11 @@ final class FitActivity {
 
   /// FTP zum Zeitpunkt der Aktivität (`session`, Feld 45).
   double? thresholdPower;
+
+  /// Sportart, Unterart und Energie (kcal) laut `session` (Felder 5, 6 und 11).
+  int? sport;
+  int? subSport;
+  double? calories;
 }
 
 enum FitFailureKind { notFit, truncated, undefinedLocalMessage }
@@ -327,6 +332,10 @@ abstract final class FitDecoder {
         );
       case 18:
         activity.thresholdPower = values[45] ?? activity.thresholdPower;
+        activity
+          ..sport = values[5]?.toInt() ?? activity.sport
+          ..subSport = values[6]?.toInt() ?? activity.subSport
+          ..calories = values[11] ?? activity.calories;
       case 225:
         activity.sets.add(
           FitSet(
