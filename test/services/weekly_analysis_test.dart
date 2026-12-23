@@ -97,6 +97,16 @@ void main() {
     expect(tasks, hasLength(1));
   });
 
+  testWidgets('Mitteilung abgeschaltet: Analyse läuft, meldet sich aber nicht', (tester) async {
+    final (container, center) = await open(tester);
+    final settings = container.read(coachSettingsProvider);
+    settings
+      ..weeklyAnalysis = const WeeklyAnalysisSettings(enabled: true)
+      ..reminders = (settings.reminders.copy()..weeklyAnalysis = false);
+    expect(await tester.runAsync(() => container.read(weeklyAnalysisProvider).runIfDue()), 1);
+    expect(center.pending, isNot(contains(WeeklyAnalysisService.notificationId)));
+  });
+
   testWidgets('Fehlschlag: kein „gelaufen“, nächster Versuch erst später', (tester) async {
     final (container, center) = await open(tester);
     final settings = container.read(coachSettingsProvider);

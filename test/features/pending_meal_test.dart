@@ -216,6 +216,21 @@ void main() {
     expect(pendingStore().photo(created), isNull);
   });
 
+  test('Mitteilung „Mahlzeit nachgetragen“ abgeschaltet: eingetragen ohne Meldung', () async {
+    pendingStore().create(text: 'Spätzle', photo: photo, created: now, autoLog: true);
+    settings.reminders = settings.reminders.copy()..loggedMeal = false;
+    final center = FakeNotificationCenter();
+    final service = PendingMealService(
+      store: pendingStore(),
+      ai: ai,
+      meals: meals,
+      settings: settings,
+      notifications: center,
+    );
+    expect(await service.processDue(notify: true), hasLength(1));
+    expect(center.pending, isEmpty);
+  });
+
   test('KI erkennt nichts: kein automatisches Eintragen anbieten', () async {
     final model = controller();
     final empty = AIClient(

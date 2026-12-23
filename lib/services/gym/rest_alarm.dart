@@ -21,7 +21,9 @@ abstract interface class RestSoundPlaying {
 }
 
 final class NotificationRestAlarm implements RestAlarm {
-  NotificationRestAlarm(this._center, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  NotificationRestAlarm(this._center, {bool Function()? enabled, DateTime Function()? clock})
+    : _enabled = enabled ?? (() => true),
+      _clock = clock ?? DateTime.now;
 
   static const identifier = 'coach.rest';
 
@@ -31,6 +33,9 @@ final class NotificationRestAlarm implements RestAlarm {
   static bool isHandledByOpenWorkout(String id) => id == identifier && workoutIsOpen;
 
   final NotificationCenterBridge? _center;
+
+  /// Schalter „Pause vorbei“ (Ich › Mitteilungen).
+  final bool Function() _enabled;
   final DateTime Function() _clock;
 
   @override
@@ -38,7 +43,7 @@ final class NotificationRestAlarm implements RestAlarm {
     final center = _center;
     if (center == null) return;
     await center.removePending(const [identifier]);
-    if (end == null || end.difference(_clock()).inMilliseconds <= 1000) return;
+    if (!_enabled() || end == null || end.difference(_clock()).inMilliseconds <= 1000) return;
     final local = end.toLocal();
     await center.add(
       LocalNotification(

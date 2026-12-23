@@ -139,7 +139,7 @@ final class PendingMealService {
         // Vermerkt; der nächste Versuch kommt nach [PendingMealRetry.delay].
       }
     }
-    if (notify) {
+    if (notify && _settings.reminders.loggedMeal) {
       for (final meal in logged) {
         await _notify(meal);
       }

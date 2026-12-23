@@ -1,10 +1,14 @@
 // Route folgen mit Sprachnavigation: Hinweis oben mit Entfernung, Ansagen in Stufen, abschaltbar.
+import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/settings/coach_settings.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/features/routes/follow_route_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,9 +39,13 @@ void main() {
     OsmTiles.cacheDisabled = true;
     final location = FakeLocation();
     final voice = FakeRideVoice();
+    final db = CoachDatabase(NativeDatabase.memory());
+    addTearDown(() => tester.runAsync(db.close));
+    final settings = CoachSettings((await tester.runAsync(() => SettingsStore.open(db)))!);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          coachSettingsProvider.overrideWith((ref) => settings),
           locationSourceProvider.overrideWithValue(location),
           routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
           routePoiSourceProvider.overrideWithValue(FakePois()),

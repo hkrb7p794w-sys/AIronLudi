@@ -7,10 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/settings/appearance.dart';
-import '../../platform/notifications.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/design_theme.dart';
@@ -112,106 +110,6 @@ class _DesignSwatch extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Erinnerung an geplante Einheiten: an/aus, Uhrzeit, Status der Mitteilungen.
-class ReminderSettingsSection extends ConsumerWidget {
-  const ReminderSettingsSection({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(coachSettingsProvider);
-    final permission = ref.watch(reminderServiceProvider).permission;
-    final reminders = settings.reminders;
-    void change(void Function(ReminderSettings value) update) => settings.reminders = reminders.copy()..let(update);
-    return FormSection(
-      header: 'Erinnerungen',
-      footer: [
-        if (permission == NotificationPermission.denied)
-          'Mitteilungen sind ausgeschaltet. Die Erinnerung erscheint dann nur unter „Heute“.'
-        else if (settings.profile.mode == ProfileMode.personal)
-          'In der Mitteilung kannst du die Einheit verschieben oder diese Woche auslassen. Der Wochenplan selbst bleibt '
-              'dabei unverändert.'
-        else
-          'Erinnert an die festen Einheiten des Saisonplans.',
-        'Erinnerungen zu einer Disziplin (Schwimm-Ausrüstung, Tag auswerten, Schlafenszeit) stehen dort.',
-      ].join('\n'),
-      children: [
-        SwitchListTile.adaptive(
-          title: const Text('An Trainingstagen erinnern'),
-          value: reminders.enabled,
-          onChanged: (on) => change((value) => value.enabled = on),
-        ),
-        if (reminders.enabled)
-          ListTile(
-            title: const Text('Uhrzeit'),
-            trailing: Text(timeText(context, reminders.hour, reminders.minute)),
-            onTap: () async {
-              final time = await pickTime(context, reminders.hour, reminders.minute);
-              if (time != null) {
-                change(
-                  (value) => value
-                    ..hour = time.hour
-                    ..minute = time.minute,
-                );
-              }
-            },
-          ),
-        SwitchListTile.adaptive(
-          title: const Text('Morgens um 8 Uhr Morgenbericht'),
-          value: reminders.morningReport,
-          onChanged: (on) => change((value) => value.morningReport = on),
-        ),
-        SwitchListTile.adaptive(
-          title: const Text('Sonntags „Nächste Woche planen“'),
-          value: reminders.weekPlanning,
-          onChanged: (on) => change((value) => value.weekPlanning = on),
-        ),
-        if (reminders.weekPlanning)
-          ListTile(
-            title: const Text('Uhrzeit am Sonntag'),
-            trailing: Text(timeText(context, reminders.planningHour, reminders.planningMinute)),
-            onTap: () async {
-              final time = await pickTime(context, reminders.planningHour, reminders.planningMinute);
-              if (time != null) {
-                change(
-                  (value) => value
-                    ..planningHour = time.hour
-                    ..planningMinute = time.minute,
-                );
-              }
-            },
-          ),
-        SwitchListTile.adaptive(
-          key: const ValueKey('erinnerung:ftp'),
-          title: const Text('An den FTP-Test erinnern'),
-          subtitle: const Text('AIronQuads: nach dem letzten Test an einen neuen erinnern'),
-          value: reminders.ftpRetest,
-          onChanged: (on) => change((value) => value.ftpRetest = on),
-        ),
-        if (reminders.ftpRetest)
-          ListTile(
-            key: const ValueKey('erinnerung:ftp-takt'),
-            title: const Text('Abstand des FTP-Tests'),
-            trailing: DropdownButton<int>(
-              value: reminders.ftpRetestWeeks,
-              items: [
-                for (final weeks in ({...FtpRetest.weekChoices, reminders.ftpRetestWeeks}.toList()..sort()))
-                  DropdownMenuItem(value: weeks, child: Text('$weeks Wochen')),
-              ],
-              onChanged: (weeks) {
-                if (weeks != null) change((value) => value.ftpRetestWeeks = weeks);
-              },
-            ),
-          ),
-        if (permission == NotificationPermission.denied && Platform.isIOS)
-          ListTile(
-            title: const Text('Mitteilungen in den Einstellungen erlauben'),
-            onTap: () => launchUrl(Uri.parse('app-settings:')),
-          ),
-      ],
-    );
-  }
 }
 
 extension<T> on T {

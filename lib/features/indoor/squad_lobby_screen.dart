@@ -390,7 +390,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                     Text(
                       [
                         'Sei vor dem Start hier und verbinde den Trainer: Bei null fahren alle gemeinsam los.',
-                        if (countdown > SquadEvent.reminderLead.inSeconds && squad.notifications != null)
+                        if (countdown > SquadEvent.reminderLead.inSeconds && squad.remindsOfEvents)
                           'Zehn Minuten vorher kommt eine Erinnerung.',
                       ].join(' '),
                       key: const ValueKey('quads:event-hinweis'),

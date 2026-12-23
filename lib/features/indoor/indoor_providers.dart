@@ -345,5 +345,6 @@ final squadProvider = ChangeNotifierProvider<SquadController>(
     service: ref.watch(squadServiceProvider),
     settings: ref.watch(settingsStoreProvider),
     notifications: ref.watch(notificationCenterProvider),
+    remindsOfEvents: () => ref.read(coachSettingsProvider).reminders.squadEvent,
   ),
 );

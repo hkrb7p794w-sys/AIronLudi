@@ -17,15 +17,23 @@ class SquadController extends ChangeNotifier {
     required this.service,
     required this.settings,
     this.notifications,
+    bool Function()? remindsOfEvents,
     this.tick = const Duration(seconds: 1),
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _remindsOfEvents = remindsOfEvents ?? (() => true),
+       _clock = clock ?? DateTime.now;
 
   final SquadService service;
   final SettingsStore settings;
 
   /// Mitteilungen des Geräts für die Erinnerung an Events; `null` ohne (Tests, Erlaubnis nie erteilt).
   final NotificationCenterBridge? notifications;
+
+  /// Schalter „Event in AIronQuads“ (Ich › Mitteilungen).
+  final bool Function() _remindsOfEvents;
+
+  /// Kommt vor einem Event eine Erinnerung?
+  bool get remindsOfEvents => notifications != null && _remindsOfEvents();
 
   /// Takt des Wartebereichs (Countdown); der Worker wird jeden dritten Takt gefragt, während der Fahrt jeden zweiten.
   final Duration tick;
@@ -155,6 +163,9 @@ class SquadController extends ChangeNotifier {
     _notify();
   }
 
+  /// Schalter für die Erinnerung geändert: geplante entfernen bzw. für die Events, bei denen du dabei bist, neu planen.
+  Future<void> remindersChanged() => _remindsOfEvents() ? refreshList() : _syncReminders();
+
   /// Neuer Squad mit der Strecke, wie sie gefahren wird (nach „Wie weit?“), mit einem Workout oder mit beidem; mit
   /// [startAt] als Event mit fester Startzeit, mit [isPublic] offen für alle mit Konto.
   Future<bool> create({
@@ -232,9 +243,10 @@ class SquadController extends ChangeNotifier {
   Future<void> _syncReminders({bool ask = false, bool prune = false}) async {
     final center = notifications;
     if (center == null) return;
+    final enabled = _remindsOfEvents();
     final now = _clock();
     final wanted = <String, LocalNotification>{};
-    for (final squad in [...openSquads, ...events, ?_squad]) {
+    for (final squad in enabled ? [...openSquads, ...events, ?_squad] : const <Squad>[]) {
       final seconds = squad.startsIn;
       if (!squad.isPlanned || squad.status != SquadStatus.joined || seconds == null) continue;
       final start = now.add(Duration(seconds: seconds));
@@ -255,7 +267,7 @@ class SquadController extends ChangeNotifier {
     try {
       if (ask && wanted.isNotEmpty) await center.permission(requestIfNeeded: true);
       final pending = await center.pendingIdentifiers();
-      if (prune) {
+      if (prune || !enabled) {
         final stale = [
           for (final id in pending)
             if (id.startsWith(SquadEvent.reminderPrefix) && !wanted.containsKey(id)) id,

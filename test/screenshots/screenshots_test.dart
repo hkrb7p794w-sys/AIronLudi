@@ -30,6 +30,7 @@ import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
 import 'package:aironludi/features/settings/lock_screen_settings.dart';
+import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
@@ -294,6 +295,11 @@ final shots = <Shot>[
   Shot('10-ki-empfehlungen', (t) => push(t, find.byType(TodayScreen), const AIScreen()), long: true),
   Shot('11-heute-anpassen', (t) => push(t, find.byType(TodayScreen), const TodayDashboardEditor())),
   Shot('12-einstellungen', (t) => push(t, find.byType(TodayScreen), const SettingsScreen(), root: true), long: true),
+  Shot(
+    '17-einst-mitteilungen',
+    (t) => push(t, find.byType(TodayScreen), const NotificationSettingsScreen(), root: true),
+    long: true,
+  ),
   Shot('13-einst-datenquellen', (t) => push(t, find.byType(TodayScreen), const DataSourcesScreen(), root: true)),
   Shot('14-einst-ernaehrung', (t) => push(t, find.byType(TodayScreen), const NutritionSettingsScreen(), root: true)),
   Shot('15-einst-sicherung', (t) => push(t, find.byType(TodayScreen), const BackupScreen(), root: true)),

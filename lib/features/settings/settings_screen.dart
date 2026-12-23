@@ -34,6 +34,7 @@ import 'discipline_settings.dart';
 import 'error_log_screen.dart';
 import 'heart_rate_sensor_screen.dart';
 import 'lock_screen_settings.dart';
+import 'notification_settings_screen.dart';
 import 'nutrition_settings_screen.dart';
 import 'races_screen.dart';
 import 'season_plan_settings.dart';
@@ -91,7 +92,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   List<Widget> _sections(SettingsPage area) => switch (area) {
     SettingsPage.general => [
       const AppearanceSettingsSection(),
-      const ReminderSettingsSection(),
       const PrivacySettingsSection(),
       // Sicherung unter „Allgemein“ wie bei iOS (vorher versteckt unter „KI und Automatisierung“).
       FormSection(
@@ -235,6 +235,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.health ||
     SettingsPage.ai ||
     SettingsPage.technik => _AreaScreen(title: page.title, controller: _controller, sections: () => _sections(page)),
+    SettingsPage.notifications => const NotificationSettingsScreen(),
     SettingsPage.backup => const BackupScreen(),
     SettingsPage.motivation => const MotivationSettingsScreen(),
     SettingsPage.gym => const GymSettingsScreen(),
@@ -376,6 +377,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             FormSection(
               children: [
                 _area(SettingsPage.general, Icons.settings_outlined),
+                ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: const Text('Mitteilungen'),
+                  subtitle: const Text('Jede einzeln ein- und ausschalten'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => _push(const NotificationSettingsScreen()),
+                ),
                 _area(SettingsPage.training, Icons.sports_gymnastics),
                 ListTile(
                   leading: const Icon(Icons.restaurant),

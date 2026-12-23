@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../platform/notifications.dart';
+import 'bedtime_reminder.dart';
 
 /// Erinnerungen an geplante Einheiten als lokale Mitteilungen – funktioniert ohne Server und ohne Push-Berechtigung,
 /// also auch mit SideStore. In der Mitteilung lässt sich die Einheit auslassen oder (in der App) verschieben. Ohne
@@ -53,18 +54,22 @@ final class ReminderService extends ChangeNotifier {
   Future<void>? _lastRefresh;
 
   /// Fragt beim ersten Mal nach der Erlaubnis und plant die Erinnerungen der nächsten 14 Tage neu. [loggedMeals]: schon
-  /// erfasste Mahlzeiten (`MealReminderPlanner.loggedKey`) – dafür gibt es keine Erinnerung.
+  /// erfasste Mahlzeiten (`MealReminderPlanner.loggedKey`) – dafür gibt es keine Erinnerung. [bedtimeMinutes]:
+  /// Schlafenszeit laut Schlaf-Coach; `null` ohne genug Nächte.
   Future<void> refresh({
     required SeasonSchedule? seasonSchedule,
     TrainingLog log = const TrainingLog(),
     Set<String> loggedMeals = const {},
     String? morningSummary,
+    int? bedtimeMinutes,
     DateTime? now,
   }) {
     final previous = _lastRefresh;
     final task = () async {
       await previous;
       await _performRefresh(seasonSchedule, log, loggedMeals, morningSummary, now ?? DateTime.now());
+      // Schlafenszeit (eigene Kennung, täglich): auch ohne geöffneten Schlaf-Coach nach den letzten Nächten.
+      await BedtimeReminder.schedule(_center, settings: _settings.sleep, bedtimeMinutes: bedtimeMinutes);
     }();
     _lastRefresh = task;
     return task;

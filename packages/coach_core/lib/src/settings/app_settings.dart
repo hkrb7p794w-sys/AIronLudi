@@ -36,7 +36,8 @@ final class LeagueSettings {
   int get hashCode => Object.hash(code, memberID, name);
 }
 
-/// Erinnerung an geplante Einheiten: an oder aus und Uhrzeit.
+/// Alle Mitteilungen der App: je Mitteilung an oder aus, teils mit Uhrzeit (Ich › Mitteilungen). Die Erinnerung an die
+/// Schlafenszeit steht in `SleepSettings.reminder`.
 final class ReminderSettings {
   ReminderSettings();
 
@@ -65,6 +66,22 @@ final class ReminderSettings {
   bool ftpRetest = true;
   int ftpRetestWeeks = 6;
 
+  /// „Mahlzeit nachgetragen“: ein wartendes Foto wurde im Hintergrund eingetragen.
+  bool loggedMeal = true;
+
+  /// „Deine Wochenanalyse ist da“ (nur mit eingeschalteter Wochenanalyse).
+  bool weeklyAnalysis = true;
+
+  /// „Pause vorbei“ in der Gym-Einheit, wenn die App nicht offen ist.
+  bool restOver = true;
+
+  /// Zehn Minuten vor einem Event in AIronQuads.
+  bool squadEvent = true;
+
+  /// „Route folgen“ bei gesperrtem Bildschirm: Abseits der Route bzw. Ziel erreicht.
+  bool offRoute = true;
+  bool routeArrival = true;
+
   Map<String, Object?> toJson() => {
     'enabled': enabled,
     'hour': hour,
@@ -78,6 +95,12 @@ final class ReminderSettings {
     'morningReport': morningReport,
     'ftpRetest': ftpRetest,
     'ftpRetestWeeks': ftpRetestWeeks,
+    'loggedMeal': loggedMeal,
+    'weeklyAnalysis': weeklyAnalysis,
+    'restOver': restOver,
+    'squadEvent': squadEvent,
+    'offRoute': offRoute,
+    'routeArrival': routeArrival,
   };
 
   /// Tolerant wie `init(from:)`: fehlende oder falsche Werte fallen auf die Standards, Uhrzeiten werden begrenzt.
@@ -106,7 +129,13 @@ final class ReminderSettings {
         'ftpRetestWeeks',
         FtpRetest.defaultWeeks,
         FtpRetest.maxWeeks,
-      ).clamp(FtpRetest.minWeeks, FtpRetest.maxWeeks);
+      ).clamp(FtpRetest.minWeeks, FtpRetest.maxWeeks)
+      ..loggedMeal = flag('loggedMeal', true)
+      ..weeklyAnalysis = flag('weeklyAnalysis', true)
+      ..restOver = flag('restOver', true)
+      ..squadEvent = flag('squadEvent', true)
+      ..offRoute = flag('offRoute', true)
+      ..routeArrival = flag('routeArrival', true);
   }
 
   ReminderSettings copy() => fromJson(toJson());

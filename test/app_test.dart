@@ -88,13 +88,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Allgemein'));
     await tester.pumpAndSettle();
-    // Unter dem Design und der Darstellung: Erinnerungen.
-    await tester.scrollUntilVisible(
-      find.text('Erinnerungen'.toUpperCase()),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Erinnerungen'.toUpperCase()), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Nur Einordnungen (empfohlen)'),
       200,
