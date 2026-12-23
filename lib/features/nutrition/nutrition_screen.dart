@@ -68,10 +68,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   void handlePendingRoute(PendingRoute pending) => unawaited(_openPending(pending));
 
   /// Beim Start von außen erst die gespeicherten Mahlzeiten laden, sonst fehlten im Erfassen Vorschläge und eigene
-  /// Lebensmittel.
+  /// Lebensmittel. Höchstens kurz warten, damit es auch bei viel Verlauf direkt aufgeht.
   Future<void> _openPending(PendingRoute pending) async {
     try {
-      await _firstLoad;
+      await _firstLoad.timeout(const Duration(seconds: 2));
     } on Object {
       // Erfassen geht auch ohne Vorschläge.
     }

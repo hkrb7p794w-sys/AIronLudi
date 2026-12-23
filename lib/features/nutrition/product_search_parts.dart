@@ -1,5 +1,8 @@
 part of 'product_search_screen.dart';
 
+/// Womit „Erfassen“ beginnt: Vorschläge, Tastatur (Lupe), Kamera oder Barcode-Scanner.
+enum FoodLogStart { picks, search, photo, scan }
+
 /// Ganze Mahlzeit oder Rezept: „+“ legt alle Lebensmittel daraus in den Korb, dort einzeln änderbar.
 class _MealHitRow extends StatelessWidget {
   const _MealHitRow({required this.hit, required this.added, required this.onAdd});

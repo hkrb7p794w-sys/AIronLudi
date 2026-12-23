@@ -85,9 +85,6 @@ String foodLine(NutrientValues per100g, double grams, {bool isDrink = false}) {
   return (Icons.bakery_dining_outlined, AppPalette.brown);
 }
 
-/// Womit „Erfassen“ beginnt: Vorschläge, Tastatur (Lupe), Kamera oder Barcode-Scanner.
-enum FoodLogStart { picks, search, photo, scan }
-
 /// Lebensmittel erfassen, Suche zuerst: Vorschläge passend zur Mahlzeit, „+“ legt mit der üblichen Menge in den Korb,
 /// Antippen wählt die Menge. Eigene Lebensmittel und BLS sofort beim Tippen, Markenprodukte (Open Food Facts) kurz
 /// danach. Oben die Tageskalorien samt Korb, unten Suchfeld und „Eintragen“ – mit dem Daumen erreichbar.
