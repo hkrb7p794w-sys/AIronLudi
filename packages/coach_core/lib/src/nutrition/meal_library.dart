@@ -133,7 +133,10 @@ abstract final class MealShortcuts {
 /// gespeichert (`plannedGrams`). Nährwerte je 100 g bleiben gleich, daher stimmen alle Summen proportional.
 /// Gilt nur für den Tagebuch-Eintrag – Rezepte und Favoriten sind eigene Kopien.
 abstract final class MealPortion {
-  static const presets = [0.25, 0.5, 0.75, 1.0];
+  /// Schnellauswahl; über 1 = Nachschlag genommen.
+  static const presets = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0];
+
+  static const _fractions = [(0.25, '¼'), (0.5, '½'), (0.75, '¾')];
 
   /// Anteil gegessen bezogen auf die ursprüngliche Menge (1 = alles).
   static double eatenFraction(List<MealItem> items) {
@@ -169,9 +172,35 @@ abstract final class MealPortion {
     return copy;
   }
 
-  /// „75 % von 500 g“.
-  static String label(List<MealItem> items) =>
-      '${(eatenFraction(items) * 100).round()} % von ${GermanFormat.number(plannedGrams(items).roundToDouble())} g';
+  /// 0,75 → „¾“, 1 → „1“, 1,5 → „1½“; krumme Anteile (z. B. nach dem Reste-Foto) in Prozent: „62 %“.
+  static String text(double fraction) {
+    final whole = fraction.round();
+    if (whole > 0 && (fraction - whole).abs() < 0.01) return '$whole';
+    for (final (part, sign) in _fractions) {
+      final rest = fraction - part;
+      final full = rest.round();
+      if (full >= 0 && (rest - full).abs() < 0.01) return full == 0 ? sign : '$full$sign';
+    }
+    return '${(fraction * 100).round()} %';
+  }
+
+  /// „½ Portion · 250 von 500 g“, „Ganze Portion · 500 g“, „1½ Portionen · 750 statt 500 g“. „Nur Kalorien“ hat keine
+  /// echte Menge, dort ohne Gramm.
+  static String label(List<MealItem> items) {
+    final fraction = eatenFraction(items);
+    final sign = text(fraction);
+    final portion = switch (sign) {
+      '1' => 'Ganze Portion',
+      _ when sign.endsWith('%') => '$sign der Portion',
+      _ => '$sign ${fraction > 1 ? 'Portionen' : 'Portion'}',
+    };
+    if (items.any((item) => item.isQuickEstimate)) return portion;
+    String number(double value) => GermanFormat.number(value.roundToDouble());
+    final planned = number(plannedGrams(items));
+    if (sign == '1') return '$portion · $planned g';
+    final eaten = number(items.fold(0.0, (sum, item) => sum + item.grams));
+    return '$portion · $eaten ${fraction > 1 ? 'statt' : 'von'} $planned g';
+  }
 }
 
 /// Reste-Foto nach dem Essen (Wunsch vom 21.12.2026): Die KI (`meal_leftovers`) schätzt je Position die übrigen Gramm;

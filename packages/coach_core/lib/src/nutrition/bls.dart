@@ -59,6 +59,9 @@ abstract final class BLS {
 
   static List<BLSFood> get foods => _table.foods;
 
+  /// Alle Wörter der Namen, zum Berichtigen vertippter Suchen (`FoodSearch.corrected`).
+  static Set<String> get vocabulary => _table.vocabulary;
+
   static BLSFood? food(String code) {
     final index = _table.byCode[code];
     return index == null ? null : _table.foods[index];
@@ -224,6 +227,8 @@ final class BLSTable {
   final List<BLSFood> foods;
   final List<BLSEntry> entries;
   final Map<String, int> byCode;
+
+  late final Set<String> vocabulary = {for (final food in foods) ...FoodSearch.words(food.name)};
 }
 
 final class BLSEntry {

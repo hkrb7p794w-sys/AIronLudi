@@ -2,10 +2,13 @@ part of 'nutrition_screen.dart';
 
 /// Wochenstreifen: Tag antippen zum Ansehen und Nachtragen.
 class _DayStrip extends StatefulWidget {
-  const _DayStrip({required this.selected, required this.today, required this.onSelect});
+  const _DayStrip({required this.selected, required this.today, required this.logged, required this.onSelect});
 
   final CalendarDay selected;
   final CalendarDay today;
+
+  /// Tage mit Einträgen (Punkt unter dem Datum).
+  final Set<CalendarDay> logged;
   final ValueChanged<CalendarDay> onSelect;
 
   @override
@@ -40,6 +43,15 @@ class _DayStripState extends State<_DayStrip> {
                   style: AppText.footnote(context).copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
+              if (_weekOffset != 0 || widget.selected != today)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                  onPressed: () {
+                    setState(() => _weekOffset = 0);
+                    widget.onSelect(today);
+                  },
+                  child: const Text('Heute'),
+                ),
               IconButton(
                 tooltip: 'Nächste Woche',
                 icon: const Icon(Icons.chevron_right),
@@ -55,7 +67,9 @@ class _DayStripState extends State<_DayStrip> {
                     final day = monday.adding(offset);
                     final future = today < day;
                     return Semantics(
-                      label: DateFormat('EEEE, d. MMMM', 'de_DE').format(day.referenceDate),
+                      label:
+                          '${DateFormat('EEEE, d. MMMM', 'de_DE').format(day.referenceDate)}'
+                          '${widget.logged.contains(day) ? ', mit Einträgen' : ''}',
                       selected: day == widget.selected,
                       button: true,
                       child: InkWell(
@@ -79,6 +93,14 @@ class _DayStripState extends State<_DayStrip> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: future ? scheme.onSurfaceVariant.withValues(alpha: 0.5) : null,
+                                ),
+                              ),
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: widget.logged.contains(day) ? scheme.primary : Colors.transparent,
                                 ),
                               ),
                             ],
@@ -133,6 +155,74 @@ class _BudgetSection extends StatelessWidget {
     final value => value.kind.label,
   };
 
+  /// Ernährungsziel, Anpassung für diesen Tag und Makroziele.
+  Future<void> _showGoals(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: const Text('Ernährungsziel'),
+            subtitle: Text(_balanceText),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(targets.goal.shortLabel, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const DisclosureChevron(),
+              ],
+            ),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              onOpen((_) => const NutritionGoalScreen());
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: const Text('Tagesziel anpassen'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_adjustmentText, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const DisclosureChevron(),
+              ],
+            ),
+            onTap: () async {
+              Navigator.of(sheet).pop();
+              final result = await showModalBottomSheet<(DayAdjustment?,)>(
+                context: context,
+                showDragHandle: true,
+                builder: (_) => DayAdjustmentSheet(initial: adjustment),
+              );
+              if (result != null) onAdjust(result.$1);
+            },
+          ),
+          // Makroziele dauerhaft in Gramm oder Prozent, auch getrennt für Ruhetage.
+          ListTile(
+            leading: const Icon(Icons.pie_chart_outline),
+            title: const Text('Makroziele'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  targets.customMacros ? 'Eigene' : 'Automatisch',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                const DisclosureChevron(),
+              ],
+            ),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              onOpen((_) => const NutritionSettingsScreen());
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: totals, intake: intake);
@@ -161,53 +251,22 @@ class _BudgetSection extends StatelessWidget {
             ],
           ),
         ),
+        // Eine Zeile für alle Ziele: So steht das Tagebuch gleich darunter, ohne zu scrollen.
         ListTile(
           leading: const Icon(Icons.flag_outlined),
-          title: const Text('Ernährungsziel'),
+          title: Text('Ziel ${GermanFormat.grouped(targets.values[Nutrient.kcal] ?? 0)} kcal'),
           subtitle: Text(_balanceText),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(targets.goal.shortLabel, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              const DisclosureChevron(),
-            ],
-          ),
-          onTap: () => onOpen((_) => const NutritionGoalScreen()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.tune),
-          title: const Text('Tagesziel anpassen'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_adjustmentText, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              const DisclosureChevron(),
-            ],
-          ),
-          onTap: () async {
-            final result = await showModalBottomSheet<(DayAdjustment?,)>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) => DayAdjustmentSheet(initial: adjustment),
-            );
-            if (result != null) onAdjust(result.$1);
-          },
-        ),
-        // Makroziele dauerhaft in Gramm oder Prozent, auch getrennt für Ruhetage.
-        ListTile(
-          leading: const Icon(Icons.pie_chart_outline),
-          title: const Text('Makroziele'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
               Text(
-                targets.customMacros ? 'Eigene' : 'Automatisch',
+                adjustment == null ? targets.goal.shortLabel : _adjustmentText,
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const DisclosureChevron(),
             ],
           ),
-          onTap: () => onOpen((_) => const NutritionSettingsScreen()),
+          onTap: () => _showGoals(context),
         ),
       ],
     );
@@ -322,7 +381,10 @@ class _CalorieRing extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$amount', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  GermanFormat.grouped(amount.toDouble()),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
                 Text(
                   line.remaining >= 0 ? 'kcal übrig' : 'kcal drüber',
                   style: AppText.caption(context).copyWith(color: scheme.onSurfaceVariant),
@@ -378,57 +440,41 @@ class _MacroBar extends StatelessWidget {
   }
 }
 
-/// Wasser mit Glas-Knopf: Antippen +250 ml, gedrückt halten für andere Mengen.
+/// Wasser: „+250 ml“ mit einem Tipp; die Zeile öffnet andere Mengen und die Einträge des Tages.
 class _WaterSection extends StatelessWidget {
-  const _WaterSection({required this.water, required this.target, required this.onAdd});
+  const _WaterSection({required this.water, required this.target, required this.onAdd, required this.onOpen});
 
   final HydrationTotal water;
   final double target;
   final ValueChanged<double> onAdd;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) => FormSection(
     children: [
       ListTile(
+        onTap: onOpen,
         leading: const Icon(Icons.water_drop, color: AppPalette.cyan),
         title: Text('Wasser ${GermanFormat.number(water.total / 1000)} / ${GermanFormat.number(target / 1000)} l'),
-        subtitle: water.food >= 50
-            ? Text(
-                'davon ${GermanFormat.number(water.food / 1000)} l aus Essen',
-                style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-              )
-            : null,
+        subtitle: Text(
+          water.food >= 50
+              ? 'davon ${GermanFormat.number(water.food / 1000)} l aus Essen · Antippen für mehr'
+              : 'Antippen für andere Mengen',
+          style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+        ),
         // Kleiner Knopf statt des großen Standardknopfs: sonst bleibt für Menge und Ziel kaum Platz.
-        trailing: GestureDetector(
-          onLongPress: () async {
-            final box = context.findRenderObject()! as RenderBox;
-            final position = box.localToGlobal(Offset(box.size.width, 0));
-            final amount = await showMenu<double>(
-              context: context,
-              position: RelativeRect.fromLTRB(position.dx, position.dy, 0, 0),
-              items: [
-                for (final amount in const [150.0, 330.0, 500.0, 750.0])
-                  PopupMenuItem(value: amount, child: Text('${amount.round()} ml')),
-              ],
-            );
-            if (amount != null) onAdd(amount);
-          },
-          child: Semantics(
-            hint: 'Gedrückt halten für andere Mengen',
-            child: FilledButton.tonal(
-              onPressed: () => onAdd(250),
-              style: tonalButtonStyle(
-                context,
-                FilledButton.styleFrom(
-                  // Sichtbar kompakt, Tap-Fläche trotzdem 44 pt hoch.
-                  minimumSize: const Size(44, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              child: const Text('+250 ml'),
+        trailing: FilledButton.tonal(
+          onPressed: () => onAdd(250),
+          style: tonalButtonStyle(
+            context,
+            FilledButton.styleFrom(
+              // Sichtbar kompakt, Tap-Fläche trotzdem 44 pt hoch.
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
+          child: const Text('+250 ml'),
         ),
       ),
     ],

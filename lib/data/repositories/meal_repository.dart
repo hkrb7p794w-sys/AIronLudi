@@ -27,6 +27,17 @@ final class StoredMeal {
   /// Nur Wasser (Glas-Knopf) – erscheint nicht in der Mahlzeitenliste.
   bool get isWater => items.isNotEmpty && items.every((item) => item.isDrink && item.name == 'Wasser');
 
+  /// Stand vor einer Änderung (für „Rückgängig“).
+  StoredMeal copy() => StoredMeal(
+    id: id,
+    day: day,
+    createdAt: createdAt,
+    category: category,
+    title: title,
+    hint: hint,
+    items: [for (final item in items) item.copy()],
+  );
+
   MealEntry get entry => MealEntry(day: day, date: createdAt, category: category, title: title, items: items);
 }
 
@@ -153,7 +164,9 @@ final class MealRepository {
   /// geschätzte werden durch bessere ersetzt und von Hand berichtigte (`MealItem.corrected`) übernommen. Nutzung zählen.
   Future<void> rememberFoods(Iterable<MealItem> items, {DateTime? at}) => _db.transaction(() async {
     final now = at ?? DateTime.now();
-    for (final item in items) {
+    for (final eaten in items) {
+      // Gemerkt wird die ganze Portion, nicht der gegessene Anteil („½ Portion“ gilt nur für diesen Eintrag).
+      final item = MealPortion.restored(eaten);
       // „Nur Kalorien“: 100 g stehen dort für die ganze Portion – als Lebensmittel wären das falsche Nährwerte.
       if (item.isQuickEstimate) continue;
       final key = foodKey(item);

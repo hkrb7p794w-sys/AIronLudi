@@ -10,11 +10,13 @@ final class MealDraft {
     required this.title,
     required this.category,
     required this.hint,
-    required this.items,
+    required List<MealItem> items,
     this.date,
     this.photo,
     this.possiblyMissing = const [],
-  }) : id = newUuid();
+  }) : id = newUuid(),
+       // Eigene Kopien: ± im Editor darf weder das Rezept im Wochenplan noch einen Vorschlag verändern.
+       items = [for (final item in items) item.copy()];
 
   final String id;
 

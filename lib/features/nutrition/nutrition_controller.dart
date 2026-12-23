@@ -16,6 +16,8 @@ import 'meal_draft.dart';
 export 'day_targets.dart';
 export 'meal_draft.dart';
 
+part 'nutrition_meal_actions.dart';
+
 /// Tagesziele, Summen und die Wege, eine Mahlzeit zu erfassen (Foto, Text, Barcode, manuell). Port von
 /// `NutritionViewModel`.
 final class NutritionController extends ChangeNotifier {
@@ -62,8 +64,11 @@ final class NutritionController extends ChangeNotifier {
   /// [replaced]: Platzhalter des Fuel Planners, die diese Mahlzeit ersetzt hat (kommen bei „Rückgängig“ zurück).
   ({StoredMeal record, String label, List<StoredMeal> replaced})? lastLogged;
 
+  /// Mahlzeit vor der letzten Änderung (gelöscht, verschoben, andere Menge) – für „Rückgängig“.
+  ({StoredMeal previous, String label})? lastChange;
+
   /// Zuletzt eingetragenes eigenes Rezept mit dem Vorrat davor (für „Rückgängig“).
-  ({String mealID, String recipeID, double? remaining})? _lastRecipe;
+  List<({String mealID, String recipeID, double? remaining})> _lastRecipes = const [];
   NutritionTargets? targets;
   NutrientValues totals = NutrientValues();
 
@@ -334,23 +339,6 @@ final class NutritionController extends ChangeNotifier {
     return succeeded;
   }
 
-  // Kopieren und verschieben
-
-  /// Mahlzeit heute (bzw. am gewählten Tag) erneut eintragen.
-  Future<void> repeatMeal(StoredMeal record, {DateTime? now}) => log(
-    title: record.title,
-    category: currentCategory(now ?? _clock()),
-    items: record.items,
-    label: '${record.title} erneut eingetragen',
-    now: now,
-  );
-
-  Future<void> move(StoredMeal record, MealCategory category) async {
-    record.category = category;
-    await _meals.save(record);
-    _changed();
-  }
-
   // Erfassen
 
   void newManualDraft({DateTime? now}) {
@@ -404,7 +392,7 @@ final class NutritionController extends ChangeNotifier {
 
   /// Entwurf mit einem bekannten Lebensmittel (Suche), Menge wie zuletzt.
   void draftWithItem(MealItem item, {DateTime? now}) {
-    final fresh = item.copy()..id = newUuid();
+    final fresh = MealPortion.restored(item)..id = newUuid();
     draft = MealDraft(title: item.name, category: currentCategory(now ?? _clock()), hint: '', items: [fresh]);
     _changed();
   }
@@ -440,6 +428,7 @@ final class NutritionController extends ChangeNotifier {
     await _meals.save(record);
     await _meals.rememberFoods(fresh, at: at);
     final replaced = await _meals.replaceFuelPlaceholders(record);
+    lastChange = null;
     lastLogged = (record: record, label: _replacedLabel(label ?? '$title eingetragen', replaced), replaced: replaced);
     _changed();
   }
@@ -447,41 +436,27 @@ final class NutritionController extends ChangeNotifier {
   static String _replacedLabel(String label, List<StoredMeal> replaced) =>
       replaced.isEmpty ? label : '$label · Plan-Platzhalter ersetzt';
 
-  Future<void> undoLastLog() async {
-    final last = lastLogged;
-    if (last == null) return;
-    await _meals.delete(last.record.id);
-    for (final placeholder in last.replaced) {
-      await _meals.save(placeholder);
-    }
-    if (_lastRecipe case final cooked? when cooked.mealID == last.record.id) {
-      _settings.ownRecipes = [
-        for (final recipe in _settings.ownRecipes)
-          if (recipe.id == cooked.recipeID) (recipe..remainingPortions = cooked.remaining) else recipe,
-      ];
-    }
-    lastLogged = null;
-    _changed();
-  }
-
   /// Portion (oder Gramm) eines eigenen Rezepts vom Topf eintragen und den Vorrat verringern.
   Future<void> logOwnRecipe(OwnRecipe recipe, {double? grams, DateTime? now}) async {
     final item = recipe.item(grams: grams);
-    await log(title: recipe.name, category: category(now ?? _clock()), items: [item], now: now);
+    await log(title: recipe.name, category: currentCategory(now ?? _clock()), items: [item], now: now);
+    consumeRecipe(recipe, item.grams);
+  }
+
+  /// Vorrat eines Rezepts um die gerade eingetragene Menge verringern („Rückgängig“ stellt ihn wieder her).
+  void consumeRecipe(OwnRecipe recipe, double grams) {
     final stored = _settings.ownRecipes.where((other) => other.id == recipe.id).firstOrNull;
     if (stored == null) return;
     if (lastLogged case final last?) {
-      _lastRecipe = (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions);
+      _lastRecipes = [
+        if (_lastRecipes.firstOrNull?.mealID == last.record.id) ..._lastRecipes,
+        (mealID: last.record.id, recipeID: recipe.id, remaining: stored.remainingPortions),
+      ];
     }
     _settings.ownRecipes = [
       for (final other in _settings.ownRecipes)
-        if (other.id == recipe.id) (other..consume(item.grams)) else other,
+        if (other.id == recipe.id) (other..consume(grams)) else other,
     ];
-  }
-
-  void clearLastLogged() {
-    lastLogged = null;
-    _changed();
   }
 
   void edit(StoredMeal record) {
@@ -685,11 +660,6 @@ final class NutritionController extends ChangeNotifier {
     await _meals.rememberFoods(items, at: _clock());
     this.draft = null;
     lastSaved = _clock();
-    _changed();
-  }
-
-  Future<void> delete(StoredMeal record) async {
-    await _meals.delete(record.id);
     _changed();
   }
 

@@ -107,7 +107,7 @@ void main() {
       expect(eaten.map((item) => item.plannedGrams), [400, 100]);
       expect(NutritionSummary.totals(eaten)[Nutrient.kcal], 750);
       expect(MealPortion.eatenFraction(eaten), 0.75);
-      expect(MealPortion.label(eaten), '75 % von 500 g');
+      expect(MealPortion.label(eaten), '¾ Portion · 375 von 500 g');
       // Zweite Anpassung rechnet von der ursprünglichen Menge, nicht von 75 %.
       final half = MealPortion.adjusted(eaten, 0.5);
       expect(grams(half), [200, 50]);
@@ -140,6 +140,32 @@ void main() {
       final frequent = MealShortcuts.frequent(entries, today: today);
       expect(frequent.map((suggestion) => suggestion.title), ['Porridge']);
       expect(frequent.first.count, 2);
+    });
+
+    test('Anteil als Text: Brüche, Nachschlag, krumme Werte', () {
+      expect([0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map(MealPortion.text), ['¼', '½', '¾', '1', '1¼', '1½', '2']);
+      expect(MealPortion.text(0.62), '62 %');
+      expect(MealPortion.text(0.05), '5 %');
+      final meal = [food('Nudeln', 400)];
+      expect(MealPortion.label(meal), 'Ganze Portion · 400 g');
+      // Erst die Hälfte, dann doch Nachschlag: gerechnet wird von der ganzen Portion aus.
+      final seconds = MealPortion.adjusted(MealPortion.adjusted(meal, 0.5), 1.5);
+      expect(seconds.single.grams, 600);
+      expect(MealPortion.label(seconds), '1½ Portionen · 600 statt 400 g');
+      final quick = [QuickMealItem.quick(name: 'Kantine', kilocalories: 800)];
+      expect(MealPortion.label(MealPortion.adjusted(quick, 0.5)), '½ Portion');
+    });
+
+    test('halb gegessen: Vorschlag nimmt wieder die ganze Portion, ohne alten Anteil', () {
+      final product = FoodProduct.own(MealPortion.adjusted([food('Reis', 200)], 0.5).single);
+      expect(product.defaultGrams, 200);
+      expect(product.item(grams: 150).plannedGrams, isNull);
+    });
+
+    test('Rezept aus halb gegessener Mahlzeit: ganze Mengen', () {
+      final recipe = OwnRecipe.fromMeal('Chili', MealPortion.adjusted([food('Chili', 400)], 0.5));
+      expect(recipe.ingredients.single.grams, 400);
+      expect(recipe.ingredients.single.plannedGrams, isNull);
     });
 
     test('alte Positionen ohne plannedGrams', () {
@@ -465,7 +491,7 @@ void main() {
       expect(dashboard.visible, isNot(contains(NutritionCard.summary)));
       dashboard
         ..setVisible(NutritionCard.summary, visible: true)
-        ..move(fromOffsets: {5}, toOffset: 0);
+        ..move(fromOffsets: {3}, toOffset: 0);
       expect(dashboard.order.first, NutritionCard.meals);
       expect(dashboard.visible, contains(NutritionCard.summary));
       dashboard.setVisible(NutritionCard.nutrients, visible: false);
