@@ -145,7 +145,12 @@ void main() {
     await tester.tap(find.text('Workout erstellen'));
     await tester.pumpAndSettle();
     expect(find.text('Noch kein eigenes Workout.'), findsOneWidget);
-    expect(find.text('Sweet Spot 3 × 10 min'), findsOneWidget);
+    await _guidelines(tester);
+    final template = find.text('Sweet Spot 3 × 10 min');
+    await tester.scrollUntilVisible(template, 200);
+    await tester.ensureVisible(template);
+    await tester.pumpAndSettle();
+    expect(template, findsOneWidget);
     await _guidelines(tester);
 
     await tester.tap(find.byKey(const ValueKey('quads:vorlage:vorlage-sweetspot')));
@@ -180,6 +185,8 @@ void main() {
     await _guidelines(tester);
 
     await tester.tap(find.byKey(const ValueKey('quads:workout-sichern')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Mein Sweet Spot'), -200);
     await tester.pumpAndSettle();
     expect(find.text('Mein Sweet Spot'), findsOneWidget);
     final stored = CustomWorkout.listFromJson(container.read(settingsStoreProvider).json(SettingsKeys.trainerWorkouts));
