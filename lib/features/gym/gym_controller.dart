@@ -110,6 +110,10 @@ final class GymController extends ChangeNotifier {
   /// Zählt hoch, wenn eine Pause im Vordergrund abläuft (Vibration).
   int restFinishedCount = 0;
 
+  /// Bestwert des gerade erledigten Satzes (kurzer Hinweis oben) und alle Rekordsätze der laufenden Einheit.
+  String? recordLabel;
+  final Set<String> recordSets = {};
+
   DateTime _now(DateTime? now) => now ?? _clock();
 
   /// Übung auf der Fokus-Karte zeigen (`null` = automatisch der nächste offene Satz).
@@ -183,14 +187,30 @@ final class GymController extends ChangeNotifier {
   // Laufende Einheit
 
   /// Vorbereitete Einheit starten; die Uhr läuft ab jetzt, nicht ab dem Öffnen der Vorschau.
-  void begin(GymSession session, {DateTime? now}) => _setActive(session..start = _now(now));
+  void begin(GymSession session, {DateTime? now}) {
+    recordLabel = null;
+    recordSets.clear();
+    _setActive(session..start = _now(now));
+  }
 
-  void startEmpty({DateTime? now}) =>
-      _setActive(GymSession(workoutKey: null, title: 'Krafttraining', start: _now(now), exercises: []));
+  void startEmpty({DateTime? now}) => begin(
+    now: now,
+    GymSession(workoutKey: null, title: 'Krafttraining', start: _now(now), exercises: []),
+  );
 
-  void addExercise(ExerciseInfo exercise) {
+  void addExercise(ExerciseInfo exercise) => addExercises([exercise]);
+
+  /// Eine oder mehrere Übungen anhängen (Auswahl in der laufenden Einheit).
+  void addExercises(List<ExerciseInfo> exercises) {
     final session = active;
-    if (session == null) return;
+    if (session == null || exercises.isEmpty) return;
+    for (final exercise in exercises) {
+      _append(exercise, session);
+    }
+    _setActive(session);
+  }
+
+  void _append(ExerciseInfo exercise, GymSession session) {
     final suggestion = prefillPlanned(exercise.id);
     session.exercises.add(
       LoggedExercise(
@@ -204,7 +224,6 @@ final class GymController extends ChangeNotifier {
         restSeconds: gym.rest(exercise.id, compound: exercise.compound),
       ),
     );
-    _setActive(session);
   }
 
   /// Wiederholungen in Reserve für einen Satz. Für den gerade erledigten Satz einer Grundübung mit RIR 0–1
@@ -359,6 +378,23 @@ final class GymController extends ChangeNotifier {
     _setActive(session);
   }
 
+  /// Werte vom letzten Mal in diesen Satz übernehmen.
+  void takePrevious(LoggedSet previous, {required int set, required String of}) => _mutate(of, (exercise) {
+    if (set >= exercise.sets.length) return;
+    exercise.sets[set]
+      ..weightKg = previous.weightKg
+      ..reps = previous.reps;
+  });
+
+  /// Werte eines Satzes für alle folgenden offenen Sätze derselben Art übernehmen (auf Wunsch im Ziffernblock).
+  void copyToFollowing({required int set, required String of, bool weight = true, bool reps = true}) =>
+      _mutate(of, (exercise) {
+        for (final index in followingOpenSets(set: set, of: of)) {
+          if (weight) exercise.sets[index].weightKg = exercise.sets[set].weightKg;
+          if (reps) exercise.sets[index].reps = exercise.sets[set].reps;
+        }
+      });
+
   /// Übung überspringen: Der Ablauf geht weiter zur nächsten; offene Sätze werden nicht gespeichert.
   void skip(String exerciseID) {
     final session = active;
@@ -387,6 +423,8 @@ final class GymController extends ChangeNotifier {
     if (exercise.sets[set].done) {
       _rememberUndo('Satz ${set + 1} wieder offen');
       if (lastDone?.exercise == of && lastDone?.set == set) lastDone = null;
+      recordSets.remove(exercise.sets[set].id);
+      recordLabel = null;
       _mutate(of, (exercise) => exercise.sets[set].done = false);
     } else {
       complete(set: set, of: of, now: now);
@@ -407,6 +445,14 @@ final class GymController extends ChangeNotifier {
     // Nach Aufwärmsätzen die Aufwärmpause aus den Einstellungen, sonst die Pause der Übung.
     final rest = exercise.sets[set].kind == SetKind.warmup ? gym.restWarmup : exercise.restSeconds;
     lastDone = (exercise: of, set: set);
+    recordLabel = GymStats.liveRecord(
+      exercise.sets[set],
+      of: exercise,
+      session: session,
+      before: sessions,
+      isTime: gym.exercise(exercise.exerciseID)?.tracking == ExerciseTracking.time,
+    );
+    if (recordLabel != null) recordSets.add(exercise.sets[set].id);
     _restExtended = false;
     // Übung fertig: weiter mit der nächsten offenen ab hier; im Supersatz ohne Pause zur Partnerübung.
     final next = WorkoutFlow.afterCompleting(exerciseIndex, session);
@@ -539,6 +585,11 @@ final class GymController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void clearRecord() {
+    recordLabel = null;
+    notifyListeners();
+  }
+
   void _rememberUndo(String label) {
     _undoSession = active?.copy();
     undoLabel = label;
@@ -611,6 +662,8 @@ final class GymController extends ChangeNotifier {
     lastDone = null;
     focusExerciseID = null;
     undoLabel = _undoSession = null;
+    recordLabel = null;
+    recordSets.clear();
   }
 
   /// Nach dem Abschluss-Bildschirm.
@@ -676,6 +729,7 @@ final class GymController extends ChangeNotifier {
       shareKeys: ['g${session.id}'],
       shareText: GymShareText.session(session, custom: gym.customExercises, now: time),
       heartRate: session.heartRate,
+      session: session,
     );
     finished = summary;
     _resetFlow();

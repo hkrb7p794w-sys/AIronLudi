@@ -14,6 +14,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'active_workout_screen.dart';
 import 'gym_controller.dart';
@@ -33,6 +34,28 @@ String _day(CalendarDay day) => DateFormat('EEE, d.M.', 'de_DE').format(day.refe
 String _duration(Duration duration) {
   final minutes = duration.inMinutes;
   return minutes >= 60 ? '${minutes ~/ 60} h ${minutes % 60} min' : '$minutes min';
+}
+
+/// Eine laufende Einheit mit erledigten Sätzen wird nur nach Rückfrage ersetzt.
+Future<bool> mayReplaceActive(BuildContext context, GymController gym) async {
+  if (gym.active case final active? when active.doneSetCount > 0) {
+    final replace = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Laufende Einheit ersetzen?'),
+        content: Text('„${active.title}“ läuft noch. Ihre ${active.doneSetCount} erledigten Sätze gehen verloren.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text('Ersetzen', style: TextStyle(color: AppColors.of(dialog).alert)),
+          ),
+        ],
+      ),
+    );
+    return replace ?? false;
+  }
+  return true;
 }
 
 /// Gym (Bereich im Reiter Training): Einheit von heute starten, Planen und Auswerten, letzte Einheiten
@@ -135,28 +158,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     await _open();
   }
 
-  /// Eine laufende Einheit mit erledigten Sätzen wird nur nach Rückfrage ersetzt.
-  Future<bool> _mayReplaceActive(BuildContext context) async {
-    final gym = ref.read(gymControllerProvider);
-    if (gym.active case final active? when active.doneSetCount > 0) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('Laufende Einheit ersetzen?'),
-          content: Text('„${active.title}“ läuft noch. Ihre ${active.doneSetCount} erledigten Sätze gehen verloren.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text('Ersetzen', style: TextStyle(color: AppColors.of(dialog).alert)),
-            ),
-          ],
-        ),
-      );
-      return replace ?? false;
-    }
-    return true;
-  }
+  Future<bool> _mayReplaceActive(BuildContext context) => mayReplaceActive(context, ref.read(gymControllerProvider));
 
   /// Aus den Trainingsplänen starten: Liste schließen und Einheit öffnen.
   Future<void> _startFromRoutines(BuildContext routines, GymSession session) async {

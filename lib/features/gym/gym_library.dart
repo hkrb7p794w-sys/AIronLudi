@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import 'exercise_browser.dart';
 import 'exercise_history_charts.dart';
 import 'exercise_motion_view.dart';
 import 'exercise_picker.dart';
@@ -31,14 +32,6 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
 
 class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   final _search = TextEditingController();
-  bool _onlyAvailable = true;
-  MuscleGroup? _filter;
-
-  @override
-  void initState() {
-    super.initState();
-    _search.addListener(() => setState(() {}));
-  }
 
   @override
   void dispose() {
@@ -46,99 +39,48 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     super.dispose();
   }
 
+  void _create() => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<ExerciseInfo>(
+        fullscreenDialog: true,
+        builder: (_) => CustomExerciseEditor(initialName: _search.text),
+      ),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    final settings = ref.watch(coachSettingsProvider).gym;
-    final items = ExerciseLibrary.search(
-      _search.text,
-      custom: settings.customExercises,
-      available: _onlyAvailable ? settings.equipment : null,
-    );
-    final shown = items.where((item) => _filter == null || item.group == _filter).toList();
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Übungen'),
-        actions: [
-          IconButton(
-            tooltip: 'Eigene Übung',
-            icon: const Icon(Icons.add),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<ExerciseInfo>(
-                fullscreenDialog: true,
-                builder: (_) => CustomExerciseEditor(initialName: _search.text),
-              ),
-            ),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              controller: _search,
-              decoration: const InputDecoration(
-                hintText: 'Übung oder Muskel suchen',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-            ),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Übungen'),
+      actions: [
+        IconButton(
+          tooltip: 'Meine Ausstattung',
+          icon: const Icon(Icons.tune),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EquipmentSettingsScreen())),
+        ),
+        IconButton(tooltip: 'Eigene Übung', icon: const Icon(Icons.add), onPressed: _create),
+      ],
+      bottom: ExerciseSearchBar(controller: _search, hint: 'Übung oder Muskel suchen'),
+    ),
+    body: ExerciseBrowser(
+      search: _search,
+      create: _create,
+      row: (exercise) => ExerciseLabel(
+        exercise: exercise,
+        trailing: const DisclosureChevron(),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ExerciseDetailScreen(exerciseID: exercise.id, gym: widget.gym),
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          MuscleGroupChips(selection: _filter, onChanged: (group) => setState(() => _filter = group)),
-          FormSection(
-            children: [
-              SwitchListTile.adaptive(
-                title: const Text('Nur mit meiner Ausstattung'),
-                value: _onlyAvailable,
-                onChanged: (value) => setState(() => _onlyAvailable = value),
-              ),
-              ListTile(
-                title: const Text('Meine Ausstattung'),
-                trailing: const DisclosureChevron(),
-                onTap: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => const EquipmentSettingsScreen())),
-              ),
-            ],
-          ),
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                _search.text.isEmpty ? 'Keine Übungen.' : 'Keine Ergebnisse für „${_search.text}“.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          for (final group in MuscleGroup.values.where((group) => _filter == null || group == _filter))
-            if (items.where((item) => item.group == group).toList() case final inGroup when inGroup.isNotEmpty)
-              FormSection(
-                header: group.rawValue,
-                children: [
-                  for (final exercise in inGroup)
-                    ExerciseLabel(
-                      exercise: exercise,
-                      trailing: const DisclosureChevron(),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ExerciseDetailScreen(exerciseID: exercise.id, gym: widget.gym),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
 
 /// Eine Übung: Empfehlung, Beschwerden, beanspruchte Muskeln, Anleitung, Bestwerte, Verlauf und Einheiten.
-class ExerciseDetailScreen extends ConsumerWidget {
+class ExerciseDetailScreen extends ConsumerStatefulWidget {
   const ExerciseDetailScreen({super.key, required this.exerciseID, required this.gym, this.showsDone = false});
 
   final String exerciseID;
@@ -148,7 +90,26 @@ class ExerciseDetailScreen extends ConsumerWidget {
   final bool showsDone;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
+}
+
+class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
+  bool _showsHistory = false;
+
+  String get exerciseID => widget.exerciseID;
+  GymController get gym => widget.gym;
+  bool get showsDone => widget.showsDone;
+
+  Future<void> _edit(ExerciseInfo exercise) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<ExerciseInfo>(fullscreenDialog: true, builder: (_) => CustomExerciseEditor(exercise: exercise)),
+    );
+    // Gelöscht: Es gibt nichts mehr zu zeigen.
+    if (mounted && ref.read(coachSettingsProvider).gym.exercise(exercise.id) == null) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
     final gymSettings = settings.gym;
     final exercise = gymSettings.exercise(exerciseID);
@@ -179,11 +140,31 @@ class ExerciseDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(exercise?.name ?? progress?.name ?? 'Übung'),
         automaticallyImplyLeading: !showsDone,
-        actions: [if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [
+          if (exercise != null && exercise.isCustom)
+            IconButton(
+              tooltip: 'Übung bearbeiten',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => unawaited(_edit(exercise)),
+            ),
+          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('Anleitung')),
+                ButtonSegment(value: true, label: Text('Verlauf')),
+              ],
+              selected: {_showsHistory},
+              onSelectionChanged: (value) => setState(() => _showsHistory = value.first),
+            ),
+          ),
           if (progress != null)
             FormSection(
               header: 'Nächste Einheit',
@@ -194,7 +175,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          if (exercise != null) ...[
+          if (exercise != null && !_showsHistory) ...[
             if (hint != null)
               FormSection(
                 header: 'Deine Beschwerden',
@@ -273,7 +254,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                 ],
               ),
           ],
-          if (history.isNotEmpty) ...[
+          if (_showsHistory && history.isNotEmpty) ...[
             FormSection(
               header: 'Bestwerte',
               children: [
@@ -287,6 +268,18 @@ class ExerciseDetailScreen extends ConsumerWidget {
               ],
             ),
             if (history.length > 1) ExerciseHistoryCharts(history: history),
+            if (records.bestOneRepMaxKg case final oneRepMax?)
+              FormSection(
+                header: 'Gewicht je Wiederholungszahl',
+                footer: 'Geschätzt aus deinem besten 1RM; zum Einordnen, nicht als Vorgabe.',
+                children: [
+                  for (final reps in const [1, 3, 5, 8, 10, 12])
+                    LabeledRow(
+                      label: reps == 1 ? '1 Wiederholung' : '$reps Wiederholungen',
+                      value: '${GermanFormat.number(GymStats.weightFor(oneRepMaxKg: oneRepMax, reps: reps))} kg',
+                    ),
+                ],
+              ),
             FormSection(
               header: 'Einheiten',
               children: [
@@ -306,9 +299,16 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   ),
               ],
             ),
-          ] else
+          ] else if (_showsHistory)
             FormSection(
-              children: [ListTile(title: Text('Noch keine Sätze erfasst.', style: secondary))],
+              children: [
+                ListTile(
+                  title: Text(
+                    'Noch keine Sätze erfasst. Nach der ersten Einheit stehen hier Bestwerte, Diagramme und alle Sätze.',
+                    style: secondary,
+                  ),
+                ),
+              ],
             ),
         ],
       ),

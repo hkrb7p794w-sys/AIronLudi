@@ -8,8 +8,8 @@ import 'vec3.dart';
 
 /// Ziehen, Rudern, hintere Schulter, Bizeps und Unterarme.
 abstract final class PullMotions {
-  /// Klimmzug; [under]: Untergriff.
-  static ExerciseMotion pullup({double grip = 0.34, bool under = false}) {
+  /// Klimmzug; [under]: Untergriff, [neutral]: parallele Griffe.
+  static ExerciseMotion pullup({double grip = 0.34, bool under = false, bool neutral = false}) {
     const height = 2.24;
     return ExerciseMotion(
       (u) {
@@ -27,13 +27,18 @@ abstract final class PullMotions {
               s,
               V3(0, height - 0.01, s * grip),
               pole: under || grip < 0.2 ? V3(0.5, -1, s * 0.2) : V3(0.05, -1, s * 0.5),
-              thumb: V3(0, 0, under ? s.toDouble() : -s.toDouble()),
+              thumb: neutral ? const V3(-1, 0, 0) : V3(0, 0, under ? s.toDouble() : -s.toDouble()),
             ),
           )
           ..legs((s) => rig.legBent(s, V3(0.1, -1, s * 0.02), 55));
       },
       view: 145,
-      props: Gym.pullupBar(height),
+      props: [
+        ...Gym.pullupBar(height),
+        if (neutral)
+          for (final s in const [-1.0, 1.0])
+            Rod(GymMaterial.steel, V3(-0.12, height - 0.01, s * grip), V3(0.12, height - 0.01, s * grip), 0.017),
+      ],
     );
   }
 
@@ -158,13 +163,16 @@ abstract final class PullMotions {
     double grip = 0.27,
     bool under = false,
     bool neutral = false,
+    double lean = 62,
+    double thigh = 36,
+    double reach = 0.585,
   }) => ExerciseMotion(
     (u) {
-      final rig = Stance.stand(lean: 62, shin: 10, thigh: 36, width: 0.14, head: -22);
+      final rig = Stance.stand(lean: lean, shin: 10, thigh: thigh, width: 0.14, head: -22);
       final bar = tool == Tool.smith ? 0.13 : lerp(0.17, 0.1, u);
       rig
         ..arms((s) {
-          final low = V3(bar, rig.top.y - 0.585, s * grip);
+          final low = V3(bar, rig.top.y - reach, s * grip);
           final belly = rig.spineAt(0.42) + rig.chest.f * 0.15;
           final high = V3(tool == Tool.smith ? 0.13 : belly.x, belly.y, s * (tool.joined ? grip : grip + 0.02));
           rig.arm3(

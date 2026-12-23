@@ -183,6 +183,41 @@ final class RoutineItem {
 final class Routine {
   Routine({String? id, required this.name, required this.items}) : id = id ?? newUuid();
 
+  /// Trainingsplan aus einer gespeicherten Einheit: gleiche Übungen, Reihenfolge, Satzzahl, Pausen und Supersätze.
+  /// Der Bereich kommt aus der Bibliothek; lagen alle Sätze außerhalb, gelten die gemachten Wiederholungen. Das
+  /// schwerste Gewicht wird Startgewicht (zählt nur ohne Verlauf).
+  factory Routine.fromSession(GymSession session, {String? name, List<ExerciseInfo> custom = const []}) {
+    final exercises = [
+      for (final exercise in session.exercises)
+        if (exercise.doneSets.isNotEmpty) exercise,
+    ];
+    return Routine(
+      name: name ?? session.title,
+      items: [
+        for (final (index, exercise) in exercises.indexed)
+          () {
+            final sets = exercise.doneSets;
+            final reps = sets.map((set) => set.reps);
+            final (least, most) = (reps.reduce(math.min), reps.reduce(math.max));
+            final range = ExerciseLibrary.info(exercise.exerciseID, custom: custom)?.repRange;
+            final fits = range != null && most >= range.lower && least <= range.upper;
+            final weight = sets.map((set) => set.weightKg).reduce(math.max);
+            final following = index + 1 < exercises.length ? exercises[index + 1] : null;
+            return RoutineItem(
+              exerciseID: exercise.exerciseID,
+              name: exercise.name,
+              sets: sets.length,
+              lowerReps: fits ? range.lower : least,
+              upperReps: fits ? range.upper : most,
+              restSeconds: exercise.restSeconds,
+              weightKg: weight > 0 ? weight : null,
+              supersetWithNext: exercise.supersetID != null && following?.supersetID == exercise.supersetID,
+            );
+          }(),
+      ],
+    );
+  }
+
   String id;
   String name;
   List<RoutineItem> items;
@@ -670,6 +705,33 @@ final class GymSettings {
       ..removeWhere((item) => item.id == exercise.id)
       ..add(exercise);
   }
+
+  /// Eigene Übung ändern: Die Kennung bleibt, damit der Verlauf zugeordnet bleibt; Trainingspläne zeigen den neuen Namen.
+  void updateCustom(ExerciseInfo exercise) {
+    final index = customExercises.indexWhere((item) => item.id == exercise.id);
+    if (index < 0) return addCustom(exercise);
+    customExercises[index] = exercise;
+    for (final item in routines.expand((routine) => routine.items)) {
+      if (item.exerciseID == exercise.id) item.name = exercise.name;
+    }
+  }
+
+  /// Eigene Übung löschen; gespeicherte Einheiten behalten ihre Sätze. Aus den Trainingsplänen verschwindet sie.
+  void removeCustom(String id) {
+    customExercises.removeWhere((item) => item.id == id);
+    for (final routine in routines) {
+      routine.items.removeWhere((item) => item.exerciseID == id);
+    }
+    notes.remove(id);
+    restOverrides.remove(id);
+    bars.remove(id);
+  }
+
+  /// Trainingspläne, in denen die Übung steht.
+  List<Routine> routinesWith(String exerciseID) => [
+    for (final routine in routines)
+      if (routine.items.any((item) => item.exerciseID == exerciseID)) routine,
+  ];
 
   Map<String, Object?> toJson() => {
     'routines': [for (final routine in routines) routine.toJson()],

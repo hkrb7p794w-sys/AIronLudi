@@ -50,6 +50,73 @@ void main() {
 
   GymController controller() => GymController(store: store, alarm: alarm, sound: alarm, clock: () => now);
 
+  group('Gym-Überarbeitung vom 23.12.2026', () {
+    final earlier = GymSession(
+      workoutKey: null,
+      title: 'Krafttraining',
+      start: now.subtract(const Duration(days: 3)),
+      exercises: [
+        LoggedExercise(
+          exerciseID: 'bankdruecken',
+          name: 'Bankdrücken',
+          group: MuscleGroup.chest,
+          sets: [LoggedSet(reps: 8, weightKg: 80), LoggedSet(reps: 8, weightKg: 80)],
+        ),
+      ],
+    );
+
+    GymController running() => controller()
+      ..update(sessions: [earlier], activities: const [], days: const [], gym: GymSettings(), now: now)
+      ..startEmpty(now: now)
+      ..addExercises([ExerciseLibrary.byID['bankdruecken']!, ExerciseLibrary.byID['klimmzug']!]);
+
+    test('mehrere Übungen auf einmal, Werte für die folgenden offenen Sätze', () {
+      final gym = running();
+      expect(gym.active!.exercises.map((exercise) => exercise.exerciseID), ['bankdruecken', 'klimmzug']);
+      final bench = gym.active!.exercises.first;
+      gym
+        ..setWeight(70, set: 2, of: bench.id)
+        ..complete(set: 1, of: bench.id)
+        ..setWeight(82.5, set: 0, of: bench.id);
+      final before = gym.active!.exercises.first.sets[1].weightKg;
+      expect(gym.followingOpenSets(set: 0, of: bench.id), [2]);
+      gym.copyToFollowing(set: 0, of: bench.id, reps: false);
+      final sets = gym.active!.exercises.first.sets;
+      expect(sets[1].weightKg, before, reason: 'erledigte Sätze bleiben');
+      expect(sets[2].weightKg, 82.5);
+      gym.dispose();
+    });
+
+    test('Bestwert beim Abhaken, weg beim Zurücknehmen und in der nächsten Einheit', () {
+      final gym = running();
+      final id = gym.active!.exercises.first.id;
+      gym
+        ..setWeight(85, set: 0, of: id)
+        ..complete(set: 0, of: id);
+      expect(gym.recordLabel, 'Neues Höchstgewicht: 85 kg');
+      expect(gym.recordSets, hasLength(1));
+      gym.toggleDone(set: 0, of: id);
+      expect(gym.recordLabel, isNull);
+      expect(gym.recordSets, isEmpty);
+      gym
+        ..complete(set: 0, of: id)
+        ..startEmpty(now: now);
+      expect(gym.recordLabel, isNull);
+      expect(gym.recordSets, isEmpty);
+      gym.dispose();
+    });
+
+    test('erneut trainieren: gleiche Übungen und Sätze, nichts abgehakt, eigene Einheit', () {
+      final gym = running();
+      final draft = gym.draftRepeat(earlier);
+      expect(draft.id, isNot(earlier.id));
+      expect(draft.exercises.single.exerciseID, 'bankdruecken');
+      expect(draft.exercises.single.sets, hasLength(2));
+      expect(draft.doneSetCount, 0);
+      gym.dispose();
+    });
+  });
+
   test('Plan wählt Beine und befüllt aus der Progression', () {
     final gym = controller();
     const monday = CalendarDay(2026, 10, 19);
@@ -189,12 +256,14 @@ void main() {
     );
     final settings = GymSettings()..routines = [routine];
     gym.update(sessions: [last], activities: const [], days: const [], gym: settings, now: now);
-    expect(gym.lastTime('goblet_squat')?.endsWith('16×10, 16×9'), isTrue);
+    expect(gym.lastTime('goblet_squat'), startsWith('Zuletzt am '));
 
     gym.startRoutine(routine, now: now);
     final exercise = gym.active!.exercises.first;
     expect(exercise.sets.length, 3);
     expect(exercise.sets.every((set) => set.weightKg == 16), isTrue);
+    // Der dritte Satz hat beim letzten Mal gefehlt.
+    expect(gym.previousSets(exercise).map((set) => set?.reps), [10, 9, null]);
     expect(exercise.group, MuscleGroup.legs);
     expect(exercise.restSeconds, 120);
     gym.toggleDone(set: 0, of: exercise.id, now: now);

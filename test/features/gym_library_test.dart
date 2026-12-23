@@ -44,12 +44,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ExerciseDetailScreen), findsOneWidget);
     expect(find.text('BEANSPRUCHTE MUSKELN'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Noch keine Sätze erfasst.'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Noch keine Sätze erfasst.'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Verlauf')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Noch keine Sätze erfasst.'), findsOneWidget);
   });
 
   testWidgets('Trainingspläne: Vorschlag übernehmen, eigenen Plan anlegen und starten', (tester) async {

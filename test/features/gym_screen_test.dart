@@ -233,7 +233,8 @@ void main() {
 
     await tester.tap(find.text('Liste'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('× '), findsWidgets);
+    expect(find.text('Zuletzt'), findsOneWidget);
+    expect(find.text('RIR 2'), findsOneWidget);
     expect(find.byTooltip('Satz abhaken'), findsNWidgets(2));
 
     await tester.tap(find.text('Beenden'));

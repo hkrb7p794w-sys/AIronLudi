@@ -22,6 +22,9 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
   bool _replacesWeight = true;
   bool _replacesReps = true;
 
+  /// Werte auch für die folgenden offenen Sätze übernehmen; ohne Haken ändert sich nur dieser Satz.
+  bool _forFollowing = false;
+
   /// Unterstützung statt Zusatzgewicht (negatives Gewicht), nur bei Körpergewichtsübungen.
   bool _assisted = false;
 
@@ -94,8 +97,19 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
     final weightChanged = (weight - set.weightKg).abs() >= 0.001;
     final repsChanged = reps != set.reps;
     final done = set.done;
+    final following = widget.gym.followingOpenSets(set: widget.set, of: widget.exerciseID);
     if (weightChanged) widget.gym.setWeight(weight, set: widget.set, of: widget.exerciseID);
     if (repsChanged) widget.gym.setReps(reps, set: widget.set, of: widget.exerciseID);
+    if (_forFollowing && following.isNotEmpty) {
+      // Nur geänderte Werte weitergeben; ohne Änderung beide.
+      final both = !weightChanged && !repsChanged;
+      widget.gym.copyToFollowing(
+        set: widget.set,
+        of: widget.exerciseID,
+        weight: weightChanged || both,
+        reps: repsChanged || both,
+      );
+    }
     // Einstellung „Satz nach Eingabe abhaken“: abhaken und Pause starten, als hätte man „Satz erledigt“ getippt.
     final completeOnEdit = ref.read(coachSettingsProvider).gym.completeOnEdit;
     if (completeOnEdit.completes(afterEditingReps: repsChanged || widget.field == SetField.reps) && !done) {
@@ -120,6 +134,9 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
               ? NumberPad.text(exercise.sets[widget.set - 1].weightKg.abs())
               : '${exercise.sets[widget.set - 1].reps}')
         : null;
+    final following = exercise == null
+        ? const <int>[]
+        : widget.gym.followingOpenSets(set: widget.set, of: widget.exerciseID);
     final theme = Theme.of(context);
 
     Widget valueBox(SetField box, String text, String unit, String label, bool replacing) {
@@ -285,6 +302,20 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                 ),
               ],
             ),
+            if (following.isNotEmpty)
+              CheckboxListTile(
+                value: _forFollowing,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  following.length == 1
+                      ? 'Auch für Satz ${following.first + 1}'
+                      : 'Auch für die ${following.length} folgenden Sätze',
+                  style: AppText.body(context),
+                ),
+                onChanged: (value) => setState(() => _forFollowing = value ?? false),
+              ),
             FilledButton(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(56),

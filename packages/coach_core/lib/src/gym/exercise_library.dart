@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import 'exercise_catalog.dart';
+import 'exercise_synonyms.dart';
 import 'gym_book_import.dart';
 
 /// Geräte, mit denen eine Übung ausgeführt wird.
@@ -77,17 +78,18 @@ final class ExerciseInfo {
     this.isCustom = false,
   }) : upperReps = math.max(upperReps, lowerReps);
 
-  /// Eigene Übung des Nutzers.
+  /// Eigene Übung des Nutzers; [id] beim Ändern, sonst aus dem Namen.
   factory ExerciseInfo.custom({
     required String name,
     required MuscleGroup group,
     required Equipment equipment,
     required ExerciseTracking tracking,
+    String? id,
   }) {
     final trimmed = name.trim();
     final isTime = tracking == ExerciseTracking.time;
     return ExerciseInfo(
-      id: 'eigen_${ExerciseCatalog.slug(trimmed)}',
+      id: id ?? 'eigen_${ExerciseCatalog.slug(trimmed)}',
       name: trimmed,
       group: group,
       equipment: [equipment],
@@ -654,6 +656,113 @@ abstract final class ExerciseLibrary {
     _item('aufrechtes_rudern_kurzhanteln', 'Aufrechtes Rudern mit Kurzhanteln', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Aufrecht stehen, Kurzhanteln im Obergriff vor den Oberschenkeln.', 'Die Hanteln nah am Körper bis auf Brusthöhe ziehen, die Ellbogen führen nach außen oben.', 'Langsam absenken; bei Schulterbeschwerden breiter greifen oder auslassen.']),
     _item('aufrechtes_rudern_einarmig', 'Einarmiges aufrechtes Rudern mit Kurzhantel', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Aufrecht stehen, eine Kurzhantel im Obergriff vor dem Oberschenkel.', 'Die Hantel nah am Körper bis auf Brusthöhe ziehen, der Ellbogen führt nach außen oben.', 'Langsam absenken; Seite wechseln.']),
     // Für Übungen aus dem Garmin-Katalog gelten dessen Sprünge, damit sich die Progression nicht ändert.
+
+    // Ergänzung vom 23.12.2026: Band, Schlingentrainer, Klimmzugstange, Gewichtheben, einbeinig, Kondition.
+    _item('liegestuetze_knie', 'Liegestütze auf den Knien', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.bodyweight], 8, 20, tracking: ExerciseTracking.reps, compound: true, ['Knie auf eine Matte, Hände etwas breiter als schulterbreit, Körper von den Knien bis zum Kopf gerade.', 'Die Brust bis knapp über den Boden senken, Ellbogen schräg nach hinten.', 'Hochdrücken, ohne in der Hüfte abzuknicken.']),
+    _item('liegestuetze_breit', 'Liegestütze mit breitem Griff', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.bodyweight], 8, 20, tracking: ExerciseTracking.reps, compound: true, ['Hände deutlich breiter als schulterbreit aufsetzen, Finger leicht nach außen.', 'Mit geradem Körper senken, bis die Brust fast den Boden berührt.', 'Kräftig hochdrücken; Schultern nicht zu den Ohren ziehen.']),
+    _item('liegestuetze_explosiv', 'Explosive Liegestütze', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.bodyweight], 3, 8, tracking: ExerciseTracking.reps, compound: true, ['Liegestützposition, Körper fest anspannen.', 'Kontrolliert senken und so schnell hochdrücken, dass die Hände abheben.', 'Weich mit gebeugten Ellbogen landen und neu ansetzen. Sauber vor schnell.']),
+    _item('liegestuetze_archer', 'Archer-Liegestütze', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders, MuscleGroup.core], [Equipment.bodyweight], 4, 10, tracking: ExerciseTracking.reps, compound: true, ['Hände sehr breit aufsetzen, Füße etwas weiter auseinander.', 'Zu einer Seite senken; der andere Arm bleibt fast gestreckt.', 'Hochdrücken und zur anderen Seite wechseln.']),
+    _item('liegestuetze_schlinge', 'Liegestütze am Schlingentrainer', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders, MuscleGroup.core], [Equipment.pullupBar], 6, 15, tracking: ExerciseTracking.reps, compound: true, ['Griffe knapp über dem Boden einstellen, Hände in die Griffe, Körper gerade nach hinten strecken.', 'Langsam senken, bis die Hände neben der Brust sind; die Griffe ruhig halten.', 'Hochdrücken und die Hände leicht zueinander führen. Leichter: aufrechter stehen.']),
+    _item('floor_press', 'Floor Press mit Langhantel', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.barbell], 6, 10, compound: true, ['Rücklings auf den Boden legen, Knie gebeugt, Stange schulterbreit greifen.', 'Senken, bis die Oberarme den Boden berühren, dort kurz ruhen.', 'Kräftig hochdrücken. Schont die Schultern, weil der Weg unten kürzer ist.']),
+    _item('floor_press_kurzhanteln', 'Floor Press mit Kurzhanteln', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.dumbbell], 8, 12, compound: true, step: 1, ['Rücklings auf den Boden legen, Hanteln über der Brust, Knie gebeugt.', 'Senken, bis die Oberarme aufliegen, Unterarme bleiben senkrecht.', 'Hochdrücken und die Hanteln oben leicht zusammenführen. Geht ohne Bank.']),
+    _item('hex_press', 'Hex Press mit Kurzhanteln', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.dumbbell], 8, 15, compound: true, step: 1, ['Rücklings auf die Bank, die Hanteln mit parallelem Griff über der Brust aneinanderpressen.', 'Mit ständigem Druck gegeneinander bis zur Brust senken.', 'Hochdrücken, ohne den Druck zu verlieren.']),
+    _item('svend_press', 'Svend Press mit Hantelscheibe', MuscleGroup.chest, [MuscleGroup.shoulders], [Equipment.barbell, Equipment.dumbbell], 10, 20, compound: false, step: 1.25, ['Eine kleine Scheibe zwischen den Handflächen vor der Brust zusammenpressen.', 'Die Arme nach vorn strecken, der Druck bleibt gleich.', 'Langsam zurück zur Brust.']),
+    _item('dips_brust', 'Dips mit vorgebeugtem Oberkörper', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.bodyweight], 6, 12, tracking: ExerciseTracking.reps, compound: true, ['Am Barren stützen, Oberkörper deutlich nach vorn neigen, Ellbogen leicht nach außen.', 'Senken, bis die Oberarme etwa waagerecht sind und die Brust gedehnt ist.', 'Hochdrücken und die Vorlage halten.']),
+    _item('brustpresse_band', 'Brustdrücken mit Band stehend', MuscleGroup.chest, [MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.band], 10, 20, tracking: ExerciseTracking.reps, compound: true, ['Band auf Brusthöhe hinter dem Körper befestigen, in Schrittstellung nach vorn lehnen.', 'Die Griffe nach vorn drücken, bis die Arme fast gestreckt sind.', 'Langsam zurück, das Band bleibt unter Spannung.']),
+    _item('klimmzug_neutral', 'Klimmzug im Parallelgriff', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.forearms], [Equipment.pullupBar], 5, 12, tracking: ExerciseTracking.reps, compound: true, ['Zwei parallele Griffe fassen, Handflächen zeigen zueinander, Arme gestreckt.', 'Brust zu den Griffen ziehen, Ellbogen eng nach unten.', 'Kontrolliert bis zur vollen Streckung ablassen.']),
+    _item('klimmzug_geraet', 'Klimmzug am Gerät mit Unterstützung', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.forearms], [Equipment.pullupBar, Equipment.machine], 6, 12, tracking: ExerciseTracking.reps, compound: true, step: 5, ['Unterstützung einstellen (in der App als Hilfe mit Minus eintragen), Knie auf das Polster.', 'Brust zur Stange ziehen, Schulterblätter nach unten.', 'Langsam ablassen. Mit der Zeit weniger Hilfe wählen.']),
+    _item('klimmzug_band', 'Klimmzug mit Band', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.forearms], [Equipment.pullupBar], 5, 12, tracking: ExerciseTracking.reps, compound: true, ['Band um die Stange schlingen und ein Knie oder einen Fuß in die Schlaufe stellen.', 'Mit gestreckten Armen beginnen und die Brust zur Stange ziehen.', 'Langsam ablassen. Je dünner das Band, desto schwerer.']),
+    _item('schulterblatt_klimmzug', 'Schulterblatt-Klimmzug', MuscleGroup.back, [MuscleGroup.shoulders, MuscleGroup.forearms], [Equipment.pullupBar], 6, 12, tracking: ExerciseTracking.reps, compound: false, ['Mit gestreckten Armen an die Stange hängen.', 'Nur die Schulterblätter nach unten und hinten ziehen, die Ellbogen bleiben gestreckt.', 'Kurz halten und langsam wieder aushängen. Gute Vorbereitung auf Klimmzüge.']),
+    _item('muscle_up', 'Muscle-up', MuscleGroup.back, [MuscleGroup.chest, MuscleGroup.triceps, MuscleGroup.shoulders], [Equipment.pullupBar], 1, 6, tracking: ExerciseTracking.reps, compound: true, ['Aus dem Hang explosiv ziehen, bis die Brust auf Höhe der Stange ist.', 'Die Ellbogen schnell über die Stange bringen und den Oberkörper nach vorn lehnen.', 'In den Stütz hochdrücken und kontrolliert zurück. Erst mit sicheren Klimmzügen und Dips.']),
+    _item('rack_pull', 'Rack Pulls', MuscleGroup.back, [MuscleGroup.legs, MuscleGroup.forearms], [Equipment.barbell], 4, 8, compound: true, ['Stange auf Kniehöhe ablegen, nah heran stellen, schulterbreit greifen.', 'Rücken gerade, mit Hüfte und Beinen aufrichten, Stange am Oberschenkel führen.', 'Kontrolliert ablegen, nicht fallen lassen.']),
+    _item('pendlay_rudern', 'Pendlay-Rudern', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.shoulders], [Equipment.barbell], 5, 8, compound: true, ['Oberkörper fast waagerecht, Stange liegt vor jeder Wiederholung am Boden.', 'Explosiv zum unteren Brustkorb ziehen, der Rumpf bleibt ruhig.', 'Zum Boden ablassen, kurz absetzen und neu ziehen.']),
+    _item('meadows_rudern', 'Meadows-Rudern', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.shoulders], [Equipment.barbell], 8, 12, compound: true, ['Seitlich zum Ende einer am Boden fixierten Langhantel in Schrittstellung stehen, das Ende mit Obergriff fassen.', 'Unterarm auf das vordere Knie stützen und den Ellbogen nach hinten oben ziehen.', 'Langsam bis zur Dehnung ablassen; Seite wechseln.']),
+    _item('rudern_schlinge', 'Rudern am Schlingentrainer', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.shoulders, MuscleGroup.core], [Equipment.pullupBar], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Griffe fassen, zurücklehnen, Körper von den Fersen bis zum Kopf gerade.', 'Die Brust zu den Griffen ziehen, Schulterblätter zusammen.', 'Langsam strecken. Je flacher der Körper, desto schwerer.']),
+    _item('rudern_band', 'Rudern mit Band sitzend', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.shoulders], [Equipment.band], 10, 20, tracking: ExerciseTracking.reps, compound: true, ['Mit gestreckten Beinen am Boden sitzen, Band um die Füße legen, Enden greifen.', 'Aufrecht bleiben und die Hände neben den Bauch ziehen.', 'Kurz halten und langsam nachgeben.']),
+    _item('latziehen_band', 'Latziehen mit Band', MuscleGroup.back, [MuscleGroup.biceps, MuscleGroup.shoulders], [Equipment.band], 10, 20, tracking: ExerciseTracking.reps, compound: true, ['Band oben an Tür oder Stange befestigen, davor knien und beide Enden greifen.', 'Die Hände neben die Schultern ziehen, Ellbogen nach unten.', 'Langsam nach oben nachgeben, bis die Arme gestreckt sind.']),
+    _item('push_press', 'Push Press', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.legs], [Equipment.barbell], 4, 8, compound: true, ['Stange auf den vorderen Schultern, Füße hüftbreit.', 'Kurz und senkrecht in die Knie gehen, dann explosiv strecken und die Stange über Kopf drücken.', 'Zu den Schultern abfangen und neu ansetzen.']),
+    _item('push_press_kurzhanteln', 'Push Press mit Kurzhanteln', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.legs], [Equipment.dumbbell], 5, 10, compound: true, step: 1, ['Kurzhanteln an den Schultern halten, Füße hüftbreit.', 'Kurz in die Knie gehen und mit dem Schwung der Beine über Kopf drücken.', 'Kontrolliert zu den Schultern senken.']),
+    _item('z_press', 'Z-Press', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.core], [Equipment.barbell, Equipment.dumbbell], 6, 10, compound: true, ['Mit gegrätschten, gestreckten Beinen am Boden sitzen, Gewicht auf Schulterhöhe.', 'Aufrecht über Kopf drücken, ohne sich zurückzulehnen.', 'Kontrolliert senken. Weniger Gewicht als beim normalen Schulterdrücken wählen.']),
+    _item('schulterdruecken_band', 'Schulterdrücken mit Band', MuscleGroup.shoulders, [MuscleGroup.triceps], [Equipment.band], 10, 20, tracking: ExerciseTracking.reps, compound: true, ['Mit beiden Füßen auf das Band stellen, Enden auf Schulterhöhe halten.', 'Senkrecht über Kopf drücken, Bauch fest.', 'Langsam zu den Schultern nachgeben.']),
+    _item('seitheben_band', 'Seitheben mit Band', MuscleGroup.shoulders, [], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Auf das Band stellen, die Enden neben den Oberschenkeln halten.', 'Die Arme seitlich bis Schulterhöhe heben, Ellbogen leicht gebeugt.', 'Langsam senken und die Spannung halten.']),
+    _item('seitheben_geraet', 'Seitheben am Gerät', MuscleGroup.shoulders, [], [Equipment.machine], 10, 15, compound: false, ['Aufrecht sitzen, Oberarme an die Polster, Drehpunkt auf Schulterhöhe.', 'Die Ellbogen seitlich bis Schulterhöhe drücken.', 'Langsam senken, ohne das Gewicht abzulegen.']),
+    _item('y_heben', 'Y-Heben auf der Schrägbank', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Bäuchlings auf die Schrägbank, leichte Hanteln, Daumen nach oben.', 'Die gestreckten Arme schräg nach vorn oben zu einem Y heben.', 'Kurz halten, Schultern weg von den Ohren, langsam senken.']),
+    _item('band_pull_apart', 'Band Pull-Aparts', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.band], 12, 25, tracking: ExerciseTracking.reps, compound: false, ['Band mit gestreckten Armen auf Schulterhöhe vor dem Körper halten.', 'Die Arme auseinanderziehen, bis das Band die Brust berührt.', 'Langsam zurück. Schultern unten lassen.']),
+    _item('pike_liegestuetze', 'Pike-Liegestütze', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.chest], [Equipment.bodyweight], 5, 15, tracking: ExerciseTracking.reps, compound: true, ['Aus der Liegestützposition die Hüfte weit nach oben schieben, Beine gestreckt.', 'Den Kopf schräg nach vorn zwischen die Hände senken.', 'Hochdrücken. Vorstufe zum Handstand-Liegestütz.']),
+    _item('handstand_liegestuetze', 'Handstand-Liegestütze an der Wand', MuscleGroup.shoulders, [MuscleGroup.triceps, MuscleGroup.core], [Equipment.bodyweight], 2, 10, tracking: ExerciseTracking.reps, compound: true, ['Handstand an der Wand, Hände etwas breiter als schulterbreit.', 'Langsam senken, bis der Kopf fast den Boden berührt.', 'Hochdrücken, Bauch und Gesäß fest. Nur mit sicherem Handstand; Kissen unter den Kopf.']),
+    _item('aussenrotation_band', 'Außenrotation mit Band', MuscleGroup.shoulders, [], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Seitlich zum Band stehen, Ellbogen 90° gebeugt am Körper.', 'Den Unterarm nach außen drehen, der Ellbogen bleibt am Körper.', 'Langsam zurück; Seite wechseln.']),
+    _item('innenrotation_band', 'Innenrotation mit Band', MuscleGroup.shoulders, [MuscleGroup.chest], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Seitlich zum Band stehen, der arbeitende Arm ist dem Band zugewandt, Ellbogen 90° am Körper.', 'Den Unterarm vor den Bauch drehen.', 'Langsam zurück; Seite wechseln.']),
+    _item('aussenrotation_liegend', 'Außenrotation liegend mit Kurzhantel', MuscleGroup.shoulders, [], [Equipment.dumbbell], 10, 20, compound: false, step: 1, ['Auf die Seite legen, oberer Ellbogen 90° gebeugt auf der Hüfte, leichte Hantel.', 'Den Unterarm nach oben drehen, ohne den Ellbogen zu lösen.', 'Langsam senken; Seite wechseln.']),
+    _item('cuban_press', 'Cuban Press', MuscleGroup.shoulders, [MuscleGroup.back], [Equipment.dumbbell], 8, 15, compound: false, step: 1, ['Leichte Hanteln bis auf Schulterhöhe hochziehen, Ellbogen nach außen.', 'Die Unterarme nach oben drehen, Ellbogen bleiben auf der Höhe.', 'Über Kopf drücken und denselben Weg zurück.']),
+    _item('curl_band', 'Curls mit Band', MuscleGroup.biceps, [MuscleGroup.forearms], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Auf das Band stellen, Enden mit Untergriff fassen.', 'Die Unterarme beugen, die Ellbogen bleiben am Körper.', 'Langsam strecken und die Spannung halten.']),
+    _item('drag_curl', 'Drag Curls mit Langhantel', MuscleGroup.biceps, [MuscleGroup.forearms], [Equipment.barbell], 8, 12, compound: false, ['Stange schulterbreit im Untergriff, dicht am Körper.', 'Die Stange am Bauch entlang hochziehen, die Ellbogen wandern nach hinten.', 'Am Körper entlang wieder senken.']),
+    _item('hammer_curl_ueberkreuz', 'Hammercurls über Kreuz', MuscleGroup.biceps, [MuscleGroup.forearms], [Equipment.dumbbell], 8, 12, compound: false, step: 1, ['Kurzhanteln mit parallelem Griff neben dem Körper halten.', 'Eine Hantel vor dem Körper zur Gegenschulter führen.', 'Langsam senken und die Seite wechseln.']),
+    _item('trizeps_band', 'Trizepsdrücken mit Band', MuscleGroup.triceps, [], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Band oben befestigen, Enden greifen, Ellbogen am Körper.', 'Die Arme nach unten strecken.', 'Langsam nachgeben, die Oberarme bleiben ruhig.']),
+    _item('trizeps_band_ueberkopf', 'Trizepsstrecken über Kopf mit Band', MuscleGroup.triceps, [], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: false, ['Auf ein Ende des Bandes stellen, das andere hinter dem Kopf mit beiden Händen halten.', 'Die Arme nach oben strecken, Ellbogen zeigen nach vorn.', 'Langsam hinter den Kopf senken.']),
+    _item('jm_press', 'JM Press', MuscleGroup.triceps, [MuscleGroup.chest, MuscleGroup.shoulders], [Equipment.barbell], 6, 10, compound: true, ['Auf die Flachbank legen, Stange eng greifen, Arme über der Brust gestreckt.', 'Ellbogen beugen und leicht nach vorn führen, die Stange sinkt Richtung Kinn.', 'Mit dem Trizeps strecken. Leicht beginnen und mit Ablage arbeiten.']),
+    _item('tate_press', 'Tate Press', MuscleGroup.triceps, [], [Equipment.dumbbell], 10, 15, compound: false, step: 1, ['Auf die Flachbank legen, Hanteln über der Brust, Daumen zeigen zueinander.', 'Nur die Ellbogen beugen, die Hanteln klappen nach innen zur Brust.', 'Strecken, die Oberarme bleiben außen.']),
+    _item('aushaengen', 'Aushängen an der Stange', MuscleGroup.forearms, [MuscleGroup.back], [Equipment.pullupBar], 20, 60, tracking: ExerciseTracking.time, compound: false, ['Stange schulterbreit greifen und mit gestreckten Armen hängen.', 'Schultern leicht nach unten ziehen, ruhig atmen.', 'Vor dem Abrutschen kontrolliert absteigen.']),
+    _item('plate_pinch', 'Scheiben im Spitzgriff halten', MuscleGroup.forearms, [], [Equipment.barbell, Equipment.dumbbell], 15, 45, tracking: ExerciseTracking.time, compound: false, ['Je eine Scheibe nur mit Daumen und Fingern fassen.', 'Aufrecht stehen, Arme hängen neben dem Körper.', 'Halten, bis der Griff nachlässt, dann kontrolliert absetzen.']),
+    _item('wrist_roller', 'Handgelenkrolle', MuscleGroup.forearms, [MuscleGroup.shoulders], [Equipment.barbell, Equipment.dumbbell], 2, 6, compound: false, step: 1.25, ['Rolle mit gestreckten Armen vor dem Körper halten, das Gewicht hängt an der Schnur.', 'Mit den Handgelenken abwechselnd drehen, bis das Gewicht oben ist.', 'Genauso langsam wieder ablassen; einmal hoch und runter ist eine Wiederholung.']),
+    _item('ausfallschritt_rueckwaerts', 'Ausfallschritte rückwärts', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Hüftbreit stehen, einen großen Schritt nach hinten setzen.', 'Senken, bis das hintere Knie fast den Boden berührt, das Gewicht bleibt vorn.', 'Über die vordere Ferse hochdrücken; Seite wechseln. Schont die Knie mehr als der Schritt nach vorn.']),
+    _item('ausfallschritt_rueckwaerts_kurzhanteln', 'Ausfallschritte rückwärts mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.core], [Equipment.dumbbell], 8, 12, compound: true, step: 1, percent: 5, ['Kurzhanteln neben dem Körper, hüftbreit stehen.', 'Einen großen Schritt nach hinten setzen und senkrecht senken.', 'Über die vordere Ferse hochdrücken; Seite wechseln.']),
+    _item('ausfallschritt_gehend', 'Gehende Ausfallschritte', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 8, 20, tracking: ExerciseTracking.reps, compound: true, ['Einen großen Schritt nach vorn machen und senken, bis das hintere Knie fast den Boden berührt.', 'Hochdrücken und das hintere Bein direkt zum nächsten Schritt nach vorn bringen.', 'Oberkörper aufrecht, das Knie zeigt in Richtung der Zehen.']),
+    _item('ausfallschritt_gehend_kurzhanteln', 'Gehende Ausfallschritte mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.core, MuscleGroup.forearms], [Equipment.dumbbell], 8, 15, compound: true, step: 1, percent: 5, ['Kurzhanteln neben dem Körper, Blick geradeaus.', 'Großen Schritt nach vorn, senken, hochdrücken und direkt den nächsten Schritt anschließen.', 'Gleichmäßig gehen, ohne zu schwanken.']),
+    _item('split_squat', 'Split Squat', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Weite Schrittstellung einnehmen, hintere Ferse angehoben. Die Füße bleiben stehen.', 'Senkrecht senken, bis das hintere Knie fast den Boden berührt.', 'Über den vorderen Fuß hochdrücken; Seite wechseln.']),
+    _item('split_squat_kurzhanteln', 'Split Squat mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.core], [Equipment.dumbbell], 8, 12, compound: true, step: 1, percent: 5, ['Kurzhanteln neben dem Körper, weite Schrittstellung.', 'Senkrecht senken, der Oberkörper bleibt aufrecht.', 'Über den vorderen Fuß hochdrücken; Seite wechseln.']),
+    _item('knicks_ausfallschritt', 'Knicks-Ausfallschritte', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight, Equipment.dumbbell], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Hüftbreit stehen, ein Bein schräg hinter das Standbein setzen.', 'Senken, die Hüfte zeigt weiter nach vorn.', 'Über das Standbein hochdrücken; Seite wechseln.']),
+    _item('step_ups_kurzhanteln', 'Step-ups mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.core], [Equipment.dumbbell], 8, 12, compound: true, step: 1, percent: 5, ['Kurzhanteln neben dem Körper, einen Fuß ganz auf die Bank stellen.', 'Über das vordere Bein hochsteigen, ohne hinten abzustoßen.', 'Kontrolliert zurücksteigen; Seite wechseln.']),
+    _item('box_jumps', 'Box Jumps', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 3, 8, tracking: ExerciseTracking.reps, compound: true, ['Einen Fuß breit vor einem stabilen Kasten stehen.', 'Kurz in die Hocke, Arme mitschwingen und auf den Kasten springen.', 'Weich landen, ganz aufrichten und einzeln heruntersteigen.']),
+    _item('squat_jumps', 'Sprungkniebeugen', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 5, 15, tracking: ExerciseTracking.reps, compound: true, ['Schulterbreit stehen und in die Kniebeuge gehen.', 'Explosiv nach oben springen.', 'Weich über den Vorfuß landen und direkt in die nächste Kniebeuge.']),
+    _item('cossack_squat', 'Cossack Squat', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight, Equipment.kettlebell], 5, 12, tracking: ExerciseTracking.reps, compound: true, ['Sehr breit stehen, Zehen leicht nach außen.', 'Das Gewicht auf eine Seite verlagern und dort tief beugen, das andere Bein bleibt gestreckt.', 'Hochdrücken und zur anderen Seite wechseln.']),
+    _item('rdl_einbeinig_kurzhanteln', 'Einbeiniges Rumänisches Kreuzheben mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.core], [Equipment.dumbbell], 8, 12, compound: true, step: 1, percent: 5, ['Auf einem Bein stehen, Knie leicht gebeugt, Hanteln vor dem Oberschenkel.', 'Oberkörper nach vorn neigen, das freie Bein geht als Verlängerung nach hinten.', 'Über die Hüfte aufrichten, das Becken bleibt gerade; Seite wechseln.']),
+    _item('rdl_einbeinig_kettlebell', 'Einbeiniges Rumänisches Kreuzheben mit Kettlebells', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.core], [Equipment.kettlebell], 8, 12, compound: true, step: 4, percent: 5, ['Auf einem Bein stehen, Kettlebells vor dem Oberschenkel.', 'Aus der Hüfte nach vorn neigen, das freie Bein geht gestreckt nach hinten.', 'Mit Gesäß und Beinbeuger aufrichten; Seite wechseln.']),
+    _item('hueftstoss_einbeinig', 'Einbeiniger Hüftstoß', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight, Equipment.bench], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Oberen Rücken an die Bank lehnen, einen Fuß aufstellen, das andere Bein anheben.', 'Die Hüfte heben, bis Oberschenkel und Oberkörper eine Linie bilden.', 'Oben anspannen und langsam senken; Seite wechseln.']),
+    _item('beckenheben_einbeinig', 'Einbeinige Glute Bridge', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 8, 15, tracking: ExerciseTracking.reps, compound: true, ['Rücklings hinlegen, einen Fuß aufstellen, das andere Bein strecken.', 'Das Becken heben, beide Hüftseiten bleiben auf einer Höhe.', 'Langsam senken; Seite wechseln.']),
+    _item('kabel_pull_through', 'Cable Pull-Through', MuscleGroup.legs, [MuscleGroup.back], [Equipment.cable], 10, 15, compound: true, percent: 5, ['Mit dem Rücken zum tiefen Kabel stehen, das Seil zwischen den Beinen greifen.', 'Hüfte nach hinten schieben, Rücken gerade.', 'Die Hüfte kräftig nach vorn strecken; die Arme ziehen nicht mit.']),
+    _item('glute_ham_raise', 'Glute-Ham Raise', MuscleGroup.legs, [MuscleGroup.back], [Equipment.machine], 5, 12, tracking: ExerciseTracking.reps, compound: true, ['Füße im Gerät fixieren, Oberschenkel auf das Polster, Körper gerade.', 'Den Körper langsam bis zur Waagerechten strecken.', 'Mit den Beinbeugern wieder aufrichten, ohne in der Hüfte abzuknicken.']),
+    _item('reverse_hyper', 'Reverse Hyperextension', MuscleGroup.legs, [MuscleGroup.back], [Equipment.machine, Equipment.bench], 10, 20, tracking: ExerciseTracking.reps, compound: false, ['Bäuchlings auf das Polster legen, die Hüfte liegt an der Kante, Hände halten fest.', 'Die gestreckten Beine nach hinten bis in die Waagerechte heben.', 'Langsam senken, ohne zu schwingen.']),
+    _item('tibialis_raise', 'Tibialis Raises', MuscleGroup.legs, [], [Equipment.bodyweight], 12, 25, tracking: ExerciseTracking.reps, compound: false, ['Mit dem Rücken an die Wand lehnen, Füße einen Schritt davor, Beine gestreckt.', 'Die Fußspitzen so hoch wie möglich ziehen.', 'Langsam senken. Gut gegen Schienbeinprobleme beim Laufen.']),
+    _item('clamshell_band', 'Clamshells mit Band', MuscleGroup.legs, [], [Equipment.band, Equipment.bodyweight], 12, 25, tracking: ExerciseTracking.reps, compound: false, ['Seitlich liegen, Knie gebeugt, Band knapp über den Knien.', 'Das obere Knie öffnen, die Füße bleiben zusammen.', 'Langsam schließen, das Becken nicht nach hinten kippen; Seite wechseln.']),
+    _item('seitgang_band', 'Seitgang mit Band', MuscleGroup.legs, [], [Equipment.band], 10, 20, tracking: ExerciseTracking.reps, compound: false, ['Band knapp über die Knie legen, leichte Hocke, Füße hüftbreit.', 'Mit gespanntem Band zur Seite gehen.', 'Die Knie bleiben über den Füßen; danach in die andere Richtung.']),
+    _item('copenhagen_plank', 'Copenhagen Plank', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight, Equipment.bench], 15, 40, tracking: ExerciseTracking.time, compound: false, ['Seitstütz neben der Bank, das obere Bein liegt auf der Bank.', 'Das Becken heben, das untere Bein zur Bank ziehen.', 'Halten und ruhig atmen; Seite wechseln. Leichter: mit gebeugtem Knie auflegen.']),
+    _item('beinbeugen_ball', 'Beinbeugen am Gymnastikball', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 8, 15, tracking: ExerciseTracking.reps, compound: false, ['Rücklings hinlegen, Fersen auf den Ball, Becken anheben.', 'Die Fersen zum Gesäß ziehen, der Ball rollt mit.', 'Langsam strecken, das Becken bleibt oben.']),
+    _item('beinbeugen_gleitend', 'Beinbeugen gleitend am Boden', MuscleGroup.legs, [MuscleGroup.core], [Equipment.bodyweight], 6, 12, tracking: ExerciseTracking.reps, compound: false, ['Rücklings hinlegen, Fersen auf Gleitscheiben oder ein Handtuch, Becken anheben.', 'Die Fersen langsam nach vorn gleiten lassen, bis die Beine fast gestreckt sind.', 'Wieder heranziehen, das Becken bleibt oben.']),
+    _item('hueftbeuger_kabel', 'Hüftbeuger am Kabel', MuscleGroup.legs, [MuscleGroup.core], [Equipment.cable, Equipment.band], 10, 15, compound: false, step: 1.25, ['Fußschlaufe am tiefen Kabel, mit dem Rücken zum Turm stehen und festhalten.', 'Das Knie bis über Hüfthöhe nach vorn oben ziehen.', 'Langsam zurück; Seite wechseln. Hilft dem Kniehub beim Laufen.']),
+    _item('overhead_squat', 'Überkopf-Kniebeuge', MuscleGroup.legs, [MuscleGroup.shoulders, MuscleGroup.core], [Equipment.barbell], 3, 8, compound: true, percent: 5, ['Stange mit breitem Griff über dem Hinterkopf halten, Arme gestreckt.', 'Tief beugen, die Stange bleibt über der Fußmitte.', 'Aufstehen und die Stange weiter aktiv nach oben drücken. Leicht beginnen.']),
+    _item('safety_bar_kniebeuge', 'Kniebeuge mit Safety-Bar', MuscleGroup.legs, [MuscleGroup.core], [Equipment.barbell], 5, 10, compound: true, percent: 5, ['Das Polster der Stange auf den Nacken legen, Griffe vor der Brust halten.', 'Tief beugen, der Oberkörper bleibt aufrecht.', 'Über den ganzen Fuß hochdrücken. Schont Schultern und Handgelenke.']),
+    _item('kniebeuge_pause', 'Kniebeuge mit Pause', MuscleGroup.legs, [MuscleGroup.core], [Equipment.barbell], 3, 6, compound: true, percent: 5, ['Wie die normale Kniebeuge mit etwa 80 % des üblichen Gewichts beginnen.', 'Unten zwei Sekunden ruhig halten, die Spannung bleibt.', 'Ohne Schwung explosiv aufstehen.']),
+    _item('kniebeuge_band', 'Kniebeuge mit Band', MuscleGroup.legs, [MuscleGroup.core], [Equipment.band], 12, 20, tracking: ExerciseTracking.reps, compound: true, ['Auf das Band stellen, die Enden an den Schultern halten.', 'Tief beugen, Knie in Richtung der Zehen.', 'Gegen den Zug des Bandes aufstehen.']),
+    _item('kreuzheben_defizit', 'Defizit-Kreuzheben', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.forearms], [Equipment.barbell], 3, 8, compound: true, step: 5, percent: 5, ['Auf einer 5–10 cm hohen Platte stehen, Stange über der Fußmitte.', 'Tiefer als sonst greifen, Rücken gerade, Spannung aufbauen.', 'Aufrichten und kontrolliert ablassen. Weniger Gewicht als beim normalen Kreuzheben.']),
+    _item('thruster', 'Thruster mit Langhantel', MuscleGroup.legs, [MuscleGroup.shoulders, MuscleGroup.triceps], [Equipment.barbell], 5, 12, compound: true, percent: 5, ['Stange auf den vorderen Schultern, tief in die Frontkniebeuge.', 'Explosiv aufstehen und den Schwung zum Drücken über Kopf nutzen.', 'Zu den Schultern abfangen und direkt weiter.']),
+    _item('thruster_kurzhanteln', 'Thruster mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.shoulders, MuscleGroup.triceps], [Equipment.dumbbell, Equipment.kettlebell], 8, 15, compound: true, step: 1, percent: 5, ['Kurzhanteln an den Schultern, tief in die Kniebeuge.', 'Explosiv aufstehen und über Kopf drücken.', 'Zu den Schultern senken und direkt weiter.']),
+    _item('wall_ball', 'Wall Balls', MuscleGroup.legs, [MuscleGroup.shoulders, MuscleGroup.core], [Equipment.bodyweight], 10, 25, tracking: ExerciseTracking.reps, compound: true, ['Medizinball vor der Brust, eine Armlänge vor der Wand stehen.', 'Tief beugen, explosiv aufstehen und den Ball an die Wand werfen.', 'Fangen und mit dem Ball direkt in die nächste Kniebeuge.']),
+    _item('umsetzen', 'Umsetzen mit Langhantel', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.shoulders], [Equipment.barbell], 2, 5, compound: true, percent: 5, ['Wie beim Kreuzheben greifen, die Stange dicht am Körper beschleunigen.', 'Hüfte, Knie und Füße explosiv strecken, die Ellbogen schnell unter die Stange bringen.', 'Auf den vorderen Schultern in leichter Kniebeuge fangen und aufstehen. Technik mit wenig Gewicht lernen.']),
+    _item('stossen', 'Umsetzen und Stoßen mit Langhantel', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.shoulders, MuscleGroup.triceps], [Equipment.barbell], 1, 4, compound: true, percent: 5, ['Die Stange auf die vorderen Schultern umsetzen und stabil stehen.', 'Kurz in die Knie gehen und die Stange mit den Beinen über Kopf stoßen.', 'Oben sicher stehen, dann kontrolliert ablassen.']),
+    _item('umsetzen_kurzhanteln', 'Umsetzen mit Kurzhanteln', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.shoulders], [Equipment.dumbbell], 5, 10, compound: true, step: 1, percent: 5, ['Kurzhanteln neben den Schienbeinen, Rücken gerade.', 'Explosiv strecken und die Hanteln dicht am Körper zu den Schultern ziehen.', 'Weich abfangen, aufrichten und kontrolliert senken.']),
+    _item('umsetzen_kettlebell', 'Umsetzen mit Kettlebell', MuscleGroup.legs, [MuscleGroup.back, MuscleGroup.shoulders], [Equipment.kettlebell], 5, 12, compound: true, step: 4, percent: 5, ['Die Kettlebell zwischen den Beinen nach hinten schwingen.', 'Hüfte strecken und die Kugel nah am Körper führen, die Hand dreht um den Griff.', 'Weich auf dem Unterarm an der Schulter abfangen; Seite wechseln.']),
+    _item('umsetzen_druecken_kettlebell', 'Umsetzen und Drücken mit Kettlebell', MuscleGroup.legs, [MuscleGroup.shoulders, MuscleGroup.triceps], [Equipment.kettlebell], 5, 10, compound: true, step: 4, percent: 5, ['Die Kettlebell zur Schulter umsetzen und kurz stabilisieren.', 'Senkrecht über Kopf drücken, Bauch und Gesäß fest.', 'Zur Schulter und in den nächsten Schwung senken; Seite wechseln.']),
+    _item('schlitten_schieben', 'Schlitten schieben', MuscleGroup.legs, [MuscleGroup.core, MuscleGroup.shoulders], [Equipment.machine], 15, 40, tracking: ExerciseTracking.time, compound: true, step: 10, ['Griffe fassen, Körper nach vorn lehnen, Arme gestreckt oder gebeugt.', 'Mit kurzen, kräftigen Schritten schieben.', 'Rücken gerade, Druck über den Vorfuß. Gewicht = aufgelegte Scheiben.']),
+    _item('schlitten_ziehen', 'Schlitten rückwärts ziehen', MuscleGroup.legs, [MuscleGroup.back], [Equipment.machine], 20, 60, tracking: ExerciseTracking.time, compound: true, step: 10, ['Gurte greifen, zurücklehnen und die Knie leicht beugen.', 'Mit kleinen Schritten rückwärts gehen, bei jedem Schritt das Knie strecken.', 'Gleichmäßig ziehen. Kräftigt die Knie fast ohne Muskelkater.']),
+    _item('battle_ropes', 'Battle Ropes', MuscleGroup.shoulders, [MuscleGroup.core, MuscleGroup.legs], [Equipment.machine], 15, 45, tracking: ExerciseTracking.time, compound: true, ['Leichte Hocke, je ein Seilende in der Hand.', 'Die Arme schnell abwechselnd auf und ab bewegen, sodass Wellen bis zum Anker laufen.', 'Rumpf ruhig halten und weiteratmen.']),
+    _item('seilspringen', 'Seilspringen', MuscleGroup.legs, [MuscleGroup.core, MuscleGroup.forearms], [Equipment.bodyweight], 30, 180, tracking: ExerciseTracking.time, compound: false, ['Ellbogen nah am Körper, das Seil mit den Handgelenken drehen.', 'Flach auf dem Vorfuß springen, nur wenige Zentimeter hoch.', 'Knie locker, Blick geradeaus.']),
+    _item('turkish_getup', 'Turkish Get-up', MuscleGroup.core, [MuscleGroup.shoulders, MuscleGroup.legs], [Equipment.kettlebell, Equipment.dumbbell], 1, 5, compound: true, step: 4, ['Rücklings liegen, Gewicht mit gestrecktem Arm über der Schulter, gleiches Knie aufgestellt.', 'Über den freien Ellbogen und die Hand aufrichten, das gestreckte Bein nach hinten ins Knien ziehen und aufstehen.', 'Denselben Weg langsam zurück; der Blick bleibt beim Gewicht. Seite wechseln.']),
+    _item('hollow_hold', 'Hollow Hold', MuscleGroup.core, [MuscleGroup.legs], [Equipment.bodyweight], 15, 45, tracking: ExerciseTracking.time, compound: false, ['Rücklings hinlegen, Arme und Beine gestreckt.', 'Schultern und Beine leicht heben, der untere Rücken drückt in den Boden.', 'Halten. Leichter: Arme nach vorn oder Knie anziehen.']),
+    _item('bird_dog', 'Bird Dog', MuscleGroup.core, [MuscleGroup.back, MuscleGroup.legs], [Equipment.bodyweight], 6, 12, tracking: ExerciseTracking.reps, compound: false, ['Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte.', 'Einen Arm und das Gegenbein bis zur Waagerechten strecken.', 'Kurz halten, das Becken bleibt ruhig; Seite wechseln.']),
+    _item('toes_to_bar', 'Toes to Bar', MuscleGroup.core, [MuscleGroup.forearms, MuscleGroup.back], [Equipment.pullupBar], 3, 12, tracking: ExerciseTracking.reps, compound: false, ['Mit gestreckten Armen an die Stange hängen, Schultern aktiv.', 'Die gestreckten Beine heben, bis die Zehen die Stange berühren.', 'Ohne Schwung langsam senken.']),
+    _item('knieheben_haengend', 'Knieheben im Hang', MuscleGroup.core, [MuscleGroup.forearms], [Equipment.pullupBar], 8, 15, tracking: ExerciseTracking.reps, compound: false, ['Mit gestreckten Armen an die Stange hängen.', 'Die Knie zur Brust ziehen und das Becken einrollen.', 'Langsam senken, ohne zu schwingen.']),
+    _item('knieheben_stuetz', 'Knieheben im Stütz', MuscleGroup.core, [], [Equipment.machine], 8, 20, tracking: ExerciseTracking.reps, compound: false, ['Unterarme auf die Polster, Rücken an die Lehne.', 'Die Knie bis über Hüfthöhe ziehen und das Becken einrollen.', 'Langsam senken, der Rücken bleibt am Polster.']),
+    _item('reverse_crunch', 'Reverse Crunch', MuscleGroup.core, [], [Equipment.bodyweight], 10, 20, tracking: ExerciseTracking.reps, compound: false, ['Rücklings hinlegen, Beine angehoben, Knie gebeugt.', 'Das Becken einrollen und die Knie Richtung Brust ziehen.', 'Wirbel für Wirbel langsam abrollen, ohne Schwung.']),
+    _item('v_ups', 'V-Ups', MuscleGroup.core, [MuscleGroup.legs], [Equipment.bodyweight], 6, 15, tracking: ExerciseTracking.reps, compound: false, ['Gestreckt auf dem Rücken liegen, Arme über dem Kopf.', 'Oberkörper und Beine gleichzeitig heben, die Hände gehen zu den Füßen.', 'Langsam zurück, ohne die Beine ganz abzulegen.']),
+    _item('l_sit', 'L-Sitz', MuscleGroup.core, [MuscleGroup.triceps, MuscleGroup.legs], [Equipment.bodyweight], 5, 30, tracking: ExerciseTracking.time, compound: false, ['Auf Parallettes, Barren oder Griffen stützen, Arme gestreckt, Schultern nach unten.', 'Die gestreckten Beine waagerecht nach vorn heben.', 'Halten. Leichter: ein Bein oder beide Knie anziehen.']),
+    _item('dragon_flag', 'Dragon Flag', MuscleGroup.core, [MuscleGroup.back], [Equipment.bench, Equipment.bodyweight], 2, 8, tracking: ExerciseTracking.reps, compound: false, ['Auf die Bank legen und hinter dem Kopf festhalten.', 'Den Körper gestreckt auf die Schultern heben, dann als Einheit langsam senken.', 'Kurz über der Bank stoppen und wieder heben. Nur mit starkem Rumpf.']),
+    _item('woodchopper_hoch', 'Woodchopper von oben nach unten', MuscleGroup.core, [MuscleGroup.shoulders], [Equipment.cable, Equipment.band], 10, 15, compound: false, step: 1.25, ['Seitlich zum hohen Kabel stehen, den Griff mit beiden Händen fassen.', 'Mit gestreckten Armen diagonal zur gegenüberliegenden Hüfte ziehen, der Rumpf dreht mit.', 'Langsam zurück; Seite wechseln.']),
+    _item('woodchopper_tief', 'Woodchopper von unten nach oben', MuscleGroup.core, [MuscleGroup.shoulders], [Equipment.cable, Equipment.band], 10, 15, compound: false, step: 1.25, ['Seitlich zum tiefen Kabel stehen, leicht in die Knie gehen, Griff mit beiden Händen.', 'Diagonal über die Gegenschulter hochziehen, Hüfte und Rumpf drehen mit.', 'Langsam zurück; Seite wechseln.']),
+    _item('seitstuetz_hueftheben', 'Seitstütz mit Hüftheben', MuscleGroup.core, [], [Equipment.bodyweight], 8, 15, tracking: ExerciseTracking.reps, compound: false, ['Seitstütz auf dem Unterarm, Körper gerade.', 'Die Hüfte bis knapp über den Boden senken.', 'Wieder heben, bis der Körper gerade ist; Seite wechseln.']),
+    _item('plank_schultertippen', 'Plank mit Schultertippen', MuscleGroup.core, [MuscleGroup.shoulders], [Equipment.bodyweight], 8, 20, tracking: ExerciseTracking.reps, compound: false, ['Hoher Stütz, Füße etwas breiter als hüftbreit.', 'Mit einer Hand die Gegenschulter antippen.', 'Absetzen und wechseln; das Becken bleibt ruhig.']),
+    _item('koffertragen', 'Einseitiges Tragen (Suitcase Carry)', MuscleGroup.core, [MuscleGroup.forearms, MuscleGroup.back], [Equipment.dumbbell, Equipment.kettlebell], 20, 60, tracking: ExerciseTracking.time, compound: true, step: 1, ['Ein schweres Gewicht an einer Seite tragen.', 'Aufrecht gehen, ohne zur Seite zu kippen.', 'Nach der Zeit die Seite wechseln.']),
+    _item('ueberkopf_tragen', 'Überkopf-Tragen', MuscleGroup.core, [MuscleGroup.shoulders], [Equipment.kettlebell, Equipment.dumbbell], 20, 45, tracking: ExerciseTracking.time, compound: true, step: 4, ['Gewicht mit gestrecktem Arm über der Schulter halten.', 'Langsam und aufrecht gehen, Rippen unten, Bauch fest.', 'Nach der Zeit die Seite wechseln.']),
+    _item('baerengang', 'Bärengang', MuscleGroup.core, [MuscleGroup.shoulders, MuscleGroup.legs], [Equipment.bodyweight], 20, 45, tracking: ExerciseTracking.time, compound: true, ['Auf Hände und Fußballen, die Knie schweben knapp über dem Boden.', 'Mit Gegenhand und Gegenfuß kleine Schritte nach vorn und zurück.', 'Rücken flach, Hüfte ruhig.']),
   ]);
   // dart format on
 
@@ -702,20 +811,80 @@ abstract final class ExerciseLibrary {
     return result;
   }();
 
-  /// Suche über Name, Muskel und weitere Namen (GymBook), nach Muskelgruppe sortiert.
-  static List<ExerciseInfo> search(String text, {List<ExerciseInfo> custom = const [], Set<Equipment>? available}) {
-    final query = text.trim().toLowerCase();
-    return [...all, ...custom]
-        .where(
-          (item) =>
-              (available == null || item.isAvailable(available)) &&
-              (query.isEmpty ||
-                  item.name.toLowerCase().contains(query) ||
-                  item.group.rawValue.toLowerCase().contains(query) ||
-                  (otherNames[item.id]?.any((name) => name.contains(query)) ?? false)),
-        )
-        .toList();
+  /// Suche über Name, Muskel, Gerät, weitere Namen (GymBook) und englische Bezeichnungen. Die Wörter dürfen in
+  /// beliebiger Reihenfolge stehen, Umlaute auch als „ae“ geschrieben sein. Treffer im angezeigten Namen zuerst, sonst
+  /// in der Reihenfolge der Bibliothek. [group] und [tool] schränken auf Muskelgruppe und Gerät ein.
+  static List<ExerciseInfo> search(
+    String text, {
+    List<ExerciseInfo> custom = const [],
+    Set<Equipment>? available,
+    MuscleGroup? group,
+    Equipment? tool,
+  }) {
+    final query = searchKey(text);
+    final words = query.split(' ').where((word) => word.isNotEmpty).toList();
+    final hits = <(int, ExerciseInfo)>[];
+    // Eigene Übungen zuerst: Bei gleich guten Treffern ist die selbst angelegte gemeint.
+    for (final item in [...custom, ...all]) {
+      if (group != null && item.group != group) continue;
+      if (tool != null && !item.equipment.contains(tool)) continue;
+      if (available != null && !item.isAvailable(available)) continue;
+      if (_rank(item, query, words) case final rank?) hits.add((rank, item));
+    }
+    if (words.isEmpty) return [for (final (_, item) in hits) item];
+    return [
+      for (var rank = 0; rank <= _worst; rank++)
+        for (final (value, item) in hits)
+          if (value == rank) item,
+    ];
   }
+
+  /// Schreibweise für den Vergleich: klein, Umlaute ausgeschrieben, Satzzeichen als Leerzeichen.
+  static String searchKey(String text) => text
+      .toLowerCase()
+      .replaceAll('ä', 'ae')
+      .replaceAll('ö', 'oe')
+      .replaceAll('ü', 'ue')
+      .replaceAll('ß', 'ss')
+      .replaceAll(RegExp("['’]"), '')
+      .replaceAll(RegExp('[^a-z0-9]+'), ' ')
+      .trim();
+
+  static const _worst = 4;
+
+  /// 0 = genau dieser Name, 1 = Name beginnt damit, 2 = Muskel oder ein Wort im Namen beginnt damit, 3 = steckt mitten
+  /// in einem Wort, 4 = alle Wörter kommen vor; `null` = kein Treffer.
+  static int? _rank(ExerciseInfo item, String query, List<String> words) {
+    if (words.isEmpty) return 0;
+    final known = item.isCustom ? null : _keys[item.id];
+    final (:own, :other) = known ?? (own: [searchKey(item.name)], other: const <String>[]);
+    if (own.contains(query)) return 0;
+    if (own.first.startsWith(query)) return 1;
+    final group = searchKey(item.group.rawValue);
+    final names = [...own, ...other];
+    if (group.startsWith(query) || names.any((name) => ' $name'.contains(' $query'))) return 2;
+    // „Rücken“ meint die Muskelgruppe und nicht „Bankdrücken“.
+    if (_groups.contains(query)) return null;
+    if (names.any((name) => name.contains(query))) return 3;
+    final around = [group, for (final tool in item.equipment) searchKey(tool.label)].join(' ');
+    bool all(String name) {
+      final joined = name.replaceAll(' ', '');
+      return words.every((word) => name.contains(word) || joined.contains(word) || around.contains(word));
+    }
+
+    return names.any(all) ? _worst : null;
+  }
+
+  static final Set<String> _groups = {for (final group in MuscleGroup.values) searchKey(group.rawValue)};
+
+  /// Vergleichsnamen je Übung: der angezeigte Name und die gebräuchlichen Bezeichnungen, dazu die Namen aus GymBook.
+  static final Map<String, ({List<String> own, List<String> other})> _keys = {
+    for (final item in all)
+      item.id: (
+        own: [searchKey(item.name), for (final name in exerciseSynonyms[item.id] ?? const <String>[]) searchKey(name)],
+        other: [for (final name in otherNames[item.id] ?? const <String>[]) searchKey(name)],
+      ),
+  };
 
   static ExerciseInfo _item(
     String id,

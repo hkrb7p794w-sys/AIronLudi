@@ -14,6 +14,7 @@ final class FinishedWorkout {
     this.shareKeys = const [],
     this.shareText,
     this.heartRate,
+    this.session,
   });
 
   final String title;
@@ -41,6 +42,9 @@ final class FinishedWorkout {
 
   /// Puls vom Pulssender (Verbesserung 20).
   final HeartRateSummary? heartRate;
+
+  /// Die gespeicherte Einheit, um ein freies Training als Trainingsplan zu sichern.
+  final GymSession? session;
 }
 
 /// Abfragen ohne Zustandsänderung: Vorbelegung, Aufwärmen, letzte Leistungen, Live-Aktivität, Verlauf.
@@ -128,15 +132,31 @@ extension GymControllerQueries on GymController {
     );
   }
 
-  /// „Letztes Mal (Mo, 12.10.): 60×10, 60×9“.
+  /// „Zuletzt am Mo., 12.10.“; die Werte stehen je Satz in der Spalte „Zuletzt“.
   String? lastTime(String exerciseID) {
     final point = GymStats.history(exerciseID, sessions: sessions).lastOrNull;
     if (point == null) return null;
-    final sets = [
-      for (final set in point.sets)
-        set.weightKg > 0 ? '${GermanFormat.number(set.weightKg)}×${set.reps}' : '${set.reps}',
+    return 'Zuletzt am ${DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate)}';
+  }
+
+  /// Je Satz, was beim letzten Mal dort stand (n-ter Arbeitssatz zu n-tem Arbeitssatz); `null` ohne Verlauf, bei
+  /// Aufwärmsätzen und wenn es damals weniger Sätze waren.
+  List<LoggedSet?> previousSets(LoggedExercise exercise) {
+    final before = GymStats.previousSets(exercise.exerciseID, sessions: sessions);
+    var position = 0;
+    return [
+      for (final set in exercise.sets)
+        set.kind == SetKind.warmup || position >= before.length ? null : before[position++],
     ];
-    return 'Letztes Mal (${DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate)}): ${sets.join(', ')}';
+  }
+
+  /// Folgende offene Sätze derselben Art (für „auch für die nächsten Sätze“).
+  List<int> followingOpenSets({required int set, required String of}) {
+    final sets = active?.exercises.where((exercise) => exercise.id == of).firstOrNull?.sets ?? const <LoggedSet>[];
+    return [
+      for (var index = set + 1; index < sets.length; index++)
+        if (!sets[index].done && sets[index].kind == sets[set].kind) index,
+    ];
   }
 
   /// Stillstand, Volumen und Häufigkeit je Muskel aus dem Verlauf (Regeln, ohne KI).
