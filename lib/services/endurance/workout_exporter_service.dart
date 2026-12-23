@@ -72,8 +72,9 @@ final class WorkoutExporterService {
   final Future<Directory> Function() _folder;
   final DateTime Function() _clock;
 
-  /// So viele Tage im Voraus hält der automatische Abgleich den Garmin-Kalender aktuell.
-  static const syncDays = 14;
+  /// So viele Kalenderwochen (diese mitgezählt) hält der automatische Abgleich den Garmin-Kalender aktuell, wie beim
+  /// Saisonplan.
+  static const syncWeeks = SeasonTransfer.garminWeeks;
 
   static const loginHint =
       'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).';
@@ -132,14 +133,14 @@ final class WorkoutExporterService {
     }
   }
 
-  /// Hält die kommenden [syncDays] Tage im Garmin-Kalender aktuell: neue Einheiten anlegen, geänderte (anderer
+  /// Hält die nächsten [syncWeeks] Kalenderwochen im Garmin-Kalender aktuell: neue Einheiten anlegen, geänderte (anderer
   /// Fingerabdruck) ersetzen, zu Ruhetagen gewordene oder entfernte löschen. Ändert `plan.synced`.
   Future<CalendarSyncResult> syncCalendar(EndurancePlan plan, {required CalendarDay today}) async {
     if (plan.username != username) {
       return const CalendarSyncResult(message: 'Der Plan gehört einem anderen Benutzer.');
     }
     if (!canSend) return const CalendarSyncResult(message: loginHint);
-    final end = today.adding(syncDays - 1);
+    final end = SeasonTransfer.garminLast(today);
     final wanted = <String, PlanSlot>{
       for (final slot in plan.slots)
         if (slot.day >= today && slot.day <= end && slot.status == SlotStatus.planned && !slot.current.isRest)

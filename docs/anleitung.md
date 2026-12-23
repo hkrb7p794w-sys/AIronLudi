@@ -160,8 +160,8 @@ von Hand: denselben Link wieder öffnen.
 2. Der Plan passt sich jeden Tag selbst an (nach dem Abruf): härteres Training als geplant, ausgefallene Einheiten
    und schlechte Erholungswerte. Was sich geändert hat und warum, steht unter **Anpassungen**.
 3. **An die Uhr:** In einer Einheit **Einheit an Uhr senden** (Garmin-Konto unter *Ich › Training und
-   Fitness › Garmin-Konto* nötig) – oder *Automatisch in den Garmin-Kalender* einschalten: Die nächsten 14 Tage
-   stehen dann im Garmin-Kalender und werden bei jeder Planänderung ersetzt.
+   Fitness › Garmin-Konto* nötig) – oder *Automatisch in den Garmin-Kalender* einschalten: Diese und die
+   nächsten drei Wochen stehen dann im Garmin-Kalender und werden bei jeder Planänderung ersetzt.
 4. **Zwift:** Bei Rad-Einheiten **Für Zwift exportieren (.zwo)**, Datei am PC nach
    `Dokumente\Zwift\Workouts\<Zwift-ID>\` kopieren. In Zwift unter
    *Plan › Eigene Workouts*. **FIT-Datei teilen** gibt es für alle Einheiten.

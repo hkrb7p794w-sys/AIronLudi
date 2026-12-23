@@ -85,11 +85,11 @@ void main() {
     final (:service, :garmin, :intervals) = make();
     final schedule = SeasonPlanRules.apply(_schedule, config: settings.season, settings: settings.seasonPlan);
     final summary = await service.run(schedule: schedule, activities: const [], gymDays: const {});
-    expect(summary, 'Uhr: 2 neu. Zwift: 2 neu.');
+    expect(summary, 'Uhr: 4 neu. Zwift: 2 neu.');
 
     // Garmin: Workout anlegen, dann einplanen (Dienstag).
     final created = garmin.where((request) => request.url.path == GarminWorkout.createPath).toList();
-    expect(created, hasLength(2));
+    expect(created, hasLength(4));
     final payload = jsonDecode(utf8.decode(created.first.body!)) as Map<String, Object?>;
     expect(payload['workoutName'], 'Schwimmen: CSS 100er');
     expect(payload['poolLength'], 25);
@@ -110,7 +110,12 @@ void main() {
     expect(event['filename'], endsWith('.zwo'));
 
     // Stand gespeichert, zweiter Lauf ändert nichts.
-    expect(settings.seasonPlan.garmin.keys, ['2027-01-04|swim', '2027-01-11|swim']);
+    expect(settings.seasonPlan.garmin.keys, [
+      '2027-01-04|swim',
+      '2027-01-11|swim',
+      '2027-01-18|swim',
+      '2027-01-25|swim',
+    ]);
     expect(settings.seasonPlan.intervals['2027-01-04|bike']!.workoutID, 900);
     final requests = garmin.length + intervals.requests.length;
     expect(

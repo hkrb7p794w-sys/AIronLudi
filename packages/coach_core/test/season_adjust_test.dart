@@ -491,7 +491,7 @@ void main() {
       );
     }
 
-    test('Schwimmen dienstags an die Uhr, Zwift samstags über intervals.icu, 14 Tage', () {
+    test('Schwimmen dienstags an die Uhr, vier Wochen; Zwift samstags über intervals.icu, 14 Tage', () {
       final result = plan();
       expect(
         [for (final item in result.items) '${item.id} ${item.target.name} ${item.day.iso}'],
@@ -500,6 +500,8 @@ void main() {
           '2027-01-04|swim garmin 2027-01-05',
           '2027-01-11|bike intervals 2027-01-16',
           '2027-01-11|swim garmin 2027-01-12',
+          '2027-01-18|swim garmin 2027-01-19',
+          '2027-01-25|swim garmin 2027-01-26',
         ],
       );
       final swim = result.items[1];
@@ -523,10 +525,38 @@ void main() {
       expect(weekend.items.firstWhere((item) => item.id == '2027-01-04|bike').day, CalendarDay(2027, 1, 10));
     });
 
+    test('Uhr: Verpasstes bleibt bis Sonntag abrufbar, neue Woche beginnt mit neuer Einheit', () {
+      CalendarDay? swim(CalendarDay on) =>
+          plan(on: on).items.where((item) => item.id == '2027-01-04|swim').firstOrNull?.day;
+      expect(swim(CalendarDay(2027, 1, 4)), CalendarDay(2027, 1, 5));
+      for (var day = 7; day <= 10; day += 1) {
+        expect(swim(CalendarDay(2027, 1, day)), CalendarDay(2027, 1, day));
+      }
+      expect(swim(CalendarDay(2027, 1, 11)), isNull);
+    });
+
+    test('Uhr: Zeitraum endet immer am Sonntag der vierten Woche', () {
+      expect(SeasonTransfer.garminLast(CalendarDay(2027, 1, 4)), CalendarDay(2027, 1, 31));
+      expect(SeasonTransfer.garminLast(CalendarDay(2027, 1, 10)), CalendarDay(2027, 1, 31));
+      expect(SeasonTransfer.garminLast(CalendarDay(2027, 1, 11)), CalendarDay(2027, 2, 7));
+    });
+
+    test('Uhr: nichts rückt auf den Wettkampftag', () {
+      final monday = CalendarDay(2027, 4, 26);
+      CalendarDay? day(int on) =>
+          SeasonTransfer.garminDay(monday, const [2, 3, 4], today: monday.adding(on), races: [CalendarDay(2027, 5, 2)]);
+      expect(day(0), monday.adding(2));
+      expect(day(5), monday.adding(5));
+      expect(day(6), isNull);
+    });
+
     test('Einstellungen: ohne Schwimmen, mit Qualitätsläufen (🏁 nur entschieden)', () {
       final result = plan(settings: SeasonPlanSettings(syncSwim: false, syncRuns: true, syncZwift: false));
-      expect([for (final item in result.items) '${item.id} ${item.day.iso}'], ['2027-01-04|quality 2027-01-06']);
-      expect(result.items.single.watch!.sport, WorkoutSport.run);
+      expect(
+        [for (final item in result.items) '${item.id} ${item.day.iso}'],
+        ['2027-01-04|quality 2027-01-06', '2027-01-18|quality 2027-01-20', '2027-01-25|quality 2027-01-27'],
+      );
+      expect(result.items.first.watch!.sport, WorkoutSport.run);
     });
 
     test('Abgleich: anlegen, nichts tun, ersetzen, entfernen; erledigt bleibt', () async {
@@ -547,14 +577,18 @@ void main() {
       );
 
       var result = await run(plan(), today);
-      expect(result.summary('Uhr'), 'Uhr: 2 neu.');
-      expect(created, ['2027-01-04|swim 2027-01-05', '2027-01-11|swim 2027-01-12']);
+      expect(result.summary('Uhr'), 'Uhr: 4 neu.');
+      expect(created, [
+        '2027-01-04|swim 2027-01-05',
+        '2027-01-11|swim 2027-01-12',
+        '2027-01-18|swim 2027-01-19',
+        '2027-01-25|swim 2027-01-26',
+      ]);
       result = await run(plan(), today);
       expect(result.summary('Uhr'), 'Uhr: aktuell.');
       // Mittwoch, nicht geschwommen: Donnerstag statt Dienstag.
       result = await run(plan(on: CalendarDay(2027, 1, 6)), CalendarDay(2027, 1, 6));
-      // Dazu kommt die Woche ab 18.01. in den 14 Tagen.
-      expect(result.summary('Uhr'), 'Uhr: 1 neu, 1 aktualisiert.');
+      expect(result.summary('Uhr'), 'Uhr: 1 aktualisiert.');
       expect(deleted, [100]);
       expect(synced['2027-01-04|swim']!.day, CalendarDay(2027, 1, 7));
       // Am Donnerstag geschwommen: bleibt stehen.
@@ -567,7 +601,7 @@ void main() {
         plan(settings: SeasonPlanSettings(syncSwim: false), on: CalendarDay(2027, 1, 8)),
         CalendarDay(2027, 1, 8),
       );
-      expect(result.summary('Uhr'), 'Uhr: 2 entfernt.');
+      expect(result.summary('Uhr'), 'Uhr: 3 entfernt.');
       expect(synced.keys, ['2027-01-04|swim']);
     });
 

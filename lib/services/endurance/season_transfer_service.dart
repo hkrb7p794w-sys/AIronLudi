@@ -63,7 +63,7 @@ final class SeasonTransferService extends ChangeNotifier {
   Future<int?> _createGarmin(SeasonTransferItem item) =>
       GarminCalendar.create(_connect.sendJson, payload: GarminWorkout.payload(item.watch!), day: item.day);
 
-  /// Überträgt die kommenden [SeasonTransfer.days] Tage aus [schedule] (wirksamer Plan); [activities] und [gymDays]
+  /// Überträgt die kommenden Einheiten aus [schedule] (wirksamer Plan, Zeitraum siehe [SeasonTransfer]); [activities] und [gymDays]
   /// markieren Erledigtes. Liefert die Zusammenfassung oder `null`, wenn nichts zu tun war.
   Future<String?> run({
     required SeasonSchedule? schedule,

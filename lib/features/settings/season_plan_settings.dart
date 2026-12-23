@@ -103,8 +103,10 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
             FormSection(
               header: 'Automatisch übertragen',
               footer: transfer.garminConnected
-                  ? 'Immer die nächsten 14 Tage, mit KI-Anpassungen und Zeitrahmen. Erledigtes bleibt stehen, '
-                        'Verpasstes rückt auf den nächsten passenden Tag (Schwimmen Di, sonst Do).'
+                  ? 'Uhr: diese und die nächsten ${SeasonTransfer.garminWeeks - 1} Kalenderwochen, jede Einheit an ihrem Tag im '
+                        'Garmin-Kalender. Was du nicht schaffst, rückt weiter und bleibt bis Sonntag abrufbar. '
+                        'Zwift: die nächsten ${SeasonTransfer.days} Tage. KI-Anpassungen und Zeitrahmen sind '
+                        'enthalten, Erledigtes bleibt stehen.'
                   : 'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).',
               children: [
                 SwitchListTile.adaptive(

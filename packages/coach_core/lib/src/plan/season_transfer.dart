@@ -70,14 +70,23 @@ final class SeasonTransferPlan {
 
 /// Automatische Übertragung des Saisonplans (Entscheidung vom 08.12.2026, `docs/decisions.md`): Schwimmeinheiten
 /// (und auf Wunsch Qualitätsläufe) in den Garmin-Kalender, Rad-Einheiten über intervals.icu an Zwift – immer der
-/// wirksame Plan mit Anpassungen und Zeitrahmen, für die nächsten [days] Tage.
+/// wirksame Plan mit Anpassungen und Zeitrahmen. Der Garmin-Kalender reicht bis zum Ende der [garminWeeks]. Kalenderwoche
+/// (diese eingeschlossen), Zwift über die nächsten [days] Tage.
 ///
 /// Der Tag folgt der Musterwoche: Schwimmen Dienstag, sonst Donnerstag; Qualitätslauf Mittwoch (bis Freitag);
 /// Zwift am Wochenende (Samstag, sonst Sonntag), in den Almere-Phasen das Zwift-Intervall unter der Woche (Dienstag
-/// bis Freitag). Ist der Tag vorbei und die Einheit offen, rückt sie auf den nächsten passenden Tag; erledigte
-/// Einheiten bleiben stehen, wo sie waren.
+/// bis Freitag). Ist der Tag vorbei und die Einheit offen, rückt sie auf den nächsten passenden Tag. Auf der Uhr bleibt
+/// sie danach bis Sonntag abrufbar: Sind die passenden Tage vorbei, rückt sie täglich auf heute, aber nie auf einen
+/// Wettkampftag oder dahinter. Erledigte Einheiten bleiben stehen, wo sie waren.
 abstract final class SeasonTransfer {
+  /// Zwift: so viele Tage im Voraus.
   static const days = 14;
+
+  /// Garmin-Kalender: so viele Kalenderwochen im Voraus, die laufende mitgezählt (Wunsch vom 23.12.2026).
+  static const garminWeeks = 4;
+
+  /// Letzter Tag (Sonntag), bis zu dem der Garmin-Kalender gefüllt wird.
+  static CalendarDay garminLast(CalendarDay today) => today.adding(-today.weekdayIndex + garminWeeks * 7 - 1);
 
   /// Mögliche Wochentage (0 = Montag) einer Einheit in dieser Phase, bevorzugter zuerst.
   static List<int> weekdays(PlannedUnitKind kind, String phase) => switch (kind) {
@@ -100,6 +109,27 @@ abstract final class SeasonTransfer {
       if (day >= today && day <= last) return day;
     }
     return null;
+  }
+
+  /// Tag im Garmin-Kalender: wie [day], danach jeder übrige Tag der Woche bis Sonntag. In einer Woche mit Wettkampf
+  /// ([races]) nur Tage davor.
+  static CalendarDay? garminDay(
+    CalendarDay monday,
+    List<int> weekdays, {
+    required CalendarDay today,
+    Iterable<CalendarDay> races = const [],
+  }) {
+    var last = monday.adding(6);
+    for (final race in races) {
+      if (race >= monday && race <= last) last = race.adding(-1);
+    }
+    return day(monday, weekdays, today: today, last: last) ??
+        day(
+          monday,
+          [for (var weekday = weekdays.last + 1; weekday < 7; weekday += 1) weekday],
+          today: today,
+          last: last,
+        );
   }
 
   static String id(PlanWeek week, PlannedUnitKind kind) => '${week.w}|${kind.rawValue}';
@@ -131,7 +161,7 @@ abstract final class SeasonTransfer {
       ),
   ];
 
-  /// Einheiten der nächsten [days] Tage ab [today] aus dem wirksamen Plan [schedule]. [garmin] bzw. [intervals]:
+  /// Kommende Einheiten ab [today] (Garmin bis [garminLast], Zwift [days] Tage) aus dem wirksamen Plan [schedule]. [garmin] bzw. [intervals]:
   /// ob das Ziel verbunden ist (sonst entfallen seine Einheiten).
   static SeasonTransferPlan plan({
     required SeasonSchedule schedule,
@@ -145,11 +175,13 @@ abstract final class SeasonTransfer {
     bool intervals = true,
   }) {
     final last = today.adding(days - 1);
+    final watchLast = garminLast(today);
+    final races = [config.mainRaceDate, config.marathonDate];
     final items = <SeasonTransferItem>[];
     final done = <String>{};
     for (final week in schedule.weeks) {
       final monday = week.monday;
-      if (monday == null || monday.adding(6) < today || monday > last) continue;
+      if (monday == null || monday.adding(6) < today || monday > watchLast) continue;
       final units = PlanProgress.mark(
         schedule.units(week, config: config, decisions: decisions),
         week: week,
@@ -162,7 +194,11 @@ abstract final class SeasonTransfer {
           done.add(key);
           continue;
         }
-        final day = SeasonTransfer.day(monday, weekdays(unit.kind, week.ph), today: today, last: last);
+        final possible = weekdays(unit.kind, week.ph);
+        if (possible.isEmpty) continue;
+        final day = unit.kind == PlannedUnitKind.bike
+            ? SeasonTransfer.day(monday, possible, today: today, last: last)
+            : garminDay(monday, possible, today: today, races: races);
         if (day == null) continue;
         final description = [unit.detail, ?unit.adjustment].where((text) => text.isNotEmpty).join('\n\n');
         switch (unit.kind) {
