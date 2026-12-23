@@ -12,8 +12,13 @@ import 'gym_controller.dart';
 /// Live-Einheit gerade nicht angezeigt wird. Der Zwischenstand liegt alle [saveEvery] auf dem Gerät
 /// ([SettingsKeys.heartRateRecording]), damit nach einem Neustart der App nichts fehlt.
 final class GymHeartRateRecording {
-  GymHeartRateRecording({required this._gym, required this._monitor, required this._store, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now {
+  GymHeartRateRecording({
+    required this._gym,
+    required this._monitor,
+    required this._store,
+    required this._enabled,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now {
     _restore();
     _sync();
     _gym.addListener(_sync);
@@ -28,6 +33,9 @@ final class GymHeartRateRecording {
   final GymController _gym;
   final HeartRateMonitor _monitor;
   final SettingsStore _store;
+
+  /// Puls in der Einheit gewünscht (Gym-Einstellungen).
+  final bool Function() _enabled;
   final DateTime Function() _clock;
 
   HeartRateRecorder? _recorder;
@@ -68,6 +76,9 @@ final class GymHeartRateRecording {
     }
   }
 
+  /// Nach geänderter Einstellung: Verbindung aufnehmen oder lösen.
+  void settingsChanged() => _sync();
+
   void _sync() {
     if (_disposed) return;
     final active = _gym.active;
@@ -83,7 +94,7 @@ final class GymHeartRateRecording {
       _lastMeasuredAt = null;
       _savedAt = null;
     }
-    final wants = active != null && _monitor.paired != null;
+    final wants = active != null && _enabled() && _monitor.paired != null;
     if (wants && !_acquired) {
       _acquired = true;
       _monitor.acquire();
@@ -98,7 +109,7 @@ final class GymHeartRateRecording {
     // Sender gekoppelt oder vergessen, während die Einheit läuft.
     _sync();
     final recorder = _recorder;
-    if (recorder == null) return;
+    if (recorder == null || !_acquired) return;
     final now = _clock();
     final bpm = _monitor.beatsPerMinute;
     final at = _monitor.measuredAt;

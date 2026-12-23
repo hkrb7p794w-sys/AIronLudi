@@ -223,13 +223,13 @@ class _RootShellState extends ConsumerState<RootShell> {
     final settings = ref.read(coachSettingsProvider).gym;
     final base = settings.liveActivity ? gym.liveState()?.withLayout(settings.liveActivityLayout) : null;
     final monitor = ref.read(heartRateMonitorProvider);
-    final bpm = base == null ? null : monitor.beatsPerMinute;
+    final bpm = base == null || !settings.usesHeartRate ? null : monitor.beatsPerMinute;
     final pulse = _lockScreenPulse.update(
       bpm,
       zone: bpm == null ? null : LiveHeartRateZone.zone(bpm, ref.read(maxHeartRateProvider).value?.value),
       now: DateTime.now(),
     );
-    final state = base?.withHeartRate(pulse, tracking: monitor.paired != null);
+    final state = base?.withHeartRate(pulse, tracking: settings.usesHeartRate && monitor.paired != null);
     if (state == _workoutState && _workoutShown == (state != null)) return;
     final changed = _workoutShown != (state != null);
     _workoutState = state;

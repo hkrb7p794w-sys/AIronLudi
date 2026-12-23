@@ -248,6 +248,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             : SegmentedButton<bool>(
                 // Dichte aus dem Theme: „kompakt“ machte die Tap-Fläche mit echter Schrift nur 40 pt hoch.
                 showSelectedIcon: false,
+                // Schmaler Rand, sonst bricht „Fokus“ auf kleinen Geräten um.
+                style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
                 segments: const [
                   ButtonSegment(value: false, label: Text('Fokus')),
                   ButtonSegment(value: true, label: Text('Liste')),
@@ -299,12 +301,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       spacing: 10,
                       children: [
-                        const LivePulseBar(),
+                        if (ref.watch(coachSettingsProvider.select((settings) => settings.gym.usesHeartRate)))
+                          const LivePulseBar(),
                         _HoldCorrection(session: session, gym: gym),
                         _RestPanel(gym: gym, store: _store),
                         if (!_showsList) _DoneButton(session: session, gym: gym, finish: _showFinish),
