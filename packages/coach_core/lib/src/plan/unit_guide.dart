@@ -266,8 +266,8 @@ abstract final class UnitGuides {
         steps: [
           '15 Minuten einlaufen.',
           '30 Minuten so schnell wie gleichmäßig möglich, auf flacher Strecke.',
-          'Nach 10 Minuten die Runden-Taste drücken: Die Durchschnittspace der letzten 20 Minuten ist die neue '
-              'Schwellenpace.',
+          'Die Durchschnittspace der letzten 20 Minuten ist die neue Schwellenpace. Mit dem Workout auf der Uhr '
+              'beginnt dafür nach 10 Minuten von selbst eine neue Runde, sonst drückst du dann die Runden-Taste.',
           'Wert unter Einstellungen › Saison & Ziele eintragen.',
         ],
         feel: 'Hart und konstant – du solltest am Ende nicht mehr viel schneller werden können.',

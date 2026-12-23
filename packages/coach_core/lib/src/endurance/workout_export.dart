@@ -296,7 +296,10 @@ abstract final class GarminEnduranceWorkout {
         result['endConditionValue'] = meters;
         result['preferredEndConditionUnit'] = GarminWorkout.meter;
       } else if (step.seconds case final seconds?) {
-        result['endCondition'] = GarminWorkout.condition(2, 'time');
+        // Pause am Beckenrand als feste Pause: Die Uhr zählt herunter und startet die nächste Bahn von selbst.
+        result['endCondition'] = workout.sport == EnduranceSport.swim && step.isPause
+            ? GarminWorkout.condition(8, 'fixed.rest')
+            : GarminWorkout.condition(2, 'time');
         result['endConditionValue'] = seconds;
       } else {
         result['endCondition'] = GarminWorkout.condition(1, 'lap.button');

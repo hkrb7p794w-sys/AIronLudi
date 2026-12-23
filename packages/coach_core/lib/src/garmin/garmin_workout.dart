@@ -184,6 +184,26 @@ abstract final class GarminWorkout {
 
   static String workoutPath(int workoutID) => '/workout-service/workout/$workoutID';
 
+  // Dauer, wenn der Plan keine nennt: Die Uhr schaltet dann von selbst weiter (Wunsch vom 23.12.2026). Wer früher
+  // fertig ist, springt mit der Runden-Taste weiter.
+
+  /// Einlaufen 15 min wie in der Anleitung zur Einheit (`UnitGuides`), Einrollen 10 min wie in den Zwift-Workouts.
+  static ExecutableStep warmup(WorkoutSport sport) => sport == WorkoutSport.bike
+      ? const ExecutableStep.warmup(EndSeconds(10 * 60), note: 'Einrollen')
+      : const ExecutableStep.warmup(EndSeconds(15 * 60), note: 'Einlaufen');
+
+  static ExecutableStep cooldown(WorkoutSport sport) => sport == WorkoutSport.bike
+      ? const ExecutableStep.cooldown(EndSeconds(5 * 60), note: 'Ausrollen')
+      : const ExecutableStep.cooldown(EndSeconds(10 * 60), note: 'Auslaufen');
+
+  /// Pause nach einer Wiederholung ohne Angabe: so lang wie die Belastung, 1 bis 3 min; nach Strecken bis 400 m 1 min,
+  /// sonst 2 min.
+  static int recoverySeconds(WorkoutEnd work) => switch (work) {
+    EndSeconds(:final seconds) => seconds.clamp(60, 180),
+    EndMeters(:final meters) => meters <= 400 ? 60 : 120,
+    EndLapButton() => 120,
+  };
+
   // Aus dem Plantext
 
   /// Liest den Plantext („4×2 km @ 4:20 /km, 90 s Trab“, „50 min Zone 2“, „16 km locker“) in Schritte. Was sich
@@ -203,18 +223,27 @@ abstract final class GarminWorkout {
         steps: [ExecutableStep.interval(const EndLapButton(), note: note)],
       );
     }
+    // „2×30 min locker (Fr mit 4 Steigerungen)“: zwei lockere Läufe an zwei Tagen, keine Intervalle.
+    if (RegExp(r'^\s*\d\s*[×x]\s*(\d+)\s*min locker').firstMatch(text) case final easy?) {
+      return WorkoutPlan(
+        name: name,
+        sport: sport,
+        description: description,
+        steps: [ExecutableStep.interval(EndSeconds(int.parse(easy.group(1)!) * 60), note: note)],
+      );
+    }
     if (repeatsPattern(text) case final repeats?) {
       return WorkoutPlan(
         name: name,
         sport: sport,
         description: description,
         steps: [
-          const ExecutableStep.warmup(EndLapButton(), note: 'Einlaufen bzw. Einrollen'),
+          warmup(sport),
           RepeatStep(repeats.count, [
             ExecutableStep.interval(repeats.work, note: note),
-            if (repeats.recoverySeconds case final recovery?) ExecutableStep.recovery(EndSeconds(recovery)),
+            ExecutableStep.recovery(EndSeconds(repeats.recoverySeconds ?? recoverySeconds(repeats.work))),
           ]),
-          const ExecutableStep.cooldown(EndLapButton(), note: 'Auslaufen'),
+          cooldown(sport),
         ],
       );
     }
@@ -307,9 +336,7 @@ abstract final class GarminWorkout {
           steps.add(
             RepeatStep(repeat.count, [
               ExecutableStep.interval(repeat.work, note: _prefix(segment, 250)),
-              ExecutableStep.recovery(
-                repeat.recoverySeconds == null ? const EndLapButton() : EndSeconds(repeat.recoverySeconds!),
-              ),
+              ExecutableStep.recovery(EndSeconds(repeat.recoverySeconds ?? recoverySeconds(repeat.work))),
             ]),
           );
           continue;
@@ -333,6 +360,15 @@ abstract final class GarminWorkout {
         }
         hours = hours || hour != null;
         final easy = RegExp('einlaufen|einrollen').hasMatch(segment);
+        // Lauftest: „30 min … · Ø-Pace der letzten 20 min“ wird auf der Uhr von selbst eine eigene Runde.
+        final last = RegExp(r'Ø-Pace der letzten (\d+) min').firstMatch(body);
+        final lastSeconds = last == null ? 0 : int.parse(last.group(1)!) * 60;
+        if (!easy && lastSeconds > 0 && end is EndSeconds && end.seconds > lastSeconds) {
+          steps
+            ..add(ExecutableStep.interval(EndSeconds(end.seconds - lastSeconds), note: _prefix(segment, 250)))
+            ..add(ExecutableStep.interval(EndSeconds(lastSeconds), note: 'Diese Runde zählt: gleichmäßig weiter'));
+          continue;
+        }
         steps.add(
           ExecutableStep(easy ? WorkoutStepKind.warmup : WorkoutStepKind.interval, end, note: _prefix(segment, 250)),
         );
@@ -343,9 +379,9 @@ abstract final class GarminWorkout {
     if (steps.length == 1 && (repeats == 1 || (!hours && !contains))) return null;
     if (steps.length > 1) {
       if (steps.first is RepeatStep) {
-        steps.insert(0, const ExecutableStep.warmup(EndLapButton(), note: 'Einlaufen bzw. Einrollen'));
+        steps.insert(0, warmup(sport));
       }
-      steps.add(const ExecutableStep.cooldown(EndLapButton(), note: 'Auslaufen'));
+      steps.add(cooldown(sport));
     }
     return steps;
   }
@@ -386,20 +422,29 @@ abstract final class GarminWorkout {
     return match == null ? null : _number(match.group(1)!);
   }
 
-  /// Schwimmeinheit aus den Schritten des Saisonplans (Strecke, Pause, Erholung bis zur Taste, Wiederholung).
+  /// Schwimmeinheit aus den Schritten des Saisonplans (Strecke, Pause, Erholung auf Zeit, Wiederholung).
   static WorkoutPlan swimPlan({required String name, required String text, required List<SwimStep> steps}) {
     List<WorkoutStep> convert(List<SwimStep> steps) => [
       for (final step in steps)
         switch (step.t) {
           'rep' => RepeatStep(step.n ?? 1, convert(step.steps ?? const [])),
           'rest' => RestStep(step.s ?? 0),
-          'rec' => ExecutableStep.recovery(const EndLapButton(), note: step.note ?? ''),
+          'rec' => ExecutableStep.recovery(
+            EndSeconds(step.s ?? _upperMinutes(step.note) * 60),
+            note: (step.note ?? '').replaceFirst(RegExp(r',? dann Runden-Taste'), ''),
+          ),
           'warmup' => ExecutableStep.warmup(_meters(step.m), note: step.note ?? ''),
           'cool' => ExecutableStep.cooldown(_meters(step.m), note: step.note ?? ''),
           _ => ExecutableStep.interval(_meters(step.m), note: step.note ?? ''),
         },
     ];
     return WorkoutPlan(name: name, sport: WorkoutSport.swim, description: _prefix(text, 1000), steps: convert(steps));
+  }
+
+  /// „5–10 min locker“ ergibt 10: vor einem Test lieber ganz erholt. Ohne Angabe 5 min.
+  static int _upperMinutes(String? note) {
+    final match = RegExp(r'(?:\d+\s*[–-]\s*)?(\d+)\s*min\b').firstMatch(note ?? '');
+    return match == null ? 5 : int.parse(match.group(1)!);
   }
 
   static WorkoutEnd _meters(int? meters) => meters == null ? const EndLapButton() : EndMeters(meters);

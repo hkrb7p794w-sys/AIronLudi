@@ -4766,3 +4766,19 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
 - **Android:** verbundene Geräte ohne Dienstfilter, weil die Bibliothek dafür den Hauptthread blockieren würde.
 - **Grenze:** Uhren, die nur über ANT+ übertragen, kann kein Telefon ohne ANT+ empfangen; der Hinweis sagt das.
 - **Abweichung von Swift:** keine Vorlage in Coach-App.
+
+## 2026-12-23 – Workouts auf der Uhr schalten von selbst weiter
+
+- **Anlass:** Wunsch vom 23.12.2026: Beim Aufwärmen musste oft eine Taste gedrückt werden, damit das Workout weitergeht.
+- **Ursache:** Nennt der Plantext keine Dauer („4×2 km @ 4:55, 90 s Trab“), endeten Einlaufen und Auslaufen, teils auch
+  die Pausen, mit der Runden-Taste – so auch in der Swift-App.
+- **Lösung:** Ohne Angabe gelten feste Zeiten: Einlaufen 15 min und Auslaufen 10 min (wie in der Anleitung zur
+  Einheit), Rad 10 und 5 min (wie in den Zwift-Workouts), Pausen so lang wie die Belastung (1–3 min), nach Strecken bis
+  400 m 1 min, sonst 2 min. Erholung im CSS-Test 10 min. Früher weiter geht es jederzeit mit der Runden-Taste.
+- **Lauftest:** Die letzten 20 min sind ein eigener Schritt; bisher riet die Anleitung zur Runden-Taste, die im Workout
+  den Test beendet hätte.
+- **Schwimmen im adaptiven Plan:** Pausen am Rand als `fixed.rest` wie im Saisonplan.
+- **Bleibt offen:** Einheiten ohne lesbare Dauer oder Strecke (Wettkampf, „nach Gefühl“) sind ein einziger Schritt.
+- **Schon Übertragenes:** Der Abgleich erkennt den geänderten Inhalt und ersetzt die Workouts der nächsten Tage; von
+  Hand gesendete Workouts sendet man bei Bedarf neu.
+- **Abweichung von Swift:** dort Runden-Taste.
