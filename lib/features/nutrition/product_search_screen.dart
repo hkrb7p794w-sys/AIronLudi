@@ -11,6 +11,10 @@ import '../../ui/kpi_ring.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'capture_views.dart';
+import 'meal_portion_views.dart';
+import 'product_amount_sheet.dart';
+
+export 'product_amount_sheet.dart';
 
 /// Ergebnis der Erfassung: Positionen zum Eintragen oder ein anderer Weg (Scannen, KI, Nur kcal, Manuell).
 sealed class FoodLogResult {
@@ -25,7 +29,10 @@ final class FoodLogItems extends FoodLogResult {
 }
 
 final class FoodLogOther extends FoodLogResult {
-  const FoodLogOther(this.other, {this.category});
+  const FoodLogOther(this.other, {this.category, this.basket});
+
+  /// Vorher schon gewählte Lebensmittel; werden eingetragen, bevor der andere Weg beginnt.
+  final FoodLogItems? basket;
 
   /// `null` = KI (Foto oder Text).
   final CaptureOther? other;
@@ -37,7 +44,7 @@ final class FoodLogOther extends FoodLogResult {
 String _number(double value) => GermanFormat.number(value.roundToDouble());
 
 /// Kurzzeile wie „47 kcal · 8 P · 3 K · 0 F · 75 g“ für eine Menge.
-String foodLine(NutrientValues per100g, double grams) {
+String foodLine(NutrientValues per100g, double grams, {bool isDrink = false}) {
   String part(Nutrient nutrient, String unit) => switch (per100g[nutrient]) {
     final value? => '${_number(value * grams / 100)}$unit',
     null => '–$unit',
@@ -47,7 +54,7 @@ String foodLine(NutrientValues per100g, double grams) {
     part(Nutrient.protein, ' P'),
     part(Nutrient.carbs, ' K'),
     part(Nutrient.fat, ' F'),
-    '${_number(grams)} g',
+    '${_number(grams)} ${isDrink ? 'ml' : 'g'}',
   ].join(' · ');
 }
 
@@ -104,7 +111,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   ProductFilter _filter = const ProductFilter();
   Timer? _debounce;
   final _online = <String, List<FoodProduct>>{};
-  final _basket = <({String id, MealItem item})>[];
+  final _basket = <_BasketEntry>[];
   String? _loading;
   String? _error;
 
@@ -147,26 +154,60 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     if (mounted) setState(() => _loading = null);
   }
 
-  void _add(FoodProduct product, {double? grams}) {
+  int _indexOf(FoodProduct product) => _basket.indexWhere((entry) => entry.product.id == product.id);
+
+  /// „+“: übliche Menge in den Korb; noch einmal „+“ legt dieselbe Menge dazu (eine Zeile statt zwei).
+  void _add(FoodProduct product) {
     HapticFeedback.selectionClick();
-    setState(() => _basket.add((id: product.id, item: product.item(grams: grams ?? product.defaultGrams))));
+    final index = _indexOf(product);
+    setState(() {
+      if (index < 0) {
+        _basket.add((product: product, count: 1, item: product.item(grams: product.defaultGrams)));
+      } else {
+        final entry = _basket[index];
+        final item = entry.item.copy()..grams = entry.item.grams + product.defaultGrams;
+        _basket[index] = (product: product, count: entry.count + 1, item: item);
+      }
+    });
   }
 
+  /// Menge wählen bzw. im Korb ändern.
   Future<void> _choose(FoodProduct product) async {
+    final before = _indexOf(product);
     final item = await showModalBottomSheet<MealItem>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => ProductAmountSheet(product: product),
+      builder: (_) => ProductAmountSheet(product: product, basketGrams: before < 0 ? null : _basket[before].item.grams),
     );
-    if (item != null && mounted) setState(() => _basket.add((id: product.id, item: item)));
+    if (item == null || !mounted) return;
+    final index = _indexOf(product);
+    final entry = (product: product, count: 1, item: item);
+    setState(() => index < 0 ? _basket.add(entry) : _basket[index] = entry);
   }
 
-  int _count(FoodProduct product) => _basket.where((entry) => entry.id == product.id).length;
+  int _count(FoodProduct product) => switch (_indexOf(product)) {
+    < 0 => 0,
+    final index => _basket[index].count,
+  };
+
+  Future<void> _close() async {
+    if (_basket.isNotEmpty) {
+      final discard = await confirmDiscard(
+        context,
+        title: 'Auswahl verwerfen?',
+        message: 'Die gewählten Lebensmittel sind noch nicht eingetragen.',
+      );
+      if (!discard) return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  FoodLogItems get _chosen => FoodLogItems([for (final entry in _basket) entry.item], _category);
 
   NutrientValues get _basketTotals => NutritionSummary.totals([for (final entry in _basket) entry.item]);
 
-  void _finish() => Navigator.of(context).pop(FoodLogItems([for (final entry in _basket) entry.item], _category));
+  void _finish() => Navigator.of(context).pop(_chosen);
 
   @override
   Widget build(BuildContext context) {
@@ -185,13 +226,9 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     Widget row(FoodProduct product) =>
         _FoodRow(product: product, count: _count(product), onAdd: () => _add(product), onTap: () => _choose(product));
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Schließen',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: IconButton(tooltip: 'Schließen', icon: const Icon(Icons.close), onPressed: _close),
         titleSpacing: 0,
         title: _CategoryChip(
           category: _category,
@@ -214,8 +251,13 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       body: Column(
         children: [
           _Ways(
-            onSelect: (other) =>
-                Navigator.of(context).pop(FoodLogOther(other, category: _categoryChosen ? _category : null)),
+            onSelect: (other) => Navigator.of(context).pop(
+              FoodLogOther(
+                other,
+                category: _categoryChosen ? _category : null,
+                basket: _basket.isEmpty ? null : _chosen,
+              ),
+            ),
           ),
           const Divider(height: 1),
           Expanded(
@@ -306,6 +348,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
             query: _query,
             basket: [for (final entry in _basket) entry.item],
             totals: _basketTotals,
+            onEdit: (index) => unawaited(_choose(_basket[index].product)),
             onRemove: (index) => setState(() => _basket.removeAt(index)),
             onChanged: _schedule,
             onSubmitted: () {
@@ -321,8 +364,18 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
         ],
       ),
     );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_close());
+      },
+      child: page,
+    );
   }
 }
+
+/// Zeile im Korb; [count] = wie oft „+“ getippt wurde.
+typedef _BasketEntry = ({FoodProduct product, int count, MealItem item});
 
 /// Mahlzeit wählen (Frühstück, Mittagessen …), vorbelegt nach Uhrzeit.
 class _CategoryChip extends StatelessWidget {
@@ -406,7 +459,7 @@ class _KilocaloriePill extends StatelessWidget {
         children: [
           ProgressRing(fraction: fraction, color: color, size: 28, stroke: 4),
           Text(
-            '${_number(eaten)} / ${_number(goal)}',
+            '${GermanFormat.grouped(eaten)} / ${GermanFormat.grouped(goal)}',
             style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
           ),
         ],
@@ -507,7 +560,8 @@ class _FoodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color) = foodIcon(product.per100g, isDrink: product.item(grams: 1).isDrink);
+    final isDrink = product.item(grams: 1).isDrink;
+    final (icon, color) = foodIcon(product.per100g, isDrink: isDrink);
     final grams = product.defaultGrams;
     final serving = product.servingText;
     return InkWell(
@@ -529,7 +583,7 @@ class _FoodRow extends StatelessWidget {
                 children: [
                   Text(product.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
                   Text(
-                    foodLine(product.per100g, grams) +
+                    foodLine(product.per100g, grams, isDrink: isDrink) +
                         (serving != null && product.servingGrams == grams ? ' ($serving)' : ''),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -556,12 +610,13 @@ class _FoodRow extends StatelessWidget {
   }
 }
 
-/// Unten: Korb (antippen = entfernen), Summe, Suchfeld und „Eintragen“.
+/// Unten: Korb (antippen = Menge ändern, „x“ = entfernen), Summe, Suchfeld und „Eintragen“.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.query,
     required this.basket,
     required this.totals,
+    required this.onEdit,
     required this.onRemove,
     required this.onChanged,
     required this.onSubmitted,
@@ -571,6 +626,7 @@ class _BottomBar extends StatelessWidget {
   final TextEditingController query;
   final List<MealItem> basket;
   final NutrientValues totals;
+  final ValueChanged<int> onEdit;
   final ValueChanged<int> onRemove;
   final VoidCallback onChanged;
   final VoidCallback onSubmitted;
@@ -599,7 +655,9 @@ class _BottomBar extends StatelessWidget {
                     children: [
                       for (final (index, item) in basket.indexed)
                         InputChip(
-                          label: Text('${item.name} · ${_number(item.grams)} g'),
+                          label: Text('${item.name} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
+                          tooltip: 'Menge ändern',
+                          onPressed: () => onEdit(index),
                           onDeleted: () => onRemove(index),
                           deleteButtonTooltipMessage: 'Entfernen',
                         ),
@@ -656,89 +714,6 @@ class _BottomBar extends StatelessWidget {
                     child: Text(basket.isEmpty ? 'Eintragen' : 'Eintragen (${basket.length})'),
                   ),
                 ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class ProductAmountSheet extends StatefulWidget {
-  const ProductAmountSheet({super.key, required this.product});
-
-  final FoodProduct product;
-
-  @override
-  State<ProductAmountSheet> createState() => _ProductAmountSheetState();
-}
-
-class _ProductAmountSheetState extends State<ProductAmountSheet> {
-  late double _grams = widget.product.servingGrams ?? 100;
-  late final _field = TextEditingController(text: GermanFormat.number(_grams));
-
-  @override
-  void dispose() {
-    _field.dispose();
-    super.dispose();
-  }
-
-  void _set(double grams) {
-    setState(() => _grams = grams);
-    _field.text = GermanFormat.number(grams);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final product = widget.product;
-    final serving = product.servingGrams;
-    String value(Nutrient nutrient, String unit) => switch (product.amount(nutrient, _grams)) {
-      final amount? => '${GermanFormat.number(amount.roundToDouble())} $unit',
-      null => '–',
-    };
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Text(product.title, style: Theme.of(context).textTheme.titleMedium),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (serving != null)
-                    ChoiceChip(
-                      label: Text(product.servingText ?? 'Portion (${GermanFormat.number(serving)} g)'),
-                      selected: _grams == serving,
-                      onSelected: (_) => _set(serving),
-                    ),
-                  ChoiceChip(label: const Text('100 g'), selected: _grams == 100, onSelected: (_) => _set(100)),
-                ],
-              ),
-              TextField(
-                controller: _field,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
-                decoration: const InputDecoration(labelText: 'Menge', suffixText: 'g'),
-                onChanged: (text) {
-                  final grams = double.tryParse(text.replaceAll(',', '.'));
-                  if (grams != null && grams > 0) setState(() => _grams = grams);
-                },
-              ),
-              Text(
-                '${value(Nutrient.kcal, 'kcal')} · Protein ${value(Nutrient.protein, 'g')} · '
-                'Kohlenhydrate ${value(Nutrient.carbs, 'g')} · Fett ${value(Nutrient.fat, 'g')}',
-              ),
-              FilledButton.icon(
-                icon: const Icon(Icons.add),
-                label: const Text('Zur Mahlzeit hinzufügen'),
-                onPressed: _grams > 0 && _grams <= 5000
-                    ? () => Navigator.of(context).pop(product.item(grams: _grams))
-                    : null,
               ),
             ],
           ),

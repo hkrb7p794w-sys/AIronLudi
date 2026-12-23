@@ -9,6 +9,7 @@ import '../util/enum_codec.dart';
 import '../util/text_prefix.dart';
 import 'meal.dart';
 import 'meal_category.dart';
+import 'meal_library.dart';
 import 'nutrient.dart';
 import 'nutrition_settings.dart';
 import 'quick_log.dart';
@@ -94,8 +95,10 @@ final class OwnRecipe {
   }) : id = id ?? newUuid(),
        portions = math.max(portions, 1);
 
-  /// Rezept aus einer gespeicherten Mahlzeit (eine Portion).
-  factory OwnRecipe.fromMeal(String title, List<MealItem> items) => OwnRecipe(name: title, ingredients: items);
+  /// Rezept aus einer gespeicherten Mahlzeit (eine Portion) – mit den ganzen Mengen, auch wenn nur ein Teil gegessen
+  /// wurde.
+  factory OwnRecipe.fromMeal(String title, List<MealItem> items) =>
+      OwnRecipe(name: title, ingredients: items.map(MealPortion.restored).toList());
 
   final String id;
   String name;

@@ -82,7 +82,7 @@ void main() {
     );
     // Oben Mahlzeit und Tageskalorien, Vorschläge ohne Suchbegriff.
     expect(find.text('Mittagessen'), findsOneWidget);
-    expect(find.text('1600 / 2800'), findsOneWidget);
+    expect(find.text('1.600 / 2.800'), findsOneWidget);
     expect(find.text('Vorschläge · Mittagessen'), findsOneWidget);
     expect(find.text('108 kcal · 1 P · 24 K · 0 F · 120 g'), findsOneWidget);
 
@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.byTooltip('Banane hinzufügen'));
     await tester.pumpAndSettle();
     expect(find.text('Eintragen (1)'), findsOneWidget);
-    expect(find.text('1708 / 2800'), findsOneWidget);
+    expect(find.text('1.708 / 2.800'), findsOneWidget);
 
     // Suche: online erst nach der Pause beim Tippen.
     await tester.enterText(find.byType(TextField), 'Skyr');
@@ -133,6 +133,52 @@ void main() {
     expect(logged.items.single.barcode, '4000000000001');
     expect(logged.items.single.grams, 100);
     expect(transport.requests, hasLength(1));
+  });
+
+  testWidgets('Korb: „+“ zweimal, Menge ändern, Rückfrage beim Schließen, bleibt beim Wechsel erhalten', (
+    tester,
+  ) async {
+    final result = await _open(tester, _skyr(), ProductSearchScreen(own: [banana], picks: [banana]));
+    await tester.tap(find.byTooltip('Banane hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Banane hinzufügen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Banane · 240 g'), findsOneWidget);
+    expect(find.text('Eintragen (1)'), findsOneWidget);
+
+    await tester.tap(find.text('Banane · 240 g'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('½ ×'));
+    await tester.pumpAndSettle();
+    // Ohne Menge lässt sich nichts übernehmen.
+    final field = find.widgetWithText(TextField, 'Menge');
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ButtonStyleButton>(
+            find.ancestor(of: find.text('Menge ändern'), matching: find.bySubtype<FilledButton>()),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(field, '90');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Menge ändern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Banane · 90 g'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Schließen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auswahl verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Scannen'));
+    await tester.pumpAndSettle();
+    final other = result() as FoodLogOther;
+    expect(other.other, CaptureOther.barcode);
+    expect(other.basket!.items.single.grams, 90);
   });
 
   testWidgets('Andere Wege als Reiter: Scannen, KI, Nur kcal', (tester) async {

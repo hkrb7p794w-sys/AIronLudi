@@ -4,6 +4,7 @@ import 'bls.dart';
 import 'food_search.dart';
 import 'meal.dart';
 import 'meal_category.dart';
+import 'meal_library.dart';
 import 'nutrient.dart';
 import 'open_food_facts.dart';
 import 'quick_log.dart';
@@ -54,14 +55,18 @@ final class FoodProduct {
     item: ({double grams = 100}) => product.item(grams: grams),
   );
 
-  factory FoodProduct.own(MealItem food) => FoodProduct(
+  /// Bezug ist die ganze Portion: Wer zuletzt nur die Hälfte aß, bekommt nicht künftig die Hälfte vorgeschlagen, und
+  /// der Anteil von damals (`plannedGrams`) wandert nicht in den neuen Eintrag.
+  factory FoodProduct.own(MealItem food) => FoodProduct._own(MealPortion.restored(food));
+
+  factory FoodProduct._own(MealItem food) => FoodProduct(
     id: 'own:${food.name}',
     name: food.name,
     source: ProductSource.own,
     per100g: food.per100g,
     servingGrams: food.portion?.grams,
     servingText: food.portion?.name,
-    // Zuletzt gegessene Menge.
+    // Zuletzt eingetragene Menge.
     defaultGrams: food.grams > 0 ? food.grams : food.portion?.grams ?? 100,
     item: ({double grams = 100}) => food.copy()
       ..id = newUuid()

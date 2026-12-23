@@ -26,6 +26,7 @@ import 'bls_views.dart';
 import 'brand_product_results.dart';
 import 'capture_views.dart';
 import 'meal_editor.dart';
+import 'meal_portion_views.dart';
 import 'meal_share_views.dart';
 import 'meal_shortcuts.dart';
 import 'nutrition_controller.dart';
@@ -36,11 +37,14 @@ import 'weight_views.dart';
 
 part 'nutrition_day_parts.dart';
 part 'nutrition_entry_parts.dart';
+part 'nutrition_meals_card.dart';
 part 'nutrition_sections.dart';
 
 String mealSummary(List<MealItem> items) {
   final totals = NutritionSummary.totals(items);
-  final grams = items.length == 1 ? '${GermanFormat.number(items[0].grams)} ${items[0].isDrink ? 'ml' : 'g'} · ' : '';
+  final grams = items.length == 1 && !items[0].isQuickEstimate
+      ? '${GermanFormat.number(items[0].grams)} ${items[0].isDrink ? 'ml' : 'g'} · '
+      : '';
   return '$grams${GermanFormat.grouped((totals[Nutrient.kcal] ?? 0))} kcal · ${(totals[Nutrient.protein] ?? 0).round()} g Protein';
 }
 
@@ -341,6 +345,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                   _DayStrip(
                     selected: controller.day,
                     today: controller.today,
+                    logged: {for (final meal in _meals) meal.day},
                     onSelect: (day) {
                       controller.selectedDay = day == controller.today ? null : day;
                       unawaited(_reload());
@@ -351,71 +356,74 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                   // Wochen-Check-in unter dem Tag (Roast, Konzept 6.4): bleibt sichtbar, solange er fällig ist.
                   if (_showsCheckIn) _checkInSection(),
                 ],
-                if (DateTime.now().hour >= 18 || controller.reviewPoints.isNotEmpty) _reviewSection(),
-                FormSection(
-                  header: 'Planen',
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.soup_kitchen_outlined),
-                      title: const Text('Rezeptideen für die Woche'),
-                      trailing: const DisclosureChevron(),
-                      onTap: () => _push((_) => const RecipesScreen()),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.restaurant),
-                      title: const Text('Eigene Rezepte und Meal-Prep'),
-                      trailing: const DisclosureChevron(),
-                      onTap: () =>
-                          _push((_) => OwnRecipesScreen(log: (recipe, grams) => _logOwnRecipe(recipe, grams: grams))),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.local_drink_outlined),
-                      title: const Text('Verpflegung'),
-                      subtitle: const Text('Vor, während und nach dem Training'),
-                      trailing: const DisclosureChevron(),
-                      onTap: () => _push((_) => const FuelPlannerScreen()),
-                    ),
-                  ],
-                ),
-                FormSection(
-                  header: 'Verlauf',
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.calendar_month_outlined),
-                      title: const Text('Woche und Auswertung'),
-                      trailing: const DisclosureChevron(),
-                      onTap: () => _push(
-                        (_) => NutritionWeekScreen(
-                          summary: _weekSummary,
-                          weights: ref.read(appModelProvider).allWeights,
-                          goal: settings.nutrition.goal,
-                          review: ListenableBuilder(listenable: _controller, builder: (_, _) => _reviewSection()),
+                if (!searching) ...[
+                  if (DateTime.now().hour >= 18 || controller.reviewPoints.isNotEmpty) _reviewSection(),
+                  FormSection(
+                    header: 'Planen',
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.soup_kitchen_outlined),
+                        title: const Text('Rezeptideen für die Woche'),
+                        trailing: const DisclosureChevron(),
+                        onTap: () => _push((_) => const RecipesScreen()),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.restaurant),
+                        title: const Text('Eigene Rezepte und Meal-Prep'),
+                        trailing: const DisclosureChevron(),
+                        onTap: () =>
+                            _push((_) => OwnRecipesScreen(log: (recipe, grams) => _logOwnRecipe(recipe, grams: grams))),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.local_drink_outlined),
+                        title: const Text('Verpflegung'),
+                        subtitle: const Text('Vor, während und nach dem Training'),
+                        trailing: const DisclosureChevron(),
+                        onTap: () => _push((_) => const FuelPlannerScreen()),
+                      ),
+                    ],
+                  ),
+                  FormSection(
+                    header: 'Verlauf',
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.calendar_month_outlined),
+                        title: const Text('Woche und Auswertung'),
+                        trailing: const DisclosureChevron(),
+                        onTap: () => _push(
+                          (_) => NutritionWeekScreen(
+                            summary: _weekSummary,
+                            today: controller.today,
+                            weights: ref.read(appModelProvider).allWeights,
+                            goal: settings.nutrition.goal,
+                            review: ListenableBuilder(listenable: _controller, builder: (_, _) => _reviewSection()),
+                          ),
                         ),
                       ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.monitor_weight_outlined),
-                      title: const Text('Gewichtsverlauf'),
-                      trailing: const DisclosureChevron(),
-                      onTap: () => _push((_) => const WeightTrendScreen()),
-                    ),
-                  ],
-                ),
-                FormSection(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.tune),
-                      title: const Text('Übersicht anpassen'),
-                      onTap: () => _push((_) => const NutritionDashboardEditor(), fullscreen: true),
-                    ),
-                    if (ref.watch(aiClientProvider).isConfigured)
                       ListTile(
-                        leading: const Icon(Icons.move_to_inbox_outlined),
-                        title: const Text('Geteilte Mahlzeit öffnen'),
-                        onTap: () => _push((_) => const ReceivedMealScreen(), fullscreen: true),
+                        leading: const Icon(Icons.monitor_weight_outlined),
+                        title: const Text('Gewichtsverlauf'),
+                        trailing: const DisclosureChevron(),
+                        onTap: () => _push((_) => const WeightTrendScreen()),
                       ),
-                  ],
-                ),
+                    ],
+                  ),
+                  FormSection(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.tune),
+                        title: const Text('Übersicht anpassen'),
+                        onTap: () => _push((_) => const NutritionDashboardEditor(), fullscreen: true),
+                      ),
+                      if (ref.watch(aiClientProvider).isConfigured)
+                        ListTile(
+                          leading: const Icon(Icons.move_to_inbox_outlined),
+                          title: const Text('Geteilte Mahlzeit öffnen'),
+                          onTap: () => _push((_) => const ReceivedMealScreen(), fullscreen: true),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -451,11 +459,19 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (controller.lastLogged case final last?)
+          if (controller.lastChange case final last?)
             _UndoBar(
+              key: ValueKey((last.previous.id, last.label)),
+              label: last.label,
+              onUndo: () => _after(controller.undoLastChange()),
+              onTimeout: controller.clearUndo,
+            )
+          else if (controller.lastLogged case final last?)
+            _UndoBar(
+              key: ValueKey(last.record.id),
               label: last.label,
               onUndo: () => _after(controller.undoLastLog()),
-              onTimeout: controller.clearLastLogged,
+              onTimeout: controller.clearUndo,
             ),
           const SizedBox(width: 12),
           SizedBox(
@@ -476,7 +492,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   /// Was beim Erfassen sofort bereitsteht: zuletzt, häufig, Rezepte, Favoriten.
   CaptureShortcuts get _captureShortcuts {
     final entries = MealRepository.entries(_meals);
-    final category = NutritionController.category(DateTime.now());
+    // Gewählte Mahlzeit („+“ beim Frühstück) vor der Uhrzeit.
+    final category = _controller.preferredCategory ?? NutritionController.category(DateTime.now());
     final settings = ref.read(coachSettingsProvider);
     return CaptureShortcuts(
       recent: MealShortcuts.recent(entries),
@@ -540,11 +557,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     );
     if (!mounted) return;
     switch (result) {
-      case FoodLogItems(:final items, :final category):
-        final names = items.map((item) => item.name).toList();
-        final title = names.length <= 2 ? names.join(', ') : '${names.take(2).join(', ')} +${names.length - 2}';
-        await _after(_controller.log(title: title, category: category, items: items));
-      case FoodLogOther(:final other, :final category):
+      case final FoodLogItems chosen:
+        await _logItems(chosen);
+      case FoodLogOther(:final other, :final category, :final basket):
+        // Schon Gewähltes erst eintragen, dann scannen bzw. fotografieren – sonst ginge die Auswahl verloren.
+        if (basket != null) await _logItems(basket);
+        if (!mounted) return;
         // Gewählte Mahlzeit auch für Scannen, KI, Manuell und „Nur kcal“; nach einem Abbruch gilt sie nicht weiter.
         _controller.preferredCategory = category;
         await (other == null ? _showCapture() : _handleOther(other));
@@ -552,6 +570,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       case null:
         await _reload();
     }
+  }
+
+  Future<void> _logItems(FoodLogItems chosen) {
+    final names = chosen.items.map((item) => item.name).toList();
+    final title = names.length <= 2 ? names.join(', ') : '${names.take(2).join(', ')} +${names.length - 2}';
+    return _after(_controller.log(title: title, category: chosen.category, items: chosen.items));
   }
 
   /// KI-Erfassung: Foto und Text zusammen, darunter Barcode, manuell und „Nur Kalorien“.
@@ -576,7 +600,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       case CaptureOther.manual:
         _controller.newManualDraft();
       case CaptureOther.search:
-        await _showLogger();
+        await _showLogger(category: _controller.preferredCategory);
       case CaptureOther.barcode:
         final code = await Navigator.of(context)
             .push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const BarcodeEntryScreen()));
@@ -634,7 +658,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         ];
       case NutritionCard.water:
         final target = targets?.values[Nutrient.water];
-        return [if (target != null) _WaterSection(water: _water, target: target, onAdd: _logWater)];
+        return [if (target != null) _WaterSection(water: _water, target: target, onAdd: _logWater, onOpen: _showWater)];
       case NutritionCard.ideas:
         return [
           if (targets != null && controller.day == controller.today)
@@ -712,7 +736,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       for (final recipe in ref.read(coachSettingsProvider).ownRecipes)
         if ((recipe.remainingPortions ?? 0) >= 0.5) recipe,
     ];
-    if (suggestions.isEmpty && yesterday.isEmpty && stock.isEmpty) return const SizedBox.shrink();
+    // „Wie gestern“ verschwindet, sobald es eingetragen ist (sonst landet es leicht doppelt im Tagebuch).
+    final signature = MealSuggestions.signature([for (final entry in yesterday) ...entry.items]);
+    final yesterdayLogged = _todaysMeals.any(
+      (meal) => meal.category == category && MealSuggestions.signature(meal.items) == signature,
+    );
+    if (suggestions.isEmpty && (yesterday.isEmpty || yesterdayLogged) && stock.isEmpty) return const SizedBox.shrink();
     return FormSection(
       header: 'Schnell: ${category.label}',
       children: [
@@ -722,7 +751,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
             detail: mealSummary([recipe.item()]),
             onAdd: () => _logOwnRecipe(recipe),
           ),
-        if (yesterday.isNotEmpty)
+        if (yesterday.isNotEmpty && !yesterdayLogged)
           _QuickRow(
             title: 'Wie gestern: ${yesterday.map((entry) => entry.title).join(', ')}',
             detail: mealSummary([for (final entry in yesterday) ...entry.items]),
@@ -736,54 +765,18 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
             ),
           ),
         for (final suggestion in suggestions)
-          _QuickRow(
-            title: suggestion.title,
-            detail: mealSummary(suggestion.items),
-            onAdd: () => _after(_controller.log(title: suggestion.title, category: category, items: suggestion.items)),
-          ),
+          // Steht schon als „Wie gestern“ da.
+          if (yesterdayLogged || suggestion.id != signature)
+            _QuickRow(
+              title: suggestion.title,
+              detail: mealSummary(suggestion.items),
+              onAdd: () =>
+                  _after(_controller.log(title: suggestion.title, category: category, items: suggestion.items)),
+            ),
       ],
     );
   }
 
   Future<void> _logOwnRecipe(OwnRecipe recipe, {double? grams}) =>
       _after(_controller.logOwnRecipe(recipe, grams: grams));
-
-  /// Mahlzeiten nach Kategorie mit Summe je Kategorie; Wasser steht beim Wasser-Balken.
-  List<Widget> _mealsSection() {
-    final shown = _todaysMeals.where((meal) => !meal.isWater).toList();
-    return [
-      if (shown.isEmpty)
-        const FormSection(
-          header: 'Mahlzeiten',
-          children: [
-            ListTile(title: Text('Noch nichts erfasst. Oben ein Vorschlag mit einem Tipp – oder über „+“ eintragen.')),
-          ],
-        ),
-      for (final category in MealCategory.values)
-        if (shown.where((meal) => meal.category == category).toList() case final items when items.isNotEmpty)
-          FormSection(
-            header:
-                '${category.label} · ${GermanFormat.grouped((NutritionSummary.totals([for (final meal in items) ...meal.items])[Nutrient.kcal] ?? 0))} kcal',
-            children: [
-              for (final meal in items)
-                Dismissible(
-                  key: ValueKey(meal.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    color: AppColors.of(context).alert,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 16),
-                    child: const Icon(Icons.delete, color: AppPalette.onColor),
-                  ),
-                  onDismissed: (_) => _after(_controller.delete(meal)),
-                  child: _MealRow(
-                    meal: meal,
-                    onTap: () => _controller.edit(meal),
-                    onLongPress: () => _mealActions(meal),
-                  ),
-                ),
-            ],
-          ),
-    ];
-  }
 }

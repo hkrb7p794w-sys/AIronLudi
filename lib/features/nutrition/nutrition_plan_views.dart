@@ -231,10 +231,22 @@ class OwnRecipesScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(right: 16),
                       child: const Icon(Icons.delete, color: AppPalette.onColor),
                     ),
-                    onDismissed: (_) => settings.ownRecipes = [
-                      for (final other in settings.ownRecipes)
-                        if (other.id != recipe.id) other,
-                    ],
+                    onDismissed: (_) {
+                      final before = [...settings.ownRecipes];
+                      settings.ownRecipes = [
+                        for (final other in before)
+                          if (other.id != recipe.id) other,
+                      ];
+                      ScaffoldMessenger.of(context)
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('„${recipe.name}“ gelöscht'),
+                            persist: false,
+                            action: SnackBarAction(label: 'Rückgängig', onPressed: () => settings.ownRecipes = before),
+                          ),
+                        );
+                    },
                     child: ListTile(
                       title: Text(recipe.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
@@ -486,12 +498,14 @@ class NutritionWeekScreen extends StatelessWidget {
   const NutritionWeekScreen({
     super.key,
     required this.summary,
+    required this.today,
     required this.weights,
     required this.goal,
     required this.review,
   });
 
   final NutritionWeekSummary summary;
+  final CalendarDay today;
   final List<WeightEntry> weights;
   final NutritionGoal goal;
   final Widget review;
@@ -523,7 +537,11 @@ class NutritionWeekScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Diese Woche',
+            // Woche des gewählten Tages, nicht immer die laufende.
+            header: switch (summary.days.firstOrNull?.day) {
+              final monday? when monday.adding(6) < today => FeedWeek(monday: monday, entries: const []).title,
+              _ => 'Diese Woche',
+            },
             footer: 'Nur Tage mit Einträgen zählen für den Schnitt. Orange = Trainingstag, Raute = Tagesziel.',
             children: [
               Semantics(
@@ -578,7 +596,7 @@ class NutritionWeekScreen extends StatelessWidget {
                     for (final day in summary.days)
                       Expanded(
                         child: Text(
-                          day.targetKilocalories == null ? '' : '◆ ${day.targetKilocalories!.round()}',
+                          day.targetKilocalories == null ? '' : '◆ ${GermanFormat.grouped(day.targetKilocalories!)}',
                           textAlign: TextAlign.center,
                           style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
@@ -591,7 +609,7 @@ class NutritionWeekScreen extends StatelessWidget {
                   label: 'Schnitt',
                   value:
                       '${GermanFormat.grouped(average)} kcal'
-                      '${summary.averageTargetKilocalories == null ? '' : ' / ${summary.averageTargetKilocalories!.toInt()}'}',
+                      '${summary.averageTargetKilocalories == null ? '' : ' · Ziel ${GermanFormat.grouped(summary.averageTargetKilocalories!)}'}',
                 ),
               if (summary.averageProtein case final protein?)
                 LabeledRow(label: 'Protein im Schnitt', value: '${protein.toInt()} g'),
