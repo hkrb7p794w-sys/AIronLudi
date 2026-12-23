@@ -98,7 +98,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
     if (item == null) return 'Nicht lesbar';
     final kcal = item.per100g[Nutrient.kcal];
     return [
-      if (kcal != null) '${GermanFormat.number(kcal.roundToDouble())} kcal je 100 ${item.isDrink ? 'ml' : 'g'}',
+      if (kcal != null) '${GermanFormat.grouped(kcal)} kcal je 100 ${item.isDrink ? 'ml' : 'g'}',
       if (food.useCount > 0) '${food.useCount}-mal eingetragen',
     ].join(' · ');
   }
