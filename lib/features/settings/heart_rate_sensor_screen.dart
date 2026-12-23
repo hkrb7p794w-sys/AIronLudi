@@ -18,6 +18,7 @@ extension HeartRateProblemText on HeartRateProblem {
     HeartRateProblem.bluetoothOff => 'Bluetooth ist aus',
     HeartRateProblem.permissionDenied => 'Keine Erlaubnis für Bluetooth',
     HeartRateProblem.unreachable => 'Pulssender nicht erreichbar',
+    HeartRateProblem.notBroadcasting => 'Das Gerät sendet keinen Puls',
     HeartRateProblem.failed => 'Bluetooth meldet einen Fehler',
   };
 
@@ -29,6 +30,9 @@ extension HeartRateProblemText on HeartRateProblem {
     HeartRateProblem.unreachable =>
       'Ist der Sender eingeschaltet und in der Nähe? Brustgurt anfeuchten und anlegen bzw. an der Uhr '
           '„Herzfrequenz übertragen“ starten.',
+    HeartRateProblem.notBroadcasting =>
+      'Starte an der Uhr „Herzfrequenz übertragen“ und lass die Anzeige dort offen. Ältere Garmin-Uhren senden nur '
+          'über ANT+; das kann das Telefon nicht empfangen.',
     HeartRateProblem.failed => 'Schalte Bluetooth kurz aus und wieder ein.',
   };
 }
@@ -99,7 +103,9 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
                 const LoadingNotice(text: 'Suche läuft …')
               else if (monitor.hasScanned && others.isEmpty && problem == null)
                 EmptyNotice(
-                  text: 'Kein Pulssender gefunden.',
+                  text:
+                      'Kein Pulssender gefunden. Starte an der Uhr „Herzfrequenz übertragen“ und beende andere Apps, '
+                      'die ihren Puls empfangen.',
                   action: 'Erneut suchen',
                   icon: Icons.bluetooth_searching,
                   onAction: monitor.scan,
@@ -118,7 +124,7 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
                   key: ValueKey('puls:${sensor.id}'),
                   leading: const Icon(Icons.monitor_heart_outlined),
                   title: Text(_name(sensor)),
-                  subtitle: switch (_signal(sensor.rssi)) {
+                  subtitle: switch (_detail(sensor)) {
                     final signal? => Text(signal),
                     null => null,
                   },
@@ -151,6 +157,11 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
   static String _name(FoundHeartRateSensor sensor) {
     final name = sensor.name?.trim();
     return name == null || name.isEmpty ? PairedHeartRateSensor.unnamed : name;
+  }
+
+  static String? _detail(FoundHeartRateSensor sensor) {
+    if (!sensor.sendsHeartRate) return 'Sendet noch keinen Puls – an der Uhr „Herzfrequenz übertragen“ starten';
+    return sensor.isConnected ? 'Mit dem Telefon verbunden' : _signal(sensor.rssi);
   }
 
   /// Empfang in Worten statt dBm.

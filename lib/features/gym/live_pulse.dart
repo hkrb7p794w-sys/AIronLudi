@@ -59,6 +59,10 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
         'Puls nicht erreichbar – sucht weiter …',
         false,
       ),
+      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => (
+        'Uhr sendet noch keinen Puls',
+        false,
+      ),
       HeartRateLinkState.reconnecting => ('Puls: verbindet erneut …', false),
       HeartRateLinkState.disconnected => ('Puls nicht verbunden', true),
     };

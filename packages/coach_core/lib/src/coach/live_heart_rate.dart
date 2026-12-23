@@ -9,6 +9,29 @@ abstract final class HeartRateService {
   static const measurement = '2a37';
 }
 
+/// Erkennt Garmin-Uhren in der Bluetooth-Suche, auch wenn ihre Meldung den Dienst „Heart Rate“ nicht nennt. So kann die
+/// App sagen, was fehlt, statt die Uhr zu verschweigen.
+abstract final class GarminWatch {
+  /// Herstellerkennung von Garmin in Bluetooth-Meldungen (Bluetooth SIG, Company Identifiers 0x0087).
+  static const companyId = 0x0087;
+
+  /// Dienste, über die Garmin-Uhren mit Garmin Connect sprechen; dazu findet das System schon verbundene Uhren.
+  static const connectServices = ['6a4e2800-667b-11e3-949a-0800200c9a66', '6a4e2401-667b-11e3-949a-0800200c9a66'];
+
+  static const _names = [
+    'forerunner', 'fenix', 'epix', 'venu', 'vivo', 'instinct', 'enduro', 'marq', 'descent', 'tactix', 'quatix', //
+    'approach s', 'lily', 'd2 ', 'swim 2', 'garmin',
+  ];
+
+  /// Name einer Garmin-Uhr („Forerunner 265“, „fēnix 7“, „vívoactive 5“). Radcomputer und Waagen zählen nicht.
+  static bool isWatchName(String? name) {
+    if (name == null) return false;
+    final plain = name.trim().toLowerCase().replaceAll('ē', 'e').replaceAll('é', 'e').replaceAll('í', 'i');
+    // Die Bibliothek streicht Zeichen außerhalb von ASCII: aus „fēnix“ wird „fnix“, aus „vívoactive“ „vvoactive“.
+    return _names.any(plain.startsWith) || plain.startsWith('fnix') || plain.startsWith('vvo');
+  }
+}
+
 /// Eine Messung der Kennlinie „Heart Rate Measurement“.
 final class HeartRateMeasurement {
   const HeartRateMeasurement({
