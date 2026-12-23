@@ -1,4 +1,4 @@
-// Zwift-Workouts (.zwo) importieren (Auftrag vom 14.12.2026, Punkt 2): über „Zwift-Workout importieren“ unter
+// Zwift-Workouts (.zwo) importieren (Auftrag vom 14.12.2026, Punkt 2): über „Workout-Datei importieren“ unter
 // „Eigene Workouts“ oder als Datei von außen („Öffnen in“, „Teilen › AIronLudi“).
 import 'dart:convert';
 import 'dart:io';
@@ -121,7 +121,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quads:workout-import')));
     await tester.pumpAndSettle();
     expect(
-      find.text('Workout nicht importiert. Keine Zwift-Workout-Datei. Wähle ein Rad-Workout als .zwo-Datei.'),
+      find.text('Workout nicht importiert. Keine Zwift-Workout-Datei. Wähle ein Rad-Workout als .zwo, .erg oder .mrc.'),
       findsOneWidget,
     );
     expect(container.read(customWorkoutsProvider), isEmpty);
@@ -139,6 +139,21 @@ void main() {
     expect(store.routes, isEmpty);
     expect(find.textContaining('„Vier mal vier“ unter „Eigene Workouts“ gespeichert'), findsOneWidget);
     expect(find.byType(IndoorRouteDetailScreen), findsNothing);
+    expect(folder.existsSync(), isFalse);
+  });
+
+  testWidgets('Datei von außen: .mrc unter „Eigene Workouts“', (tester) async {
+    final container = await open(tester);
+    final folder = Directory(p.join(temp.path, 'incoming', 'f2'))..createSync(recursive: true);
+    final file = File(p.join(folder.path, 'block.mrc'))
+      ..writeAsStringSync(
+        '[COURSE HEADER]\nDESCRIPTION = Zwei mal zehn\nMINUTES PERCENT\n[END COURSE HEADER]\n'
+        '[COURSE DATA]\n0 50\n5 50\n5 90\n15 90\n[END COURSE DATA]\n',
+      );
+    files.arrive((path: file.path, name: 'block.mrc'));
+    await settle(tester);
+    expect(container.read(customWorkoutsProvider).single.title, 'Zwei mal zehn');
+    expect(store.routes, isEmpty);
     expect(folder.existsSync(), isFalse);
   });
 }

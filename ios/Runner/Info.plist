@@ -91,7 +91,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Zwift-Workout</string>
+			<string>Rad-Workout</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -99,6 +99,8 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.zwift.zwo</string>
+				<string>com.racermate.erg</string>
+				<string>com.racermate.mrc</string>
 			</array>
 		</dict>
 		<dict>
@@ -153,6 +155,40 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>zwo</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.racermate.erg</string>
+			<key>UTTypeDescription</key>
+			<string>Rad-Workout (ERG)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>erg</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.racermate.mrc</string>
+			<key>UTTypeDescription</key>
+			<string>Rad-Workout (MRC)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>mrc</string>
 				</array>
 			</dict>
 		</dict>

@@ -55,6 +55,7 @@ import 'squads/squad_service.dart';
 import 'trainer/indoor_route_store.dart';
 import 'trainer/ride_voice.dart';
 import 'trainer/shared_route_service.dart';
+import 'trainer/shared_workout_service.dart';
 import 'trainer/trainer_devices.dart';
 import 'trainer/trainer_transport.dart';
 import 'trainer/universal_ble_trainer_transport.dart';
@@ -270,6 +271,11 @@ final sharedRouteServiceProvider = Provider<SharedRouteService>(
     account: ref.watch(accountServiceProvider),
     store: ref.watch(indoorRouteStoreProvider),
   ),
+);
+
+/// Workouts mit Freunden teilen (Worker `shared-workouts.ts`); nur mit Konto.
+final sharedWorkoutServiceProvider = Provider<SharedWorkoutService>(
+  (ref) => SharedWorkoutService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
 );
 
 /// Ansagen und Töne während der Fahrt; `createAppContainer` setzt die Sprachausgabe des Systems, sonst still (Tests).

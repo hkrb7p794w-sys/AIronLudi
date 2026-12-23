@@ -4,11 +4,13 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
+import 'indoor_shared_workouts.dart';
 import 'indoor_workout_views.dart';
 import 'workout_import.dart';
 
@@ -16,10 +18,10 @@ import 'workout_import.dart';
 class CustomWorkoutsScreen extends ConsumerWidget {
   const CustomWorkoutsScreen({super.key, this.pickFile = pickWorkoutFile});
 
-  /// Dateiauswahl für „Zwift-Workout importieren“ (in Tests ersetzt).
+  /// Dateiauswahl für „Workout-Datei importieren“ (in Tests ersetzt).
   final Future<PickedWorkoutFile?> Function() pickFile;
 
-  /// Zwift-Workout (`.zwo`) wählen, speichern und zum Ansehen öffnen; Fehler als Hinweis mit dem, was zu tun ist.
+  /// Workout-Datei (`.zwo`, `.erg`, `.mrc`) wählen, speichern und zum Ansehen öffnen; Fehler als Hinweis mit dem, was zu tun ist.
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     void show(String message) => messenger
@@ -28,7 +30,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
     try {
       final file = await pickFile();
       if (file == null) return;
-      final (workout, message) = await importZwoWorkout(ref, file);
+      final (workout, message) = await importWorkoutFile(ref, file);
       show(message);
       if (context.mounted) _edit(context, workout);
     } on Object catch (error) {
@@ -88,18 +90,19 @@ class CustomWorkoutsScreen extends ConsumerWidget {
           FormSection(
             header: 'Importieren',
             footer:
-                'Workouts aus Zwift oder Workout-Editoren als .zwo-Datei. Du kannst eine .zwo-Datei auch antippen '
-                'und mit AIronLudi öffnen.',
+                'Workouts aus Zwift, TrainerRoad und Workout-Editoren als .zwo, .erg oder .mrc. Du kannst eine solche '
+                'Datei auch antippen und mit AIronLudi öffnen.',
             children: [
               ListTile(
                 key: const ValueKey('quads:workout-import'),
                 leading: const Icon(Icons.file_download_outlined),
-                title: const Text('Zwift-Workout importieren'),
+                title: const Text('Workout-Datei importieren'),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(_import(context, ref)),
               ),
             ],
           ),
+          const SharedWorkoutsSection(),
           FormSection(
             header: 'Vorlagen',
             footer: 'Eine Vorlage öffnet sich als Kopie, die du anpassen und sichern kannst.',
@@ -155,11 +158,22 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
 
   Future<void> _save() async {
     final title = _title.text.trim();
-    await ref
-        .read(customWorkoutsProvider.notifier)
-        .save(_workout.copyWith(title: title.isEmpty ? 'Mein Workout' : title));
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(sharedWorkoutServiceProvider);
+    final shared = isWorkoutShared(ref.read(sharedWorkoutsProvider).value, _workout.id);
+    final saved = _workout.copyWith(title: title.isEmpty ? 'Mein Workout' : title);
+    await ref.read(customWorkoutsProvider.notifier).save(saved);
     _changed = false;
     if (mounted) Navigator.of(context).pop();
+    if (!shared) return;
+    // Geteiltes Workout: Freunde sollen den neuen Stand sehen.
+    try {
+      await service.share(saved);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Gesichert, aber Freunde sehen noch den alten Stand. ${sharedWorkoutError(error)}')),
+      );
+    }
   }
 
   Future<void> _delete() async {
@@ -175,9 +189,22 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
       ),
     );
     if (!(confirmed ?? false)) return;
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(sharedWorkoutServiceProvider);
+    final shared = isWorkoutShared(ref.read(sharedWorkoutsProvider).value, _workout.id);
     await ref.read(customWorkoutsProvider.notifier).delete(_workout.id);
     _changed = false;
     if (mounted) Navigator.of(context).pop();
+    if (!shared) return;
+    try {
+      await service.unshare(_workout.id);
+    } on Object catch (error) {
+      // Es steht dann unter „Von Freunden“ als „von dir“ und lässt sich von dort wiederholen.
+      messenger.showSnackBar(
+        SnackBar(content: Text('Gelöscht, aber Freunde sehen es noch. ${sharedWorkoutError(error)}')),
+      );
+    }
   }
 
   Future<void> _leave() async {
@@ -400,6 +427,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
             if (!widget.isNew)
               FormSection(
                 children: [
+                  ShareWorkoutTile(workout: widget.workout),
                   ListTile(
                     key: const ValueKey('quads:workout-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),

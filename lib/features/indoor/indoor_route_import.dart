@@ -52,7 +52,7 @@ String routeImportError(Object error) => switch (error) {
 /// Dateien von außen („Öffnen in“ bzw. Tippen auf die Datei, „Teilen › AIronLudi“) als Strecken speichern (Textdateien
 /// mit einem Trainingsplan gehen an [onPlanText]): mit dem
 /// Namen des Rennens, dessen Seite zuletzt geöffnet wurde, und Höhen aus dem Geländemodell, wo sie fehlen. Zwift-
-/// Workouts (`.zwo`) kommen unter „Eigene Workouts“. [notify] bekommt je Datei den Hinweis bzw. den Fehler. Gibt die
+/// Workouts (`.zwo`, `.erg`, `.mrc`) kommen unter „Eigene Workouts“. [notify] bekommt je Datei den Hinweis bzw. den Fehler. Gibt die
 /// zuletzt gespeicherte Strecke zurück; die Kopien im Temp-Ordner werden danach gelöscht.
 Future<SavedIndoorRoute?> importIncomingRouteFiles(
   WidgetRef ref, {
@@ -80,9 +80,9 @@ Future<SavedIndoorRoute?> importIncomingRouteFiles(
       }
       continue;
     }
-    if (ZwoReader.isZwo(file.name)) {
+    if (WorkoutFile.matches(file.name)) {
       try {
-        final (_, message) = await importZwoWorkout(ref, (name: file.name, bytes: await readWorkoutFile(file.path)));
+        final (_, message) = await importWorkoutFile(ref, (name: file.name, bytes: await readWorkoutFile(file.path)));
         notify(message);
       } on Object catch (error) {
         notify('„${file.name}“ nicht geladen. ${workoutImportError(error)}');
