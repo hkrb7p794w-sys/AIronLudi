@@ -42,8 +42,8 @@ void main() {
     expect(Hydration.total([for (final meal in today) ...meal.items]).drinks, 330);
   });
 
-  test('Bereiche zum Öffnen sind Routen der App', () {
-    final swift = File(p.join('ios', 'Runner', 'AppDelegate.swift')).readAsStringSync();
+  test('Bereiche für Siri und Sperrbildschirm sind Routen der App', () {
+    final swift = File(p.join('ios', 'Shared', 'AppSection.swift')).readAsStringSync();
     final cases = RegExp(r'enum AppSection: String, AppEnum \{\s*case ([^\n]+)').firstMatch(swift)!.group(1)!;
     for (final name in cases.split(',').map((name) => name.trim())) {
       expect(AppRoute.fromUri(Uri.parse('coach://open/$name')), isNotNull, reason: name);

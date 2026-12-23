@@ -68,7 +68,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
 
   @override
   Set<AppRoute> get handledRoutes => _isPlan
-      ? const {AppRoute.gym, AppRoute.startWorkout, AppRoute.week}
+      ? const {AppRoute.gym, AppRoute.startWorkout, AppRoute.indoor, AppRoute.week}
       : const {AppRoute.health, AppRoute.sleep, AppRoute.bodyBattery};
 
   @override
@@ -77,6 +77,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     AppRoute.sleep => _open((_) => const SleepCoachScreen()),
     AppRoute.bodyBattery => _open((_) => const BodyBatteryScreen()),
     AppRoute.startWorkout => _open((_) => const GymScreen(startWorkout: true)),
+    AppRoute.indoor => _open((_) => const IndoorScreen()),
     // Wie die Zeile „Woche“: persönlich „Deine Woche“, sonst der Saisonplan.
     AppRoute.week => _open(
       (_) => ref.read(coachSettingsProvider).profile.mode == ProfileMode.season

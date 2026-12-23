@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A5EC71000000000000000002 /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC71000000000000000001 /* AppSection.swift */; };
+		A5EC71000000000000000003 /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC71000000000000000001 /* AppSection.swift */; };
+		A5EC71000000000000000005 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC71000000000000000004 /* Controls.swift */; };
 		03935D131B7935A0EE781184 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9CF1445FF4DD2AC48B86F1 /* HomeWidgets.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		1587746AD10266E8F7AAE757 /* MealsLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0B1A55965004D035157DD9 /* MealsLiveActivity.swift */; };
@@ -75,6 +78,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A5EC71000000000000000001 /* AppSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppSection.swift; sourceTree = "<group>"; };
+		A5EC71000000000000000004 /* Controls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -136,6 +141,7 @@
 		20D99263F9B0D70AA9EC62F7 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A5EC71000000000000000001 /* AppSection.swift */,
 				A04CE318B94AC0CDE9F52CDD /* MealsActivity.swift */,
 				97DDED27F2061220DF0B2F17 /* WorkoutActivity.swift */,
 			);
@@ -225,6 +231,7 @@
 		A1CD135ABAD2A0920D7BFAF7 /* CoachWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				A5EC71000000000000000004 /* Controls.swift */,
 				CE9CF1445FF4DD2AC48B86F1 /* HomeWidgets.swift */,
 				BF0B1A55965004D035157DD9 /* MealsLiveActivity.swift */,
 				ED195B11C776C0E78CE7F39F /* WidgetCore.swift */,
@@ -417,6 +424,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5EC71000000000000000002 /* AppSection.swift in Sources */,
+				A5EC71000000000000000005 /* Controls.swift in Sources */,
 				03935D131B7935A0EE781184 /* HomeWidgets.swift in Sources */,
 				1587746AD10266E8F7AAE757 /* MealsLiveActivity.swift in Sources */,
 				823C76B2503B19BE8F3FC2A9 /* WidgetCore.swift in Sources */,
@@ -434,6 +443,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				A5EC71000000000000000003 /* AppSection.swift in Sources */,
 				444C2EE4CCE6FCC4F5E83301 /* MealsActivity.swift in Sources */,
 				8A66F8D02147EE45B3B60900 /* WorkoutActivity.swift in Sources */,
 			);

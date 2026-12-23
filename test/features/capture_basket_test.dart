@@ -17,8 +17,10 @@ import 'package:aironludi/services/nutrition/pending_analysis.dart';
 import 'package:coach_core/coach_core.dart' hide Badge;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 
 const _analysis = {
   'model': 'test',
@@ -44,6 +46,35 @@ const _analysis = {
     ],
   },
 };
+
+/// Controller ohne Netz, nur für den Start der Erfassung.
+Future<NutritionController> _plainController(WidgetTester tester) async {
+  late NutritionController controller;
+  await tester.runAsync(() async {
+    final db = CoachDatabase(NativeDatabase.memory());
+    final store = await SettingsStore.open(db);
+    final folder = Directory.systemTemp.createTempSync('start');
+    controller = NutritionController(
+      meals: MealRepository(db),
+      settings: CoachSettings(store),
+      ai: AIClient(
+        secrets: Secrets.memory(const {}),
+        settings: store,
+        transport: FakeHttpTransport((_) => HttpResponse(500, const [])),
+      ),
+      pendingStore: PendingAnalysisStore(store, folder: folder.path),
+    );
+    addTearDown(
+      () => tester.runAsync(() async {
+        controller.dispose();
+        await store.close();
+        await db.close();
+        folder.deleteSync(recursive: true);
+      }),
+    );
+  });
+  return controller;
+}
 
 void main() {
   late CoachDatabase db;
@@ -119,6 +150,69 @@ void main() {
     await tester.pumpAndSettle();
     return () => result;
   }
+
+  testWidgets('Start mit Kamera bzw. Scanner (Knöpfe am Sperrbildschirm) öffnet sie genau einmal', (tester) async {
+    for (final start in FoodLogStart.values) {
+      final opened = <FoodLogStart>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          child: MaterialApp(
+            home: ProductSearchScreen(
+              controller: await _plainController(tester),
+              start: start,
+              capture: (_) async => fail('ohne Kamera geöffnet'),
+              capturePhoto: (_) async {
+                opened.add(FoodLogStart.photo);
+                return null;
+              },
+              scan: (_) async {
+                opened.add(FoodLogStart.scan);
+                return null;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(opened, [if (start == FoodLogStart.photo || start == FoodLogStart.scan) start], reason: start.name);
+    }
+  });
+
+  testWidgets('„Mahlzeit fotografieren“ öffnet gleich die Kamera; nach einem Abbruch bleibt die Seite', (tester) async {
+    final sources = <ImageSource>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: CaptureScreen(
+            startsCamera: true,
+            pickPhoto: (source) async {
+              sources.add(source);
+              return null;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sources, [ImageSource.camera]);
+    expect(find.byType(CaptureScreen), findsOneWidget);
+  });
+
+  testWidgets('Kein Zugriff auf die Kamera: Hinweis statt Stille', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: CaptureScreen(
+            startsCamera: true,
+            pickPhoto: (_) async => throw PlatformException(code: 'camera_access_denied'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kamera nicht verfügbar'), findsOneWidget);
+  });
 
   testWidgets('Foto kommt zur Schorle in denselben Korb und wird mit ihr eingetragen', (tester) async {
     final result = await open(tester);

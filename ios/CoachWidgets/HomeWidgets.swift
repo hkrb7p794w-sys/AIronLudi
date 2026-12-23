@@ -289,7 +289,7 @@ struct GymWidgetIntent: WidgetConfigurationIntent {
   init() {}
 }
 
-/// Einziger interaktiver Knopf: 250 ml Wasser vormerken. Läuft in der Erweiterung; die App übernimmt den Eintrag
+/// 250 ml Wasser vormerken (Knopf im Widget und am Sperrbildschirm). Läuft in der Erweiterung; die App übernimmt den Eintrag
 /// beim nächsten Öffnen, das Widget zählt ihn sofort mit.
 struct AddWaterIntent: AppIntent {
   static let title: LocalizedStringResource = "250 ml Wasser"
@@ -298,9 +298,17 @@ struct AddWaterIntent: AppIntent {
   init() {}
 
   func perform() async throws -> some IntentResult {
+    // Ohne App Group ginge der Eintrag still verloren.
+    guard WidgetStore.isAvailable else { throw WaterUnavailable() }
     WidgetStore.updateQueue { $0.addWater(250, at: .now) }
+    // Der Knopf am Sperrbildschirm gehört zu keinem Widget; iOS lädt sie dann nicht von selbst neu.
+    WidgetCenter.shared.reloadAllTimelines()
     return .result()
   }
+}
+
+struct WaterUnavailable: Error, CustomLocalizedStringResourceConvertible {
+  var localizedStringResource: LocalizedStringResource { "Bitte AIronLudi einmal öffnen." }
 }
 
 // MARK: - Widgets
@@ -2380,6 +2388,8 @@ struct LockWidgets: WidgetBundle {
     LockStepsWidget()
     LockDailySummaryWidget()
     LockPerformanceWidget()
+    LockShortcutWidget()
+    ShortcutControls().body
   }
 }
 

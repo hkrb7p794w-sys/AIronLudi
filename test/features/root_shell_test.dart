@@ -179,6 +179,8 @@ void main() {
     expect(awake, [false]);
 
     quick.onSelect!(AppRoute.logMeal);
+    // Das Erfassen wartet auf die gespeicherten Mahlzeiten (Datenbank).
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     // Der Reiter Ernährung ist gewählt und hat das Erfassen geöffnet (die Aktion wird ausgeführt, nicht nur der Reiter).
     expect(find.byType(ProductSearchScreen), findsOneWidget);

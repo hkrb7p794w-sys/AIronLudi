@@ -16,10 +16,17 @@ enum AppRoute {
 
   /// Erfassen-Bildschirm der Ernährung öffnen.
   logMeal('Mahlzeit erfassen', 'Foto, Text, Barcode oder Suche'),
+
+  /// Erfassen gleich mit der Kamera (Auswertung per KI) bzw. mit dem Barcode-Scanner (Knöpfe am Sperrbildschirm).
+  photoMeal('Mahlzeit fotografieren', 'Kamera, die KI schätzt Nährwerte'),
+  scanFood('Barcode scannen', 'Produkt gleich eintragen'),
   gym('Gym', null),
 
   /// Laufende Einheit öffnen, sonst die nächste geplante starten (zählt erst mit dem ersten Satz).
   startWorkout('Training starten', 'Nächste Einheit oder laufende fortsetzen'),
+
+  /// AIronQuads (Smart-Trainer).
+  indoor('AIronQuads', 'Fahrt auf dem Smart-Trainer'),
   ai('KI', null),
 
   /// KI-Analyse über alle Themen anstoßen (nur wenn die KI eingerichtet und erlaubt ist).
@@ -64,14 +71,15 @@ enum AppRoute {
   /// Empfehlungen über „Heute“.
   AppTab get tab => switch (this) {
     today || ai || aiAnalysis => AppTab.today,
-    gym || startWorkout || plan || week => AppTab.plan,
+    gym || startWorkout || indoor || plan || week => AppTab.plan,
     health || sleep || bodyBattery => AppTab.history,
-    nutrition || logMeal => AppTab.nutrition,
+    nutrition || logMeal || photoMeal || scanFood => AppTab.nutrition,
   };
 
   /// Aktion im Reiter, die die Zielansicht einmal ausführt (danach gilt die Route als erledigt).
   bool get hasAction => switch (this) {
-    health || logMeal || gym || startWorkout || ai || aiAnalysis || week || sleep || bodyBattery => true,
+    health || logMeal || photoMeal || scanFood || gym || startWorkout || indoor => true,
+    ai || aiAnalysis || week || sleep || bodyBattery => true,
     today || nutrition || plan => false,
   };
 

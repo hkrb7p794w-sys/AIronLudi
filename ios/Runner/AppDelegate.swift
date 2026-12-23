@@ -5,6 +5,7 @@ import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 import WidgetKit
+import app_links
 import workmanager_apple
 
 #if canImport(AlarmKit)
@@ -19,6 +20,9 @@ import workmanager_apple
   ) -> Bool {
     // flutter_local_notifications: Antippen, Aktionen und Anzeige im Vordergrund laufen über diesen Delegate.
     UNUserNotificationCenter.current().delegate = self
+    // Knöpfe am Sperrbildschirm und im Kontrollzentrum: wie ein Link `coach://open/…` an Dart (app_links hält ihn beim
+    // Start fest, bis Dart zuhört).
+    AppSectionHandoff.connect { AppLinks.shared.handleLink(url: $0) }
     // Hintergrundabruf (workmanager → BGAppRefreshTask, Kennung wie in der Swift-App): eigene Flutter-Engine mit allen
     // Plugins und der Widget-Brücke, frühestens alle 2 Stunden.
     WorkmanagerPlugin.setPluginRegistrantCallback { registry in
@@ -357,22 +361,6 @@ struct LogWeightIntent: AppIntent {
   }
 }
 
-/// Bereiche, die Siri öffnen kann; Rohwert = Route der App (`AppRoute`, Link `coach://open/<route>`).
-enum AppSection: String, AppEnum {
-  case logMeal, startWorkout, health, sleep, week, plan, aiAnalysis
-
-  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Bereich"
-  static let caseDisplayRepresentations: [AppSection: DisplayRepresentation] = [
-    .logMeal: DisplayRepresentation(title: "Mahlzeit erfassen", synonyms: ["Essen erfassen", "Mahlzeit fotografieren"]),
-    .startWorkout: DisplayRepresentation(title: "Training starten", synonyms: ["Gym", "Krafttraining"]),
-    .health: DisplayRepresentation(title: "Morgenbericht", synonyms: ["Gesundheit"]),
-    .sleep: DisplayRepresentation(title: "Schlaf"),
-    .week: DisplayRepresentation(title: "Woche", synonyms: ["Wochenplan"]),
-    .plan: DisplayRepresentation(title: "Trainingsplan", synonyms: ["Plan"]),
-    .aiAnalysis: DisplayRepresentation(title: "KI-Analyse", synonyms: ["Analyse"]),
-  ]
-}
-
 /// Öffnet einen Bereich der App über denselben Link wie die Widgets und Schnellaktionen.
 struct OpenSectionIntent: AppIntent {
   static let title: LocalizedStringResource = "Bereich öffnen"
@@ -386,8 +374,7 @@ struct OpenSectionIntent: AppIntent {
   init() {}
 
   func perform() async throws -> some IntentResult & OpensIntent {
-    let url = URL(string: "coach://open/\(section.rawValue)")!
-    return .result(opensIntent: OpenURLIntent(url))
+    return .result(opensIntent: OpenURLIntent(section.url))
   }
 }
 
