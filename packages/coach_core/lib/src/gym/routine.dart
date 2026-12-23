@@ -636,6 +636,9 @@ final class GymSettings {
   /// Vibration am Ende der Satzpause.
   bool restHaptic = true;
 
+  /// Puls vom gekoppelten Pulssender in der Einheit anzeigen und aufzeichnen. Aus: keine Verbindung, keine Leiste.
+  bool usesHeartRate = false;
+
   /// Pause nach Puls (Verbesserung 22): mit Pulssender endet die Satzpause, sobald der Puls gesunken ist
   /// (`HeartRateRestWatch`).
   bool restByHeartRate = false;
@@ -695,6 +698,7 @@ final class GymSettings {
     'completeOnEdit': completeOnEdit.rawValue,
     'restSound': restSound.rawValue,
     'restHaptic': restHaptic,
+    'usesHeartRate': usesHeartRate,
     'restByHeartRate': restByHeartRate,
     'restReadyHeartRate': ?restReadyHeartRate,
   };
@@ -745,6 +749,8 @@ final class GymSettings {
       ..completeOnEdit = CompleteOnEdit.fromRaw(json['completeOnEdit']) ?? CompleteOnEdit.off
       ..restSound = RestSound.fromRaw(json['restSound']) ?? RestSound.chime
       ..restHaptic = flag('restHaptic', true)
+      // Wer die Pause schon nach Puls enden lässt, behält den Puls; sonst schaltet man ihn bewusst ein.
+      ..usesHeartRate = flag('usesHeartRate', flag('restByHeartRate', false))
       ..restByHeartRate = flag('restByHeartRate', false)
       ..restReadyHeartRate = switch (json['restReadyHeartRate']) {
         final int bpm when bpm >= 60 && bpm <= 200 => bpm,

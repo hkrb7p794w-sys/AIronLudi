@@ -4710,3 +4710,15 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   `DrillFigure`); Hinweise wie „Ansicht von oben“ entfallen, weil sich die Figur drehen lässt.
 - **Grün statt Rot:** Bei Mobility zeigt die Farbe, wo es dehnt oder beweglich wird, nicht die Kraftarbeit.
 - Dehnungen gehen langsam in die Endstellung und halten sie. Einseitige Übungen zeigen die rechte Seite.
+
+## 2026-12-23 – Fokus-Karte ohne Scrollen, Puls in der Einheit nur auf Wunsch
+
+- **Rückmeldung vom Gerät:** Die 3D-Animation schob Gewicht und Wiederholungen aus dem Bild. Jetzt passt das Wesentliche
+  (Übung, Satz, Gewicht, Wiederholungen, „Satz erledigt“, Pause) immer in den sichtbaren Bereich; die Animation bekommt
+  nur den übrigen Platz. Reicht er nicht, steht sie darunter, in der Pause auch die Übungsleiste. „Zuletzt“, Notizen,
+  Aufwärmen und „Danach“ folgen beim Scrollen.
+- Auf kurzen Bildschirmen (unter 740 pt) beginnt das Pausenfeld klein, bis man es selbst umstellt.
+- Hohe Geräte (Kabelturm) enden am Rand der Animation, statt in den Text darüber zu ragen.
+- **Puls (`GymSettings.usesHeartRate`) ist standardmäßig aus**, auch wenn ein Sender gekoppelt ist: keine Verbindung,
+  keine Leiste, keine Aufzeichnung. Einschalten und Sender verbinden unter Gym › „Puls in der Einheit“. Wer „Pause endet,
+  wenn der Puls gesunken ist“ schon nutzt, behält den Puls. AIronQuads und die HRV-Messung sind davon unabhängig.
