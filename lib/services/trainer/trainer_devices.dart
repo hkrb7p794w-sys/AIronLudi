@@ -9,6 +9,7 @@ import '../../data/settings/settings_store.dart';
 import 'trainer_transport.dart';
 
 part 'trainer_controllers.dart';
+part 'trainer_sensors.dart';
 
 /// Verbindung zu einem Gerät für AIronQuads.
 enum TrainerLinkState { disconnected, connecting, connected, reconnecting }
@@ -18,6 +19,15 @@ enum TrainerProblem { unsupported, bluetoothOff, permissionDenied, unreachable, 
 
 /// Ein gekoppelter Controller, sein Verbindungsstand und die zuletzt gedrückte Taste.
 typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state, DateTime? lastKeyAt});
+
+/// Ein gekoppelter eigener Sensor mit Verbindungsstand und frischen Werten.
+typedef SensorStatus = ({
+  TrainerDeviceRole role,
+  PairedTrainerDevice paired,
+  TrainerLinkState state,
+  int? power,
+  double? cadence,
+});
 
 /// Smart-Trainer und Zwift-Controller per Bluetooth für AIronQuads (Entscheidung vom 13.12.2026). Verbunden wird nur,
 /// solange eine Ansicht die Geräte braucht ([acquire]/[release]). Bricht eine Verbindung ab, versucht es die
@@ -30,6 +40,8 @@ typedef ControllerStatus = ({PairedTrainerDevice paired, TrainerLinkState state,
 /// (Wunsch vom 14.12.2026). Die linke Hälfte arbeitet wie die rechte (Wunsch vom 15.12.2026): Ohne Freischaltung
 /// durch die Zwift-App startet die App sie neu, sobald sie sich gesperrt meldet oder [silentAfter] lang still ist
 /// (abschaltbar, [leftKeepAlive]).
+///
+/// Eigene Sensoren am Rad (Wattmesser, Trittfrequenz) gehen den Werten des Trainers vor (Auftrag vom 23.12.2026).
 class TrainerDevices extends ChangeNotifier {
   TrainerDevices({
     required this._transport,
@@ -79,7 +91,9 @@ class TrainerDevices extends ChangeNotifier {
     _Slot(TrainerDeviceRole.controller, SettingsKeys.trainerController),
     _Slot(TrainerDeviceRole.controller, SettingsKeys.trainerController2),
   ];
-  late final _slots = [_trainer, ..._controllers];
+  late final _powerMeter = _Slot(TrainerDeviceRole.powerMeter, SettingsKeys.powerMeter);
+  late final _cadenceSensor = _Slot(TrainerDeviceRole.cadenceSensor, SettingsKeys.cadenceSensor);
+  late final _slots = [_trainer, ..._controllers, _powerMeter, _cadenceSensor];
   final _actions = StreamController<ControllerAction>.broadcast();
   final _presses = StreamController<ZwiftButton>.broadcast();
   ControllerMapping? _mapping;
@@ -118,7 +132,7 @@ class TrainerDevices extends ChangeNotifier {
   bool get isScanning => _scanning;
   bool get hasScanned => _scanned;
 
-  /// Gefundene Trainer und Controller, die stärksten zuerst.
+  /// Gefundene Trainer, Controller und Sensoren, die stärksten zuerst.
   List<FoundTrainerDevice> get found =>
       _found.values.where((device) => device.role != null).toList()
         ..sort((a, b) => (b.rssi ?? -999).compareTo(a.rssi ?? -999));
@@ -130,6 +144,9 @@ class TrainerDevices extends ChangeNotifier {
     for (final slot in _controllers)
       if (_paired(slot) case final paired?) (paired: paired, state: slot.state, lastKeyAt: slot.lastKeyAt),
   ];
+
+  /// Gekoppelte eigene Sensoren.
+  List<SensorStatus> get sensors => [?_sensorStatus(_powerMeter), ?_sensorStatus(_cadenceSensor)];
 
   TrainerLinkState get trainerState => _trainer.state;
 
@@ -153,8 +170,18 @@ class TrainerDevices extends ChangeNotifier {
     return _trainer.state == TrainerLinkState.connected && at != null && _clock().difference(at) <= staleAfter;
   }
 
-  int? get power => _fresh ? _power : null;
-  double? get cadence => _fresh ? _cadence : null;
+  /// Watt des eigenen Wattmessers, sonst des Trainers.
+  int? get power => _sensorFresh(_powerMeter) ? _powerMeter.power : trainerPower;
+
+  /// Trittfrequenz des eigenen Sensors, sonst des Wattmessers, sonst des Trainers.
+  double? get cadence =>
+      (_sensorFresh(_cadenceSensor) ? _cadenceSensor.cadence : null) ??
+      (_sensorFresh(_powerMeter) ? _powerMeter.cadence : null) ??
+      trainerCadence;
+
+  /// Was der Trainer selbst misst (danach regelt er ERG).
+  int? get trainerPower => _fresh ? _power : null;
+  double? get trainerCadence => _fresh ? _cadence : null;
   double? get speedKmh => _fresh ? _speedKmh : null;
 
   /// Puls, den der Trainer weiterreicht (manche Trainer koppeln einen Gurt selbst).
@@ -300,14 +327,13 @@ class TrainerDevices extends ChangeNotifier {
     _changed();
   }
 
-  /// Koppelt das gewählte Gerät (Trainer bzw. Controller, je nach Art) und verbindet. Ein Controller kommt zu einem
+  /// Koppelt das gewählte Gerät (Trainer, Controller oder Sensor, je nach Art) und verbindet. Ein Controller kommt zu einem
   /// schon gekoppelten dazu (beide Hälften des Click v2); ein dritter ersetzt den der gleichen Art bzw. Seite.
   Future<void> pair(FoundTrainerDevice device) async {
-    final role = device.role;
-    if (role == null) return;
+    if (device.role == null) return;
     await stopScan();
     final paired = PairedTrainerDevice(id: device.id, name: device.label, zwiftKind: device.zwiftKind);
-    final slot = role == TrainerDeviceRole.trainer ? _trainer : _controllerSlotFor(paired);
+    final slot = _slotFor(device, paired);
     unawaited(_store.setJson(slot.key, paired.toJson()));
     slot.attempt = 0;
     await _open(slot, device.id);
@@ -335,11 +361,9 @@ class TrainerDevices extends ChangeNotifier {
     if (_users > 0 && !_disposed) await connectPaired();
   }
 
-  /// Vergisst den Trainer bzw. einen Controller ([id]) oder alle Controller (ohne [id]).
+  /// Vergisst alle Geräte dieser Art oder nur das mit der Kennung [id].
   Future<void> forget(TrainerDeviceRole role, {String? id}) async {
-    final slots = role == TrainerDeviceRole.trainer
-        ? [_trainer]
-        : _controllers.where((slot) => id == null || _paired(slot)?.id == id).toList();
+    final slots = _slots.where((slot) => slot.role == role && (id == null || _paired(slot)?.id == id)).toList();
     for (final slot in slots) {
       await _close(slot);
       slot.state = TrainerLinkState.disconnected;
@@ -513,11 +537,11 @@ class TrainerDevices extends ChangeNotifier {
           if (!connected && generation == slot.generation) _lost(slot, id);
         }, onError: (_) {}),
       );
-      if (slot.role == TrainerDeviceRole.trainer) {
-        await _startTrainer(slot, link);
-      } else {
-        await _startController(slot, link, _paired(slot)?.zwiftKind);
-      }
+      await switch (slot.role) {
+        TrainerDeviceRole.trainer => _startTrainer(slot, link),
+        TrainerDeviceRole.controller => _startController(slot, link, _paired(slot)?.zwiftKind),
+        TrainerDeviceRole.powerMeter || TrainerDeviceRole.cadenceSensor => _startSensor(slot, link),
+      };
       if (generation != slot.generation) return;
       slot.state = TrainerLinkState.connected;
       slot.attempt = 0;
@@ -679,6 +703,10 @@ class TrainerDevices extends ChangeNotifier {
 
   void _touch() {
     _readingAt = _clock();
+    _notifyReading();
+  }
+
+  void _notifyReading() {
     _staleTimer?.cancel();
     _staleTimer = Timer(staleAfter + const Duration(milliseconds: 100), _changed);
     _changed();
@@ -701,6 +729,9 @@ class TrainerDevices extends ChangeNotifier {
     final link = slot.link;
     slot.link = null;
     slot.zwiftService = null;
+    slot.power = null;
+    slot.cadence = null;
+    slot.readingAt = null;
     slot.restarting = false;
     slot.silenceTimer?.cancel();
     slot.restartTimer?.cancel();
