@@ -4671,3 +4671,18 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
 - **Fahrzeit im Rennkatalog:** wie in „Strecken“ bei gespeicherten und geteilten Rennen.
 - **Doppelte Arbeit:** Weiterfahren, Fahrzeit, FTP je Fahrt und Leistungsverlauf entstanden am selben Tag zweimal. Es gilt
   die Fassung aus #278; die zweite steht nur noch im Git-Verlauf.
+
+## 2026-12-23 – 3D-Animation zu jeder Gym-Übung
+
+- **Eigener Zeichner statt WebView oder fertiger Videos:** Die Figur entsteht aus Gelenkwinkeln, einem Netz und Dreiecken
+  auf der Flutter-Leinwand. Das läuft ohne Netz und ohne Ladezeit, braucht keine Modelldateien oder Lizenzen, passt zu hell
+  und dunkel, ergibt auch die Vorschaubilder in Listen und lässt sich testen. three.js bleibt den Karten vorbehalten.
+- **Ein Ablauf je Übung** (`ExerciseMotions.table`). Tests prüfen, dass keine Übung der Bibliothek fehlt, Hände und Füße ihr
+  Ziel erreichen, nichts im Boden steckt und die Bewegung nicht springt.
+- **Eigene Übungen** zeigen die ähnlichste Bewegung (erst nach dem Namen, dann nach Muskel und Gerät) mit dem Hinweis
+  „Ähnliche Bewegung: …“. Ohne Muskelgruppe („Andere“) gibt es keine Animation, statt eine falsche zu zeigen.
+- **Akku:** Im Detail laufen zehn, in der laufenden Einheit drei Wiederholungen, danach bleibt ein Standbild mit Abspielknopf.
+  Bei „Bewegung reduzieren“ startet die Animation nur auf Knopfdruck.
+- **Laufende Einheit:** Die Animation steht über der Eingabe, auf kleinen Geräten und bei großer Schrift darunter.
+- Maschinen sind vereinfacht: Hebelarme fahren aus, statt einer echten Mechanik zu folgen. Einarmige und einbeinige Übungen
+  zeigen die rechte Seite.

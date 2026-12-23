@@ -131,4 +131,26 @@ abstract final class AppPalette {
   static const seriesOrangeDark = Color(0xFFD95926);
   static const seriesGreenLight = Color(0xFF1BAF7A);
   static const seriesGreenDark = Color(0xFF199E70);
+
+  // 3D-Figur der Kraftübungen: Körper, Kleidung und Geräte, hell und dunkel; arbeitende Muskeln in [figureEffort].
+  static const figureEffort = Color(0xFFF2542D);
+  static const figureBodyLight = Color(0xFFC9CED8);
+  static const figureBodyDark = Color(0xFFB4BBC8);
+  static const figureShortsLight = Color(0xFF6E7A90);
+  static const figureShortsDark = Color(0xFF66738A);
+  static const figureHairLight = Color(0xFF3C4454);
+  static const figureHairDark = Color(0xFF4A5468);
+  static const figureSteel = Color(0xFFA9B0BA);
+  static const figureIronLight = Color(0xFF3A3F49);
+  static const figureIronDark = Color(0xFF555C69);
+  static const figurePadLight = Color(0xFF4C566A);
+  static const figurePadDark = Color(0xFF4A5570);
+  static const figureFrameLight = Color(0xFF9AA3B2);
+  static const figureFrameDark = Color(0xFF6B7484);
+  static const figureCableLight = Color(0xFF2E3440);
+  static const figureCableDark = Color(0xFFC3C9D4);
+  static const figureBall = Color(0xFF5B8DEF);
+  static const figureWoodLight = Color(0xFFC9B089);
+  static const figureWoodDark = Color(0xFF8E7A5B);
+  static const figureShadow = Color(0xFF000000);
 }

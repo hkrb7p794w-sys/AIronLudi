@@ -11,6 +11,9 @@ class FocusCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final target = focusTarget(session, gym.focusExerciseID);
     final theme = Theme.of(context);
+    final gymSettings = ref.watch(coachSettingsProvider).gym;
+    // Auf kleinen Geräten und bei großer Schrift geht die Eingabe vor, dann steht die Animation darunter.
+    final roomy = MediaQuery.sizeOf(context).height >= 780 && MediaQuery.textScalerOf(context).scale(10) <= 12;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -20,6 +23,7 @@ class FocusCard extends ConsumerWidget {
           _allDone(context)
         else ...[
           _header(context, session.exercises[target.exercise], target.set),
+          if (target.set != null && roomy) _motion(session.exercises[target.exercise], gymSettings),
           const SizedBox(height: 14),
           if (target.set case final set?)
             _SetEditor(exercise: session.exercises[target.exercise], index: set, gym: gym, edit: edit)
@@ -27,6 +31,7 @@ class FocusCard extends ConsumerWidget {
             _exerciseDone(context, session.exercises[target.exercise]),
           const SizedBox(height: 14),
           ExerciseNotes(exercise: session.exercises[target.exercise], gym: gym, set: target.set, offersWarmUp: true),
+          if (target.set != null && !roomy) _motion(session.exercises[target.exercise], gymSettings),
           if (target.set case final set?)
             if (WorkoutFlow.upcoming(FlowPosition(exercise: target.exercise, set: set), session) case final next?
                 when next.exercise == target.exercise)
@@ -47,6 +52,18 @@ class FocusCard extends ConsumerWidget {
       ],
     );
   }
+
+  /// Ausführung der Übung in 3D: drei Wiederholungen, danach Standbild mit Abspielknopf.
+  Widget _motion(LoggedExercise exercise, GymSettings settings) => ExerciseMotionView(
+    key: ValueKey(exercise.id),
+    exerciseID: exercise.exerciseID,
+    name: exercise.name,
+    group: exercise.group,
+    info: settings.exercise(exercise.exerciseID),
+    custom: settings.customExercises,
+    height: 150,
+    cycles: 3,
+  );
 
   Widget _header(BuildContext context, LoggedExercise exercise, int? set) {
     final theme = Theme.of(context);
