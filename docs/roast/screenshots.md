@@ -60,6 +60,24 @@ Ganze Seite: <img src="screenshots/iphone15/hell/05-ich-lang.png" width="220">
 
 Ganze Seite: <img src="screenshots/iphone15/hell/06-auswertungen-lang.png" width="220">
 
+## 07-heute-athletisch
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/07-heute-athletisch.png" width="140"> | <img src="screenshots/iphone15/dunkel/07-heute-athletisch.png" width="140"> | <img src="screenshots/iphone15/grossschrift/07-heute-athletisch.png" width="140"> | <img src="screenshots/android-klein/hell/07-heute-athletisch.png" width="140"> | <img src="screenshots/android-klein/dunkel/07-heute-athletisch.png" width="140"> | <img src="screenshots/android-klein/grossschrift/07-heute-athletisch.png" width="140"> |
+
+## 08-heute-ausdauer
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/08-heute-ausdauer.png" width="140"> | <img src="screenshots/iphone15/dunkel/08-heute-ausdauer.png" width="140"> | <img src="screenshots/iphone15/grossschrift/08-heute-ausdauer.png" width="140"> | <img src="screenshots/android-klein/hell/08-heute-ausdauer.png" width="140"> | <img src="screenshots/android-klein/dunkel/08-heute-ausdauer.png" width="140"> | <img src="screenshots/android-klein/grossschrift/08-heute-ausdauer.png" width="140"> |
+
+## 09-training-athletisch
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/09-training-athletisch.png" width="140"> | <img src="screenshots/iphone15/dunkel/09-training-athletisch.png" width="140"> | <img src="screenshots/iphone15/grossschrift/09-training-athletisch.png" width="140"> | <img src="screenshots/android-klein/hell/09-training-athletisch.png" width="140"> | <img src="screenshots/android-klein/dunkel/09-training-athletisch.png" width="140"> | <img src="screenshots/android-klein/grossschrift/09-training-athletisch.png" width="140"> |
+
 ## 10-ki-empfehlungen
 
 | iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
@@ -291,4 +309,18 @@ Ganze Seite: <img src="screenshots/iphone15/hell/58-ernaehrungsziel-zieldatum-la
 | <img src="screenshots/iphone15/hell/62-gym-abschluss.png" width="140"> | <img src="screenshots/iphone15/dunkel/62-gym-abschluss.png" width="140"> | <img src="screenshots/iphone15/grossschrift/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/hell/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/dunkel/62-gym-abschluss.png" width="140"> | <img src="screenshots/android-klein/grossschrift/62-gym-abschluss.png" width="140"> |
 
 Ganze Seite: <img src="screenshots/iphone15/hell/62-gym-abschluss-lang.png" width="220">
+
+## 63-gym-uebungen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/63-gym-uebungen.png" width="140"> | <img src="screenshots/iphone15/dunkel/63-gym-uebungen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/63-gym-uebungen.png" width="140"> | <img src="screenshots/android-klein/hell/63-gym-uebungen.png" width="140"> | <img src="screenshots/android-klein/dunkel/63-gym-uebungen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/63-gym-uebungen.png" width="140"> |
+
+## 64-gym-uebung
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/64-gym-uebung.png" width="140"> | <img src="screenshots/iphone15/dunkel/64-gym-uebung.png" width="140"> | <img src="screenshots/iphone15/grossschrift/64-gym-uebung.png" width="140"> | <img src="screenshots/android-klein/hell/64-gym-uebung.png" width="140"> | <img src="screenshots/android-klein/dunkel/64-gym-uebung.png" width="140"> | <img src="screenshots/android-klein/grossschrift/64-gym-uebung.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/64-gym-uebung-lang.png" width="220">
 

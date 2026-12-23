@@ -237,6 +237,17 @@ Future<void> _startGym(WidgetTester tester) async {
   await settle(tester);
 }
 
+Future<void> _openLibrary(WidgetTester tester) async {
+  await tab(tester, 'Training');
+  await tapText(tester, 'Gym');
+  await tapText(tester, 'Übungen');
+  // Vorschaubilder entstehen außerhalb der Testzeit.
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 final shots = <Shot>[
   Shot('01-heute', (t) async {}, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
@@ -385,6 +396,13 @@ final shots = <Shot>[
     }
     await tapText(t, 'Beenden');
     await tapText(t, 'Nur abgehakte speichern');
+  }, long: true),
+  // Übungsbibliothek mit Vorschaubildern und 3D-Animation.
+  Shot('63-gym-uebungen', _openLibrary),
+  Shot('64-gym-uebung', (t) async {
+    await _openLibrary(t);
+    await t.tap(find.text('Bankdrücken').first);
+    await settle(t);
   }, long: true),
 ];
 
