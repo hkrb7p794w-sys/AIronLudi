@@ -200,8 +200,8 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
         FormSection(
           header: 'Garmin',
           footer:
-              'Überträgt die Einheiten der nächsten ${WorkoutExporterService.syncDays} Tage samt Schritten und Zielen (Pace, Watt, Puls) in den '
-              'Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
+              'Überträgt die Einheiten dieser und der nächsten ${WorkoutExporterService.syncWeeks - 1} Kalenderwochen samt '
+              'Schritten und Zielen (Pace, Watt, Puls) in den Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
               'Garmin kann sie jederzeit ändern.',
           children: [
             SwitchListTile.adaptive(

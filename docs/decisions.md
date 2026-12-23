@@ -4877,6 +4877,18 @@ Rückmeldung des Nutzers; weicht von der Swift-App ab.
   entfernt die Übung auch aus Trainingsplänen, gespeicherte Einheiten bleiben.
 - **Abweichung von Swift:** dort nichts davon.
 
+## 2026-12-23 – Garmin-Kalender: vier Wochen im Voraus, Verpasstes bis Sonntag abrufbar
+
+- **Anlass:** Wunsch vom 23.12.2026: Trainings sollen automatisch ein paar Wochen im Voraus an die Uhr gehen, am
+  geplanten Tag im Kalender stehen und die ganze Kalenderwoche abrufbar bleiben.
+- **Zeitraum:** laufende und nächste drei Kalenderwochen, immer bis Sonntag (`SeasonTransfer.garminWeeks`), statt 14
+  Tagen. Gilt für den Saisonplan und den automatischen Abgleich des Ausdauerplans. Zwift bleibt bei 14 Tagen.
+- **Ganze Woche:** Eine offene Schwimm- oder Qualitätseinheit fiel nach ihrem letzten passenden Tag (Do bzw. Fr) weg.
+  Jetzt rückt sie mit jedem Abruf auf heute, bis Sonntag (`SeasonTransfer.garminDay`). Vorher lässt sie sich aus dem
+  Kalender der Uhr öffnen. In einer Woche mit Marathon oder Hauptrennen rückt nichts auf den Wettkampftag oder dahinter.
+- **Grenze:** Verschoben wird beim Abruf (App geöffnet oder Hintergrundabruf), auf die Uhr kommt es mit deren
+  Synchronisierung. Im Ausdauerplan entscheidet weiter die Anpassung des Plans über Verpasstes.
+
 ## 2026-12-23 – Ernährung: Tag kopieren, Foto im Korb, eine Suche, Haushaltsmaße
 
 - **Anlass:** Auftrag vom 23.12.2026, das zu übernehmen, was andere Ernährungs-Apps besser können. Erledigt den Punkt

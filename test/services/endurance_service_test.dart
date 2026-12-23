@@ -138,7 +138,7 @@ void main() {
       final garmin = FakeGarmin();
       final service = exporter(garmin);
       final plan = TrainingPlanEngine.generate(request('anna'), now: DateTime.utc(2026, 11, 16), id: 'A');
-      final upcoming = plan.slots.where((slot) => slot.day <= monday.adding(13)).toList();
+      final upcoming = plan.slots.where((slot) => slot.day <= monday.adding(27)).toList();
 
       final first = await service.syncCalendar(plan, today: monday);
       expect(first.created, upcoming.length);
