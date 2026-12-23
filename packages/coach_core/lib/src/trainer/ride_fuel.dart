@@ -58,17 +58,19 @@ abstract final class RideFuel {
 
   /// Geschätzte Dauer in Minuten: Zeitgrenze, sonst das Workout, sonst die Strecke (bzw. die Distanzgrenze) mit
   /// gleichmäßigen Watt in 100-m-Schritten über die Steigungen (Rundkurs ohne Grenze: eine Runde). Was zuerst endet,
-  /// zählt.
+  /// zählt. Endet die Fahrt nicht mit dem Workout ([workoutEnds] aus), zählt es nur auf einem Rundkurs ohne Grenze.
   static int estimateMinutes({
     required IndoorRoute route,
     required RideLimit limit,
     required int ftp,
     required RideSetup setup,
     TrainerWorkout? workout,
+    bool workoutEnds = true,
   }) {
+    final endless = route.isLoop && limit.meters == null && limit.seconds == null;
     final candidates = <double>[
       if (limit.seconds case final seconds?) seconds / 60,
-      if (workout != null && workout.totalSeconds > 0) workout.totalSeconds / 60,
+      if (workout != null && workout.totalSeconds > 0 && (workoutEnds || endless)) workout.totalSeconds / 60,
     ];
     final meters = limit.meters ?? (route.isLoop && candidates.isNotEmpty ? null : route.length);
     if (meters != null) {

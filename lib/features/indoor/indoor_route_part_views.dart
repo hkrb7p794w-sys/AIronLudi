@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
 import 'indoor_route_views.dart';
 
 /// Wie weit gefahren wird (Auftrag vom 13.12.2026): ganze Strecke, Kilometer ab einem Startpunkt oder Zeit, auf

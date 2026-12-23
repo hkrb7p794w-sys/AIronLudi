@@ -184,6 +184,12 @@ abstract final class SettingsKeys {
   /// Nach Distanz oder Zeit aus „Wie weit?“ weiterfahren statt die Fahrt zu beenden (fehlt = aus).
   static const trainerOnward = 'trainer.onward';
 
+  /// Nach dem Workout auf der Strecke weiterfahren (fehlt = an).
+  static const trainerAfterWorkout = 'trainer.afterWorkout';
+
+  /// Angefangene Strecken (`RouteProgress`, höchstens fünf); die Strecken selbst liegen auch nur auf diesem Telefon.
+  static const trainerProgress = 'trainer.routeProgress';
+
   /// Feste Watt: zuletzt gewählte Leistung und Watt je Schaltvorgang (`PowerHold.steps`).
   static const trainerHoldWatts = 'trainer.holdWatts';
   static const trainerHoldStep = 'trainer.holdStep';

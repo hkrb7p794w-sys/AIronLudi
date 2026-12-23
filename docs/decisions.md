@@ -4624,3 +4624,21 @@ Ersetzt den Satz „Schon gespeicherte Routen bleiben, wie sie sind“ aus der P
   Serie und weitester Einheit (`PeriodReview`). Ein laufender Zeitraum wird mit demselben Abschnitt davor verglichen.
 - **Wochenbericht:** Bei sehr großer Schrift fehlten Zeilen, weil der Wert keinen Platz hatte; er rutscht jetzt darunter
   (`ComparedRow`).
+
+## 2026-12-23 – AIronQuads: Mehr Wahl beim Fahren
+
+- **Strecke weiterfahren:** AIronQuads merkt sich je Strecke, wo die letzte Fahrt aufgehört hat (`RouteProgress`, höchstens
+  fünf, `trainer.routeProgress`). Erst ab 500 m gefahren und mit mindestens 500 m Rest, damit kurzes Ausprobieren den Stand
+  nicht überschreibt. Beim Rundkurs zählt eine volle Runde. Gespeichert schon während der Fahrt, nur auf dem Telefon wie
+  die Strecken selbst.
+- **ERG oder Simulation:** während der Fahrt umschaltbar, außer im FTP-Test. Hat die Fahrt kein eigenes Ziel, hält ERG die
+  mittleren Watt der letzten 10 Sekunden (auf 5 W gerundet, unter 50 W: 120 W).
+- **Leistungsband:** fünf Minuten in 5-Sekunden-Balken, sieben Zonen nach Anteil der FTP. Die Farben unterscheiden Zonen,
+  sie bewerten nicht. Es steht unter den Bedienknöpfen, damit Schalten und Pause ohne Scrollen erreichbar bleiben, und im
+  Vollbild über den Werten.
+- **Nach dem Workout:** Auf einer Strecke geht es jetzt von selbst in der Simulation weiter bis zum Ziel. Bisher endete die
+  Fahrt mit dem Workout; das bleibt als Schalter „Nach dem Workout weiterfahren“ (`trainer.afterWorkout`, Standard an).
+- **Geschätzte Zeit:** bei 75 % der FTP mit der Fahrphysik der Fahrt, ohne FTP mit 200 W. In Listen aus Länge und
+  Höhenmetern (Anstiege mit 5 % angenommen), in der Vorschau aus dem Höhenprofil; gerundet auf 5 Minuten.
+- **FTP nur für diese Fahrt:** bleibt im Speicher und endet mit der Fahrt oder beim Verlassen von AIronQuads. Aufzeichnung
+  und Belastung rechnen weiter mit der FTP aus dem Profil, sonst wären Fahrten nicht vergleichbar.

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import 'indoor_map_3d.dart';
+import 'indoor_power_band.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 import 'indoor_summary_view.dart';
@@ -99,6 +100,7 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                     spacing: LiquidSpacing.s,
                     children: [
                       if (ref.watch(map3dProvider).shown) const Map3dAttribution(),
+                      PowerBandCard(ride: ride, height: 40),
                       RideMetricGrid(
                         metrics: [
                           (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung'),
