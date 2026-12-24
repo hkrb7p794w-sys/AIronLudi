@@ -12,7 +12,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | Pfad | Inhalt |
 |---|---|
 | `packages/coach_core/` | Reine Logik **ohne Flutter** (Port von `CoachCore`), testbar mit `dart test`; Fixtures in `test/fixtures` |
-| `lib/app/` | App-Widget, Router (`go_router`, fünf Reiter), Theme, Deep Links, Benutzerwechsel (`user_scope.dart`) |
+| `lib/app/` | App-Widget, Router (`go_router`, fünf Reiter), Theme, Deep Links, Benutzerwechsel (`user_scope.dart`), Ausgabe privat/Store (`edition.dart`) |
 | `lib/ui/` | Gemeinsame Bausteine; Designsystem „Clean Liquid Design“ in `liquid.dart`, Tokens in `tokens.dart` |
 | `lib/data/` | Datenbank (drift), Einstellungen, sicherer Speicher, Repositories, Sicherung, Benutzer |
 | `lib/services/`, `lib/platform/` | Dienste (Garmin, WHOOP, Health, KI, Mitteilungen …) und Plattformbrücken; Provider in `services/providers.dart` |
@@ -88,6 +88,13 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   `widget_snapshot.dart`, `WidgetCore.swift` und `HomeWidgets.kt` gemeinsam ändern, neue nur optional; Kacheln tragen
   auf beiden Plattformen dieselben Schlüssel (`test/services/widget_publisher_test.dart`).
 
+- **Zwei Ausgaben aus einem Code** (`AppEdition` in `coach_core/src/app/app_edition.dart`): ohne Angabe die private App mit
+  allen Funktionen, mit `--dart-define=EDITION=store` die Store-Fassung. Was im Store fehlt, steht nur dort. Dienste und
+  Screens lesen `editionProvider`; Tests für beide Ausgaben in `test/app/edition_test.dart`. Neue Funktionen mit
+  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen. Fremde Marken und
+  Skalen in Texten nur über `AppTerms.pick(privat, store)` (`test/app/store_terms_test.dart` prüft das); die Belastung zeigt
+  der Store als 0–100, gerechnet und gespeichert wird immer 0–21.
+
 ## UI-Regeln
 
 Grundlage: `docs/roast/design-konzept.md` (Abschnitt 3 und Glossar).
@@ -151,15 +158,15 @@ bash test/screenshots/make_index.sh
 - `worker.yml`: Lint, Typen, Tests bei PRs mit Änderungen in `worker/`; Bereitstellung auf `main` bzw. per
   „Run workflow“, sofern die Secrets gesetzt sind (`docs/einrichtung.md`). `worker-smoke.yml`: Prüfung gegen den
   bereitgestellten Worker, nur manuell.
-- `ios-build.yml`: unsignierte IPA (pseudo-signiert mit `ldid` und den Entitlements) per Label `ios-build`, auf
-  `main` und per „Run workflow“; Bereitstellung nur mit `vars.DEPLOY_SIDESTORE == 'true'`.
+- `ios-build.yml`: unsignierte IPA (pseudo-signiert mit `ldid` und den Entitlements) per Label `ios-build` und
+  per „Run workflow“ auf `main` (das bringt die neue Version zu SideStore), nicht nach jedem Merge; Bereitstellung nur mit `vars.DEPLOY_SIDESTORE == 'true'`.
 - `garmin.yml`: strenge Typprüfung und Build der Datenfelder (Karte, Watt samt Testbuild) bei Änderungen in `garmin/`; mit Garmin-Zugang
   (Secrets `GARMIN_USERNAME`/`GARMIN_PASSWORD`, Variable `CIQ_AGREEMENT_HASH`) offizielle Gerätedateien, sonst minimale
   Beschreibung aus `garmin/ci/devices`; `.prg` immer als Artefakt (ohne Zugang `aironludi-karte-test`). Die
   Lizenz bestätigt nur der Nutzer (der Lauf zeigt den aktuellen Hash in der Zusammenfassung).
 - `device-test.yml`: Gerätetests (`integration_test/device_test.dart`) auf Android-Emulator und iOS-Simulator per
-  Label `device-test` (läuft dann bei jedem Push des PRs), nach jedem Merge nach `main` mit Änderungen an der App,
-  „Run workflow“ und montags; Bildschirmfotos als Artefakt, bei Fehlschlag im iOS-Lauf das Simulator-Protokoll. Label
+  Label `device-test` (Android läuft dann bei jedem Push des PRs), nach jedem Merge nach `main` mit Änderungen an der App,
+  „Run workflow“ und montags. iOS läuft wegen der Kosten nur beim Setzen des Labels und per „Run workflow“. Bildschirmfotos als Artefakt, bei Fehlschlag im iOS-Lauf das Simulator-Protokoll. Label
   vor Änderungen an nativen Brücken, Start, Speicher oder Benutzerwechsel setzen.
 - **PRs merged der Agent selbst und automatisch** (Auftrag des Nutzers vom 13.11.2026): sobald `check` und `apk`
   grün sind (bei Änderungen an `ios/` zusätzlich der iOS-Build per Label), per Merge-Commit. Gestapelte PRs danach

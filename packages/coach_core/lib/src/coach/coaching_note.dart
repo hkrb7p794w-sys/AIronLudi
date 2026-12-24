@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../evidence/evidence.dart';
 import '../evidence/user_sources.dart';
 import '../garmin/daily_metrics.dart';
@@ -108,7 +109,7 @@ abstract final class CoachingNote {
           'Ruhepuls: ${_number(metrics.restingHeartRate, ' bpm')}',
           'HRV letzte Nacht: ${_number(metrics.hrvLastNightAverage, ' ms')}, 7-Tage-Schnitt '
               '${_number(metrics.hrvWeeklyAverage, ' ms')} (Status $status)',
-          'Body Battery: ${_number(metrics.bodyBatteryHigh, '')}',
+          '${AppTerms.bodyBattery}: ${_number(metrics.bodyBatteryHigh, '')}',
           'Schlaf: ${sleep == null ? 'keine Daten' : '${GermanFormat.decimal(sleep)} h'}, Schlafwert '
               '${_number(metrics.sleepScore, '')}',
         ];
@@ -117,7 +118,7 @@ abstract final class CoachingNote {
         return [
           'HRV-Status (7-Tage-Schnitt vs. Normalbereich): $status',
           'Schlaf: ${_band(sleepSeconds == null ? null : sleepSeconds / 3600, const [(6, 'kurz'), (7.5, 'normal')], otherwise: 'gut')}',
-          'Body Battery: ${_band(metrics.bodyBatteryHigh, const [(30, 'niedrig'), (60, 'mittel')], otherwise: 'hoch')}',
+          '${AppTerms.bodyBattery}: ${_band(metrics.bodyBatteryHigh, const [(30, 'niedrig'), (60, 'mittel')], otherwise: 'hoch')}',
         ];
     }
   }

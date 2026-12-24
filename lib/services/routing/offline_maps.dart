@@ -363,10 +363,19 @@ final class OfflineMapStore extends ChangeNotifier {
 
 /// Kacheln zuerst aus den Offline-Karten, sonst wie bisher aus dem Netz.
 final class OfflineFirstTileProvider extends NetworkTileProvider {
-  OfflineFirstTileProvider({required this.store, required this.style, super.headers, super.cachingProvider});
+  OfflineFirstTileProvider({
+    required this.store,
+    required this.style,
+    this.loadsMissing = true,
+    super.headers,
+    super.cachingProvider,
+  });
 
   final OfflineMapStore store;
   final String style;
+
+  /// Aus: Was nicht gespeichert ist, bleibt leer, statt aus dem Netz zu kommen.
+  final bool loadsMissing;
 
   @override
   ImageProvider getImageWithCancelLoadingSupport(
@@ -376,6 +385,7 @@ final class OfflineFirstTileProvider extends NetworkTileProvider {
   ) {
     final file = store.tileFile(TileKey(coordinates.z, coordinates.x, coordinates.y), style: style);
     if (file != null) return FileImage(file);
+    if (!loadsMissing) return MemoryImage(TileProvider.transparentImage);
     return super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
   }
 }

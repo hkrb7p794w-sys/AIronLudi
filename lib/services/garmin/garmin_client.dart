@@ -25,9 +25,17 @@ enum GarminSource {
 /// Ist das Garmin-Konto angemeldet ([GarminConnectSession]), kommen die Daten zuerst von dort; die Personal API
 /// springt je Abruf ein, wenn das Konto scheitert (abgelaufen, blockiert, Endpunkt unbekannt).
 final class GarminClient {
-  GarminClient({required this._secrets, HttpTransport? transport, this.connect, DateTime Function()? clock})
-    : _transport = transport ?? DioTransport(),
-      _clock = clock ?? DateTime.now;
+  GarminClient({
+    required this._secrets,
+    HttpTransport? transport,
+    this.connect,
+    DateTime Function()? clock,
+    this.enabled = true,
+  }) : _transport = transport ?? DioTransport(),
+       _clock = clock ?? DateTime.now;
+
+  /// Aus: Ein gespeicherter Key gilt nicht (`AppEdition.hasGarminAccess`).
+  final bool enabled;
 
   final Secrets _secrets;
   final HttpTransport _transport;
@@ -41,7 +49,7 @@ final class GarminClient {
   /// Letzter Fehler des Garmin-Kontos, wenn die Personal API einspringen musste.
   String? lastConnectError;
 
-  bool get hasKey => (_secrets.string(SecretKey.garminAPIKey) ?? '').isNotEmpty;
+  bool get hasKey => enabled && (_secrets.string(SecretKey.garminAPIKey) ?? '').isNotEmpty;
 
   /// Mindestens ein Zugang ist eingerichtet.
   bool get isConfigured => hasKey || (connect?.isLoggedIn ?? false);

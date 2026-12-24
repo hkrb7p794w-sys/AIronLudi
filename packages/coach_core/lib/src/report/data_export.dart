@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -25,12 +26,13 @@ enum ExportCategory implements RawEnum {
   recovery('erholung', 'Erholung', 'Ruhepuls, HRV, Body Battery, Readiness'),
   history('verlauf', 'Trainingsverlauf', 'Wochenübersicht: Einheiten, Minuten, Kilometer');
 
-  const ExportCategory(this.rawValue, this.label, this.detail);
+  const ExportCategory(this.rawValue, this.label, this._detail);
 
   @override
   final String rawValue;
   final String label;
-  final String detail;
+  final String _detail;
+  String get detail => AppTerms.text(_detail);
 }
 
 enum ExportFormat implements RawEnum {
@@ -131,7 +133,7 @@ abstract final class DataExport {
       lines.addAll(
         table(
           'Erholung',
-          ['Datum', 'Ruhepuls', 'HRV (ms)', 'HRV-Status', 'Body Battery max', 'Readiness'],
+          ['Datum', 'Ruhepuls', 'HRV (ms)', 'HRV-Status', '${AppTerms.bodyBattery} max', 'Readiness'],
           data.metrics,
           (day) {
             return [

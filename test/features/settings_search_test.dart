@@ -80,6 +80,17 @@ void main() {
     test('leere Anfrage liefert nichts', () {
       expect(SettingsSearch.find('   ', profile: personal), isEmpty);
     });
+
+    test('Store-Ausgabe: keine Treffer, die ins Leere führen', () {
+      List<String> titles(String query) => [
+        for (final hit in SettingsSearch.find(query, profile: personal, edition: AppEdition.store)) hit.title,
+      ];
+      for (final query in ['garmin-konto', 'personal api', 'rohantworten', 'claude-key', 'benutzer']) {
+        expect(SettingsSearch.find(query, profile: personal), isNotEmpty, reason: query);
+        expect(titles(query), isEmpty, reason: query);
+      }
+      expect(titles('datensicherung'), isNotEmpty);
+    });
   });
 
   testWidgets('„pause“ unter „Ich“: Treffer mit Weg öffnet die Gym-Einstellungen', (tester) async {

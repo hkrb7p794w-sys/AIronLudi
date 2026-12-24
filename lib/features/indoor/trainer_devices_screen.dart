@@ -29,7 +29,7 @@ extension TrainerProblemText on TrainerProblem {
     TrainerProblem.permissionDenied =>
       'Erlaube Bluetooth („Geräte in der Nähe“) in den Einstellungen des Telefons unter AIronLudi.',
     TrainerProblem.unreachable =>
-      'Hat der Trainer Strom? Kurz antreten weckt ihn. Ist die Zwift-App offen, gib ihn dort frei – ein Trainer '
+      'Hat der Trainer Strom? Kurz antreten weckt ihn. Ist ${AppTerms.pick('die Zwift-App', 'eine andere Trainer-App')} offen, gib ihn dort frei – ein Trainer '
           'verbindet sich nur mit einer App.',
     TrainerProblem.failed => 'Schalte Bluetooth kurz aus und wieder ein.',
   };
@@ -96,11 +96,11 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          const FormSection(
+          FormSection(
             footer:
                 'Trainer einschalten und kurz antreten. Am Zwift Click eine Taste drücken, damit er sichtbar wird. '
-                'Ist die Zwift-App offen, schließe sie: Trainer und Click verbinden sich nur mit einer App.',
-            children: [],
+                'Ist ${AppTerms.pick('die Zwift-App', 'eine andere Trainer-App')} offen, schließe sie: Trainer und Click verbinden sich nur mit einer App.',
+            children: const [],
           ),
           if (problem != null)
             FormSection(
@@ -147,7 +147,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onDisconnect: devices.disconnect,
           ),
           if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
-          if (devices.hasLeftController)
+          if (devices.hasLeftController && devices.canRestartLocked)
             FormSection(
               header: 'Linke Hälfte',
               footer: devices.leftKeepAlive

@@ -402,7 +402,8 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
             if (report.missing.isNotEmpty)
               FormSection(
                 header: 'Fehlt heute',
-                footer: 'Fehlende Werte werden nicht geschätzt. Body Battery, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
+                footer:
+                    'Fehlende Werte werden nicht geschätzt. ${AppTerms.bodyBattery}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
                 children: [
                   ListTile(
                     title: Text(report.missing.join(', '), style: TextStyle(color: secondary)),

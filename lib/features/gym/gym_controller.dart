@@ -698,7 +698,7 @@ final class GymController extends ChangeNotifier {
     session.end = session.finishedAt(time);
     // Garmin: erst die Aufzeichnung der Uhr suchen und dort die Sätze ergänzen (`GarminStrengthService`). Immer
     // vormerken, wenn der Abgleich an ist – auch ohne Anmeldung gerade jetzt; der nächste Abruf holt es nach.
-    final syncsGarmin = gym.uploadsToGarmin;
+    final syncsGarmin = gym.uploadsToGarmin && (garmin?.enabled ?? true);
     if (syncsGarmin) session.garmin = GarminLink(status: GarminLinkStatus.pending, updatedAt: time);
     isSaving = true;
     notifyListeners();

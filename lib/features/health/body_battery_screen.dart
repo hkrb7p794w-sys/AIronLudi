@@ -41,7 +41,7 @@ class _BodyBatteryScreenState extends ConsumerState<BodyBatteryScreen> {
     final summary = BodyBatteryAnalysis.summary(days: _days, today: today);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return Scaffold(
-      appBar: AppBar(title: const Text('Body Battery')),
+      appBar: AppBar(title: Text(AppTerms.bodyBattery)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -53,11 +53,11 @@ class _BodyBatteryScreenState extends ConsumerState<BodyBatteryScreen> {
                 children: [
                   Icon(Icons.battery_0_bar, size: 44, color: secondary),
                   Text(
-                    'Keine Body Battery',
+                    'Keine ${AppTerms.bodyBattery}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    'Body Battery liefern nur Uhren mit dieser Messung. Verbinde deine Uhr in den Einstellungen und '
+                    '${AppTerms.bodyBattery} liefern nur Uhren mit dieser Messung. Verbinde deine Uhr in den Einstellungen und '
                     'ziehe nach unten zum Abrufen; $healthStoreName hat keinen vergleichbaren Wert.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: secondary),
@@ -192,7 +192,7 @@ class BatteryGauge extends StatelessWidget {
     final value = this.value;
     final fraction = ((value ?? 0).clamp(0, 100)) / 100;
     return Semantics(
-      label: 'Body Battery ${value == null ? 'unbekannt' : value.toInt()}',
+      label: '${AppTerms.bodyBattery} ${value == null ? 'unbekannt' : value.toInt()}',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 64,
@@ -229,7 +229,7 @@ class _CurveChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Body-Battery-Verlauf von heute',
+    label: '${AppTerms.pick('Body-Battery-Verlauf', 'Verlauf der Energiereserve')} von heute',
     excludeSemantics: true,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),

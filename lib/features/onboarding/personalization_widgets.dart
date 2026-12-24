@@ -1,8 +1,10 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_model.dart';
+import '../../app/edition.dart';
 import '../../ui/components.dart';
 import '../../ui/platform_names.dart';
 
@@ -112,7 +114,7 @@ class PrioritiesPicker extends StatelessWidget {
 }
 
 /// Fitness-Tracker: ja/nein und welche Anbieter. Ehrlich, was davon in der App wirklich geht.
-class TrackerPicker extends StatelessWidget {
+class TrackerPicker extends ConsumerWidget {
   const TrackerPicker({super.key, required this.setup, required this.onChanged});
 
   final TrackerSetup setup;
@@ -144,7 +146,7 @@ class TrackerPicker extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = Theme.of(context).colorScheme.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,28 +164,29 @@ class TrackerPicker extends StatelessWidget {
         const SizedBox(height: 12),
         if (setup.usesTracker == true)
           for (final provider in offered)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SelectionCard(
-                title: provider == DataProvider.appleHealth ? healthStoreName : provider.label,
-                detail: note(provider),
-                symbol: symbol(provider),
-                color: accent,
-                isSelected: setup.providers.contains(provider),
-                onTap: () {
-                  final providers = [...setup.providers];
-                  if (!providers.remove(provider)) providers.add(provider);
-                  onChanged(TrackerSetup(usesTracker: setup.usesTracker, providers: providers));
-                },
+            if (provider != DataProvider.garmin || ref.watch(editionProvider).hasGarminAccess)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SelectionCard(
+                  title: provider == DataProvider.appleHealth ? healthStoreName : provider.label,
+                  detail: note(provider),
+                  symbol: symbol(provider),
+                  color: accent,
+                  isSelected: setup.providers.contains(provider),
+                  onTap: () {
+                    final providers = [...setup.providers];
+                    if (!providers.remove(provider)) providers.add(provider);
+                    onChanged(TrackerSetup(usesTracker: setup.usesTracker, providers: providers));
+                  },
+                ),
+              )
+            else if (setup.usesTracker == false)
+              Text(
+                'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
+                'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
-            )
-        else if (setup.usesTracker == false)
-          Text(
-            'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
-            'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
       ],
     );
   }

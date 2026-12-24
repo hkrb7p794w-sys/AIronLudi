@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../util/german_format.dart';
@@ -95,7 +96,11 @@ abstract final class ActivityDetails {
     add('Leistung', [
       row('Ø Leistung', activity.averagePower, (value) => '${value.round()} W'),
       row('Max. Leistung', activity.maxPower, (value) => '${value.round()} W'),
-      row('Normalized Power', activity.normalizedPower, (value) => '${value.round()} W'),
+      row(
+        AppTerms.pick('Normalized Power', 'Gewichtete Leistung'),
+        activity.normalizedPower,
+        (value) => '${value.round()} W',
+      ),
     ]);
     add('Schwimmen', [
       row('Bahnlänge', activity.poolLength, (value) => '${GermanFormat.number(value)} m'),

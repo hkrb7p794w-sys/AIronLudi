@@ -45,7 +45,7 @@ class _DaisyAvatarState extends State<DaisyAvatar> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final pose = DaisyGeometry.pose(widget.mood, time: _time, reduceMotion: _reduceMotion);
     return Semantics(
-      label: 'Daisy',
+      label: AppTerms.companion,
       image: true,
       child: ClipOval(
         child: SizedBox.square(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
 import '../coach/season_plan.dart';
@@ -497,9 +498,10 @@ enum HealthMetric implements RawEnum {
   restingHeartRate('Ruhepuls', 'heart.fill', MorningMetric.restingHeartRate),
   stress('Stress', 'brain.head.profile', MorningMetric.stress);
 
-  const HealthMetric(this.title, this.symbol, this.reportMetric);
+  const HealthMetric(this._title, this.symbol, this.reportMetric);
 
-  final String title;
+  final String _title;
+  String get title => AppTerms.text(_title);
   final String symbol;
 
   /// Entsprechender Wert im Morning Report.

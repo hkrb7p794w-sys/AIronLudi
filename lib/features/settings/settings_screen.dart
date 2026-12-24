@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_model.dart';
+import '../../app/edition.dart';
 import '../../app/user_providers.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
@@ -60,6 +61,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final SettingsController _controller;
   final _search = TextEditingController();
   String _query = '';
+
+  AppEdition get _edition => ref.read(editionProvider);
 
   @override
   void initState() {
@@ -151,7 +154,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         header: 'Geräte',
         children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
       ),
-      _ConnectSection(controller: _controller),
+      if (_edition.hasGarminAccess) _ConnectSection(controller: _controller),
       const WhoopSection(),
     ],
     SettingsPage.health => [
@@ -201,21 +204,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ],
     SettingsPage.technik => [
       _AISection(controller: _controller),
-      _GarminKeySection(controller: _controller),
+      if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
         header: 'Diagnose',
         children: [
-          ListTile(
-            title: const Text('Garmin-Diagnose'),
-            trailing: const DisclosureChevron(),
-            onTap: () => _push(const GarminDiagnosticsScreen()),
-          ),
-          ListTile(
-            title: Text(healthStoreName),
-            trailing: const DisclosureChevron(),
-            onTap: () => _push(const HealthDiagnosticsScreen()),
-          ),
+          if (_edition.hasDiagnostics)
+            ListTile(
+              title: const Text('Garmin-Diagnose'),
+              trailing: const DisclosureChevron(),
+              onTap: () => _push(const GarminDiagnosticsScreen()),
+            ),
+          if (_edition.hasDiagnostics)
+            ListTile(
+              title: Text(healthStoreName),
+              trailing: const DisclosureChevron(),
+              onTap: () => _push(const HealthDiagnosticsScreen()),
+            ),
           Consumer(
             builder: (context, ref, _) => ListTile(
               title: const Text('Fehlerprotokoll'),
@@ -313,20 +318,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ..._results(profile)
           else ...[
             if (widget.isTab) const MeShortcutsSection(),
-            FormSection(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.switch_account),
-                  title: Text(
-                    ref.watch(currentUserProvider).title,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+            if (_edition.hasDeviceUsers)
+              FormSection(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.switch_account),
+                    title: Text(
+                      ref.watch(currentUserProvider).title,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text('Benutzer dieses Geräts: wechseln, hinzufügen'),
+                    trailing: const DisclosureChevron(),
+                    onTap: () => _push(const UsersScreen()),
                   ),
-                  subtitle: const Text('Benutzer dieses Geräts: wechseln, hinzufügen'),
-                  trailing: const DisclosureChevron(),
-                  onTap: () => _push(const UsersScreen()),
-                ),
-              ],
-            ),
+                ],
+              ),
             const AccountSettingsSection(),
             FormSection(
               header: 'Profil',
@@ -453,7 +459,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Treffer mit Weg; Antippen öffnet die Seite, auf der die Einstellung steht.
   List<Widget> _results(UserProfile profile) {
-    final hits = SettingsSearch.find(_query, profile: profile);
+    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition);
     if (hits.isEmpty) {
       return [
         FormSection(children: [ListTile(title: Text('Keine Einstellung zu „${_query.trim()}“ gefunden.'))]),

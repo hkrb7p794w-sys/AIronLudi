@@ -4,6 +4,7 @@ import '../ai/insights.dart';
 import '../analysis/activity_details.dart';
 import '../analysis/activity_report.dart';
 import '../analysis/activity_source.dart';
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../endurance/endurance_plan.dart';
 import '../evidence/user_sources.dart';
@@ -311,7 +312,7 @@ abstract final class CoachExport {
     return [
       '## Tageswerte',
       '',
-      '| Datum | Ruhepuls | HRV (ms) | Schlaf (h) | Schlaf-Score | Body Battery max | Stress | Schritte | '
+      '| Datum | Ruhepuls | HRV (ms) | Schlaf (h) | Schlaf-Score | ${AppTerms.bodyBattery} max | Stress | Schritte | '
           'aktive kcal | VO2max |',
       '|---|---|---|---|---|---|---|---|---|---|',
       for (final day in days)

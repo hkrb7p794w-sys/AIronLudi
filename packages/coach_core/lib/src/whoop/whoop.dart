@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -553,7 +554,8 @@ abstract final class WhoopImport {
       activity.secondsInZones = [for (final zone in zones.skip(1)) zone / 1000];
     }
     if (workout.strain case final strain?) {
-      activity.trainingEffectLabel = 'WHOOP-Strain ${GermanFormat.decimal(strain)}';
+      activity.trainingEffectLabel =
+          '${AppTerms.pick('WHOOP-Strain', 'Belastung laut WHOOP')} ${GermanFormat.decimal(strain)}';
     }
     return activity;
   }

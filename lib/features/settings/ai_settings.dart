@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
@@ -56,19 +57,20 @@ class AISettingsSection extends ConsumerWidget {
                 ? (on) => settings.weeklyAnalysis = settings.weeklyAnalysis.copyWith(enabled: on)
                 : null,
           ),
-          ListTile(
-            title: const Text('Eigener Claude-Key'),
-            subtitle: Text(
-              claudeActive
-                  ? 'Aktiv: ${settings.claude.simpleModel.label} für Einfaches, '
-                        '${settings.claude.complexModel.label} für Analysen'
-                  : hasClaudeKey
-                  ? 'Hinterlegt, ausgeschaltet'
-                  : 'Optional: Claude über dein eigenes Anthropic-Konto',
+          if (ref.watch(editionProvider).allowsOwnAIKey)
+            ListTile(
+              title: const Text('Eigener Claude-Key'),
+              subtitle: Text(
+                claudeActive
+                    ? 'Aktiv: ${settings.claude.simpleModel.label} für Einfaches, '
+                          '${settings.claude.complexModel.label} für Analysen'
+                    : hasClaudeKey
+                    ? 'Hinterlegt, ausgeschaltet'
+                    : 'Optional: Claude über dein eigenes Anthropic-Konto',
+              ),
+              trailing: const DisclosureChevron(),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaudeKeyScreen())),
             ),
-            trailing: const DisclosureChevron(),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaudeKeyScreen())),
-          ),
         ],
         ListTile(
           title: const Text('KI-Anbieter und Nutzung'),

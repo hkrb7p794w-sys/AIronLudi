@@ -79,7 +79,7 @@ abstract final class ZwiftWorkoutFile {
 
   static String xml(EnduranceWorkout workout, {String author = 'AIronLudi', int? ftpWatts}) {
     final ftp = ftpWatts != null && ftpWatts > 0 ? ftpWatts : null;
-    if (!supports(workout)) throw ArgumentError('Zwift-Export gibt es nur für Rad-Einheiten.');
+    if (!supports(workout)) throw ArgumentError('.zwo-Export gibt es nur für Rad-Einheiten.');
     final buffer = StringBuffer()
       ..writeln('<workout_file>')
       ..writeln('    <author>${_escape(author)}</author>')

@@ -5096,3 +5096,38 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Lehren:** Regeln entstehen erst beim zweiten gleichen Fund und sind auf 15 begrenzt, damit der Auftrag kurz bleibt.
 - **Start per Issue:** Cloud-Routine statt GitHub Action. So braucht das öffentliche Repo keinen KI-Schlüssel. Weil jeder
   Issues anlegen kann, zählen nur Issues und Kommentare des Eigentümers.
+
+## 2026-12-24 – Ausgabe „store“ neben der privaten App
+
+- **Anlass:** Der Nutzer möchte die App verkaufen und hat sich für eine getrennte Store-Fassung entschieden. Die private App
+  behält alle Funktionen.
+- **Lösung:** Ein Code, zwei Ausgaben über `--dart-define=EDITION=store`. Eine eigene Kopie des Codes müsste doppelt gepflegt
+  werden. Ein unbekannter Wert bricht den Start ab, damit ein Tippfehler nicht die private Fassung veröffentlicht.
+- **Im Store ausgeschaltet:** Garmin-Konto und Personal API, Neustart gesperrter Controller, Rennkatalog, öffentliche
+  OSM-Kacheln, Angebote der Woche, eingebauter Saisonplan, mehrere Benutzer, Diagnose der Datenquellen,
+  Prompt-Bibliothek, eigener Claude-Key, Update-Hinweis.
+- **Sperre im Dienst, nicht nur am Knopf:** Gespeicherte Garmin- und Claude-Zugänge gelten im Store nicht, auch nicht nach
+  dem Einspielen einer Sicherung. Ein Saison-Profil wird zum persönlichen und führt in den Einrichtungsassistenten.
+- **Karten:** Ohne Kacheln des Workers zeigt der Store die Straßenkarte aus OpenFreeMap, ohne Netz gespeicherte Kacheln.
+- **Noch nicht verkaufsfertig:** Name, Marken in Texten, neue App-IDs, Konten, Abo, Einwilligungen und bezahlte Dienste
+  fehlen. Ausgeschaltete Daten wie `season-plan.json` liegen noch im Paket. Kein Workflow baut die Store-Ausgabe.
+
+## 2026-12-24 – iPhone-Builds nur noch auf Abruf
+
+- **Anlass:** Das Repo soll privat werden. macOS-Runner sind dann nicht mehr kostenlos. Bisher liefen nach fast jedem Merge
+  ein iPhone-Build und ein Gerätetest im Simulator, zusammen etwa 26 Minuten.
+- **Lösung:** Der iPhone-Build läuft nur mit Label `ios-build` und per „Run workflow“, der iOS-Gerätetest nur beim Setzen
+  von `device-test` und per „Run workflow“. Android bleibt automatisch, weil Linux-Runner deutlich billiger sind.
+- **Folgen:** SideStore bekommt neue Versionen erst nach „Run workflow“. Fehler, die nur iOS betreffen, fallen ohne Label
+  später auf; das Label bleibt deshalb Pflicht vor Änderungen an `ios/`, Brücken, Start, Speicher und Benutzerwechsel.
+
+## 2026-12-24 – Eigene Begriffe und Belastung 0–100 in der Store-Ausgabe
+
+- **Anlass:** Namen wie „Body Battery“, „TSS“ oder „wie bei WHOOP“ und die Skala 0–21 gehören zu anderen Anbietern und
+  sollen nicht in einer verkauften App stehen (`docs/commercialization/01`, Abschnitte 2.1 und 2.2).
+- **Lösung:** `AppTerms` in `coach_core` liefert je Ausgabe den Text. Die private App behält alle Begriffe. Im Store heißt es
+  Energiereserve, Punkte und Belastung 0–100. Umgerechnet wird nur bei der Anzeige; Speicher, Sicherung und Regeln bleiben
+  bei 0–21, damit Daten zwischen beiden Ausgaben passen.
+- **Absicherung:** `test/app/store_terms_test.dart` durchsucht alle Texte im Dart-Code nach solchen Namen.
+- **Noch offen:** Texte in den nativen Widgets (Swift, Kotlin) und Kommentare im Code, Prompts im Worker, der App-Name selbst
+  und die drei Ringe auf „Heute“. „Zwift Click“ bleibt als Name des Geräts.

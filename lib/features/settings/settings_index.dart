@@ -81,7 +81,7 @@ enum SettingsPage {
   String get title => path.last;
 
   /// Nur Seiten, die es für dieses Profil gibt (wie unter „Training und Fitness“ › „Disziplinen“).
-  bool availableFor(UserProfile profile) {
+  bool availableFor(UserProfile profile, {AppEdition edition = AppEdition.private}) {
     final inSeason = profile.mode == ProfileMode.season;
     bool sport(TrainingSport sport) => inSeason || profile.sports.contains(sport);
     return switch (this) {
@@ -90,6 +90,8 @@ enum SettingsPage {
       bike => sport(TrainingSport.bike),
       swim => sport(TrainingSport.swim),
       season || seasonPlan => inSeason,
+      garminDiagnostics || healthDiagnostics => edition.hasDiagnostics,
+      users => edition.hasDeviceUsers,
       _ => true,
     };
   }
@@ -98,11 +100,14 @@ enum SettingsPage {
 /// Ein Eintrag der Suche: [title] steht so (Groß-/Kleinschreibung egal) auf der Seite [page]; [keywords] sind
 /// weitere Suchbegriffe, die nicht im Titel stehen.
 final class SettingsEntry {
-  const SettingsEntry(this.title, this.page, [this.keywords = '']);
+  const SettingsEntry(this.title, this.page, [this.keywords = '', this.inEdition]);
 
   final String title;
   final SettingsPage page;
   final String keywords;
+
+  /// Nur in Ausgaben mit dieser Eigenschaft; `null` = in jeder.
+  final bool Function(AppEdition edition)? inEdition;
 
   /// Weg zur Zeile, z. B. „Training und Fitness › Gym“.
   String get trail => page.path.join(' › ');
@@ -118,6 +123,9 @@ List<SettingsEntry> settingsEntries() => [
     if (!_rows.any((row) => row.page == page && row.title == page.title)) SettingsEntry(page.title, page),
   ..._rows,
 ];
+
+bool _hasGarmin(AppEdition edition) => edition.hasGarminAccess;
+bool _allowsOwnKey(AppEdition edition) => edition.allowsOwnAIKey;
 
 final _rows = <SettingsEntry>[
   const SettingsEntry('Wettkämpfe', SettingsPage.races, 'Wettbewerbe Rennen Läufe Triathlon Termine Saison'),
@@ -151,7 +159,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Ansagen', SettingsPage.recording, 'Aufzeichnen Stimme Sprachansage Pace Kilometer'),
   const SettingsEntry('Automatische Pause', SettingsPage.recording, 'Aufzeichnen Ampel Auto-Pause'),
   const SettingsEntry('Bildschirm anlassen', SettingsPage.recording, 'Aufzeichnen Display'),
-  const SettingsEntry('Garmin-Konto', SettingsPage.training, 'Garmin Connect anmelden abmelden abrufen'),
+  const SettingsEntry('Garmin-Konto', SettingsPage.training, 'Garmin Connect anmelden abmelden abrufen', _hasGarmin),
   const SettingsEntry('WHOOP', SettingsPage.training, 'Whoop verbinden trennen'),
   const SettingsEntry('Satzpausen', SettingsPage.gym, 'Pause Pausenzeit zwischen Sätzen'),
   const SettingsEntry('Grundübungen', SettingsPage.gym, 'Pause Satzpause'),
@@ -173,7 +181,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Wiederholungen in Reserve abfragen', SettingsPage.gym, 'RIR RPE'),
   const SettingsEntry('Bildschirm anlassen', SettingsPage.gym, 'Display wach Sperre'),
   const SettingsEntry('Pause auf dem Sperrbildschirm', SettingsPage.gym, 'Live-Aktivität Timer'),
-  const SettingsEntry('Mit Garmin Connect abgleichen', SettingsPage.gym, 'Garmin hochladen Upload'),
+  const SettingsEntry('Mit Garmin Connect abgleichen', SettingsPage.gym, 'Garmin hochladen Upload', _hasGarmin),
   const SettingsEntry('Verlauf aus Backup importieren', SettingsPage.gym, 'GymBook Import'),
   const SettingsEntry('Herzfrequenz', SettingsPage.run, 'HFmax Puls Schwelle Zonen'),
   const SettingsEntry(
@@ -228,11 +236,11 @@ final _rows = <SettingsEntry>[
   ),
   // KI und Automatisierung
   const SettingsEntry('KI nutzen', SettingsPage.ai, 'künstliche Intelligenz an aus Modus'),
-  const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API'),
+  const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API', _allowsOwnKey),
   const SettingsEntry('KI-Anbieter und Nutzung', SettingsPage.aiUsage, 'Kosten Anfragen Limit'),
   // Technik
   const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare'),
-  const SettingsEntry('Garmin Personal API (Rückfall)', SettingsPage.technik, 'Garmin Key Schlüssel'),
+  const SettingsEntry('Garmin Personal API (Rückfall)', SettingsPage.technik, 'Garmin Key Schlüssel', _hasGarmin),
   // „Demo ansehen“ steht nur mit angemeldetem Benutzer da; die Seite findet sich über die Stichwörter.
   const SettingsEntry('Technik', SettingsPage.technik, 'Demo ansehen Beispieldaten ausprobieren'),
   const SettingsEntry('Diagnose', SettingsPage.technik, 'Fehler Abruf'),
@@ -249,12 +257,18 @@ abstract final class SettingsSearch {
   static String fold(String text) =>
       text.toLowerCase().replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 'ss');
 
-  static List<SettingsEntry> find(String query, {required UserProfile profile, List<SettingsEntry>? entries}) {
+  static List<SettingsEntry> find(
+    String query, {
+    required UserProfile profile,
+    AppEdition edition = AppEdition.private,
+    List<SettingsEntry>? entries,
+  }) {
     final words = fold(query).split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
     if (words.isEmpty) return const [];
     final hits = <(int, int, SettingsEntry)>[];
     for (final (index, entry) in (entries ?? settingsEntries()).indexed) {
-      if (!entry.page.availableFor(profile)) continue;
+      if (!entry.page.availableFor(profile, edition: edition)) continue;
+      if (!(entry.inEdition?.call(edition) ?? true)) continue;
       final title = fold(entry.title);
       final text = '$title ${fold(entry.trail)} ${fold(entry.keywords)}';
       if (!words.every(text.contains)) continue;

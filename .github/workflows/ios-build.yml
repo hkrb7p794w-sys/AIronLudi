@@ -1,16 +1,14 @@
-# Unsignierte IPA der Flutter-App für SideStore (macOS-Runner; für öffentliche Repos kostenlos).
+# Unsignierte IPA der Flutter-App für SideStore. macOS-Runner kosten in privaten Repos Geld, deshalb nur auf Abruf.
 #
 # - Pull Request: Label „ios-build“ setzen (wird beim Start entfernt). Ergebnis als PR-Kommentar, Release als
 #   Vorabversion.
-# - Push auf main und „Run workflow“: Release.
+# - „Run workflow“ (auf main): Release. Ein Merge allein baut nichts.
 # - Bereitstellung über den Worker (Workers KV, private SideStore-Quelle) erst, wenn die Repo-Variable
 #   DEPLOY_SIDESTORE auf "true" steht. Gleiche Bundle-ID wie die Swift-App: SideStore ersetzt sie dann. Vorher
 #   bleibt die genutzte Swift-App unangetastet.
 name: iOS Build
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   pull_request:
     types: [labeled]

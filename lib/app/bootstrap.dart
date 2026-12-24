@@ -13,6 +13,7 @@ import '../data/users/user_storage.dart';
 import '../platform/notifications.dart';
 import '../services/providers.dart';
 import '../services/trainer/ride_voice.dart';
+import 'edition.dart';
 import 'user_providers.dart';
 import 'user_session.dart';
 
@@ -51,9 +52,11 @@ Future<ProviderContainer> createAppContainer({
   final owner = user ?? await activeUser(folders: folders);
   final location = UserLocation(owner);
   final storage = await AppStorage.open(location: location);
-  final season = await rootBundle
-      .loadString('packages/coach_core/assets/season-plan.json')
-      .then<SeasonSchedule?>(SeasonSchedule.load, onError: (Object _) => null);
+  final season = buildEdition.hasSeasonPlan
+      ? await rootBundle
+            .loadString('packages/coach_core/assets/season-plan.json')
+            .then<SeasonSchedule?>(SeasonSchedule.load, onError: (Object _) => null)
+      : null;
   return ProviderContainer(
     overrides: [
       preferencesProvider.overrideWithValue(preferences),

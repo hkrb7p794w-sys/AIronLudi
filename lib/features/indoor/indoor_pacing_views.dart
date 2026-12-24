@@ -83,9 +83,9 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
             title: const Text('Kennzahlen'),
             subtitle: Text(
               [
-                'NP ${plan.normalizedWatts} W',
+                '${AppTerms.pick('NP', 'Gewichtet')} ${plan.normalizedWatts} W',
                 'Ø ${plan.averageWatts} W',
-                'TSS ${plan.stress}',
+                AppTerms.pick('TSS ${plan.stress}', '${plan.stress} Punkte'),
                 '${GermanFormat.grouped(plan.kilojoules)} kJ',
               ].join(' · '),
               key: const ValueKey('quads:rennplan-werte'),
@@ -153,7 +153,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              'NP ${(plan.ftp * value).round()} W bei FTP ${plan.ftp} W. Langdistanz meist 68–78 %, '
+              '${AppTerms.pick('NP', 'Gewichtet')} ${(plan.ftp * value).round()} W bei FTP ${plan.ftp} W. Langdistanz meist 68–78 %, '
               'Mitteldistanz 75–85 %.',
               style: muted,
             ),

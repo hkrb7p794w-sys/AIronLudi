@@ -3,6 +3,7 @@
 /// sie werden zu Prozent der FTP, damit das Workout zu jeder FTP passt.
 library;
 
+import '../app/app_terms.dart';
 import '../garmin/garmin_workout.dart';
 import 'custom_workout.dart';
 
@@ -32,7 +33,9 @@ abstract final class ZwoReader {
   /// Liest den Text einer `.zwo`-Datei; [id] wird die Kennung, ohne Namen in der Datei gilt [fallbackTitle].
   static ZwoImport parse(String text, {required String id, required String fallbackTitle}) {
     final lower = text.toLowerCase();
-    if (!lower.contains('<workout_file')) throw const ZwoFormatException('Keine Zwift-Workout-Datei');
+    if (!lower.contains('<workout_file')) {
+      throw ZwoFormatException(AppTerms.pick('Keine Zwift-Workout-Datei', 'Keine .zwo-Datei'));
+    }
     final sport = _leaf(text, 'sportType')?.toLowerCase();
     if (sport != null && sport != 'bike') {
       throw const ZwoFormatException('Das ist kein Rad-Workout – AIronQuads fährt nur Rad-Workouts');

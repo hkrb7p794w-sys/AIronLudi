@@ -4,10 +4,20 @@ import 'package:latlong2/latlong.dart';
 
 /// Karte der aufgezeichneten Strecke (statt MapKit): OpenStreetMap-Kacheln mit Quellenangabe, Start grün, Ziel rot.
 class RouteMap extends StatelessWidget {
-  const RouteMap({super.key, required this.route, this.height = 240});
+  const RouteMap({
+    super.key,
+    required this.route,
+    this.height = 240,
+    this.tiles,
+    this.attribution = '© OpenStreetMap-Mitwirkende',
+  });
 
   final List<({double latitude, double longitude})> route;
   final double height;
+
+  /// Andere Kacheln als die öffentlichen der OpenStreetMap, mit ihrer Quellenangabe in [attribution].
+  final Widget? tiles;
+  final String attribution;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +37,11 @@ class RouteMap extends StatelessWidget {
             ),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'io.github.hkrb7p794w.gym',
-            ),
+            tiles ??
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'io.github.hkrb7p794w.gym',
+                ),
             PolylineLayer(
               polylines: [Polyline(points: points, color: Colors.orange, strokeWidth: 4)],
             ),
@@ -46,7 +57,7 @@ class RouteMap extends StatelessWidget {
                 ),
               ],
             ),
-            SimpleAttributionLayer.singleLink(text: '© OpenStreetMap-Mitwirkende'),
+            SimpleAttributionLayer.singleLink(text: attribution),
           ],
         ),
       ),

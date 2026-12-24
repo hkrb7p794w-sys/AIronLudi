@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
@@ -70,7 +71,8 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                 'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
             children: [
               for (final provider in DataProvider.values)
-                _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
+                if (provider != DataProvider.garmin || ref.watch(editionProvider).hasGarminAccess)
+                  _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
               ListTile(
                 leading: const Icon(Icons.sync),
                 title: Text(_syncing ? 'Wird abgerufen …' : 'Jetzt alle abrufen'),
@@ -88,7 +90,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           if (connected.length > 1) ...[
             FormSection(
               footer:
-                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, Body Battery; WHOOP: '
+                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, ${AppTerms.bodyBattery}; WHOOP: '
                   'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
                   'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
                   'beide im Verlauf und im Export.',

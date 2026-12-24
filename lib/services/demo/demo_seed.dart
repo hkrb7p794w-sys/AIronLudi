@@ -116,7 +116,7 @@ List<GarminActivity> demoActivities(CalendarDay today) {
       list.add(
         GarminActivity(id++)
           ..typeKey = weekday == 2 ? 'virtual_ride' : 'road_biking'
-          ..name = weekday == 2 ? 'Zwift Grundlage' : 'Sonntagsrunde'
+          ..name = weekday == 2 ? AppTerms.pick('Zwift Grundlage', 'Grundlage drinnen') : 'Sonntagsrunde'
           ..startLocal = _local(day, weekday == 2 ? 19 : 9, 30)
           ..durationSeconds = (weekday == 2 ? 60 : 150) * 60
           ..distanceMeters = weekday == 2 ? 31000 : 72000

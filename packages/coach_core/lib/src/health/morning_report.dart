@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/fitness_form.dart';
 import '../coach/hrv_trend.dart';
@@ -37,9 +38,10 @@ enum MorningMetric {
   recovery('Erholung'),
   load('Trainingsbelastung');
 
-  const MorningMetric(this.title);
+  const MorningMetric(this._title);
 
-  final String title;
+  final String _title;
+  String get title => AppTerms.text(_title);
 }
 
 /// Eine Zeile des Morgenberichts.
@@ -407,7 +409,7 @@ final class MorningReport {
         MorningMetric.bodyBattery,
         null,
         MorningStatus.missing,
-        'Keine Body Battery (nicht jede Uhr misst sie)',
+        'Keine ${AppTerms.bodyBattery} (nicht jede Uhr misst sie)',
       );
     }
     final value = '${wake.toInt()}';
@@ -417,28 +419,30 @@ final class MorningReport {
           MorningMetric.bodyBattery,
           value,
           MorningStatus.attention,
-          'Body Battery ist vergleichsweise niedrig.',
+          '${AppTerms.bodyBattery} ist vergleichsweise niedrig.',
         ),
         NormPosition.above => _item(
           MorningMetric.bodyBattery,
           value,
           MorningStatus.good,
-          'Body Battery höher als sonst.',
+          '${AppTerms.bodyBattery} höher als sonst.',
         ),
         NormPosition.within => _item(
           MorningMetric.bodyBattery,
           value,
           MorningStatus.normal,
-          'Body Battery im üblichen Bereich.',
+          '${AppTerms.bodyBattery} im üblichen Bereich.',
         ),
       };
     }
-    if (wake < 26) return _item(MorningMetric.bodyBattery, value, MorningStatus.attention, 'Body Battery ist niedrig.');
+    if (wake < 26) {
+      return _item(MorningMetric.bodyBattery, value, MorningStatus.attention, '${AppTerms.bodyBattery} ist niedrig.');
+    }
     return _item(
       MorningMetric.bodyBattery,
       value,
       wake >= 76 ? MorningStatus.good : MorningStatus.normal,
-      'Body Battery ${BodyBatteryAnalysis.band(wake)}.',
+      '${AppTerms.bodyBattery} ${BodyBatteryAnalysis.band(wake)}.',
     );
   }
 

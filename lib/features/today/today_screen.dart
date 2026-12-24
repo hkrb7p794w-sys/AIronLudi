@@ -630,10 +630,10 @@ class _DoneTodaySection extends StatelessWidget {
         for (final entry in entries)
           FeedRow(
             entry: entry,
-            // Strain der Einheit auf derselben Skala wie oben (0–21).
+            // Strain der Einheit auf derselben Skala wie oben (im Store 0–100).
             extra: switch (entry.activity) {
               final activity? =>
-                'Belastung ${GermanFormat.decimal(TodayKpis.strainOf(TrainingLoad.actual(activity, thresholds)))}',
+                'Belastung ${AppTerms.strain(TodayKpis.strainOf(TrainingLoad.actual(activity, thresholds)))}',
               null => null,
             },
             onTap: () {

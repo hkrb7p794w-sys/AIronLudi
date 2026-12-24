@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/edition.dart';
 import '../../services/share/export_folders.dart';
 import '../../services/trainer/ride_history.dart';
 import '../../ui/components.dart';
@@ -60,7 +61,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         files: [XFile(file.path, mimeType: 'application/octet-stream')],
       ),
     );
-    return 'Für Strava, TrainingPeaks und andere Apps.';
+    return 'Für ${AppTerms.pick('Strava, TrainingPeaks und ', '')}andere Apps.';
   }
 
   @override
@@ -140,14 +141,16 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
           children: [
             status,
             if (recording.isWorthSaving) ...[
-              FormSection.rowDivider(leading: true),
-              tile(
-                _Target.garmin,
-                Icons.watch_outlined,
-                'Nach Garmin Connect',
-                hint: export.garminConnected ? null : 'Erst mit dem Garmin-Konto anmelden (Einstellungen).',
-                enabled: export.garminConnected,
-              ),
+              if (ref.watch(editionProvider).hasGarminAccess) ...[
+                FormSection.rowDivider(leading: true),
+                tile(
+                  _Target.garmin,
+                  Icons.watch_outlined,
+                  'Nach Garmin Connect',
+                  hint: export.garminConnected ? null : 'Erst mit dem Garmin-Konto anmelden (Einstellungen).',
+                  enabled: export.garminConnected,
+                ),
+              ],
               FormSection.rowDivider(leading: true),
               tile(_Target.health, Icons.favorite_border, 'In $healthStoreName eintragen'),
               if (export.intervalsConnected) ...[

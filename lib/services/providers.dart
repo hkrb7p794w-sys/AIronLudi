@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_model.dart';
+import '../app/edition.dart';
 import '../app/user_providers.dart';
 import '../data/repositories/gym_repository.dart';
 import '../data/repositories/meal_repository.dart';
@@ -74,12 +75,17 @@ final garminConnectProvider = Provider<GarminConnectSession>(
     settings: ref.watch(settingsStoreProvider),
     makeTransport: ref.watch(garminTransportProvider) ?? DioTransport.create,
     pause: ref.watch(garminPauseProvider),
+    enabled: ref.watch(editionProvider).hasGarminAccess,
   ),
 );
 
 /// Garmin Personal API mit dem Konto als erstem Weg.
 final garminClientProvider = Provider<GarminClient>(
-  (ref) => GarminClient(secrets: ref.watch(secretsProvider), connect: ref.watch(garminConnectProvider)),
+  (ref) => GarminClient(
+    secrets: ref.watch(secretsProvider),
+    connect: ref.watch(garminConnectProvider),
+    enabled: ref.watch(editionProvider).hasGarminAccess,
+  ),
 );
 
 /// Transport zum Worker: `null` = echter Transport (Dio). Tests setzen hier einen nachgebauten Worker ein.
@@ -93,6 +99,7 @@ final aiClientProvider = Provider<AIClient>((ref) {
       secrets: ref.watch(secretsProvider),
       settings: ref.watch(settingsStoreProvider),
       transport: ref.watch(workerTransportProvider),
+      allowsOwnKey: ref.watch(editionProvider).allowsOwnAIKey,
     )
     ..settings = (() => coach().ai)
     ..claude = (() => coach().claude)
@@ -105,7 +112,11 @@ final aiClientProvider = Provider<AIClient>((ref) {
 
 /// App-Einstellungen (`coach.*`).
 final coachSettingsProvider = ChangeNotifierProvider<CoachSettings>(
-  (ref) => CoachSettings(ref.watch(settingsStoreProvider), username: ref.watch(currentUserProvider).username),
+  (ref) => CoachSettings(
+    ref.watch(settingsStoreProvider),
+    username: ref.watch(currentUserProvider).username,
+    hasSeasonPlan: ref.watch(editionProvider).hasSeasonPlan,
+  ),
 );
 
 final leagueServiceProvider = ChangeNotifierProvider<LeagueService>(
@@ -283,7 +294,11 @@ final rideVoiceProvider = Provider<RideVoice>((ref) => const SilentRideVoice());
 
 /// Gekoppelter Trainer und Controller, je Benutzer (gekoppelt wird in dessen Einstellungen).
 final trainerDevicesProvider = ChangeNotifierProvider<TrainerDevices>(
-  (ref) => TrainerDevices(transport: ref.watch(trainerTransportProvider), store: ref.watch(settingsStoreProvider)),
+  (ref) => TrainerDevices(
+    transport: ref.watch(trainerTransportProvider),
+    store: ref.watch(settingsStoreProvider),
+    canRestartLocked: ref.watch(editionProvider).canRestartLockedController,
+  ),
 );
 
 /// Maximale Herzfrequenz nach der gemeinsamen Regel (`MaxHeartRate`, wie Herzfrequenz-Seite und Belastung): eigener
@@ -428,6 +443,7 @@ final appUpdateServiceProvider = ChangeNotifierProvider<AppUpdateService>(
     ai: ref.watch(aiClientProvider),
     settings: ref.watch(settingsStoreProvider),
     installedBuild: ref.watch(installedBuildProvider),
+    enabled: ref.watch(editionProvider).checksForUpdates,
   ),
 );
 

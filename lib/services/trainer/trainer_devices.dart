@@ -51,6 +51,7 @@ class TrainerDevices extends ChangeNotifier {
     this.scanDuration = const Duration(seconds: 15),
     this.connectTimeout = const Duration(seconds: 15),
     this.spinDownTimeout = SpinDownState.timeout,
+    this.canRestartLocked = true,
     this.longPress = ControllerMapping.longPress,
     this.restartDelay = const Duration(milliseconds: 500),
     this.restartGrace = const Duration(seconds: 15),
@@ -66,6 +67,9 @@ class TrainerDevices extends ChangeNotifier {
 
   /// Ohne Ausgang nach dieser Zeit gilt eine Kalibrierung als gescheitert.
   final Duration spinDownTimeout;
+
+  /// Aus: Gesperrte Controller bleiben gesperrt (`AppEdition.canRestartLockedController`).
+  final bool canRestartLocked;
 
   /// Ab dieser Dauer gilt eine Taste als lang gehalten.
   final Duration longPress;
@@ -221,7 +225,8 @@ class TrainerDevices extends ChangeNotifier {
   /// startet die App sie neu. Standard an, damit sie wie die rechte arbeitet (Wunsch vom 15.12.2026); nur auf diesem
   /// Telefon. Aus bleibt es bei der Freischaltung in der Zwift-App.
   bool get leftKeepAlive =>
-      !_store.contains(SettingsKeys.leftKeepAlive) || _store.boolValue(SettingsKeys.leftKeepAlive);
+      canRestartLocked &&
+      (!_store.contains(SettingsKeys.leftKeepAlive) || _store.boolValue(SettingsKeys.leftKeepAlive));
 
   Future<void> setLeftKeepAlive(bool value) async {
     await _store.setBool(SettingsKeys.leftKeepAlive, value);

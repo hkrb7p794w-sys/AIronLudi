@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
 import '../util/enum_codec.dart';
@@ -237,7 +238,7 @@ final class DailyMetrics {
       ('HRV-Normalbereich', hrvBaselineLow),
       ('Schlafdauer', sleepSeconds),
       ('Schlaf-Score', sleepScore),
-      ('Body Battery', bodyBatteryHigh),
+      (AppTerms.bodyBattery, bodyBatteryHigh),
       ('Stress', stressAverage),
       ('Schritte', steps),
       ('Aktive kcal', activeKilocalories),
@@ -250,13 +251,13 @@ final class DailyMetrics {
       ('Trainingsbereitschaft', trainingReadiness),
       ('Trainingsstatus', trainingStatus),
       ('Endurance Score', enduranceScore),
-      ('Body-Battery-Verlauf', bodyBatteryCurve),
+      (AppTerms.pick('Body-Battery-Verlauf', 'Verlauf der Energiereserve'), bodyBatteryCurve),
       ('Ruhekalorien', restingKilocalories),
       ('Höchster Puls', maxHeartRate),
       ('Regenerationszeit', recoveryHours),
       ('Akute Belastung', acuteLoad),
       ('Pulsverlauf', heartRateCurve),
-      ('Belastung (0–21)', dayStrain),
+      ('Belastung (0–${AppTerms.strainMaximum})', dayStrain),
     ];
     return [
       for (final (name, value) in fields)

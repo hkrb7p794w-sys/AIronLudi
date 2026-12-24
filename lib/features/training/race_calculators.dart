@@ -39,7 +39,7 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
       header: 'Was bringt eine Verbesserung?',
       footer:
           'Regler nach rechts = schneller. Nur zum Durchrechnen, gespeichert wird nichts. Wechselzeiten sind Annahmen. '
-          'Beim 70.3 ist das Rad der größte Hebel; mehr Zeit braucht es dafür nicht, nur Umschichten.',
+          '${AppTerms.pick('Beim 70.3', 'Auf der Mitteldistanz')} ist das Rad der größte Hebel; mehr Zeit braucht es dafür nicht, nur Umschichten.',
       children: [
         CalculatorTotal(
           value: clock(times.totalMinutes),

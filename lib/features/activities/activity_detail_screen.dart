@@ -5,6 +5,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../data/storage.dart';
 import '../../services/garmin/garmin_sync_service.dart';
@@ -16,6 +17,7 @@ import '../../ui/series_chart.dart';
 import '../../ui/tokens.dart';
 import '../gear/activity_gear_section.dart';
 import '../gym/gym_screen.dart';
+import '../routes/route_parts.dart' show BaseTiles, tileAttribution;
 import '../social/social_views.dart';
 import 'activity_note_section.dart';
 import 'activity_parts.dart';
@@ -240,7 +242,16 @@ class ActivityDetailContent extends StatelessWidget {
         _Header(activity: activity, overview: sections.firstOrNull?.rows ?? const [], effort: effort),
         ...afterHeader,
         if (report != null) _FindingsSection(report: report),
-        if (route.length > 1) FormSection(children: [RouteMap(route: route)]),
+        if (route.length > 1)
+          FormSection(
+            children: [
+              Consumer(
+                builder: (context, ref, _) => ref.watch(editionProvider).usesPublicOsmTiles
+                    ? RouteMap(route: route)
+                    : RouteMap(route: route, tiles: const BaseTiles(), attribution: tileAttribution(ref)),
+              ),
+            ],
+          ),
         if (fit != null) ...[
           _ChartsSection(
             samples: ActivityDetails.samples(fit, sport),

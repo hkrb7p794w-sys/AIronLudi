@@ -91,7 +91,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
           FormSection(
             header: 'Importieren',
             footer:
-                'Workouts aus Zwift, TrainerRoad und Workout-Editoren als .zwo, .erg oder .mrc, dazu .fit aus '
+                'Workouts aus ${AppTerms.pick('Zwift, TrainerRoad', 'anderen Apps')} und Workout-Editoren als .zwo, .erg oder .mrc, dazu .fit aus '
                 'Garmin Connect. .zwo, .erg und .mrc kannst du auch antippen und mit AIronLudi öffnen.',
             children: [
               ListTile(
