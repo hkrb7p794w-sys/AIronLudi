@@ -294,6 +294,9 @@ abstract final class BRouterFormat {
       'consider_noise': '1',
       // Nur die Radprofile kennen den Verkehr.
       if (discipline.isBike) 'consider_traffic': '1',
+      // Zu Fuß: Straßen kosten im Profil sonst nur 10 % mehr als Wald- und Uferwege – die kürzere Straße gewann fast
+      // immer. So darf ein Weg abseits der Straßen fast dreimal so lang sein.
+      if (discipline.onFoot && !preferences.contains(RoutePreference.paved)) 'path_preference': '2',
       // Höhenmeter-Fokus: Steigungen nicht meiden.
       if (variant == RouteVariant.hilly) 'consider_elevation': '0',
       // Das Rennrad-Profil nimmt sonst Fähren (Hamburg: jede Runde am Wasser verworfen, im Echttest am 22.12.2026).

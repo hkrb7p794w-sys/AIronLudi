@@ -8,7 +8,7 @@ import 'routing_formats.dart';
 
 /// Punkte auf Wegen der gewünschten Art und – bei „Am Wasser“ – die Gewässer selbst.
 final class RouteFeatures {
-  const RouteFeatures(this.attractors, {this.water = const []});
+  const RouteFeatures(this.attractors, {this.water = const [], this.forest = const []});
 
   static const empty = RouteFeatures([]);
 
@@ -17,6 +17,9 @@ final class RouteFeatures {
 
   /// Mittellinien von Kanälen und Flüssen, Uferlinien von Seen und Flüssen (für „nicht übers Wasser springen“).
   final List<List<GeoPoint>> water;
+
+  /// Waldflächen, je Fläche alle Linien ihres Randes (Außen- und Innenringe, auch in Stücken).
+  final List<List<List<GeoPoint>>> forest;
 }
 
 /// Liefert Punkte auf Wegen der gewünschten Art (Wald, Wasser, Radwege) rund um einen Ort.
@@ -47,10 +50,10 @@ abstract final class OverpassFormat {
 
   /// Höchstzahl gelieferter Wegpunkte (Knoten) je Abfrage. Ohne `qt`: Overpass sortiert dann nach Kennung, die
   /// Auswahl ist über das Gebiet verstreut (mit `qt` wären es die ersten Kacheln – eine Ecke des Gebiets).
-  static const maxResults = 4000;
+  static const maxResults = 16000;
 
   /// Höchstzahl der Anziehungspunkte nach dem Ausdünnen (einer je [spreadMeters]).
-  static const maxAttractors = 400;
+  static const maxAttractors = 4000;
   static const spreadMeters = 80.0;
 
   /// Wege am Wasser ([shoreQuery]).
@@ -70,7 +73,7 @@ abstract final class OverpassFormat {
   /// Overpass-QL: Knoten **auf** passenden Wegen im Umkreis. Bewusst nicht `out center`: Der Mittelpunkt des
   /// umgebenden Rechtecks eines gebogenen Uferwegs liegt oft im Wasser – ein Wegpunkt dort hieße „durch den Kanal“.
   ///
-  /// Am Wasser ist das der erste von zwei Schritten ([load]): nur die Gewässer als Linien (`out skel geom`) –
+  /// Am Wasser ist das der erste von zwei Schritten ([load]): nur die Gewässer als Linien (`out geom`) –
   /// Kanäle und Flüsse (Mittellinie), Seen und breite Flüsse (Uferlinie, auch als Multipolygon). Die Wege daneben holt
   /// [shoreQuery].
   static String query(
@@ -93,7 +96,11 @@ abstract final class OverpassFormat {
       );
     }
     if (preferences.contains(RoutePreference.nature)) {
-      // Unbefestigte Wald- und Feldwege, Pfade; dazu Parks.
+      // Waldflächen (für Runden im Wald, [ForestCourse]); dazu unbefestigte Wald- und Feldwege, Pfade und Parks.
+      parts.add(
+        '(way["landuse"="forest"]$around;way["natural"="wood"]$around;'
+        'relation["landuse"="forest"]$around;relation["natural"="wood"]$around;)->.f;',
+      );
       parts.add(
         '(way["highway"~"^(path|track|bridleway)\$"]["surface"!~"^(asphalt|paved|concrete)\$"]$around;'
         'way["leisure"="park"]$around;)->.x$sets;node(w.x$sets)->.n$sets;',
@@ -110,7 +117,8 @@ abstract final class OverpassFormat {
     }
     final union = [for (var index = 0; index < sets; index++) '.n$index;'].join();
     return '$settings${parts.join()}'
-        '${sets > 0 ? '($union);out skel $maxResults;' : ''}${water ? '.w out skel geom;' : ''}';
+        '${sets > 0 ? '($union);out skel $maxResults;' : ''}'
+        '${preferences.contains(RoutePreference.nature) ? '.f out geom;' : ''}${water ? '.w out geom;' : ''}';
   }
 
   /// Kopf jeder Abfrage. Wenig Speicher angemeldet (64 MB statt 512 MB): Unter Last nimmt der Server solche Abfragen
@@ -208,10 +216,25 @@ abstract final class OverpassFormat {
     final shore = shoreQuery(first.water, center, radiusMeters);
     if (shore == null) return first;
     final second = await ask(shore);
-    return RouteFeatures([...second.attractors, ...first.attractors], water: first.water);
+    return RouteFeatures([...second.attractors, ...first.attractors], water: first.water, forest: first.forest);
   }
 
-  /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien.
+  /// Seen und Teiche zählen erst ab dieser Uferlänge als „am Wasser“ – die meisten Teiche sind in OSM nicht als solche
+  /// gekennzeichnet, und an einem Teich vorbei ist kein Lauf am Wasser.
+  static const minLakeShore = 1200.0;
+
+  /// Kürzere Uferstücke ohne Merkmale (Teile eines Multipolygons) zählen nicht.
+  static const minShorePiece = 300.0;
+
+  static List<GeoPoint> _line(Object? geometry) => [
+    if (geometry is List<Object?>)
+      for (final point in geometry)
+        if (point case {'lat': final num latitude, 'lon': final num longitude})
+          GeoPoint(latitude.toDouble(), longitude.toDouble()),
+  ];
+
+  /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien, Wald als
+  /// Flächen.
   static RouteFeatures parse(Object? json) {
     if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
     // Abbruch auf dem Server (Zeit oder Speicher überschritten) kommt mit Status 200 und leerer oder halber Liste –
@@ -223,22 +246,39 @@ abstract final class OverpassFormat {
     if (elements is! List) return RouteFeatures.empty;
     final points = <GeoPoint>[];
     final water = <List<GeoPoint>>[];
+    final forest = <List<List<GeoPoint>>>[];
     for (final element in elements) {
       if (element case {'center': {'lat': final num latitude, 'lon': final num longitude}}) {
         points.add(GeoPoint(latitude.toDouble(), longitude.toDouble()));
       } else if (element case {'lat': final num latitude, 'lon': final num longitude}) {
         points.add(GeoPoint(latitude.toDouble(), longitude.toDouble()));
-      } else if (element case {'geometry': final List<Object?> geometry}) {
-        final line = [
-          for (final point in geometry)
-            if (point case {'lat': final num latitude, 'lon': final num longitude})
-              GeoPoint(latitude.toDouble(), longitude.toDouble()),
-        ];
-        // Auf 10 m vereinfacht: genau genug für „überquert das Wasser?“, deutlich weniger Punkte.
-        if (line.length >= 2) water.add(Geo.simplify(line, 10));
+      } else if (element is Map) {
+        final tags = element['tags'] is Map ? element['tags'] as Map : const <String, Object?>{};
+        final isForest = tags['landuse'] == 'forest' || tags['natural'] == 'wood';
+        final members = element['members'];
+        final lines = [
+          _line(element['geometry']),
+          if (members is List<Object?>)
+            for (final member in members)
+              if (member is Map) _line(member['geometry']),
+        ].where((line) => line.length >= 2);
+        if (isForest) {
+          if (lines.isNotEmpty) forest.add([for (final line in lines) Geo.simplify(line, 10)]);
+          continue;
+        }
+        for (final line in lines) {
+          final shortest = tags['waterway'] != null
+              ? 0
+              : tags['natural'] == 'water'
+              ? minLakeShore
+              : minShorePiece;
+          if (Geo.length(line) < shortest) continue;
+          // Auf 10 m vereinfacht: genau genug für „überquert das Wasser?“, deutlich weniger Punkte.
+          water.add(Geo.simplify(line, 10));
+        }
       }
     }
-    return RouteFeatures(spread(points), water: water);
+    return RouteFeatures(spread(points), water: water, forest: forest);
   }
 
   /// Ein Punkt je Rasterzelle von [cellMeters], höchstens [max] (gleichmäßig über die Liste).
@@ -352,6 +392,22 @@ abstract final class PreferenceSnapper {
       if (found) near++;
     }
     return samples == 0 ? 0 : near / samples;
+  }
+}
+
+/// Anteil der Strecke, auf den eine Bedingung zutrifft (alle 50 m gemessen, auch auf langen geraden Stücken).
+abstract final class RouteShare {
+  static double where(List<GeoPoint> route, bool Function(GeoPoint point) test) {
+    if (route.length < 2) return 0;
+    final samples = OverpassFormat._densify(route, maxGap: 50);
+    var total = 0.0;
+    var matched = 0.0;
+    for (var index = 1; index < samples.length; index++) {
+      final length = Geo.distance(samples[index - 1], samples[index]);
+      total += length;
+      if (test(Geo.midpoint(samples[index - 1], samples[index]))) matched += length;
+    }
+    return total <= 0 ? 0 : matched / total;
   }
 }
 
