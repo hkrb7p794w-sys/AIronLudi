@@ -25,6 +25,8 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `docs/FUEL_PLANNER_SCIENCE.md` | Wissenschaftliche Grundlage und Regeln des Fuel Planners (`coach_core/src/fuel`) – Zahlen nur dort und in den Tests ändern |
 | `docs/aironquads-konzept.md` | AIronQuads (bis 13.12.2026 „Rolle“, am 13./14.12. „AIronSquads“), Zwift-Funktionen ohne Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
 | `docs/roast/` | UI-Prüfung vom 24.11.2026: `design-konzept.md` (Designregeln, Glossar), `umsetzungsplan.md`, Screenshots |
+| `.claude/skills/`, `.claude/agents/` | Software Factory: `/grill-me` macht aus einer Idee eine Spec, `/software-factory` baut deren Tickets (siehe „Software Factory“) |
+| `docs/specs/` | Specs mit Tickets und Stand; Format `.claude/skills/grill-me/spec-template.md`, gelesen von `factory.mjs` – beides gemeinsam ändern |
 | `docs/einrichtung.md`, `docs/anleitung.md` | Einrichtung für die Betreiberin bzw. den Betreiber; Installationsanleitungen |
 
 ## Funktionsübersicht
@@ -127,6 +129,7 @@ flutter analyze            # muss „No issues found!“ melden
 flutter test
 cd packages/coach_core && dart test
 cd worker && npm ci && npm run lint && npm run typecheck && npm test   # Node 22
+node --test .claude/skills/software-factory/scripts/factory.test.mjs    # Software Factory
 ```
 
 Flutter-Version: 3.47.9 (in allen Workflows festgelegt). Zeilenenden: LF (`.gitattributes`), auch unter Windows.
@@ -166,11 +169,21 @@ bash test/screenshots/make_index.sh
 - Aus Claude-Code-Cloud-Sitzungen ist die Actions-API gesperrt: Builds per Label starten, Ergebnisse über
   Check-Runs, PR-Kommentare und Releases lesen.
 
+## Software Factory
+
+1. `/grill-me <Idee>` fragt nach, bis Ziel und Umfang klar sind, und schreibt `docs/specs/<slug>.md`.
+2. `/software-factory docs/specs/<slug>.md` baut die Tickets auf dem aktuellen Feature-Branch: höchstens vier Subagenten
+   gleichzeitig, jedes Ticket in einer eigenen Arbeitskopie unter `.factory/`, danach Code- und UI-Review mit
+   Nachbesserung, am Ende eine PR für die ganze Spec.
+
+Code aus der Factory enthält keine neuen Kommentare (Auftrag vom 24.12.2026); `factory.mjs verify` prüft das. Rollen der
+Agenten: `.claude/agents/factory-*.md`.
+
 ## Konventionen
 
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, `test:`, `refactor:`), Scope optional
   (`feat(core): …`, `feat(gym): …`).
-- Eine PR je Teilphase (Reihenfolge im Migrationsplan, Abschnitt 6).
+- Eine PR je Teilphase (Reihenfolge im Migrationsplan, Abschnitt 6), bei der Software Factory je Spec.
 - Jede PR: Zeile in Abschnitt 8 von `docs/migrationsplan.md`; bei Abweichungen vom Swift-Verhalten oder neuen
   Funktionen ein Abschnitt in `docs/decisions.md`.
 - Neue Funktion = Test dazu (Logik in `packages/coach_core/test`, Screens in `test/features`).
