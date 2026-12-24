@@ -349,7 +349,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
           FormSection(
             header: 'Begleiter',
             footer:
-                '„Daisy (animiert)“ bewegt sich je nach Stimmung: Geschirr zum Losgehen, Zunge raus nach dem Training, '
+                '„${CompanionKind.daisy.label}“ bewegt sich je nach Stimmung: Geschirr zum Losgehen, Zunge raus nach dem Training, '
                 '„Zzz“ am Ruhetag, Halstuch, wenn die Woche geschafft ist. Der Begleiter kommentiert deinen Tag '
                 'freundlich und erinnert dich an Einheiten. Er richtet sich nach denselben Regeln wie die Empfehlung: '
                 'Bei schlechter Erholung lobt er das Ausruhen. Das Foto bleibt auf diesem Gerät.',
@@ -369,7 +369,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                       Expanded(
                         child: TextField(
                           controller: _companionName,
-                          decoration: const InputDecoration(labelText: 'Name, z. B. Daisy'),
+                          decoration: InputDecoration(labelText: 'Name, z. B. ${AppTerms.companion}'),
                           onChanged: (name) => _companion((companion) => companion.name = name),
                         ),
                       ),

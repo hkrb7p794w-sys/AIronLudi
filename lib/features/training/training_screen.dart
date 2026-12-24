@@ -293,7 +293,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     // Ohne Plan kein „Erstellen“ als Kernwert (Rückmeldung vom 21.12.2026: las sich wie ein leerer Bereich).
                     value: enduranceSummary ?? '',
                     caption: switch ((endurancePlan, settings.profile.mode)) {
-                      (_?, _) => 'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                      (_?, _) => AppTerms.pick(
+                        'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                        'Laufen, Rad, Schwimmen – passt sich an',
+                      ),
                       (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
                     },
                     onTap: () => _open((_) => const EnduranceScreen()),
@@ -336,10 +339,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     symbol: 'heart.text.square.fill',
                     color: AppPalette.pink,
                     value: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
-                      final current? => 'BB ${current.toInt()}',
+                      final current? => '${AppTerms.pick('BB ', '')}${current.toInt()}',
                       null => '',
                     },
-                    caption: 'Morgenbericht, Widgets, Body Battery',
+                    caption: 'Morgenbericht, Widgets, ${AppTerms.bodyBattery}',
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                 if (!_isPlan)
@@ -463,8 +466,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     color: AppPalette.pink,
                     value: '',
                     caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
-                      final current? => 'Body Battery ${current.toInt()} · Morgenbericht',
-                      null => 'Morgenbericht, Body Battery, Schlaf',
+                      final current? => '${AppTerms.bodyBattery} ${current.toInt()} · Morgenbericht',
+                      null => 'Morgenbericht, ${AppTerms.bodyBattery}, Schlaf',
                     },
                     onTap: () => _open((_) => const HealthScreen()),
                   ),

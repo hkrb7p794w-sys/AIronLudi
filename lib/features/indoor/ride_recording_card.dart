@@ -61,7 +61,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         files: [XFile(file.path, mimeType: 'application/octet-stream')],
       ),
     );
-    return 'Für Strava, TrainingPeaks und andere Apps.';
+    return 'Für ${AppTerms.pick('Strava, TrainingPeaks und ', '')}andere Apps.';
   }
 
   @override

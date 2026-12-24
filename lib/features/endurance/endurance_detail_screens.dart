@@ -24,7 +24,7 @@ class _SlotTile extends StatelessWidget {
         [
           if (showDay) _weekdayDate(slot.day),
           if (!workout.isRest) workout.meters != null ? '${workout.meters} m' : '${workout.minutes} min',
-          if (!workout.isRest) '${workout.load.round()} TSS',
+          if (!workout.isRest) '${workout.load.round()} ${AppTerms.loadUnit}',
           if (slot.isAdapted && slot.status == SlotStatus.planned) 'angepasst',
         ].join(' · '),
       ),
@@ -145,7 +145,10 @@ class EnduranceWorkoutScreen extends ConsumerWidget {
               LabeledRow(label: 'Phase', value: slot.phase.label),
               LabeledRow(label: 'Stand', value: slot.status.label),
               if (slot.actualLoad case final load?)
-                LabeledRow(label: 'Belastung', value: '${load.round()} statt ${slot.current.load.round()} TSS'),
+                LabeledRow(
+                  label: 'Belastung',
+                  value: '${load.round()} statt ${slot.current.load.round()} ${AppTerms.loadUnit}',
+                ),
               if (synced != null)
                 LabeledRow(label: 'Garmin-Kalender', value: upToDate ? 'aktuell' : 'veraltet – erneut senden'),
             ],
@@ -229,17 +232,19 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
           ),
         FormSection(
           header: 'Ablauf',
-          footer: '${workout.load.round()} Belastungspunkte (TSS) geplant.',
+          footer: '${workout.load.round()} Belastungspunkte${AppTerms.pick(' (TSS)', '')} geplant.',
           children: [for (final line in WorkoutExport.summary(workout)) ListTile(dense: true, title: Text(line))],
         ),
         if (_message case final message?) FormSection(children: [ListTile(title: Text(message))]),
         FormSection(
           header: 'Exportieren',
-          footer:
-              'An die Uhr: über den Garmin-Connect-Kalender, beim nächsten Synchronisieren auf der Uhr. FIT-Datei: für '
-              'Uhren und Apps, die Trainings importieren. Zwift: die .zwo-Datei in den Ordner '
-              'Dokumente/Zwift/Workouts/<Zwift-ID> am PC legen, Zwift zeigt sie unter '
-              '„Eigene Workouts“.',
+          footer: AppTerms.pick(
+            'An die Uhr: über den Garmin-Connect-Kalender, beim nächsten Synchronisieren auf der Uhr. FIT-Datei: für '
+                'Uhren und Apps, die Trainings importieren. Zwift: die .zwo-Datei in den Ordner '
+                'Dokumente/Zwift/Workouts/<Zwift-ID> am PC legen, Zwift zeigt sie unter '
+                '„Eigene Workouts“.',
+            'FIT-Datei: für Uhren und Apps, die Trainings importieren. .zwo-Datei: für Indoor-Rad-Apps.',
+          ),
           children: [
             ListTile(
               enabled: !_busy,
@@ -261,7 +266,7 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
               ListTile(
                 enabled: !_busy,
                 leading: const Icon(Icons.directions_bike),
-                title: const Text('Für Zwift exportieren (.zwo)'),
+                title: Text(AppTerms.pick('Für Zwift exportieren (.zwo)', '.zwo-Datei teilen')),
                 textColor: primary,
                 onTap: () =>
                     unawaited(_run(() => _share(() => controller.zwoFile(workout, widget.day), 'application/xml'))),

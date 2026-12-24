@@ -91,7 +91,9 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
 - **Zwei Ausgaben aus einem Code** (`AppEdition` in `coach_core/src/app/app_edition.dart`): ohne Angabe die private App mit
   allen Funktionen, mit `--dart-define=EDITION=store` die Store-Fassung. Was im Store fehlt, steht nur dort. Dienste und
   Screens lesen `editionProvider`; Tests für beide Ausgaben in `test/app/edition_test.dart`. Neue Funktionen mit
-  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen.
+  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen. Fremde Marken und
+  Skalen in Texten nur über `AppTerms.pick(privat, store)` (`test/app/store_terms_test.dart` prüft das); die Belastung zeigt
+  der Store als 0–100, gerechnet und gespeichert wird immer 0–21.
 
 ## UI-Regeln
 

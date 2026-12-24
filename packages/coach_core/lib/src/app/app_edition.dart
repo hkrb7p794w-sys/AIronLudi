@@ -12,6 +12,9 @@ enum AppEdition {
     _ => throw ArgumentError.value(value, 'EDITION', 'erlaubt sind „private“ und „store“'),
   };
 
+  /// Ausgabe dieses Builds.
+  static final AppEdition build = parse(const String.fromEnvironment('EDITION'));
+
   bool get _isPrivate => this == private;
 
   /// Garmin-Konto und Personal API: beide gelten nur für die eigenen Daten einer Person.

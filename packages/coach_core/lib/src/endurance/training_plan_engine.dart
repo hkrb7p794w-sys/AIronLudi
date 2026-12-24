@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
@@ -716,10 +717,10 @@ abstract final class TrainingPlanEngine {
     ];
     if (battery != null && battery < 25) {
       level = RecoveryLevel.pause;
-      reasons.add('Body Battery ${battery.round()} beim Aufwachen');
+      reasons.add('${AppTerms.bodyBattery} ${battery.round()} beim Aufwachen');
     } else if (battery != null && battery < 40) {
       if (level == RecoveryLevel.normal) level = RecoveryLevel.locker;
-      reasons.add('Body Battery ${battery.round()} beim Aufwachen');
+      reasons.add('${AppTerms.bodyBattery} ${battery.round()} beim Aufwachen');
     }
     return Recommendation(level: level, reasons: reasons);
   }

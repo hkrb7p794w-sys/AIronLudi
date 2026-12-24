@@ -1,4 +1,5 @@
 import '../nutrition/meal_category.dart';
+import 'app_terms.dart';
 
 /// Reiter der App. Gym liegt im Reiter Training, die KI-Empfehlungen sind von „Heute“ aus erreichbar
 /// (Entscheidung vom 10.11.2026: Platz für den Reiter „Aktivitäten“).
@@ -47,10 +48,16 @@ enum AppRoute {
   /// Body Battery im Tagesverlauf – Ziel der Body-Battery-Kachel.
   bodyBattery('Body Battery', null);
 
-  const AppRoute(this.title, this.subtitle);
+  const AppRoute(this._title, this._subtitle);
 
-  final String title;
-  final String? subtitle;
+  final String _title;
+  final String? _subtitle;
+
+  String get title => AppTerms.text(_title);
+  String? get subtitle => switch (_subtitle) {
+    final text? => AppTerms.text(text),
+    null => null,
+  };
 
   static const scheme = 'coach';
   static const host = 'open';

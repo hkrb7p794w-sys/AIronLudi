@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import 'indoor_route.dart';
 import 'ride_wind.dart';
 
@@ -176,7 +177,8 @@ abstract final class GearHardness {
     return 1 + (clamp(percent) / 100 - 1) * share;
   }
 
-  static String label(int percent) => clamp(percent) == standard ? 'Wie Zwift' : '${clamp(percent)} %';
+  static String label(int percent) =>
+      clamp(percent) == standard ? AppTerms.pick('Wie Zwift', 'Standard') : '${clamp(percent)} %';
 }
 
 /// Wie die Gänge den Widerstand ändern.

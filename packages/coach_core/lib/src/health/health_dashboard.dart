@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/trends.dart';
 import '../garmin/daily_metrics.dart';
@@ -41,9 +42,10 @@ enum HealthWidget implements RawEnum {
   respiration('Atemfrequenz', '/min'),
   spo2('SpO2', '%');
 
-  const HealthWidget(this.title, this.unit);
+  const HealthWidget(this._title, this.unit);
 
-  final String title;
+  final String _title;
+  String get title => AppTerms.text(_title);
   final String unit;
 
   @override

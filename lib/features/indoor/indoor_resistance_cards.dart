@@ -103,8 +103,12 @@ class GearCard extends StatelessWidget {
               child: ListTile(
                 title: Text(mode?.label ?? 'Automatisch'),
                 subtitle: Text(switch (mode) {
-                  null => 'Im Trainer, wenn er die Zwift-Schaltung hat und die Steigung schafft, sonst berechnet.',
-                  ShiftingMode.trainer => 'Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).',
+                  null =>
+                    'Im Trainer, wenn er die ${AppTerms.pick('Zwift-Schaltung', 'virtuelle Schaltung')} hat und die Steigung schafft, sonst berechnet.',
+                  ShiftingMode.trainer => AppTerms.pick(
+                    'Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).',
+                    'Der Trainer schaltet selbst.',
+                  ),
                   ShiftingMode.simulated => 'Die App rechnet aus Gang und Trittfrequenz die Watt.',
                   ShiftingMode.grade => 'Jeder Gang macht die Steigung um 0,5 % steiler oder flacher.',
                 }),
@@ -199,7 +203,7 @@ class GearCard extends StatelessWidget {
             title: const Text('Schwerste Gänge'),
             subtitle: Text(
               ride.gearHardness == GearHardness.standard
-                  ? 'Wie Zwift – zu leicht? Hier schwerer machen'
+                  ? '${AppTerms.pick('Wie Zwift', 'Standard')} – zu leicht? Hier schwerer machen'
                   : '${GearHardness.label(ride.gearHardness)} – die oberen Gänge sind schwerer',
             ),
             trailing: const DisclosureChevron(),

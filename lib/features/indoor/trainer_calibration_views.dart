@@ -25,7 +25,7 @@ String manufacturerCalibrationHint(String? trainerName) {
 String spinDownFailureText(SpinDownFailure failure) => switch (failure) {
   SpinDownFailure.notSupported => 'Der Trainer kennt den Befehl nicht. Kalibriere ihn in der App des Herstellers.',
   SpinDownFailure.notPermitted =>
-    'Eine andere App steuert den Trainer. Schließe sie (etwa Zwift) und versuch es noch einmal.',
+    'Eine andere App steuert den Trainer. Schließe sie${AppTerms.pick(' (etwa Zwift)', '')} und versuch es noch einmal.',
   SpinDownFailure.error =>
     'Der Trainer meldet einen Fehler. Tritt bis in den Zielbereich und hör erst auf, wenn die App es sagt.',
   SpinDownFailure.timeout => 'Der Trainer hat sich nicht zurückgemeldet. Versuch es noch einmal.',

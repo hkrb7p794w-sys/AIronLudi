@@ -14,6 +14,7 @@ import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -27,6 +28,8 @@ void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
   Future<ProviderContainer> start(WidgetTester tester, AppEdition edition) async {
+    AppTerms.edition = edition;
+    addTearDown(() => AppTerms.edition = AppEdition.private);
     tester.view.physicalSize = const Size(1170, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -61,6 +64,35 @@ void main() {
     final shown = isPrivate ? findsWidgets : findsNothing;
 
     group('Ausgabe ${edition.name}', () {
+      testWidgets('Belastung im Detail: Skala und Begriffe der Ausgabe', (tester) async {
+        AppTerms.edition = edition;
+        addTearDown(() => AppTerms.edition = AppEdition.private);
+        tester.view.physicalSize = const Size(1170, 6000);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        const strain = DailyStrain(
+          done: 40,
+          planned: 0,
+          typical: 60,
+          fatigue: 40,
+          level: StrainLevel.moderate,
+          recovery: null,
+          headline: '',
+          advice: '',
+          week: [0, 0, 0, 0, 0, 0, 40],
+          measured: 10.5,
+          source: StrainSource.heartRate,
+        );
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(body: DailyStrainDetails(strain: strain)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(isPrivate ? '10,5 von 21' : '50 von 100'), findsOneWidget);
+        expect(find.textContaining('WHOOP'), shown);
+      });
+
       testWidgets('gespeicherte Zugänge gelten nur privat', (tester) async {
         final container = await start(tester, edition);
         final secrets = container.read(secretsProvider);

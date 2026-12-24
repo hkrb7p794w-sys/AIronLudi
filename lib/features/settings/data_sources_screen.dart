@@ -90,7 +90,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           if (connected.length > 1) ...[
             FormSection(
               footer:
-                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, Body Battery; WHOOP: '
+                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, ${AppTerms.bodyBattery}; WHOOP: '
                   'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
                   'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
                   'beide im Verlauf und im Export.',

@@ -24,6 +24,7 @@ export 'src/app/app_appearance.dart';
 export 'src/app/app_design.dart';
 export 'src/app/app_edition.dart';
 export 'src/app/app_route.dart';
+export 'src/app/app_terms.dart';
 export 'src/app/background_refresh_plan.dart';
 export 'src/app/error_log.dart';
 export 'src/calendar/calendar_day.dart';

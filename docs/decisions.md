@@ -5120,3 +5120,14 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   von `device-test` und per „Run workflow“. Android bleibt automatisch, weil Linux-Runner deutlich billiger sind.
 - **Folgen:** SideStore bekommt neue Versionen erst nach „Run workflow“. Fehler, die nur iOS betreffen, fallen ohne Label
   später auf; das Label bleibt deshalb Pflicht vor Änderungen an `ios/`, Brücken, Start, Speicher und Benutzerwechsel.
+
+## 2026-12-24 – Eigene Begriffe und Belastung 0–100 in der Store-Ausgabe
+
+- **Anlass:** Namen wie „Body Battery“, „TSS“ oder „wie bei WHOOP“ und die Skala 0–21 gehören zu anderen Anbietern und
+  sollen nicht in einer verkauften App stehen (`docs/commercialization/01`, Abschnitte 2.1 und 2.2).
+- **Lösung:** `AppTerms` in `coach_core` liefert je Ausgabe den Text. Die private App behält alle Begriffe. Im Store heißt es
+  Energiereserve, Punkte und Belastung 0–100. Umgerechnet wird nur bei der Anzeige; Speicher, Sicherung und Regeln bleiben
+  bei 0–21, damit Daten zwischen beiden Ausgaben passen.
+- **Absicherung:** `test/app/store_terms_test.dart` durchsucht alle Texte im Dart-Code nach solchen Namen.
+- **Noch offen:** Texte in den nativen Widgets (Swift, Kotlin) und Kommentare im Code, Prompts im Worker, der App-Name selbst
+  und die drei Ringe auf „Heute“. „Zwift Click“ bleibt als Name des Geräts.

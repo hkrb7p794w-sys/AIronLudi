@@ -100,7 +100,7 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     children: [
       FormSection(
         footer:
-            'Plan für Laufen, Rad (auch Zwift) und Schwimmen – auf einen Wettkampf hin (mit Aufbau, Spitze und '
+            'Plan für Laufen, Rad${AppTerms.pick(' (auch Zwift)', '')} und Schwimmen – auf einen Wettkampf hin (mit Aufbau, Spitze und '
             'Tapering) oder für einen Zeitraum. Kommende Einheiten passen sich an absolvierte Trainings, ausgefallene '
             'Einheiten und deine Erholungswerte an.',
         children: [
@@ -126,7 +126,9 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
         children: [
           ListTile(
             title: const Text('Einzelne Einheit exportieren'),
-            subtitle: const Text('An die Uhr senden, FIT-Datei oder Zwift-Workout'),
+            subtitle: Text(
+              AppTerms.pick('An die Uhr senden, FIT-Datei oder Zwift-Workout', 'Als FIT- oder .zwo-Datei'),
+            ),
             trailing: const DisclosureChevron(),
             onTap: () => _push(context, (_) => const AdHocWorkoutScreen()),
           ),

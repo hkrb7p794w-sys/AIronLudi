@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
 import '../util/enum_codec.dart';
@@ -17,7 +18,7 @@ enum CompanionKind implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    daisy => 'Daisy (animiert)',
+    daisy => '${AppTerms.companion} (animiert)',
     dog => 'Hund',
     cat => 'Katze',
     coach => 'Trainer:in',
@@ -45,7 +46,7 @@ final class CompanionSettings {
     final trimmed = name.trim();
     if (trimmed.isNotEmpty) return trimmed;
     return switch (kind) {
-      CompanionKind.dog || CompanionKind.daisy => 'Daisy',
+      CompanionKind.dog || CompanionKind.daisy => AppTerms.companion,
       CompanionKind.cat => 'Mimi',
       CompanionKind.coach => 'Coach',
     };

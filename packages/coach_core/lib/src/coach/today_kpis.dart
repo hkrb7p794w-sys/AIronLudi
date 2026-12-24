@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../json/json_value.dart';
@@ -114,7 +115,7 @@ abstract final class TodayKpis {
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
       // Unter dem Ring die Herkunft, nicht die Empfehlung – die steht schon in „Jetzt dran“.
       (final readiness?, _) => (readiness, 'Messwert'),
-      (_, final battery?) => (battery, 'Body Battery'),
+      (_, final battery?) => (battery, AppTerms.bodyBattery),
       _ => (null, level == null ? 'keine Daten' : 'Tagesampel'),
     };
     if (score != null) {
@@ -182,15 +183,15 @@ abstract final class TodayKpis {
     };
     return Kpi(
       title: 'Belastung',
-      value: _decimal(done),
+      value: AppTerms.strain(done),
       fraction: done / strainMaximum,
       secondaryFraction: total > done ? total / strainMaximum : null,
       status: status,
       caption: total > done
-          ? '+${_decimal(total - done)} geplant'
+          ? '+${AppTerms.strainText(AppTerms.strainShown(total) - AppTerms.strainShown(done))} geplant'
           : withStrength
           ? 'Puls + Kraft'
-          : (measured == null ? 'von 21' : strain.source.label),
+          : (measured == null ? 'von ${AppTerms.strainMaximum}' : strain.source.label),
       // Noch (fast) nichts trainiert: der Wert ist neutral, die Einordnung betrifft nur das Geplante.
       valueStatus: done < 1 && total > done ? KpiStatus.unknown : null,
     );

@@ -366,7 +366,7 @@ class _StartView extends ConsumerWidget {
               key: const ValueKey('quads:strecken'),
               icon: Icons.map_outlined,
               title: 'Strecke fahren',
-              caption: 'Eigene GPX-Strecken, Ironman und Challenge',
+              caption: AppTerms.pick('Eigene GPX-Strecken, Ironman und Challenge', 'Eigene GPX-Strecken'),
               enabled: true,
               onTap: () => _rideRoute(context, ref, _pickRoute(context)),
             ),

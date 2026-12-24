@@ -84,7 +84,7 @@ final class TrainingController extends ChangeNotifier {
       card('HRV · 7-Tage-Schnitt', 'ms', (metrics) => metrics.hrvWeeklyAverage, higherIsBetter: null),
       card('Ruhepuls', 'bpm', (metrics) => metrics.restingHeartRate, higherIsBetter: false),
       card('Schlaf', 'h', (metrics) => metrics.sleepHours, digits: 1, higherIsBetter: null),
-      card('Body Battery (Höchstwert)', '', (metrics) => metrics.bodyBatteryHigh, higherIsBetter: true),
+      card('${AppTerms.bodyBattery} (Höchstwert)', '', (metrics) => metrics.bodyBatteryHigh, higherIsBetter: true),
     ].where((card) => card.trend.points.isNotEmpty).toList();
 
     DailyMetrics? lastWhere(bool Function(DailyMetrics metrics) test) => sorted.lastWhere(test, orElse: () => _none);
@@ -183,7 +183,7 @@ final class TrainingController extends ChangeNotifier {
         metrics?.trainingStatus == null ? null : GarminConnectMetrics.trainingStatusGerman(metrics!.trainingStatus!),
       ),
       ('Endurance Score', text(metrics?.enduranceScore)),
-      ('Body Battery (hoch / tief)', battery),
+      ('${AppTerms.bodyBattery} (hoch / tief)', battery),
       ('Geladen / verbraucht', flow),
       ('Schlaf-Score', text(metrics?.sleepScore)),
       ('HRV letzte Nacht', text(metrics?.hrvLastNightAverage, 'ms')),

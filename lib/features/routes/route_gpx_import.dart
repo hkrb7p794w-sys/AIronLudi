@@ -131,7 +131,13 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
     key: const ValueKey('routen:gpx'),
     leading: const Icon(Icons.file_open_outlined),
     title: const Text('GPX-Datei laden'),
-    subtitle: Text(_error ?? 'Strecke von Komoot, Strava oder einem Veranstalter übernehmen'),
+    subtitle: Text(
+      _error ??
+          AppTerms.pick(
+            'Strecke von Komoot, Strava oder einem Veranstalter übernehmen',
+            'Strecke aus einer anderen App oder von einem Veranstalter übernehmen',
+          ),
+    ),
     trailing: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
     enabled: !_busy,
     onTap: _import,
