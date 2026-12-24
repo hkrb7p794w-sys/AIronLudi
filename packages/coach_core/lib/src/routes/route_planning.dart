@@ -46,6 +46,12 @@ enum RouteShape implements RawEnum {
   /// Start = Ziel.
   loop('loop', 'Rundweg'),
 
+  /// Dieselbe kleine Runde mehrfach (im Wald, um einen See), mit gleichem Hin- und Rückweg.
+  laps('laps', 'Runden'),
+
+  /// Bis zur halben Distanz, wenden und denselben Weg zurück (z. B. am Kanal entlang).
+  outAndBack('outAndBack', 'Hin & zurück'),
+
   /// Fester Zielpunkt auf der Karte; bei Bedarf mit Umweg zur Wunschdistanz.
   toDestination('toDestination', 'Zum Ziel'),
 
@@ -62,7 +68,13 @@ enum RouteShape implements RawEnum {
   final String label;
 
   /// Formen, die der Planer automatisch erzeugt.
-  static const generated = [loop, toDestination, direction];
+  static const generated = [loop, laps, outAndBack, toDestination, direction];
+
+  /// Endet wieder am Start.
+  bool get returnsToStart => this == loop || this == laps || this == outAndBack;
+
+  /// Anzahl der Runden bzw. Wendepunkt ergeben sich aus der Distanz; Höhenmeter lassen sich dabei nicht vorgeben.
+  bool get repeats => this == laps || this == outAndBack;
 }
 
 /// Bevorzugte Umgebung bzw. Wegeart. Keine Auswahl = ausgewogener Mix.
@@ -127,24 +139,48 @@ enum RouteVariant implements RawEnum {
 
 /// Himmelsrichtungen für Strecken mit offenem Ziel.
 enum CompassDirection {
-  north('N', 0),
-  northEast('NO', 45),
-  east('O', 90),
-  southEast('SO', 135),
-  south('S', 180),
-  southWest('SW', 225),
-  west('W', 270),
-  northWest('NW', 315);
+  north('N', 'Norden', 0),
+  northEast('NO', 'Nordosten', 45),
+  east('O', 'Osten', 90),
+  southEast('SO', 'Südosten', 135),
+  south('S', 'Süden', 180),
+  southWest('SW', 'Südwesten', 225),
+  west('W', 'Westen', 270),
+  northWest('NW', 'Nordwesten', 315);
 
-  const CompassDirection(this.label, this.degrees);
+  const CompassDirection(this.label, this.region, this.degrees);
 
   final String label;
+
+  /// „Norden“, „Südwesten“.
+  final String region;
   final double degrees;
 
   static CompassDirection nearest(double degrees) {
     final index = (((degrees % 360) + 360) % 360 / 45).round() % 8;
     return values[index];
   }
+}
+
+/// Runden einer Route: wie oft und wie lang.
+final class RouteLaps {
+  const RouteLaps({required this.count, required this.meters});
+
+  final int count;
+  final double meters;
+
+  /// „4 Runden à 3,2 km“.
+  String get label => '$count Runden à ${RouteFormat.distance(meters)}';
+
+  Map<String, Object?> toJson() => {'count': count, 'meters': meters.round()};
+
+  static RouteLaps? fromJson(Object? json) => switch (json) {
+    {'count': final num count, 'meters': final num meters} when count > 0 && meters > 0 => RouteLaps(
+      count: count.toInt(),
+      meters: meters.toDouble(),
+    ),
+    _ => null,
+  };
 }
 
 /// Vorgaben des Nutzers.
@@ -166,7 +202,7 @@ final class RouteRequest {
   final GeoPoint start;
   final GeoPoint? destination;
 
-  /// Richtung (Grad) bei [RouteShape.direction]; bei Rundwegen optional die Richtung der Schleife.
+  /// Richtung (Grad) bei [RouteShape.direction]; sonst optional: wohin Schleife, Runden oder Hinweg führen sollen.
   final double? bearingDegrees;
   final double distanceMeters;
 

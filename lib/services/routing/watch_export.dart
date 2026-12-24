@@ -77,7 +77,8 @@ final class WatchExportService {
         final routes = await planner.generate(
           RouteRequest(
             discipline: route.discipline,
-            shape: RouteShape.loop,
+            // „Runden“ und „Hin & zurück“ bleiben auch in der Variante so.
+            shape: route.request.shape.repeats ? route.request.shape : RouteShape.loop,
             start: start,
             bearingDegrees: bearing,
             distanceMeters: target * 1000,

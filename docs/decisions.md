@@ -5032,3 +5032,34 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   oder am Kanal längere doppelte Stücke; Distanzen wichen in den Messungen bis zu 5 %, einmal 11 % ab.
 - **Werkzeug:** `packages/coach_core/tool/loop_check.dart` plant wie die App gegen echte Dienste (auch gegen einen
   eigenen BRouter) und schreibt die Strecken als JSON.
+
+## 2026-12-24 – Routenplaner: Runden, Hin & zurück und helle Straßenkarte
+
+- **Anlass:** Wunsch vom 24.12.2026: Für z. B. 15 km neben dem Rundweg auch mehrere Runden im Wald laufen, sofern es dort
+  einen Rundweg gibt, oder zum Kanal, eine Richtung entlang und denselben Weg zurück. Beim freien Planen eine helle
+  Standardkarte, auf der Straßen und Wege besser zu erkennen sind.
+- **Form „Runden“** (`RouteShape.laps`, `RouteRepeater.laps`): Weg zur Schleife, zwei oder mehr gleiche Runden und
+  zurück; Rundengröße und Anzahl werden zusammen gewählt, der Weg dorthin zählt mit. Schleifen kommen aus dem Wald
+  (`ForestLaps`) oder um einen See (`WaterLaps`), mindestens 1,2 km (bei kurzen Strecken 30 % der Distanz), nach
+  Möglichkeit höchstens sieben Runden. Gibt es keine passende Schleife, beginnen die Runden am Start, mit Hinweis.
+- **Form „Hin & zurück“** (`RouteShape.outAndBack`, `RouteRepeater.outAndBack`): Der Router plant nur den Hinweg; an der
+  halben Distanz wird gewendet, der Rückweg ist derselbe Weg. Die Distanz stimmt dadurch genau. Doppelte Wege sind hier
+  gewollt; Stiche im Hinweg werden weiterhin entfernt.
+- **Bedienung:** Fünf Formen passen nicht mehr in eine Leiste und stehen als Auswahlchips. Beide neuen Formen haben eine
+  Frage „Wohin?“ (Egal oder Himmelsrichtung). Ohne gewählte Umgebung wird „Wald & Natur“ bzw. „Am Wasser“ vorbelegt.
+  „Höhenmeter vorgeben“ entfällt dort. Statt „Ausgewogen“ steht „4 Runden à 3,2 km“ oder „Wende nach 7,5 km im Westen“.
+- **Messung (24.12.2026, eigener BRouter, Gelsenkirchen und Buer):** Hin & zurück am Wasser 15 km: dreimal 15,0 km, 70 bis
+  75 % am Wasser. Runden im Wald 10 km (Buer): 9,9 bis 10,2 km, 92 % im Wald oder Grünen. Runden 15 km (Gelsenkirchen, nur
+  kleine Wälder, 3 km entfernt): 14,5 km, 56 %.
+- **Grenzen:** Runden treffen die Distanz meist auf 5 %, weil eine Runde nicht beliebig groß sein kann. In kleinen Wäldern
+  kann ein Stück der Runde doppelt sein.
+- **Straßenkarte** (`StreetMapPainter`, `StreetTileSource`, `VectorTile`): Die App zeichnet Vektorkacheln von OpenFreeMap
+  selbst, in Dart und ohne neues Paket: heller Grund, Straßen blaugrau, Wald grün, Wasser blau, Fuß- und Waldwege als
+  dunkelgrüne Linien, Straßennamen. Scharf in jeder Stufe, weil über Stufe 14 dieselbe Kachel neu gezeichnet wird. Auch im
+  dunklen Design hell. Gilt für Planer, „Frei planen“, Vollbild und Routendetails.
+- **Verworfen:** Google-Kacheln (Schlüssel und Kosten), `vector_map_tiles` (eingestellt; der Nachfolger und die
+  MapLibre-Pakete bringen nativen Code mit, ohne Mac schwer zu prüfen), basemap.de (nur Deutschland, langsam).
+- **Ausweichen:** Antwortet der Dienst nicht, erscheint die bisherige Karte. Der Ebenen-Knopf wechselt jederzeit
+  (`RoutePlannerSettings.classicMap`, je Benutzer). „Route folgen“, Aufzeichnen und AIronQuads behalten die bisherige
+  Karte, weil Offline-Karten deren Kacheln speichern.
+- **Datenschutz:** Wie bisher bei den Kartenkacheln sieht der Kartendienst den betrachteten Ausschnitt, sonst nichts.

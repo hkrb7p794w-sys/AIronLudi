@@ -67,6 +67,11 @@ stammen aus [maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js
 `assets/map3d/LICENSE.txt`. Kartendaten © OpenStreetMap-Mitwirkende (ODbL), Schema © OpenMapTiles, Kacheln von
 OpenFreeMap; Gelände: Terrain Tiles (Mapzen, AWS Open Data).
 
+## OpenFreeMap / OpenMapTiles
+
+Die Straßenkarte des Routenplaners zeichnet die App selbst (`lib/ui/street_map_painter.dart`) aus Vektorkacheln von
+[OpenFreeMap](https://openfreemap.org): Kartendaten © OpenStreetMap-Mitwirkende (ODbL), Schema © OpenMapTiles.
+
 ## three.js
 
 `assets/map3d/three.js` (Version 0.188.0, mit esbuild zu einer Datei gebündelt) stammt aus

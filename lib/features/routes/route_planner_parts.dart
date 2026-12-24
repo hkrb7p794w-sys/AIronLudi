@@ -167,7 +167,7 @@ class _VariantCard extends StatelessWidget {
       selected: isSelected,
       button: true,
       label:
-          '${route.variant.label}: ${RouteFormat.distance(stats.distanceMeters)}, '
+          '${route.headline}: ${RouteFormat.distance(stats.distanceMeters)}, '
           '${stats.hasElevation ? RouteFormat.elevation(stats.ascentMeters) : 'Höhe unbekannt'}, '
           '${RouteFormat.duration(route.duration)}',
       excludeSemantics: true,
@@ -200,7 +200,7 @@ class _VariantCard extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        route.variant.label,
+                        route.headline,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.footnote(context).copyWith(fontWeight: FontWeight.w600),

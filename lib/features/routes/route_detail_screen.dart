@@ -96,7 +96,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   children: [
                     AppChip(text: route.discipline.label, color: variantColor(route.variant)),
                     AppChip(
-                      text: route.request.shape == RouteShape.drawn ? RouteShape.drawn.label : route.variant.label,
+                      text: route.request.shape == RouteShape.drawn ? RouteShape.drawn.label : route.headline,
                       color: Theme.of(context).colorScheme.secondary,
                     ),
                     if (route.request.preferences.isNotEmpty)

@@ -290,6 +290,40 @@ Future<void> tapCentered(WidgetTester tester, Finder finder, {double delta = 300
 }
 
 void main() {
+  testWidgets('Runden im Wald und Hin & zurück am Kanal wählen; Karte umschalten', (tester) async {
+    final routing = FakeRouting();
+    final container = await openPlanner(tester, routing);
+    await tapCentered(tester, find.text('Aktueller Standort'), delta: -300);
+
+    await tapCentered(tester, find.byKey(const ValueKey('form:laps')));
+    expect(container.read(routeStoreProvider).settings.classicMap, isFalse);
+    expect(find.textContaining('Dieselbe kleine Runde mehrfach'), findsOneWidget);
+    expect(find.text('Höhenmeter vorgeben'), findsNothing);
+    expect(find.text('Wohin?'), findsOneWidget);
+    expect(find.text(RoutePreference.nature.detail), findsOneWidget);
+
+    await tapCentered(tester, find.byKey(const ValueKey('form:outAndBack')));
+    expect(find.textContaining('Bis zur halben Distanz, wenden'), findsOneWidget);
+    // Die Vorbelegung von „Runden“ bleibt stehen, bis man sie ändert.
+    await tapCentered(tester, find.text(RoutePreference.nature.label));
+    await tapCentered(tester, find.text(RoutePreference.water.label));
+    await tapCentered(tester, find.text('Routen vorschlagen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(container.read(routeStoreProvider).settings.shape, RouteShape.outAndBack);
+    await tapCentered(tester, find.text('Sichern').first);
+    final saved = container.read(routeStoreProvider).routes.single;
+    expect(saved.request.shape, RouteShape.outAndBack);
+    expect(saved.headline, startsWith('Wende nach '));
+
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bisherige Karte anzeigen'));
+    await tester.pumpAndSettle();
+    expect(container.read(routeStoreProvider).settings.classicMap, isTrue);
+    expect(find.byTooltip('Straßenkarte anzeigen'), findsOneWidget);
+  });
+
   testWidgets('Route planen, speichern, für heute übernehmen; Gebiete optional', (tester) async {
     OsmTiles.cacheDisabled = true;
     tester.view.physicalSize = const Size(1170, 2532);

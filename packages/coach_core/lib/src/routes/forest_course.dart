@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'route_repeats.dart';
 import 'route_tools.dart';
 import 'watch_package.dart' show LocalProjection;
 
@@ -139,6 +140,25 @@ final class ForestCourse {
     return sum / ((2 * _depthReach + 1) * (2 * _depthReach + 1));
   }
 
+  /// Länge des Linienzugs über [corners] und der Teil davon im Wald (Waldrand zählt weniger).
+  ({double total, double inside}) _along(List<(double, double)> corners) {
+    var total = 0.0;
+    var inside = 0.0;
+    for (var index = 1; index < corners.length; index++) {
+      final (x, y) = corners[index - 1];
+      final (nx, ny) = corners[index];
+      final distance = math.sqrt(math.pow(nx - x, 2) + math.pow(ny - y, 2));
+      final steps = math.max(1, (distance / 100).round());
+      for (var step = 0; step < steps; step++) {
+        final t = (step + 0.5) / steps;
+        final px = x + (nx - x) * t, py = y + (ny - y) * t;
+        if (_inside(px, py)) inside += distance / steps * math.min(1, _depth(px, py) / 0.4);
+      }
+      total += distance;
+    }
+    return (total: total, inside: inside);
+  }
+
   /// Wegpunkt im Wald nahe ([x], [y]), höchstens [within] Meter entfernt, tief im Wald bevorzugt; −1, wenn keiner.
   int _nearest(double x, double y, double within, {Set<int> used = const {}}) {
     var best = -1;
@@ -272,22 +292,11 @@ final class ForestLoop {
   double _share(double length) {
     final line = _indices(length);
     if (line.length < 3) return 0;
-    var total = 0.0;
-    var inside = 0.0;
-    var x = 0.0, y = 0.0;
-    for (final index in [...line, -1]) {
-      final nx = index < 0 ? 0.0 : course._xs[index], ny = index < 0 ? 0.0 : course._ys[index];
-      final distance = math.sqrt(math.pow(nx - x, 2) + math.pow(ny - y, 2));
-      final steps = math.max(1, (distance / 100).round());
-      for (var step = 0; step < steps; step++) {
-        final t = (step + 0.5) / steps;
-        final px = x + (nx - x) * t, py = y + (ny - y) * t;
-        if (course._inside(px, py)) inside += distance / steps * math.min(1, course._depth(px, py) / 0.4);
-      }
-      total += distance;
-      x = nx;
-      y = ny;
-    }
+    final (:total, :inside) = course._along([
+      (0, 0),
+      for (final index in line) (course._xs[index], course._ys[index]),
+      (0, 0),
+    ]);
     if (total <= 0) return 0;
     final off = (total / length - 1).abs();
     return inside / total - math.max(0, off - 0.15);
@@ -325,5 +334,162 @@ final class ForestLoop {
       result.add(nearest);
     }
     return result;
+  }
+}
+
+/// Kleine Runde im Wald, die mehrfach gelaufen wird: geschlossene Schleife über Waldwege, dazu der kürzeste Weg vom
+/// Start dorthin.
+abstract final class ForestLaps {
+  /// Längen einer Runde als Anteil der Wunschdistanz.
+  static const _lapShares = [0.17, 0.22, 0.29, 0.4];
+
+  /// Die besten Schleifen für [distanceMeters], beste zuerst und untereinander verschieden (Stelle oder Länge).
+  static List<LapRing> candidates(
+    ForestCourse course, {
+    required double distanceMeters,
+    double? bearingDegrees,
+    int max = 6,
+  }) {
+    final found = <({ForestLoop ring, double straight, double share})>[];
+    // Hin- und Rückweg zusammen höchstens die halbe Distanz.
+    final reach = distanceMeters * 0.25 / ForestLoop.roadFactor + distanceMeters * 0.05;
+    final step = math.max(100.0, reach / 12);
+    final lengths = {for (final share in _lapShares) math.max(LapRing.minLap, distanceMeters * share)}
+        .where((length) => length <= distanceMeters * 0.45);
+    for (var x = -reach; x <= reach; x += step) {
+      for (var y = -reach; y <= reach; y += step) {
+        if (x * x + y * y > reach * reach) continue;
+        if (bearingDegrees != null) {
+          final direction = math.atan2(x, y) * 180 / math.pi;
+          if (((direction - bearingDegrees + 540) % 360 - 180).abs() > 60) continue;
+        }
+        for (final (stretch, angle) in ForestLoop._shapes) {
+          final ring = ForestLoop._(course, x, y, stretch, angle, 0);
+          for (final length in lengths) {
+            final straight = length / ForestLoop.roadFactor;
+            final corners = _corners(ring, straight);
+            if (corners.isEmpty) continue;
+            final line = [for (final index in corners) (course._xs[index], course._ys[index])];
+            final (:total, :inside) = course._along(line);
+            // Eingerastete Wegpunkte weit neben der geplanten Schleife ergäben eine andere Runde.
+            if (total < straight * 0.7 || total > straight * 1.3) continue;
+            // Flach gedrückte Schleifen wären hin und zurück auf demselben Weg.
+            if (_roundness(line, total) < 0.4) continue;
+            var nearest = double.infinity;
+            for (final (cx, cy) in line) {
+              nearest = math.min(nearest, math.sqrt(cx * cx + cy * cy));
+            }
+            final approach = 2 * nearest * ForestLoop.roadFactor / distanceMeters;
+            if (approach > 0.5) continue;
+            // Viele kurze Runden sind eintönig: ab der fünften Abzug.
+            final laps = distanceMeters * (1 - approach) / length;
+            final share = inside / total * (1 - approach) - math.max(0, laps - 4) * 0.04;
+            if (share >= LapRing.minShare) found.add((ring: ring, straight: straight, share: share));
+          }
+        }
+      }
+    }
+    found.sort((a, b) => b.share.compareTo(a.share));
+    final result = <({ForestLoop ring, double straight, double share})>[];
+    for (final item in found) {
+      if (result.length >= max || item.share < found.first.share * 0.65) break;
+      if (result.every((other) {
+        final apart = math.sqrt(
+          math.pow(other.ring._cx - item.ring._cx, 2) + math.pow(other.ring._cy - item.ring._cy, 2),
+        );
+        final ratio = other.straight / item.straight;
+        return apart > item.straight / (2 * math.pi) || ratio > 1.3 || ratio < 0.77;
+      })) {
+        result.add(item);
+      }
+    }
+    return [
+      for (final (:ring, :straight, :share) in result)
+        LapRing(
+          expectedShare: share,
+          roadFactor: ForestLoop.roadFactor,
+          options: {
+            for (var scale = 0.6; scale <= 1.5; scale += 0.05)
+              if (_corners(ring, straight * scale) case final corners when corners.isNotEmpty)
+                Geo.encodePolyline([for (final index in corners) course.points[index]]): [
+                  for (final index in corners) course.points[index],
+                ],
+          }.values.toList(),
+        ),
+    ];
+  }
+
+  /// Fläche im Verhältnis zum Kreis mit demselben Umfang (1 = Kreis, 0 = Linie).
+  static double _roundness(List<(double, double)> ring, double length) {
+    var twice = 0.0;
+    for (var index = 1; index < ring.length; index++) {
+      final (ax, ay) = ring[index - 1];
+      final (bx, by) = ring[index];
+      twice += ax * by - bx * ay;
+    }
+    return 2 * math.pi * twice.abs() / (length * length);
+  }
+
+  /// Wegpunkte (Indizes) der geschlossenen Schleife mit Umfang [straight]; der erste liegt dem Start am nächsten und
+  /// steht auch am Ende.
+  static List<int> _corners(ForestLoop ring, double straight) {
+    final course = ring.course;
+    final (a, b) = ForestLoop._axes(straight, ring._stretch);
+    var first = 0.0;
+    var nearest = double.infinity;
+    for (var step = 0; step < 36; step++) {
+      final (x, y) = ring._at(step * math.pi / 18, a, b);
+      if (x * x + y * y < nearest) {
+        nearest = x * x + y * y;
+        first = step * math.pi / 18;
+      }
+    }
+    final count = (straight / 700).round().clamp(4, 7);
+    final result = <int>[];
+    for (var index = 0; index < count; index++) {
+      final (x, y) = ring._at(first + 2 * math.pi * index / count, a, b);
+      final found = course._nearest(x, y, math.max(120.0, straight / count * 0.4), used: {...result});
+      if (found >= 0) result.add(found);
+    }
+    return result.length < 4 ? const [] : [...result, result.first];
+  }
+}
+
+/// Strecke durch den Wald in eine Richtung – für „Hin & zurück“.
+abstract final class ForestOutward {
+  /// Wegpunkte vom Start aus über etwa [meters] Weg, beste (meiste Wald) zuerst, mit verschiedenen Wendepunkten.
+  static List<OutwardLine> candidates(
+    ForestCourse course, {
+    required double meters,
+    double? bearingDegrees,
+    int max = 6,
+  }) {
+    final straight = meters / ForestLoop.roadFactor;
+    final found = <OutwardLine>[];
+    for (var bearing = 0; bearing < 360; bearing += 15) {
+      for (final bend in const [-50, -25, 0, 25, 50]) {
+        final corners = <int>[];
+        var x = 0.0, y = 0.0;
+        for (var leg = 0; leg < 4; leg++) {
+          final angle = (bearing + bend * (leg - 1.5) / 1.5) * math.pi / 180;
+          x += math.sin(angle) * straight / 4;
+          y += math.cos(angle) * straight / 4;
+          final nearest = course._nearest(x, y, straight / 9, used: {...corners});
+          if (nearest >= 0) corners.add(nearest);
+        }
+        if (corners.length < 2) continue;
+        final line = [(0.0, 0.0), for (final index in corners) (course._xs[index], course._ys[index])];
+        final (:total, :inside) = course._along(line);
+        final points = [course.start, for (final index in corners) course.points[index]];
+        if (bearingDegrees != null &&
+            ((Geo.bearing(points.first, points.last) - bearingDegrees + 540) % 360 - 180).abs() > 50) {
+          continue;
+        }
+        // Zu kurz geratene Linien verlängert der Planer ins Ungewisse: zählen weniger.
+        final share = inside / math.max(total, straight);
+        if (share >= OutwardLine.minShare) found.add(OutwardLine(points, expectedShare: share));
+      }
+    }
+    return OutwardLine.distinct(found, spacing: straight * 0.3, max: max);
   }
 }

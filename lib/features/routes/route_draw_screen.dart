@@ -520,7 +520,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                         ),
                       ),
                       children: [
-                        const BaseTiles(),
+                        const StreetTiles(),
                         PolylineLayer(
                           polylines: [
                             // Je Abschnitt eine Linie; Luftlinien gestrichelt.
@@ -579,7 +579,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                           ],
                         ),
                         MyLocationLayer(point: _myLocation),
-                        osmAttribution(routingSource: _engine),
+                        osmAttribution(routingSource: _engine, street: true),
                       ],
                     ),
                   ),
@@ -637,6 +637,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 10,
                     children: [
+                      const MapStyleButton(),
                       LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
                       if (_selected case final index? when index < _route.waypoints.length)
                         _EditBar(
