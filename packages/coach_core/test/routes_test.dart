@@ -89,10 +89,11 @@ final class FakeRoundTrips implements RoundTripSource {
 }
 
 final class FakeFeatures implements RouteFeatureSource {
-  FakeFeatures(this.points, {this.fails = false, this.water = const []});
+  FakeFeatures(this.points, {this.fails = false, this.water = const [], this.forest = const []});
 
   final List<GeoPoint> points;
   final List<List<GeoPoint>> water;
+  final List<List<List<GeoPoint>>> forest;
   final bool fails;
   int requests = 0;
 
@@ -105,7 +106,7 @@ final class FakeFeatures implements RouteFeatureSource {
   }) async {
     requests++;
     if (fails) throw const RoutingUnavailable('Overpass gestört');
-    return RouteFeatures(points, water: water);
+    return RouteFeatures(points, water: water, forest: forest);
   }
 }
 
@@ -809,7 +810,7 @@ void main() {
       expect(BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced), isEmpty);
       expect(
         BRouterFormat.profileOptions(RouteDiscipline.run, RouteVariant.balanced, preferences: {RoutePreference.water}),
-        {'consider_river': '1', 'consider_noise': '1'},
+        {'consider_river': '1', 'consider_noise': '1', 'path_preference': '2'},
       );
       expect(BRouterFormat.profileOptions(RouteDiscipline.roadBike, RouteVariant.green), {
         'consider_forest': '1',
@@ -820,7 +821,7 @@ void main() {
       });
       expect(
         BRouterFormat.profileOptions(RouteDiscipline.walk, RouteVariant.hilly, preferences: {RoutePreference.nature}),
-        {'consider_forest': '1', 'consider_noise': '1', 'consider_elevation': '0'},
+        {'consider_forest': '1', 'consider_noise': '1', 'path_preference': '2', 'consider_elevation': '0'},
       );
       final uri = BRouterFormat.uri(
         [berlin, hamburg],
@@ -854,11 +855,12 @@ void main() {
       expect(query, isNot(contains('around.w')));
       // Knoten auf den Wegen statt Mittelpunkt des Rechtecks (der läge bei Flussbiegungen im Wasser); ohne `qt`, sonst
       // schnitte die Höchstzahl eine Ecke des Gebiets ab. Gewässer als Linien.
-      expect(query, contains('(.n0;);out skel 4000;.w out skel geom;'));
-      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.water}), endsWith('(.wa;.wm;)->.w;.w out skel geom;'));
+      expect(query, contains('(.n0;);out skel 16000;.f out geom;.w out geom;'));
+      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.water}), endsWith('(.wa;.wm;)->.w;.w out geom;'));
       expect(query, isNot(contains('out center')));
       expect(query, isNot(contains(' qt')));
-      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.nature}), isNot(contains('out skel geom')));
+      expect(OverpassFormat.query(berlin, 3000, {RoutePreference.nature}), isNot(contains('.w out')));
+      expect(query, contains('relation["landuse"="forest"]'));
       expect(OverpassFormat.query(berlin, 50000, {RoutePreference.water}), contains('around:12000,'));
       expect(OverpassFormat.needed({RoutePreference.paved}, RouteDiscipline.run), isFalse);
       expect(OverpassFormat.needed({RoutePreference.paved}, RouteDiscipline.roadBike), isTrue);
@@ -895,6 +897,31 @@ void main() {
       expect(found.water, [
         [const GeoPoint(52.51, 13.41), const GeoPoint(52.51, 13.43)],
       ]);
+      // Teiche zählen nicht als „am Wasser“ (in OSM oft ohne eigenes Merkmal), lange Seen und jeder Kanal schon; Wald
+      // kommt als Fläche, bei Relationen mit allen Teilen des Randes.
+      Map<String, Object?> way(Map<String, String> tags, double meters) => {
+        'type': 'way',
+        'tags': tags,
+        'geometry': [
+          for (final point in [berlin, Geo.destination(berlin, 90, meters)])
+            {'lat': point.latitude, 'lon': point.longitude},
+        ],
+      };
+      final areas = OverpassFormat.parse({
+        'elements': [
+          way({'natural': 'water'}, 400),
+          way({'natural': 'water'}, 1500),
+          way({'waterway': 'canal'}, 100),
+          way({'landuse': 'forest'}, 500),
+          {
+            'type': 'relation',
+            'tags': {'natural': 'wood'},
+            'members': [way(const {}, 500), way(const {}, 100)],
+          },
+        ],
+      });
+      expect(areas.water.map((line) => Geo.length(line).round()), [1500, 100]);
+      expect(areas.forest.map((area) => area.length), [1, 2]);
       // Dicht liegende Knoten werden ausgedünnt: höchstens einer je 80 m.
       final dense = [for (var index = 0; index < 100; index++) Geo.destination(berlin, 90, index * 10.0)];
       final spread = OverpassFormat.spread(dense);
@@ -920,7 +947,7 @@ void main() {
       expect(shore, contains('(node(around:70,$ends);)->.s;'));
       expect(shore, contains('[!"bridge"]'));
       expect(shore, contains('|service|'));
-      expect(shore, contains('(bn.s)->.ws;node.s(w.ws);out skel 4000;'));
+      expect(shore, contains('(bn.s)->.ws;node.s(w.ws);out skel 16000;'));
       expect(shore, isNot(contains('around.w')));
       // Gerader Kanal, nur mit Punkten 8 km links und rechts: läuft trotzdem am Start vorbei.
       final straight = [
@@ -962,7 +989,7 @@ void main() {
 
       final found = await OverpassFormat.load(ask, berlin, 3000, {RoutePreference.water, RoutePreference.nature});
       expect(asked.length, 2);
-      expect(asked.first, contains('.w out skel geom;'));
+      expect(asked.first, contains('.w out geom;'));
       expect(found.attractors, [canal[100], berlin]);
       expect(found.water, [canal]);
       // Ohne Wasser oder ohne Gewässer im Umkreis: eine Abfrage.
@@ -1219,12 +1246,29 @@ void main() {
       }
       // Nie mehr Wegpunkte, als der Router annimmt (jede Ablehnung kürzte die Runde).
       expect(backend.calls.map((call) => call.length), everyElement(lessThanOrEqualTo(ValhallaFormat.maxLocations)));
-      // Kein Wegpunkt am anderen Ufer: Die Runde bleibt auf der Seite des Starts.
+      // Hin am einen, zurück am anderen Ufer; weiter weg vom Kanal liegt nur der Start.
+      expect(backend.calls.first.map(y).where((value) => value > 600), hasLength(4));
       for (final call in backend.calls) {
-        for (final point in call) {
-          expect(y(point), lessThan(600));
-        }
+        expect(call.skip(1).take(call.length - 2).map(y), everyElement(inInclusiveRange(570, 630)));
       }
+      expect(routes.first.preferenceShare, greaterThan(0.75));
+    });
+
+    test('Ohne Weg am anderen Ufer: am selben Ufer hin und zurück, der Rückweg bleibt', () async {
+      final routes = await RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(south, water: [canal])).generate(
+        const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.loop,
+          start: berlin,
+          distanceMeters: 8000,
+          preferences: {RoutePreference.water},
+        ),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+      );
+      expect(routes.single.request.withinTolerance(routes.single.stats.distanceMeters), isTrue);
+      expect(routes.single.points.map(y), everyElement(lessThan(600)));
+      expect(routes.single.preferenceShare, greaterThan(0.75));
     });
 
     test('Ufer zu weit weg: Hinweis und Runde wie bisher', () async {
@@ -1243,7 +1287,135 @@ void main() {
         onNotice: notices.add,
       );
       expect(routes.single.request.withinTolerance(routes.single.stats.distanceMeters), isTrue);
-      expect(notices.single, contains('Das nächste Ufer liegt für 5 km zu weit weg'));
+      expect(notices.single, contains('In der Nähe liegt kein Ufer, das für 5 km lang und nah genug ist'));
+    });
+  });
+
+  group('Wald & Natur: Runde im Wald', () {
+    final projection = LocalProjection(berlin);
+    List<GeoPoint> square(double x, double y, double size) => [
+      for (final (dx, dy) in [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+        projection.unproject(x + dx * size, y + dy * size),
+    ];
+    // Wald 2,4 × 2,4 km, 800 m östlich des Starts, mit einer Lichtung; Wege alle 100 m. Dazu ein 40 m breiter
+    // Baumstreifen im Westen und Feldwege rundherum.
+    final wood = [square(800, -1200, 2400), square(1800, -200, 400)];
+    final strip = [
+      [
+        for (final (x, y) in [
+          (-600.0, -1500.0),
+          (-560.0, -1500.0),
+          (-560.0, 1500.0),
+          (-600.0, 1500.0),
+          (-600.0, -1500.0),
+        ])
+          projection.unproject(x, y),
+      ],
+    ];
+    final paths = [
+      for (var x = -3000; x <= 3200; x += 100)
+        for (var y = -2000; y <= 2000; y += 100) projection.unproject(x, y),
+    ];
+    final features = RouteFeatures(paths, forest: [wood, strip]);
+    const request = RouteRequest(
+      discipline: RouteDiscipline.run,
+      shape: RouteShape.loop,
+      start: berlin,
+      distanceMeters: 8000,
+      preferences: {RoutePreference.nature},
+    );
+
+    test('Fläche mit Lichtung; Baumstreifen zählen nicht als Wald', () {
+      final course = ForestCourse.of(features, berlin, radius: 4000)!;
+      expect(course.contains(projection.unproject(1200, 0)), isTrue);
+      expect(course.contains(projection.unproject(2000, 0)), isFalse);
+      expect(course.contains(berlin), isFalse);
+      expect(course.depth(projection.unproject(1200, -700)), 1);
+      expect(course.points.map((point) => projection.project(point).$1), everyElement(greaterThan(700)));
+      expect(ForestCourse.of(RouteFeatures(paths, forest: [strip]), berlin, radius: 4000), isNull);
+      expect(ForestCourse.of(RouteFeatures(paths), berlin, radius: 4000), isNull);
+    });
+
+    test('Alle Wegpunkte im Wald, hinein und hinaus an verschiedenen Stellen, Mehrheit der Strecke im Wald', () async {
+      final backend = FakeBackend(factor: 1);
+      final routes = await RoutePlanner(
+        backend,
+        features: FakeFeatures(paths, forest: features.forest),
+      ).generate(request, username: 'anna');
+      expect(routes, isNotEmpty);
+      for (final route in routes) {
+        expect((route.stats.distanceMeters - 8000).abs(), lessThan(8000 * 0.05));
+        expect(route.preferenceShare, greaterThan(0.55));
+        expect(RouteScore.overlap(route.points), lessThan(0.1));
+      }
+      for (final call in backend.calls) {
+        final inner = call.sublist(1, call.length - 1);
+        expect(inner.map((point) => projection.project(point).$1), everyElement(greaterThan(700)));
+        expect(Geo.distance(inner.first, inner.last), greaterThan(200));
+      }
+    });
+
+    test('Wald zu weit weg für die Distanz: Hinweis, Runde über andere Wege', () async {
+      final notices = <String>[];
+      final far = [square(2600, -1200, 2400)];
+      final routes = await RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(paths, forest: [far])).generate(
+        const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.loop,
+          start: berlin,
+          distanceMeters: 3000,
+          preferences: {RoutePreference.nature},
+        ),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+        onNotice: notices.add,
+      );
+      expect(routes, hasLength(1));
+      expect(notices.single, contains('kein Wald nah genug'));
+    });
+  });
+
+  group('Stichwege herausschneiden', () {
+    final projection = LocalProjection(berlin);
+    List<GeoPoint> line(List<(double, double)> corners) {
+      final result = [projection.unproject(corners.first.$1, corners.first.$2)];
+      for (var index = 1; index < corners.length; index++) {
+        final (ax, ay) = corners[index - 1];
+        final (bx, by) = corners[index];
+        for (var step = 1; step <= 10; step++) {
+          result.add(projection.unproject(ax + (bx - ax) * step / 10, ay + (by - ay) * step / 10));
+        }
+      }
+      return result;
+    }
+
+    const square = [(0.0, 0.0), (1000.0, 0.0), (1000.0, 1000.0), (0.0, 1000.0), (0.0, 0.0)];
+
+    test('150 m hinein und zurück verschwindet, auch über die andere Straßenseite und mit Schleife am Ende', () {
+      final clean = line(square);
+      expect(RouteSpurs.remove(clean), clean);
+      for (final spur in [
+        [(1000.0, 500.0), (1150.0, 500.0), (1000.0, 500.0)],
+        [(1000.0, 500.0), (1150.0, 500.0), (1150.0, 507.0), (1000.0, 507.0)],
+        [(1000.0, 500.0), (1150.0, 500.0), (1200.0, 550.0), (1200.0, 450.0), (1150.0, 500.0), (1000.0, 500.0)],
+      ]) {
+        final route = line([...square.take(2), ...spur, ...square.skip(2)]);
+        final cut = RouteSpurs.remove(route);
+        expect(Geo.length(route), greaterThan(4250));
+        expect(Geo.length(cut), closeTo(4000, 20));
+        expect(cut.first, route.first);
+        expect(cut.last, route.last);
+      }
+    });
+
+    test('Hin und zurück insgesamt, langer Rückweg am Ufer und Pflichtpunkte bleiben', () {
+      final there = line([(0, 0), (3000, 0), (0, 0)]);
+      expect(RouteSpurs.remove(there), there);
+      final route = line([...square.take(2), (1000, 500), (1600, 500), (1000, 500), ...square.skip(2)]);
+      expect(Geo.length(RouteSpurs.remove(route)), closeTo(4000, 20));
+      expect(Geo.length(RouteSpurs.remove(route, maxArm: 400)), closeTo(5200, 20));
+      expect(Geo.length(RouteSpurs.remove(route, keep: [projection.unproject(1600, 510)])), closeTo(5200, 20));
+      expect(RouteSpurs.remove(const [berlin]), const [berlin]);
     });
   });
 
@@ -1326,7 +1498,8 @@ void main() {
         FakeBackend(),
         features: FakeFeatures([Geo.destination(berlin, 0, 900)]),
       ).generate(request, username: 'anna', variants: const [RouteVariant.balanced], onNotice: notices.add);
-      expect(notices, isEmpty);
+      // Ein einzelner Punkt am Wasser ist keine Uferrunde.
+      expect(notices.single, contains('kein Ufer'));
     });
 
     test('Ungleichmäßiges Wegenetz: trotzdem auf ±2,5 % genau', () async {

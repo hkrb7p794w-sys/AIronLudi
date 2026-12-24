@@ -4990,3 +4990,45 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Grenzen:** Kalorien sind aus Gewicht und Tempo geschätzt. GPS, Ansagen bei gesperrtem Bildschirm und Akkuverbrauch
   lassen sich nur auf einem echten Gerät beurteilen.
 - **Abweichung von Swift:** dort gibt es keine Aufzeichnung.
+
+## 2026-12-24 – Routenplaner: Runden im Wald und am Kanal, keine Stichwege
+
+- **Anlass:** Rückmeldung vom 24.12.2026: „Wald & Natur“ und „Am Wasser“ führten vor allem durch Straßen, einmal kurz
+  am Waldrand oder an einem Teich vorbei; dazu Stichwege, 150 m hinein und denselben Weg zurück. Gewünscht: Laufen
+  **im** Wald, „den Kanal hoch und runter“, nachlaufbare Strecken.
+- **Ursachen (nachgestellt, Gelsenkirchen am Rhein-Herne-Kanal, 10 km):**
+  1. „Wald & Natur“ zog die Punkte eines Kreises um den Start auf irgendeinen Pfad oder Park; Waldflächen kannte der
+     Planer nicht. Die Anzeige zählte alles im Umkreis von 150 m um einen Pfad (50 % angezeigt, 5 % wirklich im Wald).
+  2. „Am Wasser“ lief nur in eine Richtung am Ufer und quer durch die Stadt zurück. Teiche zählten mit, weil sie in OSM
+     meist nicht als Teich gekennzeichnet sind.
+  3. Im Laufprofil von BRouter kosten Straßen nur 10 % mehr als Wege.
+  4. Wegpunkte abseits der Runde ergaben Stiche; die Bewertung zog sie nur ab.
+- **Wald** (`ForestCourse`, `ForestLoop`): Overpass liefert Waldflächen (`landuse=forest`, `natural=wood`). Als Raster
+  (50 m) mit Waldtiefe (Anteil Wald in 200 m Umkreis), damit Baumstreifen an Autobahnen nicht als Wald gelten. Gesucht
+  wird die Schleife (Kreis oder Ellipse) mit dem größten Waldanteil einschließlich Hin- und Rückweg; hinein und hinaus
+  an verschiedenen Stellen.
+- **Wasser** (`WaterLoop`): am Ufer hin und am anderen Ufer zurück; ohne Weg oder Brücke dort am selben Ufer. Einen See
+  passender Größe umrundet die Strecke. Seen zählen ab 1200 m Uferlänge. Ersetzt die Runde vom 4.12.2026.
+- **Vorschläge:** Die drei Varianten und „Neu würfeln“ nehmen verschiedene Wälder, Ufer oder Richtungen. Sind beide
+  Wünsche gewählt, wechseln sich Wasser und Wald ab.
+- **Straßen:** `path_preference=2` für Laufen und Spazieren bei Natur-Wunsch (ohne „Asphalt“).
+- **Stichwege** (`RouteSpurs`): werden aus jeder erzeugten Strecke herausgeschnitten, auch mit gegenüberliegendem Gehweg
+  oder kleiner Schleife am Ende. Ausnahmen: Hundewiese als Ziel; am Ufer nur Arme bis 400 m. Frei geplante Strecken
+  bleiben unverändert.
+- **Anzeige:** „ca. X %“ ist jetzt der Anteil im Wald (höchstens eine Rasterzelle daneben) bzw. höchstens 100 m am Wasser.
+- **Distanz:** Ziel bleibt ±2,5 %. Weil Wegpunkte auf Waldwege einrasten, genügt bei Wald- und Uferrunden nach drei
+  Versuchen ±4 % (brouter.de brauchte am 24.12.2026 rund 10 s je Anfrage).
+- **Messung (24.12.2026, BRouter mit aktuellen Kartendaten, Anteile unabhängig aus OSM-Flächen berechnet):**
+
+  | Fall | vorher | jetzt |
+  |---|---|---|
+  | Gelsenkirchen, Wald, 10 km (nur kleine Wälder) | 5–25 % im Wald, Stiche bis 2 km | 29–33 %, keine Stiche |
+  | Gelsenkirchen, Wasser, 10 km | 31–32 % am Wasser, Stiche bis 1,5 km | beste Variante 72 %, übrige 26–35 % (Hafenbecken und Flussflächen aus Relationen nicht mitgezählt; die App misst dort 37–74 %) |
+  | Gelsenkirchen, Wasser, 15 km | – | 58–65 % |
+  | Gelsenkirchen-Buer, Wald, 6 und 10 km | – | 52–59 % im Wald |
+  | Gelsenkirchen-Buer, Gravel, 30 km, Wald | – | 40–49 % |
+
+- **Grenzen:** Ohne Overpass gibt es weder Wald- noch Uferrunden (Hinweis wie bisher). Vereinzelt bleiben kurze Haken
+  oder am Kanal längere doppelte Stücke; Distanzen wichen in den Messungen bis zu 5 %, einmal 11 % ab.
+- **Werkzeug:** `packages/coach_core/tool/loop_check.dart` plant wie die App gegen echte Dienste (auch gegen einen
+  eigenen BRouter) und schreibt die Strecken als JSON.

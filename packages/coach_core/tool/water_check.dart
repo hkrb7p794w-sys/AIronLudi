@@ -188,15 +188,10 @@ Future<void> main(List<String> args) async {
       '${course.points.length} Uferpunkte, ${anchors.length} Einstiege, nächster '
       '${anchors.isEmpty ? '–' : '${Geo.distance(start, course.points[anchors.first]).round()} m'} vom Start',
     );
-    for (var variant = 0; variant < 3; variant++) {
-      final loop = WaterLoop.plan(course, start: start, distanceMeters: request.distanceMeters, variant: variant);
-      if (loop == null) {
-        lines.add('Variante $variant: kein Ufer mit genug Länge');
-        continue;
-      }
-      final waypoints = loop.waypoints(loop.initialLength(request.distanceMeters));
+    for (final loop in WaterLoop.candidates(course, start: start, distanceMeters: request.distanceMeters)) {
+      final waypoints = loop.waypoints(request.distanceMeters / WaterLoop.roadFactor);
       lines.add(
-        'Variante $variant: ${waypoints.length} Wegpunkte, Ufer ${Geo.length(waypoints.sublist(1, waypoints.length - 1)).round()} m',
+        'Uferrunde: ${waypoints.length} Wegpunkte, geschätzt ${(loop.expectedShare * 100).round()} % am Wasser',
       );
     }
     final backend = _LiveValhalla();

@@ -11,7 +11,9 @@ import 'watch_package.dart' show LocalProjection;
 /// Schritt für Schritt (150–450 m) zum nächsten Uferpunkt in Laufrichtung – nie quer übers Wasser: Die Verbindung
 /// darf keine Gewässerlinie schneiden, so bleibt die Route am selben Ufer.
 final class WaterCourse {
-  WaterCourse._(this.points, this._xs, this._ys, this._segments, this._grid);
+  WaterCourse._(this._projection, this.points, this._xs, this._ys, this._segments, this._grid);
+
+  final LocalProjection _projection;
 
   /// Uferpunkte; Indizes in [anchors], [walk] und [axis] beziehen sich auf diese Liste.
   final List<GeoPoint> points;
@@ -60,7 +62,7 @@ final class WaterCourse {
     final points = <GeoPoint>[];
     final xs = <double>[];
     final ys = <double>[];
-    final course = WaterCourse._(points, xs, ys, segments, grid);
+    final course = WaterCourse._(projection, points, xs, ys, segments, grid);
     for (final attractor in features.attractors) {
       final (x, y) = projection.project(attractor);
       if (segments.isNotEmpty && course._distanceToWater(x, y) > shoreDistance) continue;
@@ -209,6 +211,32 @@ final class WaterCourse {
     return math.sqrt(dx * dx + dy * dy);
   }
 
+  /// Gewässerlinien bekannt (sonst gelten alle Punkte als Ufer).
+  bool get hasWater => _segments.isNotEmpty;
+
+  /// Liegt [point] höchstens [within] Meter neben einem Gewässer? Ohne Gewässerlinien: neben einem Uferpunkt.
+  bool isNear(GeoPoint point, {double within = 100}) {
+    final (x, y) = _projection.project(point);
+    if (_segments.isNotEmpty) return _distanceToWater(x, y) <= within;
+    for (var index = 0; index < points.length; index++) {
+      if (math.pow(_xs[index] - x, 2) + math.pow(_ys[index] - y, 2) <= within * within) return true;
+    }
+    return false;
+  }
+
+  /// Uferpunkt gegenüber von [index]: der nächste auf der anderen Seite des Wassers, höchstens [within] Meter weg.
+  int? opposite(int index, {double within = 220}) {
+    int? best;
+    var bestDistance = within;
+    for (var other = 0; other < points.length; other++) {
+      final distance = _distance(index, other);
+      if (distance >= bestDistance || !crosses(index, other)) continue;
+      best = other;
+      bestDistance = distance;
+    }
+    return best;
+  }
+
   double _distanceToWater(double x, double y) {
     var best = double.infinity;
     final cx = _cell(x), cy = _cell(y);
@@ -254,76 +282,134 @@ final class WaterCourse {
   }
 }
 
-/// Runde am Wasser: vom Start zum Ufer, [length] Meter am Ufer entlang (in [bearing], bei [split] je zur Hälfte in
-/// beide Richtungen), zurück zum Start. Reicht das Ufer nicht, führt der Rückweg über einen Bogen landeinwärts.
+/// Runde am Wasser: vom Start ans Ufer, daran entlang und am anderen Ufer (oder, wenn es dort keinen Weg gibt, am
+/// selben) zurück – „den Kanal hoch und runter“. So liegt fast die ganze Strecke am Wasser; ein Rückweg quer durch die
+/// Stadt kostete mehr als ein Drittel davon. Einen See, dessen Runde passt, umrundet die Strecke einmal.
 final class WaterLoop {
-  WaterLoop._(this.course, this.start, this.anchor, this.bearing, {required this.split});
+  WaterLoop._(this.course, this.start, this.anchor, this.bearing, {required this.lap, required this.expectedShare});
 
   final WaterCourse course;
   final GeoPoint start;
+
+  /// Einstieg ans Ufer und Richtung von dort.
   final int anchor;
   final double bearing;
-  final bool split;
+
+  /// Einmal um den See statt hin und zurück.
+  final bool lap;
+
+  /// Geschätzter Anteil der ganzen Runde am Wasser.
+  final double expectedShare;
+
+  /// Auf dem anderen Ufer zurück; [stayOnBank] schaltet um, wenn es dort nicht weitergeht (keine Brücke, kein Weg).
+  bool get returnsOnOtherBank => !lap && !_sameBank;
+  bool _sameBank = false;
+
+  void stayOnBank() => _sameBank = true;
 
   /// Höchstens so weit (Anteil der Wunschdistanz) darf das Ufer vom Start entfernt sein.
-  static const reachShare = 0.35;
+  static const reachShare = 0.3;
+
+  /// Unter diesem geschätzten Anteil am Wasser lohnt die Uferrunde nicht.
+  static const minShare = 0.25;
+
+  /// Umweg der Uferwege gegenüber der Luftlinie zwischen den Wegpunkten (klein: Ufer sind gestreckt).
+  static const roadFactor = 1.15;
 
   /// Höchstzahl der Wegpunkte mit Start und Ende: Grenze des Routers (mehr lehnt Valhalla ab, und jede Ablehnung
   /// kürzte die Runde – 6 statt 10 km).
   static const maxWaypoints = ValhallaFormat.maxLocations;
 
-  /// Einstieg ans Wasser je Variante und Würfel: [seed] wählt unter den nächsten Einstiegen, die Variante die
-  /// Richtung (die dritte geht in beide). `null`, wenn kein Ufer mit genug Länge erreichbar ist.
-  static WaterLoop? plan(
+  /// Die besten Uferrunden für [distanceMeters], beste zuerst: verschiedene Einstiege, Richtungen und Gewässer. Leer,
+  /// wenn kein Ufer mit genug Länge erreichbar ist.
+  static List<WaterLoop> candidates(
     WaterCourse course, {
     required GeoPoint start,
     required double distanceMeters,
-    required int variant,
-    int seed = 0,
+    double? bearingDegrees,
+    int max = 6,
   }) {
-    final anchors = course.anchors(start, within: distanceMeters * reachShare);
-    final flip = (variant + seed) % 2 == 1;
-    for (var offset = 0; offset < anchors.length; offset++) {
-      final anchor = anchors[(seed + offset) % anchors.length];
+    final length = distanceMeters / roadFactor;
+    final found = <(WaterLoop, GeoPoint)>[];
+    for (final anchor in course.anchors(start, within: distanceMeters * reachShare, spacing: 350, max: 24)) {
       final axis = course.axis(anchor) ?? (Geo.bearing(start, course.points[anchor]) + 90) % 360;
-      final loop = WaterLoop._(course, start, anchor, flip ? (axis + 180) % 360 : axis, split: variant == 2);
-      // Nur ein Stückchen Ufer (kleiner Teich, einzelner Punkt): nächster Einstieg, sonst die gewohnte Runde.
-      final wanted = loop.initialLength(distanceMeters);
-      if (course.stretch(loop._shore(wanted)) >= math.min(1000, wanted * 0.3)) return loop;
+      final approach = Geo.distance(start, course.points[anchor]);
+      for (final bearing in [axis, (axis + 180) % 360]) {
+        // Führt der ganze Weg um einen See herum, genügt eine Umrundung.
+        final around = [anchor, ...course.walk(anchor, bearing, length - 2 * approach, {})];
+        final shore = course.stretch(around);
+        final closed = around.length > 5 && course._distance(anchor, around.last) < 450 && shore > 1200;
+        final loop = WaterLoop._(
+          course,
+          start,
+          anchor,
+          bearing,
+          lap: closed && shore > (length - 2 * approach) * 0.6,
+          expectedShare: 0,
+        );
+        final (ahead, behind) = loop._shore(length);
+        final covered = loop.lap ? shore : 2 * (course.stretch(ahead) + course.stretch(behind));
+        final share = covered / length;
+        final far = course.points[ahead.last];
+        if (share < minShare) continue;
+        if (bearingDegrees != null && ((Geo.bearing(start, far) - bearingDegrees + 540) % 360 - 180).abs() > 75) {
+          continue;
+        }
+        found.add((WaterLoop._(course, start, anchor, bearing, lap: loop.lap, expectedShare: math.min(1, share)), far));
+      }
     }
-    return null;
+    found.sort((a, b) => b.$1.expectedShare.compareTo(a.$1.expectedShare));
+    final result = <(WaterLoop, GeoPoint)>[];
+    for (final (loop, far) in found) {
+      if (result.isNotEmpty && loop.expectedShare < result.first.$1.expectedShare * 0.75) break;
+      // Anderes Ziel als die bisherigen: andere Richtung oder anderes Gewässer.
+      if (result.any((other) => Geo.distance(other.$2, far) < length * 0.12)) continue;
+      result.add((loop, far));
+      if (result.length >= max) break;
+    }
+    return [for (final (loop, _) in result) loop];
   }
 
-  /// Erste Schätzung der Uferstrecke: Hin- und Rückweg zählen mit Umwegfaktor 1,3.
-  double initialLength(double distanceMeters) =>
-      math.max(400, (distanceMeters / 1.3 - Geo.distance(start, course.points[anchor])) / 2);
-
-  /// Wegpunkte für [length] Meter Uferstrecke (Start und Ende sind der Start).
-  List<GeoPoint> waypoints(double length) {
-    final shore = _shore(length);
-    var inner = [for (final index in shore) course.points[index]];
-    final missing = length - course.stretch(shore);
-    final detour = missing > 300 ? _detour(inner.last, missing) : null;
-    // Ausdünnen behält Anfang und Ende der Uferstrecke.
-    final room = maxWaypoints - 2 - (detour == null ? 0 : 1);
-    if (inner.length > room) inner = Geo.thin(inner, room);
-    return [start, ...inner, ?detour, start];
-  }
-
-  /// Uferpunkte in Laufrichtung für [length] Meter; endet das Ufer, geht es vom Einstieg aus in die andere Richtung.
-  List<int> _shore(double length) {
+  /// Uferpunkte vom Einstieg in Laufrichtung und, wenn das Ufer dort endet, vom Einstieg in die andere Richtung.
+  (List<int> ahead, List<int> behind) _shore(double length) {
+    final approach = Geo.distance(start, course.points[anchor]);
+    final wanted = lap ? length - 2 * approach : math.max(200.0, length / 2 - approach);
     final used = <int>{};
-    List<int> ahead;
-    List<int> behind;
-    if (split) {
-      ahead = course.walk(anchor, bearing, length / 2, used);
-      behind = course.walk(anchor, (bearing + 180) % 360, length / 2, used);
-    } else {
-      ahead = course.walk(anchor, bearing, length, used);
-      final rest = length - course.stretch([anchor, ...ahead]);
-      behind = rest > 200 ? course.walk(anchor, (bearing + 180) % 360, rest, used) : const [];
+    final ahead = [anchor, ...course.walk(anchor, bearing, wanted, used)];
+    if (lap) return (ahead, const []);
+    final rest = wanted - course.stretch(ahead);
+    final behind = rest > 300 ? course.walk(anchor, (bearing + 180) % 360, rest, used) : const <int>[];
+    return (ahead, behind.isEmpty ? const [] : [anchor, ...behind]);
+  }
+
+  /// Wegpunkte für eine Runde von [length] Metern Luftlinie (Start und Ende sind der Start).
+  List<GeoPoint> waypoints(double length) {
+    final (ahead, behind) = _shore(length);
+    List<GeoPoint> located(List<int> indices) => [for (final index in indices) course.points[index]];
+    final approach = Geo.distance(start, course.points[anchor]);
+    if (lap) {
+      final missing = length - 2 * approach - course.stretch(ahead);
+      final detour = missing > 300 ? _detour(course.points[ahead.last], missing) : null;
+      return [start, ...Geo.thin(located(ahead), maxWaypoints - (detour == null ? 2 : 3)), ?detour, start];
     }
-    return [...behind.reversed, anchor, ...ahead];
+    if (behind.isNotEmpty) {
+      // Kurzes Ufer: in beide Richtungen bis ans Ende.
+      final missing = length / 2 - approach - course.stretch(ahead) - course.stretch(behind);
+      final detour = missing > 150 ? _detour(course.points[behind.last], missing * 2) : null;
+      return [start, ...Geo.thin(located(ahead), 3), ...Geo.thin(located(behind), 3).skip(1), ?detour, start];
+    }
+    final out = Geo.thin([for (final index in ahead) course.points[index]], 4);
+    final outIndices = [for (final point in out) ahead.firstWhere((index) => course.points[index] == point)];
+    if (returnsOnOtherBank) {
+      final back = <int>[];
+      for (final index in outIndices.reversed) {
+        final other = course.opposite(index);
+        if (other != null && !back.contains(other)) back.add(other);
+      }
+      if (back.length >= math.max(2, out.length - 1)) return [start, ...out, ...located(back), start];
+      stayOnBank();
+    }
+    return [start, ...out, ...out.reversed.skip(1), start];
   }
 
   /// Bogen landeinwärts auf dem Rückweg vom Ende der Uferstrecke, um [missing] Meter auszugleichen.
