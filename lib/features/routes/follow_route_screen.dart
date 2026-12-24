@@ -217,6 +217,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
               initialPoints: Geo.thin(route.points, 200),
               myLocation: _position,
               routingSource: route.engine.isEmpty ? null : route.engine,
+              street: false,
             ),
           ),
           Positioned(

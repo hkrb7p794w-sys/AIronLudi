@@ -1375,6 +1375,114 @@ void main() {
     });
   });
 
+  group('Runden und Hin & zurück', () {
+    final projection = LocalProjection(berlin);
+    List<GeoPoint> square(double x, double y, double size) => [
+      for (final (dx, dy) in [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+        projection.unproject(x + dx * size, y + dy * size),
+    ];
+    final paths = [
+      for (var x = -3000; x <= 3200; x += 100)
+        for (var y = -2000; y <= 2000; y += 100) projection.unproject(x, y),
+    ];
+    final wood = [square(800, -1200, 2400)];
+    // Kanal 1 km nördlich, von Westen nach Osten, mit Wegen an beiden Ufern.
+    final canal = [for (var x = -20000.0; x <= 20000; x += 250) projection.unproject(x, 1000)];
+    final banks = [
+      for (var x = -20000.0; x <= 20000; x += 100)
+        for (final y in [980.0, 1020.0]) projection.unproject(x, y),
+    ];
+
+    RouteRequest request(RouteShape shape, double km, RoutePreference wish, {double? bearing}) => RouteRequest(
+      discipline: RouteDiscipline.run,
+      shape: shape,
+      start: berlin,
+      distanceMeters: km * 1000,
+      preferences: {wish},
+      bearingDegrees: bearing,
+    );
+
+    test('15 km im Wald: mehrere gleiche Runden, Distanz passt, Mehrheit im Wald', () async {
+      final routes = await RoutePlanner(
+        FakeBackend(factor: 1),
+        features: FakeFeatures(paths, forest: [wood]),
+      ).generate(request(RouteShape.laps, 15, RoutePreference.nature), username: 'anna');
+      expect(routes, isNotEmpty);
+      for (final route in routes) {
+        final laps = route.laps!;
+        expect(laps.count, inInclusiveRange(2, LapRing.maxLaps));
+        expect(laps.meters, greaterThanOrEqualTo(LapRing.minLap));
+        expect((route.stats.distanceMeters - 15000).abs(), lessThan(15000 * 0.05));
+        expect(route.preferenceShare, greaterThan(0.5));
+        expect(route.headline, laps.label);
+        expect(route.headline, startsWith('${laps.count} Runden à '));
+        expect(route.isLoop, isTrue);
+        expect(Geo.distance(route.points.first, berlin), lessThan(50));
+        expect(Geo.distance(route.points.last, berlin), lessThan(50));
+      }
+    });
+
+    test('Runden ohne Wald in der Nähe: Runden ab dem Start und Hinweis', () async {
+      final notices = <String>[];
+      final routes = await RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(paths)).generate(
+        request(RouteShape.laps, 10, RoutePreference.nature),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+        onNotice: notices.add,
+      );
+      expect(routes.single.laps!.count, greaterThanOrEqualTo(2));
+      expect(notices, isNotEmpty);
+    });
+
+    test('Hin & zurück am Kanal: genau 15 km, Rückweg gleich Hinweg, Wende nach der Hälfte', () async {
+      final routes = await RoutePlanner(
+        FakeBackend(factor: 1),
+        features: FakeFeatures(banks, water: [canal]),
+      ).generate(request(RouteShape.outAndBack, 15, RoutePreference.water), username: 'anna');
+      expect(routes, isNotEmpty);
+      for (final route in routes) {
+        expect(route.stats.distanceMeters, closeTo(15000, 150));
+        expect(route.preferenceShare, greaterThan(0.6));
+        final points = route.points;
+        for (var index = 0; index < points.length ~/ 2; index += 5) {
+          expect(Geo.distance(points[index], points[points.length - 1 - index]), lessThan(1));
+        }
+        expect(route.headline, startsWith('Wende nach 7,5 km im '));
+        expect(route.laps, isNull);
+      }
+    });
+
+    test('Hin & zurück nach Westen: Wendepunkt liegt im Westen', () async {
+      final routes = await RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(banks, water: [canal])).generate(
+        request(RouteShape.outAndBack, 10, RoutePreference.water, bearing: 270),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+      );
+      final turn = projection.project(routes.single.points[routes.single.points.length ~/ 2]);
+      expect(turn.$1, lessThan(-3000));
+    });
+
+    test('Speichern und Laden behält die Runden; ohne Runden fehlt das Feld', () async {
+      final planner = RoutePlanner(FakeBackend(factor: 1), features: FakeFeatures(paths, forest: [wood]));
+      final route = (await planner.generate(
+        request(RouteShape.laps, 12, RoutePreference.nature),
+        username: 'anna',
+        variants: const [RouteVariant.balanced],
+      )).single;
+      final copy = PlannedRoute.fromJson(jsonDecode(jsonEncode(route.toJson())), username: 'anna')!;
+      expect(copy.laps!.count, route.laps!.count);
+      expect(copy.laps!.meters, closeTo(route.laps!.meters, 1));
+      expect(copy.request.shape, RouteShape.laps);
+      expect(copy.headline, route.headline);
+    });
+
+    test('Einstellung der Karte: nur gespeichert, wenn die bisherige gewünscht ist', () {
+      expect(RoutePlannerSettings().toJson().containsKey('classicMap'), isFalse);
+      expect(RoutePlannerSettings.fromJson(RoutePlannerSettings(classicMap: true).toJson())!.classicMap, isTrue);
+      expect(RoutePlannerSettings.fromJson(<String, Object?>{})!.classicMap, isFalse);
+    });
+  });
+
   group('Stichwege herausschneiden', () {
     final projection = LocalProjection(berlin);
     List<GeoPoint> line(List<(double, double)> corners) {

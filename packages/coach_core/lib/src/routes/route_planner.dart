@@ -8,6 +8,7 @@ import 'forest_course.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 import 'route_planning.dart';
+import 'route_repeats.dart';
 import 'route_spurs.dart';
 import 'route_tools.dart';
 import 'routing_formats.dart';
@@ -34,7 +35,8 @@ abstract interface class RoutingBackend {
 /// zu langen Strecke interpoliert), bis die Distanz in ±2,5 % liegt. Offene Ziele werden exakt gekürzt. Mit
 /// gewählten Wegearten (Wald, Wasser, Radwege) zieht der Planer die Wegpunkte auf passende OSM-Wege; Rundwege „Am
 /// Wasser“ laufen am Ufer hin und zurück ([WaterLoop]), „Wald & Natur“ dreht die Runde im Wald ([ForestLoop]).
-/// Stichwege („hinein und denselben Weg zurück“) schneidet er heraus ([RouteSpurs]).
+/// Stichwege („hinein und denselben Weg zurück“) schneidet er heraus ([RouteSpurs]). „Runden“ und „Hin & zurück“
+/// setzt [RouteRepeater] aus Schleife bzw. Hinweg zusammen.
 final class RoutePlanner {
   RoutePlanner(this.backend, {this.features, this.roundTrips, String Function()? newID, DateTime Function()? now})
     : _newID = newID ?? const Uuid().v4,
@@ -72,6 +74,8 @@ final class RoutePlanner {
     ForestCourse? forest;
     var shores = const <WaterLoop>[];
     var woods = const <ForestLoop>[];
+    var rings = const <LapRing>[];
+    var lines = const <OutwardLine>[];
     final wayPreferences = {...request.preferences}..remove(RoutePreference.dogPark);
     final area = searchArea(request);
     if (features != null && OverpassFormat.needed(wayPreferences, request.discipline)) {
@@ -129,6 +133,49 @@ final class RoutePlanner {
             // Ohne Wasser-Wunsch: Wegpunkte in den Wald statt auf irgendeinen Pfad.
             if (forest != null && course == null) attractors = forest.points;
           }
+          if (request.shape.repeats) {
+            if (request.shape == RouteShape.laps) {
+              rings = _alternate(
+                course == null
+                    ? const []
+                    : WaterLaps.candidates(course, start: request.start, distanceMeters: request.distanceMeters),
+                forest == null
+                    ? const []
+                    : ForestLaps.candidates(
+                        forest,
+                        distanceMeters: request.distanceMeters,
+                        bearingDegrees: request.bearingDegrees,
+                      ),
+              );
+            } else {
+              lines = _alternate(
+                course == null
+                    ? const []
+                    : WaterOutward.candidates(
+                        course,
+                        start: request.start,
+                        meters: request.distanceMeters / 2,
+                        bearingDegrees: request.bearingDegrees,
+                      ),
+                forest == null
+                    ? const []
+                    : ForestOutward.candidates(
+                        forest,
+                        meters: request.distanceMeters / 2,
+                        bearingDegrees: request.bearingDegrees,
+                      ),
+              );
+            }
+            if (rings.isEmpty && lines.isEmpty && wayPreferences.any(_needsPlace)) {
+              onNotice?.call(
+                request.shape == RouteShape.laps
+                    ? 'In der Nähe gibt es für „$wanted“ keine passende Schleife – die Runden beginnen am Start. '
+                          'Für Kanal, Fluss und längere Wege passt „${RouteShape.outAndBack.label}“ besser.'
+                    : 'In der Nähe gibt es für „$wanted“ keinen Weg, der für $kilometers km hin und zurück reicht – '
+                          'geplant über andere Wege.',
+              );
+            }
+          }
         }
       } on Object {
         // Ohne Overpass: nur die Wegbewertung des Routers – aber nicht still.
@@ -140,6 +187,11 @@ final class RoutePlanner {
     }
     // Hundewiese (Spazieren): eine Wiese in der Nähe wird fester Wegpunkt der Runde.
     if (features != null &&
+        request.preferences.contains(RoutePreference.dogPark) &&
+        request.discipline == RouteDiscipline.walk &&
+        request.shape.repeats) {
+      onNotice?.call('Die Hundewiese berücksichtigt der Planer bei „${request.shape.label}“ nicht.');
+    } else if (features != null &&
         request.preferences.contains(RoutePreference.dogPark) &&
         request.discipline == RouteDiscipline.walk) {
       onProgress?.call('Hundewiesen werden gesucht …');
@@ -166,23 +218,41 @@ final class RoutePlanner {
 
     final result = <PlannedRoute>[];
     Object? lastError;
+    final repeater = RouteRepeater(backend);
     for (final variant in variants) {
       if (isCancelled?.call() ?? false) break;
-      onProgress?.call('${variant.label} wird berechnet …');
+      onProgress?.call('${request.shape.repeats ? 'Vorschlag ${variant.index + 1}' : variant.label} wird berechnet …');
       try {
         RoutedPath? found;
+        RouteLaps? laps;
         Object? failure;
         try {
-          found = await _variant(
-            request,
-            variant,
-            seed: seed,
-            attractors: attractors,
-            dogParks: dogParks,
-            plans: _plans(shores, woods, variant: variant, seed: seed),
-            wishShare: wishShare,
-            onProgress: onProgress,
-          );
+          if (request.shape.repeats) {
+            final repeated = await _repeated(
+              repeater,
+              request,
+              variant,
+              seed: seed,
+              rings: rings,
+              lines: lines,
+              attractors: attractors,
+              wishShare: wishShare,
+              onProgress: onProgress,
+            );
+            found = repeated?.path;
+            laps = repeated?.laps;
+          } else {
+            found = await _variant(
+              request,
+              variant,
+              seed: seed,
+              attractors: attractors,
+              dogParks: dogParks,
+              plans: _plans(shores, woods, variant: variant, seed: seed),
+              wishShare: wishShare,
+              onProgress: onProgress,
+            );
+          }
         } on RoutingUnavailable catch (error) {
           failure = error;
         } on NoRouteFound catch (error) {
@@ -209,7 +279,7 @@ final class RoutePlanner {
         final route = PlannedRoute(
           id: _newID(),
           username: username,
-          name: PlannedRoute.suggestedName(request, variant, withElevation.distanceMeters),
+          name: PlannedRoute.suggestedName(request, variant, withElevation.distanceMeters, laps: laps),
           request: request,
           variant: variant,
           points: PlannedRoute.storable(withElevation.points),
@@ -217,6 +287,7 @@ final class RoutePlanner {
           createdAt: _now(),
           runThresholdPace: runThresholdPace,
           preferenceShare: wishShare(withElevation.points),
+          laps: laps,
         );
         result.add(route);
         // Jeder Vorschlag sofort, nicht erst wenn alle fertig sind.
@@ -245,6 +316,8 @@ final class RoutePlanner {
       // Am Kanal hin und zurück reicht fast bis zur halben Distanz.
       RouteShape.loop when request.preferences.contains(RoutePreference.water) => (request.start, distance * 0.42),
       RouteShape.loop => (request.start, distance / (2 * math.pi) * 2.3),
+      RouteShape.laps => (request.start, distance * 0.35),
+      RouteShape.outAndBack => (request.start, distance * 0.47),
       RouteShape.toDestination => (
         Geo.midpoint(request.start, request.destination!),
         math.max(Geo.distance(request.start, request.destination!) / 2, distance / 3) * 1.2,
@@ -280,6 +353,79 @@ final class RoutePlanner {
         // Der Ersatz ist eine Runde, mit der keine andere Variante beginnt; sind alle durch, dieselbe andersherum.
         options[(turn + step * count) % options.length]..reversed = (turn ~/ options.length).isOdd,
     ];
+  }
+
+  static bool _needsPlace(RoutePreference preference) =>
+      preference == RoutePreference.nature || preference == RoutePreference.water;
+
+  /// Abwechselnd aus beiden Listen, die erste zuerst.
+  static List<T> _alternate<T>(List<T> first, List<T> second) => [
+    for (var index = 0; index < math.max(first.length, second.length); index++) ...[
+      if (index < first.length) first[index],
+      if (index < second.length) second[index],
+    ],
+  ];
+
+  /// „Runden“ und „Hin & zurück“. Jede Variante und jedes „Neu würfeln“ beginnt mit der nächsten Schleife bzw. dem
+  /// nächsten Hinweg; ohne Wald und Wasser geht es ab dem Start in eine gewürfelte oder die gewählte Richtung.
+  Future<RepeatedPath?> _repeated(
+    RouteRepeater repeater,
+    RouteRequest request,
+    RouteVariant variant, {
+    required int seed,
+    required List<LapRing> rings,
+    required List<OutwardLine> lines,
+    required List<GeoPoint> attractors,
+    double? Function(List<GeoPoint> points)? wishShare,
+    void Function(String message)? onProgress,
+  }) async {
+    // Hügel sucht hier niemand: Die Vorschläge unterscheiden sich im Ort, nicht im Charakter.
+    const character = RouteVariant.balanced;
+    final turn = variant.index + seed * RouteVariant.values.length;
+    final bearing = RouteWaypointPlanner.bearingFor(seed: seed, variant: variant, preferred: request.bearingDegrees);
+    List<T> from<T>(List<T> options) => [
+      for (var step = 0; step < math.min(3, options.length); step++) options[(turn + step) % options.length],
+    ];
+    if (request.shape == RouteShape.laps) {
+      // Ohne Vorlage: je Variante eine Runde mehr (kürzere Runden).
+      final count = (request.distanceMeters / (request.discipline.isBike ? 12000 : 5000)).round().clamp(2, 6);
+      return repeater.laps(
+        request,
+        character,
+        rings.isNotEmpty
+            ? from(rings)
+            : [
+                LapRing.around(
+                  request.start,
+                  lapMeters: request.distanceMeters / (count + variant.index),
+                  bearingDegrees: bearing,
+                  seed: turn,
+                ),
+              ],
+        wishShare: wishShare,
+        onAttempt: (attempt) => onProgress?.call('Runden werden angepasst ($attempt) …'),
+      );
+    }
+    final straight = request.distanceMeters / 2 / RouteWaypointPlanner.roadFactor * 1.1;
+    OutwardLine ahead(double degrees) => OutwardLine(
+      PreferenceSnapper.snap(
+        RouteWaypointPlanner.direction(
+          start: request.start,
+          geometricLength: straight,
+          bearingDegrees: degrees % 360,
+          seed: turn,
+        ),
+        attractors,
+        maxShift: straight * 0.12,
+      ),
+      expectedShare: 0,
+    );
+    return repeater.outAndBack(
+      request,
+      character,
+      lines.isNotEmpty ? from(lines) : [ahead(bearing), ahead(bearing + 40)],
+      wishShare: wishShare,
+    );
   }
 
   Future<RoutedPath?> _variant(
@@ -333,7 +479,11 @@ final class RoutePlanner {
           geometricLength: length,
           side: variant == RouteVariant.hilly ? -1 : 1,
         ),
-        RouteShape.direction || RouteShape.drawn => RouteWaypointPlanner.direction(
+        // Runden und Hin & zurück baut [_repeated].
+        RouteShape.direction ||
+        RouteShape.drawn ||
+        RouteShape.laps ||
+        RouteShape.outAndBack => RouteWaypointPlanner.direction(
           start: request.start,
           geometricLength: length,
           bearingDegrees: bearing,
@@ -685,6 +835,7 @@ final class RoutePlannerSettings {
     this.elevationGain,
     Set<RoutePreference>? preferences,
     this.directToDestination = false,
+    this.classicMap = false,
   }) : preferences = preferences ?? {};
 
   /// Gebiete und Erkundungskarte (standardmäßig aus, wie ausblendbare Bereiche).
@@ -698,6 +849,9 @@ final class RoutePlannerSettings {
   /// „Zum Ziel“ ohne Wunschdistanz (direkt).
   bool directToDestination;
 
+  /// Bisherige Karte statt der hellen Straßenkarte (Planer, freies Planen, Routendetails).
+  bool classicMap;
+
   Map<String, Object?> toJson() => {
     'explorationEnabled': explorationEnabled,
     'discipline': discipline.rawValue,
@@ -709,6 +863,7 @@ final class RoutePlannerSettings {
         if (preferences.contains(preference)) preference.rawValue,
     ],
     if (directToDestination) 'directToDestination': true,
+    if (classicMap) 'classicMap': true,
   };
 
   static RoutePlannerSettings? fromJson(Object? json) {
@@ -723,6 +878,7 @@ final class RoutePlannerSettings {
       elevationGain: gain is num ? gain.toInt() : null,
       preferences: {...enumListFromRaw(RoutePreference.values, json['preferences'])},
       directToDestination: json['directToDestination'] == true,
+      classicMap: json['classicMap'] == true,
     );
   }
 }

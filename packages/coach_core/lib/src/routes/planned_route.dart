@@ -29,6 +29,7 @@ final class PlannedRoute {
     Duration? duration,
     int? runThresholdPace,
     this.heightsRefined = false,
+    this.laps,
   }) : stats = RouteStats.of(points),
        duration =
            duration ??
@@ -67,6 +68,9 @@ final class PlannedRoute {
   /// Höhen nach dem Speichern neu berechnet ([withHeights]).
   final bool heightsRefined;
 
+  /// Nur bei [RouteShape.laps]: Anzahl und Länge der Runden.
+  final RouteLaps? laps;
+
   bool get isCompleted => completedAt != null;
 
   /// Anteil der Strecke auf den gewählten Wegearten (0…1), soweit messbar.
@@ -74,9 +78,24 @@ final class PlannedRoute {
 
   RouteDiscipline get discipline => request.discipline;
 
-  /// Rundweg: automatisch erzeugt oder frei gezeichnet mit Ende am Start.
+  /// Was die Route von anderen Vorschlägen unterscheidet: Runden, Wendepunkt oder der Charakter der Variante.
+  String get headline => switch (request.shape) {
+    RouteShape.laps when laps != null => laps!.label,
+    RouteShape.outAndBack => _turnLabel(points),
+    _ => variant.label,
+  };
+
+  /// „Wende nach 7,5 km im Westen“.
+  static String _turnLabel(List<GeoPoint> points) {
+    final cumulative = Geo.cumulative(points);
+    final turn = points[cumulative.indexWhere((meters) => meters >= cumulative.last / 2 - 1)];
+    final direction = CompassDirection.nearest(Geo.bearing(points.first, turn));
+    return 'Wende nach ${RouteFormat.distance(cumulative.last / 2)} im ${direction.region}';
+  }
+
+  /// Endet am Start: automatisch erzeugt oder frei gezeichnet mit Ende am Start.
   bool get isLoop =>
-      request.shape == RouteShape.loop ||
+      request.shape.returnsToStart ||
       (request.shape == RouteShape.drawn && Geo.distance(points.first, points.last) <= 60);
 
   /// Höchstzahl gespeicherter Punkte (vereinfacht auf ~3 m genau, sonst gleichmäßig ausgedünnt).
@@ -125,6 +144,7 @@ final class PlannedRoute {
       garminCourseID: garminCourseID,
       duration: before <= 0 ? duration : Duration(seconds: (duration.inSeconds * after / before).round()),
       heightsRefined: true,
+      laps: laps,
     );
   }
 
@@ -146,6 +166,7 @@ final class PlannedRoute {
     activityID: activityID,
     duration: duration,
     heightsRefined: heightsRefined,
+    laps: laps,
   );
 
   Map<String, Object?> toJson() => {
@@ -167,6 +188,7 @@ final class PlannedRoute {
     'activityID': ?activityID,
     'garminCourseID': ?garminCourseID,
     if (heightsRefined) 'heightsRefined': true,
+    'laps': ?laps?.toJson(),
     if (preferenceShare case final share?) 'preferenceShare': (share * 100).round() / 100,
   };
 
@@ -211,14 +233,22 @@ final class PlannedRoute {
       activityID: json['activityID'] is num ? (json['activityID'] as num).toInt() : null,
       garminCourseID: json['garminCourseID'] is num ? (json['garminCourseID'] as num).toInt() : null,
       heightsRefined: json['heightsRefined'] == true,
+      laps: RouteLaps.fromJson(json['laps']),
     );
   }
 
   /// Vorschlag für den Namen: „Rundweg 10,2 km · Grün & verkehrsarm“.
-  static String suggestedName(RouteRequest request, RouteVariant variant, double meters) {
+  static String suggestedName(RouteRequest request, RouteVariant variant, double meters, {RouteLaps? laps}) {
     final kilometers = (meters / 100).round() / 10;
     final distance = '${kilometers.toStringAsFixed(1).replaceAll('.', ',')} km';
     if (request.shape == RouteShape.drawn) return 'Eigene Route $distance';
+    if (request.shape == RouteShape.laps && laps != null) {
+      return '$distance · ${laps.label}';
+    }
+    if (request.shape == RouteShape.outAndBack) {
+      final where = request.preferences.isEmpty ? '' : ' · ${RoutePreference.describe(request.preferences)}';
+      return '${request.shape.label} $distance$where';
+    }
     return '${request.shape.label} $distance · ${variant.label}';
   }
 }

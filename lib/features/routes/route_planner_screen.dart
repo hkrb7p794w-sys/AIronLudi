@@ -273,9 +273,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                 Positioned(
                   right: 8,
                   bottom: 30,
-                  child: LocateMeButton(
-                    map: _map,
-                    onLocated: (point) => c.update((planner) => planner.myLocation = point),
+                  child: Column(
+                    spacing: 8,
+                    children: [
+                      const MapStyleButton(),
+                      LocateMeButton(
+                        map: _map,
+                        onLocated: (point) => c.update((planner) => planner.myLocation = point),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -398,6 +404,12 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             header: 'Strecke',
             footer: switch (c.shape) {
               RouteShape.loop => 'Start und Ziel sind gleich – die Route schließt sich als Runde.',
+              RouteShape.laps =>
+                'Dieselbe kleine Runde mehrfach, bis die Distanz stimmt – mit „Wald & Natur“ im nächsten Wald, mit „Am '
+                    'Wasser“ um einen See. Der Weg dorthin zählt mit.',
+              RouteShape.outAndBack =>
+                'Bis zur halben Distanz, wenden und denselben Weg zurück – mit „Am Wasser“ ans nächste Ufer und dort am '
+                    'Kanal oder Fluss entlang, mit „Wald & Natur“ durch den Wald.',
               RouteShape.toDestination when c.direct =>
                 'Ziel als Adresse eingeben oder mit einem Pin setzen. Der Planer sucht den besten Weg dorthin – beim '
                     'Laufen bevorzugt auf Fuß-, Park- und Uferwegen statt an Hauptstraßen.',
@@ -410,13 +422,24 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: SegmentedButton<RouteShape>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final shape in RouteShape.generated) ButtonSegment(value: shape, label: Text(shape.label)),
-                  ],
-                  selected: {c.shape},
-                  onSelectionChanged: (selection) => c.setShape(selection.single),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final shape in RouteShape.generated)
+                        ChoiceChip(
+                          key: ValueKey('form:${shape.rawValue}'),
+                          avatar: Icon(_shapeIcon(shape), size: 18),
+                          label: Text(shape.label),
+                          selected: c.shape == shape,
+                          showCheckmark: false,
+                          shape: const StadiumBorder(),
+                          onSelected: (_) => c.setShape(shape),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               if (c.shape == RouteShape.toDestination)
@@ -460,6 +483,34 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     ],
                     selected: {c.pin},
                     onSelectionChanged: (selection) => c.update((planner) => planner.pin = selection.single),
+                  ),
+                ),
+              if (c.shape.repeats)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      Text('Wohin?', style: LiquidText.label(context)),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final heading in [null, ...CompassDirection.values])
+                            ChoiceChip(
+                              label: Text(heading?.label ?? 'Egal'),
+                              tooltip: heading == null ? null : 'Nach ${heading.region}',
+                              selected: c.heading == heading,
+                              showCheckmark: false,
+                              onSelected: (_) => c.update((planner) {
+                                planner.heading = heading;
+                                planner.clearResults();
+                              }),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               if (c.shape == RouteShape.direction)
@@ -535,16 +586,17 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   },
                 ),
               ],
-              SwitchListTile(
-                title: const Text('Höhenmeter vorgeben'),
-                subtitle: Text(c.wantsElevation ? 'ca. ${c.elevation} hm Anstieg' : 'flach oder hügelig – egal'),
-                value: c.wantsElevation,
-                onChanged: (value) => c.update((planner) {
-                  planner.wantsElevation = value;
-                  planner.clearResults();
-                }),
-              ),
-              if (c.wantsElevation)
+              if (!c.shape.repeats)
+                SwitchListTile(
+                  title: const Text('Höhenmeter vorgeben'),
+                  subtitle: Text(c.wantsElevation ? 'ca. ${c.elevation} hm Anstieg' : 'flach oder hügelig – egal'),
+                  value: c.wantsElevation,
+                  onChanged: (value) => c.update((planner) {
+                    planner.wantsElevation = value;
+                    planner.clearResults();
+                  }),
+                ),
+              if (c.wantsElevation && !c.shape.repeats)
                 Slider(
                   value: c.elevation.toDouble().clamp(0, c.maxElevation.toDouble()),
                   max: c.maxElevation.toDouble(),
@@ -618,6 +670,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
       ),
     );
   }
+
+  static IconData _shapeIcon(RouteShape shape) => switch (shape) {
+    RouteShape.loop => Icons.loop,
+    RouteShape.laps => Icons.repeat,
+    RouteShape.outAndBack => Icons.swap_calls,
+    RouteShape.toDestination => Icons.sports_score,
+    RouteShape.direction => Icons.explore_outlined,
+    RouteShape.drawn => Icons.draw_outlined,
+  };
 
   String get _hint {
     final c = ref.read(routePlannerControllerProvider);

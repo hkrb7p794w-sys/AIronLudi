@@ -17,10 +17,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/routing/garmin_course_service.dart';
 import '../../services/routing/offline_maps.dart';
 import '../../services/routing/routing_providers.dart';
+import '../../services/routing/street_tiles.dart';
 import '../../services/routing/worker_maps.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/liquid.dart';
+import '../../ui/street_map_painter.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
 import 'route_surface_card.dart';
@@ -77,17 +79,72 @@ class BaseTiles extends ConsumerWidget {
   }
 }
 
-/// Quellenangabe unten rechts als kleine Glas-Pille (bricht nicht über den Rand wie `SimpleAttributionWidget`).
-Widget osmAttribution({String? routingSource}) => _Attribution(routingSource: routingSource);
+/// Quelle der Straßenkarte, sofern gewünscht und erreichbar (sonst `null`: bisherige Karte).
+AsyncValue<StreetTileSource?> _streetSource(WidgetRef ref) =>
+    ref.watch(routeStoreProvider.select((store) => store.settings.classicMap))
+    ? const AsyncData(null)
+    : ref.watch(streetTilesProvider);
 
-class _Attribution extends ConsumerWidget {
-  const _Attribution({this.routingSource});
-
-  final String? routingSource;
+/// Helle Straßenkarte zum Planen: Straßen, Wald- und Fußwege und Namen gut erkennbar. Ohne Netz, bei einer Störung
+/// des Dienstes oder auf Wunsch die bisherige Karte.
+class StreetTiles extends ConsumerWidget {
+  const StreetTiles({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tiles = ref.watch(workerTilesProvider).value == null
+    final source = _streetSource(ref);
+    if (source.isLoading) return const ColoredBox(color: StreetMapColors.ground, child: SizedBox.expand());
+    final street = source.value;
+    if (street == null) return const BaseTiles();
+    return ColoredBox(
+      color: StreetMapColors.ground,
+      child: TileLayer(
+        tileDimension: StreetMapPainter.tileSize.toInt(),
+        zoomOffset: -1,
+        minNativeZoom: 1,
+        keepBuffer: 1,
+        // Mehr als doppelte Dichte kostet viel Speicher und ist kaum zu sehen.
+        tileProvider: StreetTileProvider(street, density: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0)),
+      ),
+    );
+  }
+}
+
+/// Wechselt zwischen Straßenkarte und bisheriger Karte; gilt für alle Karten des Planers.
+class MapStyleButton extends ConsumerWidget {
+  const MapStyleButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final classic = ref.watch(routeStoreProvider.select((store) => store.settings.classicMap));
+    return LiquidSurface(
+      radius: LiquidRadii.pill,
+      strong: true,
+      child: IconButton(
+        tooltip: classic ? 'Straßenkarte anzeigen' : 'Bisherige Karte anzeigen',
+        onPressed: () =>
+            unawaited(ref.read(routeStoreProvider).updateSettings((settings) => settings.classicMap = !classic)),
+        icon: Icon(classic ? Icons.layers_outlined : Icons.layers),
+      ),
+    );
+  }
+}
+
+/// Quellenangabe unten rechts als kleine Glas-Pille (bricht nicht über den Rand wie `SimpleAttributionWidget`).
+Widget osmAttribution({String? routingSource, bool street = false}) =>
+    _Attribution(routingSource: routingSource, street: street);
+
+class _Attribution extends ConsumerWidget {
+  const _Attribution({this.routingSource, this.street = false});
+
+  final String? routingSource;
+  final bool street;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tiles = street && _streetSource(ref).value != null
+        ? StreetTileSource.attribution
+        : ref.watch(workerTilesProvider).value == null
         ? '© OpenStreetMap-Mitwirkende'
         : WorkerTiles.attribution;
     return Align(
@@ -103,8 +160,9 @@ class _Attribution extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
               routingSource == null ? tiles : '$tiles · $routingSource',
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
               style: AppText.caption(context),
             ),
           ),
@@ -131,6 +189,7 @@ class PlannerMap extends StatelessWidget {
     this.initialPoints = const [],
     this.myLocation,
     this.routingSource,
+    this.street = true,
   });
 
   final MapController controller;
@@ -151,6 +210,9 @@ class PlannerMap extends StatelessWidget {
   /// Eigener Standort (blauer Punkt), nach „Mein Standort“.
   final GeoPoint? myLocation;
   final String? routingSource;
+
+  /// Straßenkarte; aus bei „Route folgen“, weil Offline-Karten die bisherigen Kacheln speichern.
+  final bool street;
 
   /// Mitte Deutschlands, solange kein Start bekannt ist.
   static const fallbackCenter = LatLng(51.1657, 10.4515);
@@ -185,7 +247,7 @@ class PlannerMap extends StatelessWidget {
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
             ),
             children: [
-              const BaseTiles(),
+              if (street) const StreetTiles() else const BaseTiles(),
               PolylineLayer(
                 polylines: [
                   for (final route in others)
@@ -224,7 +286,7 @@ class PlannerMap extends StatelessWidget {
                     ),
                 ],
               ),
-              osmAttribution(routingSource: routingSource),
+              osmAttribution(routingSource: routingSource, street: street),
             ],
           ),
         ),
@@ -353,7 +415,13 @@ class _FullscreenRouteMapState extends State<FullscreenRouteMap> {
           Positioned(
             right: 12,
             bottom: padding.bottom + (_routes.length > 1 ? 84 : 24),
-            child: LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
+            child: Column(
+              spacing: 8,
+              children: [
+                const MapStyleButton(),
+                LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
+              ],
+            ),
           ),
           Positioned(
             top: padding.top + 10,
@@ -422,7 +490,7 @@ class _FullscreenRouteMapState extends State<FullscreenRouteMap> {
                       for (final (index, route) in _routes.indexed)
                         ChoiceChip(
                           avatar: CircleAvatar(backgroundColor: variantColor(route.variant), radius: 6),
-                          label: Text('${route.variant.label} · ${RouteFormat.distance(route.stats.distanceMeters)}'),
+                          label: Text('${route.headline} · ${RouteFormat.distance(route.stats.distanceMeters)}'),
                           selected: index == _selected,
                           shape: const StadiumBorder(),
                           showCheckmark: false,

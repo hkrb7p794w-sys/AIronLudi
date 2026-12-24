@@ -1,4 +1,5 @@
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -17,6 +18,7 @@ import 'route_stores.dart';
 import 'route_weather_service.dart';
 import 'routing_service.dart';
 import 'run_route_suggester.dart';
+import 'street_tiles.dart';
 import 'watch_export.dart';
 import 'worker_maps.dart';
 
@@ -127,6 +129,16 @@ final roundTripSourceProvider = Provider<RoundTripSource?>((ref) => WorkerRoundT
 
 /// Kacheln über den Worker (mit dunklem Stil), sonst `null` = OSM-Kacheln. Einmal je Sitzung gefragt.
 final workerTilesProvider = FutureProvider<WorkerTiles?>((ref) => WorkerTiles.probe(ref.watch(aiClientProvider)));
+
+/// Straßenkarte (OpenFreeMap), sonst `null` = [workerTilesProvider] bzw. OSM. Einmal gelungen, bleibt die Quelle für
+/// die Sitzung; nach einem Fehler fragt erst die nächste Karte wieder.
+final streetTilesProvider = FutureProvider.autoDispose<StreetTileSource?>((ref) async {
+  final transport = DioTransport();
+  ref.onDispose(transport.close);
+  final source = await StreetTileSource.connect(transport, cache: BuiltInMapCachingProvider.getOrCreateInstance);
+  if (source != null) ref.keepAlive();
+  return source;
+}, retry: (_, _) => null);
 
 /// Offline-Karten des Benutzers (Kacheln entlang gespeicherter Routen); lädt den Index beim ersten Lesen.
 final offlineMapStoreProvider = ChangeNotifierProvider<OfflineMapStore>((ref) {

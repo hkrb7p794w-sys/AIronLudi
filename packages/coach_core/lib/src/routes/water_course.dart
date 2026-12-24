@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'route_repeats.dart';
 import 'route_tools.dart';
 import 'routing_formats.dart';
 import 'watch_package.dart' show LocalProjection;
@@ -421,5 +422,68 @@ final class WaterLoop {
     final left = Geo.destination(middle, (back + 270) % 360, missing / 2);
     final right = Geo.destination(middle, (back + 90) % 360, missing / 2);
     return Geo.distance(left, water) >= Geo.distance(right, water) ? left : right;
+  }
+}
+
+/// Am Ufer in eine Richtung – für „Hin & zurück“: vom Start auf kurzem Weg ans Wasser und daran entlang.
+abstract final class WaterOutward {
+  /// Wegpunkte vom Start aus über etwa [meters] Weg, die mit dem größten Anteil am Wasser zuerst.
+  static List<OutwardLine> candidates(
+    WaterCourse course, {
+    required GeoPoint start,
+    required double meters,
+    double? bearingDegrees,
+    int max = 6,
+  }) {
+    final straight = meters / WaterLoop.roadFactor;
+    final found = <OutwardLine>[];
+    for (final anchor in course.anchors(start, within: straight * 0.7, spacing: 350, max: 24)) {
+      final axis = course.axis(anchor) ?? (Geo.bearing(start, course.points[anchor]) + 90) % 360;
+      final approach = Geo.distance(start, course.points[anchor]);
+      for (final bearing in [axis, (axis + 180) % 360]) {
+        // Etwas weiter als nötig: Der Planer kürzt auf die halbe Wunschdistanz.
+        final shore = [anchor, ...course.walk(anchor, bearing, straight * 1.1 - approach, {})];
+        final far = course.points[shore.last];
+        if (bearingDegrees != null && ((Geo.bearing(start, far) - bearingDegrees + 540) % 360 - 180).abs() > 60) {
+          continue;
+        }
+        final share = math.min(course.stretch(shore), straight - approach) / straight;
+        if (share < OutwardLine.minShare) continue;
+        final line = Geo.thin([for (final index in shore) course.points[index]], WaterLoop.maxWaypoints - 2);
+        found.add(OutwardLine([start, ...line], expectedShare: share));
+      }
+    }
+    return OutwardLine.distinct(found, spacing: straight * 0.3, max: max);
+  }
+}
+
+/// Seen, die mehrfach umrundet werden können.
+abstract final class WaterLaps {
+  static List<LapRing> candidates(
+    WaterCourse course, {
+    required GeoPoint start,
+    required double distanceMeters,
+    int max = 3,
+  }) {
+    final found = <(LapRing, GeoPoint)>[];
+    for (final anchor in course.anchors(start, within: distanceMeters * 0.2, spacing: 350, max: 12)) {
+      final axis = course.axis(anchor) ?? (Geo.bearing(start, course.points[anchor]) + 90) % 360;
+      final approach = 2 * Geo.distance(start, course.points[anchor]) * WaterLoop.roadFactor / distanceMeters;
+      for (final bearing in [axis, (axis + 180) % 360]) {
+        final shore = course.walk(anchor, bearing, distanceMeters * 0.45, {});
+        // Die Umrundung endet beim ersten Uferpunkt, der wieder nah am Einstieg liegt.
+        final end = shore.indexWhere((index) => course._distance(anchor, index) < WaterCourse.maxStep, 4);
+        if (end < 0) continue;
+        final ring = [anchor, ...shore.take(end + 1), anchor];
+        final length = course.stretch(ring);
+        if (length < LapRing.minLap || course.crosses(ring[ring.length - 2], anchor)) continue;
+        final points = Geo.thin([for (final index in ring) course.points[index]], WaterLoop.maxWaypoints);
+        final middle = Geo.midpoint(points.first, points[points.length ~/ 2]);
+        if (found.any((other) => Geo.distance(other.$2, middle) < 300)) break;
+        found.add((LapRing(expectedShare: 1 - approach, roadFactor: WaterLoop.roadFactor, options: [points]), middle));
+        break;
+      }
+    }
+    return [for (final (ring, _) in found.take(max)) ring];
   }
 }

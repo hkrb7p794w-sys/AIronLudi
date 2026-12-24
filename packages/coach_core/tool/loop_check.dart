@@ -1,6 +1,6 @@
 // Echttest für Rundwege im Wald und am Wasser gegen die öffentlichen Dienste (nur von Hand, nicht Teil der CI):
 //   cd packages/coach_core && dart run tool/loop_check.dart --out <Ordner> [--place <Name>,<Breite>,<Länge>]
-//     [--km 10] [--wish nature|water|mix|both] [--discipline run] [--seed 0] [--brouter <URL>] [--server <Overpass-URL>]
+//     [--shape loop|laps|outAndBack] [--km 10] [--wish nature|water|mix|both] [--discipline run] [--seed 0] [--brouter <URL>] [--server <Overpass-URL>]
 // Plant wie die App (BRouter zuerst, Valhalla als Ausweich) und schreibt je Vorschlag eine JSON-Datei mit der Linie.
 // Antworten der Dienste bleiben im Ordner liegen, damit wiederholte Läufe die Server schonen.
 import 'dart:convert';
@@ -136,7 +136,7 @@ Future<void> main(List<String> args) async {
   final out = Directory(option('out', Directory.systemTemp.path))..createSync(recursive: true);
   final request = RouteRequest(
     discipline: RouteDiscipline.values.byName(option('discipline', 'run')),
-    shape: RouteShape.loop,
+    shape: RouteShape.values.byName(option('shape', 'loop')),
     start: GeoPoint(double.parse(latitude), double.parse(longitude)),
     distanceMeters: kilometers * 1000,
     preferences: switch (wish) {
@@ -159,7 +159,7 @@ Future<void> main(List<String> args) async {
     for (final route in routes) {
       final share = route.preferenceShare;
       stdout.writeln(
-        '$name $wish ${route.variant.rawValue}: ${RouteFormat.distance(route.stats.distanceMeters)}, '
+        '$name $wish ${route.variant.rawValue}: ${RouteFormat.distance(route.stats.distanceMeters)}, ${route.headline}, '
         'Wunsch ${share == null ? '–' : '${(share * 100).round()} %'}, '
         'doppelt ${(RouteScore.overlap(route.points) * 100).round()} %, ${route.engine}',
       );

@@ -51,6 +51,9 @@ final class RoutePlannerController extends ChangeNotifier {
   CompassDirection direction = CompassDirection.north;
   Set<RoutePreference> preferences = {};
 
+  /// Gewünschte Gegend bei „Runden“ und „Hin & zurück“; `null`: egal.
+  CompassDirection? heading;
+
   /// „Zum Ziel“ ohne Wunschdistanz: der beste (lauffreundliche) Weg von Start zum Ziel.
   bool direct = false;
 
@@ -113,12 +116,16 @@ final class RoutePlannerController extends ChangeNotifier {
       shape: shape,
       start: start,
       destination: shape == RouteShape.toDestination ? destination : null,
-      bearingDegrees: shape == RouteShape.direction ? direction.degrees : null,
+      bearingDegrees: switch (shape) {
+        RouteShape.direction => direction.degrees,
+        RouteShape.laps || RouteShape.outAndBack => heading?.degrees,
+        _ => null,
+      },
       distanceMeters: switch (destination) {
         final destination? when isDirect => RouteRequest.directEstimate(start, destination),
         _ => kilometers * 1000,
       },
-      elevationGainMeters: wantsElevation ? elevation.toDouble() : null,
+      elevationGainMeters: wantsElevation && !shape.repeats ? elevation.toDouble() : null,
       preferences: preferences,
       direct: isDirect,
     );
@@ -156,6 +163,11 @@ final class RoutePlannerController extends ChangeNotifier {
 
   void setShape(RouteShape value) => update((planner) {
     shape = value;
+    // Ohne Wegart wäre offen, wohin: Runden meist in den Wald, hin und zurück am Wasser (dort frei änderbar).
+    if (preferences.isEmpty) {
+      if (shape == RouteShape.laps) preferences = {RoutePreference.nature};
+      if (shape == RouteShape.outAndBack) preferences = {RoutePreference.water};
+    }
     pin = shape == RouteShape.toDestination && start != null && destination == null
         ? PinTarget.destination
         : PinTarget.start;

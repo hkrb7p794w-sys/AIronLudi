@@ -88,7 +88,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                       children: [
                         Text('Neue Route planen', style: Theme.of(context).textTheme.titleMedium),
                         Text(
-                          'Laufen, Rennrad, Gravel oder Spazieren – Rundweg, zum Ziel oder in eine Richtung',
+                          'Laufen, Rennrad, Gravel oder Spazieren – Rundweg, Runden, hin & zurück oder zum Ziel',
                           style: LiquidText.label(context),
                         ),
                       ],
