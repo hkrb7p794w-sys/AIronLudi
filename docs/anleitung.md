@@ -69,6 +69,9 @@ Niemand sonst braucht ein Konto bei Cloudflare, GitHub oder einem KI-Anbieter. D
 (LocalDevVPN verbunden) › *My Apps* › **Refresh All**. Updates meldet SideStore; *My Apps* › **Update** – die Daten
 bleiben.
 
+**Neue Version bauen (seit 24.12.2026 nur auf Abruf):** Auf github.com im Repo *Actions › iOS Build › Run workflow*,
+Branch `main`, **Run workflow**. Ist der Lauf grün, meldet SideStore das Update.
+
 ---
 
 ## B – Umstieg von der bisherigen App

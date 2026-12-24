@@ -1,9 +1,11 @@
 # Gerätetests: die echte App auf Android-Emulator und iOS-Simulator (integration_test/device_test.dart). Prüft, was nur
 # das Betriebssystem zeigt: echter Start, Datenbank, Ordner, Schlüsselbund, native Brücken, Benutzerwechsel mit Dateien.
 #
-# - Pull Request: Label „device-test“ setzen; danach läuft er bei jedem Push des PRs erneut.
+# - Pull Request: Label „device-test“ setzen; danach läuft der Android-Teil bei jedem Push des PRs erneut.
 # - Nach jedem Merge nach main, der die App ändert (sonst fällt ein Fehler erst am Montag auf).
 # - „Run workflow“ und wöchentlich am Montag.
+# Der iOS-Teil läuft nur beim Setzen des Labels und per „Run workflow“: macOS-Runner kosten in privaten Repos Geld.
+# Erneut im PR: Label entfernen und wieder setzen.
 # Bildschirmfotos liegen als Artefakt am Lauf. Hängt der iOS-Test (z. B. weil die App im Simulator nicht startet),
 # bricht der Schritt nach 30 min ab und das Protokoll des Simulators steht im Lauf.
 name: Device Test
@@ -88,9 +90,8 @@ jobs:
 
   ios:
     if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'device-test') ||
-      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'device-test'))
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'device-test')
     runs-on: macos-15
     timeout-minutes: 60
     env:

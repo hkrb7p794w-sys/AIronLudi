@@ -5111,3 +5111,12 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Karten:** Ohne Kacheln des Workers zeigt der Store die Straßenkarte aus OpenFreeMap, ohne Netz gespeicherte Kacheln.
 - **Noch nicht verkaufsfertig:** Name, Marken in Texten, neue App-IDs, Konten, Abo, Einwilligungen und bezahlte Dienste
   fehlen. Ausgeschaltete Daten wie `season-plan.json` liegen noch im Paket. Kein Workflow baut die Store-Ausgabe.
+
+## 2026-12-24 – iPhone-Builds nur noch auf Abruf
+
+- **Anlass:** Das Repo soll privat werden. macOS-Runner sind dann nicht mehr kostenlos. Bisher liefen nach fast jedem Merge
+  ein iPhone-Build und ein Gerätetest im Simulator, zusammen etwa 26 Minuten.
+- **Lösung:** Der iPhone-Build läuft nur mit Label `ios-build` und per „Run workflow“, der iOS-Gerätetest nur beim Setzen
+  von `device-test` und per „Run workflow“. Android bleibt automatisch, weil Linux-Runner deutlich billiger sind.
+- **Folgen:** SideStore bekommt neue Versionen erst nach „Run workflow“. Fehler, die nur iOS betreffen, fallen ohne Label
+  später auf; das Label bleibt deshalb Pflicht vor Änderungen an `ios/`, Brücken, Start, Speicher und Benutzerwechsel.
