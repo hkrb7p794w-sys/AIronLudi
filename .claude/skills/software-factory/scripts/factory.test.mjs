@@ -4,14 +4,29 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { addedComments, Factory, nextTickets, overlaps, parseSpec, planWaves, validate, withStatus } from "./factory.mjs";
+import {
+  addedComments,
+  Factory,
+  isApproved,
+  isKnownTest,
+  nextTickets,
+  overlaps,
+  parseDartReport,
+  parseSpec,
+  parseVitestReport,
+  planWaves,
+  validate,
+  withApproval,
+  withStatus,
+} from "./factory.mjs";
 
-const ticket = (id, { status = "offen", dependsOn = "–", ui = "nein", model = "sonnet", files = `lib/${id}` } = {}) => `### ${id}: Titel ${id}
+const ticket = (id, { status = "offen", dependsOn = "–", ui = "nein", model = "sonnet", files = `lib/${id}`, size = "normal" } = {}) => `### ${id}: Titel ${id}
 
 - **Status:** ${status}
 - **Abhängig von:** ${dependsOn}
 - **UI:** ${ui}
 - **Modell:** ${model}
+- **Umfang:** ${size}
 - **Dateien:** ${files}
 
 **Ziel:** Etwas.
@@ -23,7 +38,7 @@ const ticket = (id, { status = "offen", dependsOn = "–", ui = "nein", model = 
 **Tests:** Ein Test.
 `;
 
-const spec = (...tickets) => `# Spec: Probe\n\n## Ziel\n\nProbe.\n\n## Tickets\n\n${tickets.join("\n")}`;
+const spec = (...tickets) => `# Spec: Probe\n\nStand: 2026-12-24\n\n## Ziel\n\nProbe.\n\n## Tickets\n\n${tickets.join("\n")}`;
 const parsed = (...tickets) => parseSpec(spec(...tickets)).tickets;
 const ids = (tickets) => tickets.map((entry) => entry.id);
 
@@ -41,7 +56,7 @@ function repository(t, ...tickets) {
   git(root, "config", "commit.gpgsign", "false");
   write(root, ".gitignore", "/.factory/\n");
   write(root, "lib/shared.dart", "const a = 1;\n");
-  write(root, "docs/specs/probe.md", spec(...tickets));
+  write(root, "docs/specs/probe.md", withApproval(spec(...tickets), "2026-12-24"));
   git(root, "add", ".");
   git(root, "commit", "-qm", "start");
   git(root, "checkout", "-qb", "feature");
@@ -238,4 +253,85 @@ test("nimmt nach einem Abbruch und nach einer Blockade die Arbeit wieder auf", (
   assert.throws(() => repo.factory().start("T1"), /blockiert/);
   repo.factory().reopen("T1");
   assert.match(repo.factory().start("T1"), /### T1/);
+});
+
+test("die Freigabe gilt, bis sich der Inhalt ändert", () => {
+  const approved = withApproval(spec(ticket("T1")), "2026-12-24");
+  assert.equal(isApproved(spec(ticket("T1"))), false);
+  assert.equal(isApproved(approved), true);
+  assert.equal(isApproved(withStatus(approved, "T1", "erledigt").replace("- [ ]", "- [x]")), true);
+  assert.equal(isApproved(approved.replace("Es geht.", "Es geht anders.")), false);
+  assert.equal(isApproved(withApproval(approved.replace("Es geht.", "Es geht anders."), "2026-12-25")), true);
+  assert.equal(isApproved(withApproval(spec(ticket("T1")).replaceAll("\n", "\r\n"), "2026-12-24")), true);
+});
+
+test("startet keine ungeprüfte Spec", (t) => {
+  const repo = repository(t, ticket("T1"));
+  writeFileSync(repo.path, repo.factory().text.replace("Etwas.", "Etwas anderes."));
+  assert.throws(() => repo.factory().start("T1"), /nicht geprüft/);
+  repo.factory().approve();
+  assert.match(repo.factory().start("T1"), /Etwas anderes/);
+});
+
+test("zählt Tokens und stoppt am Budget", (t) => {
+  const repo = repository(t, ticket("T1"), ticket("T2"));
+  writeFileSync(repo.path, repo.factory().text.replace("## Ziel", "Token-Budget: 1.000\n\n## Ziel"));
+  repo.factory().approve();
+  repo.factory().start("T1");
+  repo.factory().log("T1", 600);
+  assert.match(repo.factory().log("T1", 500), /T1: 1\.100\nGesamt: 1\.100 von 1\.000/);
+  assert.throws(() => repo.factory().start("T2"), /Budget/);
+  assert.match(repo.factory().start("T1"), /### T1/);
+  assert.throws(() => repo.factory().log("T1", Number("x")), /ganze Zahl/);
+});
+
+test("erlaubt „klein“ nur für wirklich kleine Tickets", () => {
+  assert.deepEqual(validate({ tickets: parsed(ticket("T1", { size: "klein", model: "haiku" })) }), []);
+  for (const options of [{ ui: "ja" }, { model: "opus" }, { files: "a, b, c, d" }]) {
+    assert.match(validate({ tickets: parsed(ticket("T1", { size: "klein", ...options })) }).join(), /klein/);
+  }
+});
+
+test("liest die Berichte von dart test und vitest", () => {
+  const dart = [
+    '{"test":{"id":1,"name":"loading a"},"type":"testStart"}',
+    '{"testID":1,"result":"success","skipped":false,"hidden":true,"type":"testDone"}',
+    '{"test":{"id":2,"name":"Gruppe geht"},"type":"testStart"}',
+    "kein JSON",
+    '{"testID":2,"result":"failure","skipped":false,"hidden":false,"type":"testDone"}',
+  ].join("\n");
+  assert.deepEqual(parseDartReport(dart), [{ name: "Gruppe geht", passed: false }]);
+  const vitest = JSON.stringify({
+    numTotalTests: 1,
+    testResults: [
+      { name: "a", status: "passed", assertionResults: [{ fullName: "x y", status: "passed" }] },
+      { name: "b", status: "failed", assertionResults: [] },
+    ],
+  });
+  assert.deepEqual(parseVitestReport(vitest), [
+    { name: "x y", passed: true },
+    { name: "b", passed: false },
+  ]);
+});
+
+test("unterscheidet neue von vorhandenen Tests", () => {
+  const source = "group('Gruppe', () { test('geht', () {}); });";
+  assert.equal(isKnownTest("Gruppe geht", source), true);
+  assert.equal(isKnownTest("Gruppe geht nicht", source), false);
+});
+
+test("baut die Bildtabelle nur aus geänderten Bildern", (t) => {
+  const repo = repository(t, ticket("T1"));
+  repo.git(repo.root, "remote", "add", "origin", "https://github.com/wer/was.git");
+  const before = repo.git(repo.root, "rev-parse", "HEAD");
+  const file = "docs/roast/screenshots/iphone15/hell/01-heute.png";
+  mkdirSync(dirname(join(repo.root, file)), { recursive: true });
+  writeFileSync(join(repo.root, file), "x");
+  repo.git(repo.root, "add", ".");
+  repo.git(repo.root, "commit", "-qm", "bild");
+  const after = repo.git(repo.root, "rev-parse", "HEAD");
+  const table = repo.factory().gallery([file], before, after);
+  assert.match(table, new RegExp(`iPhone hell \\| neu \\| <img src="https://raw.githubusercontent.com/wer/was/${after}/${file}"`));
+  assert.doesNotMatch(table, /dunkel/);
+  assert.match(repo.factory().gallery([], before, after), /Keine sichtbare/);
 });

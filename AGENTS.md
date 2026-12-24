@@ -25,7 +25,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `docs/FUEL_PLANNER_SCIENCE.md` | Wissenschaftliche Grundlage und Regeln des Fuel Planners (`coach_core/src/fuel`) – Zahlen nur dort und in den Tests ändern |
 | `docs/aironquads-konzept.md` | AIronQuads (bis 13.12.2026 „Rolle“, am 13./14.12. „AIronSquads“), Zwift-Funktionen ohne Abo: Geräte, Schaltung, Teilphasen, Rennstrecken; Fremdcode-Hinweise in `THIRD_PARTY_NOTICES.md` |
 | `docs/roast/` | UI-Prüfung vom 24.11.2026: `design-konzept.md` (Designregeln, Glossar), `umsetzungsplan.md`, Screenshots |
-| `.claude/skills/`, `.claude/agents/` | Software Factory: `/grill-me` macht aus einer Idee eine Spec, `/software-factory` baut deren Tickets (siehe „Software Factory“) |
+| `.claude/skills/`, `.claude/agents/` | Software Factory: `/grill-me` macht aus einer Idee eine Spec, `/software-factory` baut deren Tickets, `/factory-issue` startet beides per Issue-Label (siehe „Software Factory“) |
 | `docs/specs/` | Specs mit Tickets und Stand; Format `.claude/skills/grill-me/spec-template.md`, gelesen von `factory.mjs` – beides gemeinsam ändern |
 | `docs/einrichtung.md`, `docs/anleitung.md` | Einrichtung für die Betreiberin bzw. den Betreiber; Installationsanleitungen |
 
@@ -175,6 +175,14 @@ bash test/screenshots/make_index.sh
 2. `/software-factory docs/specs/<slug>.md` baut die Tickets auf dem aktuellen Feature-Branch: höchstens vier Subagenten
    gleichzeitig, jedes Ticket in einer eigenen Arbeitskopie unter `.factory/`, danach Code- und UI-Review mit
    Nachbesserung, am Ende eine PR für die ganze Spec.
+
+Ohne Sitzung: Issue mit der Idee anlegen und das Label `factory` setzen. Die Cloud-Routine „Software Factory per Issue“
+(`/factory-issue`) schreibt zuerst eine Spec mit Fragen ins Issue und baut nach der Antwort, sobald das Label erneut gesetzt
+ist. Sie bearbeitet nur Issues des Eigentümers.
+
+Vor dem Start prüft ein Agent die Spec (`factory.mjs approve` vermerkt es; ohne Vermerk startet nichts). Neue Tests müssen
+ohne die Änderung scheitern (`factory.mjs prove`). Wiederkehrende Funde aus Reviews stehen in
+`.claude/skills/software-factory/lehren.md`.
 
 Code aus der Factory enthält keine neuen Kommentare (Auftrag vom 24.12.2026); `factory.mjs verify` prüft das. Rollen der
 Agenten: `.claude/agents/factory-*.md`.

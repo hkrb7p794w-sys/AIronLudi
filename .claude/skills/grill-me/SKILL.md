@@ -68,7 +68,10 @@ So schneidest du Tickets:
   `packages/coach_core/lib/coach_core.dart`, `test/screenshots/screenshots_test.dart`, `worker/src/index.ts`.
 - **UI: ja**, sobald sich etwas Sichtbares ändert. Dann nennt der Kontext das Bild im Prüfstand
   (`test/screenshots/screenshots_test.dart`); fehlt es, gehört ein neuer `Shot` zum Ticket.
-- **Modell:** `sonnet` ist Standard. `opus` nur bei kniffliger Rechnung, Nebenläufigkeit oder nativen Brücken.
+- **Modell:** `sonnet` ist Standard. `opus` nur bei kniffliger Rechnung, Nebenläufigkeit oder nativen Brücken, `haiku` für
+  mechanische Änderungen nach Vorbild.
+- **Umfang:** `klein` für überschaubare Tickets ohne UI mit höchstens drei Dateien, sonst `normal`. Kleine Tickets bekommen
+  ein kürzeres Review und kosten weniger. Im Zweifel `normal`.
 - Akzeptanzkriterien sind prüfbar und enthalten konkrete Werte. „Sieht gut aus“ ist keins.
 - Kein Ticket für `docs/migrationsplan.md`, `docs/decisions.md` oder `AGENTS.md`: Die pflegt die Factory am Ende.
 
@@ -79,6 +82,15 @@ node .claude/skills/software-factory/scripts/factory.mjs check docs/specs/<slug>
 node .claude/skills/software-factory/scripts/factory.mjs plan docs/specs/<slug>.md
 ```
 
-Behebe gemeldete Fehler. Zeige dem Nutzer dann Tickets, Reihenfolge und deine Annahmen, arbeite Änderungswünsche ein
+Behebe gemeldete Fehler. Lass die Spec dann vom Agenten `factory-spec-reviewer` prüfen (kennt die Sitzung ihn nicht:
+`general-purpose` mit Modell `sonnet` und dem Auftrag, `.claude/agents/factory-spec-reviewer.md` zu lesen und genau danach zu
+handeln). Behebe jedes „Muss“, stelle dem Nutzer jede „Frage“ und lass Geändertes erneut prüfen, höchstens dreimal. Danach
+vermerkt `factory.mjs approve docs/specs/<slug>.md` die Prüfung im Kopf der Spec. Nach jeder inhaltlichen Änderung ist sie
+hinfällig, dann prüfe und vermerke neu.
+
+Will der Nutzer die Kosten deckeln, trage im Kopf unter „Stand“ die Zeile `Token-Budget: <Zahl>` ein; ohne Wunsch lässt du
+sie weg. Anhaltspunkt: 300.000 bis 500.000 Tokens je normales Ticket mit Reviews.
+
+Zeige dem Nutzer dann Tickets, Reihenfolge und deine Annahmen, arbeite Änderungswünsche ein
 und committe die Spec (`docs(specs): …`). Nenne zum Schluss den nächsten Schritt:
 `/software-factory docs/specs/<slug>.md`. Starte die Factory nicht selbst.

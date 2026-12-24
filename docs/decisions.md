@@ -5080,3 +5080,19 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Gemeinsame Dokumente** (`migrationsplan.md`, `decisions.md`, `AGENTS.md`) schreibt die Factory am Ende in einem Zug,
   sonst gäbe es bei jedem Merge Konflikte.
 - **Grenze:** Nach drei Runden ohne Freigabe wird ein Ticket blockiert; unabhängige Tickets laufen weiter.
+
+## 2026-12-24 – Software Factory: Prüfung, Gegenprobe, Bilder, Kosten, Start per Issue
+
+- **Anlass:** Der Probelauf zeigte zwei teure Fehler erst im Review: eine Rechnung, die es schon gab, und einen Test, der
+  nichts prüfte. Der Nutzer hat alle sieben Verbesserungsvorschläge beauftragt.
+- **Spec-Prüfung:** Ein Agent sucht vor dem Bau nach Dopplungen und Lücken. Der Vermerk im Kopf enthält einen Fingerabdruck
+  des Inhalts und verfällt bei jeder Änderung; Status und Verbrauch zählen nicht dazu.
+- **Gegenprobe:** `prove` lässt die neuen Tests gegen den alten Code laufen. Das findet wirkungslose Tests, aber nicht jede
+  wirkungslose Prüfung innerhalb eines Tests; dafür hat der Reviewer eine Wegwerf-Kopie (`sandbox`).
+- **Bilder:** Vorher und nachher entstehen im selben Container, sonst unterscheiden sich Schrift und Rundung. Sie ersetzen
+  die Bilder in `docs/roast/screenshots`; die PR verweist auf die beiden Commits, es kommt kein zweiter Ablageort dazu.
+- **Kosten:** Verbrauch je Ticket steht in der Spec, damit er einen Abbruch übersteht. Ein Token-Budget verhindert neue
+  Tickets, bricht laufende aber nicht ab.
+- **Lehren:** Regeln entstehen erst beim zweiten gleichen Fund und sind auf 15 begrenzt, damit der Auftrag kurz bleibt.
+- **Start per Issue:** Cloud-Routine statt GitHub Action. So braucht das öffentliche Repo keinen KI-Schlüssel. Weil jeder
+  Issues anlegen kann, zählen nur Issues und Kommentare des Eigentümers.
