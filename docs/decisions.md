@@ -5063,3 +5063,20 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   (`RoutePlannerSettings.classicMap`, je Benutzer). „Route folgen“, Aufzeichnen und AIronQuads behalten die bisherige
   Karte, weil Offline-Karten deren Kacheln speichern.
 - **Datenschutz:** Wie bisher bei den Kartenkacheln sieht der Kartendienst den betrachteten Ausschnitt, sonst nichts.
+
+## 2026-12-24 – Software Factory: von der Idee über Tickets zur PR
+
+- **Anlass:** Auftrag vom 24.12.2026: ein Skill, der eine Idee ausfragt und Tickets in eine Spec schreibt, und eine
+  Factory, die sie mit bis zu vier Subagenten baut, Code und UI prüfen lässt und nachbessert.
+- **Feste Regeln im Skript, Urteil beim Agenten:** `factory.mjs` prüft die Spec, bestimmt die Reihenfolge, legt
+  Arbeitskopien an und führt zusammen. Was als Nächstes startet, hängt damit nicht vom Sprachmodell ab.
+- **Reihenfolge:** Startbar ist ein Ticket, wenn seine Abhängigkeiten erledigt sind und kein laufendes Ticket dieselben
+  Dateien ändert. Die längste Kette kommt zuerst; ein freier Platz wird sofort belegt statt auf eine Welle zu warten.
+- **Höchstens vier Subagenten insgesamt**, Reviewer mitgezählt: Mehr Flutter-Läufe gleichzeitig überlasten den Container.
+- **Eigene Git-Worktrees** statt `isolation: worktree`: Coder und Reviewer brauchen dieselbe Arbeitskopie, und sie muss vom
+  Feature-Branch abzweigen, nicht von `main`.
+- **Modell:** Sonnet für alle Rollen; ein Ticket kann Opus verlangen.
+- **Keine neuen Code-Kommentare** aus der Factory, abweichend von „Kommentare auf Deutsch“.
+- **Gemeinsame Dokumente** (`migrationsplan.md`, `decisions.md`, `AGENTS.md`) schreibt die Factory am Ende in einem Zug,
+  sonst gäbe es bei jedem Merge Konflikte.
+- **Grenze:** Nach drei Runden ohne Freigabe wird ein Ticket blockiert; unabhängige Tickets laufen weiter.
