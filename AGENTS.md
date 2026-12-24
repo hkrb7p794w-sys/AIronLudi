@@ -12,7 +12,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | Pfad | Inhalt |
 |---|---|
 | `packages/coach_core/` | Reine Logik **ohne Flutter** (Port von `CoachCore`), testbar mit `dart test`; Fixtures in `test/fixtures` |
-| `lib/app/` | App-Widget, Router (`go_router`, fünf Reiter), Theme, Deep Links, Benutzerwechsel (`user_scope.dart`) |
+| `lib/app/` | App-Widget, Router (`go_router`, fünf Reiter), Theme, Deep Links, Benutzerwechsel (`user_scope.dart`), Ausgabe privat/Store (`edition.dart`) |
 | `lib/ui/` | Gemeinsame Bausteine; Designsystem „Clean Liquid Design“ in `liquid.dart`, Tokens in `tokens.dart` |
 | `lib/data/` | Datenbank (drift), Einstellungen, sicherer Speicher, Repositories, Sicherung, Benutzer |
 | `lib/services/`, `lib/platform/` | Dienste (Garmin, WHOOP, Health, KI, Mitteilungen …) und Plattformbrücken; Provider in `services/providers.dart` |
@@ -87,6 +87,11 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
 - **Homescreen-Widgets:** Der Stand (`WidgetSnapshot`) enthält auch die nächsten sieben Tage und die Wettkämpfe. Felder in
   `widget_snapshot.dart`, `WidgetCore.swift` und `HomeWidgets.kt` gemeinsam ändern, neue nur optional; Kacheln tragen
   auf beiden Plattformen dieselben Schlüssel (`test/services/widget_publisher_test.dart`).
+
+- **Zwei Ausgaben aus einem Code** (`AppEdition` in `coach_core/src/app/app_edition.dart`): ohne Angabe die private App mit
+  allen Funktionen, mit `--dart-define=EDITION=store` die Store-Fassung. Was im Store fehlt, steht nur dort. Dienste und
+  Screens lesen `editionProvider`; Tests für beide Ausgaben in `test/app/edition_test.dart`. Neue Funktionen mit
+  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen.
 
 ## UI-Regeln
 

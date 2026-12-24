@@ -1,0 +1,142 @@
+// Store-Ausgabe (`--dart-define=EDITION=store`): Dienste und Screens ohne die Funktionen, die nur privat erlaubt sind.
+// Jeder Test zeigt dieselbe Stelle auch in der privaten App, damit dort nichts verloren geht.
+import 'dart:async';
+
+import 'package:aironludi/app/edition.dart';
+import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/indoor/indoor_routes_screen.dart';
+import 'package:aironludi/features/onboarding/personalization_widgets.dart';
+import 'package:aironludi/features/recipes/recipe_views.dart';
+import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/settings/settings_screen.dart';
+import 'package:aironludi/services/garmin/garmin_connect_session.dart';
+import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/ui/liquid.dart';
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import '../app_test.dart' show app;
+
+void main() {
+  setUpAll(() => initializeDateFormatting('de_DE'));
+
+  Future<ProviderContainer> start(WidgetTester tester, AppEdition edition) async {
+    tester.view.physicalSize = const Size(1170, 9000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final scope = await tester.runAsync(
+      () => app(
+        onboarded: true,
+        overrides: [
+          editionProvider.overrideWithValue(edition),
+          workerTilesProvider.overrideWith((ref) async => null),
+          streetTilesProvider.overrideWith((ref) async => null),
+        ],
+      ),
+    );
+    await tester.pumpWidget(scope!);
+    await tester.pumpAndSettle();
+    return ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  }
+
+  Future<void> push(WidgetTester tester, Widget screen) async {
+    unawaited(
+      Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+    );
+    // Feste Schritte statt `pumpAndSettle`: Laden ohne Dateisystem dreht den Ladekreis endlos.
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  for (final edition in AppEdition.values) {
+    final isPrivate = edition == AppEdition.private;
+    final shown = isPrivate ? findsWidgets : findsNothing;
+
+    group('Ausgabe ${edition.name}', () {
+      testWidgets('gespeicherte Zugänge gelten nur privat', (tester) async {
+        final container = await start(tester, edition);
+        final secrets = container.read(secretsProvider);
+        await tester.runAsync(() async {
+          await secrets.set(SecretKey.garminAPIKey, 'test');
+          await secrets.set(SecretKey.anthropicApiKey, 'test');
+          await secrets.set(
+            SecretKey.garminConnectToken,
+            '{"accessToken":"a","refreshToken":"r","clientID":"c","expiresAt":"2099-01-01T00:00:00Z"}',
+          );
+        });
+        expect(container.read(garminClientProvider).hasKey, isPrivate);
+        expect(container.read(garminClientProvider).isConfigured, isPrivate);
+        expect(container.read(aiClientProvider).hasClaudeKey, isPrivate);
+        expect(container.read(trainerDevicesProvider).leftKeepAlive, isPrivate);
+        if (!isPrivate) {
+          expect(container.read(garminConnectProvider).isLoggedIn, isFalse);
+          await expectLater(
+            container.read(garminConnectProvider).login(email: 'a@example.com', password: 'x'),
+            throwsA(isA<GarminConnectError>()),
+          );
+        }
+      });
+
+      testWidgets('„Ich“ ohne Benutzerwechsel', (tester) async {
+        await start(tester, edition);
+        await push(tester, const SettingsScreen());
+        expect(find.text('Benutzer dieses Geräts: wechseln, hinzufügen'), shown);
+        expect(find.text('Mitteilungen'), findsWidgets);
+        await tester.tap(find.text('Training und Fitness'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(RegExp('garmin-konto', caseSensitive: false)), shown);
+        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Technik'));
+        await tester.pumpAndSettle();
+        expect(find.text('Garmin-Diagnose'), shown);
+        expect(find.text('Fehlerprotokoll'), findsOneWidget);
+      });
+
+      testWidgets('Rezeptideen: Angebote der Woche', (tester) async {
+        await start(tester, edition);
+        await push(tester, const RecipesScreen());
+        expect(find.textContaining(RegExp('angebote der woche', caseSensitive: false)), shown);
+        expect(find.text('Kochen planen: für wen, wie viel'), findsOneWidget);
+      });
+
+      testWidgets('Strecken: eigene Dateien immer, Rennkatalog nur privat', (tester) async {
+        await start(tester, edition);
+        await push(tester, const IndoorRoutesScreen());
+        expect(find.byKey(const ValueKey('quads:alle-rennen')), shown);
+        expect(find.byKey(const ValueKey('quads:tour-de-france')), shown);
+        expect(find.byKey(const ValueKey('quads:strecke-laden')), findsOneWidget);
+      });
+
+      testWidgets('Einrichtung: Garmin nur, wo es sich verbinden lässt', (tester) async {
+        await start(tester, edition);
+        await push(
+          tester,
+          Scaffold(
+            body: ListView(
+              children: [TrackerPicker(setup: const TrackerSetup(usesTracker: true), onChanged: (_) {})],
+            ),
+          ),
+        );
+        expect(find.text('Garmin'), shown);
+        expect(find.text('WHOOP'), findsOneWidget);
+      });
+
+      testWidgets('Karte ohne Worker: öffentliche OSM-Kacheln nur privat', (tester) async {
+        OsmTiles.cacheDisabled = true;
+        addTearDown(() => OsmTiles.cacheDisabled = false);
+        await start(tester, edition);
+        await push(tester, FlutterMap(options: const MapOptions(), children: const [BaseTiles()]));
+        expect(find.byType(TileLayer), shown);
+      });
+    });
+  }
+}

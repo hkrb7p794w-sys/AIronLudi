@@ -147,7 +147,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
             onDisconnect: devices.disconnect,
           ),
           if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
-          if (devices.hasLeftController)
+          if (devices.hasLeftController && devices.canRestartLocked)
             FormSection(
               header: 'Linke Hälfte',
               footer: devices.leftKeepAlive

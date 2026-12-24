@@ -110,6 +110,7 @@ final class GarminConnectSession {
     HttpTransportFactory makeTransport = DioTransport.create,
     Future<void> Function()? pause,
     DateTime Function()? clock,
+    this.enabled = true,
   }) : _makeTransport = makeTransport,
        _api = makeTransport(cookies: true),
        _clock = clock ?? DateTime.now,
@@ -117,6 +118,9 @@ final class GarminConnectSession {
 
   static const emailKey = SettingsKeys.garminConnectEmail;
   static const displayNameKey = SettingsKeys.garminConnectDisplayName;
+
+  /// Aus: kein Zugang, auch nicht mit einem gespeicherten Token (`AppEdition.hasGarminAccess`).
+  final bool enabled;
 
   final Secrets _secrets;
   final SettingsStore _settings;
@@ -156,6 +160,7 @@ final class GarminConnectSession {
   // Anmeldung
 
   Future<ConnectLoginState> login({required String email, required String password}) async {
+    if (!enabled) throw GarminConnectError.needsLogin;
     _login?.close();
     final session = _makeTransport(cookies: true);
     _login = session;
@@ -302,6 +307,7 @@ final class GarminConnectSession {
   }
 
   ConnectToken? _storedToken() {
+    if (!enabled) return null;
     if (_cachedToken case final token?) return token;
     final text = _secrets.string(SecretKey.garminConnectToken);
     if (text == null) return null;

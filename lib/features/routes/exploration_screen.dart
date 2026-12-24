@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../data/storage.dart';
 import '../../services/routing/exploration_import.dart';
 import '../../services/routing/routing_providers.dart';
@@ -216,23 +217,24 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
                   ),
               ],
             ),
-          FormSection(
-            footer:
-                'Neue Aktivitäten kommen nach jedem Abruf von selbst dazu. Ältere der letzten '
-                '${ExplorationImport.recentWeeks} Wochen lädt die App auf Wunsch von Garmin – höchstens '
-                '${ExplorationImport.maxDownloads} je Durchgang, mit Pausen.',
-            children: [
-              ListTile(
-                leading: _importing
-                    ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                    : const Icon(Icons.cloud_download_outlined),
-                title: Text('Letzte ${ExplorationImport.recentWeeks} Wochen laden'),
-                subtitle: _progress == null ? null : Text('Strecke $_progress …'),
-                enabled: !_importing,
-                onTap: () => unawaited(_import(download: true)),
-              ),
-            ],
-          ),
+          if (ref.watch(editionProvider).hasGarminAccess)
+            FormSection(
+              footer:
+                  'Neue Aktivitäten kommen nach jedem Abruf von selbst dazu. Ältere der letzten '
+                  '${ExplorationImport.recentWeeks} Wochen lädt die App auf Wunsch von Garmin – höchstens '
+                  '${ExplorationImport.maxDownloads} je Durchgang, mit Pausen.',
+              children: [
+                ListTile(
+                  leading: _importing
+                      ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      : const Icon(Icons.cloud_download_outlined),
+                  title: Text('Letzte ${ExplorationImport.recentWeeks} Wochen laden'),
+                  subtitle: _progress == null ? null : Text('Strecke $_progress …'),
+                  enabled: !_importing,
+                  onTap: () => unawaited(_import(download: true)),
+                ),
+              ],
+            ),
           FormSection(
             footer:
                 'Eine Kachel entspricht einer OSM-Kachel der Zoomstufe ${ExplorationTile.zoom} (etwa 190 × 190 m). Eine '

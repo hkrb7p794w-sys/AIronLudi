@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/edition.dart';
 import '../../app/user_providers.dart';
 import '../../services/endurance/workout_exporter_service.dart';
 import '../../services/providers.dart';
@@ -198,26 +199,27 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
             ),
           ],
         ),
-        FormSection(
-          header: 'Garmin',
-          footer:
-              'Überträgt die Einheiten dieser und der nächsten ${WorkoutExporterService.syncWeeks - 1} Kalenderwochen samt '
-              'Schritten und Zielen (Pace, Watt, Puls) in den Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
-              'Garmin kann sie jederzeit ändern.',
-          children: [
-            SwitchListTile.adaptive(
-              title: const Text('Automatisch in den Garmin-Kalender'),
-              value: plan.autoSyncGarmin,
-              onChanged: controller.isBusy ? null : (value) => unawaited(controller.setAutoSync(value)),
-            ),
-            if (plan.autoSyncGarmin)
-              ListTile(
-                title: const Text('Jetzt abgleichen'),
-                textColor: Theme.of(context).colorScheme.primary,
-                onTap: controller.isBusy ? null : () => unawaited(controller.refresh()),
+        if (ref.watch(editionProvider).hasGarminAccess)
+          FormSection(
+            header: 'Garmin',
+            footer:
+                'Überträgt die Einheiten dieser und der nächsten ${WorkoutExporterService.syncWeeks - 1} Kalenderwochen samt '
+                'Schritten und Zielen (Pace, Watt, Puls) in den Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
+                'Garmin kann sie jederzeit ändern.',
+            children: [
+              SwitchListTile.adaptive(
+                title: const Text('Automatisch in den Garmin-Kalender'),
+                value: plan.autoSyncGarmin,
+                onChanged: controller.isBusy ? null : (value) => unawaited(controller.setAutoSync(value)),
               ),
-          ],
-        ),
+              if (plan.autoSyncGarmin)
+                ListTile(
+                  title: const Text('Jetzt abgleichen'),
+                  textColor: Theme.of(context).colorScheme.primary,
+                  onTap: controller.isBusy ? null : () => unawaited(controller.refresh()),
+                ),
+            ],
+          ),
         FormSection(
           header: 'Anpassungen',
           children: [

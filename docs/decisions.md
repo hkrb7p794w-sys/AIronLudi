@@ -5096,3 +5096,18 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Lehren:** Regeln entstehen erst beim zweiten gleichen Fund und sind auf 15 begrenzt, damit der Auftrag kurz bleibt.
 - **Start per Issue:** Cloud-Routine statt GitHub Action. So braucht das öffentliche Repo keinen KI-Schlüssel. Weil jeder
   Issues anlegen kann, zählen nur Issues und Kommentare des Eigentümers.
+
+## 2026-12-24 – Ausgabe „store“ neben der privaten App
+
+- **Anlass:** Der Nutzer möchte die App verkaufen und hat sich für eine getrennte Store-Fassung entschieden. Die private App
+  behält alle Funktionen.
+- **Lösung:** Ein Code, zwei Ausgaben über `--dart-define=EDITION=store`. Eine eigene Kopie des Codes müsste doppelt gepflegt
+  werden. Ein unbekannter Wert bricht den Start ab, damit ein Tippfehler nicht die private Fassung veröffentlicht.
+- **Im Store ausgeschaltet:** Garmin-Konto und Personal API, Neustart gesperrter Controller, Rennkatalog, öffentliche
+  OSM-Kacheln, Angebote der Woche, eingebauter Saisonplan, mehrere Benutzer, Diagnose der Datenquellen,
+  Prompt-Bibliothek, eigener Claude-Key, Update-Hinweis.
+- **Sperre im Dienst, nicht nur am Knopf:** Gespeicherte Garmin- und Claude-Zugänge gelten im Store nicht, auch nicht nach
+  dem Einspielen einer Sicherung. Ein Saison-Profil wird zum persönlichen und führt in den Einrichtungsassistenten.
+- **Karten:** Ohne Kacheln des Workers zeigt der Store die Straßenkarte aus OpenFreeMap, ohne Netz gespeicherte Kacheln.
+- **Noch nicht verkaufsfertig:** Name, Marken in Texten, neue App-IDs, Konten, Abo, Einwilligungen und bezahlte Dienste
+  fehlen. Ausgeschaltete Daten wie `season-plan.json` liegen noch im Paket. Kein Workflow baut die Store-Ausgabe.

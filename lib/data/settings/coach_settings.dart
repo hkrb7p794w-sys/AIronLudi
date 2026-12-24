@@ -10,7 +10,8 @@ import 'settings_store.dart';
 /// seinem Schlüssel der Swift-App (`coach.*`) als JSON. Gespeichert wird beim Zuweisen (wie `didSet`); wer ein Objekt
 /// ändert, weist es danach erneut zu (`settings.league = settings.league..code = 'x'`).
 final class CoachSettings extends ChangeNotifier {
-  CoachSettings(this._store, {DateTime Function()? clock, this.username}) : _clock = clock ?? DateTime.now {
+  CoachSettings(this._store, {DateTime Function()? clock, this.username, this.hasSeasonPlan = true})
+    : _clock = clock ?? DateTime.now {
     _load();
   }
 
@@ -120,6 +121,7 @@ final class CoachSettings extends ChangeNotifier {
       _profile = ProfileMigration.initialProfile(hasExistingData: existing);
       if (existing) _persist(SettingsKeys.profile, _profile.toJson());
     }
+    if (_withoutSeason(_profile)) _persist(SettingsKeys.profile, _profile.toJson());
     _savedSchedule = _profile.schedule;
     // Ältere Profile mit „Muskelaufbau + Fettabbau“ hatten fälschlich Überschuss statt Rekomposition: Richtung aus den
     // Zielen neu ableiten und an die Ernährung weitergeben.
@@ -206,12 +208,25 @@ final class CoachSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ohne eingebauten Saisonplan (`AppEdition.hasSeasonPlan`) wird ein Saison-Profil, z. B. aus einer Sicherung, zum
+  /// persönlichen: Sportarten bleiben, der Einrichtungsassistent fragt den Rest. `true`, wenn es geändert wurde.
+  final bool hasSeasonPlan;
+
+  bool _withoutSeason(UserProfile profile) {
+    if (hasSeasonPlan || profile.mode != ProfileMode.season) return false;
+    profile
+      ..mode = ProfileMode.personal
+      ..onboardingDone = false;
+    return true;
+  }
+
   late UserProfile _profile;
 
   /// Wer die App ist und was sie erreichen will: Sportarten, Ziel, Wochenplan. Bestehende Nutzer behalten den
   /// Saisonplan, neue starten mit dem Einrichtungsassistenten.
   UserProfile get profile => _profile;
   set profile(UserProfile value) {
+    _withoutSeason(value);
     _profile = value;
     // Neuer dauerhafter Wochenplan: Wochenpläne und Ausnahmen ab dieser Woche bezogen sich auf den alten Stand und
     // würden ihn sonst weiter anzeigen (z. B. ein entfernter Trainingstag als „Jetzt dran“). Das Profil wird oft an

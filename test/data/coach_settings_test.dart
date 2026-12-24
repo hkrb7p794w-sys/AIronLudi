@@ -70,6 +70,18 @@ void main() {
       expect((await reload()).profile.mode, ProfileMode.season);
     });
 
+    test('Ohne eingebauten Saisonplan wird ein Saison-Profil zum persönlichen', () async {
+      await store.setJson(SettingsKeys.profile, UserProfile.seasonPlan.toJson());
+      expect(CoachSettings(store).profile.mode, ProfileMode.season);
+
+      final settings = CoachSettings(store, hasSeasonPlan: false);
+      expect(settings.profile.mode, ProfileMode.personal);
+      expect(settings.profile.onboardingDone, isFalse);
+      expect(settings.profile.sports, UserProfile.seasonPlan.sports);
+      settings.profile = UserProfile.seasonPlan;
+      expect(settings.profile.mode, ProfileMode.personal);
+    });
+
     test('Profil bleibt gespeichert', () async {
       final settings = personal(const [TrainingSport.run, TrainingSport.strength], FitnessGoal.loseWeight);
       final reloaded = await reload();

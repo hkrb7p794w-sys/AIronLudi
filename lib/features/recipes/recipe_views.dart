@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../app/user_providers.dart';
 import '../../data/repositories/meal_repository.dart';
 import '../../data/storage.dart';
@@ -41,18 +42,18 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     store: ref.read(settingsStoreProvider),
     folder: ref.read(userDirectoryProvider),
   )..addListener(_changed);
-  late final OfferController _offers = OfferController(
-    store: ref.read(settingsStoreProvider),
-    folder: ref.read(userDirectoryProvider),
-  )..addListener(_changed);
+  late final OfferController _offers;
+  late final bool _hasOffers = ref.read(editionProvider).hasGroceryOffers;
   List<StoredMeal> _meals = const [];
   List<StoredFood> _foods = const [];
 
   @override
   void initState() {
     super.initState();
+    _offers = OfferController(store: ref.read(settingsStoreProvider), folder: ref.read(userDirectoryProvider))
+      ..addListener(_changed);
     unawaited(_controller.load());
-    unawaited(_loadOffers());
+    if (_hasOffers) unawaited(_loadOffers());
     unawaited(_reload());
   }
 
@@ -105,15 +106,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       favorites: [for (final food in _foods.take(15)) food.name],
       missingOnly: _lastMissingOnly = missingOnly,
       // Angebote der Lieblingsmärkte vorher suchen, falls noch nicht geschehen (angetippt: auch bei „Nur auf Anfrage“).
-      loadOffers: () async {
-        if (_offers.use) await _offers.refreshAuto(ai, trigger: AITrigger.user);
-        return _offers.forRecipes(
-          from: _controller.start,
-          to: _controller.start.adding(_controller.length - 1),
-          diet: settings.nutrition.diet,
-          allergens: settings.recipes.allergens,
-        );
-      },
+      loadOffers: !_hasOffers
+          ? null
+          : () async {
+              if (_offers.use) await _offers.refreshAuto(ai, trigger: AITrigger.user);
+              return _offers.forRecipes(
+                from: _controller.start,
+                to: _controller.start.adding(_controller.length - 1),
+                diet: settings.nutrition.diet,
+                allergens: settings.recipes.allergens,
+              );
+            },
     );
   }
 
@@ -218,15 +221,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   ),
                 ],
               ),
-              OfferSummarySection(
-                controller: _offers,
-                onOpen: () async {
-                  await Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => OfferScreen(controller: _offers)));
-                  // Neu eingetragene Märkte gleich suchen (nach der KI-Stufe, wie beim Öffnen).
-                  if (mounted) unawaited(_offers.refreshAuto(ref.read(aiClientProvider)));
-                },
-              ),
+              if (_hasOffers)
+                OfferSummarySection(
+                  controller: _offers,
+                  onOpen: () async {
+                    await Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => OfferScreen(controller: _offers)));
+                    // Neu eingetragene Märkte gleich suchen (nach der KI-Stufe, wie beim Öffnen).
+                    if (mounted) unawaited(_offers.refreshAuto(ref.read(aiClientProvider)));
+                  },
+                ),
               FormSection(
                 children: [
                   ListTile(title: const Text('Ab'), trailing: Text(formatDay(controller.start)), onTap: _pickStart),

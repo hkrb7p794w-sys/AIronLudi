@@ -426,7 +426,10 @@ Future<void> showSendToWatchSheet(BuildContext context, PlannedRoute route) => s
             ),
           ),
           WatchMapTile(route: route),
-          _GarminDirectTile(route: route),
+          Consumer(
+            builder: (context, ref, _) =>
+                ref.watch(editionProvider).hasGarminAccess ? _GarminDirectTile(route: route) : const SizedBox.shrink(),
+          ),
           for (final watch in WatchTarget.values)
             Builder(
               builder: (context) => ListTile(

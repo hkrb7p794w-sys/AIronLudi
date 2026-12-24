@@ -1,0 +1,49 @@
+/// Ausgabe der App aus demselben Code: [private] ist die bisherige App mit allen Funktionen, [store] die Fassung für
+/// App Store und Play Store. Was im Store fehlt, steht nur hier; Dienste und Screens fragen die Eigenschaften ab.
+enum AppEdition {
+  private,
+  store;
+
+  /// Wert aus `--dart-define=EDITION=…`. Leer ist [private]; ein Tippfehler darf nicht unbemerkt die private Fassung in
+  /// den Store bringen und bricht deshalb ab.
+  static AppEdition parse(String value) => switch (value) {
+    '' || 'private' => private,
+    'store' => store,
+    _ => throw ArgumentError.value(value, 'EDITION', 'erlaubt sind „private“ und „store“'),
+  };
+
+  bool get _isPrivate => this == private;
+
+  /// Garmin-Konto und Personal API: beide gelten nur für die eigenen Daten einer Person.
+  bool get hasGarminAccess => _isPrivate;
+
+  /// Linke Hälfte des Click v2 ohne Freischaltung durch den Hersteller betreiben.
+  bool get canRestartLockedController => _isPrivate;
+
+  /// Katalog der Rennen mit Namen der Veranstalter.
+  bool get hasRaceCatalog => _isPrivate;
+
+  /// Kacheln direkt vom Server der OpenStreetMap-Stiftung.
+  bool get usesPublicOsmTiles => _isPrivate;
+
+  /// Angebote der Woche aus Google-Suche und Prospekten.
+  bool get hasGroceryOffers => _isPrivate;
+
+  /// Fest eingebauter Saisonplan.
+  bool get hasSeasonPlan => _isPrivate;
+
+  /// Mehrere Benutzer auf einem Gerät.
+  bool get hasDeviceUsers => _isPrivate;
+
+  /// Rohantworten und Abrufe der Datenquellen.
+  bool get hasDiagnostics => _isPrivate;
+
+  /// Prompts zum Kopieren in eine fremde KI.
+  bool get hasPromptLibrary => _isPrivate;
+
+  /// Eigener Schlüssel eines KI-Anbieters.
+  bool get allowsOwnAIKey => _isPrivate;
+
+  /// Hinweis auf neue Versionen außerhalb des Stores.
+  bool get checksForUpdates => _isPrivate;
+}

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/edition.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
@@ -364,16 +365,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecipesScreen())),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.chat_outlined),
-                  title: const Text('Mit Claude auswerten'),
-                  subtitle: const Text(
-                    'Prompt wählen, in Claude öffnen, Antwort übernehmen – kostenlos über dein Konto',
+                if (ref.watch(editionProvider).hasPromptLibrary)
+                  ListTile(
+                    leading: const Icon(Icons.chat_outlined),
+                    title: const Text('Mit Claude auswerten'),
+                    subtitle: const Text(
+                      'Prompt wählen, in Claude öffnen, Antwort übernehmen – kostenlos über dein Konto',
+                    ),
+                    trailing: const DisclosureChevron(),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const PromptLibraryScreen())),
                   ),
-                  trailing: const DisclosureChevron(),
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PromptLibraryScreen())),
-                ),
                 ListTile(
                   leading: const Icon(Icons.ios_share),
                   title: const Text('Daten für KI exportieren'),

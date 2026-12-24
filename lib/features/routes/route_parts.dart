@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/edition.dart';
 import '../../services/routing/garmin_course_service.dart';
 import '../../services/routing/offline_maps.dart';
 import '../../services/routing/routing_providers.dart';
@@ -47,8 +48,8 @@ abstract final class OsmTiles {
   static bool cacheDisabled = false;
 }
 
-/// Kartenkacheln: über den Worker (MapTiler, im Dunkelmodus dunkel), sonst OSM. Gibt es keinen Worker mit Kacheln,
-/// bleibt alles wie bisher.
+/// Kartenkacheln: über den Worker (MapTiler, im Dunkelmodus dunkel), sonst OSM. Ohne öffentliche OSM-Kacheln
+/// (`AppEdition.usesPublicOsmTiles`) springt die Straßenkarte ein, ohne Netz bleibt der Grund leer.
 class BaseTiles extends ConsumerWidget {
   const BaseTiles({super.key});
 
@@ -59,6 +60,22 @@ class BaseTiles extends ConsumerWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Offline gespeicherte Kacheln zuerst (gibt es nur mit Worker-Kacheln, siehe `OfflineMapStore`).
     final offline = ref.watch(offlineMapStoreProvider);
+    if (worker == null && !ref.watch(editionProvider).usesPublicOsmTiles) {
+      if (ref.watch(streetTilesProvider).value case final street?) return _streetLayer(context, street);
+      return ColoredBox(
+        color: StreetMapColors.ground,
+        child: offline.entries.isEmpty
+            ? const SizedBox.expand()
+            : TileLayer(
+                tileProvider: OfflineFirstTileProvider(
+                  store: offline,
+                  style: dark ? 'dark' : 'light',
+                  loadsMissing: false,
+                  cachingProvider: cacheOff,
+                ),
+              ),
+      );
+    }
     if (worker != null || offline.entries.isNotEmpty) {
       return TileLayer(
         urlTemplate: worker?.urlTemplate(dark: dark) ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -79,6 +96,18 @@ class BaseTiles extends ConsumerWidget {
   }
 }
 
+Widget _streetLayer(BuildContext context, StreetTileSource street) => ColoredBox(
+  color: StreetMapColors.ground,
+  child: TileLayer(
+    tileDimension: StreetMapPainter.tileSize.toInt(),
+    zoomOffset: -1,
+    minNativeZoom: 1,
+    keepBuffer: 1,
+    // Mehr als doppelte Dichte kostet viel Speicher und ist kaum zu sehen.
+    tileProvider: StreetTileProvider(street, density: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0)),
+  ),
+);
+
 /// Quelle der Straßenkarte, sofern gewünscht und erreichbar (sonst `null`: bisherige Karte).
 AsyncValue<StreetTileSource?> _streetSource(WidgetRef ref) =>
     ref.watch(routeStoreProvider.select((store) => store.settings.classicMap))
@@ -96,17 +125,7 @@ class StreetTiles extends ConsumerWidget {
     if (source.isLoading) return const ColoredBox(color: StreetMapColors.ground, child: SizedBox.expand());
     final street = source.value;
     if (street == null) return const BaseTiles();
-    return ColoredBox(
-      color: StreetMapColors.ground,
-      child: TileLayer(
-        tileDimension: StreetMapPainter.tileSize.toInt(),
-        zoomOffset: -1,
-        minNativeZoom: 1,
-        keepBuffer: 1,
-        // Mehr als doppelte Dichte kostet viel Speicher und ist kaum zu sehen.
-        tileProvider: StreetTileProvider(street, density: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0)),
-      ),
-    );
+    return _streetLayer(context, street);
   }
 }
 
@@ -130,6 +149,13 @@ class MapStyleButton extends ConsumerWidget {
   }
 }
 
+/// Quellenangabe der gerade gezeigten Kacheln ([BaseTiles] bzw. mit [street] [StreetTiles]).
+String tileAttribution(WidgetRef ref, {bool street = false}) {
+  if (street && _streetSource(ref).value != null) return StreetTileSource.attribution;
+  if (ref.watch(workerTilesProvider).value != null) return WorkerTiles.attribution;
+  return ref.watch(editionProvider).usesPublicOsmTiles ? '© OpenStreetMap-Mitwirkende' : StreetTileSource.attribution;
+}
+
 /// Quellenangabe unten rechts als kleine Glas-Pille (bricht nicht über den Rand wie `SimpleAttributionWidget`).
 Widget osmAttribution({String? routingSource, bool street = false}) =>
     _Attribution(routingSource: routingSource, street: street);
@@ -142,11 +168,7 @@ class _Attribution extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tiles = street && _streetSource(ref).value != null
-        ? StreetTileSource.attribution
-        : ref.watch(workerTilesProvider).value == null
-        ? '© OpenStreetMap-Mitwirkende'
-        : WorkerTiles.attribution;
+    final tiles = tileAttribution(ref, street: street);
     return Align(
       alignment: Alignment.bottomRight,
       child: Padding(

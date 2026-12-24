@@ -59,8 +59,9 @@ final class AppUpdateService extends ChangeNotifier {
     required this._settings,
     required this._installedBuild,
     bool? isAndroid,
+    bool enabled = true,
     DateTime Function()? clock,
-  }) : _isAndroid = isAndroid ?? (!kIsWeb && Platform.isAndroid),
+  }) : _isAndroid = enabled && (isAndroid ?? (!kIsWeb && Platform.isAndroid)),
        _clock = clock ?? DateTime.now;
 
   /// Gerätestand, nicht in der Sicherung (`AppBackup.isBackedUp`).

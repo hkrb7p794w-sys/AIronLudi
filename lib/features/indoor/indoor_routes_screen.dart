@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/edition.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
@@ -287,38 +288,39 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
             onLoad: _busy == null ? _loadShared : null,
             onImport: _import,
           ),
-          FormSection(
-            header: 'Deine Rennen',
-            footer:
-                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst laden Roth '
-                'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
-                'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
-                'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
-                'Danach öffnet das Rennen die gespeicherte Strecke.',
-            children: [
-              for (final course in RaceCourses.all)
-                if (RaceCourses.featured.contains(course.id))
-                  ..._courseRows(course, raceRoutes[course.id], sharedRaces[course.id]),
-              ListTile(
-                key: const ValueKey('quads:tour-de-france'),
-                enabled: _busy == null,
-                leading: const Icon(Icons.directions_bike),
-                title: const Text(CyclingCourses.tour),
-                subtitle: const Text('Alle 21 Etappen'),
-                trailing: const DisclosureChevron(),
-                onTap: () => _catalog(RaceFilter.tourDeFrance),
-              ),
-              ListTile(
-                key: const ValueKey('quads:alle-rennen'),
-                enabled: _busy == null,
-                leading: const Icon(Icons.list_alt),
-                title: const Text('Alle Rennen'),
-                subtitle: Text('${RaceCourses.all.length} Rennen: Ironman, 70.3, Challenge und Radrennen'),
-                trailing: const DisclosureChevron(),
-                onTap: _catalog,
-              ),
-            ],
-          ),
+          if (ref.watch(editionProvider).hasRaceCatalog)
+            FormSection(
+              header: 'Deine Rennen',
+              footer:
+                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst laden Roth '
+                  'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
+                  'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
+                  'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
+                  'Danach öffnet das Rennen die gespeicherte Strecke.',
+              children: [
+                for (final course in RaceCourses.all)
+                  if (RaceCourses.featured.contains(course.id))
+                    ..._courseRows(course, raceRoutes[course.id], sharedRaces[course.id]),
+                ListTile(
+                  key: const ValueKey('quads:tour-de-france'),
+                  enabled: _busy == null,
+                  leading: const Icon(Icons.directions_bike),
+                  title: const Text(CyclingCourses.tour),
+                  subtitle: const Text('Alle 21 Etappen'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => _catalog(RaceFilter.tourDeFrance),
+                ),
+                ListTile(
+                  key: const ValueKey('quads:alle-rennen'),
+                  enabled: _busy == null,
+                  leading: const Icon(Icons.list_alt),
+                  title: const Text('Alle Rennen'),
+                  subtitle: Text('${RaceCourses.all.length} Rennen: Ironman, 70.3, Challenge und Radrennen'),
+                  trailing: const DisclosureChevron(),
+                  onTap: _catalog,
+                ),
+              ],
+            ),
         ],
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/app_model.dart';
+import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
@@ -672,7 +673,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               for (final provider in _tracker.providers)
                 if (switch (provider) {
-                      DataProvider.garmin when !model.garmin.isConfigured =>
+                      DataProvider.garmin
+                          when ref.watch(editionProvider).hasGarminAccess && !model.garmin.isConfigured =>
                         'Garmin: nach dem Start unter Ich › Training und Fitness › Garmin-Konto anmelden.',
                       DataProvider.appleHealth =>
                         '$healthStoreName: Der Import wird eingeschaltet; das Gerät fragt gleich nach den Daten.',

@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../data/storage.dart';
 import '../../services/gym/gym_book_reader.dart';
 import '../../services/providers.dart';
@@ -245,27 +246,28 @@ class GymSettingsScreen extends ConsumerWidget {
                 ),
             ],
           ),
-          FormSection(
-            footer:
-                'Zeichnest du die Einheit auch mit der Uhr auf, schreibt AIronLudi die Übungen, Wiederholungen und '
-                'Gewichte in diese Aufzeichnung – eine Aktivität mit Kalorien und Puls der Uhr, nichts doppelt. Die '
-                'ursprünglichen Sätze der Uhr werden vorher gesichert. Ohne Aufzeichnung der Uhr wird die Einheit nach '
-                '$hours Stunden als eigenes Krafttraining hochgeladen (abschaltbar). Nur mit Garmin-Konto; nutzt die '
-                'Schnittstelle von „Sätze bearbeiten“ in Garmin Connect.',
-            children: [
-              SwitchListTile.adaptive(
-                title: const Text('Mit Garmin Connect abgleichen'),
-                value: gym.uploadsToGarmin,
-                onChanged: (value) => change((gym) => gym.uploadsToGarmin = value),
-              ),
-              if (gym.uploadsToGarmin)
+          if (ref.watch(editionProvider).hasGarminAccess)
+            FormSection(
+              footer:
+                  'Zeichnest du die Einheit auch mit der Uhr auf, schreibt AIronLudi die Übungen, Wiederholungen und '
+                  'Gewichte in diese Aufzeichnung – eine Aktivität mit Kalorien und Puls der Uhr, nichts doppelt. Die '
+                  'ursprünglichen Sätze der Uhr werden vorher gesichert. Ohne Aufzeichnung der Uhr wird die Einheit nach '
+                  '$hours Stunden als eigenes Krafttraining hochgeladen (abschaltbar). Nur mit Garmin-Konto; nutzt die '
+                  'Schnittstelle von „Sätze bearbeiten“ in Garmin Connect.',
+              children: [
                 SwitchListTile.adaptive(
-                  title: const Text('Ohne Uhr als eigene Aktivität hochladen'),
-                  value: gym.garminFallbackUpload,
-                  onChanged: (value) => change((gym) => gym.garminFallbackUpload = value),
+                  title: const Text('Mit Garmin Connect abgleichen'),
+                  value: gym.uploadsToGarmin,
+                  onChanged: (value) => change((gym) => gym.uploadsToGarmin = value),
                 ),
-            ],
-          ),
+                if (gym.uploadsToGarmin)
+                  SwitchListTile.adaptive(
+                    title: const Text('Ohne Uhr als eigene Aktivität hochladen'),
+                    value: gym.garminFallbackUpload,
+                    onChanged: (value) => change((gym) => gym.garminFallbackUpload = value),
+                  ),
+              ],
+            ),
         ],
       ),
     );

@@ -184,11 +184,19 @@ enum AIAuth {
 /// Spricht mit dem Cloudflare Worker, der die KI-Anfragen weiterreicht. Die KI-Keys liegen nur dort; die App kennt nur
 /// die Worker-Adresse und ein eigenes App-Token (im sicheren Speicher).
 final class AIClient {
-  AIClient({required this._secrets, required this._settings, HttpTransport? transport, DateTime Function()? clock})
-    : _transport = transport ?? DioTransport(),
-      _clock = clock ?? DateTime.now;
+  AIClient({
+    required this._secrets,
+    required this._settings,
+    HttpTransport? transport,
+    DateTime Function()? clock,
+    this.allowsOwnKey = true,
+  }) : _transport = transport ?? DioTransport(),
+       _clock = clock ?? DateTime.now;
 
   static const urlKey = SettingsKeys.workerURL;
+
+  /// Aus: Ein gespeicherter eigener Claude-Key gilt nicht (`AppEdition.allowsOwnAIKey`).
+  final bool allowsOwnKey;
 
   final Secrets _secrets;
   final SettingsStore _settings;
@@ -223,7 +231,7 @@ final class AIClient {
   bool get hasSession => sessionToken != null;
 
   /// Eigener Anthropic-API-Key dieses Benutzers auf diesem Gerät (nur sicherer Speicher, nie in Sicherungen).
-  String? get claudeKey => _nonEmpty(_secrets.string(SecretKey.anthropicApiKey));
+  String? get claudeKey => !allowsOwnKey ? null : _nonEmpty(_secrets.string(SecretKey.anthropicApiKey));
 
   bool get hasClaudeKey => claudeKey != null;
 
