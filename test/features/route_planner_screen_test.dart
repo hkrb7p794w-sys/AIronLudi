@@ -115,7 +115,7 @@ final class FakePlaces implements PlaceSearch {
   }
 }
 
-/// Overpass ohne Netz: Uferwege rund um den Start.
+/// Overpass ohne Netz: Kanal 1,5 km nördlich mit Wegen an beiden Ufern.
 final class FakeFeatures implements RouteFeatureSource {
   int requests = 0;
 
@@ -127,9 +127,15 @@ final class FakeFeatures implements RouteFeatureSource {
     RouteDiscipline discipline = RouteDiscipline.run,
   }) async {
     requests++;
-    return RouteFeatures([
-      for (var angle = 0; angle < 360; angle += 30) Geo.destination(center, angle.toDouble(), 1500),
-    ]);
+    GeoPoint at(double meters, double north) => Geo.destination(Geo.destination(center, 0, north), 90, meters);
+    return RouteFeatures(
+      [
+        for (var meters = -20000.0; meters <= 20000; meters += 200) ...[at(meters, 1480), at(meters, 1520)],
+      ],
+      water: [
+        [for (var meters = -20100.0; meters <= 20100; meters += 300) at(meters, 1500)],
+      ],
+    );
   }
 }
 
