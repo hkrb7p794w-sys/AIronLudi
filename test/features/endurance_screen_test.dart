@@ -116,9 +116,13 @@ void main() {
     await tester.tap(find.text(slot.current.title).first);
     await tester.pumpAndSettle();
     expect(find.byType(EnduranceWorkoutScreen), findsOneWidget);
+    expect(find.text('Lauf aufzeichnen').evaluate().length + find.text('Ausfahrt aufzeichnen').evaluate().length, 1);
     await tester.scrollUntilVisible(find.text('Einheit an Uhr senden'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('FIT-Datei teilen'), findsOneWidget);
     expect(find.text('Für Zwift exportieren (.zwo)'), findsOneWidget);
+    // Nicht hinter der Leiste der Reiter antippen.
+    await tester.ensureVisible(find.text('Einheit an Uhr senden'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Einheit an Uhr senden'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();

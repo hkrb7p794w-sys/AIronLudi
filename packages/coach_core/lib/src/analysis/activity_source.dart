@@ -1,5 +1,6 @@
 import '../garmin/garmin_activity.dart';
 import '../integration/data_provider.dart';
+import '../integration/source_merge.dart';
 import '../util/enum_codec.dart';
 
 /// Herkunft einer Aktivität im Verlauf. Das übrige `ActivityFeed`-Modul folgt mit der Analyse.
@@ -10,7 +11,10 @@ enum ActivitySource implements RawEnum {
   app('Gym-App'),
   whoop('WHOOP'),
   polar('Polar'),
-  fitbit('Fitbit');
+  fitbit('Fitbit'),
+
+  /// Auf diesem Gerät aufgezeichnet: unterwegs mit dem Telefon oder in AIronQuads.
+  recorded('AIronLudi');
 
   const ActivitySource(this.label);
 
@@ -30,7 +34,7 @@ enum ActivitySource implements RawEnum {
     DataProvider.whoop => whoop,
     DataProvider.polar => polar,
     DataProvider.fitbit => fitbit,
-    _ => of(activity.id),
+    _ => ActivityMerge.isOwnRide(activity) ? recorded : of(activity.id),
   };
 
   /// Wie `ManualActivity.idOffset` in Swift (2^62).

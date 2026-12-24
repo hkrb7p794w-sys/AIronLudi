@@ -1,8 +1,6 @@
-import 'dart:async';
-
 import 'package:coach_core/coach_core.dart';
 
-import '../../services/activities/live_activities.dart';
+import '../../services/activities/ride_live_presenter.dart';
 import 'indoor_ride_controller.dart';
 
 /// Fahrt auf dem Sperrbildschirm (Auftrag vom 14.12.2026, Punkt 6): Live-Aktivität unter iOS, laufende Mitteilung
@@ -10,33 +8,15 @@ import 'indoor_ride_controller.dart';
 /// (Pause bzw. weiter, Verpflegung abhaken) gehen als [ControllerAction] an die Fahrt wie die Tasten am Controller.
 /// Mit ausgeschaltetem Schalter läuft die Fahrt ohne Anzeige weiter: Android behält den Vordergrunddienst mit einer
 /// schlichten Mitteilung, sonst friert es die App bei gesperrtem Bildschirm ein (Entscheidung vom 14.12.2026).
-final class RideLiveActivity {
-  RideLiveActivity({
-    required this.host,
-    required this.enabled,
-    this.maxHeartRate,
-    this.onShownChanged,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
-
-  final LiveActivityHost host;
+final class RideLiveActivity extends RideLivePresenter {
+  RideLiveActivity({required super.host, required this.enabled, this.maxHeartRate, super.onShownChanged, super.clock});
 
   /// Schalter unter Ich › Sperrbildschirm (an, solange ihn niemand ausschaltet).
   final bool Function() enabled;
 
   /// Maximalpuls für die Zone; `null` ohne.
   final int? Function()? maxHeartRate;
-
-  /// Erschienen bzw. beendet: „Mahlzeiten heute“ tritt zurück bzw. kommt wieder.
-  final void Function()? onShownChanged;
-  final DateTime Function() _clock;
-  final _throttle = RideLiveThrottle();
   IndoorRideController? _ride;
-  bool _shown = false;
-  bool _held = false;
-
-  /// Die Fahrt steht gerade auf dem Sperrbildschirm.
-  bool get shown => _shown;
 
   /// An [ride] binden (eine Fahrt zur Zeit).
   void attach(IndoorRideController ride) {
@@ -52,43 +32,25 @@ final class RideLiveActivity {
     _ride?.removeListener(update);
     _ride = null;
     host.onRideAction = null;
-    _end();
+    end();
   }
 
   /// Neuer Stand der Fahrt (jede Sekunde und bei jeder Änderung); geschickt wird nur, was der Drossel genügt.
   void update() {
     final ride = _ride;
     if (ride == null) {
-      _end();
+      end();
       return;
     }
-    final now = _clock();
+    final now = clock();
     final running = ride.phase == RidePhase.riding || ride.phase == RidePhase.paused;
     if (!running || !enabled()) {
       // Schalter aus: Die Fahrt läuft ohne Anzeige weiter (Android hält die Verbindung im Hintergrund).
-      _end(hold: running ? titleOf(ride) : null);
+      end(hold: running ? titleOf(ride) : null);
       return;
     }
     final state = stateOf(ride, now: now, maxHeartRate: maxHeartRate?.call());
-    final next = state == null ? null : _throttle.next(state, now: now);
-    if (next == null) return;
-    _held = false;
-    unawaited(host.updateRide(next, title: titleOf(ride)));
-    if (_shown) return;
-    _shown = true;
-    onShownChanged?.call();
-  }
-
-  /// Anzeige beenden; mit [hold] (Titel der Fahrt) läuft die Fahrt ohne Anzeige weiter.
-  void _end({String? hold}) {
-    final held = hold != null;
-    if (!_shown && _held == held) return;
-    final wasShown = _shown;
-    _shown = false;
-    _held = held;
-    _throttle.reset();
-    unawaited(host.updateRide(null, title: hold ?? '', running: held));
-    if (wasShown) onShownChanged?.call();
+    if (state != null) show(state, title: titleOf(ride), now: now);
   }
 
   /// Überschrift wie oben auf der Seite der Fahrt.

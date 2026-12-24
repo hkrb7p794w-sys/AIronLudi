@@ -13,6 +13,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../indoor/indoor_providers.dart';
+import '../record/record_providers.dart';
 
 /// Neuen Stand sofort zeigen bzw. beenden und die Mitteilungen neu planen.
 Future<void> _applyLockScreen(WidgetRef ref) async {
@@ -125,7 +126,7 @@ class _LockScreenButtons extends StatelessWidget {
     header: 'Knöpfe zum Schnellstart',
     footer:
         'Zur Wahl stehen Mahlzeit erfassen, Mahlzeit fotografieren, Barcode scannen, 250 ml Wasser, Training starten, '
-        'AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die '
+        'Aufzeichnen, AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die '
         'Aktionstaste.',
     children: [
       ListTile(
@@ -148,7 +149,7 @@ class _LockScreenButtons extends StatelessWidget {
   );
 }
 
-/// Schalter der drei Live-Aktivitäten (Gym-Einheit, Fahrt, Ernährung), unter „Sperrbildschirm“ und „Mitteilungen“.
+/// Schalter der Live-Aktivitäten (Gym-Einheit, Aufzeichnung, Fahrt, Ernährung), unter „Sperrbildschirm“ und „Mitteilungen“.
 class LiveActivitySection extends ConsumerStatefulWidget {
   const LiveActivitySection({super.key, required this.header, this.onChanged});
 
@@ -192,11 +193,12 @@ class _LiveActivitySectionState extends ConsumerState<LiveActivitySection> {
     final meals = _store.boolValue(SettingsKeys.mealsLiveActivity);
     final ride =
         !_store.contains(SettingsKeys.trainerLiveActivity) || _store.boolValue(SettingsKeys.trainerLiveActivity);
+    final record = ref.watch(recordProvider);
     final android = !Platform.isIOS;
     return FormSection(
       header: widget.header,
       footer:
-          'Läuft eine Gym-Einheit oder eine Fahrt, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und '
+          'Läuft eine Gym-Einheit, Aufzeichnung oder Fahrt, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und '
           'erscheint danach wieder. ${android ? 'Unter Android als dauerhafte, lautlose Mitteilung.' : 'Abschalten '
                     'lässt sich alles auch in den iOS-Einstellungen unter AIronLudi › Live-Aktivitäten.'}',
       children: [
@@ -206,6 +208,14 @@ class _LiveActivitySectionState extends ConsumerState<LiveActivitySection> {
           subtitle: Text(trainsStrength ? 'Pause und nächster Satz' : 'Krafttraining ist nicht im Profil'),
           value: gym.liveActivity,
           onChanged: (value) => settings.gym = gym..liveActivity = value,
+        ),
+        SwitchListTile.adaptive(
+          key: const ValueKey('sperrbildschirm:aufzeichnung'),
+          secondary: const Icon(Icons.directions_run),
+          title: const Text('Aufzeichnung unterwegs'),
+          subtitle: const Text('Strecke, Zeit und Pace; Pause per Knopf'),
+          value: record.settings.liveActivity,
+          onChanged: (on) => record.updateSettings(record.settings.copyWith(liveActivity: on)),
         ),
         SwitchListTile.adaptive(
           key: const ValueKey('sperrbildschirm:fahrt'),

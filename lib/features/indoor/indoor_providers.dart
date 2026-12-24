@@ -329,6 +329,8 @@ final rideExportProvider = Provider<RideExport>((ref) {
     health: ref.watch(rideWriterProvider),
     intervals: transfer.intervals,
     intervalsAthlete: ref.watch(coachSettingsProvider).seasonPlan.intervalsAthlete,
+    thresholds: () =>
+        EnduranceController.thresholdsFor(ref.read(enduranceControllerProvider).plan, ref.read(coachSettingsProvider)),
   );
 });
 

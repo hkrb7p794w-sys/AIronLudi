@@ -51,7 +51,10 @@ void main() {
     step('Verschieben nach Abendessen');
     await actions('Hähnchen, Reis und Brokkoli');
     await tapText(tester, 'Verschieben nach Abendessen');
-    expect(find.textContaining('ABENDESSEN'), findsWidgets);
+    // „Schnell: Abendessen“ steht nur abends da; die Meldung kommt zu jeder Uhrzeit.
+    expect(find.text('Verschoben nach Abendessen'), findsOneWidget);
+    final day = find.byType(Text).evaluate().map((element) => (element.widget as Text).data).toList();
+    expect(day.indexOf('Hähnchen, Reis und Brokkoli'), greaterThan(day.indexOf('Abendessen')));
 
     // Löschen
     step('Löschen');

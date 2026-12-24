@@ -411,7 +411,9 @@ struct RideLiveActivity: Widget {
           }
         }
       } compactLeading: {
-        if let watts = context.state.watts {
+        if context.state.badge != nil {
+          Text(context.state.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        } else if let watts = context.state.watts {
           Text("\(watts) W").monospacedDigit().lineLimit(1)
         } else {
           Image(systemName: "bicycle")
@@ -419,7 +421,7 @@ struct RideLiveActivity: Widget {
       } compactTrailing: {
         RideClock(state: context.state).frame(maxWidth: 52)
       } minimal: {
-        Image(systemName: "bicycle")
+        Image(systemName: context.state.symbol ?? "bicycle")
       }
     }
   }
@@ -434,7 +436,7 @@ private struct RideLockScreenView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
-        Image(systemName: "bicycle")
+        Image(systemName: state.symbol ?? "bicycle")
           .font(.caption.weight(.bold))
           .frame(width: 24, height: 24)
           .background(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
@@ -444,7 +446,7 @@ private struct RideLockScreenView: View {
         if let heartRate = state.heartRate {
           PulseLabel(heartRate: heartRate, zone: state.heartRateZone, showsZone: true)
         }
-        Text(state.paused ? "PAUSE" : "FAHRT")
+        Text(state.paused ? "PAUSE" : (state.badge ?? "Fahrt").uppercased())
           .font(.caption2.weight(.heavy))
           .tracking(1)
           .foregroundStyle(state.paused ? Color.white : CardStyle.active)
@@ -483,7 +485,11 @@ private struct RideClock: View {
   let state: RideActivityAttributes.ContentState
 
   var body: some View {
-    if state.paused {
+    if state.paused, state.badge != nil {
+      // Unterwegs zählt auch in der Pause die Zeit; dass sie steht, sagt das Schild.
+      Text(RideClock.format(state.elapsed)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityLabel("Pause, \(RideClock.format(state.elapsed))")
+    } else if state.paused {
       Text("Pause").bold().lineLimit(1).minimumScaleFactor(0.6)
     } else if let end = state.segmentEndsAt, end > .now {
       Text(timerInterval: Date.now...end, countsDown: true).monospacedDigit().multilineTextAlignment(.center)
@@ -506,19 +512,29 @@ private struct RideClock: View {
   }
 }
 
-/// Watt mit Ziel und Trittfrequenz, groß mit kleiner Beschriftung.
+/// Watt mit Ziel und Trittfrequenz, unterwegs Pace bzw. Tempo – groß mit kleiner Beschriftung.
 private struct RideMetrics: View {
   let state: RideActivityAttributes.ContentState
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 16) {
-      metric(
-        value: state.watts.map { "\($0)" } ?? "–",
-        caption: state.target.map { "W · Ziel \($0)" } ?? "Watt",
-        accessibility: wattsLabel)
-      if let cadence = state.cadence {
-        metric(value: "\(cadence)", caption: "U/min", accessibility: "Trittfrequenz \(cadence)")
+      if let metrics = state.metrics, !metrics.isEmpty {
+        ForEach(metrics, id: \.caption) { item in
+          metric(value: item.value, caption: item.caption, accessibility: "\(item.spoken) \(item.value)")
+        }
+      } else {
+        ride
       }
+    }
+  }
+
+  @ViewBuilder private var ride: some View {
+    metric(
+      value: state.watts.map { "\($0)" } ?? "–",
+      caption: state.target.map { "W · Ziel \($0)" } ?? "Watt",
+      accessibility: wattsLabel)
+    if let cadence = state.cadence {
+      metric(value: "\(cadence)", caption: "U/min", accessibility: "Trittfrequenz \(cadence)")
     }
   }
 
@@ -559,7 +575,7 @@ private struct RideControls: View {
       .buttonStyle(.borderedProminent)
       .tint(state.paused ? CardStyle.active : Color.white.opacity(0.25))
       .foregroundStyle(state.paused ? Color.black : Color.white)
-      .accessibilityLabel(state.paused ? "Weiterfahren" : "Pause")
+      .accessibilityLabel(state.paused ? "Weiter" : "Pause")
     }
     .font(.subheadline.weight(.semibold))
   }

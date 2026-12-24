@@ -29,6 +29,8 @@ import '../health/health_screen.dart';
 import '../indoor/indoor_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/plan_screen.dart';
+import '../record/record_providers.dart';
+import '../record/record_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/races_screen.dart';
 import '../today/today_controller.dart';
@@ -68,7 +70,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
 
   @override
   Set<AppRoute> get handledRoutes => _isPlan
-      ? const {AppRoute.gym, AppRoute.startWorkout, AppRoute.indoor, AppRoute.week}
+      ? const {AppRoute.gym, AppRoute.startWorkout, AppRoute.indoor, AppRoute.record, AppRoute.week}
       : const {AppRoute.health, AppRoute.sleep, AppRoute.bodyBattery};
 
   @override
@@ -78,6 +80,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     AppRoute.bodyBattery => _open((_) => const BodyBatteryScreen()),
     AppRoute.startWorkout => _open((_) => const GymScreen(startWorkout: true)),
     AppRoute.indoor => _open((_) => const IndoorScreen()),
+    AppRoute.record => RecordScreen.open(context, ref),
     // Wie die Zeile „Woche“: persönlich „Deine Woche“, sonst der Saisonplan.
     AppRoute.week => _open(
       (_) => ref.read(coachSettingsProvider).profile.mode == ProfileMode.season
@@ -229,6 +232,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     };
     final today = CalendarDay.today();
     final routeStore = ref.watch(routeStoreProvider);
+    final recording = ref.watch(recordProvider.select((record) => record.isRunning));
     final routeToday = routeStore.plannedOn(today).firstOrNull;
     final controller = _controller;
     final gym = [for (final record in _gym) GymItem.fromSession(record.session)];
@@ -293,6 +297,16 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
                     },
                     onTap: () => _open((_) => const EnduranceScreen()),
+                  ),
+                if (_isPlan)
+                  _HubRow(
+                    title: 'Aufzeichnen',
+                    symbol: 'location.fill',
+                    color: AppPalette.deepOrange,
+                    value: recording ? 'läuft' : '',
+                    valueColor: recording ? AppColors.of(context).good : null,
+                    caption: 'Laufen und Radfahren mit GPS',
+                    onTap: () => RecordScreen.open(context, ref),
                   ),
                 // AIronQuads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
                 if (_isPlan &&

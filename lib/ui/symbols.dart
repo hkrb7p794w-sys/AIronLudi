@@ -49,6 +49,7 @@ abstract final class AppSymbols {
     'dog.fill': Icons.pets,
     'figure.hiking': Icons.hiking,
     'figure.strengthtraining.functional': Icons.sports_martial_arts,
+    'location.fill': Icons.my_location,
     'figure.walk': Icons.directions_walk,
     'fork.knife': Icons.restaurant,
     'heart.text.square': Icons.monitor_heart_outlined,

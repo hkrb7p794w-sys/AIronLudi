@@ -44,12 +44,17 @@ object RideNotification {
         val segmentEndsAt = millis(state["segmentEndsAt"])
         val progress = (state["progress"] as? Number)?.toDouble()
         val now = System.currentTimeMillis()
+        // Aufzeichnung unterwegs: „Jetzt 5:32 · Schnitt 5:40“ (das erste Wort der Beschriftung genügt hier).
+        val metrics = (state["metrics"] as? List<*>).orEmpty().mapNotNull { item ->
+            val metric = item as? Map<*, *> ?: return@mapNotNull null
+            "${(metric["caption"] as? String).orEmpty().substringBefore(' ')} ${metric["value"]}".trim()
+        }
         // „212 / 220 W · 90 U/min · ♥ 142“.
-        val values = listOfNotNull(
+        val values = (metrics + listOfNotNull(
             watts?.let { current -> if (target != null) "$current / $target W" else "$current W" },
             cadence?.let { "$it U/min" },
             heartRate?.let { "♥ $it" },
-        ).joinToString(" · ")
+        )).joinToString(" · ")
         val text = listOf(values, detail).filter { it.isNotEmpty() }.joinToString(" · ")
 
         val builder = frame(context, manager, title)
@@ -90,7 +95,7 @@ object RideNotification {
     private fun frame(context: Context, manager: NotificationManager, title: String?): Notification.Builder {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Laufende Fahrt", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Abschnitt, Watt und Zeit während einer Fahrt in AIronQuads"
+                description = "Werte und Zeit während einer Fahrt in AIronQuads oder einer Aufzeichnung unterwegs"
                 setShowBadge(false)
             },
         )

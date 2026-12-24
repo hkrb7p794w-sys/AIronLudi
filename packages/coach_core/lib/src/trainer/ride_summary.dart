@@ -192,6 +192,16 @@ final class RideSummary {
   final int? maxHeartRate;
   final int? averageCadence;
 
+  /// Ohne Leistungsmesser (Aufzeichnung unterwegs) gibt es keine Watt und keine gemessene Arbeit.
+  RideSummary withoutPower() => RideSummary(
+    seconds: seconds,
+    distanceMeters: distanceMeters,
+    kilojoules: 0,
+    averageHeartRate: averageHeartRate,
+    maxHeartRate: maxHeartRate,
+    averageCadence: averageCadence,
+  );
+
   static RideSummary of(List<RideSample> samples) {
     final watts = [for (final sample in samples) sample.power ?? 0];
     final hearts = [

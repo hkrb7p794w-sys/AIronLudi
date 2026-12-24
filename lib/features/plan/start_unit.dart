@@ -8,19 +8,24 @@ import '../../ui/components.dart';
 import '../gym/gym_screen.dart';
 import '../indoor/indoor_providers.dart';
 import '../indoor/indoor_screen.dart';
+import '../record/record_screen.dart';
 
-/// Wohin eine Einheit aus dem Plan direkt führt: Kraft in die Gym-Vorschau, Rad-Workouts nach AIronQuads.
+/// Wohin eine Einheit aus dem Plan direkt führt: Kraft in die Gym-Vorschau, Rad-Workouts nach AIronQuads, Laufen in die
+/// Aufzeichnung mit dem Telefon.
 final class UnitStart {
-  const UnitStart({required this.label, required this.icon, required this.open});
+  const UnitStart({required this.label, required this.icon, required this.open, this.overTabs = false});
 
   final String label;
   final IconData icon;
   final Widget Function() open;
 
-  void start(BuildContext context) =>
-      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => open())));
+  /// Über den Reitern öffnen (Karte im Vollbild).
+  final bool overTabs;
 
-  /// `null`, wenn die App die Einheit nicht selbst begleitet (Laufen, Schwimmen, Ausfahrt ohne Workout).
+  void start(BuildContext context) =>
+      unawaited(Navigator.of(context, rootNavigator: overTabs).push(MaterialPageRoute<void>(builder: (_) => open())));
+
+  /// `null`, wenn die App die Einheit nicht selbst begleitet (Schwimmen, Ruhetag).
   /// [when]: Woche der Einheit für die Vorschau.
   static UnitStart? of(PlannedUnit unit, WidgetRef ref, {required String when}) {
     if (unit.gymWorkout case final workout?) {
@@ -32,7 +37,13 @@ final class UnitStart {
     }
     final ftp = ref.watch(indoorFtpProvider) ?? 200;
     final option = IndoorPlan.forUnit(unit, ftp: ftp, when: when);
-    if (option == null) return null;
+    if (option == null) {
+      return switch (unit.kind.sport) {
+        ActivitySport.run => record(TrackSport.run, workout: workoutOf(unit)),
+        ActivitySport.bike => record(TrackSport.bike),
+        _ => null,
+      };
+    }
     return UnitStart(
       label: option.rampTest ? 'AIronQuads öffnen' : 'In AIronQuads fahren',
       icon: Icons.play_arrow,
@@ -48,8 +59,22 @@ final class UnitStart {
       icon: Icons.pedal_bike,
       open: () => const IndoorScreen(),
     ),
+    TrainingSport.run => record(TrackSport.run),
     _ => null,
   };
+
+  /// Schritte aus dem Plantext, dieselben wie auf der Uhr.
+  static TrackWorkout? workoutOf(PlannedUnit unit) => TrackWorkout.ofPlan(
+    GarminWorkout.plan(name: unit.title, sport: WorkoutSport.run, text: unit.detail.isEmpty ? unit.title : unit.detail),
+  );
+
+  /// Aufzeichnung mit dem Telefon, auf Wunsch entlang der Schritte einer Einheit.
+  static UnitStart record(TrackSport sport, {TrackWorkout? workout}) => UnitStart(
+    label: sport.isBike ? 'Ausfahrt aufzeichnen' : 'Lauf aufzeichnen',
+    icon: Icons.radio_button_checked,
+    open: () => RecordScreen(sport: sport, workout: workout),
+    overTabs: true,
+  );
 }
 
 /// Großer Knopf auf der Seite einer Einheit.

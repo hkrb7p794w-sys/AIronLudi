@@ -17,6 +17,7 @@ final class RideExport {
     required this.health,
     required this.intervals,
     required this.intervalsAthlete,
+    this.thresholds,
   });
 
   final ActivityRepository activities;
@@ -26,17 +27,27 @@ final class RideExport {
   final IntervalsClient intervals;
   final String intervalsAthlete;
 
+  /// Schwellen für die Belastung einer Aufzeichnung ohne Leistungsmesser (Pace oder Puls, sonst nach Dauer).
+  final AthleteThresholds Function()? thresholds;
+
   bool get garminConnected => garmin.isLoggedIn;
   bool get intervalsConnected => intervals.isConfigured;
 
   /// Speichert die Fahrt im Verlauf; die FIT-Datei und der Bericht daraus liegen bei den Berichten der Aktivitäten,
   /// damit die Detailseite Verlauf, Runden und Abschnitte zeigt.
   Future<GarminActivity> saveToHistory(RideRecording ride) async {
-    final activity = ride.activity();
+    final activity = _withLoad(ride.activity());
     final fit = ride.fit();
     reports.cacheFile(fit, id: activity.id);
     reports.store(ActivityReportBuilder.build(activity, FitDecoder.decode(fit)), today: CalendarDay.today());
     await activities.upsert(activity);
+    return activity;
+  }
+
+  GarminActivity _withLoad(GarminActivity activity) {
+    if (activity.trainingLoad == null && ActivityMerge.isOwnTrack(activity)) {
+      activity.trainingLoad = TrainingLoad.actual(activity, thresholds?.call() ?? const AthleteThresholds());
+    }
     return activity;
   }
 
@@ -47,7 +58,7 @@ final class RideExport {
 
   /// Fahrt aus ihrer FIT-Datei wieder in den Verlauf stellen, mit ihrer bisherigen Kennung [id].
   Future<GarminActivity> restore(RideRecording ride, {required int id}) async {
-    final activity = ride.activity(id: id);
+    final activity = _withLoad(ride.activity(id: id));
     final fit = reports.cachedFile(id) ?? ride.fit();
     reports.store(ActivityReportBuilder.build(activity, FitDecoder.decode(fit)), today: CalendarDay.today());
     await activities.upsert(activity);

@@ -27,6 +27,9 @@ enum AppRoute {
 
   /// AIronQuads (Smart-Trainer).
   indoor('AIronQuads', 'Fahrt auf dem Smart-Trainer'),
+
+  /// Laufen, Gehen oder Radfahren mit dem Telefon aufzeichnen; eine laufende Aufzeichnung geht wieder auf.
+  record('Aufzeichnen', 'Lauf oder Radfahrt mit GPS'),
   ai('KI', null),
 
   /// KI-Analyse über alle Themen anstoßen (nur wenn die KI eingerichtet und erlaubt ist).
@@ -71,14 +74,14 @@ enum AppRoute {
   /// Empfehlungen über „Heute“.
   AppTab get tab => switch (this) {
     today || ai || aiAnalysis => AppTab.today,
-    gym || startWorkout || indoor || plan || week => AppTab.plan,
+    gym || startWorkout || indoor || record || plan || week => AppTab.plan,
     health || sleep || bodyBattery => AppTab.history,
     nutrition || logMeal || photoMeal || scanFood => AppTab.nutrition,
   };
 
   /// Aktion im Reiter, die die Zielansicht einmal ausführt (danach gilt die Route als erledigt).
   bool get hasAction => switch (this) {
-    health || logMeal || photoMeal || scanFood || gym || startWorkout || indoor => true,
+    health || logMeal || photoMeal || scanFood || gym || startWorkout || indoor || record => true,
     ai || aiAnalysis || week || sleep || bodyBattery => true,
     today || nutrition || plan => false,
   };

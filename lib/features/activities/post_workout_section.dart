@@ -45,7 +45,7 @@ class _PostWorkoutSectionState extends ConsumerState<PostWorkoutSection> {
         if (effort != null)
           ..._review(activity, effort)
         else
-          _EffortPicker(pick: (value) => settings.efforts = {...settings.efforts, key: value}),
+          EffortPicker(pick: (value) => settings.efforts = {...settings.efforts, key: value}),
         ListTile(
           title: Text(effort == null ? 'Ohne Angabe schließen' : 'Fertig'),
           textColor: Theme.of(context).colorScheme.primary,
@@ -152,8 +152,8 @@ class _PostWorkoutSectionState extends ConsumerState<PostWorkoutSection> {
 }
 
 /// Zehn Tasten statt Schieberegler: ein Tipp, mit einer Hand.
-class _EffortPicker extends StatelessWidget {
-  const _EffortPicker({required this.pick});
+class EffortPicker extends StatelessWidget {
+  const EffortPicker({super.key, required this.pick});
 
   final ValueChanged<int> pick;
 

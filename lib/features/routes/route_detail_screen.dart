@@ -12,6 +12,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
+import '../record/record_screen.dart';
 import 'follow_route_screen.dart';
 import 'offline_map_card.dart';
 import 'route_parts.dart';
@@ -160,6 +161,20 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   subtitle: const Text('Die Route wandert ins Archiv.'),
                   onTap: () => unawaited(ref.read(routeStoreProvider).setCompleted(route, completed: true)),
                 ),
+            ],
+          ),
+          FormSection(
+            footer:
+                'Aufzeichnen misst Strecke, Zeit und Pace mit dem Telefon, sagt jede Runde an und speichert die '
+                'Aktivität im Verlauf – mit Abbiegehinweisen wie bei „Route folgen“.',
+            children: [
+              ListTile(
+                key: const ValueKey('route:aufzeichnen'),
+                leading: const Icon(Icons.radio_button_checked),
+                title: Text(route.discipline.isBike ? 'Abfahren und aufzeichnen' : 'Ablaufen und aufzeichnen'),
+                trailing: const DisclosureChevron(),
+                onTap: () => RecordScreen.open(context, ref, route: route),
+              ),
             ],
           ),
           FormSection(

@@ -23,6 +23,7 @@ import '../me/me_screen.dart';
 import '../motivation/motivation_views.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../onboarding/schedule_editor.dart';
+import '../record/record_settings_screen.dart';
 import '../social/social_views.dart';
 import '../training/sleep_coach_screen.dart';
 import 'ai_settings.dart';
@@ -136,6 +137,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ),
+      FormSection(
+        children: [
+          ListTile(
+            title: const Text('Aufzeichnung'),
+            subtitle: const Text('Runden und Ansagen beim Laufen und Radfahren mit GPS'),
+            trailing: const DisclosureChevron(),
+            onTap: () => _push(const RecordSettingsScreen()),
+          ),
+        ],
+      ),
       FormSection(
         header: 'Geräte',
         children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
@@ -254,6 +265,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.userSources => const UserSourcesScreen(),
     SettingsPage.coachExport => const CoachExportScreen(),
     SettingsPage.coachImport => const CoachImportScreen(),
+    SettingsPage.recording => const RecordSettingsScreen(),
     SettingsPage.heartRateSensor => const HeartRateSensorScreen(),
     SettingsPage.garminDiagnostics => const GarminDiagnosticsScreen(),
     SettingsPage.healthDiagnostics => const HealthDiagnosticsScreen(),

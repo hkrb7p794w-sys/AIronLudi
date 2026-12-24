@@ -4,6 +4,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
 import '../gym/gym_session.dart';
+import '../integration/source_merge.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
 import '../util/german_format.dart';
@@ -272,7 +273,14 @@ abstract final class ActivityFeed {
   static List<String> missing(GarminActivity activity) {
     final notes = <String>[];
     final source = ActivitySource.of(activity.id);
-    if (source == ActivitySource.manual) {
+    if (ActivityMerge.isOwnTrack(activity)) {
+      return [
+        if (activity.averageHeartRate == null)
+          'Ohne Puls: Koppele einen Pulsgurt oder eine Uhr, die Puls sendet, dann zeichnet das Telefon ihn mit auf.',
+        if ((activity.distanceMeters ?? 0) == 0) 'Keine Strecke – das Telefon hatte kein GPS-Signal.',
+      ];
+    }
+    if (source == ActivitySource.manual && !ActivityMerge.isOwnRide(activity)) {
       return ['Nachgetragen: Belastung aus Dauer × Anstrengung, keine Herzfrequenz oder Strecke.'];
     }
     if (activity.averageHeartRate == null) {

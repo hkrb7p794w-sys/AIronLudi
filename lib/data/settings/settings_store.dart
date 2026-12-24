@@ -210,6 +210,9 @@ abstract final class SettingsKeys {
   /// Fehlende Fahrten, die nicht mehr zum Zurückholen angeboten werden (Kennungen).
   static const trainerIgnoredRides = 'trainer.ignoredRides';
 
+  /// Aufzeichnung unterwegs (`TrackSettings`: Sportart, Runden, Ansagen, automatische Pause, Sperrbildschirm).
+  static const recordSettings = 'record.settings';
+
   static const gymShowsList = 'gym.showsList';
   static const gymRestPanelCollapsed = 'gym.restPanelCollapsed';
   static const pendingAnalyses = 'nutrition.pendingAnalyses';

@@ -132,7 +132,7 @@ nonisolated struct SkipRestIntent: LiveActivityIntent {
 // MARK: Fahrt in AIronQuads
 
 /// Live-Aktivität der laufenden Fahrt in AIronQuads (Sperrbildschirm, Dynamic Island): Abschnitt mit Ziel, Restzeit,
-/// Watt, Trittfrequenz und Puls. Den Inhalt rechnet Dart (`RideLiveState`); die Uhren laufen hier von selbst, damit die
+/// Watt, Trittfrequenz und Puls. Ebenso die Aufzeichnung unterwegs (Strecke, Zeit, Pace). Den Inhalt rechnet Dart (`RideLiveState`); die Uhren laufen hier von selbst, damit die
 /// App nur bei Änderungen schicken muss.
 nonisolated struct RideActivityAttributes: ActivityAttributes {
   nonisolated struct ContentState: Codable, Hashable, Sendable {
@@ -159,6 +159,17 @@ nonisolated struct RideActivityAttributes: ActivityAttributes {
     var paused: Bool
     /// Fällige Verpflegung („1 × Gel klassisch“); fehlt, wenn nichts fällig ist.
     var fuel: String? = nil
+    /// Aufzeichnung unterwegs: Symbol („figure.run“), Schild („Lauf“) und Werte statt Watt und Trittfrequenz.
+    var symbol: String? = nil
+    var badge: String? = nil
+    var metrics: [Metric]? = nil
+  }
+
+  /// Wert mit kleiner Beschriftung („5:32“, „Schnitt /km“) und dem Namen zum Vorlesen („Schnitt Pace“).
+  nonisolated struct Metric: Codable, Hashable, Sendable {
+    var value: String
+    var caption: String
+    var spoken: String
   }
 
   var title: String

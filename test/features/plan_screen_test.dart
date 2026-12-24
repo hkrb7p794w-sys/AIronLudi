@@ -10,7 +10,6 @@ import 'package:aironludi/features/gym/workout_parts.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/plan/my_week_screen.dart';
 import 'package:aironludi/features/plan/plan_screen.dart';
-import 'package:aironludi/features/plan/start_unit.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -118,7 +117,7 @@ void main() {
     expect(find.text(alternative), findsWidgets);
   });
 
-  testWidgets('Aus der Einheit direkt starten: Gym-Vorschau, Workout in AIronQuads; Laufen ohne Knopf', (tester) async {
+  testWidgets('Aus der Einheit direkt starten: Gym-Vorschau, Workout in AIronQuads, Lauf aufzeichnen', (tester) async {
     final container = await _openPlan(tester, UserProfile.seasonPlan);
     final config = container.read(coachSettingsProvider).season;
     final week = _schedule.weeks.firstWhere((week) => week.zc == 'Z04' && week.q.isNotEmpty);
@@ -161,7 +160,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await open(units.firstWhere((unit) => unit.kind == PlannedUnitKind.quality));
-    expect(find.byType(UnitStartSection), findsNothing);
+    // Laufen: mit dem Telefon aufzeichnen.
+    expect(find.text('Lauf aufzeichnen'), findsOneWidget);
     Navigator.of(tester.element(find.byType(PlanUnitDetailScreen))).pop();
     await tester.pumpAndSettle();
 
