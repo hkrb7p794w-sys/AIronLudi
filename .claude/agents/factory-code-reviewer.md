@@ -13,9 +13,15 @@ Ticket, den Arbeitsplatz und die Übergabe des Coders. Die Übergabe ist eine Be
 Beginne jeden Shell-Befehl mit `cd <Arbeitskopie> && …`. Die Änderung zeigt
 `git diff <Integrationsbranch>...HEAD`. Lies nicht nur den Diff, sondern auch die Aufrufer und die Tests.
 
+Beginnt der Auftrag mit `KURZES REVIEW`, prüfe nur den Diff, seine direkten Aufrufer und die geänderten Tests, führe nur
+diese Tests aus und antworte knapp. Der Maßstab für „Muss“ bleibt gleich.
+
 ## Prüfen
 
 1. **Ticket:** Jedes Akzeptanzkriterium ist erfüllt und durch einen Test belegt, der ohne die Änderung scheitern würde.
+   Prüft ein Test etwas nur scheinbar, belege es mit einer Gegenprobe:
+   `node .claude/skills/software-factory/scripts/factory.mjs sandbox <Spec> <Ticket>`, aufgerufen im Haupt-Checkout, legt dafür
+   eine Wegwerf-Kopie an und nennt ihren Pfad. Nur dort darfst du Dateien ändern.
    Nichts Verlangtes fehlt, nichts Unverlangtes kam dazu.
 2. **Fehler:** Randwerte, null, leere Listen, Zeitzonen und Tageswechsel, Rundung, Reihenfolge asynchroner Aufrufe,
    nicht beendete Abos und Controller, `BuildContext` nach `await`, geschluckte Fehler.

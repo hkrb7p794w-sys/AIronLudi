@@ -26,6 +26,7 @@ Stand: <JJJJ-MM-TT>
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
+- **Umfang:** normal
 - **Dateien:** `packages/coach_core/lib/src/<bereich>`, `packages/coach_core/test/<bereich>_test.dart`
 
 **Ziel:** <Ein bis drei Sätze: Was kann die App danach?>
@@ -45,6 +46,7 @@ Stand: <JJJJ-MM-TT>
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
+- **Umfang:** normal
 - **Dateien:** `lib/features/<bereich>`, `test/features/<bereich>_test.dart`, `test/screenshots/screenshots_test.dart`
 
 **Ziel:** <…>
