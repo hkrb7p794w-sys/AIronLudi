@@ -443,6 +443,8 @@ export async function handle(
         deadline: deps.now() + AI_DEADLINE_MS,
         task: String(body.task),
         ...(task.search ? { search: true } : {}),
+        // Gesundheitsdaten Fremder: nie an Anbieter, die damit trainieren dürfen.
+        ...(open ? { noTraining: true } : {}),
       },
       env,
       deps,

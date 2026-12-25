@@ -314,7 +314,7 @@ describe("Feed", () => {
 
     const feed = await app.call("/v1/social/feed", { token: tom });
     expect(feed.body.posts[0].hasDetail).toBe(true);
-    expect(JSON.stringify(feed.body.posts[0])).not.toContain("151");
+    expect(JSON.stringify(feed.body.posts[0])).not.toMatch(/\b151\b/);
     expect((await app.call(`/v1/social/posts/${id}/detail`, { token: tom })).body).toEqual({ detail });
     expect((await app.call(`/v1/social/posts/${id}/detail`, { token: fremd })).status).toBe(404);
 

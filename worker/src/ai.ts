@@ -1,4 +1,4 @@
-import { type Preference, providerOrder } from "./providers";
+import { type Preference, providerOrder, trainsOnInputs } from "./providers";
 import { type Deps, type Env, type GenerateRequest, type GenerateResult, PDF_TYPE } from "./types";
 
 export class AllProvidersFailed extends Error {
@@ -39,7 +39,7 @@ export async function generate(
     request.task,
     request.images.some((image) => image.mimeType === PDF_TYPE),
     request.search === true,
-  );
+  ).filter((provider) => !request.noTraining || !trainsOnInputs(provider, env));
   for (const provider of providers) {
     if (!provider.enabled(env)) {
       attempts.push(`${provider.label}: nicht eingerichtet`);

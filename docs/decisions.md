@@ -5265,5 +5265,7 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   zurück, und Abruf, Widgets, Siri und neue Erinnerungen pausieren. Daten werden dabei nicht gelöscht.
 - **Nachweis:** Zeitpunkt und Textstand liegen auf dem Gerät (`Consents`). Ändert sich der Zweck, steigt der Stand, und die App
   fragt neu.
-- **Offen vor dem Verkauf:** Texte anwaltlich prüfen; im Worker nur Anbieter lassen, die Eingaben nicht zum Training nutzen
-  (das kostenlose Gemini und Mistral dürfen das), und die Liste im Text danach kürzen.
+- **Kein Training mit Daten offener Konten:** Der Worker schickt sie nie an Anbieter, die Eingaben zum Training nutzen dürfen
+  (kostenloses Gemini, Mistral). Mit bezahltem Zugang gibt die Variable `AI_PAID_PROVIDERS` sie frei. Eingeladene und die
+  private App betrifft das nicht.
+- **Offen vor dem Verkauf:** Texte anwaltlich prüfen, Anbieter für den Store festlegen und die Liste im Text danach kürzen.

@@ -9,6 +9,7 @@ import { memoryDatabase } from "./sqlite";
 
 const NOW = Date.UTC(2026, 11, 25, 12);
 const DAY = 24 * 3600 * 1000;
+const GEMINI = "generativelanguage.googleapis.com";
 
 async function setup(vars: Partial<Env> = {}) {
   const db = memoryDatabase();
@@ -16,6 +17,7 @@ async function setup(vars: Partial<Env> = {}) {
   let clock = NOW;
   let working = true;
   let aiCalls = 0;
+  const hosts = new Set<string>();
   const token = (name: string) => `s1.${name.padEnd(43, "x")}`;
   /** Angemeldetes Konto; mit Kennung offen, ohne Kennung eingeladen. */
   const account = async (name: string, subject: string | null) => {
@@ -34,8 +36,9 @@ async function setup(vars: Partial<Env> = {}) {
     const deps = {
       ...fakeDeps([]),
       now: () => clock,
-      fetch: (async () => {
+      fetch: (async (url: string | URL | Request) => {
         aiCalls += 1;
+        hosts.add(new URL(url instanceof Request ? url.url : url).host);
         return working ? geminiText('{"punkte": ["Locker bleiben."]}') : new Response("{}", { status: 500 });
       }) as unknown as typeof fetch,
     };
@@ -45,7 +48,13 @@ async function setup(vars: Partial<Env> = {}) {
         headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
-      { ...env, AI_OPEN_MINUTE_LIMIT: "1000", ...vars, DB: db as unknown as D1Database } as Env,
+      {
+        ...env,
+        AI_OPEN_MINUTE_LIMIT: "1000",
+        AI_PAID_PROVIDERS: "gemini",
+        ...vars,
+        DB: db as unknown as D1Database,
+      } as Env,
       deps,
     );
     // biome-ignore lint/suspicious/noExplicitAny: Testhilfe
@@ -63,10 +72,26 @@ async function setup(vars: Partial<Env> = {}) {
       working = value;
     },
     aiCalls: () => aiCalls,
+    hosts: () => [...hosts],
   };
 }
 
 describe("KI-Grenzen offener Konten", () => {
+  it("schickt nichts an Anbieter, die mit Eingaben trainieren dürfen, außer mit bezahltem Zugang", async () => {
+    const free = await setup({ AI_PAID_PROVIDERS: "" });
+    const lena = await free.account("lena", "a1");
+    await free.ask(lena);
+    await free.call("/v1/ai/generate", lena, { task: "daily_note", provider: "gemini" });
+    expect(free.hosts()).not.toContain(GEMINI);
+    // Eingeladene haben sich bewusst für die private App entschieden: unverändert.
+    await free.ask(await free.account("gast", null));
+    expect(free.hosts()).toContain(GEMINI);
+
+    const paid = await setup({ AI_PAID_PROVIDERS: "mistral, gemini" });
+    await paid.ask(await paid.account("max", "a2"));
+    expect(paid.hosts()).toContain(GEMINI);
+  });
+
   it("sperrt nach dem Tageslimit und zählt am nächsten Tag neu", async () => {
     const { account, ask, call, advance, aiCalls } = await setup({ AI_OPEN_DAILY_LIMIT: "2" });
     const lena = await account("lena", "a1");
