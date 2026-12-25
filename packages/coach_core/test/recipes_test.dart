@@ -844,6 +844,10 @@ void main() {
       const own = 'Dein KI-Tageslimit (60 Anfragen) ist erreicht. Morgen geht es weiter.';
       expect(AIErrorText.message(status: 429, code: 'quota_exceeded', detail: own), own);
       expect(AIErrorText.message(status: 429, code: null, detail: 'x'), contains('ausgeschöpft'));
+      expect(
+        AIErrorText.message(status: 503, code: 'sso_unavailable', detail: 'Nicht eingerichtet'),
+        'Nicht eingerichtet',
+      );
       expect(AIErrorText.message(status: 429, code: 'locked', detail: 'Bitte in 15 Minuten'), 'Bitte in 15 Minuten');
       expect(AIErrorText.isTemporary(503), isTrue);
       expect(AIErrorText.isTemporary(400), isFalse);

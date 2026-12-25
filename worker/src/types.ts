@@ -51,6 +51,13 @@ export interface Env {
   /** KI-Tageslimit je Gast (Anfragen, Standard 60, 0 = unbegrenzt) und für den Betreiber (Standard 0). */
   AI_GUEST_DAILY_LIMIT?: string;
   AI_OWNER_DAILY_LIMIT?: string;
+  /**
+   * Harte KI-Grenzen für offene Konten (quota.ts): je Person am Tag (Standard 20) und in der Minute (10), alle zusammen am
+   * Tag (500). 0 schaltet die KI für offene Konten ab.
+   */
+  AI_OPEN_DAILY_LIMIT?: string;
+  AI_OPEN_MINUTE_LIMIT?: string;
+  AI_OPEN_TOTAL_DAILY_LIMIT?: string;
   /** Optionales Tagesbudget je Gast in US-Dollar (Listenpreis, 0 = aus). */
   AI_GUEST_DAILY_BUDGET_USD?: string;
   /** WHOOP-App aus dem Developer-Dashboard (siehe whoop.ts); das Secret bleibt im Worker. */

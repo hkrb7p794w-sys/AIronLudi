@@ -242,12 +242,15 @@ export async function accountForSession(
   db: SqlDatabase,
   token: string,
   now: number,
-): Promise<(Account & { guestId?: string }) | null> {
+): Promise<(Account & { guestId?: string; identity?: string }) | null> {
   await ensureSchema(db);
   const tokenHash = await sha256Hex(token);
   const row = await db
     .prepare(
-      `SELECT a.id, a.username, a.display_name, a.is_admin, a.guest_id, s.last_used FROM sessions s
+      `SELECT a.id, a.username, a.display_name, a.is_admin, a.guest_id, s.last_used,
+         (SELECT provider || ':' || subject FROM identities i WHERE i.account_id = a.id ORDER BY provider LIMIT 1)
+           AS identity
+       FROM sessions s
        JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?`,
     )
     .bind(tokenHash)
@@ -257,6 +260,7 @@ export async function accountForSession(
       display_name: string;
       is_admin: number;
       guest_id: string | null;
+      identity: string | null;
       last_used: number;
     }>();
   if (!row) return null;
@@ -273,6 +277,7 @@ export async function accountForSession(
     displayName: row.display_name,
     isAdmin: row.is_admin === 1,
     ...(row.guest_id ? { guestId: row.guest_id } : {}),
+    ...(row.identity ? { identity: row.identity } : {}),
   };
 }
 
@@ -693,6 +698,13 @@ async function invites(db: SqlDatabase, request: Request, owner: string, ctx: Ac
     });
   }
   if (request.method !== "POST") return fail(405, "Methode nicht erlaubt", "method");
+  // Eingeladene haben die weiche KI-Grenze; offene Konten dürfen sie nicht über Einladungen umgehen.
+  if (ctx.principal?.kind === "account" && ctx.principal.identity)
+    return fail(
+      403,
+      "Einladungen braucht es hier nicht: Alle können sich selbst anmelden.",
+      "invites_closed",
+    );
   if (owner !== "owner" && open.results.length >= MAX_OPEN_INVITES) {
     return fail(
       429,

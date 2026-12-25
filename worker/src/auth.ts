@@ -25,6 +25,8 @@ export type Principal =
       admin: boolean;
       /** Gast-Token, mit dem das Konto angelegt wurde. */
       guestId?: string;
+      /** Nur bei offenen Konten: Kennung bei Apple oder Google (`apple:…`). Bleibt im Worker. */
+      identity?: string;
     };
 
 const GUEST_PREFIX = "g1.";
@@ -102,6 +104,7 @@ export async function authenticate(header: string, env: Env, now = Date.now()): 
           displayName: account.displayName,
           admin: account.isAdmin,
           ...(account.guestId ? { guestId: account.guestId } : {}),
+          ...(account.identity ? { identity: account.identity } : {}),
         }
       : null;
   }

@@ -54,6 +54,7 @@ import { GroundingError } from "./grounding";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
+import { openIdentity, openLimits, openUsed, reserveOpen } from "./quota";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSharedRoutes } from "./shared-routes";
 import { handleSharedWorkouts } from "./shared-workouts";
@@ -335,7 +336,12 @@ export async function handle(
       if (principal.kind !== "owner") return json(403, { error: "Nur mit dem Haupt-Token" });
       return json(200, await ownerOverview(usageStore, deps.now()));
     }
-    return json(200, await ownSummary(env, usageStore, principal, deps.now()));
+    const summary = await ownSummary(env, usageStore, principal, deps.now());
+    const open = openIdentity(principal);
+    if (!open) return json(200, summary);
+    // Offene Konten: der harte Zähler gilt, nicht die Statistik im KV.
+    const used = await openUsed(env.DB as unknown as SqlDatabase, open, deps.now());
+    return json(200, { ...(summary as object), used, limit: openLimits(env).day });
   }
 
   const callers: [string, ...string[]] = [principalKey(principal), ...earlierKeys(principal)];
@@ -394,7 +400,15 @@ export async function handle(
   // Tageslimit je Person (Gäste); der Verbindungstest „ping“ zählt nicht.
   const usageStore = env.LEAGUE as unknown as UsageStore | undefined;
   const counted = body.task !== "ping";
-  const quota = await checkQuota(env, counted ? usageStore : undefined, principal, deps.now());
+  // Offene Konten: hart und vorab, auch für „ping“ (quota.ts).
+  const open = openIdentity(principal);
+  const reservation = open
+    ? await reserveOpen(env, env.DB as unknown as SqlDatabase, open, String(body.task), deps.now())
+    : null;
+  if (reservation && !reservation.ok) return json(reservation.status, reservation.body);
+  const quota = reservation
+    ? { allowed: true, used: reservation.used - 1, limit: reservation.limit, usd: 0, budget: 0 }
+    : await checkQuota(env, counted ? usageStore : undefined, principal, deps.now());
   if (!quota.allowed) {
     return json(429, {
       error: quotaMessage(quota),
@@ -440,7 +454,7 @@ export async function handle(
       output: result.output,
       model: result.model,
       provider: result.provider,
-      ...(quota.limit > 0 && counted && usageStore
+      ...(quota.limit > 0 && (reservation || (counted && usageStore))
         ? { quota: { used: quota.used + 1, limit: quota.limit } }
         : {}),
       ...(result.usage
@@ -453,6 +467,11 @@ export async function handle(
         : {}),
     });
   } catch (error) {
+    try {
+      await reservation?.refund();
+    } catch (refundError) {
+      deps.log(`[quota] Rückbuchung fehlgeschlagen: ${String(refundError)}`);
+    }
     if (error instanceof AllProvidersFailed) {
       // Einzelheiten nur ins Protokoll: Antworttexte der Anbieter gehören nicht in die App.
       deps.log(`[worker] ${String(body.task)}: ${error.message}`);

@@ -5151,4 +5151,17 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   übernehmen.
 - **Offen bis zu den neuen IDs:** Berechtigung „Sign in with Apple“ und Link-Schema für Google im Store-Build,
   Widerruf der Apple-Anmeldung beim Löschen (`/auth/revoke`, braucht einen Schlüssel aus dem Entwicklerkonto),
-  Apple-Anmeldung auf Android, KI-Kostenschutz vor dem Einschalten.
+  Apple-Anmeldung auf Android.
+
+## 2026-12-25 – Harte KI-Grenzen für offene Konten
+
+- **Grund:** Wo sich jeder anmelden kann, bezahlt sonst der Betreiber beliebig viel KI. Die weiche Grenze für Eingeladene
+  (`usage.ts`: nicht atomar, bei Ausfall ohne Zählung) bleibt für sie unverändert.
+- **Regeln (`quota.ts`):** je Person 20 Anfragen am Tag und 10 in der Minute, alle offenen Konten zusammen 500 am Tag
+  (`AI_OPEN_DAILY_LIMIT`, `AI_OPEN_MINUTE_LIMIT`, `AI_OPEN_TOTAL_DAILY_LIMIT`; 0 = KI aus). Die Zahlen sind
+  Startwerte ohne Messung und werden mit dem Abo je Tarif festgelegt.
+- **Erst abbuchen, dann fragen**, mit einer SQL-Anweisung je Zähler. Ohne Datenbank läuft für offene Konten keine KI.
+- Scheitert die KI, bekommt die Person die Anfrage zurück; der Gesamtdeckel zählt sie, weil auch sie kosten kann.
+- **Gezählt wird nach der Kennung bei Apple oder Google** (nur als Hash, zwei Tage), nicht nach dem Konto. Offene Konten
+  können keine Einladungen ausstellen, sonst ließe sich die Grenze über eingeladene Konten umgehen.
+- Bezahlte Websuche und Prospekte (`offer_search`, `offer_scan`) sind für offene Konten gesperrt.

@@ -20,6 +20,8 @@ npm run format        # Biome formatiert und sortiert Importe
   zur App passen (`AIClient`, `AIPolicy` in `coach_core`).
 - `src/providers.ts`: Anbieter und Reihenfolge je Aufgabe (`TASK_ROUTES`); einzelne Anbieter in `gemini.ts`,
   `groq.ts`, `workers-ai.ts`, `openai-compat.ts`.
+- `src/quota.ts`: harte KI-Grenzen für offene Konten (Apple/Google); `src/usage.ts`: weiche Grenze für Eingeladene und
+  Kostenübersicht.
 - `src/types.ts`: `Env` mit allen Secrets, Bindings (KV `RELEASES`, `LEAGUE`, D1 `DB`, `AI`) und Variablen.
 - `src/db.ts`: D1-Schema, legt der Worker selbst an (`CREATE TABLE IF NOT EXISTS`). Spalten nur ergänzen, nie
   umbenennen oder löschen – ältere App-Versionen müssen weiterlaufen.
