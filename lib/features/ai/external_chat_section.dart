@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,9 +48,10 @@ class _ExternalChatSectionState extends ConsumerState<ExternalChatSection> {
     final opened = await ref.read(externalChatLauncherProvider).openClaude();
     if (!opened && mounted) {
       setState(
-        () => _note =
-            'Claude ließ sich nicht öffnen. Der Prompt liegt in der Zwischenablage – füge ihn in Claude oder einer '
-            'anderen KI-App ein.',
+        () => _note = tr(
+          'Claude ließ sich nicht öffnen. Der Prompt liegt in der Zwischenablage – füge ihn in Claude oder einer '
+          'anderen KI-App ein.',
+        ),
       );
     }
   }
@@ -69,31 +71,32 @@ class _ExternalChatSectionState extends ConsumerState<ExternalChatSection> {
   Widget build(BuildContext context) {
     final ready = widget.compose() != null;
     return FormSection(
-      header: 'Mit Claude auswerten',
-      footer:
-          'Kostenlos über dein Claude-Konto, ohne API-Key. Prompt, Daten und Antwortformat liegen danach in der '
-          'Zwischenablage: in Claude ins Eingabefeld tippen, „Einfügen“, senden. Dann die Antwort kopieren und hier '
-          '„Antwort übernehmen“ tippen. Es gelten nur die Nutzungsgrenzen deines Claude-Plans; ist das Kontingent '
-          'erschöpft, geht derselbe Prompt auch an eine andere KI-App. Enthält Gesundheitsdaten.',
+      header: tr('Mit Claude auswerten'),
+      footer: tr(
+        'Kostenlos über dein Claude-Konto, ohne API-Key. Prompt, Daten und Antwortformat liegen danach in der '
+        'Zwischenablage: in Claude ins Eingabefeld tippen, „Einfügen“, senden. Dann die Antwort kopieren und hier '
+        '„Antwort übernehmen“ tippen. Es gelten nur die Nutzungsgrenzen deines Claude-Plans; ist das Kontingent '
+        'erschöpft, geht derselbe Prompt auch an eine andere KI-App. Enthält Gesundheitsdaten.',
+      ),
       children: [
         ListTile(
           enabled: ready,
           leading: const Icon(Icons.open_in_new),
-          title: const Text('In Claude öffnen'),
+          title: Text(tr('In Claude öffnen')),
           onTap: ready ? () => unawaited(_openClaude()) : null,
         ),
         ListTile(
           enabled: ready,
           leading: const Icon(Icons.ios_share),
-          title: const Text('An andere KI-App senden'),
-          subtitle: const Text('ChatGPT, Gemini, Le Chat …'),
+          title: Text(tr('An andere KI-App senden')),
+          subtitle: Text(tr('ChatGPT, Gemini, Le Chat …')),
           onTap: ready ? () => unawaited(_shareToOther()) : null,
         ),
         if (_sent != null)
           ListTile(
             leading: const Icon(Icons.content_paste_go),
-            title: const Text('Antwort übernehmen'),
-            subtitle: const Text('Nachdem du die Antwort in der KI-App kopiert hast'),
+            title: Text(tr('Antwort übernehmen')),
+            subtitle: Text(tr('Nachdem du die Antwort in der KI-App kopiert hast')),
             trailing: const DisclosureChevron(),
             onTap: _takeAnswer,
           ),

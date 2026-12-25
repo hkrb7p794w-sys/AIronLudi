@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -16,6 +15,7 @@ import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../social/report_views.dart';
 import 'change_password_screen.dart';
+import 'recovery_code_screen.dart';
 import 'sso_screen.dart';
 
 String _errorText(Object error) => switch (error) {
@@ -29,9 +29,10 @@ enum AccountAuthMode {
   register('Registrieren'),
   recover('Vergessen');
 
-  const AccountAuthMode(this.title);
+  const AccountAuthMode(this._title);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 }
 
 /// Anmeldefenster öffnen (Einstellungen, Freunde, Einladungslink).
@@ -59,13 +60,15 @@ class AccountSettingsSection extends ConsumerWidget {
     final info = account.account;
     final usesSso = ref.watch(ssoSignInProvider).providers.isNotEmpty;
     return FormSection(
-      header: 'Konto',
+      header: tr('Konto'),
       footer: account.isSignedIn
           ? null
           : usesSso
-          ? 'Mit einem Konto findest du Freunde und nutzt die KI. Deine E-Mail-Adresse speichern wir nicht.'
-          : 'Mit einem eigenen Konto findest du Freunde über den Benutzernamen. Nur du kennst dein Passwort; deine '
-                'Gesundheitsdaten bleiben auf diesem Gerät.',
+          ? tr('Mit einem Konto findest du Freunde und nutzt die KI. Deine E-Mail-Adresse speichern wir nicht.')
+          : tr(
+              'Mit einem eigenen Konto findest du Freunde über den Benutzernamen. Nur du kennst dein Passwort; deine '
+              'Gesundheitsdaten bleiben auf diesem Gerät.',
+            ),
       children: [
         if (account.isSignedIn && info != null)
           ListTile(
@@ -88,13 +91,13 @@ class AccountSettingsSection extends ConsumerWidget {
               title: Text(notice, style: TextStyle(color: AppColors.of(context).caution)),
             ),
           ListTile(
-            title: Text(usesSso ? 'Anmelden oder Konto erstellen' : 'Anmelden'),
+            title: Text(usesSso ? tr('Anmelden oder Konto erstellen') : tr('Anmelden')),
             textColor: Theme.of(context).colorScheme.primary,
             onTap: () => presentAccountAuth(context, AccountAuthMode.login),
           ),
           if (!usesSso)
             ListTile(
-              title: const Text('Konto erstellen'),
+              title: Text(tr('Konto erstellen')),
               textColor: Theme.of(context).colorScheme.primary,
               onTap: () => presentAccountAuth(context, AccountAuthMode.register),
             ),
@@ -164,7 +167,9 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
   String? get _passwordHint {
     if (_mode == AccountAuthMode.login || _password.text.isEmpty) return null;
     if (AccountRules.passwordProblem(_password.text, username: _username.text) case final problem?) return problem;
-    if (_repeated.text.isNotEmpty && _repeated.text != _password.text) return 'Die Passwörter stimmen nicht überein.';
+    if (_repeated.text.isNotEmpty && _repeated.text != _password.text) {
+      return tr('Die Passwörter stimmen nicht überein.');
+    }
     return null;
   }
 
@@ -227,18 +232,20 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
       return RecoveryCodeScreen(code: code, onDone: () => Navigator.of(context).pop());
     }
     final title = switch (_mode) {
-      AccountAuthMode.login => 'Anmelden',
-      AccountAuthMode.register => 'Konto erstellen',
-      AccountAuthMode.recover => 'Passwort vergessen',
+      AccountAuthMode.login => tr('Anmelden'),
+      AccountAuthMode.register => tr('Konto erstellen'),
+      AccountAuthMode.recover => tr('Passwort vergessen'),
     };
     final hints = [
       ?_usernameHint,
       ?_passwordHint,
       if (_mode == AccountAuthMode.register && _usernameHint == null && _passwordHint == null)
-        'Freunde finden dich über den Benutzernamen. Passwort: mindestens 10 Zeichen.',
+        tr('Freunde finden dich über den Benutzernamen. Passwort: mindestens 10 Zeichen.'),
       if (_mode == AccountAuthMode.recover)
-        'Den Wiederherstellungscode hast du bei der Registrierung erhalten. Ohne Code kann die Person, die den Server '
-            'betreibt, dir einen neuen ausstellen.',
+        tr(
+          'Den Wiederherstellungscode hast du bei der Registrierung erhalten. Ohne Code kann die Person, die den Server '
+          'betreibt, dir einen neuen ausstellen.',
+        ),
     ];
     Widget field(TextEditingController controller, String label, {bool secret = false, bool code = false}) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -258,7 +265,7 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
         appBar: AppBar(
           title: Text(title),
           // Läuft die Anfrage, bleibt die Seite offen: Der Wiederherstellungscode wird nur einmal gezeigt.
-          leading: BarTextButton('Abbrechen', onPressed: _working ? null : () => Navigator.of(context).pop()),
+          leading: BarTextButton(tr('Abbrechen'), onPressed: _working ? null : () => Navigator.of(context).pop()),
           leadingWidth: 100,
         ),
         body: ListView(
@@ -267,7 +274,7 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
             FormSection(
               footer: widget.invite == null
                   ? null
-                  : 'Du wurdest eingeladen. Lege dein eigenes Konto an – nur du kennst dein Passwort.',
+                  : tr('Du wurdest eingeladen. Lege dein eigenes Konto an – nur du kennst dein Passwort.'),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -292,7 +299,7 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
             ),
             if (_showsServer)
               FormSection(
-                header: 'Server',
+                header: tr('Server'),
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -308,12 +315,16 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
             FormSection(
               footer: hints.isEmpty ? null : hints.join('\n'),
               children: [
-                field(_username, 'Benutzername'),
-                if (_mode == AccountAuthMode.register) field(_displayName, 'Anzeigename (z. B. Vorname)'),
-                if (_mode == AccountAuthMode.recover) field(_recovery, 'Wiederherstellungscode', code: true),
-                field(_password, _mode == AccountAuthMode.recover ? 'Neues Passwort' : 'Passwort', secret: true),
-                if (_mode != AccountAuthMode.login) field(_repeated, 'Passwort wiederholen', secret: true),
-                if (_needsInvite) field(_inviteCode, 'Einladungscode', code: true),
+                field(_username, tr('Benutzername')),
+                if (_mode == AccountAuthMode.register) field(_displayName, tr('Anzeigename (z. B. Vorname)')),
+                if (_mode == AccountAuthMode.recover) field(_recovery, tr('Wiederherstellungscode'), code: true),
+                field(
+                  _password,
+                  _mode == AccountAuthMode.recover ? tr('Neues Passwort') : tr('Passwort'),
+                  secret: true,
+                ),
+                if (_mode != AccountAuthMode.login) field(_repeated, tr('Passwort wiederholen'), secret: true),
+                if (_needsInvite) field(_inviteCode, tr('Einladungscode'), code: true),
               ],
             ),
             FormSection(
@@ -322,9 +333,9 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
                 ListTile(
                   enabled: _canSubmit,
                   title: Text(switch (_mode) {
-                    AccountAuthMode.login => 'Anmelden',
-                    AccountAuthMode.register => 'Konto erstellen',
-                    AccountAuthMode.recover => 'Passwort zurücksetzen',
+                    AccountAuthMode.login => tr('Anmelden'),
+                    AccountAuthMode.register => tr('Konto erstellen'),
+                    AccountAuthMode.recover => tr('Passwort zurücksetzen'),
                   }),
                   textColor: Theme.of(context).colorScheme.primary,
                   trailing: _working
@@ -344,78 +355,6 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
       ),
     );
   }
-}
-
-/// Wiederherstellungscode einmalig zeigen; erst nach Bestätigung schließen (Port von `RecoveryCodeView`).
-class RecoveryCodeScreen extends StatefulWidget {
-  const RecoveryCodeScreen({super.key, required this.code, required this.onDone});
-
-  final String code;
-  final VoidCallback onDone;
-
-  @override
-  State<RecoveryCodeScreen> createState() => _RecoveryCodeScreenState();
-}
-
-class _RecoveryCodeScreenState extends State<RecoveryCodeScreen> {
-  bool _saved = false;
-  bool _copied = false;
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: _saved,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Konto bereit'), automaticallyImplyLeading: false),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          FormSection(
-            header: 'Dein Wiederherstellungscode',
-            footer:
-                'Mit diesem Code setzt du dein Passwort zurück, falls du es vergisst. Er wird nur jetzt angezeigt. '
-                'Bewahre ihn sicher auf, z. B. im Passwort-Manager, und gib ihn niemandem.',
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Center(
-                  child: Semantics(
-                    label: 'Wiederherstellungscode ${widget.code.split('').join(' ')}',
-                    child: SelectableText(
-                      widget.code,
-                      style: AppText.title(context).copyWith(fontFamily: 'monospace', fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: Icon(_copied ? Icons.check : Icons.copy),
-                title: Text(_copied ? 'Kopiert' : 'Kopieren'),
-                onTap: () async {
-                  await Clipboard.setData(ClipboardData(text: widget.code));
-                  setState(() => _copied = true);
-                },
-              ),
-            ],
-          ),
-          FormSection(
-            children: [
-              SwitchListTile.adaptive(
-                title: const Text('Ich habe den Code sicher aufbewahrt'),
-                value: _saved,
-                onChanged: (on) => setState(() => _saved = on),
-              ),
-              ListTile(
-                enabled: _saved,
-                title: const Text('Fertig'),
-                textColor: Theme.of(context).colorScheme.primary,
-                onTap: widget.onDone,
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Konto verwalten: Anzeigename, Einladungen, Geräte, Passwort, Abmelden, Löschen (Port von `AccountDetailView`).
@@ -476,13 +415,13 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Auf allen Geräten abmelden?'),
-        content: const Text('Du musst dich danach auf jedem Gerät neu anmelden.'),
+        title: Text(tr('Auf allen Geräten abmelden?')),
+        content: Text(tr('Du musst dich danach auf jedem Gerät neu anmelden.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Überall abmelden', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Überall abmelden'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -503,25 +442,29 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final provider = _confirmingProvider;
     if (provider == null) {
       setState(
-        () => _error =
-            'Zum Löschen musst du dich noch einmal anmelden. Das geht auf einem Gerät, auf dem du dich mit '
-            'demselben Anbieter anmelden kannst, und nur mit Internet.',
+        () => _error = tr(
+          'Zum Löschen musst du dich noch einmal anmelden. Das geht auf einem Gerät, auf dem du dich mit '
+          'demselben Anbieter anmelden kannst, und nur mit Internet.',
+        ),
       );
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konto löschen?'),
+        title: Text(tr('Konto löschen?')),
         content: Text(
-          'Konto und Anmeldungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät bleiben. Zur Sicherheit '
-          'meldest du dich dafür noch einmal mit ${provider.title} an.',
+          tr(
+            'Konto und Anmeldungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät bleiben. Zur Sicherheit '
+            'meldest du dich dafür noch einmal mit {0} an.',
+            [provider.title],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Endgültig löschen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -541,27 +484,29 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konto löschen?'),
+        title: Text(tr('Konto löschen?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            const Text(
-              'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
-              'bleiben.',
+            Text(
+              tr(
+                'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
+                'bleiben.',
+              ),
             ),
             TextField(
               controller: password,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Passwort'),
+              decoration: InputDecoration(labelText: tr('Passwort')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Endgültig löschen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -584,27 +529,27 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final link = _newInvite?.shareURL;
     return Scaffold(
-      appBar: AppBar(title: const Text('Konto')),
+      appBar: AppBar(title: Text(tr('Konto'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (info != null)
             FormSection(
-              header: 'Profil',
-              footer: 'Freunde sehen Benutzernamen und Anzeigenamen.',
+              header: tr('Profil'),
+              footer: tr('Freunde sehen Benutzernamen und Anzeigenamen.'),
               children: [
-                LabeledRow(label: 'Benutzername', value: '@${info.username}'),
+                LabeledRow(label: tr('Benutzername'), value: '@${info.username}'),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
                     controller: _displayName,
-                    decoration: const InputDecoration(labelText: 'Anzeigename'),
+                    decoration: InputDecoration(labelText: tr('Anzeigename')),
                     onSubmitted: (name) => _run(() => account.updateDisplayName(name)),
                   ),
                 ),
                 if (_displayName.text != info.displayName && AccountRules.displayName(_displayName.text) != null)
                   ListTile(
-                    title: const Text('Anzeigenamen speichern'),
+                    title: Text(tr('Anzeigenamen speichern')),
                     textColor: Theme.of(context).colorScheme.primary,
                     onTap: () => _run(() => account.updateDisplayName(_displayName.text)),
                   ),
@@ -612,11 +557,11 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
             ),
           if (info?.isAdmin ?? false)
             FormSection(
-              footer: 'Inhalte, die andere gemeldet haben. Nur du als Betreiber siehst sie.',
+              footer: tr('Inhalte, die andere gemeldet haben. Nur du als Betreiber siehst sie.'),
               children: [
                 ListTile(
                   leading: const Icon(Icons.flag_outlined),
-                  title: const Text('Meldungen'),
+                  title: Text(tr('Meldungen')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReportsScreen())),
@@ -626,16 +571,20 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           if (info != null)
             FormSection(
               footer: ref.watch(socialServiceProvider).sharesDetails
-                  ? 'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“. '
-                        'Mit „Alle Werte teilen“ sehen sie sie wie du: Puls, Zonen, Kalorien, Verlauf, Runden, die Karte '
-                        '(ohne Start und Ziel) und alle Sätze. Gewicht, HRV und Schlaf bleiben auf deinem Gerät. Ältere '
-                        'Trainings werden nicht nachträglich geteilt.'
-                  : 'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“ – nur '
-                        'Sportart, Dauer, Strecke, Höhenmeter und Sätze. Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf '
-                        'bleiben auf deinem Gerät. Ältere Trainings werden nicht nachträglich geteilt.',
+                  ? tr(
+                      'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“. '
+                      'Mit „Alle Werte teilen“ sehen sie sie wie du: Puls, Zonen, Kalorien, Verlauf, Runden, die Karte '
+                      '(ohne Start und Ziel) und alle Sätze. Gewicht, HRV und Schlaf bleiben auf deinem Gerät. Ältere '
+                      'Trainings werden nicht nachträglich geteilt.',
+                    )
+                  : tr(
+                      'Neue Trainings von Uhr und Gym erscheinen von selbst bei deinen Freunden im Reiter „Verlauf“ – nur '
+                      'Sportart, Dauer, Strecke, Höhenmeter und Sätze. Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf '
+                      'bleiben auf deinem Gerät. Ältere Trainings werden nicht nachträglich geteilt.',
+                    ),
               children: [
                 SwitchListTile.adaptive(
-                  title: const Text('Trainings automatisch teilen'),
+                  title: Text(tr('Trainings automatisch teilen')),
                   value: ref.read(socialAutoShareProvider).isEnabled,
                   onChanged: (on) async {
                     await ref.read(socialAutoShareProvider).setEnabled(on);
@@ -643,7 +592,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                   },
                 ),
                 SwitchListTile.adaptive(
-                  title: const Text('Alle Werte teilen'),
+                  title: Text(tr('Alle Werte teilen')),
                   value: ref.watch(socialServiceProvider).sharesDetails,
                   onChanged: (on) => ref.read(socialServiceProvider).setSharesDetails(on),
                 ),
@@ -652,13 +601,13 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           // Ohne Einladungspflicht genügt es, die App zu laden.
           if (!ref.watch(editionProvider).hasOpenSignIn)
             FormSection(
-              header: 'Freunde und Familie einladen',
-              footer: 'Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.',
+              header: tr('Freunde und Familie einladen'),
+              footer: tr('Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.'),
               children: [
                 ListTile(
                   enabled: !_working,
                   leading: const Icon(Icons.person_add_alt),
-                  title: const Text('Neue Einladung erstellen'),
+                  title: Text(tr('Neue Einladung erstellen')),
                   onTap: () async {
                     setState(() => _working = true);
                     await _run(() async {
@@ -671,21 +620,23 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 if (_newInvite != null && link != null)
                   ListTile(
                     leading: const Icon(Icons.ios_share),
-                    title: Text('Einladung ${_newInvite!.code} teilen'),
+                    title: Text(tr('Einladung {0} teilen', [_newInvite!.code])),
                     onTap: () => SharePlus.instance.share(
                       ShareParams(
                         sharePositionOrigin: shareOrigin(),
-                        text:
-                            'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): $link',
+                        text: tr(
+                          'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): {0}',
+                          [link],
+                        ),
                       ),
                     ),
                   ),
                 for (final invite in account.invites)
                   ListTile(
                     title: Text(invite.code, style: const TextStyle(fontFamily: 'monospace')),
-                    subtitle: Text('bis ${AccountDetailScreen.shortDate(invite.expiresAt)}'),
+                    subtitle: Text(tr('bis {0}', [AccountDetailScreen.shortDate(invite.expiresAt)])),
                     trailing: IconButton(
-                      tooltip: 'Löschen',
+                      tooltip: tr('Löschen'),
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _run(() => account.deleteInvite(invite.code)),
                     ),
@@ -693,31 +644,31 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
               ],
             ),
           FormSection(
-            header: 'Angemeldete Geräte',
+            header: tr('Angemeldete Geräte'),
             children: [
               for (final session in account.sessions)
                 ListTile(
-                  title: Text('${session.device}${session.current ? ' · dieses Gerät' : ''}'),
-                  subtitle: Text('Zuletzt aktiv ${AccountDetailScreen.shortDate(session.lastUsed)}'),
+                  title: Text('${session.device}${session.current ? tr(' · dieses Gerät') : ''}'),
+                  subtitle: Text(tr('Zuletzt aktiv {0}', [AccountDetailScreen.shortDate(session.lastUsed)])),
                 ),
               ListTile(
-                title: Text('Auf allen Geräten abmelden', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Auf allen Geräten abmelden'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _confirmLogoutEverywhere,
               ),
             ],
           ),
           FormSection(
-            header: 'Sicherheit',
+            header: tr('Sicherheit'),
             children: [
               if (account.hasPassword)
                 ListTile(
-                  title: const Text('Passwort ändern'),
+                  title: Text(tr('Passwort ändern')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen())),
                 ),
               ListTile(
-                title: const Text('Auf diesem Gerät abmelden'),
+                title: Text(tr('Auf diesem Gerät abmelden')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () async {
                   await _run(account.logout);
@@ -725,7 +676,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 },
               ),
               ListTile(
-                title: Text('Konto löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Konto löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _delete,
               ),
             ],
@@ -741,7 +692,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           if (account.sessions.isEmpty && info == null)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Wird geladen …', style: TextStyle(color: secondary)),
+              child: Text(tr('Wird geladen …'), style: TextStyle(color: secondary)),
             ),
         ],
       ),
@@ -767,11 +718,13 @@ class AlreadySignedInScreen extends StatelessWidget {
         children: [
           Icon(Icons.verified_user_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
           Text(
-            'Schon angemeldet',
+            tr('Schon angemeldet'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const Text(
-            'Die Einladung ist für eine Person ohne Konto. Gib den Link an die Person weiter, für die er gedacht ist.',
+          Text(
+            tr(
+              'Die Einladung ist für eine Person ohne Konto. Gib den Link an die Person weiter, für die er gedacht ist.',
+            ),
             textAlign: TextAlign.center,
           ),
         ],

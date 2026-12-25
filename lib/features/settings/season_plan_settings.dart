@@ -51,7 +51,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
     final message = await model.transferSeasonPlan();
     if (!mounted) return;
     setState(() {
-      _status = message ?? 'Nichts zu übertragen: Garmin-Konto oder intervals.icu fehlt, oder alles ist aus.';
+      _status = message ?? tr('Nichts zu übertragen: Garmin-Konto oder intervals.icu fehlt, oder alles ist aus.');
       _statusOk = message != null && !message.contains('nicht geklappt') && !message.contains('fehlgeschlagen');
     });
   }
@@ -81,66 +81,78 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
         if (didPop && _changed) unawaited(ref.read(appModelProvider).transferSeasonPlan());
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Saisonplan')),
+        appBar: AppBar(title: Text(tr('Saisonplan'))),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             FormSection(
-              header: 'Schwimmen',
-              footer:
-                  'Rahmen je Phase: ${SwimBudget.phaseMinutes.entries.map((entry) => '${entry.key} ${entry.value} min').join(', ')}; '
-                  'Entlastungswochen 80 %. Die Dauer schätzt die App aus deiner CSS. Gekürzt wird zuerst der '
-                  'Hauptteil, die Technikserie bleibt am längsten; Tests bleiben, wie sie sind.',
+              header: tr('Schwimmen'),
+              footer: tr(
+                'Rahmen je Phase: {0}; '
+                'Entlastungswochen 80 %. Die Dauer schätzt die App aus deiner CSS. Gekürzt wird zuerst der '
+                'Hauptteil, die Technikserie bleibt am längsten; Tests bleiben, wie sie sind.',
+                [
+                  SwimBudget.phaseMinutes.entries
+                      .map((entry) => tr('{0} {1} min', [entry.key, entry.value]))
+                      .join(', '),
+                ],
+              ),
               children: [
                 SwitchListTile.adaptive(
-                  title: const Text('Zeitrahmen je Phase'),
-                  subtitle: const Text('Lange Einheiten auf die Phase kürzen'),
+                  title: Text(tr('Zeitrahmen je Phase')),
+                  subtitle: Text(tr('Lange Einheiten auf die Phase kürzen')),
                   value: plan.limitSwim,
                   onChanged: (on) => _update((settings) => settings.limitSwim = on),
                 ),
               ],
             ),
             FormSection(
-              header: 'Automatisch übertragen',
+              header: tr('Automatisch übertragen'),
               footer: transfer.garminConnected
-                  ? 'Uhr: diese und die nächsten ${SeasonTransfer.garminWeeks - 1} Kalenderwochen, jede Einheit an ihrem Tag im '
-                        'Garmin-Kalender. Was du nicht schaffst, rückt weiter und bleibt bis Sonntag abrufbar. '
-                        'Zwift: die nächsten ${SeasonTransfer.days} Tage. KI-Anpassungen und Zeitrahmen sind '
-                        'enthalten, Erledigtes bleibt stehen.'
-                  : 'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).',
+                  ? tr(
+                      'Uhr: diese und die nächsten {0} Kalenderwochen, jede Einheit an ihrem Tag im '
+                      'Garmin-Kalender. Was du nicht schaffst, rückt weiter und bleibt bis Sonntag abrufbar. '
+                      'Zwift: die nächsten {1} Tage. KI-Anpassungen und Zeitrahmen sind '
+                      'enthalten, Erledigtes bleibt stehen.',
+                      [SeasonTransfer.garminWeeks - 1, SeasonTransfer.days],
+                    )
+                  : tr(
+                      'Für die Uhr ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).',
+                    ),
               children: [
                 SwitchListTile.adaptive(
-                  title: const Text('Schwimmen an die Uhr'),
-                  subtitle: const Text('Über den Garmin-Kalender'),
+                  title: Text(tr('Schwimmen an die Uhr')),
+                  subtitle: Text(tr('Über den Garmin-Kalender')),
                   value: plan.syncSwim,
                   onChanged: (on) => _update((settings) => settings.syncSwim = on),
                 ),
                 SwitchListTile.adaptive(
-                  title: const Text('Qualitätsläufe an die Uhr'),
-                  subtitle: const Text('Intervalle mit Pace; 🏁-Einheiten erst nach deiner Entscheidung'),
+                  title: Text(tr('Qualitätsläufe an die Uhr')),
+                  subtitle: Text(tr('Intervalle mit Pace; 🏁-Einheiten erst nach deiner Entscheidung')),
                   value: plan.syncRuns,
                   onChanged: (on) => _update((settings) => settings.syncRuns = on),
                 ),
                 SwitchListTile.adaptive(
-                  title: const Text('Rad an Zwift'),
-                  subtitle: const Text('Über intervals.icu'),
+                  title: Text(tr('Rad an Zwift')),
+                  subtitle: Text(tr('Über intervals.icu')),
                   value: plan.syncZwift,
                   onChanged: (on) => _update((settings) => settings.syncZwift = on),
                 ),
               ],
             ),
             FormSection(
-              header: 'intervals.icu (für Zwift)',
-              footer:
-                  'API-Key und Athleten-ID stehen bei intervals.icu unter Settings › Developer Settings. Dort unter '
-                  'Connections Zwift verbinden und das Senden geplanter Workouts einschalten – Zwift zeigt sie dann '
-                  'bei den Workouts. Die Watt rechnen mit deiner FTP (Ich › Training und Fitness › Disziplinen); in Zwift '
-                  'dieselbe FTP eintragen. Ramp-Tests startest du in Zwift selbst.',
+              header: tr('intervals.icu (für Zwift)'),
+              footer: tr(
+                'API-Key und Athleten-ID stehen bei intervals.icu unter Settings › Developer Settings. Dort unter '
+                'Connections Zwift verbinden und das Senden geplanter Workouts einschalten – Zwift zeigt sie dann '
+                'bei den Workouts. Die Watt rechnen mit deiner FTP (Ich › Training und Fitness › Disziplinen); in Zwift '
+                'dieselbe FTP eintragen. Ramp-Tests startest du in Zwift selbst.',
+              ),
               children: [
                 if (transfer.hasIntervalsKey)
                   ListTile(
-                    leading: Icon(Icons.key, color: colors.good, semanticLabel: 'Key hinterlegt'),
-                    title: const Text('API-Key hinterlegt'),
+                    leading: Icon(Icons.key, color: colors.good, semanticLabel: tr('Key hinterlegt')),
+                    title: Text(tr('API-Key hinterlegt')),
                   ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -151,7 +163,9 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                     enableSuggestions: false,
                     keyboardType: TextInputType.visiblePassword,
                     decoration: InputDecoration(
-                      labelText: transfer.hasIntervalsKey ? 'Neuen API-Key einfügen' : 'API-Key von intervals.icu',
+                      labelText: transfer.hasIntervalsKey
+                          ? tr('Neuen API-Key einfügen')
+                          : tr('API-Key von intervals.icu'),
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -161,18 +175,18 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                   child: TextField(
                     controller: _athlete,
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Athleten-ID (0 = eigenes Konto)'),
+                    decoration: InputDecoration(labelText: tr('Athleten-ID (0 = eigenes Konto)')),
                     onChanged: (text) => _update((settings) => settings.intervalsAthlete = text.trim()),
                   ),
                 ),
                 ListTile(
-                  title: const Text('Speichern und prüfen'),
+                  title: Text(tr('Speichern und prüfen')),
                   enabled: _key.text.trim().isNotEmpty,
                   onTap: () => unawaited(_saveKey()),
                 ),
                 if (transfer.hasIntervalsKey) ...[
                   ListTile(
-                    title: const Text('Verbindung prüfen'),
+                    title: Text(tr('Verbindung prüfen')),
                     onTap: () async {
                       final message = await transfer.checkIntervals();
                       if (mounted) {
@@ -184,8 +198,8 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.delete_outline, color: colors.alert, semanticLabel: 'Löschen'),
-                    title: const Text('API-Key löschen'),
+                    leading: Icon(Icons.delete_outline, color: colors.alert, semanticLabel: tr('Löschen')),
+                    title: Text(tr('API-Key löschen')),
                     onTap: () => unawaited(transfer.setIntervalsKey(null)),
                   ),
                 ],
@@ -195,7 +209,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
               children: [
                 ListTile(
                   leading: const Icon(Icons.sync),
-                  title: Text(transfer.isRunning ? 'Wird übertragen …' : 'Jetzt übertragen'),
+                  title: Text(transfer.isRunning ? tr('Wird übertragen …') : tr('Jetzt übertragen')),
                   enabled: !transfer.isRunning,
                   onTap: () => unawaited(_transfer()),
                 ),
@@ -204,18 +218,20 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                     leading: Icon(
                       _status == null || _statusOk ? Icons.check_circle : Icons.info_outline,
                       color: _status == null || _statusOk ? colors.good : colors.caution,
-                      semanticLabel: _status == null || _statusOk ? 'Erfolg' : 'Hinweis',
+                      semanticLabel: _status == null || _statusOk ? tr('Erfolg') : tr('Hinweis'),
                     ),
                     title: Text(status, style: AppText.footnote(context)),
                   ),
               ],
             ),
             FormSection(
-              header: 'Anpassungen der KI',
+              header: tr('Anpassungen der KI'),
               footer: plan.changes.isEmpty
-                  ? 'Noch keine. Die KI schlägt sie vor, wenn du ihr unter Ich › KI und Automatisierung › Daten für KI '
-                        'exportieren den Plan mitgibst; du übernimmst sie in der Vorschau.'
-                  : 'Zurücksetzen stellt die Einheit aus dem ursprünglichen Plan wieder her.',
+                  ? tr(
+                      'Noch keine. Die KI schlägt sie vor, wenn du ihr unter Ich › KI und Automatisierung › Daten für KI '
+                      'exportieren den Plan mitgibst; du übernimmst sie in der Vorschau.',
+                    )
+                  : tr('Zurücksetzen stellt die Einheit aus dem ursprünglichen Plan wieder her.'),
               children: [
                 for (final change in plan.changes)
                   ListTile(
@@ -233,7 +249,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                     trailing: TextButton(
                       onPressed: () =>
                           _update((settings) => settings.changes.removeWhere((item) => item.id == change.id)),
-                      child: const Text('Zurücksetzen'),
+                      child: Text(tr('Zurücksetzen')),
                     ),
                   ),
               ],

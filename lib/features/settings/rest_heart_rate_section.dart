@@ -26,32 +26,41 @@ class RestHeartRateSection extends ConsumerWidget {
     final own = gym.restReadyHeartRate;
     final minimum = HeartRateRestWatch.minimumRest.inSeconds;
     return FormSection(
-      header: 'Puls in der Einheit',
+      header: tr('Puls in der Einheit'),
       footer: !gym.usesHeartRate
-          ? 'Zeigt während der Einheit Puls und Zone eines Brustgurts oder einer Uhr und speichert sie mit. Aus: Die App '
-                'verbindet nichts und zeigt keine Pulsleiste.'
-          : 'Eine Garmin-Uhr sendet den Puls erst, wenn du dort „Herzfrequenz übertragen“ startest. Pause nach Puls: Mit '
-                'Pulssender endet die Satzpause, sobald dein Puls einige Sekunden unter der Schwelle liegt – frühestens '
-                'nach $minimum Sekunden, spätestens nach der eingestellten Zeit. Ohne Puls gilt nur die Zeit. Automatisch: '
-                '${HeartRateRestWatch.automaticPercent} % deiner maximalen Herzfrequenz'
-                '${max == null ? ' (unbekannt, daher ${HeartRateRestWatch.fallbackThreshold} bpm)' : ''}.',
+          ? tr(
+              'Zeigt während der Einheit Puls und Zone eines Brustgurts oder einer Uhr und speichert sie mit. Aus: Die App '
+              'verbindet nichts und zeigt keine Pulsleiste.',
+            )
+          : tr(
+              'Eine Garmin-Uhr sendet den Puls erst, wenn du dort „Herzfrequenz übertragen“ startest. Pause nach Puls: Mit '
+              'Pulssender endet die Satzpause, sobald dein Puls einige Sekunden unter der Schwelle liegt – frühestens '
+              'nach {0} Sekunden, spätestens nach der eingestellten Zeit. Ohne Puls gilt nur die Zeit. Automatisch: '
+              '{1} % deiner maximalen Herzfrequenz'
+              '{2}.',
+              [
+                minimum,
+                HeartRateRestWatch.automaticPercent,
+                max == null ? tr(' (unbekannt, daher {0} bpm)', [HeartRateRestWatch.fallbackThreshold]) : '',
+              ],
+            ),
       children: [
         SwitchListTile.adaptive(
-          title: const Text('Puls anzeigen und aufzeichnen'),
+          title: Text(tr('Puls anzeigen und aufzeichnen')),
           value: gym.usesHeartRate,
           onChanged: (value) => change((gym) => gym.usesHeartRate = value),
         ),
         if (gym.usesHeartRate) ...[
           ListTile(
             leading: const Icon(Icons.monitor_heart_outlined),
-            title: Text(paired == null ? 'Pulssender verbinden' : 'Pulssender'),
-            subtitle: Text(paired ?? 'Noch keiner gekoppelt'),
+            title: Text(paired == null ? tr('Pulssender verbinden') : tr('Pulssender')),
+            subtitle: Text(paired ?? tr('Noch keiner gekoppelt')),
             trailing: const DisclosureChevron(),
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HeartRateSensorScreen())),
           ),
           SwitchListTile.adaptive(
-            title: const Text('Pause endet, wenn der Puls gesunken ist'),
+            title: Text(tr('Pause endet, wenn der Puls gesunken ist')),
             value: gym.restByHeartRate,
             onChanged: (value) => change((gym) => gym.restByHeartRate = value),
           ),
@@ -63,11 +72,11 @@ class RestHeartRateSection extends ConsumerWidget {
               key: ValueKey('rest-heart-rate-${own ?? 0}-$automatic'),
               initialValue: own ?? 0,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Bereit unter'),
+              decoration: InputDecoration(labelText: tr('Bereit unter')),
               items: [
-                DropdownMenuItem(value: 0, child: Text('Automatisch ($automatic bpm)')),
+                DropdownMenuItem(value: 0, child: Text(tr('Automatisch ({0} bpm)', [automatic]))),
                 for (final bpm in {...HeartRateRestWatch.options, ?own}.toList()..sort())
-                  DropdownMenuItem(value: bpm, child: Text('$bpm bpm')),
+                  DropdownMenuItem(value: bpm, child: Text(tr('{0} bpm', [bpm]))),
               ],
               onChanged: (value) =>
                   change((gym) => gym.restReadyHeartRate = value == null || value == 0 ? null : value),

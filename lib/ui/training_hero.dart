@@ -10,10 +10,11 @@ import 'liquid.dart';
 /// Bewegung, Ruhetag) in Schwarz-Weiß, darüber Streifen in der Akzentfarbe.
 /// Wechselt das Motiv (Einheit erledigt, nächste dran), blendet es weich über.
 class TrainingHeroHeader extends StatelessWidget {
-  const TrainingHeroHeader({super.key, required this.hero, this.title = 'Heute'});
+  const TrainingHeroHeader({super.key, required this.hero, this._title});
 
   final TrainingHero hero;
-  final String title;
+  final String? _title;
+  String get title => _title ?? tr('Heute');
 
   /// Höhe des Bildes unterhalb der Statusleiste und der Navigationsleiste.
   static const double height = 220;

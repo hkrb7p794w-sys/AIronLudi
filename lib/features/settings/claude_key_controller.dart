@@ -50,9 +50,11 @@ final class ClaudeKeyController extends ChangeNotifier {
   Future<void> saveKey() async {
     final key = ClaudeKeyFormat.normalize(keyInput);
     if (!ClaudeKeyFormat.isValid(key)) {
-      status = const ClaudeKeyStatus(
-        'Das sieht nicht wie ein Anthropic-API-Key aus. Er beginnt mit „sk-ant-“ und steht in der Claude Console '
-        'unter „API Keys“.',
+      status = ClaudeKeyStatus(
+        tr(
+          'Das sieht nicht wie ein Anthropic-API-Key aus. Er beginnt mit „sk-ant-“ und steht in der Claude Console '
+          'unter „API Keys“.',
+        ),
       );
       notifyListeners();
       return;
@@ -60,12 +62,12 @@ final class ClaudeKeyController extends ChangeNotifier {
     final first = !hasKey;
     await _ai.setClaudeKey(key);
     keyInput = '';
-    status = const ClaudeKeyStatus('Key im sicheren Speicher abgelegt. Verbindung wird geprüft …');
+    status = ClaudeKeyStatus(tr('Key im sicheren Speicher abgelegt. Verbindung wird geprüft …'));
     notifyListeners();
     final ok = await check();
     if (ok && first && !settings.enabled) {
       _settings.claude = settings.copyWith(enabled: true);
-      status = ClaudeKeyStatus('${status!.text} Der eigene Claude-Key ist jetzt aktiv.', ok: true);
+      status = ClaudeKeyStatus(tr('{0} Der eigene Claude-Key ist jetzt aktiv.', [status!.text]), ok: true);
       notifyListeners();
     }
   }
@@ -73,14 +75,16 @@ final class ClaudeKeyController extends ChangeNotifier {
   /// „Verbindung prüfen“: kurzer Test mit jedem gewählten Modell (kostet Bruchteile eines Cents).
   Future<bool> check() async {
     if (!hasKey) {
-      status = const ClaudeKeyStatus('Noch kein Key hinterlegt.');
+      status = ClaudeKeyStatus(tr('Noch kein Key hinterlegt.'));
       notifyListeners();
       return false;
     }
     if (!workerConfigured) {
-      status = const ClaudeKeyStatus(
-        'Der KI-Worker ist noch nicht eingerichtet (Ich › Technik › KI-Worker). Der eigene Key läuft über '
-        'ihn.',
+      status = ClaudeKeyStatus(
+        tr(
+          'Der KI-Worker ist noch nicht eingerichtet (Ich › Technik › KI-Worker). Der eigene Key läuft über '
+          'ihn.',
+        ),
       );
       notifyListeners();
       return false;
@@ -92,9 +96,11 @@ final class ClaudeKeyController extends ChangeNotifier {
       final answers = <String>[];
       for (final model in models) {
         final response = await _ai.run('ping', claudeModel: model);
-        answers.add(response.model == model.rawValue ? model.label : '${model.label} (über ${response.model})');
+        answers.add(
+          response.model == model.rawValue ? model.label : tr('{0} (über {1})', [model.label, response.model]),
+        );
       }
-      status = ClaudeKeyStatus('Verbindung ok: ${answers.join(', ')}.', ok: true);
+      status = ClaudeKeyStatus(tr('Verbindung ok: {0}.', [answers.join(', ')]), ok: true);
       return true;
     } on AIClientError catch (error) {
       status = ClaudeKeyStatus(error.message);
@@ -110,7 +116,7 @@ final class ClaudeKeyController extends ChangeNotifier {
 
   void setEnabled(bool value) {
     if (value && !hasKey) {
-      status = const ClaudeKeyStatus('Bitte zuerst einen Key hinterlegen.');
+      status = ClaudeKeyStatus(tr('Bitte zuerst einen Key hinterlegen.'));
       notifyListeners();
       return;
     }
@@ -138,7 +144,7 @@ final class ClaudeKeyController extends ChangeNotifier {
     await _ai.setClaudeKey(null);
     _settings.claude = settings.copyWith(enabled: false);
     keyInput = '';
-    status = const ClaudeKeyStatus('Key gelöscht. Die KI läuft wieder über den Standardweg.');
+    status = ClaudeKeyStatus(tr('Key gelöscht. Die KI läuft wieder über den Standardweg.'));
     notifyListeners();
   }
 }

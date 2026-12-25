@@ -21,27 +21,29 @@ class PromptLibraryScreen extends ConsumerWidget {
     void open(PromptTemplate template) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PromptDetailScreen(template: template)));
     return Scaffold(
-      appBar: AppBar(title: const Text('Prompt-Bibliothek')),
+      appBar: AppBar(title: Text(tr('Prompt-Bibliothek'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Vorlagen',
-            footer: 'Jede Vorlage hängt die passenden Daten und Arbeitsregeln an: nur aus den Daten, Lücken benennen.',
+            header: tr('Vorlagen'),
+            footer: tr(
+              'Jede Vorlage hängt die passenden Daten und Arbeitsregeln an: nur aus den Daten, Lücken benennen.',
+            ),
             children: [
               for (final template in PromptLibrary.builtIn)
                 ListTile(title: Text(template.title), trailing: const DisclosureChevron(), onTap: () => open(template)),
             ],
           ),
           FormSection(
-            header: 'Eigene Prompts',
+            header: tr('Eigene Prompts'),
             children: [
               for (final template in settings.customPrompts)
                 ListTile(
                   title: Text(template.title),
                   onTap: () => open(template),
                   trailing: IconButton(
-                    tooltip: 'Löschen',
+                    tooltip: tr('Löschen'),
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => settings.customPrompts = [
                       for (final item in settings.customPrompts)
@@ -51,7 +53,7 @@ class PromptLibraryScreen extends ConsumerWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Neuer Prompt'),
+                title: Text(tr('Neuer Prompt')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -155,7 +157,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Prompt',
+            header: tr('Prompt'),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -172,9 +174,9 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
           ),
           ExportRangeSection(range: _range, onChanged: _reset),
           FormSection(
-            header: 'Angehängte Daten',
+            header: tr('Angehängte Daten'),
             footer: input != null && empty.isNotEmpty
-                ? 'Ohne Daten im Zeitraum: ${empty.join(', ')}. Die KI soll das als fehlend behandeln.'
+                ? tr('Ohne Daten im Zeitraum: {0}. Die KI soll das als fehlend behandeln.', [empty.join(', ')])
                 : null,
             children: [
               for (final category in ExportCategory.values)
@@ -191,8 +193,8 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<ExportFormat>(
-                    segments: const [
-                      ButtonSegment(value: ExportFormat.markdown, label: Text('Markdown')),
+                    segments: [
+                      ButtonSegment(value: ExportFormat.markdown, label: Text(tr('Markdown'))),
                       ButtonSegment(value: ExportFormat.json, label: Text('JSON')),
                     ],
                     selected: {_format},
@@ -219,13 +221,13 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                   ),
           ),
           FormSection(
-            header: 'Selbst einfügen',
-            footer: 'In ChatGPT, Gemini, Claude oder ein lokales Modell einfügen. Enthält Gesundheitsdaten.',
+            header: tr('Selbst einfügen'),
+            footer: tr('In ChatGPT, Gemini, Claude oder ein lokales Modell einfügen. Enthält Gesundheitsdaten.'),
             children: [
               ListTile(
                 enabled: input != null,
                 leading: Icon(_copied ? Icons.check : Icons.copy),
-                title: Text(_copied ? 'Kopiert' : 'Prompt mit Daten kopieren'),
+                title: Text(_copied ? tr('Kopiert') : tr('Prompt mit Daten kopieren')),
                 onTap: input == null
                     ? null
                     : () async {
@@ -236,7 +238,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
               ListTile(
                 enabled: input != null,
                 leading: const Icon(Icons.ios_share),
-                title: const Text('Als Datei teilen'),
+                title: Text(tr('Als Datei teilen')),
                 onTap: input == null
                     ? null
                     : () async {
@@ -252,11 +254,11 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
           FormSection(
             children: [
               if (current.isCustom)
-                ListTile(leading: const Icon(Icons.edit), title: const Text('Bearbeiten'), onTap: () => _edit(current))
+                ListTile(leading: const Icon(Icons.edit), title: Text(tr('Bearbeiten')), onTap: () => _edit(current))
               else
                 ListTile(
                   leading: const Icon(Icons.edit_note),
-                  title: const Text('Als eigenen Prompt speichern'),
+                  title: Text(tr('Als eigenen Prompt speichern')),
                   onTap: () => _edit(
                     PromptTemplate(
                       title: '${current.title} (eigen)',
@@ -325,29 +327,29 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
     final canSave = _title.text.trim().isNotEmpty && _text.text.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_title.text.isEmpty ? 'Neuer Prompt' : _title.text),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(_title.text.isEmpty ? tr('Neuer Prompt') : _title.text),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: canSave ? _save : null, child: const Text('Sichern'))],
+        actions: [TextButton(onPressed: canSave ? _save : null, child: Text(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Titel',
+            header: tr('Titel'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _title,
-                  decoration: const InputDecoration(hintText: 'z. B. Laufanalyse vor dem Wettkampf'),
+                  decoration: InputDecoration(hintText: tr('z. B. Laufanalyse vor dem Wettkampf')),
                 ),
               ),
             ],
           ),
           FormSection(
-            header: 'Prompt',
-            footer: 'Platzhalter: {zeitraum}, {tage}, {ziel}, {sportarten} – die App setzt sie ein.',
+            header: tr('Prompt'),
+            footer: tr('Platzhalter: {zeitraum}, {tage}, {ziel}, {sportarten} – die App setzt sie ein.'),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -361,7 +363,7 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
             ],
           ),
           FormSection(
-            header: 'Daten',
+            header: tr('Daten'),
             children: [
               for (final category in ExportCategory.values)
                 SwitchListTile.adaptive(
@@ -370,17 +372,17 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
                   onChanged: (on) => setState(() => on ? _categories.add(category) : _categories.remove(category)),
                 ),
               ListTile(
-                title: Text('Zeitraum: $_days Tage'),
+                title: Text(tr('Zeitraum: {0} Tage', [_days])),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Weniger',
+                      tooltip: tr('Weniger'),
                       icon: const Icon(Icons.remove),
                       onPressed: _days > 7 ? () => setState(() => _days = (_days - 7).clamp(7, 365)) : null,
                     ),
                     IconButton(
-                      tooltip: 'Mehr',
+                      tooltip: tr('Mehr'),
                       icon: const Icon(Icons.add),
                       onPressed: _days < 365 ? () => setState(() => _days = (_days + 7).clamp(7, 365)) : null,
                     ),

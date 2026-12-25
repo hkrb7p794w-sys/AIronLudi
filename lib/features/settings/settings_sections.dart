@@ -157,17 +157,17 @@ class PrivacySettingsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
     return FormSection(
-      header: 'Datenschutz',
+      header: tr('Datenschutz'),
       children: [
         RadioGroup<PrivacyMode>(
           groupValue: settings.privacy,
           onChanged: (mode) {
             if (mode != null) settings.privacy = mode;
           },
-          child: const Column(
+          child: Column(
             children: [
-              RadioListTile(value: PrivacyMode.reduced, title: Text('Nur Einordnungen (empfohlen)')),
-              RadioListTile(value: PrivacyMode.full, title: Text('Auch Messwerte')),
+              RadioListTile(value: PrivacyMode.reduced, title: Text(tr('Nur Einordnungen (empfohlen)'))),
+              RadioListTile(value: PrivacyMode.full, title: Text(tr('Auch Messwerte'))),
             ],
           ),
         ),
@@ -200,21 +200,22 @@ class _TrainingBreakSectionState extends ConsumerState<TrainingBreakSection> {
     final settings = ref.watch(coachSettingsProvider);
     final pause = settings.activeBreak(CalendarDay.today());
     return FormSection(
-      header: 'Urlaub oder Pause',
-      footer:
-          'Im Zeitraum keine Erinnerungen an Einheiten, nichts gilt als verpasst, und Begleiter und Rangliste zählen '
-          'die Tage nicht. Training, das du trotzdem machst, wird normal erfasst.',
+      header: tr('Urlaub oder Pause'),
+      footer: tr(
+        'Im Zeitraum keine Erinnerungen an Einheiten, nichts gilt als verpasst, und Begleiter und Rangliste zählen '
+        'die Tage nicht. Training, das du trotzdem machst, wird normal erfasst.',
+      ),
       children: pause != null
           ? [
-              LabeledRow(label: 'Pause', value: pause.label),
+              LabeledRow(label: tr('Pause'), value: pause.label),
               ListTile(
-                title: Text('Pause beenden', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Pause beenden'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: () => settings.trainingBreak = null,
               ),
             ]
           : [
               ListTile(
-                title: const Text('Von'),
+                title: Text(tr('Von')),
                 trailing: Text(_dateFormat.format(_start)),
                 onTap: () async {
                   final date = await _pick(_start, DateTime(2000));
@@ -222,7 +223,7 @@ class _TrainingBreakSectionState extends ConsumerState<TrainingBreakSection> {
                 },
               ),
               ListTile(
-                title: const Text('Bis'),
+                title: Text(tr('Bis')),
                 trailing: Text(_dateFormat.format(_end)),
                 onTap: () async {
                   final date = await _pick(_end, _start);
@@ -231,7 +232,7 @@ class _TrainingBreakSectionState extends ConsumerState<TrainingBreakSection> {
               ),
               ListTile(
                 leading: const Icon(Icons.luggage_outlined),
-                title: const Text('Pause eintragen'),
+                title: Text(tr('Pause eintragen')),
                 onTap: () {
                   settings.trainingBreak = TrainingBreak(CalendarDay.fromDate(_start), CalendarDay.fromDate(_end));
                   unawaited(ref.read(appModelProvider).refreshReminders());
@@ -255,17 +256,21 @@ class HealthImportSection extends ConsumerWidget {
       builder: (context, snapshot) {
         final available = snapshot.data ?? false;
         return FormSection(
-          header: Platform.isAndroid ? 'Health Connect' : 'Apple Health / Apple Watch',
-          footer:
-              'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, Gewicht und '
-              'Trainings. Eine verbundene Uhr hat Vorrang: $healthStoreName füllt nur Lücken, Trainings, die die Uhr '
-              'schon kennt, kommen nicht doppelt. Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders '
-              'gemessen wird (SDNN statt RMSSD).',
+          header: Platform.isAndroid ? tr('Health Connect') : tr('Apple Health / Apple Watch'),
+          footer: tr(
+            'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, Gewicht und '
+            'Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr '
+            'schon kennt, kommen nicht doppelt. Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders '
+            'gemessen wird (SDNN statt RMSSD).',
+            [healthStoreName],
+          ),
           children: available
               ? [
                   SwitchListTile.adaptive(
                     title: Text(
-                      Platform.isAndroid ? 'Daten aus Health Connect übernehmen' : 'Daten aus Apple Health übernehmen',
+                      Platform.isAndroid
+                          ? tr('Daten aus Health Connect übernehmen')
+                          : tr('Daten aus Apple Health übernehmen'),
                     ),
                     value: health.isEnabled,
                     onChanged: (on) {
@@ -275,7 +280,7 @@ class HealthImportSection extends ConsumerWidget {
                   ),
                   if (health.isEnabled)
                     ListTile(
-                      title: const Text('Jetzt importieren'),
+                      title: Text(tr('Jetzt importieren')),
                       enabled: !health.isImporting,
                       onTap: () => health.importNow(garminConnected: garminConfigured),
                     ),
@@ -287,8 +292,8 @@ class HealthImportSection extends ConsumerWidget {
               : [
                   // Vorher „(siehe Diagnose)“ – eine Seite dieses Namens gibt es nicht; die Zeile führt jetzt hin.
                   ListTile(
-                    title: Text('$healthStoreName ist in dieser Installation nicht verfügbar.'),
-                    subtitle: const Text('Die Prüfung zeigt den Grund.'),
+                    title: Text(tr('{0} ist in dieser Installation nicht verfügbar.', [healthStoreName])),
+                    subtitle: Text(tr('Die Prüfung zeigt den Grund.')),
                     trailing: const DisclosureChevron(),
                     onTap: () =>
                         Navigator.of(context)
@@ -335,43 +340,46 @@ class SeasonSettingsScreen extends ConsumerWidget {
       },
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Saison & Rennen')),
+      appBar: AppBar(title: Text(tr('Saison & Rennen'))),
       body: ListView(
         key: ValueKey(season.toJson().toString().hashCode),
         children: [
           FormSection(
-            header: 'Hauptrennen',
+            header: tr('Hauptrennen'),
             children: [
-              text('Name', season.mainRaceName, (config, text) => config.mainRaceName = text),
+              text(tr('Name'), season.mainRaceName, (config, text) => config.mainRaceName = text),
               text(
-                'Beschreibung',
+                tr('Beschreibung'),
                 season.mainRaceDescription,
                 (config, text) => config.mainRaceDescription = text,
                 lines: 4,
               ),
-              day('Datum', season.mainRaceDate, (config, day) => config.mainRaceDate = day),
-              text('Ziel', season.raceGoal, (config, text) => config.raceGoal = text),
+              day(tr('Datum'), season.mainRaceDate, (config, day) => config.mainRaceDate = day),
+              text(tr('Ziel'), season.raceGoal, (config, text) => config.raceGoal = text),
             ],
           ),
           FormSection(
-            header: 'Saison',
-            footer:
-                'Daraus ergeben sich die Phasen: Marathon-Taper 3 Wochen, danach 2 Wochen Regeneration; Peak 3 Wochen '
-                'und Taper ab dem Montag der vorletzten Rennwoche.',
+            header: tr('Saison'),
+            footer: tr(
+              'Daraus ergeben sich die Phasen: Marathon-Taper 3 Wochen, danach 2 Wochen Regeneration; Peak 3 Wochen '
+              'und Taper ab dem Montag der vorletzten Rennwoche.',
+            ),
             children: [
-              day('Marathon', season.marathonDate, (config, day) => config.marathonDate = day),
-              day('Grundlage ab', season.baseStart, (config, day) => config.baseStart = day),
-              day('Marathonblock ab', season.marathonBlockStart, (config, day) => config.marathonBlockStart = day),
+              day(tr('Marathon'), season.marathonDate, (config, day) => config.marathonDate = day),
+              day(tr('Grundlage ab'), season.baseStart, (config, day) => config.baseStart = day),
+              day(tr('Marathonblock ab'), season.marathonBlockStart, (config, day) => config.marathonBlockStart = day),
             ],
           ),
-          const FormSection(
-            footer: 'FTP, CSS, Paces und Herzfrequenz stehen unter Ich › Training und Fitness › Disziplinen (Laufen, Rad, Schwimmen).',
+          FormSection(
+            footer: tr(
+              'FTP, CSS, Paces und Herzfrequenz stehen unter Ich › Training und Fitness › Disziplinen (Laufen, Rad, Schwimmen).',
+            ),
             children: [],
           ),
           FormSection(
             children: [
               ListTile(
-                title: Text('Auf Standardwerte zurücksetzen', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Auf Standardwerte zurücksetzen'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: () => settings.season = SeasonConfig.standard,
               ),
             ],
@@ -417,11 +425,11 @@ class _PersonalGoalsSettingsScreenState extends ConsumerState<PersonalGoalsSetti
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Ziele & Prioritäten')),
+        appBar: AppBar(title: Text(tr('Ziele & Prioritäten'))),
         body: ListView(
           children: [
             FormSection(
-              header: 'Ziele',
+              header: tr('Ziele'),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -430,7 +438,7 @@ class _PersonalGoalsSettingsScreenState extends ConsumerState<PersonalGoalsSetti
               ],
             ),
             FormSection(
-              header: 'Was dir besonders wichtig ist',
+              header: tr('Was dir besonders wichtig ist'),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -439,25 +447,26 @@ class _PersonalGoalsSettingsScreenState extends ConsumerState<PersonalGoalsSetti
               ],
             ),
             FormSection(
-              header: 'Fitness-Tracker',
-              footer: 'Uhr, WHOOP und $healthStoreName verbindest du unter Ich › Training und Fitness.',
+              header: tr('Fitness-Tracker'),
+              footer: tr('Uhr, WHOOP und {0} verbindest du unter Ich › Training und Fitness.', [healthStoreName]),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: TrackerPicker(setup: _tracker, onChanged: (setup) => setState(() => _tracker = setup)),
                 ),
                 ListTile(
-                  title: const Text('Datenquellen und Vorrang'),
+                  title: Text(tr('Datenquellen und Vorrang')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DataSourcesScreen())),
                 ),
               ],
             ),
-            const FormSection(
-              footer:
-                  'Änderungen gelten ab heute für Empfehlungen, Plan-Vorschläge und KI. Frühere Wochen behalten die '
-                  'Ziele, die damals galten.',
+            FormSection(
+              footer: tr(
+                'Änderungen gelten ab heute für Empfehlungen, Plan-Vorschläge und KI. Frühere Wochen behalten die '
+                'Ziele, die damals galten.',
+              ),
               children: [],
             ),
           ],
@@ -493,7 +502,7 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
         _error = null;
       });
     } on Object catch (error) {
-      setState(() => _error = 'Link nicht erstellt: $error');
+      setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
     } finally {
       setState(() => _working = false);
     }
@@ -505,19 +514,21 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
       if (_link case final link?)
         ListTile(
           leading: const Icon(Icons.ios_share),
-          title: const Text('Android-Link teilen'),
+          title: Text(tr('Android-Link teilen')),
           onTap: () => SharePlus.instance.share(
             ShareParams(
               sharePositionOrigin: shareOrigin(),
-              subject: 'IronLudi für Android',
-              text: 'Hier kannst du IronLudi (Gym und Ernährung) für Android laden und mit der KI verbinden: $link',
+              subject: tr('IronLudi für Android'),
+              text: tr('Hier kannst du IronLudi (Gym und Ernährung) für Android laden und mit der KI verbinden: {0}', [
+                link,
+              ]),
             ),
           ),
         )
       else
         ListTile(
           leading: const Icon(Icons.add_link),
-          title: const Text('Android-Link erstellen'),
+          title: Text(tr('Android-Link erstellen')),
           enabled: !_working,
           onTap: _create,
         ),
@@ -540,12 +551,12 @@ class SideStoreRows extends StatelessWidget {
     children: [
       ListTile(
         leading: const Icon(Icons.ios_share),
-        title: const Text('SideStore-Quelle teilen'),
+        title: Text(tr('SideStore-Quelle teilen')),
         onTap: () => SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), uri: source)),
       ),
       ListTile(
         leading: const Icon(Icons.copy),
-        title: const Text('SideStore-Quelle kopieren'),
+        title: Text(tr('SideStore-Quelle kopieren')),
         onTap: () => Clipboard.setData(ClipboardData(text: '$source')),
       ),
     ],

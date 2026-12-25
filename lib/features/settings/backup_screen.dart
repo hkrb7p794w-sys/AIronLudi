@@ -31,12 +31,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   static String format(DateTime date) => dateFormat('d. MMM y, HH:mm').format(date.toLocal());
 
-  Future<void> _message(String text, {String title = 'Datensicherung'}) async {
+  Future<void> _message(String text, {String? title}) async {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
+        title: Text(title ?? tr('Datensicherung')),
         content: SingleChildScrollView(child: Text(text)),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
       ),
@@ -57,12 +57,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         // content://-Adresse, die sich so nicht beschreiben lässt. Bis zur Umstellung auf Uri bleibt der Pfad
         // (file_picker 13.6).
         // ignore: deprecated_member_use
-        final path = await FilePicker.getDirectoryPath(dialogTitle: 'Ordner für die Sicherung');
+        final path = await FilePicker.getDirectoryPath(dialogTitle: tr('Ordner für die Sicherung'));
         if (path == null) return;
         await settings.setString(SettingsKeys.backupFolder, path);
       }
     } on Object catch (error) {
-      await _message('Der Ordner ließ sich nicht wählen: $error');
+      await _message(tr('Der Ordner ließ sich nicht wählen: {0}', [error]));
       return;
     }
     final name = p.basename(settings.string(SettingsKeys.backupFolder) ?? '');
@@ -70,15 +70,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (mounted) setState(() {});
     await _message(
       ok
-          ? 'Ordner „$name“ gewählt und erste Sicherung angelegt.'
-          : 'Ordner gewählt, die erste Sicherung hat aber nicht geklappt.',
+          ? tr('Ordner „{0}“ gewählt und erste Sicherung angelegt.', [name])
+          : tr('Ordner gewählt, die erste Sicherung hat aber nicht geklappt.'),
     );
   }
 
   Future<void> _backupNow(String folder) async {
     final ok = await ref.read(backupServiceProvider).backupToFolder(force: true);
     if (mounted) setState(() {});
-    await _message(ok ? 'Gesichert in „${p.basename(folder)}“.' : 'Sichern hat nicht geklappt.');
+    await _message(ok ? tr('Gesichert in „{0}“.', [p.basename(folder)]) : tr('Sichern hat nicht geklappt.'));
   }
 
   Future<void> _createFile() async {
@@ -90,7 +90,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       await file.writeAsBytes(backup.encoded());
       if (mounted) setState(() => _shared = file);
     } on Object catch (error) {
-      await _message('Sicherung konnte nicht erstellt werden: $error');
+      await _message(tr('Sicherung konnte nicht erstellt werden: {0}', [error]));
     }
   }
 
@@ -125,11 +125,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sicherung einspielen?'),
-        content: Text('Sicherung vom ${format(backup.createdAt)}: ${backup.summary}.'),
+        title: Text(tr('Sicherung einspielen?')),
+        content: Text(tr('Sicherung vom {0}: {1}.', [format(backup.createdAt), backup.summary])),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Einspielen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Einspielen'))),
         ],
       ),
     );
@@ -139,7 +139,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (!mounted) return;
       await _restored(result.text);
     } on Object catch (error) {
-      await _message('Einspielen hat nicht geklappt: $error');
+      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
     }
   }
 
@@ -148,7 +148,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _restored(String text) async {
     ref.read(coachSettingsProvider).reload();
     final session = ref.read(userSessionProvider);
-    await _message('$text AIronLudi lädt jetzt alles neu.', title: 'Sicherung eingespielt');
+    await _message(tr('{0} AIronLudi lädt jetzt alles neu.', [text]), title: tr('Sicherung eingespielt'));
     await session?.restart();
   }
 
@@ -157,15 +157,25 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sicherung der Android-App einspielen?'),
+        title: Text(tr('Sicherung der Android-App einspielen?')),
         content: Text(
-          '${backup.sessions.length} Trainings, ${backup.routines.length} Pläne, ${backup.meals.length} Mahlzeiten, '
-          '${backup.favorites.length} Favoriten, ${backup.ownRecipes.length} eigene Rezepte und '
-          '${backup.weights.length} Gewichte. Vorhandenes bleibt erhalten.',
+          tr(
+            '{0} Trainings, {1} Pläne, {2} Mahlzeiten, '
+            '{3} Favoriten, {4} eigene Rezepte und '
+            '{5} Gewichte. Vorhandenes bleibt erhalten.',
+            [
+              backup.sessions.length,
+              backup.routines.length,
+              backup.meals.length,
+              backup.favorites.length,
+              backup.ownRecipes.length,
+              backup.weights.length,
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Einspielen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Einspielen'))),
         ],
       ),
     );
@@ -173,13 +183,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     try {
       final result = await ref.read(backupServiceProvider).restoreKotlin(backup, ref.read(coachSettingsProvider));
       if (!mounted) return;
-      final skipped = backup.skipped.isEmpty ? '' : ' Nicht übernommen: ${backup.skipped.join('; ')}.';
+      final skipped = backup.skipped.isEmpty ? '' : tr(' Nicht übernommen: {0}.', [backup.skipped.join('; ')]);
       final onboarding = ref.read(coachSettingsProvider).profile.onboardingDone
           ? ''
-          : ' Danach die Einrichtung abschließen (Sportarten, Ziel) – die Android-App kannte kein Profil.';
+          : tr(' Danach die Einrichtung abschließen (Sportarten, Ziel) – die Android-App kannte kein Profil.');
       await _restored('${result.text}$skipped$onboarding');
     } on Object catch (error) {
-      await _message('Einspielen hat nicht geklappt: $error');
+      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
     }
   }
 
@@ -191,26 +201,27 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final last = lastSeconds == null ? null : DateTime.fromMicrosecondsSinceEpoch((lastSeconds * 1e6).round());
     final error = settings.string(SettingsKeys.backupLastError);
     return Scaffold(
-      appBar: AppBar(title: const Text('Datensicherung')),
+      appBar: AppBar(title: Text(tr('Datensicherung'))),
       body: ListView(
         children: [
           FormSection(
-            header: 'Automatisch',
-            footer:
-                'Einmal am Tag, wenn du die App verlässt, sichert AIronLudi in den Ordner – am besten in einen '
-                'Cloud-Ordner. Die Datei liegt außerhalb der App und bleibt auch erhalten, wenn AIronLudi gelöscht '
-                'wird. Die vorherige Sicherung bleibt als „…-vorher.json“ liegen.',
+            header: tr('Automatisch'),
+            footer: tr(
+              'Einmal am Tag, wenn du die App verlässt, sichert AIronLudi in den Ordner – am besten in einen '
+              'Cloud-Ordner. Die Datei liegt außerhalb der App und bleibt auch erhalten, wenn AIronLudi gelöscht '
+              'wird. Die vorherige Sicherung bleibt als „…-vorher.json“ liegen.',
+            ),
             children: folder == null
                 ? [
                     ListTile(
                       leading: const Icon(Icons.create_new_folder_outlined),
-                      title: const Text('Ordner wählen'),
+                      title: Text(tr('Ordner wählen')),
                       onTap: _chooseFolder,
                     ),
                   ]
                 : [
-                    LabeledRow(label: 'Ordner', value: p.basename(folder)),
-                    LabeledRow(label: 'Letzte Sicherung', value: last == null ? 'noch keine' : format(last)),
+                    LabeledRow(label: tr('Ordner'), value: p.basename(folder)),
+                    LabeledRow(label: tr('Letzte Sicherung'), value: last == null ? tr('noch keine') : format(last)),
                     if (error != null)
                       ListTile(
                         leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
@@ -218,18 +229,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       ),
                     ListTile(
                       leading: const Icon(Icons.refresh),
-                      title: const Text('Jetzt sichern'),
+                      title: Text(tr('Jetzt sichern')),
                       onTap: () => _backupNow(folder),
                     ),
                     ListTile(
                       leading: const Icon(Icons.folder_outlined),
-                      title: const Text('Anderen Ordner wählen'),
+                      title: Text(tr('Anderen Ordner wählen')),
                       onTap: _chooseFolder,
                     ),
                     ListTile(
                       leading: Icon(Icons.stop_circle_outlined, color: AppColors.of(context).alert),
                       title: Text(
-                        'Automatische Sicherung beenden',
+                        tr('Automatische Sicherung beenden'),
                         style: TextStyle(color: AppColors.of(context).alert),
                       ),
                       onTap: () async {
@@ -241,34 +252,35 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   ],
           ),
           FormSection(
-            header: 'Von Hand',
+            header: tr('Von Hand'),
             children: [
               if (_shared case final file?)
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Sicherung teilen oder in „Dateien“ sichern'),
+                  title: Text(tr('Sicherung teilen oder in „Dateien“ sichern')),
                   onTap: () => _share(file),
                 )
               else
                 ListTile(
                   leading: const Icon(Icons.note_add_outlined),
-                  title: const Text('Sicherung erstellen'),
+                  title: Text(tr('Sicherung erstellen')),
                   onTap: _createFile,
                 ),
             ],
           ),
           FormSection(
-            header: 'Einspielen',
-            footer:
-                'Führt zusammen: Vorhandene Krafteinheiten, Mahlzeiten und eigene Aktivitäten (nachgetragen oder in '
-                'AIronQuads gefahren) bleiben, fehlende kommen dazu. Die Einstellungen werden durch die der Sicherung '
-                'ersetzt. Nicht enthalten sind Zugangsdaten (Uhr, WHOOP, App-Token) – die gibst du nach einer '
-                'Neuinstallation neu ein –, der Sekundenverlauf der Fahrten, Einstellungen und Strecken von AIronQuads '
-                'sowie aktuelle Rezeptideen und Angebote. Werte deiner Datenquellen kommen beim nächsten Abruf von selbst wieder.',
+            header: tr('Einspielen'),
+            footer: tr(
+              'Führt zusammen: Vorhandene Krafteinheiten, Mahlzeiten und eigene Aktivitäten (nachgetragen oder in '
+              'AIronQuads gefahren) bleiben, fehlende kommen dazu. Die Einstellungen werden durch die der Sicherung '
+              'ersetzt. Nicht enthalten sind Zugangsdaten (Uhr, WHOOP, App-Token) – die gibst du nach einer '
+              'Neuinstallation neu ein –, der Sekundenverlauf der Fahrten, Einstellungen und Strecken von AIronQuads '
+              'sowie aktuelle Rezeptideen und Angebote. Werte deiner Datenquellen kommen beim nächsten Abruf von selbst wieder.',
+            ),
             children: [
               ListTile(
                 leading: const Icon(Icons.download_outlined),
-                title: const Text('Sicherung einspielen'),
+                title: Text(tr('Sicherung einspielen')),
                 onTap: _restore,
               ),
             ],

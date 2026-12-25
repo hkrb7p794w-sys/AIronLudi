@@ -73,9 +73,11 @@ class SeriesChart extends StatelessWidget {
     final secondary = AppColors.muted(context);
     // Pace: kleiner ist schneller, daher umgekehrte Achse (negierte Werte).
     double y(double value) => reversed ? -value : value;
-    final summary =
-        '${title.split(' (').first}: Mittel ${_value(average)}, '
-        '${reversed ? 'bester Wert' : 'höchster Wert'} ${_value(best)}';
+    final summary = tr(
+      '{0}: Mittel {1}, '
+      '{2} {3}',
+      [title.split(' (').first, _value(average), reversed ? tr('bester Wert') : tr('höchster Wert'), _value(best)],
+    );
     return Semantics(
       label: summary,
       excludeSemantics: true,

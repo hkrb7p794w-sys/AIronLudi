@@ -165,10 +165,10 @@ class _ExerciseFigureState extends State<ExerciseFigure> with TickerProviderStat
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(onPressed: _quarter, tooltip: 'Ansicht drehen', icon: const Icon(Icons.threesixty)),
+                IconButton(onPressed: _quarter, tooltip: tr('Ansicht drehen'), icon: const Icon(Icons.threesixty)),
                 IconButton(
                   onPressed: _toggle,
-                  tooltip: running ? 'Animation anhalten' : 'Animation abspielen',
+                  tooltip: running ? tr('Animation anhalten') : tr('Animation abspielen'),
                   icon: Icon(running ? Icons.pause_circle_outline : Icons.play_circle_outline),
                 ),
               ],

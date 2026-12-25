@@ -171,15 +171,17 @@ class _LeagueSectionState extends ConsumerState<LeagueSection> {
     final me = settings.league.memberID;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Rangliste diese Woche',
-      footer:
-          'Punkte gibt es für Einheiten aus deinem Plan (${ScoreRules.pointsPerSession} je Einheit, '
-          '+${ScoreRules.completeWeekBonus} für die ganze Woche). Mehr Training zählt nicht extra – Ruhetage gehören '
-          'dazu. Stufe ${summary.level}.',
+      header: tr('Rangliste diese Woche'),
+      footer: tr(
+        'Punkte gibt es für Einheiten aus deinem Plan ({0} je Einheit, '
+        '+{1} für die ganze Woche). Mehr Training zählt nicht extra – Ruhetage gehören '
+        'dazu. Stufe {2}.',
+        [ScoreRules.pointsPerSession, ScoreRules.completeWeekBonus, summary.level],
+      ),
       children: [
         if (league.members.isEmpty)
           ListTile(
-            title: Text('Deine Woche: ${summary.weekPoints} Punkte'),
+            title: Text(tr('Deine Woche: {0} Punkte', [summary.weekPoints])),
             trailing: league.isLoading
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : null,
@@ -208,7 +210,7 @@ class _LeagueSectionState extends ConsumerState<LeagueSection> {
                 member.id == me ? '${member.name} (du)' : member.name,
                 style: TextStyle(fontWeight: member.id == me ? FontWeight.bold : null),
               ),
-              subtitle: Text('${member.done} von ${member.planned} Einheiten · Serie ${member.streak} Wo.'),
+              subtitle: Text(tr('{0} von {1} Einheiten · Serie {2} Wo.', [member.done, member.planned, member.streak])),
               trailing: Text(
                 '${member.weekPoints}',
                 style: AppText.body(context).copyWith(fontWeight: FontWeight.w600),
@@ -217,17 +219,17 @@ class _LeagueSectionState extends ConsumerState<LeagueSection> {
           ),
         if (league.lastError case final error?)
           ErrorNotice(
-            title: 'Rangliste nicht aktualisiert',
+            title: tr('Rangliste nicht aktualisiert'),
             message: error,
             busy: league.isLoading,
             onRetry: () => unawaited(league.sync(summary)),
           )
         else if (league.isLoading && league.members.isEmpty)
-          const LoadingNotice(text: 'Rangliste wird geladen …'),
+          LoadingNotice(text: tr('Rangliste wird geladen …')),
         if (league.members.isEmpty && !league.isLoading && league.lastError == null)
           ListTile(
             dense: true,
-            title: Text('Noch keine anderen Einträge.', style: TextStyle(color: secondary)),
+            title: Text(tr('Noch keine anderen Einträge.'), style: TextStyle(color: secondary)),
           ),
       ],
     );
@@ -307,7 +309,9 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
         _inviteError = null;
       });
     } on Object catch (error) {
-      setState(() => _inviteError = 'Einladung nicht erstellt: ${error is AIClientError ? error.message : error}');
+      setState(
+        () => _inviteError = tr('Einladung nicht erstellt: {0}', [error is AIClientError ? error.message : error]),
+      );
     } finally {
       if (mounted) setState(() => _creatingInvite = false);
     }
@@ -317,12 +321,12 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rangliste verlassen?'),
+        title: Text(tr('Rangliste verlassen?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Verlassen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Verlassen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -342,20 +346,22 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
       _invite = null;
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Begleiter & Rangliste')),
+      appBar: AppBar(title: Text(tr('Begleiter & Rangliste'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Begleiter',
-            footer:
-                '„${CompanionKind.daisy.label}“ bewegt sich je nach Stimmung: Geschirr zum Losgehen, Zunge raus nach dem Training, '
-                '„Zzz“ am Ruhetag, Halstuch, wenn die Woche geschafft ist. Der Begleiter kommentiert deinen Tag '
-                'freundlich und erinnert dich an Einheiten. Er richtet sich nach denselben Regeln wie die Empfehlung: '
-                'Bei schlechter Erholung lobt er das Ausruhen. Das Foto bleibt auf diesem Gerät.',
+            header: tr('Begleiter'),
+            footer: tr(
+              '„{0}“ bewegt sich je nach Stimmung: Geschirr zum Losgehen, Zunge raus nach dem Training, '
+              '„Zzz“ am Ruhetag, Halstuch, wenn die Woche geschafft ist. Der Begleiter kommentiert deinen Tag '
+              'freundlich und erinnert dich an Einheiten. Er richtet sich nach denselben Regeln wie die Empfehlung: '
+              'Bei schlechter Erholung lobt er das Ausruhen. Das Foto bleibt auf diesem Gerät.',
+              [CompanionKind.daisy.label],
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Begleiter anzeigen'),
+                title: Text(tr('Begleiter anzeigen')),
                 value: companion.enabled,
                 onChanged: (on) => _companion((companion) => companion.enabled = on),
               ),
@@ -369,7 +375,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                       Expanded(
                         child: TextField(
                           controller: _companionName,
-                          decoration: InputDecoration(labelText: 'Name, z. B. ${AppTerms.companion}'),
+                          decoration: InputDecoration(labelText: tr('Name, z. B. {0}', [AppTerms.companion])),
                           onChanged: (name) => _companion((companion) => companion.name = name),
                         ),
                       ),
@@ -381,7 +387,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                   child: DropdownButtonFormField<CompanionKind>(
                     initialValue: companion.kind,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Art'),
+                    decoration: InputDecoration(labelText: tr('Art')),
                     items: [
                       for (final kind in CompanionKind.values)
                         DropdownMenuItem(
@@ -412,12 +418,12 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                 else ...[
                   ListTile(
                     leading: const Icon(Icons.photo_outlined),
-                    title: Text(_photo == null ? 'Foto auswählen' : 'Anderes Foto'),
+                    title: Text(_photo == null ? tr('Foto auswählen') : tr('Anderes Foto')),
                     onTap: _pickPhoto,
                   ),
                   if (_photo != null)
                     ListTile(
-                      title: Text('Foto entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+                      title: Text(tr('Foto entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
                       onTap: () async {
                         await ref.read(companionPhotoProvider).remove();
                         setState(() => _photo = null);
@@ -428,36 +434,40 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
             ],
           ),
           FormSection(
-            header: 'Rangliste',
+            header: tr('Rangliste'),
             footer: !league.canUse
-                ? 'Für die Rangliste muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).'
+                ? tr('Für die Rangliste muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).')
                 : league.canInvite
-                ? 'Geteilt werden nur Name, Symbol und Punkte – keine Gesundheitsdaten. Jeder Einladungslink enthält '
-                      'einen eigenen Gastzugang zu deinem Worker (KI, Rangliste, geteilte Mahlzeiten), nicht dein '
-                      'App-Token. Erstelle für jede Person einen eigenen Link. Jede Person richtet in ihrer App eigenes '
-                      'Profil und eigene Datenquellen ein.'
-                : 'Geteilt werden nur Name, Symbol und Punkte – keine Gesundheitsdaten. Gib zum Einladen den Code '
-                      'weiter; Einladungslinks erstellt, wer den Worker betreibt.',
+                ? tr(
+                    'Geteilt werden nur Name, Symbol und Punkte – keine Gesundheitsdaten. Jeder Einladungslink enthält '
+                    'einen eigenen Gastzugang zu deinem Worker (KI, Rangliste, geteilte Mahlzeiten), nicht dein '
+                    'App-Token. Erstelle für jede Person einen eigenen Link. Jede Person richtet in ihrer App eigenes '
+                    'Profil und eigene Datenquellen ein.',
+                  )
+                : tr(
+                    'Geteilt werden nur Name, Symbol und Punkte – keine Gesundheitsdaten. Gib zum Einladen den Code '
+                    'weiter; Einladungslinks erstellt, wer den Worker betreibt.',
+                  ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _leagueName,
-                  decoration: const InputDecoration(labelText: 'Dein Name in der Rangliste'),
+                  decoration: InputDecoration(labelText: tr('Dein Name in der Rangliste')),
                   onChanged: (name) => _league((league) => league.name = name),
                 ),
               ),
               if (settings.league.isJoined) ...[
-                LabeledRow(label: 'Code', value: settings.league.code),
+                LabeledRow(label: tr('Code'), value: settings.league.code),
                 if (_invite case final invite?)
                   ListTile(
                     leading: const Icon(Icons.ios_share),
-                    title: const Text('Einladungslink teilen'),
+                    title: Text(tr('Einladungslink teilen')),
                     onTap: () => SharePlus.instance.share(
                       ShareParams(
                         sharePositionOrigin: shareOrigin(),
                         subject: 'AIronLudi-Rangliste',
-                        text: 'Mach mit in meiner AIronLudi-Rangliste! $invite',
+                        text: tr('Mach mit in meiner AIronLudi-Rangliste! {0}', [invite]),
                       ),
                     ),
                   )
@@ -465,7 +475,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                   ListTile(
                     enabled: !_creatingInvite,
                     leading: const Icon(Icons.add_link),
-                    title: const Text('Einladungslink erstellen'),
+                    title: Text(tr('Einladungslink erstellen')),
                     onTap: _createInvite,
                   ),
                 if (_inviteError case final error?)
@@ -473,13 +483,13 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                     title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
                   ),
                 ListTile(
-                  title: Text('Rangliste verlassen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Rangliste verlassen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: _confirmLeave,
                 ),
               ] else ...[
                 ListTile(
                   enabled: league.canUse,
-                  title: const Text('Neue Rangliste erstellen'),
+                  title: Text(tr('Neue Rangliste erstellen')),
                   textColor: Theme.of(context).colorScheme.primary,
                   onTap: league.create,
                 ),
@@ -487,13 +497,13 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                   title: TextField(
                     controller: _joinCode,
                     autocorrect: false,
-                    decoration: const InputDecoration(hintText: 'Code eingeben'),
+                    decoration: InputDecoration(hintText: tr('Code eingeben')),
                   ),
                   trailing: TextButton(
                     onPressed: LeagueCode.isValid(_joinCode.text.toLowerCase()) && league.canUse
                         ? () => league.join(_joinCode.text)
                         : null,
-                    child: const Text('Beitreten'),
+                    child: Text(tr('Beitreten')),
                   ),
                 ),
               ],
@@ -547,26 +557,27 @@ class _JoinLeagueScreenState extends ConsumerState<JoinLeagueScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Rangliste beitreten'),
-      leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+      title: Text(tr('Rangliste beitreten')),
+      leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
       leadingWidth: 100,
-      actions: [TextButton(onPressed: _name.text.trim().isEmpty ? null : _join, child: const Text('Beitreten'))],
+      actions: [TextButton(onPressed: _name.text.trim().isEmpty ? null : _join, child: Text(tr('Beitreten')))],
     ),
     body: ListView(
       children: [
         FormSection(
-          footer:
-              'Tritt nur bei, wenn du die Person kennst und der Server stimmt. Die App nutzt den KI-Worker aus der '
-              'Einladung. Dein Profil, deine Zugänge und alle Daten bleiben auf deinem Gerät; geteilt werden nur Name '
-              'und Punkte.',
+          footer: tr(
+            'Tritt nur bei, wenn du die Person kennst und der Server stimmt. Die App nutzt den KI-Worker aus der '
+            'Einladung. Dein Profil, deine Zugänge und alle Daten bleiben auf deinem Gerät; geteilt werden nur Name '
+            'und Punkte.',
+          ),
           children: [
-            const ListTile(title: Text('Du wurdest in eine AIronLudi-Rangliste eingeladen.')),
-            LabeledRow(label: 'Server', value: widget.invite.host ?? widget.invite.workerURL),
+            ListTile(title: Text(tr('Du wurdest in eine AIronLudi-Rangliste eingeladen.'))),
+            LabeledRow(label: tr('Server'), value: widget.invite.host ?? widget.invite.workerURL),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Dein Name in der Rangliste'),
+                decoration: InputDecoration(labelText: tr('Dein Name in der Rangliste')),
               ),
             ),
           ],

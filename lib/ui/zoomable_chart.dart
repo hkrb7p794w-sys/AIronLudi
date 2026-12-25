@@ -106,7 +106,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
                 x: today,
                 color: color,
                 strokeWidth: 1,
-                label: VerticalLineLabel(show: true, labelResolver: (_) => 'heute', alignment: Alignment.topRight),
+                label: VerticalLineLabel(show: true, labelResolver: (_) => tr('heute'), alignment: Alignment.topRight),
               ),
           ],
         ),
@@ -151,7 +151,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
           },
         ),
         Semantics(
-          label: 'Verlauf ${widget.unit}',
+          label: tr('Verlauf {0}', [widget.unit]),
           child: SizedBox(
             height: 180,
             child: LayoutBuilder(
@@ -176,7 +176,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
           ),
         ),
         Text(
-          'Mit zwei Fingern zoomen, seitlich wischen zum Verschieben.',
+          tr('Mit zwei Fingern zoomen, seitlich wischen zum Verschieben.'),
           style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
         ),
       ],

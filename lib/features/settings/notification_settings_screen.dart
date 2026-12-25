@@ -98,7 +98,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mitteilungen')),
+      appBar: AppBar(title: Text(tr('Mitteilungen'))),
       body: ListView(
         children: [
           if (_allowed == false)
@@ -107,29 +107,31 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 ListTile(
                   key: const ValueKey('mitteilungen:erlauben'),
                   leading: Icon(Icons.notifications_off_outlined, color: AppColors.of(context).caution),
-                  title: const Text('Mitteilungen erlauben'),
-                  subtitle: const Text('Im System sind sie für AIronLudi aus. Bis dahin kommt keine davon an.'),
+                  title: Text(tr('Mitteilungen erlauben')),
+                  subtitle: Text(tr('Im System sind sie für AIronLudi aus. Bis dahin kommt keine davon an.')),
                   trailing: const DisclosureChevron(),
                   onTap: () => unawaited(_allow()),
                 ),
               ],
             ),
           FormSection(
-            header: 'Training',
+            header: tr('Training'),
             footer: season
-                ? 'Erinnert an die festen Einheiten des Saisonplans.'
-                : 'In der Mitteilung kannst du die Einheit verschieben oder diese Woche auslassen. Der Wochenplan '
-                      'selbst bleibt dabei unverändert.',
+                ? tr('Erinnert an die festen Einheiten des Saisonplans.')
+                : tr(
+                    'In der Mitteilung kannst du die Einheit verschieben oder diese Woche auslassen. Der Wochenplan '
+                    'selbst bleibt dabei unverändert.',
+                  ),
             children: [
               toggle(
-                'An Trainingstagen erinnern',
-                'Was heute ansteht',
+                tr('An Trainingstagen erinnern'),
+                tr('Was heute ansteht'),
                 reminders.enabled,
                 (value, on) => value.enabled = on,
               ),
               if (reminders.enabled)
                 time(
-                  'Uhrzeit',
+                  tr('Uhrzeit'),
                   reminders.hour,
                   reminders.minute,
                   (value, time) => value
@@ -137,14 +139,14 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                     ..minute = time.minute,
                 ),
               toggle(
-                'Sonntags „Nächste Woche planen“',
-                'Kurz auf die kommende Woche schauen',
+                tr('Sonntags „Nächste Woche planen“'),
+                tr('Kurz auf die kommende Woche schauen'),
                 reminders.weekPlanning,
                 (value, on) => value.weekPlanning = on,
               ),
               if (reminders.weekPlanning)
                 time(
-                  'Uhrzeit am Sonntag',
+                  tr('Uhrzeit am Sonntag'),
                   reminders.planningHour,
                   reminders.planningMinute,
                   (value, time) => value
@@ -153,14 +155,14 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 ),
               if (season)
                 toggle(
-                  'Ausrüstung am Vorabend (18 Uhr)',
-                  'Vor dem Schwimmen: Badesachen, Brille, Schloss',
+                  tr('Ausrüstung am Vorabend (18 Uhr)'),
+                  tr('Vor dem Schwimmen: Badesachen, Brille, Schloss'),
                   reminders.equipment,
                   (value, on) => value.equipment = on,
                 ),
               toggle(
-                'An den FTP-Test erinnern',
-                'AIronQuads: nach dem letzten Test an einen neuen erinnern',
+                tr('An den FTP-Test erinnern'),
+                tr('AIronQuads: nach dem letzten Test an einen neuen erinnern'),
                 reminders.ftpRetest,
                 (value, on) => value.ftpRetest = on,
                 key: const ValueKey('erinnerung:ftp'),
@@ -168,12 +170,12 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
               if (reminders.ftpRetest)
                 ListTile(
                   key: const ValueKey('erinnerung:ftp-takt'),
-                  title: const Text('Abstand des FTP-Tests'),
+                  title: Text(tr('Abstand des FTP-Tests')),
                   trailing: DropdownButton<int>(
                     value: reminders.ftpRetestWeeks,
                     items: [
                       for (final weeks in ({...FtpRetest.weekChoices, reminders.ftpRetestWeeks}.toList()..sort()))
-                        DropdownMenuItem(value: weeks, child: Text('$weeks Wochen')),
+                        DropdownMenuItem(value: weeks, child: Text(tr('{0} Wochen', [weeks]))),
                     ],
                     onChanged: (weeks) {
                       if (weeks != null) change((value) => value.ftpRetestWeeks = weeks);
@@ -183,48 +185,48 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
             ],
           ),
           FormSection(
-            header: 'Während Einheit, Fahrt und Route',
-            footer: 'Ist die App offen, meldet sie sich selbst mit Ton oder Vibration.',
+            header: tr('Während Einheit, Fahrt und Route'),
+            footer: tr('Ist die App offen, meldet sie sich selbst mit Ton oder Vibration.'),
             children: [
               toggle(
-                'Pause vorbei',
-                'Gym: Ende der Satzpause mit der nächsten Übung',
+                tr('Pause vorbei'),
+                tr('Gym: Ende der Satzpause mit der nächsten Übung'),
                 reminders.restOver,
                 (value, on) => value.restOver = on,
               ),
               toggle(
-                'Event in AIronQuads',
-                'Zehn Minuten vor dem Start, wenn du dabei bist',
+                tr('Event in AIronQuads'),
+                tr('Zehn Minuten vor dem Start, wenn du dabei bist'),
                 reminders.squadEvent,
                 (value, on) => value.squadEvent = on,
               ),
               toggle(
-                'Abseits der Route',
-                'Route folgen: wenn du die Linie verlässt',
+                tr('Abseits der Route'),
+                tr('Route folgen: wenn du die Linie verlässt'),
                 reminders.offRoute,
                 (value, on) => value.offRoute = on,
               ),
               toggle(
-                'Ziel der Route erreicht',
-                'Route folgen: bei der Ankunft',
+                tr('Ziel der Route erreicht'),
+                tr('Route folgen: bei der Ankunft'),
                 reminders.routeArrival,
                 (value, on) => value.routeArrival = on,
               ),
             ],
           ),
           FormSection(
-            header: 'Gesundheit und Schlaf',
+            header: tr('Gesundheit und Schlaf'),
             children: [
               toggle(
-                'Morgens um 8 Uhr Morgenbericht',
-                'Einordnung der letzten Nacht',
+                tr('Morgens um 8 Uhr Morgenbericht'),
+                tr('Einordnung der letzten Nacht'),
                 reminders.morningReport,
                 (value, on) => value.morningReport = on,
               ),
               SwitchListTile.adaptive(
                 key: const ValueKey('mitteilung:schlafenszeit'),
-                title: const Text('30 min vor der Schlafenszeit'),
-                subtitle: const Text('Zeit aus dem Schlaf-Coach; braucht Schlafdaten von drei Nächten'),
+                title: Text(tr('30 min vor der Schlafenszeit')),
+                subtitle: Text(tr('Zeit aus dem Schlaf-Coach; braucht Schlafdaten von drei Nächten')),
                 value: settings.sleep.reminder,
                 onChanged: (on) => settings.sleep = settings.sleep..reminder = on,
               ),
@@ -232,36 +234,37 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
           ),
           const MealReminderSection(),
           FormSection(
-            header: 'Ernährung und KI',
+            header: tr('Ernährung und KI'),
             children: [
               toggle(
-                'Abends um 20 Uhr „Tag auswerten“',
-                'Ernährung und Training des Tages ansehen',
+                tr('Abends um 20 Uhr „Tag auswerten“'),
+                tr('Ernährung und Training des Tages ansehen'),
                 reminders.nutritionReview,
                 (value, on) => value.nutritionReview = on,
               ),
               toggle(
-                'Mahlzeit nachgetragen',
-                'Wenn ein wartendes Foto im Hintergrund eingetragen wurde',
+                tr('Mahlzeit nachgetragen'),
+                tr('Wenn ein wartendes Foto im Hintergrund eingetragen wurde'),
                 reminders.loggedMeal,
                 (value, on) => value.loggedMeal = on,
               ),
               toggle(
-                'Neue Wochenanalyse',
+                tr('Neue Wochenanalyse'),
                 settings.weeklyAnalysis.enabled
-                    ? 'Wenn die KI neue Empfehlungen hat'
-                    : 'Die Wochenanalyse ist aus (Ich › KI und Automatisierung)',
+                    ? tr('Wenn die KI neue Empfehlungen hat')
+                    : tr('Die Wochenanalyse ist aus (Ich › KI und Automatisierung)'),
                 reminders.weeklyAnalysis,
                 (value, on) => value.weeklyAnalysis = on,
               ),
             ],
           ),
-          const LiveActivitySection(header: 'Live auf dem Sperrbildschirm'),
+          LiveActivitySection(header: tr('Live auf dem Sperrbildschirm')),
           if (Platform.isAndroid)
-            const FormSection(
-              footer:
-                  'Solange die App im Hintergrund Puls oder Standort liest, verlangt Android eine laufende Mitteilung. '
-                  'Sie verschwindet mit dem Ende von Einheit, Fahrt oder Route.',
+            FormSection(
+              footer: tr(
+                'Solange die App im Hintergrund Puls oder Standort liest, verlangt Android eine laufende Mitteilung. '
+                'Sie verschwindet mit dem Ende von Einheit, Fahrt oder Route.',
+              ),
               children: [],
             ),
           const SizedBox(height: 24),
@@ -290,12 +293,16 @@ class MealReminderSection extends ConsumerWidget {
     return StreamBuilder<String>(
       stream: store.changes,
       builder: (context, _) => FormSection(
-        header: 'Erinnerungen an Mahlzeiten',
+        header: tr('Erinnerungen an Mahlzeiten'),
         footer: store.boolValue(SettingsKeys.mealsLiveActivity) && store.boolValue(SettingsKeys.mealsLiveReminders)
-            ? 'Zur gewohnten Zeit steht die Erinnerung auf dem Sperrbildschirm statt als Mitteilung (Ich › '
-                  'Sperrbildschirm).'
-            : 'Zur gewohnten Zeit kommt eine Mitteilung – aber nur, wenn die Mahlzeit an dem Tag noch nicht erfasst '
-                  'ist. Die Zeiten gelten in der aktuellen Zeitzone, auch auf Reisen.',
+            ? tr(
+                'Zur gewohnten Zeit steht die Erinnerung auf dem Sperrbildschirm statt als Mitteilung (Ich › '
+                'Sperrbildschirm).',
+              )
+            : tr(
+                'Zur gewohnten Zeit kommt eine Mitteilung – aber nur, wenn die Mahlzeit an dem Tag noch nicht erfasst '
+                'ist. Die Zeiten gelten in der aktuellen Zeitzone, auch auf Reisen.',
+              ),
         children: [
           for (final category in MealReminderSettings.categories) ...[
             SwitchListTile.adaptive(
@@ -306,7 +313,7 @@ class MealReminderSection extends ConsumerWidget {
             ),
             if (meals[category] case final slot? when slot.enabled)
               ListTile(
-                title: const Text('Uhrzeit'),
+                title: Text(tr('Uhrzeit')),
                 trailing: Text(timeText(context, slot.hour, slot.minute)),
                 onTap: () async {
                   final time = await pickTime(context, slot.hour, slot.minute);

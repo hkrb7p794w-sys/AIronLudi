@@ -26,25 +26,26 @@ class ErrorLogScreen extends ConsumerWidget {
     final secondary = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     String text() => log.text(platform: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}');
     return Scaffold(
-      appBar: AppBar(title: const Text('Fehlerprotokoll')),
+      appBar: AppBar(title: Text(tr('Fehlerprotokoll'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Fehler, die in der App aufgetreten sind – zum Weitergeben bei einer Fehlermeldung. Zugangsdaten, '
-                'Adressen und E-Mail-Adressen sind geschwärzt; nichts davon verlässt das Gerät, solange du es nicht '
-                'selbst teilst.',
+            footer: tr(
+              'Fehler, die in der App aufgetreten sind – zum Weitergeben bei einer Fehlermeldung. Zugangsdaten, '
+              'Adressen und E-Mail-Adressen sind geschwärzt; nichts davon verlässt das Gerät, solange du es nicht '
+              'selbst teilst.',
+            ),
             children: [
               if (entries.isEmpty)
                 ListTile(
                   leading: Icon(Icons.check_circle_outline, color: AppColors.of(context).good),
-                  title: const Text('Keine Fehler aufgezeichnet'),
+                  title: Text(tr('Keine Fehler aufgezeichnet')),
                 )
               else ...[
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Protokoll teilen'),
+                  title: Text(tr('Protokoll teilen')),
                   textColor: Theme.of(context).colorScheme.primary,
                   iconColor: Theme.of(context).colorScheme.primary,
                   onTap: () => unawaited(
@@ -53,19 +54,19 @@ class ErrorLogScreen extends ConsumerWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.copy),
-                  title: const Text('Kopieren'),
+                  title: Text(tr('Kopieren')),
                   textColor: Theme.of(context).colorScheme.primary,
                   iconColor: Theme.of(context).colorScheme.primary,
                   onTap: () async {
                     await Clipboard.setData(ClipboardData(text: text()));
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Protokoll kopiert.')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Protokoll kopiert.'))));
                     }
                   },
                 ),
                 ListTile(
                   leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-                  title: const Text('Protokoll leeren'),
+                  title: Text(tr('Protokoll leeren')),
                   textColor: AppColors.of(context).alert,
                   onTap: () => unawaited(log.clear()),
                 ),
@@ -74,7 +75,7 @@ class ErrorLogScreen extends ConsumerWidget {
           ),
           if (entries.isNotEmpty)
             FormSection(
-              header: entries.length == 1 ? '1 Eintrag' : '${entries.length} Einträge',
+              header: entries.length == 1 ? tr('1 Eintrag') : tr('{0} Einträge', [entries.length]),
               children: [
                 for (final entry in entries)
                   ExpansionTile(
@@ -102,7 +103,7 @@ class ErrorLogScreen extends ConsumerWidget {
 
 /// Zahl der Einträge für die Zeile unter „Diagnose“.
 String errorLogSummary(List<ErrorLogEntry> entries) => switch (entries.length) {
-  0 => 'keine Fehler',
-  1 => '1 Eintrag',
-  final count => '$count Einträge',
+  0 => tr('keine Fehler'),
+  1 => tr('1 Eintrag'),
+  final count => tr('{0} Einträge', [count]),
 };

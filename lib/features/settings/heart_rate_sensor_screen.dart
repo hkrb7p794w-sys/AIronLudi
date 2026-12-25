@@ -14,26 +14,29 @@ import '../health/hrv_measurement_screen.dart';
 /// Texte zu den Gründen, warum kein Puls kommt (auch für die Live-Einheit).
 extension HeartRateProblemText on HeartRateProblem {
   String get title => switch (this) {
-    HeartRateProblem.unsupported => 'Bluetooth wird hier nicht unterstützt',
-    HeartRateProblem.bluetoothOff => 'Bluetooth ist aus',
-    HeartRateProblem.permissionDenied => 'Keine Erlaubnis für Bluetooth',
-    HeartRateProblem.unreachable => 'Pulssender nicht erreichbar',
-    HeartRateProblem.notBroadcasting => 'Das Gerät sendet keinen Puls',
-    HeartRateProblem.failed => 'Bluetooth meldet einen Fehler',
+    HeartRateProblem.unsupported => tr('Bluetooth wird hier nicht unterstützt'),
+    HeartRateProblem.bluetoothOff => tr('Bluetooth ist aus'),
+    HeartRateProblem.permissionDenied => tr('Keine Erlaubnis für Bluetooth'),
+    HeartRateProblem.unreachable => tr('Pulssender nicht erreichbar'),
+    HeartRateProblem.notBroadcasting => tr('Das Gerät sendet keinen Puls'),
+    HeartRateProblem.failed => tr('Bluetooth meldet einen Fehler'),
   };
 
   String get advice => switch (this) {
-    HeartRateProblem.unsupported => 'Dieses Gerät hat kein Bluetooth Low Energy.',
-    HeartRateProblem.bluetoothOff => 'Schalte Bluetooth in den Einstellungen des Telefons ein.',
-    HeartRateProblem.permissionDenied =>
+    HeartRateProblem.unsupported => tr('Dieses Gerät hat kein Bluetooth Low Energy.'),
+    HeartRateProblem.bluetoothOff => tr('Schalte Bluetooth in den Einstellungen des Telefons ein.'),
+    HeartRateProblem.permissionDenied => tr(
       'Erlaube Bluetooth („Geräte in der Nähe“) in den Einstellungen des Telefons unter AIronLudi.',
-    HeartRateProblem.unreachable =>
+    ),
+    HeartRateProblem.unreachable => tr(
       'Ist der Sender eingeschaltet und in der Nähe? Brustgurt anfeuchten und anlegen bzw. an der Uhr '
-          '„Herzfrequenz übertragen“ starten.',
-    HeartRateProblem.notBroadcasting =>
+      '„Herzfrequenz übertragen“ starten.',
+    ),
+    HeartRateProblem.notBroadcasting => tr(
       'Starte an der Uhr „Herzfrequenz übertragen“ und lass die Anzeige dort offen. Ältere Garmin-Uhren senden nur '
-          'über ANT+; das kann das Telefon nicht empfangen.',
-    HeartRateProblem.failed => 'Schalte Bluetooth kurz aus und wieder ein.',
+      'über ANT+; das kann das Telefon nicht empfangen.',
+    ),
+    HeartRateProblem.failed => tr('Schalte Bluetooth kurz aus und wieder ein.'),
   };
 }
 
@@ -73,15 +76,16 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
     final problem = monitor.problem;
     final others = monitor.found.where((sensor) => sensor.id != paired?.id).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Pulssender')),
+      appBar: AppBar(title: Text(tr('Pulssender'))),
       body: ListView(
         children: [
-          const FormSection(
-            footer:
-                'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. Beim Garmin Cirqa die '
-                'Taste halten, bis das Lämpchen orange blinkt (vorher in Garmin Connect erlauben). In der '
-                'Live-Einheit erscheinen Puls und Zone, wenn du sie unter „Gym“ › „Puls in der Einheit“ einschaltest; '
-                'verbunden wird nur, solange sie offen ist.',
+          FormSection(
+            footer: tr(
+              'Brustgurt anlegen oder an der Garmin-Uhr „Herzfrequenz übertragen“ einschalten. Beim Garmin Cirqa die '
+              'Taste halten, bis das Lämpchen orange blinkt (vorher in Garmin Connect erlauben). In der '
+              'Live-Einheit erscheinen Puls und Zone, wenn du sie unter „Gym“ › „Puls in der Einheit“ einschaltest; '
+              'verbunden wird nur, solange sie offen ist.',
+            ),
             children: [],
           ),
           if (problem != null)
@@ -97,17 +101,18 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
             ),
           if (paired != null) _PairedSection(monitor: monitor, paired: paired),
           FormSection(
-            header: paired == null ? 'Pulssender in der Nähe' : 'Anderen Sender koppeln',
-            footer: 'Sender mit dem Standard-Dienst „Herzfrequenz“ (Bluetooth): Brustgurte, Armbänder, Uhren.',
+            header: paired == null ? tr('Pulssender in der Nähe') : tr('Anderen Sender koppeln'),
+            footer: tr('Sender mit dem Standard-Dienst „Herzfrequenz“ (Bluetooth): Brustgurte, Armbänder, Uhren.'),
             children: [
               if (monitor.isScanning)
-                const LoadingNotice(text: 'Suche läuft …')
+                LoadingNotice(text: tr('Suche läuft …'))
               else if (monitor.hasScanned && others.isEmpty && problem == null)
                 EmptyNotice(
-                  text:
-                      'Kein Pulssender gefunden. Starte an der Uhr „Herzfrequenz übertragen“ und beende andere Apps, '
-                      'die ihren Puls empfangen.',
-                  action: 'Erneut suchen',
+                  text: tr(
+                    'Kein Pulssender gefunden. Starte an der Uhr „Herzfrequenz übertragen“ und beende andere Apps, '
+                    'die ihren Puls empfangen.',
+                  ),
+                  action: tr('Erneut suchen'),
                   icon: Icons.bluetooth_searching,
                   onAction: monitor.scan,
                 )
@@ -115,7 +120,7 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
                 ListTile(
                   key: const ValueKey('puls:suchen'),
                   leading: const Icon(Icons.bluetooth_searching),
-                  title: const Text('Suchen'),
+                  title: Text(tr('Suchen')),
                   textColor: Theme.of(context).colorScheme.primary,
                   iconColor: Theme.of(context).colorScheme.primary,
                   onTap: monitor.scan,
@@ -129,20 +134,22 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
                     final signal? => Text(signal),
                     null => null,
                   },
-                  trailing: const Text('Koppeln'),
+                  trailing: Text(tr('Koppeln')),
                   onTap: () => monitor.connect(sensor),
                 ),
             ],
           ),
           // HRV-Messung (Verbesserung 23): immer sichtbar, ohne gekoppelten Sender gesperrt mit Hinweis.
           FormSection(
-            footer: 'Mit Brustgurt: 2 Minuten ruhig liegen, die App misst die Herzratenvariabilität für die Erholung.',
+            footer: tr(
+              'Mit Brustgurt: 2 Minuten ruhig liegen, die App misst die Herzratenvariabilität für die Erholung.',
+            ),
             children: [
               ListTile(
                 enabled: paired != null,
                 leading: const Icon(Icons.monitor_heart_outlined),
-                title: const Text('HRV am Morgen messen'),
-                subtitle: paired == null ? const Text('Erst einen Brustgurt koppeln') : null,
+                title: Text(tr('HRV am Morgen messen')),
+                subtitle: paired == null ? Text(tr('Erst einen Brustgurt koppeln')) : null,
                 trailing: paired == null ? null : const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HrvMeasurementScreen())),
@@ -161,16 +168,16 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
   }
 
   static String? _detail(FoundHeartRateSensor sensor) {
-    if (!sensor.sendsHeartRate) return 'Garmin-Gerät – erst „Herzfrequenz übertragen“ starten, dann koppeln';
-    return sensor.isConnected ? 'Mit dem Telefon verbunden' : _signal(sensor.rssi);
+    if (!sensor.sendsHeartRate) return tr('Garmin-Gerät – erst „Herzfrequenz übertragen“ starten, dann koppeln');
+    return sensor.isConnected ? tr('Mit dem Telefon verbunden') : _signal(sensor.rssi);
   }
 
   /// Empfang in Worten statt dBm.
   static String? _signal(int? rssi) => switch (rssi) {
     null => null,
-    >= -65 => 'Empfang gut',
-    >= -80 => 'Empfang mittel',
-    _ => 'Empfang schwach – näher ans Telefon',
+    >= -65 => tr('Empfang gut'),
+    >= -80 => tr('Empfang mittel'),
+    _ => tr('Empfang schwach – näher ans Telefon'),
   };
 }
 
@@ -184,20 +191,20 @@ class _PairedSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final bpm = monitor.beatsPerMinute;
     final status = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm != null => 'Verbunden',
-      HeartRateLinkState.connected => 'Verbunden – wartet auf Puls (Gurt anlegen)',
-      HeartRateLinkState.connecting => 'Verbindet …',
-      HeartRateLinkState.reconnecting => 'Verbindung unterbrochen, verbindet erneut …',
-      HeartRateLinkState.disconnected => 'Nicht verbunden',
+      HeartRateLinkState.connected when bpm != null => tr('Verbunden'),
+      HeartRateLinkState.connected => tr('Verbunden – wartet auf Puls (Gurt anlegen)'),
+      HeartRateLinkState.connecting => tr('Verbindet …'),
+      HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
+      HeartRateLinkState.disconnected => tr('Nicht verbunden'),
     };
     final connected = monitor.state == HeartRateLinkState.connected;
     final primary = Theme.of(context).colorScheme.primary;
     return FormSection(
-      header: 'Gekoppelt',
+      header: tr('Gekoppelt'),
       children: [
         Semantics(
           liveRegion: true,
-          label: '${paired.name}, $status${bpm == null ? '' : ', Puls $bpm Schläge pro Minute'}',
+          label: '${paired.name}, $status${bpm == null ? '' : tr(', Puls {0} Schläge pro Minute', [bpm])}',
           excludeSemantics: true,
           child: ListTile(
             leading: const Icon(Icons.monitor_heart_outlined),
@@ -221,7 +228,7 @@ class _PairedSection extends StatelessWidget {
         if (connected || monitor.state == HeartRateLinkState.reconnecting)
           ListTile(
             leading: const Icon(Icons.link_off),
-            title: const Text('Trennen'),
+            title: Text(tr('Trennen')),
             textColor: primary,
             iconColor: primary,
             onTap: monitor.disconnect,
@@ -230,7 +237,7 @@ class _PairedSection extends StatelessWidget {
           ListTile(
             enabled: monitor.state == HeartRateLinkState.disconnected,
             leading: const Icon(Icons.bluetooth_connected),
-            title: const Text('Verbinden'),
+            title: Text(tr('Verbinden')),
             textColor: primary,
             iconColor: primary,
             onTap: monitor.connectPaired,
@@ -238,7 +245,7 @@ class _PairedSection extends StatelessWidget {
         FormSection.rowDivider(leading: true),
         ListTile(
           leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-          title: Text('Vergessen', style: TextStyle(color: AppColors.of(context).alert)),
+          title: Text(tr('Vergessen'), style: TextStyle(color: AppColors.of(context).alert)),
           onTap: monitor.forget,
         ),
       ],
@@ -254,13 +261,16 @@ class _ZoneInfo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final max = ref.watch(maxHeartRateProvider).value;
     final text = switch (max) {
-      null =>
+      null => tr(
         'Für die Zone fehlt deine maximale Herzfrequenz: Trag sie unter Ich › Training und Fitness › Laufen › Herzfrequenz '
-            'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
-      (:final value, :final source) =>
-        'Zonen nach Prozent deiner maximalen Herzfrequenz – $value bpm, ${source.label}. Zone 1 ab 50 %, dann je '
-            '10 Prozentpunkte.',
+        'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
+      ),
+      (:final value, :final source) => tr(
+        'Zonen nach Prozent deiner maximalen Herzfrequenz – {0} bpm, {1}. Zone 1 ab 50 %, dann je '
+        '10 Prozentpunkte.',
+        [value, source.label],
+      ),
     };
-    return FormSection(header: 'Zonen', footer: text, children: const []);
+    return FormSection(header: tr('Zonen'), footer: text, children: const []);
   }
 }

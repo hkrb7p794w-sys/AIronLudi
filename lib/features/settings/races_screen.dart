@@ -31,9 +31,9 @@ class RacesScreen extends ConsumerWidget {
             .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => RaceEditScreen(race: race)));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wettkämpfe'),
+        title: Text(tr('Wettkämpfe')),
         actions: [
-          IconButton(tooltip: 'Wettkampf hinzufügen', icon: const Icon(Icons.add), onPressed: () => edit(null)),
+          IconButton(tooltip: tr('Wettkampf hinzufügen'), icon: const Icon(Icons.add), onPressed: () => edit(null)),
         ],
       ),
       body: ListView(
@@ -41,11 +41,15 @@ class RacesScreen extends ConsumerWidget {
           // Hauptrennen zuerst (Rückmeldung vom 21.12.2026: Almere und Marathon fehlten in der Liste).
           if (EnduranceGoals.fixed(settings.profile, settings.season) case final fixed when fixed.isNotEmpty)
             FormSection(
-              header: 'Hauptrennen',
+              header: tr('Hauptrennen'),
               footer: settings.profile.mode == ProfileMode.season
-                  ? 'Aus dem Saisonplan – ändern unter Ich › Training und Fitness › Saison & Rennen (antippen). Hier '
-                        'nicht noch einmal eintragen.'
-                  : 'Dein Hauptwettkampf bleibt, wie er ist – ändern unter Ich › Profil. Hier nicht noch einmal eintragen.',
+                  ? tr(
+                      'Aus dem Saisonplan – ändern unter Ich › Training und Fitness › Saison & Rennen (antippen). Hier '
+                      'nicht noch einmal eintragen.',
+                    )
+                  : tr(
+                      'Dein Hauptwettkampf bleibt, wie er ist – ändern unter Ich › Profil. Hier nicht noch einmal eintragen.',
+                    ),
               children: [
                 for (final goal in fixed)
                   ListTile(
@@ -54,7 +58,7 @@ class RacesScreen extends ConsumerWidget {
                     subtitle: Text([GermanFormat.date(goal.day), ?goal.event?.label, goal.source].join(' · ')),
                     trailing: goal.day < today
                         ? null
-                        : Text('${today.daysUntil(goal.day)} Tage', style: AppText.footnote(context)),
+                        : Text(tr('{0} Tage', [today.daysUntil(goal.day)]), style: AppText.footnote(context)),
                     onTap: settings.profile.mode == ProfileMode.season
                         ? () =>
                               Navigator.of(context)
@@ -65,29 +69,31 @@ class RacesScreen extends ConsumerWidget {
             ),
           if (races.isEmpty)
             FormSection(
-              footer:
-                  'Trag Läufe, Radrennen oder Triathlons ein, die du dir vorgenommen hast – Plan, KI und Export für '
-                  'Claude berücksichtigen sie.',
+              footer: tr(
+                'Trag Läufe, Radrennen oder Triathlons ein, die du dir vorgenommen hast – Plan, KI und Export für '
+                'Claude berücksichtigen sie.',
+              ),
               children: [
                 ListTile(
                   leading: const Icon(Icons.flag_outlined),
-                  title: const Text('Noch keine weiteren Wettkämpfe'),
-                  trailing: TextButton(onPressed: () => edit(null), child: const Text('Hinzufügen')),
+                  title: Text(tr('Noch keine weiteren Wettkämpfe')),
+                  trailing: TextButton(onPressed: () => edit(null), child: Text(tr('Hinzufügen'))),
                 ),
               ],
             )
           else ...[
             if (upcoming.isNotEmpty)
               FormSection(
-                header: 'Kommende',
-                footer:
-                    'A = Saisonhöhepunkt mit Taper, B = wichtig mit kurzer Entlastung, C = aus dem Training heraus. Der '
-                    'Ausdauerplan bietet sie als Ziel an; KI und Export für Claude berücksichtigen alle.',
+                header: tr('Kommende'),
+                footer: tr(
+                  'A = Saisonhöhepunkt mit Taper, B = wichtig mit kurzer Entlastung, C = aus dem Training heraus. Der '
+                  'Ausdauerplan bietet sie als Ziel an; KI und Export für Claude berücksichtigen alle.',
+                ),
                 children: [for (final race in upcoming) _RaceTile(race: race, onTap: () => edit(race))],
               ),
             if (past.isNotEmpty)
               FormSection(
-                header: 'Vergangene',
+                header: tr('Vergangene'),
                 children: [for (final race in past) _RaceTile(race: race, onTap: () => edit(race))],
               ),
           ],
@@ -114,7 +120,7 @@ class _RaceTile extends StatelessWidget {
       [
         GermanFormat.date(race.day),
         race.event.label,
-        if (race.targetMinutes case final minutes?) 'Ziel ${RaceEntry.targetText(minutes)}',
+        if (race.targetMinutes case final minutes?) tr('Ziel {0}', [RaceEntry.targetText(minutes)]),
       ].join(' · '),
     ),
     trailing: const DisclosureChevron(),
@@ -221,32 +227,35 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.race == null ? 'Neuer Wettkampf' : 'Wettkampf'),
-        actions: [TextButton(onPressed: _valid ? _save : null, child: const Text('Sichern'))],
+        title: Text(widget.race == null ? tr('Neuer Wettkampf') : tr('Wettkampf')),
+        actions: [TextButton(onPressed: _valid ? _save : null, child: Text(tr('Sichern')))],
       ),
       body: ListView(
         children: [
           FormSection(
             footer: _duplicate == null
-                ? 'Triathlon, Rad- und Schwimmwettkämpfe unter „Art“.'
-                : '„${_duplicate!.name}“ am ${GermanFormat.date(_duplicate!.day)} ist schon hinterlegt '
-                      '(${_duplicate!.source}) – zählt bereits für Plan und KI, hier also nicht nötig.',
+                ? tr('Triathlon, Rad- und Schwimmwettkämpfe unter „Art“.')
+                : tr(
+                    '„{0}“ am {1} ist schon hinterlegt '
+                    '({2}) – zählt bereits für Plan und KI, hier also nicht nötig.',
+                    [_duplicate!.name, GermanFormat.date(_duplicate!.day), _duplicate!.source],
+                  ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   controller: _name,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Name', hintText: 'z. B. Challenge Roth'),
+                  decoration: InputDecoration(labelText: tr('Name'), hintText: tr('z. B. Challenge Roth')),
                 ),
               ),
-              ListTile(title: const Text('Datum'), trailing: Text(GermanFormat.date(_day)), onTap: _pickDay),
+              ListTile(title: Text(tr('Datum')), trailing: Text(GermanFormat.date(_day)), onTap: _pickDay),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: DropdownButtonFormField<EnduranceEvent>(
                   initialValue: _event,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Art'),
+                  decoration: InputDecoration(labelText: tr('Art')),
                   items: [
                     for (final event in EnduranceEvent.values)
                       DropdownMenuItem(
@@ -263,7 +272,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
             ],
           ),
           FormSection(
-            header: 'Priorität',
+            header: tr('Priorität'),
             footer: _priority.label,
             children: [
               Padding(
@@ -280,24 +289,24 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
             ],
           ),
           FormSection(
-            header: 'Ziel (optional)',
+            header: tr('Ziel (optional)'),
             footer: _targetValid
-                ? 'Zielzeit als h:mm, z. B. 1:45 oder 11:30.'
-                : 'Bitte als h:mm angeben, höchstens 20 h.',
+                ? tr('Zielzeit als h:mm, z. B. 1:45 oder 11:30.')
+                : tr('Bitte als h:mm angeben, höchstens 20 h.'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   controller: _target,
                   keyboardType: TextInputType.datetime,
-                  decoration: const InputDecoration(labelText: 'Zielzeit', hintText: 'h:mm'),
+                  decoration: InputDecoration(labelText: tr('Zielzeit'), hintText: 'h:mm'),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   controller: _note,
-                  decoration: const InputDecoration(labelText: 'Notiz', hintText: 'z. B. Strecke hügelig'),
+                  decoration: InputDecoration(labelText: tr('Notiz'), hintText: tr('z. B. Strecke hügelig')),
                 ),
               ),
             ],
@@ -306,7 +315,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
             FormSection(
               children: [
                 ListTile(
-                  title: Text('Wettkampf löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Wettkampf löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: _delete,
                 ),
               ],

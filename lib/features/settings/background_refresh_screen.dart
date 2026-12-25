@@ -25,17 +25,22 @@ class BackgroundRefreshSection extends ConsumerWidget {
     final apple = ios ?? Platform.isIOS;
     final lastRun = ref.watch(settingsStoreProvider).date(SettingsKeys.backgroundRun);
     return FormSection(
-      header: 'Im Hintergrund',
+      header: tr('Im Hintergrund'),
       footer: apple
-          ? 'Den Hintergrundabruf startet iOS nach eigenem Ermessen – oft erst, wenn du das iPhone schon in der Hand '
-                'hast. Zuverlässig morgens: der Kurzbefehl „Daten aktualisieren“ als Automation.'
-          : 'Android ruft alle 2 Stunden und kurz nach deiner Aufstehzeit ab, sobald das Telefon wach ist.',
+          ? tr(
+              'Den Hintergrundabruf startet iOS nach eigenem Ermessen – oft erst, wenn du das iPhone schon in der Hand '
+              'hast. Zuverlässig morgens: der Kurzbefehl „Daten aktualisieren“ als Automation.',
+            )
+          : tr('Android ruft alle 2 Stunden und kurz nach deiner Aufstehzeit ab, sobald das Telefon wach ist.'),
       children: [
-        LabeledRow(label: 'Zuletzt im Hintergrund', value: lastRun == null ? 'noch nie' : relativeTime(lastRun)),
+        LabeledRow(
+          label: tr('Zuletzt im Hintergrund'),
+          value: lastRun == null ? tr('noch nie') : relativeTime(lastRun),
+        ),
         ListTile(
           leading: const Icon(Icons.wb_twilight),
-          title: const Text('Morgens automatisch aktualisieren'),
-          subtitle: Text(apple ? 'Kurzbefehl als Automation einrichten' : 'Kurz nach der Aufstehzeit'),
+          title: Text(tr('Morgens automatisch aktualisieren')),
+          subtitle: Text(apple ? tr('Kurzbefehl als Automation einrichten') : tr('Kurz nach der Aufstehzeit')),
           trailing: const DisclosureChevron(),
           onTap: () =>
               Navigator.of(context)
@@ -64,7 +69,7 @@ class BackgroundRefreshGuideScreen extends ConsumerWidget {
     final time = SleepCoach.clock(sleep.wakeMinutes + afterWakeMinutes);
     final freeTime = SleepCoach.clock(sleep.freeWakeMinutes + afterWakeMinutes);
     return Scaffold(
-      appBar: AppBar(title: const Text('Morgens aktualisieren')),
+      appBar: AppBar(title: Text(tr('Morgens aktualisieren'))),
       body: ListView(
         children: apple ? _ios(context, time: time, freeTime: sleep.usesFreeDayTime ? freeTime : null) : _android(),
       ),
@@ -72,87 +77,97 @@ class BackgroundRefreshGuideScreen extends ConsumerWidget {
   }
 
   List<Widget> _ios(BuildContext context, {required String time, required String? freeTime}) => [
-    const FormSection(
-      footer:
-          'Widgets und Morgenbericht zeigen die letzte Nacht, ohne dass du die App öffnest: Eine Automation der '
-          'Kurzbefehle-App startet „Daten aktualisieren“ jeden Morgen im Hintergrund. Einmal einrichten, fertig.',
+    FormSection(
+      footer: tr(
+        'Widgets und Morgenbericht zeigen die letzte Nacht, ohne dass du die App öffnest: Eine Automation der '
+        'Kurzbefehle-App startet „Daten aktualisieren“ jeden Morgen im Hintergrund. Einmal einrichten, fertig.',
+      ),
       children: [],
     ),
     FormSection(
-      header: 'Einrichten',
+      header: tr('Einrichten'),
       children: [
-        _step(context, 1, 'Kurzbefehle öffnen, unten „Automation“ und dann „+“ bzw. „Neue Automation“ tippen.'),
+        _step(context, 1, tr('Kurzbefehle öffnen, unten „Automation“ und dann „+“ bzw. „Neue Automation“ tippen.')),
         _step(
           context,
           2,
-          '„Tageszeit“ wählen: $time Uhr, täglich – eine halbe Stunde nach deiner Aufstehzeit, wenn die Uhr die Nacht '
-          'übertragen hat.${freeTime == null ? '' : ' Für freie Tage eine zweite Automation um $freeTime Uhr.'}',
+          tr(
+            '„Tageszeit“ wählen: {0} Uhr, täglich – eine halbe Stunde nach deiner Aufstehzeit, wenn die Uhr die Nacht '
+            'übertragen hat.{1}',
+            [
+              time,
+              freeTime == null ? '' : tr(' Für freie Tage eine zweite Automation um {0} Uhr.', [freeTime]),
+            ],
+          ),
         ),
-        _step(context, 3, '„Sofort ausführen“ wählen, „Bei Ausführung benachrichtigen“ ausschalten, „Weiter“.'),
-        _step(context, 4, 'Nach „AIronLudi“ suchen und „Daten aktualisieren“ wählen – fertig.'),
+        _step(context, 3, tr('„Sofort ausführen“ wählen, „Bei Ausführung benachrichtigen“ ausschalten, „Weiter“.')),
+        _step(context, 4, tr('Nach „AIronLudi“ suchen und „Daten aktualisieren“ wählen – fertig.')),
         ListTile(
           leading: const Icon(Icons.open_in_new),
-          title: const Text('Kurzbefehle öffnen'),
+          title: Text(tr('Kurzbefehle öffnen')),
           onTap: () => launchUrl(Uri.parse('shortcuts://')),
         ),
       ],
     ),
-    const FormSection(
-      header: 'Andere Auslöser',
-      footer:
-          'Die Aktion holt höchstens alle 5 Minuten neu und geht auch per Siri: „AIronLudi aktualisieren“. Für den '
-          'übrigen Hintergrundabruf in den iOS-Einstellungen unter Allgemein › Hintergrundaktualisierung AIronLudi '
-          'eingeschaltet lassen und die App nicht aus dem App-Umschalter wischen.',
+    FormSection(
+      header: tr('Andere Auslöser'),
+      footer: tr(
+        'Die Aktion holt höchstens alle 5 Minuten neu und geht auch per Siri: „AIronLudi aktualisieren“. Für den '
+        'übrigen Hintergrundabruf in den iOS-Einstellungen unter Allgemein › Hintergrundaktualisierung AIronLudi '
+        'eingeschaltet lassen und die App nicht aus dem App-Umschalter wischen.',
+      ),
       children: [
         ListTile(
           leading: Icon(Icons.alarm),
-          title: Text('Wecker wird gestoppt'),
-          subtitle: Text('Gleich nach dem Wecker der Uhr-App'),
+          title: Text(tr('Wecker wird gestoppt')),
+          subtitle: Text(tr('Gleich nach dem Wecker der Uhr-App')),
         ),
         ListTile(
           leading: Icon(Icons.power_off_outlined),
-          title: Text('Ladegerät wird getrennt'),
-          subtitle: Text('Wenn du das iPhone morgens vom Kabel nimmst'),
+          title: Text(tr('Ladegerät wird getrennt')),
+          subtitle: Text(tr('Wenn du das iPhone morgens vom Kabel nimmst')),
         ),
         ListTile(
           leading: Icon(Icons.update),
-          title: Text('Zweite Tageszeit'),
-          subtitle: Text('Eine Stunde später holt nach, was die Uhr erst spät überträgt'),
+          title: Text(tr('Zweite Tageszeit')),
+          subtitle: Text(tr('Eine Stunde später holt nach, was die Uhr erst spät überträgt')),
         ),
       ],
     ),
   ];
 
-  List<Widget> _android() => const [
+  List<Widget> _android() => [
     FormSection(
-      footer:
-          'Android ruft alle 2 Stunden und zusätzlich kurz nach deiner Aufstehzeit (Schlaf-Coach) ab – sobald das '
-          'Telefon aus dem Ruhezustand kommt. Widgets und Morgenbericht zeigen dann die letzte Nacht, ohne dass du die '
-          'App öffnest.',
+      footer: tr(
+        'Android ruft alle 2 Stunden und zusätzlich kurz nach deiner Aufstehzeit (Schlaf-Coach) ab – sobald das '
+        'Telefon aus dem Ruhezustand kommt. Widgets und Morgenbericht zeigen dann die letzte Nacht, ohne dass du die '
+        'App öffnest.',
+      ),
       children: [],
     ),
     FormSection(
-      header: 'Falls es nicht klappt',
-      footer:
-          'Manche Hersteller halten Apps im Hintergrund stärker zurück. Dann in den Android-Einstellungen unter Apps › '
-          'AIronLudi › Akku „Nicht eingeschränkt“ wählen.',
+      header: tr('Falls es nicht klappt'),
+      footer: tr(
+        'Manche Hersteller halten Apps im Hintergrund stärker zurück. Dann in den Android-Einstellungen unter Apps › '
+        'AIronLudi › Akku „Nicht eingeschränkt“ wählen.',
+      ),
       children: [
         ListTile(
           leading: Icon(Icons.bedtime_outlined),
-          title: Text('Aufstehzeit prüfen'),
-          subtitle: Text('Ich › Health und Erholung › Schlaf-Coach'),
+          title: Text(tr('Aufstehzeit prüfen')),
+          subtitle: Text(tr('Ich › Health und Erholung › Schlaf-Coach')),
         ),
         ListTile(
           leading: Icon(Icons.battery_saver_outlined),
-          title: Text('Akku nicht einschränken'),
-          subtitle: Text('Sonst verschiebt Android den Abruf bis zum Öffnen'),
+          title: Text(tr('Akku nicht einschränken')),
+          subtitle: Text(tr('Sonst verschiebt Android den Abruf bis zum Öffnen')),
         ),
       ],
     ),
   ];
 
   static Widget _step(BuildContext context, int number, String text) => Semantics(
-    label: 'Schritt $number: $text',
+    label: tr('Schritt {0}: {1}', [number, text]),
     excludeSemantics: true,
     child: ListTile(
       leading: CircleAvatar(radius: 14, child: Text('$number', style: AppText.footnote(context))),

@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 
 import '../services/account/sso_sign_in.dart';
@@ -44,7 +45,7 @@ class SsoButton extends StatelessWidget {
               const CustomPaint(size: Size.square(20), painter: _GoogleMark()),
             Flexible(
               child: Text(
-                'Mit ${provider.title} anmelden',
+                tr('Mit {0} anmelden', [provider.title]),
                 textAlign: TextAlign.center,
                 style: AppText.body(context).copyWith(color: foreground, fontWeight: FontWeight.w600),
               ),

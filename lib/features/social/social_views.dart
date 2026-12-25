@@ -33,9 +33,10 @@ enum FriendsPage {
   friends('Freunde'),
   game('Wettkampf');
 
-  const FriendsPage(this.label);
+  const FriendsPage(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Freunde: Feed mit Trainings, Mahlzeiten und Meilensteinen der Freunde sowie Freundesliste mit Suche (Port von
@@ -69,9 +70,9 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     final invitations = ref.watch(gameServiceProvider).invitations.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Freunde'),
+        title: Text(tr('Freunde')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: social.isAvailable
           ? Column(
@@ -86,8 +87,10 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                           ButtonSegment(
                             value: page,
                             label: Text(switch (page) {
-                              FriendsPage.friends when social.incomingCount > 0 => 'Freunde (${social.incomingCount})',
-                              FriendsPage.game when invitations > 0 => 'Wettkampf ($invitations)',
+                              FriendsPage.friends when social.incomingCount > 0 => tr('Freunde ({0})', [
+                                social.incomingCount,
+                              ]),
+                              FriendsPage.game when invitations > 0 => tr('Wettkampf ({0})', [invitations]),
                               _ => page.label,
                             }),
                           ),
@@ -107,11 +110,12 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                 ),
               ],
             )
-          : const SignInPrompt(
-              title: 'Freunde brauchen ein Konto',
-              text:
-                  'Mit einem eigenen Konto findest du Freunde über den Benutzernamen, siehst ihre Trainings und teilst '
-                  'Mahlzeiten. Nur du kennst dein Passwort.',
+          : SignInPrompt(
+              title: tr('Freunde brauchen ein Konto'),
+              text: tr(
+                'Mit einem eigenen Konto findest du Freunde über den Benutzernamen, siehst ihre Trainings und teilst '
+                'Mahlzeiten. Nur du kennst dein Passwort.',
+              ),
             ),
     );
   }
@@ -134,13 +138,10 @@ class SignInPrompt extends StatelessWidget {
         Icon(Icons.people_outline, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
         Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
         Text(text, textAlign: TextAlign.center),
-        FilledButton(
-          onPressed: () => presentAccountAuth(context, AccountAuthMode.login),
-          child: const Text('Anmelden'),
-        ),
+        FilledButton(onPressed: () => presentAccountAuth(context, AccountAuthMode.login), child: Text(tr('Anmelden'))),
         TextButton(
           onPressed: () => presentAccountAuth(context, AccountAuthMode.register),
-          child: const Text('Konto erstellen'),
+          child: Text(tr('Konto erstellen')),
         ),
       ],
     ),
@@ -174,8 +175,10 @@ class FeedList extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'Noch nichts geteilt\nTeile ein Training (Abschluss im Gym oder Aktivität › Teilen) oder eine Mahlzeit '
-                  '(Ernährung › Teilen). Hier erscheint, was deine Freunde teilen.',
+                  tr(
+                    'Noch nichts geteilt\nTeile ein Training (Abschluss im Gym oder Aktivität › Teilen) oder eine Mahlzeit '
+                    '(Ernährung › Teilen). Hier erscheint, was deine Freunde teilen.',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: secondary),
                 ),
@@ -213,12 +216,12 @@ class PostCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Beitrag löschen?'),
+        title: Text(tr('Beitrag löschen?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -268,16 +271,16 @@ class PostCard extends ConsumerWidget {
                 ),
               ),
               PopupMenuButton<void>(
-                tooltip: 'Optionen',
+                tooltip: tr('Optionen'),
                 icon: const Icon(Icons.more_horiz),
                 itemBuilder: (_) => [
                   if (post.mine)
                     PopupMenuItem(
                       onTap: () => _confirmDelete(context, ref),
-                      child: Text('Beitrag löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                      child: Text(tr('Beitrag löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                     )
                   else
-                    PopupMenuItem(onTap: () => _report(context, ref), child: const Text('Beitrag melden')),
+                    PopupMenuItem(onTap: () => _report(context, ref), child: Text(tr('Beitrag melden'))),
                 ],
               ),
             ],
@@ -314,7 +317,7 @@ class PostCard extends ConsumerWidget {
                 MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => ReceivedMealScreen(preloaded: meal)),
               ),
               icon: const Icon(Icons.download),
-              label: const Text('In mein Tagebuch übernehmen'),
+              label: Text(tr('In mein Tagebuch übernehmen')),
             ),
           if (compact) ReactionSummary(post: post) else ReactionBar(post: post),
         ],
@@ -353,7 +356,7 @@ class ReactionSummary extends StatelessWidget {
                   Icon(Icons.chat_bubble_outline, size: 13, color: secondary),
                   Text(
                     '${post.comments}',
-                    semanticsLabel: '${post.comments} Kommentare',
+                    semanticsLabel: tr('{0} Kommentare', [post.comments]),
                     style: AppText.caption(context).copyWith(color: secondary),
                   ),
                 ],
@@ -410,7 +413,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     // Nach einer Reaktion aktualisiert der Dienst den Beitrag im Feed: den aktuellen Stand anzeigen.
     final current = ref.watch(socialServiceProvider).feed.where((item) => item.id == post.id).firstOrNull ?? post;
     return Scaffold(
-      appBar: AppBar(title: Text(current.mine ? 'Dein Beitrag' : current.author.displayName)),
+      appBar: AppBar(title: Text(current.mine ? tr('Dein Beitrag') : current.author.displayName)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -424,12 +427,12 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   List<Widget> _details(SocialPost post) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     if (_loading) {
-      return const [
+      return [
         FormSection(
           children: [
             ListTile(
               leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              title: Text('Werte werden geladen …'),
+              title: Text(tr('Werte werden geladen …')),
             ),
           ],
         ),
@@ -438,11 +441,11 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     if (_error case final error?) {
       return [
         FormSection(
-          footer: 'Die Werte des Trainings konnten nicht geladen werden ($error). Prüfe die Verbindung.',
+          footer: tr('Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.', [error]),
           children: [
             ListTile(
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
-              title: const Text('Erneut versuchen'),
+              title: Text(tr('Erneut versuchen')),
               textColor: Theme.of(context).colorScheme.primary,
               onTap: _load,
             ),
@@ -459,9 +462,12 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
               leading: Icon(Icons.info_outline, color: secondary),
               title: Text(
                 post.mine
-                    ? 'Für diesen Beitrag hast du nur die Eckdaten geteilt.'
-                    : '${post.author.displayName} hat für dieses Training nur die Eckdaten geteilt. Alle Werte '
-                          'erscheinen bei Trainings, die mit einer aktuellen App-Version geteilt werden.',
+                    ? tr('Für diesen Beitrag hast du nur die Eckdaten geteilt.')
+                    : tr(
+                        '{0} hat für dieses Training nur die Eckdaten geteilt. Alle Werte '
+                        'erscheinen bei Trainings, die mit einer aktuellen App-Version geteilt werden.',
+                        [post.author.displayName],
+                      ),
                 style: AppText.footnote(context).copyWith(color: secondary),
               ),
             ),
@@ -496,9 +502,14 @@ class SharedExercisesSection extends StatelessWidget {
     children: [
       for (final (index, set) in exercise.sets.indexed)
         LabeledRow(
-          label: set.kind == SetKind.working ? 'Satz ${index + 1}' : 'Satz ${index + 1} · ${set.kind.label}',
+          label: set.kind == SetKind.working
+              ? tr('Satz {0}', [index + 1])
+              : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
           value: [
-            if (set.weightKg > 0) '${GermanFormat.number(set.weightKg)} kg × ${set.reps}' else '${set.reps} Wdh.',
+            if (set.weightKg > 0)
+              '${GermanFormat.number(set.weightKg)} kg × ${set.reps}'
+            else
+              tr('{0} Wdh.', [set.reps]),
             if (set.rir case final rir?) 'RIR $rir',
           ].join(' · '),
         ),
@@ -520,7 +531,7 @@ class ReactionBar extends ConsumerWidget {
       children: [
         for (final reaction in SocialReaction.values)
           Semantics(
-            label: '${reaction.label}${post.myReaction == reaction.rawValue ? ', gewählt' : ''}',
+            label: '${reaction.label}${post.myReaction == reaction.rawValue ? tr(', gewählt') : ''}',
             button: true,
             excludeSemantics: true,
             child: InkWell(
@@ -548,7 +559,7 @@ class ReactionBar extends ConsumerWidget {
               Navigator.of(context)
                   .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => CommentsScreen(post: post))),
           icon: const Icon(Icons.chat_bubble_outline, size: 16),
-          label: Text('${post.comments}', semanticsLabel: '${post.comments} Kommentare'),
+          label: Text('${post.comments}', semanticsLabel: tr('{0} Kommentare', [post.comments])),
         ),
       ],
     );

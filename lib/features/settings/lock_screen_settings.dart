@@ -59,13 +59,13 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sperrbildschirm')),
+      appBar: AppBar(title: Text(tr('Sperrbildschirm'))),
       body: ListView(
         children: [
-          LiveActivitySection(header: 'Erlaubte Bereiche', onChanged: () => setState(() {})),
+          LiveActivitySection(header: tr('Erlaubte Bereiche'), onChanged: () => setState(() {})),
           if (gym.liveActivity)
             FormSection(
-              header: 'Ansicht der Gym-Einheit',
+              header: tr('Ansicht der Gym-Einheit'),
               children: [
                 // Vorschau der gewählten Ansicht mit Beispielwerten.
                 Padding(
@@ -93,16 +93,17 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
               ],
             ),
           FormSection(
-            header: 'Erinnerung an Mahlzeiten',
-            footer:
-                'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
-                '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
-                'entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App '
-                'länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine '
-                'Erinnerung.',
+            header: tr('Erinnerung an Mahlzeiten'),
+            footer: tr(
+              'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
+              '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
+              'entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App '
+              'länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine '
+              'Erinnerung.',
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Auf dem Sperrbildschirm statt als Mitteilung'),
+                title: Text(tr('Auf dem Sperrbildschirm statt als Mitteilung')),
                 value: meals && _store.boolValue(SettingsKeys.mealsLiveReminders),
                 onChanged: meals ? (on) => unawaited(_setMealReminders(on)) : null,
               ),
@@ -122,27 +123,32 @@ class _LockScreenButtons extends StatelessWidget {
   const _LockScreenButtons();
 
   @override
-  Widget build(BuildContext context) => const FormSection(
-    header: 'Knöpfe zum Schnellstart',
-    footer:
-        'Zur Wahl stehen Mahlzeit erfassen, Mahlzeit fotografieren, Barcode scannen, 250 ml Wasser, Training starten, '
-        'Aufzeichnen, AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die '
-        'Aktionstaste.',
+  Widget build(BuildContext context) => FormSection(
+    header: tr('Knöpfe zum Schnellstart'),
+    footer: tr(
+      'Zur Wahl stehen Mahlzeit erfassen, Mahlzeit fotografieren, Barcode scannen, 250 ml Wasser, Training starten, '
+      'Aufzeichnen, AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die '
+      'Aktionstaste.',
+    ),
     children: [
       ListTile(
         leading: Icon(Icons.flashlight_on_outlined),
-        title: Text('Statt Taschenlampe oder Kamera'),
+        title: Text(tr('Statt Taschenlampe oder Kamera')),
         subtitle: Text(
-          'Sperrbildschirm gedrückt halten › Anpassen › Sperrbildschirm. Unten beim Knopf auf „–“ und dann auf „+“ '
-          'tippen, AIronLudi suchen und wählen. Zum Auslösen den Knopf kurz gedrückt halten.',
+          tr(
+            'Sperrbildschirm gedrückt halten › Anpassen › Sperrbildschirm. Unten beim Knopf auf „–“ und dann auf „+“ '
+            'tippen, AIronLudi suchen und wählen. Zum Auslösen den Knopf kurz gedrückt halten.',
+          ),
         ),
       ),
       ListTile(
         leading: Icon(Icons.widgets_outlined),
-        title: Text('Unter der Uhr'),
+        title: Text(tr('Unter der Uhr')),
         subtitle: Text(
-          'An derselben Stelle das Feld unter der Uhr antippen und bei AIronLudi „Kurzbefehl“ wählen. Noch einmal '
-          'antippen legt fest, was er öffnet.',
+          tr(
+            'An derselben Stelle das Feld unter der Uhr antippen und bei AIronLudi „Kurzbefehl“ wählen. Noch einmal '
+            'antippen legt fest, was er öffnet.',
+          ),
         ),
       ),
     ],
@@ -197,38 +203,46 @@ class _LiveActivitySectionState extends ConsumerState<LiveActivitySection> {
     final android = !Platform.isIOS;
     return FormSection(
       header: widget.header,
-      footer:
-          'Läuft eine Gym-Einheit, Aufzeichnung oder Fahrt, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und '
-          'erscheint danach wieder. ${android ? 'Unter Android als dauerhafte, lautlose Mitteilung.' : 'Abschalten '
-                    'lässt sich alles auch in den iOS-Einstellungen unter AIronLudi › Live-Aktivitäten.'}',
+      footer: tr(
+        'Läuft eine Gym-Einheit, Aufzeichnung oder Fahrt, hat sie Vorrang: „Mahlzeiten heute“ tritt so lange zurück und '
+        'erscheint danach wieder. {0}',
+        [
+          android
+              ? tr('Unter Android als dauerhafte, lautlose Mitteilung.')
+              : tr(
+                  'Abschalten '
+                  'lässt sich alles auch in den iOS-Einstellungen unter AIronLudi › Live-Aktivitäten.',
+                ),
+        ],
+      ),
       children: [
         SwitchListTile.adaptive(
           secondary: const Icon(Icons.fitness_center),
-          title: const Text('Gym-Einheit'),
-          subtitle: Text(trainsStrength ? 'Pause und nächster Satz' : 'Krafttraining ist nicht im Profil'),
+          title: Text(tr('Gym-Einheit')),
+          subtitle: Text(trainsStrength ? tr('Pause und nächster Satz') : tr('Krafttraining ist nicht im Profil')),
           value: gym.liveActivity,
           onChanged: (value) => settings.gym = gym..liveActivity = value,
         ),
         SwitchListTile.adaptive(
           key: const ValueKey('sperrbildschirm:aufzeichnung'),
           secondary: const Icon(Icons.directions_run),
-          title: const Text('Aufzeichnung unterwegs'),
-          subtitle: const Text('Strecke, Zeit und Pace; Pause per Knopf'),
+          title: Text(tr('Aufzeichnung unterwegs')),
+          subtitle: Text(tr('Strecke, Zeit und Pace; Pause per Knopf')),
           value: record.settings.liveActivity,
           onChanged: (on) => record.updateSettings(record.settings.copyWith(liveActivity: on)),
         ),
         SwitchListTile.adaptive(
           key: const ValueKey('sperrbildschirm:fahrt'),
           secondary: const Icon(Icons.directions_bike),
-          title: const Text('Fahrt in AIronQuads'),
-          subtitle: const Text('Abschnitt, Watt und Restzeit; Pause und Verpflegung per Knopf'),
+          title: Text(tr('Fahrt in AIronQuads')),
+          subtitle: Text(tr('Abschnitt, Watt und Restzeit; Pause und Verpflegung per Knopf')),
           value: ride,
           onChanged: (on) => unawaited(_setRide(on)),
         ),
         SwitchListTile.adaptive(
           secondary: const Icon(Icons.restaurant),
-          title: const Text('Ernährung'),
-          subtitle: const Text('Mahlzeiten heute, Serie und übrige Kalorien'),
+          title: Text(tr('Ernährung')),
+          subtitle: Text(tr('Mahlzeiten heute, Serie und übrige Kalorien')),
           value: meals,
           onChanged: (on) => unawaited(_setMeals(on)),
         ),
@@ -273,7 +287,7 @@ class LiveActivityPreview extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: 'Vorschau: ${layout.label}',
+      label: tr('Vorschau: {0}', [layout.label]),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -297,11 +311,11 @@ class LiveActivityPreview extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    layout.showsExercise ? 'Bankdrücken · Satz 2 von 4' : 'Satzpause',
+                    layout.showsExercise ? tr('Bankdrücken · Satz 2 von 4') : tr('Satzpause'),
                     style: const TextStyle(color: AppPalette.onColor, fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
-                const Text('Beispiel', style: label),
+                Text(tr('Beispiel'), style: label),
               ],
             ),
             if (layout.showsTimer)
@@ -316,9 +330,9 @@ class LiveActivityPreview extends StatelessWidget {
                     ).copyWith(color: AppPalette.onColor),
                   ),
                   const SizedBox(width: 10),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 6),
-                    child: Text('Pause', style: label),
+                    child: Text(tr('Pause'), style: label),
                   ),
                   const Spacer(),
                   SizedBox(
@@ -335,15 +349,15 @@ class LiveActivityPreview extends StatelessWidget {
                   ),
                 ],
               ),
-            if (layout.showsExercise) Row(spacing: 8, children: [control('80', 'kg'), control('8', 'Wdh.')]),
+            if (layout.showsExercise) Row(spacing: 8, children: [control('80', 'kg'), control('8', tr('Wdh.'))]),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
                 gradient: LiquidGradients.linear(accent),
                 borderRadius: BorderRadius.circular(LiquidRadii.pill),
               ),
-              child: const Text(
-                'Satz erledigt',
+              child: Text(
+                tr('Satz erledigt'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppPalette.onColor, fontWeight: FontWeight.w600, fontSize: 15),
               ),

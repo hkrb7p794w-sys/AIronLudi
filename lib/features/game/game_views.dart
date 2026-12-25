@@ -219,10 +219,10 @@ class _GameSectionState extends ConsumerState<GameSection> {
     }
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Fortschritt',
+      header: tr('Fortschritt'),
       footer: streak.jokerDays.isEmpty
           ? null
-          : 'Joker eingesetzt: Ein freier Tag pro Woche unterbricht die Serie nicht – Pausen gehören dazu.',
+          : tr('Joker eingesetzt: Ein freier Tag pro Woche unterbricht die Serie nicht – Pausen gehören dazu.'),
       children: [
         InkWell(
           onTap: () => Navigator.of(context).push(
@@ -246,20 +246,20 @@ class _GameSectionState extends ConsumerState<GameSection> {
                     ),
                     Expanded(
                       child: Text(
-                        streak.current == 1 ? '1 Tag in Folge' : '${streak.current} Tage in Folge',
+                        streak.current == 1 ? tr('1 Tag in Folge') : tr('{0} Tage in Folge', [streak.current]),
                         style: AppText.headline(context),
                       ),
                     ),
-                    Text('Stufe ${level.level}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(tr('Stufe {0}', [level.level]), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ],
                 ),
                 Semantics(
-                  label: 'Fortschritt zur nächsten Stufe: ${level.inLevel} von ${level.perLevel} Punkten',
+                  label: tr('Fortschritt zur nächsten Stufe: {0} von {1} Punkten', [level.inLevel, level.perLevel]),
                   child: LiquidProgressBar(value: level.perLevel == 0 ? 0 : level.inLevel / level.perLevel),
                 ),
                 if (!streak.activeToday && streak.current > 0)
                   Text(
-                    'Erfasse heute ein Training oder eine Mahlzeit, damit die Serie weiterläuft.',
+                    tr('Erfasse heute ein Training oder eine Mahlzeit, damit die Serie weiterläuft.'),
                     style: AppText.caption(context).copyWith(color: secondary),
                   ),
                 if (next != null)
@@ -269,7 +269,7 @@ class _GameSectionState extends ConsumerState<GameSection> {
                       Icon(badgeIcon(next.symbol), size: 16, color: secondary),
                       Expanded(
                         child: Text(
-                          'Nächstes Abzeichen: ${next.title} (${next.progress(stats)}/${next.target})',
+                          tr('Nächstes Abzeichen: {0} ({1}/{2})', [next.title, next.progress(stats), next.target]),
                           style: AppText.caption(context).copyWith(color: secondary),
                         ),
                       ),
@@ -338,7 +338,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             FormSection(
               children: [
                 ErrorNotice(
-                  title: 'Wettkampf nicht aktualisiert',
+                  title: tr('Wettkampf nicht aktualisiert'),
                   message: error,
                   onRetry: () => unawaited(game.refresh()),
                 ),
@@ -346,9 +346,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ),
           if (snapshot != null)
             FormSection(
-              footer:
-                  'Punkte gibt es für dein eigenes Plan-Ziel, nicht für mehr Training: Wer wenig plant, kann genauso '
-                  'gewinnen. Beste Serie: ${snapshot.streak.best} Tage.',
+              footer: tr(
+                'Punkte gibt es für dein eigenes Plan-Ziel, nicht für mehr Training: Wer wenig plant, kann genauso '
+                'gewinnen. Beste Serie: {0} Tage.',
+                [snapshot.streak.best],
+              ),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -357,19 +359,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     children: [
                       _tile(
                         '${snapshot.streak.current}',
-                        'Tage in Folge',
+                        tr('Tage in Folge'),
                         Icons.local_fire_department,
                         AppColors.of(context).caution,
                       ),
                       _tile(
                         '${GameLevel.progress(snapshot.summary.totalPoints).level}',
-                        'Stufe',
+                        tr('Stufe'),
                         Icons.star,
                         AppPalette.amber,
                       ),
                       _tile(
                         '${snapshot.summary.weekPoints}',
-                        'Punkte diese Woche',
+                        tr('Punkte diese Woche'),
                         Icons.bar_chart,
                         AppColors.of(context).info,
                       ),
@@ -380,7 +382,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ),
           if (game.invitations.isNotEmpty)
             FormSection(
-              header: 'Einladungen',
+              header: tr('Einladungen'),
               children: [
                 for (final challenge in game.invitations)
                   Padding(
@@ -391,14 +393,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       children: [
                         Text(challenge.title, style: AppText.headline(context)),
                         Text(
-                          '${challenge.metricTitle} · Woche ab ${challenge.monday == null ? challenge.week : shortDate(challenge.monday!)}',
+                          tr('{0} · Woche ab {1}', [
+                            challenge.metricTitle,
+                            challenge.monday == null ? challenge.week : shortDate(challenge.monday!),
+                          ]),
                           style: AppText.caption(context).copyWith(color: secondary),
                         ),
                         Wrap(
                           spacing: 8,
                           children: [
-                            FilledButton(onPressed: () => game.join(challenge), child: const Text('Mitmachen')),
-                            OutlinedButton(onPressed: () => game.leave(challenge), child: const Text('Ablehnen')),
+                            FilledButton(onPressed: () => game.join(challenge), child: Text(tr('Mitmachen'))),
+                            OutlinedButton(onPressed: () => game.leave(challenge), child: Text(tr('Ablehnen'))),
                           ],
                         ),
                       ],
@@ -407,13 +412,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ],
             ),
           FormSection(
-            header: 'Rangliste diese Woche',
-            footer: 'Wochenpunkte: 100 = alles Geplante erledigt.',
+            header: tr('Rangliste diese Woche'),
+            footer: tr('Wochenpunkte: 100 = alles Geplante erledigt.'),
             children: [
               if (game.leaderboard.length <= 1)
                 ListTile(
                   title: Text(
-                    'Füge Freunde hinzu, um euch in der Rangliste zu vergleichen.',
+                    tr('Füge Freunde hinzu, um euch in der Rangliste zu vergleichen.'),
                     style: TextStyle(color: secondary),
                   ),
                 ),
@@ -437,7 +442,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ),
                   ),
                   title: Text(entry.me ? 'Du' : entry.displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Stufe ${entry.level < 1 ? 1 : entry.level} · 🔥 ${entry.dayStreak}'),
+                  subtitle: Text(tr('Stufe {0} · 🔥 {1}', [entry.level < 1 ? 1 : entry.level, entry.dayStreak])),
                   trailing: Text(
                     entry.reported ? '${entry.weekPoints}' : '–',
                     style: AppText.body(context).copyWith(fontWeight: FontWeight.w600),
@@ -446,15 +451,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ],
           ),
           FormSection(
-            header: 'Challenges',
+            header: tr('Challenges'),
             footer: noFriends
-                ? 'Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.'
-                : 'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
+                ? tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.')
+                : tr(
+                    'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
+                  ),
             children: [
               ListTile(
                 enabled: !noFriends,
                 leading: const Icon(Icons.sports_score),
-                title: const Text('Neue Challenge'),
+                title: Text(tr('Neue Challenge')),
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const NewChallengeScreen())),
               ),
@@ -475,13 +482,13 @@ class _ChallengeRow extends ConsumerWidget {
   final Challenge challenge;
 
   Future<void> _confirmLeave(BuildContext context, WidgetRef ref) async {
-    final label = challenge.mineCreated ? 'Löschen' : 'Verlassen';
+    final label = challenge.mineCreated ? tr('Löschen') : tr('Verlassen');
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(challenge.mineCreated ? 'Challenge für alle löschen?' : 'Challenge verlassen?'),
+        title: Text(challenge.mineCreated ? tr('Challenge für alle löschen?') : tr('Challenge verlassen?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(label, style: TextStyle(color: AppColors.of(context).alert)),
@@ -508,14 +515,14 @@ class _ChallengeRow extends ConsumerWidget {
               Expanded(child: Text(challenge.title, style: AppText.headline(context))),
               if (challenge.finished)
                 Text(
-                  challenge.iWon ? '🏆 Gewonnen' : 'Beendet',
+                  challenge.iWon ? '🏆 Gewonnen' : tr('Beendet'),
                   style: AppText.caption(context).copyWith(
                     fontWeight: FontWeight.bold,
                     color: challenge.iWon ? AppColors.of(context).caution : secondary,
                   ),
                 ),
               IconButton(
-                tooltip: challenge.mineCreated ? 'Löschen' : 'Verlassen',
+                tooltip: challenge.mineCreated ? tr('Löschen') : tr('Verlassen'),
                 icon: const Icon(Icons.logout),
                 onPressed: () => _confirmLeave(context, ref),
               ),
@@ -557,7 +564,10 @@ class _ChallengeRow extends ConsumerWidget {
               ),
             ),
           if (pending > 0)
-            Text('$pending eingeladen, noch nicht dabei', style: AppText.caption(context).copyWith(color: secondary)),
+            Text(
+              tr('{0} eingeladen, noch nicht dabei', [pending]),
+              style: AppText.caption(context).copyWith(color: secondary),
+            ),
         ],
       ),
     );
@@ -579,7 +589,7 @@ class BadgeGrid extends StatelessWidget {
       return SizedBox(
         width: 96,
         child: Semantics(
-          label: '${badge.title}, ${done ? 'erreicht' : '${badge.progress(stats)} von ${badge.target}'}',
+          label: '${badge.title}, ${done ? tr('erreicht') : tr('{0} von {1}', [badge.progress(stats), badge.target])}',
           excludeSemantics: true,
           child: Column(
             spacing: 4,
@@ -613,8 +623,8 @@ class BadgeGrid extends StatelessWidget {
     }
 
     return FormSection(
-      header: 'Abzeichen ($earned/${BadgeRules.all.length})',
-      footer: 'Abzeichen gibt es für Beständigkeit – nie für mehr Training als geplant oder für weniger Essen.',
+      header: tr('Abzeichen ({0}/{1})', [earned, BadgeRules.all.length]),
+      footer: tr('Abzeichen gibt es für Beständigkeit – nie für mehr Training als geplant oder für weniger Essen.'),
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
@@ -677,8 +687,8 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
     final friends = ref.watch(socialServiceProvider).friends.friends;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Neue Challenge'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Neue Challenge')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
       body: ListView(
@@ -692,7 +702,7 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
                 child: DropdownButtonFormField<ChallengeMetric>(
                   initialValue: _metric,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Worum geht’s?'),
+                  decoration: InputDecoration(labelText: tr('Worum geht’s?')),
                   items: [
                     for (final metric in ChallengeMetric.values)
                       DropdownMenuItem(value: metric, child: Text(metric.title)),
@@ -709,9 +719,9 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Diese Woche')),
-                      ButtonSegment(value: true, label: Text('Nächste Woche')),
+                    segments: [
+                      ButtonSegment(value: false, label: Text(tr('Diese Woche'))),
+                      ButtonSegment(value: true, label: Text(tr('Nächste Woche'))),
                     ],
                     selected: {_nextWeek},
                     showSelectedIcon: false,
@@ -723,13 +733,13 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Name (optional), z. B. Novemberduell'),
+                  decoration: InputDecoration(labelText: tr('Name (optional), z. B. Novemberduell')),
                 ),
               ),
             ],
           ),
           FormSection(
-            header: 'Freunde einladen',
+            header: tr('Freunde einladen'),
             children: [
               for (final friend in friends)
                 CheckboxListTile(
@@ -745,7 +755,7 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
             children: [
               ListTile(
                 enabled: _invited.isNotEmpty && !_sending,
-                title: const Text('Challenge starten'),
+                title: Text(tr('Challenge starten')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: _start,
               ),

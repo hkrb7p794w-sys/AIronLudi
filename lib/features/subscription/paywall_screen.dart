@@ -27,28 +27,28 @@ class PaywallScreen extends ConsumerStatefulWidget {
       false;
 
   static String headline(PlusFeature? feature) => switch (feature) {
-    PlusFeature.exercises => 'Alle ${ExerciseLibrary.all.length} Übungen freischalten',
-    PlusFeature.motions => 'Jede Übung in 3D ansehen',
-    PlusFeature.routines => 'So viele Trainingspläne, wie du willst',
-    PlusFeature.customExercises => 'So viele eigene Übungen, wie du willst',
-    PlusFeature.gymHistory => 'Deinen ganzen Verlauf ansehen',
-    PlusFeature.progression => 'Steigerung für jede Übung',
-    PlusFeature.muscleMap => 'Muskelkarte freischalten',
-    PlusFeature.gymPlan => 'Neue Trainingspläne von der KI',
-    PlusFeature.endurancePlan => 'Ein Plan, der sich dir anpasst',
-    PlusFeature.trainingTargets => 'Tagesziel passend zum Training',
-    PlusFeature.indoor => 'Indoor-Rad freischalten (Beta)',
-    PlusFeature.coach => 'Mehr aus der KI holen',
-    null => 'Alles freischalten',
+    PlusFeature.exercises => tr('Alle {0} Übungen freischalten', [ExerciseLibrary.all.length]),
+    PlusFeature.motions => tr('Jede Übung in 3D ansehen'),
+    PlusFeature.routines => tr('So viele Trainingspläne, wie du willst'),
+    PlusFeature.customExercises => tr('So viele eigene Übungen, wie du willst'),
+    PlusFeature.gymHistory => tr('Deinen ganzen Verlauf ansehen'),
+    PlusFeature.progression => tr('Steigerung für jede Übung'),
+    PlusFeature.muscleMap => tr('Muskelkarte freischalten'),
+    PlusFeature.gymPlan => tr('Neue Trainingspläne von der KI'),
+    PlusFeature.endurancePlan => tr('Ein Plan, der sich dir anpasst'),
+    PlusFeature.trainingTargets => tr('Tagesziel passend zum Training'),
+    PlusFeature.indoor => tr('Indoor-Rad freischalten (Beta)'),
+    PlusFeature.coach => tr('Mehr aus der KI holen'),
+    null => tr('Alles freischalten'),
   };
 
-  static const benefits = [
-    'Steigerung für jede Übung statt nur für eine',
-    'Unbegrenzt Pläne, kompletter Verlauf, Muskelkarte',
-    'Trainingsplan, der sich deiner Erholung anpasst',
-    'Kalorien und Makros passend zum Training',
-    'Bis zu 20 KI-Anfragen am Tag',
-    'Indoor-Rad (Beta)',
+  static List<String> get benefits => [
+    tr('Steigerung für jede Übung statt nur für eine'),
+    tr('Unbegrenzt Pläne, kompletter Verlauf, Muskelkarte'),
+    tr('Trainingsplan, der sich deiner Erholung anpasst'),
+    tr('Kalorien und Makros passend zum Training'),
+    tr('Bis zu 20 KI-Anfragen am Tag'),
+    tr('Indoor-Rad (Beta)'),
   ];
 
   @override
@@ -86,7 +86,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   String _text(Object error) => error is StoreException
       ? error.message
-      : 'Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.';
+      : tr('Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.');
 
   void _show(String? message, {bool error = false}) => setState(() {
     _working = false;
@@ -116,8 +116,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     if (!mounted || (active ?? false)) return;
     _show(
       active == null
-          ? 'Der Store hat nicht geantwortet. Bitte versuche es noch einmal.'
-          : 'Zu diesem Store-Konto gibt es kein laufendes Abo.',
+          ? tr('Der Store hat nicht geantwortet. Bitte versuche es noch einmal.')
+          : tr('Zu diesem Store-Konto gibt es kein laufendes Abo.'),
       error: active == null,
     );
   }
@@ -130,16 +130,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       final messenger = ScaffoldMessenger.maybeOf(context);
       unawaited(HapticFeedback.mediumImpact());
       Navigator.of(context).pop(true);
-      messenger?.showSnackBar(const SnackBar(content: Text('Dein Abo läuft. Alles ist freigeschaltet.')));
+      messenger?.showSnackBar(SnackBar(content: Text(tr('Dein Abo läuft. Alles ist freigeschaltet.'))));
       return;
     }
     switch (service.lastEvent) {
       case StoreEvent.pending:
-        _show('Der Kauf wartet noch auf eine Freigabe. Sobald sie da ist, wird alles freigeschaltet.');
+        _show(tr('Der Kauf wartet noch auf eine Freigabe. Sobald sie da ist, wird alles freigeschaltet.'));
       case StoreEvent.cancelled:
         _show(null);
       case StoreEvent.failed:
-        _show('Der Kauf hat nicht geklappt. Bitte versuche es noch einmal.', error: true);
+        _show(tr('Der Kauf hat nicht geklappt. Bitte versuche es noch einmal.'), error: true);
       case StoreEvent.purchased || null:
         break;
     }
@@ -153,7 +153,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Schließen',
+          tooltip: tr('Schließen'),
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(false),
         ),
@@ -177,8 +177,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             const SizedBox(height: 8),
             Text(
               widget.feature == null
-                  ? 'Ein Abo, keine Zusatzkosten.'
-                  : 'Und alles andere gleich mit. Ein Abo, keine Zusatzkosten.',
+                  ? tr('Ein Abo, keine Zusatzkosten.')
+                  : tr('Und alles andere gleich mit. Ein Abo, keine Zusatzkosten.'),
               style: AppText.body(context).copyWith(color: muted),
             ),
             const SizedBox(height: 16),
@@ -187,9 +187,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             if (_loadError case final error?)
               _LoadError(text: error, onRetry: () => unawaited(_load()))
             else if (offers == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: CircularProgressIndicator(semanticsLabel: 'Preise werden geladen')),
+                child: Center(child: CircularProgressIndicator(semanticsLabel: tr('Preise werden geladen'))),
               )
             else
               ..._purchase(context, offers),
@@ -235,19 +235,24 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ),
         onPressed: _working ? null : () => unawaited(_buy()),
         child: _working
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, semanticsLabel: 'Bitte warten'),
+                child: CircularProgressIndicator(strokeWidth: 2.5, semanticsLabel: tr('Bitte warten')),
               )
             : Text(
-                trial > 0 ? '$trial Tage kostenlos testen' : '${selected.period.title} abonnieren',
+                trial > 0 ? tr('{0} Tage kostenlos testen', [trial]) : tr('{0} abonnieren', [selected.period.title]),
                 textAlign: TextAlign.center,
               ),
       ),
       const SizedBox(height: 10),
       Text(
-        '${trial > 0 ? 'Danach $price.' : '$price.'} Verlängert sich automatisch, jederzeit in den '
-        'Store-Einstellungen kündbar.',
+        tr(
+          '{0} Verlängert sich automatisch, jederzeit in den '
+          'Store-Einstellungen kündbar.',
+          [
+            trial > 0 ? tr('Danach {0}.', [price]) : '$price.',
+          ],
+        ),
         textAlign: TextAlign.center,
         style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
       ),
@@ -297,10 +302,13 @@ class _OfferCard extends StatelessWidget {
     final strong = AppText.headline(context).copyWith(fontWeight: FontWeight.w600);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     final detail = switch (offer) {
-      PlanOffer(:final trialDays) when trialDays > 0 =>
-        '$trialDays Tage kostenlos, danach ${offer.priceText} ${offer.period.per}',
-      PlanOffer(period: PlanPeriod.monthly) => 'Ohne Testphase',
-      _ => 'Eine Zahlung im Jahr',
+      PlanOffer(:final trialDays) when trialDays > 0 => tr('{0} Tage kostenlos, danach {1} {2}', [
+        trialDays,
+        offer.priceText,
+        offer.period.per,
+      ]),
+      PlanOffer(period: PlanPeriod.monthly) => tr('Ohne Testphase'),
+      _ => tr('Eine Zahlung im Jahr'),
     };
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +324,7 @@ class _OfferCard extends StatelessWidget {
         Text(offer.priceText, style: strong),
         if (offer.perMonth case final perMonth?) ...[
           const SizedBox(height: 2),
-          Text('$perMonth im Monat', style: small),
+          Text(tr('{0} im Monat', [perMonth]), style: small),
         ],
       ],
     );
@@ -374,7 +382,7 @@ class _LoadError extends StatelessWidget {
         children: [
           Text(text, textAlign: TextAlign.center, style: AppText.body(context)),
           const SizedBox(height: 8),
-          TextButton(onPressed: onRetry, child: const Text('Erneut versuchen')),
+          TextButton(onPressed: onRetry, child: Text(tr('Erneut versuchen'))),
         ],
       ),
     ),
@@ -400,11 +408,11 @@ class _Links extends ConsumerWidget {
       alignment: WrapAlignment.center,
       spacing: 8,
       children: [
-        TextButton(style: style, onPressed: onRestore, child: const Text('Käufe wiederherstellen')),
+        TextButton(style: style, onPressed: onRestore, child: Text(tr('Käufe wiederherstellen'))),
         if (links.terms.isNotEmpty)
           TextButton(style: style, onPressed: () => open(links.terms), child: const Text('AGB')),
         if (links.privacy.isNotEmpty)
-          TextButton(style: style, onPressed: () => open(links.privacy), child: const Text('Datenschutz')),
+          TextButton(style: style, onPressed: () => open(links.privacy), child: Text(tr('Datenschutz'))),
       ],
     );
   }

@@ -43,16 +43,18 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
     final confirmed = await showAdaptiveDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
-        title: const Text('Claude-Key löschen?'),
-        content: const Text(
-          'Der Key wird aus dem sicheren Speicher dieses Geräts entfernt. Die KI läuft danach wieder über den '
-          'Standardweg. Bei Anthropic bleibt der Key gültig – dort kannst du ihn bei Bedarf widerrufen.',
+        title: Text(tr('Claude-Key löschen?')),
+        content: Text(
+          tr(
+            'Der Key wird aus dem sicheren Speicher dieses Geräts entfernt. Die KI läuft danach wieder über den '
+            'Standardweg. Bei Anthropic bleibt der Key gültig – dort kannst du ihn bei Bedarf widerrufen.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -65,7 +67,7 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Eigener Claude-Key')),
+      appBar: AppBar(title: Text(tr('Eigener Claude-Key'))),
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
@@ -79,46 +81,53 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                   children: [
                     FormSection(
                       footer: !controller.isActive
-                          ? 'Aus: Die KI läuft über den Standardweg (Anbieter im Worker), wie für alle anderen.'
+                          ? tr('Aus: Die KI läuft über den Standardweg (Anbieter im Worker), wie für alle anderen.')
                           : settings.fallbackToFree
-                          ? 'KI-Anfragen laufen über dein Anthropic-Konto und werden dort abgerechnet, ohne '
-                                'Tageslimit des Workers. Ist das Guthaben leer, ein Limit erreicht oder Anthropic nicht '
-                                'erreichbar, geht es kostenlos über den Standardweg weiter.'
-                          : 'KI-Anfragen laufen nur über dein Anthropic-Konto und werden dort abgerechnet, ohne '
-                                'Tageslimit des Workers und ohne Ausweichen auf andere Anbieter.',
+                          ? tr(
+                              'KI-Anfragen laufen über dein Anthropic-Konto und werden dort abgerechnet, ohne '
+                              'Tageslimit des Workers. Ist das Guthaben leer, ein Limit erreicht oder Anthropic nicht '
+                              'erreichbar, geht es kostenlos über den Standardweg weiter.',
+                            )
+                          : tr(
+                              'KI-Anfragen laufen nur über dein Anthropic-Konto und werden dort abgerechnet, ohne '
+                              'Tageslimit des Workers und ohne Ausweichen auf andere Anbieter.',
+                            ),
                       children: [
                         SwitchListTile.adaptive(
-                          title: const Text('Eigenen Claude-Key nutzen'),
+                          title: Text(tr('Eigenen Claude-Key nutzen')),
                           value: controller.isActive,
                           onChanged: controller.hasKey ? controller.setEnabled : null,
                         ),
                         SwitchListTile.adaptive(
-                          title: const Text('Bei leerem Guthaben kostenlos weiter'),
+                          title: Text(tr('Bei leerem Guthaben kostenlos weiter')),
                           value: settings.fallbackToFree,
                           onChanged: controller.setFallbackToFree,
                         ),
                         if (controller.maskedKey case final masked?)
                           ListTile(
-                            leading: Icon(Icons.key, color: colors.good, semanticLabel: 'Key hinterlegt'),
-                            title: const Text('Key hinterlegt'),
+                            leading: Icon(Icons.key, color: colors.good, semanticLabel: tr('Key hinterlegt')),
+                            title: Text(tr('Key hinterlegt')),
                             // Unter dem Titel statt rechts: passt auch bei großer Schrift.
                             subtitle: Text(masked),
                           ),
                         if (!controller.workerConfigured)
                           ListTile(
-                            leading: Icon(Icons.info_outline, color: colors.caution, semanticLabel: 'Hinweis'),
-                            title: const Text(
-                              'Zuerst den KI-Worker einrichten (Ich › Technik › KI-Worker): Der eigene Key '
-                              'läuft über ihn.',
+                            leading: Icon(Icons.info_outline, color: colors.caution, semanticLabel: tr('Hinweis')),
+                            title: Text(
+                              tr(
+                                'Zuerst den KI-Worker einrichten (Ich › Technik › KI-Worker): Der eigene Key '
+                                'läuft über ihn.',
+                              ),
                             ),
                           ),
                       ],
                     ),
                     FormSection(
-                      header: 'Key',
-                      footer:
-                          'Key erstellen: Claude Console (platform.claude.com) › API Keys. Am besten einen eigenen '
-                          'Key nur für diese App anlegen und in der Console ein monatliches Ausgabenlimit setzen.',
+                      header: tr('Key'),
+                      footer: tr(
+                        'Key erstellen: Claude Console (platform.claude.com) › API Keys. Am besten einen eigenen '
+                        'Key nur für diese App anlegen und in der Console ein monatliches Ausgabenlimit setzen.',
+                      ),
                       children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -129,22 +138,24 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                             enableSuggestions: false,
                             keyboardType: TextInputType.visiblePassword,
                             decoration: InputDecoration(
-                              labelText: controller.hasKey ? 'Neuen Key einfügen' : 'Anthropic-API-Key (sk-ant-…)',
+                              labelText: controller.hasKey
+                                  ? tr('Neuen Key einfügen')
+                                  : tr('Anthropic-API-Key (sk-ant-…)'),
                             ),
                             onChanged: controller.setKeyInput,
                           ),
                         ),
                         ListTile(
-                          title: const Text('Speichern und prüfen'),
+                          title: Text(tr('Speichern und prüfen')),
                           enabled: controller.keyInput.trim().isNotEmpty,
                           onTap: () => unawaited(controller.saveKey()),
                         ),
                         if (controller.hasKey) ...[
-                          ListTile(title: const Text('Verbindung prüfen'), onTap: () => unawaited(controller.check())),
+                          ListTile(title: Text(tr('Verbindung prüfen')), onTap: () => unawaited(controller.check())),
                           // Rot nur am Symbol: roter Text erreicht auf hellem Grund keinen Kontrast von 4,5 : 1.
                           ListTile(
-                            leading: Icon(Icons.delete_outline, color: colors.alert, semanticLabel: 'Löschen'),
-                            title: const Text('Key löschen'),
+                            leading: Icon(Icons.delete_outline, color: colors.alert, semanticLabel: tr('Löschen')),
+                            title: Text(tr('Key löschen')),
                             onTap: () => unawaited(_confirmDelete()),
                           ),
                         ],
@@ -153,42 +164,47 @@ class _ClaudeKeyScreenState extends ConsumerState<ClaudeKeyScreen> {
                             leading: Icon(
                               status.ok ? Icons.check_circle : Icons.info_outline,
                               color: status.ok ? colors.good : colors.caution,
-                              semanticLabel: status.ok ? 'Erfolg' : 'Hinweis',
+                              semanticLabel: status.ok ? tr('Erfolg') : tr('Hinweis'),
                             ),
                             title: Text(status.text, style: theme.textTheme.bodySmall),
                           ),
                       ],
                     ),
                     FormSection(
-                      header: 'Modelle',
-                      footer:
-                          'Listenpreis je Million Tokens (Eingabe/Ausgabe): Haiku 0,10/0,50 \$, Sonnet 2/10 \$, '
-                          'Opus 4/20 \$. Eine typische Anfrage kostet mit Haiku rund 0,1 Cent, mit Opus etwa 2 bis 5 '
-                          'Cent. Was angefallen ist, steht unter Ich › KI und Automatisierung › KI-Anbieter und Nutzung.',
+                      header: tr('Modelle'),
+                      footer: tr(
+                        'Listenpreis je Million Tokens (Eingabe/Ausgabe): Haiku 0,10/0,50 \$, Sonnet 2/10 \$, '
+                        'Opus 4/20 \$. Eine typische Anfrage kostet mit Haiku rund 0,1 Cent, mit Opus etwa 2 bis 5 '
+                        'Cent. Was angefallen ist, steht unter Ich › KI und Automatisierung › KI-Anbieter und Nutzung.',
+                      ),
                       children: [
                         for (final tier in ClaudeTaskTier.values)
                           MenuPickerTile<ClaudeModel>(
                             title: switch (tier) {
-                              ClaudeTaskTier.simple => 'Einfache Aufgaben',
-                              ClaudeTaskTier.complex => 'Anspruchsvolle Analysen',
+                              ClaudeTaskTier.simple => tr('Einfache Aufgaben'),
+                              ClaudeTaskTier.complex => tr('Anspruchsvolle Analysen'),
                             },
                             value: settings.model(tier),
                             values: ClaudeModel.values,
                             label: (model) => model.label,
-                            detail: '${settings.model(tier).detail} Gilt für: ${ClaudeRouting.describe(tier)}.',
+                            detail: tr('{0} Gilt für: {1}.', [
+                              settings.model(tier).detail,
+                              ClaudeRouting.describe(tier),
+                            ]),
                             onChanged: (model) => controller.setModel(tier, model),
                           ),
                       ],
                     ),
-                    const FormSection(
-                      header: 'Datenschutz',
-                      footer:
-                          'Der Key liegt nur im sicheren Speicher dieses Geräts (Schlüsselbund bzw. Keystore) und nur '
-                          'für dieses Profil – nicht in Sicherungen, nicht im KI-Export. Bei einer KI-Anfrage geht er '
-                          'verschlüsselt an deinen KI-Worker, der ihn nur für genau diese Anfrage an Anthropic '
-                          'weitergibt, ohne ihn zu speichern oder zu protokollieren. Andere Personen, die denselben '
-                          'Worker nutzen, verwenden deinen Key nie. Wechselt die Worker-Adresse, schaltet sich der '
-                          'eigene Key aus.',
+                    FormSection(
+                      header: tr('Datenschutz'),
+                      footer: tr(
+                        'Der Key liegt nur im sicheren Speicher dieses Geräts (Schlüsselbund bzw. Keystore) und nur '
+                        'für dieses Profil – nicht in Sicherungen, nicht im KI-Export. Bei einer KI-Anfrage geht er '
+                        'verschlüsselt an deinen KI-Worker, der ihn nur für genau diese Anfrage an Anthropic '
+                        'weitergibt, ohne ihn zu speichern oder zu protokollieren. Andere Personen, die denselben '
+                        'Worker nutzen, verwenden deinen Key nie. Wechselt die Worker-Adresse, schaltet sich der '
+                        'eigene Key aus.',
+                      ),
                       children: [],
                     ),
                     const SizedBox(height: 24),

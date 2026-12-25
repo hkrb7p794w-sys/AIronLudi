@@ -97,7 +97,7 @@ final class UserSession extends ChangeNotifier {
 
   Future<void> switchTo(String id) async {
     if (isSwitching || id == user.id) return;
-    if (directory.byID(id) == null) throw const UserDirectoryError('Diesen Benutzer gibt es nicht.');
+    if (directory.byID(id) == null) throw UserDirectoryError(tr('Diesen Benutzer gibt es nicht.'));
     await _reopen(id);
   }
 

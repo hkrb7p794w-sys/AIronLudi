@@ -53,9 +53,10 @@ enum BodySide {
   front('Vorderseite'),
   back('Rückseite');
 
-  const BodySide(this.label);
+  const BodySide(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Zeichenfläche der Vektordaten (`tool/body_map_art.py`).
@@ -345,7 +346,7 @@ class BodyMap extends StatefulWidget {
     required this.full,
     this.colors = const {},
     this.height = 320,
-    this.unit = 'Sätze',
+    this._unit,
   });
 
   /// Wert je Muskel; ab [full] volle Farbe.
@@ -359,7 +360,8 @@ class BodyMap extends StatefulWidget {
   final double height;
 
   /// Einheit der Werte (für die Bildschirmleser-Beschreibung).
-  final String unit;
+  final String? _unit;
+  String get unit => _unit ?? tr('Sätze');
 
   /// Gelb → Orange → Rot je nach Anteil an [full]; ohne Last null (grau).
   static Color? heat(double value, {required double full}) {
@@ -395,8 +397,8 @@ class _BodyMapState extends State<BodyMap> {
   String get _semantics {
     final shown = widget.values.entries.where((entry) => entry.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final prefix = 'Muskelkarte, ${_side.label}';
-    if (shown.isEmpty) return '$prefix: keine Muskeln beansprucht';
+    final prefix = tr('Muskelkarte, {0}', [_side.label]);
+    if (shown.isEmpty) return tr('{0}: keine Muskeln beansprucht', [prefix]);
     return '$prefix: ${[for (final entry in shown) '${entry.key.label} ${GermanFormat.decimal(entry.value)} ${widget.unit}'].join(', ')}';
   }
 
@@ -413,14 +415,14 @@ class _BodyMapState extends State<BodyMap> {
     Widget chevron(BodySide target, IconData icon, Alignment alignment) => Align(
       alignment: alignment,
       child: IconButton(
-        tooltip: '${target.label} zeigen',
+        tooltip: tr('{0} zeigen', [target.label]),
         icon: Icon(icon, color: secondary.withValues(alpha: 0.7)),
         onPressed: () => _show(target),
       ),
     );
     return Semantics(
       label: _semantics,
-      hint: 'Wischen für ${_side == BodySide.front ? BodySide.back.label : BodySide.front.label}',
+      hint: tr('Wischen für {0}', [_side == BodySide.front ? BodySide.back.label : BodySide.front.label]),
       child: SizedBox(
         height: widget.height,
         child: Stack(

@@ -22,7 +22,7 @@ Future<bool> showReportSheet(BuildContext context, {required ReportKind kind, re
   );
   if (sent != true) return false;
   if (context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Gemeldet. Danke, wir prüfen das.')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Gemeldet. Danke, wir prüfen das.'))));
   }
   return true;
 }
@@ -71,16 +71,16 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: LiquidSpacing.xs,
               children: [
-                Text('${widget.kind.title} melden', style: AppText.title(context)),
+                Text(tr('{0} melden', [widget.kind.title]), style: AppText.title(context)),
                 Text(
-                  'Was stimmt nicht? Die andere Person erfährt nichts davon.',
+                  tr('Was stimmt nicht? Die andere Person erfährt nichts davon.'),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
                 if (_error case final error?)
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      'Nicht gemeldet. $error',
+                      tr('Nicht gemeldet. {0}', [error]),
                       style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
                     ),
                   ),
@@ -149,13 +149,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isPerson ? 'Namen zurücksetzen?' : '${report.kind.title} für alle entfernen?'),
-        content: isPerson ? const Text('Statt des Anzeigenamens erscheint der Benutzername. Das Konto bleibt.') : null,
+        title: Text(isPerson ? tr('Namen zurücksetzen?') : tr('{0} für alle entfernen?', [report.kind.title])),
+        content: isPerson ? Text(tr('Statt des Anzeigenamens erscheint der Benutzername. Das Konto bleibt.')) : null,
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(isPerson ? 'Zurücksetzen' : 'Entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(
+              isPerson ? tr('Zurücksetzen') : tr('Entfernen'),
+              style: TextStyle(color: AppColors.of(context).alert),
+            ),
           ),
         ],
       ),
@@ -166,11 +169,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   Widget _section(ContentReport report) => FormSection(
     children: [
       ListTile(
-        title: Text(report.excerpt.isEmpty ? '${report.kind.title} ohne Text' : report.excerpt),
+        title: Text(report.excerpt.isEmpty ? tr('{0} ohne Text', [report.kind.title]) : report.excerpt),
         subtitle: Text(
           [
-            '${report.kind.title} von ${report.author.displayName} (@${report.author.username})',
-            '${report.count == 1 ? '1 Meldung' : '${report.count} Meldungen'}: '
+            tr('{0} von {1} (@{2})', [report.kind.title, report.author.displayName, report.author.username]),
+            '${report.count == 1 ? tr('1 Meldung') : tr('{0} Meldungen', [report.count])}: '
                 '${report.reasons.map((reason) => reason.title).join(', ')}',
           ].join('\n'),
         ),
@@ -178,36 +181,36 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       ListTile(
         enabled: !_busy,
         title: Text(
-          report.kind == ReportKind.person ? 'Namen zurücksetzen' : 'Für alle entfernen',
+          report.kind == ReportKind.person ? tr('Namen zurücksetzen') : tr('Für alle entfernen'),
           style: TextStyle(color: AppColors.of(context).alert),
         ),
         onTap: () => _confirmRemove(report),
       ),
-      ListTile(enabled: !_busy, title: const Text('Ist in Ordnung'), onTap: () => _resolve(report, remove: false)),
+      ListTile(enabled: !_busy, title: Text(tr('Ist in Ordnung')), onTap: () => _resolve(report, remove: false)),
     ],
   );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Meldungen')),
+    appBar: AppBar(title: Text(tr('Meldungen'))),
     body: ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         if (_error case final error?)
           FormSection(
-            children: [ErrorNotice(title: 'Das hat nicht geklappt', message: error, busy: _busy, onRetry: _load)],
+            children: [ErrorNotice(title: tr('Das hat nicht geklappt'), message: error, busy: _busy, onRetry: _load)],
           ),
         ...switch (_reports) {
           null when _error != null => const [],
-          null => const [
-            FormSection(children: [LoadingNotice(text: 'Meldungen werden geladen …')]),
+          null => [
+            FormSection(children: [LoadingNotice(text: tr('Meldungen werden geladen …'))]),
           ],
           [] => [
             FormSection(
               children: [
                 EmptyNotice(
-                  text: 'Keine offenen Meldungen.',
-                  action: 'Aktualisieren',
+                  text: tr('Keine offenen Meldungen.'),
+                  action: tr('Aktualisieren'),
                   icon: Icons.refresh,
                   onAction: _load,
                 ),
