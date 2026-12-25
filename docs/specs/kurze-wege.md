@@ -88,7 +88,7 @@ in `season_schedule.dart`. Gesetzt wird in der Fabrik `TodayPlan` für `items` u
 
 ### T2: Startziel für jede heutige Einheit
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T1
 - **UI:** nein
 - **Modell:** opus
