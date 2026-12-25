@@ -4,13 +4,16 @@
 library;
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
+import 'power_zones.dart';
 import 'trainer_workout.dart';
 
 /// Vorschlag nach Intensität (Anteil der FTP).
 final class PowerHoldLevel {
-  const PowerHoldLevel(this.label, this.fraction);
+  const PowerHoldLevel(this._label, this.fraction);
 
-  final String label;
+  final String _label;
+  String get label => PowerZones.zoneWord(_label);
   final double fraction;
 }
 
@@ -47,13 +50,13 @@ abstract final class PowerHold {
 
   /// Ein-Segment-Einheit mit fester Leistung: [minutes] für eine feste Dauer, sonst offen.
   static TrainerWorkout workout({required int watts, int? minutes}) => TrainerWorkout(
-    title: 'Feste Watt · ${clamp(watts)} W',
+    title: tr('Feste Watt · {0} W', [clamp(watts)]),
     segments: [
       TrainerSegment(
         seconds: minutes != null && minutes > 0 ? minutes * 60 : openSeconds,
         startWatts: clamp(watts),
         kind: WorkoutStepKind.interval,
-        label: 'Feste Watt',
+        label: tr('Feste Watt'),
       ),
     ],
   );

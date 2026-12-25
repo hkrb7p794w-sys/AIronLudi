@@ -8,6 +8,7 @@ import '../calendar/calendar_day.dart';
 import '../fuel/fuel_diary.dart';
 import '../fuel/fuel_plan.dart';
 import '../fuel/fuel_scenario.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import 'indoor_route.dart';
 import 'race_pacing.dart';
@@ -133,7 +134,7 @@ abstract final class RideFuel {
   }
 
   /// „Zeit für 1 × Gel klassisch (25 g KH) + 200 ml Wasser“.
-  static String reminder(FuelStep step) => 'Zeit für ${step.content}';
+  static String reminder(FuelStep step) => tr('Zeit für {0}', [step.content]);
 
   /// Einträge fürs Ernährungstagebuch zu einer Einnahme (Produkte mit ihren Werten, Wasser).
   static List<MealItem> items(FuelStep step) => FuelDiary.intakeItems([step]);

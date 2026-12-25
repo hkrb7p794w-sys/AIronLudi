@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'indoor_route.dart';
 
@@ -73,7 +74,7 @@ final class RideGoal {
   RidePlan plan(IndoorRoute route) {
     const open = (meters: null, seconds: null);
     final from = startOn(route);
-    final atKm = 'ab km ${_km(from)}';
+    final atKm = tr('ab km {0}', [_km(from)]);
     switch (kind) {
       case RideGoalKind.whole:
         return (route: route, limit: open);
@@ -108,7 +109,9 @@ final class RideGoal {
     if (!route.isLoop && kind == RideGoalKind.distance) {
       if (from + math.max(IndoorRoute.minPartLength, meters) >= route.length) return null;
     }
-    return route.startingAt(from).withTitle(from > 0 ? '${route.title} (ab km ${_km(from)})' : route.title);
+    return route
+        .startingAt(from)
+        .withTitle(from > 0 ? '${route.title} (${tr('ab km {0}', [_km(from)])})' : route.title);
   }
 
   /// Kurz für die Vorschau, z. B. „km 12,0–37,0 · 25 km“, „45 min ab km 12,0“.
@@ -116,7 +119,9 @@ final class RideGoal {
     final from = startOn(route);
     switch (kind) {
       case RideGoalKind.whole:
-        return route.isLoop ? 'Ganze Runde, danach weiter in die nächste' : 'Ganze Strecke · ${_km(route.length)} km';
+        return route.isLoop
+            ? tr('Ganze Runde, danach weiter in die nächste')
+            : tr('Ganze Strecke · {0} km', [_km(route.length)]);
       case RideGoalKind.distance:
         final wanted = math.max(IndoorRoute.minPartLength, meters);
         if (!route.isLoop) {
@@ -124,11 +129,11 @@ final class RideGoal {
           return 'km ${_km(from)}–${_km(end)} · ${_km(end - from)} km';
         }
         final laps = wanted / route.length;
-        final lapText = laps > 1 ? ' · ${_decimal(laps)} Runden' : '';
-        return '${_km(wanted)} km${from > 0 ? ' ab km ${_km(from)}' : ''}$lapText';
+        final lapText = laps > 1 ? ' · ${tr('{0} Runden', [_decimal(laps)])}' : '';
+        return '${_km(wanted)} km${from > 0 ? ' ${tr('ab km {0}', [_km(from)])}' : ''}$lapText';
       case RideGoalKind.time:
         final duration = minutes.clamp(minMinutes, maxMinutes);
-        return '$duration min${from > 0 ? ' ab km ${_km(from)}' : ''}';
+        return '$duration min${from > 0 ? ' ${tr('ab km {0}', [_km(from)])}' : ''}';
     }
   }
 

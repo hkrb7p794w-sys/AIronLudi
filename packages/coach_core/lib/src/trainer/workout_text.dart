@@ -3,6 +3,7 @@
 library;
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'custom_workout.dart';
 import 'fit_workout_reader.dart';
 import 'zwo_reader.dart';
@@ -21,7 +22,7 @@ final class WorkoutTextResult {
   /// Vollständig gelesen und fahrbar.
   bool get isComplete => blocks.isNotEmpty && problems.isEmpty;
 
-  CustomWorkout workout(String id) => CustomWorkout(id: id, title: title ?? 'Mein Workout', blocks: blocks);
+  CustomWorkout workout(String id) => CustomWorkout(id: id, title: title ?? tr('Mein Workout'), blocks: blocks);
 }
 
 final class _LineError implements Exception {
@@ -32,13 +33,22 @@ final class _LineError implements Exception {
 
 abstract final class WorkoutText {
   /// Beispiel für die Eingabe.
-  static const example =
-      'Schwelle 3 × 8\n'
-      '10 min 50-75 %\n'
-      '3x\n'
-      '- 8 min 100 % 90 U/min\n'
-      '- 4 min 55 %\n'
-      '10 min Ausklang';
+  static String get example => L10n.pick(
+    german:
+        'Schwelle 3 × 8\n'
+        '10 min 50-75 %\n'
+        '3x\n'
+        '- 8 min 100 % 90 U/min\n'
+        '- 4 min 55 %\n'
+        '10 min Ausklang',
+    english:
+        'Threshold 3 × 8\n'
+        '10 min 50-75 %\n'
+        '3x\n'
+        '- 8 min 100 % 90 rpm\n'
+        '- 4 min 55 %\n'
+        '10 min cool-down',
+  );
 
   static const maxSteps = 500;
 
@@ -58,7 +68,7 @@ abstract final class WorkoutText {
       if (group.steps.isEmpty) {
         // Fehler in den Zeilen darunter sind schon gemeldet.
         if (!problems.any((problem) => problem.line > group.line)) {
-          problems.add((line: group.line, message: 'Nach „${group.count}x“ fehlen die Abschnitte'));
+          problems.add((line: group.line, message: tr('Nach „{0}x“ fehlen die Abschnitte', [group.count])));
         }
       } else {
         blocks.add(CustomBlock(repeat: group.count, steps: group.steps));
@@ -74,7 +84,7 @@ abstract final class WorkoutText {
       final bulleted = RegExp(r'^(\s+|\s*[-*•–]\s+)\S').hasMatch(raw);
       final line = _normalize(raw.trim().replaceFirst(RegExp(r'^[-*•–]\s+'), ''));
       if (!started && _isTitle(raw)) {
-        title = raw.trim().replaceFirst(RegExp(r'^(name|titel)\s*:\s*', caseSensitive: false), '');
+        title = raw.trim().replaceFirst(RegExp(r'^(name|titel|title)\s*:\s*', caseSensitive: false), '');
         started = true;
         continue;
       }
@@ -99,7 +109,7 @@ abstract final class WorkoutText {
           }
           final count = int.parse(repeat.group(1)!);
           if (count < 1 || count > CustomBlock.maxRepeat) {
-            throw const _LineError('1 bis ${CustomBlock.maxRepeat} Wiederholungen sind möglich');
+            throw _LineError(tr('1 bis {0} Wiederholungen sind möglich', [CustomBlock.maxRepeat]));
           }
           var rest = repeat.group(2)!.trim();
           if (rest.startsWith('(') && rest.endsWith(')')) rest = rest.substring(1, rest.length - 1).trim();
@@ -115,12 +125,12 @@ abstract final class WorkoutText {
     }
     close();
     if (blocks.fold(0, (sum, block) => sum + block.repeat * block.steps.length) > maxSteps) {
-      problems.add((line: lines.length, message: 'Mehr als $maxSteps Abschnitte'));
+      problems.add((line: lines.length, message: tr('Mehr als {0} Abschnitte', [maxSteps])));
     }
     return WorkoutTextResult(title: title, blocks: _withEnds(blocks), problems: problems);
   }
 
-  static final _repeat = RegExp(r'^(\d{1,3})\s*(?:x|mal)(?![a-z])\s*(.*)$');
+  static final _repeat = RegExp(r'^(\d{1,3})\s*(?:x|mal|times)(?![a-z])\s*(.*)$');
 
   static String _normalize(String text) => text
       .toLowerCase()
@@ -136,7 +146,7 @@ abstract final class WorkoutText {
 
   static bool _isTitle(String raw) {
     final text = raw.trim();
-    if (RegExp(r'^(name|titel)\s*:\s*\S', caseSensitive: false).hasMatch(text)) return true;
+    if (RegExp(r'^(name|titel|title)\s*:\s*\S', caseSensitive: false).hasMatch(text)) return true;
     // Mit Dauer oder Wiederholung am Anfang ist es ein Abschnitt („Schwelle 3 × 8“ ist ein Name).
     final line = _normalize(text);
     if (_repeat.hasMatch(line) || RegExp(r'^[-*•–]\s').hasMatch(text)) return false;
@@ -179,12 +189,12 @@ abstract final class WorkoutText {
   }
 
   static CustomStep _step(String text) {
-    if (_repeat.hasMatch(text)) throw const _LineError('Eine Wiederholung in einer Wiederholung geht nicht');
+    if (_repeat.hasMatch(text)) throw _LineError(tr('Eine Wiederholung in einer Wiederholung geht nicht'));
     final duration = _findDuration(text);
-    if (duration == null) throw _LineError('Bei „$text“ fehlt die Dauer, z. B. „10 min“');
+    if (duration == null) throw _LineError(tr('Bei „{0}“ fehlt die Dauer, z. B. „10 min“', [text]));
     final (seconds, match) = duration;
     if (seconds < CustomStep.minSeconds || seconds > CustomStep.maxSeconds) {
-      throw const _LineError('Ein Abschnitt dauert 10 Sekunden bis 4 Stunden');
+      throw _LineError(tr('Ein Abschnitt dauert 10 Sekunden bis 4 Stunden'));
     }
     var rest = text.replaceRange(match.start, match.end, ' ');
     String? take(RegExp pattern, [int group = 0]) {
@@ -199,7 +209,7 @@ abstract final class WorkoutText {
       final low = int.parse(match.group(1)!);
       final high = int.parse(match.group(2) ?? match.group(1)!);
       cadence = ((low + high) / 2).round();
-      if (cadence < 30 || cadence > 150) throw const _LineError('Trittfrequenz zwischen 30 und 150 U/min');
+      if (cadence < 30 || cadence > 150) throw _LineError(tr('Trittfrequenz zwischen 30 und 150 U/min'));
       rest = rest.replaceRange(match.start, match.end, ' ');
     }
 
@@ -207,7 +217,7 @@ abstract final class WorkoutText {
     CustomTarget? target;
     var from = 0;
     var to = 0;
-    if (RegExp(r'(\d+)\s*(?:%|w(?:att)?)?\s*(?:(?:-|bis)\s*(\d+)\s*)?(%|w(?:att)?(?![a-z]))').firstMatch(rest)
+    if (RegExp(r'(\d+)\s*(?:%|w(?:atts?)?)?\s*(?:(?:-|bis|to)\s*(\d+)\s*)?(%|w(?:atts?)?(?![a-z]))').firstMatch(rest)
         case final match?) {
       target = match.group(3) == '%' ? CustomTarget.ftpPercent : CustomTarget.watts;
       from = int.parse(match.group(1)!);
@@ -221,7 +231,7 @@ abstract final class WorkoutText {
       from = to = word.value;
       rest = rest.replaceFirst(word.key, ' ');
     }
-    if (RegExp(r'\d').hasMatch(rest)) throw _LineError('„$text“ ließ sich nicht ganz lesen');
+    if (RegExp(r'\d').hasMatch(rest)) throw _LineError(tr('„{0}“ ließ sich nicht ganz lesen', [text]));
 
     if (target == null) {
       // Aufwärmen, Ausklang und Pause gehen ohne Ziel.
@@ -229,20 +239,20 @@ abstract final class WorkoutText {
         WorkoutStepKind.warmup => (50, 75),
         WorkoutStepKind.cooldown => (65, 45),
         WorkoutStepKind.recovery => (55, 55),
-        _ => throw _LineError('Bei „$text“ fehlt das Ziel, z. B. „90 %“, „200 W“ oder „Zone 2“'),
+        _ => throw _LineError(tr('Bei „{0}“ fehlt das Ziel, z. B. „90 %“, „200 W“ oder „Zone 2“', [text])),
       };
       target = CustomTarget.ftpPercent;
     }
     final range = target.range;
     if (from < range.min || to < range.min || from > range.max || to > range.max) {
       throw _LineError(switch (target) {
-        CustomTarget.watts => 'Watt zwischen ${range.min} und ${range.max}',
-        CustomTarget.ftpPercent => 'Leistung zwischen ${range.min} und ${range.max} % der FTP',
-        CustomTarget.heartRateZone => 'Pulszone 1 bis 5',
+        CustomTarget.watts => tr('Watt zwischen {0} und {1}', [range.min, range.max]),
+        CustomTarget.ftpPercent => tr('Leistung zwischen {0} und {1} % der FTP', [range.min, range.max]),
+        CustomTarget.heartRateZone => tr('Pulszone 1 bis 5'),
       });
     }
     // Enge Spannen („88-93 %“) meinen die Mitte, weite eine Rampe.
-    final ramp = named == WorkoutStepKind.warmup || named == WorkoutStepKind.cooldown || rest.contains('rampe');
+    final ramp = named == WorkoutStepKind.warmup || named == WorkoutStepKind.cooldown || rest.contains('ramp');
     if (!ramp && (from - to).abs() <= (target == CustomTarget.watts ? 25 : 10)) {
       (from, to) = PowerSpan.steps(WorkoutStepKind.interval, from, to);
     }
@@ -267,15 +277,19 @@ abstract final class WorkoutText {
     'sweetspot': 90,
     'vo2max': 115,
     'schwelle': 100,
+    'threshold': 100,
     'tempo': 83,
     'grundlage': 65,
+    'endurance': 65,
     'locker': 55,
+    'easy': 55,
   };
 
   static WorkoutStepKind? _kind(String line) {
     if (RegExp('aufwärm|einfahr|einroll|warm').hasMatch(line)) return WorkoutStepKind.warmup;
     if (RegExp('ausklang|ausfahr|ausroll|cool').hasMatch(line)) return WorkoutStepKind.cooldown;
-    if (RegExp('pause|erholung').hasMatch(line)) return WorkoutStepKind.recovery;
+    if (RegExp('pause|erholung|recovery').hasMatch(line)) return WorkoutStepKind.recovery;
+    if (L10n.isEnglish && RegExp(r'\brest\b').hasMatch(line)) return WorkoutStepKind.recovery;
     return null;
   }
 
@@ -285,25 +299,27 @@ abstract final class WorkoutText {
       (match) => int.parse(match[1]!) * 3600 + int.parse(match[2]!) * 60 + int.parse(match[3]!),
     ),
     (
-      RegExp(r'(\d{1,2}):(\d{2})\s*(?:h|std)(?![a-z])'),
+      RegExp(r'(\d{1,2}):(\d{2})\s*(?:h|std|hours?)(?![a-z])'),
       (match) => int.parse(match[1]!) * 3600 + int.parse(match[2]!) * 60,
     ),
     (
-      RegExp(r'(\d{1,3}):(\d{2})(?:\s*min(?:uten)?(?![a-z]))?'),
+      RegExp(r'(\d{1,3}):(\d{2})(?:\s*min(?:uten|utes)?(?![a-z]))?'),
       (match) => int.parse(match[1]!) * 60 + int.parse(match[2]!),
     ),
     (
-      RegExp(r'(\d+(?:\.\d+)?)\s*(?:h|std|stunden?)(?![a-z])(?:\s*(\d{1,2})\s*(?:minuten|min|m)?(?![a-z\d%-]))?'),
+      RegExp(
+        r'(\d+(?:\.\d+)?)\s*(?:h|std|stunden?|hours?|hrs?)(?![a-z])(?:\s*(\d{1,2})\s*(?:minuten|minutes?|min|m)?(?![a-z\d%-]))?',
+      ),
       (match) => (double.parse(match[1]!) * 3600).round() + int.parse(match[2] ?? '0') * 60,
     ),
     (
       RegExp(
-        r"(\d+(?:\.\d+)?)\s*(?:(?:minuten?|min|m)(?![a-z])|')"
-        '(?:\\s*(\\d{1,2})\\s*(?:(?:sekunden?|sek|sec|s)(?![a-z])|"))?',
+        r"(\d+(?:\.\d+)?)\s*(?:(?:minuten?|minutes|mins?|m)(?![a-z])|')"
+        '(?:\\s*(\\d{1,2})\\s*(?:(?:sekunden?|seconds?|sek|secs?|s)(?![a-z])|"))?',
       ),
       (match) => (double.parse(match[1]!) * 60).round() + int.parse(match[2] ?? '0'),
     ),
-    (RegExp('(\\d+)\\s*(?:(?:sekunden?|sek|sec|s)(?![a-z])|")'), (match) => int.parse(match[1]!)),
+    (RegExp('(\\d+)\\s*(?:(?:sekunden?|seconds?|sek|secs?|s)(?![a-z])|")'), (match) => int.parse(match[1]!)),
   ];
 
   static (int, RegExpMatch)? _findDuration(String line) {

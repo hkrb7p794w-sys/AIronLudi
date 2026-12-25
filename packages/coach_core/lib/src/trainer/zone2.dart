@@ -8,6 +8,7 @@ import '../coach/live_heart_rate.dart';
 import '../endurance/endurance_plan.dart';
 import '../endurance/training_load.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'trainer_workout.dart';
 
 abstract final class Zone2 {
@@ -41,14 +42,14 @@ abstract final class Zone2 {
   /// Ein-Segment-Einheit für eine Zone-2-Fahrt: [minutes] für eine feste Dauer, sonst offen (die Grenze der Fahrt
   /// beendet sie). Mit [maxHeartRate] bekommt das Segment den Pulsbereich, sodass die Watt im ERG dem Puls folgen.
   static TrainerWorkout workout({required int ftp, int? minutes, int? maxHeartRate}) => TrainerWorkout(
-    title: 'Zone 2 · Grundlage',
+    title: tr('Zone 2 · Grundlage'),
     segments: [
       TrainerSegment(
         seconds: minutes != null && minutes > 0 ? minutes * 60 : openSeconds,
         startWatts: targetWatts(ftp),
         kind: WorkoutStepKind.interval,
-        label: 'Grundlagenausdauer',
-        target: 'Zone 2',
+        label: tr('Grundlagenausdauer'),
+        target: tr('Zone 2'),
         heartRate: heartRateRange(maxHeartRate),
       ),
     ],

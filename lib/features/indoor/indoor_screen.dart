@@ -599,7 +599,7 @@ class _RideViewState extends ConsumerState<_RideView> {
           label: ride.targetWatts != null ? tr('Leistung · Ziel {0} W', [ride.targetWatts]) : tr('Leistung'),
         ),
         (value: rideClock(ride.elapsed), unit: null, label: tr('Zeit')),
-        (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: tr('Trittfrequenz')),
+        (value: devices.cadence?.round().toString() ?? '–', unit: tr('U/min'), label: tr('Trittfrequenz')),
         (value: heartRate?.toString() ?? '–', unit: 'bpm', label: tr('Puls')),
         (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: tr('Tempo')),
         (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: tr('Strecke')),

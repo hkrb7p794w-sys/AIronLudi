@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import '../coach/live_heart_rate.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'trainer_workout.dart';
 
 /// Ein Workout, wie es im Squad gespeichert ist.
@@ -121,7 +122,7 @@ final class SquadSegment {
 
   /// Vorgabe wie in eigenen Workouts: „88 % FTP“, „45–75 % FTP“ bzw. „Zone 2“.
   String get targetLabel {
-    if (zone case final zone? when zone >= 1) return 'Zone $zone';
+    if (zone case final zone? when zone >= 1) return tr('Zone {0}', [zone]);
     final (from, to) = ((start / 10).round(), (end / 10).round());
     return from == to ? '$from % FTP' : '$from–$to % FTP';
   }

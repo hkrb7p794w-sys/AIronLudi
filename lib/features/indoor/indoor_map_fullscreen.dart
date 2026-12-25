@@ -124,7 +124,11 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                     metrics: [
                       target == null ? power : (value: power.value, unit: 'W', label: tr('Ziel {0} W', [target])),
                       time,
-                      (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: tr('Trittfrequenz')),
+                      (
+                        value: devices.cadence?.round().toString() ?? '–',
+                        unit: tr('U/min'),
+                        label: tr('Trittfrequenz'),
+                      ),
                       (value: heartRate?.toString() ?? '–', unit: 'bpm', label: tr('Puls')),
                       (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: tr('Tempo')),
                       slope,

@@ -143,7 +143,7 @@ abstract final class ZwiftWorkoutFile {
 
   /// Trittfrequenz aus der Notiz („105 U/min“); in Intervallen für die Erholung `CadenceResting`.
   static String _cadence(EnduranceStep step, {String attribute = 'Cadence'}) {
-    final match = RegExp(r'(\d+) U/min').firstMatch(step.note);
+    final match = RegExp(r'(\d+) (?:U/min|rpm)').firstMatch(step.note);
     return match == null ? '' : ' $attribute="${match.group(1)}"';
   }
 

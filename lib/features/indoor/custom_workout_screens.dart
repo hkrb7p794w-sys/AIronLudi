@@ -81,7 +81,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
                 for (final workout in workouts)
                   ListTile(
                     key: ValueKey('quads:workout:${workout.id}'),
-                    title: Text(workout.title),
+                    title: Text(workout.label),
                     subtitle: Text(customWorkoutCaption(workout, ftp: ftp)),
                     trailing: const DisclosureChevron(),
                     onTap: () => _edit(context, workout),
@@ -124,11 +124,11 @@ class CustomWorkoutsScreen extends ConsumerWidget {
                 ListTile(
                   key: ValueKey('quads:vorlage:${template.id}'),
                   leading: const Icon(Icons.content_copy),
-                  title: Text(template.title),
+                  title: Text(template.label),
                   subtitle: Text(customWorkoutCaption(template, ftp: ftp)),
                   onTap: () => _edit(
                     context,
-                    CustomWorkout(id: newCustomWorkoutId(), title: template.title, blocks: template.blocks),
+                    CustomWorkout(id: newCustomWorkoutId(), title: template.label, blocks: template.blocks),
                     isNew: true,
                   ),
                 ),
@@ -153,7 +153,7 @@ class CustomWorkoutEditorScreen extends ConsumerStatefulWidget {
 
 class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorScreen> {
   late CustomWorkout _workout = widget.workout;
-  late final TextEditingController _title = TextEditingController(text: widget.workout.title);
+  late final TextEditingController _title = TextEditingController(text: widget.workout.label);
   late bool _changed = widget.isNew;
 
   @override
@@ -196,7 +196,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Workout löschen?')),
-        content: Text(tr('„{0}“ wird gelöscht.', [_workout.title])),
+        content: Text(tr('„{0}“ wird gelöscht.', [_workout.label])),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Löschen'))),
@@ -389,7 +389,9 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                       key: ValueKey('quads:abschnitt:$b:$i'),
                       leading: Icon(Icons.circle, size: 14, color: workoutKindColor(step.kind)),
                       title: Text('${step.kindLabel} · ${workoutClock(step.seconds)}'),
-                      subtitle: Text([step.targetLabel, if (step.cadence != null) '${step.cadence} U/min'].join(' · ')),
+                      subtitle: Text(
+                        [step.targetLabel, if (step.cadence != null) '${step.cadence} ${tr('U/min')}'].join(' · '),
+                      ),
                       trailing: PopupMenuButton<String>(
                         tooltip: tr('Mehr zu {0}', [step.kindLabel]),
                         onSelected: (action) => switch (action) {
@@ -601,7 +603,7 @@ class _StepSheetState extends State<_StepSheet> {
           if (_step.cadence case final cadence?)
             _CountRow(
               title: tr('Trittfrequenz'),
-              value: '$cadence U/min',
+              value: '$cadence ${tr('U/min')}',
               onLess: cadence > 50 ? () => _set(_step.copyWith(cadence: () => cadence - 5)) : null,
               onMore: cadence < 130 ? () => _set(_step.copyWith(cadence: () => cadence + 5)) : null,
             ),

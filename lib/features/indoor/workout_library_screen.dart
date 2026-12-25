@@ -190,7 +190,7 @@ class WorkoutSuggestionSection extends ConsumerWidget {
       ListTile(
         key: const ValueKey('quads:vorschlag'),
         leading: const Icon(Icons.auto_awesome_outlined),
-        title: Text(workout.title),
+        title: Text(workout.label),
         subtitle: Text(
           '${suggestion.reason} · ${CustomWorkout.durationLabel(workout.totalSeconds)} · '
           '${suggestion.entry.level.label}',
@@ -296,7 +296,7 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
                   for (final entry in entries)
                     ListTile(
                       key: ValueKey('quads:bib:${entry.workout.id}'),
-                      title: Text(entry.workout.title),
+                      title: Text(entry.workout.label),
                       subtitle: Text('${entry.purpose} · ${customWorkoutCaption(entry.workout, ftp: ftp)}'),
                       trailing: const DisclosureChevron(),
                       onTap: () => unawaited(_open(entry)),
@@ -354,11 +354,11 @@ class _WorkoutPreview extends ConsumerWidget {
   Future<void> _save(BuildContext context, WidgetRef ref, CustomWorkout custom) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    await ref.read(customWorkoutsProvider.notifier).save(custom);
+    await ref.read(customWorkoutsProvider.notifier).save(custom.copyWith(title: custom.label));
     navigator.pop();
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(tr('„{0}“ unter „Eigene Workouts“ gespeichert', [custom.title]))));
+      ..showSnackBar(SnackBar(content: Text(tr('„{0}“ unter „Eigene Workouts“ gespeichert', [custom.label]))));
   }
 
   @override
@@ -425,7 +425,7 @@ List<String> workoutLines(TrainerWorkout workout) {
       '${segment.startWatts} W'
     else
       '${segment.startWatts}–${segment.endWatts} W',
-    if (segment.cadence != null) '${segment.cadence} U/min',
+    if (segment.cadence != null) '${segment.cadence} ${tr('U/min')}',
   ].join(' · ');
   final parts = [for (final segment in workout.segments) text(segment)];
   final lines = <String>[];

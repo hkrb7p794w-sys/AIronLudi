@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 import '../util/german_format.dart';
 import 'gpx_reader.dart';
@@ -126,7 +127,7 @@ final class IndoorRoute {
       distances.add(total);
       previous = point;
     }
-    if (distances.length < 2) throw const GpxFormatException('Die Strecke ist zu kurz');
+    if (distances.length < 2) throw GpxFormatException(tr('Die Strecke ist zu kurz'));
     final isLoop =
         total >= minLoopLength &&
         Geo.distance(GeoPoint(latitudes.first, longitudes.first), GeoPoint(latitudes.last, longitudes.last)) <=

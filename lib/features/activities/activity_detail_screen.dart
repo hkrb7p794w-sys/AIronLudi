@@ -434,7 +434,7 @@ class _ChartsSection extends StatelessWidget {
       (tr('Höhe (m)'), 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
       (
         sport == ActivitySport.bike ? tr('Trittfrequenz (U/min)') : tr('Kadenz (spm)'),
-        sport == ActivitySport.bike ? 'U/min' : 'spm',
+        sport == ActivitySport.bike ? tr('U/min') : 'spm',
         AppPalette.purple,
         points((sample) => sample.cadence),
         false,

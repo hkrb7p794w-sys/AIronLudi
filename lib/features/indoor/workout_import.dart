@@ -47,7 +47,7 @@ Future<(CustomWorkout, String)> importWorkoutFile(WidgetRef ref, PickedWorkoutFi
     if (result.skipped > 1) tr('{0} unbekannte Abschnitte übersprungen', [result.skipped]),
     ...result.notes,
   ];
-  final message = tr('„{0}“ unter „Eigene Workouts“ gespeichert', [result.workout.title]);
+  final message = tr('„{0}“ unter „Eigene Workouts“ gespeichert', [result.workout.label]);
   return (result.workout, details.isEmpty ? message : '$message. ${details.join('. ')}.');
 }
 

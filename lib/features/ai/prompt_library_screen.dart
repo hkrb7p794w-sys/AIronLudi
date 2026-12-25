@@ -32,7 +32,7 @@ class PromptLibraryScreen extends ConsumerWidget {
             ),
             children: [
               for (final template in PromptLibrary.builtIn)
-                ListTile(title: Text(template.title), trailing: const DisclosureChevron(), onTap: () => open(template)),
+                ListTile(title: Text(template.label), trailing: const DisclosureChevron(), onTap: () => open(template)),
             ],
           ),
           FormSection(
@@ -40,7 +40,7 @@ class PromptLibraryScreen extends ConsumerWidget {
             children: [
               for (final template in settings.customPrompts)
                 ListTile(
-                  title: Text(template.title),
+                  title: Text(template.label),
                   onTap: () => open(template),
                   trailing: IconButton(
                     tooltip: tr('Löschen'),
@@ -118,7 +118,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
     final current = _current;
     return PromptTemplate(
       id: current.id,
-      title: current.title,
+      title: current.label,
       text: current.text,
       categories: [
         for (final category in ExportCategory.values)
@@ -152,7 +152,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
         if ((counts[category] ?? 0) == 0) category.label,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(current.title)),
+      appBar: AppBar(title: Text(current.label)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -261,8 +261,8 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                   title: Text(tr('Als eigenen Prompt speichern')),
                   onTap: () => _edit(
                     PromptTemplate(
-                      title: '${current.title} (eigen)',
-                      text: current.text,
+                      title: tr('{0} (eigen)', [current.label]),
+                      text: current.shownText,
                       categories: prompt.categories,
                       days: current.days,
                     ),
@@ -287,8 +287,8 @@ class PromptEditor extends ConsumerStatefulWidget {
 }
 
 class _PromptEditorState extends ConsumerState<PromptEditor> {
-  late final _title = TextEditingController(text: widget.template.title)..addListener(() => setState(() {}));
-  late final _text = TextEditingController(text: widget.template.text)..addListener(() => setState(() {}));
+  late final _title = TextEditingController(text: widget.template.label)..addListener(() => setState(() {}));
+  late final _text = TextEditingController(text: widget.template.shownText)..addListener(() => setState(() {}));
   late final Set<ExportCategory> _categories = {...widget.template.categories};
   late int _days = widget.template.days;
 

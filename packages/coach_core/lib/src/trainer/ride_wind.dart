@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../routes/route_weather.dart';
 
 /// Wind wie im Wetterbericht: Stärke in 10 m Höhe und Richtung, aus der er kommt.
@@ -42,13 +43,14 @@ final class RideWind {
 
   static int _sector(double degrees) => ((degrees % 360 + 360) % 360 / 45).round() % 8;
 
-  static String compassOf(double degrees) => directions[_sector(degrees)];
+  static String compassOf(double degrees) => tr(directions[_sector(degrees)]);
 
   /// Ausgeschrieben („Südwest“).
-  static String compassNameOf(double degrees) => directionNames[_sector(degrees)];
+  static String compassNameOf(double degrees) => tr(directionNames[_sector(degrees)]);
 
   /// „20 km/h aus West“.
-  String get summary => isCalm ? 'Windstill' : '${speedKmh.round()} km/h aus ${compassNameOf(fromDegrees)}';
+  String get summary =>
+      isCalm ? tr('Windstill') : tr('{0} km/h aus {1}', [speedKmh.round(), compassNameOf(fromDegrees)]);
 
   @override
   bool operator ==(Object other) => other is RideWind && other.speedKmh == speedKmh && other.fromDegrees == fromDegrees;
@@ -82,9 +84,10 @@ enum WindMode {
   /// Selbst eingestellt.
   manual('Selbst einstellen');
 
-  const WindMode(this.label);
+  const WindMode(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Gespeicherte Wahl für den Wind (Einstellung `trainer.wind`).

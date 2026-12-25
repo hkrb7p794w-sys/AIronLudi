@@ -5,6 +5,7 @@ library;
 
 import '../app/app_terms.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'custom_workout.dart';
 
 /// Die Datei ist kein (Rad-)Workout aus Zwift.
@@ -34,14 +35,14 @@ abstract final class ZwoReader {
   static ZwoImport parse(String text, {required String id, required String fallbackTitle}) {
     final lower = text.toLowerCase();
     if (!lower.contains('<workout_file')) {
-      throw ZwoFormatException(AppTerms.pick('Keine Zwift-Workout-Datei', 'Keine .zwo-Datei'));
+      throw ZwoFormatException(AppTerms.pick(tr('Keine Zwift-Workout-Datei'), tr('Keine .zwo-Datei')));
     }
     final sport = _leaf(text, 'sportType')?.toLowerCase();
     if (sport != null && sport != 'bike') {
-      throw const ZwoFormatException('Das ist kein Rad-Workout – AIronQuads fährt nur Rad-Workouts');
+      throw ZwoFormatException(tr('Das ist kein Rad-Workout – AIronQuads fährt nur Rad-Workouts'));
     }
     final body = RegExp(r'<workout(\s[^>]*)?>([\s\S]*?)</workout\s*>', caseSensitive: false).firstMatch(text);
-    if (body == null) throw const ZwoFormatException('Die Datei enthält kein Workout');
+    if (body == null) throw ZwoFormatException(tr('Die Datei enthält kein Workout'));
 
     final blocks = <CustomBlock>[];
     final notes = <String>[];
@@ -115,7 +116,7 @@ abstract final class ZwoReader {
             continue;
           }
           final repeat = (number('Repeat') ?? 1).round();
-          if (repeat > CustomBlock.maxRepeat) notes.add('Höchstens ${CustomBlock.maxRepeat} Wiederholungen');
+          if (repeat > CustomBlock.maxRepeat) notes.add(tr('Höchstens {0} Wiederholungen', [CustomBlock.maxRepeat]));
           blocks.add(
             CustomBlock(
               repeat: repeat.clamp(1, CustomBlock.maxRepeat),
@@ -161,12 +162,14 @@ abstract final class ZwoReader {
       }
     }
     if (blocks.isEmpty) {
-      throw const ZwoFormatException('Die Datei enthält keine Abschnitte, die AIronQuads fahren kann');
+      throw ZwoFormatException(tr('Die Datei enthält keine Abschnitte, die AIronQuads fahren kann'));
     }
-    if (freeRide) notes.add('Freies Fahren wird zu $freeRidePercent % FTP');
-    if (maxEffort) notes.add('Vollgas wird zu $maxEffortPercent % FTP');
-    if (capped) notes.add('Leistung nur von ${range.min} bis ${range.max} % FTP, Werte darüber und darunter angepasst');
-    if (shortened) notes.add('Abschnitte unter ${CustomStep.minSeconds} s dauern ${CustomStep.minSeconds} s');
+    if (freeRide) notes.add(tr('Freies Fahren wird zu {0} % FTP', [freeRidePercent]));
+    if (maxEffort) notes.add(tr('Vollgas wird zu {0} % FTP', [maxEffortPercent]));
+    if (capped) {
+      notes.add(tr('Leistung nur von {0} bis {1} % FTP, Werte darüber und darunter angepasst', [range.min, range.max]));
+    }
+    if (shortened) notes.add(tr('Abschnitte unter {0} s dauern {1} s', [CustomStep.minSeconds, CustomStep.minSeconds]));
     final title = _unescape(_leaf(text.substring(0, body.start), 'name') ?? '').trim();
     return (
       workout: CustomWorkout(id: id, title: title.isEmpty ? fallbackTitle : title, blocks: blocks),

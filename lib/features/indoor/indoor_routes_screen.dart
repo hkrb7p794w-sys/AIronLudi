@@ -256,7 +256,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 ListTile(
                   key: const ValueKey('quads:zuordnung'),
                   leading: const Icon(Icons.flag_outlined),
-                  title: Text(tr('Nächste Datei: {0}', [course.name])),
+                  title: Text(tr('Nächste Datei: {0}', [course.label])),
                   subtitle: Text(
                     course.onRideWithGps
                         ? tr(

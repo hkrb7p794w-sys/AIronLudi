@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Auswertung in einer KI-App über das eigene Konto (z. B. Claude, kostenlos im Rahmen des eigenen Plans): Prompt samt
 /// Daten in die Zwischenablage, App öffnen, Antwort kopieren, in AIronLudi übernehmen (`CoachImport`).
 ///
@@ -17,12 +19,14 @@ abstract final class ExternalChat {
 
   /// Hinweis, wenn noch keine Antwort in der Zwischenablage steht.
   static String? hint(ExternalAnswer answer) => switch (answer) {
-    ExternalAnswer.empty =>
+    ExternalAnswer.empty => tr(
       'Die Zwischenablage ist leer. Kopiere in der KI-App die ganze Antwort (Kopieren-Symbol unter der Antwort) und '
-          'tippe dann erneut auf „Antwort übernehmen“.',
-    ExternalAnswer.ownPrompt =>
+      'tippe dann erneut auf „Antwort übernehmen“.',
+    ),
+    ExternalAnswer.ownPrompt => tr(
       'In der Zwischenablage steht noch der Prompt. Kopiere in der KI-App die Antwort (Kopieren-Symbol unter der '
-          'Antwort) und tippe dann erneut auf „Antwort übernehmen“.',
+      'Antwort) und tippe dann erneut auf „Antwort übernehmen“.',
+    ),
     ExternalAnswer.answer => null,
   };
 }

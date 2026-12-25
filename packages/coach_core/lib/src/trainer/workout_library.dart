@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import '../coach/recovery_level.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'custom_workout.dart';
 
 /// Wie anstrengend ein Workout ist.
@@ -14,18 +15,20 @@ enum WorkoutLevel {
   medium('Mittel'),
   hard('Hart');
 
-  const WorkoutLevel(this.label);
+  const WorkoutLevel(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Ein Workout der Bibliothek mit Stufe und einem Satz, wofür es gut ist.
 final class LibraryWorkout {
-  const LibraryWorkout(this.workout, this.level, this.purpose);
+  const LibraryWorkout(this.workout, this.level, this._purpose);
 
   final CustomWorkout workout;
   final WorkoutLevel level;
-  final String purpose;
+  final String _purpose;
+  String get purpose => tr(_purpose);
 
   int get minutes => (workout.totalSeconds / 60).round();
 }
@@ -180,7 +183,9 @@ abstract final class WorkoutLibrary {
       for (final entry in all)
         if ((level == null || entry.level == level) &&
             (maxMinutes == null || entry.minutes <= maxMinutes) &&
-            words.every('${entry.workout.title} ${entry.purpose}'.toLowerCase().contains))
+            words.every(
+              '${entry.workout.title} ${entry.workout.label} ${entry._purpose} ${entry.purpose}'.toLowerCase().contains,
+            ))
           entry,
     ];
   }
@@ -254,6 +259,6 @@ abstract final class WorkoutAdvisor {
       for (final entry in fitting)
         if (entry.minutes >= longest - 15) entry,
     ];
-    return (entry: candidates[dayIndex.abs() % candidates.length], reason: reason);
+    return (entry: candidates[dayIndex.abs() % candidates.length], reason: tr(reason));
   }
 }

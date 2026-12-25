@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../util/swift_date.dart';
 import '../util/swift_json.dart';
 
@@ -348,7 +349,7 @@ final class BackupUnreadable extends BackupFailure {
   const BackupUnreadable();
 
   @override
-  String get message => 'Die Datei ist keine IronLudi-Sicherung oder beschädigt.';
+  String get message => tr('Die Datei ist keine IronLudi-Sicherung oder beschädigt.');
 
   @override
   bool operator ==(Object other) => other is BackupUnreadable;
@@ -363,8 +364,10 @@ final class BackupNewerVersion extends BackupFailure {
   final int version;
 
   @override
-  String get message =>
-      'Die Sicherung stammt aus einer neueren App-Version (Format $version). Bitte erst AIronLudi aktualisieren.';
+  String get message => tr(
+    'Die Sicherung stammt aus einer neueren App-Version (Format {0}). Bitte erst AIronLudi aktualisieren.',
+    [version],
+  );
 
   @override
   bool operator ==(Object other) => other is BackupNewerVersion && other.version == version;
@@ -503,10 +506,18 @@ final class AppBackup {
   }
 
   /// Kurzbeschreibung für die Bestätigung vor dem Einspielen.
-  String get summary =>
-      '${gym.length} Krafteinheiten, ${meals.length} Mahlzeiten, ${foods.length} eigene Lebensmittel, '
-      '${activities.isEmpty ? '' : '${activities.length} eigene Aktivitäten, '}'
-      '${settings.length} Einstellungen';
+  String get summary => tr(
+    '{0} Krafteinheiten, {1} Mahlzeiten, {2} eigene Lebensmittel, '
+    '{3}'
+    '{4} Einstellungen',
+    [
+      gym.length,
+      meals.length,
+      foods.length,
+      activities.isEmpty ? '' : tr('{0} eigene Aktivitäten, ', [activities.length]),
+      settings.length,
+    ],
+  );
 
   /// Automatische Sicherung fällig (nie gesichert oder länger als [autoInterval] her).
   static bool isDue({required DateTime? last, required DateTime now}) {

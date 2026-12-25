@@ -6,6 +6,7 @@ import '../gym/exercise_library.dart';
 import '../gym/gym_coach.dart';
 import '../gym/routine.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
 import '../profile/race_entry.dart';
 import '../profile/schedule_check.dart';
@@ -99,9 +100,10 @@ enum ImportError implements Exception {
     'Der ironludi-Block ließ sich nicht lesen. Bitte die KI bitten, den Block noch einmal vollständig auszugeben.',
   );
 
-  const ImportError(this.message);
+  const ImportError(this._message);
 
-  final String message;
+  final String _message;
+  String get message => tr(_message);
 
   @override
   String toString() => message;
@@ -118,9 +120,10 @@ enum RoutineChoice implements RawEnum {
   /// Nicht übernehmen.
   skip('Nicht übernehmen');
 
-  const RoutineChoice(this.label);
+  const RoutineChoice(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -257,7 +260,7 @@ abstract final class CoachImport {
                       if (id != original.trim()) {
                         if (ExerciseLibrary.info(id, custom: custom) case final info?
                             when info.name.toLowerCase() != original.trim().toLowerCase()) {
-                          preview.corrections.add('„$original“ als ${info.name} übernommen.');
+                          preview.corrections.add(tr('„{0}“ als {1} übernommen.', [original, info.label]));
                         }
                       }
                       final weight = entry['gewicht']?.doubleValue;
@@ -295,7 +298,7 @@ abstract final class CoachImport {
       plan = null;
     }
     if ((plan != null || currentWeek != null) && profile.mode == ProfileMode.season) {
-      preview.corrections.add('Wochenplan ignoriert: Im Saisonplan stehen die Tage fest.');
+      preview.corrections.add(tr('Wochenplan ignoriert: Im Saisonplan stehen die Tage fest.'));
     } else {
       if (plan != null) {
         final scope = _plain(plan['gilt_fuer']?.stringValue ?? '');
@@ -310,7 +313,7 @@ abstract final class CoachImport {
         preview.schedule = schedule;
       }
       if (currentWeek != null) {
-        preview.currentWeek = _weekDays(currentWeek, preview.corrections, prefix: 'Diese Woche, ');
+        preview.currentWeek = _weekDays(currentWeek, preview.corrections, prefix: '${tr('Diese Woche')}, ');
         // Vollständig: die restlichen Tage ab heute sind frei (vergangene Tage bleiben, wie sie waren).
         if (currentWeek['vollstaendig']?.boolValue ?? false) {
           final today = CalendarDay.fromDate(now ?? DateTime.now()).weekdayIndex;
@@ -330,7 +333,7 @@ abstract final class CoachImport {
       final missing = planned.difference(profile.sports.toSet()).toList()
         ..sort((a, b) => a.rawValue.compareTo(b.rawValue));
       for (final sport in missing) {
-        preview.ruleNotes.add('${sport.label} steht im Plan, ist aber nicht in deinem Profil gewählt.');
+        preview.ruleNotes.add(tr('{0} steht im Plan, ist aber nicht in deinem Profil gewählt.', [sport.label]));
       }
       if (preview.schedule case final schedule?) {
         preview.ruleNotes.addAll(ScheduleCheck.hints(schedule, profile).map((hint) => hint.message));
@@ -357,7 +360,7 @@ abstract final class CoachImport {
     }.take(30).toList();
     if (json['saisonplan'] != null) {
       if (season == null || profile.mode != ProfileMode.season) {
-        preview.corrections.add('Saisonplan-Änderungen ignoriert: Es gibt sie nur im Modus Saisonplan.');
+        preview.corrections.add(tr('Saisonplan-Änderungen ignoriert: Es gibt sie nur im Modus Saisonplan.'));
       } else {
         preview.seasonChanges = SeasonPlanImport.read(
           json,
@@ -429,7 +432,7 @@ abstract final class CoachImport {
       final title = item['titel']?.stringValue?.trim() ?? '';
       final text = item['text']?.stringValue?.trim() ?? '';
       if (topic == null || title.isEmpty || text.isEmpty) {
-        corrections?.add('Empfehlung „${title.isEmpty ? id : title}“ ignoriert: Thema, Titel oder Text fehlt.');
+        corrections?.add(tr('Empfehlung „{0}“ ignoriert: Thema, Titel oder Text fehlt.', [title.isEmpty ? id : title]));
         continue;
       }
       // Die ID gewinnt, damit die Empfehlung wirklich die gemeinte ersetzt.
@@ -447,7 +450,9 @@ abstract final class CoachImport {
         origin: InsightOrigin.ai,
         created: now,
         validUntil: now.add(Duration(days: item['gueltig_tage']?.clampedInt(1, 30) ?? 14)),
-        basis: [if (reason.isNotEmpty) textPrefix(reason, 400) else 'Import aus $model'],
+        basis: [
+          if (reason.isNotEmpty) textPrefix(reason, 400) else tr('Import aus {0}', [model]),
+        ],
         model: model,
       );
       if (!seen.add(insight.id)) continue;
@@ -623,7 +628,7 @@ abstract final class CoachImport {
           final whole = _sport(text);
           if (known.isEmpty && whole != null) known.add(SessionSlot(whole, _intensity(text, whole)));
           if (known.isEmpty && !_restWords.hasMatch(_plain(text))) {
-            corrections.add('$prefix${weekday.long}: Einheit „$text“ nicht erkannt.');
+            corrections.add(tr('{0}{1}: Einheit „{2}“ nicht erkannt.', [prefix, weekday.long, text]));
           }
           slots.addAll(known);
           continue;
@@ -632,7 +637,7 @@ abstract final class CoachImport {
         final sport = _sport(sportText);
         if (sport == null) {
           if (!_restWords.hasMatch(_plain(sportText ?? ''))) {
-            corrections.add('$prefix${weekday.long}: Sportart „${sportText ?? '?'}“ unbekannt.');
+            corrections.add(tr('{0}{1}: Sportart „{2}“ unbekannt.', [prefix, weekday.long, sportText ?? '?']));
           }
           continue;
         }

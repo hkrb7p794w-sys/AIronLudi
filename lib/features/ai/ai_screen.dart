@@ -566,7 +566,7 @@ class InsightBasisSheet extends StatelessWidget {
                 label: tr('Erstellt von'),
                 value: insight.origin == InsightOrigin.rules ? tr('Regeln der App') : 'KI',
               ),
-              if (insight.model case final model?) LabeledRow(label: tr('Modell'), value: model),
+              if (insight.model case final model?) LabeledRow(label: tr('Modell'), value: tr(model)),
               LabeledRow(label: tr('Erstellt'), value: format.format(insight.created.toLocal())),
               LabeledRow(label: tr('Gilt bis'), value: format.format(insight.validUntil.toLocal())),
               LabeledRow(label: tr('Betreff'), value: insight.subject),

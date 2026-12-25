@@ -35,7 +35,8 @@ abstract final class CyclingCourses {
         download:
             'https://cdn.cyclingstage.com/images/tour-de-france/2027/stage-${index + 1}${index == 0 ? '' : '-route'}.gpx',
         stage: index + 1,
-        stageFacts: '$kilometers km, $kind',
+        stageKilometers: kilometers,
+        stageKind: kind,
       ),
   ];
 

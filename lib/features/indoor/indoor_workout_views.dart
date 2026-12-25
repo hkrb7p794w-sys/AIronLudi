@@ -123,7 +123,10 @@ class WorkoutOverlayCard extends StatelessWidget {
     final hit = power == null || target <= 0 ? null : (power! - target).abs() <= target * tolerance;
     final range = segment.heartRate;
     final pulseHit = range == null || heartRate == null ? null : heartRate! >= range.low && heartRate! <= range.high;
-    final title = [segment.label, if (cadence != null) '$cadence U/min'].where((text) => text.isNotEmpty).join(' · ');
+    final title = [
+      segment.label,
+      if (cadence != null) '$cadence ${tr('U/min')}',
+    ].where((text) => text.isNotEmpty).join(' · ');
     final goal = [
       tr('Ziel {0} W', [target]),
       if (segment.target.isNotEmpty) segment.target,
@@ -399,7 +402,7 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
             title: tr('Workout'),
             value: chosen?.id ?? '',
             values: ['', for (final workout in workouts) workout.id],
-            label: (id) => id.isEmpty ? tr('Ohne') : workouts.firstWhere((workout) => workout.id == id).title,
+            label: (id) => id.isEmpty ? tr('Ohne') : workouts.firstWhere((workout) => workout.id == id).label,
             onChanged: (id) => onWorkout(id.isEmpty ? null : id),
           ),
         if (chosen != null)

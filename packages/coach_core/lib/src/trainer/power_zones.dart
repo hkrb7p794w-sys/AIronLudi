@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import 'ride_summary.dart';
 
 abstract final class PowerZones {
@@ -21,7 +22,13 @@ abstract final class PowerZones {
     return index < 0 ? count : index + 1;
   }
 
-  static String name(int zone) => names[zone.clamp(1, count) - 1];
+  static String name(int zone) => zoneWord(names[zone.clamp(1, count) - 1]);
+
+  static String zoneWord(String name) => switch (name) {
+    'Grundlage' => L10n.pick(german: name, english: 'Endurance'),
+    'Tempo' => name,
+    _ => tr(name),
+  };
 }
 
 /// Verlauf der letzten Minuten als Balken.

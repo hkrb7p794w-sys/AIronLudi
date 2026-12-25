@@ -677,14 +677,14 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
 
   static String _origin(Insight insight) => insight.origin == InsightOrigin.rules
       ? tr('Regeln der App')
-      : 'KI${insight.model == null ? '' : ' (${insight.model})'}';
+      : '${tr('KI')}${insight.model == null ? '' : ' (${tr(insight.model!)})'}';
 
   /// Empfehlungen der externen KI: je Eintrag übernehmen oder nicht; ersetzt sie eine bestehende, steht diese dabei.
   Widget _insightSection(ImportPreview preview, List<Insight> existing) {
     final byID = {for (final insight in existing) insight.id: insight};
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: tr('Empfehlungen von {0}', [preview.model]),
+      header: tr('Empfehlungen von {0}', [tr(preview.model)]),
       footer: tr(
         'Angehakte Empfehlungen erscheinen im Bereich „KI“; eine bestehende mit gleichem Thema wird überschrieben. '
         'Empfehlungen der Regeln sind nicht vorausgewählt – sie beruhen auf festen, geprüften Regeln.',

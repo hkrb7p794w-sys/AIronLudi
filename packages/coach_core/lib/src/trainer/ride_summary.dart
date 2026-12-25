@@ -4,6 +4,7 @@ library;
 import 'dart:math' as math;
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'trainer_workout.dart';
 import 'zwift_protocol.dart';
 
@@ -29,21 +30,21 @@ abstract final class RampTest {
   static TrainerWorkout workout({int? ftp}) {
     final start = startWatts(ftp);
     return TrainerWorkout(
-      title: 'FTP-Rampentest',
+      title: tr('FTP-Rampentest'),
       segments: [
         TrainerSegment(
           seconds: warmupSeconds,
           startWatts: (start * 0.6).round(),
           endWatts: start,
           kind: WorkoutStepKind.warmup,
-          label: 'Einfahren',
+          label: tr('Einfahren'),
         ),
         for (var step = 0; step < maxSteps; step++)
           TrainerSegment(
             seconds: stepSeconds,
             startWatts: start + step * stepWatts,
             kind: WorkoutStepKind.interval,
-            label: 'Stufe ${step + 1}',
+            label: tr('Stufe {0}', [step + 1]),
           ),
       ],
     );
@@ -89,29 +90,39 @@ abstract final class TwentyMinuteTest {
     final base = ftp == null || ftp <= 0 ? defaultFtp : ftp;
     int share(double value) => (base * value).round();
     return TrainerWorkout(
-      title: 'FTP-Test 20 Minuten',
+      title: tr('FTP-Test 20 Minuten'),
       segments: [
         TrainerSegment(
           seconds: warmupSeconds,
           startWatts: share(0.5),
           endWatts: share(0.75),
           kind: WorkoutStepKind.warmup,
-          label: 'Einfahren',
+          label: tr('Einfahren'),
         ),
-        TrainerSegment(seconds: openerSeconds, startWatts: share(1.0), kind: WorkoutStepKind.interval, label: 'Öffner'),
-        TrainerSegment(seconds: easySeconds, startWatts: share(0.55), kind: WorkoutStepKind.recovery, label: 'Locker'),
+        TrainerSegment(
+          seconds: openerSeconds,
+          startWatts: share(1.0),
+          kind: WorkoutStepKind.interval,
+          label: tr('Öffner'),
+        ),
+        TrainerSegment(
+          seconds: easySeconds,
+          startWatts: share(0.55),
+          kind: WorkoutStepKind.recovery,
+          label: tr('Locker'),
+        ),
         TrainerSegment(
           seconds: testSeconds,
           startWatts: base,
           kind: WorkoutStepKind.interval,
-          label: '20 Minuten so hart wie möglich',
+          label: tr('20 Minuten so hart wie möglich'),
         ),
         TrainerSegment(
           seconds: cooldownSeconds,
           startWatts: share(0.6),
           endWatts: share(0.4),
           kind: WorkoutStepKind.cooldown,
-          label: 'Ausfahren',
+          label: tr('Ausfahren'),
         ),
       ],
     );
@@ -279,7 +290,7 @@ final class PairedTrainerDevice {
     if (id is! String || id.isEmpty) return null;
     return PairedTrainerDevice(
       id: id,
-      name: name is String && name.trim().isNotEmpty ? name : 'Gerät',
+      name: name is String && name.trim().isNotEmpty ? name : tr('Gerät'),
       zwiftKind: ZwiftDeviceKind.values.where((value) => value.code == kind).firstOrNull,
     );
   }

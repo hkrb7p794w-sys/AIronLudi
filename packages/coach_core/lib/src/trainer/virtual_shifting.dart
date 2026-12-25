@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import '../app/app_terms.dart';
+import '../l10n/l10n.dart';
 import 'indoor_route.dart';
 import 'ride_wind.dart';
 
@@ -21,10 +22,12 @@ enum BikeType {
   mtb('Mountainbike', 'Stollenreifen, aufrecht', cda: 0.45, crr: 0.0080, bikeKg: 12.5),
   trekking('Trekking- / Stadtrad', 'aufrecht, Alltagsreifen', cda: 0.55, crr: 0.0070, bikeKg: 15);
 
-  const BikeType(this.label, this.detail, {required this.cda, required this.crr, required this.bikeKg});
+  const BikeType(this._label, this._detail, {required this.cda, required this.crr, required this.bikeKg});
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
   final double cda;
   final double crr;
   final double bikeKg;
@@ -178,7 +181,7 @@ abstract final class GearHardness {
   }
 
   static String label(int percent) =>
-      clamp(percent) == standard ? AppTerms.pick('Wie Zwift', 'Standard') : '${clamp(percent)} %';
+      clamp(percent) == standard ? AppTerms.pick(tr('Wie Zwift'), 'Standard') : '${clamp(percent)} %';
 }
 
 /// Wie die Gänge den Widerstand ändern.
@@ -194,9 +197,10 @@ enum ShiftingMode {
   /// Je Gang 0,5 % mehr oder weniger Steigung (Rückfall, solange keine Trittfrequenz kommt).
   grade('Über die Steigung');
 
-  const ShiftingMode(this.label);
+  const ShiftingMode(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Befehl an den Trainer.
@@ -364,7 +368,7 @@ abstract final class TrainerGradeLimit {
     return name.contains('d100') || name.contains('t110') ? 6 : null;
   }
 
-  static String label(int? percent) => percent == null ? 'Keine Grenze' : '$percent %';
+  static String label(int? percent) => percent == null ? tr('Keine Grenze') : '$percent %';
 
   /// Steilste Stelle bergauf in Prozent, wie sie der Trainer bekäme (mit Steigungsgefühl [gradeFeel]).
   static double steepestUphill(IndoorRoute route, {int gradeFeel = GradeFeel.standard}) {
