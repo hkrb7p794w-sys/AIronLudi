@@ -337,7 +337,8 @@ final class AccountService extends ChangeNotifier {
   Future<void> deleteAccount(String password) => _delete({'password': password});
 
   /// Löschen ohne Passwort, bestätigt durch eine frische Anmeldung bei Apple oder Google.
-  Future<void> deleteAccountWith(SsoCredential credential) => _delete(credential.toJson());
+  Future<void> deleteAccountWith(SsoCredential credential) =>
+      _delete({...credential.toJson(), 'authorizationCode': ?credential.authorizationCode});
 
   Future<void> _delete(Map<String, Object?> confirmation) async {
     await _ai.send('v1/account/delete', method: 'POST', body: _json(confirmation), auth: AIAuth.session);

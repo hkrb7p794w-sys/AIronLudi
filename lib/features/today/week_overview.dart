@@ -44,7 +44,7 @@ class _TodayItemRowState extends State<TodayItemRow> {
       TodayPlanSport.rest => AppPalette.tealLight,
     };
     return Semantics(
-      hint: item.detail.isEmpty ? null : 'Doppeltippen zeigt den Ablauf',
+      hint: item.detail.isEmpty ? null : tr('Doppeltippen zeigt den Ablauf'),
       child: InkWell(
         onTap: item.detail.isEmpty ? null : () => setState(() => _expanded = !_expanded),
         child: Padding(
@@ -84,7 +84,7 @@ class _TodayItemRowState extends State<TodayItemRow> {
                         if (item.caption.isNotEmpty) Text(item.caption, style: secondary),
                         if (item.chip.isNotEmpty)
                           CoachChip(
-                            text: item.chip,
+                            text: tr(item.chip),
                             color: item.chip == 'nur locker bewegen'
                                 ? AppColors.of(context).alert
                                 : AppColors.of(context).caution,
@@ -124,7 +124,7 @@ class SeasonOpenSections extends ConsumerWidget {
     children: [
       if (today.open.isNotEmpty)
         FormSection(
-          header: 'Noch offen · ohne festen Tag',
+          header: tr('Noch offen · ohne festen Tag'),
           footer: today.hint.isEmpty ? null : today.hint,
           children: [
             for (final item in today.open)
@@ -136,7 +136,7 @@ class SeasonOpenSections extends ConsumerWidget {
         ),
       if (today.skipped.isNotEmpty)
         FormSection(
-          header: 'Fällt diese Woche aus',
+          header: tr('Fällt diese Woche aus'),
           children: [for (final item in today.skipped) TodayItemRow(item: item)],
         ),
     ],
@@ -157,14 +157,14 @@ class WeekOverviewScreen extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final imported = settings.importedNotes;
     return Scaffold(
-      appBar: AppBar(title: const Text('Diese Woche')),
+      appBar: AppBar(title: Text(tr('Diese Woche'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (settings.profile.mode == ProfileMode.season) ...[
             if (snapshot.today case final today? when today.rest.isNotEmpty)
               FormSection(
-                header: 'Rest der Woche',
+                header: tr('Rest der Woche'),
                 children: [for (final item in today.rest) TodayItemRow(item: item)],
               ),
             _WeekSection(plan: snapshot.plan),
@@ -189,18 +189,18 @@ class WeekOverviewScreen extends ConsumerWidget {
           ),
           if (imported != null)
             FormSection(
-              header: 'Vom KI-Coach (Import vom ${shortDate(imported.day)})',
+              header: tr('Vom KI-Coach (Import vom {0})', [shortDate(imported.day)]),
               children: [
                 for (final text in imported.texts) ListTile(leading: const Icon(Icons.auto_awesome), title: Text(text)),
                 ListTile(
-                  title: Text('Hinweise entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Hinweise entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () => settings.importedNotes = null,
                 ),
               ],
             ),
           if (activities.isNotEmpty)
             FormSection(
-              header: 'Letzte Aktivitäten',
+              header: tr('Letzte Aktivitäten'),
               children: [
                 for (final activity in ([
                   ...activities,
@@ -212,7 +212,7 @@ class WeekOverviewScreen extends ConsumerWidget {
                             .push(MaterialPageRoute<void>(builder: (_) => ActivityDetailScreen(activity: activity))),
                   ),
                 ListTile(
-                  title: const Text('Alle Aktivitäten'),
+                  title: Text(tr('Alle Aktivitäten')),
                   trailing: const DisclosureChevron(),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const ActivitiesScreen(initialScope: ActivitiesScope.mine)),
@@ -235,8 +235,8 @@ class _WeekSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: 'Woche (${plan.weekday}, noch ${plan.daysLeftInWeek} Tage)',
-      footer: plan.weekOpen.isEmpty ? null : 'Noch offen: ${plan.weekOpen.join(', ')}',
+      header: tr('Woche ({0}, noch {1} Tage)', [plan.weekday, plan.daysLeftInWeek]),
+      footer: plan.weekOpen.isEmpty ? null : tr('Noch offen: {0}', [plan.weekOpen.join(', ')]),
       children: [
         for (final item in plan.targets)
           Padding(
@@ -263,9 +263,9 @@ class _WeekSection extends StatelessWidget {
             ),
           ),
         if (plan.todayFixed.isNotEmpty) ...[
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Heute laut Wochenrahmen', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(tr('Heute laut Wochenrahmen'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final item in plan.todayFixed)
             ListTile(
@@ -312,7 +312,7 @@ class _PersonalWeekStrip extends StatelessWidget {
     final monday = today.adding(-today.weekdayIndex);
     final secondary = theme.colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Diese Woche',
+      header: tr('Diese Woche'),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
@@ -347,8 +347,8 @@ class _PersonalWeekStrip extends StatelessWidget {
                     };
                     final label = switch (state) {
                       _DayState.done => 'erledigt',
-                      _DayState.partial => 'teilweise oder anders gemacht',
-                      _DayState.extra => 'frei, außerplanmäßig trainiert',
+                      _DayState.partial => tr('teilweise oder anders gemacht'),
+                      _DayState.extra => tr('frei, außerplanmäßig trainiert'),
                       _DayState.rest => 'frei',
                       _DayState.missed => 'verpasst',
                       _ => slots.map((slot) => slot.title).join(', '),
@@ -421,7 +421,7 @@ class _PersonalGoalSection extends ConsumerWidget {
       trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
     return FormSection(
-      header: 'Deine Ziele',
+      header: tr('Deine Ziele'),
       children: [
         if (event != null)
           () {
@@ -431,8 +431,11 @@ class _PersonalGoalSection extends ConsumerWidget {
         if (targets.restingHeartRate case final target?) ...[
           row(
             Icons.favorite,
-            'Ruhepuls',
-            '${snapshot.metrics?.restingHeartRate == null ? '–' : '${snapshot.metrics!.restingHeartRate!.round()} bpm'} → $target bpm',
+            tr('Ruhepuls'),
+            tr('{0} → {1} bpm', [
+              snapshot.metrics?.restingHeartRate == null ? '–' : '${snapshot.metrics!.restingHeartRate!.round()} bpm',
+              target,
+            ]),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -445,8 +448,11 @@ class _PersonalGoalSection extends ConsumerWidget {
         if (targets.runDistanceKilometers case final target?)
           row(
             Icons.directions_run,
-            'Längster Lauf (4 Wochen)',
-            '${longestRun == null ? '–' : GermanFormat.decimal(longestRun)} von ${GermanFormat.decimal(target)} km',
+            tr('Längster Lauf (4 Wochen)'),
+            tr('{0} von {1} km', [
+              longestRun == null ? '–' : GermanFormat.decimal(longestRun),
+              GermanFormat.decimal(target),
+            ]),
           ),
       ],
     );

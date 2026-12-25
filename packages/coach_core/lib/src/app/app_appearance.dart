@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Darstellung der App: dem System folgen oder fest hell bzw. dunkel. Gilt nur in der App; Widgets und
 /// Live-Aktivität folgen immer dem System.
 enum AppAppearance {
@@ -5,9 +7,11 @@ enum AppAppearance {
   light('Hell'),
   dark('Dunkel');
 
-  const AppAppearance(this.title);
+  const AppAppearance(this._title);
 
-  final String title;
+  final String _title;
+
+  String get title => tr(_title);
 
   static const storageKey = 'appAppearance';
 

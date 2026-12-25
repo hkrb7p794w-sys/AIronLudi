@@ -103,7 +103,7 @@ class NowSection extends ConsumerWidget {
     final highlighted =
         starts.nonNulls.where((start) => start.resumesGym).firstOrNull ?? (paused ? null : starts.nonNulls.firstOrNull);
     return FormSection(
-      header: 'Jetzt dran · ${plan.weekday}, ${shortDate(today)}',
+      header: tr('Jetzt dran · {0}, {1}', [plan.weekday, shortDate(today)]),
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
@@ -129,9 +129,9 @@ class NowSection extends ConsumerWidget {
                         Text(focus.headline, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                         // Nur, wenn es nicht die Überschrift wiederholt („Normal trainieren“ / „Erholung: Normal trainieren“).
                         if (focus.level == null)
-                          Text('Noch keine Erholungswerte für heute', style: secondary)
+                          Text(tr('Noch keine Erholungswerte für heute'), style: secondary)
                         else if (focus.level!.label != focus.headline)
-                          Text('Erholung: ${focus.level!.label}', style: secondary),
+                          Text(tr('Erholung: {0}', [focus.level!.label]), style: secondary),
                       ],
                     ),
                   ),
@@ -141,7 +141,7 @@ class NowSection extends ConsumerWidget {
               // Die Begründung der Ampel – nicht der Belastungsring darüber (Rückmeldung vom 02.12.2026).
               if (focus.why case final why?)
                 _IconLine(Icons.info_outline, switch (focus.level) {
-                  RecoveryLevel.locker || RecoveryLevel.pause => 'Grund: $why',
+                  RecoveryLevel.locker || RecoveryLevel.pause => tr('Grund: {0}', [why]),
                   _ => why,
                 }, secondary),
               if (focus.conflict case final conflict?)
@@ -153,7 +153,9 @@ class NowSection extends ConsumerWidget {
               if (snapshot.isFromYesterday)
                 _IconLine(
                   Icons.schedule,
-                  'Noch keine ${AppTerms.pick('Garmin-Werte', 'Werte')} für heute – Einordnung mit den Werten von gestern.',
+                  tr('Noch keine {0} für heute – Einordnung mit den Werten von gestern.', [
+                    AppTerms.pick('Garmin-Werte', 'Werte'),
+                  ]),
                   AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
                 ),
               if (season)
@@ -163,7 +165,7 @@ class NowSection extends ConsumerWidget {
                   children: [
                     CoachChip(text: plan.phase.rawValue, color: theme.colorScheme.primary),
                     if (plan.daysToMarathon >= 0)
-                      CoachChip(text: 'Marathon ${countdown(plan.daysToMarathon)}', color: AppPalette.pink),
+                      CoachChip(text: tr('Marathon {0}', [countdown(plan.daysToMarathon)]), color: AppPalette.pink),
                     if (plan.daysToRace >= 0)
                       CoachChip(
                         text: '${settings.season.mainRaceName} ${countdown(plan.daysToRace)}',
@@ -178,12 +180,12 @@ class NowSection extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.luggage_outlined),
             title: Text(
-              'Pause bis ${GermanFormat.date(pause.end)} – keine Erinnerungen, nichts gilt als verpasst.',
+              tr('Pause bis {0} – keine Erinnerungen, nichts gilt als verpasst.', [GermanFormat.date(pause.end)]),
               style: secondary,
             ),
           ),
         if (focus.items.isEmpty)
-          ListTile(title: Text(season ? 'Heute nichts Festes.' : 'Heute nichts geplant.', style: secondary)),
+          ListTile(title: Text(season ? tr('Heute nichts Festes.') : tr('Heute nichts geplant.'), style: secondary)),
         for (final (index, item) in focus.items.indexed) ...[
           FocusItemRow(
             item: item,
@@ -221,7 +223,7 @@ class NowSection extends ConsumerWidget {
         ))
           ListTile(
             leading: const Icon(Icons.self_improvement),
-            title: Text('Mobility für heute · ${settings.mobility.minutes} min'),
+            title: Text(tr('Mobility für heute · {0} min', [settings.mobility.minutes])),
             trailing: const DisclosureChevron(),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MobilityScreen())),
           ),
@@ -236,7 +238,7 @@ class NowSection extends ConsumerWidget {
             ListTile(
               dense: true,
               leading: const Icon(Icons.event_note),
-              title: Text('Heute: $note', style: secondary),
+              title: Text(tr('Heute: {0}', [note]), style: secondary),
             ),
           if (advice.mode != ScheduleAdviceMode.done && (slots.isNotEmpty || note != null))
             PlanDayActions(day: today, suggested: advice.move),
@@ -312,7 +314,7 @@ class _FocusItemRowState extends State<FocusItemRow> {
                       if (item.target.isNotEmpty) Text(item.target, style: secondary),
                       if (item.chip.isNotEmpty)
                         CoachChip(
-                          text: item.chip,
+                          text: tr(item.chip),
                           color: item.chip == 'nur locker bewegen'
                               ? AppColors.of(context).alert
                               : AppColors.of(context).caution,
@@ -382,19 +384,19 @@ class _SuggestionsSectionState extends ConsumerState<SuggestionsSection> {
     ];
     if (visible.isEmpty && _applied.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: widget.title,
+      header: tr(widget.title),
       children: [
         for (final entry in _applied)
           ListTile(
             leading: const Icon(Icons.check),
-            title: Text('Übernommen: ${entry.title}'),
+            title: Text(tr('Übernommen: {0}', [entry.title])),
             trailing: TextButton(
               // Der Stand davor kennt später Übernommenes nicht: Das wird mit zurückgenommen und wieder angeboten.
               onPressed: () => setState(() {
                 settings.planAdjustments = entry.previous;
                 _applied.removeRange(_applied.indexOf(entry), _applied.length);
               }),
-              child: const Text('Rückgängig'),
+              child: Text(tr('Rückgängig')),
             ),
           ),
         for (final suggestion in visible)
@@ -467,9 +469,11 @@ class SuggestionCard extends StatelessWidget {
               children: [
                 for (final change in suggestion.changes)
                   Semantics(
-                    label:
-                        '${change.weekday.long}: ${PlanSuggestion.text(change.before)} wird '
-                        '${PlanSuggestion.text(change.after)}',
+                    label: tr(
+                      '{0}: {1} wird '
+                      '{2}',
+                      [change.weekday.long, PlanSuggestion.text(change.before), PlanSuggestion.text(change.after)],
+                    ),
                     excludeSemantics: true,
                     child: Text.rich(
                       TextSpan(
@@ -496,7 +500,7 @@ class SuggestionCard extends StatelessWidget {
           if (suggestion.conflicts.isEmpty)
             _IconLine(
               Icons.verified_user_outlined,
-              'Planregeln geprüft: kein neuer Konflikt',
+              tr('Planregeln geprüft: kein neuer Konflikt'),
               AppText.caption(context).copyWith(color: AppColors.of(context).good),
             ),
           for (final hint in suggestion.conflicts)
@@ -508,11 +512,11 @@ class SuggestionCard extends StatelessWidget {
           Wrap(
             spacing: 8,
             children: [
-              FilledButton(onPressed: apply, child: const Text('Übernehmen')),
-              if (adjust case final adjust?) OutlinedButton(onPressed: adjust, child: const Text('Anpassen')),
+              FilledButton(onPressed: apply, child: Text(tr('Übernehmen'))),
+              if (adjust case final adjust?) OutlinedButton(onPressed: adjust, child: Text(tr('Anpassen'))),
               TextButton(
                 onPressed: dismiss,
-                child: Text('Verwerfen', style: TextStyle(color: AppColors.of(context).alert)),
+                child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
               ),
             ],
           ),
@@ -531,9 +535,9 @@ class WeeklyReviewSection extends StatelessWidget {
   String get _loadText {
     final load = review.load;
     final increase = load.increase;
-    if (increase == null) return 'Belastung der letzten 7 Tage: ${load.last.toInt()}';
+    if (increase == null) return tr('Belastung der letzten 7 Tage: {0}', [load.last.toInt()]);
     final percent = (increase * 100).round();
-    return 'Belastung ${load.last.toInt()} (${percent >= 0 ? '+' : ''}$percent % zum Schnitt)';
+    return tr('Belastung {0} ({1}{2} % zum Schnitt)', [load.last.toInt(), percent >= 0 ? '+' : '', percent]);
   }
 
   @override
@@ -541,10 +545,11 @@ class WeeklyReviewSection extends StatelessWidget {
     final progress = review.progress;
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: 'Wochenrückblick',
-      footer:
-          'Belastung: Wert der Uhr, sonst aus Dauer × Intensität geschätzt; Vergleich mit dem Schnitt der drei Wochen '
-          'davor.',
+      header: tr('Wochenrückblick'),
+      footer: tr(
+        'Belastung: Wert der Uhr, sonst aus Dauer × Intensität geschätzt; Vergleich mit dem Schnitt der drei Wochen '
+        'davor.',
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -563,7 +568,7 @@ class WeeklyReviewSection extends StatelessWidget {
         if (review.missed.isNotEmpty)
           ListTile(
             leading: const Icon(Icons.cancel_outlined),
-            title: Text('Verpasst: ${review.missed.join(', ')}', style: secondary),
+            title: Text(tr('Verpasst: {0}', [review.missed.join(', ')]), style: secondary),
           ),
         ListTile(leading: const Icon(Icons.speed), title: Text(_loadText)),
         for (final line in review.highlights)
@@ -573,7 +578,7 @@ class WeeklyReviewSection extends StatelessWidget {
           ),
         ListTile(
           leading: const Icon(Icons.edit_calendar),
-          title: const Text('Nächste Woche planen'),
+          title: Text(tr('Nächste Woche planen')),
           textColor: Theme.of(context).colorScheme.primary,
           onTap: () =>
               Navigator.of(context)
@@ -606,7 +611,7 @@ class TodayHintsSection extends ConsumerWidget {
     if (run.warning == null && loadWarning == null && sleep == null && gear.isEmpty) return const SizedBox.shrink();
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return FormSection(
-      header: 'Hinweise',
+      header: tr('Hinweise'),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -616,32 +621,33 @@ class TodayHintsSection extends ConsumerWidget {
             children: [
               if (sleep != null)
                 _HintChip(
-                  text: 'Ins Bett um ${SleepCoach.clock(sleep.bedtimeMinutes)}',
+                  text: tr('Ins Bett um {0}', [SleepCoach.clock(sleep.bedtimeMinutes)]),
                   icon: Icons.bedtime,
                   color: AppPalette.indigo,
                 ),
               if (gear.firstOrNull case final item?)
                 _HintChip(
-                  text: gear.length == 1 ? '${item.name} wechseln' : '${gear.length} Teile wechseln',
+                  text: gear.length == 1 ? tr('{0} wechseln', [item.name]) : tr('{0} Teile wechseln', [gear.length]),
                   icon: Icons.build_outlined,
                   color: AppColors.of(context).caution,
                   onTap: () => open(const GearScreen()),
                 ),
               if (run.warning case final warning?)
                 _HintChip(
-                  text: 'Laufumfang +${((run.increase ?? 0) * 100).round()} %',
+                  text: tr('Laufumfang +{0} %', [((run.increase ?? 0) * 100).round()]),
                   icon: Icons.warning,
                   color: AppColors.of(context).caution,
-                  onTap: () => open(HintPage(title: 'Laufumfang', text: warning, ruleIDs: const ['run.progression'])),
+                  onTap: () =>
+                      open(HintPage(title: tr('Laufumfang'), text: warning, ruleIDs: const ['run.progression'])),
                 ),
               if (loadWarning != null && load != null)
                 _HintChip(
-                  text: 'Belastung +${((load.increase ?? 0) * 100).round()} %',
+                  text: tr('Belastung +{0} %', [((load.increase ?? 0) * 100).round()]),
                   icon: Icons.speed,
                   color: AppColors.of(context).caution,
                   onTap: () => open(
                     HintPage(
-                      title: 'Wochenbelastung',
+                      title: tr('Wochenbelastung'),
                       text: loadWarning,
                       ruleIDs: load.evidenceIDs,
                       bySport: load.bySport,
@@ -708,7 +714,7 @@ class HintPage extends StatelessWidget {
           FormSection(children: [ListTile(title: Text(text))]),
           if (sorted.isNotEmpty)
             FormSection(
-              header: 'Letzte 7 Tage je Sportart',
+              header: tr('Letzte 7 Tage je Sportart'),
               children: [
                 for (final entry in sorted) LabeledRow(label: entry.key.label, value: '${entry.value.toInt()}'),
               ],

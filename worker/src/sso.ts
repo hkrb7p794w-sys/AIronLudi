@@ -9,6 +9,7 @@
  *   deshalb nicht.
  * - Weiter geht nur die Kennung des Anbieters (`sub`). E-Mail und Name im Token werden weder gelesen noch gespeichert.
  */
+import { signedToken } from "./jwt";
 import type { Deps, Env } from "./types";
 
 export type SsoProvider = "apple" | "google";
@@ -42,7 +43,7 @@ const MAX_TOKEN = 6_000;
 
 export type SsoFailure = "unavailable" | "invalid" | "expired" | "provider_down";
 export type SsoResult =
-  | { ok: true; provider: SsoProvider; subject: string; issuedAt: number }
+  | { ok: true; provider: SsoProvider; audience: string; subject: string; issuedAt: number }
   | { ok: false; reason: SsoFailure };
 
 /** Prüft Anmeldedaten aus dem Body einer Anfrage (`provider`, `idToken`, `nonce`). */
@@ -146,6 +147,45 @@ export function ssoVerifier(env: Env, deps: Deps): SsoVerifier {
     } catch {
       return failed("invalid");
     }
-    return { ok: true, provider, subject: claims.sub, issuedAt: claims.iat * 1000 };
+    return { ok: true, provider, audience: claims.aud, subject: claims.sub, issuedAt: claims.iat * 1000 };
+  };
+}
+
+/** Widerruft die Anmeldung mit Apple; [audience] stammt aus dem geprüften ID-Token derselben Anmeldung. */
+export type AppleRevoker = (audience: string, code: unknown) => Promise<void>;
+
+/**
+ * Beim Löschen eines Kontos verlangt Apple, auch die Anmeldung zu widerrufen. Der Einmal-Code der Bestätigung (fünf
+ * Minuten gültig) wird dafür gegen ein Token getauscht und dieses sofort widerrufen; gespeichert wird nichts. Fehler
+ * landen nur im Protokoll: Das Konto ist da schon gelöscht.
+ */
+export function appleRevoker(env: Env, deps: Deps): AppleRevoker {
+  return async (audience, code) => {
+    const { APPLE_SIGNIN_KEY: key, APPLE_SIGNIN_KEY_ID: kid, APPLE_TEAM_ID: team } = env;
+    if (!key || !kid || !team || typeof code !== "string" || !code || code.length > 1_000) return;
+    try {
+      const seconds = Math.floor(deps.now() / 1000);
+      const secret = await signedToken(
+        { alg: "ES256", kid },
+        { iss: team, iat: seconds, exp: seconds + 300, aud: "https://appleid.apple.com", sub: audience },
+        key,
+      );
+      const post = async (path: string, fields: Record<string, string>) => {
+        const response = await deps.fetch(`https://appleid.apple.com/auth/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ client_id: audience, client_secret: secret, ...fields }).toString(),
+          signal: AbortSignal.timeout(KEYS_TIMEOUT_MS),
+        });
+        if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+        return response;
+      };
+      const exchanged = await post("token", { grant_type: "authorization_code", code });
+      const { refresh_token: token } = (await exchanged.json()) as { refresh_token?: string };
+      if (!token) throw new Error("token: unerwartete Antwort");
+      await post("revoke", { token, token_type_hint: "refresh_token" });
+    } catch (error) {
+      deps.log(`Widerruf (apple): ${error instanceof Error ? error.message : "Fehler"}`);
+    }
   };
 }

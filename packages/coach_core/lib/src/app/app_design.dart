@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../plan/today_focus.dart';
 import '../profile/user_profile.dart';
 
@@ -9,10 +10,13 @@ enum AppDesign {
   athletic('Athletisch', 'Schwarz und Rot, Kopfbild zum Training des Tages'),
   endurance('Ausdauer', 'Schwarz und Orange, Kopfbild zum Training des Tages');
 
-  const AppDesign(this.title, this.subtitle);
+  const AppDesign(this._title, this._subtitle);
 
-  final String title;
-  final String subtitle;
+  final String _title;
+  final String _subtitle;
+
+  String get title => tr(_title);
+  String get subtitle => tr(_subtitle);
 
   static const storageKey = 'appDesign';
 

@@ -266,15 +266,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     return Scaffold(
       extendBodyBehindAppBar: showsHero,
       appBar: AppBar(
-        title: const CollapsingTitle(child: Text('Heute')),
+        title: CollapsingTitle(child: Text(tr('Heute'))),
         actions: [
           IconButton(
-            tooltip: 'Coach fragen',
+            tooltip: tr('Coach fragen'),
             icon: const Icon(Icons.forum_outlined),
             onPressed: () => unawaited(_askCoach(snapshot)),
           ),
           IconButton(
-            tooltip: 'Heute anpassen',
+            tooltip: tr('Heute anpassen'),
             icon: const Icon(Icons.tune),
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TodayDashboardEditor())),
@@ -292,7 +292,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             if (showsHero)
               TrainingHeroHeader(hero: TrainingHero.forItems(snapshot?.focus?.items ?? const []))
             else
-              const LargeTitleHeader('Heute'),
+              LargeTitleHeader(tr('Heute')),
             // Abrufstatus: was ist passiert, was kann ich tun (erneut abrufen, Garmin-Diagnose).
             SyncStatusSection(model: model),
             const BackupReminderSection(),
@@ -307,14 +307,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 children: [
                   ListTile(
                     title: Text(
-                      'Verbinde in den Einstellungen eine Datenquelle – deine Uhr, WHOOP oder $healthStoreName –, '
-                      'damit die App deine Erholung einordnen kann.',
+                      tr(
+                        'Verbinde in den Einstellungen eine Datenquelle – deine Uhr, WHOOP oder {0} –, '
+                        'damit die App deine Erholung einordnen kann.',
+                        [healthStoreName],
+                      ),
                       style: secondary,
                     ),
                   ),
                   ListTile(
                     leading: const Icon(Icons.link),
-                    title: const Text('Quelle verbinden'),
+                    title: Text(tr('Quelle verbinden')),
                     textColor: theme.colorScheme.primary,
                     iconColor: theme.colorScheme.primary,
                     onTap: () => Navigator.of(
@@ -328,10 +331,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               FormSection(
                 children: [
                   ErrorNotice(
-                    title: 'Deine Daten konnten nicht geladen werden',
-                    message:
-                        'Tageswerte und Aktivitäten auf diesem Gerät ließen sich nicht lesen. Versuche es erneut; '
-                        'bleibt der Fehler, stehen Einzelheiten unter „Ich“ im Fehlerprotokoll.',
+                    title: tr('Deine Daten konnten nicht geladen werden'),
+                    message: tr(
+                      'Tageswerte und Aktivitäten auf diesem Gerät ließen sich nicht lesen. Versuche es erneut; '
+                      'bleibt der Fehler, stehen Einzelheiten unter „Ich“ im Fehlerprotokoll.',
+                    ),
                     onRetry: () => unawaited(_reload(loadNote: true)),
                   ),
                 ],
@@ -367,7 +371,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             spacing: 6,
             children: [
               if (InsightInbox.unreadCount(settings.insights, now: DateTime.now()) case final unread when unread > 0)
-                CoachChip(text: '$unread neu', color: theme.colorScheme.primary),
+                CoachChip(text: tr('{0} neu', [unread]), color: theme.colorScheme.primary),
               const DisclosureChevron(),
             ],
           ),
@@ -410,7 +414,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     return [
       if (shows(TodayModule.kpis))
         FormSection(
-          footer: snapshot.isFromYesterday ? 'Schlaf und Erholung von gestern – heute noch keine Werte.' : null,
+          footer: snapshot.isFromYesterday ? tr('Schlaf und Erholung von gestern – heute noch keine Werte.') : null,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -497,15 +501,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               today: today,
             ),
           ),
-          SuggestionsSection(suggestions: _nextWeek(snapshot), title: 'Vorschlag für nächste Woche'),
+          SuggestionsSection(suggestions: _nextWeek(snapshot), title: tr('Vorschlag für nächste Woche')),
         ],
       if (shows(TodayModule.motivation))
         MotivationSections(snapshot: snapshot, activities: _activities, gym: _gym, showsLeague: false),
       if (shows(TodayModule.hints)) TodayHintsSection(snapshot: snapshot, activities: _activities, days: _days),
       if (shows(TodayModule.week))
         FormSection(
-          header: 'Woche',
-          footer: lastSync == null ? null : 'Letzter Abruf ${_relative(lastSync)}',
+          header: tr('Woche'),
+          footer: lastSync == null ? null : tr('Letzter Abruf {0}', [_relative(lastSync)]),
           children: [
             InkWell(
               onTap: () => open(
@@ -542,7 +546,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                         children: [
                           if (snapshot.focus?.progress case final progress?)
                             Text(progress.text, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          const Text('Diese Woche, Ziele und Verlauf'),
+                          Text(tr('Diese Woche, Ziele und Verlauf')),
                         ],
                       ),
                     ),
@@ -558,7 +562,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         child: Center(
           child: TextButton.icon(
             icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Heute anpassen'),
+            label: Text(tr('Heute anpassen')),
             onPressed: () => open(const TodayDashboardEditor()),
           ),
         ),
@@ -568,8 +572,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   static String _relative(DateTime date) {
     final minutes = DateTime.now().difference(date).inMinutes;
-    if (minutes < 1) return 'gerade eben';
-    if (minutes < 60) return 'vor $minutes min';
+    if (minutes < 1) return tr('gerade eben');
+    if (minutes < 60) return tr('vor {0} min', [minutes]);
     final hours = minutes ~/ 60;
     if (hours < 24) return 'vor $hours h';
     final days = hours ~/ 24;
@@ -589,7 +593,7 @@ class _CoachNoteSection extends ConsumerWidget {
     final ai = ref.watch(aiClientProvider);
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: settings.profile.mode == ProfileMode.season ? 'Coach-Notiz' : 'Warum?',
+      header: settings.profile.mode == ProfileMode.season ? tr('Coach-Notiz') : tr('Warum?'),
       children: [
         for (final point in controller.notePoints)
           ListTile(
@@ -606,7 +610,7 @@ class _CoachNoteSection extends ConsumerWidget {
               : (ai.allows('daily_note')
                     ? TextButton(
                         onPressed: () => controller.loadNote(ai, settings: settings, force: true),
-                        child: const Text('Neu formulieren'),
+                        child: Text(tr('Neu formulieren')),
                       )
                     : null),
         ),
@@ -637,15 +641,16 @@ class _DoneTodaySection extends StatelessWidget {
     );
     if (entries.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: 'Heute erledigt',
+      header: tr('Heute erledigt'),
       children: [
         for (final entry in entries)
           FeedRow(
             entry: entry,
             // Strain der Einheit auf derselben Skala wie oben (im Store 0–100).
             extra: switch (entry.activity) {
-              final activity? =>
-                'Belastung ${AppTerms.strain(TodayKpis.strainOf(TrainingLoad.actual(activity, thresholds)))}',
+              final activity? => tr('Belastung {0}', [
+                AppTerms.strain(TodayKpis.strainOf(TrainingLoad.actual(activity, thresholds))),
+              ]),
               null => null,
             },
             onTap: () {
@@ -683,20 +688,20 @@ class _LoadingPlaceholder extends StatelessWidget {
           children: [
             Text(title, style: LiquidText.label(context).copyWith(fontWeight: FontWeight.w600)),
             ProgressRing(fraction: 0, color: track),
-            Text('…', style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+            Text(tr('…'), style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           ],
         ),
       ),
     );
     return Semantics(
-      label: 'Heute wird geladen',
+      label: tr('Heute wird geladen'),
       liveRegion: true,
       excludeSemantics: true,
       child: FormSection(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(children: [ring('Schlaf'), ring('Erholung'), ring('Belastung')]),
+            child: Row(children: [ring(tr('Schlaf')), ring(tr('Erholung')), ring(tr('Belastung'))]),
           ),
         ],
       ),

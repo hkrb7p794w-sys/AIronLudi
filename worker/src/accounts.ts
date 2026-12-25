@@ -25,7 +25,7 @@
  * POST   /v1/account/logout     (Sitzung) {all?}
  * POST   /v1/account/password   (Sitzung) {oldPassword, newPassword}                 → andere Sitzungen beendet
  * PATCH  /v1/account/profile    (Sitzung) {displayName} – auch als POST
- * POST   /v1/account/delete     (Sitzung) {password} oder {provider, idToken, nonce}
+ * POST   /v1/account/delete     (Sitzung) {password} oder {provider, idToken, nonce, authorizationCode?}
  * GET    /v1/account/invites    (Sitzung oder Haupt-Token)                           → offene Einladungen
  * POST   /v1/account/invites    (Sitzung oder Haupt-Token)                           → {code, expiresAt}
  * DELETE /v1/account/invites/<code>
@@ -41,7 +41,7 @@ import { SHARED_ROUTE_CLEANUP } from "./shared-routes";
 import { SHARED_WORKOUT_CLEANUP } from "./shared-workouts";
 import { SOCIAL_CLEANUP } from "./social";
 import { SQUAD_CLEANUP } from "./squads";
-import type { SsoFailure, SsoVerifier } from "./sso";
+import type { AppleRevoker, SsoFailure, SsoVerifier } from "./sso";
 import { readLimited } from "./tasks-util";
 
 export const PBKDF2_ITERATIONS = 100_000;
@@ -100,6 +100,8 @@ export interface AccountContext {
   sessionToken?: string;
   /** Prüft Anmeldungen mit Apple und Google (sso.ts). */
   verifySso: SsoVerifier;
+  /** Widerruft die Anmeldung mit Apple nach dem Löschen des Kontos (sso.ts). */
+  revokeApple: AppleRevoker;
   /** Prüft einen Kauf beim Store und verbindet ihn mit dem Konto (purchases.ts). */
   linkPurchase: (accountId: string, body: Record<string, unknown>) => Promise<LinkResult>;
   /** Räumt beim Löschen eines Kontos auf, was nicht in der Datenbank liegt (Uhr-Routen, Rangliste). */
@@ -657,6 +659,7 @@ async function deleteAccount(
   ctx: AccountContext,
 ): Promise<Response> {
   const row = await passwordRow(db, account);
+  let appleAudience: string | null = null;
   if (body.idToken !== undefined) {
     const identity = await ctx.verifySso(body);
     if (!identity.ok) return ssoFailed(identity.reason, true);
@@ -664,6 +667,7 @@ async function deleteAccount(
     const owner = await findIdentity(db, identity.provider, identity.subject);
     if (owner?.id !== row.id)
       return fail(403, "Diese Anmeldung gehört zu einem anderen Konto.", "sso_other_account");
+    if (identity.provider === "apple") appleAudience = identity.audience;
   } else {
     if (row.pw_hash === NO_SECRET)
       return fail(400, "Bestätige das Löschen mit einer Anmeldung bei Apple oder Google.", "sso_required");
@@ -677,6 +681,7 @@ async function deleteAccount(
   // Zuerst die Ablage außerhalb der Datenbank: Scheitert sie, bleibt das Konto und Löschen lässt sich wiederholen.
   await ctx.cleanup?.();
   await db.batch(ACCOUNT_CLEANUP.map((statement) => statement(db, row.id)));
+  if (appleAudience) await ctx.revokeApple(appleAudience, body.authorizationCode);
   return json(200, { ok: true });
 }
 

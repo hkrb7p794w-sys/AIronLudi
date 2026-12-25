@@ -58,6 +58,9 @@ function setup(
   let clock = NOW;
   let keysStatus = 200;
   const fetched: string[] = [];
+  const forms: Record<string, string>[] = [];
+  const logs: string[] = [];
+  let appleStatus = 200;
   const keys = async () => {
     const jwk = await crypto.subtle.exportKey("jwk", own.publicKey);
     return jsonResponse(keysStatus, { keys: [{ ...jwk, kid: "k1" }] });
@@ -65,8 +68,15 @@ function setup(
   const deps = {
     ...fakeDeps([]),
     now: () => clock,
-    fetch: (async (url: string) => {
+    log: (line: string) => {
+      logs.push(line);
+    },
+    fetch: (async (url: string, init?: RequestInit) => {
       fetched.push(url);
+      if (url.includes("/auth/token") || url.includes("/auth/revoke")) {
+        forms.push(Object.fromEntries(new URLSearchParams(String(init?.body))));
+        return jsonResponse(appleStatus, { refresh_token: "r-1" });
+      }
       return keys();
     }) as unknown as typeof fetch,
   };
@@ -89,6 +99,11 @@ function setup(
     db,
     call,
     fetched,
+    forms,
+    logs,
+    failApple: () => {
+      appleStatus = 400;
+    },
     advance: (ms: number) => {
       clock += ms;
     },
@@ -260,5 +275,62 @@ describe("Konto ohne Passwort", () => {
     expect((await remove({ provider: "apple", idToken: fresh, nonce: NONCE })).status).toBe(200);
     expect(db.raw.prepare("SELECT provider FROM identities").all()).toEqual([{ provider: "google" }]);
     expect((await sso("apple", fresh)).body.code).toBe("sso_new");
+  });
+
+  it("widerruft beim Löschen die Anmeldung mit Apple", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const der = Buffer.from((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
+    const keys = {
+      APPLE_SIGNIN_KEY: `-----BEGIN PRIVATE KEY-----\n${der.toString("base64")}\n-----END PRIVATE KEY-----`,
+      APPLE_SIGNIN_KEY_ID: "KEY1234567",
+      APPLE_TEAM_ID: "TEAM123456",
+    };
+    const remove = async (vars: Partial<Env>, code?: string, broken = false) => {
+      const test = setup({ SSO_APPLE_AUDIENCES: APPLE_APP, ...vars });
+      const idToken = await token("apple");
+      const { body } = await test.sso("apple", idToken, { username: "lena" });
+      if (broken) test.failApple();
+      const answer = await test.call("/v1/account/delete", {
+        body: { provider: "apple", idToken, nonce: NONCE, authorizationCode: code },
+        token: body.token,
+      });
+      expect(answer.status).toBe(200);
+      expect(test.db.raw.prepare("SELECT id FROM accounts").all()).toEqual([]);
+      return test;
+    };
+
+    const { forms, logs } = await remove(keys, "code-1");
+    expect(forms).toMatchObject([
+      { client_id: APPLE_APP, grant_type: "authorization_code", code: "code-1" },
+      { client_id: APPLE_APP, token: "r-1", token_type_hint: "refresh_token" },
+    ]);
+    expect(logs.filter((line) => line.startsWith("Widerruf"))).toEqual([]);
+    const [head = "", claims = "", signature = ""] = (forms[0]?.client_secret ?? "").split(".");
+    const read = (value: string) => JSON.parse(Buffer.from(value, "base64url").toString());
+    expect(read(head)).toMatchObject({ alg: "ES256", kid: "KEY1234567" });
+    expect(read(claims)).toMatchObject({
+      iss: "TEAM123456",
+      sub: APPLE_APP,
+      aud: "https://appleid.apple.com",
+    });
+    expect(
+      await crypto.subtle.verify(
+        { name: "ECDSA", hash: "SHA-256" },
+        pair.publicKey,
+        Buffer.from(signature, "base64url"),
+        new TextEncoder().encode(`${head}.${claims}`),
+      ),
+    ).toBe(true);
+
+    // Ohne Schlüssel oder ohne Code bleibt es beim Löschen; ein Fehler bei Apple hält es nicht auf.
+    expect((await remove({}, "code-1")).forms).toEqual([]);
+    expect((await remove(keys)).forms).toEqual([]);
+    const failedRun = await remove(keys, "code-1", true);
+    expect(failedRun.forms).toHaveLength(1);
+    expect(failedRun.logs).toContain("Widerruf (apple): token: HTTP 400");
+    expect(failedRun.logs.join()).not.toContain("code-1");
   });
 });

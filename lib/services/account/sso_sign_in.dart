@@ -20,7 +20,13 @@ enum SsoProvider {
 /// Bestätigung eines Anbieters für den Worker (`worker/src/sso.ts`).
 @immutable
 final class SsoCredential {
-  const SsoCredential({required this.provider, required this.idToken, required this.nonce, this.displayName = ''});
+  const SsoCredential({
+    required this.provider,
+    required this.idToken,
+    required this.nonce,
+    this.displayName = '',
+    this.authorizationCode,
+  });
 
   final SsoProvider provider;
   final String idToken;
@@ -30,6 +36,9 @@ final class SsoCredential {
 
   /// Name als Vorschlag für das neue Konto; Apple nennt ihn nur beim ersten Mal.
   final String displayName;
+
+  /// Einmal-Code von Apple (fünf Minuten gültig); der Worker widerruft damit beim Löschen die Anmeldung.
+  final String? authorizationCode;
 
   Map<String, Object?> toJson() => {'provider': provider.name, 'idToken': idToken, 'nonce': nonce};
 }
@@ -134,6 +143,7 @@ final class PlatformSsoSignIn implements SsoSignIn {
         idToken: token,
         nonce: nonce,
         displayName: [credential.givenName, credential.familyName].nonNulls.join(' ').trim(),
+        authorizationCode: credential.authorizationCode,
       );
     } on SignInWithAppleAuthorizationException catch (error) {
       if (error.code == AuthorizationErrorCode.canceled) return null;

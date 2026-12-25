@@ -22,7 +22,7 @@ class GoalsPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Hauptziel', style: text.titleMedium),
+        Text(tr('Hauptziel'), style: text.titleMedium),
         const SizedBox(height: 8),
         for (final goal in TrainingGoal.values)
           Padding(
@@ -40,7 +40,7 @@ class GoalsPicker extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 8),
-          child: Text('Nebenziele (optional, bis zu ${PersonalGoals.maxSecondary})', style: text.titleMedium),
+          child: Text(tr('Nebenziele (optional, bis zu {0})', [PersonalGoals.maxSecondary]), style: text.titleMedium),
         ),
         FlowChips<TrainingGoal>(
           items: TrainingGoal.values.where((goal) => goal != goals.primary).toList(),
@@ -96,16 +96,20 @@ class PrioritiesPicker extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Ohne Auswahl: ${goals.effectivePriorities.map((area) => area.label).join(', ')} – passend zu den Zielen.',
+              tr('Ohne Auswahl: {0} – passend zu den Zielen.', [
+                goals.effectivePriorities.map((area) => area.label).join(', '),
+              ]),
               style: muted,
             ),
           ),
         const SizedBox(height: 12),
-        Text('Das ändert sich dadurch:', style: muted?.copyWith(fontWeight: FontWeight.w600)),
+        Text(tr('Das ändert sich dadurch:'), style: muted?.copyWith(fontWeight: FontWeight.w600)),
         Text(
-          'Reihenfolge der KI-Empfehlungen unter „Heute“, Startauswahl der Gesundheits-Widgets, worauf die KI in '
-          'Analysen achtet, und wie vorsichtig die Wochenbelastung steigen darf (Erholung/Gesundheit: 20 % statt '
-          '30 %).',
+          tr(
+            'Reihenfolge der KI-Empfehlungen unter „Heute“, Startauswahl der Gesundheits-Widgets, worauf die KI in '
+            'Analysen achtet, und wie vorsichtig die Wochenbelastung steigen darf (Erholung/Gesundheit: 20 % statt '
+            '30 %).',
+          ),
           style: muted,
         ),
       ],
@@ -129,12 +133,15 @@ class TrackerPicker extends ConsumerWidget {
   ];
 
   static String note(DataProvider provider) => switch (provider) {
-    DataProvider.garmin => 'Direkt verbinden: Anmeldung mit dem Garmin-Konto.',
-    DataProvider.appleHealth => 'Direkt verbinden: Import aus $healthStoreName einschalten.',
-    DataProvider.whoop => 'Direkt verbinden: Anmeldung bei WHOOP (Erholung, HRV, Schlaf, Trainings).',
-    DataProvider.polar => 'Noch keine direkte Verbindung – Trainings kommen über $healthStoreName (Polar Flow).',
-    DataProvider.fitbit =>
+    DataProvider.garmin => tr('Direkt verbinden: Anmeldung mit dem Garmin-Konto.'),
+    DataProvider.appleHealth => tr('Direkt verbinden: Import aus {0} einschalten.', [healthStoreName]),
+    DataProvider.whoop => tr('Direkt verbinden: Anmeldung bei WHOOP (Erholung, HRV, Schlaf, Trainings).'),
+    DataProvider.polar => tr('Noch keine direkte Verbindung – Trainings kommen über {0} (Polar Flow).', [
+      healthStoreName,
+    ]),
+    DataProvider.fitbit => tr(
       'Derzeit nicht möglich: Fitbit schreibt nicht in Apple Health, die Web-API ist abgeschaltet.',
+    ),
   };
 
   static String symbol(DataProvider provider) => switch (provider) {
@@ -152,9 +159,9 @@ class TrackerPicker extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedButton<bool>(
-          segments: const [
+          segments: [
             ButtonSegment(value: true, label: Text('Ja')),
-            ButtonSegment(value: false, label: Text('Nein')),
+            ButtonSegment(value: false, label: Text(tr('Nein'))),
           ],
           selected: {?setup.usesTracker},
           emptySelectionAllowed: true,
@@ -182,8 +189,10 @@ class TrackerPicker extends ConsumerWidget {
               )
             else if (setup.usesTracker == false)
               Text(
-                'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
-                'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
+                tr(
+                  'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
+                  'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
+                ),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),

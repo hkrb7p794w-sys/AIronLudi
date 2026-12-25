@@ -15,6 +15,7 @@ import '../services/providers.dart';
 import '../services/store/subscription_service.dart';
 import '../services/trainer/ride_voice.dart';
 import 'edition.dart';
+import 'language.dart';
 import 'user_providers.dart';
 import 'user_session.dart';
 
@@ -59,7 +60,7 @@ Future<ProviderContainer> createAppContainer({
             .loadString('packages/coach_core/assets/season-plan.json')
             .then<SeasonSchedule?>(SeasonSchedule.load, onError: (Object _) => null)
       : null;
-  return ProviderContainer(
+  final container = ProviderContainer(
     overrides: [
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
@@ -79,4 +80,7 @@ Future<ProviderContainer> createAppContainer({
         ),
     ],
   );
+  // Auch ohne Oberfläche (Mitteilungen, Widgets, Siri) in der gewählten Sprache.
+  container.read(languageProvider);
+  return container;
 }

@@ -219,6 +219,10 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
      Variable `STORE_PACKAGE_NAME`.
    - **Beide Stores vor dem Verkauf einrichten.** Schon mit einem gelten die Grenzen der kostenlosen Fassung für alle offenen
      Konten, und Käufe aus dem anderen Store ließen sich nicht prüfen.
-4. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
+4. **Mit Apple anmelden:** Im Entwicklerkonto unter *Certificates, Identifiers & Profiles › Keys* einen Schlüssel mit „Sign in
+   with Apple“ erstellen. Secrets `APPLE_SIGNIN_KEY` (ganzer Inhalt der `.p8`-Datei), `APPLE_SIGNIN_KEY_ID` und
+   `APPLE_TEAM_ID`. Damit widerruft der Worker die Anmeldung, wenn jemand sein Konto löscht; Apple verlangt das. Fehlen sie,
+   wird das Konto trotzdem gelöscht, die Anmeldung aber nicht widerrufen.
+5. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
    Abrechnung dort wirklich läuft. Ohne Eintrag bekommen Store-Konten kein Gemini und kein Mistral, weil deren kostenlose
    Zugänge Eingaben zum Training nutzen dürfen.

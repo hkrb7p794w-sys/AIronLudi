@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 
 import '../../app/app_model.dart';
@@ -24,19 +25,19 @@ class SyncStatusSection extends StatelessWidget {
     return FormSection(
       children: [
         if (model.isSyncing)
-          const ListTile(
+          ListTile(
             leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-            title: Text('Daten werden abgerufen …'),
+            title: Text(tr('Daten werden abgerufen …')),
           ),
         if (error != null) ...[
           ListTile(
             leading: Icon(Icons.warning_amber, color: colors.caution),
-            title: const Text('Abruf hat nicht geklappt'),
+            title: Text(tr('Abruf hat nicht geklappt')),
             subtitle: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           ),
           ListTile(
             leading: const Icon(Icons.refresh),
-            title: const Text('Erneut versuchen'),
+            title: Text(tr('Erneut versuchen')),
             textColor: theme.colorScheme.primary,
             iconColor: theme.colorScheme.primary,
             onTap: () => unawaited(model.syncNow()),
@@ -44,9 +45,11 @@ class SyncStatusSection extends StatelessWidget {
         ],
         if (missing > 0 && !model.isSyncing)
           ListTile(
-            title: Text(missing == 1 ? '1 Garmin-Endpunkt ohne Daten' : '$missing Garmin-Endpunkte ohne Daten'),
+            title: Text(
+              missing == 1 ? tr('1 Garmin-Endpunkt ohne Daten') : tr('{0} Garmin-Endpunkte ohne Daten', [missing]),
+            ),
             subtitle: Text(
-              'Garmin-Diagnose öffnen',
+              tr('Garmin-Diagnose öffnen'),
               style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
             ),
             trailing: const DisclosureChevron(),
