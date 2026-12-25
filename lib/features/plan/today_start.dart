@@ -45,8 +45,14 @@ final class TodayStart {
     _ => false,
   };
 
-  static UnitStart get _resumeGym =>
-      UnitStart(label: tr('Gym fortsetzen'), icon: Icons.play_arrow, open: () => const GymScreen(startWorkout: true));
+  /// Je Sprache genau ein Objekt: [resumesGym] und die Hervorhebung vergleichen mit `identical`.
+  static final _resumeGyms = <AppLanguage, UnitStart>{};
+
+  static UnitStart get _resumeGym => _resumeGyms.putIfAbsent(
+    L10n.language,
+    () =>
+        UnitStart(label: tr('Gym fortsetzen'), icon: Icons.play_arrow, open: () => const GymScreen(startWorkout: true)),
+  );
 
   static UnitStart _gym(TodayFocusItem item, WidgetRef ref, {required bool season}) {
     if (!season) return UnitStart.gym(() => const GymScreen(openNextRoutine: true));
