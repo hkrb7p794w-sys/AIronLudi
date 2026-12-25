@@ -16,6 +16,7 @@ import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/preferences.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
@@ -24,6 +25,10 @@ import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
+import 'package:aironludi/features/indoor/indoor_providers.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/indoor/indoor_settings_screen.dart';
+import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
@@ -37,6 +42,7 @@ import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -45,11 +51,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../support/fake_heart_rate_transport.dart';
+import '../support/fake_trainer_transport.dart';
 import 'demo_data.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
@@ -122,7 +131,7 @@ Future<void> loadFonts() async {
   }
 }
 
-Future<(Widget, ProviderContainer)> demoApp({required bool onboarded}) async {
+Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Override> overrides = const []}) async {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
     const EventChannel('com.llfbandit.app_links/events'),
     MockStreamHandler.inline(onListen: (_, _) {}),
@@ -140,6 +149,7 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded}) async {
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
       midnightTimerProvider.overrideWithValue(false),
+      ...overrides,
     ],
   );
   if (onboarded) await seedDemo(container);
@@ -154,13 +164,15 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded}) async {
 
 /// Ein Screen des Prüfstands: [open] führt von der Startansicht dorthin (Reiter wählen, Knopf tippen, Seite öffnen).
 final class Shot {
-  const Shot(this.name, this.open, {this.long = false});
+  const Shot(this.name, this.open, {this.long = false, this.overrides});
 
   final String name;
   final Future<void> Function(WidgetTester tester) open;
 
   /// Zusätzlich als Langbild (ganze Seite) für das iPhone hell.
   final bool long;
+
+  final List<Override> Function()? overrides;
 }
 
 /// Layoutfehler (Überlauf u. Ä.) je Bild; das Bild entsteht trotzdem, mit den gelb-schwarzen Streifen.
@@ -273,6 +285,20 @@ void _benchHistory(WidgetTester tester) {
   ];
 }
 
+List<Override> _fakeBluetooth() => [
+  trainerTransportProvider.overrideWithValue(FakeTrainerTransport()..services['T1'] = {Ftms.service}),
+  heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
+];
+
+Future<void> _pairTrainer(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  await tester.runAsync(
+    () => container
+        .read(settingsStoreProvider)
+        .setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson()),
+  );
+}
+
 final shots = <Shot>[
   Shot('01-heute', (t) async {}, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
@@ -363,6 +389,42 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const RoutePlannerScreen());
   }),
+  Shot(
+    '45-aironquads',
+    (t) async {
+      await _pairTrainer(t);
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const IndoorScreen());
+    },
+    long: true,
+    overrides: () => [
+      ..._fakeBluetooth(),
+      indoorPlanOptionsProvider.overrideWithValue(const [
+        IndoorPlanOption(title: 'Sweet Spot 3 × 12 min', caption: 'Heute · 60 min'),
+      ]),
+    ],
+  ),
+  Shot(
+    '46-aironquads-einstellungen',
+    (t) async {
+      await _pairTrainer(t);
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const IndoorScreen());
+      await push(t, find.byType(IndoorScreen), const IndoorSettingsScreen());
+    },
+    long: true,
+    overrides: _fakeBluetooth,
+  ),
+  Shot(
+    '47-aironquads-geraete',
+    (t) async {
+      await _pairTrainer(t);
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const TrainerDevicesScreen());
+    },
+    long: true,
+    overrides: _fakeBluetooth,
+  ),
   // Ernährung
   for (final (name, row) in const [
     ('50-ernaehrung-woche', 'Woche und Auswertung'),
@@ -544,7 +606,9 @@ void main() {
                 : Brightness.light;
             tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? 1.3 : 1.0;
             try {
-              final (widget, _) = (await tester.runAsync(() => demoApp(onboarded: true)))!;
+              final (widget, _) = (await tester.runAsync(
+                () => demoApp(onboarded: true, overrides: shot.overrides?.call() ?? const []),
+              ))!;
               await tester.pumpWidget(widget);
               await settle(tester, frames: 20);
               await shot.open(tester);

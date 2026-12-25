@@ -72,7 +72,7 @@ class RideFtpTile extends ConsumerWidget {
       subtitle: Text(switch ((chosen, profile)) {
         (final watts?, _) => '$watts W – nur für die nächste Fahrt',
         (_, final watts?) => '$watts W wie im Profil',
-        _ => 'Nicht bekannt, gerechnet wird mit 200 W',
+        _ => 'Nicht bekannt',
       }),
       trailing: const DisclosureChevron(),
       onTap: () => showModalBottomSheet<void>(

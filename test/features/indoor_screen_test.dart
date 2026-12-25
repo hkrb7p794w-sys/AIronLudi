@@ -113,9 +113,10 @@ void main() {
     final semantics = tester.ensureSemantics();
     final container = await open(tester);
     expect(find.text('D100'), findsOneWidget);
-    expect(find.text('Verbunden'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Diese Woche ist keine Rad-Einheit geplant.'), 200);
-    expect(find.text('Diese Woche ist keine Rad-Einheit geplant.'), findsOneWidget);
+    expect(find.textContaining('Verbunden'), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quads:einstellungen')), 200);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
     await _guidelines(tester);
     await tester.fling(find.byType(ListView), const Offset(0, 2000), 3000);
     await tester.pumpAndSettle();
@@ -218,9 +219,26 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openSettings() async {
+      final row = find.byKey(const ValueKey('quads:einstellungen'));
+      await tester.scrollUntilVisible(row, 200);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await centered(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> closeSettings() async {
+      Navigator.of(tester.element(find.byKey(const ValueKey('quads:autopause')))).pop();
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(ListView), const Offset(0, 2000), 3000);
+      await tester.pumpAndSettle();
+    }
+
     final toggle = find.byKey(const ValueKey('quads:autopause'));
-    await centered(toggle);
+    await openSettings();
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue, reason: 'ohne Wahl an');
+    await closeSettings();
 
     await centered(find.byKey(const ValueKey('quads:frei')));
     await tester.tap(find.byKey(const ValueKey('quads:frei')));
@@ -285,9 +303,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Ausgeschaltet: Die Zeit läuft sofort, gemerkt für die nächste Fahrt.
-    await centered(toggle);
+    await openSettings();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
+    await closeSettings();
     expect(store.boolValue(SettingsKeys.trainerAutoPause), isFalse);
     expect(store.contains(SettingsKeys.trainerAutoPause), isTrue);
     await centered(find.byKey(const ValueKey('quads:frei')));
@@ -345,6 +364,7 @@ void main() {
     final ride = container.read(indoorRideProvider);
     final row = find.byKey(const ValueKey('quads:ftp20'));
     await tester.scrollUntilVisible(row, 200);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pump();
@@ -467,11 +487,11 @@ void main() {
 
   testWidgets('Beide Hälften des Click v2: zwei Controller, einzeln vergessen (Wunsch vom 14.12.2026)', (tester) async {
     await open(tester, bothHalves: true);
-    expect(find.text('Zwift Click'), findsOneWidget);
-    expect(find.text('Zwift Click (links)'), findsOneWidget);
+    expect(find.textContaining('Zwift Click: '), findsOneWidget);
+    expect(find.textContaining('Zwift Click (links): '), findsOneWidget);
     expect(transport.connectedIds, containsAll(['T1', 'C1', 'C2']));
 
-    await tester.tap(find.text('Zwift Click (links)'));
+    await tester.tap(find.text('D100'));
     await tester.pumpAndSettle();
     expect(find.text('Geräte für AIronQuads'), findsOneWidget);
     expect(find.text('„Zwift Click“ vergessen'), findsOneWidget);

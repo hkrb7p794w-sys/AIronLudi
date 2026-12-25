@@ -46,15 +46,23 @@ void main() {
     return container;
   }
 
+  Future<void> openSettings(WidgetTester tester) async {
+    final row = find.byKey(const ValueKey('quads:einstellungen'));
+    await tester.scrollUntilVisible(row, 200);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Rad wählen: Physik und Einstellung wechseln', (tester) async {
     final container = await open(tester);
     final ride = container.read(indoorRideProvider);
     expect(ride.setup.bike, BikeType.road);
     final row = find.byKey(const ValueKey('quads:rad'));
-    await tester.scrollUntilVisible(row, 200);
-    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
+    await openSettings(tester);
     expect(find.textContaining('Rennrad'), findsWidgets);
     await tester.tap(row);
     await tester.pumpAndSettle();
@@ -113,10 +121,7 @@ void main() {
   testWidgets('Schalter „Radtyp am Trainer spüren“', (tester) async {
     final container = await open(tester);
     final tile = find.byKey(const ValueKey('quads:rad-spueren'));
-    await tester.scrollUntilVisible(tile, 200);
-    // Der Vorschlag für heute liest die Datenbank; sie antwortet nur in echter Zeit.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
+    await openSettings(tester);
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(container.read(bikeFeelProvider), isFalse);
