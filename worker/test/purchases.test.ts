@@ -111,7 +111,13 @@ async function setup(vars: Partial<Env> = STORES) {
         headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
         body: JSON.stringify(body),
       }),
-      { ...env, AI_OPEN_MINUTE_LIMIT: "1000", ...vars, DB: db as unknown as D1Database } as Env,
+      {
+        ...env,
+        AI_OPEN_MINUTE_LIMIT: "1000",
+        AI_PAID_PROVIDERS: "gemini",
+        ...vars,
+        DB: db as unknown as D1Database,
+      } as Env,
       deps,
     );
     // biome-ignore lint/suspicious/noExplicitAny: Testhilfe

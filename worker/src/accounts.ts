@@ -616,8 +616,9 @@ async function changePassword(
     );
   const locked = await reserveAttempt(db, row, ctx.now);
   if (locked) return locked;
+  // 403 statt 401: 401 heißt für die App „Sitzung ungültig“ und meldet das Gerät ab.
   if (!(await verifyPassword(String(body.oldPassword ?? ""), row.pw_hash))) {
-    return fail(401, "Das bisherige Passwort stimmt nicht.", "wrong_password");
+    return fail(403, "Das bisherige Passwort stimmt nicht.", "wrong_password");
   }
   await clearFailures(db, row);
   const passwordError = passwordProblem(body.newPassword, row.username);
@@ -666,8 +667,9 @@ async function deleteAccount(
       return fail(400, "Bestätige das Löschen mit einer Anmeldung bei Apple oder Google.", "sso_required");
     const locked = await reserveAttempt(db, row, ctx.now);
     if (locked) return locked;
+    // 403 wie beim Ändern des Passworts.
     if (!(await verifyPassword(String(body.password ?? ""), row.pw_hash))) {
-      return fail(401, "Das Passwort stimmt nicht.", "wrong_password");
+      return fail(403, "Das Passwort stimmt nicht.", "wrong_password");
     }
   }
   // Zuerst die Ablage außerhalb der Datenbank: Scheitert sie, bleibt das Konto und Löschen lässt sich wiederholen.

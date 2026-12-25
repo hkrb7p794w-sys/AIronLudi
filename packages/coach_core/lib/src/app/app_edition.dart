@@ -50,6 +50,9 @@ enum AppEdition {
   /// Konto für alle mit Apple oder Google; die private App bleibt bei Einladungen.
   bool get hasOpenSignIn => this == store;
 
+  /// Einwilligungen einholen, bevor Gesundheitsdaten verarbeitet oder an die KI geschickt werden.
+  bool get asksConsent => this == store;
+
   /// Hinweis auf neue Versionen außerhalb des Stores.
   bool get checksForUpdates => _isPrivate;
 }

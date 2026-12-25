@@ -158,7 +158,7 @@ abstract final class BackgroundRefresh {
     try {
       final model = container.read(appModelProvider);
       final settings = container.read(coachSettingsProvider);
-      if (model.isDemo || !settings.profile.onboardingDone) return true;
+      if (model.isDemo || !settings.isReady) return true;
       planWith = settings.sleep;
       final requested = trigger == RefreshTrigger.shortcut;
       if (!requested) {

@@ -68,6 +68,11 @@ export interface Env {
   AI_OPEN_DAILY_LIMIT?: string;
   AI_OPEN_MINUTE_LIMIT?: string;
   AI_OPEN_TOTAL_DAILY_LIMIT?: string;
+  /**
+   * Anbieter mit bezahltem Zugang (z. B. `gemini`, mit Komma getrennt): Dort dürfen Eingaben laut Vertrag nicht zum
+   * Training dienen. Ohne Eintrag bekommen offene Konten diese Anbieter nicht.
+   */
+  AI_PAID_PROVIDERS?: string;
   /** Optionales Tagesbudget je Gast in US-Dollar (Listenpreis, 0 = aus). */
   AI_GUEST_DAILY_BUDGET_USD?: string;
   /** WHOOP-App aus dem Developer-Dashboard (siehe whoop.ts); das Secret bleibt im Worker. */
@@ -110,6 +115,8 @@ export interface GenerateRequest {
   task?: string;
   /** Websuche nötig (aktuelle Angebote): nur Anbieter mit Suche, z. B. Gemini mit der Google-Suche. */
   search?: boolean;
+  /** Nur Anbieter, die Eingaben nicht zum Training nutzen (offene Konten). */
+  noTraining?: boolean;
 }
 
 export type ProviderId =

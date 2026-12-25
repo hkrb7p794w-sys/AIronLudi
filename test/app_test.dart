@@ -35,6 +35,7 @@ Future<Widget> app({required bool onboarded, List<Override> overrides = const []
     ],
   );
   if (onboarded) {
+    container.read(coachSettingsProvider).grant(ConsentKind.health);
     container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
   }
   return UncontrolledProviderScope(container: container, child: const AIronLudiApp());

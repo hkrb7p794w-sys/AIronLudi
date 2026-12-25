@@ -263,6 +263,7 @@ Future<void> seedDemo(ProviderContainer container) async {
   final today = CalendarDay.today();
   final settings = container.read(coachSettingsProvider);
   settings
+    ..grant(ConsentKind.health)
     ..profile = demoProfile(today)
     ..nutrition = demoNutrition()
     ..weights = demoWeights(today);

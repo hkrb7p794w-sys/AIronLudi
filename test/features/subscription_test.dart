@@ -375,6 +375,7 @@ void main() {
 
   testWidgets('nach der Einrichtung einmal, danach nicht mehr von selbst', (tester) async {
     final container = await start(tester, onboarded: false);
+    container.read(coachSettingsProvider).grant(ConsentKind.health);
     await tester.runAsync(() => container.read(settingsStoreProvider).setBool(SettingsKeys.introducesPlus, true));
     container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
     for (var i = 0; i < 8; i++) {

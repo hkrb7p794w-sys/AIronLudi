@@ -231,6 +231,11 @@ export function providerOrder(
   return ordered;
 }
 
+/** Nutzt der Anbieter Eingaben zum Training? Nicht mit bezahltem Zugang (`AI_PAID_PROVIDERS`). */
+export function trainsOnInputs(provider: ProviderDefinition, env: Env): boolean {
+  return provider.usesInputsForTraining && !idList(env.AI_PAID_PROVIDERS).includes(provider.id);
+}
+
 /** Geschätzter Listenpreis einer Anfrage in US-Dollar (0 bei lokalem Server). */
 export function listPriceUsd(
   provider: ProviderId,

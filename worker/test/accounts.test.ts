@@ -252,7 +252,7 @@ describe("Anmelden und Sitzungen", () => {
       token: first.body.token,
       body: { oldPassword: "falsch-falsch", newPassword: "Neues-Passwort-9" },
     });
-    expect(wrong.status).toBe(401);
+    expect(wrong.status).toBe(403);
     const changed = await app.call("/v1/account/password", {
       token: first.body.token,
       body: { oldPassword: PASSWORD, newPassword: "Neues-Passwort-9" },
@@ -314,7 +314,7 @@ describe("Wiederherstellen und Löschen", () => {
       token: created.body.token,
       body: { password: "falsch-falsch" },
     });
-    expect(wrong.status).toBe(401);
+    expect(wrong.status).toBe(403);
     expect(
       (await app.call("/v1/account/delete", { token: created.body.token, body: { password: PASSWORD } }))
         .status,

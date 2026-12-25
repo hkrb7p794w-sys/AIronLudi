@@ -39,6 +39,7 @@ import '../features/indoor/indoor_screen.dart';
 import '../features/indoor/squad_lobby_screen.dart';
 import '../features/motivation/motivation_views.dart';
 import '../features/nutrition/meal_share_views.dart';
+import '../features/onboarding/consent_views.dart';
 import '../features/plan/my_week_screen.dart';
 import '../features/recipes/cook_plan_views.dart';
 import '../features/record/record_bar.dart';
@@ -86,6 +87,8 @@ class _RootShellState extends ConsumerState<RootShell> {
     // Wie `scenePhase` in `CoachApp`: beim Zurückkehren Widget-Aktionen übernehmen und abrufen, beim Verlassen den
     // Stand für die Widgets schreiben.
     // Knöpfe der Live-Aktivität („Satz erledigt“, ±, „Pause überspringen“) an die laufende Einheit binden.
+    ref.read(aiClientProvider).requestConsent = () async =>
+        mounted && await askAIConsent(context, ref.read(coachSettingsProvider));
     ref.read(liveActivityHostProvider).onWorkoutAction = (action) => ref.read(gymControllerProvider).perform(action);
     // Fahrt auf dem Sperrbildschirm, die ein beendeter Start der App zurückgelassen hat (iOS beendet sie nicht von
     // selbst): Beim Start läuft noch keine Fahrt.

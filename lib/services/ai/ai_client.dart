@@ -86,6 +86,12 @@ sealed class AIClientError implements Exception {
   /// Die Aufgabe gehört zum Abo (Store-Ausgabe); der Worker lehnt sie ebenso ab.
   static const plusRequired = _AIPlain('plusRequired', 'Diese KI-Funktion gehört zum Abo.');
 
+  /// Die Person hat der Weitergabe an die KI nicht zugestimmt (Store-Ausgabe).
+  static const consentRequired = _AIPlain(
+    'consentRequired',
+    'Ohne deine Einwilligung geht nichts an die KI. Du kannst sie unter Ich › Allgemein geben.',
+  );
+
   /// [code]: Fehlercode des Workers (z. B. `claude_billing`), sofern er einen mitschickt.
   const factory AIClientError.http(int status, String message, {String? code}) = AIHttpError;
   const factory AIClientError.network(String detail) = AINetworkError;
@@ -208,6 +214,17 @@ final class AIClient {
 
   /// Was Ausgabe und Abo erlauben; die private App hat alles.
   AppAccess Function() access = () => AppAccess.everything;
+
+  /// Darf etwas an die KI gehen? Die private App fragt nicht.
+  bool Function() hasConsent = () => true;
+
+  /// Holt die Einwilligung vor der ersten Anfrage ein; ohne Oberfläche (Hintergrund) bleibt es beim Nein.
+  Future<bool> Function() requestConsent = () async => false;
+
+  Future<bool>? _askingConsent;
+
+  /// Mehrere Anfragen zugleich fragen nur einmal.
+  Future<bool> _askConsent() => _askingConsent ??= requestConsent().whenComplete(() => _askingConsent = null);
 
   /// Eigene Quellen aus den Einstellungen; gehen bei jeder passenden Aufgabe als belegte Regeln mit.
   List<UserSource> Function() userSources = () => const [];
@@ -338,7 +355,10 @@ final class AIClient {
 
   /// Darf die Aufgabe laufen? Für Knöpfe und automatische Abläufe, bevor sie die KI fragen.
   bool allows(String task, {AITrigger trigger = AITrigger.user}) =>
-      isConfigured && access().canAsk(task) && AIPolicy.allows(settings().mode, task: task, trigger: trigger);
+      isConfigured &&
+      access().canAsk(task) &&
+      (trigger == AITrigger.user || hasConsent()) &&
+      AIPolicy.allows(settings().mode, task: task, trigger: trigger);
 
   /// `trigger: automatic` für alles, was ohne Antippen startet (z. B. Notiz beim Öffnen).
   ///
@@ -356,6 +376,10 @@ final class AIClient {
       throw AIClientError.disabled(AIPolicy.blockedMessage(current.mode));
     }
     if (!access().canAsk(task)) throw AIClientError.plusRequired;
+    // Vor der Uhr: Das Nachdenken zählt nicht als Antwortzeit. „ping“ prüft nur die Verbindung, ohne Angaben.
+    if (task != 'ping' && !hasConsent() && (trigger != AITrigger.user || !await _askConsent())) {
+      throw AIClientError.consentRequired;
+    }
     final started = _clock();
     try {
       final model = claudeModel ?? claudeModelFor(task);
