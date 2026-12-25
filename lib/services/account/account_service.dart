@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_store.dart';
 import '../ai/ai_client.dart';
+import 'sso_sign_in.dart';
 
 /// Profil des eigenen Kontos.
 @immutable
@@ -87,17 +88,30 @@ final class PendingInvite {
 /// Einstellungen, damit die App sie auch offline zeigt. Gesundheitsdaten gehen dabei nicht an den Worker.
 final class AccountService extends ChangeNotifier {
   AccountService({required this._ai, required this._settings, String? device}) : _device = device ?? _deviceName() {
-    if (_ai.hasSession) account = Account.fromJson(_settings.json(accountKey));
+    if (_ai.hasSession) {
+      final stored = _settings.json(accountKey);
+      account = Account.fromJson(stored);
+      hasPassword = stored is! Map || stored['hasPassword'] != false;
+    }
     _ai.onSessionRejected = _signedOutByServer;
   }
 
   static const accountKey = SettingsKeys.accountProfile;
+
+  Future<void> _saveProfile(Account profile) =>
+      _settings.setJson(accountKey, {...profile.toJson(), if (!hasPassword) 'hasPassword': false});
 
   final AIClient _ai;
   final SettingsStore _settings;
   final String _device;
 
   Account? account;
+
+  /// `false` bei Konten, die nur die Anmeldung mit Apple oder Google kennen.
+  bool hasPassword = true;
+
+  /// Verknüpfte Anbieter, bekannt nach [refresh].
+  Set<SsoProvider> providers = const {};
   List<AccountSession> sessions = const [];
   List<PendingInvite> invites = const [];
 
@@ -162,6 +176,39 @@ final class AccountService extends ChangeNotifier {
     await _store(data);
   }
 
+  /// Anmelden mit Apple oder Google; `false`, wenn es noch kein Konto gibt (dann [registerWith]).
+  Future<bool> signInWith(SsoCredential credential, {required String server}) async {
+    try {
+      await _sso(credential, server, const {});
+      return true;
+    } on AIHttpError catch (error) {
+      if (error.code == 'sso_new') return false;
+      rethrow;
+    }
+  }
+
+  /// Neues Konto zu einer Anmeldung mit Apple oder Google.
+  Future<void> registerWith(
+    SsoCredential credential, {
+    required String server,
+    required String username,
+    required String displayName,
+  }) => _sso(credential, server, {
+    'username': AccountRules.normalizeUsername(username),
+    'displayName': AccountRules.displayName(displayName) ?? '',
+  });
+
+  Future<void> _sso(SsoCredential credential, String server, Map<String, Object?> names) async {
+    await useServer(server);
+    final data = await _ai.send(
+      'v1/account/sso',
+      method: 'POST',
+      body: _json({...credential.toJson(), ...names, 'device': _device}),
+      auth: AIAuth.none,
+    );
+    await _store(data, hasPassword: false);
+  }
+
   /// Neues Passwort mit dem Wiederherstellungscode; liefert den neuen Code.
   Future<String> recover({required String username, required String recoveryCode, required String newPassword}) async {
     final data = await _ai.send(
@@ -191,7 +238,7 @@ final class AccountService extends ChangeNotifier {
   static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
 
   /// Speichert Sitzung und Profil; liefert den Wiederherstellungscode (leer, wenn keiner kam).
-  Future<String> _store(List<int> data) async {
+  Future<String> _store(List<int> data, {bool hasPassword = true}) async {
     final json = _decode(data);
     final (token, profile) = switch (json) {
       {'token': final String token, 'account': final Object? raw} => (token, Account.fromJson(raw)),
@@ -201,8 +248,9 @@ final class AccountService extends ChangeNotifier {
     final recovery = (json! as Map)['recoveryCode'];
     await _ai.setSession(token);
     account = profile;
+    this.hasPassword = hasPassword;
     notice = null;
-    await _settings.setJson(accountKey, profile.toJson());
+    await _saveProfile(profile);
     notifyListeners();
     return recovery is String ? recovery : '';
   }
@@ -210,6 +258,8 @@ final class AccountService extends ChangeNotifier {
   Future<void> _clearLocal() async {
     await _ai.setSession(null).catchError((Object _) {});
     account = null;
+    hasPassword = true;
+    providers = const {};
     sessions = const [];
     invites = const [];
     await _settings.remove(accountKey);
@@ -238,7 +288,12 @@ final class AccountService extends ChangeNotifier {
     if (profile == null || parsed == null || parsed.contains(null)) _unexpected();
     account = profile;
     sessions = parsed.nonNulls.toList();
-    await _settings.setJson(accountKey, profile.toJson());
+    // Ältere Worker schicken `signIn` nicht; dort haben alle Konten ein Passwort.
+    if (json case {'signIn': {'password': final bool password, 'providers': final List<Object?> names}}) {
+      hasPassword = password;
+      providers = {...SsoProvider.values.where((provider) => names.contains(provider.name))};
+    }
+    await _saveProfile(profile);
     notifyListeners();
     await loadInvites();
   }
@@ -275,12 +330,17 @@ final class AccountService extends ChangeNotifier {
     };
     if (updated == null) _unexpected();
     account = updated;
-    await _settings.setJson(accountKey, updated.toJson());
+    await _saveProfile(updated);
     notifyListeners();
   }
 
-  Future<void> deleteAccount(String password) async {
-    await _ai.send('v1/account/delete', method: 'POST', body: _json({'password': password}), auth: AIAuth.session);
+  Future<void> deleteAccount(String password) => _delete({'password': password});
+
+  /// Löschen ohne Passwort, bestätigt durch eine frische Anmeldung bei Apple oder Google.
+  Future<void> deleteAccountWith(SsoCredential credential) => _delete(credential.toJson());
+
+  Future<void> _delete(Map<String, Object?> confirmation) async {
+    await _ai.send('v1/account/delete', method: 'POST', body: _json(confirmation), auth: AIAuth.session);
     await _clearLocal();
   }
 

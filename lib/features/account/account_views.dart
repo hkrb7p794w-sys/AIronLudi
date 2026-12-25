@@ -7,13 +7,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/edition.dart';
+import '../../services/account/sso_sign_in.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
+import 'change_password_screen.dart';
+import 'sso_screen.dart';
 
-String _errorText(Object error) => error is AIClientError ? error.message : '$error';
+String _errorText(Object error) => switch (error) {
+  AIClientError(:final message) => message,
+  SsoException(:final message) => message,
+  _ => '$error',
+};
 
 enum AccountAuthMode {
   login('Anmelden'),
@@ -30,9 +38,15 @@ Future<void> presentAccountAuth(BuildContext context, AccountAuthMode mode, {Acc
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => AccountAuthScreen(initialMode: mode, invite: invite),
+        // Mit Einladung immer die Registrierung am genannten Server, sonst in der Store-Ausgabe Apple und Google.
+        builder: (context) => invite == null && _usesSso(context)
+            ? const SsoScreen()
+            : AccountAuthScreen(initialMode: mode, invite: invite),
       ),
     );
+
+bool _usesSso(BuildContext context) =>
+    ProviderScope.containerOf(context, listen: false).read(ssoSignInProvider).providers.isNotEmpty;
 
 /// Abschnitt „Konto“ in den Einstellungen (Port von `AccountSettingsSection`).
 class AccountSettingsSection extends ConsumerWidget {
@@ -42,10 +56,13 @@ class AccountSettingsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountServiceProvider);
     final info = account.account;
+    final usesSso = ref.watch(ssoSignInProvider).providers.isNotEmpty;
     return FormSection(
       header: 'Konto',
       footer: account.isSignedIn
           ? null
+          : usesSso
+          ? 'Mit einem Konto findest du Freunde und nutzt die KI. Deine E-Mail-Adresse speichern wir nicht.'
           : 'Mit einem eigenen Konto findest du Freunde über den Benutzernamen. Nur du kennst dein Passwort; deine '
                 'Gesundheitsdaten bleiben auf diesem Gerät.',
       children: [
@@ -70,15 +87,16 @@ class AccountSettingsSection extends ConsumerWidget {
               title: Text(notice, style: TextStyle(color: AppColors.of(context).caution)),
             ),
           ListTile(
-            title: const Text('Anmelden'),
+            title: Text(usesSso ? 'Anmelden oder Konto erstellen' : 'Anmelden'),
             textColor: Theme.of(context).colorScheme.primary,
             onTap: () => presentAccountAuth(context, AccountAuthMode.login),
           ),
-          ListTile(
-            title: const Text('Konto erstellen'),
-            textColor: Theme.of(context).colorScheme.primary,
-            onTap: () => presentAccountAuth(context, AccountAuthMode.register),
-          ),
+          if (!usesSso)
+            ListTile(
+              title: const Text('Konto erstellen'),
+              textColor: Theme.of(context).colorScheme.primary,
+              onTap: () => presentAccountAuth(context, AccountAuthMode.register),
+            ),
         ],
       ],
     );
@@ -474,7 +492,50 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     }
   }
 
+  /// Anbieter, mit dem ein Konto ohne Passwort das Löschen bestätigt; `null`, wenn er auf diesem Gerät fehlt.
+  SsoProvider? get _confirmingProvider {
+    final available = ref.read(ssoSignInProvider).providers;
+    return ref.read(accountServiceProvider).providers.where(available.contains).firstOrNull;
+  }
+
+  Future<void> _deleteWithProvider() async {
+    final provider = _confirmingProvider;
+    if (provider == null) {
+      setState(
+        () => _error =
+            'Zum Löschen musst du dich noch einmal anmelden. Das geht auf einem Gerät, auf dem du dich mit '
+            'demselben Anbieter anmelden kannst, und nur mit Internet.',
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Konto löschen?'),
+        content: Text(
+          'Konto und Anmeldungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät bleiben. Zur Sicherheit '
+          'meldest du dich dafür noch einmal mit ${provider.title} an.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('Endgültig löschen', style: TextStyle(color: AppColors.of(context).alert)),
+          ),
+        ],
+      ),
+    );
+    if (!(ok ?? false)) return;
+    await _run(() async {
+      final credential = await ref.read(ssoSignInProvider).signIn(provider);
+      if (credential == null) return;
+      await ref.read(accountServiceProvider).deleteAccountWith(credential);
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
   Future<void> _delete() async {
+    if (!ref.read(accountServiceProvider).hasPassword) return _deleteWithProvider();
     final password = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -574,47 +635,49 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 ),
               ],
             ),
-          FormSection(
-            header: 'Freunde und Familie einladen',
-            footer: 'Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.',
-            children: [
-              ListTile(
-                enabled: !_working,
-                leading: const Icon(Icons.person_add_alt),
-                title: const Text('Neue Einladung erstellen'),
-                onTap: () async {
-                  setState(() => _working = true);
-                  await _run(() async {
-                    final invite = await account.createInvite();
-                    if (mounted) setState(() => _newInvite = invite);
-                  });
-                  if (mounted) setState(() => _working = false);
-                },
-              ),
-              if (_newInvite != null && link != null)
+          // Ohne Einladungspflicht genügt es, die App zu laden.
+          if (!ref.watch(editionProvider).hasOpenSignIn)
+            FormSection(
+              header: 'Freunde und Familie einladen',
+              footer: 'Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.',
+              children: [
                 ListTile(
-                  leading: const Icon(Icons.ios_share),
-                  title: Text('Einladung ${_newInvite!.code} teilen'),
-                  onTap: () => SharePlus.instance.share(
-                    ShareParams(
-                      sharePositionOrigin: shareOrigin(),
-                      text:
-                          'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): $link',
+                  enabled: !_working,
+                  leading: const Icon(Icons.person_add_alt),
+                  title: const Text('Neue Einladung erstellen'),
+                  onTap: () async {
+                    setState(() => _working = true);
+                    await _run(() async {
+                      final invite = await account.createInvite();
+                      if (mounted) setState(() => _newInvite = invite);
+                    });
+                    if (mounted) setState(() => _working = false);
+                  },
+                ),
+                if (_newInvite != null && link != null)
+                  ListTile(
+                    leading: const Icon(Icons.ios_share),
+                    title: Text('Einladung ${_newInvite!.code} teilen'),
+                    onTap: () => SharePlus.instance.share(
+                      ShareParams(
+                        sharePositionOrigin: shareOrigin(),
+                        text:
+                            'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): $link',
+                      ),
                     ),
                   ),
-                ),
-              for (final invite in account.invites)
-                ListTile(
-                  title: Text(invite.code, style: const TextStyle(fontFamily: 'monospace')),
-                  subtitle: Text('bis ${AccountDetailScreen.shortDate(invite.expiresAt)}'),
-                  trailing: IconButton(
-                    tooltip: 'Löschen',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _run(() => account.deleteInvite(invite.code)),
+                for (final invite in account.invites)
+                  ListTile(
+                    title: Text(invite.code, style: const TextStyle(fontFamily: 'monospace')),
+                    subtitle: Text('bis ${AccountDetailScreen.shortDate(invite.expiresAt)}'),
+                    trailing: IconButton(
+                      tooltip: 'Löschen',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => _run(() => account.deleteInvite(invite.code)),
+                    ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           FormSection(
             header: 'Angemeldete Geräte',
             children: [
@@ -632,12 +695,13 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           FormSection(
             header: 'Sicherheit',
             children: [
-              ListTile(
-                title: const Text('Passwort ändern'),
-                trailing: const DisclosureChevron(),
-                onTap: () =>
-                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen())),
-              ),
+              if (account.hasPassword)
+                ListTile(
+                  title: const Text('Passwort ändern'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen())),
+                ),
               ListTile(
                 title: const Text('Auf diesem Gerät abmelden'),
                 textColor: Theme.of(context).colorScheme.primary,
@@ -665,94 +729,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
               padding: const EdgeInsets.all(16),
               child: Text('Wird geladen …', style: TextStyle(color: secondary)),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Passwort ändern; andere Geräte werden danach abgemeldet (Port von `ChangePasswordView`).
-class ChangePasswordScreen extends ConsumerStatefulWidget {
-  const ChangePasswordScreen({super.key});
-
-  @override
-  ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
-}
-
-class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
-  final _old = TextEditingController();
-  final _new = TextEditingController();
-  final _repeated = TextEditingController();
-  String? _error;
-  bool _working = false;
-
-  @override
-  void initState() {
-    super.initState();
-    for (final controller in [_old, _new, _repeated]) {
-      controller.addListener(() => setState(() {}));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final controller in [_old, _new, _repeated]) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final username = ref.watch(accountServiceProvider).account?.username ?? '';
-    final hint = _new.text.isEmpty
-        ? null
-        : AccountRules.passwordProblem(_new.text, username: username) ??
-              (_repeated.text.isEmpty || _repeated.text == _new.text ? null : 'Die Passwörter stimmen nicht überein.');
-    final enabled =
-        !_working && _old.text.isNotEmpty && hint == null && _repeated.text == _new.text && _new.text.isNotEmpty;
-    Widget field(TextEditingController controller, String label) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: TextField(
-        controller: controller,
-        obscureText: true,
-        decoration: InputDecoration(labelText: label),
-      ),
-    );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Passwort ändern')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          FormSection(
-            footer: hint ?? 'Andere Geräte werden danach abgemeldet.',
-            children: [
-              field(_old, 'Bisheriges Passwort'),
-              field(_new, 'Neues Passwort'),
-              field(_repeated, 'Neues Passwort wiederholen'),
-            ],
-          ),
-          FormSection(
-            footer: _error,
-            children: [
-              ListTile(
-                enabled: enabled,
-                title: const Text('Passwort ändern'),
-                textColor: Theme.of(context).colorScheme.primary,
-                onTap: () async {
-                  setState(() => _working = true);
-                  try {
-                    await ref.read(accountServiceProvider).changePassword(old: _old.text, newPassword: _new.text);
-                    if (context.mounted) Navigator.of(context).pop();
-                  } on Object catch (error) {
-                    setState(() => _error = _errorText(error));
-                  } finally {
-                    if (mounted) setState(() => _working = false);
-                  }
-                },
-              ),
-            ],
-          ),
         ],
       ),
     );

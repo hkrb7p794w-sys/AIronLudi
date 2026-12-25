@@ -26,6 +26,20 @@ abstract final class AccountRules {
     return null;
   }
 
+  /// Vorschlag aus dem Namen („Lena Müller“ → „lena.mueller“); leer, wenn daraus kein gültiger Benutzername wird.
+  static String usernameSuggestion(String name) {
+    final plain = name
+        .toLowerCase()
+        .replaceAll('ä', 'ae')
+        .replaceAll('ö', 'oe')
+        .replaceAll('ü', 'ue')
+        .replaceAll('ß', 'ss');
+    final words = plain.split(_whitespace).map((word) => word.replaceAll(RegExp('[^a-z0-9]'), ''));
+    final joined = words.where((word) => word.isNotEmpty).join('.');
+    final short = joined.length > 20 ? joined.substring(0, 20).replaceAll(RegExp(r'\.$'), '') : joined;
+    return usernameProblem(short) == null ? short : '';
+  }
+
   /// Zeichen wie `String.count` in Swift (Unicode-Zeichen statt UTF-16-Einheiten).
   static int _length(String text) => text.runes.length;
 

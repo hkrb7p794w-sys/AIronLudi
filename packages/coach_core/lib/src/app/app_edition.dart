@@ -47,6 +47,9 @@ enum AppEdition {
   /// Eigener Schlüssel eines KI-Anbieters.
   bool get allowsOwnAIKey => _isPrivate;
 
+  /// Konto für alle mit Apple oder Google; die private App bleibt bei Einladungen.
+  bool get hasOpenSignIn => this == store;
+
   /// Hinweis auf neue Versionen außerhalb des Stores.
   bool get checksForUpdates => _isPrivate;
 }

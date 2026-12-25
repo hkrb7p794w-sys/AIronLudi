@@ -17,6 +17,12 @@ export interface Env {
   LEAGUE?: KVNamespace;
   /** D1 „coach-social“: Konten, Sitzungen, Einladungen (siehe db.ts, accounts.ts). */
   DB?: D1Database;
+  /**
+   * Anmelden mit Apple bzw. Google (sso.ts): eigene App-Kennungen, durch Komma getrennt (Apple: Bundle-ID, Google:
+   * Web-Client-ID). Leer = aus, dann gibt es Konten nur mit Einladung.
+   */
+  SSO_APPLE_AUDIENCES?: string;
+  SSO_GOOGLE_AUDIENCES?: string;
   /** Variablen aus wrangler.jsonc. */
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
