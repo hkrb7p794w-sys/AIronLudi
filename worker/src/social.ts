@@ -265,7 +265,8 @@ function publicPost(row: PostRow, me: string) {
 async function feed(db: SqlDatabase, me: string, before: number, now: number) {
   const { results } = await db
     .prepare(
-      `${POST_SELECT} WHERE p.created_at < ?2 AND p.created_at > ?3 AND (p.author = ?1 OR p.author IN (${friendIdsSql("?1")}))
+      `${POST_SELECT} WHERE p.created_at < ?2 AND p.created_at > ?3
+       AND p.id NOT IN (SELECT item FROM reports WHERE reporter = ?1 AND kind = 'post') AND (p.author = ?1 OR p.author IN (${friendIdsSql("?1")}))
        ORDER BY p.created_at DESC LIMIT ${FEED_PAGE}`,
     )
     .bind(me, before, now - POST_TTL_MS)
@@ -399,7 +400,8 @@ export async function handleSocial(
       if (rel === "friends") {
         const { results } = await db
           .prepare(
-            `${POST_SELECT} WHERE p.author = ?2 AND p.created_at > ?3 ORDER BY p.created_at DESC LIMIT 20`,
+            `${POST_SELECT} WHERE p.author = ?2 AND p.created_at > ?3
+             AND p.id NOT IN (SELECT item FROM reports WHERE reporter = ?1 AND kind = 'post') ORDER BY p.created_at DESC LIMIT 20`,
           )
           .bind(me.id, other.id, now - POST_TTL_MS)
           .all<PostRow>();
@@ -570,9 +572,11 @@ export async function handleSocial(
       const { results } = await db
         .prepare(
           `SELECT c.id, c.text, c.created_at, c.author, a.username, a.display_name FROM comments c
-           JOIN accounts a ON a.id = c.author WHERE c.post_id = ? ORDER BY c.created_at LIMIT ${MAX_COMMENTS_PER_POST}`,
+           JOIN accounts a ON a.id = c.author WHERE c.post_id = ?1
+             AND c.id NOT IN (SELECT item FROM reports WHERE reporter = ?2 AND kind = 'comment')
+           ORDER BY c.created_at LIMIT ${MAX_COMMENTS_PER_POST}`,
         )
-        .bind(target)
+        .bind(target, me.id)
         .all<{
           id: string;
           text: string;

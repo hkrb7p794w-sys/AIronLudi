@@ -148,7 +148,10 @@ final class IndoorRouteDownloadException implements Exception {
 /// Eigene Strecken in AIronQuads: GPX-Dateien im Ordner des Benutzers (`indoor_routes/<id>.gpx`) und ein Verzeichnis
 /// `index.json`. Nicht in der Sicherung – die Dateien lassen sich jederzeit neu laden.
 class IndoorRouteStore {
-  IndoorRouteStore(this.folder, {this._transport});
+  IndoorRouteStore(this.folder, {this._transport, this.startsPrivate = false});
+
+  /// Neue eigene Strecken stehen auf „Nur für mich“ (`AppEdition.sharesRoutesByDefault`).
+  final bool startsPrivate;
 
   final Future<Directory> Function() folder;
   final HttpTransport? _transport;
@@ -222,8 +225,7 @@ class IndoorRouteStore {
       courseId: courseId,
       heights: flat ? RouteHeights.none : heights ?? RouteHeights.file,
     );
-    await _save(saved, text);
-    return saved;
+    return _save(saved, text);
   }
 
   /// Speichert eine Strecke aus dem Routenplaner (Punkte mit Höhen aus dem Geländemodell).
@@ -264,19 +266,22 @@ class IndoorRouteStore {
       );
     });
     final updated = saved.withNewHeights(elevationGain: gain, heights: RouteHeights.terrain);
-    await _save(updated, gpx, keepSharing: false);
-    return updated;
+    return _save(updated, gpx, keepSharing: false);
   }
 
   /// [keepSharing]: Ist [saved] dieselbe Strecke wie ein vorhandener Eintrag und nicht geteilt, bleiben Teilen und
   /// „Nur für mich“ wie dort (dieselbe Datei noch einmal geladen).
-  Future<void> _save(SavedIndoorRoute saved, String text, {bool keepSharing = true}) => _locked(() async {
+  /// Gibt den Eintrag zurück, wie er im Verzeichnis steht.
+  Future<SavedIndoorRoute> _save(SavedIndoorRoute saved, String text, {bool keepSharing = true}) => _locked(() async {
     final file = await _file(saved.id);
     await file.parent.create(recursive: true);
     await file.writeAsString(text, flush: true);
     final kept = <SavedIndoorRoute>[];
-    var entry = saved;
-    for (final route in await list()) {
+    final existing = await list();
+    var entry = startsPrivate && saved.needsSharing && !existing.any((route) => route.id == saved.id)
+        ? saved.copyWith(private: true)
+        : saved;
+    for (final route in existing) {
       if (!supersedes(saved, route)) {
         kept.add(route);
       } else if (route.id != saved.id) {
@@ -287,6 +292,7 @@ class IndoorRouteStore {
       }
     }
     await _writeIndex([entry, ...kept]);
+    return entry;
   });
 
   /// Strecke, die jemand geteilt hat (`SharedRoute` mit Punkten), mit Rennen und Namen speichern. Ersetzt wie [import]
@@ -307,8 +313,7 @@ class IndoorRouteStore {
       sharedId: shared.id,
       sharedBy: shared.mine ? null : shared.byName,
     );
-    await _save(saved, GpxWriter.xml(name: shared.title, points: points));
-    return saved;
+    return _save(saved, GpxWriter.xml(name: shared.title, points: points));
   }
 
   /// Eintrag ändern (Teilen, „Nur für mich“), ohne die Datei anzufassen. Fehlt die Strecke inzwischen, passiert nichts.

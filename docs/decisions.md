@@ -5269,3 +5269,22 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   (kostenloses Gemini, Mistral). Mit bezahltem Zugang gibt die Variable `AI_PAID_PROVIDERS` sie frei. Eingeladene und die
   private App betrifft das nicht.
 - **Offen vor dem Verkauf:** Texte anwaltlich prüfen, Anbieter für den Store festlegen und die Liste im Text danach kürzen.
+
+## 2026-12-25 – Strecken in der Store-Ausgabe privat
+
+- **Grund:** Start und Ziel einer Strecke verraten oft den Wohnort. Datenschutzfreundliche Voreinstellung ist Pflicht
+  (Art. 25 DSGVO).
+- **Store:** Neue eigene Strecken stehen auf „Nur für mich“ (`AppEdition.sharesRoutesByDefault`), geteilt wird mit dem Schalter
+  in der Vorschau. **Private App:** unverändert geteilt, dort kennen sich alle.
+- Dieselbe Datei noch einmal geladen ändert am Teilen nichts.
+- Was die App wohin schickt, steht in `docs/commercialization/06_datenschutz_entwurf.md`; neue Empfänger dort nachtragen.
+
+## 2026-12-25 – Inhalte melden
+
+- **Grund:** Apple (1.2) und Google verlangen bei Inhalten anderer einen Weg zum Melden; Sperren gab es schon.
+- **Was:** Beitrag, Kommentar, geladene geteilte Strecke, offenes Event und Person. Nur was man selbst sehen kann, lässt sich
+  melden. Gemeldetes ist für die meldende Person sofort weg, für andere erst nach der Entscheidung. So kann niemand mit
+  Meldungen fremde Inhalte löschen.
+- **Entscheiden:** nur das Konto mit `is_admin` (Ich › Konto › Meldungen). Wer gemeldet hat, steht nicht in der Liste. Bei
+  einer Person wird der Anzeigename auf den Benutzernamen zurückgesetzt, das Konto bleibt.
+- **Beide Ausgaben:** auch die private App, weil Server und Inhalte dieselben sind. Braucht den Worker ab 0.17.0.

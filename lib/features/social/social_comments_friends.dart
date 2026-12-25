@@ -53,6 +53,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
   @override
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final me = ref.watch(accountServiceProvider).account?.username;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.post.headline),
@@ -77,8 +78,20 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                       ],
                     ),
                     subtitle: Text(comment.text),
-                    trailing: comment.canDelete
-                        ? IconButton(
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (comment.author.username != me)
+                          IconButton(
+                            tooltip: 'Kommentar melden',
+                            icon: const Icon(Icons.flag_outlined),
+                            onPressed: () async {
+                              final sent = await showReportSheet(context, kind: ReportKind.comment, id: comment.id);
+                              if (sent && mounted) await _load();
+                            },
+                          ),
+                        if (comment.canDelete)
+                          IconButton(
                             tooltip: 'Löschen',
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () async {
@@ -89,8 +102,9 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                               }
                               await _load();
                             },
-                          )
-                        : null,
+                          ),
+                      ],
+                    ),
                   ),
                 if (_comments.isEmpty)
                   ListTile(
@@ -481,6 +495,10 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
               ListTile(
                 title: Text('Sperren', style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _block,
+              ),
+              ListTile(
+                title: const Text('Person melden'),
+                onTap: () => showReportSheet(context, kind: ReportKind.person, id: widget.username),
               ),
             ],
           ),

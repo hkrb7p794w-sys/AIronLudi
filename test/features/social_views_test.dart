@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Bankdrücken · Schulterdrücken'), findsOneWidget);
     expect(find.text('🔥👏 3'), findsOneWidget);
     expect(find.bySemanticsLabel('Stark, gewählt'), findsOneWidget);
-    expect(find.byTooltip('Optionen'), findsNothing);
+    expect(find.byTooltip('Optionen'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

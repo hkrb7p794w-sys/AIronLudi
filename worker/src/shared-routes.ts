@@ -87,9 +87,10 @@ export function sanitizeSharedRoute(value: unknown): {
   return { title, course, polyline, elevations, length, gain, loop: body.loop === true };
 }
 
-/** Strecken von Personen, mit denen eine Sperre besteht (in beide Richtungen), bleiben unsichtbar. */
+/** Strecken von Personen, mit denen eine Sperre besteht (in beide Richtungen), und gemeldete bleiben unsichtbar. */
 const VISIBLE = `r.owner NOT IN (SELECT blocked FROM blocks WHERE blocker = ?1)
-  AND r.owner NOT IN (SELECT blocker FROM blocks WHERE blocked = ?1)`;
+  AND r.owner NOT IN (SELECT blocker FROM blocks WHERE blocked = ?1)
+  AND r.id NOT IN (SELECT item FROM reports WHERE reporter = ?1 AND kind = 'route')`;
 
 function view(row: RouteRow, me: Me, withPoints: boolean): Record<string, unknown> {
   const points = withPoints ? (JSON.parse(row.route) as { polyline: string; elevations: string }) : null;

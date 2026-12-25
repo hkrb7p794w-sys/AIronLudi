@@ -249,6 +249,12 @@ base class SocialService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Gemeldeter Beitrag: verschwindet gleich, der Worker liefert ihn dir nicht mehr.
+  void hide(SocialPost post) {
+    feed = feed.where((other) => other.id != post.id).toList();
+    notifyListeners();
+  }
+
   void _replace(String id, SocialPost Function(SocialPost post) change) {
     final index = feed.indexWhere((post) => post.id == id);
     if (index < 0) return;

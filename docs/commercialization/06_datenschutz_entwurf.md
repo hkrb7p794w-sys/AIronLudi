@@ -1,0 +1,113 @@
+# 06 – Datenschutz: Entwurf aus dem Code
+
+Stand 25.12.2026, gilt für die **Store-Ausgabe**. Grundlage für die Datenschutzerklärung, das Verzeichnis der
+Verarbeitungen, die Folgenabschätzung und die Angaben in den Stores.
+
+> **Kein Rechtsrat und kein fertiger Text.** Was die App tut, steht hier nach dem Code. Rechtsgrundlagen, Fristen und
+> Formulierungen prüft eine Anwältin oder ein Anwalt. `[…]` ergänzt der Betreiber, aber **nicht in diesem
+> öffentlichen Repo**.
+
+## 1. Was wo liegt
+
+**Auf dem Gerät** (Datenbank, Einstellungen, sicherer Speicher): Profil und Körperdaten, Ernährungstagebuch, Training,
+Schlaf, Puls und weitere Werte aus Health oder Health Connect, WHOOP und intervals.icu, aufgezeichnete Strecken,
+Einwilligungen mit Zeitpunkt und Textstand. Zugangsdaten nur im sicheren Speicher. Sicherungen legt die Person selbst an;
+Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zugangsdaten.
+
+**Auf dem Server** (Cloudflare Worker mit D1 und KV), nur mit Konto oder bei Nutzung der Funktion:
+
+| Daten | Wozu | Wie lange |
+|---|---|---|
+| Benutzername, Anzeigename, Hash des Passworts und des Wiederherstellungscodes | Konto | bis zum Löschen des Kontos |
+| Kennung von Apple oder Google | Anmelden | bis zum Löschen des Kontos |
+| Sitzungen mit Gerätename, letzter Nutzung | angemeldet bleiben | 180 Tage ohne Nutzung, sonst bis zum Löschen |
+| Kaufkennung, Ablaufdatum | Abo prüfen | bis zum Löschen des Kontos |
+| Zähler unter dem Hash der Kennung, ohne Inhalte | KI-Grenzen | solange der Zeitraum zählt |
+| Freunde, Beiträge, Kommentare, Reaktionen, Punkte, Challenges | Freunde & Liga | bis zum Löschen des Kontos; der Feed zeigt 90 Tage |
+| geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
+| geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage |
+| Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
+| Uhr-Pakete | Karte auf der Uhr | bis zum Löschen des Kontos |
+
+KI-Anfragen und Fotos speichert der Server nicht. Protokolle enthalten Fehler und Pfade, keine Inhalte.
+Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik oder Absturzberichte.
+
+## 2. Wer Daten bekommt
+
+| Empfänger | Was | Wann |
+|---|---|---|
+| Cloudflare | alles, was über den Server läuft | bei Konto, KI, Teilen, Karten, Wind |
+| KI-Anbieter (Groq, Cerebras, GitHub Models, Cloudflare Workers AI; Gemini und Mistral erst mit bezahltem Zugang) | Eingabe, Foto, passende Angaben zu Training, Ernährung und Erholung | nur nach Einwilligung, bei KI-Funktionen |
+| Apple, Google | Kauf, Anmeldung | bei Abo oder Anmeldung |
+| Open Food Facts | Suchwort, Barcode | bei der Lebensmittelsuche |
+| Kartendienste (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, Overpass) | Kartenausschnitt, Start, Ziel und Wegpunkte | bei Karten und Routen |
+| Open-Meteo | Ort; für das Watt-Feld auf 0,1° gerundet | bei Wind und Wetter |
+| WHOOP, Polar, intervals.icu | Anmeldung, Abruf, bei intervals.icu auch Fahrten | nur nach dem Verbinden |
+| Freunde, andere Nutzer | was die Person teilt | nur beim Teilen |
+
+## 3. Bausteine für die Datenschutzerklärung
+
+1. **Verantwortlich:** `[Name, Anschrift, E-Mail]`, gegebenenfalls Datenschutzbeauftragte `[…]`.
+2. **Gesundheitsdaten:** Verarbeitung nur mit ausdrücklicher Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), erteilt auf dem ersten
+   Bildschirm, widerrufbar unter Ich › Allgemein. Der Widerruf wirkt für die Zukunft und löscht nichts.
+3. **KI:** eigene Einwilligung vor der ersten Anfrage. Ergebnisse sind Schätzungen, es gibt keine automatische Entscheidung mit
+   rechtlicher Wirkung.
+4. **Konto, Abo:** nötig für den Vertrag (Art. 6 Abs. 1 lit. b).
+5. **Schutz vor Missbrauch** (Grenzen, Sperre nach falschen Anmeldungen): berechtigtes Interesse (Art. 6 Abs. 1 lit. f).
+6. **Apple Health und Health Connect:** keine Werbung, kein Verkauf, keine Weitergabe außer den in Abschnitt 2 genannten Fällen.
+7. **Rechte:** Auskunft und Mitnahme über die Datensicherung in der App, Löschen des Kontos in der App, Beschwerde bei der
+   Aufsichtsbehörde `[…]`.
+8. **Übermittlung in Drittländer:** je Anbieter prüfen `[Data Privacy Framework oder Standardvertragsklauseln]`.
+
+## 4. Verzeichnis der Verarbeitungen (Art. 30), Gliederung
+
+| Nr. | Verarbeitung | Betroffene | Kategorien | Empfänger |
+|---|---|---|---|---|
+| 1 | Konto und Anmeldung | Nutzer | Kontodaten | Cloudflare, Apple, Google |
+| 2 | KI-Funktionen | Nutzer | Gesundheitsdaten, Fotos, Texte | Cloudflare, KI-Anbieter |
+| 3 | Freunde, Liga, Squads | Nutzer | geteilte Aktivitäten, bei Squads live Position auf der Strecke | Cloudflare, andere Nutzer |
+| 4 | Abo | Kunden | Kaufkennung, Laufzeit | Cloudflare, Apple, Google |
+| 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, Open-Meteo |
+| 6 | Support | Anfragende | E-Mail, Inhalt | `[E-Mail-Anbieter]` |
+
+Technische Maßnahmen: verschlüsselte Übertragung, Passwörter als PBKDF2-Hash, Sitzungen nur als Hash, Sperre nach falschen
+Anmeldungen, Geheimnisse nur als Worker-Secrets, keine Inhalte in Protokollen.
+
+## 5. Folgenabschätzung (Art. 35), Gliederung
+
+1. **Beschreibung:** Abschnitte 1 und 2.
+2. **Notwendigkeit:** Daten bleiben auf dem Gerät, die KI bekommt im Standard nur Einordnungen statt Messwerten.
+3. **Risiken:**
+
+| Risiko | Schutz heute | Rest |
+|---|---|---|
+| Gesundheitsdaten beim KI-Anbieter | getrennte Einwilligung, kein Anbieter mit Training | Verträge und Drittland klären |
+| falsche KI-Empfehlung | Regeln entscheiden, KI formuliert; Hinweis auf ärztlichen Rat | Texte laufend prüfen |
+| Essstörung | Schutzgrenzen `GoalRules`, kein Defizit unter 18 oder bei Untergewicht | Hinweis auf Hilfsangebote prüfen |
+| Wohnort über geteilte Strecken | neue Strecken sind privat, geteilt wird nur auf Wunsch | Hinweis beim Teilen: samt Start und Ziel |
+| fremder Zugriff auf ein Konto | Hash, Sperre, Sitzungen beendbar | – |
+
+4. **Ergebnis:** `[Bewertung mit Anwalt]`. Ist die Folgenabschätzung Pflicht, braucht es wohl auch eine
+   Datenschutzbeauftragte (Dokument 05, 1.2).
+
+## 6. Angaben in den Stores
+
+Beide Stores fragen, was das Gerät **verlässt**. „Verknüpft“ heißt: mit dem Konto verbunden.
+
+| Art | Apple | Google | Zweck |
+|---|---|---|---|
+| Gesundheit und Fitness | erhoben, verknüpft | erhoben, mit KI-Anbieter geteilt, freiwillig | App-Funktion |
+| Fotos (Mahlzeiten) | erhoben | erhoben, geteilt, freiwillig | App-Funktion |
+| genauer Standort | erhoben | erhoben, freiwillig | App-Funktion |
+| Name, Kennung | erhoben, verknüpft | erhoben | Konto |
+| Käufe | erhoben, verknüpft | erhoben | Abo |
+| Inhalte der Nutzer (Beiträge, Kommentare, Chat) | erhoben, verknüpft | erhoben, freiwillig | App-Funktion |
+| Kontakte, Verlauf, Werbung, Diagnose | nein | nein | – |
+
+Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über eine **Webseite** `[Adresse]`.
+
+## 7. Offen vor dem Verkauf
+
+- **Betreiber:** Anbieter für die KI festlegen, Verträge zur Auftragsverarbeitung abschließen, Texte prüfen lassen, Seiten für
+  Datenschutz, AGB, Impressum und Kontolöschung veröffentlichen.
+- **Betreiber:** Meldungen zügig prüfen (Ich › Konto › Meldungen, nur mit dem Konto des Betreibers).

@@ -50,6 +50,10 @@ enum AppEdition {
   /// Konto für alle mit Apple oder Google; die private App bleibt bei Einladungen.
   bool get hasOpenSignIn => this == store;
 
+  /// Eigene Strecken gleich für alle mit Konto teilen. Sonst bleiben neue privat, bis die Person sie teilt: Eine Strecke
+  /// kann den Wohnort verraten.
+  bool get sharesRoutesByDefault => _isPrivate;
+
   /// Einwilligungen einholen, bevor Gesundheitsdaten verarbeitet oder an die KI geschickt werden.
   bool get asksConsent => this == store;
 

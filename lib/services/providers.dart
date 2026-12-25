@@ -49,6 +49,7 @@ import 'reminders/reminder_service.dart';
 import 'share/external_chat_launcher.dart';
 import 'social/game_service.dart';
 import 'social/league_service.dart';
+import 'social/report_service.dart';
 import 'social/social_auto_share.dart';
 import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
@@ -169,6 +170,9 @@ final socialServiceProvider = ChangeNotifierProvider<SocialService>(
   ),
 );
 
+/// Inhalte anderer melden (Worker `reports.ts`).
+final reportServiceProvider = Provider<ReportService>((ref) => ReportService(ref.watch(aiClientProvider)));
+
 /// Trainings automatisch mit Freunden teilen.
 final socialAutoShareProvider = Provider<SocialAutoShare>(
   (ref) => SocialAutoShare(
@@ -281,7 +285,11 @@ final indoorRouteTransportProvider = Provider<HttpTransport?>((ref) => null);
 
 /// Eigene Strecken in AIronQuads im Ordner des Benutzers.
 final indoorRouteStoreProvider = Provider<IndoorRouteStore>(
-  (ref) => IndoorRouteStore(ref.watch(userDirectoryProvider), transport: ref.watch(indoorRouteTransportProvider)),
+  (ref) => IndoorRouteStore(
+    ref.watch(userDirectoryProvider),
+    transport: ref.watch(indoorRouteTransportProvider),
+    startsPrivate: !ref.watch(editionProvider).sharesRoutesByDefault,
+  ),
 );
 
 /// Geteilte Strecken in AIronQuads (Worker `shared-routes.ts`); ohne Konto bleibt alles auf dem Gerät. Hängt am Konto,
