@@ -12,6 +12,7 @@ import '../db/database.dart';
 abstract final class SettingsKeys {
   static const season = 'coach.season';
   static const privacy = 'coach.privacy';
+  static const lastBikePlace = 'coach.lastBikePlace';
   static const ai = 'coach.ai';
 
   /// Eigener Claude-Key: aktiv und Modellwahl (neu in AIronLudi). Der Key selbst nur im sicheren Speicher.

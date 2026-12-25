@@ -139,22 +139,21 @@ final class TodayFocus {
   ];
 
   /// Einheiten des Saisonplans.
-  static List<TodayFocusItem> seasonItems(TodayPlan plan) => [
-    for (final item in plan.items)
-      TodayFocusItem(
-        id: item.id,
-        sport: sport(item.sport),
-        title: item.title,
-        target: item.caption,
-        demanding: item.hardness >= 2,
-        status: item.done ? SessionStatus.done : null,
-        chip: item.chip,
-        detail: item.detail,
-        unitKind: item.unitKind,
-        workoutName: item.workoutName,
-        decisionOpen: item.decisionOpen,
-      ),
-  ];
+  static List<TodayFocusItem> seasonItems(TodayPlan plan) => [for (final item in plan.items) seasonItem(item)];
+
+  static TodayFocusItem seasonItem(TodayPlanItem item) => TodayFocusItem(
+    id: item.id,
+    sport: sport(item.sport),
+    title: item.title,
+    target: item.caption,
+    demanding: item.hardness >= 2,
+    status: item.done ? SessionStatus.done : null,
+    chip: item.chip,
+    detail: item.detail,
+    unitKind: item.unitKind,
+    workoutName: item.workoutName,
+    decisionOpen: item.decisionOpen,
+  );
 
   // Eigener Wochenplan
 
