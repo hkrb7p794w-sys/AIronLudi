@@ -63,7 +63,7 @@ Future<bool> mayReplaceActive(BuildContext context, GymController gym) async {
 /// Gym (Bereich im Reiter Training): Einheit von heute starten, Planen und Auswerten, letzte Einheiten
 /// (Port von `GymView.swift`).
 class GymScreen extends ConsumerStatefulWidget {
-  const GymScreen({super.key, this.startWorkout = false, this.openWorkout});
+  const GymScreen({super.key, this.startWorkout = false, this.openWorkout, this.openNextRoutine = false});
 
   /// Von „Training starten“ (Schnellaktion, Widget, Link): laufende Einheit öffnen, sonst die heutige des Plans starten;
   /// ohne Plan für heute bleibt die Auswahl hier.
@@ -71,6 +71,8 @@ class GymScreen extends ConsumerStatefulWidget {
 
   /// Aus der Wochenübersicht: gleich die Vorschau dieser Einheit öffnen bzw. sie fortsetzen, wenn sie schon läuft.
   final Workout? openWorkout;
+
+  final bool openNextRoutine;
 
   @override
   ConsumerState<GymScreen> createState() => _GymScreenState();
@@ -86,6 +88,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
       _reload(loadHints: true).then((_) {
         if (!mounted) return;
         if (widget.openWorkout case final workout?) return unawaited(_openPlanned(workout));
+        if (widget.openNextRoutine) return unawaited(_openNextRoutine());
         if (!widget.startWorkout) return;
         final gym = ref.read(gymControllerProvider);
         if (gym.active == null) {
@@ -146,10 +149,19 @@ class _GymScreenState extends ConsumerState<GymScreen> {
   }
 
   /// Einheit aus der Wochenübersicht. Ohne Start geht es dorthin zurück, nicht auf die Gym-Seite.
-  Future<void> _openPlanned(Workout workout) async {
+  Future<void> _openPlanned(Workout workout) =>
+      _openDraft(workout.key, () => ref.read(gymControllerProvider).draftWorkout(workout));
+
+  Future<void> _openNextRoutine() async {
     final gym = ref.read(gymControllerProvider);
-    if (gym.active?.workoutKey == workout.key) return _open();
-    final session = await _preview(context, gym.draftWorkout(workout));
+    final next = RoutineRotation.next(routines: gym.gym.routines, sessions: gym.sessions);
+    if (next != null) await _openDraft(RoutineRotation.key(next), () => gym.draftRoutine(next));
+  }
+
+  Future<void> _openDraft(String workoutKey, GymSession Function() draft) async {
+    final gym = ref.read(gymControllerProvider);
+    if (gym.active?.workoutKey == workoutKey) return _open();
+    final session = await _preview(context, draft());
     if (!mounted) return;
     if (session == null || !await _mayReplaceActive(context)) {
       if (mounted) Navigator.of(context).pop();

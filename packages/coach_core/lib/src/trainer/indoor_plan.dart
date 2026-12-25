@@ -48,14 +48,19 @@ abstract final class IndoorPlan {
             slot.status == SlotStatus.planned &&
             slot.current.sport == EnduranceSport.bike &&
             !slot.current.isRest)
-          if (TrainerWorkout.fromEndurance(slot.current, ftp: ftp) case final workout?)
-            IndoorPlanOption(
-              title: slot.current.title,
-              caption: '${_day(slot.day, today)} · ${(workout.totalSeconds / 60).round()} min',
-              workout: workout,
-              day: slot.day,
-            ),
+          ?forSlot(slot, today: today, ftp: ftp),
     ];
+  }
+
+  static IndoorPlanOption? forSlot(PlanSlot slot, {required CalendarDay today, required int ftp}) {
+    final workout = TrainerWorkout.fromEndurance(slot.current, ftp: ftp);
+    if (workout == null) return null;
+    return IndoorPlanOption(
+      title: slot.current.title,
+      caption: '${_day(slot.day, today)} · ${(workout.totalSeconds / 60).round()} min',
+      workout: workout,
+      day: slot.day,
+    );
   }
 
   static List<IndoorPlanOption> _season(
