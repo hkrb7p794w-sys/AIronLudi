@@ -143,7 +143,7 @@ Speichern und Lesen von `lastBikePlace`.
 
 ### T3: Startknopf auf „Heute“, Verschieben im Menü
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T2
 - **UI:** ja
 - **Modell:** sonnet
@@ -176,7 +176,7 @@ Einheiten, schon gelaufen, große Schrift;
 ### T4: Reiter Training zeigt zuerst, womit man loslegt
 
 - **Status:** in Arbeit
-- **Verbrauch:** 420202
+- **Verbrauch:** 739403
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -203,8 +203,8 @@ gleich groß“ prüft danach die drei Startflächen. Bilder im Prüfstand: `03-
 
 ### T5: AIronQuads zeigt zuerst die geplante Einheit
 
-- **Status:** in Arbeit
-- **Verbrauch:** 171844
+- **Status:** erledigt
+- **Verbrauch:** 707215
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -235,7 +235,7 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
 - **Status:** in Arbeit
-- **Verbrauch:** 136916
+- **Verbrauch:** 346222
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
