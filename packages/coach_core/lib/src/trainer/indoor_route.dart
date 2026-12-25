@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../routes/geo.dart';
+import '../util/german_format.dart';
 import 'gpx_reader.dart';
 import 'route_smoothing.dart';
 
@@ -205,7 +206,7 @@ final class IndoorRoute {
     var last = _segment(end) + 1;
     if (end <= points[last - 1].distance) last -= 1;
     if (last - first < 1) return null;
-    String km(double meters) => (meters / 1000).toStringAsFixed(1).replaceAll('.', ',');
+    String km(double meters) => GermanFormat.mark((meters / 1000).toStringAsFixed(1));
     try {
       return IndoorRoute.fromPoints(
         _raw.sublist(first, last + 1),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 
@@ -95,21 +96,21 @@ abstract final class OpenMeteoFormat {
               ),
       ];
     }
-    throw const FormatException('Keine Stundenwerte');
+    throw FormatException(tr('Keine Stundenwerte'));
   }
 
   /// Kurzer Text zum WMO-Code.
   static String describe(int? code) => switch (code) {
     null => '',
-    0 => 'klar',
-    1 || 2 => 'leicht bewölkt',
-    3 => 'bewölkt',
-    45 || 48 => 'Nebel',
-    51 || 53 || 55 || 56 || 57 => 'Niesel',
-    61 || 63 || 80 || 81 => 'Regen',
-    65 || 82 || 66 || 67 => 'starker Regen',
-    71 || 73 || 75 || 77 || 85 || 86 => 'Schnee',
-    95 || 96 || 99 => 'Gewitter',
+    0 => tr('klar'),
+    1 || 2 => tr('leicht bewölkt'),
+    3 => tr('bewölkt'),
+    45 || 48 => tr('Nebel'),
+    51 || 53 || 55 || 56 || 57 => tr('Niesel'),
+    61 || 63 || 80 || 81 => tr('Regen'),
+    65 || 82 || 66 || 67 => tr('starker Regen'),
+    71 || 73 || 75 || 77 || 85 || 86 => tr('Schnee'),
+    95 || 96 || 99 => tr('Gewitter'),
     _ => '',
   };
 }
@@ -225,7 +226,7 @@ final class RouteWeather {
 
   /// Himmelsrichtung, aus der der Wind kommt.
   static String compass(double degrees) =>
-      const ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][((degrees % 360) / 45).round() % 8];
+      tr(const ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][((degrees % 360) / 45).round() % 8]);
 
   /// „12–15 °C · bewölkt · Regen 40 %“.
   String get headline {
@@ -235,30 +236,42 @@ final class RouteWeather {
     return [
       temperature,
       if (OpenMeteoFormat.describe(weatherCode) case final text when text.isNotEmpty) text,
-      if (maxPrecipitationProbability >= 20) 'Regen $maxPrecipitationProbability %',
+      if (maxPrecipitationProbability >= 20) tr('Regen {0} %', [maxPrecipitationProbability]),
     ].join(' · ');
   }
 
   /// „Wind 18 km/h aus SW, Böen 35“.
   String get windLine {
     final gusts = maxGusts;
-    return 'Wind ${windSpeed.round()} km/h aus ${compass(windFrom)}'
-        '${gusts != null && gusts >= windSpeed + 10 ? ', Böen ${gusts.round()}' : ''}';
+    return tr(
+      'Wind {0} km/h aus {1}'
+      '{2}',
+      [
+        windSpeed.round(),
+        compass(windFrom),
+        gusts != null && gusts >= windSpeed + 10 ? tr(', Böen {0}', [gusts.round()]) : '',
+      ],
+    );
   }
 
   /// Hinweis zum Wind auf der Strecke (ab 10 km/h), sonst `null`.
   String? get windAdvice {
     if (windSpeed < 10) return null;
     String part(double headwind) => headwind >= 3
-        ? 'Gegenwind'
+        ? tr('Gegenwind')
         : headwind <= -3
-        ? 'Rückenwind'
-        : 'Seitenwind';
+        ? tr('Rückenwind')
+        : tr('Seitenwind');
     final first = part(wind.firstHalf);
     final second = part(wind.secondHalf);
     if (suggestsReverse) {
-      return 'Erst $first, zum Schluss $second – andersherum hättest du den Gegenwind, solange du frisch bist.';
+      return tr('Erst {0}, zum Schluss {1} – andersherum hättest du den Gegenwind, solange du frisch bist.', [
+        first,
+        second,
+      ]);
     }
-    return first == second ? 'Überwiegend $first.' : 'Erste Hälfte $first, zweite Hälfte $second.';
+    return first == second
+        ? tr('Überwiegend {0}.', [first])
+        : tr('Erste Hälfte {0}, zweite Hälfte {1}.', [first, second]);
   }
 }

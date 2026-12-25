@@ -1,4 +1,5 @@
 // Punkte entlang einer Route aus OpenStreetMap (neu in AIronLudi): Trinkbrunnen, Hundewiesen, Kotbeutel-Spender.
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'routing_formats.dart';
 
@@ -8,9 +9,10 @@ enum PoiKind {
   dogPark('Hundewiese'),
   bags('Kotbeutel');
 
-  const PoiKind(this.label);
+  const PoiKind(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Punkt unterwegs mit Abstand zur Strecke.
@@ -62,7 +64,7 @@ abstract final class PoiFormat {
   }
 
   static List<RoutePoi> parse(Object? json) {
-    if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Antwort von Overpass unlesbar.'));
     final elements = json['elements'];
     if (elements is! List) return const [];
     final result = <RoutePoi>[];

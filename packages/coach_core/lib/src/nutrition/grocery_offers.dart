@@ -285,7 +285,7 @@ abstract final class GroceryOffers {
     'kartoffel': 3, 'vollkorn': 3, 'getreide': 3, 'nuesse': 4, 'fett': 5,
   };
 
-  static String euro(double value) => '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+  static String euro(double value) => '${GermanFormat.mark(value.toStringAsFixed(2))} €';
 
   // Eingabe für die KI
 

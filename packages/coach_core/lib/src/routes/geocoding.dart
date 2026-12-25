@@ -1,5 +1,7 @@
 // Adresssuche für Start und Ziel des Routenplaners (neu in AIronLudi): Photon (komoot, OSM-Daten) mit Vorschlägen
 // beim Tippen, Nominatim (OSM Foundation) als Ausweich – beide ohne Schlüssel.
+import '../l10n/l10n.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 import 'routing_formats.dart';
 
@@ -47,7 +49,7 @@ abstract final class GeocodingFormat {
   });
 
   static List<Place> parsePhoton(Object? json) {
-    if (json is! Map) throw const RoutingUnavailable('Antwort der Adresssuche unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Antwort der Adresssuche unlesbar.'));
     final features = json['features'];
     if (features is! List) return const [];
     final result = <Place>[];
@@ -90,7 +92,7 @@ abstract final class GeocodingFormat {
   });
 
   static List<Place> parseNominatim(Object? json) {
-    if (json is! List) throw const RoutingUnavailable('Antwort der Adresssuche unlesbar.');
+    if (json is! List) throw RoutingUnavailable(tr('Antwort der Adresssuche unlesbar.'));
     final result = <Place>[];
     for (final item in json) {
       if (item is! Map) continue;
@@ -132,6 +134,6 @@ abstract final class GeocodingFormat {
     final meters = Geo.distance(from, place.point);
     if (meters < 1000) return '${meters.round()} m';
     final kilometers = meters / 1000;
-    return kilometers >= 100 ? '${kilometers.round()} km' : '${kilometers.toStringAsFixed(1).replaceAll('.', ',')} km';
+    return kilometers >= 100 ? '${kilometers.round()} km' : '${GermanFormat.mark(kilometers.toStringAsFixed(1))} km';
   }
 }

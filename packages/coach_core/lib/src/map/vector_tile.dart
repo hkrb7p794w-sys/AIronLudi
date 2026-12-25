@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../l10n/l10n.dart';
+
 enum VectorShape { point, line, polygon }
 
 /// Ein Objekt einer Ebene (Straße, Waldfläche, Ortsname …).
@@ -39,7 +41,7 @@ final class VectorTile {
       }
       return VectorTile(layers);
     } on RangeError {
-      throw const FormatException('Vektorkachel unvollständig');
+      throw FormatException(tr('Vektorkachel unvollständig'));
     }
   }
 
@@ -150,7 +152,7 @@ final class VectorTile {
         case 7:
           if (current.length >= 2) current.addAll([current[0], current[1]]);
         default:
-          throw const FormatException('Unbekannter Zeichenbefehl in der Vektorkachel');
+          throw FormatException(tr('Unbekannter Zeichenbefehl in der Vektorkachel'));
       }
     }
     finish();
@@ -184,12 +186,12 @@ final class _Reader {
       result |= (byte & 0x7f) << shift;
       if (byte < 0x80) return result;
     }
-    throw const FormatException('Zahl zu lang in der Vektorkachel');
+    throw FormatException(tr('Zahl zu lang in der Vektorkachel'));
   }
 
   Uint8List bytes() {
     final length = varint();
-    if (length < 0 || _at + length > _data.length) throw const FormatException('Vektorkachel unvollständig');
+    if (length < 0 || _at + length > _data.length) throw FormatException(tr('Vektorkachel unvollständig'));
     final result = Uint8List.sublistView(_data, _at, _at + length);
     _at += length;
     return result;
@@ -212,7 +214,7 @@ final class _Reader {
       case 5:
         _at += 4;
       default:
-        throw const FormatException('Unbekannter Feldtyp in der Vektorkachel');
+        throw FormatException(tr('Unbekannter Feldtyp in der Vektorkachel'));
     }
   }
 }

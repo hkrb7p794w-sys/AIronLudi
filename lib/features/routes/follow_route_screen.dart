@@ -160,7 +160,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
         _voice.play(RideCue(speech: sentence));
       }
     }
-    if (guidance.speech.any((sentence) => sentence.startsWith('Jetzt'))) unawaited(HapticFeedback.selectionClick());
+    if (guidance.speech.any((sentence) => sentence.startsWith(tr('Jetzt')))) unawaited(HapticFeedback.selectionClick());
     setState(() {
       _guidance = guidance;
       _position = position;

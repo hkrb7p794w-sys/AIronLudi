@@ -277,7 +277,7 @@ abstract final class RideLive {
 
   /// „12,4 von 42,0 km“ bzw. „12,4 km“.
   static String _distance(double meters, double? total) {
-    String km(double value) => (value / 1000).toStringAsFixed(1).replaceAll('.', ',');
+    String km(double value) => GermanFormat.mark((value / 1000).toStringAsFixed(1));
     return total == null ? '${km(meters)} km' : '${km(meters)} von ${km(total)} km';
   }
 }

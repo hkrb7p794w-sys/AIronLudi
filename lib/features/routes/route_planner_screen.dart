@@ -57,7 +57,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
   }
 
   static String _kmText(double value) =>
-      value == value.roundToDouble() ? '${value.round()}' : value.toStringAsFixed(1).replaceAll('.', ',');
+      value == value.roundToDouble() ? '${value.round()}' : GermanFormat.mark(value.toStringAsFixed(1));
 
   Future<void> _useLocation() async {
     setState(() => _locating = true);

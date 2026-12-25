@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../util/german_format.dart';
 import 'indoor_route.dart';
 
 enum RideGoalKind {
@@ -133,7 +134,7 @@ final class RideGoal {
 
   static String _km(double meters) => _decimal(meters / 1000);
 
-  static String _decimal(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+  static String _decimal(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
   @override
   bool operator ==(Object other) =>

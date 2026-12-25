@@ -8,6 +8,7 @@ library;
 
 import '../routes/geo.dart';
 import '../social/social.dart';
+import '../util/german_format.dart';
 import '../util/url_query.dart';
 import 'indoor_route.dart';
 import 'ride_goal.dart';
@@ -487,7 +488,7 @@ abstract final class SquadGap {
     final abs = value.abs();
     if (abs < 1000) return '${abs.round()} m';
     final km = (abs / 100).round() / 10;
-    return '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1).replaceAll('.', ',')} km';
+    return '${GermanFormat.mark(km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1))} km';
   }
 
   /// Geschätzte Zeit als „0:14“.

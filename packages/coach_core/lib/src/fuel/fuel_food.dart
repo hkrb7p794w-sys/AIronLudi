@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 import '../nutrition/bls.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
+import '../util/german_format.dart';
 import 'fuel_plan.dart';
 import 'fuel_product.dart';
 import 'fuel_scenario.dart';
@@ -1041,7 +1042,7 @@ abstract final class FuelMeals {
         ? '½'
         : count == count.roundToDouble()
         ? '${count.round()}'
-        : '$count'.replaceAll('.', ',');
+        : GermanFormat.mark('$count');
     final words = food.portion.split(' ');
     final unit = count > 1 ? (_plural[words.first] ?? words.first) : words.first;
     final portion = [unit, ...words.skip(1)].join(' ');

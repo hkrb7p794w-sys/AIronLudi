@@ -6,6 +6,7 @@ import '../garmin/daily_metrics.dart';
 import '../json/json_value.dart';
 import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import 'daily_strain.dart';
 import 'heart_rate_strain.dart';
 import 'recovery_level.dart';
@@ -66,7 +67,7 @@ abstract final class TodayKpis {
   static double strainOf(double points) =>
       points <= 0 ? 0 : (strainMaximum * (1 - math.exp(-points / strainScale)) * 10).roundToDouble() / 10;
 
-  static String _decimal(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+  static String _decimal(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
   /// Schlaf: Schlafwert (0–100, Uhr oder WHOOP), sonst Schlafdauer gegen das Schlafziel.
   static Kpi sleep(DailyMetrics? metrics, {double targetHours = 8}) {

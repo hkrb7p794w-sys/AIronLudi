@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Claude-Modelle für den eigenen Anthropic-Key („Bring Your Own Key“). Rohwert = Modell-ID der Anthropic-API; der
@@ -26,9 +27,9 @@ enum ClaudeModel implements RawEnum {
   };
 
   String get detail => switch (this) {
-    haiku => 'Schnell und sehr günstig. Gut für kurze Notizen, Hinweise und Etiketten.',
-    sonnet => 'Ausgewogen: zügig und gründlich.',
-    opus => 'Am gründlichsten, dafür langsamer und teurer. Für Analysen, Pläne und den Chat.',
+    haiku => tr('Schnell und sehr günstig. Gut für kurze Notizen, Hinweise und Etiketten.'),
+    sonnet => tr('Ausgewogen: zügig und gründlich.'),
+    opus => tr('Am gründlichsten, dafür langsamer und teurer. Für Analysen, Pläne und den Chat.'),
   };
 }
 
@@ -59,9 +60,10 @@ abstract final class ClaudeRouting {
 
   /// Für die Einstellungen: was unter „einfach“ bzw. „anspruchsvoll“ läuft.
   static String describe(ClaudeTaskTier tier) => switch (tier) {
-    ClaudeTaskTier.simple =>
+    ClaudeTaskTier.simple => tr(
       'Tagesnotiz, Gym-Tipps, Etiketten, Korrekturen an Mahlzeiten, „Was jetzt?“, Verbindungstest',
-    ClaudeTaskTier.complex => 'KI-Analyse, Chat, Mahlzeit-Fotos, Ernährungsauswertung, Trainingspläne, Rezepte',
+    ),
+    ClaudeTaskTier.complex => tr('KI-Analyse, Chat, Mahlzeit-Fotos, Ernährungsauswertung, Trainingspläne, Rezepte'),
   };
 
   /// Fehler des eigenen Keys (`code` des Workers, `worker/src/anthropic.ts`), bei denen die Anfrage auf Wunsch über den

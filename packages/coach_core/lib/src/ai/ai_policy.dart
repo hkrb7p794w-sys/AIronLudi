@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Wie viel KI die App nutzen darf. Regeln, eigene Auswertungen, Importe und der Export funktionieren in jeder
@@ -21,19 +22,20 @@ enum AIMode implements RawEnum {
   final String rawValue;
 
   String get label => switch (this) {
-    full => 'Vollständig',
-    onRequest => 'Nur auf Anfrage',
-    captureOnly => 'Keine KI-Empfehlungen',
-    off => 'Aus',
+    full => tr('Vollständig'),
+    onRequest => tr('Nur auf Anfrage'),
+    captureOnly => tr('Keine KI-Empfehlungen'),
+    off => tr('Aus'),
   };
 
   String get detail => switch (this) {
-    full => 'Notizen, Hinweise und Analysen kommen auch automatisch, z. B. beim Öffnen von „Heute“.',
-    onRequest => 'Die KI arbeitet nur, wenn du etwas antippst. Bis dahin stehen die Hinweise der Regeln.',
-    captureOnly =>
+    full => tr('Notizen, Hinweise und Analysen kommen auch automatisch, z. B. beim Öffnen von „Heute“.'),
+    onRequest => tr('Die KI arbeitet nur, wenn du etwas antippst. Bis dahin stehen die Hinweise der Regeln.'),
+    captureOnly => tr(
       'Keine Empfehlungen, Notizen oder Chat von der KI. Sie liest nur Mahlzeiten und Etiketten aus, wenn du '
-          'darum bittest. Auswertungen der App und der Export bleiben.',
-    off => 'Keine Anfrage an eine KI. Alle Regeln, Auswertungen, Importe und der Export funktionieren weiter.',
+      'darum bittest. Auswertungen der App und der Export bleiben.',
+    ),
+    off => tr('Keine Anfrage an eine KI. Alle Regeln, Auswertungen, Importe und der Export funktionieren weiter.'),
   };
 }
 
@@ -94,9 +96,9 @@ abstract final class AIPolicy {
 
   /// Hinweis, wenn die Einstellung eine Anfrage verhindert.
   static String blockedMessage(AIMode mode) => switch (mode) {
-    AIMode.full || AIMode.onRequest => 'Die KI läuft in dieser Einstellung nur auf Anfrage.',
-    AIMode.captureOnly => 'KI-Empfehlungen sind ausgeschaltet (Einstellungen › KI).',
-    AIMode.off => 'Die KI ist ausgeschaltet (Einstellungen › KI).',
+    AIMode.full || AIMode.onRequest => tr('Die KI läuft in dieser Einstellung nur auf Anfrage.'),
+    AIMode.captureOnly => tr('KI-Empfehlungen sind ausgeschaltet (Einstellungen › KI).'),
+    AIMode.off => tr('Die KI ist ausgeschaltet (Einstellungen › KI).'),
   };
 }
 
@@ -120,36 +122,42 @@ enum AIProviderChoice implements RawEnum {
   final String rawValue;
 
   String get label => switch (this) {
-    auto => 'Automatisch',
-    privat => 'Datenschutz zuerst',
-    workersAI => 'Cloudflare Workers AI',
-    gemini => 'Google Gemini',
-    cerebras => 'Cerebras',
-    groq => 'Groq',
-    mistral => 'Mistral',
-    github => 'GitHub Models',
-    ownServer => 'Eigener Server',
+    auto => tr('Automatisch'),
+    privat => tr('Datenschutz zuerst'),
+    workersAI => tr('Cloudflare Workers AI'),
+    gemini => tr('Google Gemini'),
+    cerebras => tr('Cerebras'),
+    groq => tr('Groq'),
+    mistral => tr('Mistral'),
+    github => tr('GitHub Models'),
+    ownServer => tr('Eigener Server'),
   };
 
   String get detail => switch (this) {
-    auto =>
+    auto => tr(
       'Je Aufgabe der passende Anbieter: Fotos an Gemini, Pläne und Rezepte an Cerebras, Gespräche an Gemini. '
-          'Ist ein Kontingent aufgebraucht, übernimmt der nächste.',
-    privat =>
+      'Ist ein Kontingent aufgebraucht, übernimmt der nächste.',
+    ),
+    privat => tr(
       'Nur Anbieter ohne Training mit deinen Eingaben: eigener Server, Cerebras, Groq, GitHub Models, Workers AI. '
-          'Nie das kostenlose Gemini oder Mistral.',
-    workersAI =>
+      'Nie das kostenlose Gemini oder Mistral.',
+    ),
+    workersAI => tr(
       'Offene Modelle (Gemma 4) bei Cloudflare. 10.000 Neurons pro Tag frei (rund 150 Anfragen), keine Speicherung.',
-    gemini => 'Stark bei Fotos und langen Texten. Im kostenlosen Kontingent darf Google Eingaben auswerten.',
-    cerebras =>
+    ),
+    gemini => tr('Stark bei Fotos und langen Texten. Im kostenlosen Kontingent darf Google Eingaben auswerten.'),
+    cerebras => tr(
       'Sehr schnell, GPT-OSS 120B, großes kostenloses Tageskontingent. Ohne Fotos. Laut Anbieter kein Training.',
-    groq => 'Sehr schnell, Llama und GPT-OSS. Kostenloses Kontingent mit Tageslimits.',
-    mistral =>
+    ),
+    groq => tr('Sehr schnell, Llama und GPT-OSS. Kostenloses Kontingent mit Tageslimits.'),
+    mistral => tr(
       'Europäischer Anbieter, sehr gutes Deutsch, auch Fotos. '
-          'In der kostenlosen Stufe darf Mistral Eingaben auswerten.',
-    github =>
+      'In der kostenlosen Stufe darf Mistral Eingaben auswerten.',
+    ),
+    github => tr(
       'GPT-4.1 über dein GitHub-Konto, auch Fotos. Kostenlos mit knappen Tageslimits. Laut GitHub kein Training.',
-    ownServer => 'Eigenes Modell (z. B. Ollama auf dem PC) – nur, wenn im Worker eingerichtet. Ohne Fotos.',
+    ),
+    ownServer => tr('Eigenes Modell (z. B. Ollama auf dem PC) – nur, wenn im Worker eingerichtet. Ohne Fotos.'),
   };
 }
 

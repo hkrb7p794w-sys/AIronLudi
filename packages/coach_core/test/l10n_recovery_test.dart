@@ -48,4 +48,14 @@ void main() {
     expect(TrackCues.halfway.speech, 'Halfway there.');
     expect(TrackSport.run.titleAt(DateTime(2026, 12, 25, 7)), 'Morning Run');
   });
+
+  test('Erklärungen finden ihre Begriffe auch auf Englisch', () {
+    final guide = UnitGuides.guideForSlot(const SessionSlot(TrainingSport.run, SessionIntensity.long));
+    expect(guide.purpose, startsWith('The key session'));
+    expect(guide.steps.first, 'Run calmly in zone 2, evenly over the whole distance.');
+    final german = L10n.inGerman(
+      () => UnitGuides.guideForSlot(const SessionSlot(TrainingSport.run, SessionIntensity.long)).terms.length,
+    );
+    expect(guide.terms, hasLength(german));
+  });
 }

@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import '../calendar/calendar_day.dart';
 import '../fit/fit_encoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import 'geo.dart';
 import 'route_planning.dart';
@@ -90,7 +92,7 @@ final class PlannedRoute {
     final cumulative = Geo.cumulative(points);
     final turn = points[cumulative.indexWhere((meters) => meters >= cumulative.last / 2 - 1)];
     final direction = CompassDirection.nearest(Geo.bearing(points.first, turn));
-    return 'Wende nach ${RouteFormat.distance(cumulative.last / 2)} im ${direction.region}';
+    return tr('Wende nach {0} im {1}', [RouteFormat.distance(cumulative.last / 2), tr(direction.region)]);
   }
 
   /// Endet am Start: automatisch erzeugt oder frei gezeichnet mit Ende am Start.
@@ -240,8 +242,8 @@ final class PlannedRoute {
   /// Vorschlag für den Namen: „Rundweg 10,2 km · Grün & verkehrsarm“.
   static String suggestedName(RouteRequest request, RouteVariant variant, double meters, {RouteLaps? laps}) {
     final kilometers = (meters / 100).round() / 10;
-    final distance = '${kilometers.toStringAsFixed(1).replaceAll('.', ',')} km';
-    if (request.shape == RouteShape.drawn) return 'Eigene Route $distance';
+    final distance = '${GermanFormat.mark(kilometers.toStringAsFixed(1))} km';
+    if (request.shape == RouteShape.drawn) return tr('Eigene Route {0}', [distance]);
     if (request.shape == RouteShape.laps && laps != null) {
       return '$distance · ${laps.label}';
     }
@@ -529,7 +531,7 @@ abstract final class GarminCourse {
     return {
       'activityTypePk': activityType(route.discipline),
       'courseName': route.name.length > 60 ? route.name.substring(0, 60) : route.name,
-      'description': 'Geplant mit AIronLudi',
+      'description': tr('Geplant mit AIronLudi'),
       'coordinateSystem': 'WGS84',
       'rulePK': 2,
       'sourceTypeId': 3,

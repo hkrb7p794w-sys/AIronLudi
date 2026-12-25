@@ -68,7 +68,7 @@ class EnduranceOverviewScreen extends ConsumerWidget {
                       '{2}',
                       [
                         slots.length,
-                        (minutes / 60).toStringAsFixed(1).replaceAll('.', ','),
+                        GermanFormat.mark((minutes / 60).toStringAsFixed(1)),
                         done > 0 ? tr(' · {0} erledigt', [done]) : '',
                       ],
                     );

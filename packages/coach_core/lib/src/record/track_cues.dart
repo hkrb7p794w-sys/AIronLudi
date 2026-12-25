@@ -32,7 +32,7 @@ abstract final class TrackFormat {
   /// „5,24“ – zwei Nachkommastellen, abgerundet (ein Kilometer steht erst da, wenn er voll ist).
   static String kilometers(double meters) {
     final hundredths = (meters / 10 + 1e-6).floor();
-    return '${hundredths ~/ 100},${(hundredths % 100).toString().padLeft(2, '0')}';
+    return GermanFormat.mark('${hundredths ~/ 100}.${(hundredths % 100).toString().padLeft(2, '0')}');
   }
 
   static String clock(num seconds) {
@@ -40,7 +40,7 @@ abstract final class TrackFormat {
     return whole >= 3600 ? TimeText.hms(whole) : GermanFormat.minutesSeconds(whole);
   }
 
-  static String decimal(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+  static String decimal(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
   /// Rundenlänge zur Wahl: „500 m“, „5 km“.
   static String lapLength(int? meters) => switch (meters) {

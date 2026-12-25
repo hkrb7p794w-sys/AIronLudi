@@ -5317,3 +5317,9 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   alles übersetzt ist; so sieht niemand eine halb englische App.
 - **Reihenfolge:** Einstieg und Einwilligungen, Heute, Gym, Aufzeichnen, Ernährung, Verlauf, Training und AIronQuads,
   Einstellungen, danach KI-Antworten und Fehlermeldungen des Workers, Widgets, Siri und Systemtexte.
+- **Rechenlogik:** Gespeichert, verglichen und an die KI geschickt wird der deutsche Text (`L10n.inGerman`). Texte, die beim
+  Erzeugen gespeichert werden (Ausdauerplan, Namen von Aufzeichnungen und Routen), behalten die Sprache, in der sie
+  entstanden sind.
+- **Inhalte der eigenen Saison bleiben deutsch** (`SeasonPlan`, `season_schedule`, `disciplines`): Den Saisonplan nutzt nur
+  die private App des Betreibers.
+- **Datenschutz „reduziert“:** Der HRV-Schnitt steht in der Begründung für die KI jetzt ohne Zahl, wie die übrigen Werte.

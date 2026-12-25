@@ -181,6 +181,6 @@ class _SpinDownResult extends StatelessWidget {
   }
 }
 
-String _kmh(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+String _kmh(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
-String _seconds(Duration time) => (time.inMilliseconds / 1000).toStringAsFixed(1).replaceAll('.', ',');
+String _seconds(Duration time) => GermanFormat.mark((time.inMilliseconds / 1000).toStringAsFixed(1));
