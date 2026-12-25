@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import 'indoor_bike_views.dart';
 import 'indoor_providers.dart';
+import 'indoor_ride_controller.dart';
 
 class IndoorSettingsScreen extends ConsumerWidget {
   const IndoorSettingsScreen({super.key});
@@ -28,24 +31,7 @@ class IndoorSettingsScreen extends ConsumerWidget {
                 title: const Text('Automatische Pause'),
                 subtitle: const Text('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.'),
               ),
-              ListTile(
-                leading: const Icon(Icons.record_voice_over_outlined),
-                title: const Text('Ansagen und Töne'),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: LiquidSpacing.s),
-                  child: SegmentedButton<RideCueMode>(
-                    key: const ValueKey('quads:ansagen'),
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: RideCueMode.off, label: Text('Aus')),
-                      ButtonSegment(value: RideCueMode.tones, label: Text('Töne')),
-                      ButtonSegment(value: RideCueMode.voice, label: Text('Ansagen')),
-                    ],
-                    selected: {ride.cues},
-                    onSelectionChanged: (value) => ride.setCues(value.single),
-                  ),
-                ),
-              ),
+              _CueRow(ride: ride),
               BikeTypeTile(ride: ride),
               const BikeFeelTile(),
             ],
@@ -54,4 +40,60 @@ class IndoorSettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _CueRow extends StatelessWidget implements LeadingFormRow {
+  const _CueRow({required this.ride});
+
+  static const _labels = {RideCueMode.off: 'Aus', RideCueMode.tones: 'Töne', RideCueMode.voice: 'Ansagen'};
+  static const _segmentPadding = 32.0;
+  static const _stackedStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(LiquidRadii.inner))),
+    ),
+  );
+
+  final IndoorRideController ride;
+
+  bool _fitsSideBySide(BuildContext context, double width) {
+    final style = Theme.of(context).segmentedButtonTheme.style?.textStyle?.resolve(const {});
+    var widest = 0.0;
+    for (final label in _labels.values) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return (widest + _segmentPadding) * _labels.length <= width;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const ListTile(leading: Icon(Icons.record_voice_over_outlined), title: Text('Ansagen und Töne')),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(LiquidSpacing.l, 0, LiquidSpacing.l, LiquidSpacing.m),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stacked = !_fitsSideBySide(context, constraints.maxWidth);
+            return SegmentedButton<RideCueMode>(
+              key: const ValueKey('quads:ansagen'),
+              showSelectedIcon: false,
+              direction: stacked ? Axis.vertical : Axis.horizontal,
+              style: stacked ? _stackedStyle : null,
+              segments: [
+                for (final entry in _labels.entries) ButtonSegment(value: entry.key, label: Text(entry.value)),
+              ],
+              selected: {ride.cues},
+              onSelectionChanged: (value) => ride.setCues(value.single),
+            );
+          },
+        ),
+      ),
+    ],
+  );
 }

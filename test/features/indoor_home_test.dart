@@ -11,6 +11,7 @@ import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -181,6 +182,7 @@ void main() {
     final sensor = row('quads:pulssender');
     await tester.scrollUntilVisible(sensor, 200, scrollable: find.byType(Scrollable).last);
     expect(top(tester, sensor), greaterThan(top(tester, find.text('GERÄTE IN DER NÄHE'))));
+    expect(find.text('PULS'), findsOneWidget);
     await _guidelines(tester);
     await tester.tap(sensor);
     await _settle(tester);
@@ -200,6 +202,8 @@ void main() {
     expect(row('quads:geraete'), findsNothing);
     expect(find.text('Koppel deinen Smart-Trainer, um zu fahren.'), findsOneWidget);
     expect(find.text('Trainer koppeln'), findsOneWidget);
+    expect(find.textContaining('Zwift Click'), findsNothing);
+    expect(find.textContaining('Fahren geht, sobald'), findsNothing);
     expect(top(tester, find.text('Trainer koppeln')), lessThan(top(tester, find.text('FAHREN'))));
   });
 
@@ -211,6 +215,7 @@ void main() {
     expect((first.title! as Text).data, 'Freie Fahrt');
     final footer = find.text('Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.');
     expect(top(tester, footer), greaterThan(top(tester, row('quads:einstellungen'))));
+    expect(find.descendant(of: row('quads:fahrt-ftp'), matching: find.text('Nicht bekannt')), findsOneWidget);
   });
 
   testWidgets('Mit FTP steht sie als Fußzeile unter „Fahren“', (tester) async {
@@ -271,6 +276,30 @@ void main() {
     expect(find.textContaining(BikeType.mtb.label), findsWidgets);
     semantics.dispose();
   });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('Ansagen und Töne: schmal bei Schriftgröße $scale bricht kein Wort um', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      tester.view.physicalSize = const Size(960, 1920);
+      await tester.pumpAndSettle();
+      await openSettings(tester);
+      final choice = row('quads:ansagen');
+      for (final label in ['Aus', 'Töne', 'Ansagen']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.descendant(of: choice, matching: find.text(label)),
+            matching: find.byType(RichText),
+          ),
+        );
+        final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: label.length));
+        expect({for (final box in boxes) box.top}, hasLength(1), reason: label);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Große Schrift: Startseite und Einstellungen ohne Überlauf', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;

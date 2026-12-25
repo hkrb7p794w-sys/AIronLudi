@@ -260,11 +260,7 @@ Future<void> _rideRoute(
 String _deviceSummary(TrainerDevices devices, HeartRateMonitor heartRate) => [
   [trainerLinkText(devices.trainerState), if (devices.hasVirtualGears) 'Schaltung im Trainer'].join(' · '),
   for (final controller in devices.controllers) '${controller.paired.name}: ${trainerLinkText(controller.state)}',
-  if (heartRate.paired case final sensor?)
-    '${sensor.name}: ${switch (heartRate.beatsPerMinute) {
-      final bpm? => '$bpm bpm',
-      null => 'Wartet auf Puls',
-    }}',
+  if (heartRate.paired case final sensor?) '${sensor.name}: ${heartRateText(heartRate)}',
 ].join('\n');
 
 /// Geräte prüfen und die Fahrt wählen.
@@ -300,7 +296,7 @@ class _StartView extends ConsumerWidget {
           ),
         FormSection(
           header: 'Geräte',
-          footer: ready
+          footer: ready || devices.pairedTrainer == null
               ? null
               : 'Fahren geht, sobald der Trainer verbunden ist. Ohne Controller schaltest du mit den Knöpfen am '
                     'Bildschirm.',
