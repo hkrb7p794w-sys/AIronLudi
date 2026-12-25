@@ -88,7 +88,8 @@ in `season_schedule.dart`. Gesetzt wird in der Fabrik `TodayPlan` für `items` u
 
 ### T2: Startziel für jede heutige Einheit
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 314288
 - **Abhängig von:** T1
 - **UI:** nein
 - **Modell:** opus
@@ -175,6 +176,7 @@ Einheiten, schon gelaufen, große Schrift;
 ### T4: Reiter Training zeigt zuerst, womit man loslegt
 
 - **Status:** in Arbeit
+- **Verbrauch:** 420202
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -202,6 +204,7 @@ gleich groß“ prüft danach die drei Startflächen. Bilder im Prüfstand: `03-
 ### T5: AIronQuads zeigt zuerst die geplante Einheit
 
 - **Status:** in Arbeit
+- **Verbrauch:** 171844
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -232,6 +235,7 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
 - **Status:** in Arbeit
+- **Verbrauch:** 136916
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
