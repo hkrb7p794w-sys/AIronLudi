@@ -345,3 +345,147 @@ class _BottomBar extends StatelessWidget {
     );
   }
 }
+
+/// Mahlzeit wählen (Frühstück, Mittagessen …), vorbelegt nach Uhrzeit.
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({required this.category, required this.onChanged});
+
+  final MealCategory category;
+  final ValueChanged<MealCategory> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<MealCategory>(
+    tooltip: tr('Mahlzeit'),
+    initialValue: category,
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final value in MealCategory.values) PopupMenuItem(value: value, child: Text(value.label)),
+    ],
+    // Tap-Fläche mindestens 44 pt hoch, die Kapsel selbst bleibt schmal.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                // Deckend: Die durchscheinende Fläche ließ im Dunkelmodus den Leuchtschein des Hintergrunds durch
+                // (weiße Schrift auf hellem Fleck, 3,2 : 1 – je nach Länge der Mahlzeit, also nach Uhrzeit).
+                color: Color.alphaBlend(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                  Theme.of(context).colorScheme.surface,
+                ),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        category.label,
+                        maxLines: 1,
+                        style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 18),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// „1.661 / 2.822“ mit Ring: Tageskalorien einschließlich Korb gegen das Ziel.
+class _KilocaloriePill extends StatelessWidget {
+  const _KilocaloriePill({required this.eaten, required this.goal});
+
+  final double eaten;
+  final double goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = eaten / goal;
+    final color = fraction > 1.1
+        ? AppColors.of(context).alert
+        : fraction > 1
+        ? AppColors.of(context).caution
+        : Theme.of(context).colorScheme.primary;
+    return Semantics(
+      label: tr('{0} von {1} kcal', [GermanFormat.grouped(eaten), GermanFormat.grouped(goal)]),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          ProgressRing(fraction: fraction, color: color, size: 28, stroke: 4),
+          Text(
+            '${GermanFormat.grouped(eaten)} / ${GermanFormat.grouped(goal)}',
+            style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Andere Wege zu erfassen, als Reiter über der Suche.
+class _Ways extends StatelessWidget {
+  const _Ways({required this.onSelect, required this.onCapture});
+
+  final ValueChanged<CaptureOther> onSelect;
+  final VoidCallback? onCapture;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    // Gewählter Reiter: Text dunkler als der Akzent, auf der getönten Leiste sonst unter 4,5 : 1.
+    final selectedText = Theme.of(context).colorScheme.onPrimaryContainer;
+    Widget way(String label, IconData icon, VoidCallback? onTap, {bool selected = false}) => Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: selected ? primary : Colors.transparent, width: 3)),
+          ),
+          child: Row(
+            spacing: 6,
+            children: [
+              Icon(icon, size: 20, color: selected ? selectedText : null),
+              Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.w600, color: selected ? selectedText : null),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          way(tr('Suchen'), Icons.search, null, selected: true),
+          way(tr('Scannen'), Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
+          if (onCapture != null) way('KI · Foto/Text', Icons.auto_awesome, onCapture),
+          way(tr('Nur kcal'), Icons.bolt, () => onSelect(CaptureOther.quick)),
+          way(tr('Manuell'), Icons.edit_note, () => onSelect(CaptureOther.manual)),
+        ],
+      ),
+    );
+  }
+}
