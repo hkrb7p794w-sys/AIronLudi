@@ -122,6 +122,7 @@ class _DayStripState extends State<_DayStrip> {
 class _BudgetSection extends StatelessWidget {
   const _BudgetSection({
     required this.targets,
+    required this.dayLabel,
     required this.totals,
     required this.intake,
     required this.adjustment,
@@ -130,6 +131,9 @@ class _BudgetSection extends StatelessWidget {
   });
 
   final NutritionTargets targets;
+
+  /// Art des Tages; `null` ohne Abo, dann zählt Training nicht mit.
+  final String? dayLabel;
   final NutrientValues totals;
   final FoodIntake intake;
 
@@ -227,7 +231,7 @@ class _BudgetSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: totals, intake: intake);
     return FormSection(
-      header: '${targets.dayType.label} · ${targets.source.rawValue}',
+      header: dayLabel == null ? 'Tagesziel' : '$dayLabel · ${targets.source.rawValue}',
       footer: targets.customMacros ? ['Eigene Makroziele (Ich › Ernährung).', ...targets.macroNotes].join(' ') : null,
       children: [
         Padding(
@@ -268,6 +272,12 @@ class _BudgetSection extends StatelessWidget {
           ),
           onTap: () => _showGoals(context),
         ),
+        if (dayLabel == null)
+          const PlusNotice(
+            feature: PlusFeature.trainingTargets,
+            title: 'Ziel ans Training anpassen',
+            detail: 'Training zählt hier noch nicht mit',
+          ),
       ],
     );
   }

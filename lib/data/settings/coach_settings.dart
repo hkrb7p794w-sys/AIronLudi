@@ -15,6 +15,12 @@ final class CoachSettings extends ChangeNotifier {
     _load();
   }
 
+  /// Was Ausgabe und Abo erlauben; die private App hat alles.
+  AppAccess Function() access = () => AppAccess.everything;
+
+  /// Abo begonnen oder beendet: Ansichten neu rechnen.
+  void accessChanged() => notifyListeners();
+
   /// Nach [SettingsStore.reload] (z. B. wenn der Hintergrundabruf in einem eigenen Isolate Einstellungen geschrieben
   /// hat): alle Werte neu aus dem Speicher lesen und die Ansichten benachrichtigen.
   void reload() {

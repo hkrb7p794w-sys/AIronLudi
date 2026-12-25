@@ -14,6 +14,7 @@ import '../../data/storage.dart';
 import '../../services/background/background_refresh.dart';
 import '../../services/nutrition/pending_analysis.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/large_title.dart';
 import '../../ui/liquid.dart';
@@ -22,6 +23,7 @@ import '../endurance/endurance_controller.dart';
 import '../fuel/fuel_planner_screen.dart';
 import '../recipes/recipe_views.dart';
 import '../settings/nutrition_settings_screen.dart';
+import '../subscription/plus_views.dart';
 import 'capture_views.dart';
 import 'day_copy_sheet.dart';
 import 'meal_editor.dart';
@@ -600,6 +602,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
           if (targets != null)
             _BudgetSection(
               targets: targets,
+              dayLabel: DayTargets.dayLabel(targets, settings: ref.watch(coachSettingsProvider)),
               totals: controller.totals,
               intake: controller.intake,
               adjustment: ref.read(coachSettingsProvider).nutrition.adjustmentOn(controller.day),
@@ -651,6 +654,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   }
 
   Future<void> _showNow() async {
+    if (!await requirePlusAI(context, ref, 'meal_now') || !mounted) return;
     final recipe = await Navigator.of(context).push<Recipe>(
       MaterialPageRoute(
         fullscreenDialog: true,

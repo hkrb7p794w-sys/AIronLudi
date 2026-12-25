@@ -35,6 +35,10 @@ class PaywallScreen extends ConsumerStatefulWidget {
     PlusFeature.progression => 'Steigerung für jede Übung',
     PlusFeature.muscleMap => 'Muskelkarte freischalten',
     PlusFeature.gymPlan => 'Neue Trainingspläne von der KI',
+    PlusFeature.endurancePlan => 'Ein Plan, der sich dir anpasst',
+    PlusFeature.trainingTargets => 'Tagesziel passend zum Training',
+    PlusFeature.indoor => 'Indoor-Rad freischalten (Beta)',
+    PlusFeature.coach => 'Mehr aus der KI holen',
     null => 'Alles freischalten',
   };
 
@@ -42,6 +46,7 @@ class PaywallScreen extends ConsumerStatefulWidget {
     'Steigerung für jede Übung statt nur für eine',
     'Unbegrenzt Pläne, kompletter Verlauf, Muskelkarte',
     'Trainingsplan, der sich deiner Erholung anpasst',
+    'Kalorien und Makros passend zum Training',
     'Bis zu 20 KI-Anfragen am Tag',
     'Indoor-Rad (Beta)',
   ];

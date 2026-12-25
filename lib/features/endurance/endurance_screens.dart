@@ -10,12 +10,14 @@ import '../../app/edition.dart';
 import '../../app/user_providers.dart';
 import '../../services/endurance/workout_exporter_service.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../fuel/fuel_for_slot.dart';
 import '../plan/start_unit.dart';
 import '../routes/route_for_slot.dart';
+import '../subscription/plus_views.dart';
 import 'endurance_controller.dart';
 
 part 'endurance_detail_screens.dart';
@@ -95,6 +97,12 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     );
   }
 
+  Future<void> _setup([KnownGoal? goal]) async {
+    final access = ref.read(appAccessProvider);
+    if (!await requirePlus(context, PlusFeature.endurancePlan, allowed: access.hasEndurancePlan) || !mounted) return;
+    _push(context, (_) => EndurancePlanSetupScreen(goal: goal));
+  }
+
   Widget _empty(BuildContext context, EnduranceController controller) => ListView(
     padding: const EdgeInsets.only(bottom: 32),
     children: [
@@ -111,8 +119,8 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
               final goal? => Text('Für ${goal.name} am ${GermanFormat.date(goal.day)}'),
               null => const Text('Passend zu deinen Zielen und deinem Wochenplan'),
             },
-            trailing: const DisclosureChevron(),
-            onTap: () => _push(context, (_) => const EndurancePlanSetupScreen()),
+            trailing: ref.watch(appAccessProvider).hasEndurancePlan ? const DisclosureChevron() : const PlusLock(),
+            onTap: () => unawaited(_setup()),
           ),
         ],
       ),
@@ -168,6 +176,16 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
             if (recovery != null) LabeledRow(label: 'Erholung heute', value: recovery.label),
           ],
         ),
+        if (!ref.watch(appAccessProvider).hasEndurancePlan)
+          const FormSection(
+            children: [
+              PlusNotice(
+                feature: PlusFeature.endurancePlan,
+                title: 'Dein Plan passt sich gerade nicht an',
+                detail: 'Er bleibt sichtbar. Mit Abo richtet er sich wieder nach Training und Erholung.',
+              ),
+            ],
+          ),
         if (_changedGoal(plan) case final changed?)
           FormSection(
             footer: 'Dein Plan richtet sich noch nach dem bisherigen Ziel.',
@@ -177,7 +195,7 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
                 title: Text('Neues Ziel: ${changed.name} am ${GermanFormat.date(changed.day)}'),
                 subtitle: const Text('Plan dafür erstellen'),
                 trailing: const DisclosureChevron(),
-                onTap: () => _push(context, (_) => EndurancePlanSetupScreen(goal: changed)),
+                onTap: () => unawaited(_setup(changed)),
               ),
             ],
           ),
@@ -252,7 +270,7 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
             ListTile(
               title: const Text('Neuen Plan erstellen'),
               trailing: const DisclosureChevron(),
-              onTap: () => _push(context, (_) => const EndurancePlanSetupScreen()),
+              onTap: () => unawaited(_setup()),
             ),
             ListTile(
               title: const Text('Plan löschen'),

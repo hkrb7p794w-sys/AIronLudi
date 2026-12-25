@@ -1,5 +1,5 @@
-import 'dart:async';
 import 'dart:async' as dart_async show AsyncError;
+import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +37,7 @@ import '../health/morning_report_views.dart';
 import '../plan/my_week_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
+import '../subscription/plus_views.dart';
 import 'backup_reminder_section.dart';
 import 'now_views.dart';
 import 'sync_status_section.dart';
@@ -236,6 +237,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
   }
 
+  Future<void> _askCoach(TodaySnapshot? snapshot) async {
+    if (!await requirePlusAI(context, ref, 'coach_chat') || !mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => ChatScreen(snapshot: snapshot)));
+  }
+
   @override
   Widget build(BuildContext context) {
     listenPendingRoutes();
@@ -264,8 +271,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           IconButton(
             tooltip: 'Coach fragen',
             icon: const Icon(Icons.forum_outlined),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => ChatScreen(snapshot: snapshot))),
+            onPressed: () => unawaited(_askCoach(snapshot)),
           ),
           IconButton(
             tooltip: 'Heute anpassen',

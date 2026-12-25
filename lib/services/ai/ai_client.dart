@@ -83,6 +83,9 @@ sealed class AIClientError implements Exception {
     'Deine Anmeldung gilt nicht mehr. Bitte unter Ich › Konto neu anmelden.',
   );
 
+  /// Die Aufgabe gehört zum Abo (Store-Ausgabe); der Worker lehnt sie ebenso ab.
+  static const plusRequired = _AIPlain('plusRequired', 'Diese KI-Funktion gehört zum Abo.');
+
   /// [code]: Fehlercode des Workers (z. B. `claude_billing`), sofern er einen mitschickt.
   const factory AIClientError.http(int status, String message, {String? code}) = AIHttpError;
   const factory AIClientError.network(String detail) = AINetworkError;
@@ -202,6 +205,9 @@ final class AIClient {
   final SettingsStore _settings;
   final HttpTransport _transport;
   final DateTime Function() _clock;
+
+  /// Was Ausgabe und Abo erlauben; die private App hat alles.
+  AppAccess Function() access = () => AppAccess.everything;
 
   /// Eigene Quellen aus den Einstellungen; gehen bei jeder passenden Aufgabe als belegte Regeln mit.
   List<UserSource> Function() userSources = () => const [];
@@ -332,7 +338,7 @@ final class AIClient {
 
   /// Darf die Aufgabe laufen? Für Knöpfe und automatische Abläufe, bevor sie die KI fragen.
   bool allows(String task, {AITrigger trigger = AITrigger.user}) =>
-      isConfigured && AIPolicy.allows(settings().mode, task: task, trigger: trigger);
+      isConfigured && access().canAsk(task) && AIPolicy.allows(settings().mode, task: task, trigger: trigger);
 
   /// `trigger: automatic` für alles, was ohne Antippen startet (z. B. Notiz beim Öffnen).
   ///
@@ -349,6 +355,7 @@ final class AIClient {
     if (!AIPolicy.allows(current.mode, task: task, trigger: trigger)) {
       throw AIClientError.disabled(AIPolicy.blockedMessage(current.mode));
     }
+    if (!access().canAsk(task)) throw AIClientError.plusRequired;
     final started = _clock();
     try {
       final model = claudeModel ?? claudeModelFor(task);

@@ -188,7 +188,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     final theme = Theme.of(context);
     final eaten = todaysMeals.where((meal) => !meal.isWater).length;
     return FormSection(
-      header: 'Ernährung heute · ${targets.dayType.label}',
+      header: ['Ernährung heute', ?DayTargets.dayLabel(targets, settings: settings)].join(' · '),
       children: [
         if (kcal != null)
           ListTile(

@@ -11,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/endurance/endurance_plan_store.dart';
 import '../../services/endurance/workout_exporter_service.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 
 /// Ausdauerplan des aktiven Benutzers: erstellen, täglich anpassen (`TrainingPlanEngine.adapt` mit Aktivitäten und
 /// Tageswerten aus allen Quellen), speichern und auf Wunsch automatisch mit dem Garmin-Kalender abgleichen.
@@ -32,6 +33,9 @@ final class EnduranceController extends ChangeNotifier {
   final DateTime Function() _clock;
 
   EndurancePlan? plan;
+
+  /// Ohne Abo (Store-Ausgabe) passt sich ein vorhandener Plan nicht mehr an.
+  AppAccess access = AppAccess.everything;
   bool isBusy = false;
 
   /// Letzte Meldung (Abgleich, Senden, Fehler).
@@ -108,7 +112,14 @@ final class EnduranceController extends ChangeNotifier {
     final from = current.firstDay.adding(-90);
     final (activities, days) = await (_activities(from, day), _metrics(day.adding(-8), day)).wait;
     if (!identical(plan, current)) return false;
-    final result = TrainingPlanEngine.adapt(current, activities: activities, metrics: days, today: day, now: _clock());
+    final result = TrainingPlanEngine.adapt(
+      current,
+      activities: activities,
+      metrics: days,
+      today: day,
+      now: _clock(),
+      adjusts: access.hasEndurancePlan,
+    );
     plan = result.plan;
     recovery = TrainingPlanEngine.recoveryToday(days, today: day);
     load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
@@ -237,7 +248,7 @@ final enduranceControllerProvider = ChangeNotifierProvider<EnduranceController>(
   final user = ref.watch(currentUserProvider);
   final activities = ref.watch(activityRepositoryProvider);
   final metrics = ref.watch(metricsRepositoryProvider);
-  return EnduranceController(
+  final controller = EnduranceController(
     store: EndurancePlanStore(ref.watch(settingsStoreProvider), username: user.username),
     exporter: WorkoutExporterService.garmin(
       ref.watch(garminConnectProvider),
@@ -247,4 +258,6 @@ final enduranceControllerProvider = ChangeNotifierProvider<EnduranceController>(
     activities: (from, to) => activities.range(from: from, to: to),
     metrics: (from, to) => metrics.range(from: from, to: to),
   );
+  ref.listen(appAccessProvider, (_, access) => controller.access = access, fireImmediately: true);
+  return controller;
 });

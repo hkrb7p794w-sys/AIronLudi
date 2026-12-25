@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/heart_rate/heart_rate_monitor.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../services/trainer/trainer_devices.dart';
 import '../../ui/components.dart';
@@ -14,6 +15,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../../ui/wide_layout.dart';
+import '../subscription/paywall_screen.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
 import 'indoor_power_band.dart';
@@ -48,10 +50,52 @@ class IndoorScreen extends ConsumerStatefulWidget {
   final IndoorPlanOption? openPlan;
 
   @override
-  ConsumerState<IndoorScreen> createState() => _IndoorScreenState();
+  ConsumerState<IndoorScreen> createState() => _IndoorGateState();
 }
 
-class _IndoorScreenState extends ConsumerState<IndoorScreen> {
+/// Ohne Abo steht hier, was AIronQuads kann. Einmal offen, bleibt die Seite offen: Eine Fahrt endet nie, weil das Abo
+/// ausläuft.
+class _IndoorGateState extends ConsumerState<IndoorScreen> {
+  late bool _open = ref.read(indoorRideProvider.exists) && ref.read(indoorRideProvider).phase != RidePhase.ready;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(appAccessProvider).hasIndoor) _open = true;
+    if (_open) return _IndoorContent(openRoute: widget.openRoute, openPlan: widget.openPlan);
+    return Scaffold(
+      appBar: AppBar(title: const Text('AIronQuads')),
+      body: ListView(
+        children: [
+          FormSection(
+            footer: 'Gefahrenes bleibt im Verlauf. Unterwegs aufzeichnen geht auch ohne Abo.',
+            children: [
+              EmptyNotice(
+                icon: Icons.lock_outline,
+                text:
+                    'Fahren auf dem Smart-Trainer: Strecken mit Steigungen, Workouts nach Watt, Zone 2 und FTP-Test. '
+                    'AIronQuads ist noch in der Beta und im Abo enthalten.',
+                action: 'Abo ansehen',
+                onAction: () => unawaited(PaywallScreen.show(context, PlusFeature.indoor)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IndoorContent extends ConsumerStatefulWidget {
+  const _IndoorContent({this.openRoute, this.openPlan});
+
+  final SavedIndoorRoute? openRoute;
+  final IndoorPlanOption? openPlan;
+
+  @override
+  ConsumerState<_IndoorContent> createState() => _IndoorScreenState();
+}
+
+class _IndoorScreenState extends ConsumerState<_IndoorContent> {
   late final TrainerDevices _devices = ref.read(trainerDevicesProvider);
   late final HeartRateMonitor _heartRate = ref.read(heartRateMonitorProvider);
   late final Future<void> Function(bool on) _screenAwake = ref.read(screenAwakeProvider);

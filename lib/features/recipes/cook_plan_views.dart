@@ -10,11 +10,13 @@ import '../../data/storage.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/cook_share_service.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../nutrition/meal_editor.dart';
 import '../nutrition/nutrition_controller.dart';
+import '../subscription/plus_views.dart';
 import 'cook_plan_controller.dart';
 import 'recipe_controller.dart';
 
@@ -125,17 +127,20 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
     };
   }
 
-  Future<void> _create(CookPartner? partner) => _controller.createCookPlans(
-    audience: _audience,
-    partner: partner,
-    meal: _meal,
-    amount: _amount,
-    targets: widget.recipes.targets,
-    ai: ref.read(aiClientProvider),
-    settings: ref.read(coachSettingsProvider),
-    garminProfile: ref.read(garminSyncServiceProvider).profile,
-    favorites: widget.favorites,
-  );
+  Future<void> _create(CookPartner? partner) async {
+    if (!await requirePlusAI(context, ref, 'cook_plan') || !mounted) return;
+    await _controller.createCookPlans(
+      audience: _audience,
+      partner: partner,
+      meal: _meal,
+      amount: _amount,
+      targets: widget.recipes.targets,
+      ai: ref.read(aiClientProvider),
+      settings: ref.read(coachSettingsProvider),
+      garminProfile: ref.read(garminSyncServiceProvider).profile,
+      favorites: widget.favorites,
+    );
+  }
 
   void _push(WidgetBuilder builder) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)));
 
@@ -253,6 +258,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                 leading: const Icon(Icons.auto_awesome),
                 title: Text(controller.isCooking ? 'Rezepte werden erstellt …' : 'Rezepte vorschlagen'),
                 textColor: Theme.of(context).colorScheme.primary,
+                trailing: ref.watch(appAccessProvider).canAsk('cook_plan') ? null : const PlusLock(),
                 onTap: () => _create(partner),
               ),
               if (controller.cookError case final error?)

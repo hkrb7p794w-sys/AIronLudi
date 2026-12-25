@@ -5,11 +5,15 @@ import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/settings/preferences.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/ai/chat_screen.dart';
+import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/features/gym/exercise_picker.dart';
 import 'package:aironludi/features/gym/gym_controller.dart';
 import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/nutrition/day_targets.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/subscription/paywall_screen.dart';
 import 'package:aironludi/features/subscription/plus_views.dart';
@@ -25,42 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
-
-final class FakeStore implements AppStore {
-  final controller = StreamController<StoreEvent>.broadcast(sync: true);
-  bool? active = false;
-  bool offline = false;
-  int trialDays = 7;
-  final bought = <PlanPeriod>[];
-  int managed = 0;
-
-  @override
-  Stream<StoreEvent> get events => controller.stream;
-
-  @override
-  Future<List<PlanOffer>> offers() async {
-    if (offline) throw const StoreException('Der Store ist gerade nicht erreichbar.');
-    return [
-      PlanOffer(period: PlanPeriod.yearly, price: '49,99 €', amount: 49.99, currency: 'EUR', trialDays: trialDays),
-      const PlanOffer(period: PlanPeriod.monthly, price: '7,99 €', amount: 7.99, currency: 'EUR'),
-    ];
-  }
-
-  @override
-  Future<void> buy(PlanPeriod period) async => bought.add(period);
-
-  @override
-  Future<bool?> isActive() async => active;
-
-  @override
-  Future<PurchaseProof?> proof() async => active ?? false ? (store: 'apple', purchase: '2000') : null;
-
-  @override
-  Future<bool?> restore() async => active;
-
-  @override
-  Future<void> manage() async => managed++;
-}
+import '../support/fake_store.dart';
 
 GymSession _session(DateTime start, {double weight = 60}) => GymSession(
   workoutKey: null,
@@ -122,6 +91,21 @@ void main() {
           .push(MaterialPageRoute<void>(builder: (_) => page)),
     );
     await tester.pumpAndSettle();
+  }
+
+  /// Feste Schritte für Seiten mit Ladekreis, dort endet `pumpAndSettle` nie.
+  Future<void> steps(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> pushLoading(WidgetTester tester, Widget page) async {
+    unawaited(
+      Navigator.of(tester.element(find.byType(LiquidTabBar, skipOffstage: false)))
+          .push(MaterialPageRoute<void>(builder: (_) => page)),
+    );
+    await steps(tester);
   }
 
   Future<void> paywall(WidgetTester tester, [PlusFeature? feature]) async {
@@ -316,6 +300,79 @@ void main() {
     });
   });
 
+  group('Außerhalb des Gyms ohne Abo', () {
+    testWidgets('AIronQuads zeigt, was es kann, und öffnet nach dem Kauf', (tester) async {
+      await start(tester);
+      await push(tester, const IndoorScreen());
+      expect(find.textContaining('im Abo enthalten'), findsOneWidget);
+      expect(find.byTooltip('Geräte'), findsNothing);
+      await tester.tap(find.text('Abo ansehen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Indoor-Rad freischalten (Beta)'), findsOneWidget);
+      store
+        ..active = true
+        ..controller.add(StoreEvent.purchased);
+      await steps(tester);
+      expect(find.byTooltip('Geräte'), findsOneWidget);
+      store.active = false;
+      final container = ProviderScope.containerOf(tester.element(find.byType(IndoorScreen)));
+      await container.read(subscriptionProvider).refresh();
+      await steps(tester);
+      expect(container.read(appAccessProvider).hasIndoor, isFalse);
+      expect(find.byTooltip('Geräte'), findsOneWidget, reason: 'eine offene Seite schließt sich nicht');
+    });
+
+    testWidgets('Ausdauerplan: erstellen erst mit Abo', (tester) async {
+      await start(tester);
+      await push(tester, const EnduranceScreen());
+      expect(find.byType(PlusLock), findsOneWidget);
+      await tester.tap(find.text('Plan erstellen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ein Plan, der sich dir anpasst'), findsOneWidget);
+      expect(find.byType(EndurancePlanSetupScreen), findsNothing);
+      store
+        ..active = true
+        ..controller.add(StoreEvent.purchased);
+      await tester.pumpAndSettle();
+      expect(find.byType(EndurancePlanSetupScreen), findsOneWidget);
+    });
+
+    testWidgets('Tagesziel zählt Training erst mit Abo mit', (tester) async {
+      final container = await start(tester);
+      final settings = container.read(coachSettingsProvider);
+      final day = CalendarDay.today();
+      final ride = GarminActivity(1)
+        ..typeKey = 'cycling'
+        ..startLocal = '${day.iso} 08:00:00'
+        ..durationSeconds = 7200
+        ..calories = 1500;
+      NutritionTargets targets(List<GarminActivity> activities) =>
+          DayTargets.forDay(day, activities: activities, settings: settings, profile: null, hasGarminData: true);
+      var changes = 0;
+      settings.addListener(() => changes++);
+      final rest = targets(const []);
+      expect(targets([ride]).values[Nutrient.kcal], rest.values[Nutrient.kcal]);
+      expect(rest.exerciseKilocalories, 0);
+      expect(DayTargets.dayLabel(rest, settings: settings), isNull);
+      store
+        ..active = true
+        ..controller.add(StoreEvent.purchased);
+      await tester.pumpAndSettle();
+      expect(changes, 1, reason: 'Ansichten rechnen nach dem Kauf neu');
+      expect(targets([ride]).values[Nutrient.kcal], greaterThan(rest.values[Nutrient.kcal]! + 500));
+      expect(DayTargets.dayLabel(targets([ride]), settings: settings), isNotNull);
+    });
+
+    testWidgets('KI: Coach fragen führt zum Kaufbildschirm', (tester) async {
+      final container = await start(tester);
+      expect(container.read(aiClientProvider).access().canAsk('coach_chat'), isFalse);
+      await tester.tap(find.byTooltip('Coach fragen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mehr aus der KI holen'), findsOneWidget);
+      expect(find.byType(ChatScreen), findsNothing);
+    });
+  });
+
   testWidgets('nach der Einrichtung einmal, danach nicht mehr von selbst', (tester) async {
     final container = await start(tester, onboarded: false);
     await tester.runAsync(() => container.read(settingsStoreProvider).setBool(SettingsKeys.introducesPlus, true));
@@ -355,6 +412,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_outline), findsNothing);
     expect(find.byType(PlusNotice), findsNothing);
+    await pushLoading(tester, const IndoorScreen());
+    expect(find.byTooltip('Geräte'), findsOneWidget);
+    expect(container.read(aiClientProvider).access().canAsk('coach_chat'), isTrue);
     expect(opened, 0);
   });
 }

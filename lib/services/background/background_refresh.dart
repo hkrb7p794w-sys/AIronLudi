@@ -119,7 +119,7 @@ abstract final class BackgroundRefresh {
   /// erneut, iOS plant den nächsten Lauf).
   static Future<bool> runMeals() async {
     final center = await _notificationCenter();
-    final container = await createAppContainer(notificationCenter: center);
+    final container = await createAppContainer(notificationCenter: center, background: true);
     try {
       if (container.read(appModelProvider).isDemo) return true;
       final service = container.read(pendingMealServiceProvider);
@@ -153,7 +153,7 @@ abstract final class BackgroundRefresh {
   /// nächsten Lauf planen. Der Kurzbefehl ([RefreshTrigger.shortcut]) hat wenig Zeit: Er ruft nur ab und versorgt die
   /// Widgets; Fotos und Wochenanalyse bleiben dem regelmäßigen Abruf und dem Öffnen der App.
   static Future<bool> run([RefreshTrigger trigger = RefreshTrigger.schedule]) async {
-    final container = await createAppContainer(notificationCenter: await _notificationCenter());
+    final container = await createAppContainer(notificationCenter: await _notificationCenter(), background: true);
     SleepSettings? planWith;
     try {
       final model = container.read(appModelProvider);

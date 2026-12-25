@@ -333,6 +333,27 @@ void main() {
       expect(result.plan.revision, plan.revision + 1);
     });
 
+    test('Ohne Anpassen wird nur abgehakt, kommende Einheiten bleiben', () {
+      final plan = basePlan();
+      final tempo = plan.slotsInWeek(1).firstWhere((slot) => slot.baseline.type == EnduranceWorkoutType.tempo);
+      AdaptationResult adapt({required bool adjusts}) => TrainingPlanEngine.adapt(
+        plan,
+        activities: const [],
+        metrics: const [],
+        today: tempo.day.adding(1),
+        now: now,
+        adjusts: adjusts,
+      );
+      expect(adapt(adjusts: true).changes, isNotEmpty);
+      final result = adapt(adjusts: false);
+      expect(result.plan.slot(tempo.id)!.status, SlotStatus.missed);
+      expect(result.changes, isEmpty);
+      for (final slot in plan.slots.where((slot) => slot.day > tempo.day)) {
+        expect(result.plan.slot(slot.id)!.current.type, slot.current.type);
+        expect(result.plan.slot(slot.id)!.current.minutes, slot.current.minutes);
+      }
+    });
+
     test('Ausgefallene Schlüsseleinheit wird einmal in der Woche nachgeholt', () {
       final plan = basePlan();
       // Woche 2: Di Lauf-Tempo, Do und Sa Rad-Grundlage, So langer Lauf.
