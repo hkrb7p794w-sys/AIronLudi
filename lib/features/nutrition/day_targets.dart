@@ -17,6 +17,17 @@ abstract final class DayTargets {
     NutritionSettings? nutrition,
     CalendarDay? today,
   }) {
+    // Ohne Abo gilt jeden Tag dasselbe Ziel: Training zählt nicht mit.
+    if (!settings.access().hasTrainingTargets) {
+      return NutritionPlanner.compute(
+        activities: const [],
+        planItems: const [],
+        settings: nutrition ?? settings.nutrition,
+        garminProfile: profile,
+        day: day,
+        hasGarminData: false,
+      );
+    }
     final dayActivities = activities.where((activity) => activity.day == day).toList();
     List<TemplateItem> planItems;
     if (settings.profile.mode == ProfileMode.season) {
@@ -49,6 +60,10 @@ abstract final class DayTargets {
       recovery: isSick ? RecoveryLevel.pause : recovery,
     );
   }
+
+  /// Art des Tages für die Überschrift; `null`, wenn Training im Ziel nicht mitzählt.
+  static String? dayLabel(NutritionTargets targets, {required CoachSettings settings}) =>
+      settings.access().hasTrainingTargets ? targets.dayType.label : null;
 
   /// Tagesziele der kommenden sieben Tage ab [from] (für Zielprognose und Ernährungsziel).
   static List<NutritionTargets> week(

@@ -424,6 +424,7 @@ class _RootShellState extends ConsumerState<RootShell> {
       return;
     }
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IndoorScreen())));
+    if (!ref.read(appAccessProvider).hasIndoor) return;
     await openSquadLobby(context, ref, code: link.code);
   }
 

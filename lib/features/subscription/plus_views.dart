@@ -14,6 +14,18 @@ import 'paywall_screen.dart';
 Future<bool> requirePlus(BuildContext context, PlusFeature feature, {required bool allowed}) async =>
     allowed || await PaywallScreen.show(context, feature);
 
+/// Schloss am Ende einer Zeile, die es nur im Abo gibt.
+class PlusLock extends StatelessWidget {
+  const PlusLock({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Icon(Icons.lock_outline, size: 20, semanticLabel: 'Im Abo enthalten');
+}
+
+/// Vor einer KI-Funktion, die es nur im Abo gibt.
+Future<bool> requirePlusAI(BuildContext context, WidgetRef ref, String task) =>
+    requirePlus(context, PlusFeature.coach, allowed: ref.read(appAccessProvider).canAsk(task));
+
 /// Zeile an der Stelle von etwas, das im Abo steckt; Antippen öffnet den Kaufbildschirm.
 class PlusNotice extends StatelessWidget {
   const PlusNotice({super.key, required this.feature, required this.title, this.detail = 'Im Abo enthalten'});

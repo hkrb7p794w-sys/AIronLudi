@@ -10,10 +10,12 @@ import '../../app/user_providers.dart';
 import '../../data/repositories/meal_repository.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_parts.dart';
+import '../subscription/plus_views.dart';
 import '../today/now_views.dart';
 import 'cook_plan_views.dart';
 import 'offer_controller.dart';
@@ -97,7 +99,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   /// Letzte Anfrage („Fehlende Tage“ oder alles), damit „Erneut versuchen“ dieselbe wiederholt.
   bool _lastMissingOnly = false;
 
-  Future<void> _generate({bool missingOnly = false}) {
+  Future<void> _generate({bool missingOnly = false}) async {
+    if (!await requirePlusAI(context, ref, 'weekly_recipes') || !mounted) return;
     final settings = ref.read(coachSettingsProvider);
     final ai = ref.read(aiClientProvider);
     return _controller.generate(
@@ -273,6 +276,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     leading: const Icon(Icons.auto_awesome),
                     title: Text(plan == null ? 'Rezeptideen erstellen' : 'Neu erstellen'),
                     textColor: Theme.of(context).colorScheme.primary,
+                    trailing: ref.watch(appAccessProvider).canAsk('weekly_recipes') ? null : const PlusLock(),
                     onTap: _regenerate,
                   ),
                   if (plan != null && controller.missing.isNotEmpty)

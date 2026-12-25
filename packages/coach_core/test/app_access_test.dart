@@ -105,5 +105,23 @@ void main() {
         isTrue,
       );
     });
+
+    test('KI ohne Abo nur zum Erfassen und für den einen Trainingsplan', () {
+      for (final task in ['meal_analyze', 'meal_leftovers', 'nutrition_label', 'meal_amend', 'gym_plan', 'ping']) {
+        expect(free.canAsk(task), isTrue, reason: task);
+      }
+      for (final task in ['coach_chat', 'ai_insights', 'daily_note', 'meal_now', 'weekly_recipes', 'neu']) {
+        expect(free.canAsk(task), isFalse, reason: task);
+        expect(AppAccess.everything.canAsk(task), isTrue, reason: task);
+      }
+    });
+
+    test('Ausdauerplan, Ziele nach Training und Indoor-Rad nur im Abo', () {
+      const plus = AppAccess(edition: AppEdition.store, plan: AppPlan.plus);
+      for (final access in [plus, AppAccess.everything]) {
+        expect([access.hasEndurancePlan, access.hasTrainingTargets, access.hasIndoor], everyElement(isTrue));
+      }
+      expect([free.hasEndurancePlan, free.hasTrainingTargets, free.hasIndoor], everyElement(isFalse));
+    });
   });
 }

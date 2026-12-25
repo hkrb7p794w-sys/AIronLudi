@@ -6,7 +6,20 @@ import 'app_edition.dart';
 enum AppPlan { free, plus }
 
 /// Was hinter dem Abo liegt; der Kaufbildschirm nennt damit den Anlass.
-enum PlusFeature { exercises, motions, routines, customExercises, gymHistory, progression, muscleMap, gymPlan }
+enum PlusFeature {
+  exercises,
+  motions,
+  routines,
+  customExercises,
+  gymHistory,
+  progression,
+  muscleMap,
+  gymPlan,
+  endurancePlan,
+  trainingTargets,
+  indoor,
+  coach,
+}
 
 /// Was mit welcher Ausgabe und welchem Abo geht. Alle Grenzen der kostenlosen Fassung stehen hier; Screens und Dienste
 /// fragen nur ab. Die private App hat immer alles.
@@ -31,6 +44,10 @@ final class AppAccess {
   static const freeGymPlans = 1;
   static const plusGymPlansPerMonth = 2;
 
+  /// KI-Aufgaben ohne Abo: Mahlzeiten erfassen und der eine Trainingsplan. Wie viele davon gehen, zählt der Worker
+  /// (`worker/src/quota.ts`), er entscheidet am Ende.
+  static const freeTasks = {'meal_analyze', 'meal_leftovers', 'nutrition_label', 'meal_amend', 'gym_plan', 'ping'};
+
   bool get hasEverything => edition == AppEdition.private || plan == AppPlan.plus;
 
   /// Ist diese Übung frei? Eigene Übungen gehören immer der Person.
@@ -51,6 +68,18 @@ final class AppAccess {
   }
 
   bool canAddCustomExercise(int existing) => hasEverything || existing < freeCustomExercises;
+
+  bool canAsk(String task) => hasEverything || freeTasks.contains(task);
+
+  /// Ausdauerplan erstellen und täglich anpassen lassen. Ein vorhandener Plan bleibt ohne Abo sichtbar und hakt
+  /// Erledigtes weiter ab.
+  bool get hasEndurancePlan => hasEverything;
+
+  /// Tagesziele nach Training; ohne Abo gilt jeden Tag das feste Ziel aus Grundbedarf und Ernährungsziel.
+  bool get hasTrainingTargets => hasEverything;
+
+  /// AIronQuads. Gefahrenes bleibt im Verlauf.
+  bool get hasIndoor => hasEverything;
 
   /// Muskelkarte, Volumen und Erholung je Muskel.
   bool get hasMuscleMap => hasEverything;

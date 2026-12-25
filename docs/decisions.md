@@ -5235,3 +5235,20 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   aus dem Plan werden nicht vorgeschlagen.
 - **Meldungen unten** sind abgerundete Rechtecke statt Kapseln, damit lange Texte bei großer Schrift nicht aus der Form laufen.
 - **Trainingszeit im Gym-Fokus** ist halbfett: Die dünnen Ziffern erreichten den geforderten Kontrast nicht immer.
+
+## 2026-12-25 – Sperren außerhalb des Gyms in der Store-Ausgabe
+
+- **Auftrag vom 25.12.2026:** Die Aufteilung kostenlos/Abo gilt jetzt überall, nicht nur im Gym. Alle Grenzen stehen weiter
+  in `AppAccess`; die private App hat immer alles.
+- **KI:** Ohne Abo gehen nur Mahlzeiten erfassen und der eine Trainingsplan. `AIClient` fragt den Worker bei allem anderen
+  gar nicht erst, automatische Abläufe (Notiz, Wochenanalyse) bleiben still. Wie viele Mahlzeiten noch frei sind, zählt nur
+  der Worker.
+- **Ausdauerplan:** Erstellen und tägliches Anpassen gehören zum Abo. Nach dem Ende bleibt der Plan sichtbar und hakt
+  Erledigtes ab (`TrainingPlanEngine.adapt(adjusts: false)`), sonst stünden absolvierte Einheiten als offen da.
+- **Tagesziele:** Ohne Abo gilt jeden Tag dasselbe Ziel aus Grundbedarf, Alltag und Ernährungsziel, mit denselben
+  Schutzgrenzen. Statt „Ruhetag“ steht dort „Tagesziel“ mit dem Hinweis, dass Training nicht mitzählt. Der gemessene
+  Verbrauch gleicht das im Schnitt aus. Die Regel sitzt in `DayTargets`, damit Heute, Ernährung, Widgets und Export gleich
+  rechnen.
+- **AIronQuads:** Die Seite öffnet sich und sagt, was sie kann, mit einem Knopf zum Abo. Eine offene Seite schließt sich
+  nie, auch wenn das Abo während der Fahrt endet. Einladungen in Squads öffnen ohne Abo dieselbe Seite.
+- **Hintergrund:** Abruf, Widgets und Siri nehmen den zuletzt bekannten Stand vom Gerät und sprechen nicht mit dem Store.

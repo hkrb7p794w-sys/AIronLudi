@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../app/edition.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
@@ -16,6 +17,7 @@ import '../gym/gym_library.dart';
 import '../gym/gym_providers.dart';
 import '../recipes/recipe_views.dart';
 import '../settings/ai_settings.dart';
+import '../subscription/plus_views.dart';
 import 'ai_controller.dart';
 import 'ai_data.dart';
 import 'chat_screen.dart';
@@ -207,6 +209,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
     final ai = ref.watch(aiClientProvider);
+    final access = ref.watch(appAccessProvider);
     final now = DateTime.now();
     final goals = settings.profile.effectiveGoals(CalendarDay.fromDate(now));
     final groups = InsightInbox.groups(
@@ -253,7 +256,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   'Die KI wertet nur deine Daten aus, die die App selbst berechnet hat, und widerspricht den Regeln '
                   'nicht. Unsichere Aussagen sind gekennzeichnet.',
               children: [
-                if (ai.allows('ai_insights'))
+                if (!access.canAsk('ai_insights'))
+                  const PlusNotice(feature: PlusFeature.coach, title: 'Deine Daten von der KI auswerten lassen')
+                else if (ai.allows('ai_insights'))
                   ListTile(
                     enabled: !controller.isAnalyzing,
                     leading: Icon(controller.isAnalyzing ? Icons.hourglass_top : Icons.auto_awesome),
@@ -336,7 +341,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               footer:
                   'Mahlzeiten per Foto oder Text erfasst du im Reiter Ernährung, die Tagesnotiz steht unter „Heute“.',
               children: [
-                if (ai.allows('coach_chat'))
+                if (!access.canAsk('coach_chat'))
+                  const PlusNotice(feature: PlusFeature.coach, title: 'Coach fragen')
+                else if (ai.allows('coach_chat'))
                   ListTile(
                     leading: const Icon(Icons.forum_outlined),
                     title: const Text('Coach fragen'),

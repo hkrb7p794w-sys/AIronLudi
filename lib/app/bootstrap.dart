@@ -12,6 +12,7 @@ import '../data/storage.dart';
 import '../data/users/user_storage.dart';
 import '../platform/notifications.dart';
 import '../services/providers.dart';
+import '../services/store/subscription_service.dart';
 import '../services/trainer/ride_voice.dart';
 import 'edition.dart';
 import 'user_providers.dart';
@@ -43,6 +44,7 @@ Future<ProviderContainer> createAppContainer({
   NotificationCenterBridge? notificationCenter,
   LocalUser? user,
   UserSession? session,
+  bool background = false,
 }) async {
   final preferences = await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
   // Lebensmitteltabelle im Hintergrund laden; bis dahin bleiben KI-Schätzungen stehen (wie ohne Treffer). Sie ist für
@@ -71,6 +73,10 @@ Future<ProviderContainer> createAppContainer({
       seasonPlanDataProvider.overrideWithValue(season),
       notificationCenterProvider.overrideWithValue(notificationCenter),
       rideVoiceProvider.overrideWithValue(SystemRideVoice()),
+      if (background)
+        appAccessProvider.overrideWithValue(
+          AppAccess(edition: buildEdition, plan: SubscriptionService.lastKnown(preferences)),
+        ),
     ],
   );
 }

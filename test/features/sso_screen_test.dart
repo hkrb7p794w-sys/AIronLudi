@@ -9,6 +9,7 @@ import 'package:aironludi/services/account/account_service.dart';
 import 'package:aironludi/services/account/sso_sign_in.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/sso_button.dart';
 import 'package:coach_core/coach_core.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 const _server = 'https://konto.example';
 const _account = {'id': 'a1', 'username': 'lena.mueller', 'displayName': 'Lena Müller', 'isAdmin': false};
@@ -80,6 +82,7 @@ void main() {
         onboarded: true,
         overrides: [
           editionProvider.overrideWithValue(edition),
+          appStoreProvider.overrideWith((ref) => FakeStore()),
           if (edition == AppEdition.store) ssoSignInProvider.overrideWithValue(sso),
           workerTransportProvider.overrideWithValue(transport),
         ],

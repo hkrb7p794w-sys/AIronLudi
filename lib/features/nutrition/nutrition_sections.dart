@@ -164,12 +164,15 @@ extension _NutritionSections on _NutritionScreenState {
           : (!ai.isConfigured ? 'Dafür den KI-Worker in den Einstellungen einrichten.' : null),
       children: [
         for (final point in controller.reviewPoints) ListTile(title: Text(point)),
-        ListTile(
-          leading: const Icon(Icons.auto_awesome),
-          title: const Text('Ernährung und Training auswerten'),
-          enabled: !controller.isWorking && ai.allows('nutrition_review'),
-          onTap: () => controller.review(meals: _meals, activities: _activities, recovery: _recoveryText),
-        ),
+        if (!ref.watch(appAccessProvider).canAsk('nutrition_review'))
+          const PlusNotice(feature: PlusFeature.coach, title: 'Ernährung und Training auswerten')
+        else
+          ListTile(
+            leading: const Icon(Icons.auto_awesome),
+            title: const Text('Ernährung und Training auswerten'),
+            enabled: !controller.isWorking && ai.allows('nutrition_review'),
+            onTap: () => controller.review(meals: _meals, activities: _activities, recovery: _recoveryText),
+          ),
       ],
     );
   }

@@ -101,6 +101,17 @@ void main() {
       expect((sentBody(0)['ownKey']! as Map)['model'], 'claude-sonnet-5-5');
     });
 
+    test('ohne Abo geht nur das Erfassen zum Worker', () async {
+      final ai = await client()
+        ..access = () => const AppAccess(edition: AppEdition.store, plan: AppPlan.free);
+      expect(ai.allows('coach_chat'), isFalse);
+      expect(ai.allows('meal_analyze'), isTrue);
+      await expectLater(ai.run('coach_chat'), throwsA(AIClientError.plusRequired));
+      expect(transport.requests, isEmpty);
+      await ai.run('meal_analyze');
+      expect(sentBody(0)['task'], 'meal_analyze');
+    });
+
     test('ohne Key kein erzwungener Claude-Aufruf', () async {
       final ai = await client();
       await expectLater(ai.run('ping', claudeModel: ClaudeModel.haiku), throwsA(AIClientError.claudeKeyMissing));

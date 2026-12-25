@@ -155,7 +155,7 @@ void siriShortcut() {
       final input = await VoiceShortcuts.channel.invokeMapMethod<String, Object?>('input');
       final request = VoiceRequest.parse(input?['kind']);
       if (request != null) {
-        container = await createAppContainer();
+        container = await createAppContainer(background: true);
         spoken = await VoiceShortcuts.answer(container, request, '${input?['text'] ?? ''}', after: later.add);
       }
     } on Object {

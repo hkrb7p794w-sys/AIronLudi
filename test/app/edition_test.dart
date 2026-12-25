@@ -13,6 +13,7 @@ import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
@@ -38,6 +40,7 @@ void main() {
         onboarded: true,
         overrides: [
           editionProvider.overrideWithValue(edition),
+          appStoreProvider.overrideWith((ref) => FakeStore()),
           workerTilesProvider.overrideWith((ref) async => null),
           streetTilesProvider.overrideWith((ref) async => null),
         ],

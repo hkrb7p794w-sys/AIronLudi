@@ -17,12 +17,16 @@ final class SubscriptionService extends ChangeNotifier {
   SubscriptionService({required AppStore store, required SharedPreferencesWithCache preferences})
     : _store = store,
       _preferences = preferences,
-      _plan = (preferences.getBool(_key) ?? false) ? AppPlan.plus : AppPlan.free {
+      _plan = lastKnown(preferences) {
     _events = store.events.listen(_onEvent);
     unawaited(refresh());
   }
 
   static const _key = 'abo.aktiv';
+
+  /// Letzter bekannter Stand, ohne den Store zu fragen (Hintergrundläufe).
+  static AppPlan lastKnown(SharedPreferencesWithCache preferences) =>
+      (preferences.getBool(_key) ?? false) ? AppPlan.plus : AppPlan.free;
 
   final AppStore _store;
   final SharedPreferencesWithCache _preferences;

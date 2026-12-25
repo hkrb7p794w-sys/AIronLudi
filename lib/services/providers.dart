@@ -54,6 +54,7 @@ import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
 import 'speech/dictation.dart';
 import 'squads/squad_service.dart';
+import 'store/subscription_service.dart';
 import 'trainer/indoor_route_store.dart';
 import 'trainer/ride_voice.dart';
 import 'trainer/shared_route_service.dart';
@@ -104,6 +105,7 @@ final aiClientProvider = Provider<AIClient>((ref) {
     )
     ..settings = (() => coach().ai)
     ..claude = (() => coach().claude)
+    ..access = (() => ref.read(appAccessProvider))
     ..onServerChanged = (() {
       if (coach().claude.enabled) coach().claude = coach().claude.copyWith(enabled: false);
     })
@@ -112,13 +114,15 @@ final aiClientProvider = Provider<AIClient>((ref) {
 });
 
 /// App-Einstellungen (`coach.*`).
-final coachSettingsProvider = ChangeNotifierProvider<CoachSettings>(
-  (ref) => CoachSettings(
+final coachSettingsProvider = ChangeNotifierProvider<CoachSettings>((ref) {
+  final settings = CoachSettings(
     ref.watch(settingsStoreProvider),
     username: ref.watch(currentUserProvider).username,
     hasSeasonPlan: ref.watch(editionProvider).hasSeasonPlan,
-  ),
-);
+  )..access = () => ref.read(appAccessProvider);
+  ref.listen(appAccessProvider, (_, _) => settings.accessChanged());
+  return settings;
+});
 
 final leagueServiceProvider = ChangeNotifierProvider<LeagueService>(
   (ref) => LeagueService(ai: ref.watch(aiClientProvider), settings: ref.read(coachSettingsProvider)),

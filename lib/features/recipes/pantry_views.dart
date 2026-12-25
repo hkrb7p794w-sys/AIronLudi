@@ -11,6 +11,7 @@ import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../nutrition/capture_views.dart';
+import '../subscription/plus_views.dart';
 import 'pantry_controller.dart';
 import 'recipe_views.dart';
 
@@ -46,11 +47,17 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _suggest() async {
+    if (!await requirePlusAI(context, ref, PantryRecipes.task) || !mounted) return;
+    await _controller.suggest();
+  }
+
   Future<void> _pick(ImageSource source) async {
+    if (!await requirePlusAI(context, ref, PantryRecipes.task) || !mounted) return;
     final photo = await widget.pickPhoto(source);
     if (photo == null || !mounted) return;
     _controller.setPhoto(photo);
-    await _controller.suggest();
+    await _suggest();
   }
 
   void _add() {
@@ -116,7 +123,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                       title: 'Keine Vorschläge erhalten',
                       message: message,
                       busy: controller.isWorking,
-                      onRetry: () => unawaited(controller.suggest()),
+                      onRetry: () => unawaited(_suggest()),
                     ),
                   ],
                 ),
@@ -194,7 +201,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                         ),
                       ),
                       enabled: !controller.isWorking,
-                      onTap: () => unawaited(controller.suggest()),
+                      onTap: () => unawaited(_suggest()),
                     ),
                   ],
                 ),

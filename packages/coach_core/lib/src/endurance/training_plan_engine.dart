@@ -435,12 +435,14 @@ abstract final class TrainingPlanEngine {
 
   static String _points(double value) => value.round().toString();
 
+  /// Hakt Erledigtes ab und passt kommende Einheiten an. Mit [adjusts] `false` bleibt es beim Abhaken.
   static AdaptationResult adapt(
     EndurancePlan plan, {
     required List<GarminActivity> activities,
     required List<DailyMetrics> metrics,
     required CalendarDay today,
     required DateTime now,
+    bool adjusts = true,
   }) {
     final next = plan.copy();
     final thresholds = next.request.thresholds;
@@ -477,6 +479,8 @@ abstract final class TrainingPlanEngine {
         slot.status = slot.current.isRest ? SlotStatus.completed : SlotStatus.missed;
       }
     }
+
+    if (!adjusts) return AdaptationResult(next, const []);
 
     // Arbeitsstand der kommenden Einheiten (vom ursprünglichen Plan aus).
     final upcoming = [

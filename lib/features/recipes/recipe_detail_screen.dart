@@ -9,6 +9,7 @@ import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../nutrition/meal_editor.dart';
 import '../nutrition/nutrition_controller.dart';
+import '../subscription/plus_views.dart';
 import 'offer_controller.dart';
 import 'recipe_controller.dart';
 
@@ -84,6 +85,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Future<void> _loadSuggestions() async {
     final controller = widget.controller;
     if (controller == null || _swapping) return;
+    if (!await requirePlusAI(context, ref, RecipeSwap.task) || !mounted) return;
     setState(() {
       _swapping = true;
       _swapError = null;
