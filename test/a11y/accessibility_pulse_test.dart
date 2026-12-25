@@ -181,6 +181,8 @@ void main() {
 
         gym.complete(set: 0, of: gym.active!.exercises.first.id);
         await tester.pump();
+        gym.active!.start = DateTime.now().subtract(const Duration(seconds: 5));
+        await tester.pump(const Duration(seconds: 1));
         transport.link!.beat(138);
         await tester.pump();
         expect(find.text(' · bereit unter 115'), findsOneWidget);
