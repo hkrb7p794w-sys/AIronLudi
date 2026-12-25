@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -203,7 +204,7 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
       initialDate: _start,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(SquadEvent.maxLead),
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_start));

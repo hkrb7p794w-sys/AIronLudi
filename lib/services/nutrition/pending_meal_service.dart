@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../platform/notifications.dart';
+import '../../ui/dates.dart';
 import '../ai/ai_client.dart';
 import 'pending_analysis.dart';
 
@@ -193,7 +193,7 @@ final class PendingMealService {
     final center = _notifications;
     if (center == null) return;
     final kcal = meal.items.fold<double>(0, (sum, item) => sum + (item.amounts[Nutrient.kcal] ?? 0)).round();
-    final time = DateFormat.Hm('de_DE').format(meal.createdAt);
+    final time = dateFormat('HH:mm').format(meal.createdAt);
     // Kurz in der Zukunft: Mitteilungen lassen sich nur planen.
     final at = _clock().add(const Duration(seconds: 3));
     try {

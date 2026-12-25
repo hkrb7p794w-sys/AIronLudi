@@ -44,7 +44,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
       initialDate: _start.isAfter(now) ? now : _start,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now,
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_start));

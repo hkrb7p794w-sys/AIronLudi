@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/providers.dart';
 import '../../services/whoop/whoop_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 
 /// WHOOP verbinden, Stand und Trennen (Ich › Training und Fitness).
@@ -66,7 +66,7 @@ class _WhoopSectionState extends ConsumerState<WhoopSection> {
     final whoop = ref.watch(whoopServiceProvider);
     final syncing = ref.watch(appModelProvider.select((model) => model.isSyncing)) || whoop.isSyncing;
     final secondary = AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    final time = DateFormat('d. MMM, HH:mm', 'de_DE');
+    final time = dateFormat('d. MMM, HH:mm');
     final profile = whoop.profile;
     final body = whoop.body;
     final last = whoop.lastSync;

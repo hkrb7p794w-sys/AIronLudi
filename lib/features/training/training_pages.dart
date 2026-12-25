@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/compared_row.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import '../../ui/zoomable_chart.dart';
@@ -153,7 +154,7 @@ class RecoveryScreen extends StatelessWidget {
                 ),
               if (controller.sleepStages case final night?)
                 FormSection(
-                  header: 'Schlafphasen (${DateFormat('EEE, d. MMM', 'de_DE').format(night.day.referenceDate)})',
+                  header: 'Schlafphasen (${dateFormat('EEE, d. MMM').format(night.day.referenceDate)})',
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),

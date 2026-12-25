@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import 'claude_key_screen.dart';
 
@@ -89,7 +89,7 @@ String _weeklySubtitle(WeeklyAnalysisSettings weekly, AIMode mode, {required boo
       'Jeden Montag (beim ersten Öffnen oder im Hintergrund) wertet die KI deine Woche aus; neue Empfehlungen '
       '${notifies ? 'kommen per Mitteilung' : 'stehen unter KI'}. Kostenlos über die Anbieter im Worker.';
   return switch (weekly.lastRun) {
-    final last? when weekly.enabled => '$what Zuletzt: ${DateFormat('d. MMM, HH:mm', 'de_DE').format(last)}.',
+    final last? when weekly.enabled => '$what Zuletzt: ${dateFormat('d. MMM, HH:mm').format(last)}.',
     _ => what,
   };
 }
@@ -280,7 +280,7 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
                   ListTile(
                     title: Text(
                       '${AIUsageScreen.taskLabel(entry.task)} · '
-                      '${DateFormat('d. MMM y, HH:mm', 'de_DE').format(entry.date.toLocal())}',
+                      '${dateFormat('d. MMM y, HH:mm').format(entry.date.toLocal())}',
                     ),
                     subtitle: Text(entry.error ?? 'unbekannt'),
                   ),

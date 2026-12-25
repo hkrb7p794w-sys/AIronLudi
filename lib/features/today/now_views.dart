@@ -80,8 +80,8 @@ class NowSection extends ConsumerWidget {
   }
 
   static String countdown(int days) => switch (days) {
-    0 => 'heute',
-    1 => 'morgen',
+    0 => tr('heute'),
+    1 => tr('morgen'),
     _ => 'in $days T.',
   };
 
@@ -154,7 +154,7 @@ class NowSection extends ConsumerWidget {
                 _IconLine(
                   Icons.schedule,
                   tr('Noch keine {0} für heute – Einordnung mit den Werten von gestern.', [
-                    AppTerms.pick('Garmin-Werte', 'Werte'),
+                    AppTerms.pick(tr('Garmin-Werte'), tr('Werte')),
                   ]),
                   AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
                 ),

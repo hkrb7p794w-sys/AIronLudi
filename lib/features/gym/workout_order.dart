@@ -44,7 +44,10 @@ class ExerciseOrderList extends StatelessWidget {
             ),
             title: Text(exercise.name),
             subtitle: Text(
-              [detail(exercise), if (labels[exercise.id] case final label?) 'Supersatz $label'].join(' · '),
+              [
+                detail(exercise),
+                if (labels[exercise.id] case final label?) tr('Supersatz {0}', [label]),
+              ].join(' · '),
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             trailing: Row(
@@ -52,18 +55,18 @@ class ExerciseOrderList extends StatelessWidget {
               children: [
                 if (exercise.supersetID != null)
                   IconButton(
-                    tooltip: 'Supersatz mit ${exercise.name} auflösen',
+                    tooltip: tr('Supersatz mit {0} auflösen', [exercise.name]),
                     icon: const Icon(Icons.link_off),
                     onPressed: () => onToggleSuperset(exercise),
                   )
                 else if (index < exercises.length - 1)
                   IconButton(
-                    tooltip: 'Supersatz: ${exercise.name} mit ${exercises[index + 1].name}',
+                    tooltip: tr('Supersatz: {0} mit {1}', [exercise.name, exercises[index + 1].name]),
                     icon: const Icon(Icons.link),
                     onPressed: () => onToggleSuperset(exercise),
                   ),
                 IconButton(
-                  tooltip: '${exercise.name} entfernen',
+                  tooltip: tr('{0} entfernen', [exercise.name]),
                   icon: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                   onPressed: () => onRemove(exercise),
                 ),
@@ -88,9 +91,9 @@ class ReorderExercisesScreen extends StatelessWidget {
       final session = gym.active;
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Übungen ordnen'),
+          title: Text(tr('Übungen ordnen')),
           automaticallyImplyLeading: false,
-          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
         ),
         bottomNavigationBar: switch (gym.undoLabel) {
           final label? => SafeArea(
@@ -102,12 +105,12 @@ class ReorderExercisesScreen extends StatelessWidget {
           null => null,
         },
         body: session == null || session.exercises.isEmpty
-            ? const Center(child: Text('Keine Übungen in dieser Einheit'))
+            ? Center(child: Text(tr('Keine Übungen in dieser Einheit')))
             : ExerciseOrderList(
                 session: session,
                 detail: (exercise) {
                   final progress = WorkoutFlow.progress(exercise);
-                  return '${progress.done}/${progress.total} Sätze';
+                  return tr('{0}/{1} Sätze', [progress.done, progress.total]);
                 },
                 onMove: (from, to) => gym.moveExercises(fromOffsets: {from}, toOffset: to),
                 onToggleSuperset: (exercise) => gym.toggleSuperset(exercise.id),
@@ -150,7 +153,7 @@ class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
             ),
             onPressed: exercises.isEmpty ? null : () => Navigator.of(context).pop(session),
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Training starten', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: Text(tr('Training starten'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ),
       ),
@@ -164,22 +167,25 @@ class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
             children: [
               Text(
                 exercises.isEmpty
-                    ? 'Keine Übungen'
-                    : '${exercises.length} Übungen · $sets Sätze · '
-                          'ca. ${RoutineRotation.estimatedSessionMinutes(session)} min',
+                    ? tr('Keine Übungen')
+                    : tr(
+                        '{0} Übungen · {1} Sätze · '
+                        'ca. {2} min',
+                        [exercises.length, sets, RoutineRotation.estimatedSessionMinutes(session)],
+                      ),
                 style: AppText.headline(context),
               ),
-              Text('Änderungen hier gelten nur für heute, dein Trainingsplan bleibt gleich.', style: note),
+              Text(tr('Änderungen hier gelten nur für heute, dein Trainingsplan bleibt gleich.'), style: note),
               if (widget.recovered == false)
                 Text(
-                  'Erholung heute eingeschränkt: Gewichte halten, ggf. weniger Sätze.',
+                  tr('Erholung heute eingeschränkt: Gewichte halten, ggf. weniger Sätze.'),
                   style: note.copyWith(color: AppColors.of(context).caution),
                 ),
             ],
           ),
         ),
         detail: (exercise) => [
-          '${exercise.sets.length} Sätze',
+          tr('{0} Sätze', [exercise.sets.length]),
           if (exercise.sets.firstOrNull case final set?) setValues(set),
         ].join(' · '),
         onMove: (from, to) => setState(() => WorkoutEdits.move(fromOffsets: {from}, toOffset: to, session: session)),
@@ -217,7 +223,7 @@ class UndoToast extends StatelessWidget {
           Expanded(child: Text(label)),
           TextButton(
             onPressed: onUndo,
-            child: const Text('Rückgängig', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(tr('Rückgängig'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

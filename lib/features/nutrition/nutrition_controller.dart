@@ -189,7 +189,7 @@ final class NutritionController extends ChangeNotifier {
     final kcal = MealNow.targetKilocalories(remaining[Nutrient.kcal] ?? 0);
     if (kcal == null) {
       nowSuggestions = [];
-      nowNotes = ['Heute ist kaum noch etwas übrig – höchstens ein kleiner, proteinreicher Snack.'];
+      nowNotes = [tr('Heute ist kaum noch etwas übrig – höchstens ein kleiner, proteinreicher Snack.')];
       _changed();
       return;
     }
@@ -211,7 +211,7 @@ final class NutritionController extends ChangeNotifier {
       );
       nowSuggestions = result.recipes;
       nowNotes = result.notes;
-      if (result.recipes.isEmpty) errorMessage = 'Keine passenden Vorschläge erhalten – bitte noch einmal.';
+      if (result.recipes.isEmpty) errorMessage = tr('Keine passenden Vorschläge erhalten – bitte noch einmal.');
     });
   }
 
@@ -253,7 +253,7 @@ final class NutritionController extends ChangeNotifier {
         final last = logged.last;
         lastLogged = (
           record: last,
-          label: '${last.title} automatisch nachgetragen',
+          label: tr('{0} automatisch nachgetragen', [last.title]),
           replaced: const <StoredMeal>[],
           also: const [],
         );
@@ -369,7 +369,7 @@ final class NutritionController extends ChangeNotifier {
     draft = MealDraft(
       title: '',
       category: currentCategory(now ?? _clock()),
-      hint: 'Werte vom Etikett je 100 g',
+      hint: tr('Werte vom Etikett je 100 g'),
       items: [item],
     );
     _changed();
@@ -389,12 +389,12 @@ final class NutritionController extends ChangeNotifier {
         images: [AIImage(mimeType: 'image/jpeg', data: photo)],
       );
       final item = NutritionLabel.item(response.output);
-      if (item == null) throw const AIClientError.http(200, 'Auf dem Foto war keine Nährwerttabelle lesbar.');
+      if (item == null) throw AIClientError.http(200, tr('Auf dem Foto war keine Nährwerttabelle lesbar.'));
       item.barcode = barcode;
       draft = MealDraft(
         title: item.name,
         category: currentCategory(now ?? _clock()),
-        hint: 'Vom Etikett gelesen – bitte kurz prüfen.',
+        hint: tr('Vom Etikett gelesen – bitte kurz prüfen.'),
         items: [item],
       );
     });
@@ -434,7 +434,7 @@ final class NutritionController extends ChangeNotifier {
     lastChange = null;
     lastLogged = (
       record: record,
-      label: _replacedLabel(label ?? '$title eingetragen', replaced),
+      label: _replacedLabel(label ?? tr('{0} eingetragen', [title]), replaced),
       replaced: replaced,
       also: const [],
     );
@@ -442,7 +442,7 @@ final class NutritionController extends ChangeNotifier {
   }
 
   static String _replacedLabel(String label, List<StoredMeal> replaced) =>
-      replaced.isEmpty ? label : '$label · Plan-Platzhalter ersetzt';
+      replaced.isEmpty ? label : tr('{0} · Plan-Platzhalter ersetzt', [label]);
 
   /// Portion (oder Gramm) eines eigenen Rezepts vom Topf eintragen und den Vorrat verringern.
   Future<void> logOwnRecipe(OwnRecipe recipe, {double? grams, DateTime? now}) async {
@@ -638,7 +638,7 @@ final class NutritionController extends ChangeNotifier {
     today = CalendarDay.fromDate(_clock());
     final items = draft.items.where((item) => item.name.trim().isNotEmpty && item.grams > 0).toList();
     if (items.isEmpty) {
-      errorMessage = 'Mindestens eine Position mit Name und Menge eintragen.';
+      errorMessage = tr('Mindestens eine Position mit Name und Menge eintragen.');
       _changed();
       return;
     }
@@ -674,7 +674,7 @@ final class NutritionController extends ChangeNotifier {
       if (replaced.isNotEmpty) {
         lastLogged = (
           record: record,
-          label: _replacedLabel('$title eingetragen', replaced),
+          label: _replacedLabel(tr('{0} eingetragen', [title]), replaced),
           replaced: replaced,
           also: const [],
         );

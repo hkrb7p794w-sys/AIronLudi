@@ -71,16 +71,18 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
       await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text('„${food.name}“ löschen?'),
-          content: const Text(
-            'Portion und eigene Nährwerte gehen verloren. Eingetragene Mahlzeiten bleiben, und beim nächsten Eintragen '
-            'merkt sich die App das Lebensmittel neu.',
+          title: Text(tr('„{0}“ löschen?', [food.name])),
+          content: Text(
+            tr(
+              'Portion und eigene Nährwerte gehen verloren. Eingetragene Mahlzeiten bleiben, und beim nächsten Eintragen '
+              'merkt sich die App das Lebensmittel neu.',
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
             TextButton(
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+              child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
             ),
           ],
         ),
@@ -95,11 +97,11 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
 
   static String _caption(StoredFood food) {
     final item = food.item;
-    if (item == null) return 'Nicht lesbar';
+    if (item == null) return tr('Nicht lesbar');
     final kcal = item.per100g[Nutrient.kcal];
     return [
-      if (kcal != null) '${GermanFormat.grouped(kcal)} kcal je 100 ${item.isDrink ? 'ml' : 'g'}',
-      if (food.useCount > 0) '${food.useCount}-mal eingetragen',
+      if (kcal != null) tr('{0} kcal je 100 {1}', [GermanFormat.grouped(kcal), item.isDrink ? 'ml' : 'g']),
+      if (food.useCount > 0) tr('{0}-mal eingetragen', [food.useCount]),
     ].join(' · ');
   }
 
@@ -112,12 +114,12 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
         if (query.isEmpty || food.name.toLowerCase().contains(query)) food,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Eigene Lebensmittel')),
+      appBar: AppBar(title: Text(tr('Eigene Lebensmittel'))),
       body: switch ((foods, _error)) {
         (_, final error?) => ListView(
           children: [
-            ListTile(title: const Text('Laden hat nicht geklappt'), subtitle: Text(error)),
-            ListTile(leading: const Icon(Icons.refresh), title: const Text('Erneut versuchen'), onTap: _load),
+            ListTile(title: Text(tr('Laden hat nicht geklappt')), subtitle: Text(error)),
+            ListTile(leading: const Icon(Icons.refresh), title: Text(tr('Erneut versuchen')), onTap: _load),
           ],
         ),
         (null, _) => const Center(child: CircularProgressIndicator()),
@@ -127,7 +129,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
                 controller: _search,
-                decoration: const InputDecoration(hintText: 'Lebensmittel suchen', prefixIcon: Icon(Icons.search)),
+                decoration: InputDecoration(hintText: tr('Lebensmittel suchen'), prefixIcon: Icon(Icons.search)),
               ),
             ),
             Expanded(
@@ -136,8 +138,8 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         query.isEmpty
-                            ? 'Noch keine Lebensmittel. Die App merkt sich, was du einträgst.'
-                            : 'Nichts gefunden.',
+                            ? tr('Noch keine Lebensmittel. Die App merkt sich, was du einträgst.')
+                            : tr('Nichts gefunden.'),
                       ),
                     )
                   : ListView.builder(
@@ -150,7 +152,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
                           subtitle: Text(_caption(food)),
                           onTap: food.item == null ? null : () => _edit(food),
                           trailing: IconButton(
-                            tooltip: '${food.name} löschen',
+                            tooltip: tr('{0} löschen', [food.name]),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(food),
                           ),

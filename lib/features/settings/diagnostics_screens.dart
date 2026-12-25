@@ -4,13 +4,13 @@ import 'dart:convert';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/db/database.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
@@ -51,7 +51,7 @@ class _GarminDiagnosticsScreenState extends ConsumerState<GarminDiagnosticsScree
     final report = ref.watch(appModelProvider).lastReport;
     final latest = _latest;
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    final time = DateFormat('d. MMM, HH:mm', 'de_DE');
+    final time = dateFormat('d. MMM, HH:mm');
     return Scaffold(
       appBar: AppBar(title: const Text('Garmin-Diagnose')),
       body: ListView(

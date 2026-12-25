@@ -586,7 +586,7 @@ class RecordController extends ChangeNotifier {
           onError: (Object error) {
             _problem = error is LocationProblem
                 ? error
-                : const LocationProblem('Der Standort lässt sich gerade nicht bestimmen.');
+                : LocationProblem(tr('Der Standort lässt sich gerade nicht bestimmen.'));
             _retryAt = _clock().add(_retryAfter);
             _changed();
           },
@@ -723,14 +723,14 @@ class RecordController extends ChangeNotifier {
     if (state.isOffRoute && !(before?.isOffRoute ?? false)) {
       _alert((
         kind: RecordAlertKind.offRoute,
-        title: 'Abseits der Route',
-        body: '${state.offRouteMeters.round()} m neben „${route.name}“ – zurück zur Linie.',
+        title: tr('Abseits der Route'),
+        body: tr('{0} m neben „{1}“ – zurück zur Linie.', [state.offRouteMeters.round(), route.name]),
       ));
     } else if (!state.isOffRoute && (before?.isOffRoute ?? false)) {
       _alert((kind: RecordAlertKind.backOnRoute, title: '', body: ''));
     }
     if (state.arrived && !(before?.arrived ?? false)) {
-      _alert((kind: RecordAlertKind.arrived, title: 'Ziel erreicht', body: '„${route.name}“ geschafft.'));
+      _alert((kind: RecordAlertKind.arrived, title: tr('Ziel erreicht'), body: tr('„{0}“ geschafft.', [route.name])));
     }
     final guidance = _guidance = nav.update(
       progressMeters: state.progressMeters,

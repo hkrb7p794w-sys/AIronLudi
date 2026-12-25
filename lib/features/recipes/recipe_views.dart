@@ -12,6 +12,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_parts.dart';
@@ -153,7 +154,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       initialDate: _controller.start.referenceDate,
       firstDate: now,
       lastDate: now.add(const Duration(days: 60)),
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (picked == null) return;
     _controller.setPeriod(start: CalendarDay.fromDate(picked), days: _controller.length);

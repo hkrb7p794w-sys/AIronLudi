@@ -111,4 +111,6 @@ const todayEnglish = <String, String>{
   'nur locker bewegen': 'easy movement only',
   'erledigt': 'done',
   'Regeln (ohne KI)': 'Rules (no AI)',
+  'Garmin-Werte': 'Garmin data',
+  'Werte': 'data',
 };

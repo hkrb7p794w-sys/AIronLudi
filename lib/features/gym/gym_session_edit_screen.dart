@@ -4,10 +4,10 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/storage.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import 'exercise_picker.dart';
 
@@ -86,7 +86,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nicht gespeichert: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Nicht gespeichert: {0}', [error]))));
     }
   }
 
@@ -94,10 +94,10 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Änderungen verwerfen?'),
+        title: Text(tr('Änderungen verwerfen?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Weiter bearbeiten')),
-          TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Verwerfen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Weiter bearbeiten'))),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(tr('Verwerfen'))),
         ],
       ),
     );
@@ -109,7 +109,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
   @override
   Widget build(BuildContext context) {
     final problem = _invalid.isNotEmpty
-        ? 'Bitte überall eine Zahl eintragen.'
+        ? tr('Bitte überall eine Zahl eintragen.')
         : GymSessionEdit.problem(_draft, now: DateTime.now());
     final end = _draft.end;
     return PopScope(
@@ -119,12 +119,12 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Einheit berichtigen'),
+          title: Text(tr('Einheit berichtigen')),
           actions: [
             TextButton(
               key: const ValueKey('gym:sichern'),
               onPressed: _changed && !_saving && problem == null ? _save : null,
-              child: const Text('Sichern'),
+              child: Text(tr('Sichern')),
             ),
           ],
         ),
@@ -143,21 +143,23 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
             FormSection(
               footer: _draft.garmin == null
                   ? null
-                  : 'In Garmin Connect ändert sich nichts von selbst. Dort stehen die Sätze erst neu, wenn du sie in der '
-                        'Einheit erneut überträgst.',
+                  : tr(
+                      'In Garmin Connect ändert sich nichts von selbst. Dort stehen die Sätze erst neu, wenn du sie in der '
+                      'Einheit erneut überträgst.',
+                    ),
               children: [
                 ListTile(
-                  title: const Text('Beginn'),
-                  subtitle: Text(DateFormat('EEE, d. MMM y, HH:mm', 'de_DE').format(_draft.start.toLocal())),
+                  title: Text(tr('Beginn')),
+                  subtitle: Text(dateFormat('EEE, d. MMM y, HH:mm').format(_draft.start.toLocal())),
                   trailing: const DisclosureChevron(),
                   onTap: _pickStart,
                 ),
                 if (end != null)
                   ListTile(
-                    title: const Text('Dauer'),
+                    title: Text(tr('Dauer')),
                     trailing: _NumberField(
                       key: const ValueKey('gym:dauer'),
-                      label: 'Dauer in Minuten',
+                      label: tr('Dauer in Minuten'),
                       suffix: 'min',
                       value: end.difference(_draft.start).inMinutes.toDouble(),
                       whole: true,
@@ -187,7 +189,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
                   ListTile(
                     key: ValueKey('gym:satz-${exercise.id}'),
                     leading: const Icon(Icons.add),
-                    title: const Text('Satz hinzufügen'),
+                    title: Text(tr('Satz hinzufügen')),
                     onTap: () => _change(() => exercise.sets.add(GymSessionEdit.nextSet(exercise))),
                   ),
                 ],
@@ -196,7 +198,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.playlist_add),
-                  title: const Text('Übung hinzufügen'),
+                  title: Text(tr('Übung hinzufügen')),
                   onTap: _addExercise,
                 ),
               ],
@@ -231,7 +233,7 @@ class _SetRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          set.kind == SetKind.working ? 'Satz $number' : 'Satz $number · ${set.kind.label}',
+          set.kind == SetKind.working ? tr('Satz {0}', [number]) : tr('Satz {0} · {1}', [number, set.kind.label]),
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         Row(
@@ -240,7 +242,7 @@ class _SetRow extends StatelessWidget {
             Expanded(
               child: _NumberField(
                 key: ValueKey('gym:kg-${set.id}'),
-                label: 'Satz $number, Gewicht',
+                label: tr('Satz {0}, Gewicht', [number]),
                 suffix: 'kg',
                 value: set.weightKg,
                 signed: true,
@@ -250,15 +252,15 @@ class _SetRow extends StatelessWidget {
             Expanded(
               child: _NumberField(
                 key: ValueKey('gym:wdh-${set.id}'),
-                label: 'Satz $number, Wiederholungen',
-                suffix: 'Wdh.',
+                label: tr('Satz {0}, Wiederholungen', [number]),
+                suffix: tr('Wdh.'),
                 value: set.reps.toDouble(),
                 whole: true,
                 onChanged: onReps,
               ),
             ),
             IconButton(
-              tooltip: 'Satz $number entfernen',
+              tooltip: tr('Satz {0} entfernen', [number]),
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: onRemove,
             ),

@@ -1,8 +1,8 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/repositories/meal_repository.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 
 /// Ganzen Tag kopieren: Tag wählen, abwählen, was nicht mit soll, in einem Schritt übernehmen. Liefert die gewählten
@@ -55,10 +55,10 @@ class _DayCopySheetState extends State<DayCopySheet> {
   };
 
   String _name(CalendarDay day) => day == widget.today
-      ? 'Heute'
+      ? tr('Heute')
       : day == widget.today.adding(-1)
-      ? 'Gestern'
-      : DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate);
+      ? tr('Gestern')
+      : dateFormat('EEE, d. MMM').format(day.referenceDate);
 
   void _toggle(Iterable<String> ids, bool on) => setState(() => on ? _selected.addAll(ids) : _selected.removeAll(ids));
 
@@ -76,7 +76,10 @@ class _DayCopySheetState extends State<DayCopySheet> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Tag kopieren nach: ${_name(widget.to)}', style: Theme.of(context).textTheme.titleMedium),
+            child: Text(
+              tr('Tag kopieren nach: {0}', [_name(widget.to)]),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -106,16 +109,23 @@ class _DayCopySheetState extends State<DayCopySheet> {
                     onChanged: (on) => _toggle([meal.id], on ?? false),
                     title: Text(meal.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
-                      '${meal.category.label} · '
-                      '${GermanFormat.grouped(NutritionSummary.totals(meal.items)[Nutrient.kcal] ?? 0)} kcal'
-                      '${FuelDiary.marker(meal.hint) == null ? '' : ' · Verpflegung im Training'}',
+                      tr(
+                        '{0} · '
+                        '{1} kcal'
+                        '{2}',
+                        [
+                          meal.category.label,
+                          GermanFormat.grouped(NutritionSummary.totals(meal.items)[Nutrient.kcal] ?? 0),
+                          FuelDiary.marker(meal.hint) == null ? '' : tr(' · Verpflegung im Training'),
+                        ],
+                      ),
                     ),
                   ),
                 if (water.isNotEmpty)
                   CheckboxListTile(
                     value: water.every((meal) => _selected.contains(meal.id)),
                     onChanged: (on) => _toggle(water.map((meal) => meal.id), on ?? false),
-                    title: const Text('Wasser'),
+                    title: Text(tr('Wasser')),
                     subtitle: Text(
                       '${GermanFormat.grouped(water.expand((meal) => meal.items).fold(0.0, (sum, item) => sum + item.grams))} ml',
                     ),
@@ -128,8 +138,8 @@ class _DayCopySheetState extends State<DayCopySheet> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Text(
                 existing == 1
-                    ? 'Dort steht schon 1 Mahlzeit. Sie bleibt, die Kopien kommen dazu.'
-                    : 'Dort stehen schon $existing Mahlzeiten. Sie bleiben, die Kopien kommen dazu.',
+                    ? tr('Dort steht schon 1 Mahlzeit. Sie bleibt, die Kopien kommen dazu.')
+                    : tr('Dort stehen schon {0} Mahlzeiten. Sie bleiben, die Kopien kommen dazu.', [existing]),
                 style: muted,
               ),
             ),
@@ -138,7 +148,9 @@ class _DayCopySheetState extends State<DayCopySheet> {
             child: FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: chosen.isEmpty ? null : () => Navigator.of(context).pop(chosen),
-              child: Text(chosen.isEmpty ? 'Nichts gewählt' : 'Kopieren · ${GermanFormat.grouped(kcal)} kcal'),
+              child: Text(
+                chosen.isEmpty ? tr('Nichts gewählt') : tr('Kopieren · {0} kcal', [GermanFormat.grouped(kcal)]),
+              ),
             ),
           ),
         ],

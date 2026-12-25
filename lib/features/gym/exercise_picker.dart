@@ -29,7 +29,7 @@ class MuscleGroupChips extends StatelessWidget {
     child: Row(
       spacing: 8,
       children: [
-        ChoiceChip(label: const Text('Alle'), selected: selection == null, onSelected: (_) => onChanged(null)),
+        ChoiceChip(label: Text(tr('Alle')), selected: selection == null, onSelected: (_) => onChanged(null)),
         for (final group in MuscleGroup.values.where((group) => group != MuscleGroup.other))
           ChoiceChip(
             label: Text(group.rawValue),
@@ -65,8 +65,8 @@ class ExerciseLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = [
-      if (locked) 'Im Abo enthalten' else exercise.equipment.map((item) => item.label).join(' / '),
-      if (exercise.isCustom) 'eigene Übung',
+      if (locked) tr('Im Abo enthalten') else exercise.equipment.map((item) => item.label).join(' / '),
+      if (exercise.isCustom) tr('eigene Übung'),
     ].where((text) => text.isNotEmpty).join(' · ');
     final match = ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise);
     final shown = match?.similarTo ?? exercise;
@@ -79,7 +79,7 @@ class ExerciseLabel extends StatelessWidget {
             ),
       title: Text(exercise.name),
       subtitle: detail.isEmpty ? null : Text(detail),
-      trailing: locked ? const Icon(Icons.lock_outline, semanticLabel: 'gesperrt') : trailing,
+      trailing: locked ? Icon(Icons.lock_outline, semanticLabel: tr('gesperrt')) : trailing,
       selected: selected,
       onTap: onTap,
     );
@@ -172,17 +172,17 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     final access = ref.watch(appAccessProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(widget.multiple ? tr('Übungen wählen') : tr('Übung wählen')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           if (widget.multiple)
             TextButton(
               onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-              child: const Text('Hinzufügen'),
+              child: Text(tr('Hinzufügen')),
             ),
         ],
-        bottom: ExerciseSearchBar(controller: _search, hint: 'Übung suchen'),
+        bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen')),
       ),
       // Im Daumenbereich, sobald etwas gewählt ist.
       bottomNavigationBar: _selected.isEmpty
@@ -196,7 +196,9 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-                  child: Text(_selected.length == 1 ? '1 Übung hinzufügen' : '${_selected.length} Übungen hinzufügen'),
+                  child: Text(
+                    _selected.length == 1 ? tr('1 Übung hinzufügen') : tr('{0} Übungen hinzufügen', [_selected.length]),
+                  ),
                 ),
               ),
             ),
@@ -208,8 +210,8 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(
                   _selected.isEmpty
-                      ? 'Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.'
-                      : '${_selected.length} gewählt: ${_selected.map((item) => item.name).join(', ')}',
+                      ? tr('Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.')
+                      : tr('{0} gewählt: {1}', [_selected.length, _selected.map((item) => item.name).join(', ')]),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
               )
@@ -222,14 +224,14 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Anleitung zu ${exercise.name}',
+                tooltip: tr('Anleitung zu {0}', [exercise.name]),
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => _info(exercise),
               ),
               if (widget.multiple)
                 Icon(
                   _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
-                  semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
+                  semanticLabel: _isSelected(exercise) ? tr('ausgewählt') : tr('nicht ausgewählt'),
                 ),
             ],
           ),
@@ -248,12 +250,15 @@ Future<bool> mayCreateExercise(BuildContext context, WidgetRef ref, {bool inWork
   await showDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Eigene Übungen'),
-      content: const Text(
-        'Kostenlos sind ${AppAccess.freeCustomExercises} eigene Übungen dabei, mehr gibt es im Abo. Nimm für heute eine '
-        'ähnliche aus der Liste.',
+      title: Text(tr('Eigene Übungen')),
+      content: Text(
+        tr(
+          'Kostenlos sind {0} eigene Übungen dabei, mehr gibt es im Abo. Nimm für heute eine '
+          'ähnliche aus der Liste.',
+          [AppAccess.freeCustomExercises],
+        ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Verstanden'))],
+      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Verstanden')))],
     ),
   );
   return false;
@@ -290,16 +295,25 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('„${exercise.name}“ löschen?'),
+        title: Text(tr('„{0}“ löschen?', [exercise.name])),
         content: Text(
-          'Gespeicherte Einheiten behalten ihre Sätze.'
-          '${plans.isEmpty ? '' : ' Aus ${plans.map((plan) => '„${plan.name}“').join(', ')} wird die Übung entfernt.'}',
+          tr(
+            'Gespeicherte Einheiten behalten ihre Sätze.'
+            '{0}',
+            [
+              plans.isEmpty
+                  ? ''
+                  : tr(' Aus {0} wird die Übung entfernt.', [
+                      plans.map((plan) => tr('„{0}“', [plan.name])).join(', '),
+                    ]),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text('Löschen', style: TextStyle(color: AppColors.of(dialog).alert)),
+            child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(dialog).alert)),
           ),
         ],
       ),
@@ -312,8 +326,8 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.exercise == null ? 'Eigene Übung' : 'Übung bearbeiten'),
-      leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+      title: Text(widget.exercise == null ? tr('Eigene Übung') : tr('Übung bearbeiten')),
+      leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
       leadingWidth: 100,
       actions: [
         ListenableBuilder(
@@ -333,7 +347,7 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
                     settings.gym = settings.gym..updateCustom(exercise);
                     Navigator.of(context).pop(exercise);
                   },
-            child: const Text('Sichern'),
+            child: Text(tr('Sichern')),
           ),
         ),
       ],
@@ -347,31 +361,31 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
               child: TextField(
                 controller: _name,
                 autofocus: widget.exercise == null,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
               ),
             ),
             MenuPickerTile<MuscleGroup>(
-              title: 'Muskel',
+              title: tr('Muskel'),
               value: _group,
               values: MuscleGroup.values,
               label: (group) => group.rawValue,
               onChanged: (group) => setState(() => _group = group),
             ),
             MenuPickerTile<Equipment>(
-              title: 'Gerät',
+              title: tr('Gerät'),
               value: _equipment,
               values: Equipment.values,
               label: (item) => item.label,
               onChanged: (item) => setState(() => _equipment = item),
             ),
             MenuPickerTile<ExerciseTracking>(
-              title: 'Erfassung',
+              title: tr('Erfassung'),
               value: _tracking,
               values: ExerciseTracking.values,
               label: (tracking) => switch (tracking) {
-                ExerciseTracking.weightReps => 'Gewicht × Wiederholungen',
-                ExerciseTracking.reps => 'Nur Wiederholungen',
-                ExerciseTracking.time => 'Haltezeit (Sekunden)',
+                ExerciseTracking.weightReps => tr('Gewicht × Wiederholungen'),
+                ExerciseTracking.reps => tr('Nur Wiederholungen'),
+                ExerciseTracking.time => tr('Haltezeit (Sekunden)'),
               },
               onChanged: (tracking) => setState(() => _tracking = tracking),
             ),
@@ -381,7 +395,7 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
           FormSection(
             children: [
               ListTile(
-                title: Text('Übung löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Übung löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: () => unawaited(_delete(exercise)),
               ),
             ],

@@ -45,7 +45,7 @@ class _PaceSheetState extends State<_PaceSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: LiquidSpacing.m,
         children: [
-          Text('Zielpace', style: AppText.headline(context), textAlign: TextAlign.center),
+          Text(tr('Zielpace'), style: AppText.headline(context), textAlign: TextAlign.center),
           SizedBox(
             height: 180,
             child: CupertinoPicker(
@@ -59,7 +59,7 @@ class _PaceSheetState extends State<_PaceSheet> {
             key: const ValueKey('aufzeichnen:pace-uebernehmen'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: () => Navigator.of(context).pop(_choices[_index]),
-            child: const Text('Übernehmen'),
+            child: Text(tr('Übernehmen')),
           ),
         ],
       ),
@@ -74,7 +74,7 @@ class RecordIntervalScreen extends ConsumerWidget {
   static String _time(int seconds) => seconds < 120 && seconds != 60 ? '$seconds s' : _minutes(seconds);
 
   static String _minutes(int seconds) =>
-      seconds % 60 == 0 ? '${seconds ~/ 60} min' : '${GermanFormat.minutesSeconds(seconds)} min';
+      seconds % 60 == 0 ? tr('{0} min', [seconds ~/ 60]) : tr('{0} min', [GermanFormat.minutesSeconds(seconds)]);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,25 +83,26 @@ class RecordIntervalScreen extends ConsumerWidget {
     void change(TrackIntervals next) => record.updateSettings(record.settings.copyWith(intervals: next));
     final byTime = intervals.workSeconds != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Intervalle')),
+      appBar: AppBar(title: Text(tr('Intervalle'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: LiquidSpacing.l),
         children: [
           FormSection(
-            footer:
-                'Die Stimme sagt jeden Wechsel an und zählt die letzten Sekunden herunter. Mit „Nächster“ '
-                'springst du jederzeit zum nächsten Schritt.',
+            footer: tr(
+              'Die Stimme sagt jeden Wechsel an und zählt die letzten Sekunden herunter. Mit „Nächster“ '
+              'springst du jederzeit zum nächsten Schritt.',
+            ),
             children: [
               MenuPickerTile<int>(
-                title: 'Aufwärmen',
+                title: tr('Aufwärmen'),
                 value: intervals.warmupMinutes,
                 values: TrackIntervals.minuteChoices,
-                label: (minutes) => minutes == 0 ? 'Ohne' : '$minutes min',
+                label: (minutes) => minutes == 0 ? tr('Ohne') : tr('{0} min', [minutes]),
                 onChanged: (minutes) => change(intervals.copyWith(warmupMinutes: minutes)),
               ),
               StepperRow(
                 key: const ValueKey('intervalle:anzahl'),
-                title: '${intervals.count} Wiederholungen',
+                title: tr('{0} Wiederholungen', [intervals.count]),
                 value: intervals.count,
                 min: TrackIntervals.minCount,
                 max: TrackIntervals.maxCount,
@@ -111,14 +112,14 @@ class RecordIntervalScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: FlowChips<bool>(
                   items: const [false, true],
-                  label: (time) => time ? 'Nach Zeit' : 'Nach Strecke',
+                  label: (time) => time ? tr('Nach Zeit') : tr('Nach Strecke'),
                   isSelected: (time) => time == byTime,
                   onToggle: (time) => change(intervals.copyWith(workSeconds: () => time ? 180 : null)),
                 ),
               ),
               if (byTime)
                 MenuPickerTile<int>(
-                  title: 'Belastung',
+                  title: tr('Belastung'),
                   value: intervals.workSeconds!,
                   values: TrackIntervals.secondChoices,
                   label: _time,
@@ -127,7 +128,7 @@ class RecordIntervalScreen extends ConsumerWidget {
               else
                 MenuPickerTile<int>(
                   key: const ValueKey('intervalle:strecke'),
-                  title: 'Belastung',
+                  title: tr('Belastung'),
                   value: intervals.workMeters,
                   values: TrackIntervals.meterChoices,
                   label: TrackFormat.lapLength,
@@ -135,12 +136,12 @@ class RecordIntervalScreen extends ConsumerWidget {
                 ),
               if (record.sport.usesPace)
                 ListTile(
-                  title: const Text('Zielpace'),
+                  title: Text(tr('Zielpace')),
                   subtitle: Text(TrackPaceChoice.label(intervals.pace)),
                   trailing: intervals.pace == null
                       ? const DisclosureChevron()
                       : IconButton(
-                          tooltip: 'Ohne Zielpace',
+                          tooltip: tr('Ohne Zielpace'),
                           icon: const Icon(Icons.close),
                           onPressed: () => change(intervals.copyWith(pace: () => null)),
                         ),
@@ -150,17 +151,17 @@ class RecordIntervalScreen extends ConsumerWidget {
                   },
                 ),
               MenuPickerTile<int>(
-                title: 'Erholung',
+                title: tr('Erholung'),
                 value: intervals.restSeconds,
                 values: TrackIntervals.restChoices,
                 label: _time,
                 onChanged: (seconds) => change(intervals.copyWith(restSeconds: seconds)),
               ),
               MenuPickerTile<int>(
-                title: 'Ausklang',
+                title: tr('Ausklang'),
                 value: intervals.cooldownMinutes,
                 values: TrackIntervals.minuteChoices,
-                label: (minutes) => minutes == 0 ? 'Ohne' : '$minutes min',
+                label: (minutes) => minutes == 0 ? tr('Ohne') : tr('{0} min', [minutes]),
                 onChanged: (minutes) => change(intervals.copyWith(cooldownMinutes: minutes)),
               ),
             ],
@@ -177,7 +178,7 @@ class RecordIntervalScreen extends ConsumerWidget {
               record.setWorkout(intervals.workout(record.sport));
               Navigator.of(context).pop();
             },
-            child: Text('${intervals.workout(record.sport).name} übernehmen'),
+            child: Text(tr('{0} übernehmen', [intervals.workout(record.sport).name])),
           ),
         ),
       ),

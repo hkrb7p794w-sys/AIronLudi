@@ -4,17 +4,19 @@ import 'dart:convert';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/repositories/meal_repository.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import 'bls_views.dart';
 import 'meal_leftovers_views.dart';
 import 'meal_portion_views.dart';
 import 'nutrition_controller.dart';
+
+part 'meal_amend_section.dart';
 
 bool isUncertain(MealItem item) => item.confidence == 'niedrig' || item.confidence == 'mittel';
 
@@ -59,8 +61,8 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
     if (_hasUnsaved) {
       final discard = await confirmDiscard(
         context,
-        title: draft.record == null ? 'Mahlzeit verwerfen?' : 'Änderungen verwerfen?',
-        message: draft.record == null ? 'Sie ist noch nicht eingetragen.' : 'Der Eintrag bleibt, wie er war.',
+        title: draft.record == null ? tr('Mahlzeit verwerfen?') : tr('Änderungen verwerfen?'),
+        message: draft.record == null ? tr('Sie ist noch nicht eingetragen.') : tr('Der Eintrag bleibt, wie er war.'),
       );
       if (!discard) return;
     }
@@ -123,8 +125,8 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
   Widget _page(BuildContext context, AIClient ai, TextStyle muted) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(draft.record == null ? 'Neue Mahlzeit' : 'Mahlzeit bearbeiten'),
-        leading: BarTextButton('Abbrechen', onPressed: _cancel),
+        title: Text(draft.record == null ? tr('Neue Mahlzeit') : tr('Mahlzeit bearbeiten')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: _cancel),
         leadingWidth: 100,
         actions: [
           TextButton(
@@ -139,7 +141,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
               }
             },
-            child: const Text('Sichern', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(tr('Sichern'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -152,7 +154,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
           if (draft.items.any((item) => item.name.trim().isNotEmpty && (item.plannedGrams ?? item.grams) > 0))
             EatenAmountSection(
               items: draft.items,
-              header: draft.record == null ? 'Wie viel isst du davon?' : null,
+              header: draft.record == null ? tr('Wie viel isst du davon?') : null,
               onChanged: (items) => setState(() => draft.items = items),
               leftovers: draft.record == null && draft.photo == null
                   ? null
@@ -168,11 +170,11 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Titel'),
+                  decoration: InputDecoration(labelText: tr('Titel')),
                 ),
               ),
               ListTile(
-                title: const Text('Mahlzeit'),
+                title: Text(tr('Mahlzeit')),
                 trailing: DropdownButton<MealCategory>(
                   value: draft.category,
                   underline: const SizedBox.shrink(),
@@ -185,10 +187,8 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
               ),
               // Nachtragen: Zeitpunkt wählen, die Mahlzeit folgt der Uhrzeit.
               ListTile(
-                title: const Text('Zeitpunkt'),
-                trailing: Text(
-                  DateFormat('d. MMM, HH:mm', 'de_DE').format(draft.date ?? widget.controller.timestamp()),
-                ),
+                title: Text(tr('Zeitpunkt')),
+                trailing: Text(dateFormat('d. MMM, HH:mm').format(draft.date ?? widget.controller.timestamp())),
                 onTap: _pickDate,
               ),
               if (draft.hint.isNotEmpty)
@@ -199,8 +199,8 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
             ],
           ),
           FormSection(
-            header: 'Positionen',
-            footer: draft.items.any(isUncertain) ? 'Gelb = unsichere Schätzung, bitte Menge prüfen.' : null,
+            header: tr('Positionen'),
+            footer: draft.items.any(isUncertain) ? tr('Gelb = unsichere Schätzung, bitte Menge prüfen.') : null,
             children: [
               for (final item in draft.items)
                 Dismissible(
@@ -218,7 +218,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                 ),
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Position hinzufügen'),
+                title: Text(tr('Position hinzufügen')),
                 onTap: () {
                   final item = MealItem(name: '', grams: 100, source: MealItemSource.manual, per100g: NutrientValues());
                   setState(() => draft.items = [...draft.items, item]);
@@ -234,7 +234,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                   itemBuilder: (_) => [
                     for (final food in widget.foods.take(30)) PopupMenuItem(value: food, child: Text(food.name)),
                   ],
-                  child: const ListTile(leading: Icon(Icons.star_border), title: Text('Aus eigenen Lebensmitteln')),
+                  child: ListTile(leading: Icon(Icons.star_border), title: Text(tr('Aus eigenen Lebensmitteln'))),
                 ),
             ],
           ),
@@ -278,14 +278,14 @@ class DraftSummary extends StatelessWidget {
             spacing: 12,
             children: [
               Text(
-                '${GermanFormat.grouped(kcal)} kcal',
+                tr('{0} kcal', [GermanFormat.grouped(kcal)]),
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               if (after != null)
                 Text(
                   after >= 0
-                      ? 'danach ${GermanFormat.grouped(after)} übrig'
-                      : 'danach ${GermanFormat.grouped(-after)} drüber',
+                      ? tr('danach {0} übrig', [GermanFormat.grouped(after)])
+                      : tr('danach {0} drüber', [GermanFormat.grouped(-after)]),
                   style: TextStyle(
                     color: after >= 0 ? theme.colorScheme.onSurfaceVariant : AppColors.of(context).alert,
                   ),
@@ -293,8 +293,15 @@ class DraftSummary extends StatelessWidget {
             ],
           ),
           Text(
-            'Protein ${(totals[Nutrient.protein] ?? 0).round()} g · KH ${(totals[Nutrient.carbs] ?? 0).round()} g · '
-            'Fett ${(totals[Nutrient.fat] ?? 0).round()} g',
+            tr(
+              'Protein {0} g · KH {1} g · '
+              'Fett {2} g',
+              [
+                (totals[Nutrient.protein] ?? 0).round(),
+                (totals[Nutrient.carbs] ?? 0).round(),
+                (totals[Nutrient.fat] ?? 0).round(),
+              ],
+            ),
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
           if (missing > 0 && items.isNotEmpty)
@@ -302,8 +309,8 @@ class DraftSummary extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 missing == 1
-                    ? 'Bei 1 Position fehlen Makros – Summe ohne sie.'
-                    : 'Bei $missing Positionen fehlen Makros.',
+                    ? tr('Bei 1 Position fehlen Makros – Summe ohne sie.')
+                    : tr('Bei {0} Positionen fehlen Makros.', [missing]),
                 style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
               ),
             ),
@@ -338,22 +345,30 @@ class _ItemRow extends StatelessWidget {
     return ListTile(
       leading: isUncertain(item)
           ? Semantics(
-              label: 'Unsichere Schätzung',
+              label: tr('Unsichere Schätzung'),
               child: const CircleAvatar(radius: 4, backgroundColor: AppPalette.amber),
             )
           : null,
-      title: Text(item.name.isEmpty ? 'Neue Position' : item.name, maxLines: 2),
+      title: Text(item.name.isEmpty ? tr('Neue Position') : item.name, maxLines: 2),
       subtitle: Text(
         // Geschützte Leerzeichen: Zahl und Einheit bleiben bei großer Schrift zusammen.
-        '${item.amountLabel} · ${(amounts[Nutrient.kcal] ?? 0).round()} kcal · '
-        '${(amounts[Nutrient.protein] ?? 0).round()} g P${item.source == MealItemSource.ai ? ' · geschätzt' : ''}',
+        tr(
+          '{0} · {1} kcal · '
+          '{2} g P{3}',
+          [
+            item.amountLabel,
+            (amounts[Nutrient.kcal] ?? 0).round(),
+            (amounts[Nutrient.protein] ?? 0).round(),
+            item.source == MealItemSource.ai ? tr(' · geschätzt') : '',
+          ],
+        ),
       ),
       onTap: onOpen,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton.filledTonal(tooltip: 'Weniger', icon: const Icon(Icons.remove), onPressed: () => _step(-1)),
-          IconButton.filledTonal(tooltip: 'Mehr', icon: const Icon(Icons.add), onPressed: () => _step(1)),
+          IconButton.filledTonal(tooltip: tr('Weniger'), icon: const Icon(Icons.remove), onPressed: () => _step(-1)),
+          IconButton.filledTonal(tooltip: tr('Mehr'), icon: const Icon(Icons.add), onPressed: () => _step(1)),
         ],
       ),
     );
@@ -418,21 +433,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final portion = item.portion;
     return Scaffold(
       appBar: AppBar(
-        title: Text(item.name.isEmpty ? 'Position' : item.name),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        title: Text(item.name.isEmpty ? tr('Position') : item.name),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         children: [
           FormSection(
             footer: item.source == MealItemSource.ai
-                ? 'Nährwerte sind von der KI geschätzt. Im Bundeslebensmittelschlüssel (BLS) stehen gemessene Werte.'
+                ? tr(
+                    'Nährwerte sind von der KI geschätzt. Im Bundeslebensmittelschlüssel (BLS) stehen gemessene Werte.',
+                  )
                 : null,
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Lebensmittel'),
+                  decoration: InputDecoration(labelText: tr('Lebensmittel')),
                   onChanged: (text) {
                     item.name = text;
                     widget.onChanged();
@@ -441,7 +458,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ),
               ListTile(
                 leading: blsFood == null ? const Icon(Icons.search) : null,
-                title: Text(blsFood == null ? 'Nährwerte aus dem BLS übernehmen' : 'BLS'),
+                title: Text(blsFood == null ? tr('Nährwerte aus dem BLS übernehmen') : 'BLS'),
                 trailing: blsFood == null ? null : Text(blsFood.name),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -465,15 +482,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
           FormSection(
-            header: 'Menge · ${GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0))} kcal',
+            header: tr('Menge · {0} kcal', [GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0))]),
             children: [
               if (portion != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<bool>(
                     segments: [
-                      const ButtonSegment(value: true, label: Text('Portionen')),
-                      ButtonSegment(value: false, label: Text(item.isDrink ? 'ml' : 'Gramm')),
+                      ButtonSegment(value: true, label: Text(tr('Portionen'))),
+                      ButtonSegment(value: false, label: Text(item.isDrink ? 'ml' : tr('Gramm'))),
                     ],
                     selected: {_inPortions},
                     onSelectionChanged: (selection) => setState(() => _inPortions = selection.first),
@@ -508,7 +525,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Weniger',
+                        tooltip: tr('Weniger'),
                         icon: const Icon(Icons.remove),
                         onPressed: () {
                           final next = (item.portionCount ?? 0) - 0.5;
@@ -517,7 +534,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         },
                       ),
                       IconButton(
-                        tooltip: 'Mehr',
+                        tooltip: tr('Mehr'),
                         icon: const Icon(Icons.add),
                         onPressed: () {
                           final next = (item.portionCount ?? 0) + 0.5;
@@ -540,7 +557,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           controller: _grams,
                           textAlign: TextAlign.center,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(labelText: 'Menge', suffixText: unit),
+                          decoration: InputDecoration(labelText: tr('Menge'), suffixText: unit),
                           onChanged: (text) {
                             item.grams = parseNumber(text) ?? item.grams;
                             _changed();
@@ -553,18 +570,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
               if (item.amountText case final text? when text.isNotEmpty)
-                ListTile(title: Text('Schätzung: $text', style: Theme.of(context).textTheme.bodySmall)),
+                ListTile(title: Text(tr('Schätzung: {0}', [text]), style: Theme.of(context).textTheme.bodySmall)),
             ],
           ),
           FormSection(
-            header: 'Eigene Portion',
-            footer: 'Die App merkt sich Portion und Menge je Lebensmittel für das nächste Mal.',
+            header: tr('Eigene Portion'),
+            footer: tr('Die App merkt sich Portion und Menge je Lebensmittel für das nächste Mal.'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _portionName,
-                  decoration: const InputDecoration(labelText: 'Name, z. B. Scheibe'),
+                  decoration: InputDecoration(labelText: tr('Name, z. B. Scheibe')),
                 ),
               ),
               Padding(
@@ -572,18 +589,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 child: TextField(
                   controller: _portionGrams,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Gramm je Portion', suffixText: 'g'),
+                  decoration: InputDecoration(labelText: tr('Gramm je Portion'), suffixText: 'g'),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
               ListTile(
-                title: Text(portion == null ? 'Portion festlegen' : 'Portion ändern'),
+                title: Text(portion == null ? tr('Portion festlegen') : tr('Portion ändern')),
                 enabled: (parseNumber(_portionGrams.text) ?? 0) > 0,
                 onTap: () {
                   final grams = parseNumber(_portionGrams.text);
                   if (grams == null || grams <= 0) return;
                   final name = _portionName.text.trim();
-                  item.portion = Portion(name.isEmpty ? 'Portion' : name, grams);
+                  item.portion = Portion(name.isEmpty ? tr('Portion') : name, grams);
                   _inPortions = true;
                   _changed();
                 },
@@ -615,8 +632,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
           FormSection(
-            header: 'Nährwerte je 100 $unit',
-            footer: '„–“ = unbekannt; zählt in der Summe nicht mit. Quelle: ${mealItemSourceText(item)}.',
+            header: tr('Nährwerte je 100 {0}', [unit]),
+            footer: tr('„–“ = unbekannt; zählt in der Summe nicht mit. Quelle: {0}.', [mealItemSourceText(item)]),
             children: [
               for (final nutrient in _nutrients)
                 _NutrientField(
@@ -677,115 +694,4 @@ class _NutrientFieldState extends State<_NutrientField> {
       ),
     ),
   );
-}
-
-/// „Fehlt etwas?“ im Entwurf: per Text oder über Hinweise auf oft Übersehenes ergänzen. Die KI liefert nur neue
-/// Positionen, die angehängt werden; bestehende bleiben, wie sie sind, und lassen sich weiter bearbeiten.
-class AmendSection extends StatefulWidget {
-  const AmendSection({
-    super.key,
-    required this.draft,
-    required this.controller,
-    required this.foods,
-    required this.onChanged,
-  });
-
-  final MealDraft draft;
-  final NutritionController controller;
-  final List<StoredFood> foods;
-  final VoidCallback onChanged;
-
-  @override
-  State<AmendSection> createState() => _AmendSectionState();
-}
-
-class _AmendSectionState extends State<AmendSection> {
-  final _text = TextEditingController();
-  bool _working = false;
-  String? _note;
-
-  @override
-  void initState() {
-    super.initState();
-    _text.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  Future<void> _amend() async {
-    final draft = widget.draft;
-    setState(() => _working = true);
-    final result = await widget.controller.amend(draft.items, _text.text, photo: draft.photo, foods: widget.foods);
-    if (!mounted) return;
-    setState(() {
-      _working = false;
-      if (result == null) {
-        _note = widget.controller.errorMessage;
-        widget.controller.errorMessage = null;
-        return;
-      }
-      if (result.items.isEmpty) {
-        _note = result.hint.isEmpty ? 'Nichts zu ergänzen erkannt – bitte genauer beschreiben.' : result.hint;
-        return;
-      }
-      draft.items = [...draft.items, ...result.items];
-      final kcal = (NutritionSummary.totals(result.items)[Nutrient.kcal] ?? 0).round();
-      _note =
-          'Ergänzt: ${result.items.map((item) => item.name).join(', ')} (${GermanFormat.grouped(kcal)} kcal, geschätzt).'
-          '${result.hint.isEmpty ? '' : ' ${result.hint}'}';
-      final added = {for (final item in result.items) FoodSearch.normalized(item.name)};
-      draft.possiblyMissing = draft.possiblyMissing
-          .where((hint) => !added.any((name) => name.contains(FoodSearch.normalized(hint))))
-          .toList();
-      _text.clear();
-    });
-    widget.onChanged();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final draft = widget.draft;
-    return FormSection(
-      header: 'Fehlt etwas?',
-      footer:
-          'Ergänzungen kommen als neue Positionen dazu – nichts Bestehendes wird überschrieben. Mengen und Nährwerte '
-          'der KI sind Schätzungen; prüfe sie oder ändere sie durch Antippen.',
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            controller: _text,
-            minLines: 1,
-            maxLines: 4,
-            decoration: const InputDecoration(hintText: 'z. B. noch 150 g Hähnchenbrust und 1 EL Olivenöl'),
-          ),
-        ),
-        if (draft.possiblyMissing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final hint in draft.possiblyMissing)
-                  ActionChip(
-                    label: Text('+ $hint'),
-                    onPressed: () => _text.text = _text.text.isEmpty ? hint : '${_text.text}, $hint',
-                  ),
-              ],
-            ),
-          ),
-        ListTile(
-          leading: const Icon(Icons.auto_awesome),
-          title: Text(_working ? 'Wird ergänzt …' : 'Per KI ergänzen'),
-          enabled: !_working && _text.text.trim().isNotEmpty,
-          onTap: _amend,
-        ),
-        if (_note case final note?) ListTile(title: Text(note, style: Theme.of(context).textTheme.bodySmall)),
-      ],
-    );
-  }
 }

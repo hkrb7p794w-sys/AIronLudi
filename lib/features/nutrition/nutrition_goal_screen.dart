@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import '../settings/nutrition_settings_screen.dart';
 import 'nutrition_controller.dart';
@@ -157,9 +157,9 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final withheld = draft.nutrition.weightTargetsWithheld;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ernährungsziel'),
+        title: Text(tr('Ernährungsziel')),
         // Kurz, damit der Titel auch bei großer Schrift auf kleinen Geräten ganz bleibt.
-        actions: [if (!withheld) BarTextButton('Sichern', onPressed: () => _apply(draft))],
+        actions: [if (!withheld) BarTextButton(tr('Sichern'), onPressed: () => _apply(draft))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -168,7 +168,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                 FormSection(
                   children: [
                     for (final note in draft.assessment.notes) ListTile(title: Text(note)),
-                    const ListTile(title: Text('Die App gibt dir keine Gewichts- oder Kalorienziele vor.')),
+                    ListTile(title: Text(tr('Die App gibt dir keine Gewichts- oder Kalorienziele vor.'))),
                   ],
                 ),
               ]
@@ -183,7 +183,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.pie_chart_outline),
-                      title: const Text('Makroziele, Protein und Körperwerte'),
+                      title: Text(tr('Makroziele, Protein und Körperwerte')),
                       trailing: const DisclosureChevron(),
                       onTap: () =>
                           Navigator.of(context)
@@ -193,7 +193,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: FilledButton(onPressed: () => _apply(draft), child: const Text('Sichern')),
+                  child: FilledButton(onPressed: () => _apply(draft), child: Text(tr('Sichern'))),
                 ),
               ],
       ),
@@ -201,10 +201,10 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   }
 
   static String _goalDetail(NutritionGoal goal) => switch (goal) {
-    NutritionGoal.lose => '300–700 kcal unter deinem Bedarf, höchstens 1 % des Körpergewichts pro Woche.',
-    NutritionGoal.recomposition => 'Fett ab, Muskeln auf: 100–300 kcal unter deinem Bedarf, viel Protein.',
-    NutritionGoal.maintain => 'Essen wie dein Bedarf an diesem Tag.',
-    NutritionGoal.gain => '200–500 kcal über deinem Bedarf, höchstens 0,5 % des Körpergewichts pro Woche.',
+    NutritionGoal.lose => tr('300–700 kcal unter deinem Bedarf, höchstens 1 % des Körpergewichts pro Woche.'),
+    NutritionGoal.recomposition => tr('Fett ab, Muskeln auf: 100–300 kcal unter deinem Bedarf, viel Protein.'),
+    NutritionGoal.maintain => tr('Essen wie dein Bedarf an diesem Tag.'),
+    NutritionGoal.gain => tr('200–500 kcal über deinem Bedarf, höchstens 0,5 % des Körpergewichts pro Woche.'),
   };
 
   Widget _goalSection(CoachSettings settings) {
@@ -212,12 +212,17 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final derived = (profile.copy()..nutritionGoal = null).intendedNutritionGoal;
     final personal = profile.mode == ProfileMode.personal;
     return FormSection(
-      header: 'Ziel',
+      header: tr('Ziel'),
       footer: personal && _goal != derived
-          ? 'Deine Trainingsziele würden „${derived.shortLabel}“ ergeben. Deine Wahl hier gilt nur für die Ernährung; '
-                'das Training bleibt, wie es ist.'
-          : 'Die Tagesziele liegen immer auf der Seite deines Ziels: beim Zunehmen über dem Bedarf, beim Abnehmen '
-                'darunter – auch mit eigenen Makros.',
+          ? tr(
+              'Deine Trainingsziele würden „{0}“ ergeben. Deine Wahl hier gilt nur für die Ernährung; '
+              'das Training bleibt, wie es ist.',
+              [derived.shortLabel],
+            )
+          : tr(
+              'Die Tagesziele liegen immer auf der Seite deines Ziels: beim Zunehmen über dem Bedarf, beim Abnehmen '
+              'darunter – auch mit eigenen Makros.',
+            ),
       children: [
         for (final goal in const [
           NutritionGoal.lose,
@@ -243,13 +248,15 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     // Zielgewicht auf der falschen Seite (z. B. noch vom Abnehmen): Die App hielte sonst nur das Gewicht.
     final wrongSide = target != null && (target - weight).sign != _goal.direction;
     return FormSection(
-      header: 'Zielgewicht und Tempo',
-      footer:
-          'Aktuell ${GermanFormat.decimal(weight)} kg. Mit Zielgewicht hält die App dein Gewicht, sobald du es '
-          'erreicht hast; ohne plant sie nur mit dem Tempo.',
+      header: tr('Zielgewicht und Tempo'),
+      footer: tr(
+        'Aktuell {0} kg. Mit Zielgewicht hält die App dein Gewicht, sobald du es '
+        'erreicht hast; ohne plant sie nur mit dem Tempo.',
+        [GermanFormat.decimal(weight)],
+      ),
       children: [
         ListTile(
-          title: const Text('Zielgewicht'),
+          title: Text(tr('Zielgewicht')),
           trailing: SizedBox(
             width: 130,
             child: TextField(
@@ -257,10 +264,10 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
               textAlign: TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                hintText: 'optional',
+                hintText: tr('optional'),
                 suffixText: 'kg',
                 border: InputBorder.none,
-                errorText: _targetInvalid ? '30–250 kg' : null,
+                errorText: _targetInvalid ? tr('30–250 kg') : null,
               ),
             ),
           ),
@@ -270,9 +277,9 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<_Horizon>(
-              segments: const [
-                ButtonSegment(value: _Horizon.pace, label: Text('Tempo')),
-                ButtonSegment(value: _Horizon.date, label: Text('Zieldatum')),
+              segments: [
+                ButtonSegment(value: _Horizon.pace, label: Text(tr('Tempo'))),
+                ButtonSegment(value: _Horizon.date, label: Text(tr('Zieldatum'))),
               ],
               selected: {_horizon},
               showSelectedIcon: false,
@@ -287,9 +294,12 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
           ListTile(
             leading: Icon(Icons.warning_amber_rounded, color: colors.caution),
             title: Text(
-              'Dein Zielgewicht (${GermanFormat.decimal(target)} kg) liegt nicht '
-              '${_goal.direction < 0 ? 'unter' : 'über'} deinem Gewicht. Ändere es oder lass es leer – sonst hält die '
-              'App nur dein Gewicht.',
+              tr(
+                'Dein Zielgewicht ({0} kg) liegt nicht '
+                '{1} deinem Gewicht. Ändere es oder lass es leer – sonst hält die '
+                'App nur dein Gewicht.',
+                [GermanFormat.decimal(target), _goal.direction < 0 ? tr('unter') : tr('über')],
+              ),
             ),
           ),
         if (_horizon == _Horizon.pace)
@@ -298,15 +308,15 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
           if (target == null)
             ListTile(
               leading: Icon(Icons.info_outline, color: colors.info),
-              title: const Text('Trag ein Zielgewicht ein, dann rechnet die App das Tempo bis zum Datum aus.'),
+              title: Text(tr('Trag ein Zielgewicht ein, dann rechnet die App das Tempo bis zum Datum aus.')),
             ),
           ListTile(
-            title: const Text('Zieldatum'),
+            title: Text(tr('Zieldatum')),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _date == null ? 'wählen' : GermanFormat.date(_date!),
+                  _date == null ? tr('wählen') : GermanFormat.date(_date!),
                   style: TextStyle(color: AppColors.muted(context)),
                 ),
                 const DisclosureChevron(),
@@ -330,7 +340,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
               children: [
                 for (final weeks in _quickWeeks)
                   ChoiceChip(
-                    label: Text('$weeks Wochen'),
+                    label: Text(tr('{0} Wochen', [weeks])),
                     selected: _date == _today.adding(weeks * 7),
                     onSelected: (_) => setState(() => _date = _today.adding(weeks * 7)),
                   ),
@@ -341,9 +351,16 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
             ListTile(
               leading: Icon(Icons.check_circle, color: colors.good),
               title: Text(
-                'Passt: etwa ${formatKilocalories(check.plannedDailyKilocalories.abs())} kcal '
-                '${_goal == NutritionGoal.lose ? 'Defizit' : 'Überschuss'} am Tag '
-                '(${GermanFormat.number((check.plannedWeeklyPercent.abs() * 100).roundToDouble() / 100)} % pro Woche).',
+                tr(
+                  'Passt: etwa {0} kcal '
+                  '{1} am Tag '
+                  '({2} % pro Woche).',
+                  [
+                    formatKilocalories(check.plannedDailyKilocalories.abs()),
+                    _goal == NutritionGoal.lose ? tr('Defizit') : tr('Überschuss'),
+                    GermanFormat.number((check.plannedWeeklyPercent.abs() * 100).roundToDouble() / 100),
+                  ],
+                ),
               ),
             )
           else if (check != null) ...[
@@ -354,7 +371,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
             if (check.verdict == TimelineVerdict.tooFast && check.realisticDay != null)
               ListTile(
                 leading: const Icon(Icons.event_available),
-                title: Text('Realistisches Datum übernehmen (${GermanFormat.date(check.realisticDay!)})'),
+                title: Text(tr('Realistisches Datum übernehmen ({0})', [GermanFormat.date(check.realisticDay!)])),
                 onTap: () => setState(() => _date = check.realisticDay),
               ),
           ],
@@ -375,8 +392,16 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     return ListTile(
       title: Text(pace.label),
       subtitle: Text(
-        'etwa $sign${GermanFormat.number((kilograms.abs() * 100).roundToDouble() / 100)} kg pro Woche · '
-        '${formatKilocalories(kcal.abs())} kcal ${kcal < 0 ? 'Defizit' : 'Überschuss'} am Tag',
+        tr(
+          'etwa {0}{1} kg pro Woche · '
+          '{2} kcal {3} am Tag',
+          [
+            sign,
+            GermanFormat.number((kilograms.abs() * 100).roundToDouble() / 100),
+            formatKilocalories(kcal.abs()),
+            kcal < 0 ? tr('Defizit') : tr('Überschuss'),
+          ],
+        ),
       ),
       selected: pace == _pace,
       trailing: pace == _pace ? const Icon(Icons.check) : null,
@@ -388,21 +413,21 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final activities = _activities;
     if (_loadError != null) {
       return FormSection(
-        header: 'So rechnet die App',
+        header: tr('So rechnet die App'),
         children: [
-          const ListTile(
+          ListTile(
             title: Text(
-              'Die Vorschau konnte deine Aktivitäten nicht laden. Deine Auswahl kannst du trotzdem übernehmen.',
+              tr('Die Vorschau konnte deine Aktivitäten nicht laden. Deine Auswahl kannst du trotzdem übernehmen.'),
             ),
           ),
-          ListTile(leading: const Icon(Icons.refresh), title: const Text('Erneut versuchen'), onTap: _load),
+          ListTile(leading: const Icon(Icons.refresh), title: Text(tr('Erneut versuchen')), onTap: _load),
         ],
       );
     }
     if (activities == null) {
-      return const FormSection(
-        header: 'So rechnet die App',
-        children: [ListTile(leading: Icon(Icons.hourglass_empty), title: Text('Vorschau wird berechnet …'))],
+      return FormSection(
+        header: tr('So rechnet die App'),
+        children: [ListTile(leading: Icon(Icons.hourglass_empty), title: Text(tr('Vorschau wird berechnet …')))],
       );
     }
     final week = DayTargets.week(
@@ -421,12 +446,14 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
       today: _today,
     );
     if (result == null) {
-      return const FormSection(
-        header: 'So rechnet die App',
+      return FormSection(
+        header: tr('So rechnet die App'),
         children: [
           ListTile(
             title: Text(
-              'Für eine Vorschau fehlen Körperwerte. Trag dein Gewicht unter „Makroziele, Protein und Körperwerte“ ein.',
+              tr(
+                'Für eine Vorschau fehlen Körperwerte. Trag dein Gewicht unter „Makroziele, Protein und Körperwerte“ ein.',
+              ),
             ),
           ),
         ],
@@ -448,23 +475,28 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final colors = AppColors.of(context);
     final reduced = GoalForecast.reducedNote(result);
     return FormSection(
-      header: 'So rechnet die App (nächste 7 Tage)',
-      footer:
-          'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan'
-          '${draft.nutrition.energyAdjustmentKilocalories != 0 ? ', mit der Anpassung aus deinem Verlauf' : ''}. '
-          '7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.'
-          '${reduced == null ? '' : ' $reduced'}',
+      header: tr('So rechnet die App (nächste 7 Tage)'),
+      footer: tr(
+        'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan'
+        '{0}. '
+        '7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.'
+        '{1}',
+        [
+          draft.nutrition.energyAdjustmentKilocalories != 0 ? tr(', mit der Anpassung aus deinem Verlauf') : '',
+          reduced == null ? '' : ' $reduced',
+        ],
+      ),
       children: [
-        LabeledRow(label: 'Bedarf (Ø)', value: '${formatKilocalories(result.averageMaintenance)} kcal'),
-        LabeledRow(label: 'Tagesziel (Ø)', value: '${formatKilocalories(result.averageTarget)} kcal'),
+        LabeledRow(label: tr('Bedarf (Ø)'), value: tr('{0} kcal', [formatKilocalories(result.averageMaintenance)])),
+        LabeledRow(label: tr('Tagesziel (Ø)'), value: tr('{0} kcal', [formatKilocalories(result.averageTarget)])),
         LabeledRow(
-          label: balance.abs() < 5 ? 'Bilanz' : (balance > 0 ? 'Überschuss' : 'Defizit'),
+          label: balance.abs() < 5 ? tr('Bilanz') : (balance > 0 ? tr('Überschuss') : tr('Defizit')),
           value: balance.abs() < 5
-              ? 'ausgeglichen'
-              : '${balance > 0 ? '+' : '−'}${formatKilocalories(balance.abs())} kcal am Tag',
+              ? tr('ausgeglichen')
+              : tr('{0}{1} kcal am Tag', [balance > 0 ? '+' : '−', formatKilocalories(balance.abs())]),
         ),
         LabeledRow(
-          label: 'Protein · Kohlenhydrate · Fett',
+          label: tr('Protein · Kohlenhydrate · Fett'),
           value:
               '${average(Nutrient.protein).round()} · ${average(Nutrient.carbs).round()} · '
               '${average(Nutrient.fat).round()} g',
@@ -474,17 +506,22 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
         if (result.weeklyKilograms.abs() >= 0.05)
           for (final point in result.points)
             LabeledRow(
-              label: 'In ${point.weeks} Wochen (${DateFormat('d. MMM', 'de_DE').format(point.day.referenceDate)})',
+              label: tr('In {0} Wochen ({1})', [point.weeks, dateFormat('d. MMM').format(point.day.referenceDate)]),
               value: '${GermanFormat.decimal(point.kilograms)} kg',
             ),
         if ((result.target, result.targetDay) case (final target?, final day?))
-          LabeledRow(label: 'Ziel ${GermanFormat.decimal(target)} kg', value: 'etwa ${GermanFormat.date(day)}'),
+          LabeledRow(
+            label: tr('Ziel {0} kg', [GermanFormat.decimal(target)]),
+            value: tr('etwa {0}', [GermanFormat.date(day)]),
+          ),
         if (result.safetyLimited)
           ListTile(
             leading: Icon(Icons.info_outline, color: colors.info),
-            title: const Text(
-              'An manchen Tagen hebt eine Untergrenze (Grundumsatz, Energie fürs Training) das Ziel auf den Bedarf – '
-              'dort gibt es kein Defizit.',
+            title: Text(
+              tr(
+                'An manchen Tagen hebt eine Untergrenze (Grundumsatz, Energie fürs Training) das Ziel auf den Bedarf – '
+                'dort gibt es kein Defizit.',
+              ),
             ),
           ),
         for (final note in notes)
@@ -500,23 +537,24 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final colors = AppColors.of(context);
     void step(double delta) => setState(() => _activityFactor = ((_activityFactor + delta) * 10).round() / 10);
     return FormSection(
-      header: 'Alltag',
-      footer:
-          'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training rechnet die App '
-          'aus Uhr und Plan selbst dazu.',
+      header: tr('Alltag'),
+      footer: tr(
+        'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training rechnet die App '
+        'aus Uhr und Plan selbst dazu.',
+      ),
       children: [
         ListTile(
-          title: Text('Aktivitätsfaktor ohne Sport ${GermanFormat.decimal(_activityFactor)}'),
+          title: Text(tr('Aktivitätsfaktor ohne Sport {0}', [GermanFormat.decimal(_activityFactor)])),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Weniger',
+                tooltip: tr('Weniger'),
                 icon: const Icon(Icons.remove),
                 onPressed: _activityFactor <= 1.2 ? null : () => step(-0.1),
               ),
               IconButton(
-                tooltip: 'Mehr',
+                tooltip: tr('Mehr'),
                 icon: const Icon(Icons.add),
                 onPressed: _activityFactor >= 2.0 ? null : () => step(0.1),
               ),
@@ -526,9 +564,11 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
         if (_activityFactor > 1.6)
           ListTile(
             leading: Icon(Icons.warning_amber_rounded, color: colors.caution),
-            title: const Text(
-              'Über 1,6 passt nur zu körperlicher Arbeit. Wer Sport in den Faktor einrechnet, zählt das Training doppelt '
-              '– der Bedarf wirkt dann zu hoch.',
+            title: Text(
+              tr(
+                'Über 1,6 passt nur zu körperlicher Arbeit. Wer Sport in den Faktor einrechnet, zählt das Training doppelt '
+                '– der Bedarf wirkt dann zu hoch.',
+              ),
             ),
           ),
       ],
@@ -537,17 +577,22 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
 
   Widget _adjustmentSection(_Draft draft) {
     final applied = draft.nutrition.energyAdjustmentKilocalories;
-    final value = '${applied > 0 ? '+' : (applied < 0 ? '−' : '')}${GermanFormat.grouped(applied.abs())} kcal am Tag';
+    final value = tr('{0}{1} kcal am Tag', [
+      applied > 0 ? '+' : (applied < 0 ? '−' : ''),
+      GermanFormat.grouped(applied.abs()),
+    ]);
     return FormSection(
-      header: 'Anpassung aus dem Verlauf',
+      header: tr('Anpassung aus dem Verlauf'),
       footer: applied != _adjustment
-          ? 'Neue Richtung: Die Anpassung beginnt neu – sie wurde am bisherigen Tempo gemessen.'
-          : 'Aus deinem Gewichtsverlauf. Sie verschiebt den Bedarf; das Tagesziel bleibt auf der Seite deines Ziels.',
+          ? tr('Neue Richtung: Die Anpassung beginnt neu – sie wurde am bisherigen Tempo gemessen.')
+          : tr(
+              'Aus deinem Gewichtsverlauf. Sie verschiebt den Bedarf; das Tagesziel bleibt auf der Seite deines Ziels.',
+            ),
       children: [
-        LabeledRow(label: 'Anpassung', value: value),
+        LabeledRow(label: tr('Anpassung'), value: value),
         if (applied != 0)
           ListTile(
-            title: Text('Zurücksetzen', style: TextStyle(color: AppColors.of(context).alert)),
+            title: Text(tr('Zurücksetzen'), style: TextStyle(color: AppColors.of(context).alert)),
             onTap: () => setState(() => _adjustment = 0),
           ),
       ],

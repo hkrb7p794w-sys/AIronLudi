@@ -82,7 +82,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
       null => '–',
     };
     // „Scheibe (30 g)“; Packungsangaben nennen die Menge meist schon selbst.
-    final servingText = product.servingText ?? 'Portion';
+    final servingText = product.servingText ?? tr('Portion');
     final servingLabel = RegExp(r'\d').hasMatch(servingText) ? servingText : '$servingText (${amount(serving ?? 0)})';
     final usual = product.defaultGrams;
     final valid = _grams > 0 && _grams <= _maximum;
@@ -101,7 +101,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
                 children: [
                   if (usual != serving && usual != 100 && !_measures.any((measure) => measure.grams == usual))
                     ChoiceChip(
-                      label: Text('Zuletzt ${amount(usual)}'),
+                      label: Text(tr('Zuletzt {0}', [amount(usual)])),
                       selected: _base == usual,
                       onSelected: (_) => _set(usual, base: usual),
                     ),
@@ -148,24 +148,32 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
                 controller: _field,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
-                decoration: InputDecoration(labelText: 'Menge', suffixText: unit),
+                decoration: InputDecoration(labelText: tr('Menge'), suffixText: unit),
                 // Leeres Feld = keine Menge; vorher wurde still die alte eingetragen.
                 onChanged: (text) => setState(() => _grams = parseNumber(text) ?? 0),
               ),
               Text(
-                '${value(Nutrient.kcal, 'kcal')} · Protein ${value(Nutrient.protein, 'g')} · '
-                'Kohlenhydrate ${value(Nutrient.carbs, 'g')} · Fett ${value(Nutrient.fat, 'g')}',
+                tr(
+                  '{0} · Protein {1} · '
+                  'Kohlenhydrate {2} · Fett {3}',
+                  [
+                    value(Nutrient.kcal, 'kcal'),
+                    value(Nutrient.protein, 'g'),
+                    value(Nutrient.carbs, 'g'),
+                    value(Nutrient.fat, 'g'),
+                  ],
+                ),
               ),
               FilledButton.icon(
                 icon: Icon(widget.basketGrams == null ? Icons.add : Icons.check),
-                label: Text(widget.basketGrams == null ? 'Zur Mahlzeit hinzufügen' : 'Menge ändern'),
+                label: Text(widget.basketGrams == null ? tr('Zur Mahlzeit hinzufügen') : tr('Menge ändern')),
                 onPressed: valid ? _finish : null,
               ),
               if (widget.scanned)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Hinzufügen und weiter scannen'),
+                  label: Text(tr('Hinzufügen und weiter scannen')),
                   onPressed: valid ? () => _finish(scanNext: true) : null,
                 ),
             ],

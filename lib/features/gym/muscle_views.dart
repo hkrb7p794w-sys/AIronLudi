@@ -30,15 +30,17 @@ class MuscleHeatmapSection extends StatelessWidget {
       header: title,
       footer:
           footer ??
-          'Effektive Arbeitssätze: Hauptmuskel 1, mitarbeitende Muskeln 0,5; Sätze mit RIR 4+ und Drop-Sätze halb, '
-              'Aufwärmen nicht. Eine Schätzung, keine Messung.',
+          tr(
+            'Effektive Arbeitssätze: Hauptmuskel 1, mitarbeitende Muskeln 0,5; Sätze mit RIR 4+ und Drop-Sätze halb, '
+            'Aufwärmen nicht. Eine Schätzung, keine Messung.',
+          ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: BodyMap(values: values, full: full),
         ),
         for (final entry in shown)
-          LabeledRow(label: entry.key.label, value: '${GermanFormat.decimal(entry.value)} Sätze'),
+          LabeledRow(label: entry.key.label, value: tr('{0} Sätze', [GermanFormat.decimal(entry.value)])),
       ],
     );
   }
@@ -49,9 +51,10 @@ enum _OverviewMode {
   month('Ø 4 Wochen'),
   recovery('Erholung');
 
-  const _OverviewMode(this.label);
+  const _OverviewMode(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Langzeitübersicht: Wochensätze je Muskel, Mittel über 4 Wochen, wenig Trainiertes und Regeneration – umschaltbar
@@ -99,12 +102,12 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
   static String relative(DateTime date, DateTime now) {
     final days = CalendarDay.fromDate(date.toLocal()).daysUntil(CalendarDay.fromDate(now.toLocal()));
     return switch (days) {
-      <= 0 => 'heute',
-      1 => 'gestern',
-      2 => 'vorgestern',
-      < 14 => 'vor $days Tagen',
-      < 60 => 'vor ${days ~/ 7} Wochen',
-      _ => 'vor ${days ~/ 30} Monaten',
+      <= 0 => tr('heute'),
+      1 => tr('gestern'),
+      2 => tr('vorgestern'),
+      < 14 => tr('vor {0} Tagen', [days]),
+      < 60 => tr('vor {0} Wochen', [days ~/ 7]),
+      _ => tr('vor {0} Monaten', [days ~/ 30]),
     };
   }
 
@@ -131,28 +134,34 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
     final mobilityLog = ref.watch(coachSettingsProvider).mobility.log;
     final statuses = MuscleLoad.status(sessions: widget.sessions, now: now, custom: custom);
     final (from, to, weeks) = _range(now);
-    final period = _mode == _OverviewMode.month ? 'pro Woche (Ø 4 Wochen)' : 'in den letzten 7 Tagen';
+    final period = _mode == _OverviewMode.month ? tr('pro Woche (Ø 4 Wochen)') : tr('in den letzten 7 Tagen');
 
     final (values, full, rows, footer) = switch (_kind) {
       BodyLoadKind.strength => (
         {for (final status in statuses) status.muscle: _value(status)},
         MuscleLoad.weeklyFull,
         _strengthRows(context, statuses, now),
-        'Effektive Sätze je Muskel (Hauptmuskel 1, mitarbeitend 0,5). Volle Farbe ab ${MuscleLoad.weeklyFull.toInt()} '
-            'Sätzen pro Woche, orange unter ${MuscleLoad.weeklyEnough.toInt()}. „Vermutlich noch in der Erholung“ heißt: '
-            'in den letzten ${MuscleLoad.recoveryHours.toInt()} Stunden nennenswert belastet – eine Schätzung, keine '
-            'Messung von Ermüdung.',
+        tr(
+          'Effektive Sätze je Muskel (Hauptmuskel 1, mitarbeitend 0,5). Volle Farbe ab {0} '
+          'Sätzen pro Woche, orange unter {1}. „Vermutlich noch in der Erholung“ heißt: '
+          'in den letzten {2} Stunden nennenswert belastet – eine Schätzung, keine '
+          'Messung von Ermüdung.',
+          [MuscleLoad.weeklyFull.toInt(), MuscleLoad.weeklyEnough.toInt(), MuscleLoad.recoveryHours.toInt()],
+        ),
       ),
       BodyLoadKind.cardio => (
         _divided(CardioLoad.minutes(_activities, from: from, to: to), weeks),
         CardioLoad.weeklyFull,
         [
           for (final (sport, minutes) in CardioLoad.bySport(_activities, from: from, to: to))
-            LabeledRow(label: MobilityPlanner.sportLabel(sport), value: '${(minutes / weeks).round()} min'),
+            LabeledRow(label: MobilityPlanner.sportLabel(sport), value: tr('{0} min', [(minutes / weeks).round()])),
         ],
-        'Minuten Laufen, Radfahren und Schwimmen je Muskel: Hauptmuskeln voll, mitarbeitende halb (Laufen: Beine und '
-            'Gesäß; Rad: vor allem Oberschenkel vorn und Gesäß; Schwimmen: Latissimus und Schultern). Volle Farbe ab '
-            '${CardioLoad.weeklyFull.toInt()} Minuten pro Woche. Eine Zuordnung zur Orientierung, keine Messung.',
+        tr(
+          'Minuten Laufen, Radfahren und Schwimmen je Muskel: Hauptmuskeln voll, mitarbeitende halb (Laufen: Beine und '
+          'Gesäß; Rad: vor allem Oberschenkel vorn und Gesäß; Schwimmen: Latissimus und Schultern). Volle Farbe ab '
+          '{0} Minuten pro Woche. Eine Zuordnung zur Orientierung, keine Messung.',
+          [CardioLoad.weeklyFull.toInt()],
+        ),
       ),
       BodyLoadKind.stretch => (
         _divided(StretchLoad.minutes(mobilityLog, from: from, to: to), weeks),
@@ -163,23 +172,28 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
             from: from,
             to: to,
           ).entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-            LabeledRow(label: entry.key.label, value: '${GermanFormat.decimal(entry.value / weeks)} min'),
+            LabeledRow(label: entry.key.label, value: tr('{0} min', [GermanFormat.decimal(entry.value / weeks)])),
         ],
-        'Minuten aus abgeschlossenen Mobility-Einheiten, verteilt auf ihre Schwerpunkte. Volle Farbe ab '
-            '${StretchLoad.weeklyFull.toInt()} Minuten pro Woche und Muskel.',
+        tr(
+          'Minuten aus abgeschlossenen Mobility-Einheiten, verteilt auf ihre Schwerpunkte. Volle Farbe ab '
+          '{0} Minuten pro Woche und Muskel.',
+          [StretchLoad.weeklyFull.toInt()],
+        ),
       ),
     };
     final empty = switch (_kind) {
       BodyLoadKind.strength => null,
-      BodyLoadKind.cardio => 'Keine Lauf-, Rad- oder Schwimmeinheiten $period.',
-      BodyLoadKind.stretch => 'Keine Mobility-Einheiten $period. Starten kannst du sie unter Gesundheit › Mobility.',
+      BodyLoadKind.cardio => tr('Keine Lauf-, Rad- oder Schwimmeinheiten {0}.', [period]),
+      BodyLoadKind.stretch => tr('Keine Mobility-Einheiten {0}. Starten kannst du sie unter Gesundheit › Mobility.', [
+        period,
+      ]),
     };
     final modes = [
       for (final mode in _OverviewMode.values)
         if (_kind == BodyLoadKind.strength || mode != _OverviewMode.recovery) mode,
     ];
     return FormSection(
-      header: 'Muskeln',
+      header: tr('Muskeln'),
       footer: footer,
       children: [
         Padding(
@@ -260,10 +274,10 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           title: Text(status.muscle.label),
           subtitle: Text(
             '${status.recovery.label} · '
-            '${status.lastLoaded == null ? 'noch nie' : 'zuletzt ${relative(status.lastLoaded!, now)}'}',
+            '${status.lastLoaded == null ? tr('noch nie') : tr('zuletzt {0}', [relative(status.lastLoaded!, now)])}',
           ),
           trailing: Text(
-            '${GermanFormat.decimal(_value(status))} Sätze',
+            tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
             style: TextStyle(
               color: status.isLow && _mode != _OverviewMode.recovery ? AppColors.of(context).caution : secondary,
               fontFeatures: const [FontFeature.tabularFigures()],

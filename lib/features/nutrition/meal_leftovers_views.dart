@@ -41,7 +41,9 @@ class _LeftoversTileState extends ConsumerState<LeftoversTile> {
     setState(() {
       _working = false;
       _result = result == null
-          ? 'Das hat nicht geklappt: ${widget.controller.errorMessage ?? 'unbekannter Fehler'}. Bitte erneut versuchen.'
+          ? tr('Das hat nicht geklappt: {0}. Bitte erneut versuchen.', [
+              widget.controller.errorMessage ?? tr('unbekannter Fehler'),
+            ])
           : [result.summary, if (result.hint.isNotEmpty) result.hint].join(' ');
     });
     widget.controller.errorMessage = null;
@@ -58,12 +60,12 @@ class _LeftoversTileState extends ConsumerState<LeftoversTile> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Reste fotografieren'),
+              title: Text(tr('Reste fotografieren')),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Foto aus der Mediathek'),
+              title: Text(tr('Foto aus der Mediathek')),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
           ],
@@ -81,9 +83,9 @@ class _LeftoversTileState extends ConsumerState<LeftoversTile> {
       leading: _working
           ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.no_food_outlined),
-      title: Text(_working ? 'Reste werden geschätzt …' : 'Reste fotografieren'),
+      title: Text(_working ? tr('Reste werden geschätzt …') : tr('Reste fotografieren')),
       subtitle: Text(
-        _result ?? 'Nicht aufgegessen? Foto vom Teller nach dem Essen – übrig Gebliebenes wird abgezogen.',
+        _result ?? tr('Nicht aufgegessen? Foto vom Teller nach dem Essen – übrig Gebliebenes wird abgezogen.'),
       ),
       onTap: _working ? null : _choose,
     );

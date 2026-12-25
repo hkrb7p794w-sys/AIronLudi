@@ -169,7 +169,7 @@ extension GymControllerQueries on GymController {
   String? lastTime(String exerciseID) {
     final point = GymStats.history(exerciseID, sessions: sessions).lastOrNull;
     if (point == null) return null;
-    return 'Zuletzt am ${DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate)}';
+    return tr('Zuletzt am {0}', [dateFormat('EEE, d.M.').format(point.day.referenceDate)]);
   }
 
   /// Je Satz, was beim letzten Mal dort stand (n-ter Arbeitssatz zu n-tem Arbeitssatz); `null` ohne Verlauf, bei
@@ -213,8 +213,8 @@ extension GymControllerQueries on GymController {
     final position = currentPosition;
     if (position == null) {
       return WorkoutLiveState(
-        exercise: 'Plan geschafft',
-        detail: '${session.doneSetCount} Sätze – beenden oder fortsetzen',
+        exercise: tr('Plan geschafft'),
+        detail: tr('{0} Sätze – beenden oder fortsetzen', [session.doneSetCount]),
         restEndsAt: restEndsAt,
         doneSets: session.doneSetCount,
         allDone: true,
@@ -231,15 +231,15 @@ extension GymControllerQueries on GymController {
     // Immer nur der Name der Übung: „Pause“ bzw. „Jetzt“ und der Satz stehen in eigenen Zeilen der Karte.
     return WorkoutLiveState(
       exercise: exercise.name,
-      detail: 'Satz ${position.set + 1} von ${exercise.sets.length}',
+      detail: tr('Satz {0} von {1}', [position.set + 1, exercise.sets.length]),
       restEndsAt: restEndsAt,
       doneSets: session.doneSetCount,
       allDone: false,
-      weight: weight.unit.isEmpty ? weight.value : '${weight.value} ${weight.unit}',
-      reps: isTime ? '${set.reps} s' : '${set.reps} Wdh.',
+      weight: weight.unit.isEmpty ? weight.value : '${weight.value} ${tr(weight.unit)}',
+      reps: isTime ? '${set.reps} s' : tr('{0} Wdh.', [set.reps]),
       weightStep: GermanFormat.number(step),
       repsStep: isTime ? '5 s' : '1',
-      next: following == null ? null : 'Danach: ${session.exercises[following].name}',
+      next: following == null ? null : tr('Danach: {0}', [session.exercises[following].name]),
       layout: gym.liveActivityLayout,
       setNumber: position.set + 1,
       setCount: exercise.sets.length,
@@ -254,7 +254,7 @@ extension GymControllerQueries on GymController {
   /// Regelbasierter Ersatz für die KI-Hinweise (ohne Benachrichtigung).
   void _showFallbackHints() {
     hints = GymHints.fallback(progress, observations: observations);
-    hintSource = 'Regeln (ohne KI)';
+    hintSource = tr('Regeln (ohne KI)');
     hintEvidence = const ['gym.progression', 'gym.rir'];
   }
 }

@@ -14,7 +14,7 @@ class _QuickRow extends StatelessWidget {
     subtitle: Text(detail),
     onTap: onAdd,
     trailing: IconButton(
-      tooltip: '$title eintragen',
+      tooltip: tr('{0} eintragen', [title]),
       iconSize: 32,
       icon: Icon(Icons.add_circle, color: Theme.of(context).colorScheme.primary),
       onPressed: onAdd,
@@ -53,7 +53,7 @@ class _MealRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
                   ),
-                  Text('${GermanFormat.grouped(kcal)} kcal', style: AppText.callout(context)),
+                  Text(tr('{0} kcal', [GermanFormat.grouped(kcal)]), style: AppText.callout(context)),
                   Text(
                     macroSummary(meal.items),
                     style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
@@ -64,7 +64,7 @@ class _MealRow extends StatelessWidget {
             const SizedBox(width: 8),
             Semantics(
               button: true,
-              label: 'Gegessene Menge von ${meal.title}: ${MealPortion.label(meal.items)}',
+              label: tr('Gegessene Menge von {0}: {1}', [meal.title, MealPortion.label(meal.items)]),
               excludeSemantics: true,
               onTap: onPortion,
               child: OutlinedButton(
@@ -77,7 +77,11 @@ class _MealRow extends StatelessWidget {
                 child: Text(portion.endsWith('%') ? portion : '$portion ×'),
               ),
             ),
-            IconButton(tooltip: 'Aktionen für ${meal.title}', icon: const Icon(Icons.more_horiz), onPressed: onActions),
+            IconButton(
+              tooltip: tr('Aktionen für {0}', [meal.title]),
+              icon: const Icon(Icons.more_horiz),
+              onPressed: onActions,
+            ),
           ],
         ),
       ),
@@ -105,11 +109,11 @@ class _CategoryRow extends StatelessWidget {
           Expanded(child: Text(category.label, style: AppText.headline(context))),
           if (kilocalories case final kcal?)
             Text(
-              '${GermanFormat.grouped(kcal)} kcal',
+              tr('{0} kcal', [GermanFormat.grouped(kcal)]),
               style: AppText.callout(context).copyWith(color: AppColors.muted(context)),
             ),
           IconButton(
-            tooltip: '${category.label} eintragen',
+            tooltip: tr('{0} eintragen', [category.label]),
             icon: Icon(Icons.add_circle_outline, color: Theme.of(context).colorScheme.primary),
             onPressed: onAdd,
           ),
@@ -173,7 +177,7 @@ class _UndoBarState extends State<_UndoBar> {
             Flexible(child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
             TextButton(
               onPressed: widget.onUndo,
-              child: const Text('Rückgängig', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(tr('Rückgängig'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -229,15 +233,15 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
     final kcal = parseNumber(_kcal.text) ?? 0;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nur Kalorien'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Nur Kalorien')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           TextButton(
             onPressed: kcal <= 0
                 ? null
                 : () {
-                    final title = _name.text.trim().isEmpty ? 'Schnell-Eintrag' : _name.text.trim();
+                    final title = _name.text.trim().isEmpty ? tr('Schnell-Eintrag') : _name.text.trim();
                     final item = QuickMealItem.quick(
                       name: title,
                       kilocalories: kcal,
@@ -247,19 +251,19 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
                     );
                     Navigator.of(context).pop((title, _category, item));
                   },
-            child: const Text('Eintragen'),
+            child: Text(tr('Eintragen')),
           ),
         ],
       ),
       body: ListView(
         children: [
           FormSection(
-            footer: 'Nur Kalorien reichen; Makros helfen bei der Tagesbilanz. Wird als Schätzung markiert.',
+            footer: tr('Nur Kalorien reichen; Makros helfen bei der Tagesbilanz. Wird als Schätzung markiert.'),
             children: [
-              _number('Kalorien', 'kcal', _kcal),
-              _number('Protein', 'g', _protein),
-              _number('Kohlenhydrate', 'g', _carbs),
-              _number('Fett', 'g', _fat),
+              _number(tr('Kalorien'), 'kcal', _kcal),
+              _number(tr('Protein'), 'g', _protein),
+              _number(tr('Kohlenhydrate'), 'g', _carbs),
+              _number(tr('Fett'), 'g', _fat),
             ],
           ),
           FormSection(
@@ -268,11 +272,11 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Was war es? (optional)'),
+                  decoration: InputDecoration(labelText: tr('Was war es? (optional)')),
                 ),
               ),
               ListTile(
-                title: const Text('Mahlzeit'),
+                title: Text(tr('Mahlzeit')),
                 trailing: DropdownButton<MealCategory>(
                   value: _category,
                   underline: const SizedBox.shrink(),
@@ -307,8 +311,8 @@ class NutritionDashboardEditor extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Übersicht anpassen'),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        title: Text(tr('Übersicht anpassen')),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: Column(
         children: [
@@ -328,15 +332,17 @@ class NutritionDashboardEditor extends ConsumerWidget {
               ],
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Ziehen zum Sortieren. Ausgeblendete Karten bleiben hier und lassen sich jederzeit wieder einschalten.',
+              tr(
+                'Ziehen zum Sortieren. Ausgeblendete Karten bleiben hier und lassen sich jederzeit wieder einschalten.',
+              ),
             ),
           ),
           TextButton(
             onPressed: () => settings.nutritionDashboard = NutritionDashboard(),
-            child: const Text('Standard wiederherstellen'),
+            child: Text(tr('Standard wiederherstellen')),
           ),
           const SizedBox(height: 16),
         ],

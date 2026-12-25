@@ -58,7 +58,7 @@ class _HoldControlsState extends State<_HoldControls> {
             },
             icon: const Icon(Icons.stop),
             label: Text(
-              'Stopp – Zeit übernehmen',
+              tr('Stopp – Zeit übernehmen'),
               style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
             ),
           ),
@@ -67,7 +67,7 @@ class _HoldControlsState extends State<_HoldControls> {
               _reached = false;
               gym.cancelHold();
             },
-            child: const Text('Abbrechen'),
+            child: Text(tr('Abbrechen')),
           ),
         ],
       );
@@ -85,7 +85,7 @@ class _HoldControlsState extends State<_HoldControls> {
             onPressed: () => gym.startHold(set: widget.set, of: widget.exercise.id),
             icon: const Icon(Icons.timer),
             label: Text(
-              target > 0 ? 'Start · Ziel $target s' : 'Stoppuhr starten',
+              target > 0 ? tr('Start · Ziel {0} s', [target]) : tr('Stoppuhr starten'),
               style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
             ),
           ),
@@ -96,7 +96,7 @@ class _HoldControlsState extends State<_HoldControls> {
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, shape: shape),
             onPressed: () => gym.complete(set: widget.set, of: widget.exercise.id),
-            child: Semantics(label: 'Ohne Stoppuhr erledigt ($target s)', child: const Icon(Icons.check)),
+            child: Semantics(label: tr('Ohne Stoppuhr erledigt ({0} s)', [target]), child: const Icon(Icons.check)),
           ),
         ),
       ],
@@ -131,13 +131,13 @@ class _HoldCorrection extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           children: [
-            Text('Gehalten $seconds s', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(tr('Gehalten {0} s', [seconds]), style: const TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
             for (final delta in const [-5, -1, 1, 5])
               Padding(
                 padding: const EdgeInsets.only(left: 6),
                 child: Semantics(
-                  label: '${delta.abs()} Sekunden ${delta > 0 ? 'mehr' : 'weniger'}',
+                  label: tr('{0} Sekunden {1}', [delta.abs(), delta > 0 ? tr('mehr') : tr('weniger')]),
                   button: true,
                   excludeSemantics: true,
                   child: OutlinedButton(
@@ -178,7 +178,7 @@ class _RestPanel extends ConsumerWidget {
         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         onPressed: gym.startRest,
         icon: const Icon(Icons.timer_outlined),
-        label: Text('Pause starten · ${RestText.format(pending)}'),
+        label: Text(tr('Pause starten · {0}', [RestText.format(pending)])),
       );
     }
     if (end == null || !end.isAfter(now)) return const SizedBox.shrink();
@@ -201,9 +201,9 @@ class _RestPanel extends ConsumerWidget {
               const ExcludeSemantics(child: Icon(Icons.timer_outlined)),
               Text(countdown, style: AppText.title(context).copyWith(fontWeight: FontWeight.bold)),
               const Spacer(),
-              OutlinedButton(onPressed: gym.skipRest, child: const Text('Weiter')),
+              OutlinedButton(onPressed: gym.skipRest, child: Text(tr('Weiter'))),
               IconButton(
-                tooltip: 'Pause groß anzeigen',
+                tooltip: tr('Pause groß anzeigen'),
                 icon: const Icon(Icons.keyboard_arrow_up),
                 onPressed: () => store
                     .setBool(SettingsKeys.gymRestPanelCollapsed, false)
@@ -228,9 +228,9 @@ class _RestPanel extends ConsumerWidget {
               children: [
                 const Icon(Icons.timer_outlined),
                 const SizedBox(width: 6),
-                Text('Pause', style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
+                Text(tr('Pause'), style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
                 IconButton(
-                  tooltip: 'Pause klein machen',
+                  tooltip: tr('Pause klein machen'),
                   icon: const Icon(Icons.keyboard_arrow_down),
                   onPressed: () => store
                       .setBool(SettingsKeys.gymRestPanelCollapsed, true)
@@ -252,7 +252,7 @@ class _RestPanel extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Semantics(
-                    label: 'Pause 15 Sekunden kürzer',
+                    label: tr('Pause 15 Sekunden kürzer'),
                     button: true,
                     excludeSemantics: true,
                     child: OutlinedButton(onPressed: () => _adjust(ref, -15), child: const Text('−15 s')),
@@ -260,7 +260,7 @@ class _RestPanel extends ConsumerWidget {
                 ),
                 Expanded(
                   child: Semantics(
-                    label: 'Pause 15 Sekunden länger',
+                    label: tr('Pause 15 Sekunden länger'),
                     button: true,
                     excludeSemantics: true,
                     child: OutlinedButton(onPressed: () => _adjust(ref, 15), child: const Text('+15 s')),
@@ -270,9 +270,9 @@ class _RestPanel extends ConsumerWidget {
                   child: FilledButton.tonal(
                     style: tonalButtonStyle(context),
                     onPressed: gym.skipRest,
-                    child: const FittedBox(
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Weiter', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: Text(tr('Weiter'), style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ),
@@ -311,11 +311,11 @@ class _ReserveQuestion extends ConsumerWidget {
       spacing: 6,
       children: [
         Text(
-          '${exercise.name}, Satz ${last.set + 1}: wie viele wären noch gegangen?',
+          tr('{0}, Satz {1}: wie viele wären noch gegangen?', [exercise.name, last.set + 1]),
           style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         Semantics(
-          label: 'Wiederholungen in Reserve',
+          label: tr('Wiederholungen in Reserve'),
           child: Row(
             spacing: 8,
             children: [
@@ -382,7 +382,7 @@ class WorkoutList extends ConsumerWidget {
                 .copyWith(fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
           ),
           trailing: Text(
-            session.doneSetCount == 1 ? '1 Satz' : '${session.doneSetCount} Sätze',
+            session.doneSetCount == 1 ? tr('1 Satz') : tr('{0} Sätze', [session.doneSetCount]),
             style: TextStyle(color: secondary),
           ),
         ),
@@ -407,14 +407,14 @@ class WorkoutList extends ConsumerWidget {
                         Expanded(
                           child: Semantics(
                             button: true,
-                            hint: 'Auf der Fokus-Karte zeigen',
+                            hint: tr('Auf der Fokus-Karte zeigen'),
                             child: InkWell(
                               onTap: () => showFocus(exercise.id),
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 44),
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  exercise.name + (exercise.skipped ? ' · übersprungen' : ''),
+                                  exercise.name + (exercise.skipped ? tr(' · übersprungen') : ''),
                                   style: AppText.headline(
                                     context,
                                   ).copyWith(fontWeight: FontWeight.bold, color: exercise.skipped ? secondary : null),
@@ -455,7 +455,7 @@ class WorkoutList extends ConsumerWidget {
                     child: TextButton.icon(
                       onPressed: () => gym.addSet(exercise.id),
                       icon: const Icon(Icons.add_circle_outline),
-                      label: const Text('Satz hinzufügen'),
+                      label: Text(tr('Satz hinzufügen')),
                     ),
                   ),
                   Padding(
@@ -482,7 +482,7 @@ class WorkoutList extends ConsumerWidget {
               ),
             ),
           ),
-        ListTile(leading: const Icon(Icons.add), title: const Text('Übungen hinzufügen'), onTap: addExercise),
+        ListTile(leading: const Icon(Icons.add), title: Text(tr('Übungen hinzufügen')), onTap: addExercise),
       ],
     );
   }
@@ -525,12 +525,12 @@ class _SetHeader extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('Satz', style: style),
+                child: Text(tr('Satz'), style: style),
               ),
             ),
-            cell('Zuletzt', _SetColumns.previous),
+            cell(tr('Zuletzt'), _SetColumns.previous),
             cell('kg', _SetColumns.weight),
-            cell(isTime ? 'Sekunden' : 'Wdh.', _SetColumns.reps),
+            cell(isTime ? tr('Sekunden') : tr('Wdh.'), _SetColumns.reps),
             const SizedBox(width: _SetColumns.check),
           ],
         ),
@@ -574,8 +574,8 @@ class _SetRow extends StatelessWidget {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const ListTile(
-              title: Text('Satzart', style: TextStyle(fontWeight: FontWeight.bold)),
+            ListTile(
+              title: Text(tr('Satzart'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
             for (final kind in SetKind.values)
               ListTile(
@@ -584,17 +584,17 @@ class _SetRow extends StatelessWidget {
                 onTap: () => Navigator.of(sheet).pop(() => gym.setKind(kind, set: index, of: exerciseID)),
               ),
             if (set.done && !isTime) ...[
-              const ListTile(
-                title: Text('Wiederholungen in Reserve', style: TextStyle(fontWeight: FontWeight.bold)),
+              ListTile(
+                title: Text(tr('Wiederholungen in Reserve'), style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               for (var value = 0; value < 5; value++)
                 ListTile(
-                  title: Text(value == 4 ? '4 oder mehr' : '$value'),
+                  title: Text(value == 4 ? tr('4 oder mehr') : '$value'),
                   trailing: set.rir == value ? const Icon(Icons.check) : null,
                   onTap: () => Navigator.of(sheet).pop(() => gym.setRIR(value, set: index, of: exerciseID)),
                 ),
               ListTile(
-                title: const Text('Keine Angabe'),
+                title: Text(tr('Keine Angabe')),
                 onTap: () => Navigator.of(sheet).pop(() => gym.setRIR(null, set: index, of: exerciseID)),
               ),
             ],
@@ -621,7 +621,7 @@ class _SetRow extends StatelessWidget {
       child: Semantics(
         label: label,
         button: true,
-        hint: 'Ändern',
+        hint: tr('Ändern'),
         excludeSemantics: true,
         child: Material(
           color: set.done ? Colors.transparent : theme.colorScheme.surfaceContainerHighest,
@@ -661,8 +661,8 @@ class _SetRow extends StatelessWidget {
               child: Semantics(
                 container: true,
                 label: [
-                  if (set.kind == SetKind.working) 'Satz ${index + 1}' else set.kind.label,
-                  if (isRecord) 'Bestwert',
+                  if (set.kind == SetKind.working) tr('Satz {0}', [index + 1]) else set.kind.label,
+                  if (isRecord) tr('Bestwert'),
                 ].join(', '),
                 excludeSemantics: true,
                 child: isRecord
@@ -686,9 +686,9 @@ class _SetRow extends StatelessWidget {
                       child: Center(child: Text('–', style: small)),
                     )
                   : Semantics(
-                      label: 'Zuletzt ${setValues(before, isTime: isTime)}',
+                      label: tr('Zuletzt {0}', [setValues(before, isTime: isTime)]),
                       button: !set.done,
-                      hint: set.done ? null : 'Übernehmen',
+                      hint: set.done ? null : tr('Übernehmen'),
                       excludeSemantics: true,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(10),
@@ -710,11 +710,16 @@ class _SetRow extends StatelessWidget {
                       ),
                     ),
             ),
-            value(short, _SetColumns.weight, 'Gewicht: ${weight.value} ${weight.unit}'.trim(), SetField.weight),
+            value(
+              short,
+              _SetColumns.weight,
+              tr('Gewicht: {0} {1}', [weight.value, tr(weight.unit)]).trim(),
+              SetField.weight,
+            ),
             value(
               '${set.reps}',
               _SetColumns.reps,
-              '${set.reps} $repsUnit${set.done && set.rir != null ? ', ${set.rir} in Reserve' : ''}',
+              '${set.reps} $repsUnit${set.done && set.rir != null ? tr(', {0} in Reserve', [set.rir]) : ''}',
               SetField.reps,
               below: set.done && set.rir != null ? 'RIR ${set.rir == 4 ? '4+' : set.rir}' : null,
             ),
@@ -722,7 +727,7 @@ class _SetRow extends StatelessWidget {
               width: _SetColumns.check,
               child: IconButton(
                 iconSize: 32,
-                tooltip: set.done ? 'Satz erledigt, tippen für wieder offen' : 'Satz abhaken',
+                tooltip: set.done ? tr('Satz erledigt, tippen für wieder offen') : tr('Satz abhaken'),
                 icon: Icon(
                   set.done ? Icons.check_circle : Icons.radio_button_unchecked,
                   color: set.done ? AppColors.of(context).good : muted,

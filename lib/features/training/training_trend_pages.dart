@@ -109,7 +109,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
                                 getTitlesWidget: (value, meta) => SideTitleWidget(
                                   meta: meta,
                                   child: Text(
-                                    DateFormat('d.M.', 'de_DE').format(mondays[value.toInt()].referenceDate),
+                                    dateFormat('d.M.').format(mondays[value.toInt()].referenceDate),
                                     style: AppText.caption(context),
                                   ),
                                 ),

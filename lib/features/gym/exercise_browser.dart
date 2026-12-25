@@ -33,7 +33,7 @@ class ExerciseSearchBar extends StatelessWidget implements PreferredSizeWidget {
           prefixIcon: const Icon(Icons.search),
           suffixIcon: controller.text.isEmpty
               ? null
-              : IconButton(tooltip: 'Suche leeren', icon: const Icon(Icons.clear), onPressed: controller.clear),
+              : IconButton(tooltip: tr('Suche leeren'), icon: const Icon(Icons.clear), onPressed: controller.clear),
           isDense: true,
           border: const OutlineInputBorder(),
         ),
@@ -114,14 +114,16 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
       children: [
         ListTile(
           title: Text(
-            text.isEmpty ? 'Keine Übung passt zu diesen Filtern.' : 'Keine Übung für „$text“ gefunden.',
+            text.isEmpty ? tr('Keine Übung passt zu diesen Filtern.') : tr('Keine Übung für „{0}“ gefunden.', [text]),
             style: AppText.body(context).copyWith(color: AppColors.muted(context)),
           ),
         ),
         if (filtered && others > 0)
           ListTile(
             leading: const Icon(Icons.filter_alt_off_outlined),
-            title: Text(others == 1 ? 'Ohne Filter: 1 Treffer zeigen' : 'Ohne Filter: $others Treffer zeigen'),
+            title: Text(
+              others == 1 ? tr('Ohne Filter: 1 Treffer zeigen') : tr('Ohne Filter: {0} Treffer zeigen', [others]),
+            ),
             onTap: () => setState(() {
               _group = null;
               _tool = null;
@@ -139,7 +141,7 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
       spacing: 8,
       children: [
         FilterChip(
-          label: const Text('Meine Ausstattung'),
+          label: Text(tr('Meine Ausstattung')),
           selected: _onlyAvailable,
           onSelected: (value) => setState(() => _onlyAvailable = value),
         ),
@@ -184,10 +186,10 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
         if (items.isEmpty)
           SliverToBoxAdapter(child: _empty(gym))
         else if (text.isNotEmpty)
-          _section(items.length == 1 ? '1 Treffer' : '${items.length} Treffer', items)
+          _section(items.length == 1 ? tr('1 Treffer') : tr('{0} Treffer', [items.length]), items)
         else ...[
-          if (recent.isNotEmpty) _section('Zuletzt trainiert', recent),
-          if (own.isNotEmpty) _section('Eigene Übungen', own),
+          if (recent.isNotEmpty) _section(tr('Zuletzt trainiert'), recent),
+          if (own.isNotEmpty) _section(tr('Eigene Übungen'), own),
           for (final group in MuscleGroup.values)
             if ([
                   for (final item in items)
@@ -199,7 +201,7 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
         SliverToBoxAdapter(
           child: FormSection(
             children: [
-              ListTile(leading: const Icon(Icons.add), title: const Text('Eigene Übung anlegen'), onTap: widget.create),
+              ListTile(leading: const Icon(Icons.add), title: Text(tr('Eigene Übung anlegen')), onTap: widget.create),
             ],
           ),
         ),

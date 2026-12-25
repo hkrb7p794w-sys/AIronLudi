@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/app_model.dart';
 import '../../app/edition.dart';
@@ -11,6 +10,7 @@ import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/sport_style.dart';
@@ -441,7 +441,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             ListTile(
               title: Text(tr('Datum')),
-              trailing: Text(DateFormat('d. MMM y', 'de_DE').format(_eventDate)),
+              trailing: Text(dateFormat('d. MMM y').format(_eventDate)),
               onTap: () async {
                 final now = DateTime.now();
                 final picked = await showDatePicker(

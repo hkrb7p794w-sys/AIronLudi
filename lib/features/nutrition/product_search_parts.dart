@@ -40,8 +40,15 @@ class _MealHitRow extends StatelessWidget {
                 children: [
                   Text(hit.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
                   Text(
-                    '${hit.label} · ${GermanFormat.grouped(NutritionSummary.totals(hit.items)[Nutrient.kcal] ?? 0)} kcal'
-                    ' · ${macroSummary(hit.items)}',
+                    tr(
+                      '{0} · {1} kcal'
+                      ' · {2}',
+                      [
+                        hit.label,
+                        GermanFormat.grouped(NutritionSummary.totals(hit.items)[Nutrient.kcal] ?? 0),
+                        macroSummary(hit.items),
+                      ],
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -50,7 +57,7 @@ class _MealHitRow extends StatelessWidget {
               ),
             ),
             IconButton.filledTonal(
-              tooltip: '${hit.title} hinzufügen',
+              tooltip: tr('{0} hinzufügen', [hit.title]),
               icon: Icon(added ? Icons.check : Icons.add),
               onPressed: onAdd,
             ),
@@ -134,12 +141,12 @@ class _FoodRow extends StatelessWidget {
               ),
             ),
             if (product.source == ProductSource.openFoodFacts)
-              const Tooltip(message: 'Markenprodukt (Open Food Facts)', child: Icon(Icons.storefront, size: 16)),
+              Tooltip(message: tr('Markenprodukt (Open Food Facts)'), child: Icon(Icons.storefront, size: 16)),
             Badge(
               isLabelVisible: count > 0,
               label: Text('$count'),
               child: IconButton.filledTonal(
-                tooltip: '${product.title} hinzufügen',
+                tooltip: tr('{0} hinzufügen', [product.title]),
                 icon: Icon(count > 0 ? Icons.check : Icons.add),
                 onPressed: onAdd,
               ),
@@ -158,11 +165,11 @@ class _AnalyzingNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      const LinearProgressIndicator(minHeight: 2, semanticsLabel: 'Wird ausgewertet'),
+      LinearProgressIndicator(minHeight: 2, semanticsLabel: tr('Wird ausgewertet')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Text(
-          'Wird ausgewertet … du kannst inzwischen weitersuchen.',
+          tr('Wird ausgewertet … du kannst inzwischen weitersuchen.'),
           style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
@@ -190,8 +197,11 @@ class _RecognizedNotice extends StatelessWidget {
           Expanded(
             child: Text(
               count == 0
-                  ? 'Nichts erkannt. Bitte genauer beschreiben oder unten suchen.'
-                  : '$count Lebensmittel erkannt${uncertain == 0 ? '' : ' ($uncertain unsicher)'}, Mengen geschätzt.',
+                  ? tr('Nichts erkannt. Bitte genauer beschreiben oder unten suchen.')
+                  : tr('{0} Lebensmittel erkannt{1}, Mengen geschätzt.', [
+                      count,
+                      uncertain == 0 ? '' : tr(' ({0} unsicher)', [uncertain]),
+                    ]),
               style: AppText.footnote(context),
             ),
           ),
@@ -199,7 +209,7 @@ class _RecognizedNotice extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
               onPressed: onReview,
-              child: const Text('Prüfen'),
+              child: Text(tr('Prüfen')),
             ),
         ],
       ),
@@ -255,21 +265,31 @@ class _BottomBar extends StatelessWidget {
                       for (final (index, item) in basket.indexed)
                         InputChip(
                           avatar: item.source == MealItemSource.ai
-                              ? const Icon(Icons.auto_awesome, size: 16, semanticLabel: 'Geschätzt')
+                              ? Icon(Icons.auto_awesome, size: 16, semanticLabel: tr('Geschätzt'))
                               : null,
                           label: Text('${item.name} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
-                          tooltip: 'Menge ändern',
+                          tooltip: tr('Menge ändern'),
                           onPressed: () => onEdit(index),
                           onDeleted: () => onRemove(index),
-                          deleteButtonTooltipMessage: 'Entfernen',
+                          deleteButtonTooltipMessage: tr('Entfernen'),
                         ),
                     ],
                   ),
                 ),
                 Text(
-                  '${basket.length} ${basket.length == 1 ? 'Position' : 'Positionen'} · '
-                  '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal · ${_number(totals[Nutrient.protein] ?? 0)} g Protein · '
-                  '${_number(totals[Nutrient.carbs] ?? 0)} g KH · ${_number(totals[Nutrient.fat] ?? 0)} g Fett',
+                  tr(
+                    '{0} {1} · '
+                    '{2} kcal · {3} g Protein · '
+                    '{4} g KH · {5} g Fett',
+                    [
+                      basket.length,
+                      basket.length == 1 ? tr('Position') : tr('Positionen'),
+                      GermanFormat.grouped(totals[Nutrient.kcal] ?? 0),
+                      _number(totals[Nutrient.protein] ?? 0),
+                      _number(totals[Nutrient.carbs] ?? 0),
+                      _number(totals[Nutrient.fat] ?? 0),
+                    ],
+                  ),
                   style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
@@ -282,14 +302,14 @@ class _BottomBar extends StatelessWidget {
                       autofocus: searchNow,
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
-                        hintText: 'Suchen',
+                        hintText: tr('Suchen'),
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: ListenableBuilder(
                           listenable: query,
                           builder: (_, _) => query.text.isEmpty
                               ? const SizedBox.shrink()
                               : IconButton(
-                                  tooltip: 'Leeren',
+                                  tooltip: tr('Leeren'),
                                   icon: const Icon(Icons.clear),
                                   onPressed: () {
                                     query.clear();
@@ -314,13 +334,157 @@ class _BottomBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                     onPressed: onLog,
-                    child: Text(basket.isEmpty ? 'Eintragen' : 'Eintragen (${basket.length})'),
+                    child: Text(basket.isEmpty ? tr('Eintragen') : tr('Eintragen ({0})', [basket.length])),
                   ),
                 ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Mahlzeit wählen (Frühstück, Mittagessen …), vorbelegt nach Uhrzeit.
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({required this.category, required this.onChanged});
+
+  final MealCategory category;
+  final ValueChanged<MealCategory> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<MealCategory>(
+    tooltip: tr('Mahlzeit'),
+    initialValue: category,
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final value in MealCategory.values) PopupMenuItem(value: value, child: Text(value.label)),
+    ],
+    // Tap-Fläche mindestens 44 pt hoch, die Kapsel selbst bleibt schmal.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                // Deckend: Die durchscheinende Fläche ließ im Dunkelmodus den Leuchtschein des Hintergrunds durch
+                // (weiße Schrift auf hellem Fleck, 3,2 : 1 – je nach Länge der Mahlzeit, also nach Uhrzeit).
+                color: Color.alphaBlend(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                  Theme.of(context).colorScheme.surface,
+                ),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        category.label,
+                        maxLines: 1,
+                        style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 18),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// „1.661 / 2.822“ mit Ring: Tageskalorien einschließlich Korb gegen das Ziel.
+class _KilocaloriePill extends StatelessWidget {
+  const _KilocaloriePill({required this.eaten, required this.goal});
+
+  final double eaten;
+  final double goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = eaten / goal;
+    final color = fraction > 1.1
+        ? AppColors.of(context).alert
+        : fraction > 1
+        ? AppColors.of(context).caution
+        : Theme.of(context).colorScheme.primary;
+    return Semantics(
+      label: tr('{0} von {1} kcal', [GermanFormat.grouped(eaten), GermanFormat.grouped(goal)]),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          ProgressRing(fraction: fraction, color: color, size: 28, stroke: 4),
+          Text(
+            '${GermanFormat.grouped(eaten)} / ${GermanFormat.grouped(goal)}',
+            style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Andere Wege zu erfassen, als Reiter über der Suche.
+class _Ways extends StatelessWidget {
+  const _Ways({required this.onSelect, required this.onCapture});
+
+  final ValueChanged<CaptureOther> onSelect;
+  final VoidCallback? onCapture;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    // Gewählter Reiter: Text dunkler als der Akzent, auf der getönten Leiste sonst unter 4,5 : 1.
+    final selectedText = Theme.of(context).colorScheme.onPrimaryContainer;
+    Widget way(String label, IconData icon, VoidCallback? onTap, {bool selected = false}) => Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: selected ? primary : Colors.transparent, width: 3)),
+          ),
+          child: Row(
+            spacing: 6,
+            children: [
+              Icon(icon, size: 20, color: selected ? selectedText : null),
+              Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.w600, color: selected ? selectedText : null),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          way(tr('Suchen'), Icons.search, null, selected: true),
+          way(tr('Scannen'), Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
+          if (onCapture != null) way('KI · Foto/Text', Icons.auto_awesome, onCapture),
+          way(tr('Nur kcal'), Icons.bolt, () => onSelect(CaptureOther.quick)),
+          way(tr('Manuell'), Icons.edit_note, () => onSelect(CaptureOther.manual)),
+        ],
       ),
     );
   }

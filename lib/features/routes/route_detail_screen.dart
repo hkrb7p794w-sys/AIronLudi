@@ -9,6 +9,7 @@ import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
@@ -367,7 +368,7 @@ Future<bool> assignRouteToSession(BuildContext context, WidgetRef ref, PlannedRo
                   firstDate: today.referenceDate.toLocal(),
                   lastDate: today.adding(365).referenceDate.toLocal(),
                   initialDate: today.referenceDate.toLocal(),
-                  locale: const Locale('de', 'DE'),
+                  locale: pickerLocale,
                 );
                 if (picked != null && context.mounted) {
                   Navigator.pop(context, _Assignment(day: CalendarDay.fromDate(picked)));

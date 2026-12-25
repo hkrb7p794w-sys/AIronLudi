@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 import '../training/sleep_coach_screen.dart';
@@ -107,7 +107,7 @@ class MorningReportHeader extends StatelessWidget {
           children: [
             Text(report.headline, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
             Text(
-              DateFormat('EEEE, d. MMMM', 'de_DE').format(report.day.referenceDate),
+              dateFormat('EEEE, d. MMMM').format(report.day.referenceDate),
               style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],

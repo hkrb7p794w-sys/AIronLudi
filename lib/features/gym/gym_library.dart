@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/edition.dart';
 import '../../data/settings/settings_store.dart';
@@ -12,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import '../subscription/plus_views.dart';
 import 'exercise_browser.dart';
@@ -70,17 +70,17 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Übungen'),
+      title: Text(tr('Übungen')),
       actions: [
         IconButton(
-          tooltip: 'Meine Ausstattung',
+          tooltip: tr('Meine Ausstattung'),
           icon: const Icon(Icons.tune),
           onPressed: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EquipmentSettingsScreen())),
         ),
-        IconButton(tooltip: 'Eigene Übung', icon: const Icon(Icons.add), onPressed: () => unawaited(_create())),
+        IconButton(tooltip: tr('Eigene Übung'), icon: const Icon(Icons.add), onPressed: () => unawaited(_create())),
       ],
-      bottom: ExerciseSearchBar(controller: _search, hint: 'Übung oder Muskel suchen'),
+      bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung oder Muskel suchen')),
     ),
     body: ExerciseBrowser(
       search: _search,
@@ -164,16 +164,16 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     final light = names((value) => value < MuscleMap.primary);
     return Scaffold(
       appBar: AppBar(
-        title: Text(exercise?.name ?? progress?.name ?? 'Übung'),
+        title: Text(exercise?.name ?? progress?.name ?? tr('Übung')),
         automaticallyImplyLeading: !showsDone,
         actions: [
           if (exercise != null && exercise.isCustom)
             IconButton(
-              tooltip: 'Übung bearbeiten',
+              tooltip: tr('Übung bearbeiten'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => unawaited(_edit(exercise)),
             ),
-          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
         ],
       ),
       body: ListView(
@@ -183,9 +183,9 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Anleitung')),
-                ButtonSegment(value: true, label: Text('Verlauf')),
+              segments: [
+                ButtonSegment(value: false, label: Text(tr('Anleitung'))),
+                ButtonSegment(value: true, label: Text(tr('Verlauf'))),
               ],
               selected: {_showsHistory},
               onSelectionChanged: (value) => setState(() => _showsHistory = value.first),
@@ -193,13 +193,13 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
           ),
           if (progress != null && (access.hasEverything || !showsDone))
             FormSection(
-              header: 'Nächste Einheit',
+              header: tr('Nächste Einheit'),
               children: [
                 if (!access.hasEverything)
-                  const PlusNotice(
+                  PlusNotice(
                     feature: PlusFeature.progression,
-                    title: 'Dein nächstes Gewicht',
-                    detail: 'Im Abo für jede Übung, kostenlos für eine je Einheit',
+                    title: tr('Dein nächstes Gewicht'),
+                    detail: tr('Im Abo für jede Übung, kostenlos für eine je Einheit'),
                   )
                 else
                   ListTile(
@@ -211,7 +211,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
           if (exercise != null && !_showsHistory) ...[
             if (hint != null)
               FormSection(
-                header: 'Deine Beschwerden',
+                header: tr('Deine Beschwerden'),
                 children: [
                   ListTile(
                     leading: Icon(Icons.feedback_outlined, color: AppColors.of(context).caution),
@@ -222,11 +222,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             if (ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise) != null &&
                 (showsMotion || !showsDone))
               FormSection(
-                header: 'Ausführung in 3D',
-                footer: showsMotion ? 'Zum Drehen seitlich wischen. Rot: beanspruchte Muskeln.' : null,
+                header: tr('Ausführung in 3D'),
+                footer: showsMotion ? tr('Zum Drehen seitlich wischen. Rot: beanspruchte Muskeln.') : null,
                 children: [
                   if (!showsMotion)
-                    const PlusNotice(feature: PlusFeature.motions, title: '3D-Animation ansehen')
+                    PlusNotice(feature: PlusFeature.motions, title: tr('3D-Animation ansehen'))
                   else
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -241,7 +241,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 ],
               ),
             FormSection(
-              header: 'Beanspruchte Muskeln',
+              header: tr('Beanspruchte Muskeln'),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -250,8 +250,14 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Text(
-                    'Kräftig: ${names((value) => value >= MuscleMap.primary).join(', ')}'
-                    '${light.isEmpty ? '' : ' · hell: ${light.join(', ')}'}',
+                    tr(
+                      'Kräftig: {0}'
+                      '{1}',
+                      [
+                        names((value) => value >= MuscleMap.primary).join(', '),
+                        light.isEmpty ? '' : tr(' · hell: {0}', [light.join(', ')]),
+                      ],
+                    ),
                     style: secondary,
                   ),
                 ),
@@ -260,13 +266,13 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             FormSection(
               children: [
                 LabeledRow(
-                  label: 'Muskel',
+                  label: tr('Muskel'),
                   value: [exercise.group, ...exercise.secondary].map((group) => group.rawValue).join(', '),
                 ),
                 if (exercise.equipment.isNotEmpty)
-                  LabeledRow(label: 'Geräte', value: exercise.equipment.map((item) => item.label).join(' / ')),
+                  LabeledRow(label: tr('Geräte'), value: exercise.equipment.map((item) => item.label).join(' / ')),
                 LabeledRow(
-                  label: exercise.tracking == ExerciseTracking.time ? 'Zielbereich' : 'Wiederholungen',
+                  label: exercise.tracking == ExerciseTracking.time ? tr('Zielbereich') : tr('Wiederholungen'),
                   value:
                       '${exercise.lowerReps}–${exercise.upperReps}${exercise.tracking == ExerciseTracking.time ? ' s' : ''}',
                 ),
@@ -274,7 +280,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             ),
             if (exercise.instructions.isNotEmpty)
               FormSection(
-                header: 'Ausführung',
+                header: tr('Ausführung'),
                 children: [
                   for (final (index, step) in exercise.instructions.indexed)
                     ListTile(
@@ -293,27 +299,35 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
           ],
           if (_showsHistory && all.isNotEmpty) ...[
             FormSection(
-              header: 'Bestwerte',
+              header: tr('Bestwerte'),
               children: [
                 if (records.heaviestKg case final heaviest?)
-                  LabeledRow(label: 'Höchstgewicht', value: '${GermanFormat.number(heaviest)} kg'),
+                  LabeledRow(label: tr('Höchstgewicht'), value: tr('{0} kg', [GermanFormat.number(heaviest)])),
                 if (records.bestOneRepMaxKg case final oneRepMax?)
-                  LabeledRow(label: 'Geschätztes 1RM', value: '${GermanFormat.number(oneRepMax.roundToDouble())} kg'),
-                if (records.mostReps case final reps?) LabeledRow(label: 'Meiste Wiederholungen', value: '$reps'),
+                  LabeledRow(
+                    label: tr('Geschätztes 1RM'),
+                    value: tr('{0} kg', [GermanFormat.number(oneRepMax.roundToDouble())]),
+                  ),
+                if (records.mostReps case final reps?) LabeledRow(label: tr('Meiste Wiederholungen'), value: '$reps'),
                 if (records.bestVolumeKg case final volume?)
-                  LabeledRow(label: 'Beste bewegte Last', value: '${GermanFormat.number(volume.roundToDouble())} kg'),
+                  LabeledRow(
+                    label: tr('Beste bewegte Last'),
+                    value: tr('{0} kg', [GermanFormat.number(volume.roundToDouble())]),
+                  ),
               ],
             ),
             if (history.length > 1) ExerciseHistoryCharts(history: history),
             if (records.bestOneRepMaxKg case final oneRepMax?)
               FormSection(
-                header: 'Gewicht je Wiederholungszahl',
-                footer: 'Geschätzt aus deinem besten 1RM; zum Einordnen, nicht als Vorgabe.',
+                header: tr('Gewicht je Wiederholungszahl'),
+                footer: tr('Geschätzt aus deinem besten 1RM; zum Einordnen, nicht als Vorgabe.'),
                 children: [
                   for (final reps in const [1, 3, 5, 8, 10, 12])
                     LabeledRow(
-                      label: reps == 1 ? '1 Wiederholung' : '$reps Wiederholungen',
-                      value: '${GermanFormat.number(GymStats.weightFor(oneRepMaxKg: oneRepMax, reps: reps))} kg',
+                      label: reps == 1 ? tr('1 Wiederholung') : tr('{0} Wiederholungen', [reps]),
+                      value: tr('{0} kg', [
+                        GermanFormat.number(GymStats.weightFor(oneRepMaxKg: oneRepMax, reps: reps)),
+                      ]),
                     ),
                 ],
               ),
@@ -323,24 +337,24 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   PlusNotice(
                     feature: PlusFeature.gymHistory,
                     title: olderSessions(all.length - history.length),
-                    detail: 'Älter als ${AppAccess.freeHistoryMonths} Monate, im Abo enthalten',
+                    detail: tr('Älter als {0} Monate, im Abo enthalten', [AppAccess.freeHistoryMonths]),
                   ),
                 ],
               ),
             if (history.isNotEmpty)
               FormSection(
-                header: 'Einheiten',
+                header: tr('Einheiten'),
                 children: [
                   for (final point in history.reversed)
                     ListTile(
                       title: Text(
-                        DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate),
+                        dateFormat('EEE, d.M.').format(point.day.referenceDate),
                         style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
                         [
                           for (final set in point.sets)
-                            '${set.weightKg > 0 ? '${GermanFormat.number(set.weightKg)} kg × ${set.reps}' : '${set.reps} Wdh.'}'
+                            '${set.weightKg > 0 ? tr('{0} kg × {1}', [GermanFormat.number(set.weightKg), set.reps]) : tr('{0} Wdh.', [set.reps])}'
                                 '${set.rir == null ? '' : ' (RIR ${set.rir})'}',
                         ].join(' · '),
                       ),
@@ -352,7 +366,9 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               children: [
                 ListTile(
                   title: Text(
-                    'Noch keine Sätze erfasst. Nach der ersten Einheit stehen hier Bestwerte, Diagramme und alle Sätze.',
+                    tr(
+                      'Noch keine Sätze erfasst. Nach der ersten Einheit stehen hier Bestwerte, Diagramme und alle Sätze.',
+                    ),
                     style: secondary,
                   ),
                 ),
@@ -365,7 +381,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 }
 
 /// „12 ältere Einheiten“.
-String olderSessions(int count) => count == 1 ? '1 ältere Einheit' : '$count ältere Einheiten';
+String olderSessions(int count) => count == 1 ? tr('1 ältere Einheit') : tr('{0} ältere Einheiten', [count]);
 
 /// Vorhandene Geräte: bestimmt Vorschläge und die Auswahl in der Bibliothek; Stange und Scheiben für den Rechner.
 class EquipmentSettingsScreen extends ConsumerWidget {
@@ -379,17 +395,17 @@ class EquipmentSettingsScreen extends ConsumerWidget {
     final gym = settings.gym;
     void change(void Function(GymSettings gym) update) => changeGym(settings, update);
     return Scaffold(
-      appBar: AppBar(title: const Text('Ausstattung')),
+      appBar: AppBar(title: Text(tr('Ausstattung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Schnellauswahl',
+            header: tr('Schnellauswahl'),
             children: [
               for (final (label, set) in [
-                ('Fitnessstudio (alles)', Equipment.gym),
-                ('Zuhause mit Kurzhanteln', Equipment.homeDumbbells),
-                ('Ohne Geräte', Equipment.none),
+                (tr('Fitnessstudio (alles)'), Equipment.gym),
+                (tr('Zuhause mit Kurzhanteln'), Equipment.homeDumbbells),
+                (tr('Ohne Geräte'), Equipment.none),
               ])
                 ListTile(
                   title: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
@@ -398,7 +414,7 @@ class EquipmentSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Geräte',
+            header: tr('Geräte'),
             children: [
               for (final item in Equipment.values)
                 SwitchListTile.adaptive(
@@ -409,19 +425,20 @@ class EquipmentSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Stange und Scheiben',
-            footer:
-                'Für den Scheibenrechner und die Aufwärmsätze. Eine andere Stange je Übung (z. B. SZ-Stange) stellst '
-                'du während der Einheit im Menü der Übung ein.',
+            header: tr('Stange und Scheiben'),
+            footer: tr(
+              'Für den Scheibenrechner und die Aufwärmsätze. Eine andere Stange je Übung (z. B. SZ-Stange) stellst '
+              'du während der Einheit im Menü der Übung ein.',
+            ),
             children: [
               ListTile(
-                title: const Text('Langhantelstange'),
+                title: Text(tr('Langhantelstange')),
                 trailing: DropdownButton<double>(
                   value: const <double>[20, 15, 10, 7.5].contains(gym.barKg) ? gym.barKg : 20,
                   underline: const SizedBox.shrink(),
                   items: [
                     for (final weight in const <double>[20, 15, 10, 7.5])
-                      DropdownMenuItem(value: weight, child: Text('${GermanFormat.number(weight)} kg')),
+                      DropdownMenuItem(value: weight, child: Text(tr('{0} kg', [GermanFormat.number(weight)]))),
                   ],
                   onChanged: (weight) {
                     if (weight != null) change((gym) => gym.barKg = weight);
@@ -430,7 +447,7 @@ class EquipmentSettingsScreen extends ConsumerWidget {
               ),
               for (final plate in plateOptions)
                 SwitchListTile.adaptive(
-                  title: Text('Scheibe ${GermanFormat.number(plate)} kg'),
+                  title: Text(tr('Scheibe {0} kg', [GermanFormat.number(plate)])),
                   value: gym.plates.contains(plate),
                   onChanged: (on) => change((gym) {
                     gym.plates.removeWhere((other) => other == plate);
@@ -500,18 +517,19 @@ class RoutinesScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final secondary = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Trainingspläne')),
+      appBar: AppBar(title: Text(tr('Trainingspläne'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Ein paar Fragen zu Ziel, Tagen und Beschwerden, dann ein Plan aus deinem Verlauf und deiner '
-                'Ausstattung – von den Regeln geprüft.',
+            footer: tr(
+              'Ein paar Fragen zu Ziel, Tagen und Beschwerden, dann ein Plan aus deinem Verlauf und deiner '
+              'Ausstattung – von den Regeln geprüft.',
+            ),
             children: [
               ListTile(
                 leading: const Icon(Icons.auto_awesome),
-                title: const Text('KI-Trainingsplan erstellen', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(tr('KI-Trainingsplan erstellen'), style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () =>
                     Navigator.of(context)
                         .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => GymPlanScreen(gym: gym))),
@@ -519,13 +537,15 @@ class RoutinesScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Meine Trainingspläne',
-            footer: 'Antippen zeigt den Plan vor dem Start, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
+            header: tr('Meine Trainingspläne'),
+            footer: tr(
+              'Antippen zeigt den Plan vor dem Start, Stift bearbeitet, lange drücken dupliziert. Ziehen zum Sortieren.',
+            ),
             children: [
               if (routines.isEmpty)
                 ListTile(
                   title: Text(
-                    'Noch kein eigener Trainingsplan. Übernimm einen Vorschlag oder lege selbst einen an.',
+                    tr('Noch kein eigener Trainingsplan. Übernimm einen Vorschlag oder lege selbst einen an.'),
                     style: secondary,
                   ),
                 ),
@@ -549,8 +569,11 @@ class RoutinesScreen extends ConsumerWidget {
                         leading: ReorderableDragStartListener(index: index, child: const Icon(Icons.drag_handle)),
                         title: Text(routine.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
-                          '${routine.items.length} Übungen · '
-                          '${routine.items.fold<int>(0, (sum, item) => sum + item.sets)} Sätze',
+                          tr(
+                            '{0} Übungen · '
+                            '{1} Sätze',
+                            [routine.items.length, routine.items.fold<int>(0, (sum, item) => sum + item.sets)],
+                          ),
                         ),
                         onTap: () => preview(routine),
                         onLongPress: () => unawaited(add((gym) => gym.routines.add(duplicate(routine)))),
@@ -559,12 +582,12 @@ class RoutinesScreen extends ConsumerWidget {
                           children: [
                             GymShareButton(onShare: (context) => shareRoutine(context, ref, routine)),
                             IconButton(
-                              tooltip: 'Bearbeiten',
+                              tooltip: tr('Bearbeiten'),
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: () => _edit(context, ref, routine),
                             ),
                             IconButton(
-                              tooltip: 'Starten',
+                              tooltip: tr('Starten'),
                               icon: const Icon(Icons.play_arrow),
                               onPressed: () => start(routine),
                             ),
@@ -576,21 +599,23 @@ class RoutinesScreen extends ConsumerWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Neuen Trainingsplan anlegen'),
+                title: Text(tr('Neuen Trainingsplan anlegen')),
                 onTap: () async {
                   final allowed = access.canAddRoutines(settings.gym.routines.length);
                   if (!await requirePlus(context, PlusFeature.routines, allowed: allowed) || !context.mounted) return;
-                  await _edit(context, ref, Routine(name: 'Neuer Plan', items: []));
+                  await _edit(context, ref, Routine(name: tr('Neuer Plan'), items: []));
                 },
               ),
             ],
           ),
           FormSection(
-            header:
-                'Vorschläge für ${settings.profile.schedule.count(TrainingSport.strength).clamp(1, 7)} Krafttage pro Woche',
-            footer:
-                'Jeder große Muskel kommt mindestens zweimal pro Woche dran. Die Übungen passen zu deiner Ausstattung '
-                'und lassen sich nach dem Übernehmen frei ändern.',
+            header: tr('Vorschläge für {0} Krafttage pro Woche', [
+              settings.profile.schedule.count(TrainingSport.strength).clamp(1, 7),
+            ]),
+            footer: tr(
+              'Jeder große Muskel kommt mindestens zweimal pro Woche dran. Die Übungen passen zu deiner Ausstattung '
+              'und lassen sich nach dem Übernehmen frei ändern.',
+            ),
             children: [
               for (final routine in suggestions)
                 ListTile(
@@ -600,12 +625,12 @@ class RoutinesScreen extends ConsumerWidget {
                     onPressed: routines.any((other) => other.name == routine.name)
                         ? null
                         : () => unawaited(add((gym) => gym.routines.add(routine), allowed: canAdopt(1))),
-                    child: const Text('Übernehmen'),
+                    child: Text(tr('Übernehmen')),
                   ),
                 ),
               if (suggestions.length > 1)
                 ListTile(
-                  title: Text('Alle übernehmen', style: TextStyle(color: theme.colorScheme.primary)),
+                  title: Text(tr('Alle übernehmen'), style: TextStyle(color: theme.colorScheme.primary)),
                   onTap: () {
                     final existing = {for (final routine in routines) routine.name};
                     final missing = suggestions.where((routine) => !existing.contains(routine.name)).toList();

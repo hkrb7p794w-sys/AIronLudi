@@ -61,20 +61,23 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
     final created = _created;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mahlzeit teilen'),
+        title: Text(tr('Mahlzeit teilen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         children: [
           FormSection(
-            footer:
-                'Geteilt werden nur Titel, Mengen und Nährwerte – kein Name, kein Datum, keine Gesundheitsdaten. '
-                'Abrufen kann nur, wer AIronLudi über denselben Zugang nutzt.',
+            footer: tr(
+              'Geteilt werden nur Titel, Mengen und Nährwerte – kein Name, kein Datum, keine Gesundheitsdaten. '
+              'Abrufen kann nur, wer AIronLudi über denselben Zugang nutzt.',
+            ),
             children: [
               ListTile(
                 title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${_meal.items.length} Positionen · ${GermanFormat.grouped(_meal.kilocalories)} kcal'),
+                subtitle: Text(
+                  tr('{0} Positionen · {1} kcal', [_meal.items.length, GermanFormat.grouped(_meal.kilocalories)]),
+                ),
               ),
             ],
           ),
@@ -83,7 +86,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.people_outline),
-                  title: const Text('Im Feed mit Freunden teilen'),
+                  title: Text(tr('Im Feed mit Freunden teilen')),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       fullscreenDialog: true,
@@ -95,11 +98,11 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
             ),
           if (created != null && !_revoked)
             FormSection(
-              footer: 'Gültig 7 Tage. Zurückziehen löscht die Mahlzeit sofort beim Worker.',
+              footer: tr('Gültig 7 Tage. Zurückziehen löscht die Mahlzeit sofort beim Worker.'),
               children: [
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Nachricht teilen'),
+                  title: Text(tr('Nachricht teilen')),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
                       sharePositionOrigin: shareOrigin(),
@@ -113,14 +116,14 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
                   ),
                 ),
                 ListTile(
-                  title: const Text('Code'),
+                  title: Text(tr('Code')),
                   trailing: SelectableText(created.code),
                   onLongPress: () => Clipboard.setData(ClipboardData(text: created.code)),
                 ),
                 ListTile(
                   leading: Icon(Icons.cancel_outlined, color: AppColors.of(context).alert),
-                  title: Text('Freigabe zurückziehen', style: TextStyle(color: AppColors.of(context).alert)),
-                  subtitle: _revokeError == null ? null : Text('Nicht zurückgezogen: $_revokeError'),
+                  title: Text(tr('Freigabe zurückziehen'), style: TextStyle(color: AppColors.of(context).alert)),
+                  subtitle: _revokeError == null ? null : Text(tr('Nicht zurückgezogen: {0}', [_revokeError])),
                   onTap: () async {
                     // Anders als in Swift: Ein Fehler wird gezeigt, die Mahlzeit ist dann noch abrufbar.
                     try {
@@ -137,7 +140,10 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
             FormSection(
               children: [
                 ListTile(
-                  title: Text('Freigabe zurückgezogen.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                  title: Text(
+                    tr('Freigabe zurückgezogen.'),
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  ),
                 ),
               ],
             )
@@ -145,7 +151,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
             FormSection(
               children: [
                 ErrorNotice(
-                  title: 'Nicht geteilt',
+                  title: tr('Nicht geteilt'),
                   message: error,
                   onRetry: () {
                     setState(() => _error = null);
@@ -155,11 +161,11 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
               ],
             )
           else
-            const FormSection(
+            FormSection(
               children: [
                 ListTile(
                   leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                  title: Text('Freigabe wird erstellt …'),
+                  title: Text(tr('Freigabe wird erstellt …')),
                 ),
               ],
             ),
@@ -215,7 +221,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
         });
       }
     } on AIHttpError catch (error) {
-      if (mounted) setState(() => _error = error.status == 404 ? 'Code unbekannt oder abgelaufen.' : error.message);
+      if (mounted) setState(() => _error = error.status == 404 ? tr('Code unbekannt oder abgelaufen.') : error.message);
     } on Object catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
     }
@@ -231,11 +237,11 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
             createdAt: DateTime.now(),
             category: _category,
             title: meal.title,
-            hint: 'Geteilt',
+            hint: tr('Geteilt'),
             items: meal.mealItems,
           ),
         );
-    if (mounted) setState(() => _done = 'Eingetragen unter ${_category.label}.');
+    if (mounted) setState(() => _done = tr('Eingetragen unter {0}.', [_category.label]));
   }
 
   void _addFavorite(SharedMeal meal) {
@@ -244,7 +250,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
       ...settings.favoriteMeals,
       FavoriteMeal(title: meal.title, items: meal.mealItems, category: _category),
     ];
-    setState(() => _done = 'Als Favorit gespeichert.');
+    setState(() => _done = tr('Als Favorit gespeichert.'));
   }
 
   @override
@@ -252,15 +258,15 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
     final meal = _meal;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Geteilte Mahlzeit'),
+        title: Text(tr('Geteilte Mahlzeit')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         children: [
           if (meal == null)
             FormSection(
-              footer: 'Code oder Link aus der Nachricht einfügen.',
+              footer: tr('Code oder Link aus der Nachricht einfügen.'),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -268,11 +274,11 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
                     controller: _input,
                     autocorrect: false,
                     enableSuggestions: false,
-                    decoration: const InputDecoration(hintText: 'Code, z. B. k7m2q9xa4b'),
+                    decoration: InputDecoration(hintText: tr('Code, z. B. k7m2q9xa4b')),
                   ),
                 ),
                 ListTile(
-                  title: const Text('Öffnen'),
+                  title: Text(tr('Öffnen')),
                   enabled: MealShare.code(_input.text) != null,
                   onTap: () => _load(_input.text),
                 ),
@@ -285,22 +291,30 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
             ),
           if (meal != null) ...[
             FormSection(
-              header: '${meal.title} · ${GermanFormat.grouped(meal.kilocalories)} kcal',
-              footer: 'Mengen und Nährwerte so, wie sie geteilt wurden – nach dem Übernehmen kannst du alles anpassen.',
+              header: tr('{0} · {1} kcal', [meal.title, GermanFormat.grouped(meal.kilocalories)]),
+              footer: tr(
+                'Mengen und Nährwerte so, wie sie geteilt wurden – nach dem Übernehmen kannst du alles anpassen.',
+              ),
               children: [
                 for (final item in meal.mealItems)
                   LabeledRow(
                     label: item.name,
-                    value:
-                        '${GermanFormat.number(item.grams.roundToDouble())} ${item.isDrink ? 'ml' : 'g'} · '
-                        '${GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0))} kcal',
+                    value: tr(
+                      '{0} {1} · '
+                      '{2} kcal',
+                      [
+                        GermanFormat.number(item.grams.roundToDouble()),
+                        item.isDrink ? 'ml' : 'g',
+                        GermanFormat.grouped((item.amounts[Nutrient.kcal] ?? 0)),
+                      ],
+                    ),
                   ),
               ],
             ),
             FormSection(
               children: [
                 ListTile(
-                  title: const Text('Mahlzeit'),
+                  title: Text(tr('Mahlzeit')),
                   trailing: DropdownButton<MealCategory>(
                     value: _category,
                     underline: const SizedBox.shrink(),
@@ -313,13 +327,13 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.add_circle),
-                  title: const Text('In mein Tagebuch (heute)'),
+                  title: Text(tr('In mein Tagebuch (heute)')),
                   enabled: _done == null,
                   onTap: () => _addToDiary(meal),
                 ),
                 ListTile(
                   leading: const Icon(Icons.star_border),
-                  title: const Text('Als Favorit merken'),
+                  title: Text(tr('Als Favorit merken')),
                   enabled: _done == null,
                   onTap: () => _addFavorite(meal),
                 ),

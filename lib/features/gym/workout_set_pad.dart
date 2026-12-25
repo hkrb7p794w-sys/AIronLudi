@@ -75,11 +75,11 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Wirklich?'),
+          title: Text(tr('Wirklich?')),
           content: Text(warning),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Korrigieren')),
-            TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Übernehmen')),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Korrigieren'))),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(tr('Übernehmen'))),
           ],
         ),
       );
@@ -232,7 +232,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
           spacing: 12,
           children: [
             Text(
-              'Satz ${widget.set + 1}${exercise == null ? '' : ' · ${exercise.name}'}',
+              tr('Satz {0}{1}', [widget.set + 1, exercise == null ? '' : ' · ${exercise.name}']),
               style: theme.textTheme.titleMedium,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -240,12 +240,12 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
             Row(
               spacing: 10,
               children: [
-                valueBox(SetField.weight, _weight, _assisted ? 'kg Hilfe' : 'kg', 'Gewicht', _replacesWeight),
+                valueBox(SetField.weight, _weight, _assisted ? tr('kg Hilfe') : 'kg', tr('Gewicht'), _replacesWeight),
                 valueBox(
                   SetField.reps,
                   _reps,
-                  isTime ? 's' : 'Wdh.',
-                  isTime ? 'Dauer' : 'Wiederholungen',
+                  isTime ? 's' : tr('Wdh.'),
+                  isTime ? tr('Dauer') : tr('Wiederholungen'),
                   _replacesReps,
                 ),
               ],
@@ -253,9 +253,9 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
             if (isWeight && ExerciseUnits.allowsAssistance(info))
               SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Zusatzgewicht')),
-                  ButtonSegment(value: true, label: Text('Unterstützung')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('Zusatzgewicht'))),
+                  ButtonSegment(value: true, label: Text(tr('Unterstützung'))),
                 ],
                 selected: {_assisted},
                 onSelectionChanged: (value) => setState(() => _assisted = value.first),
@@ -280,7 +280,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44)),
                       onPressed: () => _setCurrent(previous),
-                      child: FittedBox(child: Text('wie Satz ${widget.set}')),
+                      child: FittedBox(child: Text(tr('wie Satz {0}', [widget.set]))),
                     ),
                   ),
               ],
@@ -297,7 +297,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                   children: [
                     if (isWeight) key(',', const NumberPadComma()) else const Expanded(child: SizedBox(height: 66)),
                     key('0', const NumberPadDigit(0)),
-                    key('⌫', const NumberPadDelete(), semantics: 'Löschen'),
+                    key('⌫', const NumberPadDelete(), semantics: tr('Löschen')),
                   ],
                 ),
               ],
@@ -310,8 +310,8 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(
                   following.length == 1
-                      ? 'Auch für Satz ${following.first + 1}'
-                      : 'Auch für die ${following.length} folgenden Sätze',
+                      ? tr('Auch für Satz {0}', [following.first + 1])
+                      : tr('Auch für die {0} folgenden Sätze', [following.length]),
                   style: AppText.body(context),
                 ),
                 onChanged: (value) => setState(() => _forFollowing = value ?? false),
@@ -323,7 +323,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
               ),
               onPressed: _save,
               child: Text(
-                'Übernehmen',
+                tr('Übernehmen'),
                 style: AppText.headline(context)
                     .copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimary),
               ),

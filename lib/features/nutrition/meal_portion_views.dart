@@ -27,8 +27,8 @@ class EatenAmountSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final fraction = MealPortion.eatenFraction(items);
     return FormSection(
-      header: header ?? 'Wie viel hast du gegessen?',
-      footer: 'Nachschlag genommen? Dann 1½ oder 2 wählen. Gilt nur für diesen Eintrag.',
+      header: header ?? tr('Wie viel hast du gegessen?'),
+      footer: tr('Nachschlag genommen? Dann 1½ oder 2 wählen. Gilt nur für diesen Eintrag.'),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -44,7 +44,8 @@ class EatenAmountSection extends StatelessWidget {
                     ChoiceChip(
                       label: Text(
                         MealPortion.text(preset),
-                        semanticsLabel: '${GermanFormat.number(preset)} ${preset > 1 ? 'Portionen' : 'Portion'}',
+                        semanticsLabel:
+                            '${GermanFormat.number(preset)} ${preset > 1 ? tr('Portionen') : tr('Portion')}',
                       ),
                       showCheckmark: false,
                       // Alle sechs in eine Zeile, auch auf schmalen iPhones.
@@ -63,7 +64,7 @@ class EatenAmountSection extends StatelessWidget {
           max: _max,
           divisions: 39,
           label: '${(fraction * 100).round()} %',
-          semanticFormatterCallback: (value) => '${(value * 100).round()} Prozent der Portion',
+          semanticFormatterCallback: (value) => tr('{0} Prozent der Portion', [(value * 100).round()]),
           onChanged: (value) => onChanged(MealPortion.adjusted(items, (value * 20).round() / 20)),
         ),
         ?leftovers,
@@ -112,7 +113,7 @@ class _MealPortionSheetState extends State<MealPortionSheet> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal',
+                    tr('{0} kcal', [GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)]),
                     key: const ValueKey('nutrition:portion-kcal'),
                     style: LiquidText.kpi(context, size: 28),
                   ),
@@ -134,12 +135,12 @@ class _MealPortionSheetState extends State<MealPortionSheet> {
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => Navigator.of(context).pop<MealPortionChoice>((items: _items)),
-                    child: const Text('Übernehmen'),
+                    child: Text(tr('Übernehmen')),
                   ),
                   TextButton(
                     style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                     onPressed: () => Navigator.of(context).pop<MealPortionChoice>((items: null)),
-                    child: const Text('Lebensmittel einzeln ändern'),
+                    child: Text(tr('Lebensmittel einzeln ändern')),
                   ),
                 ],
               ),
@@ -159,7 +160,11 @@ String macroSummary(List<MealItem> items) {
     return '${unknown ? '–' : '${(totals[nutrient] ?? 0).round()} g'} $label';
   }
 
-  return [part(Nutrient.protein, 'Protein'), part(Nutrient.carbs, 'KH'), part(Nutrient.fat, 'Fett')].join(' · ');
+  return [
+    part(Nutrient.protein, tr('Protein')),
+    part(Nutrient.carbs, 'KH'),
+    part(Nutrient.fat, tr('Fett')),
+  ].join(' · ');
 }
 
 /// Wasser: Menge wählen oder einen Eintrag von heute löschen. Gibt die Menge in ml oder den Eintrag zurück.
@@ -178,7 +183,7 @@ class WaterSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FormSection(
-            header: 'Wasser eintragen',
+            header: tr('Wasser eintragen'),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -197,7 +202,7 @@ class WaterSheet extends StatelessWidget {
           ),
           if (entries.isNotEmpty)
             FormSection(
-              header: 'Eingetragen',
+              header: tr('Eingetragen'),
               children: [
                 for (final entry in entries.reversed)
                   ListTile(
@@ -205,7 +210,7 @@ class WaterSheet extends StatelessWidget {
                     title: Text('${entry.items.fold<double>(0, (sum, item) => sum + item.grams).round()} ml'),
                     subtitle: Text(TimeOfDay.fromDateTime(entry.createdAt.toLocal()).format(context)),
                     trailing: IconButton(
-                      tooltip: 'Wasser löschen',
+                      tooltip: tr('Wasser löschen'),
                       icon: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                       onPressed: () => Navigator.of(context).pop<Object>(entry),
                     ),
@@ -229,9 +234,9 @@ Future<bool> confirmDiscard(BuildContext context, {required String title, requir
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text('Verwerfen', style: TextStyle(color: AppColors.of(dialog).alert)),
+            child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(dialog).alert)),
           ),
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Weiter bearbeiten')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Weiter bearbeiten'))),
         ],
       ),
     ) ??

@@ -18,7 +18,6 @@ final _german = RegExp(
 );
 final _technical = RegExp(r'^[a-z][\w.:/-]*$|^(package|https?|assets):|^[A-Z][a-z]+[A-Z]\w*$|^[dMyHmsE .,:]+$');
 const _skippedCalls = {
-  'tr',
   'debugPrint',
   'print',
   'log',
@@ -95,8 +94,12 @@ class _Finder extends RecursiveAstVisitor<void> {
       }
     }
     final text = plain.toString();
-    final words = text.replaceAll(RegExp(r'\{\d+\}'), '');
-    if (!_german.hasMatch(words) || _technical.hasMatch(words)) return inner();
+    // Eingesetztes zählt nicht mit: „noch {0} Tage“ ist Text, „{0}/{1}“ und „{0} km“ nicht.
+    final words = text.replaceAll(RegExp(r'\{\d+\}'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Einzelne kleingeschriebene Wörter sind meist Kennungen; angezeigte („mehr“, „gestern“) von Hand umstellen.
+    if (RegExp(r'^[a-zäöüß]{3,}$').hasMatch(words) && _skipped(node) == null) report(node, 'Wort', text);
+    final hasWord = args.isNotEmpty && RegExp(r'(^| )[A-ZÄÖÜa-zäöüß]{4,}( |$|[.,:!?…])').hasMatch(words);
+    if (!(hasWord || _german.hasMatch(words)) || (args.isEmpty && _technical.hasMatch(words))) return inner();
     final skip = _skipped(node);
     if (skip == '') return inner();
     if (skip != null) {
@@ -130,6 +133,10 @@ class _Finder extends RecursiveAstVisitor<void> {
         case BinaryExpression(:final operator) when operator.lexeme == '==' || operator.lexeme == '!=':
           return 'Vergleich';
         case MapLiteralEntry(:final key) when identical(key, child):
+          return '';
+        // Nur der Schlüssel ist fertig; eingesetzte Werte können selbst Text enthalten.
+        case ArgumentList(:final arguments, parent: MethodInvocation(:final methodName))
+            when methodName.name == 'tr' && identical(arguments.first, child):
           return '';
         case MethodInvocation(:final methodName) when _skippedCalls.contains(methodName.name):
           return '';

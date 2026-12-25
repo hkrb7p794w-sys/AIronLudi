@@ -7,8 +7,8 @@ extension _MealsCard on _NutritionScreenState {
     final shown = _todaysMeals.where((meal) => !meal.isWater).toList();
     return [
       FormSection(
-        header: 'Mahlzeiten',
-        footer: shown.isEmpty ? 'Noch nichts erfasst. Mit „+“ gleich in die passende Mahlzeit eintragen.' : null,
+        header: tr('Mahlzeiten'),
+        footer: shown.isEmpty ? tr('Noch nichts erfasst. Mit „+“ gleich in die passende Mahlzeit eintragen.') : null,
         children: [
           for (final category in MealCategory.values)
             if (shown.where((meal) => meal.category == category).toList() case final meals
@@ -25,13 +25,13 @@ extension _MealsCard on _NutritionScreenState {
           if (_copySources(_controller.day).isNotEmpty)
             ListTile(
               leading: const Icon(Icons.copy_all_outlined),
-              title: const Text('Anderen Tag hierher kopieren'),
+              title: Text(tr('Anderen Tag hierher kopieren')),
               onTap: () => unawaited(_copyDay(to: _controller.day)),
             ),
           if (_controller.day != _controller.today && shown.isNotEmpty)
             ListTile(
               leading: const Icon(Icons.today_outlined),
-              title: const Text('Diesen Tag nach heute kopieren'),
+              title: Text(tr('Diesen Tag nach heute kopieren')),
               onTap: () => unawaited(_copyDay(to: _controller.today, from: _controller.day)),
             ),
         ],

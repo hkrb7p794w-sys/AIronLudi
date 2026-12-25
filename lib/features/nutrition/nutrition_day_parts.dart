@@ -32,13 +32,13 @@ class _DayStripState extends State<_DayStrip> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Vorige Woche',
+                tooltip: tr('Vorige Woche'),
                 icon: const Icon(Icons.chevron_left),
                 onPressed: () => setState(() => _weekOffset -= 1),
               ),
               Expanded(
                 child: Text(
-                  _weekOffset == 0 ? 'Diese Woche' : FeedWeek(monday: monday, entries: const []).title,
+                  _weekOffset == 0 ? tr('Diese Woche') : FeedWeek(monday: monday, entries: const []).title,
                   textAlign: TextAlign.center,
                   style: AppText.footnote(context).copyWith(fontWeight: FontWeight.w600),
                 ),
@@ -50,10 +50,10 @@ class _DayStripState extends State<_DayStrip> {
                     setState(() => _weekOffset = 0);
                     widget.onSelect(today);
                   },
-                  child: const Text('Heute'),
+                  child: Text(tr('Heute')),
                 ),
               IconButton(
-                tooltip: 'Nächste Woche',
+                tooltip: tr('Nächste Woche'),
                 icon: const Icon(Icons.chevron_right),
                 onPressed: _weekOffset >= 0 ? null : () => setState(() => _weekOffset += 1),
               ),
@@ -68,8 +68,8 @@ class _DayStripState extends State<_DayStrip> {
                     final future = today < day;
                     return Semantics(
                       label:
-                          '${DateFormat('EEEE, d. MMMM', 'de_DE').format(day.referenceDate)}'
-                          '${widget.logged.contains(day) ? ', mit Einträgen' : ''}',
+                          '${dateFormat('EEEE, d. MMMM').format(day.referenceDate)}'
+                          '${widget.logged.contains(day) ? tr(', mit Einträgen') : ''}',
                       selected: day == widget.selected,
                       button: true,
                       child: InkWell(
@@ -147,15 +147,21 @@ class _BudgetSection extends StatelessWidget {
   /// Richtung des Tages in einem Satz: Das Tagesziel liegt immer auf der Seite des Ziels.
   String get _balanceText {
     final balance = targets.balanceKilocalories;
-    final need = '${formatKilocalories(targets.adjustedMaintenanceKilocalories)} kcal';
-    if (balance.abs() < 25) return 'Heute wie dein Bedarf ($need)';
-    return 'Heute ${formatKilocalories(balance.abs())} kcal ${balance > 0 ? 'über' : 'unter'} deinem Bedarf ($need)';
+    final need = tr('{0} kcal', [formatKilocalories(targets.adjustedMaintenanceKilocalories)]);
+    if (balance.abs() < 25) return tr('Heute wie dein Bedarf ({0})', [need]);
+    return tr('Heute {0} kcal {1} deinem Bedarf ({2})', [
+      formatKilocalories(balance.abs()),
+      balance > 0 ? tr('über') : tr('unter'),
+      need,
+    ]);
   }
 
   String get _adjustmentText => switch (adjustment) {
-    null => 'Normal',
-    DayAdjustment(kind: DayAdjustmentKind.custom, :final kilocalories) =>
-      '${kilocalories >= 0 ? '+' : '−'}${GermanFormat.grouped(kilocalories.abs())} kcal',
+    null => tr('Normal'),
+    DayAdjustment(kind: DayAdjustmentKind.custom, :final kilocalories) => tr('{0}{1} kcal', [
+      kilocalories >= 0 ? '+' : '−',
+      GermanFormat.grouped(kilocalories.abs()),
+    ]),
     final value => value.kind.label,
   };
 
@@ -169,7 +175,7 @@ class _BudgetSection extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.flag_outlined),
-            title: const Text('Ernährungsziel'),
+            title: Text(tr('Ernährungsziel')),
             subtitle: Text(_balanceText),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -185,7 +191,7 @@ class _BudgetSection extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.tune),
-            title: const Text('Tagesziel anpassen'),
+            title: Text(tr('Tagesziel anpassen')),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -206,12 +212,12 @@ class _BudgetSection extends StatelessWidget {
           // Makroziele dauerhaft in Gramm oder Prozent, auch getrennt für Ruhetage.
           ListTile(
             leading: const Icon(Icons.pie_chart_outline),
-            title: const Text('Makroziele'),
+            title: Text(tr('Makroziele')),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  targets.customMacros ? 'Eigene' : 'Automatisch',
+                  targets.customMacros ? tr('Eigene') : tr('Automatisch'),
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 const DisclosureChevron(),
@@ -231,8 +237,10 @@ class _BudgetSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: totals, intake: intake);
     return FormSection(
-      header: dayLabel == null ? 'Tagesziel' : '$dayLabel · ${targets.source.rawValue}',
-      footer: targets.customMacros ? ['Eigene Makroziele (Ich › Ernährung).', ...targets.macroNotes].join(' ') : null,
+      header: dayLabel == null ? tr('Tagesziel') : '$dayLabel · ${targets.source.rawValue}',
+      footer: targets.customMacros
+          ? [tr('Eigene Makroziele (Ich › Ernährung).'), ...targets.macroNotes].join(' ')
+          : null,
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
@@ -258,7 +266,7 @@ class _BudgetSection extends StatelessWidget {
         // Eine Zeile für alle Ziele: So steht das Tagebuch gleich darunter, ohne zu scrollen.
         ListTile(
           leading: const Icon(Icons.flag_outlined),
-          title: Text('Ziel ${GermanFormat.grouped(targets.values[Nutrient.kcal] ?? 0)} kcal'),
+          title: Text(tr('Ziel {0} kcal', [GermanFormat.grouped(targets.values[Nutrient.kcal] ?? 0)])),
           subtitle: Text(_balanceText),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -273,10 +281,10 @@ class _BudgetSection extends StatelessWidget {
           onTap: () => _showGoals(context),
         ),
         if (dayLabel == null)
-          const PlusNotice(
+          PlusNotice(
             feature: PlusFeature.trainingTargets,
-            title: 'Ziel ans Training anpassen',
-            detail: 'Training zählt hier noch nicht mit',
+            title: tr('Ziel ans Training anpassen'),
+            detail: tr('Training zählt hier noch nicht mit'),
           ),
       ],
     );
@@ -298,12 +306,13 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
   late double _kcal = widget.initial?.kind == DayAdjustmentKind.custom ? widget.initial!.kilocalories : 200;
 
   static String _detail(DayAdjustmentKind? kind) => switch (kind) {
-    null => 'Ziele nach Training, Plan und deinem Ziel.',
-    DayAdjustmentKind.refeed => 'Heute ohne Defizit, das Plus als Kohlenhydrate – z. B. vor einem langen Training.',
-    DayAdjustmentKind.rest => 'Wie ein Tag ohne Training, auch wenn eine Einheit geplant ist.',
-    DayAdjustmentKind.custom =>
+    null => tr('Ziele nach Training, Plan und deinem Ziel.'),
+    DayAdjustmentKind.refeed => tr('Heute ohne Defizit, das Plus als Kohlenhydrate – z. B. vor einem langen Training.'),
+    DayAdjustmentKind.rest => tr('Wie ein Tag ohne Training, auch wenn eine Einheit geplant ist.'),
+    DayAdjustmentKind.custom => tr(
       'Eigene Änderung um bis zu ±500 kcal. Das Tagesziel bleibt auf der Seite deines Ziels – beim Zunehmen nicht '
-          'unter dem Bedarf, beim Abnehmen nicht darüber.',
+      'unter dem Bedarf, beim Abnehmen nicht darüber.',
+    ),
   };
 
   @override
@@ -319,13 +328,13 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
                 _kind == kind ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 color: _kind == kind ? Theme.of(context).colorScheme.primary : null,
               ),
-              title: Text(kind?.label ?? 'Normal'),
+              title: Text(kind?.label ?? tr('Normal')),
               subtitle: Text(_detail(kind)),
               onTap: () => setState(() => _kind = kind),
             ),
           if (_kind == DayAdjustmentKind.custom)
             ListTile(
-              title: Text('${_kcal >= 0 ? '+' : '−'}${GermanFormat.grouped(_kcal.abs())} kcal'),
+              title: Text(tr('{0}{1} kcal', [_kcal >= 0 ? '+' : '−', GermanFormat.grouped(_kcal.abs())])),
               subtitle: Slider(
                 value: _kcal,
                 min: -DayAdjustment.maxKilocalories,
@@ -337,8 +346,10 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Text(
-              'Gilt nur für diesen Tag. Höchstens ein Viertel Defizit und die Mindest-Energieverfügbarkeit bleiben '
-              'immer bestehen.',
+              tr(
+                'Gilt nur für diesen Tag. Höchstens ein Viertel Defizit und die Mindest-Energieverfügbarkeit bleiben '
+                'immer bestehen.',
+              ),
               style: AppText.caption(context),
             ),
           ),
@@ -352,7 +363,7 @@ class _DayAdjustmentSheetState extends State<DayAdjustmentSheet> {
                   final kind => DayAdjustment(kind: kind),
                 },
               )),
-              child: const Text('Übernehmen'),
+              child: Text(tr('Übernehmen')),
             ),
           ),
         ],
@@ -371,7 +382,7 @@ class _CalorieRing extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final amount = line.remaining.abs().round();
     return Semantics(
-      label: '$amount Kilokalorien ${line.remaining >= 0 ? 'übrig' : 'über dem Ziel'}',
+      label: tr('{0} Kilokalorien {1}', [amount, line.remaining >= 0 ? tr('übrig') : tr('über dem Ziel')]),
       excludeSemantics: true,
       child: SizedBox(
         width: 112,
@@ -396,7 +407,7 @@ class _CalorieRing extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  line.remaining >= 0 ? 'kcal übrig' : 'kcal drüber',
+                  line.remaining >= 0 ? tr('kcal übrig') : tr('kcal drüber'),
                   style: AppText.caption(context).copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
@@ -465,11 +476,13 @@ class _WaterSection extends StatelessWidget {
       ListTile(
         onTap: onOpen,
         leading: const Icon(Icons.water_drop, color: AppPalette.cyan),
-        title: Text('Wasser ${GermanFormat.number(water.total / 1000)} / ${GermanFormat.number(target / 1000)} l'),
+        title: Text(
+          tr('Wasser {0} / {1} l', [GermanFormat.number(water.total / 1000), GermanFormat.number(target / 1000)]),
+        ),
         subtitle: Text(
           water.food >= 50
-              ? 'davon ${GermanFormat.number(water.food / 1000)} l aus Essen · Antippen für mehr'
-              : 'Antippen für andere Mengen',
+              ? tr('davon {0} l aus Essen · Antippen für mehr', [GermanFormat.number(water.food / 1000)])
+              : tr('Antippen für andere Mengen'),
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         // Kleiner Knopf statt des großen Standardknopfs: sonst bleibt für Menge und Ziel kaum Platz.
@@ -484,7 +497,7 @@ class _WaterSection extends StatelessWidget {
               textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
-          child: const Text('+250 ml'),
+          child: Text(tr('+250 ml')),
         ),
       ),
     ],
@@ -503,15 +516,15 @@ class _DaySummarySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final remaining = summary.remaining;
     final tiles = [
-      ('Gegessen', GermanFormat.grouped(summary.eaten), 'kcal'),
-      ('Ziel', summary.goal == null ? '–' : GermanFormat.grouped(summary.goal!), 'kcal'),
+      (tr('Gegessen'), GermanFormat.grouped(summary.eaten), 'kcal'),
+      (tr('Ziel'), summary.goal == null ? '–' : GermanFormat.grouped(summary.goal!), 'kcal'),
       (
-        (remaining ?? 0) >= 0 ? 'Übrig' : 'Drüber',
+        (remaining ?? 0) >= 0 ? tr('Übrig') : tr('Drüber'),
         remaining == null ? '–' : GermanFormat.grouped(remaining.abs()),
         'kcal',
       ),
-      ('Fortschritt', summary.percent?.toString() ?? '–', '%'),
-      ('Mahlzeiten', '${summary.meals}', 'erfasst'),
+      (tr('Fortschritt'), summary.percent?.toString() ?? '–', '%'),
+      (tr('Mahlzeiten'), '${summary.meals}', tr('erfasst')),
       for (final nutrient in const [Nutrient.protein, Nutrient.carbs, Nutrient.fat])
         (
           nutrient.label,
@@ -521,7 +534,7 @@ class _DaySummarySection extends StatelessWidget {
     ];
     final scheme = Theme.of(context).colorScheme;
     return FormSection(
-      header: 'Tagesübersicht',
+      header: tr('Tagesübersicht'),
       children: [
         Padding(
           padding: const EdgeInsets.all(10),
@@ -576,16 +589,24 @@ class _TargetsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final order = [...primary, ...Nutrient.values.where((nutrient) => !primary.contains(nutrient))];
     final reference = targets.referenceWeightKilograms < targets.profile.weightKilograms
-        ? ' (bezogen auf ${GermanFormat.number(targets.referenceWeightKilograms.roundToDouble())} kg).'
+        ? tr(' (bezogen auf {0} kg).', [GermanFormat.number(targets.referenceWeightKilograms.roundToDouble())])
         : '.';
     return FormSection(
-      footer:
-          'Grundumsatz ${GermanFormat.grouped(targets.basalMetabolicRate)} kcal, Training ${GermanFormat.grouped(targets.exerciseKilocalories)} kcal, '
-          'Protein ${GermanFormat.decimal(targets.proteinPerKilogram)} g/kg$reference'
-          '${targets.energyAvailabilityFloorApplied ? ' Energie auf Mindestverfügbarkeit angehoben.' : ''}',
+      footer: tr(
+        'Grundumsatz {0} kcal, Training {1} kcal, '
+        'Protein {2} g/kg{3}'
+        '{4}',
+        [
+          GermanFormat.grouped(targets.basalMetabolicRate),
+          GermanFormat.grouped(targets.exerciseKilocalories),
+          GermanFormat.decimal(targets.proteinPerKilogram),
+          reference,
+          targets.energyAvailabilityFloorApplied ? tr(' Energie auf Mindestverfügbarkeit angehoben.') : '',
+        ],
+      ),
       children: [
         ExpansionTile(
-          title: const Text('Alle Nährstoffe'),
+          title: Text(tr('Alle Nährstoffe')),
           children: [
             for (final nutrient in order)
               () {
@@ -600,9 +621,13 @@ class _TargetsSection extends StatelessWidget {
                     : '${intake.isPartial(nutrient) ? '≥ ' : ''}'
                           '${(target ?? 0) >= 10 ? '${(actual ?? 0).round()}' : format(actual ?? 0)}';
                 final gap = unknown
-                    ? 'Keine Angabe in den Einträgen'
+                    ? tr('Keine Angabe in den Einträgen')
                     : intake.isPartial(nutrient)
-                    ? '$missing von ${intake.itemCount} ${intake.itemCount == 1 ? 'Eintrag' : 'Einträgen'} ohne Angabe'
+                    ? tr('{0} von {1} {2} ohne Angabe', [
+                        missing,
+                        intake.itemCount,
+                        intake.itemCount == 1 ? tr('Eintrag') : tr('Einträgen'),
+                      ])
                     : null;
                 return ListTile(
                   title: Text(nutrient.label),

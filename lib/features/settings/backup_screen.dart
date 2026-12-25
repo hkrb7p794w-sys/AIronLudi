@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
@@ -15,6 +14,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
@@ -29,7 +29,7 @@ class BackupScreen extends ConsumerStatefulWidget {
 class _BackupScreenState extends ConsumerState<BackupScreen> {
   File? _shared;
 
-  static String format(DateTime date) => DateFormat('d. MMM y, HH:mm', 'de_DE').format(date.toLocal());
+  static String format(DateTime date) => dateFormat('d. MMM y, HH:mm').format(date.toLocal());
 
   Future<void> _message(String text, {String title = 'Datensicherung'}) async {
     if (!mounted) return;

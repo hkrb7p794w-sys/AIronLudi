@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/edition.dart';
@@ -12,6 +11,7 @@ import '../../services/account/sso_sign_in.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../social/report_views.dart';
@@ -425,7 +425,7 @@ class AccountDetailScreen extends ConsumerStatefulWidget {
   /// „14. Nov. 2026“ aus einer Zeit des Workers (`toISOString()`).
   static String shortDate(String iso) {
     final date = DateTime.tryParse(iso);
-    return date == null ? iso : DateFormat('d. MMM y', 'de_DE').format(date.toLocal());
+    return date == null ? iso : dateFormat('d. MMM y').format(date.toLocal());
   }
 
   @override

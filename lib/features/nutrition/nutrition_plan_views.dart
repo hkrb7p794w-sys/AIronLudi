@@ -55,8 +55,8 @@ class _MealNowScreenState extends State<MealNowScreen> {
     final targets = controller.targets;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Was jetzt?'),
-        leading: BarTextButton('Schließen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Was jetzt?')),
+        leading: BarTextButton(tr('Schließen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
       body: ListView(
@@ -67,23 +67,26 @@ class _MealNowScreenState extends State<MealNowScreen> {
               if (targets != null)
                 ListTile(
                   title: Text(
-                    'Noch übrig: ${[
-                      for (final nutrient in const [Nutrient.kcal, Nutrient.protein, Nutrient.carbs, Nutrient.fat]) '${math.max(0.0, (targets.values[nutrient] ?? 0) - (controller.totals[nutrient] ?? 0)).round()} '
-                            '${nutrient.unit}${nutrient == Nutrient.kcal ? '' : ' ${nutrient.label}'}',
-                    ].join(' · ')}',
+                    tr('Noch übrig: {0}', [
+                      [
+                        for (final nutrient in const [Nutrient.kcal, Nutrient.protein, Nutrient.carbs, Nutrient.fat])
+                          '${math.max(0.0, (targets.values[nutrient] ?? 0) - (controller.totals[nutrient] ?? 0)).round()} '
+                              '${nutrient.unit}${nutrient == Nutrient.kcal ? '' : ' ${nutrient.label}'}',
+                      ].join(' · '),
+                    ]),
                   ),
                 ),
               ListTile(
                 title: Text(
                   widget.pantry.isEmpty
-                      ? 'Tipp: In der Einkaufsliste „Habe ich da“ abhaken – dann kocht die KI mit deinem Vorrat.'
-                      : 'Vorrat: ${widget.pantry.take(8).join(', ')}',
+                      ? tr('Tipp: In der Einkaufsliste „Habe ich da“ abhaken – dann kocht die KI mit deinem Vorrat.')
+                      : tr('Vorrat: {0}', [widget.pantry.take(8).join(', ')]),
                   style: secondary,
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.auto_awesome),
-                title: Text(controller.nowSuggestions.isEmpty ? 'Ideen holen' : 'Neue Ideen'),
+                title: Text(controller.nowSuggestions.isEmpty ? tr('Ideen holen') : tr('Neue Ideen')),
                 enabled: !controller.isWorking,
                 onTap: widget.generate,
                 trailing: controller.isWorking
@@ -101,8 +104,15 @@ class _MealNowScreenState extends State<MealNowScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${recipe.minutes} min · ${GermanFormat.grouped((recipe.totals[Nutrient.kcal] ?? 0))} kcal · '
-                        '${(recipe.totals[Nutrient.protein] ?? 0).round()} g Protein',
+                        tr(
+                          '{0} min · {1} kcal · '
+                          '{2} g Protein',
+                          [
+                            recipe.minutes,
+                            GermanFormat.grouped((recipe.totals[Nutrient.kcal] ?? 0)),
+                            (recipe.totals[Nutrient.protein] ?? 0).round(),
+                          ],
+                        ),
                         style: secondary,
                       ),
                       const SizedBox(height: 4),
@@ -115,14 +125,14 @@ class _MealNowScreenState extends State<MealNowScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.add_circle),
-                  title: const Text('Übernehmen und prüfen', style: TextStyle(fontWeight: FontWeight.bold)),
+                  title: Text(tr('Übernehmen und prüfen'), style: TextStyle(fontWeight: FontWeight.bold)),
                   onTap: () => Navigator.of(context).pop(recipe),
                 ),
               ],
             ),
           if (controller.nowNotes.isNotEmpty)
             FormSection(
-              footer: 'Ernährungsweise und Allergene prüft die App selbst; Mengen sind auf dein Ziel skaliert.',
+              footer: tr('Ernährungsweise und Allergene prüft die App selbst; Mengen sind auf dein Ziel skaliert.'),
               children: [
                 for (final note in controller.nowNotes)
                   ListTile(dense: true, leading: const Icon(Icons.verified_user_outlined), title: Text(note)),
@@ -156,9 +166,11 @@ class OwnRecipesScreen extends ConsumerWidget {
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
         child: entries.isEmpty
-            ? const Padding(
+            ? Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('Noch keine Mahlzeiten eingetragen. Erst eine Mahlzeit erfassen, dann daraus ein Rezept.'),
+                child: Text(
+                  tr('Noch keine Mahlzeiten eingetragen. Erst eine Mahlzeit erfassen, dann daraus ein Rezept.'),
+                ),
               )
             : ListView(
                 shrinkWrap: true,
@@ -185,10 +197,10 @@ class OwnRecipesScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Eigene Rezepte'),
+        title: Text(tr('Eigene Rezepte')),
         actions: [
           IconButton(
-            tooltip: 'Aus einer Mahlzeit anlegen',
+            tooltip: tr('Aus einer Mahlzeit anlegen'),
             icon: const Icon(Icons.add),
             onPressed: () => unawaited(_fromMeal(context, ref)),
           ),
@@ -203,16 +215,18 @@ class OwnRecipesScreen extends ConsumerWidget {
                   children: [
                     const Icon(Icons.restaurant, size: 48),
                     const SizedBox(height: 12),
-                    const Text('Noch keine eigenen Rezepte', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const Text(
-                      'Eine eingetragene Mahlzeit wird zum Rezept – mit Portionen und gekochtem Gewicht für Meal-Prep.',
+                    Text(tr('Noch keine eigenen Rezepte'), style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      tr(
+                        'Eine eingetragene Mahlzeit wird zum Rezept – mit Portionen und gekochtem Gewicht für Meal-Prep.',
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     // Leerer Zustand mit Knopf (UI-Regeln); vorher nur der Hinweis aufs Gedrückthalten im Tagebuch.
                     FilledButton.icon(
                       icon: const Icon(Icons.add),
-                      label: const Text('Aus einer Mahlzeit anlegen'),
+                      label: Text(tr('Aus einer Mahlzeit anlegen')),
                       onPressed: () => unawaited(_fromMeal(context, ref)),
                     ),
                   ],
@@ -241,22 +255,35 @@ class OwnRecipesScreen extends ConsumerWidget {
                         ..clearSnackBars()
                         ..showSnackBar(
                           SnackBar(
-                            content: Text('„${recipe.name}“ gelöscht'),
+                            content: Text(tr('„{0}“ gelöscht', [recipe.name])),
                             persist: false,
-                            action: SnackBarAction(label: 'Rückgängig', onPressed: () => settings.ownRecipes = before),
+                            action: SnackBarAction(
+                              label: tr('Rückgängig'),
+                              onPressed: () => settings.ownRecipes = before,
+                            ),
                           ),
                         );
                     },
                     child: ListTile(
                       title: Text(recipe.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        '${recipe.portions} Portionen à ${GermanFormat.number(recipe.item().grams.roundToDouble())} g · '
-                        '${GermanFormat.grouped((recipe.item().amounts[Nutrient.kcal] ?? 0))} kcal'
-                        '${recipe.remainingPortions == null ? '' : ' · noch ${PortionGuess.format(recipe.remainingPortions!)}'}',
+                        tr(
+                          '{0} Portionen à {1} g · '
+                          '{2} kcal'
+                          '{3}',
+                          [
+                            recipe.portions,
+                            GermanFormat.number(recipe.item().grams.roundToDouble()),
+                            GermanFormat.grouped((recipe.item().amounts[Nutrient.kcal] ?? 0)),
+                            recipe.remainingPortions == null
+                                ? ''
+                                : tr(' · noch {0}', [PortionGuess.format(recipe.remainingPortions!)]),
+                          ],
+                        ),
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                       ),
                       trailing: IconButton(
-                        tooltip: 'Bearbeiten',
+                        tooltip: tr('Bearbeiten'),
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () async {
                           final updated = await Navigator.of(context).push<OwnRecipe>(
@@ -318,8 +345,8 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
     final canSave = _name.text.trim().isNotEmpty && recipe.ingredients.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rezept'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Rezept')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           TextButton(
@@ -330,37 +357,39 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
                       ..cookedGrams = parseNumber(_cooked.text),
                   )
                 : null,
-            child: const Text('Sichern'),
+            child: Text(tr('Sichern')),
           ),
         ],
       ),
       body: ListView(
         children: [
           FormSection(
-            footer:
-                'Ohne gekochtes Gewicht zählt die Summe der Zutaten ($raw g). Gewogen ist genauer: Beim Kochen '
-                'verdunstet Wasser.',
+            footer: tr(
+              'Ohne gekochtes Gewicht zählt die Summe der Zutaten ({0} g). Gewogen ist genauer: Beim Kochen '
+              'verdunstet Wasser.',
+              [raw],
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr('Name')),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
               ListTile(
-                title: Text('${recipe.portions} Portionen'),
+                title: Text(tr('{0} Portionen', [recipe.portions])),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Weniger Portionen',
+                      tooltip: tr('Weniger Portionen'),
                       icon: const Icon(Icons.remove),
                       onPressed: recipe.portions > 1 ? () => setState(() => recipe.portions -= 1) : null,
                     ),
                     IconButton(
-                      tooltip: 'Mehr Portionen',
+                      tooltip: tr('Mehr Portionen'),
                       icon: const Icon(Icons.add),
                       onPressed: recipe.portions < 20 ? () => setState(() => recipe.portions += 1) : null,
                     ),
@@ -373,9 +402,9 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
                   controller: _cooked,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Gekocht gewogen',
-                    hintText: 'optional',
+                  decoration: InputDecoration(
+                    labelText: tr('Gekocht gewogen'),
+                    hintText: tr('optional'),
                     suffixText: 'g',
                   ),
                 ),
@@ -386,20 +415,20 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
             children: [
               ListTile(
                 leading: const Icon(Icons.soup_kitchen_outlined),
-                title: Text('Neu gekocht – ${recipe.portions} Portionen im Vorrat'),
+                title: Text(tr('Neu gekocht – {0} Portionen im Vorrat', [recipe.portions])),
                 onTap: () => setState(() => recipe.remainingPortions = recipe.portions.toDouble()),
               ),
               if (recipe.remainingPortions case final remaining?) ...[
-                LabeledRow(label: 'Vorrat', value: '${PortionGuess.format(remaining)} Portionen'),
+                LabeledRow(label: tr('Vorrat'), value: tr('{0} Portionen', [PortionGuess.format(remaining)])),
                 ListTile(
-                  title: Text('Vorrat leeren', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Vorrat leeren'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () => setState(() => recipe.remainingPortions = null),
                 ),
               ],
             ],
           ),
           FormSection(
-            header: 'Zutaten (ganzer Topf)',
+            header: tr('Zutaten (ganzer Topf)'),
             children: [
               for (final item in recipe.ingredients)
                 Dismissible(
@@ -451,7 +480,7 @@ class _LogOwnRecipeSheetState extends State<LogOwnRecipeSheet> {
             Text(widget.recipe.name, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             Text(
-              'PORTIONEN À ${GermanFormat.number(portion.grams.roundToDouble())} G',
+              tr('PORTIONEN À {0} G', [GermanFormat.number(portion.grams.roundToDouble())]),
               style: theme.textTheme.labelMedium,
             ),
             const SizedBox(height: 6),
@@ -468,7 +497,7 @@ class _LogOwnRecipeSheetState extends State<LogOwnRecipeSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('ODER GEWOGEN', style: theme.textTheme.labelMedium),
+            Text(tr('ODER GEWOGEN'), style: theme.textTheme.labelMedium),
             Row(
               children: [
                 Expanded(
@@ -476,13 +505,13 @@ class _LogOwnRecipeSheetState extends State<LogOwnRecipeSheet> {
                     controller: _grams,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(hintText: 'Gramm vom Topf', suffixText: 'g'),
+                    decoration: InputDecoration(hintText: tr('Gramm vom Topf'), suffixText: 'g'),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
                 TextButton(
                   onPressed: grams > 0 ? () => Navigator.of(context).pop(grams) : null,
-                  child: const Text('Eintragen'),
+                  child: Text(tr('Eintragen')),
                 ),
               ],
             ),
@@ -513,13 +542,13 @@ class NutritionWeekScreen extends StatelessWidget {
   /// Ampel aus den Schutzgrenzen: zu schnell abnehmen ist nicht nachhaltig.
   static String? paceNote(NutritionGoal goal, double percent) {
     if (goal == NutritionGoal.lose && percent < -GoalRules.maxLossPercentPerWeek) {
-      return 'Du nimmst schneller ab als 1 % pro Woche – etwas mehr essen, damit es nachhaltig bleibt.';
+      return tr('Du nimmst schneller ab als 1 % pro Woche – etwas mehr essen, damit es nachhaltig bleibt.');
     }
     if (goal == NutritionGoal.lose && percent > 0) {
-      return 'Das Gewicht steigt trotz Ziel Abnehmen – Einträge und Portionen prüfen.';
+      return tr('Das Gewicht steigt trotz Ziel Abnehmen – Einträge und Portionen prüfen.');
     }
     if (goal == NutritionGoal.gain && percent > GoalRules.maxGainPercentPerWeek) {
-      return 'Du nimmst schneller zu als geplant – Überschuss etwas verringern.';
+      return tr('Du nimmst schneller zu als geplant – Überschuss etwas verringern.');
     }
     return null;
   }
@@ -532,7 +561,7 @@ class NutritionWeekScreen extends StatelessWidget {
       for (final day in summary.days) ...[day.kilocalories, ?day.targetKilocalories],
     ].fold<double>(500, math.max);
     return Scaffold(
-      appBar: AppBar(title: const Text('Woche')),
+      appBar: AppBar(title: Text(tr('Woche'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -540,12 +569,12 @@ class NutritionWeekScreen extends StatelessWidget {
             // Woche des gewählten Tages, nicht immer die laufende.
             header: switch (summary.days.firstOrNull?.day) {
               final monday? when monday.adding(6) < today => FeedWeek(monday: monday, entries: const []).title,
-              _ => 'Diese Woche',
+              _ => tr('Diese Woche'),
             },
-            footer: 'Nur Tage mit Einträgen zählen für den Schnitt. Orange = Trainingstag, Raute = Tagesziel.',
+            footer: tr('Nur Tage mit Einträgen zählen für den Schnitt. Orange = Trainingstag, Raute = Tagesziel.'),
             children: [
               Semantics(
-                label: 'Kalorien je Tag, Raute = Ziel, orange = Trainingstag',
+                label: tr('Kalorien je Tag, Raute = Ziel, orange = Trainingstag'),
                 excludeSemantics: true,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -606,20 +635,30 @@ class NutritionWeekScreen extends StatelessWidget {
               ),
               if (summary.averageKilocalories case final average?)
                 LabeledRow(
-                  label: 'Schnitt',
-                  value:
-                      '${GermanFormat.grouped(average)} kcal'
-                      '${summary.averageTargetKilocalories == null ? '' : ' · Ziel ${GermanFormat.grouped(summary.averageTargetKilocalories!)}'}',
+                  label: tr('Schnitt'),
+                  value: tr(
+                    '{0} kcal'
+                    '{1}',
+                    [
+                      GermanFormat.grouped(average),
+                      summary.averageTargetKilocalories == null
+                          ? ''
+                          : tr(' · Ziel {0}', [GermanFormat.grouped(summary.averageTargetKilocalories!)]),
+                    ],
+                  ),
                 ),
               if (summary.averageProtein case final protein?)
-                LabeledRow(label: 'Protein im Schnitt', value: '${protein.toInt()} g'),
+                LabeledRow(label: tr('Protein im Schnitt'), value: '${protein.toInt()} g'),
             ],
           ),
           if (trend != null)
             FormSection(
-              header: 'Gewicht',
+              header: tr('Gewicht'),
               children: [
-                LabeledRow(label: 'Trend', value: '${GermanFormat.decimal(trend.weeklyPercent)} % pro Woche'),
+                LabeledRow(
+                  label: tr('Trend'),
+                  value: tr('{0} % pro Woche', [GermanFormat.decimal(trend.weeklyPercent)]),
+                ),
                 if (paceNote(goal, trend.weeklyPercent) case final note?)
                   ListTile(
                     dense: true,

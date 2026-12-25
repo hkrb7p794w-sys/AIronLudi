@@ -18,10 +18,10 @@ class RecordBar extends ConsumerWidget {
     final record = ref.watch(recordProvider);
     final paused = record.isPaused;
     final values = '${TrackFormat.kilometers(record.distance)} km · ${TrackFormat.clock(record.elapsed)}';
-    final title = paused ? '${record.sport.title}: Pause' : '${record.sport.title} läuft';
+    final title = paused ? tr('{0}: Pause', [record.sport.title]) : tr('{0} läuft', [record.sport.title]);
     return Semantics(
       button: true,
-      label: '$title, $values. Öffnen',
+      label: tr('{0}, {1}. Öffnen', [title, values]),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),

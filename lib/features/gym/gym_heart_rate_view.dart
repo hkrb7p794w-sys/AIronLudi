@@ -30,19 +30,23 @@ class GymHeartRateView extends StatelessWidget {
           spacing: 24,
           runSpacing: 8,
           children: [
-            LiquidMetric(value: '${summary.averageBpm}', unit: 'bpm', label: 'Durchschnitt'),
-            LiquidMetric(value: '${summary.maximumBpm}', unit: 'bpm', label: 'Maximum'),
-            LiquidMetric(value: '${(summary.seconds / 60).round()}', unit: 'min', label: 'Gemessen'),
+            LiquidMetric(value: '${summary.averageBpm}', unit: 'bpm', label: tr('Durchschnitt')),
+            LiquidMetric(value: '${summary.maximumBpm}', unit: 'bpm', label: tr('Maximum')),
+            LiquidMetric(value: '${(summary.seconds / 60).round()}', unit: 'min', label: tr('Gemessen')),
           ],
         ),
         if (shares != null) ZoneShareBar(shares: shares),
         if (_HeartRateChart.hasEnough(summary)) _HeartRateChart(summary: summary),
         Text(switch (max) {
-          final max? when below > 0 => 'Zonen aus maximaler Herzfrequenz $max bpm. Unter Zone 1: $below min (Pausen).',
-          final max? => 'Zonen aus maximaler Herzfrequenz $max bpm.',
-          null =>
+          final max? when below > 0 => tr('Zonen aus maximaler Herzfrequenz {0} bpm. Unter Zone 1: {1} min (Pausen).', [
+            max,
+            below,
+          ]),
+          final max? => tr('Zonen aus maximaler Herzfrequenz {0} bpm.', [max]),
+          null => tr(
             'Ohne maximale Herzfrequenz keine Zonen: Trag sie unter Ich › Training und Fitness › Laufen › Herzfrequenz '
-                'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
+            'ein oder dein Alter unter Ich › Ernährung › Körperwerte.',
+          ),
         }, style: secondary),
       ],
     );
@@ -71,9 +75,11 @@ class _HeartRateChart extends StatelessWidget {
     ];
     final color = AppPalette.red;
     return Semantics(
-      label:
-          'Pulsverlauf über $length Minuten: zwischen ${values.reduce(math.min)} und ${values.reduce(math.max)} '
-          'Schlägen pro Minute',
+      label: tr(
+        'Pulsverlauf über {0} Minuten: zwischen {1} und {2} '
+        'Schlägen pro Minute',
+        [length, values.reduce(math.min), values.reduce(math.max)],
+      ),
       excludeSemantics: true,
       child: SizedBox(
         height: 140,
@@ -110,7 +116,7 @@ class _HeartRateChart extends StatelessWidget {
                     if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)) {
                       return const SizedBox.shrink();
                     }
-                    return SideTitleWidget(meta: meta, child: AxisLabel('${value.round()} min'));
+                    return SideTitleWidget(meta: meta, child: AxisLabel(tr('{0} min', [value.round()])));
                   },
                 ),
               ),
@@ -139,8 +145,8 @@ class GymHeartRateSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: 'Puls',
-    footer: 'Vom gekoppelten Pulssender während der Einheit aufgezeichnet.',
+    header: tr('Puls'),
+    footer: tr('Vom gekoppelten Pulssender während der Einheit aufgezeichnet.'),
     children: [
       Padding(
         padding: const EdgeInsets.all(LiquidSpacing.l),

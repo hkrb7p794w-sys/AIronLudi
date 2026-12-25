@@ -143,10 +143,10 @@ final class RecordLiveActivity extends RideLivePresenter {
   static String? _navigation(RecordController record) {
     final following = record.following;
     if (following == null) return null;
-    if (following.arrived) return 'Ziel erreicht';
-    if (following.isOffRoute) return 'Abseits der Route (${following.offRouteMeters.round()} m)';
+    if (following.arrived) return tr('Ziel erreicht');
+    if (following.isOffRoute) return tr('Abseits der Route ({0} m)', [following.offRouteMeters.round()]);
     final (next, meters) = (record.guidance?.next, record.guidance?.distanceToNext);
-    if (next == null || meters == null) return 'Noch ${RouteFormat.distance(following.remainingMeters)}';
+    if (next == null || meters == null) return tr('Noch {0}', [RouteFormat.distance(following.remainingMeters)]);
     return 'In ${NavigationMath.shownDistance(meters)}: ${next.instruction}';
   }
 }

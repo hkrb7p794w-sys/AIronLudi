@@ -29,7 +29,7 @@ Future<void> shareGymText(BuildContext context, String text, {required String su
 Future<void> shareSession(BuildContext context, WidgetRef ref, GymSession session) => shareGymText(
   context,
   GymShareText.session(session, custom: ref.read(coachSettingsProvider).gym.customExercises),
-  subject: session.title.isEmpty ? 'Krafttraining' : session.title,
+  subject: session.title.isEmpty ? tr('Krafttraining') : session.title,
 );
 
 /// Geplante Einheit (Trainingsplan) teilen.
@@ -56,9 +56,9 @@ class ImportRoutineScreen extends ConsumerWidget {
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Geteilter Trainingsplan'),
+        title: Text(tr('Geteilter Trainingsplan')),
         leading: IconButton(
-          tooltip: 'Abbrechen',
+          tooltip: tr('Abbrechen'),
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -69,10 +69,15 @@ class ImportRoutineScreen extends ConsumerWidget {
           FormSection(
             header: routine.name,
             footer: unknown.isEmpty
-                ? 'Nach dem Übernehmen lässt sich der Plan frei ändern. Gewichte sind Vorschläge der anderen Person – '
-                      'die Progression rechnet ab deinem ersten Satz mit deinen Werten.'
-                : 'Nicht in deiner Übungsbibliothek: ${unknown.join(', ')}. Sie erscheinen mit ihrem Namen, ohne '
-                      'Muskelzuordnung.',
+                ? tr(
+                    'Nach dem Übernehmen lässt sich der Plan frei ändern. Gewichte sind Vorschläge der anderen Person – '
+                    'die Progression rechnet ab deinem ersten Satz mit deinen Werten.',
+                  )
+                : tr(
+                    'Nicht in deiner Übungsbibliothek: {0}. Sie erscheinen mit ihrem Namen, ohne '
+                    'Muskelzuordnung.',
+                    [unknown.join(', ')],
+                  ),
             children: [
               for (final item in routine.items)
                 ListTile(
@@ -86,14 +91,16 @@ class ImportRoutineScreen extends ConsumerWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               icon: const Icon(Icons.download),
-              label: const Text('Als eigenen Trainingsplan übernehmen'),
+              label: Text(tr('Als eigenen Trainingsplan übernehmen')),
               onPressed: () async {
                 final allowed = ref.read(appAccessProvider).canAddRoutines(settings.gym.routines.length);
                 if (!await requirePlus(context, PlusFeature.routines, allowed: allowed) || !context.mounted) return;
                 changeGym(settings, (gym) => gym.routines.add(routine));
                 final messenger = ScaffoldMessenger.maybeOf(context);
                 Navigator.of(context).pop();
-                messenger?.showSnackBar(SnackBar(content: Text('„${routine.name}“ steht jetzt unter Trainingspläne.')));
+                messenger?.showSnackBar(
+                  SnackBar(content: Text(tr('„{0}“ steht jetzt unter Trainingspläne.', [routine.name]))),
+                );
               },
             ),
           ),
@@ -107,8 +114,8 @@ class ImportRoutineScreen extends ConsumerWidget {
 String _detail(RoutineItem item) {
   final reps = item.lowerReps == item.upperReps ? '${item.lowerReps}' : '${item.lowerReps}–${item.upperReps}';
   final kg = item.weightKg;
-  final weight = kg == null || kg == 0 ? '' : ' · ${GermanFormat.number(kg)} kg';
-  return '${item.sets} × $reps$weight · Pause ${item.restSeconds} s';
+  final weight = kg == null || kg == 0 ? '' : tr(' · {0} kg', [GermanFormat.number(kg)]);
+  return tr('{0} × {1}{2} · Pause {3} s', [item.sets, reps, weight, item.restSeconds]);
 }
 
 /// Knopf „Teilen …“ für Listen und Kopfzeilen.
@@ -119,7 +126,10 @@ class GymShareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Builder(
-    builder: (context) =>
-        IconButton(tooltip: 'Teilen', icon: const Icon(Icons.ios_share), onPressed: () => unawaited(onShare(context))),
+    builder: (context) => IconButton(
+      tooltip: tr('Teilen'),
+      icon: const Icon(Icons.ios_share),
+      onPressed: () => unawaited(onShare(context)),
+    ),
   );
 }

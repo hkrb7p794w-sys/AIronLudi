@@ -51,7 +51,7 @@ class ExerciseMotionView extends StatelessWidget {
         if (match.similarTo case final similar?)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text('Ähnliche Bewegung: ${similar.name}', style: note, textAlign: TextAlign.center),
+            child: Text(tr('Ähnliche Bewegung: {0}', [similar.name]), style: note, textAlign: TextAlign.center),
           ),
       ],
     );

@@ -4,12 +4,12 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';
@@ -37,8 +37,8 @@ String elapsedText(DateTime start, DateTime now) {
 
 /// Gewicht × Wiederholungen eines Satzes, kurz.
 String setValues(LoggedSet set, {bool isTime = false}) => set.weightKg != 0
-    ? '${GermanFormat.number(set.weightKg)} kg × ${set.reps}${isTime ? ' s' : ''}'
-    : '${set.reps} ${isTime ? 's' : 'Wdh.'}';
+    ? tr('{0} kg × {1}{2}', [GermanFormat.number(set.weightKg), set.reps, isTime ? ' s' : ''])
+    : '${set.reps} ${isTime ? 's' : tr('Wdh.')}';
 
 /// Gym-Einstellungen ändern und speichern.
 void changeGym(CoachSettings settings, void Function(GymSettings gym) change) {
@@ -110,12 +110,16 @@ class ExerciseNotes extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => gym.insertWarmUp(exercise.id, level: level),
               icon: const Icon(Icons.add),
-              label: const Text('Aufwärmsätze einfügen'),
+              label: Text(tr('Aufwärmsätze einfügen')),
             ),
         ],
         if (plates != null)
           Text(
-            '${GermanFormat.number(shown)} kg · Stange ${GermanFormat.number(bar)} kg · ${PlateCalculator.text(plates)}',
+            tr('{0} kg · Stange {1} kg · {2}', [
+              GermanFormat.number(shown),
+              GermanFormat.number(bar),
+              PlateCalculator.text(plates),
+            ]),
             style: style,
             textAlign: align,
           ),
@@ -188,33 +192,45 @@ class ExerciseMenu extends ConsumerWidget {
           ),
         );
     return PopupMenuButton<VoidCallback>(
-      tooltip: 'Optionen für ${exercise.name}',
+      tooltip: tr('Optionen für {0}', [exercise.name]),
       icon: const Icon(Icons.more_horiz),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
-        if (!isLast) item('Später (Gerät belegt)', Icons.low_priority, () => gym.moveToEnd(exercise.id)),
+        if (!isLast) item(tr('Später (Gerät belegt)'), Icons.low_priority, () => gym.moveToEnd(exercise.id)),
         if (exercise.skipped)
-          item('Wieder aufnehmen', Icons.undo, () => gym.resume(exercise.id))
+          item(tr('Wieder aufnehmen'), Icons.undo, () => gym.resume(exercise.id))
         else if (inList && exercise.sets.any((set) => !set.done))
-          item('Überspringen', Icons.skip_next, () => gym.skip(exercise.id)),
-        item('Ersetzen …', Icons.swap_horiz, () => _push(context, ReplaceExerciseScreen(exercise: exercise, gym: gym))),
+          item(tr('Überspringen'), Icons.skip_next, () => gym.skip(exercise.id)),
+        item(
+          tr('Ersetzen …'),
+          Icons.swap_horiz,
+          () => _push(context, ReplaceExerciseScreen(exercise: exercise, gym: gym)),
+        ),
         const PopupMenuDivider(),
-        if (!inList) item('Satz hinzufügen', Icons.add_circle_outline, () => gym.addSet(exercise.id)),
-        item('Pause ${RestText.format(exercise.restSeconds)}', Icons.timer_outlined, () => _pickRest(context, ref)),
-        item(note == null ? 'Notiz …' : 'Notiz ändern …', Icons.sticky_note_2_outlined, () => _editNote(context, ref)),
+        if (!inList) item(tr('Satz hinzufügen'), Icons.add_circle_outline, () => gym.addSet(exercise.id)),
+        item(
+          tr('Pause {0}', [RestText.format(exercise.restSeconds)]),
+          Icons.timer_outlined,
+          () => _pickRest(context, ref),
+        ),
+        item(
+          note == null ? tr('Notiz …') : tr('Notiz ändern …'),
+          Icons.sticky_note_2_outlined,
+          () => _editNote(context, ref),
+        ),
         if (info?.equipment.firstOrNull == Equipment.barbell)
           item(
-            'Stange: ${GermanFormat.number(settings.gym.bar(exercise.exerciseID))} kg',
+            tr('Stange: {0} kg', [GermanFormat.number(settings.gym.bar(exercise.exerciseID))]),
             Icons.horizontal_rule,
             () => _pickBar(context, ref),
           ),
         item(
-          'Anleitung und Verlauf',
+          tr('Anleitung und Verlauf'),
           Icons.info_outline,
           () => _push(context, ExerciseDetailScreen(exerciseID: exercise.exerciseID, gym: gym, showsDone: true)),
         ),
         const PopupMenuDivider(),
-        item('Übung entfernen', Icons.delete_outline, () => gym.removeExercise(exercise.id), destructive: true),
+        item(tr('Übung entfernen'), Icons.delete_outline, () => gym.removeExercise(exercise.id), destructive: true),
       ],
     );
   }
@@ -230,7 +246,7 @@ class ExerciseMenu extends ConsumerWidget {
     final seconds = await showDialog<int>(
       context: context,
       builder: (dialog) => SimpleDialog(
-        title: const Text('Pause'),
+        title: Text(tr('Pause')),
         children: [
           for (final option in RestText.options)
             SimpleDialogOption(
@@ -258,21 +274,21 @@ class ExerciseMenu extends ConsumerWidget {
     final text = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Notiz zu ${exercise.name}'),
+        title: Text(tr('Notiz zu {0}', [exercise.name])),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Steht ab jetzt bei jeder Einheit unter der Übung.'),
+            Text(tr('Steht ab jetzt bei jeder Einheit unter der Übung.')),
             TextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(hintText: 'z. B. Sitz 4, Griff weit'),
+              decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: const Text('Sichern')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: Text(tr('Sichern'))),
         ],
       ),
     );
@@ -292,10 +308,10 @@ class ExerciseMenu extends ConsumerWidget {
     final weight = await showDialog<double>(
       context: context,
       builder: (dialog) => SimpleDialog(
-        title: const Text('Stange'),
+        title: Text(tr('Stange')),
         children: [
           for (final (weight, label) in bars)
-            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(label)),
+            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(tr(label))),
         ],
       ),
     );
@@ -326,8 +342,8 @@ class ReplaceExerciseScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${exercise.name} ersetzen'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('{0} ersetzen', [exercise.name])),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
       body: ListView(
@@ -338,13 +354,13 @@ class ReplaceExerciseScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               exercise.sets.any((set) => set.done)
-                  ? 'Erledigte Sätze bleiben bei ${exercise.name}; die offenen übernimmt die neue Übung.'
-                  : 'Satzzahl und Wiederholungen bleiben, das Gewicht kommt aus deinem Verlauf.',
+                  ? tr('Erledigte Sätze bleiben bei {0}; die offenen übernimmt die neue Übung.', [exercise.name])
+                  : tr('Satzzahl und Wiederholungen bleiben, das Gewicht kommt aus deinem Verlauf.'),
               style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           ListTile(
-            title: const Text('Andere Übung wählen …'),
+            title: Text(tr('Andere Übung wählen …')),
             onTap: () async {
               final option = await Navigator.of(context).push<ExerciseInfo>(
                 MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen(inWorkout: true)),

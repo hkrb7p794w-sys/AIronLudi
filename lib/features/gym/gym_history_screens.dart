@@ -12,14 +12,17 @@ class SessionRow extends StatelessWidget {
     return ListTile(
       title: Text(session.title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(
-        '${_day(session.day)} · ${session.doneSetCount} Sätze · '
-        '${GermanFormat.number((session.volumeKg / 100).roundToDouble() / 10)} t',
+        tr(
+          '{0} · {1} Sätze · '
+          '{2} t',
+          [_day(session.day), session.doneSetCount, GermanFormat.number((session.volumeKg / 100).roundToDouble() / 10)],
+        ),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (record.savedToHealth)
-            const Icon(Icons.favorite, size: 14, color: AppPalette.pink, semanticLabel: 'In Health'),
+            Icon(Icons.favorite, size: 14, color: AppPalette.pink, semanticLabel: tr('In Health')),
           const DisclosureChevron(),
         ],
       ),
@@ -75,7 +78,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
 
   Future<void> _saveAsRoutine() async {
     final name = await saveAsRoutine(context, ref, _record.session);
-    if (name != null && mounted) setState(() => _message = '„$name“ steht jetzt unter „Trainingspläne“.');
+    if (name != null && mounted) setState(() => _message = tr('„{0}“ steht jetzt unter „Trainingspläne“.', [name]));
   }
 
   Future<void> _edit() async {
@@ -84,8 +87,8 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     );
     if (saved != true || !mounted) return;
     await _run(() async {
-      final health = _record.savedToHealth ? ' In $healthStoreName bleibt der frühere Stand.' : '';
-      return 'Berichtigt. Bestleistungen und Vorschläge rechnen mit den neuen Werten.$health';
+      final health = _record.savedToHealth ? tr(' In {0} bleibt der frühere Stand.', [healthStoreName]) : '';
+      return tr('Berichtigt. Bestleistungen und Vorschläge rechnen mit den neuen Werten.{0}', [health]);
     });
   }
 
@@ -99,7 +102,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         actions: [
           IconButton(
             key: const ValueKey('gym:berichtigen'),
-            tooltip: 'Einheit berichtigen',
+            tooltip: tr('Einheit berichtigen'),
             icon: const Icon(Icons.edit_outlined),
             onPressed: _working ? null : _edit,
           ),
@@ -111,18 +114,21 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         children: [
           FormSection(
             children: [
-              LabeledRow(label: 'Datum', value: _day(session.day)),
+              LabeledRow(label: tr('Datum'), value: _day(session.day)),
               if (session.end case final end?)
-                LabeledRow(label: 'Dauer', value: _duration(end.difference(session.start))),
-              LabeledRow(label: 'Bewegte Last', value: '${GermanFormat.number(session.volumeKg)} kg'),
+                LabeledRow(label: tr('Dauer'), value: _duration(end.difference(session.start))),
+              LabeledRow(label: tr('Bewegte Last'), value: tr('{0} kg', [GermanFormat.number(session.volumeKg)])),
               if (_record.savedToHealth)
                 ListTile(
                   leading: const Icon(Icons.favorite, color: AppPalette.pink),
-                  title: Text('In $healthStoreName gespeichert', style: const TextStyle(color: AppPalette.pink)),
+                  title: Text(
+                    tr('In {0} gespeichert', [healthStoreName]),
+                    style: const TextStyle(color: AppPalette.pink),
+                  ),
                 )
               else
                 ListTile(
-                  title: Text('In $healthStoreName speichern'),
+                  title: Text(tr('In {0} speichern', [healthStoreName])),
                   enabled: !_working,
                   onTap: () => _run(
                     () => GymExport.saveToHealth(
@@ -140,13 +146,13 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.replay),
-                  title: const Text('Erneut trainieren'),
+                  title: Text(tr('Erneut trainieren')),
                   enabled: !_working,
                   onTap: () => unawaited(_repeat()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.playlist_add),
-                  title: const Text('Als Trainingsplan speichern'),
+                  title: Text(tr('Als Trainingsplan speichern')),
                   enabled: !_working,
                   onTap: () => unawaited(_saveAsRoutine()),
                 ),
@@ -160,10 +166,10 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               children: [
                 for (final (index, set) in exercise.sets.indexed)
                   LabeledRow(
-                    label: 'Satz ${index + 1}',
+                    label: tr('Satz {0}', [index + 1]),
                     value: set.weightKg > 0
-                        ? '${GermanFormat.number(set.weightKg)} kg × ${set.reps}'
-                        : '${set.reps} Wdh.',
+                        ? tr('{0} kg × {1}', [GermanFormat.number(set.weightKg), set.reps])
+                        : tr('{0} Wdh.', [set.reps]),
                   ),
               ],
             ),
@@ -182,32 +188,36 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     final Widget status = switch (link?.status) {
       GarminLinkStatus.enriched => ListTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).info),
-        title: Text('Sätze in der Aufzeichnung der Uhr'),
+        title: Text(tr('Sätze in der Aufzeichnung der Uhr')),
       ),
       GarminLinkStatus.uploaded => ListTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).info),
-        title: Text('Als eigene Aktivität hochgeladen'),
+        title: Text(tr('Als eigene Aktivität hochgeladen')),
       ),
-      GarminLinkStatus.pending => const ListTile(
+      GarminLinkStatus.pending => ListTile(
         leading: Icon(Icons.hourglass_empty),
-        title: Text('Wartet auf die Aufzeichnung der Uhr'),
+        title: Text(tr('Wartet auf die Aufzeichnung der Uhr')),
       ),
       GarminLinkStatus.failed => ListTile(
         leading: Icon(Icons.warning_amber, color: AppColors.of(context).caution),
-        title: Text(link?.note ?? 'Abgleich fehlgeschlagen', style: TextStyle(color: AppColors.of(context).caution)),
+        title: Text(
+          link?.note ?? tr('Abgleich fehlgeschlagen'),
+          style: TextStyle(color: AppColors.of(context).caution),
+        ),
       ),
       null when _record.uploadedToGarmin => ListTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).info),
-        title: Text('Als eigene Aktivität hochgeladen'),
+        title: Text(tr('Als eigene Aktivität hochgeladen')),
       ),
-      null => const ListTile(leading: Icon(Icons.circle_outlined), title: Text('Noch nicht in Garmin Connect')),
+      null => ListTile(leading: Icon(Icons.circle_outlined), title: Text(tr('Noch nicht in Garmin Connect'))),
     };
     return FormSection(
-      header: 'Garmin Connect',
-      footer:
-          'Abgleichen schreibt die Sätze in die Krafttraining-Aufzeichnung der Uhr (Start höchstens 2 Stunden '
-          'entfernt) – Kalorien und Puls der Uhr bleiben, es entsteht keine zweite Aktivität. Hochladen legt eine '
-          'eigene Aktivität an; nur, wenn die Uhr nicht dabei war.',
+      header: tr('Garmin Connect'),
+      footer: tr(
+        'Abgleichen schreibt die Sätze in die Krafttraining-Aufzeichnung der Uhr (Start höchstens 2 Stunden '
+        'entfernt) – Kalorien und Puls der Uhr bleiben, es entsteht keine zweite Aktivität. Hochladen legt eine '
+        'eigene Aktivität an; nur, wenn die Uhr nicht dabei war.',
+      ),
       children: [
         status,
         if (_working) const LinearProgressIndicator(),
@@ -217,7 +227,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               // Z. B. nach besserer Übungszuordnung: neu aus der gesicherten Uhr-Aufzeichnung schreiben.
               ListTile(
                 leading: const Icon(Icons.refresh),
-                title: const Text('Sätze erneut übertragen'),
+                title: Text(tr('Sätze erneut übertragen')),
                 enabled: !_working,
                 onTap: () => _run(
                   () => strength.enrich(session, activityID: id, garmin: connect, gym: gym, now: DateTime.now()),
@@ -226,7 +236,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               if (strength.hasBackup(id))
                 ListTile(
                   title: Text(
-                    'Ursprüngliche Sätze der Uhr wiederherstellen',
+                    tr('Ursprüngliche Sätze der Uhr wiederherstellen'),
                     style: TextStyle(color: AppColors.of(context).alert),
                   ),
                   enabled: !_working,
@@ -239,19 +249,19 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
           _ => [
             ListTile(
               leading: const Icon(Icons.sync),
-              title: const Text('Mit Aufzeichnung der Uhr abgleichen'),
+              title: Text(tr('Mit Aufzeichnung der Uhr abgleichen')),
               enabled: !_working,
               onTap: () => _run(() async {
                 await _repository.setGarmin(
                   session.id,
                   GarminLink(status: GarminLinkStatus.pending, updatedAt: DateTime.now()),
                 );
-                return await strength.reconcile(garmin: connect, gym: gym) ?? 'Nichts zu tun.';
+                return await strength.reconcile(garmin: connect, gym: gym) ?? tr('Nichts zu tun.');
               }),
             ),
             ListTile(
               leading: const Icon(Icons.upload),
-              title: const Text('Als eigene Aktivität hochladen'),
+              title: Text(tr('Als eigene Aktivität hochladen')),
               enabled: !_working,
               onTap: () => _run(() async {
                 final text = await GymExport.uploadToGarmin(session, repository: _repository, garmin: connect);
@@ -300,13 +310,13 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
       await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Einheit löschen?'),
-          content: const Text('Sätze, Bestleistungen und die Progression dieser Einheit gehen verloren.'),
+          title: Text(tr('Einheit löschen?')),
+          content: Text(tr('Sätze, Bestleistungen und die Progression dieser Einheit gehen verloren.')),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
             TextButton(
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+              child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
             ),
           ],
         ),
@@ -323,7 +333,7 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
     ];
     final older = _records.length - shown.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Verlauf')),
+      appBar: AppBar(title: Text(tr('Verlauf'))),
       body: ListView(
         children: [
           if (_loaded?.isEmpty ?? false)
@@ -331,8 +341,8 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
               children: [
                 EmptyNotice(
                   icon: Icons.fitness_center,
-                  text: 'Hier stehen deine Einheiten mit allen Sätzen, sobald du die erste beendet hast.',
-                  action: 'Zum Training',
+                  text: tr('Hier stehen deine Einheiten mit allen Sätzen, sobald du die erste beendet hast.'),
+                  action: tr('Zum Training'),
                   onAction: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -367,7 +377,7 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
                 PlusNotice(
                   feature: PlusFeature.gymHistory,
                   title: olderSessions(older),
-                  detail: 'Älter als ${AppAccess.freeHistoryMonths} Monate, im Abo enthalten',
+                  detail: tr('Älter als {0} Monate, im Abo enthalten', [AppAccess.freeHistoryMonths]),
                 ),
               ],
             ),
@@ -386,7 +396,7 @@ class GymAnalysisScreen extends ConsumerWidget {
     final gym = ref.watch(gymControllerProvider);
     final access = ref.watch(appAccessProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Auswertung')),
+      appBar: AppBar(title: Text(tr('Auswertung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -395,10 +405,10 @@ class GymAnalysisScreen extends ConsumerWidget {
           if (access.hasMuscleMap)
             MuscleOverviewSection(sessions: gym.sessions)
           else
-            const FormSection(
-              header: 'Muskeln',
+            FormSection(
+              header: tr('Muskeln'),
               children: [
-                PlusNotice(feature: PlusFeature.muscleMap, title: 'Muskelkarte, Erholung und Sätze je Muskel'),
+                PlusNotice(feature: PlusFeature.muscleMap, title: tr('Muskelkarte, Erholung und Sätze je Muskel')),
               ],
             ),
           _ProgressSection(gym: gym, showsAll: access.hasEverything),
@@ -422,10 +432,10 @@ class _CalendarSection extends StatelessWidget {
     final color = Theme.of(context).colorScheme.primary;
     final maxY = weeks.fold<int>(1, (top, week) => week.sessions > top ? week.sessions : top).toDouble();
     return FormSection(
-      header: 'Kalender',
+      header: tr('Kalender'),
       children: [
         Semantics(
-          label: 'Einheiten je Woche, letzte 8 Wochen',
+          label: tr('Einheiten je Woche, letzte 8 Wochen'),
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -460,7 +470,7 @@ class _CalendarSection extends StatelessWidget {
                         getTitlesWidget: (value, meta) => SideTitleWidget(
                           meta: meta,
                           child: Text(
-                            DateFormat('d.M.', 'de_DE').format(weeks[value.toInt()].monday.referenceDate),
+                            dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
                             style: AppText.caption(context),
                           ),
                         ),
@@ -479,7 +489,7 @@ class _CalendarSection extends StatelessWidget {
             streak > 0 ? Icons.local_fire_department : Icons.local_fire_department_outlined,
             color: streak > 0 ? AppColors.of(context).caution : null,
           ),
-          title: Text(streak == 1 ? '1 Woche in Folge trainiert' : '$streak Wochen in Folge trainiert'),
+          title: Text(streak == 1 ? tr('1 Woche in Folge trainiert') : tr('{0} Wochen in Folge trainiert', [streak])),
         ),
       ],
     );
@@ -497,14 +507,14 @@ class GymHintsSection extends ConsumerWidget {
     if (gym.progress.isEmpty || !ref.watch(appAccessProvider).hasEverything) return const SizedBox.shrink();
     final ai = ref.watch(aiClientProvider);
     return FormSection(
-      header: 'Tipps für die nächste Einheit',
-      footer: 'Quelle: ${gym.hintSource}. Die Gewichte bestimmen die Regeln; die KI formuliert nur.',
+      header: tr('Tipps für die nächste Einheit'),
+      footer: tr('Quelle: {0}. Die Gewichte bestimmen die Regeln; die KI formuliert nur.', [gym.hintSource]),
       children: [
         if (ai.allows('gym_hints'))
           Align(
             alignment: Alignment.centerRight,
             child: IconButton(
-              tooltip: 'Neue Tipps',
+              tooltip: tr('Neue Tipps'),
               icon: const Icon(Icons.auto_awesome),
               onPressed: gym.isLoadingHints
                   ? null
@@ -540,28 +550,29 @@ class _ProgressSectionState extends State<_ProgressSection> {
     final rest = progress.where((item) => !_urgent.contains(item.status)).toList();
     final secondary = AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: 'Gewichts-Progression',
-      footer:
-          'Regel: alle Arbeitssätze an der Obergrenze → +2,5–5 % und wieder unten im Bereich anfangen. '
-          'Bleiben in allen Sätzen 4 oder mehr Wiederholungen in Reserve, sofort steigern. Die Tagesampel verschiebt '
-          'nur den Zeitpunkt.',
+      header: tr('Gewichts-Progression'),
+      footer: tr(
+        'Regel: alle Arbeitssätze an der Obergrenze → +2,5–5 % und wieder unten im Bereich anfangen. '
+        'Bleiben in allen Sätzen 4 oder mehr Wiederholungen in Reserve, sofort steigern. Die Tagesampel verschiebt '
+        'nur den Zeitpunkt.',
+      ),
       children: [
         if (progress.isEmpty)
-          ListTile(title: Text('Noch keine Einheiten mit Gewicht im Verlauf.', style: secondary))
+          ListTile(title: Text(tr('Noch keine Einheiten mit Gewicht im Verlauf.'), style: secondary))
         else if (active.isEmpty)
           ListTile(
             title: Text(
-              'Gerade keine Übung an der Obergrenze – Gewichte halten, Wiederholungen steigern.',
+              tr('Gerade keine Übung an der Obergrenze – Gewichte halten, Wiederholungen steigern.'),
               style: secondary,
             ),
           ),
         for (final item in widget.showsAll ? active : active.take(AppAccess.freeProgressionsPerWorkout))
           _ProgressRow(item: item, gym: widget.gym),
         if (!widget.showsAll && progress.isNotEmpty)
-          const PlusNotice(feature: PlusFeature.progression, title: 'Steigerung für jede Übung')
+          PlusNotice(feature: PlusFeature.progression, title: tr('Steigerung für jede Übung'))
         else if (rest.isNotEmpty)
           ExpansionTile(
-            title: Text('${rest.length} weitere Übungen'),
+            title: Text(tr('{0} weitere Übungen', [rest.length])),
             children: [for (final item in rest) _ProgressRow(item: item, gym: widget.gym)],
           ),
       ],
@@ -579,11 +590,11 @@ class _ProgressRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tag = switch (item.status) {
       ProgressStatus.increase => (
-        item.nextWeightKg == null ? '↑' : '↑ ${GermanFormat.number(item.nextWeightKg!)} kg',
+        item.nextWeightKg == null ? '↑' : tr('↑ {0} kg', [GermanFormat.number(item.nextWeightKg!)]),
         AppColors.of(context).good,
       ),
-      ProgressStatus.check => ('prüfen', AppColors.of(context).alert),
-      ProgressStatus.restart => ('Wiedereinstieg', AppColors.of(context).caution),
+      ProgressStatus.check => (tr('prüfen'), AppColors.of(context).alert),
+      ProgressStatus.restart => (tr('Wiedereinstieg'), AppColors.of(context).caution),
       _ => null,
     };
     return ListTile(
@@ -594,8 +605,16 @@ class _ProgressRow extends StatelessWidget {
       ),
       title: Text(item.name, style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold)),
       subtitle: Text(
-        '${item.weightKg > 0 ? '${GermanFormat.number(item.weightKg)} kg' : 'Körpergewicht'} × '
-        '${item.reps.join('/')} · Ziel ${item.target.lower}–${item.target.upper}',
+        tr(
+          '{0} × '
+          '{1} · Ziel {2}–{3}',
+          [
+            item.weightKg > 0 ? tr('{0} kg', [GermanFormat.number(item.weightKg)]) : tr('Körpergewicht'),
+            item.reps.join('/'),
+            item.target.lower,
+            item.target.upper,
+          ],
+        ),
       ),
       trailing: tag == null
           ? null
@@ -615,16 +634,19 @@ class _VolumeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: 'Sätze je Muskel · 7 Tage',
-    footer:
-        'Grün ab 5 Sätzen pro Woche: solider Kraftaufbau neben dem Ausdauertraining. Mehr Sätze bringen mehr, aber mit '
-        'abnehmendem Ertrag. Für Lauf- und Radökonomie zählt Beintraining am meisten.',
+    header: tr('Sätze je Muskel · 7 Tage'),
+    footer: tr(
+      'Grün ab 5 Sätzen pro Woche: solider Kraftaufbau neben dem Ausdauertraining. Mehr Sätze bringen mehr, aber mit '
+      'abnehmendem Ertrag. Für Lauf- und Radökonomie zählt Beintraining am meisten.',
+    ),
     children: [
       if ((gym.daysSinceLegs ?? 99) > 10)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: _Warning(
-            gym.daysSinceLegs == null ? 'Beine bisher nicht erfasst.' : 'Beine zuletzt vor ${gym.daysSinceLegs} Tagen.',
+            gym.daysSinceLegs == null
+                ? tr('Beine bisher nicht erfasst.')
+                : tr('Beine zuletzt vor {0} Tagen.', [gym.daysSinceLegs]),
           ),
         ),
       for (final group in MuscleVolume.groups)

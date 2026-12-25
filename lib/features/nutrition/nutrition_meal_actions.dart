@@ -34,7 +34,9 @@ extension NutritionMealActions on NutritionController {
     }
     await _meals.rememberFoods([for (final copy in copies) ...copy.items], at: _clock());
     lastChange = null;
-    final label = copies.length == 1 ? '${copies.first.title} kopiert' : '${copies.length} Einträge kopiert';
+    final label = copies.length == 1
+        ? tr('{0} kopiert', [copies.first.title])
+        : tr('{0} Einträge kopiert', [copies.length]);
     lastLogged = (
       record: copies.first,
       label: NutritionController._replacedLabel(label, replaced),
@@ -48,7 +50,7 @@ extension NutritionMealActions on NutritionController {
     final previous = record.copy();
     record.category = category;
     await _meals.save(record);
-    _remember(previous, 'Verschoben nach ${category.label}');
+    _remember(previous, tr('Verschoben nach {0}', [category.label]));
   }
 
   /// Gegessene Menge eines Eintrags ändern (½, ¾, 1½ …): [items] kommt aus `MealPortion.adjusted` oder dem Reste-Foto.
@@ -56,7 +58,7 @@ extension NutritionMealActions on NutritionController {
   Future<bool> changePortion(StoredMeal record, List<MealItem> items) async {
     final eaten = items.where((item) => item.grams > 0).toList();
     if (eaten.isEmpty) {
-      errorMessage = 'Gar nichts davon gegessen? Dann die Mahlzeit bitte löschen.';
+      errorMessage = tr('Gar nichts davon gegessen? Dann die Mahlzeit bitte löschen.');
       _changed();
       return false;
     }
@@ -72,7 +74,7 @@ extension NutritionMealActions on NutritionController {
   Future<void> delete(StoredMeal record) async {
     final previous = record.copy();
     await _meals.delete(record.id);
-    _remember(previous, '${record.isWater ? 'Wasser' : record.title} gelöscht');
+    _remember(previous, tr('{0} gelöscht', [record.isWater ? tr('Wasser') : record.title]));
   }
 
   void _remember(StoredMeal previous, String label) {

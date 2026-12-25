@@ -150,7 +150,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   Future<void> _alert(String message) => showDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Hinweis'),
+      title: Text(tr('Hinweis')),
       content: Text(message),
       actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('OK'))],
     ),
@@ -208,13 +208,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final cancel = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Einheit verwerfen?'),
-        content: const Text('Alle Sätze dieser Einheit gehen verloren.'),
+        title: Text(tr('Einheit verwerfen?')),
+        content: Text(tr('Alle Sätze dieser Einheit gehen verloren.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text('Verwerfen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -249,7 +249,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Ausblenden',
+          tooltip: tr('Ausblenden'),
           icon: const Icon(Icons.keyboard_arrow_down),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -260,14 +260,14 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 showSelectedIcon: false,
                 // Schmaler Rand, sonst bricht „Fokus“ auf kleinen Geräten um.
                 style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: false,
-                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Fokus', softWrap: false)),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Fokus'), softWrap: false)),
                   ),
                   ButtonSegment(
                     value: true,
-                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Liste', softWrap: false)),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Liste'), softWrap: false)),
                   ),
                 ],
                 selected: {_showsList},
@@ -276,24 +276,24 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         actions: [
           if (session != null) ...[
             PopupMenuButton<String>(
-              tooltip: 'Mehr',
+              tooltip: tr('Mehr'),
               onSelected: (value) => unawaited(switch (value) {
                 'order' => _order(),
                 'add' => _addExercise(),
                 _ => _confirmCancel(),
               }),
               itemBuilder: (_) => [
-                if (session.exercises.isNotEmpty) const PopupMenuItem(value: 'order', child: Text('Übungen ordnen …')),
-                PopupMenuItem(value: 'add', child: Text('Übungen hinzufügen')),
+                if (session.exercises.isNotEmpty) PopupMenuItem(value: 'order', child: Text(tr('Übungen ordnen …'))),
+                PopupMenuItem(value: 'add', child: Text(tr('Übungen hinzufügen'))),
                 PopupMenuItem(
                   value: 'cancel',
-                  child: Text('Einheit verwerfen', style: TextStyle(color: AppColors.of(context).alert)),
+                  child: Text(tr('Einheit verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
                 ),
               ],
             ),
             TextButton(
               onPressed: gym.isSaving ? null : _showFinish,
-              child: const Text('Beenden', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(tr('Beenden'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ],
@@ -343,7 +343,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               },
             )
           else
-            const Center(child: Text('Keine laufende Einheit')),
+            Center(child: Text(tr('Keine laufende Einheit'))),
           if (gym.isSaving) const Center(child: CircularProgressIndicator()),
           if (gym.undoLabel case final label?)
             Positioned(
