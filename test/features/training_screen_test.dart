@@ -20,6 +20,7 @@ import 'package:aironludi/features/training/sleep_coach_screen.dart';
 import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/features/training/training_start_views.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -137,6 +138,49 @@ void main() {
     expect(find.text('Einheit starten'), findsOneWidget);
   });
 
+  testWidgets('Plan: heute geplante Route steht mit Länge in der Zeile Routen', (tester) async {
+    final container = await _openTraining(tester);
+    expect(find.text('Route heute'), findsNothing);
+    final store = container.read(routeStoreProvider);
+    const start = GeoPoint(52.52, 13.405);
+    final route = PlannedRoute(
+      id: 'r',
+      username: store.username,
+      name: 'Parkrunde',
+      request: const RouteRequest(
+        discipline: RouteDiscipline.run,
+        shape: RouteShape.toDestination,
+        start: start,
+        distanceMeters: 1000,
+      ),
+      variant: RouteVariant.balanced,
+      points: [for (var index = 0; index <= 20; index++) Geo.destination(start, 0, index * 50.0)],
+      engine: 'Test',
+      createdAt: DateTime.now(),
+      plannedDay: CalendarDay.today(),
+    );
+    unawaited(store.save(route));
+    await _settle(tester);
+    expect(find.descendant(of: _row('Routen'), matching: find.text('Route heute')), findsOneWidget);
+    expect(
+      find.descendant(of: _row('Routen'), matching: find.text(RouteFormat.distance(route.stats.distanceMeters))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Plan: Body Battery von heute steht in der Zeile Gesundheit', (tester) async {
+    final container = await _openTraining(tester);
+    unawaited(
+      container.read(metricsRepositoryProvider).merge(DailyMetrics(CalendarDay.today())..bodyBatteryLatest = 47),
+    );
+    await _settle(tester);
+    await _settle(tester);
+    expect(
+      find.descendant(of: _row('Gesundheit'), matching: find.text('Body Battery 47 · Morgenbericht')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Plan: Startflächen über die ganze Breite, gleich hoch, mit Beschreibung', (tester) async {
     await _openTraining(tester);
     final sizes = [
@@ -186,6 +230,10 @@ void main() {
     expect(find.descendant(of: _surface('Gym'), matching: find.text(gym.active!.title)), findsOneWidget);
     expect(find.descendant(of: _surface('Aufzeichnen'), matching: find.text('läuft')), findsOneWidget);
     expect(find.text('Einheit starten'), findsNothing);
+    final onSurface = Theme.of(tester.element(_surface('Gym'))).colorScheme.onSurface;
+    for (final status in tester.widgetList<Text>(find.text('läuft'))) {
+      expect(status.style?.color, onSurface);
+    }
     record.reset();
   });
 
@@ -212,6 +260,16 @@ void main() {
       }
     });
   }
+
+  testWidgets('Plan: auf dem Tablet bleiben Symbol und Pfeil auch bei großer Schrift', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _openTraining(tester, size: const Size(1600, 4800), ratio: 2);
+    expect(tester.widget<ListTile>(_row('Woche')).leading, isNotNull);
+    expect(tester.widget<ListTile>(_row('Woche')).trailing, isNotNull);
+    expect(find.descendant(of: _surface('Gym'), matching: find.byType(DisclosureChevron)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Plan: doppelte Schrift auf 320 pt läuft nicht über', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;

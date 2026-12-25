@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
+import '../../ui/wide_layout.dart';
 
-bool _isLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.4;
+bool _isCramped(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) > 1.4 && MediaQuery.sizeOf(context).width < WideLayout.tabletSide;
 
 class StartSection extends StatelessWidget {
   const StartSection({super.key, required this.children});
@@ -41,7 +43,6 @@ class StartSurface extends StatelessWidget {
     required this.description,
     required this.onTap,
     this.status,
-    this.statusColor,
   });
 
   final String title;
@@ -50,7 +51,6 @@ class StartSurface extends StatelessWidget {
   final String description;
   final VoidCallback onTap;
   final String? status;
-  final Color? statusColor;
 
   static const double minHeight = 64;
 
@@ -58,7 +58,7 @@ class StartSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final stacked = _isLargeText(context);
+    final stacked = _isCramped(context);
     final icon = SportIcon(symbol: symbol, color: color, size: 40);
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,7 +70,7 @@ class StartSurface extends StatelessWidget {
           children: [
             Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             if (status case final status?)
-              Text(status, style: theme.textTheme.titleSmall?.copyWith(color: statusColor ?? muted)),
+              Text(status, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface)),
           ],
         ),
         Text(description, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
@@ -81,31 +81,28 @@ class StartSurface extends StatelessWidget {
       label: [title, ?status, description].join(', '),
       onTap: onTap,
       excludeSemantics: true,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.l, vertical: LiquidSpacing.m),
-              child: stacked
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: LiquidSpacing.s,
-                      children: [icon, texts],
-                    )
-                  : Row(
-                      spacing: LiquidSpacing.m,
-                      children: [
-                        icon,
-                        Expanded(child: texts),
-                        const DisclosureChevron(),
-                      ],
-                    ),
-            ),
+      child: LiquidCard(
+        padding: EdgeInsets.zero,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.l, vertical: LiquidSpacing.m),
+            child: stacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: LiquidSpacing.s,
+                    children: [icon, texts],
+                  )
+                : Row(
+                    spacing: LiquidSpacing.m,
+                    children: [
+                      icon,
+                      Expanded(child: texts),
+                      const DisclosureChevron(),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -122,7 +119,7 @@ ListTile areaTile(
   required VoidCallback onTap,
   String? value,
 }) => ListTile(
-  leading: _isLargeText(context) ? null : SportIcon(symbol: symbol, color: color),
+  leading: _isCramped(context) ? null : SportIcon(symbol: symbol, color: color),
   title: Text(title),
   subtitle: value == null
       ? Text(caption)
@@ -133,6 +130,6 @@ ListTile areaTile(
             Text(caption),
           ],
         ),
-  trailing: _isLargeText(context) ? null : const DisclosureChevron(),
+  trailing: _isCramped(context) ? null : const DisclosureChevron(),
   onTap: onTap,
 );
