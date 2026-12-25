@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../record/track_sport.dart';
 import '../util/enum_codec.dart';
 import 'ride_recording.dart';
@@ -95,7 +96,7 @@ abstract final class RideLogFormat {
     if (samples.isEmpty) return null;
     final laps = head['laps'];
     return RideRecording(
-      title: head['title'] is String ? head['title']! as String : 'Fahrt (AIronQuads)',
+      title: head['title'] is String ? head['title']! as String : tr('Fahrt (AIronQuads)'),
       route: head['route'] == true,
       ftp: whole(head['ftp']),
       sport: enumFromRaw(TrackSport.values, head['sport']),

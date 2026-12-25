@@ -4,6 +4,7 @@ import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../coach/sleep_coach.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
 import '../profile/plan_suggestion.dart';
 import '../util/enum_codec.dart';
@@ -31,14 +32,14 @@ enum InsightTopic implements RawEnum {
   final String rawValue;
 
   String get label => switch (this) {
-    training => 'Training',
-    planning => 'Trainingsplan',
-    performance => 'Leistung',
-    recovery => 'Erholung',
-    nutrition => 'Ernährung',
-    progress => 'Fortschritt',
-    stagnation => 'Stagnation',
-    action => 'Nächste Schritte',
+    training => tr('Training'),
+    planning => tr('Trainingsplan'),
+    performance => tr('Leistung'),
+    recovery => tr('Erholung'),
+    nutrition => tr('Ernährung'),
+    progress => tr('Fortschritt'),
+    stagnation => tr('Stagnation'),
+    action => tr('Nächste Schritte'),
   };
 
   /// SF-Symbol-Name der Swift-App; die Flutter-Oberfläche ordnet ihm ein Icon zu.
@@ -69,13 +70,13 @@ enum InsightCategory implements RawEnum {
   String get rawValue => name;
 
   String get label => switch (this) {
-    strength => 'Training und Kraftaufbau',
-    endurance => 'Ausdauer und Leistung',
-    nutrition => 'Ernährung',
-    recovery => 'Schlaf und Regeneration',
-    health => 'Gesundheit und Belastung',
-    bodyComposition => 'Körperzusammensetzung',
-    general => 'Allgemeine Fitness',
+    strength => tr('Training und Kraftaufbau'),
+    endurance => tr('Ausdauer und Leistung'),
+    nutrition => tr('Ernährung'),
+    recovery => tr('Schlaf und Regeneration'),
+    health => tr('Gesundheit und Belastung'),
+    bodyComposition => tr('Körperzusammensetzung'),
+    general => tr('Allgemeine Fitness'),
   };
 
   String get symbol => switch (this) {
@@ -98,7 +99,7 @@ enum InsightCategory implements RawEnum {
   };
 
   List<String> get _keywords => switch (this) {
-    strength => const [
+    strength => [
       'bankdr',
       'kniebeug',
       'kreuzheb',
@@ -114,6 +115,12 @@ enum InsightCategory implements RawEnum {
       'progression',
       'deload',
       'muskel',
+      'bench',
+      'squat',
+      'deadlift',
+      'strength',
+      'muscle',
+      'sets',
     ],
     endurance => const [
       'lauf',
@@ -126,11 +133,64 @@ enum InsightCategory implements RawEnum {
       'tempo',
       'intervall',
       'zone',
+      'running',
+      'cycling',
+      'swim',
+      'endurance',
     ],
-    nutrition => const ['protein', 'kalorien', 'kcal', 'ernaehr', 'ernähr', 'mahlzeit', 'kohlenhydr', 'fett', 'essen'],
-    recovery => const ['schlaf', 'erhol', 'regener', 'hrv', 'muedigkeit', 'müdigkeit', 'ruhetag'],
-    health => const ['schmerz', 'krank', 'verletz', 'ruhepuls', 'ueberlast', 'überlast', 'belastung', 'beschwerd'],
-    bodyComposition => const ['koerper', 'körper', 'gewicht', 'abnehm', 'zunehm', 'taille'],
+    nutrition => [
+      'protein',
+      'kalorien',
+      'kcal',
+      'ernaehr',
+      'ernähr',
+      'mahlzeit',
+      'kohlenhydr',
+      'fett',
+      'essen',
+      'calorie',
+      'nutrition',
+      'meal',
+      'carb',
+    ],
+    recovery => [
+      'schlaf',
+      'erhol',
+      'regener',
+      'hrv',
+      'muedigkeit',
+      'müdigkeit',
+      'ruhetag',
+      'sleep',
+      'recover',
+      'fatigue',
+      'rest day',
+    ],
+    health => [
+      'schmerz',
+      'krank',
+      'verletz',
+      'ruhepuls',
+      'ueberlast',
+      'überlast',
+      'belastung',
+      'beschwerd',
+      'injur',
+      'resting heart rate',
+      'overload',
+    ],
+    bodyComposition => [
+      'koerper',
+      'körper',
+      'gewicht',
+      'abnehm',
+      'zunehm',
+      'taille',
+      'body fat',
+      'body weight',
+      'lose weight',
+      'waist',
+    ],
     general => const [],
   };
 
@@ -584,16 +644,20 @@ abstract final class InsightRules {
         Insight(
           topic: InsightTopic.recovery,
           subject: 'schlaf',
-          title: 'Schlaf nachholen',
-          text:
-              'In den letzten Nächten fehlen dir rund ${GermanFormat.decimal(sleep.debtHours)} Stunden Schlaf. '
-              'Plane heute etwas mehr Zeit im Bett ein.',
+          title: tr('Schlaf nachholen'),
+          text: tr(
+            'In den letzten Nächten fehlen dir rund {0} Stunden Schlaf. '
+            'Plane heute etwas mehr Zeit im Bett ein.',
+            [GermanFormat.decimal(sleep.debtHours)],
+          ),
           direction: InsightDirection.more,
           priority: 2,
           origin: InsightOrigin.rules,
           created: now,
           validUntil: endOfDay,
-          basis: ['${sleep.nights} Nächte, Ø ${GermanFormat.decimal(sleep.averageHours)} h'],
+          basis: [
+            tr('{0} Nächte, Ø {1} h', [sleep.nights, GermanFormat.decimal(sleep.averageHours)]),
+          ],
         ),
       );
     }
@@ -607,13 +671,13 @@ abstract final class InsightRules {
               .map((part) => part.trim())
               .toList();
       if (parts.length != 2) continue;
-      final stalled = observation.contains('Stillstand');
-      final tooMuch = observation.contains('mehr als');
+      final stalled = observation.contains(tr('Stillstand'));
+      final tooMuch = observation.contains(tr('mehr als'));
       result.add(
         Insight(
           topic: stalled ? InsightTopic.stagnation : InsightTopic.training,
           subject: parts[0],
-          title: stalled ? '${parts[0]}: Stillstand' : parts[0],
+          title: stalled ? tr('{0}: Stillstand', [parts[0]]) : parts[0],
           text: parts[1],
           direction: stalled ? InsightDirection.change : (tooMuch ? InsightDirection.less : InsightDirection.more),
           priority: stalled ? 1 : 2,
@@ -631,8 +695,10 @@ abstract final class InsightRules {
         Insight(
           topic: InsightTopic.nutrition,
           subject: name,
-          title: 'Mehr $name',
-          text: '${gap.replaceAll('$name: ', 'Du kommst ')} – in den letzten zwei Wochen unter 80 % deines Ziels.',
+          title: tr('Mehr {0}', [name]),
+          text: tr('{0} – in den letzten zwei Wochen unter 80 % deines Ziels.', [
+            gap.replaceAll('$name: ', tr('Du kommst ')),
+          ]),
           direction: InsightDirection.more,
           priority: 2,
           origin: InsightOrigin.rules,
@@ -649,7 +715,7 @@ abstract final class InsightRules {
           topic: InsightTopic.planning,
           subject: 'plan-${suggestion.id}',
           title: suggestion.title,
-          text: '${suggestion.reason} Übernehmen kannst du den Vorschlag im Reiter Training.',
+          text: tr('{0} Übernehmen kannst du den Vorschlag im Reiter Training.', [suggestion.reason]),
           direction: InsightDirection.change,
           priority: 2,
           origin: InsightOrigin.rules,

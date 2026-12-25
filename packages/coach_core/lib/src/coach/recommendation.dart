@@ -75,6 +75,8 @@ abstract final class RecoveryEvaluator {
     'NONE': 'noch kein Status',
   };
 
+  static String hrvStatusText(String status) => tr(hrvStatusGerman[status] ?? status);
+
   static Recommendation evaluate(
     DailyMetrics metrics, {
     required double? restingHeartRate7DayAverage,
@@ -90,19 +92,17 @@ abstract final class RecoveryEvaluator {
     final status = metrics.hrvStatus?.toUpperCase();
     if (status == 'LOW' || status == 'POOR') {
       worsen(RecoveryLevel.pause);
-      reasons.add(
-        'HRV-Status ${hrvStatusGerman[status] ?? status} (7-Tage-Schnitt deutlich unter deinem Normalbereich)',
-      );
+      reasons.add(tr('HRV-Status {0} (7-Tage-Schnitt deutlich unter deinem Normalbereich)', [hrvStatusText(status!)]));
     } else if (status == 'UNBALANCED') {
       final weekly = metrics.hrvWeeklyAverage;
       final low = metrics.hrvBaselineLow;
       if (weekly != null && low != null && weekly < low) {
         worsen(RecoveryLevel.locker);
-        reasons.add('HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich');
+        reasons.add(tr('HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich'));
       } else {
         // Über der Baseline ist nicht automatisch gut (kann bei viel lockerem Umfang auf Überlastung hindeuten) – nur
         // benennen, nicht herabstufen.
-        reasons.add('HRV-Status unausgeglichen (über dem Normalbereich) – im Blick behalten');
+        reasons.add(tr('HRV-Status unausgeglichen (über dem Normalbereich) – im Blick behalten'));
       }
     } else if (status == 'BALANCED') {
       reasons.add(tr('HRV-Status ausgeglichen'));
@@ -111,11 +111,14 @@ abstract final class RecoveryEvaluator {
       if (hrvTrend.isBelowBaseline) {
         worsen(RecoveryLevel.locker);
         reasons.add(
-          'HRV 7-Tage-Schnitt ${hrvTrend.weekAverage.round()} ms, unter deinem üblichen Bereich '
-          '(ab ${hrvTrend.baselineLow.round()} ms)',
+          tr(
+            'HRV 7-Tage-Schnitt {0} ms, unter deinem üblichen Bereich '
+            '(ab {1} ms)',
+            [hrvTrend.weekAverage.round(), hrvTrend.baselineLow.round()],
+          ),
         );
       } else {
-        reasons.add('HRV 7-Tage-Schnitt im üblichen Bereich');
+        reasons.add(tr('HRV 7-Tage-Schnitt im üblichen Bereich'));
       }
     }
 
@@ -125,15 +128,15 @@ abstract final class RecoveryEvaluator {
       // priorisieren“ → Pause; gelb ist „normal belasten“ und stuft nicht herab. Garmins Stufen gelten hier nicht.
       if (score < 34) {
         worsen(RecoveryLevel.pause);
-        reasons.add('WHOOP-Erholung ${score.round()} % (rot)');
+        reasons.add(tr('WHOOP-Erholung {0} % (rot)', [score.round()]));
       }
     } else if (score != null) {
       if (score < 25) {
         worsen(RecoveryLevel.pause);
-        reasons.add('Trainingsbereitschaft ${score.round()} (sehr niedrig)');
+        reasons.add(tr('Trainingsbereitschaft {0} (sehr niedrig)', [score.round()]));
       } else if (score < 50) {
         worsen(RecoveryLevel.locker);
-        reasons.add('Trainingsbereitschaft ${score.round()} (niedrig)');
+        reasons.add(tr('Trainingsbereitschaft {0} (niedrig)', [score.round()]));
       }
     }
 
@@ -141,7 +144,9 @@ abstract final class RecoveryEvaluator {
     final average = restingHeartRate7DayAverage;
     if (restingHR != null && average != null && restingHR >= average + 5) {
       worsen(RecoveryLevel.locker);
-      reasons.add('Ruhepuls ${restingHR.round()} bpm, ${(restingHR - average).round()} über deinem 7-Tage-Schnitt');
+      reasons.add(
+        tr('Ruhepuls {0} bpm, {1} über deinem 7-Tage-Schnitt', [restingHR.round(), (restingHR - average).round()]),
+      );
     }
 
     // Die Schwellen prüfen die ungerundeten Sekunden. Die Anzeige rundet ab, sonst stünden 4:57 h als „5 h“ da.
@@ -150,10 +155,10 @@ abstract final class RecoveryEvaluator {
       final hours = GermanFormat.decimal((seconds / 360).floorToDouble() / 10);
       if (seconds < 5 * 3600) {
         worsen(RecoveryLevel.pause);
-        reasons.add('nur $hours h Schlaf');
+        reasons.add(tr('nur {0} h Schlaf', [hours]));
       } else if (seconds < 6 * 3600) {
         worsen(RecoveryLevel.locker);
-        reasons.add('kurzer Schlaf ($hours h)');
+        reasons.add(tr('kurzer Schlaf ({0} h)', [hours]));
       }
     }
 

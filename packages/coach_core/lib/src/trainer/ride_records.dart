@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'indoor_route.dart';
@@ -119,7 +120,7 @@ final class RideResult {
     final track = json['track'];
     return RideResult(
       key: key,
-      title: json['title']?.toString() ?? 'Strecke',
+      title: json['title']?.toString() ?? L10n.pick(german: 'Strecke', english: 'Route'),
       date: date,
       seconds: seconds,
       meters: meters,
@@ -157,8 +158,10 @@ final class ClimbRecord {
   final int? averageWatts;
 
   /// „1,2 km mit 6,1 %“.
-  String get label =>
-      '${GermanFormat.decimal((length / 100).round() / 10)} km mit ${GermanFormat.decimal((grade * 10).round() / 10)} %';
+  String get label => tr('{0} km mit {1} %', [
+    GermanFormat.decimal((length / 100).round() / 10),
+    GermanFormat.decimal((grade * 10).round() / 10),
+  ]);
 
   Map<String, Object?> toJson() => {
     'key': key,
@@ -310,14 +313,20 @@ final class RideRecords {
       final previous = best[result.key];
       if (previous == null) {
         best[result.key] = result;
-        news.add('Erste Fahrt auf dieser Strecke – ab jetzt fährt dein Ghost mit.');
+        news.add(tr('Erste Fahrt auf dieser Strecke – ab jetzt fährt dein Ghost mit.'));
       } else if (result.beats(previous)) {
         best[result.key] = result;
         news.add(
           result.byTime
-              ? 'Neuer Bestwert: ${_kilometers(result.meters)} '
-                    '(${_kilometers(result.meters - previous.meters)} weiter)'
-              : 'Neue Bestzeit: ${clock(result.seconds)} (${clock(previous.seconds - result.seconds)} schneller)',
+              ? tr(
+                  'Neuer Bestwert: {0} '
+                  '({1} weiter)',
+                  [_kilometers(result.meters), _kilometers(result.meters - previous.meters)],
+                )
+              : tr('Neue Bestzeit: {0} ({1} schneller)', [
+                  clock(result.seconds),
+                  clock(previous.seconds - result.seconds),
+                ]),
         );
       }
       final watts = result.averageWatts;
@@ -325,7 +334,7 @@ final class RideRecords {
       if (watts != null && (strongestBefore?.averageWatts ?? 0) < watts) {
         strongest[result.key] = result.withoutTrack();
         if (strongestBefore?.averageWatts case final before?) {
-          news.add('Meiste Leistung: $watts W im Mittel (+${watts - before} W)');
+          news.add(tr('Meiste Leistung: {0} W im Mittel (+{1} W)', [watts, watts - before]));
         }
       }
     }
@@ -336,7 +345,11 @@ final class RideRecords {
         climbRecords[climb.key] = climb;
         if (previous != null) {
           news.add(
-            'Anstieg ${climb.label}: ${clock(climb.seconds)} (${clock(previous.seconds - climb.seconds)} schneller)',
+            tr('Anstieg {0}: {1} ({2} schneller)', [
+              climb.label,
+              clock(climb.seconds),
+              clock(previous.seconds - climb.seconds),
+            ]),
           );
         }
       }

@@ -380,7 +380,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
             title: tr('Produkte unterwegs'),
             summary: selected.isEmpty
                 ? (carbs > 0 ? tr('Keine gewählt – der Plan nimmt „Gel klassisch“') : tr('Keine gewählt'))
-                : selected.map((product) => product.name).join(', '),
+                : selected.map((product) => product.label).join(', '),
             footer: tr(
               'Getränke decken die Flüssigkeit (mehrere im Wechsel), Gels und Riegel den Rest der Kohlenhydrate, '
               'Salztabletten das Natrium. Eigene Produkte unter Verpflegung › Meine Produkte.',
@@ -393,7 +393,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                     _ids.remove(product.id);
                     if (value == true) _ids.add(product.id);
                   }),
-                  title: Text(product.name),
+                  title: Text(product.label),
                   subtitle: Text(fuelProductSummary(product)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -422,7 +422,10 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               ),
               ListTile(
                 dense: true,
-                title: Text('${s.gut.detail}. Bis ${s.gut.maxCarbsPerHour} g/h.', style: LiquidText.label(context)),
+                title: Text(
+                  tr('{0}. Bis {1} g/h.', [s.gut.detail, s.gut.maxCarbsPerHour]),
+                  style: LiquidText.label(context),
+                ),
               ),
               ListTile(
                 title: Text(tr('Tag')),

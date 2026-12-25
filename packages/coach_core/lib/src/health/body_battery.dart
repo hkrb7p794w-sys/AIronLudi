@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'personal_norm.dart';
 
@@ -160,8 +161,16 @@ abstract final class BodyBatteryAnalysis {
         BodyBatteryRelation(
           id: 'sleep',
           text: (a - b).abs() < 5
-              ? 'Nach Nächten ab $hours h lädt sie kaum mehr auf als nach kürzeren (+${a.toInt()} zu +${b.toInt()}).'
-              : 'Nach Nächten ab $hours h Schlaf lädt sie im Schnitt um ${a.toInt()} auf, nach kürzeren um ${b.toInt()}.',
+              ? tr('Nach Nächten ab {0} h lädt sie kaum mehr auf als nach kürzeren (+{1} zu +{2}).', [
+                  hours,
+                  a.toInt(),
+                  b.toInt(),
+                ])
+              : tr('Nach Nächten ab {0} h Schlaf lädt sie im Schnitt um {1} auf, nach kürzeren um {2}.', [
+                  hours,
+                  a.toInt(),
+                  b.toInt(),
+                ]),
         ),
       );
     }
@@ -183,9 +192,12 @@ abstract final class BodyBatteryAnalysis {
           BodyBatteryRelation(
             id: 'stress',
             text: (a - b).abs() < 5
-                ? 'Stress und Verbrauch hängen bei dir kaum zusammen (−${a.toInt()} zu −${b.toInt()}).'
-                : 'An Tagen mit mehr Stress (Ø ab ${median.toInt()}) verbraucht sie im Schnitt ${a.toInt()}, '
-                      'an ruhigeren ${b.toInt()}.',
+                ? tr('Stress und Verbrauch hängen bei dir kaum zusammen (−{0} zu −{1}).', [a.toInt(), b.toInt()])
+                : tr(
+                    'An Tagen mit mehr Stress (Ø ab {0}) verbraucht sie im Schnitt {1}, '
+                    'an ruhigeren {2}.',
+                    [median.toInt(), a.toInt(), b.toInt()],
+                  ),
           ),
         );
       }
@@ -198,9 +210,9 @@ abstract final class BodyBatteryAnalysis {
 
   /// Einordnung eines Stands (Garmin: 0–25 niedrig, 26–50 mittel, 51–75 hoch, 76–100 sehr hoch).
   static String band(double value) {
-    if (value < 26) return 'niedrig';
-    if (value < 51) return 'mittel';
-    if (value < 76) return 'hoch';
-    return 'sehr hoch';
+    if (value < 26) return tr('niedrig');
+    if (value < 51) return tr('mittel');
+    if (value < 76) return tr('hoch');
+    return tr('sehr hoch');
   }
 }

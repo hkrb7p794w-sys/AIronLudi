@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Bundesländer für die gesetzlichen Feiertage.
@@ -20,9 +21,10 @@ enum GermanState implements RawEnum {
   sh('Schleswig-Holstein'),
   th('Thüringen');
 
-  const GermanState(this.label);
+  const GermanState(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -58,32 +60,32 @@ abstract final class GermanHolidays {
     CalendarDay date(int month, int day) => CalendarDay(year, month, day);
     final easterDay = easter(year);
     final result = <CalendarDay, String>{
-      date(1, 1): 'Neujahr',
-      easterDay.adding(-2): 'Karfreitag',
-      easterDay.adding(1): 'Ostermontag',
-      date(5, 1): 'Tag der Arbeit',
-      easterDay.adding(39): 'Christi Himmelfahrt',
-      easterDay.adding(50): 'Pfingstmontag',
-      date(10, 3): 'Tag der Deutschen Einheit',
+      date(1, 1): tr('Neujahr'),
+      easterDay.adding(-2): tr('Karfreitag'),
+      easterDay.adding(1): tr('Ostermontag'),
+      date(5, 1): tr('Tag der Arbeit'),
+      easterDay.adding(39): tr('Christi Himmelfahrt'),
+      easterDay.adding(50): tr('Pfingstmontag'),
+      date(10, 3): tr('Tag der Deutschen Einheit'),
       date(12, 25): '1. Weihnachtstag',
       date(12, 26): '2. Weihnachtstag',
     };
     bool any(List<GermanState> states) => states.contains(state);
-    if (any(const [GermanState.bw, GermanState.by, GermanState.st])) result[date(1, 6)] = 'Heilige Drei Könige';
+    if (any(const [GermanState.bw, GermanState.by, GermanState.st])) result[date(1, 6)] = tr('Heilige Drei Könige');
     if ((state == GermanState.be && year >= 2019) || (state == GermanState.mv && year >= 2023)) {
-      result[date(3, 8)] = 'Frauentag';
+      result[date(3, 8)] = tr('Frauentag');
     }
     if (any(const [GermanState.bw, GermanState.by, GermanState.he, GermanState.nw, GermanState.rp, GermanState.sl])) {
-      result[easterDay.adding(60)] = 'Fronleichnam';
+      result[easterDay.adding(60)] = tr('Fronleichnam');
     }
-    if (state == GermanState.sl) result[date(8, 15)] = 'Mariä Himmelfahrt';
-    if (state == GermanState.th && year >= 2019) result[date(9, 20)] = 'Weltkindertag';
+    if (state == GermanState.sl) result[date(8, 15)] = tr('Mariä Himmelfahrt');
+    if (state == GermanState.th && year >= 2019) result[date(9, 20)] = tr('Weltkindertag');
     if (any(const [GermanState.bb, GermanState.mv, GermanState.sn, GermanState.st, GermanState.th]) ||
         (any(const [GermanState.hb, GermanState.hh, GermanState.ni, GermanState.sh]) && year >= 2018)) {
-      result[date(10, 31)] = 'Reformationstag';
+      result[date(10, 31)] = tr('Reformationstag');
     }
     if (any(const [GermanState.bw, GermanState.by, GermanState.nw, GermanState.rp, GermanState.sl])) {
-      result[date(11, 1)] = 'Allerheiligen';
+      result[date(11, 1)] = tr('Allerheiligen');
     }
     if (state == GermanState.sn) {
       // Mittwoch vor dem 23. November.
@@ -91,7 +93,7 @@ abstract final class GermanHolidays {
       while (day.weekdayIndex != 2) {
         day = day.adding(-1);
       }
-      result[day] = 'Buß- und Bettag';
+      result[day] = tr('Buß- und Bettag');
     }
     return result;
   }

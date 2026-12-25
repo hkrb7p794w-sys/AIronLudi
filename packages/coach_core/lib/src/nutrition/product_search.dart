@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import 'bls.dart';
 import 'food_search.dart';
 import 'household_measures.dart';
@@ -17,9 +18,10 @@ enum ProductSource {
   bls('Lebensmittel'),
   openFoodFacts('Markenprodukte');
 
-  const ProductSource(this.label);
+  const ProductSource(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Treffer der Produktsuche: eigenes Lebensmittel, BLS-Eintrag oder Produkt aus Open Food Facts.
@@ -152,7 +154,7 @@ final class MealHit {
   final OwnRecipe? recipe;
   final bool favorite;
 
-  String get label => recipe != null ? 'Rezept' : (favorite ? 'Favorit' : 'Mahlzeit');
+  String get label => recipe != null ? tr('Rezept') : (favorite ? tr('Favorit') : tr('Mahlzeit'));
 }
 
 /// Produktsuche über eigene Lebensmittel, den BLS (offline) und Open Food Facts (online, Markenprodukte).

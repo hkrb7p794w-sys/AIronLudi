@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'custom_workout.dart';
 import 'fit_workout_reader.dart';
 import 'zwo_reader.dart';
@@ -50,7 +51,7 @@ abstract final class ErgReader {
   static ZwoImport parse(String text, {required String id, required String fallbackTitle}) {
     final header = _section(text, 'COURSE HEADER');
     final data = _section(text, 'COURSE DATA');
-    if (header == null || data == null) throw const ZwoFormatException('Keine Workout-Datei im Format .erg oder .mrc');
+    if (header == null || data == null) throw ZwoFormatException(tr('Keine Workout-Datei im Format .erg oder .mrc'));
     final units = RegExp(
       r'^\s*MINUTES\s+(\w+)\s*$',
       caseSensitive: false,
@@ -58,7 +59,7 @@ abstract final class ErgReader {
     ).firstMatch(header)?.group(1)?.toUpperCase();
     final percent = units != null && units.startsWith('PERCENT');
     if (!percent && units != 'WATTS') {
-      throw const ZwoFormatException('Die Datei gibt weder Watt noch Prozent der FTP vor');
+      throw ZwoFormatException(tr('Die Datei gibt weder Watt noch Prozent der FTP vor'));
     }
     final ftp = double.tryParse(_field(header, 'FTP') ?? '');
     final scale = percent ? 1.0 : (ftp != null && ftp > 0 ? 100 / ftp : null);
@@ -117,8 +118,8 @@ abstract final class ErgReader {
         ),
       );
     }
-    if (steps.isEmpty) throw const ZwoFormatException('Die Datei enthält keine Abschnitte, die AIronQuads fahren kann');
-    if (steps.length > maxSteps) throw const ZwoFormatException('Die Datei hat zu viele Abschnitte');
+    if (steps.isEmpty) throw ZwoFormatException(tr('Die Datei enthält keine Abschnitte, die AIronQuads fahren kann'));
+    if (steps.length > maxSteps) throw ZwoFormatException(tr('Die Datei hat zu viele Abschnitte'));
     for (final (index, step) in steps.indexed) {
       if (step.seconds >= CustomStep.minSeconds) continue;
       shortened = true;
@@ -140,11 +141,14 @@ abstract final class ErgReader {
       workout: CustomWorkout(id: id, title: title.isEmpty ? fallbackTitle : title, blocks: _blocks(steps)),
       skipped: skipped,
       notes: [
-        if (target == CustomTarget.watts) 'Die Datei nennt keine FTP, die Ziele sind feste Watt',
+        if (target == CustomTarget.watts) tr('Die Datei nennt keine FTP, die Ziele sind feste Watt'),
         if (capped)
-          'Leistung nur von ${range.min} bis ${range.max} ${target == CustomTarget.watts ? 'W' : '% FTP'}, Werte '
-              'darüber und darunter angepasst',
-        if (shortened) 'Abschnitte unter ${CustomStep.minSeconds} s dauern ${CustomStep.minSeconds} s',
+          tr(
+            'Leistung nur von {0} bis {1} {2}, Werte '
+            'darüber und darunter angepasst',
+            [range.min, range.max, target == CustomTarget.watts ? 'W' : '% FTP'],
+          ),
+        if (shortened) tr('Abschnitte unter {0} s dauern {1} s', [CustomStep.minSeconds, CustomStep.minSeconds]),
       ],
     );
   }

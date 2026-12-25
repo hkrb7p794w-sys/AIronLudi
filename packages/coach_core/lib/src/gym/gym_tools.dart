@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../util/german_format.dart';
 import 'exercise_library.dart';
@@ -46,10 +47,10 @@ abstract final class PlateCalculator {
   }
 
   static String text(PlateResult result) {
-    if (result.perSide.isEmpty) return 'Nur die Stange';
+    if (result.perSide.isEmpty) return tr('Nur die Stange');
     final plates = result.perSide.map(GermanFormat.number).join(' + ');
-    final rest = result.remainder > 0 ? ' (${GermanFormat.number(result.remainder)} kg fehlen)' : '';
-    return 'Je Seite: $plates kg$rest';
+    final rest = result.remainder > 0 ? tr(' ({0} kg fehlen)', [GermanFormat.number(result.remainder)]) : '';
+    return tr('Je Seite: {0} kg{1}', [plates, rest]);
   }
 }
 
@@ -151,8 +152,9 @@ abstract final class WarmUp {
     );
   }
 
-  static String text(List<WarmUpStep> steps) =>
-      'Aufwärmen: ${steps.map((step) => '${GermanFormat.number(step.weightKg)} kg × ${step.reps}').join(' · ')}';
+  static String text(List<WarmUpStep> steps) => tr('Aufwärmen: {0}', [
+    steps.map((step) => '${GermanFormat.number(step.weightKg)} kg × ${step.reps}').join(' · '),
+  ]);
 }
 
 /// Pausenauswahl und -anzeige: „45 s“, „1:30 min“, „3 min“.
@@ -162,7 +164,9 @@ abstract final class RestText {
   static String format(int seconds) {
     if (seconds < 60) return '$seconds s';
     final rest = seconds % 60;
-    return rest == 0 ? '${seconds ~/ 60} min' : '${seconds ~/ 60}:${rest.toString().padLeft(2, '0')} min';
+    return rest == 0
+        ? tr('{0} min', [seconds ~/ 60])
+        : tr('{0}:{1} min', [seconds ~/ 60, rest.toString().padLeft(2, '0')]);
   }
 }
 
@@ -176,6 +180,7 @@ abstract final class HoldTimer {
   static int corrected(int seconds, int delta) => math.max(1, seconds + delta);
 
   /// „noch 12 s“ bis zum Ziel bzw. „+8 s über Ziel“.
-  static String targetText({required int elapsed, required int target}) =>
-      elapsed < target ? 'noch ${target - elapsed} s bis $target s' : '+${elapsed - target} s über Ziel';
+  static String targetText({required int elapsed, required int target}) => elapsed < target
+      ? tr('noch {0} s bis {1} s', [target - elapsed, target])
+      : tr('+{0} s über Ziel', [elapsed - target]);
 }

@@ -4,7 +4,9 @@ import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import 'daily_strain.dart';
 import 'heart_rate_strain.dart';
 import 'recovery_level.dart';
@@ -65,7 +67,7 @@ abstract final class TodayKpis {
   static double strainOf(double points) =>
       points <= 0 ? 0 : (strainMaximum * (1 - math.exp(-points / strainScale)) * 10).roundToDouble() / 10;
 
-  static String _decimal(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+  static String _decimal(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
   /// Schlaf: Schlafwert (0–100, Uhr oder WHOOP), sonst Schlafdauer gegen das Schlafziel.
   static Kpi sleep(DailyMetrics? metrics, {double targetHours = 8}) {
@@ -73,7 +75,7 @@ abstract final class TodayKpis {
     final hours = metrics?.sleepHours;
     if (score != null) {
       return Kpi(
-        title: 'Schlaf',
+        title: tr('Schlaf'),
         value: '${score.round()}',
         fraction: (score / 100).clamp(0, 1),
         status: score >= 80
@@ -81,13 +83,13 @@ abstract final class TodayKpis {
             : score >= 60
             ? KpiStatus.moderate
             : KpiStatus.critical,
-        caption: hours == null ? 'Schlafwert' : '${_decimal(hours)} h',
+        caption: hours == null ? tr('Schlafwert') : '${_decimal(hours)} h',
       );
     }
     if (hours != null) {
       final share = hours / targetHours;
       return Kpi(
-        title: 'Schlaf',
+        title: tr('Schlaf'),
         value: '${_decimal(hours)} h',
         fraction: share.clamp(0, 1),
         status: share >= 0.95
@@ -95,10 +97,10 @@ abstract final class TodayKpis {
             : hours >= targetHours - 1
             ? KpiStatus.moderate
             : KpiStatus.critical,
-        caption: 'Ziel ${_decimal(targetHours)} h',
+        caption: tr('Ziel {0} h', [_decimal(targetHours)]),
       );
     }
-    return const Kpi(title: 'Schlaf', value: '–', fraction: 0, status: KpiStatus.unknown, caption: 'keine Daten');
+    return Kpi(title: tr('Schlaf'), value: '–', fraction: 0, status: KpiStatus.unknown, caption: tr('keine Daten'));
   }
 
   static KpiStatus _levelStatus(RecoveryLevel? level) => switch (level) {
@@ -114,9 +116,9 @@ abstract final class TodayKpis {
     final ruled = _levelStatus(level);
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
       // Unter dem Ring die Herkunft, nicht die Empfehlung – die steht schon in „Jetzt dran“.
-      (final readiness?, _) => (readiness, 'Messwert'),
+      (final readiness?, _) => (readiness, tr('Messwert')),
       (_, final battery?) => (battery, AppTerms.bodyBattery),
-      _ => (null, level == null ? 'keine Daten' : 'Tagesampel'),
+      _ => (null, level == null ? tr('keine Daten') : tr('Tagesampel')),
     };
     if (score != null) {
       final measured = score >= 67
@@ -125,7 +127,7 @@ abstract final class TodayKpis {
           ? KpiStatus.moderate
           : KpiStatus.critical;
       return Kpi(
-        title: 'Erholung',
+        title: tr('Erholung'),
         value: '${score.round()} %',
         fraction: (score / 100).clamp(0, 1),
         status: measured.worse(ruled),
@@ -133,11 +135,11 @@ abstract final class TodayKpis {
       );
     }
     return Kpi(
-      title: 'Erholung',
+      title: tr('Erholung'),
       value: switch (level) {
-        RecoveryLevel.normal => 'Gut',
-        RecoveryLevel.locker => 'Mäßig',
-        RecoveryLevel.pause => 'Pause',
+        RecoveryLevel.normal => tr('Gut'),
+        RecoveryLevel.locker => tr('Mäßig'),
+        RecoveryLevel.pause => tr('Pause'),
         null => '–',
       },
       fraction: switch (level) {
@@ -182,16 +184,16 @@ abstract final class TodayKpis {
       StrainLevel.veryHigh => KpiStatus.critical,
     };
     return Kpi(
-      title: 'Belastung',
+      title: tr('Belastung'),
       value: AppTerms.strain(done),
       fraction: done / strainMaximum,
       secondaryFraction: total > done ? total / strainMaximum : null,
       status: status,
       caption: total > done
-          ? '+${AppTerms.strainText(AppTerms.strainShown(total) - AppTerms.strainShown(done))} geplant'
+          ? tr('+{0} geplant', [AppTerms.strainText(AppTerms.strainShown(total) - AppTerms.strainShown(done))])
           : withStrength
-          ? 'Puls + Kraft'
-          : (measured == null ? 'von ${AppTerms.strainMaximum}' : strain.source.label),
+          ? tr('Puls + Kraft')
+          : (measured == null ? tr('von {0}', [AppTerms.strainMaximum]) : strain.source.label),
       // Noch (fast) nichts trainiert: der Wert ist neutral, die Einordnung betrifft nur das Geplante.
       valueStatus: done < 1 && total > done ? KpiStatus.unknown : null,
     );
@@ -214,11 +216,12 @@ enum TodayModule implements RawEnum {
   habits('habits', 'Gewohnheiten (offene Fragen)'),
   week('week', 'Woche und Ziele');
 
-  const TodayModule(this.rawValue, this.label);
+  const TodayModule(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Was auf „Heute“ zu sehen ist. Standard: das Wesentliche – Kennzahlen, Training, Empfehlungen, Vorschläge, Woche.

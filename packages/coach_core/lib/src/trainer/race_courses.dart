@@ -8,6 +8,7 @@
 /// Rennkalendern für 2026 und 2027 (Stand 13.12.2026, `docs/decisions.md`).
 library;
 
+import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
 import 'cycling_courses.dart';
 import 'race_course_links.dart';
@@ -18,9 +19,10 @@ enum RaceSeries {
   mallorca312('Mallorca 312'),
   tourDeFrance('Tour de France');
 
-  const RaceSeries(this.label);
+  const RaceSeries(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum RaceDistance {
@@ -39,9 +41,10 @@ enum RaceDistance {
   /// Etappe einer Rundfahrt.
   stage('Etappe');
 
-  const RaceDistance(this.label);
+  const RaceDistance(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Gruppen im Katalog.
@@ -52,9 +55,10 @@ enum RaceRegion {
   africaMiddleEast('Afrika und Naher Osten'),
   asiaPacific('Asien und Ozeanien');
 
-  const RaceRegion(this.label);
+  const RaceRegion(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Region eines Landes (deutscher Name wie in [RaceCourse.country]); `null` für ein unbekanntes Land.
   static RaceRegion? of(String country) => _countries[country];
@@ -87,9 +91,10 @@ enum RaceFilter {
   tourDeFrance('Tour de France'),
   granFondo('Radmarathon');
 
-  const RaceFilter(this.label);
+  const RaceFilter(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   bool matches(RaceCourse course) => switch (this) {
     all => true,
@@ -113,10 +118,11 @@ final class RaceCourse {
     this.page,
     this.download,
     this.searchQuery,
-    this.note,
+    this._note,
     this.trainingLap,
     this.stage,
-    this.stageFacts,
+    this.stageKilometers,
+    this.stageKind,
   });
 
   final String id;
@@ -140,7 +146,11 @@ final class RaceCourse {
   final String? searchQuery;
 
   /// Hinweis zur Datei, z. B. „nur am Renntag“.
-  final String? note;
+  final String? _note;
+  String? get note => switch (_note) {
+    final note? => tr(note),
+    null => null,
+  };
 
   /// Trainingsrunde des Veranstalters, falls die Rennstrecke noch nicht freigegeben ist.
   final String? trainingLap;
@@ -149,13 +159,24 @@ final class RaceCourse {
   final int? stage;
 
   /// Länge und Art der Etappe, z. B. „162 km, Berge“.
-  final String? stageFacts;
+  String? get stageFacts => switch (stageKind) {
+    final kind? => '$stageKilometers km, ${tr(kind)}',
+    null => null,
+  };
+
+  final int? stageKilometers;
+  final String? stageKind;
+
+  String get label => switch (stage) {
+    final stage? => tr('{0}, Etappe {1}', [CyclingCourses.tour, stage]),
+    null => tr(name),
+  };
 
   /// „Langdistanz“, „Mitteldistanz“, „100er-Distanz“ oder „Radmarathon“; bei Etappen Länge und Art.
   String get distanceClass => stageFacts ?? distance.label;
 
   /// Name der gespeicherten Strecke: „Ironman Frankfurt (Langdistanz)“, bei Etappen mit Start und Ziel.
-  String get title => '$name (${stage == null ? distanceClass : place})';
+  String get title => '$label (${stage == null ? distanceClass : tr(place)})';
 
   /// Überschrift im Katalog: Region, bei Radrennen das Rennen.
   String get group => switch (series) {
@@ -167,10 +188,12 @@ final class RaceCourse {
   RaceRegion get region => RaceRegion.of(country) ?? RaceRegion.europe;
 
   /// Name ohne Serie, z. B. „Kraichgau“ für „Ironman 70.3 Kraichgau“.
-  String get shortName => name.replaceFirst(RegExp(r'^(Ironman 70\.3|Ironman|Challenge) '), '');
+  String get shortName => label.replaceFirst(_series, '');
+
+  static final _series = RegExp(r'^(Ironman 70\.3|Ironman|Challenge) ');
 
   /// Ort und Land, z. B. „Bad Schönborn, Deutschland“.
-  String get location => '$place, $country';
+  String get location => '${tr(place)}, ${tr(country)}';
 
   /// Suche nach der Radstrecke: Name des Rennens, dazu der Ort, wenn er nicht schon im Namen steckt.
   String get query {
@@ -238,7 +261,7 @@ abstract final class RaceCourses {
   ];
 
   /// Überschriften im Katalog in ihrer Reihenfolge.
-  static final groups = <String>[
+  static List<String> get groups => [
     for (final region in RaceRegion.values) region.label,
     CyclingCourses.tour,
     RaceDistance.granFondo.label,
@@ -257,7 +280,9 @@ abstract final class RaceCourses {
     final found = [
       for (final course in all)
         if (filter.matches(course) &&
-            words.every(searchKey('${course.name} ${course.place} ${course.country}').contains))
+            words.every(
+              searchKey('${course.name} ${course.label} ${course.place} ${course.country} ${course.location}').contains,
+            ))
           course,
     ];
     int order(RaceCourse a, RaceCourse b) {

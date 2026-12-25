@@ -195,10 +195,7 @@ final class TrainingController extends ChangeNotifier {
       (tr('Geladen / verbraucht'), flow),
       (tr('Schlaf-Score'), text(metrics?.sleepScore)),
       (tr('HRV letzte Nacht'), text(metrics?.hrvLastNightAverage, 'ms')),
-      (
-        'HRV-Status',
-        metrics?.hrvStatus == null ? null : RecoveryEvaluator.hrvStatusGerman[metrics!.hrvStatus!] ?? metrics.hrvStatus,
-      ),
+      ('HRV-Status', metrics?.hrvStatus == null ? null : RecoveryEvaluator.hrvStatusText(metrics!.hrvStatus!)),
       (tr('Stress (Ø)'), text(metrics?.stressAverage)),
       (tr('Atemfrequenz'), text(metrics?.respirationWaking ?? metrics?.respirationSleep, '/min', 1)),
       ('SpO2', text(metrics?.spo2Average, '%')),

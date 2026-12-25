@@ -187,7 +187,7 @@ class PreferenceChips extends StatelessWidget {
     children: [
       FilterChip(
         avatar: const Icon(Icons.balance, size: 18),
-        label: const Text(RoutePreference.mixLabel),
+        label: Text(RoutePreference.mixLabel),
         selected: selected.isEmpty,
         showCheckmark: false,
         shape: const StadiumBorder(),
@@ -311,7 +311,7 @@ class ElevationProfileChart extends StatelessWidget {
                 getTooltipItems: (spots) => [
                   for (final spot in spots)
                     LineTooltipItem(
-                      '${spot.x.toStringAsFixed(1).replaceAll('.', ',')} km · ${spot.y.round()} m',
+                      '${GermanFormat.mark(spot.x.toStringAsFixed(1))} km · ${spot.y.round()} m',
                       AppText.caption(context).copyWith(color: AppPalette.onColor, fontWeight: FontWeight.w600),
                     ),
                 ],

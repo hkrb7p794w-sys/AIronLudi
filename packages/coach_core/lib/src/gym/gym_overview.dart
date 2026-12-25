@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'gym_progression.dart';
 import 'gym_session.dart';
@@ -12,21 +13,27 @@ abstract final class GymTarget {
   /// „Ziel heute: 62,5 kg × 6–10 (+2,5 kg) – letztes Mal 60 × 10/10/10“.
   static String text(ExerciseProgress progress, {required bool? recovered}) {
     final range = '${progress.target.lower}–${progress.target.upper}';
-    final last = 'letztes Mal ${GermanFormat.number(progress.weightKg)} × ${progress.reps.join('/')}';
+    final last = tr('letztes Mal {0} × {1}', [GermanFormat.number(progress.weightKg), progress.reps.join('/')]);
     switch (progress.status) {
       case ProgressStatus.increase when recovered != false:
         final next = progress.nextWeightKg;
-        if (next == null || progress.weightKg <= 0) return 'Ziel heute: mit kleinem Zusatzgewicht starten – $last';
+        if (next == null || progress.weightKg <= 0) {
+          return tr('Ziel heute: mit kleinem Zusatzgewicht starten – {0}', [last]);
+        }
         final plus = GermanFormat.number(next - progress.weightKg);
-        return 'Ziel heute: ${GermanFormat.number(next)} kg × $range (+$plus kg) – $last';
+        return tr('Ziel heute: {0} kg × {1} (+{2} kg) – {3}', [GermanFormat.number(next), range, plus, last]);
       case ProgressStatus.restart:
         final weight = GermanFormat.number(progress.nextWeightKg ?? progress.weightKg);
-        return 'Wiedereinstieg: $weight kg × $range – $last';
+        return tr('Wiedereinstieg: {0} kg × {1} – {2}', [weight, range, last]);
       case ProgressStatus.noWeight:
-        return 'Ziel heute: Haltezeit steigern';
+        return tr('Ziel heute: Haltezeit steigern');
       default:
-        if (progress.weightKg <= 0) return 'Ziel heute: mehr Wiederholungen als letztes Mal ($range)';
-        return 'Ziel heute: ${GermanFormat.number(progress.weightKg)} kg, mehr Wiederholungen ($range) – $last';
+        if (progress.weightKg <= 0) return tr('Ziel heute: mehr Wiederholungen als letztes Mal ({0})', [range]);
+        return tr('Ziel heute: {0} kg, mehr Wiederholungen ({1}) – {2}', [
+          GermanFormat.number(progress.weightKg),
+          range,
+          last,
+        ]);
     }
   }
 }

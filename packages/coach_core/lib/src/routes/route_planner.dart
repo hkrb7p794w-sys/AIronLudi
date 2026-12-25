@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:uuid/uuid.dart';
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'forest_course.dart';
@@ -79,7 +80,7 @@ final class RoutePlanner {
     final wayPreferences = {...request.preferences}..remove(RoutePreference.dogPark);
     final area = searchArea(request);
     if (features != null && OverpassFormat.needed(wayPreferences, request.discipline)) {
-      onProgress?.call('Passende Wege werden gesucht …');
+      onProgress?.call(tr('Passende Wege werden gesucht …'));
       final wanted = RoutePreference.describe({
         for (final preference in wayPreferences)
           if (preference != RoutePreference.paved || request.discipline.isBike) preference,
@@ -94,7 +95,9 @@ final class RoutePlanner {
         attractors = found.attractors;
         if (attractors.isEmpty) {
           onNotice?.call(
-            'In der Nähe gibt es kaum passende Wege für „$wanted“ – geplant mit der Wegbewertung des Routers.',
+            tr('In der Nähe gibt es kaum passende Wege für „{0}“ – geplant mit der Wegbewertung des Routers.', [
+              wanted,
+            ]),
           );
         } else {
           final kilometers = GermanFormat.decimal(request.distanceMeters / 1000);
@@ -109,8 +112,11 @@ final class RoutePlanner {
               );
               if (shores.isEmpty) {
                 onNotice?.call(
-                  'In der Nähe liegt kein Ufer, das für $kilometers km lang und nah genug ist – '
-                  'geplant mit Wegen am Wasser, soweit sie auf der Runde liegen.',
+                  tr(
+                    'In der Nähe liegt kein Ufer, das für {0} km lang und nah genug ist – '
+                    'geplant mit Wegen am Wasser, soweit sie auf der Runde liegen.',
+                    [kilometers],
+                  ),
                 );
               }
             }
@@ -126,8 +132,11 @@ final class RoutePlanner {
             }
             if (request.shape == RouteShape.loop && woods.isEmpty && shores.isEmpty) {
               onNotice?.call(
-                'Für eine Waldrunde über $kilometers km liegt kein Wald nah genug – '
-                'geplant über Parks und Feldwege.',
+                tr(
+                  'Für eine Waldrunde über {0} km liegt kein Wald nah genug – '
+                  'geplant über Parks und Feldwege.',
+                  [kilometers],
+                ),
               );
             }
             // Ohne Wasser-Wunsch: Wegpunkte in den Wald statt auf irgendeinen Pfad.
@@ -169,10 +178,16 @@ final class RoutePlanner {
             if (rings.isEmpty && lines.isEmpty && wayPreferences.any(_needsPlace)) {
               onNotice?.call(
                 request.shape == RouteShape.laps
-                    ? 'In der Nähe gibt es für „$wanted“ keine passende Schleife – die Runden beginnen am Start. '
-                          'Für Kanal, Fluss und längere Wege passt „${RouteShape.outAndBack.label}“ besser.'
-                    : 'In der Nähe gibt es für „$wanted“ keinen Weg, der für $kilometers km hin und zurück reicht – '
-                          'geplant über andere Wege.',
+                    ? tr(
+                        'In der Nähe gibt es für „{0}“ keine passende Schleife – die Runden beginnen am Start. '
+                        'Für Kanal, Fluss und längere Wege passt „{1}“ besser.',
+                        [wanted, RouteShape.outAndBack.label],
+                      )
+                    : tr(
+                        'In der Nähe gibt es für „{0}“ keinen Weg, der für {1} km hin und zurück reicht – '
+                        'geplant über andere Wege.',
+                        [wanted, kilometers],
+                      ),
               );
             }
           }
@@ -180,8 +195,11 @@ final class RoutePlanner {
       } on Object {
         // Ohne Overpass: nur die Wegbewertung des Routers – aber nicht still.
         onNotice?.call(
-          'Die Wegdaten für „$wanted“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. '
-          '„Neu würfeln“ versucht es später noch einmal.',
+          tr(
+            'Die Wegdaten für „{0}“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. '
+            '„Neu würfeln“ versucht es später noch einmal.',
+            [wanted],
+          ),
         );
       }
     }
@@ -190,18 +208,18 @@ final class RoutePlanner {
         request.preferences.contains(RoutePreference.dogPark) &&
         request.discipline == RouteDiscipline.walk &&
         request.shape.repeats) {
-      onNotice?.call('Die Hundewiese berücksichtigt der Planer bei „${request.shape.label}“ nicht.');
+      onNotice?.call(tr('Die Hundewiese berücksichtigt der Planer bei „{0}“ nicht.', [request.shape.label]));
     } else if (features != null &&
         request.preferences.contains(RoutePreference.dogPark) &&
         request.discipline == RouteDiscipline.walk) {
-      onProgress?.call('Hundewiesen werden gesucht …');
+      onProgress?.call(tr('Hundewiesen werden gesucht …'));
       try {
         dogParks = (await features!.features(area.center, area.radius, {
           RoutePreference.dogPark,
         }, discipline: request.discipline)).attractors;
-        if (dogParks.isEmpty) onNotice?.call('In der Nähe ist keine Hundewiese eingetragen – geplant ohne.');
+        if (dogParks.isEmpty) onNotice?.call(tr('In der Nähe ist keine Hundewiese eingetragen – geplant ohne.'));
       } on Object {
-        onNotice?.call('Hundewiesen sind gerade nicht abrufbar – geplant ohne.');
+        onNotice?.call(tr('Hundewiesen sind gerade nicht abrufbar – geplant ohne.'));
       }
     }
     // Anteil der Strecke, der wirklich am Wasser bzw. im Wald verläuft; ohne Flächen und Linien: nahe passenden Wegen.
@@ -221,7 +239,11 @@ final class RoutePlanner {
     final repeater = RouteRepeater(backend);
     for (final variant in variants) {
       if (isCancelled?.call() ?? false) break;
-      onProgress?.call('${request.shape.repeats ? 'Vorschlag ${variant.index + 1}' : variant.label} wird berechnet …');
+      onProgress?.call(
+        tr('{0} wird berechnet …', [
+          request.shape.repeats ? tr('Vorschlag {0}', [variant.index + 1]) : variant.label,
+        ]),
+      );
       try {
         RoutedPath? found;
         RouteLaps? laps;
@@ -260,7 +282,7 @@ final class RoutePlanner {
         }
         // Rundweg: Liefern Valhalla und BRouter nichts, hilft openrouteservice (falls im Worker eingerichtet).
         if (found == null && roundTrips != null && request.shape == RouteShape.loop) {
-          onProgress?.call('${variant.label}: Ausweich über openrouteservice …');
+          onProgress?.call(tr('{0}: Ausweich über openrouteservice …', [variant.label]));
           found = await _roundTrip(request, variant, seed: seed);
         } else if (failure != null) {
           throw failure;
@@ -302,8 +324,8 @@ final class RoutePlanner {
       if (lastError is RoutingUnavailable) throw lastError;
       throw NoRouteFound(
         lastError == null
-            ? 'Keine Route gefunden.'
-            : 'Keine Route gefunden. Versuche einen anderen Startpunkt oder eine andere Distanz.',
+            ? tr('Keine Route gefunden.')
+            : tr('Keine Route gefunden. Versuche einen anderen Startpunkt oder eine andere Distanz.'),
       );
     }
     return result;
@@ -403,7 +425,7 @@ final class RoutePlanner {
                 ),
               ],
         wishShare: wishShare,
-        onAttempt: (attempt) => onProgress?.call('Runden werden angepasst ($attempt) …'),
+        onAttempt: (attempt) => onProgress?.call(tr('Runden werden angepasst ({0}) …', [attempt])),
       );
     }
     final straight = request.distanceMeters / 2 / RouteWaypointPlanner.roadFactor * 1.1;
@@ -463,7 +485,9 @@ final class RoutePlanner {
     final nature = BRouterFormat.prefersNature(variant, request.preferences);
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (plan != null && attempt == planAttempts && plans.length > 1 && !_close(best, target)) plan = plans[1];
-      if (attempt > 0) onProgress?.call('${variant.label}: Distanz wird angepasst ($attempt/${maxAttempts - 1}) …');
+      if (attempt > 0) {
+        onProgress?.call(tr('{0}: Distanz wird angepasst ({1}/{2}) …', [variant.label, attempt, maxAttempts - 1]));
+      }
       var waypoints = switch (request.shape) {
         _ when plan != null => plan.next(target),
         RouteShape.loop => RouteWaypointPlanner.loop(

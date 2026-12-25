@@ -71,7 +71,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
       await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text(tr('„{0}“ löschen?', [food.name])),
+          title: Text(tr('„{0}“ löschen?', [tr(food.name)])),
           content: Text(
             tr(
               'Portion und eigene Nährwerte gehen verloren. Eingetragene Mahlzeiten bleiben, und beim nächsten Eintragen '
@@ -148,11 +148,11 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
                         final food = shown[index];
                         return ListTile(
                           key: ValueKey('lebensmittel:${food.key}'),
-                          title: Text(food.name),
+                          title: Text(tr(food.name)),
                           subtitle: Text(_caption(food)),
                           onTap: food.item == null ? null : () => _edit(food),
                           trailing: IconButton(
-                            tooltip: tr('{0} löschen', [food.name]),
+                            tooltip: tr('{0} löschen', [tr(food.name)]),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(food),
                           ),

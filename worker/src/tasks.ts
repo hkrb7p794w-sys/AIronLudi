@@ -17,6 +17,7 @@ import {
 } from "./grounding";
 import { checkGymPlan, gymHintsPrompt, gymPlanPrompt } from "./gym";
 import { groundInsights, INSIGHTS_SYSTEM, insightsPrompt } from "./insights";
+import type { Language } from "./language";
 import {
   groundAmend,
   groundLeftovers,
@@ -64,16 +65,22 @@ export interface TaskDefinition {
   lowThinking?: boolean;
   build(input: Record<string, unknown>, images: number): { system?: string; prompt: string };
   /** Prüft die Antwort gegen die Anfrage (siehe grounding.ts); wirft GroundingError, wenn nichts belegt ist. */
-  ground?(output: unknown, requestText: string, input: Record<string, unknown>): unknown;
+  ground?(output: unknown, requestText: string, input: Record<string, unknown>, language?: Language): unknown;
 }
 
 /** Punkte nur mit Zahlen aus der Anfrage und Quellen aus den mitgeschickten Regeln. */
-function groundedPoints(output: unknown, requestText: string, input: Record<string, unknown>): unknown {
+function groundedPoints(
+  output: unknown,
+  requestText: string,
+  input: Record<string, unknown>,
+  language: Language = "de",
+): unknown {
   return groundPoints(
     output,
     requestText,
     evidenceFrom(input).map((item) => item.id),
     restrictedToday(input),
+    language,
   );
 }
 

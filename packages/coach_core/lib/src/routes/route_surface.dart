@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 import 'routing_formats.dart';
@@ -25,9 +27,10 @@ enum SurfaceKind {
   /// Ohne Angabe in OSM.
   unknown('Unbekannt');
 
-  const SurfaceKind(this.label);
+  const SurfaceKind(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static SurfaceKind fromValhalla(Object? value) => switch (value) {
     'paved_smooth' || 'paved' => asphalt,
@@ -78,9 +81,10 @@ enum WayType {
   /// Rampe oder ohne Angabe.
   other('Sonstiges');
 
-  const WayType(this.label);
+  const WayType(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static WayType fromValhalla({
     Object? use,
@@ -352,15 +356,15 @@ abstract final class ValhallaTraceFormat {
   /// Stücke ab [offsetMeters]; die Längen werden auf [lengthMeters] (Länge der eigenen Linie) gestreckt, damit das
   /// Band genau unter das Höhenprofil passt.
   static List<SurfaceSegment> parse(Object? json, {required double lengthMeters, double offsetMeters = 0}) {
-    if (json is! Map) throw const RoutingUnavailable('Wegdaten unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Wegdaten unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? 'Wegdaten nicht gefunden'}';
+      final message = '${json['error'] ?? tr('Wegdaten nicht gefunden')}';
       if (code is num && code >= 400 && code < 500) throw NoRouteFound(message);
       throw RoutingUnavailable(message);
     }
     final edges = json['edges'];
-    if (edges is! List) throw const RoutingUnavailable('Wegdaten ohne Wegstücke.');
+    if (edges is! List) throw RoutingUnavailable(tr('Wegdaten ohne Wegstücke.'));
     final raw = <({double length, SurfaceKind surface, WayType way, int sac})>[
       for (final edge in edges)
         if (edge case {'length': final num kilometers} when kilometers > 0)
@@ -400,9 +404,10 @@ enum DifficultyLevel {
   moderate('Mittelschwer'),
   hard('Schwer');
 
-  const DifficultyLevel(this.label);
+  const DifficultyLevel(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   DifficultyLevel max(DifficultyLevel other) => index >= other.index ? this : other;
 }
@@ -436,19 +441,19 @@ final class RouteDifficulty {
 
   /// Kurzbeschreibung der Kondition.
   String get fitnessText => switch (fitness) {
-    DifficultyLevel.easy => 'Für jedes Fitnesslevel',
-    DifficultyLevel.moderate => 'Gute Grundkondition nötig',
-    DifficultyLevel.hard => 'Sehr gute Kondition nötig',
+    DifficultyLevel.easy => tr('Für jedes Fitnesslevel'),
+    DifficultyLevel.moderate => tr('Gute Grundkondition nötig'),
+    DifficultyLevel.hard => tr('Sehr gute Kondition nötig'),
   };
 
   /// Kurzbeschreibung der Technik, zu Fuß und mit dem Rad verschieden.
   String get techniqueText => switch ((technique, discipline.onFoot)) {
-    (DifficultyLevel.easy, true) => 'Gut begehbare Wege',
-    (DifficultyLevel.easy, false) => 'Gut befahrbare Wege',
-    (DifficultyLevel.moderate, true) => 'Stellenweise steil oder uneben',
-    (DifficultyLevel.moderate, false) => 'Stellenweise anspruchsvoll, etwas Fahrtechnik hilft',
-    (DifficultyLevel.hard, true) => 'Trittsicherheit und Erfahrung nötig',
-    (DifficultyLevel.hard, false) => 'Anspruchsvoll, sichere Fahrtechnik nötig',
+    (DifficultyLevel.easy, true) => tr('Gut begehbare Wege'),
+    (DifficultyLevel.easy, false) => tr('Gut befahrbare Wege'),
+    (DifficultyLevel.moderate, true) => tr('Stellenweise steil oder uneben'),
+    (DifficultyLevel.moderate, false) => tr('Stellenweise anspruchsvoll, etwas Fahrtechnik hilft'),
+    (DifficultyLevel.hard, true) => tr('Trittsicherheit und Erfahrung nötig'),
+    (DifficultyLevel.hard, false) => tr('Anspruchsvoll, sichere Fahrtechnik nötig'),
   };
 
   /// Länge, über die die Steigung gemessen wird (kürzere Rampen sind meist Messfehler im Geländemodell).
@@ -485,8 +490,8 @@ final class RouteDifficulty {
         : effort > easyEffort
         ? DifficultyLevel.moderate
         : DifficultyLevel.easy;
-    final km = (stats.distanceMeters / 1000).toStringAsFixed(stats.distanceMeters < 10000 ? 1 : 0).replaceAll('.', ',');
-    final ascent = stats.hasElevation ? ' und ${stats.ascentMeters.round()} hm' : '';
+    final km = GermanFormat.mark((stats.distanceMeters / 1000).toStringAsFixed(stats.distanceMeters < 10000 ? 1 : 0));
+    final ascent = stats.hasElevation ? tr(' und {0} hm', [stats.ascentMeters.round()]) : '';
     reasons.add('$km km$ascent');
 
     var technique = DifficultyLevel.easy;
@@ -496,10 +501,10 @@ final class RouteDifficulty {
       final percent = steepest.round();
       if (steepest >= hardGrade) {
         technique = DifficultyLevel.hard;
-        reasons.add('Sehr steile Stücke (bis $percent %)');
+        reasons.add(tr('Sehr steile Stücke (bis {0} %)', [percent]));
       } else if (steepest >= moderateGrade) {
         technique = DifficultyLevel.moderate;
-        reasons.add('Steile Stücke (bis $percent %)');
+        reasons.add(tr('Steile Stücke (bis {0} %)', [percent]));
       }
     }
     if (surface != null && !surface.isEmpty) {
@@ -509,14 +514,14 @@ final class RouteDifficulty {
           final cobbles = surface.shareWhere((segment) => segment.surface == SurfaceKind.cobbles);
           if (unpaved > 0.2) {
             technique = technique.max(DifficultyLevel.hard);
-            reasons.add('${_percent(unpaved)} unbefestigt – mit dem Rennrad mühsam');
+            reasons.add(tr('{0} unbefestigt – mit dem Rennrad mühsam', [_percent(unpaved)]));
           } else if (unpaved > 0.05) {
             technique = technique.max(DifficultyLevel.moderate);
-            reasons.add('${_percent(unpaved)} unbefestigt');
+            reasons.add(tr('{0} unbefestigt', [_percent(unpaved)]));
           }
           if (cobbles > 0.15) {
             technique = technique.max(DifficultyLevel.moderate);
-            reasons.add('${_percent(cobbles)} Pflaster');
+            reasons.add(tr('{0} Pflaster', [_percent(cobbles)]));
           }
         case RouteDiscipline.gravel:
           final natural = surface.shareWhere((segment) => segment.surface == SurfaceKind.natural);
@@ -525,21 +530,21 @@ final class RouteDifficulty {
               .fold(0.0, (sum, segment) => sum + segment.lengthMeters);
           if (natural > 0.4 || trails > 3000) {
             technique = technique.max(DifficultyLevel.moderate);
-            reasons.add('Viel Naturbelag und Pfade');
+            reasons.add(tr('Viel Naturbelag und Pfade'));
           }
         case RouteDiscipline.run || RouteDiscipline.walk:
           final sac = surface.maxSacScale();
           if (sac >= 3) {
             technique = technique.max(DifficultyLevel.hard);
-            reasons.add('Anspruchsvolle Bergwege (SAC $sac)');
+            reasons.add(tr('Anspruchsvolle Bergwege (SAC {0})', [sac]));
           } else if (sac == 2) {
             technique = technique.max(DifficultyLevel.moderate);
-            reasons.add('Bergwege (SAC 2)');
+            reasons.add(tr('Bergwege (SAC 2)'));
           }
           final steps = surface.segments
               .where((segment) => segment.way == WayType.steps)
               .fold(0.0, (sum, segment) => sum + segment.lengthMeters);
-          if (steps >= 200) reasons.add('${steps.round()} m Treppen');
+          if (steps >= 200) reasons.add(tr('{0} m Treppen', [steps.round()]));
       }
     }
     return RouteDifficulty(

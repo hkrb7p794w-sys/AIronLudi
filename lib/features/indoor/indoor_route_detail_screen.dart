@@ -738,7 +738,7 @@ class _ConditionsSection extends StatelessWidget {
             title: tr('Richtung'),
             value: (wind.manual.fromDegrees / 45).round() % 8,
             values: const [0, 1, 2, 3, 4, 5, 6, 7],
-            label: (sector) => tr('aus {0}', [RideWind.directionNames[sector]]),
+            label: (sector) => tr('aus {0}', [tr(RideWind.directionNames[sector])]),
             onChanged: (sector) => onWind(
               wind.copyWith(
                 manual: RideWind(speedKmh: wind.manual.speedKmh, fromDegrees: sector * 45.0),

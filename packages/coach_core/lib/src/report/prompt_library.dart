@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
@@ -29,6 +30,9 @@ final class PromptTemplate {
   final String id;
   final String title;
   final String text;
+
+  String get label => isCustom ? title : tr(title);
+  String get shownText => isCustom ? text : tr(text);
 
   /// Daten, die automatisch angehängt werden.
   final List<ExportCategory> categories;
@@ -164,7 +168,9 @@ abstract final class PromptLibrary {
   ];
 
   /// Arbeitsregeln, die jedem Prompt angehängt werden.
-  static const rules =
+  static String get rules => tr(_rules);
+
+  static const _rules =
       'Arbeitsweise:\n'
       '- Stütze dich nur auf die Daten unten. Erfinde keine Werte; „–“ bzw. null heißt nicht gemessen.\n'
       '- Fehlen Daten für eine Aussage, sag das ausdrücklich, statt zu schätzen.\n'
@@ -179,14 +185,16 @@ abstract final class PromptLibrary {
     required UserProfile profile,
     required CalendarDay from,
     required CalendarDay to,
-  }) => template.text
-      .replaceAll('{zeitraum}', '${GermanFormat.date(from)} bis ${GermanFormat.date(to)}')
+  }) => template.shownText
+      .replaceAll('{zeitraum}', tr('{0} bis {1}', [GermanFormat.date(from), GermanFormat.date(to)]))
       .replaceAll('{tage}', '${from.daysUntil(to) + 1}')
       .replaceAll('{ziel}', profile.goal.label)
       .replaceAll('{sportarten}', profile.sports.map((sport) => sport.label).join(', '));
 
   /// Bitte an die KI, wenn die Antwort zurück in die App soll („In Claude öffnen“, `ExternalChat`).
-  static const answerForImport =
+  static String get answerForImport => tr(_answerForImport);
+
+  static const _answerForImport =
       'Gib am Ende immer genau einen Codeblock `ironludi` im Antwortformat unten aus – mindestens mit deinen '
       'wichtigsten Empfehlungen (`empfehlungen`), damit ich sie in die App übernehmen kann.';
 
@@ -203,7 +211,10 @@ abstract final class PromptLibrary {
     final categories = template.categories.toSet();
     final data = switch (format) {
       ExportFormat.json => [
-        if (withImportFormat) ...[...CoachExport.instructions(input), ...CoachExport.recommendations(input)],
+        if (withImportFormat) ...[
+          if (L10n.isEnglish) '${CoachExport.replyInEnglish}\n',
+          ...L10n.inGerman(() => [...CoachExport.instructions(input), ...CoachExport.recommendations(input)]),
+        ],
         '```json\n${DataExport.json(input, from: from, to: to, categories: categories)}\n```',
       ].join('\n'),
       ExportFormat.markdown || ExportFormat.csv => DataExport.markdown(

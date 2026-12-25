@@ -2,6 +2,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
+import '../l10n/l10n.dart';
 import '../profile/plan_adjustments.dart';
 import '../util/german_format.dart';
 import 'fitness_form.dart';
@@ -117,36 +118,43 @@ final class WeeklyReport {
   }) {
     final lines = <String>[];
     if (week.sessions == 0) {
-      lines.add('Keine Einheit aufgezeichnet. Eine kurze lockere Einheit hilft, wieder reinzukommen.');
+      lines.add(tr('Keine Einheit aufgezeichnet. Eine kurze lockere Einheit hilft, wieder reinzukommen.'));
     } else if (previous.minutes > 0) {
       final change = (week.minutes / previous.minutes - 1) * 100;
       if (change > 30) {
         lines.add(
-          'Deutlich mehr Trainingszeit als in der Vorwoche (+${change.round()} %). Achte diese Woche auf Erholung.',
+          tr('Deutlich mehr Trainingszeit als in der Vorwoche (+{0} %). Achte diese Woche auf Erholung.', [
+            change.round(),
+          ]),
         );
       } else if (change < -30) {
-        lines.add('Deutlich weniger Trainingszeit als in der Vorwoche (${change.round()} %).');
+        lines.add(tr('Deutlich weniger Trainingszeit als in der Vorwoche ({0} %).', [change.round()]));
       }
     }
     if (fitnessChange != null) {
       if (fitnessChange > 0.5) {
-        lines.add('Deine Fitness ist gestiegen (+${GermanFormat.number(fitnessChange)}).');
+        lines.add(tr('Deine Fitness ist gestiegen (+{0}).', [GermanFormat.number(fitnessChange)]));
       } else if (fitnessChange < -0.5) {
-        lines.add('Deine Fitness ist leicht gesunken (${GermanFormat.number(fitnessChange)}).');
+        lines.add(tr('Deine Fitness ist leicht gesunken ({0}).', [GermanFormat.number(fitnessChange)]));
       }
     }
     final sleep = week.averageSleepHours;
     if (sleep != null && sleep < 7) {
       lines.add(
-        'Im Schnitt ${GermanFormat.number(sleep)} Stunden Schlaf – Erwachsene brauchen regelmäßig mindestens 7.',
+        tr('Im Schnitt {0} Stunden Schlaf – Erwachsene brauchen regelmäßig mindestens 7.', [
+          GermanFormat.number(sleep),
+        ]),
       );
     }
     final pulse = week.averageRestingHeartRate;
     final before = previous.averageRestingHeartRate;
     if (pulse != null && before != null && pulse - before >= 3) {
       lines.add(
-        'Der Ruhepuls lag im Schnitt ${GermanFormat.number(pulse - before)} Schläge höher als in der Vorwoche – ein '
-        'Hinweis auf Belastung, Stress oder einen Infekt.',
+        tr(
+          'Der Ruhepuls lag im Schnitt {0} Schläge höher als in der Vorwoche – ein '
+          'Hinweis auf Belastung, Stress oder einen Infekt.',
+          [GermanFormat.number(pulse - before)],
+        ),
       );
     }
     return lines;

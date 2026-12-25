@@ -259,7 +259,9 @@ final class WidgetPublisher {
       final routine = personal ? RoutineRotation.next(routines: settings.gym.routines, sessions: sessions) : null;
       final lastSession = sessions.firstOrNull;
       gymPart = WidgetGym(
-        next: routine?.name ?? gym.todayWorkout?.name ?? openStrength?.title,
+        next: (routine?.name ?? gym.todayWorkout?.name ?? openStrength?.title) == null
+            ? null
+            : tr((routine?.name ?? gym.todayWorkout?.name ?? openStrength?.title)!),
         nextDetail: routine == null
             ? openStrength?.target
             : tr('{0} Übungen · ca. {1} min', [routine.items.length, RoutineRotation.estimatedMinutes(routine)]),

@@ -229,7 +229,7 @@ class _ShareBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = shares.fold(0.0, (sum, share) => sum + share.$3);
     String percent(double meters) => total <= 0 ? '' : '${(meters / total * 100).round()} %';
-    String km(double meters) => '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+    String km(double meters) => '${GermanFormat.mark((meters / 1000).toStringAsFixed(1))} km';
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

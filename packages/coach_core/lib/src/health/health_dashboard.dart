@@ -4,6 +4,7 @@ import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/trends.dart';
 import '../garmin/daily_metrics.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'body_battery.dart';
 
@@ -15,9 +16,10 @@ enum HealthCategory implements RawEnum {
   load('Trainingsbelastung'),
   performance('Leistung');
 
-  const HealthCategory(this.label);
+  const HealthCategory(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -45,7 +47,7 @@ enum HealthWidget implements RawEnum {
   const HealthWidget(this._title, this.unit);
 
   final String _title;
-  String get title => AppTerms.text(_title);
+  String get title => AppTerms.text(tr(_title));
   final String unit;
 
   @override
@@ -99,10 +101,10 @@ enum HealthWidget implements RawEnum {
 
   /// Woher der Wert kommen kann – für den Hinweis bei fehlenden Daten.
   String get sources => switch (this) {
-    bodyBattery || stress || readiness || recoveryTime => 'nur Uhren mit dieser Messung',
-    trainingLoad => 'Uhr oder eigene Aktivitäten',
-    weight => 'Waage, Uhr, Gesundheitsdaten oder eigene Wägungen',
-    _ => 'Uhr oder Gesundheitsdaten',
+    bodyBattery || stress || readiness || recoveryTime => tr('nur Uhren mit dieser Messung'),
+    trainingLoad => tr('Uhr oder eigene Aktivitäten'),
+    weight => tr('Waage, Uhr, Gesundheitsdaten oder eigene Wägungen'),
+    _ => tr('Uhr oder Gesundheitsdaten'),
   };
 
   static HealthWidget? fromRaw(Object? raw) => enumFromRaw(values, raw);
@@ -114,9 +116,10 @@ enum HealthWidgetStyle implements RawEnum {
   week('Verlauf 7 Tage'),
   month('Verlauf 30 Tage');
 
-  const HealthWidgetStyle(this.label);
+  const HealthWidgetStyle(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;

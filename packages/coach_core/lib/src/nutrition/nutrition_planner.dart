@@ -9,6 +9,7 @@ import '../endurance/endurance_plan.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_profile.dart';
 import '../garmin/strength_duplicates.dart';
+import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
 import '../profile/session_match.dart';
 import '../util/german_format.dart';
@@ -475,7 +476,7 @@ abstract final class NutritionPlanner {
       final lower = math.max(safetyLower, goalLower);
       // Die Schutzgrenze geht vor: Liegt sie über dem Korridor, gilt sie.
       final upper = math.max(goalUpper, lower);
-      final need = '(Bedarf heute ${GermanFormat.grouped(adjustedMaintenance)} kcal)';
+      final need = tr('(Bedarf heute {0} kcal)', [GermanFormat.grouped(adjustedMaintenance)]);
       var customTotal = 4 * protein + 4 * carbs + 9 * fat;
       if (customTotal < lower) {
         // Kohlenhydrate und Fett anteilig anheben, Protein bleibt.
@@ -489,13 +490,18 @@ abstract final class NutritionPlanner {
         }
         customTotal = lower;
         macroNotes.add(switch (goal) {
-          _ when safetyLower >= goalLower =>
-            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – darunter wäre das Defizit zu groß.',
-          NutritionGoal.gain =>
-            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – darunter würdest du nicht zunehmen $need.',
-          _ =>
-            'Auf ${GermanFormat.grouped(lower)} kcal angehoben – zum Halten höchstens '
-                '${EnergyCorridor.maintainBandPercent.round()} % unter dem Bedarf $need.',
+          _ when safetyLower >= goalLower => tr('Auf {0} kcal angehoben – darunter wäre das Defizit zu groß.', [
+            GermanFormat.grouped(lower),
+          ]),
+          NutritionGoal.gain => tr('Auf {0} kcal angehoben – darunter würdest du nicht zunehmen {1}.', [
+            GermanFormat.grouped(lower),
+            need,
+          ]),
+          _ => tr(
+            'Auf {0} kcal angehoben – zum Halten höchstens '
+            '{1} % unter dem Bedarf {2}.',
+            [GermanFormat.grouped(lower), EnergyCorridor.maintainBandPercent.round(), need],
+          ),
         });
       } else if (customTotal > upper + 0.5) {
         // Kohlenhydrate und Fett anteilig senken, Protein bleibt (reicht das nicht, sinkt auch Protein).
@@ -511,13 +517,17 @@ abstract final class NutritionPlanner {
         }
         customTotal = upper;
         macroNotes.add(switch (goal) {
-          NutritionGoal.gain =>
-            'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – mehr als ${GermanFormat.grouped(corridor.max)} kcal Überschuss baut vor allem '
-                'Fett auf.',
-          NutritionGoal.maintain =>
-            'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – zum Halten höchstens '
-                '${EnergyCorridor.maintainBandPercent.round()} % über dem Bedarf $need.',
-          _ => 'Auf ${GermanFormat.grouped(upper)} kcal gesenkt – darüber hättest du kein Defizit $need.',
+          NutritionGoal.gain => tr(
+            'Auf {0} kcal gesenkt – mehr als {1} kcal Überschuss baut vor allem '
+            'Fett auf.',
+            [GermanFormat.grouped(upper), GermanFormat.grouped(corridor.max)],
+          ),
+          NutritionGoal.maintain => tr(
+            'Auf {0} kcal gesenkt – zum Halten höchstens '
+            '{1} % über dem Bedarf {2}.',
+            [GermanFormat.grouped(upper), EnergyCorridor.maintainBandPercent.round(), need],
+          ),
+          _ => tr('Auf {0} kcal gesenkt – darüber hättest du kein Defizit {1}.', [GermanFormat.grouped(upper), need]),
         });
       }
       final neededFat = math.max(0.2 * customTotal / 9, fatFloor);
@@ -525,8 +535,11 @@ abstract final class NutritionPlanner {
         carbs = math.max(0, carbs - (neededFat - fat) * 9 / 4);
         fat = neededFat;
         macroNotes.add(
-          'Fett auf ${neededFat.round()} g angehoben (mindestens 20 % der Energie und '
-          '${GermanFormat.decimal(minimumFatPerKilogram)} g/kg – Untergrenze für Hormone und Vitamine).',
+          tr(
+            'Fett auf {0} g angehoben (mindestens 20 % der Energie und '
+            '{1} g/kg – Untergrenze für Hormone und Vitamine).',
+            [neededFat.round(), GermanFormat.decimal(minimumFatPerKilogram)],
+          ),
         );
       }
       total = 4 * protein + 4 * carbs + 9 * fat;

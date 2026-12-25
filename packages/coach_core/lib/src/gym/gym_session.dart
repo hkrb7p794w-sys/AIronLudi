@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../coach/heart_rate_recording.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
@@ -22,10 +23,10 @@ enum SetKind implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    working => 'Arbeitssatz',
-    warmup => 'Aufwärmen',
-    drop => 'Drop-Satz',
-    failure => 'Bis zum Versagen',
+    working => tr('Arbeitssatz'),
+    warmup => tr('Aufwärmen'),
+    drop => tr('Drop-Satz'),
+    failure => tr('Bis zum Versagen'),
   };
 
   /// Kürzel in der Satzliste („A“ statt der Nummer).

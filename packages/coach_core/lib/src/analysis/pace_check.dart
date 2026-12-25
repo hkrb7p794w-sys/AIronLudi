@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../fit/fit_decoder.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/rounding.dart';
@@ -94,7 +95,8 @@ final class PaceSession {
 }
 
 final class PaceCheckRow {
-  PaceCheckRow({required this.id, required this.day, required this.name, required this.kind, this.verdict = 'passt'});
+  PaceCheckRow({required this.id, required this.day, required this.name, required this.kind, String? verdict})
+    : verdict = verdict ?? tr('passt');
 
   final int id;
   final CalendarDay day;
@@ -178,7 +180,7 @@ abstract final class PaceCheck {
       final row = PaceCheckRow(id: session.id, day: session.day, name: session.name, kind: session.kind);
       final work = workLaps(session.laps, thresholdPace: thresholdPace);
       if (work.isEmpty) {
-        row.verdict = 'keine Arbeitsrunden erkannt';
+        row.verdict = tr('keine Arbeitsrunden erkannt');
         rows.add(row);
         continue;
       }
@@ -212,17 +214,17 @@ abstract final class PaceCheck {
               ..estimatedThreshold = roundHalfEven(estimate);
             final rpe = session.rpe;
             if (rpe != null && rpe >= 9 && estimate < current) {
-              row.verdict = 'RPE ≥ 9 – keine Empfehlung „schneller“ aus dieser Einheit';
+              row.verdict = tr('RPE ≥ 9 – keine Empfehlung „schneller“ aus dieser Einheit');
             } else {
               estimates.add(estimate);
               row.verdict = estimate < current - minDeltaSeconds
-                  ? 'Schwelle eher schneller'
+                  ? tr('Schwelle eher schneller')
                   : estimate > current + minDeltaSeconds
-                  ? 'Schwelle eher langsamer'
-                  : 'passt';
+                  ? tr('Schwelle eher langsamer')
+                  : tr('passt');
             }
           } else {
-            row.verdict = heart == null ? 'ohne HF' : 'HF außerhalb 90–103 % LTHR – nicht auswertbar';
+            row.verdict = heart == null ? tr('ohne HF') : tr('HF außerhalb 90–103 % LTHR – nicht auswertbar');
           }
         case PaceKind.vo2:
           if (maxHeartRate == null || maxHeartRate <= 0) break;
@@ -231,10 +233,10 @@ abstract final class PaceCheck {
           row.repetitionPeakPercentOfMax = peak == null ? null : roundHalfEven(peak / maxHeartRate * 100);
           if (peak != null && peak < 0.90 * maxHeartRate && pace <= intervalSlowEnd) {
             directions.add(-1);
-            row.verdict = 'Ziel-HF nicht erreicht trotz Pace im Band – Band zu langsam';
+            row.verdict = tr('Ziel-HF nicht erreicht trotz Pace im Band – Band zu langsam');
           } else if (peak != null && peak > 0.96 * maxHeartRate && pace > intervalSlowEnd + 5) {
             directions.add(1);
-            row.verdict = 'HF über Ziel, Pace langsamer als Band – Band zu schnell';
+            row.verdict = tr('HF über Ziel, Pace langsamer als Band – Band zu schnell');
           }
       }
       rows.add(row);
@@ -258,10 +260,12 @@ abstract final class PaceCheck {
           result
             ..status = suggested < thresholdPace ? PaceStatus.faster : PaceStatus.slower
             ..suggested = suggested;
-          var reason =
-              '$votes Schwellenläufe der letzten ${lookbackDays ~/ 7} Wochen ergeben bei deiner Schwellen-HF '
-              '${(lthr ?? 0).truncate()} bpm im Median ${GermanFormat.minutesSeconds(roundHalfEven(target))} /km';
-          if (vo2Agree > 0) reason += ', $vo2Agree 4×4-Lauf/-Läufe zeigen in dieselbe Richtung';
+          var reason = tr(
+            '{0} Schwellenläufe der letzten {1} Wochen ergeben bei deiner Schwellen-HF '
+            '{2} bpm im Median {3} /km',
+            [votes, lookbackDays ~/ 7, (lthr ?? 0).truncate(), GermanFormat.minutesSeconds(roundHalfEven(target))],
+          );
+          if (vo2Agree > 0) reason += tr(', {0} 4×4-Lauf/-Läufe zeigen in dieselbe Richtung', [vo2Agree]);
           result.reason = '$reason.';
         }
       }
@@ -274,7 +278,7 @@ abstract final class PaceCheck {
       result
         ..suggested = thresholdPace + 5 * first
         ..status = first < 0 ? PaceStatus.faster : PaceStatus.slower
-        ..reason = '${directions.length} 4×4-Läufe zeigen dieselbe Richtung (Ziel-HF 90–95 % HFmax).';
+        ..reason = tr('{0} 4×4-Läufe zeigen dieselbe Richtung (Ziel-HF 90–95 % HFmax).', [directions.length]);
     }
     return result;
   }
@@ -285,15 +289,19 @@ abstract final class PaceCheck {
     final reason = result.reason;
     final band = result.suggestedIntervalBand;
     if (suggested == null || reason == null || band == null) return null;
-    final word = result.status == PaceStatus.faster ? 'schneller' : 'langsamer';
+    final word = result.status == PaceStatus.faster ? tr('schneller') : tr('langsamer');
     return (
-      title:
-          'Schwellenpace auf ${GermanFormat.minutesSeconds(suggested)} /km ($word, bisher '
-          '${GermanFormat.minutesSeconds(result.current)})',
-      text:
-          '$reason Annehmen trägt ${GermanFormat.minutesSeconds(suggested)} /km als Schwellenpace ein; die '
-          'Intervallpace für 4×4 wird damit $band /km (bisher ${result.intervalBand}). Den nächsten 30-min-Test als '
-          'Bestätigung nutzen.',
+      title: tr(
+        'Schwellenpace auf {0} /km ({1}, bisher '
+        '{2})',
+        [GermanFormat.minutesSeconds(suggested), word, GermanFormat.minutesSeconds(result.current)],
+      ),
+      text: tr(
+        '{0} Annehmen trägt {1} /km als Schwellenpace ein; die '
+        'Intervallpace für 4×4 wird damit {2} /km (bisher {3}). Den nächsten 30-min-Test als '
+        'Bestätigung nutzen.',
+        [reason, GermanFormat.minutesSeconds(suggested), band, result.intervalBand],
+      ),
     );
   }
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../endurance/endurance_plan.dart';
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import '../util/enum_codec.dart';
@@ -103,23 +104,23 @@ abstract final class RunRouteBriefs {
         // Weicher Untergrund schont, außer es ist ausdrücklich Asphalt gewünscht.
         preferences: chosen.contains(RoutePreference.paved) ? chosen : {...chosen, RoutePreference.nature},
         flat: true,
-        reason: 'Regeneration: flach und möglichst weicher Untergrund.',
+        reason: tr('Regeneration: flach und möglichst weicher Untergrund.'),
       ),
       _Kind.easy => RunRouteBrief(
         kilometers: base.kilometers,
         preferences: chosen,
-        reason: 'Lockerer Lauf: eine Runde nach deinen Vorlieben.',
+        reason: tr('Lockerer Lauf: eine Runde nach deinen Vorlieben.'),
       ),
       _Kind.long => RunRouteBrief(
         kilometers: base.kilometers,
         preferences: chosen,
-        reason: 'Lange Einheit: eine große Runde ohne Wiederholungen.',
+        reason: tr('Lange Einheit: eine große Runde ohne Wiederholungen.'),
       ),
       _Kind.fast => RunRouteBrief(
         kilometers: base.kilometers,
         preferences: chosen,
         flat: true,
-        reason: 'Tempo und Intervalle: flach und gleichmäßig, damit die Abschnitte vergleichbar bleiben.',
+        reason: tr('Tempo und Intervalle: flach und gleichmäßig, damit die Abschnitte vergleichbar bleiben.'),
       ),
     };
   }

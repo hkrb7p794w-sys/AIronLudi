@@ -1,6 +1,7 @@
 // Vorlagen des Routenplaners (neu in AIronLudi), z. B. „Gassi 3 km ab Zuhause“: Disziplin, Form, Distanz, Wegarten und
 // Start – mit einem Tipp geplant. Gehören genau einem Benutzer (Schlüssel `coach.routeTemplates`).
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 
@@ -30,7 +31,7 @@ final class RouteTemplate {
   /// „Spazieren · 3 km · Rundweg · Hundewiese“.
   String get summary => [
     discipline.label,
-    '${kilometers == kilometers.roundToDouble() ? kilometers.round() : kilometers.toStringAsFixed(1).replaceAll('.', ',')} km',
+    '${kilometers == kilometers.roundToDouble() ? kilometers.round() : GermanFormat.mark(kilometers.toStringAsFixed(1))} km',
     shape.label,
     if (preferences.isNotEmpty) RoutePreference.describe(preferences),
   ].join(' · ');

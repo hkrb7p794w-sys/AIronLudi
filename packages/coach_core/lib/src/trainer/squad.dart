@@ -6,8 +6,11 @@
 /// ([SquadRiderState]) und bekommt die der anderen zurück; Abstände rechnet [SquadGap].
 library;
 
+import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 import '../social/social.dart';
+import '../util/german_format.dart';
 import '../util/url_query.dart';
 import 'indoor_route.dart';
 import 'ride_goal.dart';
@@ -407,6 +410,8 @@ abstract final class SquadEvent {
 
   static const _weekdays = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
 
+  static const _englishWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
   static String _time(DateTime value) => '${value.hour}:${value.minute.toString().padLeft(2, '0')}';
 
   /// Tag des Starts: „heute“, „morgen“ oder „Sa., 20.12.“.
@@ -414,9 +419,12 @@ abstract final class SquadEvent {
     final day = DateTime(start.year, start.month, start.day);
     final today = DateTime(now.year, now.month, now.day);
     return switch ((day.difference(today).inHours / 24).round()) {
-      0 => 'heute',
-      1 => 'morgen',
-      _ => '${_weekdays[start.weekday - 1]}, ${start.day}.${start.month}.',
+      0 => tr('heute'),
+      1 => tr('morgen'),
+      _ => L10n.pick(
+        german: '${_weekdays[start.weekday - 1]}, ${start.day}.${start.month}.',
+        english: '${_englishWeekdays[start.weekday - 1]} ${GermanFormat.dayMonth(CalendarDay.fromDate(start))}',
+      ),
     };
   }
 
@@ -432,10 +440,10 @@ abstract final class SquadEvent {
     if (seconds <= 0) return null;
     if (seconds >= 3600) {
       final start = now.add(Duration(seconds: seconds));
-      return 'Start ${_day(start, now)} um ${_time(start)}';
+      return tr('Start {0} um {1}', [_day(start, now), _time(start)]);
     }
-    if (seconds > 60) return 'Start in ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
-    return 'Start in $seconds s';
+    if (seconds > 60) return tr('Start in {0}', ['${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}']);
+    return tr('Start in {0}', ['$seconds s']);
   }
 
   /// Wann an den Start erinnern; `null`, wenn das schon vorbei ist.
@@ -487,7 +495,7 @@ abstract final class SquadGap {
     final abs = value.abs();
     if (abs < 1000) return '${abs.round()} m';
     final km = (abs / 100).round() / 10;
-    return '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1).replaceAll('.', ',')} km';
+    return '${GermanFormat.mark(km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1))} km';
   }
 
   /// Geschätzte Zeit als „0:14“.

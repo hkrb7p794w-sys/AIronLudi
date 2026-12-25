@@ -6,6 +6,7 @@ import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
 import '../gym/gym_session.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
 import '../nutrition/weight_trend.dart';
@@ -26,13 +27,14 @@ enum ExportCategory implements RawEnum {
   recovery('erholung', 'Erholung', 'Ruhepuls, HRV, Body Battery, Readiness'),
   history('verlauf', 'Trainingsverlauf', 'Wochenübersicht: Einheiten, Minuten, Kilometer');
 
-  const ExportCategory(this.rawValue, this.label, this._detail);
+  const ExportCategory(this.rawValue, this._label, this._detail);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String _detail;
-  String get detail => AppTerms.text(_detail);
+  String get detail => AppTerms.text(tr(_detail));
 }
 
 enum ExportFormat implements RawEnum {
@@ -40,9 +42,10 @@ enum ExportFormat implements RawEnum {
   json('JSON (strukturiert)', 'json'),
   csv('CSV (Tabellen)', 'csv');
 
-  const ExportFormat(this.label, this.fileExtension);
+  const ExportFormat(this._label, this.fileExtension);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String fileExtension;
 
   @override
@@ -118,6 +121,19 @@ abstract final class DataExport {
     required CalendarDay to,
     required Set<ExportCategory> categories,
     bool withImportFormat = false,
+  }) {
+    final text = L10n.inGerman(
+      () => _markdown(input, from: from, to: to, categories: categories, withImportFormat: withImportFormat),
+    );
+    return withImportFormat && L10n.isEnglish ? '${CoachExport.replyInEnglish}\n\n$text' : text;
+  }
+
+  static String _markdown(
+    CoachExportInput input, {
+    required CalendarDay from,
+    required CalendarDay to,
+    required Set<ExportCategory> categories,
+    required bool withImportFormat,
   }) {
     final data = _Slice(input, from: from, to: to);
     final lines = [
@@ -213,6 +229,13 @@ abstract final class DataExport {
   static double? _div(double? value, double divisor) => value == null ? null : value / divisor;
 
   static String json(
+    CoachExportInput input, {
+    required CalendarDay from,
+    required CalendarDay to,
+    required Set<ExportCategory> categories,
+  }) => L10n.inGerman(() => _json(input, from: from, to: to, categories: categories));
+
+  static String _json(
     CoachExportInput input, {
     required CalendarDay from,
     required CalendarDay to,
@@ -391,6 +414,13 @@ abstract final class DataExport {
 
   /// Eine Tabelle je Kategorie (Komma als Trenner, Punkt als Dezimalzeichen, leere Zelle = nicht gemessen).
   static List<ExportFile> csv(
+    CoachExportInput input, {
+    required CalendarDay from,
+    required CalendarDay to,
+    required Set<ExportCategory> categories,
+  }) => L10n.inGerman(() => _csv(input, from: from, to: to, categories: categories));
+
+  static List<ExportFile> _csv(
     CoachExportInput input, {
     required CalendarDay from,
     required CalendarDay to,

@@ -434,7 +434,7 @@ class _ChartsSection extends StatelessWidget {
       (tr('Höhe (m)'), 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
       (
         sport == ActivitySport.bike ? tr('Trittfrequenz (U/min)') : tr('Kadenz (spm)'),
-        sport == ActivitySport.bike ? 'U/min' : 'spm',
+        sport == ActivitySport.bike ? tr('U/min') : 'spm',
         AppPalette.purple,
         points((sample) => sample.cadence),
         false,
@@ -663,7 +663,7 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
     final session = record.session;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: tr('Sätze aus der App · {0}', [session.title]),
+      header: tr('Sätze aus der App · {0}', [tr(session.title)]),
       footer: session.garmin?.status == GarminLinkStatus.enriched
           ? tr('Die Sätze stehen auch in Garmin Connect in dieser Aktivität.')
           : tr('Dieselbe Einheit – Kalorien und Puls kommen von der Uhr, die Sätze aus der App. Es zählt nur einmal.'),
@@ -672,7 +672,7 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
           if (exercise.loggedSets.isNotEmpty)
             ListTile(
               dense: true,
-              title: Text(exercise.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(tr(exercise.name), style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(
                 [
                   for (final set in exercise.loggedSets)

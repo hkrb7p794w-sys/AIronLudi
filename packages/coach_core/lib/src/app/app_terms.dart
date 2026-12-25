@@ -1,4 +1,5 @@
 import '../l10n/l10n.dart';
+import '../util/german_format.dart';
 import 'app_edition.dart';
 
 /// Begriffe, die in der Store-Ausgabe anders heißen, weil sie Marken anderer Anbieter sind oder deren Skala nachbilden.
@@ -30,7 +31,7 @@ abstract final class AppTerms {
   static String strain(double strain) => strainText(strainShown(strain));
 
   /// Schon umgerechnete Belastung als Text.
-  static String strainText(double shown) => shown.toStringAsFixed(pick(1, 0)).replaceAll('.', ',');
+  static String strainText(double shown) => GermanFormat.mark(shown.toStringAsFixed(pick(1, 0)));
 
   /// Vorgegebener Name des gezeichneten Begleiters.
   static String get companion => pick(tr('Daisy'), tr('Buddy'));

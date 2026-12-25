@@ -41,7 +41,7 @@ class ExerciseMotionView extends StatelessWidget {
     final figure = ExerciseFigure(
       motion: match.motion,
       involvement: MuscleMap.involvement(exerciseID, group: group, custom: custom),
-      label: '3D-Animation: ${match.similarTo?.name ?? name}',
+      label: '3D-Animation: ${tr(match.similarTo?.name ?? name)}',
       height: height,
       cycles: cycles,
     );
@@ -51,7 +51,7 @@ class ExerciseMotionView extends StatelessWidget {
         if (match.similarTo case final similar?)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(tr('Ähnliche Bewegung: {0}', [similar.name]), style: note, textAlign: TextAlign.center),
+            child: Text(tr('Ähnliche Bewegung: {0}', [tr(similar.name)]), style: note, textAlign: TextAlign.center),
           ),
       ],
     );

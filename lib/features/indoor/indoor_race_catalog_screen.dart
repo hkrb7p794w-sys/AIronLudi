@@ -25,7 +25,7 @@ List<Widget> raceCourseRows(
     key: ValueKey('quads:rennen:${course.id}'),
     enabled: onTap != null,
     leading: const Icon(Icons.emoji_events_outlined),
-    title: Text(course.name),
+    title: Text(course.label),
     subtitle: Text(switch ((saved, shared)) {
       (final saved?, _) => [
         course.distanceClass,
@@ -55,7 +55,7 @@ List<Widget> raceCourseRows(
     ListTile(
       key: ValueKey('quads:training:${course.id}'),
       leading: const Icon(Icons.loop),
-      title: Text(tr('Trainingsrunde {0}', [course.name])),
+      title: Text(tr('Trainingsrunde {0}', [course.label])),
       trailing: Icon(Icons.open_in_new, semanticLabel: tr('Seite öffnen')),
       onTap: () => onOpen(Uri.parse(lap)),
     ),

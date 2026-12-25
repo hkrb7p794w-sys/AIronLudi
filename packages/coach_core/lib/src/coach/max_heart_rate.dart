@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import 'heart_rate_zones.dart';
 
 /// Woher die maximale Herzfrequenz stammt – in der Reihenfolge des Vorrangs (bis auf Messwert und Uhr, siehe
@@ -12,9 +13,10 @@ enum MaxHeartRateSource {
   peak('unbestätigter Höchstwert'),
   estimate('geschätzt aus dem Alter');
 
-  const MaxHeartRateSource(this.label);
+  const MaxHeartRateSource(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Maximale Herzfrequenz mit ihrer Herkunft.

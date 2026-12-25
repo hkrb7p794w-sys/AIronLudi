@@ -113,7 +113,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
                     ),
                   for (final measure in _measures)
                     ChoiceChip(
-                      label: Text('${measure.name} (${amount(measure.grams)})'),
+                      label: Text('${measure.label} (${amount(measure.grams)})'),
                       selected: _base == measure.grams,
                       onSelected: (_) => _set(measure.grams, base: measure.grams, measure: measure),
                     ),

@@ -14,6 +14,7 @@ import '../garmin/garmin_activity.dart';
 import '../gym/exercise_library.dart';
 import '../gym/gym_session.dart';
 import '../gym/routine.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
 import '../nutrition/weight_trend.dart';
@@ -96,9 +97,10 @@ final class CoachExportInput {
 }
 
 final class ExportPreset {
-  const ExportPreset(this.label, this.days);
+  const ExportPreset(this._label, this.days);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final int days;
 
   int get id => days;
@@ -115,7 +117,16 @@ abstract final class CoachExport {
     ExportPreset('1 Jahr', 365),
   ];
 
+  static const replyInEnglish =
+      'Please answer in English, including every text inside the JSON block. Keep the JSON keys, ids and codes exactly '
+      'as they are.';
+
   static String markdown(CoachExportInput input, {required CalendarDay from, required CalendarDay to}) {
+    final text = L10n.inGerman(() => _markdown(input, from: from, to: to));
+    return L10n.isEnglish ? '$replyInEnglish\n\n$text' : text;
+  }
+
+  static String _markdown(CoachExportInput input, {required CalendarDay from, required CalendarDay to}) {
     bool inRange(CalendarDay? day) => day != null && from <= day && day <= to;
     List<T> sorted<T>(Iterable<T> items, int Function(T, T) compare) {
       final list = items.toList();

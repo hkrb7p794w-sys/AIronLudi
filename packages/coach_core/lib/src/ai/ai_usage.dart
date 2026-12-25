@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
@@ -240,8 +241,8 @@ abstract final class AIUsageLog {
   static String providerLabel(String id) =>
       enumFromRaw(AIProviderChoice.values, id)?.label ??
       switch (id) {
-        'anthropic' => 'Claude (eigener Key)',
-        '–' => 'ohne Antwort',
+        'anthropic' => tr('Claude (eigener Key)'),
+        '–' => tr('ohne Antwort'),
         _ => id,
       };
 }

@@ -150,7 +150,7 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
                                   (step) => [
                                     '${step.kindLabel} ${workoutClock(step.seconds)}',
                                     step.targetLabel,
-                                    if (step.cadence case final cadence?) '$cadence U/min',
+                                    if (step.cadence case final cadence?) '$cadence ${tr('U/min')}',
                                   ].join(', '),
                                 )
                                 .join(' + '),

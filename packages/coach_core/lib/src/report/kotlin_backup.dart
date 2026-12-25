@@ -5,6 +5,7 @@ import '../gym/exercise_catalog.dart';
 import '../gym/exercise_library.dart';
 import '../gym/gym_session.dart';
 import '../gym/routine.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/meal_library.dart';
@@ -180,13 +181,13 @@ final class KotlinBackup {
       if (reminders['review'] is bool) result.reviewReminder = reminders['review'] as bool;
     }
 
-    if (map['active'] is Map) result.skipped.add('laufendes Training (vorher in der alten App beenden)');
+    if (map['active'] is Map) result.skipped.add(tr('laufendes Training (vorher in der alten App beenden)'));
     if ((map['dayTypes'] is Map && (map['dayTypes'] as Map).isNotEmpty) ||
         (map['weekDayTypes'] is Map && (map['weekDayTypes'] as Map).isNotEmpty)) {
-      result.skipped.add('Tagestypen (die neue App leitet sie aus Wochenplan und Training ab)');
+      result.skipped.add(tr('Tagestypen (die neue App leitet sie aus Wochenplan und Training ab)'));
     }
-    if (map['weeklyPlan'] is Map) result.skipped.add('Rezeptideen der Woche (lassen sich neu erstellen)');
-    if (_list(map['pending']).isNotEmpty) result.skipped.add('wartende KI-Auswertungen ohne Netz');
+    if (map['weeklyPlan'] is Map) result.skipped.add(tr('Rezeptideen der Woche (lassen sich neu erstellen)'));
+    if (_list(map['pending']).isNotEmpty) result.skipped.add(tr('wartende KI-Auswertungen ohne Netz'));
     return result;
   }
 

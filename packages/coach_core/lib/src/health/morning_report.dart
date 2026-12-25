@@ -8,6 +8,7 @@ import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../coach/sleep_coach.dart';
 import '../garmin/daily_metrics.dart';
+import '../l10n/l10n.dart';
 import '../profile/plan_adjustments.dart';
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
@@ -41,7 +42,7 @@ enum MorningMetric {
   const MorningMetric(this._title);
 
   final String _title;
-  String get title => AppTerms.text(_title);
+  String get title => AppTerms.text(tr(_title));
 }
 
 /// Eine Zeile des Morgenberichts.
@@ -184,9 +185,16 @@ final class MorningReport {
     final report = SleepCoach.report(days: sorted, settings: sleep, goal: goal, today: today);
     final sleepAdvice = report == null
         ? null
-        : 'Heute Abend gegen ${SleepCoach.clock(report.bedtimeMinutes)} Uhr ins Bett – '
-              '${GermanFormat.decimal(report.tonightMinutes / 60)} h Schlafbedarf bis '
-              '${SleepCoach.clock(sleep.wakeMinutes)} Uhr.';
+        : tr(
+            'Heute Abend gegen {0} Uhr ins Bett – '
+            '{1} h Schlafbedarf bis '
+            '{2} Uhr.',
+            [
+              SleepCoach.clock(report.bedtimeMinutes),
+              GermanFormat.decimal(report.tonightMinutes / 60),
+              SleepCoach.clock(sleep.wakeMinutes),
+            ],
+          );
     return MorningReport(
       day: today,
       dataDay: metrics?.day,
@@ -224,7 +232,7 @@ final class MorningReport {
     final seconds = metrics?.sleepSeconds;
     final shown = metrics?.sleepHours;
     if (seconds == null || shown == null) {
-      return _item(MorningMetric.sleepDuration, null, MorningStatus.missing, 'Keine Schlafdaten');
+      return _item(MorningMetric.sleepDuration, null, MorningStatus.missing, tr('Keine Schlafdaten'));
     }
     // Vergleiche mit dem genauen Wert, gerundet wird nur die Anzeige.
     final hours = seconds / 3600;
@@ -236,51 +244,61 @@ final class MorningReport {
         MorningMetric.sleepDuration,
         value,
         MorningStatus.attention,
-        'Schlaf war $short min kürzer als dein Bedarf ($needText h).',
+        tr('Schlaf war {0} min kürzer als dein Bedarf ({1} h).', [short, needText]),
       );
     }
     if (hours >= need) {
-      return _item(MorningMetric.sleepDuration, value, MorningStatus.good, 'Bedarf von $needText h erreicht.');
+      return _item(
+        MorningMetric.sleepDuration,
+        value,
+        MorningStatus.good,
+        tr('Bedarf von {0} h erreicht.', [needText]),
+      );
     }
-    final usual = norm != null && norm.position(hours) == NormPosition.below ? ' und kürzer als sonst' : '';
-    return _item(MorningMetric.sleepDuration, value, MorningStatus.normal, 'Knapp unter deinem Bedarf$usual.');
+    final usual = norm != null && norm.position(hours) == NormPosition.below ? tr(' und kürzer als sonst') : '';
+    return _item(
+      MorningMetric.sleepDuration,
+      value,
+      MorningStatus.normal,
+      tr('Knapp unter deinem Bedarf{0}.', [usual]),
+    );
   }
 
   /// Garmin-Schlaf-Score: 90+ ausgezeichnet, 80–89 gut, 60–79 ordentlich, unter 60 schwach.
   static MorningItem sleepQuality(DailyMetrics? metrics) {
     final score = metrics?.sleepScore;
-    if (score == null) return _item(MorningMetric.sleepQuality, null, MorningStatus.missing, 'Kein Schlaf-Score');
+    if (score == null) return _item(MorningMetric.sleepQuality, null, MorningStatus.missing, tr('Kein Schlaf-Score'));
     final value = '${score.toInt()}';
-    if (score >= 80) return _item(MorningMetric.sleepQuality, value, MorningStatus.good, 'Gute Schlafqualität.');
+    if (score >= 80) return _item(MorningMetric.sleepQuality, value, MorningStatus.good, tr('Gute Schlafqualität.'));
     if (score >= 60) {
-      return _item(MorningMetric.sleepQuality, value, MorningStatus.normal, 'Ordentliche Schlafqualität.');
+      return _item(MorningMetric.sleepQuality, value, MorningStatus.normal, tr('Ordentliche Schlafqualität.'));
     }
-    return _item(MorningMetric.sleepQuality, value, MorningStatus.attention, 'Schlafqualität war schwach.');
+    return _item(MorningMetric.sleepQuality, value, MorningStatus.attention, tr('Schlafqualität war schwach.'));
   }
 
   static MorningItem sleepStages(DailyMetrics? metrics, {required PersonalNorm? deepNorm}) {
     final deep = metrics?.deepSleepSeconds;
     final rem = metrics?.remSleepSeconds;
     if (deep == null || rem == null) {
-      return _item(MorningMetric.sleepStages, null, MorningStatus.missing, 'Keine Schlafphasen');
+      return _item(MorningMetric.sleepStages, null, MorningStatus.missing, tr('Keine Schlafphasen'));
     }
-    final value = 'Tief ${durationText(deep)} · REM ${durationText(rem)}';
+    final value = tr('Tief {0} · REM {1}', [durationText(deep), durationText(rem)]);
     if (deepNorm != null && deepNorm.position(deep) == NormPosition.below) {
-      return _item(MorningMetric.sleepStages, value, MorningStatus.attention, 'Weniger Tiefschlaf als sonst.');
+      return _item(MorningMetric.sleepStages, value, MorningStatus.attention, tr('Weniger Tiefschlaf als sonst.'));
     }
-    return _item(MorningMetric.sleepStages, value, MorningStatus.normal, 'Phasen im üblichen Rahmen.');
+    return _item(MorningMetric.sleepStages, value, MorningStatus.normal, tr('Phasen im üblichen Rahmen.'));
   }
 
   static MorningItem restingHeartRate(DailyMetrics? metrics, {required PersonalNorm? norm}) {
     final value = metrics?.restingHeartRate;
-    if (value == null) return _item(MorningMetric.restingHeartRate, null, MorningStatus.missing, 'Kein Ruhepuls');
-    final text = '${value.toInt()} bpm';
+    if (value == null) return _item(MorningMetric.restingHeartRate, null, MorningStatus.missing, tr('Kein Ruhepuls'));
+    final text = tr('{0} bpm', [value.toInt()]);
     if (norm == null) {
       return _item(
         MorningMetric.restingHeartRate,
         text,
         MorningStatus.normal,
-        'Eigener Bereich ab ${PersonalNorm.minimumDays} Tagen mit Werten.',
+        tr('Eigener Bereich ab {0} Tagen mit Werten.', [PersonalNorm.minimumDays]),
       );
     }
     return switch (norm.position(value)) {
@@ -288,15 +306,20 @@ final class MorningReport {
         MorningMetric.restingHeartRate,
         text,
         MorningStatus.attention,
-        'Ruhepuls ${(value - norm.high).ceil()} bpm über deinem üblichen Bereich.',
+        tr('Ruhepuls {0} bpm über deinem üblichen Bereich.', [(value - norm.high).ceil()]),
       ),
       NormPosition.below => _item(
         MorningMetric.restingHeartRate,
         text,
         MorningStatus.good,
-        'Ruhepuls niedriger als sonst.',
+        tr('Ruhepuls niedriger als sonst.'),
       ),
-      NormPosition.within => _item(MorningMetric.restingHeartRate, text, MorningStatus.normal, 'Im üblichen Bereich.'),
+      NormPosition.within => _item(
+        MorningMetric.restingHeartRate,
+        text,
+        MorningStatus.normal,
+        tr('Im üblichen Bereich.'),
+      ),
     };
   }
 
@@ -325,7 +348,7 @@ final class MorningReport {
   static MorningItem hrv(DailyMetrics? metrics, {required PersonalNorm? norm, NormPosition? trend}) {
     final night = metrics?.hrvLastNightAverage;
     final value = night == null ? null : '${night.toInt()} ms';
-    const below = 'HRV liegt unter deinem Normalbereich.';
+    final below = tr('HRV liegt unter deinem Normalbereich.');
     switch (metrics?.hrvStatus?.toUpperCase()) {
       case 'LOW' || 'POOR':
         return _item(MorningMetric.hrv, value, MorningStatus.attention, below);
@@ -334,7 +357,7 @@ final class MorningReport {
         if (weekly != null && low != null && weekly < low) {
           return _item(MorningMetric.hrv, value, MorningStatus.attention, below);
         }
-        return _item(MorningMetric.hrv, value, MorningStatus.normal, 'HRV unausgeglichen, aber nicht zu niedrig.');
+        return _item(MorningMetric.hrv, value, MorningStatus.normal, tr('HRV unausgeglichen, aber nicht zu niedrig.'));
       case 'BALANCED':
         final low = metrics?.hrvBaselineLow;
         if (night != null && low != null && night < low) {
@@ -342,27 +365,32 @@ final class MorningReport {
             MorningMetric.hrv,
             value,
             MorningStatus.normal,
-            'Letzte Nacht niedrig, Wochenschnitt ausgeglichen.',
+            tr('Letzte Nacht niedrig, Wochenschnitt ausgeglichen.'),
           );
         }
-        return _item(MorningMetric.hrv, value, MorningStatus.good, 'HRV ausgeglichen.');
+        return _item(MorningMetric.hrv, value, MorningStatus.good, tr('HRV ausgeglichen.'));
     }
-    if (night == null) return _item(MorningMetric.hrv, null, MorningStatus.missing, 'Keine HRV');
+    if (night == null) return _item(MorningMetric.hrv, null, MorningStatus.missing, tr('Keine HRV'));
     if (trend != null) {
       return switch (trend) {
         NormPosition.below => _item(
           MorningMetric.hrv,
           value,
           MorningStatus.attention,
-          'HRV-Wochenschnitt unter deinem Normalbereich.',
+          tr('HRV-Wochenschnitt unter deinem Normalbereich.'),
         ),
         NormPosition.within => _item(
           MorningMetric.hrv,
           value,
           MorningStatus.normal,
-          'HRV-Wochenschnitt im üblichen Bereich.',
+          tr('HRV-Wochenschnitt im üblichen Bereich.'),
         ),
-        NormPosition.above => _item(MorningMetric.hrv, value, MorningStatus.good, 'HRV-Wochenschnitt höher als sonst.'),
+        NormPosition.above => _item(
+          MorningMetric.hrv,
+          value,
+          MorningStatus.good,
+          tr('HRV-Wochenschnitt höher als sonst.'),
+        ),
       };
     }
     if (norm == null) {
@@ -370,26 +398,31 @@ final class MorningReport {
         MorningMetric.hrv,
         value,
         MorningStatus.normal,
-        'Eigener Bereich ab ${PersonalNorm.minimumDays} Nächten.',
+        tr('Eigener Bereich ab {0} Nächten.', [PersonalNorm.minimumDays]),
       );
     }
     return switch (norm.position(night)) {
       NormPosition.below => _item(MorningMetric.hrv, value, MorningStatus.attention, below),
-      NormPosition.within => _item(MorningMetric.hrv, value, MorningStatus.normal, 'HRV im üblichen Bereich.'),
-      NormPosition.above => _item(MorningMetric.hrv, value, MorningStatus.good, 'HRV höher als sonst.'),
+      NormPosition.within => _item(MorningMetric.hrv, value, MorningStatus.normal, tr('HRV im üblichen Bereich.')),
+      NormPosition.above => _item(MorningMetric.hrv, value, MorningStatus.good, tr('HRV höher als sonst.')),
     };
   }
 
   static MorningItem stress(double? average, {required double? sleepStress, required PersonalNorm? norm}) {
     if (average == null) {
       if (sleepStress != null) {
-        return _item(MorningMetric.stress, 'Nacht ${sleepStress.toInt()}', MorningStatus.normal, 'Stress im Schlaf.');
+        return _item(
+          MorningMetric.stress,
+          tr('Nacht {0}', [sleepStress.toInt()]),
+          MorningStatus.normal,
+          tr('Stress im Schlaf.'),
+        );
       }
-      return _item(MorningMetric.stress, null, MorningStatus.missing, 'Kein Stresswert');
+      return _item(MorningMetric.stress, null, MorningStatus.missing, tr('Kein Stresswert'));
     }
     final value = 'Ø ${average.toInt()}';
     if (norm != null && norm.position(average) == NormPosition.above) {
-      return _item(MorningMetric.stress, value, MorningStatus.attention, 'Stress gestern höher als sonst.');
+      return _item(MorningMetric.stress, value, MorningStatus.attention, tr('Stress gestern höher als sonst.'));
     }
     // Garmin: 0–25 Ruhe, 26–50 niedrig, 51–75 mittel, 76–100 hoch.
     if (average > 50) {
@@ -397,10 +430,10 @@ final class MorningReport {
         MorningMetric.stress,
         value,
         MorningStatus.attention,
-        'Stress gestern im mittleren Bereich oder höher.',
+        tr('Stress gestern im mittleren Bereich oder höher.'),
       );
     }
-    return _item(MorningMetric.stress, value, MorningStatus.normal, 'Stress gestern im üblichen Rahmen.');
+    return _item(MorningMetric.stress, value, MorningStatus.normal, tr('Stress gestern im üblichen Rahmen.'));
   }
 
   static MorningItem bodyBattery(double? wake, {required PersonalNorm? norm}) {
@@ -409,7 +442,7 @@ final class MorningReport {
         MorningMetric.bodyBattery,
         null,
         MorningStatus.missing,
-        'Keine ${AppTerms.bodyBattery} (nicht jede Uhr misst sie)',
+        tr('Keine {0} (nicht jede Uhr misst sie)', [AppTerms.bodyBattery]),
       );
     }
     final value = '${wake.toInt()}';
@@ -419,24 +452,29 @@ final class MorningReport {
           MorningMetric.bodyBattery,
           value,
           MorningStatus.attention,
-          '${AppTerms.bodyBattery} ist vergleichsweise niedrig.',
+          tr('{0} ist vergleichsweise niedrig.', [AppTerms.bodyBattery]),
         ),
         NormPosition.above => _item(
           MorningMetric.bodyBattery,
           value,
           MorningStatus.good,
-          '${AppTerms.bodyBattery} höher als sonst.',
+          tr('{0} höher als sonst.', [AppTerms.bodyBattery]),
         ),
         NormPosition.within => _item(
           MorningMetric.bodyBattery,
           value,
           MorningStatus.normal,
-          '${AppTerms.bodyBattery} im üblichen Bereich.',
+          tr('{0} im üblichen Bereich.', [AppTerms.bodyBattery]),
         ),
       };
     }
     if (wake < 26) {
-      return _item(MorningMetric.bodyBattery, value, MorningStatus.attention, '${AppTerms.bodyBattery} ist niedrig.');
+      return _item(
+        MorningMetric.bodyBattery,
+        value,
+        MorningStatus.attention,
+        tr('{0} ist niedrig.', [AppTerms.bodyBattery]),
+      );
     }
     return _item(
       MorningMetric.bodyBattery,
@@ -448,11 +486,11 @@ final class MorningReport {
 
   static MorningItem recovery(DailyMetrics? metrics, {required Recommendation? evaluated}) {
     final parts = <String>[
-      if (metrics?.trainingReadiness case final readiness?) 'Bereitschaft ${readiness.toInt()}',
-      if (metrics?.recoveryHours case final hours?) hours == 0 ? 'erholt' : 'noch ${hours.round()} h',
+      if (metrics?.trainingReadiness case final readiness?) tr('Bereitschaft {0}', [readiness.toInt()]),
+      if (metrics?.recoveryHours case final hours?) hours == 0 ? tr('erholt') : tr('noch {0} h', [hours.round()]),
     ];
     if (evaluated == null) {
-      return _item(MorningMetric.recovery, parts.firstOrNull, MorningStatus.missing, 'Keine Erholungswerte');
+      return _item(MorningMetric.recovery, parts.firstOrNull, MorningStatus.missing, tr('Keine Erholungswerte'));
     }
     final status = evaluated.level == RecoveryLevel.normal ? MorningStatus.good : MorningStatus.attention;
     return _item(
@@ -460,8 +498,8 @@ final class MorningReport {
       parts.isEmpty ? evaluated.label : parts.join(' · '),
       status,
       evaluated.level == RecoveryLevel.normal
-          ? 'Erholungswerte unauffällig.'
-          : 'Erholung: ${evaluated.label.toLowerCase()}.',
+          ? tr('Erholungswerte unauffällig.')
+          : tr('Erholung: {0}.', [evaluated.label.toLowerCase()]),
     );
   }
 
@@ -473,10 +511,17 @@ final class MorningReport {
       final ratio = acute / chronic;
       final value = '${acute.toInt()} / ${chronic.toInt()}';
       if (ratio > 1.5) {
-        return _item(MorningMetric.load, value, MorningStatus.attention, 'Belastung deutlich über deinem Gewohnten.');
+        return _item(
+          MorningMetric.load,
+          value,
+          MorningStatus.attention,
+          tr('Belastung deutlich über deinem Gewohnten.'),
+        );
       }
-      if (ratio < 0.8) return _item(MorningMetric.load, value, MorningStatus.normal, 'Weniger Belastung als gewohnt.');
-      return _item(MorningMetric.load, value, MorningStatus.normal, 'Belastung im gewohnten Rahmen.');
+      if (ratio < 0.8) {
+        return _item(MorningMetric.load, value, MorningStatus.normal, tr('Weniger Belastung als gewohnt.'));
+      }
+      return _item(MorningMetric.load, value, MorningStatus.normal, tr('Belastung im gewohnten Rahmen.'));
     }
     if (form?.formPercent case final percent?) {
       final zone = FormZone.of(percent);
@@ -484,10 +529,10 @@ final class MorningReport {
         MorningMetric.load,
         zone.label,
         zone == FormZone.high ? MorningStatus.attention : MorningStatus.normal,
-        zone == FormZone.high ? 'Sehr hohe Belastung in den letzten Tagen.' : zone.explanation,
+        zone == FormZone.high ? tr('Sehr hohe Belastung in den letzten Tagen.') : zone.explanation,
       );
     }
-    return _item(MorningMetric.load, null, MorningStatus.missing, 'Keine Belastungswerte');
+    return _item(MorningMetric.load, null, MorningStatus.missing, tr('Keine Belastungswerte'));
   }
 
   // Texte
@@ -496,21 +541,21 @@ final class MorningReport {
     RecoveryLevel.normal => RecoveryLevel.normal.headline,
     RecoveryLevel.locker => RecoveryLevel.locker.headline,
     RecoveryLevel.pause => RecoveryLevel.pause.headline,
-    null => 'Zu wenig Daten für eine Einschätzung',
+    null => tr('Zu wenig Daten für eine Einschätzung'),
   };
 
   static String recommendationText(RecoveryLevel? level, {required List<MorningSession> sessions}) {
-    if (level == null) return 'Es fehlen zu viele Werte. Richte dich heute nach deinem Gefühl.';
+    if (level == null) return tr('Es fehlen zu viele Werte. Richte dich heute nach deinem Gefühl.');
     var text = switch (level) {
-      RecoveryLevel.normal => 'Empfehlung: Training wie geplant.',
-      RecoveryLevel.locker => 'Empfehlung: Heute eher eine lockere Trainingseinheit.',
-      RecoveryLevel.pause => 'Empfehlung: Ruhetag oder höchstens 20–30 min sehr locker.',
+      RecoveryLevel.normal => tr('Empfehlung: Training wie geplant.'),
+      RecoveryLevel.locker => tr('Empfehlung: Heute eher eine lockere Trainingseinheit.'),
+      RecoveryLevel.pause => tr('Empfehlung: Ruhetag oder höchstens 20–30 min sehr locker.'),
     };
     final hard = sessions.where((session) => session.demanding).firstOrNull;
     if (level != RecoveryLevel.normal && hard != null) {
-      text += ' „${hard.title}“ lieber kürzer oder locker.';
+      text += tr(' „{0}“ lieber kürzer oder locker.', [hard.title]);
     } else if (level == RecoveryLevel.normal && sessions.isEmpty) {
-      text = 'Kein Training geplant – die Werte erlauben aber Belastung.';
+      text = tr('Kein Training geplant – die Werte erlauben aber Belastung.');
     }
     return text;
   }
@@ -519,14 +564,14 @@ final class MorningReport {
 
   static String durationText(double seconds) {
     final minutes = (seconds / 60).round();
-    return minutes >= 60 ? '${minutes ~/ 60} h ${minutes % 60} min' : '$minutes min';
+    return minutes >= 60 ? tr('{0} h {1} min', [minutes ~/ 60, minutes % 60]) : tr('{0} min', [minutes]);
   }
 }
 
 /// Mitteilung zum Morgenbericht (Erweiterung von `ReminderPlanner` in Swift).
 abstract final class MorningReportReminder {
   static const morningReportHour = 8;
-  static const morningReportFallback = 'Schlaf, Erholung und was heute ansteht – tippen zum Öffnen.';
+  static String get morningReportFallback => tr('Schlaf, Erholung und was heute ansteht – tippen zum Öffnen.');
 
   /// Mitteilung um 8 Uhr zum Morning Report (Standard an, abwählbar). Lokale Mitteilungen brauchen ihren Text beim
   /// Planen: Liegen die Werte der Nacht schon vor ([summary]), steht heute die Einordnung darin, sonst – und für die
@@ -546,7 +591,7 @@ abstract final class MorningReportReminder {
           day: today.adding(offset),
           hour: hour,
           minute: 0,
-          title: 'Morgenbericht',
+          title: tr('Morgenbericht'),
           body: switch (offset == 0 ? summary?.trim() : null) {
             final text? when text.isNotEmpty => text,
             _ => morningReportFallback,

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Mahlzeit des Tages. Die Rohwerte sind gespeichert und Teil von Links und Sicherungen – nicht ändern.
 enum MealCategory {
   breakfast('fruehstueck', 'Frühstück'),
@@ -6,10 +8,11 @@ enum MealCategory {
   snack('snack', 'Snack'),
   other('sonstiges', 'Sonstiges');
 
-  const MealCategory(this.rawValue, this.label);
+  const MealCategory(this.rawValue, this._label);
 
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static MealCategory? fromRaw(String? raw) => values.where((value) => value.rawValue == raw).firstOrNull;
 

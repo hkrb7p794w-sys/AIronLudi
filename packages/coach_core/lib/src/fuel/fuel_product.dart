@@ -2,6 +2,7 @@
 // Portion. Spezifikation 6 (docs/FUEL_PLANNER_SCIENCE.md).
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../util/enum_codec.dart';
 
@@ -14,9 +15,10 @@ enum FuelProductKind implements RawEnum {
   food('Essen', 'Stück'),
   electrolyte('Salztablette', 'Tablette');
 
-  const FuelProductKind(this.label, this.servingLabel);
+  const FuelProductKind(this._label, this.servingLabel);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Übliche Bezeichnung einer Portion.
   final String servingLabel;
@@ -130,6 +132,9 @@ final class FuelProduct {
   final String id;
   final String name;
   final FuelProductKind kind;
+
+  /// Name in der Sprache der App; gespeichert wird [name].
+  String get label => tr(name);
 
   /// Bezeichnung einer Portion; ohne: die der Art („Gel“, „Flasche“).
   final String? servingLabel;

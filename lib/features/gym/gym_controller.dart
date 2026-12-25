@@ -362,7 +362,7 @@ final class GymController extends ChangeNotifier {
     final session = active;
     final exercise = session?.exercises.where((exercise) => exercise.id == id).firstOrNull;
     if (session == null || exercise == null) return;
-    _rememberUndo(tr('{0} entfernt', [exercise.name]));
+    _rememberUndo(tr('{0} entfernt', [tr(exercise.name)]));
     session.exercises.removeWhere((exercise) => exercise.id == id);
     if (focusExerciseID == id) focusExerciseID = null;
     _setActive(session);
@@ -416,7 +416,7 @@ final class GymController extends ChangeNotifier {
     final session = active;
     final exercise = session?.exercises.where((exercise) => exercise.id == exerciseID).firstOrNull;
     if (session == null || exercise == null) return;
-    _rememberUndo(tr('{0} übersprungen', [exercise.name]));
+    _rememberUndo(tr('{0} übersprungen', [tr(exercise.name)]));
     WorkoutEdits.setSkipped(true, exerciseID: exerciseID, session: session);
     if (focusExerciseID == exerciseID) focusExerciseID = null;
     if (WorkoutFlow.isComplete(session)) planCompleteCount += 1;

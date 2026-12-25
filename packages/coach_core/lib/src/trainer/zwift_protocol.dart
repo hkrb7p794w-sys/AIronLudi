@@ -8,6 +8,8 @@ library;
 
 import 'dart:convert';
 
+import '../l10n/l10n.dart';
+
 /// Kennungen des Dienstes und seiner Kennlinien.
 abstract final class ZwiftProtocol {
   /// Dienst der Controller und der Gangschaltung im Trainer.
@@ -176,13 +178,13 @@ enum ZwiftDeviceKind {
   }
 
   String get label => switch (this) {
-    clickV2Right => 'Zwift Click (rechts)',
-    clickV2Left => 'Zwift Click (links)',
+    clickV2Right => tr('Zwift Click (rechts)'),
+    clickV2Left => tr('Zwift Click (links)'),
     click => 'Zwift Click',
-    rideRight => 'Zwift Ride (rechts)',
-    rideLeft => 'Zwift Ride (links)',
-    playRight => 'Zwift Play (rechts)',
-    playLeft => 'Zwift Play (links)',
+    rideRight => tr('Zwift Ride (rechts)'),
+    rideLeft => tr('Zwift Ride (links)'),
+    playRight => tr('Zwift Play (rechts)'),
+    playLeft => tr('Zwift Play (links)'),
   };
 }
 

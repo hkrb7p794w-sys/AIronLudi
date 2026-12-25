@@ -62,7 +62,7 @@ class SharedWorkoutsSection extends ConsumerWidget {
               ListTile(
                 key: ValueKey('quads:freunde-workout:${item.workout.id}'),
                 leading: const Icon(Icons.group_outlined),
-                title: Text(item.workout.title),
+                title: Text(item.workout.label),
                 subtitle: Text(
                   '${item.mine ? tr('von dir') : tr('von {0}', [item.byName])} · ${customWorkoutCaption(item.workout, ftp: ftp)}',
                 ),

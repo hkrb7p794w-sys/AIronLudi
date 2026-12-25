@@ -440,7 +440,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(routine.name, style: AppText.headline(context)),
+                      Text(tr(routine.name), style: AppText.headline(context)),
                       for (final item in routine.items)
                         Text(_itemText(item), style: AppText.caption(context).copyWith(color: secondary)),
                       DropdownButton<RoutineChoice>(
@@ -456,8 +456,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                       if (exists && !_selection.replaceAllRoutines)
                         Text(
                           choice == RoutineChoice.replace
-                              ? tr('Ersetzt deinen Trainingsplan „{0}“.', [routine.name])
-                              : tr('Dein Trainingsplan „{0}“ bleibt erhalten.', [routine.name]),
+                              ? tr('Ersetzt deinen Trainingsplan „{0}“.', [tr(routine.name)])
+                              : tr('Dein Trainingsplan „{0}“ bleibt erhalten.', [tr(routine.name)]),
                           style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                         ),
                     ],
@@ -677,14 +677,14 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
 
   static String _origin(Insight insight) => insight.origin == InsightOrigin.rules
       ? tr('Regeln der App')
-      : 'KI${insight.model == null ? '' : ' (${insight.model})'}';
+      : '${tr('KI')}${insight.model == null ? '' : ' (${tr(insight.model!)})'}';
 
   /// Empfehlungen der externen KI: je Eintrag übernehmen oder nicht; ersetzt sie eine bestehende, steht diese dabei.
   Widget _insightSection(ImportPreview preview, List<Insight> existing) {
     final byID = {for (final insight in existing) insight.id: insight};
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: tr('Empfehlungen von {0}', [preview.model]),
+      header: tr('Empfehlungen von {0}', [tr(preview.model)]),
       footer: tr(
         'Angehakte Empfehlungen erscheinen im Bereich „KI“; eine bestehende mit gleichem Thema wird überschrieben. '
         'Empfehlungen der Regeln sind nicht vorausgewählt – sie beruhen auf festen, geprüften Regeln.',

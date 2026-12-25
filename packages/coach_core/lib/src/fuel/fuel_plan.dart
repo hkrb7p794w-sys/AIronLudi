@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'fuel_product.dart';
 import 'fuel_rules.dart';
@@ -15,9 +16,10 @@ enum FuelPhase {
   intra('Unterwegs'),
   post('Danach');
 
-  const FuelPhase(this.label);
+  const FuelPhase(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Mengen einer Einnahme bzw. Phase.
@@ -102,9 +104,9 @@ final class FuelPortion {
   /// „1 × Gel klassisch (25 g KH)“ bzw. „250 ml Iso-Drink 6 % (15 g KH)“.
   String get line {
     final carbs = amounts.carbs.round();
-    final carbsText = carbs > 0 ? ' ($carbs g KH)' : '';
-    if (product.isDrink) return '${milliliters.round()} ml ${product.name}$carbsText';
-    return '${GermanFormat.decimal(servings)} × ${product.name}$carbsText';
+    final carbsText = carbs > 0 ? tr(' ({0} g KH)', [carbs]) : '';
+    if (product.isDrink) return '${milliliters.round()} ml ${product.label}$carbsText';
+    return '${GermanFormat.decimal(servings)} × ${product.label}$carbsText';
   }
 }
 
@@ -114,6 +116,7 @@ final class FuelStep {
     required this.phase,
     required this.minute,
     required this.title,
+    this.isRecoveryMeal = false,
     this.detail = '',
     this.amounts = FuelAmounts.zero,
     this.portions = const [],
@@ -124,6 +127,9 @@ final class FuelStep {
   final FuelPhase phase;
   final int minute;
   final String title;
+
+  /// Die Mahlzeit nach der Einheit (im Unterschied zum stündlichen Auffüllen).
+  final bool isRecoveryMeal;
   final String detail;
 
   /// Gesamtmengen (inklusive [portions] und [water]).
@@ -139,17 +145,17 @@ final class FuelStep {
   /// Zeitangabe: „3–4 h vorher“ bzw. „Minute 20“ bzw. „+1 h“ (Abschnitt beim Triathlon: [segment]).
   String get timeLabel => switch (phase) {
     FuelPhase.pre => FuelPlanner.preLabel(minute),
-    FuelPhase.intra => 'Minute $minute',
-    FuelPhase.post => minute == 0 ? 'Direkt danach' : '+${GermanFormat.decimal(minute / 60)} h',
+    FuelPhase.intra => tr('Minute {0}', [minute]),
+    FuelPhase.post => minute == 0 ? tr('Direkt danach') : '+${GermanFormat.decimal(minute / 60)} h',
   };
 
   /// Was eingenommen wird: „1 × Gel klassisch (25 g KH) + 200 ml Wasser“.
   String get content {
     final parts = [
       for (final portion in portions) portion.line,
-      if (water > 0) '${water.round()} ml Wasser',
+      if (water > 0) tr('{0} ml Wasser', [water.round()]),
       if (phase == FuelPhase.intra && amounts.caffeine > 0 && portions.every((p) => p.product.caffeine <= 0))
-        '${amounts.caffeine.round()} mg Koffein',
+        tr('{0} mg Koffein', [amounts.caffeine.round()]),
     ];
     return parts.isEmpty ? title : parts.join(' + ');
   }
@@ -198,19 +204,23 @@ final class FuelPackItem {
 
   String get line {
     if (product.isDrink) {
-      final bottles = count == 1 ? '1 ${product.serving}' : '$count × ${product.serving}';
+      final bottles = count == 1 ? '1 ${tr(product.serving)}' : '$count × ${tr(product.serving)}';
       final powder = powderGrams;
-      return '$bottles ${product.name} à ${product.volumeMilliliters.round()} ml'
-          '${powder != null ? ' (${powder.round()} g Pulver)' : ''}';
+      return tr('{0} {1} à {2} ml{3}', [
+        bottles,
+        product.label,
+        product.volumeMilliliters.round(),
+        powder != null ? tr(' ({0} g Pulver)', [powder.round()]) : '',
+      ]);
     }
-    return '$count × ${product.name}';
+    return '$count × ${product.label}';
   }
 
   /// „alles aus dem Vorrat“ bzw. „4 aus dem Vorrat, 2 kaufen“; `null` ohne Vorrat.
   String? get stockLine {
     if (inStock <= 0) return null;
-    if (toBuy == 0) return 'alles aus dem Vorrat';
-    return '$fromStock aus dem Vorrat, $toBuy kaufen';
+    if (toBuy == 0) return tr('alles aus dem Vorrat');
+    return tr('{0} aus dem Vorrat, {1} kaufen', [fromStock, toBuy]);
   }
 }
 
@@ -330,11 +340,11 @@ abstract final class FuelPlanner {
   static const carbToleranceGrams = 15.0;
 
   static String preLabel(int minute) => switch (-minute) {
-    >= 180 => '3–4 h vorher',
-    >= 120 => '2 h vorher',
-    >= 60 && < 90 => '60 min vorher',
-    >= 60 => '1–2 h vorher',
-    _ => '15–30 min vorher',
+    >= 180 => tr('3–4 h vorher'),
+    >= 120 => tr('2 h vorher'),
+    >= 60 && < 90 => tr('60 min vorher'),
+    >= 60 => tr('1–2 h vorher'),
+    _ => tr('15–30 min vorher'),
   };
 
   /// [missingProducts]: gewählte Produkte, die es nicht mehr gibt (gelöscht). [stock]: Vorrat je Produkt-ID
@@ -432,8 +442,8 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.pre,
           minute: -120,
-          title: 'Wasser',
-          detail: 'Nüchtern: nur trinken, nichts essen.',
+          title: tr('Wasser'),
+          detail: tr('Nüchtern: nur trinken, nichts essen.'),
           amounts: FuelAmounts(fluid: _ml(5 * w)),
         ),
       );
@@ -442,8 +452,8 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.pre,
           minute: -120,
-          title: 'Mahlzeit',
-          detail: 'Kohlenhydrate und Protein, z. B. Reis mit Hähnchen, Haferflocken mit Skyr.',
+          title: tr('Mahlzeit'),
+          detail: tr('Kohlenhydrate und Protein, z. B. Reis mit Hähnchen, Haferflocken mit Skyr.'),
           amounts: FuelAmounts(
             carbs: _grams(1.0 * w),
             protein: (0.3 * w).roundToDouble().clamp(20, 40).toDouble(),
@@ -457,10 +467,11 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.pre,
           minute: -210,
-          title: 'Mahlzeit',
-          detail:
-              'Komplexe Kohlenhydrate, etwas Protein, wenig Fett und Ballaststoffe – z. B. Weißbrot mit Honig, '
-              'Haferbrei, Reis.',
+          title: tr('Mahlzeit'),
+          detail: tr(
+            'Komplexe Kohlenhydrate, etwas Protein, wenig Fett und Ballaststoffe – z. B. Weißbrot mit Honig, '
+            'Haferbrei, Reis.',
+          ),
           amounts: FuelAmounts(
             carbs: _grams(FuelRules.preMealCarbsPerKilogram(s) * w),
             protein: math.min(25, 0.25 * w).roundToDouble(),
@@ -474,8 +485,8 @@ abstract final class FuelPlanner {
           FuelStep(
             phase: FuelPhase.pre,
             minute: -90,
-            title: 'Snack',
-            detail: 'Leicht verdaulich, z. B. Banane, Toast mit Marmelade, Reiswaffeln.',
+            title: tr('Snack'),
+            detail: tr('Leicht verdaulich, z. B. Banane, Toast mit Marmelade, Reiswaffeln.'),
             amounts: FuelAmounts(carbs: _grams(0.5 * w), fluid: _ml(3 * w)),
           ),
         );
@@ -486,8 +497,8 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.pre,
           minute: -60,
-          title: 'Koffein',
-          detail: 'Kaffee, Kapsel oder Koffein-Gel.',
+          title: tr('Koffein'),
+          detail: tr('Kaffee, Kapsel oder Koffein-Gel.'),
           amounts: FuelAmounts(caffeine: caffeine.before),
         ),
       );
@@ -497,10 +508,10 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.pre,
           minute: -20,
-          title: 'Schnelle Kohlenhydrate',
+          title: tr('Schnelle Kohlenhydrate'),
           detail: s.sport == FuelSport.triathlon
-              ? 'Gel vor dem Schwimmen – im Wasser gibt es nichts.'
-              : 'Gel oder halbe Banane mit einem Schluck Wasser.',
+              ? tr('Gel vor dem Schwimmen – im Wasser gibt es nichts.')
+              : tr('Gel oder halbe Banane mit einem Schluck Wasser.'),
           amounts: const FuelAmounts(carbs: 20, fluid: 200),
         ),
       );
@@ -677,10 +688,10 @@ abstract final class FuelPlanner {
         FuelStep(
           phase: FuelPhase.intra,
           minute: t,
-          title: list.isEmpty && waterMl == 0 ? 'Koffein' : 'Einnahme',
+          title: list.isEmpty && waterMl == 0 ? tr('Koffein') : tr('Einnahme'),
           detail: [
-            if (s.sport == FuelSport.swim) 'Am Beckenrand.',
-            if (separateCaffeine > 0) 'Koffein fürs letzte Drittel (z. B. Koffein-Gel oder Cola).',
+            if (s.sport == FuelSport.swim) tr('Am Beckenrand.'),
+            if (separateCaffeine > 0) tr('Koffein fürs letzte Drittel (z. B. Koffein-Gel oder Cola).'),
           ].join(' '),
           amounts: amounts,
           portions: list,
@@ -708,10 +719,13 @@ abstract final class FuelPlanner {
           FuelStep(
             phase: FuelPhase.post,
             minute: hour * 60,
-            title: hour == 0 ? 'Schnell auffüllen' : 'Weiter auffüllen',
+            title: hour == 0 ? tr('Schnell auffüllen') : tr('Weiter auffüllen'),
             detail: hour == 0
-                ? 'Nächste Einheit in ${s.hoursUntilNext} h: stündlich schnelle Kohlenhydrate. $proteinDetail'
-                : 'Schnelle Kohlenhydrate (Saft, Reiswaffeln, Weißbrot, Sportgetränk).',
+                ? tr('Nächste Einheit in {0} h: stündlich schnelle Kohlenhydrate. {1}', [
+                    s.hoursUntilNext,
+                    tr(proteinDetail),
+                  ])
+                : tr('Schnelle Kohlenhydrate (Saft, Reiswaffeln, Weißbrot, Sportgetränk).'),
             amounts: FuelAmounts(
               carbs: _grams(rate * w),
               protein: hour == 0 ? protein : 0,
@@ -725,8 +739,9 @@ abstract final class FuelPlanner {
       FuelStep(
         phase: FuelPhase.post,
         minute: 0,
-        title: 'Regenerationsmahlzeit',
-        detail: 'In den ersten 2 Stunden. $proteinDetail',
+        title: tr('Regenerationsmahlzeit'),
+        isRecoveryMeal: true,
+        detail: tr('In den ersten 2 Stunden. {0}', [tr(proteinDetail)]),
         amounts: FuelAmounts(
           carbs: _grams(FuelRules.postCarbsPerKilogram(s) * w),
           protein: protein,
@@ -767,8 +782,8 @@ abstract final class FuelPlanner {
       notes.add(
         FuelNote(
           missingProducts == 1
-              ? 'Ein gewähltes Produkt gibt es nicht mehr – im Szenario neu wählen.'
-              : '$missingProducts gewählte Produkte gibt es nicht mehr – im Szenario neu wählen.',
+              ? tr('Ein gewähltes Produkt gibt es nicht mehr – im Szenario neu wählen.')
+              : tr('{0} gewählte Produkte gibt es nicht mehr – im Szenario neu wählen.', [missingProducts]),
           FuelNoteKind.warning,
         ),
       );
@@ -777,8 +792,11 @@ abstract final class FuelPlanner {
     if (caffeine > FuelRules.caffeineCeiling(s) + 1) {
       notes.add(
         FuelNote(
-          'Koffein insgesamt ${caffeine.round()} mg – mehr als 6 mg/kg bzw. 400 mg. Koffeinhaltiges Getränk '
-          'tauschen.',
+          tr(
+            'Koffein insgesamt {0} mg – mehr als 6 mg/kg bzw. 400 mg. Koffeinhaltiges Getränk '
+            'tauschen.',
+            [caffeine.round()],
+          ),
           FuelNoteKind.warning,
         ),
       );
@@ -787,8 +805,10 @@ abstract final class FuelPlanner {
       notes.add(
         FuelNote(
           s.caffeine
-              ? 'Koffein-Gels nur im letzten Drittel und bis zur Koffein-Grenze eingeplant, sonst Gels ohne Koffein.'
-              : 'Koffein ist aus: statt Koffein-Gels Gels ohne Koffein eingeplant.',
+              ? tr(
+                  'Koffein-Gels nur im letzten Drittel und bis zur Koffein-Grenze eingeplant, sonst Gels ohne Koffein.',
+                )
+              : tr('Koffein ist aus: statt Koffein-Gels Gels ohne Koffein eingeplant.'),
         ),
       );
     }
@@ -799,8 +819,11 @@ abstract final class FuelPlanner {
         plan.intraDelivered.carbs > 0) {
       notes.add(
         FuelNote(
-          'Zu wenig Fruktose für ${t.carbsPerHour} g/h: ${(share * 100).round()} % statt '
-          '${(t.ratio.fructoseShare * 100).round()} % (${t.ratio.label}). Produkte mit mehr Fruktose wählen.',
+          tr(
+            'Zu wenig Fruktose für {0} g/h: {1} % statt '
+            '{2} % ({3}). Produkte mit mehr Fruktose wählen.',
+            [t.carbsPerHour, (share * 100).round(), (t.ratio.fructoseShare * 100).round(), t.ratio.label],
+          ),
           FuelNoteKind.warning,
         ),
       );
@@ -808,8 +831,8 @@ abstract final class FuelPlanner {
     final sodium = plan.sodiumCoverage;
     if (sodium != null && sodium < 0.7) {
       notes.add(
-        const FuelNote(
-          'Natrium fehlt: Salztablette oder salzigeres Getränk in die Auswahl nehmen.',
+        FuelNote(
+          tr('Natrium fehlt: Salztablette oder salzigeres Getränk in die Auswahl nehmen.'),
           FuelNoteKind.warning,
         ),
       );
@@ -819,7 +842,9 @@ abstract final class FuelPlanner {
     if (carbs != null && carbGap > math.max(0.15 * plan.intraTarget.carbs, carbToleranceGrams)) {
       notes.add(
         FuelNote(
-          'Die Produkte treffen ${(carbs * 100).round()} % der Kohlenhydrate – Portionsgröße oder Takt anpassen.',
+          tr('Die Produkte treffen {0} % der Kohlenhydrate – Portionsgröße oder Takt anpassen.', [
+            (carbs * 100).round(),
+          ]),
           FuelNoteKind.warning,
         ),
       );
@@ -829,8 +854,11 @@ abstract final class FuelPlanner {
       if (mix != null && mix.concentration > FuelMix.highConcentration) {
         notes.add(
           FuelNote(
-            '${product.name}: ${GermanFormat.decimal(mix.concentration)} % Kohlenhydrate – über 5–10 % '
-            'leert sich der Magen langsamer. Mit Wasser nachspülen und im Training testen.',
+            tr(
+              '{0}: {1} % Kohlenhydrate – über 5–10 % '
+              'leert sich der Magen langsamer. Mit Wasser nachspülen und im Training testen.',
+              [product.label, GermanFormat.decimal(mix.concentration)],
+            ),
             FuelNoteKind.warning,
           ),
         );
@@ -838,47 +866,50 @@ abstract final class FuelPlanner {
     }
     if (FuelRules.caffeineHurtsSleep(s)) {
       notes.add(
-        const FuelNote(
-          'Start am Nachmittag: Koffein wirkt ~5 h nach und kann den Schlaf stören.',
-          FuelNoteKind.warning,
-        ),
+        FuelNote(tr('Start am Nachmittag: Koffein wirkt ~5 h nach und kann den Schlaf stören.'), FuelNoteKind.warning),
       );
     }
     final shortfall = [
       for (final item in plan.packing)
         if (item.inStock > 0 && item.toBuy > 0) '${item.toBuy} × ${item.product.name}',
     ];
-    if (shortfall.isNotEmpty) notes.add(FuelNote('Vorrat reicht nicht ganz – noch kaufen: ${shortfall.join(', ')}.'));
+    if (shortfall.isNotEmpty) {
+      notes.add(FuelNote(tr('Vorrat reicht nicht ganz – noch kaufen: {0}.', [shortfall.join(', ')])));
+    }
     final day = s.day;
     for (final item in plan.packing) {
       final date = bestBefore[item.product.id];
       if (date == null || item.inStock <= 0 || day == null) continue;
       if (day.daysUntil(date) <= 30) {
-        notes.add(FuelNote('${item.product.name}: haltbar bis ${GermanFormat.date(date)} – wird zuerst aufgebraucht.'));
+        notes.add(
+          FuelNote(
+            tr('{0}: haltbar bis {1} – wird zuerst aufgebraucht.', [item.product.label, GermanFormat.date(date)]),
+          ),
+        );
       }
     }
-    if (s.minutes < 45) notes.add(const FuelNote('Unter 45 Minuten: Wasser nach Durst genügt.'));
+    if (s.minutes < 45) notes.add(FuelNote(tr('Unter 45 Minuten: Wasser nach Durst genügt.')));
     if (FuelRules.mouthRinse(s)) {
-      notes.add(const FuelNote('Unter einer Stunde reicht auch eine Mundspülung mit Sportgetränk.'));
+      notes.add(FuelNote(tr('Unter einer Stunde reicht auch eine Mundspülung mit Sportgetränk.')));
     }
     if (FuelRules.carbsOptional(s)) {
-      notes.add(const FuelNote('Locker unter 90 Minuten: Kohlenhydrate sind optional.'));
+      notes.add(FuelNote(tr('Locker unter 90 Minuten: Kohlenhydrate sind optional.')));
     }
     if (s.sport == FuelSport.strength && t.carbsPerHour == 0) {
-      notes.add(const FuelNote('Krafttraining: Mahlzeit davor und danach genügen.'));
+      notes.add(FuelNote(tr('Krafttraining: Mahlzeit davor und danach genügen.')));
     }
     if (s.sport == FuelSport.triathlon) {
-      notes.add(const FuelNote('Im Wasser gibt es nichts – davor ein Gel, ab dem Rad essen und trinken.'));
+      notes.add(FuelNote(tr('Im Wasser gibt es nichts – davor ein Gel, ab dem Rad essen und trinken.')));
     }
     if (FuelRules.needsGutTraining(s)) {
       notes.add(
-        const FuelNote(
-          'Gut-Training: 4–6 Wochen im Training üben, je Woche etwa 10 g/h mehr, mit den Produkten vom Wettkampf.',
+        FuelNote(
+          tr('Gut-Training: 4–6 Wochen im Training üben, je Woche etwa 10 g/h mehr, mit den Produkten vom Wettkampf.'),
         ),
       );
     }
     if (s.temperatureCelsius >= 25) {
-      notes.add(const FuelNote('Hitze: vorher gut trinken, kühle Getränke, im Zweifel Tempo rausnehmen.'));
+      notes.add(FuelNote(tr('Hitze: vorher gut trinken, kühle Getränke, im Zweifel Tempo rausnehmen.')));
     }
     return notes;
   }

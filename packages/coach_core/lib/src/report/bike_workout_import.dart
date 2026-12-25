@@ -7,6 +7,7 @@ library;
 
 import '../garmin/garmin_workout.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../plan/bike_workouts.dart';
 import '../trainer/custom_workout.dart';
 import '../util/text_prefix.dart';
@@ -46,21 +47,24 @@ abstract final class BikeWorkoutImport {
       );
       final raw = entry['schritte']?.raw ?? entry['steps']?.raw;
       final blocks = raw is List ? [for (final item in raw) BikeBlock.fromJson(item)] : const <BikeBlock?>[];
-      final label = title.isEmpty ? 'ohne Titel' : '„$title“';
+      final label = title.isEmpty ? tr('ohne Titel') : tr('„{0}“', [title]);
       if (title.isEmpty || blocks.isEmpty || blocks.contains(null)) {
         corrections.add(
-          'Rad-Workout $label ignoriert: Titel und „schritte“ (art, min, ftp, ftp_bis; Wiederholung n + schritte) '
-          'nötig.',
+          tr(
+            'Rad-Workout {0} ignoriert: Titel und „schritte“ (art, min, ftp, ftp_bis; Wiederholung n + schritte) '
+            'nötig.',
+            [label],
+          ),
         );
         continue;
       }
       if (problem(blocks.cast<BikeBlock>()) case final message?) {
-        corrections.add('Rad-Workout $label ignoriert: $message');
+        corrections.add(tr('Rad-Workout {0} ignoriert: {1}', [label, message]));
         continue;
       }
       if (result.any((item) => item.title.toLowerCase() == title.toLowerCase())) continue;
       if (result.length == maxWorkouts) {
-        corrections.add('Mehr als $maxWorkouts Rad-Workouts: nur die ersten $maxWorkouts übernommen.');
+        corrections.add(tr('Mehr als {0} Rad-Workouts: nur die ersten {1} übernommen.', [maxWorkouts, maxWorkouts]));
         break;
       }
       final reason = (entry['begruendung']?.stringValue ?? entry['reason']?.stringValue ?? '').trim();
@@ -80,15 +84,15 @@ abstract final class BikeWorkoutImport {
         BikeRepeat(:final count, :final steps) => count < 1 || count > CustomBlock.maxRepeat ? null : steps,
       };
       if (steps == null || steps.isEmpty) {
-        return 'Wiederholungen 1–${CustomBlock.maxRepeat} mit mindestens einem Schritt.';
+        return tr('Wiederholungen 1–{0} mit mindestens einem Schritt.', [CustomBlock.maxRepeat]);
       }
       for (final step in steps) {
-        if (step.seconds < 30 || step.seconds > 7200) return 'Abschnitte 30 s bis 120 min.';
-        if (step.low < 0.3 || step.high > 2) return 'Leistung 30–200 % FTP.';
+        if (step.seconds < 30 || step.seconds > 7200) return tr('Abschnitte 30 s bis 120 min.');
+        if (step.low < 0.3 || step.high > 2) return tr('Leistung 30–200 % FTP.');
       }
       total += block.seconds;
     }
-    if (total > 5 * 3600) return 'Höchstens 5 Stunden.';
+    if (total > 5 * 3600) return tr('Höchstens 5 Stunden.');
     return null;
   }
 

@@ -11,10 +11,13 @@ import {
   GroundingError,
   hasMeasure,
   isDerived,
+  knownMeasures,
+  knownNumbers,
   measuresIn,
   numbersIn,
   restrictedToday,
 } from "./grounding";
+import type { Language } from "./language";
 import { list, NO_DIAGNOSIS_RULE, text, USER_TEXT_RULE } from "./tasks-util";
 
 export const CHAT_SYSTEM = [
@@ -70,24 +73,29 @@ export function chatPrompt(input: Record<string, unknown>): string {
 }
 
 /** Prüft die Antwort: nur bekannte Zahlen, nur mitgeschickte Quellen. */
-export function groundChat(output: unknown, requestText: string, input: Record<string, unknown>): unknown {
+export function groundChat(
+  output: unknown,
+  requestText: string,
+  input: Record<string, unknown>,
+  language: Language = "de",
+): unknown {
   const record = (typeof output === "object" && output !== null ? output : {}) as Record<string, unknown>;
   const antwort = text(record.antwort, 1500);
   if (!antwort) throw new GroundingError("Leere Chat-Antwort");
-  if (restrictedToday(input) && contradictsRestriction(antwort))
+  if (restrictedToday(input) && contradictsRestriction(antwort, language))
     throw new GroundingError("Chat-Antwort widerspricht der Tagesampel");
-  const known = numbersIn(requestText);
-  const facts = measuresIn(requestText);
+  const known = knownNumbers(requestText, language);
+  const facts = knownMeasures(requestText, language);
   // Belegt sind Werte aus der Anfrage, Rechnungen daraus in derselben Einheit und Zählgrößen.
-  const derived = measuresIn(antwort)
+  const derived = measuresIn(antwort, language)
     .filter((claim) => isDerived(claim, facts))
     .map((claim) => String(claim.value));
-  const backed = new Set([...known, ...FREE_NUMBERS, ...derived, ...countsIn(antwort)]);
+  const backed = new Set([...known, ...FREE_NUMBERS, ...derived, ...countsIn(antwort, language)]);
   // Eine Zahl kann belegt sein und trotzdem falsch verwendet werden („8 Wiederholungen“ wird zu „8 kg“).
-  const wrongUnit = measuresIn(antwort)
+  const wrongUnit = measuresIn(antwort, language)
     .filter((claim) => claim.value > 3 && !hasMeasure(claim, facts) && !isDerived(claim, facts))
     .map((claim) => `${claim.value} ${claim.unit}`);
-  const unknown = [...[...numbersIn(antwort)].filter((n) => !backed.has(n)), ...wrongUnit];
+  const unknown = [...[...numbersIn(antwort, language)].filter((n) => !backed.has(n)), ...wrongUnit];
   if (unknown.length > 0)
     // Nur die Anzahl: Die Meldung landet im Protokoll, dort gehören keine Körperwerte hin.
     throw new GroundingError(`Chat-Antwort mit unbelegten Zahlen (${unknown.length})`);

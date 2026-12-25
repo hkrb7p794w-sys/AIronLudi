@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
@@ -518,9 +519,9 @@ enum CompleteOnEdit implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    off => 'Nie – ich tippe „Satz erledigt“',
-    afterReps => 'Nach den Wiederholungen',
-    always => 'Nach Gewicht oder Wiederholungen',
+    off => tr('Nie – ich tippe „Satz erledigt“'),
+    afterReps => tr('Nach den Wiederholungen'),
+    always => tr('Nach Gewicht oder Wiederholungen'),
   };
 
   /// Ob eine Eingabe in diesem Feld den Satz abhakt.
@@ -547,11 +548,11 @@ enum RestSound implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    off => 'Aus',
-    system => 'Mitteilungston',
-    chime => 'Gong',
-    bell => 'Glocke',
-    beep => 'Piepen',
+    off => tr('Aus'),
+    system => tr('Mitteilungston'),
+    chime => tr('Gong'),
+    bell => tr('Glocke'),
+    beep => tr('Piepen'),
   };
 
   String? get fileName => switch (this) {
@@ -581,15 +582,15 @@ enum WorkoutActivityLayout implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    timer => 'Nur Pause',
-    exercise => 'Nur Übung und Satz',
-    combined => 'Pause und Übung',
+    timer => tr('Nur Pause'),
+    exercise => tr('Nur Übung und Satz'),
+    combined => tr('Pause und Übung'),
   };
 
   String get detail => switch (this) {
-    timer => 'Große Pausenuhr, darunter „Satz erledigt“.',
-    exercise => 'Übung, Satz, Gewicht und Wiederholungen zum Ändern – ohne Uhr.',
-    combined => 'Übung, Satz und Pausenuhr, darunter Gewicht und Wiederholungen.',
+    timer => tr('Große Pausenuhr, darunter „Satz erledigt“.'),
+    exercise => tr('Übung, Satz, Gewicht und Wiederholungen zum Ändern – ohne Uhr.'),
+    combined => tr('Übung, Satz und Pausenuhr, darunter Gewicht und Wiederholungen.'),
   };
 
   bool get showsTimer => this != exercise;

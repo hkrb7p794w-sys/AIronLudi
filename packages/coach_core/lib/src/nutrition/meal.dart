@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'bls.dart';
 import 'meal_category.dart';
@@ -31,6 +32,9 @@ final class Portion {
 
   final String name;
   final double grams;
+
+  /// Bezeichnung in der Sprache der App; gespeichert wird [name].
+  String get label => tr(name);
 
   Map<String, Object?> toJson() => {'name': name, 'grams': grams};
 
@@ -83,6 +87,9 @@ final class MealItem {
 
   String id;
   String name;
+
+  /// Name in der Sprache der App (bekannte Lebensmittel und „Wasser“), sonst wie eingetragen; gespeichert wird [name].
+  String get label => tr(name);
   double grams;
   String? amountText;
   bool isDrink;
@@ -133,7 +140,7 @@ final class MealItem {
     final portion = this.portion;
     final count = portionCount;
     if (portion == null || count == null) return '${GermanFormat.number(grams)} $unit';
-    return '${PortionGuess.format(count)} × ${portion.name} (${GermanFormat.number(grams.roundToDouble())} $unit)';
+    return '${PortionGuess.format(count)} × ${portion.label} (${GermanFormat.number(grams.roundToDouble())} $unit)';
   }
 
   static double _roundTenth(double value) {
@@ -354,9 +361,82 @@ abstract final class PortionGuess {
     'würfel': 'Würfel',
     'beutel': 'Beutel',
     'kapseln': 'Kapsel',
+    'slice': 'Scheibe',
+    'slices': 'Scheibe',
+    'piece': 'Stück',
+    'pieces': 'Stück',
+    'egg': 'Ei',
+    'eggs': 'Ei',
+    'glass': 'Glas',
+    'glasses': 'Glas',
+    'cup': 'Tasse',
+    'cups': 'Tasse',
+    'mug': 'Becher',
+    'mugs': 'Becher',
+    'serving': 'Portion',
+    'servings': 'Portion',
+    'portions': 'Portion',
+    'bar': 'Riegel',
+    'bars': 'Riegel',
+    'roll': 'Brötchen',
+    'rolls': 'Brötchen',
+    'pack': 'Packung',
+    'packs': 'Packung',
+    'can': 'Dose',
+    'cans': 'Dose',
+    'tin': 'Dose',
+    'tins': 'Dose',
+    'bottle': 'Flasche',
+    'bottles': 'Flasche',
+    'banana': 'Banane',
+    'bananas': 'Banane',
+    'apple': 'Apfel',
+    'apples': 'Apfel',
+    'tbsp': 'EL',
+    'tablespoon': 'EL',
+    'tablespoons': 'EL',
+    'tsp': 'TL',
+    'teaspoon': 'TL',
+    'teaspoons': 'TL',
+    'handful': 'Handvoll',
+    'handfuls': 'Handvoll',
+    'bowl': 'Schale',
+    'bowls': 'Schale',
+    'plate': 'Teller',
+    'plates': 'Teller',
+    'cube': 'Würfel',
+    'cubes': 'Würfel',
+    'bag': 'Beutel',
+    'bags': 'Beutel',
+    'sachet': 'Beutel',
+    'sachets': 'Beutel',
+    'capsule': 'Kapsel',
+    'capsules': 'Kapsel',
+    'pinch': 'Prise',
+    'pinches': 'Prise',
+    'splash': 'Schuss',
+    'dash': 'Schuss',
   };
 
-  static const words = {'ein': 1.0, 'eine': 1.0, 'einen': 1.0, 'zwei': 2.0, 'drei': 3.0, 'vier': 4.0, 'halbe': 0.5};
+  static const words = {
+    'ein': 1.0,
+    'eine': 1.0,
+    'einen': 1.0,
+    'zwei': 2.0,
+    'drei': 3.0,
+    'vier': 4.0,
+    'halbe': 0.5,
+    'a': 1.0,
+    'an': 1.0,
+    'one': 1.0,
+    'two': 2.0,
+    'three': 3.0,
+    'four': 4.0,
+    'half': 0.5,
+  };
+
+  /// Größenangaben vor der Einheit („1 large egg“).
+  static const _sizes = {'small', 'medium', 'large', 'whole', 'heaped', 'level'};
 
   static final _letter = RegExp(r'\p{L}', unicode: true);
   static final _punctuation = RegExp(r'^[\p{P}]+|[\p{P}]+$', unicode: true);
@@ -366,6 +446,7 @@ abstract final class PortionGuess {
     final text = amountText?.trim();
     if (text == null || text.isEmpty || grams <= 0) return null;
     final parts = text.replaceAll('(', ' ').split(' ').where((part) => part.isNotEmpty).toList();
+    if (parts.length > 2) parts.removeWhere((part) => _sizes.contains(part.toLowerCase()));
     if (parts.length < 2) return null;
     final count = number(parts[0]);
     if (count == null || count <= 0) return null;
@@ -428,7 +509,10 @@ abstract final class NutrientCheck {
     if (kcal == null || computed == null) return null;
     final larger = kcal > computed ? kcal : computed;
     if (larger < 20 || (kcal - computed).abs() / larger <= 0.15) return null;
-    return 'Laut Makros etwa ${GermanFormat.grouped(computed)} kcal je 100 g, eingetragen ${kcal.round()}. Bitte Etikett prüfen.';
+    return tr('Laut Makros etwa {0} kcal je 100 g, eingetragen {1}. Bitte Etikett prüfen.', [
+      GermanFormat.grouped(computed),
+      kcal.round(),
+    ]);
   }
 }
 
@@ -455,7 +539,7 @@ abstract final class NutritionLabel {
     if (portionGrams != null) {
       final rawPortion = output['portion_name']?.stringValue;
       final portionName = rawPortion == null || rawPortion.isEmpty
-          ? 'Portion'
+          ? tr('Portion')
           : (rawPortion.length > 30 ? rawPortion.substring(0, 30) : rawPortion);
       item.portion = Portion(portionName, portionGrams);
     }

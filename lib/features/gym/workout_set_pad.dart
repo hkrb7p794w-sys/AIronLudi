@@ -232,7 +232,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
           spacing: 12,
           children: [
             Text(
-              tr('Satz {0}{1}', [widget.set + 1, exercise == null ? '' : ' · ${exercise.name}']),
+              tr('Satz {0}{1}', [widget.set + 1, exercise == null ? '' : ' · ${tr(exercise.name)}']),
               style: theme.textTheme.titleMedium,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

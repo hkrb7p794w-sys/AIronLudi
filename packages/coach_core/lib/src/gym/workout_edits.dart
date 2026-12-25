@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../util/german_format.dart';
 import 'exercise_library.dart';
@@ -155,13 +156,16 @@ abstract final class SetCheck {
     required bool isTime,
     required double? previousBestKg,
   }) {
-    if (weightKg > 350) return '${GermanFormat.number(weightKg)} kg ist ungewöhnlich viel. Stimmt das?';
+    if (weightKg > 350) return tr('{0} kg ist ungewöhnlich viel. Stimmt das?', [GermanFormat.number(weightKg)]);
     if (previousBestKg != null && previousBestKg > 0 && weightKg > previousBestKg * 1.5 + 10) {
-      return '${GermanFormat.number(weightKg)} kg liegt weit über deinem bisherigen Höchstgewicht '
-          '(${GermanFormat.number(previousBestKg)} kg). Stimmt das?';
+      return tr(
+        '{0} kg liegt weit über deinem bisherigen Höchstgewicht '
+        '({1} kg). Stimmt das?',
+        [GermanFormat.number(weightKg), GermanFormat.number(previousBestKg)],
+      );
     }
-    if (isTime && reps > 600) return '$reps Sekunden sind ungewöhnlich lang. Stimmt das?';
-    if (!isTime && reps > 50) return '$reps Wiederholungen sind ungewöhnlich viele. Stimmt das?';
+    if (isTime && reps > 600) return tr('{0} Sekunden sind ungewöhnlich lang. Stimmt das?', [reps]);
+    if (!isTime && reps > 50) return tr('{0} Wiederholungen sind ungewöhnlich viele. Stimmt das?', [reps]);
     return null;
   }
 }
@@ -327,17 +331,17 @@ abstract final class ExerciseUnits {
 
   /// „62,5 kg“, „20 kg je Hantel“, „+10 kg Zusatz“, „20 kg Hilfe“, „Körpergewicht“.
   static ({String value, String unit}) weightText(double weight, {required ExerciseInfo? info}) {
-    if (weight == 0) return (value: 'Körpergewicht', unit: '');
+    if (weight == 0) return (value: tr('Körpergewicht'), unit: '');
     if (allowsAssistance(info)) {
       return weight > 0
-          ? (value: '+${GermanFormat.number(weight)}', unit: 'kg Zusatz')
-          : (value: GermanFormat.number(-weight), unit: 'kg Hilfe');
+          ? (value: '+${GermanFormat.number(weight)}', unit: tr('kg Zusatz'))
+          : (value: GermanFormat.number(-weight), unit: tr('kg Hilfe'));
     }
-    return (value: GermanFormat.number(weight), unit: isPerDumbbell(info) ? 'kg je Hantel' : 'kg');
+    return (value: GermanFormat.number(weight), unit: isPerDumbbell(info) ? tr('kg je Hantel') : 'kg');
   }
 
   static String repsUnit(String exerciseID, {required bool isTime}) {
-    final base = isTime ? 's' : 'Wdh.';
-    return isUnilateral(exerciseID) ? '$base je Seite' : base;
+    final base = isTime ? 's' : tr('Wdh.');
+    return isUnilateral(exerciseID) ? tr('{0} je Seite', [base]) : base;
   }
 }

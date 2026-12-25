@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 import 'routing_formats.dart';
@@ -107,7 +108,7 @@ abstract final class WatchNetworkFormat {
         ],
       );
     }
-    throw const RoutingUnavailable('Unerwartete Antwort für das Wegenetz.');
+    throw RoutingUnavailable(tr('Unerwartete Antwort für das Wegenetz.'));
   }
 }
 
@@ -139,10 +140,11 @@ enum WatchTurn {
   left(6, 'links'),
   slightLeft(7, 'leicht links');
 
-  const WatchTurn(this.code, this.label);
+  const WatchTurn(this.code, this._label);
 
   final int code;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static WatchTurn? fromCode(int code) => values.where((turn) => turn.code == code).firstOrNull;
 
@@ -247,7 +249,7 @@ final class WatchPackage {
     final lines = [route.points, for (final (_, _, variant) in variants) variant.points];
     final graph = _Graph.build(osm, projection, lines: lines, corridor: corridorMeters);
     if (graph.nodes.length > maxNodes || graph.edges.length > maxEdges) {
-      throw const WatchPackageTooLarge('Das Wegenetz ist für die Uhr zu groß – plane eine kürzere Route.');
+      throw WatchPackageTooLarge(tr('Das Wegenetz ist für die Uhr zu groß – plane eine kürzere Route.'));
     }
     final degree = List.filled(graph.nodes.length, 0);
     for (final (a, b) in graph.edges) {
@@ -286,7 +288,7 @@ final class WatchPackage {
   static void _checkRange(List<(int, int)> points) {
     for (final (x, y) in points) {
       if (x.abs() > maxCoordinate || y.abs() > maxCoordinate) {
-        throw const WatchPackageTooLarge('Die Route reicht zu weit vom Start weg für die Uhr (höchstens 32 km).');
+        throw WatchPackageTooLarge(tr('Die Route reicht zu weit vom Start weg für die Uhr (höchstens 32 km).'));
       }
     }
   }
@@ -510,9 +512,9 @@ final class WatchPackage {
   static WatchPackage decode(Uint8List bytes) {
     final data = ByteData.sublistView(bytes);
     if (bytes.length < 20 || String.fromCharCodes(bytes.sublist(0, 4)) != magic) {
-      throw const FormatException('Kein Uhr-Paket');
+      throw FormatException(tr('Kein Uhr-Paket'));
     }
-    if (data.getUint8(4) != version) throw const FormatException('Unbekannte Version');
+    if (data.getUint8(4) != version) throw FormatException(tr('Unbekannte Version'));
     final routeCount = data.getUint8(5);
     final nodeCount = data.getUint16(6, Endian.little);
     final edgeCount = data.getUint16(8, Endian.little);
@@ -566,7 +568,7 @@ final class WatchPackage {
         ),
       );
     }
-    if (offset != bytes.length) throw const FormatException('Länge stimmt nicht');
+    if (offset != bytes.length) throw FormatException(tr('Länge stimmt nicht'));
     return WatchPackage(origin: origin, nodes: nodes, edges: edges, routes: routes);
   }
 

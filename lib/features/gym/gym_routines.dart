@@ -113,7 +113,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
                         direction: DismissDirection.endToStart,
                         background: Container(color: AppColors.of(context).alert),
                         onDismissed: (_) => setState(() => items.removeWhere((other) => other.id == item.id)),
-                        child: ListTile(title: Text(item.name), trailing: Text(tr('{0} Sätze', [item.sets]))),
+                        child: ListTile(title: Text(tr(item.name)), trailing: Text(tr('{0} Sätze', [item.sets]))),
                       ),
                   ],
                 ),
@@ -163,7 +163,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
     final isTime = ExerciseLibrary.info(item.exerciseID, custom: custom)?.tracking == ExerciseTracking.time;
     final unit = isTime ? 's' : tr('Wdh.');
     return FormSection(
-      header: '${index + 1}. ${item.name}',
+      header: '${index + 1}. ${tr(item.name)}',
       children: [
         _stepper(tr('{0} Sätze', [item.sets]), item.sets, min: 1, max: 10, onChanged: (value) => item.sets = value),
         _stepper(
@@ -192,7 +192,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
         ),
         if (index < items.length - 1)
           SwitchListTile.adaptive(
-            title: Text(tr('Supersatz mit {0}', [items[index + 1].name])),
+            title: Text(tr('Supersatz mit {0}', [tr(items[index + 1].name)])),
             value: item.supersetWithNext,
             onChanged: (value) => setState(() => item.supersetWithNext = value),
           ),
@@ -302,7 +302,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
     final settings = ref.read(coachSettingsProvider);
     final focus = _request.focus.isEmpty
         ? tr('ohne Schwerpunkt')
-        : _request.focus.map((group) => group.rawValue).join(', ');
+        : _request.focus.map((group) => group.label).join(', ');
     final equipment = Equipment.values.where(_usable.contains).map((item) => item.label).join(', ');
     final experience = (_request.experience ?? settings.profile.level(TrainingSport.strength)).label;
     return tr(
@@ -509,7 +509,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
         children: [
           for (final group in [...GymCoach.majorGroups, MuscleGroup.biceps, MuscleGroup.triceps, MuscleGroup.core])
             SwitchListTile.adaptive(
-              title: Text(group.rawValue),
+              title: Text(group.label),
               value: _request.focus.contains(group),
               onChanged: (on) => setState(() => on ? _request.focus.add(group) : _request.focus.remove(group)),
             ),
@@ -622,11 +622,11 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
     return [
       for (final routine in result.routines)
         FormSection(
-          header: routine.name,
+          header: tr(routine.name),
           children: [
             for (final item in routine.items)
               ListTile(
-                title: Text(item.name, style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold)),
+                title: Text(tr(item.name), style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold)),
                 subtitle: Text(itemText(item)),
               ),
           ],

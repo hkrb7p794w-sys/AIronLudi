@@ -4,6 +4,7 @@ import '../evidence/user_sources.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'recommendation.dart';
@@ -29,6 +30,24 @@ enum PrivacyMode implements RawEnum {
 /// (`Map<String, Object?>`), wie `[String: JSONValue]` in Swift.
 abstract final class CoachingNote {
   static Map<String, Object?> input({
+    required Recommendation recommendation,
+    required DailyMetrics? metrics,
+    required PlanState plan,
+    required SeasonConfig config,
+    required WeeklyVolume week,
+    required PrivacyMode privacy,
+  }) => L10n.inGerman(
+    () => _input(
+      recommendation: recommendation,
+      metrics: metrics,
+      plan: plan,
+      config: config,
+      week: week,
+      privacy: privacy,
+    ),
+  );
+
+  static Map<String, Object?> _input({
     required Recommendation recommendation,
     required DailyMetrics? metrics,
     required PlanState plan,
@@ -124,17 +143,21 @@ abstract final class CoachingNote {
   }
 
   /// Begründungen ohne Zahlen für den Modus „reduziert“.
+  static bool _starts(String reason, String german) => reason.startsWith(german) || reason.startsWith(tr(german));
+
   static List<String> neutralReasons(Recommendation recommendation, DailyMetrics? metrics) => [
     for (final reason in recommendation.reasons)
-      if (reason.startsWith('Ruhepuls'))
+      if (_starts(reason, 'HRV 7-Tage-Schnitt') && reason.contains(' ms'))
+        'HRV 7-Tage-Schnitt unter deinem üblichen Bereich'
+      else if (_starts(reason, 'Ruhepuls'))
         'Ruhepuls deutlich über deinem 7-Tage-Schnitt'
-      else if (reason.startsWith('nur') && reason.endsWith('Schlaf'))
+      else if (_starts(reason, 'nur '))
         'sehr kurzer Schlaf'
-      else if (reason.startsWith('kurzer Schlaf'))
+      else if (_starts(reason, 'kurzer Schlaf'))
         'kurzer Schlaf'
-      else if (reason.startsWith('Trainingsbereitschaft'))
+      else if (_starts(reason, 'Trainingsbereitschaft'))
         'Trainingsbereitschaft niedrig'
-      else if (reason.startsWith('WHOOP-Erholung'))
+      else if (_starts(reason, 'WHOOP-Erholung'))
         'WHOOP-Erholung niedrig'
       else
         reason,
@@ -142,17 +165,20 @@ abstract final class CoachingNote {
 
   /// Notiz ohne KI – wird angezeigt, solange die KI nicht erreichbar oder nicht eingerichtet ist.
   static List<String> fallback(Recommendation recommendation, {required PlanState plan}) {
-    final lines = ['${recommendation.label}: ${recommendation.advice}', 'Grund: ${recommendation.reasons.join('; ')}.'];
+    final lines = [
+      '${recommendation.label}: ${recommendation.advice}',
+      tr('Grund: {0}.', [recommendation.reasons.join('; ')]),
+    ];
     final today = [for (final item in plan.todayFixed) item.text];
-    if (today.isNotEmpty) lines.add('Heute laut Wochenrahmen: ${today.join(', ')}.');
+    if (today.isNotEmpty) lines.add(tr('Heute laut Wochenrahmen: {0}.', [today.join(', ')]));
     if (plan.weekOpen.isNotEmpty) {
       if (plan.daysLeftInWeek == 0) {
         final rest = recommendation.level == RecoveryLevel.normal
-            ? 'nur noch heute möglich'
-            : 'entfällt bei dieser Tagesampel diese Woche';
-        lines.add('Offen, heute letzter Tag der Woche ($rest): ${plan.weekOpen.join(', ')}.');
+            ? tr('nur noch heute möglich')
+            : tr('entfällt bei dieser Tagesampel diese Woche');
+        lines.add(tr('Offen, heute letzter Tag der Woche ({0}): {1}.', [rest, plan.weekOpen.join(', ')]));
       } else {
-        lines.add('Diese Woche noch offen: ${plan.weekOpen.join(', ')}.');
+        lines.add(tr('Diese Woche noch offen: {0}.', [plan.weekOpen.join(', ')]));
       }
     }
     return lines;
@@ -168,10 +194,10 @@ abstract final class CoachingNote {
   }
 
   static String _number(double? value, String unit) =>
-      value == null ? 'keine Daten' : GermanFormat.decimal(value) + unit;
+      value == null ? tr('keine Daten') : GermanFormat.decimal(value) + unit;
 
   static String _band(double? value, List<(double, String)> limits, {required String otherwise}) {
-    if (value == null) return 'keine Daten';
+    if (value == null) return tr('keine Daten');
     for (final (limit, label) in limits) {
       if (value < limit) return label;
     }

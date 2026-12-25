@@ -2,6 +2,7 @@
 // auf die Spezifikation. Werte zwischen den Stützstellen werden linear verbunden – keine Sprünge an Grenzen.
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import 'fuel_scenario.dart';
 
 /// Empfohlenes Verhältnis von Glukose- zu Fruktosequellen (Spezifikation 2.4).
@@ -10,10 +11,12 @@ enum FuelRatio {
   twoToOne('2 : 1', 'Glukose : Fruktose', 1 / 3),
   oneToPointEight('1 : 0,8', 'Glukose : Fruktose', 0.8 / 1.8);
 
-  const FuelRatio(this.label, this.detail, this.fructoseShare);
+  const FuelRatio(this._label, this._detail, this.fructoseShare);
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
   /// Empfohlener Fruktose-Anteil an den Kohlenhydraten.
   final double fructoseShare;

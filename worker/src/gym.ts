@@ -2,7 +2,15 @@
  * Hinweise zur Gewichtssteigerung im Krafttraining. Die Regeln der App (Doppelprogression mit Wiederholungen in
  * Reserve) haben je Übung entschieden; die KI fasst das in kurze, motivierende Hinweise für die nächste Einheit.
  */
-import { evidenceBlock, evidenceFrom, GroundingError, numbersIn, POINTS_WITH_SOURCES } from "./grounding";
+import {
+  evidenceBlock,
+  evidenceFrom,
+  GroundingError,
+  knownNumbers,
+  numbersIn,
+  POINTS_WITH_SOURCES,
+} from "./grounding";
+import type { Language } from "./language";
 import { list, text, userText, withoutUserText } from "./tasks-util";
 
 export function gymHintsPrompt(input: Record<string, unknown>): string {
@@ -110,7 +118,12 @@ export function gymPlanPrompt(input: Record<string, unknown>): string {
 }
 
 /** Form prüfen: nur erlaubte IDs, Listen begrenzt; Hinweise mit fremden Zahlen fallen weg. */
-export function checkGymPlan(output: unknown, promptText: string, input: Record<string, unknown>): unknown {
+export function checkGymPlan(
+  output: unknown,
+  promptText: string,
+  input: Record<string, unknown>,
+  language: Language = "de",
+): unknown {
   const record = (typeof output === "object" && output !== null ? output : {}) as Record<string, unknown>;
   const allowed = libraryIDs(input);
   const routinen = (Array.isArray(record.routinen) ? record.routinen : [])
@@ -124,9 +137,9 @@ export function checkGymPlan(output: unknown, promptText: string, input: Record<
     })
     .filter((routine) => routine.uebungen.length > 0);
   if (routinen.length === 0) throw new GroundingError("KI-Antwort enthielt keine gültigen Routinen");
-  const known = numbersIn(withoutUserText(promptText));
+  const known = knownNumbers(withoutUserText(promptText), language);
   const hinweise = list(record.hinweise, 5, 300).filter((line) =>
-    [...numbersIn(line)].every((n) => known.has(n)),
+    [...numbersIn(line, language)].every((n) => known.has(n)),
   );
   return { routinen, hinweise };
 }

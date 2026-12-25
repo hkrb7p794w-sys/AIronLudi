@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_profile.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Tagestyp für die Ernährungsziele.
@@ -10,11 +11,15 @@ enum DayType implements RawEnum {
   hard('hart', 'Harter Trainingstag'),
   veryHard('sehr_hart', 'Sehr harter Trainingstag');
 
-  const DayType(this.rawValue, this.label);
+  const DayType(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
+
+  /// Bezeichnung für Anfragen an die KI (immer deutsch).
+  String get germanLabel => _label;
 
   static DayType? fromRaw(Object? raw) => enumFromRaw(values, raw);
 
@@ -67,14 +72,16 @@ enum NutritionGoal implements RawEnum {
   gain('aufbauen', 'Zunehmen', 'Zunehmen'),
   recomposition('umformen', 'Umformen (Fett ab, Muskeln auf)', 'Umformen');
 
-  const NutritionGoal(this.rawValue, this.label, this.shortLabel);
+  const NutritionGoal(this.rawValue, this._label, this._shortLabel);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Kurzform für Auswahlknöpfe.
-  final String shortLabel;
+  final String _shortLabel;
+  String get shortLabel => tr(_shortLabel);
 
   static NutritionGoal? fromRaw(Object? raw) => enumFromRaw(values, raw);
 
@@ -110,11 +117,12 @@ enum WeightPace implements RawEnum {
   moderate('moderat', 'Moderat'),
   ambitious('ambitioniert', 'Ambitioniert');
 
-  const WeightPace(this.rawValue, this.label);
+  const WeightPace(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static WeightPace? fromRaw(Object? raw) => enumFromRaw(values, raw);
 
@@ -140,11 +148,15 @@ enum Diet implements RawEnum {
   vegetarian('vegetarisch', 'Vegetarisch'),
   vegan('vegan', 'Vegan');
 
-  const Diet(this.rawValue, this.label);
+  const Diet(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
+
+  /// Bezeichnung für Anfragen an die KI (immer deutsch).
+  String get germanLabel => _label;
 
   static Diet? fromRaw(Object? raw) => enumFromRaw(values, raw);
 }
@@ -194,11 +206,12 @@ enum DayAdjustmentKind implements RawEnum {
   /// Eigene Änderung der Energie (±kcal).
   custom('eigene', 'Eigene Anpassung');
 
-  const DayAdjustmentKind(this.rawValue, this.label);
+  const DayAdjustmentKind(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Anpassung der Tagesziele für genau einen Tag.
@@ -238,11 +251,12 @@ enum MacroMode implements RawEnum {
   grams('gramm', 'Gramm'),
   percent('prozent', 'Prozent');
 
-  const MacroMode(this.rawValue, this.label);
+  const MacroMode(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Makroziel eines Tages. In Gramm: [protein], [carbs], [fat] in g, die Energie ergibt sich daraus. In Prozent:

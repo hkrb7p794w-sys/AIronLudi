@@ -79,7 +79,12 @@ Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
     meals: [
       for (final meal in meals)
         if (!meal.isWater)
-          ExportMeal(day: meal.day, category: meal.category.label, title: meal.title, items: meal.items),
+          ExportMeal(
+            day: meal.day,
+            category: L10n.inGerman(() => meal.category.label),
+            title: meal.title,
+            items: meal.items,
+          ),
     ],
     weights: ref.read(appModelProvider).allWeights,
     userSources: settings.userSources,

@@ -92,8 +92,7 @@ abstract final class UnitGuides {
   // Einheiten des Saisonplans
 
   static UnitGuide guide(PlannedUnit unit) {
-    final text = [unit.title, unit.detail, unit.swimSteps.isEmpty ? '' : swimText(unit.swimSteps)].join(' ');
-    final guide = switch (unit.kind) {
+    UnitGuide build() => switch (unit.kind) {
       PlannedUnitKind.swim => swim(unit.title, unit.swimSteps),
       PlannedUnitKind.quality => quality(unit.title, detail: unit.detail),
       PlannedUnitKind.easyRun => easyRun,
@@ -101,7 +100,13 @@ abstract final class UnitGuides {
       PlannedUnitKind.bike || PlannedUnitKind.bikeOptional => bike(code: unit.zwiftCode, title: unit.title),
       PlannedUnitKind.gym => strength,
     };
-    return guide.withTerms(L10n.inGerman(() => terms([text, guide.purpose, ...guide.steps].join(' '))));
+    final text = [unit.title, unit.detail, unit.swimSteps.isEmpty ? '' : swimText(unit.swimSteps)].join(' ');
+    return build().withTerms(
+      L10n.inGerman(() {
+        final guide = build();
+        return terms([text, guide.purpose, ...guide.steps].join(' '));
+      }),
+    );
   }
 
   static String swimText(List<SwimStep> steps) =>
@@ -163,13 +168,17 @@ abstract final class UnitGuides {
       switch (step.t) {
         case 'warmup':
           result.add(
-            'Einschwimmen${step.m == null ? '' : ' (${step.m} m)'}: locker, Muskeln und Atmung in Gang bringen. '
-            'Kurze Steigerungen am Ende machen dich bereit für den Hauptteil.',
+            tr(
+              'Einschwimmen{0}: locker, Muskeln und Atmung in Gang bringen. Kurze Steigerungen am Ende machen dich '
+              'bereit für den Hauptteil.',
+              [step.m == null ? '' : ' (${step.m} m)'],
+            ),
           );
         case 'cool':
           result.add(
-            'Ausschwimmen${step.m == null ? '' : ' (${step.m} m)'}: ganz locker, gern in einer anderen Lage – '
-            'das hilft der Erholung.',
+            tr('Ausschwimmen{0}: ganz locker, gern in einer anderen Lage – das hilft der Erholung.', [
+              step.m == null ? '' : ' (${step.m} m)',
+            ]),
           );
         case 'rep':
           for (final inner in step.steps ?? const <SwimStep>[]) {
@@ -178,13 +187,14 @@ abstract final class UnitGuides {
         case 'rest' || 'rec':
           if (step.s case final seconds?) {
             result.add(
-              'Pause $seconds s: am Beckenrand stehen, ruhig atmen, dann die nächste Wiederholung pünktlich '
-              'starten.',
+              tr('Pause {0} s: am Beckenrand stehen, ruhig atmen, dann die nächste Wiederholung pünktlich starten.', [
+                seconds,
+              ]),
             );
           }
         default:
           final count = repeats == null ? '' : '$repeats× ';
-          final distance = step.m == null ? 'Abschnitt' : '$count${step.m} m';
+          final distance = step.m == null ? tr('Abschnitt') : '$count${step.m} m';
           result.add('$distance: ${intensity(low: step.lo, high: step.hi, note: step.note)}');
       }
     }
@@ -200,19 +210,19 @@ abstract final class UnitGuides {
   /// Tempo relativ zur CSS in Worte gefasst.
   static String intensity({required int? low, required int? high, required String? note}) {
     final lowerNote = note?.toLowerCase() ?? '';
-    if (lowerNote.contains('technik')) return 'Technikübungen – langsam und genau, Tempo ist egal.';
-    if (lowerNote.contains('test')) return 'Test: maximal, aber gleichmäßig einteilen.';
-    if (low == null || high == null) return lowerNote.isEmpty ? 'locker.' : '${note ?? ''}.';
+    if (lowerNote.contains('technik')) return tr('Technikübungen – langsam und genau, Tempo ist egal.');
+    if (lowerNote.contains('test')) return tr('Test: maximal, aber gleichmäßig einteilen.');
+    if (low == null || high == null) return lowerNote.isEmpty ? tr('locker.') : '${note ?? ''}.';
     final middle = (low + high) / 2;
     final String base;
     if (middle <= -1.5) {
-      base = 'schneller als dein CSS-Tempo – zügig und fordernd, nur auf kurzen Strecken haltbar.';
+      base = tr('schneller als dein CSS-Tempo – zügig und fordernd, nur auf kurzen Strecken haltbar.');
     } else if (middle <= 2) {
-      base = 'im CSS-Tempo – an der Schwelle, fordernd, aber alle Wiederholungen gleich schnell.';
+      base = tr('im CSS-Tempo – an der Schwelle, fordernd, aber alle Wiederholungen gleich schnell.');
     } else if (middle <= 8) {
-      base = 'etwas langsamer als CSS – ruhige, kräftige Ausdauer, du könntest länger so weiterschwimmen.';
+      base = tr('etwas langsamer als CSS – ruhige, kräftige Ausdauer, du könntest länger so weiterschwimmen.');
     } else {
-      base = 'locker – deutlich langsamer als CSS.';
+      base = tr('locker – deutlich langsamer als CSS.');
     }
     return lowerNote.isEmpty ? base : '$base Hinweis: ${note ?? ''}.';
   }

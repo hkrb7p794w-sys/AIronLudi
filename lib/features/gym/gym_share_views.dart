@@ -29,14 +29,14 @@ Future<void> shareGymText(BuildContext context, String text, {required String su
 Future<void> shareSession(BuildContext context, WidgetRef ref, GymSession session) => shareGymText(
   context,
   GymShareText.session(session, custom: ref.read(coachSettingsProvider).gym.customExercises),
-  subject: session.title.isEmpty ? tr('Krafttraining') : session.title,
+  subject: session.title.isEmpty ? tr('Krafttraining') : tr(session.title),
 );
 
 /// Geplante Einheit (Trainingsplan) teilen.
 Future<void> shareRoutine(BuildContext context, WidgetRef ref, Routine routine) => shareGymText(
   context,
   GymShareText.routine(routine, custom: ref.read(coachSettingsProvider).gym.customExercises),
-  subject: routine.name,
+  subject: tr(routine.name),
 );
 
 /// Geteilter Trainingsplan aus `coach://routine/…`: ansehen und als eigenen Plan übernehmen.
@@ -51,7 +51,7 @@ class ImportRoutineScreen extends ConsumerWidget {
     final custom = settings.gym.customExercises;
     final unknown = [
       for (final item in routine.items)
-        if (ExerciseLibrary.info(item.exerciseID, custom: custom) == null) item.name,
+        if (ExerciseLibrary.info(item.exerciseID, custom: custom) == null) tr(item.name),
     ];
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
@@ -67,7 +67,7 @@ class ImportRoutineScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: routine.name,
+            header: tr(routine.name),
             footer: unknown.isEmpty
                 ? tr(
                     'Nach dem Übernehmen lässt sich der Plan frei ändern. Gewichte sind Vorschläge der anderen Person – '
@@ -81,7 +81,7 @@ class ImportRoutineScreen extends ConsumerWidget {
             children: [
               for (final item in routine.items)
                 ListTile(
-                  title: Text(item.name),
+                  title: Text(tr(item.name)),
                   subtitle: Text(_detail(item), style: secondary),
                 ),
             ],
@@ -99,7 +99,7 @@ class ImportRoutineScreen extends ConsumerWidget {
                 final messenger = ScaffoldMessenger.maybeOf(context);
                 Navigator.of(context).pop();
                 messenger?.showSnackBar(
-                  SnackBar(content: Text(tr('„{0}“ steht jetzt unter Trainingspläne.', [routine.name]))),
+                  SnackBar(content: Text(tr('„{0}“ steht jetzt unter Trainingspläne.', [tr(routine.name)]))),
                 );
               },
             ),

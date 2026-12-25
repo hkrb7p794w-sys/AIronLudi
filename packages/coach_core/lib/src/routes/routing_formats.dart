@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 
@@ -198,18 +199,18 @@ abstract final class ValhallaFormat {
   }
 
   static RoutedPath parseRoute(Object? json) {
-    if (json is! Map) throw const RoutingUnavailable('Antwort des Routers unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Antwort des Routers unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? 'Kein Weg gefunden'}';
+      final message = '${json['error'] ?? tr('Kein Weg gefunden')}';
       // 4xx-Fehler zum Weg (z. B. 171 „No suitable edges“, 442 „No path could be found“).
       if (code is num && code >= 100 && code < 500) throw NoRouteFound(message);
       throw RoutingUnavailable(message);
     }
     final trip = json['trip'];
-    if (trip is! Map) throw const RoutingUnavailable('Antwort des Routers ohne Strecke.');
+    if (trip is! Map) throw RoutingUnavailable(tr('Antwort des Routers ohne Strecke.'));
     final legs = trip['legs'];
-    if (legs is! List || legs.isEmpty) throw const NoRouteFound('Kein Weg gefunden.');
+    if (legs is! List || legs.isEmpty) throw NoRouteFound(tr('Kein Weg gefunden.'));
     final points = <GeoPoint>[];
     for (final leg in legs) {
       final shape = leg is Map ? leg['shape'] : null;
@@ -217,11 +218,11 @@ abstract final class ValhallaFormat {
       final decoded = Geo.decodePolyline(shape);
       points.addAll(points.isEmpty ? decoded : decoded.skip(1));
     }
-    if (points.length < 2) throw const NoRouteFound('Kein Weg gefunden.');
+    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
     final summary = trip['summary'];
     // Nie übers Wasser: Fähren sind abgewertet (`use_ferry` 0), aber nicht verboten – eine Route mit Fähre verwerfen.
     if (summary is Map && summary['has_ferry'] == true) {
-      throw const NoRouteFound('Die Route würde eine Fähre nutzen.');
+      throw NoRouteFound(tr('Die Route würde eine Fähre nutzen.'));
     }
     final kilometers = summary is Map ? summary['length'] : null;
     return RoutedPath(
@@ -239,9 +240,9 @@ abstract final class ValhallaFormat {
 
   /// Höhen zu den angefragten Punkten (gleiche Reihenfolge); Lücken (`null`) bleiben.
   static List<double?> parseHeight(Object? json, int count) {
-    if (json is! Map) throw const RoutingUnavailable('Höhendaten unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Höhendaten unlesbar.'));
     final heights = json['height'];
-    if (heights is! List || heights.length != count) throw const RoutingUnavailable('Höhendaten unvollständig.');
+    if (heights is! List || heights.length != count) throw RoutingUnavailable(tr('Höhendaten unvollständig.'));
     return [for (final value in heights) value is num && value > -1000 ? value.toDouble() : null];
   }
 }
@@ -336,14 +337,14 @@ abstract final class BRouterFormat {
       json = jsonDecode(body);
     } on FormatException {
       // BRouter antwortet bei Fehlern mit Klartext („target island detected …“).
-      throw NoRouteFound(body.trim().isEmpty ? 'Kein Weg gefunden.' : body.trim());
+      throw NoRouteFound(body.trim().isEmpty ? tr('Kein Weg gefunden.') : body.trim());
     }
-    if (json is! Map) throw const RoutingUnavailable('Antwort von BRouter unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Antwort von BRouter unlesbar.'));
     final features = json['features'];
     final feature = features is List && features.isNotEmpty ? features.first : null;
     final geometry = feature is Map ? feature['geometry'] : null;
     final coordinates = geometry is Map ? geometry['coordinates'] : null;
-    if (coordinates is! List || coordinates.length < 2) throw const NoRouteFound('Kein Weg gefunden.');
+    if (coordinates is! List || coordinates.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
     final points = <GeoPoint>[
       for (final item in coordinates)
         if (item case [final num longitude, final num latitude, ...final rest])
@@ -353,14 +354,14 @@ abstract final class BRouterFormat {
             elevation: rest.firstOrNull is num ? (rest.first as num).toDouble() : null,
           ),
     ];
-    if (points.length < 2) throw const NoRouteFound('Kein Weg gefunden.');
+    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
     final properties = feature is Map ? feature['properties'] : null;
     // BRouter kann Fähren nicht ausschließen: steht `route=ferry` in den Wegmerkmalen, die Route verwerfen.
     final messages = properties is Map ? properties['messages'] : null;
     if (messages is List<Object?>) {
       for (final message in messages.skip(1)) {
         if (message is List<Object?> && message.any((field) => '$field'.contains('route=ferry'))) {
-          throw const NoRouteFound('Die Route würde eine Fähre nutzen.');
+          throw NoRouteFound(tr('Die Route würde eine Fähre nutzen.'));
         }
       }
     }
@@ -418,6 +419,6 @@ abstract final class WorkerRoundTripFormat {
         );
       }
     }
-    throw const RoutingUnavailable('Unerwartete Antwort für den Rundweg.');
+    throw RoutingUnavailable(tr('Unerwartete Antwort für den Rundweg.'));
   }
 }

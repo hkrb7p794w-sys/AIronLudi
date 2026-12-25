@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import '../coach/live_heart_rate.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'trainer_workout.dart';
 
 /// Woran sich ein Abschnitt hält.
@@ -21,9 +22,9 @@ enum CustomTarget {
   heartRateZone;
 
   String get label => switch (this) {
-    watts => 'Watt',
+    watts => tr('Watt'),
     ftpPercent => '% FTP',
-    heartRateZone => 'Pulszone',
+    heartRateZone => tr('Pulszone'),
   };
 
   /// Kleinster und größter Wert sowie der Schritt für −/+.
@@ -112,10 +113,10 @@ final class CustomStep {
   String get kindLabel => kindName(kind);
 
   static String kindName(WorkoutStepKind kind) => switch (kind) {
-    WorkoutStepKind.warmup => 'Aufwärmen',
-    WorkoutStepKind.interval => 'Intervall',
-    WorkoutStepKind.recovery => 'Erholung',
-    WorkoutStepKind.cooldown => 'Ausklang',
+    WorkoutStepKind.warmup => tr('Aufwärmen'),
+    WorkoutStepKind.interval => tr('Intervall'),
+    WorkoutStepKind.recovery => tr('Erholung'),
+    WorkoutStepKind.cooldown => tr('Ausklang'),
   };
 
   /// Ziel als Text, z. B. „280 W“, „50–75 % FTP“, „Zone 2“.
@@ -123,7 +124,7 @@ final class CustomStep {
     String unit(int value) => switch (target) {
       CustomTarget.watts => '$value W',
       CustomTarget.ftpPercent => '$value % FTP',
-      CustomTarget.heartRateZone => 'Zone $value',
+      CustomTarget.heartRateZone => tr('Zone {0}', [value]),
     };
     if (!isRamp) return unit(value);
     return switch (target) {
@@ -235,6 +236,9 @@ final class CustomWorkout {
 
   final String id;
   final String title;
+
+  String get label => tr(title);
+
   final List<CustomBlock> blocks;
 
   int get totalSeconds => blocks.fold(0, (sum, block) => sum + block.seconds);
@@ -273,7 +277,7 @@ final class CustomWorkout {
         }
       }
     }
-    return TrainerWorkout(title: title, segments: segments);
+    return TrainerWorkout(title: label, segments: segments);
   }
 
   /// Mittlere Leistung in % der FTP (zeitgewichtet, Rampen in der Mitte) – für die Liste.
@@ -369,7 +373,7 @@ final class CustomWorkout {
   /// Neuer leerer Entwurf mit Aufwärmen, einem Intervall und Ausklang.
   static CustomWorkout draft(String id) => CustomWorkout(
     id: id,
-    title: 'Mein Workout',
+    title: tr('Mein Workout'),
     blocks: [
       _warmup(),
       CustomBlock.single(const CustomStep(kind: WorkoutStepKind.interval, seconds: 1200, value: 85)),

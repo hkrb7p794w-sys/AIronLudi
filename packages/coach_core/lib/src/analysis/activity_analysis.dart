@@ -2,6 +2,7 @@ import '../calendar/calendar_day.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/rounding.dart';
 import 'aerobic_decoupling.dart';
@@ -125,7 +126,7 @@ abstract final class ActivityAnalysisPlanner {
       if (result != null) {
         analysis.decoupling = result;
       } else {
-        analysis.skipReason = fit == null ? 'FIT-Datei nicht lesbar' : 'keine verwertbare Zeitreihe/Runden';
+        analysis.skipReason = fit == null ? tr('FIT-Datei nicht lesbar') : tr('keine verwertbare Zeitreihe/Runden');
       }
     } else {
       analysis.skipReason = AerobicDecoupling.skipReason(activity);

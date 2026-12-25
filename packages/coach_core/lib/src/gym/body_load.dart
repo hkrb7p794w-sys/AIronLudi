@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../mobility/mobility.dart';
 import 'muscle_load.dart';
 
@@ -9,12 +10,14 @@ enum BodyLoadKind {
   cardio('Kardio', 'min'),
   stretch('Dehnen', 'min');
 
-  const BodyLoadKind(this.label, this.unit);
+  const BodyLoadKind(this._label, this._unit);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Einheit der Werte je Muskel.
-  final String unit;
+  final String _unit;
+  String get unit => tr(_unit);
 }
 
 /// Ausdauerminuten je Muskel: Minuten der Einheit × Anteil des Muskels (Hauptmuskeln 1, mitarbeitende 0,5 – wie

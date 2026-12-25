@@ -3,7 +3,9 @@
 // OSM-Router (Valhalla, BRouter) über den RoutePlannerService der App.
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 
 /// Disziplin des Routenplaners samt Wegbevorzugung.
@@ -20,11 +22,12 @@ enum RouteDiscipline implements RawEnum {
   /// Gemütliche Runden, z. B. Gassi mit dem Hund: ruhige Fußwege, Parks, Grünflächen; Gehtempo statt Lauftempo.
   walk('walk', 'Spazieren', 'figure.walk');
 
-  const RouteDiscipline(this.rawValue, this.label, this.symbol);
+  const RouteDiscipline(this.rawValue, this._label, this.symbol);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String symbol;
 
   bool get isBike => this == roadBike || this == gravel;
@@ -34,10 +37,10 @@ enum RouteDiscipline implements RawEnum {
 
   /// Beschreibung der bevorzugten Wege (Auswahl im Planer).
   String get surfaces => switch (this) {
-    run => 'Fuß- und Waldwege, Parks, ruhige Nebenstraßen',
-    roadBike => 'Asphalt: Radwege und ruhige Straßen',
-    gravel => 'Gemischt: Schotter, Feld- und Waldwege',
-    walk => 'Ruhige Fußwege, Parks und Grünflächen – ideal für Gassi-Runden',
+    run => tr('Fuß- und Waldwege, Parks, ruhige Nebenstraßen'),
+    roadBike => tr('Asphalt: Radwege und ruhige Straßen'),
+    gravel => tr('Gemischt: Schotter, Feld- und Waldwege'),
+    walk => tr('Ruhige Fußwege, Parks und Grünflächen – ideal für Gassi-Runden'),
   };
 }
 
@@ -61,11 +64,12 @@ enum RouteShape implements RawEnum {
   /// Frei gezeichnet bzw. aus angetippten Wegpunkten (Modus „Frei planen“).
   drawn('drawn', 'Frei geplant');
 
-  const RouteShape(this.rawValue, this.label);
+  const RouteShape(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Formen, die der Planer automatisch erzeugt.
   static const generated = [loop, laps, outAndBack, toDestination, direction];
@@ -92,14 +96,16 @@ enum RoutePreference implements RawEnum {
   /// Nur beim Spazieren: Die Runde führt über eine Hundewiese in der Nähe (`leisure=dog_park`).
   dogPark('dogPark', 'Hundewiese', 'Die Runde führt über eine Hundewiese in der Nähe');
 
-  const RoutePreference(this.rawValue, this.label, this.detail);
+  const RoutePreference(this.rawValue, this._label, this._detail);
 
   @override
   final String rawValue;
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
-  static const mixLabel = 'Ausgewogener Mix';
+  static String get mixLabel => tr('Ausgewogener Mix');
 
   /// Wählbare Wegarten je Disziplin (Hundewiese nur beim Spazieren).
   static List<RoutePreference> available(RouteDiscipline discipline) => [
@@ -130,11 +136,12 @@ enum RouteVariant implements RawEnum {
   hilly('hilly', 'Höhenmeter-Fokus'),
   green('green', 'Grün & verkehrsarm');
 
-  const RouteVariant(this.rawValue, this.label);
+  const RouteVariant(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Himmelsrichtungen für Strecken mit offenem Ziel.
@@ -148,9 +155,10 @@ enum CompassDirection {
   west('W', 'Westen', 270),
   northWest('NW', 'Nordwesten', 315);
 
-  const CompassDirection(this.label, this.region, this.degrees);
+  const CompassDirection(this._label, this.region, this.degrees);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// „Norden“, „Südwesten“.
   final String region;
@@ -170,7 +178,7 @@ final class RouteLaps {
   final double meters;
 
   /// „4 Runden à 3,2 km“.
-  String get label => '$count Runden à ${RouteFormat.distance(meters)}';
+  String get label => tr('{0} Runden à {1}', [count, RouteFormat.distance(meters)]);
 
   Map<String, Object?> toJson() => {'count': count, 'meters': meters.round()};
 
@@ -239,27 +247,27 @@ final class RouteRequest {
 
   /// Fehler der Eingabe für die Anzeige, sonst `null`.
   String? get problem {
-    if (!start.isValid) return 'Bitte einen Startpunkt wählen.';
+    if (!start.isValid) return tr('Bitte einen Startpunkt wählen.');
     if (shape == RouteShape.drawn) return null;
     if (isDirect) {
       final destination = this.destination;
-      if (destination == null || !destination.isValid) return 'Bitte einen Zielpunkt auf der Karte setzen.';
+      if (destination == null || !destination.isValid) return tr('Bitte einen Zielpunkt auf der Karte setzen.');
       final distance = Geo.distance(start, destination);
-      if (distance < 100) return 'Start und Ziel liegen zu nah beieinander.';
-      if (distance > maxDirect(discipline)) return 'Das Ziel liegt zu weit weg für ${discipline.label}.';
+      if (distance < 100) return tr('Start und Ziel liegen zu nah beieinander.');
+      if (distance > maxDirect(discipline)) return tr('Das Ziel liegt zu weit weg für {0}.', [discipline.label]);
       return null;
     }
-    if (distanceMeters < minDistance) return 'Die Distanz muss mindestens 1 km betragen.';
+    if (distanceMeters < minDistance) return tr('Die Distanz muss mindestens 1 km betragen.');
     if (distanceMeters > maxDistance(discipline)) {
-      return 'Höchstens ${maxDistance(discipline) ~/ 1000} km für ${discipline.label}.';
+      return tr('Höchstens {0} km für {1}.', [maxDistance(discipline) ~/ 1000, discipline.label]);
     }
     if (shape == RouteShape.toDestination) {
       final destination = this.destination;
-      if (destination == null || !destination.isValid) return 'Bitte einen Zielpunkt auf der Karte setzen.';
-      if (Geo.distance(start, destination) < 100) return 'Start und Ziel liegen zu nah beieinander.';
+      if (destination == null || !destination.isValid) return tr('Bitte einen Zielpunkt auf der Karte setzen.');
+      if (Geo.distance(start, destination) < 100) return tr('Start und Ziel liegen zu nah beieinander.');
     }
-    if (shape == RouteShape.direction && bearingDegrees == null) return 'Bitte eine Himmelsrichtung wählen.';
-    if (elevationGainMeters case final gain? when gain < 0) return 'Höhenmeter können nicht negativ sein.';
+    if (shape == RouteShape.direction && bearingDegrees == null) return tr('Bitte eine Himmelsrichtung wählen.');
+    if (elevationGainMeters case final gain? when gain < 0) return tr('Höhenmeter können nicht negativ sein.');
     return null;
   }
 
@@ -613,13 +621,13 @@ abstract final class RouteFormat {
     if (meters < 1000) return '${meters.round()} m';
     final kilometers = meters / 1000;
     if (kilometers >= 100) return '${kilometers.round()} km';
-    return '${kilometers.toStringAsFixed(1).replaceAll('.', ',')} km';
+    return '${GermanFormat.mark(kilometers.toStringAsFixed(1))} km';
   }
 
   /// „48 min“, „1:05 h“.
   static String duration(Duration duration) {
     final minutes = (duration.inSeconds / 60).round();
-    if (minutes < 60) return '$minutes min';
+    if (minutes < 60) return tr('{0} min', [minutes]);
     return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
   }
 

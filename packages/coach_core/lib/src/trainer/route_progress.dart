@@ -2,6 +2,7 @@
 /// weitergehen kann.
 library;
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'indoor_route.dart';
 import 'ride_goal.dart';
@@ -113,7 +114,7 @@ final class RouteProgress {
     if (id is! String || at == null || covered == null || remaining == null || date == null) return null;
     return RouteProgress(
       id: id,
-      title: json['title']?.toString() ?? 'Strecke',
+      title: json['title']?.toString() ?? L10n.pick(german: 'Strecke', english: 'Route'),
       at: at,
       covered: covered,
       remaining: remaining,

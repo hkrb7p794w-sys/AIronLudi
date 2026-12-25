@@ -8,6 +8,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 import '../routes/routing_formats.dart';
 
@@ -95,7 +96,7 @@ abstract final class RouteTerrain {
       for (var index = 0; index < samples.length && index < heights.length; index++)
         if (heights[index] case final height? when height.isFinite) (distance: samples[index].distance, height: height),
     ];
-    if (known.isEmpty) throw const TerrainUnavailable('Für diese Strecke gibt es keine Höhendaten.');
+    if (known.isEmpty) throw TerrainUnavailable(tr('Für diese Strecke gibt es keine Höhendaten.'));
     final along = distances(points);
     var next = 0;
     return [

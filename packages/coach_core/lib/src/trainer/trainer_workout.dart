@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import '../endurance/endurance_plan.dart';
 import '../endurance/training_load.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 
 /// Ein Abschnitt mit fester Dauer; Leistung von [startWatts] gleichmäßig bis [endWatts] (Aufwärmen, Ausklang,
 /// Rampentest) oder konstant.
@@ -166,7 +167,7 @@ final class TrainerWorkout {
       final seconds = step.seconds;
       if (seconds == null || seconds <= 0) return;
       final (low, high) = _range(step, ftp);
-      final cadence = RegExp(r'(\d+) U/min').firstMatch(step.note)?.group(1);
+      final cadence = RegExp(r'(\d+) (?:U/min|rpm)').firstMatch(step.note)?.group(1);
       segments.add(
         TrainerSegment(
           seconds: seconds,
@@ -197,7 +198,7 @@ final class TrainerWorkout {
           }
       }
     }
-    return segments.isEmpty ? null : TrainerWorkout(title: workout.title, segments: segments);
+    return segments.isEmpty ? null : TrainerWorkout(title: tr(workout.title), segments: segments);
   }
 
   /// Wattbereich eines Schritts: eigene Watt-Vorgabe, sonst die Zone aus der FTP.
@@ -210,11 +211,11 @@ final class TrainerWorkout {
   }
 
   static String _label(EnduranceStep step) {
-    if (step.note.isNotEmpty) return step.note;
+    if (step.note.isNotEmpty) return tr(step.note);
     return switch (step.kind) {
-      WorkoutStepKind.warmup => 'Aufwärmen',
-      WorkoutStepKind.cooldown => 'Ausklang',
-      WorkoutStepKind.recovery => 'Erholung',
+      WorkoutStepKind.warmup => tr('Aufwärmen'),
+      WorkoutStepKind.cooldown => tr('Ausklang'),
+      WorkoutStepKind.recovery => tr('Erholung'),
       WorkoutStepKind.interval => step.zone.label,
     };
   }

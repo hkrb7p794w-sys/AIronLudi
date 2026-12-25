@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
 import '../profile/plan_adjustments.dart';
 import '../util/german_format.dart';
@@ -344,10 +345,10 @@ abstract final class IntakeForecast {
     final kg = result.horizonKilograms;
     final amount = GermanFormat.decimal(kg.abs());
     final change = kg.abs() < 0.2
-        ? 'bleibt dein Gewicht in 4 Wochen etwa gleich'
+        ? tr('bleibt dein Gewicht in 4 Wochen etwa gleich')
         : kg < 0
-        ? 'sind in 4 Wochen etwa $amount kg weniger realistisch'
-        : 'sind in 4 Wochen etwa $amount kg mehr realistisch';
-    return 'Wenn du weiter so isst wie in den letzten ${result.days} erfassten Tagen, $change.';
+        ? tr('sind in 4 Wochen etwa {0} kg weniger realistisch', [amount])
+        : tr('sind in 4 Wochen etwa {0} kg mehr realistisch', [amount]);
+    return tr('Wenn du weiter so isst wie in den letzten {0} erfassten Tagen, {1}.', [result.days, change]);
   }
 }

@@ -298,7 +298,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
               children: [
                 for (final item in meal.mealItems)
                   LabeledRow(
-                    label: item.name,
+                    label: tr(item.name),
                     value: tr(
                       '{0} {1} · '
                       '{2} kcal',

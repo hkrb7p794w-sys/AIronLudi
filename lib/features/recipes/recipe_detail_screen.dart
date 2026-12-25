@@ -189,7 +189,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 for (final (index, step) in recipe.steps.indexed)
                   ListTile(
                     leading: CircleAvatar(radius: 10, child: Text('${index + 1}', style: AppText.caption(context))),
-                    title: Text(step),
+                    title: Text(tr(step)),
                   ),
               ],
             ),

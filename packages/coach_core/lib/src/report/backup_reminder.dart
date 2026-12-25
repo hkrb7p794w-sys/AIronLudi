@@ -2,6 +2,8 @@
 /// Gerät; ohne Sicherung sind sie mit dem Gerät weg.
 library;
 
+import '../l10n/l10n.dart';
+
 final class BackupReminder {
   const BackupReminder({required this.last, required this.automatic});
 
@@ -44,11 +46,11 @@ final class BackupReminder {
 
   String title(DateTime now) {
     final date = last;
-    if (date == null) return 'Noch keine Datensicherung';
-    return 'Letzte Sicherung vor ${now.difference(date).inDays} Tagen';
+    if (date == null) return tr('Noch keine Datensicherung');
+    return tr('Letzte Sicherung vor {0} Tagen', [now.difference(date).inDays]);
   }
 
   String get text => automatic
-      ? 'Die tägliche Sicherung klappt gerade nicht. Prüfe den Ordner.'
-      : 'Deine Daten liegen nur auf diesem Gerät. Wähle einen Ordner, dann sichert AIronLudi täglich.';
+      ? tr('Die tägliche Sicherung klappt gerade nicht. Prüfe den Ordner.')
+      : tr('Deine Daten liegen nur auf diesem Gerät. Wähle einen Ordner, dann sichert AIronLudi täglich.');
 }

@@ -249,7 +249,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     if (devices.trainerState != TrainerLinkState.connected) return null;
     final parts = [
       if (devices.trainerPower case final watts?) '$watts W',
-      if (devices.trainerCadence case final cadence?) '${cadence.round()} U/min',
+      if (devices.trainerCadence case final cadence?) '${cadence.round()} ${tr('U/min')}',
       if (devices.hasVirtualGears) tr('Schaltung im Trainer'),
     ];
     return parts.isEmpty ? tr('Tritt kurz an zum Prüfen') : parts.join(' · ');
@@ -259,7 +259,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     final parts = [
       _roleText(sensor.role),
       if (sensor.power case final watts?) '$watts W',
-      if (sensor.cadence case final cadence?) '${cadence.round()} U/min',
+      if (sensor.cadence case final cadence?) '${cadence.round()} ${tr('U/min')}',
     ];
     final waiting = sensor.state == TrainerLinkState.connected && parts.length == 1;
     return [...parts, if (waiting) tr('dreh die Kurbel zum Prüfen')].join(' · ');

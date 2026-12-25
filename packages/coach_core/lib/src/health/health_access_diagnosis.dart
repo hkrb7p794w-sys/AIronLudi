@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Schreibstatus für Workouts, unabhängig von der Plattform.
 enum WorkoutShareStatus { notDetermined, denied, authorized }
 
@@ -41,25 +43,29 @@ sealed class HealthAccessDiagnosis {
   bool get isUsable => this is HealthWorking;
 
   String get title => switch (this) {
-    _Plain(name: 'unavailable') => 'Nicht verfügbar',
-    _Plain(name: 'missingEntitlement') => 'Berechtigung fehlt in der Signatur',
-    _Plain(name: 'denied') => 'Zugriff abgelehnt',
-    _Plain() => 'Noch nicht angefragt',
-    HealthWorking() => 'HealthKit funktioniert',
-    HealthFailed() => 'Fehler',
+    _Plain(name: 'unavailable') => tr('Nicht verfügbar'),
+    _Plain(name: 'missingEntitlement') => tr('Berechtigung fehlt in der Signatur'),
+    _Plain(name: 'denied') => tr('Zugriff abgelehnt'),
+    _Plain() => tr('Noch nicht angefragt'),
+    HealthWorking() => tr('HealthKit funktioniert'),
+    HealthFailed() => tr('Fehler'),
   };
 
   String get detail => switch (this) {
-    _Plain(name: 'unavailable') => 'Auf diesem Gerät gibt es keine Health-Daten.',
-    _Plain(name: 'missingEntitlement') =>
+    _Plain(name: 'unavailable') => tr('Auf diesem Gerät gibt es keine Health-Daten.'),
+    _Plain(name: 'missingEntitlement') => tr(
       'Die installierte App hat kein HealthKit-Entitlement (SideStore mit kostenloser Apple-ID '
-          'entfernt es). Deshalb fehlt AIronLudi auch unter Health › Datenzugriff & Geräte. Die App läuft ohne '
-          'HealthKit weiter; Daten anderer Quellen kommen weiter.',
-    _Plain(name: 'denied') =>
+      'entfernt es). Deshalb fehlt AIronLudi auch unter Health › Datenzugriff & Geräte. Die App läuft ohne '
+      'HealthKit weiter; Daten anderer Quellen kommen weiter.',
+    ),
+    _Plain(name: 'denied') => tr(
       'Bitte in den Einstellungen des Geräts › Apps › Health › Datenzugriff & Geräte › AIronLudi freigeben.',
-    _Plain() => 'Tippe auf „HealthKit prüfen“.',
-    HealthWorking(readableWorkouts: final count?) => 'Schreiben erlaubt, $count Workouts der letzten 30 Tage lesbar.',
-    HealthWorking() => 'Schreiben erlaubt.',
+    ),
+    _Plain() => tr('Tippe auf „HealthKit prüfen“.'),
+    HealthWorking(readableWorkouts: final count?) => tr('Schreiben erlaubt, {0} Workouts der letzten 30 Tage lesbar.', [
+      count,
+    ]),
+    HealthWorking() => tr('Schreiben erlaubt.'),
     HealthFailed(:final message) => message,
   };
 

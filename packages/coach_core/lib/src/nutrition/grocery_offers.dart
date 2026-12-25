@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/swift_date.dart';
@@ -22,9 +23,10 @@ enum OfferSource implements RawEnum {
   /// Ohne Zutun: Die KI sucht die Angebote mit der Google-Suche (Worker-Aufgabe `offer_search`).
   web('automatisch');
 
-  const OfferSource(this.label);
+  const OfferSource(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -83,7 +85,7 @@ final class GroceryOffer {
       [
         priceText,
         if (regularPrice case final regular? when discountPercent != null)
-          'statt ${GroceryOffers.euro(regular)} (−$discountPercent %)',
+          tr('statt {0} (−{1} %)', [GroceryOffers.euro(regular), discountPercent]),
       ].join(' '),
     if (condition case final condition? when condition.isNotEmpty) condition,
   ].join(' · ');
@@ -163,7 +165,7 @@ final class OfferCatalog {
   List<GroceryOffer> offers;
 
   /// „Lidl“ bzw. „Prospekt“ ohne Marktnamen.
-  String get title => store.trim().isEmpty ? 'Prospekt' : store.trim();
+  String get title => store.trim().isEmpty ? tr('Prospekt') : store.trim();
 
   bool isExpired(CalendarDay today) => validTo < today;
 
@@ -285,7 +287,7 @@ abstract final class GroceryOffers {
     'kartoffel': 3, 'vollkorn': 3, 'getreide': 3, 'nuesse': 4, 'fett': 5,
   };
 
-  static String euro(double value) => '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+  static String euro(double value) => '${GermanFormat.mark(value.toStringAsFixed(2))} €';
 
   // Eingabe für die KI
 
@@ -515,7 +517,7 @@ abstract final class GroceryOffers {
         [
           entry.offer.name,
           if (entry.offer.summary.isNotEmpty) '(${entry.offer.summary})',
-          if (entry.store.isNotEmpty && entry.store != 'Prospekt') 'bei ${entry.store}',
+          if (entry.store.isNotEmpty && entry.store != 'Prospekt') tr('bei {0}', [entry.store]),
         ].join(' '),
         160,
       ),
@@ -667,5 +669,6 @@ abstract final class GroceryOffers {
   static String stores(List<OfferCatalog> catalogs) => catalogs.map((catalog) => catalog.title).toSet().join(', ');
 
   /// Zeitraum lesbar: „bis 19.12.“.
-  static String validUntil(OfferCatalog catalog) => 'bis ${GermanFormat.date(catalog.validTo).substring(0, 6)}';
+  static String validUntil(OfferCatalog catalog) =>
+      tr('bis {0}', [GermanFormat.date(catalog.validTo).substring(0, 6).trim()]);
 }

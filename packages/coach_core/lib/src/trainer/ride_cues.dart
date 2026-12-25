@@ -1,5 +1,6 @@
 import '../fuel/fuel_plan.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'power_hold.dart';
 import 'route_climbs.dart';
@@ -30,10 +31,14 @@ enum CueTone {
 
 /// Eine Ansage: Ton, gesprochener Text oder beides.
 final class RideCue {
-  const RideCue({this.tone, this.speech});
+  const RideCue({this.tone, this._speech});
 
   final CueTone? tone;
-  final String? speech;
+  final String? _speech;
+  String? get speech => switch (_speech) {
+    final speech? => tr(speech),
+    null => null,
+  };
 
   @override
   bool operator ==(Object other) => other is RideCue && other.tone == tone && other.speech == speech;
@@ -59,7 +64,7 @@ abstract final class RideCues {
   /// [offset] sind die Watt, um die der Fahrer das ERG verschoben hat.
   static List<RideCue> workout(TrainerWorkout workout, int elapsed, {int offset = 0}) {
     if (elapsed == workout.totalSeconds && elapsed > 0) {
-      return const [RideCue(tone: CueTone.done, speech: 'Einheit geschafft. Locker ausrollen.')];
+      return [RideCue(tone: CueTone.done, speech: tr('Einheit geschafft. Locker ausrollen.'))];
     }
     final position = workout.at(elapsed);
     if (position == null) return const [];
@@ -70,7 +75,7 @@ abstract final class RideCues {
           tone: CueTone.change,
           speech: segment(position.segment, offset: offset),
         ),
-      if (remaining == 60 && position.segment.seconds >= lastMinuteFrom) const RideCue(speech: 'Noch eine Minute.'),
+      if (remaining == 60 && position.segment.seconds >= lastMinuteFrom) RideCue(speech: tr('Noch eine Minute.')),
       if (remaining <= 3 && position.next != null) const RideCue(tone: CueTone.countdown),
     ];
   }
@@ -82,23 +87,23 @@ abstract final class RideCues {
     final end = _watts(segment.endWatts + offset);
     final heartRate = segment.heartRate;
     final target = heartRate != null
-        ? 'Puls ${heartRate.low} bis ${heartRate.high}'
+        ? tr('Puls {0} bis {1}', [heartRate.low, heartRate.high])
         : segment.isRamp
-        ? 'von $start auf $end Watt'
-        : '$start Watt';
+        ? tr('von {0} auf {1} Watt', [start, end])
+        : tr('{0} Watt', [start]);
     final parts = [
       if (segment.seconds >= PowerHold.openSeconds) name else '$name: ${duration(segment.seconds)}',
       target,
-      if (segment.cadence case final cadence?) 'Trittfrequenz $cadence',
+      if (segment.cadence case final cadence?) tr('Trittfrequenz {0}', [cadence]),
     ];
     return '${parts.join(', ')}.';
   }
 
   static String kindName(WorkoutStepKind kind) => switch (kind) {
-    WorkoutStepKind.warmup => 'Aufwärmen',
-    WorkoutStepKind.interval => 'Belastung',
-    WorkoutStepKind.recovery => 'Erholung',
-    WorkoutStepKind.cooldown => 'Ausklang',
+    WorkoutStepKind.warmup => tr('Aufwärmen'),
+    WorkoutStepKind.interval => L10n.pick(german: 'Belastung', english: 'Effort'),
+    WorkoutStepKind.recovery => tr('Erholung'),
+    WorkoutStepKind.cooldown => tr('Ausklang'),
   };
 
   /// „1 Minute 30 Sekunden“, „5 Minuten“, „45 Sekunden“, „1 Stunde 10 Minuten“.
@@ -108,9 +113,9 @@ abstract final class RideCues {
     final minutes = seconds % 3600 ~/ 60;
     final rest = seconds % 60;
     return [
-      if (hours > 0) unit(hours, 'Stunde', 'Stunden'),
-      if (minutes > 0) unit(minutes, 'Minute', 'Minuten'),
-      if (rest > 0 || seconds == 0) unit(rest, 'Sekunde', 'Sekunden'),
+      if (hours > 0) unit(hours, tr('Stunde'), tr('Stunden')),
+      if (minutes > 0) unit(minutes, tr('Minute'), tr('Minuten')),
+      if (rest > 0 || seconds == 0) unit(rest, tr('Sekunde'), L10n.pick(german: 'Sekunden', english: 'seconds')),
     ].join(' ');
   }
 
@@ -119,17 +124,19 @@ abstract final class RideCues {
     final parts = [
       for (final portion in step.portions)
         portion.product.isDrink
-            ? '${portion.milliliters.round()} Milliliter ${spoken(portion.product.name)}'
-            : '${GermanFormat.decimal(portion.servings)} mal ${spoken(portion.product.name)}',
-      if (step.water > 0) '${step.water.round()} Milliliter Wasser',
+            ? tr('{0} Milliliter {1}', [portion.milliliters.round(), spoken(portion.product.label)])
+            : tr('{0} mal {1}', [GermanFormat.decimal(portion.servings), spoken(portion.product.label)]),
+      if (step.water > 0) tr('{0} Milliliter Wasser', [step.water.round()]),
     ];
     final what = parts.isEmpty ? step.title : parts.join(' und ');
-    return RideCue(tone: CueTone.change, speech: 'Verpflegung: $what.');
+    return RideCue(tone: CueTone.change, speech: tr('Verpflegung: {0}.', [what]));
   }
 
   /// Name zum Vorlesen: ohne Klammern („Gel klassisch (2:1)“ → „Gel klassisch“), „%“ ausgeschrieben.
-  static String spoken(String name) =>
-      name.replaceAll(RegExp(r'\s*\([^)]*\)'), '').replaceAll(RegExp(r'\s*%'), ' Prozent').trim();
+  static String spoken(String name) => name
+      .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+      .replaceAll(RegExp(r'\s*%'), L10n.pick(german: ' Prozent', english: ' per cent'))
+      .trim();
 
   /// Anstieg voraus: einmal, wenn der Abstand unter [climbNotice] fällt. [before] ist der Stand eine Sekunde vorher.
   static RideCue? climb(ClimbAhead? before, ClimbAhead? now) {
@@ -138,9 +145,15 @@ abstract final class RideCues {
     final climb = now.climb;
     return RideCue(
       tone: CueTone.change,
-      speech:
-          'In ${(now.ahead / 50).round() * 50} Metern: Anstieg, ${GermanFormat.decimal(climb.length / 1000)} '
-          'Kilometer mit ${GermanFormat.decimal(climb.averageGrade)} Prozent.',
+      speech: tr(
+        'In {0} Metern: Anstieg, {1} '
+        'Kilometer mit {2} Prozent.',
+        [
+          (now.ahead / 50).round() * 50,
+          GermanFormat.decimal(climb.length / 1000),
+          GermanFormat.decimal(climb.averageGrade),
+        ],
+      ),
     );
   }
 
@@ -150,14 +163,14 @@ abstract final class RideCues {
       final name = _name(position.segment);
       final target = _watts(position.segment.wattsAt(position.secondsIn) + offset);
       // „Ohne Ende“ (24 Stunden) hat keine Restzeit.
-      if (position.segment.seconds >= PowerHold.openSeconds) return '$name, $target Watt.';
-      return '$name, noch ${duration(position.remainingInSegment)}, $target Watt.';
+      if (position.segment.seconds >= PowerHold.openSeconds) return tr('{0}, {1} Watt.', [name, target]);
+      return tr('{0}, noch {1}, {2} Watt.', [name, duration(position.remainingInSegment), target]);
     }
     final parts = [
-      if (remainingMeters != null) 'Noch ${GermanFormat.decimal(remainingMeters / 1000)} Kilometer',
-      if (watts != null) '$watts Watt',
+      if (remainingMeters != null) tr('Noch {0} Kilometer', [GermanFormat.decimal(remainingMeters / 1000)]),
+      if (watts != null) tr('{0} Watt', [watts]),
     ];
-    return parts.isEmpty ? 'Keine Werte.' : '${parts.join(', ')}.';
+    return parts.isEmpty ? tr('Keine Werte.') : '${parts.join(', ')}.';
   }
 
   /// Was von [cue] mit [mode] bleibt: mit „Töne“ nur der Ton, ohne Ansagen nichts.

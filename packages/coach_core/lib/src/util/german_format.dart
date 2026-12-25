@@ -9,6 +9,9 @@ abstract final class GermanFormat {
 
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  /// Dezimalzeichen der gewählten Sprache in einer Zahl mit Punkt.
+  static String mark(String number) => number.replaceAll('.', _decimalMark);
+
   /// Eine Nachkommastelle mit Komma, ohne „,0“ bei ganzen Zahlen: 4,5 / 6.
   static String decimal(double value) {
     final rounded = (value * 10).roundToDouble() / 10;

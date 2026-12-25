@@ -5,11 +5,13 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/coaching_note.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/week_schedule.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
+import 'english_ingredients.dart';
 import 'food_search.dart';
 import 'grocery_offers.dart';
 import 'meal.dart';
@@ -33,9 +35,13 @@ enum Allergen implements RawEnum {
   shellfish('Krebstiere und Weichtiere'),
   sesame('Sesam');
 
-  const Allergen(this.label);
+  const Allergen(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
+
+  /// Bezeichnung für Anfragen an die KI (immer deutsch).
+  String get germanLabel => _label;
 
   @override
   String get rawValue => name;
@@ -392,9 +398,10 @@ enum ShoppingAisle implements RawEnum {
   drinks('Getränke'),
   other('Sonstiges');
 
-  const ShoppingAisle(this.label);
+  const ShoppingAisle(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -411,12 +418,20 @@ enum ShoppingAisle implements RawEnum {
     _ => byName(name) ?? other,
   };
 
+  static final _englishBakery = RegExp(r'\b(?:\w*bread|rolls?|buns?|bagels?|pitt?as?|naan)\b');
+  static final _englishSpices = RegExp(
+    r'\b(?:oil|salt|pepper|spices?|seasoning|vinegar|stock|broth|mustard|honey|paprika|cumin)\b',
+  );
+
   static ShoppingAisle? byName(String name) {
     final lower = FoodSearch.normalized(name);
     if (['brot', 'broetchen', 'toast', 'wrap', 'tortilla'].any(lower.contains)) return bakery;
     if (['tiefkuehl', 'tk-', 'gefroren'].any(lower.contains)) return frozen;
     const spiceWords = ['oel', 'salz', 'pfeffer', 'gewuerz', 'sauce', 'sosse', 'essig', 'bruehe', 'senf', 'honig'];
     if (spiceWords.any(lower.contains)) return spices;
+    if (_englishBakery.hasMatch(lower)) return bakery;
+    if (lower.contains('frozen')) return frozen;
+    if (_englishSpices.hasMatch(lower)) return spices;
     return null;
   }
 }
@@ -466,10 +481,10 @@ abstract final class RecipePlanner {
       for (final target in days)
         {
           'datum': target.day.iso,
-          'wochentag': Weekday.of(target.day).long,
+          'wochentag': L10n.inGerman(() => Weekday.of(target.day).long),
           // Ohne Einheiten (frei gewählter Zeitraum): Die Rezepte hängen nicht am Trainingsplan.
           'training': target.sessions.isEmpty ? 'nicht berücksichtigt' : target.sessions.join(' + '),
-          'tagestyp': target.dayType.label,
+          'tagestyp': target.dayType.germanLabel,
           'kcal': target.kcal.roundToDouble(),
           'protein_g': target.protein.roundToDouble(),
           'kohlenhydrate_g': target.carbs.roundToDouble(),
@@ -477,9 +492,9 @@ abstract final class RecipePlanner {
         },
     ],
     'diet': diet.rawValue,
-    'dietLabel': diet.label,
+    'dietLabel': diet.germanLabel,
     'goal': goal,
-    'allergens': [for (final allergen in _sortedAllergens(preferences.allergens)) allergen.label],
+    'allergens': [for (final allergen in _sortedAllergens(preferences.allergens)) allergen.germanLabel],
     'dislikes': textPrefix(preferences.dislikes, 200),
     'maxMinutes': preferences.maxMinutes.toDouble(),
     'snacks': preferences.snacks,
@@ -521,7 +536,7 @@ abstract final class RecipePlanner {
       final before = recipes.length;
       recipes = recipes.where((recipe) => _accept(recipe, diet: diet, allergens: allergens, notes: notes)).toList();
       if (recipes.isEmpty) {
-        if (before == 0) notes.add('${Weekday.of(target.day).long}: keine Rezepte erhalten.');
+        if (before == 0) notes.add(tr('{0}: keine Rezepte erhalten.', [Weekday.of(target.day).long]));
         continue;
       }
       days.add(fit(target, recipes, notes));
@@ -539,12 +554,12 @@ abstract final class RecipePlanner {
   }) {
     final problems = recipeViolations(recipe, diet: diet, allergens: allergens);
     if (problems.isNotEmpty) {
-      notes.add('„${recipe.title}“ verworfen: enthält ${problems.join(', ')}.');
+      notes.add(tr('„{0}“ verworfen: enthält {1}.', [recipe.title, problems.join(', ')]));
       return false;
     }
     final item = recipe.ingredients.firstWhereOrNull(implausible);
     if (item != null) {
-      notes.add('„${recipe.title}“ verworfen: unstimmige Nährwerte bei „${item.name}“.');
+      notes.add(tr('„{0}“ verworfen: unstimmige Nährwerte bei „{1}“.', [recipe.title, item.name]));
       return false;
     }
     return true;
@@ -598,8 +613,11 @@ abstract final class RecipePlanner {
     final kcal = result.totals[Nutrient.kcal] ?? 0;
     if ((kcal - target.kcal).abs() / target.kcal > tolerance) {
       notes.add(
-        '${Weekday.of(target.day).long}: Rezepte ergeben ca. ${GermanFormat.grouped(kcal)} statt ${GermanFormat.grouped(target.kcal)} kcal – '
-        'Portionen anpassen.',
+        tr(
+          '{0}: Rezepte ergeben ca. {1} statt {2} kcal – '
+          'Portionen anpassen.',
+          [Weekday.of(target.day).long, GermanFormat.grouped(kcal), GermanFormat.grouped(target.kcal)],
+        ),
       );
     }
     return result;
@@ -741,38 +759,49 @@ abstract final class RecipePlanner {
   static bool containsAny(String name, List<String> keywords, {List<String> except = const []}) =>
       words(name).any((word) => keywords.any(word.contains) && !except.any(word.contains));
 
-  static bool isEgg(String name) => words(name).any(
-    (word) =>
-        word == 'ei' ||
-        word.startsWith('eier') ||
-        word.startsWith('eigelb') ||
-        word.startsWith('eiklar') ||
-        word == 'eiweiß' ||
-        (word.endsWith('eier') && !word.endsWith('breier')) ||
-        (word.endsWith('ei') && word.runes.length > 3 && !word.endsWith('brei')),
-  );
+  static bool isEgg(String name) =>
+      EnglishIngredients.isEgg(name) ||
+      words(name).any(
+        (word) =>
+            word == 'ei' ||
+            word.startsWith('eier') ||
+            word.startsWith('eigelb') ||
+            word.startsWith('eiklar') ||
+            word == 'eiweiß' ||
+            (word.endsWith('eier') && !word.endsWith('breier')) ||
+            (word.endsWith('ei') && word.runes.length > 3 && !word.endsWith('brei')),
+      );
 
   static bool isDairy(String name) =>
-      words(name).any((word) => dairy.any(word.contains) && !plantPrefixes.any(word.startsWith));
+      EnglishIngredients.isDairy(name) ||
+      words(EnglishIngredients.withoutPlantDairy(name))
+          .any((word) => dairy.any(word.contains) && !plantPrefixes.any(word.startsWith));
 
   /// Was an einer Zutat nicht zu Ernährungsweise oder Allergenen passt.
-  static List<String> violations(String name, {required Diet diet, required Set<Allergen> allergens}) {
+  static List<String> violations(String ingredient, {required Diet diet, required Set<Allergen> allergens}) {
+    final name = EnglishIngredients.forGermanWords(ingredient);
     final lower = name.toLowerCase();
     final result = <String>[];
-    final plantBased = lower.contains('vegan') || lower.contains('vegetarisch');
+    final plantBased =
+        lower.contains('vegan') || lower.contains('vegetarisch') || EnglishIngredients.isPlantBased(name);
     if (!plantBased) {
       // Pflanzliche Ersatzprodukte wie „Sojahack“ oder „Erbsenwurst“ zählen nicht als Fleisch.
-      if (diet != Diet.omnivore && containsAny(name, meat, except: const ['soja', 'erbsen', 'tofu', 'seitan'])) {
+      if (diet != Diet.omnivore &&
+          (EnglishIngredients.isMeat(name) ||
+              containsAny(name, meat, except: const ['soja', 'erbsen', 'tofu', 'seitan']))) {
         result.add('Fleisch');
       }
       if ((diet == Diet.vegetarian || diet == Diet.vegan) &&
-          (containsAny(name, fish) || containsAny(name, shellfish, except: oysterMushroom))) {
+          (EnglishIngredients.isFish(name) ||
+              EnglishIngredients.isShellfish(name) ||
+              containsAny(name, fish) ||
+              containsAny(name, shellfish, except: oysterMushroom))) {
         result.add('Fisch');
       }
       if (diet == Diet.vegan) {
         if (isEgg(name)) result.add('Ei');
         if (isDairy(name)) result.add('Milchprodukte');
-        if (containsAny(name, const ['honig'])) result.add('Honig');
+        if (EnglishIngredients.isHoney(name) || containsAny(name, const ['honig'])) result.add('Honig');
       }
     }
     for (final item in hidden) {
@@ -788,30 +817,41 @@ abstract final class RecipePlanner {
     }
     for (final allergen in _sortedAllergens(allergens)) {
       final hit = switch (allergen) {
-        Allergen.gluten => containsAny(name, gluten) && !glutenFree.any(lower.contains),
-        Allergen.lactose => isDairy(name) && !lower.contains('laktosefrei'),
-        Allergen.nuts => containsAny(
-          name,
-          nuts,
-          except: const ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
-        ),
-        Allergen.peanuts => lower.contains('erdnuss') || lower.contains('erdnüss'),
+        Allergen.gluten =>
+          EnglishIngredients.hasGluten(name) ||
+              (containsAny(EnglishIngredients.withoutGlutenFree(name), gluten) &&
+                  !glutenFree.any(lower.contains) &&
+                  !EnglishIngredients.isFree(name, 'gluten')),
+        Allergen.lactose =>
+          isDairy(name) && !lower.contains('laktosefrei') && !EnglishIngredients.isFree(name, 'lactose'),
+        Allergen.nuts =>
+          EnglishIngredients.hasNuts(name) ||
+              containsAny(
+                name,
+                nuts,
+                except: ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
+              ),
+        Allergen.peanuts =>
+          EnglishIngredients.hasPeanuts(name) || lower.contains('erdnuss') || lower.contains('erdnüss'),
         Allergen.egg => isEgg(name),
-        Allergen.soy => containsAny(name, soy),
-        Allergen.fish => containsAny(name, fish),
-        Allergen.shellfish => containsAny(name, shellfish, except: oysterMushroom),
-        Allergen.sesame => containsAny(name, sesame),
+        Allergen.soy => EnglishIngredients.hasSoy(name) || containsAny(name, soy),
+        Allergen.fish => EnglishIngredients.isFish(name) || containsAny(name, fish),
+        Allergen.shellfish =>
+          EnglishIngredients.isShellfish(name) || containsAny(name, shellfish, except: oysterMushroom),
+        Allergen.sesame => EnglishIngredients.hasSesame(name) || containsAny(name, sesame),
       };
       if (hit) result.add(allergen.label);
     }
     final seen = <String>{};
-    return result.where(seen.add).toList();
+    return result.map(tr).where(seen.add).toList();
   }
 
+  /// Bei englischen Rezepten steht der deutsche Name zusätzlich unter `suchbegriff`; beide werden geprüft.
   static List<String> recipeViolations(Recipe recipe, {required Diet diet, required Set<Allergen> allergens}) {
     final seen = <String>{};
     return recipe.ingredients
-        .expand((item) => violations(item.name, diet: diet, allergens: allergens))
+        .expand((item) => [item.name, ?item.searchTerm])
+        .expand((name) => violations(name, diet: diet, allergens: allergens))
         .where(seen.add)
         .toList();
   }
@@ -839,7 +879,10 @@ abstract final class RecipePlanner {
   // Auswertung bisheriger Mahlzeiten und Einkaufsliste
 
   /// Nährstoffe, die in den letzten Tagen im Schnitt unter 80 % des Ziels lagen (nur Tage mit erfassten Mahlzeiten).
-  static List<String> gaps({required List<NutrientValues> dailyTotals, required NutrientValues targets}) {
+  static List<String> gaps({required List<NutrientValues> dailyTotals, required NutrientValues targets}) =>
+      L10n.inGerman(() => _gaps(dailyTotals, targets));
+
+  static List<String> _gaps(List<NutrientValues> dailyTotals, NutrientValues targets) {
     if (dailyTotals.length < 3) return [];
     const watched = [
       Nutrient.protein,
@@ -860,8 +903,11 @@ abstract final class RecipePlanner {
       for (final nutrient in watched)
         if (targets[nutrient] case final target? when target > 0)
           if (average(nutrient) case final average? when average < 0.8 * target)
-            '${nutrient.label}: im Schnitt ${average.round()} von ${target.round()} ${nutrient.unit} '
-                '(${(average / target * 100).round()} %)',
+            tr(
+              '{0}: im Schnitt {1} von {2} {3} '
+              '({4} %)',
+              [nutrient.label, average.round(), target.round(), nutrient.unit, (average / target * 100).round()],
+            ),
     ];
   }
 

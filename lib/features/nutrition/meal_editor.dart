@@ -232,7 +232,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                     if (item != null) setState(() => draft.items = [...draft.items, item.copy()..id = newUuid()]);
                   },
                   itemBuilder: (_) => [
-                    for (final food in widget.foods.take(30)) PopupMenuItem(value: food, child: Text(food.name)),
+                    for (final food in widget.foods.take(30)) PopupMenuItem(value: food, child: Text(tr(food.name))),
                   ],
                   child: ListTile(leading: Icon(Icons.star_border), title: Text(tr('Aus eigenen Lebensmitteln'))),
                 ),
@@ -349,7 +349,7 @@ class _ItemRow extends StatelessWidget {
               child: const CircleAvatar(radius: 4, backgroundColor: AppPalette.amber),
             )
           : null,
-      title: Text(item.name.isEmpty ? tr('Neue Position') : item.name, maxLines: 2),
+      title: Text(item.name.isEmpty ? tr('Neue Position') : item.label, maxLines: 2),
       subtitle: Text(
         // Geschützte Leerzeichen: Zahl und Einheit bleiben bei großer Schrift zusammen.
         tr(
@@ -433,7 +433,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final portion = item.portion;
     return Scaffold(
       appBar: AppBar(
-        title: Text(item.name.isEmpty ? tr('Position') : item.name),
+        title: Text(item.name.isEmpty ? tr('Position') : item.label),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
@@ -520,7 +520,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
                 ListTile(
-                  title: Text('${PortionGuess.format(item.portionCount ?? 0)} × ${portion.name}'),
+                  title: Text('${PortionGuess.format(item.portionCount ?? 0)} × ${portion.label}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -616,10 +616,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       children: [
                         for (final measure in measures)
                           ActionChip(
-                            label: Text('${measure.name} (${GermanFormat.number(measure.grams)} $unit)'),
+                            label: Text('${measure.label} (${GermanFormat.number(measure.grams)} $unit)'),
                             onPressed: () {
                               item.portion = measure;
-                              _portionName.text = measure.name;
+                              _portionName.text = measure.label;
                               _portionGrams.text = GermanFormat.decimal(measure.grams);
                               _inPortions = true;
                               _changed();

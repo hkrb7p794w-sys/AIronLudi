@@ -1,6 +1,7 @@
 import '../garmin/garmin_activity.dart';
 import '../integration/data_provider.dart';
 import '../integration/source_merge.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Herkunft einer Aktivität im Verlauf. Das übrige `ActivityFeed`-Modul folgt mit der Analyse.
@@ -16,9 +17,10 @@ enum ActivitySource implements RawEnum {
   /// Auf diesem Gerät aufgezeichnet: unterwegs mit dem Telefon oder in AIronQuads.
   recorded('AIronLudi');
 
-  const ActivitySource(this.label);
+  const ActivitySource(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;

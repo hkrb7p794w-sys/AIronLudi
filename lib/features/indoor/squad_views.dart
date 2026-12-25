@@ -143,7 +143,7 @@ class _SquadWorkoutPicker extends ConsumerWidget {
     Widget custom(CustomWorkout workout) => ListTile(
       key: ValueKey('quads:squad-workout:${workout.id}'),
       leading: const Icon(Icons.fitness_center),
-      title: Text(workout.title),
+      title: Text(workout.label),
       subtitle: Text(customWorkoutCaption(workout, ftp: ftp)),
       onTap: () => Navigator.of(context).pop(toTrainer(workout)),
     );

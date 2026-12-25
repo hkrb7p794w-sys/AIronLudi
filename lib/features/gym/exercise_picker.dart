@@ -32,7 +32,7 @@ class MuscleGroupChips extends StatelessWidget {
         ChoiceChip(label: Text(tr('Alle')), selected: selection == null, onSelected: (_) => onChanged(null)),
         for (final group in MuscleGroup.values.where((group) => group != MuscleGroup.other))
           ChoiceChip(
-            label: Text(group.rawValue),
+            label: Text(group.label),
             selected: selection == group,
             onSelected: (_) => onChanged(selection == group ? null : group),
           ),
@@ -77,7 +77,7 @@ class ExerciseLabel extends StatelessWidget {
               motion: match.motion,
               involvement: MuscleMap.involvement(shown.id, group: shown.group),
             ),
-      title: Text(exercise.name),
+      title: Text(tr(exercise.name)),
       subtitle: detail.isEmpty ? null : Text(detail),
       trailing: locked ? Icon(Icons.lock_outline, semanticLabel: tr('gesperrt')) : trailing,
       selected: selected,
@@ -211,7 +211,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                 child: Text(
                   _selected.isEmpty
                       ? tr('Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.')
-                      : tr('{0} gewählt: {1}', [_selected.length, _selected.map((item) => item.name).join(', ')]),
+                      : tr('{0} gewählt: {1}', [_selected.length, _selected.map((item) => tr(item.name)).join(', ')]),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
               )
@@ -224,7 +224,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: tr('Anleitung zu {0}', [exercise.name]),
+                tooltip: tr('Anleitung zu {0}', [tr(exercise.name)]),
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => _info(exercise),
               ),
@@ -295,7 +295,7 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(tr('„{0}“ löschen?', [exercise.name])),
+        title: Text(tr('„{0}“ löschen?', [tr(exercise.name)])),
         content: Text(
           tr(
             'Gespeicherte Einheiten behalten ihre Sätze.'
@@ -368,7 +368,7 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
               title: tr('Muskel'),
               value: _group,
               values: MuscleGroup.values,
-              label: (group) => group.rawValue,
+              label: (group) => group.label,
               onChanged: (group) => setState(() => _group = group),
             ),
             MenuPickerTile<Equipment>(

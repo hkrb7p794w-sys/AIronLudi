@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 
 /// Ein Tageswert der Fitness-Kurve.
 final class FormPoint {
@@ -38,10 +39,12 @@ enum FormZone {
     'Die Ermüdung liegt weit über deiner Fitness. Achte besonders auf Schlaf, Erholungswerte und Ruhetage.',
   );
 
-  const FormZone(this.label, this.explanation);
+  const FormZone(this._label, this._explanation);
 
-  final String label;
-  final String explanation;
+  final String _label;
+  String get label => tr(_label);
+  final String _explanation;
+  String get explanation => tr(_explanation);
 
   static FormZone of(double percent) {
     if (percent > 5) return fresh;
@@ -112,7 +115,7 @@ abstract final class FitnessForm {
     if (!isReliable(points)) return null;
     final percent = points.last.formPercent;
     if (percent == null || percent >= lockerBelowPercent) return null;
-    return '$reasonPrefix${percent.round()} % der Fitness – Ermüdung weit über dem Gewohnten';
+    return tr('{0}{1} % der Fitness – Ermüdung weit über dem Gewohnten', [reasonPrefix, percent.round()]);
   }
 
   static double clampPercent(double value) => math.max(-100, math.min(100, value));

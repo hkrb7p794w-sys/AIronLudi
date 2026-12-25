@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/rounding.dart';
@@ -442,7 +443,7 @@ abstract final class ActivityFindings {
         result.add(
           ActivityFinding(
             id: 'pacing',
-            text: 'Zweite Hälfte ${percent(change)} schneller als die erste – gut eingeteilt.',
+            text: tr('Zweite Hälfte {0} schneller als die erste – gut eingeteilt.', [percent(change)]),
             tone: FindingTone.good,
           ),
         );
@@ -450,17 +451,13 @@ abstract final class ActivityFindings {
         result.add(
           ActivityFinding(
             id: 'pacing',
-            text: 'Zweite Hälfte ${percent(-change)} langsamer als die erste – vermutlich zu schnell begonnen.',
+            text: tr('Zweite Hälfte {0} langsamer als die erste – vermutlich zu schnell begonnen.', [percent(-change)]),
             tone: FindingTone.attention,
           ),
         );
       } else {
         result.add(
-          const ActivityFinding(
-            id: 'pacing',
-            text: 'Tempo über die ganze Einheit gleichmäßig.',
-            tone: FindingTone.good,
-          ),
+          ActivityFinding(id: 'pacing', text: tr('Tempo über die ganze Einheit gleichmäßig.'), tone: FindingTone.good),
         );
       }
       final drift = report.halves.heartRateChangePercent;
@@ -469,15 +466,17 @@ abstract final class ActivityFindings {
           result.add(
             ActivityFinding(
               id: 'drift',
-              text:
-                  'Puls stieg bei gleichem Tempo um ${percent(drift)} – Zeichen für Ermüdung, Wärme oder zu wenig '
-                  'Trinken.',
+              text: tr(
+                'Puls stieg bei gleichem Tempo um {0} – Zeichen für Ermüdung, Wärme oder zu wenig '
+                'Trinken.',
+                [percent(drift)],
+              ),
               tone: FindingTone.attention,
             ),
           );
         } else if (drift > -5) {
           result.add(
-            const ActivityFinding(id: 'drift', text: 'Puls blieb bei gleichem Tempo stabil.', tone: FindingTone.good),
+            ActivityFinding(id: 'drift', text: tr('Puls blieb bei gleichem Tempo stabil.'), tone: FindingTone.good),
           );
         }
       }
@@ -498,9 +497,17 @@ abstract final class ActivityFindings {
       result.add(
         ActivityFinding(
           id: 'splits',
-          text:
-              'Schnellster $unit: Nr. ${fastest.index} (${ActivityDetails.speed(fastest.speed, sport)}), '
-              'langsamster: Nr. ${slowest.index} (${ActivityDetails.speed(slowest.speed, sport)}).',
+          text: tr(
+            'Schnellster {0}: Nr. {1} ({2}), '
+            'langsamster: Nr. {3} ({4}).',
+            [
+              unit,
+              fastest.index,
+              ActivityDetails.speed(fastest.speed, sport),
+              slowest.index,
+              ActivityDetails.speed(slowest.speed, sport),
+            ],
+          ),
           tone: FindingTone.neutral,
         ),
       );
@@ -511,9 +518,11 @@ abstract final class ActivityFindings {
       result.add(
         ActivityFinding(
           id: 'pause',
-          text:
-              '${(report.pausedSeconds / 60).round()} min Standzeit '
-              '(${(report.pausedSeconds / total * 100).round()} % der Gesamtzeit).',
+          text: tr(
+            '{0} min Standzeit '
+            '({1} % der Gesamtzeit).',
+            [(report.pausedSeconds / 60).round(), (report.pausedSeconds / total * 100).round()],
+          ),
           tone: FindingTone.neutral,
         ),
       );
@@ -522,7 +531,7 @@ abstract final class ActivityFindings {
       result.add(
         ActivityFinding(
           id: 'zones',
-          text: '${GermanFormat.decimal(high)} % der Zeit in Zone 4–5.',
+          text: tr('{0} % der Zeit in Zone 4–5.', [GermanFormat.decimal(high)]),
           tone: high >= 40 ? FindingTone.attention : FindingTone.neutral,
         ),
       );
@@ -544,7 +553,7 @@ abstract final class ActivityFindings {
     final result = [
       ActivityFinding(
         id: 'intervals',
-        text: '${speeds.length} Intervalle, im Schnitt ${ActivityDetails.speed(average, sport)}.',
+        text: tr('{0} Intervalle, im Schnitt {1}.', [speeds.length, ActivityDetails.speed(average, sport)]),
         tone: FindingTone.neutral,
       ),
     ];
@@ -553,13 +562,15 @@ abstract final class ActivityFindings {
       result.add(
         ActivityFinding(
           id: 'fade',
-          text: 'Letztes Intervall ${percent(-change)} langsamer als das erste – das Tempo war am Anfang zu hoch.',
+          text: tr('Letztes Intervall {0} langsamer als das erste – das Tempo war am Anfang zu hoch.', [
+            percent(-change),
+          ]),
           tone: FindingTone.attention,
         ),
       );
     } else {
       result.add(
-        const ActivityFinding(id: 'fade', text: 'Tempo bis zum letzten Intervall gehalten.', tone: FindingTone.good),
+        ActivityFinding(id: 'fade', text: tr('Tempo bis zum letzten Intervall gehalten.'), tone: FindingTone.good),
       );
     }
     final heartRates = intervals.map((lap) => lap.averageHeartRate).nonNulls.toList();
@@ -567,7 +578,7 @@ abstract final class ActivityFindings {
       result.add(
         ActivityFinding(
           id: 'intervalHeartRate',
-          text: 'Höchster Intervall-Schnitt: ${heartRates.reduce(math.max).round()} Schläge pro Minute.',
+          text: tr('Höchster Intervall-Schnitt: {0} Schläge pro Minute.', [heartRates.reduce(math.max).round()]),
           tone: FindingTone.neutral,
           hasRawHeartRate: true,
         ),
@@ -582,13 +593,13 @@ abstract final class ActivityFindings {
   static String splitTitle(double meters) => switch (meters) {
     100 => '100-m-Abschnitte',
     5000 => '5-km-Abschnitte',
-    _ => 'Kilometer',
+    _ => tr('Kilometer'),
   };
 
   static String splitName(double meters) => switch (meters) {
     100 => '100-m-Abschnitt',
     5000 => '5-km-Abschnitt',
-    _ => 'Kilometer',
+    _ => tr('Kilometer'),
   };
 
   /// Zeile für den Coach, z. B. „Morgenlauf (10.11.): Tempo gleichmäßig. Puls stabil.“ – im Modus „reduziert“ ohne
@@ -600,7 +611,7 @@ abstract final class ActivityFindings {
     ];
     if (texts.isEmpty) return null;
     final name = report.name?.trim() ?? '';
-    return '${name.isEmpty ? 'Aktivität' : name} (${GermanFormat.date(report.day)}): ${texts.join(' ')}';
+    return '${name.isEmpty ? tr('Aktivität') : name} (${GermanFormat.date(report.day)}): ${texts.join(' ')}';
   }
 }
 

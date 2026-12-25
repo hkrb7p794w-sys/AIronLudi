@@ -4,6 +4,7 @@
 library;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 
 abstract final class FtpRetest {
   /// Übliche Abstände für einen neuen FTP-Test.
@@ -24,7 +25,7 @@ abstract final class FtpRetest {
   static const hour = 18;
   static const minute = 0;
 
-  static const title = 'FTP aktualisieren';
+  static String get title => tr('FTP aktualisieren');
 
   /// Tag der nächsten Erinnerung, frühestens [today]: letzter Test plus [weeks] Wochen, danach jede Woche am selben
   /// Wochentag. Ohne Test der nächste [firstWeekday]. Der Tag hängt nicht davon ab, wann neu geplant wird – sonst schöbe
@@ -43,6 +44,6 @@ abstract final class FtpRetest {
   }
 
   static String body({CalendarDay? lastTest, int weeks = defaultWeeks}) => lastTest == null
-      ? 'Mach einen kurzen FTP-Test, damit Watt, Zonen und Zone 2 stimmen. Tippen zum Starten.'
-      : 'Dein FTP-Test ist fällig (etwa alle ${weeks.clamp(minWeeks, maxWeeks)} Wochen). Tippen zum Starten.';
+      ? tr('Mach einen kurzen FTP-Test, damit Watt, Zonen und Zone 2 stimmen. Tippen zum Starten.')
+      : tr('Dein FTP-Test ist fällig (etwa alle {0} Wochen). Tippen zum Starten.', [weeks.clamp(minWeeks, maxWeeks)]);
 }

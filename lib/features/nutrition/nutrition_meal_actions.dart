@@ -7,7 +7,7 @@ extension NutritionMealActions on NutritionController {
     title: record.title,
     category: currentCategory(now ?? _clock()),
     items: record.items,
-    label: '${record.title} erneut eingetragen',
+    label: tr('{0} erneut eingetragen', [record.title]),
     now: now,
   );
 

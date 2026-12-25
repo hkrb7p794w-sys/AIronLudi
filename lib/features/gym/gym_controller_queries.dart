@@ -230,7 +230,7 @@ extension GymControllerQueries on GymController {
     final following = WorkoutFlow.nextExercise(position.exercise, session);
     // Immer nur der Name der Übung: „Pause“ bzw. „Jetzt“ und der Satz stehen in eigenen Zeilen der Karte.
     return WorkoutLiveState(
-      exercise: exercise.name,
+      exercise: tr(exercise.name),
       detail: tr('Satz {0} von {1}', [position.set + 1, exercise.sets.length]),
       restEndsAt: restEndsAt,
       doneSets: session.doneSetCount,
@@ -239,7 +239,7 @@ extension GymControllerQueries on GymController {
       reps: isTime ? '${set.reps} s' : tr('{0} Wdh.', [set.reps]),
       weightStep: GermanFormat.number(step),
       repsStep: isTime ? '5 s' : '1',
-      next: following == null ? null : tr('Danach: {0}', [session.exercises[following].name]),
+      next: following == null ? null : tr('Danach: {0}', [tr(session.exercises[following].name)]),
       layout: gym.liveActivityLayout,
       setNumber: position.set + 1,
       setCount: exercise.sets.length,

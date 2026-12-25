@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../util/german_format.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 import 'route_surface.dart';
@@ -22,20 +23,20 @@ enum ManeuverType {
 
   /// Gesprochen und angezeigt (ohne Straßenname).
   String phrase({int? roundaboutExit}) => switch (this) {
-    depart => 'Los geht’s',
-    straight => 'Geradeaus weiter',
-    slightLeft => 'Leicht links halten',
-    left => 'Links abbiegen',
-    sharpLeft => 'Scharf links abbiegen',
-    slightRight => 'Leicht rechts halten',
-    right => 'Rechts abbiegen',
-    sharpRight => 'Scharf rechts abbiegen',
-    uTurn => 'Wenden',
+    depart => tr('Los geht’s'),
+    straight => tr('Geradeaus weiter'),
+    slightLeft => tr('Leicht links halten'),
+    left => tr('Links abbiegen'),
+    sharpLeft => tr('Scharf links abbiegen'),
+    slightRight => tr('Leicht rechts halten'),
+    right => tr('Rechts abbiegen'),
+    sharpRight => tr('Scharf rechts abbiegen'),
+    uTurn => tr('Wenden'),
     roundabout =>
       roundaboutExit == null || roundaboutExit < 1
-          ? 'In den Kreisverkehr'
-          : 'Im Kreisverkehr die $roundaboutExit. Ausfahrt nehmen',
-    arrive => 'Ziel erreicht',
+          ? tr('In den Kreisverkehr')
+          : tr('Im Kreisverkehr die {0}. Ausfahrt nehmen', [roundaboutExit]),
+    arrive => tr('Ziel erreicht'),
   };
 
   /// Kommt eine Ansage? Geradeaus, Start und Ziel nicht (Start und Ankunft sagt die Navigation selbst an).
@@ -85,7 +86,7 @@ final class RouteManeuver {
     final phrase = type.phrase(roundaboutExit: roundaboutExit);
     final name = street;
     if (name == null || name.isEmpty || type == ManeuverType.arrive || type == ManeuverType.roundabout) return phrase;
-    return '$phrase auf $name';
+    return tr('{0} auf {1}', [phrase, name]);
   }
 
   @override
@@ -129,15 +130,15 @@ abstract final class ValhallaDirectionsFormat {
 
   /// Hinweise ab [offsetMeters]; Längen auf [lengthMeters] gestreckt (wie bei den Wegdaten).
   static List<RouteManeuver> parse(Object? json, {required double lengthMeters, double offsetMeters = 0}) {
-    if (json is! Map) throw const RoutingUnavailable('Abbiegehinweise unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Abbiegehinweise unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? 'Keine Abbiegehinweise'}';
+      final message = '${json['error'] ?? tr('Keine Abbiegehinweise')}';
       if (code is num && code >= 400 && code < 500) throw NoRouteFound(message);
       throw RoutingUnavailable(message);
     }
     final legs = json['trip'] is Map ? (json['trip'] as Map)['legs'] : null;
-    if (legs is! List) throw const RoutingUnavailable('Abbiegehinweise ohne Strecke.');
+    if (legs is! List) throw RoutingUnavailable(tr('Abbiegehinweise ohne Strecke.'));
     final raw = <({double length, int type, String? street, int? exit})>[
       for (final leg in legs)
         if (leg is Map && leg['maneuvers'] is List)
@@ -251,16 +252,16 @@ abstract final class NavigationMath {
   static String spokenDistance(double meters) {
     if (meters >= 950) {
       final km = (meters / 100).round() / 10;
-      final text = km == km.roundToDouble() ? '${km.round()}' : km.toStringAsFixed(1).replaceAll('.', ',');
-      return km == 1 ? '1 Kilometer' : '$text Kilometern';
+      final text = km == km.roundToDouble() ? '${km.round()}' : GermanFormat.mark(km.toStringAsFixed(1));
+      return km == 1 ? tr('1 Kilometer') : tr('{0} Kilometern', [text]);
     }
     final rounded = meters >= 100 ? (meters / 50).round() * 50 : math.max(10, (meters / 10).round() * 10);
-    return '$rounded Metern';
+    return tr('{0} Metern', [rounded]);
   }
 
   /// Entfernung zur Anzeige im Hinweis („350 m“, „1,2 km“).
   static String shownDistance(double meters) {
-    if (meters >= 1000) return '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+    if (meters >= 1000) return '${GermanFormat.mark((meters / 1000).toStringAsFixed(1))} km';
     final rounded = meters >= 100 ? (meters / 10).round() * 10 : math.max(0, meters.round());
     return '$rounded m';
   }
@@ -335,16 +336,16 @@ final class TurnByTurn {
     final speech = <String>[];
     if (!_started) {
       _started = true;
-      speech.add('Navigation gestartet.');
+      speech.add(tr('Navigation gestartet.'));
     }
     if (arrived) {
-      if (!_arrived) speech.add('Du hast dein Ziel erreicht.');
+      if (!_arrived) speech.add(tr('Du hast dein Ziel erreicht.'));
       _arrived = true;
       return NavigationUpdate(speech: speech);
     }
     if (offRoute != _offRoute) {
       _offRoute = offRoute;
-      speech.add(offRoute ? 'Du hast die Route verlassen.' : 'Zurück auf der Route.');
+      speech.add(offRoute ? tr('Du hast die Route verlassen.') : tr('Zurück auf der Route.'));
     }
     // Nächster Hinweis vor uns (ein paar Meter Toleranz, damit „Jetzt“ noch am Knick kommt).
     final index = _maneuvers.indexWhere((maneuver) => maneuver.atMeters > progressMeters - 5);
@@ -364,9 +365,9 @@ final class TurnByTurn {
         _spoken[index] = stage;
         final last = stage == stages.length - 1;
         final text = last
-            ? 'Jetzt ${_lower(next.instruction)}'
-            : 'In ${spokenDistance(distance)} ${_lower(next.instruction)}';
-        speech.add(then == null ? '$text.' : '$text, danach ${_lower(then.instruction)}.');
+            ? tr('Jetzt {0}', [_lower(next.instruction)])
+            : tr('In {0} {1}', [spokenDistance(distance), _lower(next.instruction)]);
+        speech.add(then == null ? '$text.' : tr('{0}, danach {1}.', [text, _lower(then.instruction)]));
       }
     }
     return NavigationUpdate(next: next, distanceToNext: distance, then: then, speech: speech);

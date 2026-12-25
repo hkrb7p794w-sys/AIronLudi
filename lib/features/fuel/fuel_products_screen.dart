@@ -49,7 +49,7 @@ class FuelProductsScreen extends ConsumerWidget {
               for (final product in store.ownProducts)
                 ListTile(
                   leading: Icon(_icon(product.kind)),
-                  title: Text(product.name),
+                  title: Text(product.label),
                   subtitle: Text(_withStock(product, store)),
                   trailing: const DisclosureChevron(),
                   onTap: () => unawaited(open(product)),
@@ -68,7 +68,7 @@ class FuelProductsScreen extends ConsumerWidget {
               for (final product in FuelProducts.all)
                 ListTile(
                   leading: Icon(_icon(product.kind)),
-                  title: Text(product.name),
+                  title: Text(product.label),
                   subtitle: Text(_withStock(product, store)),
                 ),
             ],
@@ -277,7 +277,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                     controller: _serving,
                     decoration: InputDecoration(
                       labelText: tr('Portion heißt'),
-                      hintText: _kind.servingLabel,
+                      hintText: tr(_kind.servingLabel),
                       border: InputBorder.none,
                     ),
                   ),

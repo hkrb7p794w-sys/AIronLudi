@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../endurance/endurance_plan.dart';
+import '../l10n/l10n.dart';
 import '../plan/bike_workouts.dart';
 import '../plan/season_schedule.dart';
 import 'trainer_workout.dart';
@@ -81,10 +82,11 @@ abstract final class IndoorPlan {
 
   /// Eine Rad-Einheit des Saisonplans zum Fahren. Die zweite, optionale Einheit nennt ihr Workout nur im Text
   /// („optional: Z04 locker“); Ausfahrten ohne Workout und andere Sportarten ergeben `null`.
-  static IndoorPlanOption? forUnit(PlannedUnit unit, {required int ftp, String when = 'Diese Woche'}) {
+  static IndoorPlanOption? forUnit(PlannedUnit unit, {required int ftp, String? when}) {
     if (unit.kind != PlannedUnitKind.bike && unit.kind != PlannedUnitKind.bikeOptional) return null;
+    when ??= tr('Diese Woche');
     if (unit.zwiftCode == ZwiftLibrary.ramp) {
-      return IndoorPlanOption(title: unit.title, caption: '$when · FTP-Test', rampTest: true);
+      return IndoorPlanOption(title: unit.title, caption: '$when · ${tr('FTP-Test')}', rampTest: true);
     }
     final code = unit.kind == PlannedUnitKind.bikeOptional ? _code.firstMatch(unit.detail)?.group(0) : null;
     final blocks = code == null ? unit.bikeBlocks : ZwiftLibrary.blocks(code);
@@ -104,8 +106,8 @@ abstract final class IndoorPlan {
   static final _code = RegExp(r'\bZ\d{2}\b');
 
   static String _day(CalendarDay day, CalendarDay today) => switch (today.daysUntil(day)) {
-    0 => 'Heute',
-    1 => 'Morgen',
-    _ => const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][day.weekdayIndex],
+    0 => tr('Heute'),
+    1 => tr('Morgen'),
+    _ => tr(const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][day.weekdayIndex]),
   };
 }

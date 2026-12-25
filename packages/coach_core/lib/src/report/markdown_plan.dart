@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
 
 /// Wochenplan als Markdown-Tabelle (so geben Claude und ChatGPT Pläne gern aus, auch als .md-Datei):
@@ -119,7 +120,7 @@ abstract final class MarkdownPlan {
       if (thisWeek != null) 'diese_woche': {'tage': thisWeek.days, 'vollstaendig': true},
       'hinweise': [
         ...paragraphs,
-        if (thisWeek != null) ...thisWeek.hints.map((hint) => 'Diese Woche, $hint'),
+        if (thisWeek != null) ...thisWeek.hints.map((hint) => tr('Diese Woche, {0}', [hint])),
         ...?permanent?.hints,
       ],
     };

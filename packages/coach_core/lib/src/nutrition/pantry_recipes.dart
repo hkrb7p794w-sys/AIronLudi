@@ -1,4 +1,5 @@
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/text_prefix.dart';
 import 'meal_category.dart';
 import 'meal_planning.dart';
@@ -70,8 +71,8 @@ abstract final class PantryRecipes {
       'mahlzeit': category.rawValue,
       'kcal': ?targetKilocalories?.roundToDouble(),
       'diet': diet.rawValue,
-      'dietLabel': diet.label,
-      'allergens': [for (final allergen in allergens) allergen.label],
+      'dietLabel': diet.germanLabel,
+      'allergens': [for (final allergen in allergens) allergen.germanLabel],
       'dislikes': textPrefix(preferences.dislikes, 200),
       'maxMinutes': preferences.maxMinutes.toDouble(),
       // Vorrat aus der Einkaufsliste („Habe ich da“) gilt als vorhanden, auch wenn er nicht im Bild ist.
@@ -120,7 +121,7 @@ abstract final class PantryRecipes {
         missing.add(textPrefix(name, 40));
       }
       if (missing.length > maxMissing) {
-        notes.add('„${parsed.title}“ verworfen: Es fehlen zu viele Zutaten (${missing.join(', ')}).');
+        notes.add(tr('„{0}“ verworfen: Es fehlen zu viele Zutaten ({1}).', [parsed.title, missing.join(', ')]));
         continue;
       }
       final recipe = targetKilocalories == null ? parsed : MealNow.scaled(parsed, targetKilocalories);
@@ -168,7 +169,7 @@ abstract final class PantryRecipes {
   }
 
   /// „Ist noch Butter da?“
-  static String question(String ingredient) => 'Ist noch $ingredient da?';
+  static String question(String ingredient) => tr('Ist noch {0} da?', [ingredient]);
 
   /// Gerichte, für die eine Zutat gebraucht wird – für den Text unter der Frage.
   static List<String> neededFor(String ingredient, List<PantryRecipe> recipes) => [

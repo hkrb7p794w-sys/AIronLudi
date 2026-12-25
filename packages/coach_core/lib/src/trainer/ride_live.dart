@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'ride_cues.dart';
 import 'trainer_workout.dart';
@@ -197,19 +198,22 @@ abstract final class RideLive {
     final String detail;
     if (position != null && segment != null) {
       headline = '${name(segment)} · ${aim(segment, position.secondsIn, offset: offset)}';
-      final count = segments == null ? '' : ' von $segments';
-      detail = totalMeters == null ? 'Abschnitt ${position.index + 1}$count' : _distance(meters, totalMeters);
+      detail = totalMeters == null
+          ? segments == null
+                ? tr('Abschnitt {0}', [position.index + 1])
+                : tr('Abschnitt {0} von {1}', [position.index + 1, segments])
+          : _distance(meters, totalMeters);
     } else if (grade != null) {
       headline = gradeText(grade);
       detail = _distance(meters, totalMeters);
     } else {
-      headline = label ?? (target != null ? 'Ziel $target W' : 'Freie Fahrt');
+      headline = label ?? (target != null ? tr('Ziel {0} W', [target]) : tr('Freie Fahrt'));
       detail = _distance(meters, totalMeters);
     }
     return RideLiveState(
       headline: headline,
       detail: detail,
-      next: next == null ? null : 'Danach: ${name(next)} · ${aim(next, 0, offset: offset)}',
+      next: next == null ? null : tr('Danach: {0} · {1}', [name(next), aim(next, 0, offset: offset)]),
       elapsed: elapsed,
       paused: paused,
       watts: watts,
@@ -238,7 +242,7 @@ abstract final class RideLive {
 
   /// Ziel eines Abschnitts: Pulsbereich, Rampe („150→200 W“) oder Watt.
   static String aim(TrainerSegment segment, int secondsIn, {int offset = 0}) {
-    if (segment.heartRate case final range?) return 'Puls ${range.low}–${range.high}';
+    if (segment.heartRate case final range?) return tr('Puls {0}–{1}', [range.low, range.high]);
     int watts(int value) => value + offset < 0 ? 0 : value + offset;
     if (segment.isRamp) return '${watts(segment.startWatts)}→${watts(segment.endWatts)} W';
     return '${watts(segment.wattsAt(secondsIn))} W';
@@ -247,9 +251,9 @@ abstract final class RideLive {
   /// „5,2 % Steigung“, „3 % Gefälle“, „Flach“.
   static String gradeText(double grade) {
     final rounded = (grade * 10).round() / 10;
-    if (rounded.abs() < 0.5) return 'Flach';
+    if (rounded.abs() < 0.5) return tr('Flach');
     final value = GermanFormat.decimal(rounded.abs());
-    return rounded > 0 ? '$value % Steigung' : '$value % Gefälle';
+    return rounded > 0 ? tr('{0} % Steigung', [value]) : tr('{0} % Gefälle', [value]);
   }
 
   /// Fortschritt 0–1: Workout nach Zeit, Ziel nach Kilometern oder nach Zeit; sonst `null`.
@@ -277,8 +281,8 @@ abstract final class RideLive {
 
   /// „12,4 von 42,0 km“ bzw. „12,4 km“.
   static String _distance(double meters, double? total) {
-    String km(double value) => (value / 1000).toStringAsFixed(1).replaceAll('.', ',');
-    return total == null ? '${km(meters)} km' : '${km(meters)} von ${km(total)} km';
+    String km(double value) => GermanFormat.mark((value / 1000).toStringAsFixed(1));
+    return total == null ? '${km(meters)} km' : tr('{0} von {1} km', [km(meters), km(total)]);
   }
 }
 

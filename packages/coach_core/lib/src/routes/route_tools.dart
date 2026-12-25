@@ -2,6 +2,7 @@
 // Wege ziehen, Richtungspfeile, Strecke kürzen und frei gezeichnete Routen.
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 import 'routing_formats.dart';
@@ -236,11 +237,11 @@ abstract final class OverpassFormat {
   /// Knoten aus der Antwort, räumlich ausgedünnt (höchstens einer je [spreadMeters]); Gewässer als Linien, Wald als
   /// Flächen.
   static RouteFeatures parse(Object? json) {
-    if (json is! Map) throw const RoutingUnavailable('Antwort von Overpass unlesbar.');
+    if (json is! Map) throw RoutingUnavailable(tr('Antwort von Overpass unlesbar.'));
     // Abbruch auf dem Server (Zeit oder Speicher überschritten) kommt mit Status 200 und leerer oder halber Liste –
     // das ist kein „hier gibt es nichts“, sondern ein Fehler (nächster Server, nicht zwischenspeichern).
     if (json['remark'] case final String remark when remark.contains('runtime error')) {
-      throw RoutingUnavailable('Overpass hat die Abfrage abgebrochen: $remark');
+      throw RoutingUnavailable(tr('Overpass hat die Abfrage abgebrochen: {0}', [remark]));
     }
     final elements = json['elements'];
     if (elements is! List) return RouteFeatures.empty;

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/weight_trend.dart';
 import '../util/enum_codec.dart';
 
@@ -316,22 +317,22 @@ abstract final class HealthImport {
   }
 
   static String label(String typeKey) => switch (typeKey) {
-    'running' => 'Laufen',
-    'cycling' => 'Radfahren',
-    'lap_swimming' => 'Schwimmen (Becken)',
-    'open_water_swimming' => 'Freiwasserschwimmen',
-    'strength_training' => 'Krafttraining',
-    'walking' => 'Gehen',
-    'hiking' => 'Wandern',
+    'running' => tr('Laufen'),
+    'cycling' => tr('Radfahren'),
+    'lap_swimming' => tr('Schwimmen (Becken)'),
+    'open_water_swimming' => tr('Freiwasserschwimmen'),
+    'strength_training' => tr('Krafttraining'),
+    'walking' => tr('Gehen'),
+    'hiking' => tr('Wandern'),
     'hiit' => 'HIIT',
-    'yoga' => 'Yoga',
-    'indoor_rowing' => 'Rudern',
-    'elliptical' => 'Crosstrainer',
-    'rock_climbing' || 'indoor_climbing' => 'Klettern',
-    'bouldering' => 'Bouldern',
-    'paddling' => 'Paddeln',
-    'dance' => 'Tanzen',
-    _ => 'Training',
+    'yoga' => tr('Yoga'),
+    'indoor_rowing' => tr('Rudern'),
+    'elliptical' => tr('Crosstrainer'),
+    'rock_climbing' || 'indoor_climbing' => tr('Klettern'),
+    'bouldering' => tr('Bouldern'),
+    'paddling' => tr('Paddeln'),
+    'dance' => tr('Tanzen'),
+    _ => tr('Training'),
   };
 
   static String _two(int value) => value.toString().padLeft(2, '0');

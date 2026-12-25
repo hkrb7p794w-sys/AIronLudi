@@ -196,7 +196,7 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
                     if (item.group == group && !item.isCustom) item,
                 ]
                 case final inGroup when inGroup.isNotEmpty)
-              _section('${group.rawValue} · ${inGroup.length}', inGroup),
+              _section('${group.label} · ${inGroup.length}', inGroup),
         ],
         SliverToBoxAdapter(
           child: FormSection(

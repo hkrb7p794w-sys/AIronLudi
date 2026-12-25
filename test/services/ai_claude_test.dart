@@ -64,6 +64,22 @@ void main() {
       jsonDecode(utf8.decode(transport.requests[index].body!)) as Map<String, Object?>;
 
   group('AIClient', () {
+    tearDown(() => L10n.language = AppLanguage.german);
+
+    test('Sprache: nur Englisch wird mitgeschickt, Meldungen kommen übersetzt an', () async {
+      final ai = await client();
+      await ai.run('ping');
+      L10n.language = AppLanguage.english;
+      await ai.run('ping');
+      expect(sentBody(0), isNot(contains('language')));
+      expect(sentBody(1)['language'], 'en');
+      handler = (_) => (400, jsonEncode({'error': 'Unbekannte Aufgabe'}));
+      await expectLater(
+        ai.run('ping'),
+        throwsA(isA<AIClientError>().having((error) => error.message, 'message', 'Unknown task')),
+      );
+    });
+
     test('ohne Key oder ausgeschaltet: Standardweg ohne ownKey', () async {
       final ai = await client();
       coach.claude = const ClaudeSettings(enabled: true);

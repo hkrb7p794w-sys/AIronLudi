@@ -1,5 +1,6 @@
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/rounding.dart';
 
@@ -147,13 +148,13 @@ abstract final class AerobicDecoupling {
     final isRide = activity.sport == ActivitySport.bike;
     if (!isRun && !isRide) return null;
     if (isRide && (activity.distanceMeters ?? 0) <= 0) return null;
-    if (isRun && minutes < minRunMinutes) return 'kürzer als ${minRunMinutes.toInt()} min';
-    if (isRide && minutes < minRideMinutes) return 'kürzer als ${minRideMinutes.toInt()} min';
-    if (isRide && activity.averagePower == null) return 'keine Leistungsdaten';
+    if (isRun && minutes < minRunMinutes) return tr('kürzer als {0} min', [minRunMinutes.toInt()]);
+    if (isRide && minutes < minRideMinutes) return tr('kürzer als {0} min', [minRideMinutes.toInt()]);
+    if (isRide && activity.averagePower == null) return tr('keine Leistungsdaten');
     final share = highZoneShare(activity);
-    if (share == null) return 'keine HF-Zonendaten';
-    if (share > maxHighZoneShare) return 'zu intensiv (${roundHalfEven(share * 100)} % der Zeit in Zone 4-5)';
-    return 'nicht geeignet';
+    if (share == null) return tr('keine HF-Zonendaten');
+    if (share > maxHighZoneShare) return tr('zu intensiv ({0} % der Zeit in Zone 4-5)', [roundHalfEven(share * 100)]);
+    return tr('nicht geeignet');
   }
 
   /// Messpunkte aus der FIT-Datei (Zeit relativ zum ersten Messpunkt).

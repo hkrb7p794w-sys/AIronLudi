@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Live-Puls von einem Pulssender per Bluetooth: Brustgurt oder Uhr mit „Herzfrequenz übertragen“. Beide senden den
 /// standardisierten Dienst „Heart Rate“ (Bluetooth SIG, Assigned Numbers 0x180D) mit der Kennlinie „Heart Rate
 /// Measurement“ (0x2A37).
@@ -157,7 +159,7 @@ final class PairedHeartRateSensor {
   final String name;
 
   /// Anzeigename, wenn der Sender keinen meldet.
-  static const unnamed = 'Pulssender';
+  static String get unnamed => tr('Pulssender');
 
   Map<String, Object?> toJson() => {'id': id, 'name': name};
 

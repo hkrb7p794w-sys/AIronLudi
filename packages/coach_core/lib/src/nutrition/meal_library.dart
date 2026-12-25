@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import 'meal.dart';
@@ -190,16 +191,16 @@ abstract final class MealPortion {
     final fraction = eatenFraction(items);
     final sign = text(fraction);
     final portion = switch (sign) {
-      '1' => 'Ganze Portion',
-      _ when sign.endsWith('%') => '$sign der Portion',
-      _ => '$sign ${fraction > 1 ? 'Portionen' : 'Portion'}',
+      '1' => tr('Ganze Portion'),
+      _ when sign.endsWith('%') => tr('{0} der Portion', [sign]),
+      _ => '$sign ${fraction > 1 ? tr('Portionen') : tr('Portion')}',
     };
     if (items.any((item) => item.isQuickEstimate)) return portion;
     String number(double value) => GermanFormat.number(value.roundToDouble());
     final planned = number(plannedGrams(items));
     if (sign == '1') return '$portion · $planned g';
     final eaten = number(items.fold(0.0, (sum, item) => sum + item.grams));
-    return '$portion · $eaten ${fraction > 1 ? 'statt' : 'von'} $planned g';
+    return '$portion · $eaten ${fraction > 1 ? tr('statt') : tr('von')} $planned g';
   }
 }
 
@@ -248,8 +249,8 @@ abstract final class MealLeftovers {
   static String summary(List<MealItem> items, Map<int, double> rests) {
     final parts = [
       for (final (index, item) in items.indexed)
-        if ((rests[index] ?? 0) >= 1) '${GermanFormat.number(rests[index]!.roundToDouble())} g ${item.name}',
+        if ((rests[index] ?? 0) >= 1) '${GermanFormat.number(rests[index]!.roundToDouble())} g ${item.label}',
     ];
-    return parts.isEmpty ? 'Nichts übrig – alles gegessen.' : 'Übrig: ${parts.join(', ')}';
+    return parts.isEmpty ? tr('Nichts übrig – alles gegessen.') : tr('Übrig: {0}', [parts.join(', ')]);
   }
 }

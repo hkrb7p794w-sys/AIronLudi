@@ -59,7 +59,7 @@ class _AmendSectionState extends State<AmendSection> {
         'Ergänzt: {0} ({1} kcal, geschätzt).'
         '{2}',
         [
-          result.items.map((item) => item.name).join(', '),
+          result.items.map((item) => item.label).join(', '),
           GermanFormat.grouped(kcal),
           result.hint.isEmpty ? '' : ' ${result.hint}',
         ],
