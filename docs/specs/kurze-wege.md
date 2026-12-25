@@ -58,7 +58,7 @@ zeigen zuerst, womit man loslegt. Alle vorhandenen Funktionen bleiben erreichbar
 
 ### T1: Heutige Einheiten kennen Art und Krafteinheit
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -173,7 +173,7 @@ Einheiten, schon gelaufen, große Schrift;
 
 ### T4: Reiter Training zeigt zuerst, womit man loslegt
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -230,7 +230,7 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
