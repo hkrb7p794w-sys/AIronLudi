@@ -438,7 +438,9 @@ class _PersonalGoalSection extends ConsumerWidget {
             Icons.favorite,
             tr('Ruhepuls'),
             tr('{0} → {1} bpm', [
-              snapshot.metrics?.restingHeartRate == null ? '–' : '${snapshot.metrics!.restingHeartRate!.round()} bpm',
+              snapshot.metrics?.restingHeartRate == null
+                  ? '–'
+                  : tr('{0} bpm', [snapshot.metrics!.restingHeartRate!.round()]),
               target,
             ]),
           ),

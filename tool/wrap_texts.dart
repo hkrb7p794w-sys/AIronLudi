@@ -18,7 +18,6 @@ final _german = RegExp(
 );
 final _technical = RegExp(r'^[a-z][\w.:/-]*$|^(package|https?|assets):|^[A-Z][a-z]+[A-Z]\w*$|^[dMyHmsE .,:]+$');
 const _skippedCalls = {
-  'tr',
   'debugPrint',
   'print',
   'log',
@@ -134,6 +133,10 @@ class _Finder extends RecursiveAstVisitor<void> {
         case BinaryExpression(:final operator) when operator.lexeme == '==' || operator.lexeme == '!=':
           return 'Vergleich';
         case MapLiteralEntry(:final key) when identical(key, child):
+          return '';
+        // Nur der Schlüssel ist fertig; eingesetzte Werte können selbst Text enthalten.
+        case ArgumentList(:final arguments, parent: MethodInvocation(:final methodName))
+            when methodName.name == 'tr' && identical(arguments.first, child):
           return '';
         case MethodInvocation(:final methodName) when _skippedCalls.contains(methodName.name):
           return '';

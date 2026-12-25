@@ -4,12 +4,12 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';

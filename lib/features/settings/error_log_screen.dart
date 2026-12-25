@@ -5,11 +5,11 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 
@@ -22,7 +22,7 @@ class ErrorLogScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final log = ref.watch(errorLogProvider);
     final entries = log.entries.reversed.toList();
-    final time = DateFormat('d. MMM, HH:mm:ss', 'de_DE');
+    final time = dateFormat('d. MMM, HH:mm:ss');
     final secondary = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     String text() => log.text(platform: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}');
     return Scaffold(

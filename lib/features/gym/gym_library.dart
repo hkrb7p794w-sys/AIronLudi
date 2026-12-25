@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/edition.dart';
 import '../../data/settings/settings_store.dart';
@@ -12,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import '../subscription/plus_views.dart';
 import 'exercise_browser.dart';
@@ -255,7 +255,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                       '{1}',
                       [
                         names((value) => value >= MuscleMap.primary).join(', '),
-                        light.isEmpty ? '' : ' · hell: ${light.join(', ')}',
+                        light.isEmpty ? '' : tr(' · hell: {0}', [light.join(', ')]),
                       ],
                     ),
                     style: secondary,
@@ -348,7 +348,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   for (final point in history.reversed)
                     ListTile(
                       title: Text(
-                        DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate),
+                        dateFormat('EEE, d.M.').format(point.day.referenceDate),
                         style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(

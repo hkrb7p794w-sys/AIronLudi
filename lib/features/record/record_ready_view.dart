@@ -43,9 +43,9 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
   ];
 
   static String _goalLabel(TrackGoal? goal) => switch (goal) {
-    null => 'Ohne',
+    null => tr('Ohne'),
     TrackGoal(meters: final meters?) => RouteFormat.distance(meters),
-    TrackGoal(:final seconds) => '${seconds! ~/ 60} min',
+    TrackGoal(:final seconds) => tr('{0} min', [seconds! ~/ 60]),
   };
 
   /// Sobald der Standort da ist, dorthin; mit Route bleibt sie im Bild.
@@ -86,7 +86,7 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
     final settings = record.settings;
     final lap = settings.lapMeters(record.sport);
     return Scaffold(
-      appBar: AppBar(title: const Text('Aufzeichnen')),
+      appBar: AppBar(title: Text(tr('Aufzeichnen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: LiquidSpacing.l),
         children: [
@@ -127,20 +127,20 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
           ),
           FormSection(
             footer: route == null
-                ? 'Ohne Route läufst oder fährst du frei; die Strecke wird mitgezeichnet.'
-                : 'Mit Abbiegehinweisen und Warnung, wenn du die Route verlässt.',
+                ? tr('Ohne Route läufst oder fährst du frei; die Strecke wird mitgezeichnet.')
+                : tr('Mit Abbiegehinweisen und Warnung, wenn du die Route verlässt.'),
             children: [
               ListTile(
                 key: const ValueKey('aufzeichnen:route'),
                 leading: const Icon(Icons.route),
-                title: const Text('Route'),
+                title: Text(tr('Route')),
                 subtitle: Text(
-                  route == null ? 'Frei' : '${route.name} · ${RouteFormat.distance(Geo.length(route.points))}',
+                  route == null ? tr('Frei') : '${route.name} · ${RouteFormat.distance(Geo.length(route.points))}',
                 ),
                 trailing: route == null
                     ? const DisclosureChevron()
                     : IconButton(
-                        tooltip: 'Ohne Route',
+                        tooltip: tr('Ohne Route'),
                         icon: const Icon(Icons.close),
                         onPressed: () => record.setRoute(null),
                       ),
@@ -151,9 +151,9 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
               ListTile(
                 key: const ValueKey('aufzeichnen:einheit'),
                 leading: const Icon(Icons.timer_outlined),
-                title: const Text('Intervalle'),
+                title: Text(tr('Intervalle')),
                 subtitle: Text(switch (record.workout) {
-                  null => 'Ohne',
+                  null => tr('Ohne'),
                   final workout => [
                     if (!workout.summary.contains(workout.name)) workout.name,
                     workout.summary,
@@ -162,7 +162,7 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                 trailing: record.workout == null
                     ? const DisclosureChevron()
                     : IconButton(
-                        tooltip: 'Ohne Intervalle',
+                        tooltip: tr('Ohne Intervalle'),
                         icon: const Icon(Icons.close),
                         onPressed: () => record.setWorkout(null),
                       ),
@@ -174,14 +174,16 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                 ListTile(
                   key: const ValueKey('aufzeichnen:pace'),
                   leading: const Icon(Icons.speed),
-                  title: const Text('Zielpace'),
+                  title: Text(tr('Zielpace')),
                   subtitle: Text(
-                    record.pace == null ? 'Ohne' : '${TrackPaceChoice.label(record.pace)}, mit Ansage bei Abweichung',
+                    record.pace == null
+                        ? tr('Ohne')
+                        : tr('{0}, mit Ansage bei Abweichung', [TrackPaceChoice.label(record.pace)]),
                   ),
                   trailing: record.pace == null
                       ? const DisclosureChevron()
                       : IconButton(
-                          tooltip: 'Ohne Zielpace',
+                          tooltip: tr('Ohne Zielpace'),
                           icon: const Icon(Icons.close),
                           onPressed: () => record.setPace(null),
                         ),
@@ -197,11 +199,11 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
               ListTile(
                 key: const ValueKey('aufzeichnen:puls'),
                 leading: const Icon(Icons.favorite_border),
-                title: const Text('Puls'),
+                title: Text(tr('Puls')),
                 subtitle: Text(switch (monitor) {
-                  _ when monitor.paired == null => 'Pulsgurt oder Uhr koppeln (freiwillig)',
+                  _ when monitor.paired == null => tr('Pulsgurt oder Uhr koppeln (freiwillig)'),
                   _ when monitor.beatsPerMinute != null => '${monitor.beatsPerMinute} bpm · ${monitor.paired!.name}',
-                  _ => '${monitor.paired!.name}: wird gesucht …',
+                  _ => tr('{0}: wird gesucht …', [monitor.paired!.name]),
                 }),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(
@@ -211,15 +213,15 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
               ListTile(
                 key: const ValueKey('aufzeichnen:einstellungen'),
                 leading: const Icon(Icons.tune),
-                title: const Text('Runden und Ansagen'),
+                title: Text(tr('Runden und Ansagen')),
                 subtitle: Text(
                   [
                     if (record.workout != null)
-                      'Runden nach den Intervallen'
+                      tr('Runden nach den Intervallen')
                     else
-                      lap == null ? 'Runden von Hand' : 'Runde alle ${TrackFormat.lapLength(lap)}',
-                    settings.voice ? 'mit Ansage' : 'ohne Ansage',
-                    if (settings.autoPause && record.workout == null) 'automatische Pause',
+                      lap == null ? tr('Runden von Hand') : tr('Runde alle {0}', [TrackFormat.lapLength(lap)]),
+                    settings.voice ? tr('mit Ansage') : tr('ohne Ansage'),
+                    if (settings.autoPause && record.workout == null) tr('automatische Pause'),
                   ].join(' · '),
                 ),
                 trailing: const DisclosureChevron(),
@@ -247,8 +249,8 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                 icon: Icon(record.countdown == null ? Icons.play_arrow : Icons.close),
                 label: Text(
                   record.countdown == null
-                      ? '${record.sport.title} starten'
-                      : 'Start in ${record.countdown} – abbrechen',
+                      ? tr('{0} starten', [record.sport.title])
+                      : tr('Start in {0} – abbrechen', [record.countdown]),
                 ),
               ),
             ],
@@ -275,14 +277,18 @@ class RecordSignalNotice extends StatelessWidget {
       _ when !record.precise => (
         Icons.location_disabled,
         colors.caution,
-        'Nur ungefährer Standort erlaubt. Schalte „Genauer Standort“ ein, sonst stimmt die Strecke nicht.',
+        tr('Nur ungefährer Standort erlaubt. Schalte „Genauer Standort“ ein, sonst stimmt die Strecke nicht.'),
       ),
-      TrackSignal.good => (Icons.gps_fixed, colors.good, 'GPS gut – es kann losgehen.'),
-      TrackSignal.weak => (Icons.gps_not_fixed, colors.caution, 'GPS schwach. Unter freiem Himmel wird es genauer.'),
+      TrackSignal.good => (Icons.gps_fixed, colors.good, tr('GPS gut – es kann losgehen.')),
+      TrackSignal.weak => (
+        Icons.gps_not_fixed,
+        colors.caution,
+        tr('GPS schwach. Unter freiem Himmel wird es genauer.'),
+      ),
       TrackSignal.none => (
         Icons.gps_not_fixed,
         AppColors.muted(context),
-        'GPS wird gesucht … Du kannst trotzdem starten.',
+        tr('GPS wird gesucht … Du kannst trotzdem starten.'),
       ),
     };
     return Semantics(
@@ -295,10 +301,10 @@ class RecordSignalNotice extends StatelessWidget {
           if (settings)
             TextButton(
               onPressed: () => unawaited(DeviceLocationSource.openSettings()),
-              child: const Text('Einstellungen'),
+              child: Text(tr('Einstellungen')),
             )
           else if (problem != null)
-            TextButton(onPressed: record.retryLocation, child: const Text('Erneut versuchen')),
+            TextButton(onPressed: record.retryLocation, child: Text(tr('Erneut versuchen'))),
         ],
       ),
     );
@@ -317,12 +323,12 @@ class _GoalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MenuPickerTile<(TrackGoal?,)>(
     key: const ValueKey('aufzeichnen:ziel'),
-    title: 'Ziel',
+    title: tr('Ziel'),
     value: (goal,),
     values: [for (final goal in goals) (goal,)],
     label: (value) => label(value.$1),
     onChanged: (value) => onChanged(value.$1),
-    detail: goal == null ? null : 'Ansage bei der Hälfte und am Ziel',
+    detail: goal == null ? null : tr('Ansage bei der Hälfte und am Ziel'),
   );
 }
 
@@ -341,7 +347,7 @@ class _RouteSheet extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.gesture),
-            title: const Text('Frei, ohne Route'),
+            title: Text(tr('Frei, ohne Route')),
             trailing: selected == null ? const Icon(Icons.check) : null,
             onTap: () => Navigator.of(context).pop((route: null, plan: false)),
           ),
@@ -355,7 +361,7 @@ class _RouteSheet extends StatelessWidget {
             ),
           ListTile(
             leading: const Icon(Icons.add_location_alt_outlined),
-            title: Text(routes.isEmpty ? 'Noch keine Route – jetzt planen' : 'Neue Route planen'),
+            title: Text(routes.isEmpty ? tr('Noch keine Route – jetzt planen') : tr('Neue Route planen')),
             onTap: () => Navigator.of(context).pop((route: null, plan: true)),
           ),
         ],

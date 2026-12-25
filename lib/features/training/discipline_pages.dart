@@ -5,12 +5,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import 'race_calculators.dart';
@@ -20,7 +20,7 @@ import 'training_pages.dart';
 part 'benchmark_tests.dart';
 part 'discipline_screens.dart';
 
-String _day(CalendarDay day) => DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate);
+String _day(CalendarDay day) => dateFormat('EEE, d. MMM').format(day.referenceDate);
 
 String _short(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
 

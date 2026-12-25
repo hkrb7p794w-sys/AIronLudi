@@ -6,7 +6,7 @@ import '../../ui/components.dart';
 /// Herkunft der Nährwerte für Fußnoten: BLS mit Eintrag, KI als Schätzung.
 String mealItemSourceText(MealItem item) => switch (item.source) {
   MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.name ?? ''}'}',
-  MealItemSource.ai => 'KI, geschätzt',
+  MealItemSource.ai => tr('KI, geschätzt'),
   _ => item.source.rawValue,
 };
 
@@ -46,18 +46,20 @@ class _BLSPickerScreenState extends State<BLSPickerScreen> {
         title: TextField(
           controller: _query,
           autofocus: widget.initialQuery.isEmpty,
-          decoration: const InputDecoration(hintText: 'Lebensmittel im BLS', border: InputBorder.none),
+          decoration: InputDecoration(hintText: tr('Lebensmittel im BLS'), border: InputBorder.none),
         ),
       ),
       body: ListView(
         children: [
           FormSection(
-            footer: 'Quelle: ${BLS.attribution}. Nährwerte je 100 g, so wie im Namen beschrieben (roh, gekocht …).',
+            footer: tr('Quelle: {0}. Nährwerte je 100 g, so wie im Namen beschrieben (roh, gekocht …).', [
+              BLS.attribution,
+            ]),
             children: [
               if (results.isEmpty)
                 ListTile(
                   title: Text(
-                    query.runes.length < 2 ? 'Suchbegriff eingeben, z. B. „Haferflocken“.' : 'Nichts gefunden.',
+                    query.runes.length < 2 ? tr('Suchbegriff eingeben, z. B. „Haferflocken“.') : tr('Nichts gefunden.'),
                   ),
                 ),
               for (final food in results)

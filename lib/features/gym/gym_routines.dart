@@ -316,7 +316,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
         focus,
         experience,
         equipment,
-        _request.limitations.isEmpty ? '' : ' Einschränkungen: ${_request.limitations}.',
+        _request.limitations.isEmpty ? '' : tr(' Einschränkungen: {0}.', [_request.limitations]),
       ],
     );
   }

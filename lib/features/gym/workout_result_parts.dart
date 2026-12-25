@@ -354,7 +354,7 @@ class RecentPerformances extends ConsumerWidget {
                     style: style,
                   ),
                   const Spacer(),
-                  Text(DateFormat('d. MMM', 'de_DE').format(item.day.referenceDate), style: style),
+                  Text(dateFormat('d. MMM').format(item.day.referenceDate), style: style),
                 ],
               ),
           ],

@@ -300,7 +300,13 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
           tr(
             'Gespeicherte Einheiten behalten ihre Sätze.'
             '{0}',
-            [plans.isEmpty ? '' : ' Aus ${plans.map((plan) => '„${plan.name}“').join(', ')} wird die Übung entfernt.'],
+            [
+              plans.isEmpty
+                  ? ''
+                  : tr(' Aus {0} wird die Übung entfernt.', [
+                      plans.map((plan) => tr('„{0}“', [plan.name])).join(', '),
+                    ]),
+            ],
           ),
         ),
         actions: [

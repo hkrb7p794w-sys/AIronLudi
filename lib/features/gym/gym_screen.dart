@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/day_change.dart';
 import '../../data/repositories/gym_repository.dart';
@@ -13,6 +12,7 @@ import '../../services/garmin/garmin_connect_session.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/state_views.dart';
@@ -31,7 +31,7 @@ import 'workout_parts.dart' show WorkoutPreviewScreen;
 
 part 'gym_history_screens.dart';
 
-String _day(CalendarDay day) => DateFormat('EEE, d.M.', 'de_DE').format(day.referenceDate);
+String _day(CalendarDay day) => dateFormat('EEE, d.M.').format(day.referenceDate);
 
 String _duration(Duration duration) {
   final minutes = duration.inMinutes;
@@ -211,7 +211,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                     'Diese Einheit vom {0} wurde nicht '
                     'beendet. Öffnen und „Beenden“ tippen, damit sie gespeichert, für die Woche gezählt und an '
                     'deine Datenquellen übertragen wird.',
-                    [DateFormat('d. MMM', 'de_DE').format(active.day.referenceDate)],
+                    [dateFormat('d. MMM').format(active.day.referenceDate)],
                   ),
                   ActiveSessionState.notStarted => tr(
                     'Noch kein Satz abgehakt – erst mit dem ersten Satz gilt die Einheit als gestartet.',

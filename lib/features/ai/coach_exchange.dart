@@ -10,13 +10,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
@@ -134,7 +134,7 @@ class ExportRangeSection extends StatelessWidget {
       initialDate: (from ? range.from : range.to).referenceDate,
       firstDate: DateTime(now.year - 10),
       lastDate: now,
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (picked == null) return;
     if (from) {

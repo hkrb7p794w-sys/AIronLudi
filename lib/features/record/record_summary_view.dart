@@ -76,11 +76,11 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
           if (saved != null)
             IconButton(
               key: const ValueKey('aufzeichnen:bearbeiten'),
-              tooltip: 'Name und Sportart ändern',
+              tooltip: tr('Name und Sportart ändern'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => unawaited(_edit(recording)),
             ),
-          BarTextButton('Fertig', onPressed: () => Navigator.of(context).maybePop()),
+          BarTextButton(tr('Fertig'), onPressed: () => Navigator.of(context).maybePop()),
         ],
       ),
       body: ListView(
@@ -101,24 +101,26 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
             padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
             child: RideMetricGrid(
               metrics: [
-                (value: TrackFormat.kilometers(summary.distanceMeters), unit: 'km', label: 'Strecke'),
-                (value: TrackFormat.clock(seconds), unit: null, label: 'Zeit in Bewegung'),
+                (value: TrackFormat.kilometers(summary.distanceMeters), unit: 'km', label: tr('Strecke')),
+                (value: TrackFormat.clock(seconds), unit: null, label: tr('Zeit in Bewegung')),
                 (
                   value: TrackFormat.pace(sport, seconds == 0 ? null : summary.distanceMeters / seconds),
                   unit: unit,
                   label: 'Ø $name',
                 ),
-                if (flat != null) (value: TrackFormat.pace(sport, flat), unit: unit, label: 'Ø auf flacher Strecke'),
+                if (flat != null)
+                  (value: TrackFormat.pace(sport, flat), unit: unit, label: tr('Ø auf flacher Strecke')),
                 (
                   value: TrackFormat.pace(sport, maxSpeed),
                   unit: unit,
-                  label: sport.usesPace ? 'schnellste' : 'maximal',
+                  label: sport.usesPace ? tr('schnellste') : tr('maximal'),
                 ),
-                (value: '${recording.elevationGain.round()}', unit: 'm', label: 'bergauf'),
-                (value: '${recording.calories}', unit: 'kcal', label: 'Energie, geschätzt'),
+                (value: '${recording.elevationGain.round()}', unit: 'm', label: tr('bergauf')),
+                (value: '${recording.calories}', unit: 'kcal', label: tr('Energie, geschätzt')),
                 if (summary.averageHeartRate case final average?) (value: '$average', unit: 'bpm', label: 'Ø Puls'),
-                if (summary.maxHeartRate case final highest?) (value: '$highest', unit: 'bpm', label: 'höchster Puls'),
-                if (pause > 0) (value: TrackFormat.clock(pause), unit: null, label: 'Pausen'),
+                if (summary.maxHeartRate case final highest?)
+                  (value: '$highest', unit: 'bpm', label: tr('höchster Puls')),
+                if (pause > 0) (value: TrackFormat.clock(pause), unit: null, label: tr('Pausen')),
               ],
             ),
           ),
@@ -140,8 +142,8 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                 else
                   ListTile(
                     leading: const Icon(Icons.bolt),
-                    title: Text('Anstrengung $effort/10'),
-                    subtitle: const Text('Antippen zum Ändern'),
+                    title: Text(tr('Anstrengung {0}/10', [effort])),
+                    subtitle: Text(tr('Antippen zum Ändern')),
                     onTap: () => settings.efforts = {
                       for (final entry in settings.efforts.entries)
                         if (entry.key != '${saved.id}') entry.key: entry.value,
@@ -156,8 +158,8 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                 ListTile(
                   key: const ValueKey('aufzeichnen:details'),
                   leading: const Icon(Icons.show_chart),
-                  title: const Text('Verlauf und alle Werte'),
-                  subtitle: const Text('Pace, Puls und Höhe über die Strecke'),
+                  title: Text(tr('Verlauf und alle Werte')),
+                  subtitle: Text(tr('Pace, Puls und Höhe über die Strecke')),
                   trailing: const DisclosureChevron(),
                   onTap: () => unawaited(
                     Navigator.of(context)
@@ -169,7 +171,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
           ],
           if (bests.isNotEmpty)
             FormSection(
-              header: 'Schnellste Abschnitte',
+              header: tr('Schnellste Abschnitte'),
               children: [
                 for (final best in bests)
                   LabeledRow(
@@ -189,8 +191,8 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                 ListTile(
                   key: const ValueKey('aufzeichnen:route-erledigt'),
                   leading: const Icon(Icons.task_alt),
-                  title: const Text('Route als erledigt markieren'),
-                  subtitle: Text('„${route.name}“ wandert ins Archiv.'),
+                  title: Text(tr('Route als erledigt markieren')),
+                  subtitle: Text(tr('„{0}“ wandert ins Archiv.', [route.name])),
                   onTap: () => unawaited(_completeRoute(route)),
                 ),
               ],
@@ -200,7 +202,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
               children: [
                 ListTile(
                   leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
-                  title: const Text('Route erledigt'),
+                  title: Text(tr('Route erledigt')),
                 ),
               ],
             ),
@@ -212,7 +214,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: record.continueRecording,
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Doch weiter aufzeichnen'),
+              label: Text(tr('Doch weiter aufzeichnen')),
             ),
           ),
           Padding(
@@ -220,7 +222,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: record.reset,
-              child: const Text('Neue Aufzeichnung'),
+              child: Text(tr('Neue Aufzeichnung')),
             ),
           ),
         ],
@@ -252,7 +254,7 @@ class _EditDialogState extends State<_EditDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Aktivität bearbeiten'),
+    title: Text(tr('Aktivität bearbeiten')),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -264,7 +266,7 @@ class _EditDialogState extends State<_EditDialog> {
             controller: _title,
             maxLength: 80,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: tr('Name')),
           ),
           FlowChips<TrackSport>(
             items: TrackSport.values,
@@ -276,11 +278,11 @@ class _EditDialogState extends State<_EditDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
       TextButton(
         key: const ValueKey('aufzeichnen:sichern'),
         onPressed: () => Navigator.of(context).pop((title: _title.text, sport: _sport)),
-        child: const Text('Sichern'),
+        child: Text(tr('Sichern')),
       ),
     ],
   );
@@ -313,19 +315,19 @@ class RecordLaps extends StatelessWidget {
     // In einer Einheit ist jede Runde ein Schritt; danach geht es ohne Art weiter.
     String name(TrackLap lap) => switch (recorder.lapMarks.elementAtOrNull(lap.number - 1)?.kind) {
       final kind? => RideCues.kindName(kind),
-      null => 'Runde',
+      null => tr('Runde'),
     };
     final best = laps.map((lap) => lap.speed).reduce((a, b) => a > b ? a : b);
     final scheme = Theme.of(context).colorScheme;
     return FormSection(
-      header: 'Runden',
+      header: tr('Runden'),
       children: [
         for (final lap in laps)
           Semantics(
             label:
                 '${name(lap)} ${lap.number}: ${RouteFormat.distance(lap.meters)}, ${TrackFormat.clock(lap.seconds)}, '
                 '${TrackFormat.paceText(sport, lap.speed)}'
-                '${lap.averageHeartRate == null ? '' : ', Puls ${lap.averageHeartRate}'}',
+                '${lap.averageHeartRate == null ? '' : tr(', Puls {0}', [lap.averageHeartRate])}',
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -338,14 +340,14 @@ class RecordLaps extends StatelessWidget {
                     spacing: LiquidSpacing.m,
                     children: [
                       Text(
-                        '${lap.number} · ${name(lap) == 'Runde' ? '' : '${name(lap)} · '}${RouteFormat.distance(lap.meters)}',
+                        '${lap.number} · ${name(lap) == tr('Runde') ? '' : '${name(lap)} · '}${RouteFormat.distance(lap.meters)}',
                         style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
                       ),
                       Text(
                         [
                           TrackFormat.clock(lap.seconds),
                           TrackFormat.paceText(sport, lap.speed),
-                          if (lap.averageHeartRate case final heart?) '$heart bpm',
+                          if (lap.averageHeartRate case final heart?) tr('{0} bpm', [heart]),
                         ].join(' · '),
                         style: AppText.callout(context),
                       ),

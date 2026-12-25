@@ -33,7 +33,7 @@ class RecordMap extends StatelessWidget {
         : [if (route != null && position == null) ...Geo.thin(route.points, 200)];
     final center = position ?? route?.points.firstOrNull ?? track.expand((part) => part).lastOrNull;
     return Semantics(
-      label: 'Karte der Aufzeichnung',
+      label: tr('Karte der Aufzeichnung'),
       child: FlutterMap(
         mapController: controller,
         options: MapOptions(

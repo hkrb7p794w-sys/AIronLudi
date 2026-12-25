@@ -4,10 +4,10 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/storage.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 import 'exercise_picker.dart';
 
@@ -150,7 +150,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
               children: [
                 ListTile(
                   title: Text(tr('Beginn')),
-                  subtitle: Text(DateFormat('EEE, d. MMM y, HH:mm', 'de_DE').format(_draft.start.toLocal())),
+                  subtitle: Text(dateFormat('EEE, d. MMM y, HH:mm').format(_draft.start.toLocal())),
                   trailing: const DisclosureChevron(),
                   onTap: _pickStart,
                 ),

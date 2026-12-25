@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'chart_axes.dart';
+import 'dates.dart';
 import 'tokens.dart';
 
 /// Verlauf mit Zeitraum-Knöpfen, Zoom mit zwei Fingern und seitlichem Verschieben (Port von `ZoomableTrendChart`).
@@ -121,7 +121,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
               getTitlesWidget: (value, meta) => SideTitleWidget(
                 meta: meta,
                 child: AxisLabel(
-                  DateFormat('d.M.', 'de_DE').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
+                  dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
                 ),
               ),
             ),

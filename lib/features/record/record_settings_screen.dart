@@ -27,15 +27,16 @@ class RecordSettingsScreen extends ConsumerWidget {
     );
     final example = TrackCues.lap(const TrackLapEvent(lap, lap), sport: TrackSport.run, fields: settings.fields);
     return Scaffold(
-      appBar: AppBar(title: const Text('Aufzeichnung')),
+      appBar: AppBar(title: Text(tr('Aufzeichnung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Runden',
-            footer:
-                'Nach jeder Runde kommt eine Ansage, und die Runde steht in der Auswertung. Unterwegs setzt du mit '
-                '„Runde“ jederzeit eine eigene. Änderungen gelten ab der nächsten Aufzeichnung.',
+            header: tr('Runden'),
+            footer: tr(
+              'Nach jeder Runde kommt eine Ansage, und die Runde steht in der Auswertung. Unterwegs setzt du mit '
+              '„Runde“ jederzeit eine eigene. Änderungen gelten ab der nächsten Aufzeichnung.',
+            ),
             children: [
               for (final sport in TrackSport.values)
                 MenuPickerTile<int>(
@@ -49,15 +50,15 @@ class RecordSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Ansagen',
+            header: tr('Ansagen'),
             footer: settings.voice
-                ? 'Zum Beispiel: „${example.speech}“ Musik wird währenddessen leiser.'
-                : 'Ohne Ansagen bleibt auch die Navigation entlang einer Route stumm.',
+                ? tr('Zum Beispiel: „{0}“ Musik wird währenddessen leiser.', [example.speech])
+                : tr('Ohne Ansagen bleibt auch die Navigation entlang einer Route stumm.'),
             children: [
               SwitchListTile.adaptive(
                 key: const ValueKey('aufzeichnung:ansagen'),
-                title: const Text('Ansagen'),
-                subtitle: const Text('Auch bei gesperrtem Bildschirm und über Kopfhörer'),
+                title: Text(tr('Ansagen')),
+                subtitle: Text(tr('Auch bei gesperrtem Bildschirm und über Kopfhörer')),
                 value: settings.voice,
                 onChanged: (on) => change(settings.copyWith(voice: on)),
               ),
@@ -68,7 +69,7 @@ class RecordSettingsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
                     children: [
-                      Text('Nach der Strecke folgt', style: AppText.callout(context)),
+                      Text(tr('Nach der Strecke folgt'), style: AppText.callout(context)),
                       FlowChips<TrackCueField>(
                         items: TrackCueField.values,
                         label: (field) => field.label,
@@ -87,42 +88,42 @@ class RecordSettingsScreen extends ConsumerWidget {
                 ),
                 MenuPickerTile<int>(
                   key: const ValueKey('aufzeichnung:zeitansage'),
-                  title: 'Zusätzlich nach Zeit',
+                  title: tr('Zusätzlich nach Zeit'),
                   value: settings.cueMinutes ?? 0,
                   values: const [0, ...TrackSettings.minuteChoices],
-                  label: (minutes) => minutes == 0 ? 'Aus' : 'alle $minutes min',
+                  label: (minutes) => minutes == 0 ? tr('Aus') : tr('alle {0} min', [minutes]),
                   onChanged: (minutes) => change(settings.copyWith(cueMinutes: () => minutes == 0 ? null : minutes)),
                 ),
               ],
             ],
           ),
           FormSection(
-            header: 'Unterwegs',
+            header: tr('Unterwegs'),
             children: [
               SwitchListTile.adaptive(
                 key: const ValueKey('aufzeichnung:countdown'),
-                title: const Text('Countdown vor dem Start'),
-                subtitle: const Text('Drei Sekunden, um das Telefon einzustecken'),
+                title: Text(tr('Countdown vor dem Start')),
+                subtitle: Text(tr('Drei Sekunden, um das Telefon einzustecken')),
                 value: settings.countdown,
                 onChanged: (on) => change(settings.copyWith(countdown: on)),
               ),
               SwitchListTile.adaptive(
                 key: const ValueKey('aufzeichnung:auto-pause'),
-                title: const Text('Automatische Pause'),
-                subtitle: const Text('Hält die Zeit an, solange du stehst, etwa an der Ampel; nicht bei Intervallen'),
+                title: Text(tr('Automatische Pause')),
+                subtitle: Text(tr('Hält die Zeit an, solange du stehst, etwa an der Ampel; nicht bei Intervallen')),
                 value: settings.autoPause,
                 onChanged: (on) => change(settings.copyWith(autoPause: on)),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Bildschirm anlassen'),
-                subtitle: const Text('Praktisch in der Lenkerhalterung, braucht mehr Akku'),
+                title: Text(tr('Bildschirm anlassen')),
+                subtitle: Text(tr('Praktisch in der Lenkerhalterung, braucht mehr Akku')),
                 value: settings.keepScreenOn,
                 onChanged: (on) => change(settings.copyWith(keepScreenOn: on)),
               ),
               SwitchListTile.adaptive(
                 key: const ValueKey('aufzeichnung:sperrbildschirm'),
-                title: const Text('Auf dem Sperrbildschirm zeigen'),
-                subtitle: const Text('Strecke, Zeit und Pace mit Pause-Knopf'),
+                title: Text(tr('Auf dem Sperrbildschirm zeigen')),
+                subtitle: Text(tr('Strecke, Zeit und Pace mit Pause-Knopf')),
                 value: settings.liveActivity,
                 onChanged: (on) => change(settings.copyWith(liveActivity: on)),
               ),
@@ -133,7 +134,7 @@ class RecordSettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
-                'Mitteilungen entlang einer Route schaltest du unter Ich › Mitteilungen ein.',
+                tr('Mitteilungen entlang einer Route schaltest du unter Ich › Mitteilungen ein.'),
                 style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
               ),
             ),

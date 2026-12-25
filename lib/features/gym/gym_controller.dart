@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/repositories/gym_repository.dart';
 import '../../data/settings/settings_store.dart';
@@ -13,6 +12,7 @@ import '../../services/garmin/garmin_connect_session.dart';
 import '../../services/gym/garmin_strength_service.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/health/health_writer.dart';
+import '../../ui/dates.dart';
 import 'gym_export.dart';
 
 part 'gym_controller_drafts.dart';

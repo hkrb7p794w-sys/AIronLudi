@@ -1,14 +1,14 @@
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
 
 /// „Sa., 14. Nov.“ wie `Formatters.day`.
-String formatDay(CalendarDay day) => DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate);
+String formatDay(CalendarDay day) => dateFormat('EEE, d. MMM').format(day.referenceDate);
 
 /// Kleine Etiketten: Quelle(n) und Intensität (Port von `FeedBadges`).
 class FeedBadges extends StatelessWidget {

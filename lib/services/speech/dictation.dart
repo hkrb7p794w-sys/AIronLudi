@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show L10n;
 import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -38,12 +39,12 @@ final class DeviceSpeechEngine implements SpeechEngine {
   Future<void> stop() => _speech.stop();
 }
 
-/// Diktieren auf Deutsch mit der Spracherkennung des Geräts. Braucht weder Entitlement noch bezahlten Account – nur
+/// Diktieren in der Sprache der App mit der Spracherkennung des Geräts. Braucht weder Entitlement noch bezahlten Account – nur
 /// die Erlaubnis für Mikrofon und Spracherkennung.
 final class Dictation extends ChangeNotifier {
   Dictation({SpeechEngine? engine}) : _engine = engine ?? DeviceSpeechEngine();
 
-  static const localeId = 'de_DE';
+  static String get localeId => L10n.language.locale;
 
   final SpeechEngine _engine;
 

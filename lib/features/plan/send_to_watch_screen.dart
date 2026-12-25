@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/garmin/garmin_workout_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 
 /// Knopf „An die Uhr senden“: Tag wählen, Schritte prüfen, senden. Nur auf Wunsch je Einheit.
 class SendToWatchButton extends StatelessWidget {
@@ -49,7 +50,7 @@ class _SendToWatchScreenState extends ConsumerState<SendToWatchScreen> {
       initialDate: _day.referenceDate,
       firstDate: now.subtract(const Duration(days: 1)),
       lastDate: now.add(const Duration(days: 366)),
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (picked != null) setState(() => _day = CalendarDay.fromDate(picked));
   }

@@ -73,9 +73,9 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
             zone == null
                 ? ''
                 : zone == 0
-                ? ', unter Zone 1'
-                : ', Zone $zone',
-            readyBelow == null ? '' : ', Pause endet unter $readyBelow',
+                ? tr(', unter Zone 1')
+                : tr(', Zone {0}', [zone]),
+            readyBelow == null ? '' : tr(', Pause endet unter {0}', [readyBelow]),
           ]);
     return Semantics(
       label: label,

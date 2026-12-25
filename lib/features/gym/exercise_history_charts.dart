@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
 
 /// Verlauf einer Übung: 1RM bzw. Höchstgewicht und die bewegte Last je Einheit. Zeitraum per Knopf, mit zwei
@@ -66,7 +66,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
           getTitlesWidget: (value, meta) => SideTitleWidget(
             meta: meta,
             child: Text(
-              DateFormat('d.M.', 'de_DE').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
+              dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
               style: AppText.caption(context),
             ),
           ),
@@ -127,7 +127,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
     ];
     final volume = [for (final point in widget.history) (date: point.day.referenceDate, value: point.volumeKg)];
     final end = _start.add(Duration(milliseconds: (_days * _dayMs).round()));
-    final format = DateFormat('dd.MM.yy', 'de_DE');
+    final format = dateFormat('dd.MM.yy');
     // Seitlich wischen verschiebt, zwei Finger zoomen um die Mitte.
     Widget gestures(Widget child) => LayoutBuilder(
       builder: (context, constraints) => GestureDetector(

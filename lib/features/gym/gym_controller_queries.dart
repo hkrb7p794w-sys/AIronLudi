@@ -169,7 +169,7 @@ extension GymControllerQueries on GymController {
   String? lastTime(String exerciseID) {
     final point = GymStats.history(exerciseID, sessions: sessions).lastOrNull;
     if (point == null) return null;
-    return tr('Zuletzt am {0}', [DateFormat('EEE, d.M.', 'de_DE').format(point.day.referenceDate)]);
+    return tr('Zuletzt am {0}', [dateFormat('EEE, d.M.').format(point.day.referenceDate)]);
   }
 
   /// Je Satz, was beim letzten Mal dort stand (n-ter Arbeitssatz zu n-tem Arbeitssatz); `null` ohne Verlauf, bei

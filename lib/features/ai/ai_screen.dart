@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:coach_core/coach_core.dart' hide Badge;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/edition.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -531,7 +531,7 @@ class InsightBasisSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final format = DateFormat('d. MMM y, HH:mm', 'de_DE');
+    final format = dateFormat('d. MMM y, HH:mm');
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.5,

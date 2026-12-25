@@ -80,9 +80,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     } on PlatformException catch (_) {
       // Zugriff verweigert oder keine Kamera.
       if (!mounted) return;
-      final name = source == ImageSource.camera ? 'Kamera' : 'Fotos';
+      final name = source == ImageSource.camera ? tr('Kamera') : tr('Fotos');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$name nicht verfügbar. Bitte den Zugriff in den Einstellungen des Telefons erlauben.')),
+        SnackBar(
+          content: Text(
+            tr('{0} nicht verfügbar. Bitte den Zugriff in den Einstellungen des Telefons erlauben.', [name]),
+          ),
+        ),
       );
     }
   }
@@ -109,13 +113,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final canAnalyze = _text.text.trim().isNotEmpty || _photo != null;
     return Scaffold(
       appBar: AppBar(
-        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Foto oder Text')),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Foto oder Text'))),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           TextButton(
             onPressed: canAnalyze ? () => _finish(CaptureAnalyze(_text.text, _photo)) : null,
-            child: const Text('Analysieren', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(tr('Analysieren'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -131,7 +135,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                     onPressed: () => _pick(ImageSource.camera),
                     icon: const Icon(Icons.photo_camera),
-                    label: const Text('Kamera'),
+                    label: Text(tr('Kamera')),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -140,7 +144,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                     onPressed: () => _pick(ImageSource.gallery),
                     icon: const Icon(Icons.photo_outlined),
-                    label: const Text('Foto'),
+                    label: Text(tr('Foto')),
                   ),
                 ),
               ],
@@ -158,8 +162,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               focusNode: _focus,
               minLines: 2,
               maxLines: 8,
-              decoration: const InputDecoration(
-                hintText: 'z. B. 200 g Hähnchen, 1 EL Öl, 150 g Reis – oder „halbe Portion, ohne Soße“',
+              decoration: InputDecoration(
+                hintText: tr('z. B. 200 g Hähnchen, 1 EL Öl, 150 g Reis – oder „halbe Portion, ohne Soße“'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -167,7 +171,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Semantics(
-              hint: 'Mahlzeit auf Deutsch diktieren, der Text erscheint im Feld darüber',
+              hint: tr('Mahlzeit auf Deutsch diktieren, der Text erscheint im Feld darüber'),
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(44),
@@ -182,7 +186,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   unawaited(dictation.toggle());
                 },
                 icon: Icon(dictation.isRecording ? Icons.stop_circle : Icons.mic),
-                label: Text(dictation.isRecording ? 'Fertig gesprochen' : 'Sprechen'),
+                label: Text(dictation.isRecording ? tr('Fertig gesprochen') : tr('Sprechen')),
               ),
             ),
           ),
@@ -196,9 +200,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
             child: Text(
               dictation.isRecording
-                  ? 'Hört zu … Die Spracherkennung des Geräts wandelt die Sprache in Text um.'
-                  : 'Mengen nennen, wenn bekannt – auch mehrere Mahlzeiten auf einmal. Tippen auf „Sprechen“ diktiert, '
-                        'praktisch beim Kochen.',
+                  ? tr('Hört zu … Die Spracherkennung des Geräts wandelt die Sprache in Text um.')
+                  : tr(
+                      'Mengen nennen, wenn bekannt – auch mehrere Mahlzeiten auf einmal. Tippen auf „Sprechen“ diktiert, '
+                      'praktisch beim Kochen.',
+                    ),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
@@ -224,7 +230,7 @@ class SelectedPhotoCard extends StatelessWidget {
         children: [
           Semantics(
             image: true,
-            label: 'Gewähltes Foto',
+            label: tr('Gewähltes Foto'),
             child: ClipRRect(
               borderRadius: LiquidRadii.innerAll,
               child: Image.memory(photo, width: 64, height: 64, fit: BoxFit.cover),
@@ -235,10 +241,10 @@ class SelectedPhotoCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Foto ausgewählt', style: AppText.headline(context)),
+                Text(tr('Foto ausgewählt'), style: AppText.headline(context)),
                 const SizedBox(height: 2),
                 Text(
-                  'Wird mit der Beschreibung ausgewertet und bis dahin gesichert.',
+                  tr('Wird mit der Beschreibung ausgewertet und bis dahin gesichert.'),
                   style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
@@ -247,7 +253,7 @@ class SelectedPhotoCard extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
             onPressed: onRemove,
-            child: Text('Entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -276,8 +282,8 @@ class AnalysisFailureSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant);
     final what = photo != null
-        ? (text.trim().isEmpty ? 'Dein Foto ist' : 'Foto und Beschreibung sind')
-        : 'Deine Beschreibung ist';
+        ? (text.trim().isEmpty ? tr('Dein Foto ist') : tr('Foto und Beschreibung sind'))
+        : tr('Deine Beschreibung ist');
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 0, LiquidSpacing.page, LiquidSpacing.l),
@@ -294,19 +300,19 @@ class AnalysisFailureSheet extends StatelessWidget {
                   ),
                   const SizedBox(width: LiquidSpacing.m),
                 ],
-                Expanded(child: Text('Auswertung fehlgeschlagen', style: AppText.title(context))),
+                Expanded(child: Text(tr('Auswertung fehlgeschlagen'), style: AppText.title(context))),
               ],
             ),
             const SizedBox(height: LiquidSpacing.m),
             Text(message),
             const SizedBox(height: LiquidSpacing.s),
-            Text('$what gespeichert – du musst nichts neu aufnehmen.', style: muted),
+            Text(tr('{0} gespeichert – du musst nichts neu aufnehmen.', [what]), style: muted),
             const SizedBox(height: LiquidSpacing.l),
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: () => Navigator.of(context).pop(AnalysisFailureChoice.retry),
               icon: const Icon(Icons.refresh),
-              label: const Text('Erneut versuchen'),
+              label: Text(tr('Erneut versuchen')),
             ),
             if (temporary) ...[
               const SizedBox(height: LiquidSpacing.s),
@@ -314,14 +320,16 @@ class AnalysisFailureSheet extends StatelessWidget {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () => Navigator.of(context).pop(AnalysisFailureChoice.autoLog),
                 icon: const Icon(Icons.schedule),
-                label: const Text('Später automatisch eintragen'),
+                label: Text(tr('Später automatisch eintragen')),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(LiquidSpacing.xs, LiquidSpacing.s, LiquidSpacing.xs, 0),
                 child: Text(
-                  'Die App wertet das Foto aus, sobald Netz und KI wieder verfügbar sind – auch wenn sie geschlossen '
-                  'ist – und trägt Gericht, Mengen, Makros und die Uhrzeit der Aufnahme ein. Du bekommst eine '
-                  'Mitteilung und kannst den Eintrag danach prüfen.',
+                  tr(
+                    'Die App wertet das Foto aus, sobald Netz und KI wieder verfügbar sind – auch wenn sie geschlossen '
+                    'ist – und trägt Gericht, Mengen, Makros und die Uhrzeit der Aufnahme ein. Du bekommst eine '
+                    'Mitteilung und kannst den Eintrag danach prüfen.',
+                  ),
                   style: muted,
                 ),
               ),
@@ -330,7 +338,7 @@ class AnalysisFailureSheet extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               onPressed: () => Navigator.of(context).pop(AnalysisFailureChoice.discard),
-              child: Text('Verwerfen', style: TextStyle(color: AppColors.of(context).alert)),
+              child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
             ),
           ],
         ),
@@ -365,34 +373,37 @@ class MissingBarcodeSheet extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text('Produkt unbekannt', style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            child: Text(tr('Produkt unbekannt'), style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              'Barcode $barcode ist bei Open Food Facts nicht bekannt. Einmal anlegen – beim nächsten Scan kennt die '
-              'App das Produkt.',
+              tr(
+                'Barcode {0} ist bei Open Food Facts nicht bekannt. Einmal anlegen – beim nächsten Scan kennt die '
+                'App das Produkt.',
+                [barcode],
+              ),
             ),
           ),
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Nährwerttabelle fotografieren'),
+            title: Text(tr('Nährwerttabelle fotografieren')),
             onTap: () => photograph(ImageSource.camera),
           ),
           ListTile(
             leading: const Icon(Icons.photo_outlined),
-            title: const Text('Foto der Tabelle wählen'),
+            title: Text(tr('Foto der Tabelle wählen')),
             onTap: () => photograph(ImageSource.gallery),
           ),
           ListTile(
             leading: const Icon(Icons.edit_note),
-            title: const Text('Werte selbst eintragen'),
+            title: Text(tr('Werte selbst eintragen')),
             onTap: () => Navigator.of(context).pop(create),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Text(
-              'Die KI liest die Werte je 100 g nur ab; du prüfst sie vor dem Speichern.',
+              tr('Die KI liest die Werte je 100 g nur ab; du prüfst sie vor dem Speichern.'),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
@@ -439,8 +450,8 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Barcode'),
-      leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+      title: Text(tr('Barcode')),
+      leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
       leadingWidth: 100,
     ),
     body: Column(
@@ -471,14 +482,14 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> {
                     controller: _manual,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(hintText: 'Barcode eingeben', border: OutlineInputBorder()),
+                    decoration: InputDecoration(hintText: tr('Barcode eingeben'), border: OutlineInputBorder()),
                     onSubmitted: _finish,
                   ),
                 ),
                 const SizedBox(width: 12),
                 FilledButton(
                   onPressed: OpenFoodFacts.isValidBarcode(_manual.text) ? () => _finish(_manual.text) : null,
-                  child: const Text('Suchen'),
+                  child: Text(tr('Suchen')),
                 ),
               ],
             ),
@@ -493,7 +504,7 @@ class _ScannerUnavailable extends StatelessWidget {
   const _ScannerUnavailable();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.all(24),
       child: Column(
@@ -501,8 +512,8 @@ class _ScannerUnavailable extends StatelessWidget {
         children: [
           Icon(Icons.qr_code_scanner, size: 48),
           SizedBox(height: 12),
-          Text('Kamera-Scan nicht verfügbar', style: TextStyle(fontWeight: FontWeight.bold)),
-          Text('Barcode unten eingeben.'),
+          Text(tr('Kamera-Scan nicht verfügbar'), style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(tr('Barcode unten eingeben.')),
         ],
       ),
     ),

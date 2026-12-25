@@ -4,7 +4,6 @@ import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/coach_settings.dart';
@@ -12,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import 'nutrition_controller.dart';
@@ -19,7 +19,7 @@ import 'nutrition_goal_screen.dart';
 
 String _signed(double value) => (value > 0 ? '+' : (value < 0 ? '−' : '')) + GermanFormat.number(value.abs());
 
-String _shortDate(CalendarDay day) => DateFormat('d. MMM', 'de_DE').format(day.referenceDate);
+String _shortDate(CalendarDay day) => dateFormat('d. MMM').format(day.referenceDate);
 
 /// Gewichtsverlauf: Wägungen eintragen (oder von Garmin), Trend über 28 Tage und Vorschlag, die Tagesenergie
 /// nachzusteuern. Die Anpassung übernimmt die Person selbst; die App ändert nichts ohne Zustimmung
@@ -117,13 +117,15 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         theme.textTheme.bodyMedium?.copyWith(color: color ?? theme.colorScheme.onSurfaceVariant);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gewichtsverlauf')),
+      appBar: AppBar(title: Text(tr('Gewichtsverlauf'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Wägung eintragen',
-            footer: 'Wägungen aus deinen Datenquellen (Waage, Uhr, Gesundheitsdaten) kommen beim Abruf dazu; deine Eingabe hat Vorrang.',
+            header: tr('Wägung eintragen'),
+            footer: tr(
+              'Wägungen aus deinen Datenquellen (Waage, Uhr, Gesundheitsdaten) kommen beim Abruf dazu; deine Eingabe hat Vorrang.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -131,11 +133,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                   controller: _input,
                   focusNode: _focus,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Gewicht', suffixText: 'kg'),
+                  decoration: InputDecoration(labelText: tr('Gewicht'), suffixText: 'kg'),
                 ),
               ),
               ListTile(
-                title: const Text('Tag'),
+                title: Text(tr('Tag')),
                 trailing: Text(GermanFormat.date(CalendarDay.fromDate(_date))),
                 onTap: () async {
                   final picked = await showDatePicker(
@@ -149,7 +151,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.add_circle),
-                title: const Text('Eintragen'),
+                title: Text(tr('Eintragen')),
                 enabled: _parsedInput != null,
                 onTap: () {
                   final value = _parsedInput;
@@ -169,8 +171,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
               children: [
                 ListTile(
                   title: Text(
-                    'Für einen Trend braucht die App mindestens ${WeightTrend.minimumEntries} Wägungen über '
-                    '${WeightTrend.minimumSpanDays} Tage. Am besten täglich morgens nach dem Aufstehen wiegen.',
+                    tr(
+                      'Für einen Trend braucht die App mindestens {0} Wägungen über '
+                      '{1} Tage. Am besten täglich morgens nach dem Aufstehen wiegen.',
+                      [WeightTrend.minimumEntries, WeightTrend.minimumSpanDays],
+                    ),
                     style: secondary(),
                   ),
                 ),
@@ -195,16 +200,23 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             _expenditureSection(expenditure.$1, expenditure.$2, settings, safety),
           if (nutrition.energyAdjustmentKilocalories != 0)
             FormSection(
-              footer: 'Die Anpassung gilt für alle Tagesziele. Die Untergrenze für die Energieverfügbarkeit bleibt bestehen.',
+              footer: tr(
+                'Die Anpassung gilt für alle Tagesziele. Die Untergrenze für die Energieverfügbarkeit bleibt bestehen.',
+              ),
               children: [
                 LabeledRow(
-                  label: 'Aktuelle Anpassung',
-                  value:
-                      '${nutrition.energyAdjustmentKilocalories > 0 ? '+' : '−'}'
-                      '${GermanFormat.grouped(nutrition.energyAdjustmentKilocalories.abs())} kcal pro Tag',
+                  label: tr('Aktuelle Anpassung'),
+                  value: tr(
+                    '{0}'
+                    '{1} kcal pro Tag',
+                    [
+                      nutrition.energyAdjustmentKilocalories > 0 ? '+' : '−',
+                      GermanFormat.grouped(nutrition.energyAdjustmentKilocalories.abs()),
+                    ],
+                  ),
                 ),
                 ListTile(
-                  title: Text('Zurücksetzen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Zurücksetzen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () => _change(settings, (value) {
                     value
                       ..energyAdjustmentKilocalories = 0
@@ -214,9 +226,9 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
               ],
             ),
           FormSection(
-            header: 'Verlauf',
+            header: tr('Verlauf'),
             children: [
-              if (entries.isEmpty) ListTile(title: Text('Noch keine Wägungen.', style: secondary())),
+              if (entries.isEmpty) ListTile(title: Text(tr('Noch keine Wägungen.'), style: secondary())),
               for (final entry in entries.reversed.take(60))
                 Dismissible(
                   key: ValueKey(entry.id),
@@ -322,12 +334,14 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
   Widget _intakeForecastSection(IntakeForecastResult result, {required bool measured, String? hint}) {
     final balance = result.dailyBalance.round();
     return FormSection(
-      header: 'Wenn du weiter so isst',
-      footer:
-          'Geglätteter Schnitt der letzten ${result.days} erfassten Tage gegen deinen ${measured ? 'gemessenen ' : ''}'
-          'Bedarf. Realistisch heißt: höchstens 1 % des Körpergewichts pro Woche ab- bzw. 0,5 % zunehmen – mehr ist '
-          'kein Fett- oder Muskelgewebe, sondern Wasser und Glykogen. Die ersten Tage zeigt die Waage deshalb oft '
-          'mehr oder weniger als hier. Der Körper passt sich an; die App rechnet nicht weiter als 4 Wochen.',
+      header: tr('Wenn du weiter so isst'),
+      footer: tr(
+        'Geglätteter Schnitt der letzten {0} erfassten Tage gegen deinen {1}'
+        'Bedarf. Realistisch heißt: höchstens 1 % des Körpergewichts pro Woche ab- bzw. 0,5 % zunehmen – mehr ist '
+        'kein Fett- oder Muskelgewebe, sondern Wasser und Glykogen. Die ersten Tage zeigt die Waage deshalb oft '
+        'mehr oder weniger als hier. Der Körper passt sich an; die App rechnet nicht weiter als 4 Wochen.',
+        [result.days, measured ? tr('gemessenen ') : ''],
+      ),
       children: [
         ListTile(title: Text(IntakeForecast.sentence(result))),
         // Essen und Ziel passen nicht zusammen (z. B. Zunehmen, aber unter dem Bedarf): sagen, was fehlt.
@@ -336,19 +350,24 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             leading: Icon(Icons.info_outline, color: AppColors.of(context).info),
             title: Text(hint),
           ),
-        LabeledRow(label: 'Im Schnitt gegessen', value: '${GermanFormat.grouped(result.averageIntake)} kcal'),
-        LabeledRow(label: 'Bedarf', value: '${GermanFormat.grouped(result.maintenance)} kcal'),
         LabeledRow(
-          label: 'Bilanz',
-          value:
-              '${balance > 0
-                  ? '+'
-                  : balance < 0
-                  ? '−'
-                  : ''}${balance.abs()} kcal pro Tag',
+          label: tr('Im Schnitt gegessen'),
+          value: tr('{0} kcal', [GermanFormat.grouped(result.averageIntake)]),
+        ),
+        LabeledRow(label: tr('Bedarf'), value: tr('{0} kcal', [GermanFormat.grouped(result.maintenance)])),
+        LabeledRow(
+          label: tr('Bilanz'),
+          value: tr('{0}{1} kcal pro Tag', [
+            balance > 0
+                ? '+'
+                : balance < 0
+                ? '−'
+                : '',
+            balance.abs(),
+          ]),
         ),
         LabeledRow(
-          label: 'Pro Woche',
+          label: tr('Pro Woche'),
           value:
               '${result.weeklyKilograms > 0
                   ? '+'
@@ -361,9 +380,12 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           ListTile(
             leading: Icon(Icons.info_outline, color: AppColors.of(context).caution),
             title: Text(
-              'Rechnerisch wären es ${GermanFormat.decimal(result.rawWeeklyKilograms.abs())} kg pro Woche. So schnell '
-              'geht es als Körpergewebe nicht – ein großer Teil wäre Wasser, und bei starkem Defizit leidet die '
-              'Muskulatur.',
+              tr(
+                'Rechnerisch wären es {0} kg pro Woche. So schnell '
+                'geht es als Körpergewebe nicht – ein großer Teil wäre Wasser, und bei starkem Defizit leidet die '
+                'Muskulatur.',
+                [GermanFormat.decimal(result.rawWeeklyKilograms.abs())],
+              ),
             ),
           ),
       ],
@@ -388,7 +410,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     if (expenditure != null && expenditure.$1.plausible && safety != WeightGoalGuard.noTargets) {
       advice = [
         ListTile(
-          title: Text('Die Anpassung ergibt sich aus deinem gemessenen Verbrauch (siehe unten).', style: secondary),
+          title: Text(tr('Die Anpassung ergibt sich aus deinem gemessenen Verbrauch (siehe unten).'), style: secondary),
         ),
       ];
     } else if (planKnown) {
@@ -418,7 +440,10 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           ListTile(
             leading: const Icon(Icons.check),
             title: Text(
-              'Übernehmen (${value.kilocalories > 0 ? '+' : '−'}${GermanFormat.grouped(value.kilocalories.abs())} kcal pro Tag)',
+              tr('Übernehmen ({0}{1} kcal pro Tag)', [
+                value.kilocalories > 0 ? '+' : '−',
+                GermanFormat.grouped(value.kilocalories.abs()),
+              ]),
             ),
             onTap: () => _change(settings, (nutrition) {
               nutrition
@@ -431,8 +456,10 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
       advice = [
         ListTile(
           title: Text(
-            'Lege unter „Ernährungsziel“ ein Tempo fest, dann vergleicht die App deinen Verlauf damit und schlägt '
-            'Anpassungen vor.',
+            tr(
+              'Lege unter „Ernährungsziel“ ein Tempo fest, dann vergleicht die App deinen Verlauf damit und schlägt '
+              'Anpassungen vor.',
+            ),
             style: secondary,
           ),
         ),
@@ -442,10 +469,10 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     final minY = values.isEmpty ? 0.0 : (values.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
     final maxY = values.isEmpty ? 1.0 : (values.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
     return FormSection(
-      header: 'Trend (${result.entries} Wägungen, ${result.spanDays} Tage)',
+      header: tr('Trend ({0} Wägungen, {1} Tage)', [result.entries, result.spanDays]),
       children: [
         Semantics(
-          label: 'Wägungen der letzten vier Wochen',
+          label: tr('Wägungen der letzten vier Wochen'),
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -501,8 +528,8 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             ),
           ),
         ),
-        LabeledRow(label: 'Trendgewicht heute', value: '${GermanFormat.number(result.trendKilograms)} kg'),
-        LabeledRow(label: 'Änderung pro Woche', value: '${_signed(result.weeklyPercent)} %'),
+        LabeledRow(label: tr('Trendgewicht heute'), value: '${GermanFormat.number(result.trendKilograms)} kg'),
+        LabeledRow(label: tr('Änderung pro Woche'), value: '${_signed(result.weeklyPercent)} %'),
         ...advice,
       ],
     );
@@ -514,23 +541,25 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
     final colors = AppColors.of(context);
     final reduced = GoalForecast.reducedNote(forecast);
     return FormSection(
-      header: 'Prognose mit deinen Tageszielen',
-      footer:
-          'Ø Tagesziel der kommenden 7 Tage gegen deinen Bedarf. Gesund: höchstens 1 % des Körpergewichts pro Woche '
-          'ab, 0,5 % zu, nie unter BMI 18,5 (${GermanFormat.number(forecast.floorKilograms)} kg). 7.700 kcal je kg '
-          'sind eine Näherung – Wasser und Anpassung des Stoffwechsels verschieben den Verlauf, deshalb steuert die App '
-          'anhand deiner Wägungen nach.'
-          '${reduced == null ? '' : ' $reduced'}',
+      header: tr('Prognose mit deinen Tageszielen'),
+      footer: tr(
+        'Ø Tagesziel der kommenden 7 Tage gegen deinen Bedarf. Gesund: höchstens 1 % des Körpergewichts pro Woche '
+        'ab, 0,5 % zu, nie unter BMI 18,5 ({0} kg). 7.700 kcal je kg '
+        'sind eine Näherung – Wasser und Anpassung des Stoffwechsels verschieben den Verlauf, deshalb steuert die App '
+        'anhand deiner Wägungen nach.'
+        '{1}',
+        [GermanFormat.number(forecast.floorKilograms), reduced == null ? '' : ' $reduced'],
+      ),
       children: [
         ListTile(title: Text(GoalForecast.sentence(forecast))),
-        LabeledRow(label: 'Ziel', value: forecast.goal.shortLabel),
+        LabeledRow(label: tr('Ziel'), value: forecast.goal.shortLabel),
         LabeledRow(
-          label: balance >= 0 ? 'Überschuss' : 'Defizit',
-          value: 'etwa ${formatKilocalories(balance.abs())} kcal pro Tag',
+          label: balance >= 0 ? tr('Überschuss') : tr('Defizit'),
+          value: tr('etwa {0} kcal pro Tag', [formatKilocalories(balance.abs())]),
         ),
         for (final point in forecast.points)
           LabeledRow(
-            label: 'In ${point.weeks} Wochen (${_shortDate(point.day)})',
+            label: tr('In {0} Wochen ({1})', [point.weeks, _shortDate(point.day)]),
             value: '${GermanFormat.number(point.kilograms)} kg',
           ),
         if ((forecast.target, forecast.weeksToTarget, forecast.targetDay) case (
@@ -539,19 +568,21 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           final day?,
         ))
           LabeledRow(
-            label: 'Ziel ${GermanFormat.number(target)} kg',
-            value: 'in etwa $weeks Wochen (${DateFormat('EEE, d. MMM', 'de_DE').format(day.referenceDate)})',
+            label: tr('Ziel {0} kg', [GermanFormat.number(target)]),
+            value: tr('in etwa {0} Wochen ({1})', [weeks, dateFormat('EEE, d. MMM').format(day.referenceDate)]),
           ),
         if (forecast.safetyLimited)
           ListTile(
             leading: Icon(Icons.info_outline, color: colors.info),
-            title: const Text(
-              'An manchen Tagen hebt eine Untergrenze (Grundumsatz, Energie fürs Training) das Ziel auf den Bedarf.',
+            title: Text(
+              tr(
+                'An manchen Tagen hebt eine Untergrenze (Grundumsatz, Energie fürs Training) das Ziel auf den Bedarf.',
+              ),
             ),
           ),
         ListTile(
           leading: const Icon(Icons.flag_outlined),
-          title: const Text('Ernährungsziel anpassen'),
+          title: Text(tr('Ernährungsziel anpassen')),
           trailing: const DisclosureChevron(),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
         ),
@@ -565,21 +596,34 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         ? Expenditure.adjustment(result, formulaMaintenance: formula, current: current, safety: safety)
         : null;
     return FormSection(
-      header: 'Gemessener Verbrauch',
-      footer:
-          'Aus ${result.loggedDays} Tagen mit erfassten Mahlzeiten'
-          '${result.excludedDays > 0 ? ' (${result.excludedDays} unvollständige Tage nicht gezählt)' : ''}'
-          ' und dem Gewichtstrend. Nur so genau wie deine Erfassung.',
+      header: tr('Gemessener Verbrauch'),
+      footer: tr(
+        'Aus {0} Tagen mit erfassten Mahlzeiten'
+        '{1}'
+        ' und dem Gewichtstrend. Nur so genau wie deine Erfassung.',
+        [
+          result.loggedDays,
+          result.excludedDays > 0 ? tr(' ({0} unvollständige Tage nicht gezählt)', [result.excludedDays]) : '',
+        ],
+      ),
       children: [
-        LabeledRow(label: 'Verbrauch laut Verlauf', value: '${GermanFormat.grouped(result.kilocalories)} kcal'),
-        LabeledRow(label: 'Laut Formel', value: '${formatKilocalories(formula)} kcal'),
-        LabeledRow(label: 'Im Schnitt gegessen', value: '${GermanFormat.grouped(result.averageIntake)} kcal'),
+        LabeledRow(
+          label: tr('Verbrauch laut Verlauf'),
+          value: tr('{0} kcal', [GermanFormat.grouped(result.kilocalories)]),
+        ),
+        LabeledRow(label: tr('Laut Formel'), value: tr('{0} kcal', [formatKilocalories(formula)])),
+        LabeledRow(
+          label: tr('Im Schnitt gegessen'),
+          value: tr('{0} kcal', [GermanFormat.grouped(result.averageIntake)]),
+        ),
         if (!result.plausible)
           ListTile(
             leading: Icon(Icons.warning, color: AppColors.of(context).caution),
             title: Text(
-              'Das Ergebnis ist unplausibel – vermutlich fehlen Mahlzeiten. Erfasse alles, was du isst, auch Getränke '
-              'und Snacks.',
+              tr(
+                'Das Ergebnis ist unplausibel – vermutlich fehlen Mahlzeiten. Erfasse alles, was du isst, auch Getränke '
+                'und Snacks.',
+              ),
               style: TextStyle(color: AppColors.of(context).caution),
             ),
           )
@@ -588,8 +632,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             leading: const Icon(Icons.check),
             title: Text(
               proposal == 0
-                  ? 'Anpassung zurücksetzen (Formel passt)'
-                  : 'Tagesziele um ${proposal > 0 ? '+' : '−'}${GermanFormat.grouped(proposal.abs())} kcal anpassen',
+                  ? tr('Anpassung zurücksetzen (Formel passt)')
+                  : tr('Tagesziele um {0}{1} kcal anpassen', [
+                      proposal > 0 ? '+' : '−',
+                      GermanFormat.grouped(proposal.abs()),
+                    ]),
             ),
             onTap: () => _change(settings, (nutrition) => nutrition.energyAdjustmentKilocalories = proposal),
           )
@@ -597,7 +644,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           ListTile(
             leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
             title: Text(
-              'Deine Tagesziele passen zu deinem Verbrauch.',
+              tr('Deine Tagesziele passen zu deinem Verbrauch.'),
               style: TextStyle(color: AppColors.of(context).good),
             ),
           ),
@@ -613,7 +660,7 @@ IconData weightSourceIcon(WeightSource source) => switch (source) {
 };
 
 String weightSourceLabel(WeightSource source) => switch (source) {
-  WeightSource.manual => 'eigene Eingabe',
-  WeightSource.garmin => 'Garmin',
+  WeightSource.manual => tr('eigene Eingabe'),
+  WeightSource.garmin => tr('Garmin'),
   WeightSource.health => healthStoreName,
 };

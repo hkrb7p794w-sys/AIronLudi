@@ -4,12 +4,12 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/storage.dart';
 import '../../services/heart_rate/heart_rate_monitor.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -318,7 +318,7 @@ class _HistorySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recent = history.reversed.take(7).toList();
-    final format = DateFormat('EEE, d. MMM', 'de_DE');
+    final format = dateFormat('EEE, d. MMM');
     return FormSection(
       header: 'Letzte Messungen',
       children: [

@@ -412,4 +412,10 @@ const gymEnglish = <String, String>{
   'bis {0} {1}': 'to {0} {1}',
   '{0} × {1}–{2} {3} · Pause {4} s{5}': '{0} × {1}–{2} {3} · rest {4} s{5}',
   '{0} × {1}{2} · Pause {3} s': '{0} × {1}{2} · rest {3} s',
+  ' Aus {0} wird die Übung entfernt.': ' The exercise will be removed from {0}.',
+  ' · hell: {0}': ' · light: {0}',
+  ' Einschränkungen: {0}.': ' Limitations: {0}.',
+  ', unter Zone 1': ', below zone 1',
+  ', Zone {0}': ', zone {0}',
+  ', Pause endet unter {0}': ', rest ends below {0}',
 };

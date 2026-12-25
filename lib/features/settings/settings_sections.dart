@@ -5,13 +5,14 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/language.dart';
 import '../../data/settings/appearance.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/design_theme.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
@@ -21,7 +22,7 @@ import '../onboarding/personalization_widgets.dart';
 import 'data_sources_screen.dart';
 import 'diagnostics_screens.dart';
 
-final _dateFormat = DateFormat('d. MMM y', 'de_DE');
+DateFormat get _dateFormat => dateFormat('d. MMM y');
 
 /// Uhrzeit wählen (wie `DatePicker` mit `.hourAndMinute`).
 Future<TimeOfDay?> pickTime(BuildContext context, int hour, int minute) => showTimePicker(

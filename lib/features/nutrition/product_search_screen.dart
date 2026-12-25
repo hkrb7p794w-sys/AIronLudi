@@ -228,7 +228,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     } on FoodLookupError catch (error) {
       _error = error.message;
     } on Object catch (error) {
-      _error = 'Open Food Facts nicht erreichbar: $error';
+      _error = tr('Open Food Facts nicht erreichbar: {0}', [error]);
     }
     if (mounted) setState(() => _loading = null);
   }
@@ -332,7 +332,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
         } on FoodLookupError catch (error) {
           if (error != FoodLookupError.notFound) problem = error.message;
         } on Object catch (_) {
-          problem = 'Produkt nicht geladen. Bitte die Verbindung prüfen.';
+          problem = tr('Produkt nicht geladen. Bitte die Verbindung prüfen.');
         }
         if (!mounted) return;
         setState(() => _lookingUp = false);
@@ -341,7 +341,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
             SnackBar(
               content: Text(problem),
               persist: false,
-              action: SnackBarAction(label: 'Erneut scannen', onPressed: () => unawaited(_scan())),
+              action: SnackBarAction(label: tr('Erneut scannen'), onPressed: () => unawaited(_scan())),
             ),
           );
           return;
@@ -394,8 +394,8 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     if (_basket.isNotEmpty) {
       final discard = await confirmDiscard(
         context,
-        title: 'Auswahl verwerfen?',
-        message: 'Die gewählten Lebensmittel sind noch nicht eingetragen.',
+        title: tr('Auswahl verwerfen?'),
+        message: tr('Die gewählten Lebensmittel sind noch nicht eingetragen.'),
       );
       if (!discard) return;
     }
@@ -479,7 +479,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
 
     final page = Scaffold(
       appBar: AppBar(
-        leading: IconButton(tooltip: 'Schließen', icon: const Icon(Icons.close), onPressed: _close),
+        leading: IconButton(tooltip: tr('Schließen'), icon: const Icon(Icons.close), onPressed: _close),
         titleSpacing: 0,
         title: _CategoryChip(
           category: _category,
@@ -508,7 +508,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
           if (_analyzing)
             const _AnalyzingNotice()
           else if (_lookingUp)
-            const LinearProgressIndicator(minHeight: 2, semanticsLabel: 'Produkt wird gesucht')
+            LinearProgressIndicator(minHeight: 2, semanticsLabel: tr('Produkt wird gesucht'))
           else
             const Divider(height: 1),
           Expanded(
@@ -535,12 +535,12 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                             },
                           ),
                         FilterChip(
-                          label: const Text('Viel Protein'),
+                          label: Text(tr('Viel Protein')),
                           selected: _filter.highProtein,
                           onSelected: (on) => setState(() => _filter = _filter.copyWith(highProtein: on)),
                         ),
                         FilterChip(
-                          label: const Text('Kalorienarm'),
+                          label: Text(tr('Kalorienarm')),
                           selected: _filter.lowCalorie,
                           onSelected: (on) => setState(() => _filter = _filter.copyWith(lowCalorie: on)),
                         ),
@@ -550,24 +550,26 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                 if (key.isEmpty) ...[
                   if (picks.isNotEmpty)
                     _Group(
-                      title: 'Vorschläge · ${_category.label}',
+                      title: tr('Vorschläge · {0}', [_category.label]),
                       children: [for (final product in picks) row(product)],
                     ),
                   if (meals.isNotEmpty)
-                    _Group(title: 'Favoriten und Rezepte', children: [for (final hit in meals) mealRow(hit)]),
+                    _Group(title: tr('Favoriten und Rezepte'), children: [for (final hit in meals) mealRow(hit)]),
                   if (earlier.isNotEmpty)
-                    _Group(title: 'Zuletzt gegessen', children: [for (final hit in earlier) mealRow(hit)]),
+                    _Group(title: tr('Zuletzt gegessen'), children: [for (final hit in earlier) mealRow(hit)]),
                   if (recent.isNotEmpty)
                     _Group(
-                      title: 'Zuletzt verwendete Lebensmittel',
+                      title: tr('Zuletzt verwendete Lebensmittel'),
                       children: [for (final product in recent) row(product)],
                     ),
                   if (picks.isEmpty && recent.isEmpty && meals.isEmpty && earlier.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Unten ein Lebensmittel oder Produkt suchen, z. B. „Skyr“. Was du oft isst, steht hier künftig '
-                        'als Vorschlag zur passenden Mahlzeit.',
+                        tr(
+                          'Unten ein Lebensmittel oder Produkt suchen, z. B. „Skyr“. Was du oft isst, steht hier künftig '
+                          'als Vorschlag zur passenden Mahlzeit.',
+                        ),
                         style: TextStyle(color: secondary),
                       ),
                     ),
@@ -575,46 +577,50 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                 if (corrected != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Text('Ähnliche Treffer für „$corrected“', style: TextStyle(color: secondary)),
+                    child: Text(tr('Ähnliche Treffer für „{0}“', [corrected]), style: TextStyle(color: secondary)),
                   ),
                 if (key.isNotEmpty) ...[
                   if (named.isNotEmpty)
-                    _Group(title: 'Mahlzeiten und Rezepte', children: [for (final hit in named) mealRow(hit)]),
+                    _Group(title: tr('Mahlzeiten und Rezepte'), children: [for (final hit in named) mealRow(hit)]),
                   if (local.isNotEmpty)
-                    _Group(title: 'Lebensmittel', children: [for (final product in local.take(first)) row(product)]),
+                    _Group(
+                      title: tr('Lebensmittel'),
+                      children: [for (final product in local.take(first)) row(product)],
+                    ),
                   if (containing.isNotEmpty)
-                    _Group(title: 'Mahlzeiten damit', children: [for (final hit in containing) mealRow(hit)]),
+                    _Group(title: tr('Mahlzeiten damit'), children: [for (final hit in containing) mealRow(hit)]),
                   if (local.length > first)
                     _Group(
-                      title: 'Weitere Lebensmittel',
+                      title: tr('Weitere Lebensmittel'),
                       children: [for (final product in local.skip(first).take(30)) row(product)],
                     ),
                 ],
                 if (_filter.includes(ProductSource.openFoodFacts) && key.length >= ProductSearch.onlineMinimumLength)
                   _Group(
-                    title: 'Markenprodukte',
-                    footer:
-                        'Quelle: Open Food Facts (ODbL). Angaben der Community – bitte mit der Packung vergleichen.',
+                    title: tr('Markenprodukte'),
+                    footer: tr(
+                      'Quelle: Open Food Facts (ODbL). Angaben der Community – bitte mit der Packung vergleichen.',
+                    ),
                     children: [
                       if (_loading == key)
-                        const ListTile(
+                        ListTile(
                           leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                          title: Text('Suche bei Open Food Facts …'),
+                          title: Text(tr('Suche bei Open Food Facts …')),
                         )
                       else if (_error case final error?)
                         ErrorNotice(
-                          title: 'Markenprodukte nicht geladen',
+                          title: tr('Markenprodukte nicht geladen'),
                           message: error,
                           onRetry: () => unawaited(_search(key)),
                         )
                       else if (_online.containsKey(key) && online.isEmpty)
-                        const ListTile(title: Text('Keine Markenprodukte gefunden.'))
+                        ListTile(title: Text(tr('Keine Markenprodukte gefunden.')))
                       else
                         for (final product in online) row(product),
                     ],
                   ),
                 if (key.isNotEmpty && local.isEmpty && meals.isEmpty && !_filter.includes(ProductSource.openFoodFacts))
-                  const ListTile(title: Text('Nichts gefunden.')),
+                  ListTile(title: Text(tr('Nichts gefunden.'))),
               ],
             ),
           ),
@@ -663,7 +669,7 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<MealCategory>(
-    tooltip: 'Mahlzeit',
+    tooltip: tr('Mahlzeit'),
     initialValue: category,
     onSelected: onChanged,
     itemBuilder: (_) => [
@@ -728,7 +734,7 @@ class _KilocaloriePill extends StatelessWidget {
         ? AppColors.of(context).caution
         : Theme.of(context).colorScheme.primary;
     return Semantics(
-      label: '${GermanFormat.grouped(eaten)} von ${GermanFormat.grouped(goal)} kcal',
+      label: tr('{0} von {1} kcal', [GermanFormat.grouped(eaten), GermanFormat.grouped(goal)]),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -787,11 +793,11 @@ class _Ways extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          way('Suchen', Icons.search, null, selected: true),
-          way('Scannen', Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
+          way(tr('Suchen'), Icons.search, null, selected: true),
+          way(tr('Scannen'), Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
           if (onCapture != null) way('KI · Foto/Text', Icons.auto_awesome, onCapture),
-          way('Nur kcal', Icons.bolt, () => onSelect(CaptureOther.quick)),
-          way('Manuell', Icons.edit_note, () => onSelect(CaptureOther.manual)),
+          way(tr('Nur kcal'), Icons.bolt, () => onSelect(CaptureOther.quick)),
+          way(tr('Manuell'), Icons.edit_note, () => onSelect(CaptureOther.manual)),
         ],
       ),
     );

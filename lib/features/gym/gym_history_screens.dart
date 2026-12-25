@@ -470,7 +470,7 @@ class _CalendarSection extends StatelessWidget {
                         getTitlesWidget: (value, meta) => SideTitleWidget(
                           meta: meta,
                           child: Text(
-                            DateFormat('d.M.', 'de_DE').format(weeks[value.toInt()].monday.referenceDate),
+                            dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
                             style: AppText.caption(context),
                           ),
                         ),

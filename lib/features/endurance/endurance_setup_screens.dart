@@ -211,7 +211,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
       initialDate: _eventDay.referenceDate.toLocal(),
       firstDate: now,
       lastDate: now.add(const Duration(days: 7 * 52)),
-      locale: const Locale('de', 'DE'),
+      locale: pickerLocale,
     );
     if (picked != null) setState(() => _eventDay = CalendarDay.fromDate(picked));
   }
@@ -523,7 +523,7 @@ class _AdHocWorkoutScreenState extends ConsumerState<AdHocWorkoutScreen> {
                     initialDate: now,
                     firstDate: now,
                     lastDate: now.add(const Duration(days: 365)),
-                    locale: const Locale('de', 'DE'),
+                    locale: pickerLocale,
                   );
                   if (picked != null) setState(() => _day = CalendarDay.fromDate(picked));
                 },
