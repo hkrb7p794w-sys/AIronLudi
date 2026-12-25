@@ -204,6 +204,18 @@ const SCHEMA = [
     created_at INTEGER NOT NULL,
     PRIMARY KEY (owner, id)
   )`,
+  // Gemeldete Inhalte (reports.ts); `handled_at` 0 heißt offen.
+  `CREATE TABLE IF NOT EXISTS reports (
+    reporter TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    item TEXT NOT NULL,
+    author TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    excerpt TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    handled_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (reporter, kind, item)
+  )`,
   // Offene Kopplungscodes der Uhr (watch.ts), 15 Minuten gültig; `origin` ist ein Hash zum Begrenzen, keine Adresse.
   `CREATE TABLE IF NOT EXISTS watch_codes (
     code TEXT PRIMARY KEY,

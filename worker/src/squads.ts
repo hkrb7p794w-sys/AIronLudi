@@ -399,6 +399,7 @@ export async function handleSquads(
         `${SQUAD_SELECT} WHERE e.public = 1 AND s.ended = 0 AND s.expires_at > ?1 AND e.start_at > ?2
          AND s.host NOT IN (SELECT blocked FROM blocks WHERE blocker = ?3)
          AND s.host NOT IN (SELECT blocker FROM blocks WHERE blocked = ?3)
+         AND s.id NOT IN (SELECT item FROM reports WHERE reporter = ?3 AND kind = 'event')
          ORDER BY e.start_at LIMIT ${MAX_LISTED_EVENTS}`,
       )
       .bind(now, now - EVENT_LISTED_AFTER_START_MS, me.id)

@@ -15,6 +15,7 @@ import '../account/account_views.dart';
 import '../activities/activity_detail_screen.dart';
 import '../game/game_views.dart';
 import '../nutrition/meal_share_views.dart';
+import 'report_views.dart';
 
 part 'social_comments_friends.dart';
 
@@ -231,6 +232,11 @@ class PostCard extends ConsumerWidget {
     }
   }
 
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final social = ref.read(socialServiceProvider);
+    if (await showReportSheet(context, kind: ReportKind.post, id: post.id)) social.hide(post);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -261,17 +267,19 @@ class PostCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (post.mine)
-                PopupMenuButton<void>(
-                  tooltip: 'Optionen',
-                  icon: const Icon(Icons.more_horiz),
-                  itemBuilder: (_) => [
+              PopupMenuButton<void>(
+                tooltip: 'Optionen',
+                icon: const Icon(Icons.more_horiz),
+                itemBuilder: (_) => [
+                  if (post.mine)
                     PopupMenuItem(
                       onTap: () => _confirmDelete(context, ref),
                       child: Text('Beitrag löschen', style: TextStyle(color: AppColors.of(context).alert)),
-                    ),
-                  ],
-                ),
+                    )
+                  else
+                    PopupMenuItem(onTap: () => _report(context, ref), child: const Text('Beitrag melden')),
+                ],
+              ),
             ],
           ),
           Row(

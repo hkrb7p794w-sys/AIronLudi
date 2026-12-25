@@ -14,6 +14,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
+import '../social/report_views.dart';
 import 'change_password_screen.dart';
 import 'sso_screen.dart';
 
@@ -607,6 +608,19 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                     textColor: Theme.of(context).colorScheme.primary,
                     onTap: () => _run(() => account.updateDisplayName(_displayName.text)),
                   ),
+              ],
+            ),
+          if (info?.isAdmin ?? false)
+            FormSection(
+              footer: 'Inhalte, die andere gemeldet haben. Nur du als Betreiber siehst sie.',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('Meldungen'),
+                  trailing: const DisclosureChevron(),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReportsScreen())),
+                ),
               ],
             ),
           if (info != null)

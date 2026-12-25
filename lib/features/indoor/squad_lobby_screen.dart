@@ -14,6 +14,7 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
+import '../social/report_views.dart';
 import '../social/social_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
@@ -442,6 +443,13 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 }, style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _leave,
               ),
+              if (current.isPublic && !current.isHost)
+                ListTile(
+                  key: const ValueKey('quads:event-melden'),
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('Event melden'),
+                  onTap: () => showReportSheet(context, kind: ReportKind.event, id: current.code),
+                ),
             ],
           ),
         ],

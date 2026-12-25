@@ -49,6 +49,7 @@ import 'reminders/reminder_service.dart';
 import 'share/external_chat_launcher.dart';
 import 'social/game_service.dart';
 import 'social/league_service.dart';
+import 'social/report_service.dart';
 import 'social/social_auto_share.dart';
 import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
@@ -168,6 +169,9 @@ final socialServiceProvider = ChangeNotifierProvider<SocialService>(
     settings: ref.watch(settingsStoreProvider),
   ),
 );
+
+/// Inhalte anderer melden (Worker `reports.ts`).
+final reportServiceProvider = Provider<ReportService>((ref) => ReportService(ref.watch(aiClientProvider)));
 
 /// Trainings automatisch mit Freunden teilen.
 final socialAutoShareProvider = Provider<SocialAutoShare>(

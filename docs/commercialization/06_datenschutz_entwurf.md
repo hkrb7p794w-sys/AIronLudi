@@ -26,6 +26,7 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | Freunde, Beiträge, Kommentare, Reaktionen, Punkte, Challenges | Freunde & Liga | bis zum Löschen des Kontos; der Feed zeigt 90 Tage |
 | geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
 | geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage |
+| Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
 | Uhr-Pakete | Karte auf der Uhr | bis zum Löschen des Kontos |
 
 KI-Anfragen und Fotos speichert der Server nicht. Protokolle enthalten Fehler und Pfade, keine Inhalte.
@@ -103,10 +104,10 @@ Beide Stores fragen, was das Gerät **verlässt**. „Verknüpft“ heißt: mit 
 | Inhalte der Nutzer (Beiträge, Kommentare, Chat) | erhoben, verknüpft | erhoben, freiwillig | App-Funktion |
 | Kontakte, Verlauf, Werbung, Diagnose | nein | nein | – |
 
-Tracking im Sinn von Apple: **nein**. Löschen: in der App und, für Google, zusätzlich über eine **Webseite** `[Adresse]`.
+Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über eine **Webseite** `[Adresse]`.
 
 ## 7. Offen vor dem Verkauf
 
 - **Betreiber:** Anbieter für die KI festlegen, Verträge zur Auftragsverarbeitung abschließen, Texte prüfen lassen, Seiten für
   Datenschutz, AGB, Impressum und Kontolöschung veröffentlichen.
-- **App:** Datenschutz-Manifest für iOS (`PrivacyInfo.xcprivacy`), Melden von Beiträgen und Strecken anderer (Apple 1.2).
+- **Betreiber:** Meldungen zügig prüfen (Ich › Konto › Meldungen, nur mit dem Konto des Betreibers).

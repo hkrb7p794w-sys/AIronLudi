@@ -5278,3 +5278,13 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   in der Vorschau. **Private App:** unverändert geteilt, dort kennen sich alle.
 - Dieselbe Datei noch einmal geladen ändert am Teilen nichts.
 - Was die App wohin schickt, steht in `docs/commercialization/06_datenschutz_entwurf.md`; neue Empfänger dort nachtragen.
+
+## 2026-12-25 – Inhalte melden
+
+- **Grund:** Apple (1.2) und Google verlangen bei Inhalten anderer einen Weg zum Melden; Sperren gab es schon.
+- **Was:** Beitrag, Kommentar, geladene geteilte Strecke, offenes Event und Person. Nur was man selbst sehen kann, lässt sich
+  melden. Gemeldetes ist für die meldende Person sofort weg, für andere erst nach der Entscheidung. So kann niemand mit
+  Meldungen fremde Inhalte löschen.
+- **Entscheiden:** nur das Konto mit `is_admin` (Ich › Konto › Meldungen). Wer gemeldet hat, steht nicht in der Liste. Bei
+  einer Person wird der Anzeigename auf den Benutzernamen zurückgesetzt, das Konto bleibt.
+- **Beide Ausgaben:** auch die private App, weil Server und Inhalte dieselben sind. Braucht den Worker ab 0.17.0.

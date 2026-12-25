@@ -56,6 +56,7 @@ import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps"
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { hasPlans, linkPurchase, type Plan, planOf } from "./purchases";
 import { openIdentity, openLimits, openUsed, reserveOpen } from "./quota";
+import { handleReports } from "./reports";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSharedRoutes } from "./shared-routes";
 import { handleSharedWorkouts } from "./shared-workouts";
@@ -79,7 +80,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.16.1";
+export const VERSION = "0.17.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -292,6 +293,8 @@ export async function handle(
     pathname.startsWith("/v1/game/") ||
     pathname === "/v1/squads" ||
     pathname.startsWith("/v1/squads/") ||
+    pathname === "/v1/reports" ||
+    pathname.startsWith("/v1/reports/") ||
     pathname === "/v1/routes" ||
     pathname.startsWith("/v1/routes/") ||
     pathname === "/v1/workouts" ||
@@ -301,8 +304,12 @@ export async function handle(
       return json(503, { error: "Worker ist nicht konfiguriert (COACH_APP_TOKEN fehlt)" });
     const principal = await authenticate(request.headers.get("authorization") ?? "", env, deps.now());
     if (!principal) return json(401, { error: "Nicht autorisiert", code: "unauthorized" });
-    const me = principal.kind === "account" ? { id: principal.id, username: principal.username } : null;
+    const me =
+      principal.kind === "account"
+        ? { id: principal.id, username: principal.username, admin: principal.admin }
+        : null;
     return (
+      (await handleReports(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleSocial(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleGame(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??
       (await handleSquads(request, env.DB as unknown as SqlDatabase | undefined, me, deps.now())) ??

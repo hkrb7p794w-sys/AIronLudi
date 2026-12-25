@@ -9,6 +9,7 @@ import '../../services/trainer/indoor_route_store.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../account/account_views.dart';
+import '../social/report_views.dart';
 import 'indoor_providers.dart';
 import 'indoor_route_views.dart';
 
@@ -203,6 +204,13 @@ class SharedRouteSection extends StatelessWidget {
           subtitle: Text(_status),
           value: saved.private,
           onChanged: busy ? null : onPrivate,
+        ),
+      if (saved.sharedId case final id? when signedIn && !saved.isOwn)
+        ListTile(
+          key: const ValueKey('quads:strecke-melden'),
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Strecke melden'),
+          onTap: () => showReportSheet(context, kind: ReportKind.route, id: id),
         ),
       if (error case final error?)
         ErrorNotice(title: 'Nicht geändert', message: error, onRetry: () => onPrivate(!saved.private)),

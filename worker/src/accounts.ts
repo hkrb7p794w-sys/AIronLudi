@@ -36,6 +36,7 @@ import { ensureSchema, type SqlDatabase } from "./db";
 import { GAME_CLEANUP } from "./game";
 import { type LinkResult, PURCHASE_CLEANUP } from "./purchases";
 import { takePurchaseCheck } from "./quota";
+import { REPORT_CLEANUP } from "./reports";
 import { SHARED_ROUTE_CLEANUP } from "./shared-routes";
 import { SHARED_WORKOUT_CLEANUP } from "./shared-workouts";
 import { SOCIAL_CLEANUP } from "./social";
@@ -645,6 +646,7 @@ export const ACCOUNT_CLEANUP: ((db: SqlDatabase, accountId: string) => ReturnTyp
     ...SHARED_ROUTE_CLEANUP,
     ...SHARED_WORKOUT_CLEANUP,
     ...PURCHASE_CLEANUP,
+    ...REPORT_CLEANUP,
     (db, id) => db.prepare("DELETE FROM accounts WHERE id = ?").bind(id),
   ];
 
