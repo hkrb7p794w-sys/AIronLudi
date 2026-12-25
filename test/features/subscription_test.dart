@@ -53,6 +53,9 @@ final class FakeStore implements AppStore {
   Future<bool?> isActive() async => active;
 
   @override
+  Future<PurchaseProof?> proof() async => active ?? false ? (store: 'apple', purchase: '2000') : null;
+
+  @override
   Future<bool?> restore() async => active;
 
   @override
@@ -331,10 +334,12 @@ void main() {
     await tester.tap(find.text('Abo ansehen'));
     await tester.pumpAndSettle();
     expect(find.text('Alles freischalten'), findsOneWidget);
+    expect(find.textContaining('brauchst du ein Konto'), findsNothing);
     store
       ..active = true
       ..controller.add(StoreEvent.purchased);
     await tester.pumpAndSettle();
+    expect(find.text('Für die KI im Abo brauchst du ein Konto. Alles andere geht auch ohne.'), findsOneWidget);
     await tester.tap(find.text('Abo verwalten oder kündigen'));
     await tester.pumpAndSettle();
     expect(store.managed, 1);

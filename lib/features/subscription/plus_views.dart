@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/edition.dart';
+import '../../services/store/purchase_link.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import 'paywall_screen.dart';
@@ -77,9 +78,14 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
   Widget build(BuildContext context) {
     if (ref.watch(editionProvider) == AppEdition.private) return const SizedBox.shrink();
     final active = ref.watch(appAccessProvider).hasEverything;
+    final link = ref.watch(purchaseLinkProvider);
     return FormSection(
       header: 'Abo',
-      footer: active
+      footer: active && link.problem != null
+          ? link.problem
+          : active && link.needsAccount
+          ? 'Für die KI im Abo brauchst du ein Konto. Alles andere geht auch ohne.'
+          : active
           ? 'Beim Kündigen bleibt alles bis zum Ende der bezahlten Zeit frei. Deine Daten bleiben auch danach.'
           : null,
       children: [
@@ -110,13 +116,16 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
           title: const Text('Käufe wiederherstellen'),
           enabled: !_working,
           onTap: () => unawaited(
-            _run(
-              (service) async => switch (await service.restore()) {
+            _run((service) async {
+              final link = ref.read(purchaseLinkProvider);
+              final active = await service.restore();
+              if (active ?? false) await link.sync(again: true);
+              return switch (active) {
                 true => 'Dein Abo läuft. Alles ist freigeschaltet.',
                 false => 'Zu diesem Store-Konto gibt es kein laufendes Abo.',
                 null => 'Der Store hat nicht geantwortet. Bitte versuche es noch einmal.',
-              },
-            ),
+              };
+            }),
           ),
         ),
       ],

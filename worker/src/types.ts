@@ -23,6 +23,16 @@ export interface Env {
    */
   SSO_APPLE_AUDIENCES?: string;
   SSO_GOOGLE_AUDIENCES?: string;
+  /**
+   * Abo-Prüfung (purchases.ts). Apple: „In-App-Kauf“-Schlüssel (.p8) aus App Store Connect mit Kennungen; Google:
+   * JSON eines Dienstkontos mit Zugriff auf Käufe. Leer = kein Abo, alle offenen Konten haben dieselben Grenzen.
+   */
+  APPLE_IAP_KEY?: string;
+  APPLE_IAP_KEY_ID?: string;
+  APPLE_IAP_ISSUER_ID?: string;
+  STORE_BUNDLE_ID?: string;
+  GOOGLE_PLAY_KEY?: string;
+  STORE_PACKAGE_NAME?: string;
   /** Variablen aus wrangler.jsonc. */
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;

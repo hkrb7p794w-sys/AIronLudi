@@ -53,6 +53,7 @@ import '../services/gym/rest_alarm.dart';
 import '../services/providers.dart';
 import '../services/reminders/reminder_service.dart';
 import '../services/routing/routing_providers.dart';
+import '../services/store/purchase_link.dart';
 import '../services/store/subscription_service.dart';
 import '../services/update/app_update_service.dart';
 import '../services/whoop/whoop_service.dart';
@@ -129,6 +130,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     if (!mounted || ref.read(editionProvider) == AppEdition.private) return;
     // Früh anlegen: Der Store meldet offene Käufe nur, wenn jemand zuhört.
     final service = ref.read(subscriptionProvider);
+    ref.read(purchaseLinkProvider);
     final settings = ref.read(settingsStoreProvider);
     if (!settings.boolValue(SettingsKeys.introducesPlus)) return;
     await settings.setBool(SettingsKeys.introducesPlus, false);

@@ -151,22 +151,39 @@ final class DeviceAppStore implements AppStore {
     }
   }
 
+  /// Laufende Abos als Kennungen für den Worker; wirft, wenn der Store nicht antwortet.
+  Future<List<PurchaseProof>> _running() async {
+    if (_isIos) {
+      // Apple nennt hier nur laufende Abos, auch in der Kulanzzeit nach einer geplatzten Zahlung.
+      return [
+        for (final item in await SK2Transaction.currentEntitlements())
+          if (PlanPeriod.byID(item.productId) != null) (store: 'apple', purchase: item.id),
+      ];
+    }
+    final addition = _store.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+    final response = await addition.queryPastPurchases();
+    if (response.error != null) throw const StoreException(_unavailable);
+    return [
+      for (final item in response.pastPurchases)
+        if (PlanPeriod.byID(item.productID) != null &&
+            item.billingClientPurchase.purchaseState == PurchaseStateWrapper.purchased)
+          (store: 'google', purchase: item.billingClientPurchase.purchaseToken),
+    ];
+  }
+
   @override
   Future<bool?> isActive() async {
     try {
-      if (_isIos) {
-        // Apple nennt hier nur laufende Abos, auch in der Kulanzzeit nach einer geplatzten Zahlung.
-        final entitlements = await SK2Transaction.currentEntitlements();
-        return entitlements.any((item) => PlanPeriod.byID(item.productId) != null);
-      }
-      final addition = _store.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-      final response = await addition.queryPastPurchases();
-      if (response.error != null) return null;
-      return response.pastPurchases.any(
-        (purchase) =>
-            PlanPeriod.byID(purchase.productID) != null &&
-            purchase.billingClientPurchase.purchaseState == PurchaseStateWrapper.purchased,
-      );
+      return (await _running()).isNotEmpty;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<PurchaseProof?> proof() async {
+    try {
+      return (await _running()).firstOrNull;
     } on Object {
       return null;
     }

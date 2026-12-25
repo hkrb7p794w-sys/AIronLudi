@@ -54,6 +54,7 @@ import { GroundingError } from "./grounding";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
+import { hasPlans, linkPurchase, type Plan, planOf } from "./purchases";
 import { openIdentity, openLimits, openUsed, reserveOpen } from "./quota";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSharedRoutes } from "./shared-routes";
@@ -78,7 +79,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.15.0";
+export const VERSION = "0.16.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -271,6 +272,8 @@ export async function handle(
         principal: accountPrincipal,
         sessionToken: isSessionToken(token) ? token : undefined,
         verifySso: ssoVerifier(env, deps),
+        linkPurchase: (accountId, body) =>
+          linkPurchase(env, env.DB as unknown as SqlDatabase, accountId, body, deps),
         cleanup: async () => {
           if (!env.LEAGUE || accountPrincipal?.kind !== "account") return;
           // Einträge unter dem Haupt-Token bleiben: Es kann auf weiteren Geräten in Gebrauch sein.
@@ -402,8 +405,13 @@ export async function handle(
   const counted = body.task !== "ping";
   // Offene Konten: hart und vorab, auch für „ping“ (quota.ts).
   const open = openIdentity(principal);
+  // Ohne eingerichtetes Abo gibt es keinen Unterschied zwischen den Konten.
+  const plan: Plan =
+    open && principal.kind === "account" && hasPlans(env)
+      ? await planOf(env, env.DB as unknown as SqlDatabase, principal.id, deps)
+      : "plus";
   const reservation = open
-    ? await reserveOpen(env, env.DB as unknown as SqlDatabase, open, String(body.task), deps.now())
+    ? await reserveOpen(env, env.DB as unknown as SqlDatabase, open, String(body.task), deps.now(), plan)
     : null;
   if (reservation && !reservation.ok) return json(reservation.status, reservation.body);
   const quota = reservation

@@ -61,6 +61,9 @@ final class StoreException implements Exception {
   String toString() => message;
 }
 
+/// Kennung eines laufenden Kaufs, mit der der Worker selbst beim Store nachfragt.
+typedef PurchaseProof = ({String store, String purchase});
+
 /// App Store bzw. Google Play. Hinter einer Schnittstelle, damit Tests ohne Store laufen.
 abstract interface class AppStore {
   Stream<StoreEvent> get events;
@@ -73,6 +76,9 @@ abstract interface class AppStore {
 
   /// Läuft das Abo? `null`: Der Store hat nicht geantwortet, dann gilt der letzte Stand.
   Future<bool?> isActive();
+
+  /// Laufender Kauf für die Prüfung im Worker; `null` ohne Abo oder ohne Antwort des Stores.
+  Future<PurchaseProof?> proof();
 
   /// Käufe dieses Store-Kontos neu abgleichen (iOS fragt dabei nach der Anmeldung).
   Future<bool?> restore();

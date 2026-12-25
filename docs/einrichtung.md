@@ -211,3 +211,11 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
 2. Store-Build mit den Adressen von AGB und Datenschutzerklärung bauen:
    `--dart-define=EDITION=store --dart-define=TERMS_URL=https://… --dart-define=PRIVACY_URL=https://…`
    Fehlen sie, blendet der Kaufbildschirm die Links aus. **Beide Stores verlangen sie**, also nicht ohne einreichen.
+3. Damit der Worker Käufe prüfen kann, in GitHub (*Settings › Secrets and variables › Actions*) anlegen:
+   - **Apple:** App Store Connect › *Benutzer und Zugriff › Integrationen › In-App-Kauf*, Schlüssel erstellen. Secrets
+     `APPLE_IAP_KEY` (ganzer Inhalt der `.p8`-Datei), `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`; Variable `STORE_BUNDLE_ID`.
+   - **Google:** Dienstkonto in der Google Cloud mit JSON-Schlüssel, in der Play Console eingeladen mit den Rechten zum
+     Ansehen von Finanzdaten und zum Verwalten von Bestellungen und Abos. Secret `GOOGLE_PLAY_KEY` (ganzes JSON);
+     Variable `STORE_PACKAGE_NAME`.
+   - **Beide Stores vor dem Verkauf einrichten.** Schon mit einem gelten die Grenzen der kostenlosen Fassung für alle offenen
+     Konten, und Käufe aus dem anderen Store ließen sich nicht prüfen.
