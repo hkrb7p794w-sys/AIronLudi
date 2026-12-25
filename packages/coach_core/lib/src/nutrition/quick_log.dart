@@ -105,6 +105,59 @@ abstract final class MealSuggestions {
     return sorted.take(limit).toList();
   }
 
+  static List<MealSuggestion> quick(
+    List<MealEntry> entries, {
+    required MealCategory category,
+    required CalendarDay today,
+    int limit = 3,
+  }) {
+    final loggedToday = _foodCounts([
+      for (final entry in entries)
+        if (entry.day == today && entry.category == category) ...entry.items,
+    ]);
+    final candidates = [
+      for (final entry in yesterday(entries, category: category, today: today))
+        MealSuggestion(
+          id: signature(entry.items),
+          title: entry.title,
+          category: category,
+          items: entry.items,
+          count: 1,
+          lastDate: entry.date,
+        ),
+      ...frequent(
+        entries,
+        category: category,
+        today: today,
+        limit: entries.length,
+      ).where((suggestion) => suggestion.count >= 2),
+    ];
+    final seen = <String>{};
+    return candidates
+        .where(
+          (suggestion) =>
+              suggestion.items.isNotEmpty &&
+              !_isWater(suggestion.items) &&
+              !_isContained(suggestion.items, loggedToday) &&
+              seen.add(suggestion.id),
+        )
+        .take(limit)
+        .toList();
+  }
+
+  static bool _isWater(List<MealItem> items) => items.every((item) => item.isDrink && item.name == 'Wasser');
+
+  static Map<String, int> _foodCounts(Iterable<MealItem> items) {
+    final counts = <String, int>{};
+    for (final item in items) {
+      counts.update(signature([item]), (count) => count + 1, ifAbsent: () => 1);
+    }
+    return counts;
+  }
+
+  static bool _isContained(List<MealItem> items, Map<String, int> available) =>
+      _foodCounts(items).entries.every((food) => (available[food.key] ?? 0) >= food.value);
+
   /// Mahlzeiten von gestern in dieser Kategorie („wie gestern“).
   static List<MealEntry> yesterday(
     List<MealEntry> entries, {
