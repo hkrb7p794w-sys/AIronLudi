@@ -13,8 +13,15 @@ void startFromToday(BuildContext context, UnitStart start) {
 }
 
 class TodayStartButton extends StatelessWidget {
-  const TodayStartButton({super.key, required this.start, required this.highlighted, required this.paused});
+  const TodayStartButton({
+    super.key,
+    required this.title,
+    required this.start,
+    required this.highlighted,
+    required this.paused,
+  });
 
+  final String title;
   final TodayStart start;
   final bool highlighted;
   final bool paused;
@@ -22,6 +29,7 @@ class TodayStartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = start.primary;
+    final overrides = paused && !start.resumesGym;
     final style = UnitStartSection.buttonStyle.copyWith(
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
     );
@@ -36,7 +44,8 @@ class TodayStartButton extends StatelessWidget {
             onPressed: () => startFromToday(context, primary),
             icon: Icon(primary.icon),
             label: Text(
-              paused && !start.resumesGym ? 'Trotzdem starten' : primary.label,
+              overrides ? 'Trotzdem starten' : primary.label,
+              semanticsLabel: overrides ? 'Trotzdem starten: $title' : null,
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),

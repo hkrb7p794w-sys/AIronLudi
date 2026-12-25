@@ -46,13 +46,13 @@ String shortDate(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${da
 class NowSection extends ConsumerWidget {
   const NowSection({super.key, required this.snapshot, required this.focus, this.openDone, this.ranToday = false});
 
-  final bool ranToday;
-
   final TodaySnapshot snapshot;
   final TodayFocus focus;
 
   /// Ansicht der Aufzeichnung zu einer erledigten Einheit (`null` = keine gefunden).
   final Widget? Function(TodayFocusItem item)? openDone;
+
+  final bool ranToday;
 
   static WorkoutPlan? watchPlan(TodayFocusItem item, {required bool season}) {
     final sport = item.sport == null ? null : WorkoutSport.of(item.sport!);
@@ -202,6 +202,7 @@ class NowSection extends ConsumerWidget {
             },
             footer: switch (starts[index]) {
               final start? => TodayStartButton(
+                title: item.title,
                 start: start,
                 highlighted: identical(start, highlighted),
                 paused: paused,

@@ -40,21 +40,23 @@ class PlanDayActions extends ConsumerWidget {
       alignment: Alignment.centerRight,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        child: PopupMenuButton<_DayAction>(
-          tooltip: 'Einheit ändern',
-          icon: const Icon(Icons.more_horiz),
-          style: IconButton.styleFrom(minimumSize: const Size.square(44)),
-          itemBuilder: (_) => entries,
-          onSelected: (action) async {
-            switch (action) {
-              case _DayAction.move:
-                if (await _pickTarget(context, options) case final target?) reminders.move(day, to: target);
-              case _DayAction.skip:
-                reminders.skip(day);
-              case _DayAction.undo:
-                settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day);
-            }
-          },
+        child: Builder(
+          builder: (buttonContext) => PopupMenuButton<_DayAction>(
+            tooltip: 'Einheit ändern',
+            icon: const Icon(Icons.more_horiz),
+            style: IconButton.styleFrom(minimumSize: const Size.square(44)),
+            itemBuilder: (_) => entries,
+            onSelected: (action) async {
+              switch (action) {
+                case _DayAction.move:
+                  if (await _pickTarget(buttonContext, options) case final target?) reminders.move(day, to: target);
+                case _DayAction.skip:
+                  reminders.skip(day);
+                case _DayAction.undo:
+                  settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day);
+              }
+            },
+          ),
         ),
       ),
     );

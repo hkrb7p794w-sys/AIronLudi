@@ -9,6 +9,7 @@ import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/today/now_views.dart';
+import 'package:aironludi/features/today/plan_day_actions.dart';
 import 'package:aironludi/features/today/today_start_button.dart';
 import 'package:aironludi/features/today/week_overview.dart';
 import 'package:aironludi/services/providers.dart';
@@ -36,7 +37,7 @@ SeasonSchedule _scheduleWithCurrentWeek() {
   return SeasonSchedule.fromJson({
     ...json,
     'weeks': [
-      {...week, 'w': today.adding(-today.weekdayIndex).iso},
+      {...week, 'qw': null, 'w': today.adding(-today.weekdayIndex).iso},
     ],
   })!;
 }
@@ -107,12 +108,28 @@ void _expectNoBrokenWords(WidgetTester tester) {
   final texts = find.descendant(of: find.byType(TodayStartButton), matching: find.byType(RichText));
   for (final element in texts.evaluate()) {
     final paragraph = element.renderObject! as RenderParagraph;
-    final text = paragraph.text.toPlainText();
+    final text = paragraph.text.toPlainText(includeSemanticsLabels: false);
     for (final word in RegExp(r'[A-Za-zÄÖÜäöüß]+').allMatches(text)) {
       final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: word.start, extentOffset: word.end));
       expect({for (final box in boxes) box.top.round()}, hasLength(1), reason: '„${word[0]}“ in „$text“ umbrochen');
     }
   }
+}
+
+Future<void> _showActions(WidgetTester tester, CalendarDay day, {Weekday? suggested}) async {
+  Navigator.of(tester.element(find.byType(NowSection)))
+      .push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [PlanDayActions(day: day, suggested: suggested)],
+            ),
+          ),
+        ),
+      )
+      .ignore();
+  await _settle(tester);
 }
 
 void main() {
@@ -161,6 +178,9 @@ void main() {
     expect(buttons, findsNWidgets(2));
     expect(_isTonal(tester, buttons.first), isTrue);
     expect(_isTonal(tester, buttons.last), isTrue);
+    for (final item in tester.widgetList<FocusItemRow>(find.byType(FocusItemRow))) {
+      expect(find.bySemanticsLabel('Trotzdem starten: ${item.item.title}'), findsOneWidget);
+    }
     expect(find.widgetWithText(TextButton, 'Ausfahrt aufzeichnen'), findsOneWidget);
     await _tap(tester, buttons.first);
     expect(find.byType(IndoorScreen), findsOneWidget);
@@ -176,6 +196,17 @@ void main() {
     expect(_isTonal(tester, _filled('Trotzdem starten')), isTrue);
     await _tap(tester, resume);
     expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+    gym.cancelActive();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Laufende Gym-Einheit ist ohne Pause auch an zweiter Stelle gefüllt', (tester) async {
+    final container = await _launch(tester, [TrainingSport.run, TrainingSport.strength]);
+    final gym = container.read(gymControllerProvider);
+    gym.startWorkout(gym.plan.workouts.first);
+    await _settle(tester);
+    expect(_isTonal(tester, _filled('Gym fortsetzen')), isFalse);
+    expect(_isTonal(tester, _filled('Lauf aufzeichnen')), isTrue);
     gym.cancelActive();
     await tester.pumpAndSettle();
   });
@@ -260,6 +291,25 @@ void main() {
     expect(find.byType(RecordScreen), findsOneWidget);
     await _back(tester);
 
+    final rows = find.descendant(of: find.byType(SeasonOpenSections), matching: find.byType(TodayItemRow));
+    expect(rows, findsWidgets);
+    await tester.runAsync(
+      () => container
+          .read(activityRepositoryProvider)
+          .upsert(
+            GarminActivity(9002)
+              ..typeKey = 'running'
+              ..startLocal = '${CalendarDay.today().iso} 00:05:00'
+              ..durationSeconds = 60,
+          ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(rows, findsWidgets);
+    final remaining = tester.widgetList<TodayItemRow>(rows).map((row) => row.item);
+    expect(remaining.every((item) => item.sport == TodayPlanSport.run && !item.done && !item.decisionOpen), isTrue);
+    expect(open, findsNothing);
+
     final settings = container.read(coachSettingsProvider);
     final today = CalendarDay.today();
     final plan = TodayPlan(
@@ -290,5 +340,44 @@ void main() {
     );
     expect(skippedRows, findsNWidgets(plan.skipped.length));
     expect(find.descendant(of: skippedRows, matching: find.byType(IconButton)), findsNothing);
+  });
+
+  testWidgets('Menü „…“: zweites Menü öffnet am Knopf, empfohlener Tag zuerst', (tester) async {
+    final monday = CalendarDay.today().adding(7 - CalendarDay.today().weekdayIndex);
+    final container = await _launch(tester, [TrainingSport.swim]);
+    final settings = container.read(coachSettingsProvider);
+    final profile = settings.profile;
+    profile.schedule = profile.schedule.withSlots(const [SessionSlot(TrainingSport.run)], Weekday.monday);
+    settings.profile = profile;
+    final options = PlanMoveAdvisor.options(
+      Weekday.monday,
+      schedule: settings.schedule(monday),
+      profile: settings.profile,
+      today: monday,
+    );
+    expect(options.length, greaterThan(1));
+    final suggested = options.last;
+    await _showActions(tester, monday, suggested: suggested);
+
+    final menu = find.byTooltip('Einheit ändern');
+    final button = tester.getRect(menu);
+    await _tap(tester, menu);
+    await _tap(tester, find.text('Verschieben'));
+    final entries = find.byType(PopupMenuItem<Weekday>);
+    final first = find.descendant(of: entries.first, matching: find.byType(Text));
+    expect(tester.widget<Text>(first).data, '${suggested.long} (empfohlen)');
+    expect(find.textContaining('(empfohlen)'), findsOneWidget);
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(tester.getRect(entries.first).center.dx, greaterThan(width / 2));
+    expect(tester.getRect(entries.first).right, greaterThanOrEqualTo(button.left));
+  });
+
+  testWidgets('Menü „…“ ist ohne Eintrag nicht zu sehen', (tester) async {
+    final monday = CalendarDay.today().adding(7 - CalendarDay.today().weekdayIndex);
+    await _launch(tester, [TrainingSport.swim]);
+    await _showActions(tester, monday);
+    expect(find.byType(PlanDayActions), findsOneWidget);
+    expect(find.byTooltip('Einheit ändern'), findsNothing);
+    expect(tester.getSize(find.byType(PlanDayActions)).height, 0);
   });
 }
