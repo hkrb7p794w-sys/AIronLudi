@@ -55,7 +55,7 @@ class FuelPlannerScreen extends ConsumerWidget {
     final store = ref.watch(fuelStoreProvider);
     final profile = store.profile;
     return Scaffold(
-      appBar: AppBar(title: const Text('Verpflegung')),
+      appBar: AppBar(title: Text(tr('Verpflegung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
@@ -63,7 +63,7 @@ class FuelPlannerScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 8, LiquidSpacing.page, 4),
             child: LiquidCard(
               onTap: () => unawaited(openNewFuelPlan(context, ref)),
-              semanticLabel: 'Neuen Verpflegungsplan erstellen',
+              semanticLabel: tr('Neuen Verpflegungsplan erstellen'),
               child: Row(
                 spacing: 14,
                 children: [
@@ -73,9 +73,9 @@ class FuelPlannerScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 2,
                       children: [
-                        Text('Neuer Plan', style: Theme.of(context).textTheme.titleMedium),
+                        Text(tr('Neuer Plan'), style: Theme.of(context).textTheme.titleMedium),
                         Text(
-                          'Vorher, unterwegs und danach – Kohlenhydrate, Flüssigkeit, Natrium und Koffein.',
+                          tr('Vorher, unterwegs und danach – Kohlenhydrate, Flüssigkeit, Natrium und Koffein.'),
                           style: LiquidText.label(context),
                         ),
                       ],
@@ -87,33 +87,37 @@ class FuelPlannerScreen extends ConsumerWidget {
             ),
           ),
           if (store.hasForeignData)
-            const FormSection(
+            FormSection(
               children: [
                 ListTile(
                   leading: Icon(Icons.lock_outline),
-                  title: Text('Der gespeicherte Stand gehört einem anderen Benutzer und wird nicht verändert.'),
+                  title: Text(tr('Der gespeicherte Stand gehört einem anderen Benutzer und wird nicht verändert.')),
                 ),
               ],
             ),
           FormSection(
-            header: 'Gespeicherte Pläne',
+            header: tr('Gespeicherte Pläne'),
             footer: store.plans.isEmpty
-                ? 'Öffne den Planer auch direkt aus einer Einheit des Ausdauerplans – Sportart, Dauer und Intensität '
-                      'werden übernommen.'
+                ? tr(
+                    'Öffne den Planer auch direkt aus einer Einheit des Ausdauerplans – Sportart, Dauer und Intensität '
+                    'werden übernommen.',
+                  )
                 : null,
             children: [
-              if (store.plans.isEmpty) const ListTile(title: Text('Noch keine Pläne')),
+              if (store.plans.isEmpty) ListTile(title: Text(tr('Noch keine Pläne'))),
               for (final saved in store.plans) _PlanTile(saved: saved),
             ],
           ),
           FormSection(
-            header: 'Einstellungen',
-            footer: 'Gilt nur für dich; andere Benutzer auf diesem Gerät haben ihr eigenes Profil.',
+            header: tr('Einstellungen'),
+            footer: tr('Gilt nur für dich; andere Benutzer auf diesem Gerät haben ihr eigenes Profil.'),
             children: [
               ListTile(
                 leading: const Icon(Icons.science_outlined),
-                title: const Text('Meine Produkte und Mischungen'),
-                subtitle: Text('${store.ownProducts.length} eigene · ${FuelProducts.all.length} mitgeliefert'),
+                title: Text(tr('Meine Produkte und Mischungen')),
+                subtitle: Text(
+                  tr('{0} eigene · {1} mitgeliefert', [store.ownProducts.length, FuelProducts.all.length]),
+                ),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FuelProductsScreen())),
@@ -121,7 +125,7 @@ class FuelPlannerScreen extends ConsumerWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.inventory_2_outlined),
-                title: const Text('Vorrat'),
+                title: Text(tr('Vorrat')),
                 subtitle: Text(fuelStockSummary(store, CalendarDay.today())),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(
@@ -130,14 +134,14 @@ class FuelPlannerScreen extends ConsumerWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.person_outline),
-                title: const Text('Mein Profil'),
+                title: Text(tr('Mein Profil')),
                 subtitle: Text(
                   [
                     profile.gut.label,
                     profile.sweatRateLitersPerHour == null
-                        ? 'Schweiß geschätzt'
+                        ? tr('Schweiß geschätzt')
                         : '${GermanFormat.decimal(profile.sweatRateLitersPerHour!)} l/h',
-                    'Salz ${profile.saltiness.label.split(' ').first.toLowerCase()}',
+                    tr('Salz {0}', [profile.saltiness.label.split(' ').first.toLowerCase()]),
                   ].join(' · '),
                 ),
                 trailing: const DisclosureChevron(),
@@ -165,7 +169,7 @@ class _PlanTile extends ConsumerWidget {
     final slot = ref.read(enduranceControllerProvider).plan?.slot(id);
     if (slot == null || slot.current.isRest) return null;
     return FuelPlanLink(
-      label: 'Einheit',
+      label: tr('Einheit'),
       matches: (s) => s.matchesWorkout(slot.current, day: slot.day),
       update: (s) => s.updatedFromWorkout(slot.current, day: slot.day),
     );
@@ -191,9 +195,9 @@ class _PlanTile extends ConsumerWidget {
         subtitle: Text(
           [
             if (s.day case final day?) GermanFormat.date(day),
-            '${s.minutes} min',
+            tr('{0} min', [s.minutes]),
             '$carbs g/h',
-            if (saved.loggedAt != null) 'im Tagebuch',
+            if (saved.loggedAt != null) tr('im Tagebuch'),
           ].join(' · '),
         ),
         trailing: const DisclosureChevron(),

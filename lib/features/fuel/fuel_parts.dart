@@ -64,7 +64,7 @@ class FuelTargetRing extends StatelessWidget {
     final status = fuelCoverageStatus(coverage, generousAbove: generousAbove);
     final percent = coverage == null ? '–' : '${(coverage! * 100).round()} %';
     return Semantics(
-      label: '$label: $value $unit, gedeckt $percent',
+      label: tr('{0}: {1} {2}, gedeckt {3}', [label, value, unit, percent]),
       child: ExcludeSemantics(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -85,7 +85,7 @@ class FuelTargetRing extends StatelessWidget {
             ),
             Text(label, style: LiquidText.label(context), textAlign: TextAlign.center),
             Text(
-              coverage == null ? 'kein Soll' : 'gedeckt $percent',
+              coverage == null ? tr('kein Soll') : tr('gedeckt {0}', [percent]),
               style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
             ),
           ],
@@ -227,10 +227,10 @@ class FuelTimelineRow extends StatelessWidget {
     final amounts = step.amounts;
     final values = [
       if (amounts.carbs > 0) '${amounts.carbs.round()} g KH',
-      if (amounts.protein > 0) '${amounts.protein.round()} g Protein',
+      if (amounts.protein > 0) tr('{0} g Protein', [amounts.protein.round()]),
       if (amounts.fluid > 0) '${amounts.fluid.round()} ml',
-      if (amounts.sodium > 0) '${amounts.sodium.round()} mg Na',
-      if (amounts.caffeine > 0) '${amounts.caffeine.round()} mg Koffein',
+      if (amounts.sodium > 0) tr('{0} mg Na', [amounts.sodium.round()]),
+      if (amounts.caffeine > 0) tr('{0} mg Koffein', [amounts.caffeine.round()]),
     ];
     return IntrinsicHeight(
       child: Row(
@@ -294,12 +294,12 @@ class FuelTimelineRow extends StatelessWidget {
 String fuelProductSummary(FuelProduct product) {
   final values = [
     '${GermanFormat.decimal(product.carbs)} g KH',
-    if (product.fructoseShare case final share?) '${(share * 100).round()} % Fruktose',
-    if (product.sodium > 0) '${product.sodium.round()} mg Na',
-    if (product.caffeine > 0) '${product.caffeine.round()} mg Koffein',
+    if (product.fructoseShare case final share?) tr('{0} % Fruktose', [(share * 100).round()]),
+    if (product.sodium > 0) tr('{0} mg Na', [product.sodium.round()]),
+    if (product.caffeine > 0) tr('{0} mg Koffein', [product.caffeine.round()]),
   ];
   final serving = product.isDrink ? '${product.volumeMilliliters.round()} ml' : product.serving;
-  return '${values.join(' · ')} je $serving';
+  return tr('{0} je {1}', [values.join(' · '), serving]);
 }
 
 /// „8:30“ aus Minuten nach Mitternacht (über den Tag hinaus modulo 24 h).

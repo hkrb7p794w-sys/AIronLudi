@@ -109,7 +109,7 @@ class _AddressFieldState extends ConsumerState<AddressField> {
       setState(() {
         _places = places;
         _problem = places.isEmpty && favorites.isEmpty && !typing
-            ? 'Nichts gefunden. Versuche Straße und Ort, z. B. „Hauptstraße 5, Berlin“.'
+            ? tr('Nichts gefunden. Versuche Straße und Ort, z. B. „Hauptstraße 5, Berlin“.')
             : null;
       });
       // Ausdrückliche Suche mit genau einem Treffer: gleich übernehmen.
@@ -152,7 +152,7 @@ class _AddressFieldState extends ConsumerState<AddressField> {
     final store = ref.read(routeStoreProvider);
     if (store.favoriteNear(point) case final existing?) {
       await store.deleteFavorite(existing.id);
-      if (mounted) _say('„${existing.name}“ aus den Favoriten entfernt.');
+      if (mounted) _say(tr('„{0}“ aus den Favoriten entfernt.', [existing.name]));
       return;
     }
     final address = widget.value;
@@ -162,7 +162,7 @@ class _AddressFieldState extends ConsumerState<AddressField> {
     await store.saveFavorite(
       FavoritePlace(id: const Uuid().v4(), name: name, point: point, createdAt: DateTime.now(), address: address),
     );
-    if (mounted) _say('„$name“ als Favorit gespeichert.');
+    if (mounted) _say(tr('„{0}“ als Favorit gespeichert.', [name]));
   }
 
   void _say(String text) => ScaffoldMessenger.of(context)
@@ -244,10 +244,10 @@ class _AddressFieldState extends ConsumerState<AddressField> {
                       child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     )
                   else if (_controller.text.isNotEmpty && _focus.hasFocus)
-                    IconButton(tooltip: 'Leeren', icon: const Icon(Icons.cancel, size: 18), onPressed: _clear),
+                    IconButton(tooltip: tr('Leeren'), icon: const Icon(Icons.cancel, size: 18), onPressed: _clear),
                   if (point != null && !_focus.hasFocus)
                     IconButton(
-                      tooltip: isFavorite ? 'Aus Favoriten entfernen' : 'Als Favorit speichern',
+                      tooltip: isFavorite ? tr('Aus Favoriten entfernen') : tr('Als Favorit speichern'),
                       icon: Icon(
                         isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
                         color: isFavorite ? AppPalette.amber : secondary,
@@ -286,8 +286,12 @@ class _AddressFieldState extends ConsumerState<AddressField> {
 }
 
 /// Name für einen Favoriten erfragen (z. B. „Zuhause“, „Hundewiese“); `null` bei Abbruch.
-Future<String?> askFavoriteName(BuildContext context, {String initial = ''}) =>
-    askName(context, title: 'Als Favorit speichern', initial: initial, hint: 'z. B. Zuhause, Hundewiese, Treffpunkt');
+Future<String?> askFavoriteName(BuildContext context, {String initial = ''}) => askName(
+  context,
+  title: tr('Als Favorit speichern'),
+  initial: initial,
+  hint: 'z. B. Zuhause, Hundewiese, Treffpunkt',
+);
 
 /// Namen erfragen; `null` bei Abbruch oder leerem Namen.
 Future<String?> askName(BuildContext context, {required String title, String initial = '', String? hint}) async {
@@ -330,8 +334,8 @@ class _NameDialogState extends State<_NameDialog> {
       onSubmitted: (text) => Navigator.pop(context, text.trim()),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-      FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: const Text('Sichern')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: Text(tr('Sichern'))),
     ],
   );
 }

@@ -64,7 +64,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final draft = MealDraft(
       title: recipe.title,
       category: NutritionController.category(DateTime.now()),
-      hint: 'Aus Rezeptidee (Nährwerte KI-geschätzt)',
+      hint: tr('Aus Rezeptidee (Nährwerte KI-geschätzt)'),
       items: recipe.ingredients,
     );
     _nutrition.present(draft);
@@ -120,15 +120,23 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     if (!await controller.replace(widget.recipe.id, suggestion)) return;
-    messenger.showSnackBar(SnackBar(content: Text('„${suggestion.title}“ steht jetzt im Plan.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('„{0}“ steht jetzt im Plan.', [suggestion.title]))));
     navigator.pop();
   }
 
   String _summary(Recipe recipe) {
     final totals = recipe.totals;
     final ingredients = [for (final item in recipe.ingredients.take(4)) item.name].join(', ');
-    return '${recipe.minutes} min · ${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal · '
-        '${_rounded(totals[Nutrient.protein])} g Protein\n$ingredients';
+    return tr(
+      '{0} min · {1} kcal · '
+      '{2} g Protein\n{3}',
+      [
+        recipe.minutes,
+        GermanFormat.grouped(totals[Nutrient.kcal] ?? 0),
+        _rounded(totals[Nutrient.protein]),
+        ingredients,
+      ],
+    );
   }
 
   @override
@@ -144,25 +152,31 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         children: [
           FormSection(
             children: [
-              LabeledRow(label: 'Mahlzeit', value: recipe.meal.label),
-              LabeledRow(label: 'Zubereitung', value: '${recipe.minutes} min'),
-              LabeledRow(label: 'Energie', value: '${GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)} kcal'),
+              LabeledRow(label: tr('Mahlzeit'), value: recipe.meal.label),
+              LabeledRow(label: tr('Zubereitung'), value: tr('{0} min', [recipe.minutes])),
               LabeledRow(
-                label: 'Protein · KH · Fett',
+                label: tr('Energie'),
+                value: tr('{0} kcal', [GermanFormat.grouped(totals[Nutrient.kcal] ?? 0)]),
+              ),
+              LabeledRow(
+                label: tr('Protein · KH · Fett'),
                 value: [
                   for (final nutrient in const [Nutrient.protein, Nutrient.carbs, Nutrient.fat])
                     '${_rounded(totals[nutrient])} g',
                 ].join(' · '),
               ),
               if (totals[Nutrient.fiber] case final fiber?)
-                LabeledRow(label: 'Ballaststoffe', value: '${fiber.round()} g'),
+                LabeledRow(label: tr('Ballaststoffe'), value: '${fiber.round()} g'),
             ],
           ),
           FormSection(
-            header: 'Zutaten (1 Person)',
+            header: tr('Zutaten (1 Person)'),
             footer: servings > 1
-                ? 'Zum Kochen für $servings Personen alle Mengen mal $servings nehmen – die Einkaufsliste rechnet das '
-                      'schon.'
+                ? tr(
+                    'Zum Kochen für {0} Personen alle Mengen mal {1} nehmen – die Einkaufsliste rechnet das '
+                    'schon.',
+                    [servings, servings],
+                  )
                 : null,
             children: [
               for (final item in recipe.ingredients) LabeledRow(label: item.name, value: RecipeAmounts.label(item)),
@@ -170,7 +184,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
           if (recipe.steps.isNotEmpty)
             FormSection(
-              header: 'Zubereitung',
+              header: tr('Zubereitung'),
               children: [
                 for (final (index, step) in recipe.steps.indexed)
                   ListTile(
@@ -180,12 +194,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               ],
             ),
           FormSection(
-            footer: 'Öffnet den Entwurf: Menge (½, 2 Portionen), Zutaten und Zeitpunkt anpassen, dann speichern.',
+            footer: tr('Öffnet den Entwurf: Menge (½, 2 Portionen), Zutaten und Zeitpunkt anpassen, dann speichern.'),
             children: [
               // Erst prüfen: Portion, Zutaten tauschen, Zeitpunkt – nichts landet ungefragt im Tagebuch.
               ListTile(
                 leading: Icon(_logged ? Icons.check : Icons.add),
-                title: Text(_logged ? 'Eingetragen' : 'Als Mahlzeit eintragen …'),
+                title: Text(_logged ? tr('Eingetragen') : tr('Als Mahlzeit eintragen …')),
                 textColor: primary,
                 onTap: _log,
               ),
@@ -193,15 +207,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
           if (_inPlan)
             FormSection(
-              header: 'Passt nicht?',
-              footer:
-                  'Drei andere Gerichte für dieselbe Mahlzeit mit gleicher Energie, nichts, was schon im Plan steht – '
-                  'bevorzugt mit Zutaten, die du diese Woche ohnehin kaufst.',
+              header: tr('Passt nicht?'),
+              footer: tr(
+                'Drei andere Gerichte für dieselbe Mahlzeit mit gleicher Energie, nichts, was schon im Plan steht – '
+                'bevorzugt mit Zutaten, die du diese Woche ohnehin kaufst.',
+              ),
               children: [
                 ListTile(
                   enabled: !_swapping,
                   leading: const Icon(Icons.swap_horiz),
-                  title: Text(_suggestions.isEmpty ? 'Anderes Gericht vorschlagen' : 'Andere Vorschläge'),
+                  title: Text(_suggestions.isEmpty ? tr('Anderes Gericht vorschlagen') : tr('Andere Vorschläge')),
                   textColor: primary,
                   trailing: _swapping
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -210,7 +225,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 ),
                 if (_swapError case final error?)
                   ErrorNotice(
-                    title: 'Keine anderen Gerichte',
+                    title: tr('Keine anderen Gerichte'),
                     message: error,
                     busy: _swapping,
                     onRetry: _loadSuggestions,
@@ -220,7 +235,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     title: Text(suggestion.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(_summary(suggestion)),
                     isThreeLine: true,
-                    trailing: Text('Nehmen', style: TextStyle(color: primary)),
+                    trailing: Text(tr('Nehmen'), style: TextStyle(color: primary)),
                     onTap: () => _take(suggestion),
                   ),
               ],

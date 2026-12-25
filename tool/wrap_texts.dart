@@ -17,6 +17,11 @@ final _german = RegExp(
   r'[äöüßÄÖÜ„“…]|[A-Za-z]{2,} [A-Za-z]{2,}|^[A-ZÄÖÜ][a-zäöüß]{2,}|^[a-zäöü]{3,}$| [a-zäöü]{2,}|\d [A-Z][a-z]',
 );
 final _technical = RegExp(r'^[a-z][\w.:/-]*$|^(package|https?|assets):|^[A-Z][a-z]+[A-Z]\w*$|^[dMyHmsE .,:]+$');
+
+/// Kurze Wörter zwischen eingesetzten Werten: „vor {0} h“, „am {0}“.
+final _short = RegExp(
+  r'(^| )(am|ab|bis|bei|in|im|um|von|vor|für|ca\.|je|pro|mit|ohne|seit|nach|und|oder|zu|auf|statt|über|unter|Uhr|Std\.|T\.|Wo\.)( |$|[.,:])',
+);
 const _skippedCalls = {
   'debugPrint',
   'print',
@@ -99,7 +104,12 @@ class _Finder extends RecursiveAstVisitor<void> {
     // Einzelne kleingeschriebene Wörter sind meist Kennungen; angezeigte („mehr“, „gestern“) von Hand umstellen.
     if (RegExp(r'^[a-zäöüß]{3,}$').hasMatch(words) && _skipped(node) == null) report(node, 'Wort', text);
     final hasWord = args.isNotEmpty && RegExp(r'(^| )[A-ZÄÖÜa-zäöüß]{4,}( |$|[.,:!?…])').hasMatch(words);
-    if (!(hasWord || _german.hasMatch(words)) || (args.isEmpty && _technical.hasMatch(words))) return inner();
+    final hasShort = args.isNotEmpty && _short.hasMatch(words);
+    if (!(hasWord || hasShort || _german.hasMatch(words)) || (args.isEmpty && _technical.hasMatch(words))) {
+      return inner();
+    }
+    // Kennungen wie „week:{0}:{1}“ und toString-Texte wie „Tile({0})“.
+    if (RegExp(r'^\w+(:|\()\{0\}').hasMatch(text)) return inner();
     final skip = _skipped(node);
     if (skip == '') return inner();
     if (skip != null) {

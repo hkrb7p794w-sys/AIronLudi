@@ -167,7 +167,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
       children: [
         _stepper(tr('{0} Sätze', [item.sets]), item.sets, min: 1, max: 10, onChanged: (value) => item.sets = value),
         _stepper(
-          'ab ${item.lowerReps} $unit',
+          tr('ab {0} {1}', [item.lowerReps, unit]),
           item.lowerReps,
           min: 1,
           max: item.upperReps < 1 ? 1 : item.upperReps,

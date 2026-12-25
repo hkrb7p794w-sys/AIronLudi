@@ -140,7 +140,7 @@ class MapStyleButton extends ConsumerWidget {
       radius: LiquidRadii.pill,
       strong: true,
       child: IconButton(
-        tooltip: classic ? 'Straßenkarte anzeigen' : 'Bisherige Karte anzeigen',
+        tooltip: classic ? tr('Straßenkarte anzeigen') : tr('Bisherige Karte anzeigen'),
         onPressed: () =>
             unawaited(ref.read(routeStoreProvider).updateSettings((settings) => settings.classicMap = !classic)),
         icon: Icon(classic ? Icons.layers_outlined : Icons.layers),
@@ -257,7 +257,7 @@ class PlannerMap extends StatelessWidget {
       child: ClipRRect(
         borderRadius: rounded ? LiquidRadii.cardAll : BorderRadius.zero,
         child: Semantics(
-          label: 'Karte des Routenplaners',
+          label: tr('Karte des Routenplaners'),
           child: FlutterMap(
             mapController: controller,
             options: MapOptions(
@@ -456,7 +456,7 @@ class _FullscreenRouteMapState extends State<FullscreenRouteMap> {
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
-                    tooltip: 'Schließen',
+                    tooltip: tr('Schließen'),
                     icon: const Icon(Icons.close_fullscreen),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -471,8 +471,8 @@ class _FullscreenRouteMapState extends State<FullscreenRouteMap> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                         child: Text(
                           _routes.isEmpty
-                              ? 'Lange drücken setzt den Punkt.'
-                              : 'Lange drücken verschiebt den Start und plant neu.',
+                              ? tr('Lange drücken setzt den Punkt.')
+                              : tr('Lange drücken verschiebt den Start und plant neu.'),
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           style: AppText.footnote(context).copyWith(fontWeight: FontWeight.w500),

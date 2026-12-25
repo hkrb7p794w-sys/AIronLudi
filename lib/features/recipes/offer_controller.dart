@@ -207,7 +207,7 @@ final class OfferController extends ChangeNotifier {
           _pause(key, null);
         } else {
           _pause(key, created.add(retryAfter));
-          errors.add(result.failure ?? 'Für ${due[index]} wurden gerade keine Angebote gefunden.');
+          errors.add(result.failure ?? tr('Für {0} wurden gerade keine Angebote gefunden.', [due[index]]));
         }
       }
       searchError = errors.isEmpty ? null : errors.join('\n');
@@ -239,7 +239,7 @@ final class OfferController extends ChangeNotifier {
         store: store,
       );
       return catalog == null || catalog.isExpired(today)
-          ? (catalog: null, failure: 'Für $store wurden gerade keine aktuellen Angebote gefunden.')
+          ? (catalog: null, failure: tr('Für {0} wurden gerade keine aktuellen Angebote gefunden.', [store]))
           : (catalog: catalog, failure: null);
     } on AIHttpError catch (error) {
       return (catalog: null, failure: searchFailure(store, status: error.status, code: error.code) ?? error.message);
@@ -254,12 +254,14 @@ final class OfferController extends ChangeNotifier {
   @visibleForTesting
   static String? searchFailure(String store, {required int status, required String? code}) => switch ((status, code)) {
     // Ältere Worker kennen die Aufgabe nicht („Unbekannte Aufgabe“).
-    (400, _) =>
+    (400, _) => tr(
       'Der KI-Worker kennt die automatische Suche noch nicht. Bitte den Worker aktualisieren (ab Version 0.8.0).',
-    (502, 'ai_invalid') => 'Für $store wurden gerade keine aktuellen Angebote gefunden.',
-    (502, 'ai_unavailable') =>
+    ),
+    (502, 'ai_invalid') => tr('Für {0} wurden gerade keine aktuellen Angebote gefunden.', [store]),
+    (502, 'ai_unavailable') => tr(
       'Die automatische Suche braucht Google Gemini im KI-Worker (nicht mit „Datenschutz zuerst“). Den Prospekt '
-          'kannst du auch selbst hinzufügen.',
+      'kannst du auch selbst hinzufügen.',
+    ),
     _ => null,
   };
 
@@ -306,9 +308,11 @@ final class OfferController extends ChangeNotifier {
 
   Future<bool> scanPdf(AIClient ai, Uint8List data) {
     if (data.length > GroceryOffers.maxPdfBytes) {
-      errorMessage =
-          'Das PDF ist größer als ${GroceryOffers.maxPdfBytes ~/ (1024 * 1024)} MB. Bitte Screenshots der Seiten mit '
-          'Lebensmitteln wählen.';
+      errorMessage = tr(
+        'Das PDF ist größer als {0} MB. Bitte Screenshots der Seiten mit '
+        'Lebensmitteln wählen.',
+        [GroceryOffers.maxPdfBytes ~/ (1024 * 1024)],
+      );
       notifyListeners();
       return Future.value(false);
     }
@@ -323,7 +327,7 @@ final class OfferController extends ChangeNotifier {
 
   Future<bool> scanText(AIClient ai, String text) {
     if (text.trim().length < 10) {
-      errorMessage = 'Bitte den Text des Prospekts einfügen (Produkte mit Preisen).';
+      errorMessage = tr('Bitte den Text des Prospekts einfügen (Produkte mit Preisen).');
       notifyListeners();
       return Future.value(false);
     }
@@ -347,7 +351,7 @@ final class OfferController extends ChangeNotifier {
     isWorking = true;
     errorMessage = null;
     lastResult = null;
-    progress = total > GroceryOffers.imagesPerRequest ? '$total Seiten in ${batches.length} Teilen' : null;
+    progress = total > GroceryOffers.imagesPerRequest ? tr('{0} Seiten in {1} Teilen', [total, batches.length]) : null;
     notifyListeners();
     try {
       final today = _today;
@@ -360,15 +364,22 @@ final class OfferController extends ChangeNotifier {
       final failures = [for (final result in results) ?result.failure];
       final scanned = GroceryOffers.merged(parts);
       if (scanned == null) {
-        errorMessage = failures.firstOrNull ?? 'Im Prospekt wurden keine Lebensmittel-Angebote gefunden.';
+        errorMessage = failures.firstOrNull ?? tr('Im Prospekt wurden keine Lebensmittel-Angebote gefunden.');
         return false;
       }
       final stored = _add(scanned);
       lastResult = [
-        '${scanned.offers.length} ${scanned.offers.length == 1 ? 'Angebot' : 'Angebote'}'
-            '${stored.store.isEmpty ? '' : ' von ${stored.store}'} übernommen.',
-        if (failures.isNotEmpty) '${failures.length} von ${batches.length} Teilen ließen sich nicht lesen.',
-        if (skipped > 0) '$skipped weitere Seiten bitte in einem zweiten Schritt hinzufügen.',
+        tr(
+          '{0} {1}'
+          '{2} übernommen.',
+          [
+            scanned.offers.length,
+            scanned.offers.length == 1 ? tr('Angebot') : tr('Angebote'),
+            stored.store.isEmpty ? '' : tr(' von {0}', [stored.store]),
+          ],
+        ),
+        if (failures.isNotEmpty) tr('{0} von {1} Teilen ließen sich nicht lesen.', [failures.length, batches.length]),
+        if (skipped > 0) tr('{0} weitere Seiten bitte in einem zweiten Schritt hinzufügen.', [skipped]),
       ].join(' ');
       await _save();
       return true;
@@ -398,7 +409,7 @@ final class OfferController extends ChangeNotifier {
           store: _scanStore,
         );
         return catalog == null
-            ? (catalog: null, failure: 'Im Prospekt wurden keine Lebensmittel-Angebote gefunden.')
+            ? (catalog: null, failure: tr('Im Prospekt wurden keine Lebensmittel-Angebote gefunden.'))
             : (catalog: catalog, failure: null);
       } on AIHttpError catch (error) {
         if (attempt == 0 && AIErrorText.isTemporary(error.status)) {

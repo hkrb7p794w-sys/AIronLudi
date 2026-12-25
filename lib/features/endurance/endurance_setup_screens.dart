@@ -18,24 +18,28 @@ class ThresholdFields {
     int? clock(TextEditingController field, String label, int low, int high) {
       if (field.text.trim().isEmpty) return null;
       final value = parseClock(field.text);
-      if (value == null || value < low || value > high) throw FormatException('$label bitte als m:ss angeben.');
+      if (value == null || value < low || value > high) {
+        throw FormatException(tr('{0} bitte als m:ss angeben.', [label]));
+      }
       return value;
     }
 
     int? whole(TextEditingController field, String label, int low, int high) {
       if (field.text.trim().isEmpty) return null;
       final value = int.tryParse(field.text.trim());
-      if (value == null || value < low || value > high) throw FormatException('$label zwischen $low und $high.');
+      if (value == null || value < low || value > high) {
+        throw FormatException(tr('{0} zwischen {1} und {2}.', [label, low, high]));
+      }
       return value;
     }
 
     try {
       return (
         AthleteThresholds(
-          runThresholdPace: clock(pace, 'Schwellen-Pace Laufen', 150, 600),
+          runThresholdPace: clock(pace, tr('Schwellen-Pace Laufen'), 150, 600),
           ftpWatts: whole(ftp, 'FTP', 60, 600),
           swimCss: clock(css, 'CSS', 60, 300),
-          runThresholdHeartRate: whole(heartRate, 'Schwellenpuls', 100, 220),
+          runThresholdHeartRate: whole(heartRate, tr('Schwellenpuls'), 100, 220),
         ),
         null,
       );
@@ -45,10 +49,10 @@ class ThresholdFields {
   }
 
   List<Widget> widgets() => [
-    _field(pace, 'Schwellen-Pace Laufen (m:ss /km)', TextInputType.datetime),
-    _field(ftp, 'FTP Rad (Watt)', TextInputType.number),
-    _field(css, 'CSS Schwimmen (m:ss /100 m)', TextInputType.datetime),
-    _field(heartRate, 'Schwellenpuls (bpm)', TextInputType.number),
+    _field(pace, tr('Schwellen-Pace Laufen (m:ss /km)'), TextInputType.datetime),
+    _field(ftp, tr('FTP Rad (Watt)'), TextInputType.number),
+    _field(css, tr('CSS Schwimmen (m:ss /100 m)'), TextInputType.datetime),
+    _field(heartRate, tr('Schwellenpuls (bpm)'), TextInputType.number),
   ];
 
   static Widget _field(TextEditingController controller, String label, TextInputType type) => Padding(
@@ -100,16 +104,18 @@ class _ThresholdsScreenState extends ConsumerState<ThresholdsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Schwellenwerte'),
-      actions: [TextButton(onPressed: () => unawaited(_save()), child: const Text('Sichern'))],
+      title: Text(tr('Schwellenwerte')),
+      actions: [TextButton(onPressed: () => unawaited(_save()), child: Text(tr('Sichern')))],
     ),
     body: ListView(
       children: [
         FormSection(
           footer:
               _error ??
-              'Kommende Einheiten werden mit den neuen Zielen neu gebaut; erledigte bleiben. Ohne Wert plant der Plan '
-                  'mit Puls bzw. nur mit Zonen.',
+              tr(
+                'Kommende Einheiten werden mit den neuen Zielen neu gebaut; erledigte bleiben. Ohne Wert plant der Plan '
+                'mit Puls bzw. nur mit Zonen.',
+              ),
           children: _fields.widgets(),
         ),
       ],
@@ -223,7 +229,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
       final match = RegExp(r'^\s*(\d{1,2}):(\d{2})\s*$').firstMatch(_target.text);
       target = match == null ? null : int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
       if (target == null || target <= 0) {
-        setState(() => _error = 'Zielzeit bitte als h:mm angeben (z. B. 1:45).');
+        setState(() => _error = tr('Zielzeit bitte als h:mm angeben (z. B. 1:45).'));
         return;
       }
     }
@@ -263,8 +269,8 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
     final trainingDays = Weekday.values.where(_days.contains).toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Plan erstellen'),
-        actions: [TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: const Text('Erstellen'))],
+        title: Text(tr('Plan erstellen')),
+        actions: [TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: Text(tr('Erstellen')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -284,14 +290,14 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
             ],
           ),
           FormSection(
-            footer: 'Vorgaben aus deinen Zielen und deinem Wochenplan – alles lässt sich ändern. $_basis',
+            footer: tr('Vorgaben aus deinen Zielen und deinem Wochenplan – alles lässt sich ändern. {0}', [_basis]),
             children: const [],
           ),
           if (_mode == PlanningMode.goal) ...[
             if (_known.isNotEmpty)
               FormSection(
-                header: 'Deine Wettkämpfe',
-                footer: 'Aus der Einrichtung bzw. deinem Saisonplan. Ändern unter Ich › Profil.',
+                header: tr('Deine Wettkämpfe'),
+                footer: tr('Aus der Einrichtung bzw. deinem Saisonplan. Ändern unter Ich › Profil.'),
                 children: [
                   for (final goal in _known)
                     ListTile(
@@ -303,9 +309,9 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                       subtitle: Text(
                         [
                           GermanFormat.date(goal.day),
-                          goal.event?.label ?? 'Art bitte unten wählen',
+                          goal.event?.label ?? tr('Art bitte unten wählen'),
                           if (goal.targetMinutes case final minutes?)
-                            'Ziel ${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h',
+                            tr('Ziel {0}:{1} h', [minutes ~/ 60, (minutes % 60).toString().padLeft(2, '0')]),
                           goal.source,
                         ].join(' · '),
                       ),
@@ -316,21 +322,22 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                       _goal == null ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                       color: _goal == null ? Theme.of(context).colorScheme.primary : null,
                     ),
-                    title: const Text('Anderes Ziel'),
+                    title: Text(tr('Anderes Ziel')),
                     onTap: () => setState(() => _goal = null),
                   ),
                 ],
               ),
             FormSection(
-              header: _goal == null ? 'Ziel' : null,
-              footer:
-                  'Der Plan läuft vom heutigen Tag bis zum Wettkampf: Grundlage, Aufbau, Spitze, Tapering. Ohne '
-                  'Zielzeit plant er mit einer üblichen Dauer.',
+              header: _goal == null ? tr('Ziel') : null,
+              footer: tr(
+                'Der Plan läuft vom heutigen Tag bis zum Wettkampf: Grundlage, Aufbau, Spitze, Tapering. Ohne '
+                'Zielzeit plant er mit einer üblichen Dauer.',
+              ),
               children: [
                 if (_goal == null || _goal!.event == null)
                   _Choice<EnduranceEvent>(
                     key: ValueKey('event-${_goal?.id}'),
-                    label: 'Art des Wettkampfs',
+                    label: tr('Art des Wettkampfs'),
                     value: _event,
                     items: [
                       for (final event in EnduranceEvent.values)
@@ -339,35 +346,35 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                     onChanged: (value) => setState(() => _event = value ?? _event),
                   ),
                 if (_goal == null)
-                  ListTile(title: const Text('Datum'), trailing: Text(GermanFormat.date(_eventDay)), onTap: _pickDay),
+                  ListTile(title: Text(tr('Datum')), trailing: Text(GermanFormat.date(_eventDay)), onTap: _pickDay),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: TextField(
                     controller: _target,
                     keyboardType: TextInputType.datetime,
-                    decoration: const InputDecoration(labelText: 'Zielzeit (h:mm, optional)', border: InputBorder.none),
+                    decoration: InputDecoration(labelText: tr('Zielzeit (h:mm, optional)'), border: InputBorder.none),
                   ),
                 ),
               ],
             ),
           ] else
             FormSection(
-              header: 'Zeitraum',
+              header: tr('Zeitraum'),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 4, label: Text('4 Wochen')),
-                      ButtonSegment(value: 8, label: Text('8 Wochen')),
-                      ButtonSegment(value: 12, label: Text('12 Wochen')),
+                    segments: [
+                      ButtonSegment(value: 4, label: Text(tr('4 Wochen'))),
+                      ButtonSegment(value: 8, label: Text(tr('8 Wochen'))),
+                      ButtonSegment(value: 12, label: Text(tr('12 Wochen'))),
                     ],
                     selected: {_weeks},
                     onSelectionChanged: (value) => setState(() => _weeks = value.single),
                   ),
                 ),
                 _Choice<PeriodFocus>(
-                  label: 'Schwerpunkt',
+                  label: tr('Schwerpunkt'),
                   value: _focus,
                   items: [
                     for (final focus in PeriodFocus.values) DropdownMenuItem(value: focus, child: Text(focus.label)),
@@ -377,8 +384,8 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
               ],
             ),
           FormSection(
-            header: 'Disziplinen',
-            footer: eventSports.isEmpty ? null : 'Die Disziplinen des Wettkampfs sind immer dabei.',
+            header: tr('Disziplinen'),
+            footer: eventSports.isEmpty ? null : tr('Die Disziplinen des Wettkampfs sind immer dabei.'),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -394,7 +401,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
             ],
           ),
           FormSection(
-            header: 'Trainingstage',
+            header: tr('Trainingstage'),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -414,18 +421,18 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
               ),
               // Nur die gewählten Trainingstage stehen zur Wahl (vorher alle sieben).
               if (trainingDays.isEmpty)
-                const ListTile(title: Text('Lange Einheit'), subtitle: Text('Erst Trainingstage wählen.'))
+                ListTile(title: Text(tr('Lange Einheit')), subtitle: Text(tr('Erst Trainingstage wählen.')))
               else
                 _Choice<Weekday>(
                   // Neu aufbauen, wenn sich Tage oder Auswahl ändern (das Feld merkt sich sonst seinen Startwert).
                   key: ValueKey('long-${_longDay.index}-${trainingDays.map((day) => day.index).join(',')}'),
-                  label: 'Lange Einheit',
+                  label: tr('Lange Einheit'),
                   value: _longDay,
                   items: [for (final day in trainingDays) DropdownMenuItem(value: day, child: Text(day.long))],
                   onChanged: (value) => setState(() => _longDay = value ?? _longDay),
                 ),
               ListTile(
-                title: const Text('Zeit je Woche'),
+                title: Text(tr('Zeit je Woche')),
                 subtitle: Slider(
                   value: _hours,
                   min: 1,
@@ -438,10 +445,12 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
             ],
           ),
           FormSection(
-            header: 'Schwellenwerte',
+            header: tr('Schwellenwerte'),
             footer:
                 _error ??
-                'Daraus werden die Ziele je Schritt: Pace, Watt bzw. Puls. Leer lassen geht – dann gibt es nur Zonen.',
+                tr(
+                  'Daraus werden die Ziele je Schritt: Pace, Watt bzw. Puls. Leer lassen geht – dann gibt es nur Zonen.',
+                ),
             children: _fields.widgets(),
           ),
         ],
@@ -482,14 +491,14 @@ class _AdHocWorkoutScreenState extends ConsumerState<AdHocWorkoutScreen> {
         EnduranceController.suggestedThresholds(settings.profile, settings.season, tests: settings.tests);
     final workout = EnduranceWorkouts.build(sport: _sport, type: _type, minutes: _minutes, thresholds: thresholds);
     return Scaffold(
-      appBar: AppBar(title: const Text('Einzelne Einheit')),
+      appBar: AppBar(title: Text(tr('Einzelne Einheit'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
             children: [
               _Choice<EnduranceSport>(
-                label: 'Disziplin',
+                label: tr('Disziplin'),
                 value: _sport,
                 items: [
                   for (final sport in EnduranceSport.values) DropdownMenuItem(value: sport, child: Text(sport.label)),
@@ -497,13 +506,13 @@ class _AdHocWorkoutScreenState extends ConsumerState<AdHocWorkoutScreen> {
                 onChanged: (value) => setState(() => _sport = value ?? _sport),
               ),
               _Choice<EnduranceWorkoutType>(
-                label: 'Art',
+                label: tr('Art'),
                 value: _type,
                 items: [for (final type in _types) DropdownMenuItem(value: type, child: Text(type.label))],
                 onChanged: (value) => setState(() => _type = value ?? _type),
               ),
               ListTile(
-                title: const Text('Dauer'),
+                title: Text(tr('Dauer')),
                 subtitle: Slider(
                   value: _minutes.toDouble(),
                   min: 20,
@@ -511,10 +520,10 @@ class _AdHocWorkoutScreenState extends ConsumerState<AdHocWorkoutScreen> {
                   divisions: 44,
                   onChanged: (value) => setState(() => _minutes = value.round()),
                 ),
-                trailing: Text('$_minutes min'),
+                trailing: Text(tr('{0} min', [_minutes])),
               ),
               ListTile(
-                title: const Text('Tag'),
+                title: Text(tr('Tag')),
                 trailing: Text(GermanFormat.date(_day)),
                 onTap: () async {
                   final now = DateTime.now();

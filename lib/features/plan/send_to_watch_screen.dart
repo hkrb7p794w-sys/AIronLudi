@@ -17,7 +17,7 @@ class SendToWatchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     leading: const Icon(Icons.watch),
-    title: const Text('An die Uhr senden'),
+    title: Text(tr('An die Uhr senden')),
     onTap: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
@@ -78,31 +78,32 @@ class _SendToWatchScreenState extends ConsumerState<SendToWatchScreen> {
       appBar: AppBar(
         title: Text(widget.plan.name),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: sentBefore ? 'Für diesen Tag schon gesendet – erneutes Senden ersetzt die Einheit.' : null,
-            children: [ListTile(title: const Text('Tag'), trailing: Text(GermanFormat.date(_day)), onTap: _pickDay)],
+            footer: sentBefore ? tr('Für diesen Tag schon gesendet – erneutes Senden ersetzt die Einheit.') : null,
+            children: [ListTile(title: Text(tr('Tag')), trailing: Text(GermanFormat.date(_day)), onTap: _pickDay)],
           ),
           FormSection(
-            header: 'Schritte auf der Uhr',
+            header: tr('Schritte auf der Uhr'),
             children: [
               for (final line in GarminWorkout.summary(widget.plan.steps)) ListTile(dense: true, title: Text(line)),
             ],
           ),
           if (_message case final message?) FormSection(children: [ListTile(title: Text(message))]),
           FormSection(
-            footer:
-                'Die Einheit landet im Garmin-Connect-Kalender und beim nächsten Synchronisieren auf der Uhr. Ziele '
-                '(Pace, Puls) stehen als Notiz am Schritt. Garmin kann diese inoffizielle Schnittstelle jederzeit '
-                'ändern.',
+            footer: tr(
+              'Die Einheit landet im Garmin-Connect-Kalender und beim nächsten Synchronisieren auf der Uhr. Ziele '
+              '(Pace, Puls) stehen als Notiz am Schritt. Garmin kann diese inoffizielle Schnittstelle jederzeit '
+              'ändern.',
+            ),
             children: [
               ListTile(
                 enabled: !_sending,
-                title: Text(_sending ? 'Wird gesendet …' : 'Senden'),
+                title: Text(_sending ? tr('Wird gesendet …') : tr('Senden')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: _send,
               ),

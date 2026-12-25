@@ -46,13 +46,23 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
       setState(
-        () => _message =
-            'Liegt für die Uhr bereit (${(result.bytes / 1024).ceil()} KB'
-            '${result.variants > 0 ? ', ${result.variants} Varianten' : ''}). Öffne auf der Uhr „Laufen“ mit dem '
-            'AIronLudi-Datenfeld, solange das Handy in der Nähe ist – danach brauchst du es nicht mehr. Die Route '
-            'gilt für den nächsten Lauf, danach vergisst die Uhr sie.'
-            '${result.withoutNetwork ? ' Das Wegenetz war gerade nicht erreichbar: Die Uhr zeigt nur die Route, '
-                      'ohne Wege drumherum. Später noch einmal senden, dann kommt es dazu.' : ''}',
+        () => _message = tr(
+          'Liegt für die Uhr bereit ({0} KB'
+          '{1}). Öffne auf der Uhr „Laufen“ mit dem '
+          'AIronLudi-Datenfeld, solange das Handy in der Nähe ist – danach brauchst du es nicht mehr. Die Route '
+          'gilt für den nächsten Lauf, danach vergisst die Uhr sie.'
+          '{2}',
+          [
+            (result.bytes / 1024).ceil(),
+            result.variants > 0 ? tr(', {0} Varianten', [result.variants]) : '',
+            result.withoutNetwork
+                ? tr(
+                    ' Das Wegenetz war gerade nicht erreichbar: Die Uhr zeigt nur die Route, '
+                    'ohne Wege drumherum. Später noch einmal senden, dann kommt es dazu.',
+                  )
+                : '',
+          ],
+        ),
       );
     } on WatchExportFailed catch (error) {
       if (!mounted) return;
@@ -77,7 +87,7 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
       await ref.read(watchExportProvider).pair(code);
       if (!mounted) return;
       setState(() {
-        _message = 'Uhr gekoppelt. Lade jetzt eine Route auf die Uhr.';
+        _message = tr('Uhr gekoppelt. Lade jetzt eine Route auf die Uhr.');
         _failed = false;
       });
     } on WatchExportFailed catch (error) {
@@ -100,8 +110,10 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
       if (!mounted) return;
       setState(
         () => _message = removed == 0
-            ? 'Auf der Uhr liegt keine Route.'
-            : 'Von der Uhr genommen. Sie vergisst die Route, sobald das Datenfeld offen und das Handy in der Nähe ist.',
+            ? tr('Auf der Uhr liegt keine Route.')
+            : tr(
+                'Von der Uhr genommen. Sie vergisst die Route, sobald das Datenfeld offen und das Handy in der Nähe ist.',
+              ),
       );
     } on WatchExportFailed catch (error) {
       if (!mounted) return;
@@ -125,13 +137,15 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
           leading: _busy
               ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
               : Icon(Icons.map_outlined, color: Theme.of(context).colorScheme.primary),
-          title: const Text('Karte auf die Uhr (Garmin)'),
+          title: Text(tr('Karte auf die Uhr (Garmin)')),
           subtitle: Text(
             _progress ??
                 (available
-                    ? 'Route, Varianten und Wegenetz für den nächsten Lauf mit dem AIronLudi-Datenfeld – unterwegs '
-                          'ohne Handy.'
-                    : 'Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).'),
+                    ? tr(
+                        'Route, Varianten und Wegenetz für den nächsten Lauf mit dem AIronLudi-Datenfeld – unterwegs '
+                        'ohne Handy.',
+                      )
+                    : tr('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).')),
           ),
           isThreeLine: true,
           enabled: available && !_busy,
@@ -160,12 +174,12 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
                 TextButton.icon(
                   onPressed: _busy ? null : () => unawaited(_pair()),
                   icon: const Icon(Icons.link),
-                  label: const Text('Uhr koppeln'),
+                  label: Text(tr('Uhr koppeln')),
                 ),
                 TextButton.icon(
                   onPressed: _busy ? null : () => unawaited(_clear()),
                   icon: const Icon(Icons.layers_clear_outlined),
-                  label: const Text('Von der Uhr nehmen'),
+                  label: Text(tr('Von der Uhr nehmen')),
                 ),
               ],
             ),
@@ -194,28 +208,28 @@ class _PairDialogState extends State<_PairDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Uhr koppeln'),
+    title: Text(tr('Uhr koppeln')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        const Text(
-          'Öffne auf der Uhr „Laufen“ und blättere zur AIronLudi-Karte. Sie zeigt einen Code mit sechs Zeichen.',
+        Text(
+          tr('Öffne auf der Uhr „Laufen“ und blättere zur AIronLudi-Karte. Sie zeigt einen Code mit sechs Zeichen.'),
         ),
         TextField(
           controller: _controller,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
           maxLength: 6,
-          decoration: const InputDecoration(labelText: 'Code von der Uhr'),
+          decoration: InputDecoration(labelText: tr('Code von der Uhr')),
           onSubmitted: (value) => Navigator.pop(context, value),
         ),
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-      FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Koppeln')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: Text(tr('Koppeln'))),
     ],
   );
 }

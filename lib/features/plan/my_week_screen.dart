@@ -87,19 +87,19 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Woche'),
+        title: Text(tr('Woche')),
         actions: [
           IconButton(
-            tooltip: 'Nächste Woche',
+            tooltip: tr('Nächste Woche'),
             icon: const Icon(Icons.edit_calendar),
             onPressed: () => _present(const NextWeekPlanScreen()),
           ),
           IconButton(
-            tooltip: 'Training nachtragen',
+            tooltip: tr('Training nachtragen'),
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: const Text('Bearbeiten')),
+          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: Text(tr('Bearbeiten'))),
         ],
       ),
       body: ListView(
@@ -107,9 +107,10 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
         children: [
           // Neuen Plan ohne Umwege einlesen: Datei (.md/.txt/.json), Text oder Antwort einer KI.
           FormSection(
-            footer:
-                'Aus einer Datei, als Text oder als Antwort von Claude, ChatGPT & Co. Vor dem Übernehmen siehst du '
-                'jede Änderung; ein Plan als Tabelle ersetzt deinen Wochenplan ganz.',
+            footer: tr(
+              'Aus einer Datei, als Text oder als Antwort von Claude, ChatGPT & Co. Vor dem Übernehmen siehst du '
+              'jede Änderung; ein Plan als Tabelle ersetzt deinen Wochenplan ganz.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -117,7 +118,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
                   width: double.infinity,
                   child: FilledButton.icon(
                     icon: const Icon(Icons.file_download_outlined),
-                    label: const Text('Wochenplan importieren'),
+                    label: Text(tr('Wochenplan importieren')),
                     onPressed: () => _present(const CoachImportScreen()),
                   ),
                 ),
@@ -126,7 +127,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
                 child: TextButton.icon(
                   icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text('Plan mit einer KI erstellen (Daten exportieren)'),
+                  label: Text(tr('Plan mit einer KI erstellen (Daten exportieren)')),
                   onPressed: () => _present(const CoachExportScreen()),
                 ),
               ),
@@ -136,16 +137,19 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
           MissedSessionSection(week: sessions, onSaved: _reload),
           FormSection(
             header: runWeek == null
-                ? 'Diese Woche'
-                : 'Diese Woche · ${runWeek.phase.label} · ${runWeek.totalMinutes} min Laufen',
+                ? tr('Diese Woche')
+                : tr('Diese Woche · {0} · {1} min Laufen', [runWeek.phase.label, runWeek.totalMinutes]),
             footer: profile.schedule.isEmpty
-                ? 'Noch kein Wochenplan. Tippe oben auf „Bearbeiten“.'
+                ? tr('Noch kein Wochenplan. Tippe oben auf „Bearbeiten“.')
                 : adjustments.changesInWeekOf(day).isNotEmpty
-                ? 'Änderungen gelten nur für diese Woche; danach gilt wieder dein Wochenplan.'
+                ? tr('Änderungen gelten nur für diese Woche; danach gilt wieder dein Wochenplan.')
                 : runWeek == null
                 ? null
-                : 'Laufminuten aus deinem Schnitt der letzten vier Wochen (${runWeek.baselineMinutes} min): höchstens '
-                      '10 % mehr, jede vierte Woche leichter, vor einem Wettkampf weniger.',
+                : tr(
+                    'Laufminuten aus deinem Schnitt der letzten vier Wochen ({0} min): höchstens '
+                    '10 % mehr, jede vierte Woche leichter, vor einem Wettkampf weniger.',
+                    [runWeek.baselineMinutes],
+                  ),
             children: [
               for (final weekday in Weekday.values)
                 () {
@@ -196,13 +200,16 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
                             color: AppColors.of(context).info,
                             alignment: Alignment.centerLeft,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text('Auf ${target.short}', style: const TextStyle(color: AppPalette.onColor)),
+                            child: Text(
+                              tr('Auf {0}', [target.short]),
+                              style: const TextStyle(color: AppPalette.onColor),
+                            ),
                           ),
                     secondaryBackground: Container(
                       color: AppColors.of(context).alert,
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Text('Auslassen', style: TextStyle(color: AppPalette.onColor)),
+                      child: Text(tr('Auslassen'), style: TextStyle(color: AppPalette.onColor)),
                     ),
                     confirmDismiss: (direction) async {
                       if (direction == DismissDirection.endToStart) {
@@ -227,7 +234,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
           ),
           if (extras.isNotEmpty)
             FormSection(
-              header: 'Außerplanmäßig und nachgetragen',
+              header: tr('Außerplanmäßig und nachgetragen'),
               children: [
                 for (final activity in extras)
                   ActivitySummaryRow(
@@ -239,7 +246,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
                     },
                     trailing: ManualActivity.isManual(activity.id)
                         ? IconButton(
-                            tooltip: 'Löschen',
+                            tooltip: tr('Löschen'),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () async {
                               await ref.read(activityRepositoryProvider).delete([activity.id]);
@@ -269,7 +276,7 @@ class _GoalHeader extends StatelessWidget {
     final String subtitle;
     if (event != null) {
       final days = CalendarDay.today().daysUntil(event.date);
-      subtitle = '${event.name} · ${days > 0 ? 'in $days Tagen' : (days == 0 ? 'heute' : 'vorbei')}';
+      subtitle = '${event.name} · ${days > 0 ? tr('in {0} Tagen', [days]) : (days == 0 ? tr('heute') : tr('vorbei'))}';
     } else {
       subtitle = profile.sports.map((sport) => sport.shortLabel).join(' · ');
     }
@@ -335,7 +342,7 @@ class _WeekDayRow extends StatelessWidget {
               children: [
                 if (note != null)
                   Text(note, style: AppText.caption(context).copyWith(color: AppColors.of(context).caution)),
-                if (slots.isEmpty) Text('Frei', style: TextStyle(color: secondary)),
+                if (slots.isEmpty) Text(tr('Frei'), style: TextStyle(color: secondary)),
                 for (final (index, slot) in slots.indexed)
                   () {
                     final result = results.where((result) => result.planned.index == index).firstOrNull;
@@ -353,7 +360,7 @@ class _WeekDayRow extends StatelessWidget {
                               spacing: 2,
                               children: [
                                 Text(
-                                  run == null ? slot.title : '${slot.title} · ${run.minutes} min',
+                                  run == null ? slot.title : tr('{0} · {1} min', [slot.title, run.minutes]),
                                   style: const TextStyle(fontWeight: FontWeight.w500),
                                 ),
                                 Text(
@@ -383,7 +390,7 @@ class _WeekDayRow extends StatelessWidget {
                                   spacing: 4,
                                   children: [
                                     Icon(Icons.info_outline, size: 14, color: primary),
-                                    Text('Ausführlich', style: AppText.caption(context).copyWith(color: primary)),
+                                    Text(tr('Ausführlich'), style: AppText.caption(context).copyWith(color: primary)),
                                   ],
                                 ),
                               ],
@@ -416,10 +423,12 @@ class _WeekTotalsSection extends StatelessWidget {
     final done = counts.where((result) => result.status.counts).length;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Soll / Ist · $done von ${counts.length} Einheiten',
-      footer:
-          'Erledigt heißt: gleiche Sportart, mindestens ${(SessionMatcher.doneShare * 100).round()} % der geplanten '
-          'Dauer. Rad statt Lauf zählt als „anders gemacht“, ein Spaziergang hakt keinen Lauf ab.',
+      header: tr('Soll / Ist · {0} von {1} Einheiten', [done, counts.length]),
+      footer: tr(
+        'Erledigt heißt: gleiche Sportart, mindestens {0} % der geplanten '
+        'Dauer. Rad statt Lauf zählt als „anders gemacht“, ein Spaziergang hakt keinen Lauf ab.',
+        [(SessionMatcher.doneShare * 100).round()],
+      ),
       children: [
         for (final total in totals)
           Padding(
@@ -433,7 +442,7 @@ class _WeekTotalsSection extends StatelessWidget {
                     Icon(AppSymbols.of(total.sport.symbol), size: 18, color: total.sport.color),
                     Text(total.sport.label),
                     const Spacer(),
-                    Text('${total.actual} / ${total.planned} min', style: TextStyle(color: secondary)),
+                    Text(tr('{0} / {1} min', [total.actual, total.planned]), style: TextStyle(color: secondary)),
                   ],
                 ),
                 if (total.planned > 0)
@@ -472,7 +481,7 @@ class _PlanDayMenu extends ConsumerWidget {
     );
     if (!hasSlots && note == null) return const SizedBox(width: 44);
     return PopupMenuButton<VoidCallback>(
-      tooltip: '${weekday.long} anpassen',
+      tooltip: tr('{0} anpassen', [weekday.long]),
       icon: const Icon(Icons.more_horiz),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
@@ -480,17 +489,17 @@ class _PlanDayMenu extends ConsumerWidget {
           for (final target in options)
             PopupMenuItem(
               value: () => reminders.move(day, to: target),
-              child: Text('Verschieben auf ${target.long}'),
+              child: Text(tr('Verschieben auf {0}', [target.long])),
             ),
           PopupMenuItem(
             value: () => reminders.skip(day),
-            child: Text('Diese Woche auslassen', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Diese Woche auslassen'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
         if (note != null)
           PopupMenuItem(
             value: () => settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day),
-            child: const Text('Rückgängig'),
+            child: Text(tr('Rückgängig')),
           ),
       ],
     );
@@ -546,27 +555,29 @@ class MissedSessionSection extends ConsumerWidget {
     );
     final reminders = ref.read(reminderServiceProvider);
     return FormSection(
-      header: 'Verpasst',
-      footer:
-          '„War krank“: Die nächsten ${MissedSessions.illnessEasyDays} Tage empfiehlt die App höchstens locker. '
-          'Höchstens ${MissedSessions.maxMakeUpsPerWeek}× pro Woche nachholen, sonst staut sich die Belastung.',
+      header: tr('Verpasst'),
+      footer: tr(
+        '„War krank“: Die nächsten {0} Tage empfiehlt die App höchstens locker. '
+        'Höchstens {1}× pro Woche nachholen, sonst staut sich die Belastung.',
+        [MissedSessions.illnessEasyDays, MissedSessions.maxMakeUpsPerWeek],
+      ),
       children: [
         ListTile(
           leading: Icon(Icons.cancel_outlined, color: AppColors.of(context).alert),
           title: Text(
-            '${Weekday.of(session.day).long}: ${session.slot.title} nicht gemacht',
+            tr('{0}: {1} nicht gemacht', [Weekday.of(session.day).long, session.slot.title]),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             makeUp == null
-                ? 'Diese Woche passt kein Nachholtag mehr. Einfach streichen: Eine verpasste Einheit kostet nichts.'
-                : 'Nachholen geht am ${makeUp.long} – ohne zwei harte Tage hintereinander.',
+                ? tr('Diese Woche passt kein Nachholtag mehr. Einfach streichen: Eine verpasste Einheit kostet nichts.')
+                : tr('Nachholen geht am {0} – ohne zwei harte Tage hintereinander.', [makeUp.long]),
           ),
         ),
         if (makeUp != null)
           ListTile(
             leading: const Icon(Icons.subdirectory_arrow_right),
-            title: Text('Am ${makeUp.long} nachholen'),
+            title: Text(tr('Am {0} nachholen', [makeUp.long])),
             onTap: () {
               reminders.moveSlot(session.slot, from: session.day, to: makeUp);
               handle(settings, [missed.id]);
@@ -574,7 +585,7 @@ class MissedSessionSection extends ConsumerWidget {
           ),
         ListTile(
           leading: const Icon(Icons.add_circle_outline),
-          title: const Text('Doch gemacht – nachtragen'),
+          title: Text(tr('Doch gemacht – nachtragen')),
           onTap: () async {
             final saved = await Navigator.of(context).push<bool>(
               MaterialPageRoute(
@@ -591,12 +602,12 @@ class MissedSessionSection extends ConsumerWidget {
         ),
         ListTile(
           leading: const Icon(Icons.skip_next_outlined),
-          title: const Text('Streichen'),
+          title: Text(tr('Streichen')),
           onTap: () => handle(settings, [missed.id]),
         ),
         ListTile(
           leading: const Icon(Icons.medical_services_outlined),
-          title: const Text('War krank'),
+          title: Text(tr('War krank')),
           onTap: () {
             settings.illnessDay = today;
             handle(settings, [

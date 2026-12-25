@@ -131,14 +131,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Plan neu erstellen?'),
-          content: const Text(
-            'Alle Gerichte werden ersetzt – diesmal andere. Getauschte Gerichte, Haken und die abgehakte Einkaufsliste '
-            'gehen verloren.',
+          title: Text(tr('Plan neu erstellen?')),
+          content: Text(
+            tr(
+              'Alle Gerichte werden ersetzt – diesmal andere. Getauschte Gerichte, Haken und die abgehakte Einkaufsliste '
+              'gehen verloren.',
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-            TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Neu erstellen')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+            TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Neu erstellen'))),
           ],
         ),
       );
@@ -176,7 +178,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final last = controller.targets.lastOrNull;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rezeptideen')),
+      appBar: AppBar(title: Text(tr('Rezeptideen'))),
       body: Stack(
         children: [
           ListView(
@@ -185,7 +187,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               // „Was koche ich heute?“ ohne Scrollen: die Gerichte von heute zuerst (unten steht die ganze Woche).
               if (plan?.day(CalendarDay.today()) case final today? when today.recipes.isNotEmpty)
                 _RecipeDaySection(
-                  title: 'Heute',
+                  title: tr('Heute'),
                   target: controller.targets.firstWhereOrNull((target) => target.day == today.day),
                   day: today,
                   controller: controller,
@@ -193,13 +195,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   favorites: [for (final food in _foods.take(15)) food.name],
                 ),
               FormSection(
-                footer:
-                    'Aus dem Kühlschrank: Foto machen, die KI schlägt passende Gerichte vor und fragt nach, wenn nur '
-                    'Kleinigkeiten wie Butter oder Milch fehlen.',
+                footer: tr(
+                  'Aus dem Kühlschrank: Foto machen, die KI schlägt passende Gerichte vor und fragt nach, wenn nur '
+                  'Kleinigkeiten wie Butter oder Milch fehlen.',
+                ),
                 children: [
                   ListTile(
                     leading: const Icon(Icons.kitchen_outlined),
-                    title: const Text('Was koche ich daraus? (Foto)'),
+                    title: Text(tr('Was koche ich daraus? (Foto)')),
                     trailing: const DisclosureChevron(),
                     onTap: () =>
                         Navigator.of(context)
@@ -208,11 +211,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 ],
               ),
               FormSection(
-                footer: 'Für dich, eine verbundene Person oder euch beide; auch zum Vorkochen für mehrere Tage.',
+                footer: tr('Für dich, eine verbundene Person oder euch beide; auch zum Vorkochen für mehrere Tage.'),
                 children: [
                   ListTile(
                     leading: const Icon(Icons.people_outline),
-                    title: const Text('Kochen planen: für wen, wie viel'),
+                    title: Text(tr('Kochen planen: für wen, wie viel')),
                     trailing: const DisclosureChevron(),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -239,17 +242,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 children: [
                   ListTile(title: const Text('Ab'), trailing: Text(formatDay(controller.start)), onTap: _pickStart),
                   ListTile(
-                    title: Text('${controller.length} ${controller.length == 1 ? 'Tag' : 'Tage'}'),
+                    title: Text(controller.length == 1 ? tr('1 Tag') : tr('{0} Tage', [controller.length])),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Weniger',
+                          tooltip: tr('Weniger'),
                           icon: const Icon(Icons.remove),
                           onPressed: controller.length > 1 ? () => _setLength(controller.length - 1) : null,
                         ),
                         IconButton(
-                          tooltip: 'Mehr',
+                          tooltip: tr('Mehr'),
                           icon: const Icon(Icons.add),
                           onPressed: controller.length < RecipePlanner.maxPeriodDays
                               ? () => _setLength(controller.length + 1)
@@ -267,15 +270,18 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'Ziel je Tag: ${GermanFormat.grouped(first.kcal)} kcal, ${first.protein.toInt()} g Protein, '
-                        '${first.carbs.toInt()} g KH – der Durchschnitt deiner Woche, an jedem Tag gleich. Die KI '
-                        'schlägt Gerichte vor; die App prüft Ernährungsweise und Allergene und passt die Mengen an.',
+                        tr(
+                          'Ziel je Tag: {0} kcal, {1} g Protein, '
+                          '{2} g KH – der Durchschnitt deiner Woche, an jedem Tag gleich. Die KI '
+                          'schlägt Gerichte vor; die App prüft Ernährungsweise und Allergene und passt die Mengen an.',
+                          [GermanFormat.grouped(first.kcal), first.protein.toInt(), first.carbs.toInt()],
+                        ),
                       ),
                     ),
                   ListTile(
                     enabled: !controller.isWorking,
                     leading: const Icon(Icons.auto_awesome),
-                    title: Text(plan == null ? 'Rezeptideen erstellen' : 'Neu erstellen'),
+                    title: Text(plan == null ? tr('Rezeptideen erstellen') : tr('Neu erstellen')),
                     textColor: Theme.of(context).colorScheme.primary,
                     trailing: ref.watch(appAccessProvider).canAsk('weekly_recipes') ? null : const PlusLock(),
                     onTap: _regenerate,
@@ -284,19 +290,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     ListTile(
                       enabled: !controller.isWorking,
                       leading: const Icon(Icons.add_circle_outline),
-                      title: Text('Fehlende Tage erstellen (${controller.missing.length})'),
+                      title: Text(tr('Fehlende Tage erstellen ({0})', [controller.missing.length])),
                       onTap: () => _generate(missingOnly: true),
                     ),
                   ListTile(
                     leading: const Icon(Icons.tune),
-                    title: const Text('Wünsche und Allergene'),
+                    title: Text(tr('Wünsche und Allergene')),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const RecipePreferencesScreen()),
                     ),
                   ),
                   if (controller.errorMessage case final error?)
                     ErrorNotice(
-                      title: 'Rezeptideen nicht erstellt',
+                      title: tr('Rezeptideen nicht erstellt'),
                       message: error,
                       busy: controller.isWorking,
                       onRetry: () => unawaited(_generate(missingOnly: _lastMissingOnly)),
@@ -305,14 +311,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ),
               if (controller.gaps.isNotEmpty)
                 FormSection(
-                  header: 'Wird gezielt ausgeglichen',
-                  footer: 'Aus deinen erfassten Mahlzeiten der letzten 14 Tage (unter 80 % des Ziels).',
+                  header: tr('Wird gezielt ausgeglichen'),
+                  footer: tr('Aus deinen erfassten Mahlzeiten der letzten 14 Tage (unter 80 % des Ziels).'),
                   children: [for (final gap in controller.gaps) ListTile(dense: true, title: Text(gap))],
                 ),
               if (plan != null) ...[
                 if (plan.notes.isNotEmpty)
                   FormSection(
-                    header: 'Prüfung',
+                    header: tr('Prüfung'),
                     children: [
                       for (final note in plan.notes)
                         ListTile(dense: true, leading: const Icon(Icons.verified_user_outlined), title: Text(note)),
@@ -327,12 +333,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     favorites: [for (final food in _foods.take(15)) food.name],
                   ),
                 FormSection(
-                  footer:
-                      'Quelle: ${plan.source}. Nährwerte der Zutaten sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.',
+                  footer: tr('Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.', [
+                    plan.source,
+                  ]),
                   children: [
                     ListTile(
                       leading: const Icon(Icons.shopping_cart_outlined),
-                      title: const Text('Einkaufsliste für den Zeitraum'),
+                      title: Text(tr('Einkaufsliste für den Zeitraum')),
                       trailing: const DisclosureChevron(),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -347,7 +354,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Noch keine Rezeptideen für diesen Zeitraum.',
+                    tr('Noch keine Rezeptideen für diesen Zeitraum.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: secondary),
                   ),
@@ -367,7 +374,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       // Große Schrift: umbrechen statt über den Rand laufen.
                       Flexible(
                         child: Text(
-                          controller.progress ?? 'Rezepte werden erstellt …',
+                          controller.progress ?? tr('Rezepte werden erstellt …'),
                           style: TextStyle(color: secondary),
                         ),
                       ),
@@ -410,7 +417,7 @@ class _RecipeDaySection extends StatelessWidget {
         if (day == null)
           ListTile(
             title: Text(
-              'Für diesen Tag gibt es noch keine Rezepte – oben „Fehlende Tage erstellen“.',
+              tr('Für diesen Tag gibt es noch keine Rezepte – oben „Fehlende Tage erstellen“.'),
               style: AppText.footnote(context).copyWith(color: secondary),
             ),
           )
@@ -419,12 +426,20 @@ class _RecipeDaySection extends StatelessWidget {
             ListTile(
               title: Text(recipe.title, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
-                '${recipe.meal.label} · ${recipe.minutes} min · ${GermanFormat.grouped(recipe.totals[Nutrient.kcal] ?? 0)} kcal · '
-                '${_rounded(recipe.totals[Nutrient.protein])} g Protein',
+                tr(
+                  '{0} · {1} min · {2} kcal · '
+                  '{3} g Protein',
+                  [
+                    recipe.meal.label,
+                    recipe.minutes,
+                    GermanFormat.grouped(recipe.totals[Nutrient.kcal] ?? 0),
+                    _rounded(recipe.totals[Nutrient.protein]),
+                  ],
+                ),
               ),
               trailing: controller.logged.contains(recipe.id)
                   ? Semantics(
-                      label: 'Eingetragen',
+                      label: tr('Eingetragen'),
                       child: Icon(Icons.check_circle, color: AppColors.of(context).good),
                     )
                   : const DisclosureChevron(),
@@ -438,8 +453,15 @@ class _RecipeDaySection extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text(
-              'Summe: ${GermanFormat.grouped(day.totals[Nutrient.kcal] ?? 0)} kcal, ${_rounded(day.totals[Nutrient.protein])} g Protein'
-              '${day.scale == 1 ? '' : ' · Mengen ×${GermanFormat.number(day.scale)}'}',
+              tr(
+                'Summe: {0} kcal, {1} g Protein'
+                '{2}',
+                [
+                  GermanFormat.grouped(day.totals[Nutrient.kcal] ?? 0),
+                  _rounded(day.totals[Nutrient.protein]),
+                  day.scale == 1 ? '' : tr(' · Mengen ×{0}', [GermanFormat.number(day.scale)]),
+                ],
+              ),
               style: TextStyle(color: secondary),
             ),
           ),
@@ -489,16 +511,16 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(tooltip: 'Weniger', icon: const Icon(Icons.remove), onPressed: less),
-          IconButton(tooltip: 'Mehr', icon: const Icon(Icons.add), onPressed: more),
+          IconButton(tooltip: tr('Weniger'), icon: const Icon(Icons.remove), onPressed: less),
+          IconButton(tooltip: tr('Mehr'), icon: const Icon(Icons.add), onPressed: more),
         ],
       ),
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rezept-Wünsche'),
+        title: Text(tr('Rezept-Wünsche')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -510,7 +532,7 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
                 child: DropdownButtonFormField<Diet>(
                   initialValue: settings.nutrition.diet,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Ernährungsweise'),
+                  decoration: InputDecoration(labelText: tr('Ernährungsweise')),
                   items: [for (final diet in Diet.values) DropdownMenuItem(value: diet, child: Text(diet.label))],
                   onChanged: (diet) {
                     if (diet == null) return;
@@ -522,7 +544,7 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
             ],
           ),
           FormSection(
-            header: 'Allergene und Unverträglichkeiten',
+            header: tr('Allergene und Unverträglichkeiten'),
             children: [
               for (final allergen in Allergen.values)
                 SwitchListTile.adaptive(
@@ -537,10 +559,11 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
             ],
           ),
           FormSection(
-            header: 'Wünsche',
-            footer:
-                'Allergene prüft die App bei jeder Zutat noch einmal selbst und verwirft unpassende Rezepte. Bei einer '
-                'ernsten Allergie trotzdem jede Zutat selbst kontrollieren.',
+            header: tr('Wünsche'),
+            footer: tr(
+              'Allergene prüft die App bei jeder Zutat noch einmal selbst und verwirft unpassende Rezepte. Bei einer '
+              'ernsten Allergie trotzdem jede Zutat selbst kontrollieren.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -548,27 +571,29 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
                   controller: _dislikes,
                   minLines: 1,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Mag ich nicht, z. B. Pilze, Koriander'),
+                  decoration: InputDecoration(labelText: tr('Mag ich nicht, z. B. Pilze, Koriander')),
                   onChanged: (text) => _change((recipes) => recipes.dislikes = text),
                 ),
               ),
               stepper(
-                'Höchstens ${recipes.maxMinutes} min Zubereitung',
+                tr('Höchstens {0} min Zubereitung', [recipes.maxMinutes]),
                 less: recipes.maxMinutes > 10 ? () => _change((recipes) => recipes.maxMinutes -= 5) : null,
                 more: recipes.maxMinutes < 90 ? () => _change((recipes) => recipes.maxMinutes += 5) : null,
               ),
               SwitchListTile.adaptive(
-                title: const Text('Snack pro Tag'),
+                title: Text(tr('Snack pro Tag')),
                 value: recipes.snacks,
                 onChanged: (on) => _change((recipes) => recipes.snacks = on),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Abends für den nächsten Mittag mitkochen'),
+                title: Text(tr('Abends für den nächsten Mittag mitkochen')),
                 value: recipes.mealPrep,
                 onChanged: (on) => _change((recipes) => recipes.mealPrep = on),
               ),
               stepper(
-                'Einkauf für ${recipes.servings} ${recipes.servings == 1 ? 'Person' : 'Personen'}',
+                tr('Einkauf für {0}', [
+                  recipes.servings == 1 ? tr('1 Person') : tr('{0} Personen', [recipes.servings]),
+                ]),
                 less: recipes.servings > 1 ? () => _change((recipes) => recipes.servings -= 1) : null,
                 more: recipes.servings < 6 ? () => _change((recipes) => recipes.servings += 1) : null,
               ),

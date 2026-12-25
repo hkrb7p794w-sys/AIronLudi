@@ -102,7 +102,7 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
       if (!mounted) return;
       setState(
         () => _message = error.status == 404
-            ? 'Diese Freigabe gibt es nicht mehr. Bitte um einen neuen Link.'
+            ? tr('Diese Freigabe gibt es nicht mehr. Bitte um einen neuen Link.')
             : error.message,
       );
     } on AIClientError catch (error) {
@@ -139,12 +139,12 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
           expiresAt: created.expiresAt,
         );
       }
-      _message = 'Freigabe gespeichert.';
+      _message = tr('Freigabe gespeichert.');
     } on AIHttpError catch (error) {
       if (error.status == 404) {
         // Abgelaufen: neu anlegen, damit ein gültiger Link entsteht.
         settings.cookRelease = null;
-        _message = 'Die alte Freigabe war abgelaufen. Bitte noch einmal freigeben.';
+        _message = tr('Die alte Freigabe war abgelaufen. Bitte noch einmal freigeben.');
       } else {
         _message = error.message;
       }
@@ -157,8 +157,9 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
     try {
       await _service.revoke(release.code);
       ref.read(coachSettingsProvider).cookRelease = null;
-      _message =
-          'Freigabe zurückgezogen. Beim nächsten Abruf werden deine Angaben auch bei der anderen Person gelöscht.';
+      _message = tr(
+        'Freigabe zurückgezogen. Beim nächsten Abruf werden deine Angaben auch bei der anderen Person gelöscht.',
+      );
     } on AIClientError catch (error) {
       _message = error.message;
     }
@@ -183,15 +184,16 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
     final releaseLink = release == null ? null : _service.link(release.code);
     final secondary = AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Gemeinsam kochen')),
+      appBar: AppBar(title: Text(tr('Gemeinsam kochen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Verbundene Personen',
-            footer:
-                'Verbunden sind nur die Angaben, die die andere Person freigegeben hat. Sie kann das jederzeit '
-                'zurückziehen.',
+            header: tr('Verbundene Personen'),
+            footer: tr(
+              'Verbunden sind nur die Angaben, die die andere Person freigegeben hat. Sie kann das jederzeit '
+              'zurückziehen.',
+            ),
             children: [
               for (final partner in settings.cookPartners)
                 ListTile(
@@ -200,12 +202,15 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                   trailing: TextButton(
                     onPressed: () => unawaited(_plans.forget(partner, settings: settings)),
                     style: TextButton.styleFrom(foregroundColor: AppColors.of(context).alert),
-                    child: const Text('Lösen'),
+                    child: Text(tr('Lösen')),
                   ),
                 ),
               if (_preview case final preview?)
                 ListTile(
-                  title: Text('${preview.share.name} gibt frei:', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    tr('{0} gibt frei:', [preview.share.name]),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
@@ -214,7 +219,7 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                       FilledButton.icon(
                         onPressed: () => _connect(preview),
                         icon: const Icon(Icons.link),
-                        label: const Text('Verbinden'),
+                        label: Text(tr('Verbinden')),
                       ),
                     ],
                   ),
@@ -226,58 +231,62 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                     controller: _code,
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
-                    decoration: const InputDecoration(hintText: 'Code oder Link der anderen Person'),
+                    decoration: InputDecoration(hintText: tr('Code oder Link der anderen Person')),
                   ),
                 ),
                 ListTile(
                   enabled: !_busy && CookPlanner.code(_code.text) != null,
                   leading: const Icon(Icons.download_for_offline_outlined),
-                  title: const Text('Freigabe abrufen'),
+                  title: Text(tr('Freigabe abrufen')),
                   onTap: _lookUp,
                 ),
               ],
             ],
           ),
           FormSection(
-            header: 'Meine Freigabe',
-            footer:
-                'Nur diese Angaben werden gespeichert, höchstens 90 Tage. Körperdaten, Gesundheitsangaben und dein '
-                'Tagebuch bleiben auf deinem Gerät. Für Rezepte gehen Ziele, Ernährungsweise und Allergene ohne deinen '
-                'Namen an den KI-Anbieter.',
+            header: tr('Meine Freigabe'),
+            footer: tr(
+              'Nur diese Angaben werden gespeichert, höchstens 90 Tage. Körperdaten, Gesundheitsangaben und dein '
+              'Tagebuch bleiben auf deinem Gerät. Für Rezepte gehen Ziele, Ernährungsweise und Allergene ohne deinen '
+              'Namen an den KI-Anbieter.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _name,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(hintText: 'Dein Name für die andere Person'),
+                  decoration: InputDecoration(hintText: tr('Dein Name für die andere Person')),
                 ),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Tagesziele (Kalorien, Makros)'),
+                title: Text(tr('Tagesziele (Kalorien, Makros)')),
                 value: _fields.targets,
                 onChanged: (value) => _setField((fields) => fields.targets = value),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Ernährungsweise'),
+                title: Text(tr('Ernährungsweise')),
                 value: _fields.diet,
                 onChanged: (value) => _setField((fields) => fields.diet = value),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Allergene und Unverträglichkeiten'),
+                title: Text(tr('Allergene und Unverträglichkeiten')),
                 value: _fields.allergens,
                 onChanged: (value) => _setField((fields) => fields.allergens = value),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Was ich nicht mag'),
+                title: Text(tr('Was ich nicht mag')),
                 value: _fields.dislikes,
                 onChanged: (value) => _setField((fields) => fields.dislikes = value),
               ),
-              ListTile(dense: true, title: Text('Wird freigegeben: ${cookShareSummary(_draft())}', style: secondary)),
+              ListTile(
+                dense: true,
+                title: Text(tr('Wird freigegeben: {0}', [cookShareSummary(_draft())]), style: secondary),
+              ),
               ListTile(
                 enabled: !_busy && _name.text.trim().isNotEmpty,
                 leading: const Icon(Icons.ios_share),
-                title: Text(release == null ? 'Freigeben' : 'Freigabe aktualisieren'),
+                title: Text(release == null ? tr('Freigeben') : tr('Freigabe aktualisieren')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: _publish,
               ),
@@ -285,18 +294,18 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
                 if (releaseLink != null)
                   ListTile(
                     leading: const Icon(Icons.send_outlined),
-                    title: const Text('Link senden'),
+                    title: Text(tr('Link senden')),
                     onTap: () => SharePlus.instance.share(
                       ShareParams(
                         sharePositionOrigin: shareOrigin(),
-                        text: 'Meine Freigabe für gemeinsame Rezepte: $releaseLink',
+                        text: tr('Meine Freigabe für gemeinsame Rezepte: {0}', [releaseLink]),
                       ),
                     ),
                   ),
                 ListTile(
                   enabled: !_busy,
                   leading: Icon(Icons.cancel_outlined, color: AppColors.of(context).alert),
-                  title: const Text('Freigabe zurückziehen'),
+                  title: Text(tr('Freigabe zurückziehen')),
                   textColor: AppColors.of(context).alert,
                   onTap: () => _revoke(release),
                 ),
@@ -304,17 +313,21 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
             ],
           ),
           FormSection(
-            footer: 'Die Person braucht die App und einen KI-Zugang, zum Beispiel über eine Einladung der Rangliste.',
+            footer: tr(
+              'Die Person braucht die App und einen KI-Zugang, zum Beispiel über eine Einladung der Rangliste.',
+            ),
             children: [
               if (invite != null)
                 ListTile(
                   leading: const Icon(Icons.person_add_alt),
-                  title: const Text('Person einladen'),
+                  title: Text(tr('Person einladen')),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
                       sharePositionOrigin: shareOrigin(),
-                      text:
-                          'Magst du Rezepte mit mir zusammen planen? Du entscheidest selbst, was du freigibst: $invite',
+                      text: tr(
+                        'Magst du Rezepte mit mir zusammen planen? Du entscheidest selbst, was du freigibst: {0}',
+                        [invite],
+                      ),
                     ),
                   ),
                 ),

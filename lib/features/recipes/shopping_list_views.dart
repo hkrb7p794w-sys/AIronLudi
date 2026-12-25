@@ -116,15 +116,15 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final count = days.where((day) => day >= first && day <= last).length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Einkaufsliste'),
+        title: Text(tr('Einkaufsliste')),
         actions: [
           IconButton(
-            tooltip: 'Teilen',
+            tooltip: tr('Teilen'),
             icon: const Icon(Icons.ios_share),
             onPressed: () => SharePlus.instance.share(
               ShareParams(
                 sharePositionOrigin: shareOrigin(),
-                subject: 'Einkaufsliste',
+                subject: tr('Einkaufsliste'),
                 text: items
                     .map(
                       (item) =>
@@ -142,15 +142,17 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
         children: [
           if (days.length > 1)
             FormSection(
-              header: 'Zeitraum',
-              footer: 'Alle Rezepte von $count ${count == 1 ? 'Tag' : 'Tagen'} zusammengeführt.',
+              header: tr('Zeitraum'),
+              footer: count == 1
+                  ? tr('Alle Rezepte von einem Tag zusammengeführt.')
+                  : tr('Alle Rezepte von {0} Tagen zusammengeführt.', [count]),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: DropdownButtonFormField<CalendarDay>(
                     initialValue: first,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Von'),
+                    decoration: InputDecoration(labelText: tr('Von')),
                     items: [for (final day in days) DropdownMenuItem(value: day, child: Text(formatDay(day)))],
                     onChanged: (day) => setState(() => _from = day),
                   ),
@@ -161,7 +163,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     key: ValueKey(first),
                     initialValue: last,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Bis'),
+                    decoration: InputDecoration(labelText: tr('Bis')),
                     items: [
                       for (final day in days)
                         if (day >= first) DropdownMenuItem(value: day, child: Text(formatDay(day))),
@@ -173,15 +175,25 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             ),
           if (savings.count > 0)
             FormSection(
-              header: 'Angebote',
-              footer: 'Je passende Zutat eine Packung zum Angebotspreis – Packungsgrößen und Mengen vor Ort prüfen.',
+              header: tr('Angebote'),
+              footer: tr(
+                'Je passende Zutat eine Packung zum Angebotspreis – Packungsgrößen und Mengen vor Ort prüfen.',
+              ),
               children: [
                 ListTile(
                   leading: const Icon(Icons.local_offer_outlined),
-                  title: Text('${savings.count} ${savings.count == 1 ? 'Zutat' : 'Zutaten'} im Angebot'),
+                  title: Text(
+                    savings.count == 1 ? tr('1 Zutat im Angebot') : tr('{0} Zutaten im Angebot', [savings.count]),
+                  ),
                   subtitle: Text(
-                    'ca. ${GroceryOffers.euro(savings.total)}'
-                    '${savings.saved >= 0.01 ? ', gespart ca. ${GroceryOffers.euro(savings.saved)}' : ''}',
+                    tr(
+                      'ca. {0}'
+                      '{1}',
+                      [
+                        GroceryOffers.euro(savings.total),
+                        savings.saved >= 0.01 ? tr(', gespart ca. {0}', [GroceryOffers.euro(savings.saved)]) : '',
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -208,7 +220,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       subtitle: hits[item.id] == null
                           ? null
                           : Text(
-                              'Angebot: ${offerText(hits[item.id]!)}',
+                              tr('Angebot: {0}', [offerText(hits[item.id]!)]),
                               style: AppText.footnote(context).copyWith(color: secondary),
                             ),
                       trailing: Row(
@@ -224,7 +236,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Habe ich da',
+                            tooltip: tr('Habe ich da'),
                             icon: const Icon(Icons.inventory_2_outlined, color: AppPalette.teal),
                             onPressed: () => _togglePantry(item.name),
                           ),
@@ -235,15 +247,19 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                 ],
               ),
           FormSection(
-            header: 'Schon zu Hause',
-            footer:
-                'Mengen für $servings ${servings == 1 ? 'Person' : 'Personen'}, roh bzw. wie eingekauft. Was zu Hause '
-                'ist, steht nicht auf der Liste; die nächsten Rezeptideen und „Was jetzt?“ verbrauchen es zuerst.',
+            header: tr('Schon zu Hause'),
+            footer: tr(
+              'Mengen für {0}, roh bzw. wie eingekauft. Was zu Hause '
+              'ist, steht nicht auf der Liste; die nächsten Rezeptideen und „Was jetzt?“ verbrauchen es zuerst.',
+              [
+                servings == 1 ? tr('1 Person') : tr('{0} Personen', [servings]),
+              ],
+            ),
             children: [
               if (settings.pantry.isEmpty)
                 ListTile(
                   title: Text(
-                    'Bei einer Zutat auf das Kisten-Symbol tippen › „Habe ich da“. Sie wandert dann hierher.',
+                    tr('Bei einer Zutat auf das Kisten-Symbol tippen › „Habe ich da“. Sie wandert dann hierher.'),
                     style: TextStyle(color: secondary),
                   ),
                 )
@@ -255,11 +271,11 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     subtitle: needed[name] == null
                         ? null
                         : Text(
-                            'Für die Rezepte: ${ShoppingListScreen.amount(needed[name]!)}',
+                            tr('Für die Rezepte: {0}', [ShoppingListScreen.amount(needed[name]!)]),
                             style: AppText.footnote(context).copyWith(color: secondary),
                           ),
                     trailing: IconButton(
-                      tooltip: 'Nicht mehr da',
+                      tooltip: tr('Nicht mehr da'),
                       icon: const Icon(Icons.remove_shopping_cart_outlined),
                       onPressed: () => _togglePantry(name),
                     ),

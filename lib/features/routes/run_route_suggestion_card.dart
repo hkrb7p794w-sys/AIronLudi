@@ -49,9 +49,9 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
     if (route == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Route für „${widget.unit.title}“ übernommen.'),
+        content: Text(tr('Route für „{0}“ übernommen.', [widget.unit.title])),
         action: SnackBarAction(
-          label: 'Öffnen',
+          label: tr('Öffnen'),
           onPressed: () => unawaited(
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RouteDetailScreen(routeID: route.id))),
           ),
@@ -88,7 +88,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
           child: TextButton.icon(
             onPressed: () => unawaited(_reopen()),
             icon: const Icon(Icons.route),
-            label: const Text('Doch eine Route vorschlagen'),
+            label: Text(tr('Doch eine Route vorschlagen')),
           ),
         ),
       );
@@ -103,7 +103,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
               spacing: 8,
               children: [
                 Icon(Icons.route, color: AppColors.of(context).info),
-                Expanded(child: Text('Routenvorschlag', style: AppText.headline(context))),
+                Expanded(child: Text(tr('Routenvorschlag'), style: AppText.headline(context))),
               ],
             );
             if (snapshot.connectionState != ConnectionState.done) {
@@ -112,7 +112,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
                 spacing: 12,
                 children: [
                   header,
-                  Text('Passende Runde wird gesucht …', style: LiquidText.label(context)),
+                  Text(tr('Passende Runde wird gesucht …'), style: LiquidText.label(context)),
                   const LinearProgressIndicator(),
                 ],
               );
@@ -121,7 +121,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
               final message = switch (error) {
                 RunRouteNoStart(:final message) || LocationProblem(:final message) => message,
                 NoRouteFound(:final message) || RoutingUnavailable(:final message) => message,
-                _ => 'Der Vorschlag hat nicht geklappt.',
+                _ => tr('Der Vorschlag hat nicht geklappt.'),
               };
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +134,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
                     child: OutlinedButton.icon(
                       onPressed: () => setState(_load),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Erneut versuchen'),
+                      label: Text(tr('Erneut versuchen')),
                     ),
                   ),
                 ],
@@ -171,14 +171,14 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
                       child: FilledButton.icon(
                         onPressed: _busy ? null : () => unawaited(_accept()),
                         icon: const Icon(Icons.check),
-                        label: const Text('Annehmen'),
+                        label: Text(tr('Annehmen')),
                       ),
                     ),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : () => unawaited(_decline(another: true)),
                         icon: const Icon(Icons.close),
-                        label: const Text('Ablehnen'),
+                        label: Text(tr('Ablehnen')),
                       ),
                     ),
                   ],
@@ -187,7 +187,7 @@ class _RunRouteSuggestionCardState extends ConsumerState<RunRouteSuggestionCard>
                   alignment: Alignment.center,
                   child: TextButton(
                     onPressed: _busy ? null : () => unawaited(_decline(another: false)),
-                    child: const Text('Für diese Einheit keine Route'),
+                    child: Text(tr('Für diese Einheit keine Route')),
                   ),
                 ),
               ],

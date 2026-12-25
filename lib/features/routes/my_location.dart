@@ -50,7 +50,7 @@ class _LocateMeButtonState extends ConsumerState<LocateMeButton> {
           SnackBar(
             content: Text(problem.message),
             action: problem.canOpenSettings
-                ? SnackBarAction(label: 'Einstellungen', onPressed: DeviceLocationSource.openSettings)
+                ? SnackBarAction(label: tr('Einstellungen'), onPressed: DeviceLocationSource.openSettings)
                 : null,
           ),
         );
@@ -64,7 +64,7 @@ class _LocateMeButtonState extends ConsumerState<LocateMeButton> {
     radius: LiquidRadii.pill,
     strong: true,
     child: IconButton(
-      tooltip: 'Mein Standort',
+      tooltip: tr('Mein Standort'),
       onPressed: _locating ? null : () => unawaited(_locate()),
       icon: _locating
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
@@ -91,7 +91,7 @@ class MyLocationLayer extends StatelessWidget {
           height: 40,
           child: IgnorePointer(
             child: Semantics(
-              label: 'Dein Standort',
+              label: tr('Dein Standort'),
               child: Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(shape: BoxShape.circle, color: AppPalette.mapBlue.withValues(alpha: 0.18)),

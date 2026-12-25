@@ -131,6 +131,9 @@ final class RecipeController extends ChangeNotifier {
   /// Hinweise zu den Angeboten beginnen so (beim Neuerstellen überholt).
   static const offerNotePrefix = 'Angebote: ';
 
+  /// Letzter Satz des Hinweises zu fehlenden Tagen; daran wird er beim nächsten Erstellen erkannt.
+  static String get _retryHint => tr('„Fehlende Tage erstellen“ versucht es noch einmal.');
+
   /// Rezepte für den Zeitraum erstellen. [missingOnly]: nur Tage ohne Rezepte ergänzen, vorhandene bleiben.
   /// [offers]: Angebote der Woche (gesucht oder aus dem Prospekt, schon nach Ernährungsweise und Allergenen gefiltert).
   Future<void> generate({
@@ -144,14 +147,14 @@ final class RecipeController extends ChangeNotifier {
     Future<List<StoreOffer>> Function()? loadOffers,
   }) async {
     if (!ai.isConfigured) {
-      errorMessage = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
+      errorMessage = tr('Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).');
       notifyListeners();
       return;
     }
     final wanted = missingOnly ? missing : targets;
     if (isWorking || wanted.isEmpty) return;
     isWorking = true;
-    _progress(loadOffers == null ? null : 'Angebote werden geladen …');
+    _progress(loadOffers == null ? null : tr('Angebote werden geladen …'));
     if (loadOffers != null) {
       try {
         offers = await loadOffers();
@@ -162,9 +165,9 @@ final class RecipeController extends ChangeNotifier {
     final now = _clock();
     final offerLines = GroceryOffers.recipeLines(offers);
     try {
-      _progress('Wochenmenü wird geplant …');
+      _progress(tr('Wochenmenü wird geplant …'));
       final menu = await _requestMenu(wanted, ai: ai, settings: settings, favorites: favorites, offers: offerLines);
-      _progress('Rezepte werden ausgearbeitet …');
+      _progress(tr('Rezepte werden ausgearbeitet …'));
       final first = await _requestDays(
         wanted,
         ai: ai,
@@ -191,7 +194,7 @@ final class RecipeController extends ChangeNotifier {
       }
       if (result == null) {
         errorMessage =
-            first.failures.firstOrNull ?? 'Die KI hat keine brauchbaren Rezepte geliefert. Bitte erneut versuchen.';
+            first.failures.firstOrNull ?? tr('Die KI hat keine brauchbaren Rezepte geliefert. Bitte erneut versuchen.');
         return;
       }
       var merged = result;
@@ -206,17 +209,24 @@ final class RecipeController extends ChangeNotifier {
         for (final note in merged.notes)
           if (!note.endsWith('keine Rezepte erhalten.') &&
               !note.endsWith('versucht es noch einmal.') &&
+              !note.endsWith(_retryHint) &&
               !note.startsWith(offerNotePrefix) &&
+              !note.startsWith(tr(offerNotePrefix)) &&
               !RecipeChecks.isProteinNote(note))
             note,
         // Die Mengen passen nur die Energie an: Tage mit deutlich zu wenig Protein benennen.
         ...RecipeChecks.protein(merged, targets),
         if (stillOpen.isNotEmpty)
-          'Für ${stillOpen.length} ${stillOpen.length == 1 ? 'Tag' : 'Tage'} gab es keine passenden Rezepte. '
-              '„Fehlende Tage erstellen“ versucht es noch einmal.',
+          tr('Für {0} gab es keine passenden Rezepte. {1}', [
+            stillOpen.length == 1 ? tr('1 Tag') : tr('{0} Tage', [stillOpen.length]),
+            _retryHint,
+          ]),
         if (offers.isNotEmpty)
-          '$offerNotePrefix$matched ${matched == 1 ? 'Zutat' : 'Zutaten'} im Angebot'
-              '${stores.isEmpty ? '' : ' bei $stores'}.',
+          tr('{0}{1}{2}.', [
+            tr(offerNotePrefix),
+            matched == 1 ? tr('1 Zutat im Angebot') : tr('{0} Zutaten im Angebot', [matched]),
+            stores.isEmpty ? '' : tr(' bei {0}', [stores]),
+          ]),
       ];
       await _storePlan(merged, keepChecked: missingOnly);
       errorMessage = null;
@@ -316,7 +326,7 @@ final class RecipeController extends ChangeNotifier {
           created: now,
         );
         if (plan == null) {
-          return (plan: null, failure: 'Die KI hat keine brauchbaren Rezepte geliefert. Bitte erneut versuchen.');
+          return (plan: null, failure: tr('Die KI hat keine brauchbaren Rezepte geliefert. Bitte erneut versuchen.'));
         }
         return (plan: plan, failure: null);
       } on AIHttpError catch (error) {
@@ -342,11 +352,11 @@ final class RecipeController extends ChangeNotifier {
     List<StoreOffer> offers = const [],
   }) async {
     final plan = this.plan;
-    if (plan == null) return (recipes: const <Recipe>[], error: 'Kein Plan vorhanden.');
+    if (plan == null) return (recipes: const <Recipe>[], error: tr('Kein Plan vorhanden.'));
     if (!ai.isConfigured) {
       return (
         recipes: const <Recipe>[],
-        error: 'Dafür muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).',
+        error: tr('Dafür muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).'),
       );
     }
     try {
@@ -368,7 +378,7 @@ final class RecipeController extends ChangeNotifier {
         allergens: settings.recipes.allergens,
       );
       if (result.recipes.isEmpty) {
-        return (recipes: const <Recipe>[], error: 'Keine passenden anderen Gerichte erhalten – bitte noch einmal.');
+        return (recipes: const <Recipe>[], error: tr('Keine passenden anderen Gerichte erhalten – bitte noch einmal.'));
       }
       return (recipes: result.recipes, error: null);
     } on AIHttpError catch (error) {

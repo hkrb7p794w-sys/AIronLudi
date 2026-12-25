@@ -53,10 +53,10 @@ final class UnitStart {
   }
 
   static UnitStart gym(Widget Function() open) =>
-      UnitStart(label: 'Training vorbereiten', icon: Icons.play_arrow, open: open);
+      UnitStart(label: tr('Training vorbereiten'), icon: Icons.play_arrow, open: open);
 
   static UnitStart indoor([IndoorPlanOption? option]) => UnitStart(
-    label: option?.workout == null ? 'AIronQuads öffnen' : 'In AIronQuads fahren',
+    label: option?.workout == null ? tr('AIronQuads öffnen') : tr('In AIronQuads fahren'),
     icon: option == null ? Icons.pedal_bike : Icons.play_arrow,
     open: () => IndoorScreen(openPlan: option),
     place: BikePlace.indoor,
@@ -64,7 +64,11 @@ final class UnitStart {
 
   /// Einheit des eigenen Wochenplans: Sie nennt nur Sportart und Intensität, darum der Bereich statt eines Workouts.
   static UnitStart? ofSlot(SessionSlot slot) => switch (slot.sport) {
-    TrainingSport.strength => UnitStart(label: 'Gym öffnen', icon: Icons.fitness_center, open: () => const GymScreen()),
+    TrainingSport.strength => UnitStart(
+      label: tr('Gym öffnen'),
+      icon: Icons.fitness_center,
+      open: () => const GymScreen(),
+    ),
     TrainingSport.bike => indoor(),
     TrainingSport.run => record(TrackSport.run),
     _ => null,
@@ -77,7 +81,7 @@ final class UnitStart {
 
   /// Aufzeichnung mit dem Telefon, auf Wunsch entlang der Schritte einer Einheit.
   static UnitStart record(TrackSport sport, {TrackWorkout? workout}) => UnitStart(
-    label: sport.isBike ? 'Ausfahrt aufzeichnen' : 'Lauf aufzeichnen',
+    label: sport.isBike ? tr('Ausfahrt aufzeichnen') : tr('Lauf aufzeichnen'),
     icon: Icons.radio_button_checked,
     open: () => RecordScreen(sport: sport, workout: workout),
     overTabs: true,

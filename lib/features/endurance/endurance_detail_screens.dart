@@ -19,13 +19,13 @@ class _SlotTile extends StatelessWidget {
         symbol: workout.sport.symbol,
         color: workout.isRest ? AppPalette.grey : _sportColor(workout.sport),
       ),
-      title: Text(workout.isRest ? 'Ruhetag (statt ${slot.baseline.type.label})' : workout.title),
+      title: Text(workout.isRest ? tr('Ruhetag (statt {0})', [slot.baseline.type.label]) : workout.title),
       subtitle: Text(
         [
           if (showDay) _weekdayDate(slot.day),
-          if (!workout.isRest) workout.meters != null ? '${workout.meters} m' : '${workout.minutes} min',
+          if (!workout.isRest) workout.meters != null ? '${workout.meters} m' : tr('{0} min', [workout.minutes]),
           if (!workout.isRest) '${workout.load.round()} ${AppTerms.loadUnit}',
-          if (slot.isAdapted && slot.status == SlotStatus.planned) 'angepasst',
+          if (slot.isAdapted && slot.status == SlotStatus.planned) tr('angepasst'),
         ].join(' · '),
       ),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [?status, const DisclosureChevron()]),
@@ -45,12 +45,12 @@ class EnduranceOverviewScreen extends ConsumerWidget {
     if (plan == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Kein Plan')),
+        body: Center(child: Text(tr('Kein Plan'))),
       );
     }
     final today = controller.today;
     return Scaffold(
-      appBar: AppBar(title: const Text('Gesamtplan')),
+      appBar: AppBar(title: Text(tr('Gesamtplan'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -58,13 +58,20 @@ class EnduranceOverviewScreen extends ConsumerWidget {
             children: [
               for (final week in plan.weeks)
                 ListTile(
-                  title: Text('Woche ${week.index + 1} · ab ${GermanFormat.date(week.monday)}'),
+                  title: Text(tr('Woche {0} · ab {1}', [week.index + 1, GermanFormat.date(week.monday)])),
                   subtitle: Text(() {
                     final slots = plan.slotsInWeek(week.index);
                     final done = slots.where((slot) => slot.status == SlotStatus.completed).length;
                     final minutes = slots.fold(0, (sum, slot) => sum + slot.current.minutes);
-                    return '${slots.length} Einheiten · ${(minutes / 60).toStringAsFixed(1).replaceAll('.', ',')} h'
-                        '${done > 0 ? ' · $done erledigt' : ''}';
+                    return tr(
+                      '{0} Einheiten · {1} h'
+                      '{2}',
+                      [
+                        slots.length,
+                        (minutes / 60).toStringAsFixed(1).replaceAll('.', ','),
+                        done > 0 ? tr(' · {0} erledigt', [done]) : '',
+                      ],
+                    );
                   }()),
                   selected: today >= week.monday && today <= week.monday.adding(6),
                   trailing: AppChip(text: week.phase.label, color: _phaseColor(week.phase)),
@@ -90,21 +97,21 @@ class EnduranceWeekScreen extends ConsumerWidget {
     if (plan == null || weekIndex >= plan.weeks.length) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Kein Plan')),
+        body: Center(child: Text(tr('Kein Plan'))),
       );
     }
     final week = plan.weeks[weekIndex];
     final slots = plan.slotsInWeek(weekIndex);
     return Scaffold(
-      appBar: AppBar(title: Text('Woche ${week.index + 1}')),
+      appBar: AppBar(title: Text(tr('Woche {0}', [week.index + 1]))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: 'Geplanter Umfang ${week.minutes} min.',
+            footer: tr('Geplanter Umfang {0} min.', [week.minutes]),
             children: [
               ListTile(
-                title: Text('ab ${GermanFormat.date(week.monday)}'),
+                title: Text(tr('ab {0}', [GermanFormat.date(week.monday)])),
                 trailing: AppChip(text: week.phase.label, color: _phaseColor(week.phase)),
               ),
             ],
@@ -129,36 +136,39 @@ class EnduranceWorkoutScreen extends ConsumerWidget {
     if (slot == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Einheit nicht gefunden')),
+        body: Center(child: Text(tr('Einheit nicht gefunden'))),
       );
     }
     final synced = controller.plan?.synced[slot.id];
     final upToDate = synced != null && synced.fingerprint == WorkoutExport.fingerprint(slot.current, slot.day);
     return Scaffold(
-      appBar: AppBar(title: Text(slot.current.isRest ? 'Ruhetag' : slot.current.title)),
+      appBar: AppBar(title: Text(slot.current.isRest ? tr('Ruhetag') : slot.current.title)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
             children: [
-              LabeledRow(label: 'Tag', value: _weekdayDate(slot.day)),
-              LabeledRow(label: 'Phase', value: slot.phase.label),
-              LabeledRow(label: 'Stand', value: slot.status.label),
+              LabeledRow(label: tr('Tag'), value: _weekdayDate(slot.day)),
+              LabeledRow(label: tr('Phase'), value: slot.phase.label),
+              LabeledRow(label: tr('Stand'), value: slot.status.label),
               if (slot.actualLoad case final load?)
                 LabeledRow(
-                  label: 'Belastung',
-                  value: '${load.round()} statt ${slot.current.load.round()} ${AppTerms.loadUnit}',
+                  label: tr('Belastung'),
+                  value: tr('{0} statt {1} {2}', [load.round(), slot.current.load.round(), AppTerms.loadUnit]),
                 ),
               if (synced != null)
-                LabeledRow(label: 'Garmin-Kalender', value: upToDate ? 'aktuell' : 'veraltet – erneut senden'),
+                LabeledRow(
+                  label: tr('Garmin-Kalender'),
+                  value: upToDate ? tr('aktuell') : tr('veraltet – erneut senden'),
+                ),
             ],
           ),
           if (slot.isAdapted)
             FormSection(
-              header: 'Angepasst',
+              header: tr('Angepasst'),
               children: [
                 if (slot.current.note.isNotEmpty) ListTile(title: Text(slot.current.note)),
-                LabeledRow(label: 'Ursprünglich', value: slot.baseline.summary),
+                LabeledRow(label: tr('Ursprünglich'), value: slot.baseline.summary),
               ],
             ),
           RouteForSlotSection(slot: slot, runThresholdPace: controller.plan?.request.thresholds.runThresholdPace),
@@ -192,7 +202,7 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
     try {
       text = await action();
     } on Object catch (error) {
-      text = 'Hat nicht geklappt: $error';
+      text = tr('Hat nicht geklappt: {0}', [error]);
     }
     if (!mounted) return;
     setState(() {
@@ -216,7 +226,7 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
   Widget build(BuildContext context) {
     final workout = widget.workout;
     if (workout.isRest) {
-      return const FormSection(children: [ListTile(title: Text('Heute nichts – Erholung ist Training.'))]);
+      return FormSection(children: [ListTile(title: Text(tr('Heute nichts – Erholung ist Training.')))]);
     }
     final controller = ref.read(enduranceControllerProvider);
     final primary = Theme.of(context).colorScheme.primary;
@@ -231,33 +241,35 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
             ),
           ),
         FormSection(
-          header: 'Ablauf',
-          footer: '${workout.load.round()} Belastungspunkte${AppTerms.pick(' (TSS)', '')} geplant.',
+          header: tr('Ablauf'),
+          footer: tr('{0} Belastungspunkte{1} geplant.', [workout.load.round(), AppTerms.pick(' (TSS)', '')]),
           children: [for (final line in WorkoutExport.summary(workout)) ListTile(dense: true, title: Text(line))],
         ),
         if (_message case final message?) FormSection(children: [ListTile(title: Text(message))]),
         FormSection(
-          header: 'Exportieren',
+          header: tr('Exportieren'),
           footer: AppTerms.pick(
-            'An die Uhr: über den Garmin-Connect-Kalender, beim nächsten Synchronisieren auf der Uhr. FIT-Datei: für '
-                'Uhren und Apps, die Trainings importieren. Zwift: die .zwo-Datei in den Ordner '
-                'Dokumente/Zwift/Workouts/<Zwift-ID> am PC legen, Zwift zeigt sie unter '
-                '„Eigene Workouts“.',
-            'FIT-Datei: für Uhren und Apps, die Trainings importieren. .zwo-Datei: für Indoor-Rad-Apps.',
+            tr(
+              'An die Uhr: über den Garmin-Connect-Kalender, beim nächsten Synchronisieren auf der Uhr. FIT-Datei: für '
+              'Uhren und Apps, die Trainings importieren. Zwift: die .zwo-Datei in den Ordner '
+              'Dokumente/Zwift/Workouts/<Zwift-ID> am PC legen, Zwift zeigt sie unter '
+              '„Eigene Workouts“.',
+            ),
+            tr('FIT-Datei: für Uhren und Apps, die Trainings importieren. .zwo-Datei: für Indoor-Rad-Apps.'),
           ),
           children: [
             if (ref.watch(editionProvider).hasGarminAccess)
               ListTile(
                 enabled: !_busy,
                 leading: const Icon(Icons.watch),
-                title: const Text('Einheit an Uhr senden'),
+                title: Text(tr('Einheit an Uhr senden')),
                 textColor: primary,
                 onTap: () => unawaited(_run(widget.onSend)),
               ),
             ListTile(
               enabled: !_busy,
               leading: const Icon(Icons.description_outlined),
-              title: const Text('FIT-Datei teilen'),
+              title: Text(tr('FIT-Datei teilen')),
               textColor: primary,
               onTap: () => unawaited(
                 _run(() => _share(() => controller.fitFile(workout, widget.day), 'application/vnd.ant.fit')),
@@ -267,7 +279,7 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
               ListTile(
                 enabled: !_busy,
                 leading: const Icon(Icons.directions_bike),
-                title: Text(AppTerms.pick('Für Zwift exportieren (.zwo)', '.zwo-Datei teilen')),
+                title: Text(AppTerms.pick(tr('Für Zwift exportieren (.zwo)'), tr('.zwo-Datei teilen'))),
                 textColor: primary,
                 onTap: () =>
                     unawaited(_run(() => _share(() => controller.zwoFile(workout, widget.day), 'application/xml'))),
@@ -288,13 +300,13 @@ class EnduranceAdjustmentsScreen extends ConsumerWidget {
     final plan = ref.watch(enduranceControllerProvider).plan;
     final entries = plan?.adjustments.reversed.toList() ?? const <PlanAdjustmentEntry>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Anpassungen')),
+      appBar: AppBar(title: Text(tr('Anpassungen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
             children: [
-              if (entries.isEmpty) const ListTile(title: Text('Noch keine Anpassungen')),
+              if (entries.isEmpty) ListTile(title: Text(tr('Noch keine Anpassungen'))),
               for (final entry in entries)
                 ListTile(
                   title: Text('${_weekdayDate(entry.day)} · ${entry.cause.label}'),

@@ -45,11 +45,8 @@ final class TodayStart {
     _ => false,
   };
 
-  static final _resumeGym = UnitStart(
-    label: 'Gym fortsetzen',
-    icon: Icons.play_arrow,
-    open: () => const GymScreen(startWorkout: true),
-  );
+  static UnitStart get _resumeGym =>
+      UnitStart(label: tr('Gym fortsetzen'), icon: Icons.play_arrow, open: () => const GymScreen(startWorkout: true));
 
   static UnitStart _gym(TodayFocusItem item, WidgetRef ref, {required bool season}) {
     if (!season) return UnitStart.gym(() => const GymScreen(openNextRoutine: true));
@@ -82,7 +79,7 @@ final class TodayStart {
       return slot == null ? null : IndoorPlan.forSlot(slot, today: ref.watch(currentDayProvider), ftp: ftp);
     }
     final unit = season ? _seasonUnit(item, ref) : null;
-    return unit == null ? null : IndoorPlan.forUnit(unit, ftp: ftp, when: 'Heute');
+    return unit == null ? null : IndoorPlan.forUnit(unit, ftp: ftp, when: tr('Heute'));
   }
 
   static bool _isEndurance(TodayFocusItem item) => item.id.startsWith(TodayFocus.enduranceItemPrefix);

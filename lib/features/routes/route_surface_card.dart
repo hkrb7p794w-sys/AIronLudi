@@ -73,7 +73,7 @@ class RouteSurfaceCard extends ConsumerWidget {
           _DifficultyBlock(difficulty: difficulty),
           switch (surface) {
             AsyncData(:final value) when value.isEmpty => Text(
-              'Für diese Route liegen keine Wegdaten vor.',
+              tr('Für diese Route liegen keine Wegdaten vor.'),
               style: LiquidText.label(context),
             ),
             AsyncData(:final value) => Column(
@@ -81,11 +81,11 @@ class RouteSurfaceCard extends ConsumerWidget {
               spacing: LiquidSpacing.m,
               children: [
                 Text(
-                  'Antippen zeigt die Stücke auf der Karte.',
+                  tr('Antippen zeigt die Stücke auf der Karte.'),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
                 _ShareBlock(
-                  title: 'Wegtypen',
+                  title: tr('Wegtypen'),
                   shares: [for (final share in value.ways) (share.kind, share.kind.label, share.meters)],
                   bands: [
                     for (final segment in value.segments)
@@ -95,7 +95,7 @@ class RouteSurfaceCard extends ConsumerWidget {
                   onSelect: select,
                 ),
                 _ShareBlock(
-                  title: 'Untergrund',
+                  title: tr('Untergrund'),
                   shares: [for (final share in value.surfaces) (share.kind, share.kind.label, share.meters)],
                   bands: [
                     for (final segment in value.segments)
@@ -111,13 +111,13 @@ class RouteSurfaceCard extends ConsumerWidget {
               spacing: 6,
               children: [
                 Text(
-                  'Wegtypen und Untergrund sind gerade nicht abrufbar. Die Schwierigkeit oben gilt ohne Wegdaten.',
+                  tr('Wegtypen und Untergrund sind gerade nicht abrufbar. Die Schwierigkeit oben gilt ohne Wegdaten.'),
                   style: LiquidText.label(context),
                 ),
                 TextButton.icon(
                   onPressed: () => ref.invalidate(routeSurfaceProvider(route)),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Erneut versuchen'),
+                  label: Text(tr('Erneut versuchen')),
                 ),
               ],
             ),
@@ -126,11 +126,14 @@ class RouteSurfaceCard extends ConsumerWidget {
               spacing: 6,
               children: [
                 const LinearProgressIndicator(),
-                Text('Wegtypen und Untergrund werden geladen …', style: LiquidText.label(context)),
+                Text(tr('Wegtypen und Untergrund werden geladen …'), style: LiquidText.label(context)),
               ],
             ),
           },
-          Text('Wegdaten: OpenStreetMap', style: AppText.caption(context).copyWith(color: AppColors.muted(context))),
+          Text(
+            tr('Wegdaten: OpenStreetMap'),
+            style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
+          ),
         ],
       ),
     );
@@ -163,9 +166,18 @@ class _DifficultyBlock extends StatelessWidget {
       ],
     );
     return Semantics(
-      label:
-          'Schwierigkeit ${difficulty.level.label}. Kondition ${difficulty.fitness.label}: ${difficulty.fitnessText}. '
-          'Technik ${difficulty.technique.label}: ${difficulty.techniqueText}. ${difficulty.reasons.join('. ')}',
+      label: tr(
+        'Schwierigkeit {0}. Kondition {1}: {2}. '
+        'Technik {3}: {4}. {5}',
+        [
+          difficulty.level.label,
+          difficulty.fitness.label,
+          difficulty.fitnessText,
+          difficulty.technique.label,
+          difficulty.techniqueText,
+          difficulty.reasons.join('. '),
+        ],
+      ),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,12 +187,12 @@ class _DifficultyBlock extends StatelessWidget {
             spacing: 8,
             children: [
               Icon(Icons.terrain_outlined, color: scheme.primary),
-              Expanded(child: Text('Untergrund & Schwierigkeit', style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(child: Text(tr('Untergrund & Schwierigkeit'), style: Theme.of(context).textTheme.titleMedium)),
             ],
           ),
           Text(difficulty.level.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.w700)),
-          row(Icons.favorite_outline, 'Kondition', difficulty.fitness, difficulty.fitnessText),
-          row(Icons.hiking, 'Technik', difficulty.technique, difficulty.techniqueText),
+          row(Icons.favorite_outline, tr('Kondition'), difficulty.fitness, difficulty.fitnessText),
+          row(Icons.hiking, tr('Technik'), difficulty.technique, difficulty.techniqueText),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -244,7 +256,7 @@ class _ShareBlock extends StatelessWidget {
           Semantics(
             button: true,
             selected: kind == selected,
-            label: '$label ${km(meters)}, ${percent(meters)}. Auf der Karte zeigen',
+            label: tr('{0} {1}, {2}. Auf der Karte zeigen', [label, km(meters), percent(meters)]),
             excludeSemantics: true,
             child: InkWell(
               borderRadius: BorderRadius.circular(LiquidRadii.inner),

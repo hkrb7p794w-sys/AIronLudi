@@ -24,9 +24,16 @@ part 'cook_partners_screen.dart';
 
 int _rounded(double? value) => (value ?? 0).round();
 
-String _macros(NutrientValues values) =>
-    '${GermanFormat.grouped(values[Nutrient.kcal] ?? 0)} kcal · ${_rounded(values[Nutrient.protein])} g Protein · '
-    '${_rounded(values[Nutrient.carbs])} g KH · ${_rounded(values[Nutrient.fat])} g Fett';
+String _macros(NutrientValues values) => tr(
+  '{0} kcal · {1} g Protein · '
+  '{2} g KH · {3} g Fett',
+  [
+    GermanFormat.grouped(values[Nutrient.kcal] ?? 0),
+    _rounded(values[Nutrient.protein]),
+    _rounded(values[Nutrient.carbs]),
+    _rounded(values[Nutrient.fat]),
+  ],
+);
 
 String _amount(double grams) =>
     grams >= 1000 ? '${GermanFormat.number((grams / 100).round() / 10)} kg' : '${grams.toInt()} g';
@@ -34,12 +41,12 @@ String _amount(double grams) =>
 /// Kurzfassung einer Freigabe: genau das, was die andere Person sieht.
 String cookShareSummary(CookShare share) => [
   if (share.kcal case final kcal?)
-    '${GermanFormat.grouped(kcal)} kcal, ${(share.protein ?? 0).toInt()} g Protein am Tag'
+    tr('{0} kcal, {1} g Protein am Tag', [GermanFormat.grouped(kcal), (share.protein ?? 0).toInt()])
   else
-    'keine Kalorienziele',
+    tr('keine Kalorienziele'),
   ?share.diet?.label,
   if (share.allergens.isNotEmpty) ([for (final allergen in share.allergens) allergen.label]..sort()).join(', '),
-  if (share.dislikes.isNotEmpty) 'mag nicht: ${share.dislikes}',
+  if (share.dislikes.isNotEmpty) tr('mag nicht: {0}', [share.dislikes]),
 ].join(' · ');
 
 /// Mengenauswahl wie in der iPhone-App.
@@ -52,9 +59,10 @@ enum _Preset {
   threeDays('3 Tage'),
   custom('Eigene Anzahl');
 
-  const _Preset(this.label);
+  const _Preset(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Rezeptideen für eine oder zwei Personen, frisch oder zum Vorkochen (Port von `CookPlanView`).
@@ -118,12 +126,14 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
     return switch (_amount) {
       CookPortions(:final count) =>
         both
-            ? '$count Teller, auf euch beide verteilt.'
+            ? tr('{0} Teller, auf euch beide verteilt.', [count])
             : count == 1
-            ? 'Ein Teller.'
-            : '$count Teller für mehrere Mahlzeiten.',
-      CookDays(:final count) =>
-        'Einmal kochen, $count Tage essen: je Tag ${both ? 'ein Teller pro Person' : 'ein Teller'}.',
+            ? tr('Ein Teller.')
+            : tr('{0} Teller für mehrere Mahlzeiten.', [count]),
+      CookDays(:final count) => tr('Einmal kochen, {0} Tage essen: je Tag {1}.', [
+        count,
+        both ? tr('ein Teller pro Person') : tr('ein Teller'),
+      ]),
     };
   }
 
@@ -154,44 +164,44 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final maxCount = _days ? CookAmount.maxDays : CookAmount.maxPortions;
     return Scaffold(
-      appBar: AppBar(title: const Text('Kochen planen')),
+      appBar: AppBar(title: Text(tr('Kochen planen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Für wen',
+            header: tr('Für wen'),
             children: [
               _Dropdown<CookAudience>(
-                label: 'Für wen',
+                label: tr('Für wen'),
                 value: _audience,
                 items: {
-                  CookAudience.me: 'Nur für mich',
+                  CookAudience.me: tr('Nur für mich'),
                   if (partner != null) ...{
-                    CookAudience.partner: 'Nur für ${partner.share.name}',
-                    CookAudience.both: 'Für uns beide',
+                    CookAudience.partner: tr('Nur für {0}', [partner.share.name]),
+                    CookAudience.both: tr('Für uns beide'),
                   },
                 },
                 onChanged: (value) => setState(() => _audience = value),
               ),
               if (partners.length > 1 && _audience != CookAudience.me && partner != null)
                 _Dropdown<String>(
-                  label: 'Person',
+                  label: tr('Person'),
                   value: partner.code,
                   items: {for (final partner in partners) partner.code: partner.share.name},
                   onChanged: (value) => setState(() => _partnerCode = value),
                 ),
               ListTile(
-                title: const Text('Gemeinsam kochen: Personen und Freigaben'),
+                title: Text(tr('Gemeinsam kochen: Personen und Freigaben')),
                 trailing: const DisclosureChevron(),
                 onTap: () => _push((_) => CookPartnersScreen(controller: controller, recipes: widget.recipes)),
               ),
             ],
           ),
           FormSection(
-            header: 'Was und wie viel',
+            header: tr('Was und wie viel'),
             children: [
               _Dropdown<MealCategory>(
-                label: 'Mahlzeit',
+                label: tr('Mahlzeit'),
                 value: _meal,
                 items: {
                   for (final meal in const [
@@ -205,7 +215,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                 onChanged: (value) => setState(() => _meal = value),
               ),
               _Dropdown<_Preset>(
-                label: 'Menge',
+                label: tr('Menge'),
                 value: _preset,
                 items: {for (final preset in _Preset.values) preset: preset.label},
                 onChanged: (value) => setState(() => _preset = value),
@@ -214,9 +224,9 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Portionen')),
-                      ButtonSegment(value: true, label: Text('Tage')),
+                    segments: [
+                      ButtonSegment(value: false, label: Text(tr('Portionen'))),
+                      ButtonSegment(value: true, label: Text(tr('Tage'))),
                     ],
                     selected: {_days},
                     onSelectionChanged: (selection) => setState(() {
@@ -226,17 +236,17 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                   ),
                 ),
                 ListTile(
-                  title: Text('Anzahl: $_customCount'),
+                  title: Text(tr('Anzahl: {0}', [_customCount])),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Weniger',
+                        tooltip: tr('Weniger'),
                         icon: const Icon(Icons.remove),
                         onPressed: _customCount > 1 ? () => setState(() => _customCount--) : null,
                       ),
                       IconButton(
-                        tooltip: 'Mehr',
+                        tooltip: tr('Mehr'),
                         icon: const Icon(Icons.add),
                         onPressed: _customCount < maxCount ? () => setState(() => _customCount++) : null,
                       ),
@@ -251,12 +261,14 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
             ],
           ),
           FormSection(
-            footer: 'Gericht und Nährwerte schlägt die KI vor; Tellergrößen, Mengen und Haltbarkeit rechnet und prüft die App.',
+            footer: tr(
+              'Gericht und Nährwerte schlägt die KI vor; Tellergrößen, Mengen und Haltbarkeit rechnet und prüft die App.',
+            ),
             children: [
               ListTile(
                 enabled: !controller.isCooking,
                 leading: const Icon(Icons.auto_awesome),
-                title: Text(controller.isCooking ? 'Rezepte werden erstellt …' : 'Rezepte vorschlagen'),
+                title: Text(controller.isCooking ? tr('Rezepte werden erstellt …') : tr('Rezepte vorschlagen')),
                 textColor: Theme.of(context).colorScheme.primary,
                 trailing: ref.watch(appAccessProvider).canAsk('cook_plan') ? null : const PlusLock(),
                 onTap: () => _create(partner),
@@ -270,7 +282,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
           ),
           if (controller.cookNotes.isNotEmpty)
             FormSection(
-              header: 'Prüfung',
+              header: tr('Prüfung'),
               children: [
                 for (final note in controller.cookNotes)
                   ListTile(dense: true, leading: const Icon(Icons.verified_user_outlined), title: Text(note)),
@@ -278,7 +290,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
             ),
           if (controller.cookPlans.isNotEmpty)
             FormSection(
-              header: 'Vorschläge',
+              header: tr('Vorschläge'),
               children: [
                 for (final plan in controller.cookPlans)
                   Dismissible(
@@ -294,8 +306,11 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                     child: ListTile(
                       title: Text(plan.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        '${plan.amount.label} · ${plan.people.map((person) => person.name).join(' und ')} · '
-                        '${plan.minutes} min',
+                        tr(
+                          '{0} · {1} · '
+                          '{2} min',
+                          [plan.amount.label, plan.people.map((person) => person.name).join(' und '), plan.minutes],
+                        ),
                       ),
                       trailing: const DisclosureChevron(),
                       onTap: () => _push((_) => CookPlanDetailScreen(controller: controller, planID: plan.id)),
@@ -385,7 +400,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
     final draft = MealDraft(
       title: plan.title,
       category: plan.meal,
-      hint: 'Aus Rezeptidee (Nährwerte KI-geschätzt)',
+      hint: tr('Aus Rezeptidee (Nährwerte KI-geschätzt)'),
       items: mine.items,
     );
     _nutrition.present(draft);
@@ -409,16 +424,16 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
     final plan = widget.controller.plan(widget.planID);
     return Scaffold(
       appBar: AppBar(
-        title: Text(plan?.title ?? 'Rezept'),
+        title: Text(plan?.title ?? tr('Rezept')),
         actions: [
           if (plan != null)
             TextButton(
               onPressed: () => setState(() => _editing = !_editing),
-              child: Text(_editing ? 'Fertig' : 'Bearbeiten'),
+              child: Text(_editing ? tr('Fertig') : tr('Bearbeiten')),
             ),
         ],
       ),
-      body: plan == null ? const Center(child: Text('Rezept nicht mehr vorhanden')) : _content(context, plan),
+      body: plan == null ? Center(child: Text(tr('Rezept nicht mehr vorhanden'))) : _content(context, plan),
     );
   }
 
@@ -430,7 +445,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         FormSection(
-          header: 'Wer isst wie viel',
+          header: tr('Wer isst wie viel'),
           children: [
             for (final portion in plan.portions)
               ListTile(
@@ -440,13 +455,19 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
                   spacing: 3,
                   children: [
                     Text(
-                      '${portion.plates} × ${portion.grams.round()} g roh · ${portion.sharePercent.round()} % des '
-                      'Gerichts je Teller',
+                      tr(
+                        '{0} × {1} g roh · {2} % des '
+                        'Gerichts je Teller',
+                        [portion.plates, portion.grams.round(), portion.sharePercent.round()],
+                      ),
                     ),
-                    Text('Je Teller: ${_macros(portion.nutrients)}', style: secondary),
+                    Text(tr('Je Teller: {0}', [_macros(portion.nutrients)]), style: secondary),
                     if (portion.target case final target?)
                       Text(
-                        'Ziel: ${GermanFormat.grouped(target.kcal)} kcal, ${(target.protein ?? 0).round()} g Protein',
+                        tr('Ziel: {0} kcal, {1} g Protein', [
+                          GermanFormat.grouped(target.kcal),
+                          (target.protein ?? 0).round(),
+                        ]),
                         style: secondary,
                       ),
                     for (final note in portion.notes)
@@ -464,7 +485,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
           ],
         ),
         FormSection(
-          header: 'Ganzes Gericht',
+          header: tr('Ganzes Gericht'),
           children: [
             ListTile(title: Text(_macros(plan.wholeNutrients))),
             if (plan.compromise.isNotEmpty)
@@ -472,8 +493,8 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
           ],
         ),
         FormSection(
-          header: _editing ? 'Zutaten einer Basisportion' : 'Zutaten insgesamt (roh)',
-          footer: _editing ? 'Portionen, Gesamtmengen und Nährwerte rechnen sich aus diesen Mengen neu.' : null,
+          header: _editing ? tr('Zutaten einer Basisportion') : tr('Zutaten insgesamt (roh)'),
+          footer: _editing ? tr('Portionen, Gesamtmengen und Nährwerte rechnen sich aus diesen Mengen neu.') : null,
           children: [
             if (_editing)
               for (final item in plan.base)
@@ -494,7 +515,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Weniger',
+                          tooltip: tr('Weniger'),
                           icon: const Icon(Icons.remove),
                           onPressed: item.grams > 5
                               ? () => _change(
@@ -504,7 +525,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
                               : null,
                         ),
                         IconButton(
-                          tooltip: 'Mehr',
+                          tooltip: tr('Mehr'),
                           icon: const Icon(Icons.add),
                           onPressed: item.grams < 1000
                               ? () => _change(
@@ -523,27 +544,30 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
         ),
         if (plan.mealsPerPerson > 1)
           FormSection(
-            header: 'Lagerung',
-            footer: 'Gekochtes höchstens ${CookPlanner.maxFridgeDays} Tage im Kühlschrank (BfR), danach einfrieren.',
+            header: tr('Lagerung'),
+            footer: tr('Gekochtes höchstens {0} Tage im Kühlschrank (BfR), danach einfrieren.', [
+              CookPlanner.maxFridgeDays,
+            ]),
             children: [
               if (storage != null)
                 for (var index = 0; index < storage.length; index++)
-                  LabeledRow(label: 'Tag ${index + 1}', value: storage[index].label)
+                  LabeledRow(label: tr('Tag {0}', [index + 1]), value: storage[index].label)
               else
                 ListTile(
                   leading: Icon(Icons.warning_amber, color: AppColors.of(context).caution),
                   title: Text(
-                    'Nach deiner Änderung reicht die Haltbarkeit nicht für alle Tage.',
+                    tr('Nach deiner Änderung reicht die Haltbarkeit nicht für alle Tage.'),
                     style: TextStyle(color: AppColors.of(context).caution),
                   ),
                 ),
               if (plan.storageHint.isNotEmpty) ListTile(dense: true, title: Text(plan.storageHint)),
-              if (plan.reheatHint.isNotEmpty) ListTile(dense: true, title: Text('Aufwärmen: ${plan.reheatHint}')),
+              if (plan.reheatHint.isNotEmpty)
+                ListTile(dense: true, title: Text(tr('Aufwärmen: {0}', [plan.reheatHint]))),
             ],
           ),
         if (plan.steps.isNotEmpty)
           FormSection(
-            header: 'Zubereitung',
+            header: tr('Zubereitung'),
             children: [
               for (var index = 0; index < plan.steps.length; index++)
                 ListTile(dense: true, title: Text('${index + 1}. ${plan.steps[index]}')),
@@ -554,14 +578,14 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Meine Portion eintragen …'),
+                title: Text(tr('Meine Portion eintragen …')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () => _log(plan, mine),
               ),
             ],
           ),
         FormSection(
-          footer: 'Quelle: ${plan.source}. Nährwerte sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.',
+          footer: tr('Quelle: {0}. Nährwerte sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.', [plan.source]),
           children: const [],
         ),
       ],

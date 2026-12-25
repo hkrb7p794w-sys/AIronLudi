@@ -269,7 +269,9 @@ final class RoutePlannerController extends ChangeNotifier {
   Future<bool> plan({bool reroll = false}) async {
     final request = this.request;
     if (request == null) {
-      update((planner) => problem = 'Bitte zuerst einen Startpunkt wählen: Adresse, Standort oder Pin auf der Karte.');
+      update(
+        (planner) => problem = tr('Bitte zuerst einen Startpunkt wählen: Adresse, Standort oder Pin auf der Karte.'),
+      );
       return false;
     }
     if (request.problem case final text?) {
@@ -280,7 +282,7 @@ final class RoutePlannerController extends ChangeNotifier {
     final run = ++_run;
     update((planner) {
       planning = true;
-      progress = 'Wegenetz wird abgefragt …';
+      progress = tr('Wegenetz wird abgefragt …');
       problem = null;
       notice = null;
       routes = const [];
@@ -336,9 +338,11 @@ final class RoutePlannerController extends ChangeNotifier {
     } on RoutingUnavailable catch (error) {
       if (run == _run) {
         update(
-          (planner) => problem =
-              '${error.message} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch '
-              'einmal versuchen.',
+          (planner) => problem = tr(
+            '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch '
+            'einmal versuchen.',
+            [error.message],
+          ),
         );
       }
     } on ArgumentError catch (error) {

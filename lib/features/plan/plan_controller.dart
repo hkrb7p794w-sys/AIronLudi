@@ -47,7 +47,7 @@ final class PlanController extends ChangeNotifier {
   /// „KW 44“ (ISO-Kalenderwoche).
   String get weekTitle {
     final monday = week?.monday;
-    if (monday == null) return 'Plan';
+    if (monday == null) return tr('Plan');
     // ISO 8601: Woche mit dem ersten Donnerstag des Jahres ist KW 1.
     final thursday = monday.adding(3);
     final firstThursday = CalendarDay(

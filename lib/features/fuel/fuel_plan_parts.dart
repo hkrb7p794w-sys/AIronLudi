@@ -33,9 +33,9 @@ class _SuggestionCard extends StatelessWidget {
             Text(
               [
                 '≈ ${current.amounts.carbs.round()} g KH',
-                if (current.amounts.protein >= 5) '${current.amounts.protein.round()} g Protein',
-                if (coverage != null && !current.covers) 'deckt ${(coverage * 100).round()} %',
-                if (current.missing.isNotEmpty) 'fehlt: ${current.missing.map((f) => f.name).join(', ')}',
+                if (current.amounts.protein >= 5) tr('{0} g Protein', [current.amounts.protein.round()]),
+                if (coverage != null && !current.covers) tr('deckt {0} %', [(coverage * 100).round()]),
+                if (current.missing.isNotEmpty) tr('fehlt: {0}', [current.missing.map((f) => f.name).join(', ')]),
               ].join(' · '),
               style: LiquidText.label(context).copyWith(color: current.covers ? null : kpiColor(KpiStatus.moderate)),
             ),
@@ -46,7 +46,7 @@ class _SuggestionCard extends StatelessWidget {
                   onPressed: () =>
                       onChoose(suggestions[(suggestions.indexOf(current) + 1) % suggestions.length].template.id),
                   icon: const Icon(Icons.autorenew, size: 18),
-                  label: const Text('Andere Idee'),
+                  label: Text(tr('Andere Idee')),
                 ),
               ),
           ],
@@ -97,16 +97,27 @@ class _LogSheetState extends State<_LogSheet> {
   };
 
   String _subtitle(FuelDiaryEntry entry) {
-    final values =
-        '${GermanFormat.grouped((entry.totals[Nutrient.kcal] ?? 0))} kcal · ${(entry.totals[Nutrient.carbs] ?? 0).round()} g KH · '
-        '${Hydration.total(entry.items).total.round()} ml';
+    final values = tr(
+      '{0} kcal · {1} g KH · '
+      '{2} ml',
+      [
+        GermanFormat.grouped((entry.totals[Nutrient.kcal] ?? 0)),
+        (entry.totals[Nutrient.carbs] ?? 0).round(),
+        Hydration.total(entry.items).total.round(),
+      ],
+    );
     final conflict = widget.conflicts[entry.phase];
     if (conflict != null) {
       final at = conflict.createdAt;
-      return '$values\nSchon eingetragen: „${conflict.title}“ um ${at.hour}:${at.minute.toString().padLeft(2, '0')} – '
-          'nicht doppelt zählen';
+      return tr(
+        '{0}\nSchon eingetragen: „{1}“ um {2}:{3} – '
+        'nicht doppelt zählen',
+        [values, conflict.title, at.hour, at.minute.toString().padLeft(2, '0')],
+      );
     }
-    if (entry.phase != FuelPhase.intra) return '$values\nPlatzhalter – wird durch deine echte Mahlzeit ersetzt';
+    if (entry.phase != FuelPhase.intra) {
+      return tr('{0}\nPlatzhalter – wird durch deine echte Mahlzeit ersetzt', [values]);
+    }
     return values;
   }
 
@@ -120,13 +131,15 @@ class _LogSheetState extends State<_LogSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Ins Tagebuch übernehmen', style: Theme.of(context).textTheme.titleLarge),
+            Text(tr('Ins Tagebuch übernehmen'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
               [
-                day == null || day == CalendarDay.today() ? 'Für heute.' : 'Für den ${GermanFormat.date(day)}.',
-                'Die Trainings-Kohlenhydrate zählen dann in der Tagesbilanz.',
-                if (widget.relog) 'Bisherige Einträge dieses Plans werden ersetzt.',
+                day == null || day == CalendarDay.today()
+                    ? tr('Für heute.')
+                    : tr('Für den {0}.', [GermanFormat.date(day)]),
+                tr('Die Trainings-Kohlenhydrate zählen dann in der Tagesbilanz.'),
+                if (widget.relog) tr('Bisherige Einträge dieses Plans werden ersetzt.'),
               ].join(' '),
               style: LiquidText.label(context),
             ),
@@ -145,7 +158,7 @@ class _LogSheetState extends State<_LogSheet> {
             const SizedBox(height: 8),
             FilledButton(
               onPressed: _phases.isEmpty ? null : () => Navigator.of(context).pop(_phases),
-              child: const Text('Übernehmen'),
+              child: Text(tr('Übernehmen')),
             ),
           ],
         ),

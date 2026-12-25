@@ -49,11 +49,11 @@ class OfflineMapCard extends ConsumerWidget {
         spacing: 6,
         children: [
           Semantics(
-            label: 'Karte wird gespeichert, ${(download.fraction * 100).round()} Prozent',
+            label: tr('Karte wird gespeichert, {0} Prozent', [(download.fraction * 100).round()]),
             child: LinearProgressIndicator(value: download.fraction),
           ),
-          Text('${download.done} von ${download.total} Kartenkacheln …', style: LiquidText.label(context)),
-          TextButton(onPressed: () => store.cancel(route.id), child: const Text('Abbrechen')),
+          Text(tr('{0} von {1} Kartenkacheln …', [download.done, download.total]), style: LiquidText.label(context)),
+          TextButton(onPressed: () => store.cancel(route.id), child: Text(tr('Abbrechen'))),
         ],
       );
     } else if (entry != null) {
@@ -71,7 +71,7 @@ class OfflineMapCard extends ConsumerWidget {
               ),
               Expanded(
                 child: Text(
-                  entry.complete ? 'Offline verfügbar' : 'Teilweise offline verfügbar',
+                  entry.complete ? tr('Offline verfügbar') : tr('Teilweise offline verfügbar'),
                   style: LiquidText.label(context),
                 ),
               ),
@@ -79,8 +79,15 @@ class OfflineMapCard extends ConsumerWidget {
             ],
           ),
           Text(
-            'Gespeichert am ${_date(entry.savedAt)}, bleibt bis ${_date(store.expiresAt(entry))}.'
-            '${sharp ? '' : ' Lange Route: in den feinsten Stufen nicht gespeichert.'}',
+            tr(
+              'Gespeichert am {0}, bleibt bis {1}.'
+              '{2}',
+              [
+                _date(entry.savedAt),
+                _date(store.expiresAt(entry)),
+                sharp ? '' : tr(' Lange Route: in den feinsten Stufen nicht gespeichert.'),
+              ],
+            ),
             style: muted,
           ),
           if (error != null) Text(error, style: muted),
@@ -91,12 +98,12 @@ class OfflineMapCard extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: save,
                   icon: const Icon(Icons.refresh),
-                  label: Text(entry.complete ? 'Aktualisieren' : 'Erneut versuchen'),
+                  label: Text(entry.complete ? tr('Aktualisieren') : tr('Erneut versuchen')),
                 ),
               TextButton.icon(
                 onPressed: () => unawaited(store.remove(route.id)),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Entfernen'),
+                label: Text(tr('Entfernen')),
               ),
             ],
           ),
@@ -110,14 +117,16 @@ class OfflineMapCard extends ConsumerWidget {
           spacing: 6,
           children: [
             Text(
-              'Offline-Karten gibt es nur über den AIronLudi-Server mit eigenen Kartenkacheln. Er ist gerade nicht '
-              'erreichbar oder nicht eingerichtet; die Karte bleibt online.',
+              tr(
+                'Offline-Karten gibt es nur über den AIronLudi-Server mit eigenen Kartenkacheln. Er ist gerade nicht '
+                'erreichbar oder nicht eingerichtet; die Karte bleibt online.',
+              ),
               style: LiquidText.label(context),
             ),
             TextButton.icon(
               onPressed: () => ref.invalidate(workerTilesProvider),
               icon: const Icon(Icons.refresh),
-              label: const Text('Erneut versuchen'),
+              label: Text(tr('Erneut versuchen')),
             ),
           ],
         ),
@@ -126,7 +135,7 @@ class OfflineMapCard extends ConsumerWidget {
           spacing: 6,
           children: [
             const LinearProgressIndicator(),
-            Text('Kartendienst wird geprüft …', style: muted),
+            Text(tr('Kartendienst wird geprüft …'), style: muted),
           ],
         ),
       };
@@ -161,11 +170,11 @@ class _SaveOffer extends StatelessWidget {
       spacing: 6,
       children: [
         Text(
-          'Karte entlang der Route aufs Gerät laden, damit „Route folgen“ auch ohne Netz eine Karte zeigt.',
+          tr('Karte entlang der Route aufs Gerät laden, damit „Route folgen“ auch ohne Netz eine Karte zeigt.'),
           style: LiquidText.label(context),
         ),
         Text(
-          '${tiles.length} Kacheln, etwa ${offlineSizeText(tiles.length * OfflineTiles.averageTileBytes)}',
+          tr('{0} Kacheln, etwa {1}', [tiles.length, offlineSizeText(tiles.length * OfflineTiles.averageTileBytes)]),
           style: muted,
         ),
         if (error != null) Text(error!, style: muted),
@@ -173,7 +182,7 @@ class _SaveOffer extends StatelessWidget {
           style: tonalButtonStyle(context),
           onPressed: onSave,
           icon: const Icon(Icons.download_outlined),
-          label: Text(error == null ? 'Offline speichern' : 'Erneut versuchen'),
+          label: Text(error == null ? tr('Offline speichern') : tr('Erneut versuchen')),
         ),
       ],
     );

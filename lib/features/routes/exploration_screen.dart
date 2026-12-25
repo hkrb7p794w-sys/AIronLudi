@@ -55,17 +55,24 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
               activities,
               today: CalendarDay.today(),
               onProgress: (done, total) {
-                if (mounted) setState(() => _progress = '$done von $total');
+                if (mounted) setState(() => _progress = tr('{0} von {1}', [done, total]));
               },
               isCancelled: () => !mounted,
             )
           : await importer.importCached(activities);
       if (!mounted || silent && result.tracks == 0) return;
       final gained = result.tracks == 0
-          ? 'Keine neuen Strecken.'
-          : '${result.tracks} Strecken übernommen: ${result.newTiles} neue Kacheln'
-                '${result.territories > 0 ? ', ${result.territories} neue Gebiete' : ''}.';
-      final rest = result.remaining > 0 ? ' ${result.remaining} fehlen noch – später noch einmal laden.' : '';
+          ? tr('Keine neuen Strecken.')
+          : tr(
+              '{0} Strecken übernommen: {1} neue Kacheln'
+              '{2}.',
+              [
+                result.tracks,
+                result.newTiles,
+                result.territories > 0 ? tr(', {0} neue Gebiete', [result.territories]) : '',
+              ],
+            );
+      final rest = result.remaining > 0 ? tr(' {0} fehlen noch – später noch einmal laden.', [result.remaining]) : '';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$gained$rest')));
     } finally {
       if (mounted) {
@@ -81,11 +88,11 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Karte zurücksetzen?'),
-        content: const Text('Alle Kacheln und Gebiete dieses Benutzers werden gelöscht. Aktivitäten bleiben erhalten.'),
+        title: Text(tr('Karte zurücksetzen?')),
+        content: Text(tr('Alle Kacheln und Gebiete dieses Benutzers werden gelöscht. Aktivitäten bleiben erhalten.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Zurücksetzen')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Zurücksetzen'))),
         ],
       ),
     );
@@ -112,10 +119,10 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Meine Karte'),
+        title: Text(tr('Meine Karte')),
         actions: [
           IconButton(
-            tooltip: 'Aktivitäten der letzten ${ExplorationImport.recentWeeks} Wochen laden',
+            tooltip: tr('Aktivitäten der letzten {0} Wochen laden', [ExplorationImport.recentWeeks]),
             onPressed: _importing ? null : () => unawaited(_import(download: true)),
             icon: _importing
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
@@ -131,7 +138,7 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
               padding: EdgeInsets.only(bottom: 12),
               child: LiquidCard(
                 tint: AppColors.of(context).caution,
-                child: Text('Die Karte in diesem Speicher gehört einem anderen Benutzer und wird nicht angezeigt.'),
+                child: Text(tr('Die Karte in diesem Speicher gehört einem anderen Benutzer und wird nicht angezeigt.')),
               ),
             ),
           SizedBox(
@@ -139,7 +146,7 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
             child: ClipRRect(
               borderRadius: LiquidRadii.cardAll,
               child: Semantics(
-                label: 'Karte der erkundeten Kacheln und eroberten Gebiete',
+                label: tr('Karte der erkundeten Kacheln und eroberten Gebiete'),
                 child: FlutterMap(
                   mapController: _map,
                   options: MapOptions(
@@ -191,27 +198,30 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
               spacing: LiquidSpacing.xl,
               runSpacing: LiquidSpacing.m,
               children: [
-                LiquidMetric(value: '${state.tileCount}', label: 'Kacheln erkundet'),
+                LiquidMetric(value: '${state.tileCount}', label: tr('Kacheln erkundet')),
                 LiquidMetric(
                   value: GermanFormat.decimal(state.capturedSquareKilometers),
                   unit: 'km²',
-                  label: 'erobert',
+                  label: tr('erobert'),
                 ),
-                LiquidMetric(value: '${state.territories.length}', label: 'Gebiete'),
-                LiquidMetric(value: '${state.largestCluster}', label: 'größter Cluster'),
+                LiquidMetric(value: '${state.territories.length}', label: tr('Gebiete')),
+                LiquidMetric(value: '${state.largestCluster}', label: tr('größter Cluster')),
               ],
             ),
           ),
           if (state.territories.isNotEmpty)
             FormSection(
-              header: 'Gebiete',
+              header: tr('Gebiete'),
               children: [
                 for (final territory in state.territories.reversed.take(30))
                   ListTile(
                     leading: const Icon(Icons.flag_circle, color: captured),
                     title: Text(territory.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
-                      '${GermanFormat.date(territory.day)} · ${GermanFormat.decimal(territory.areaSquareMeters / 1e6)} km²',
+                      tr('{0} · {1} km²', [
+                        GermanFormat.date(territory.day),
+                        GermanFormat.decimal(territory.areaSquareMeters / 1e6),
+                      ]),
                     ),
                     onTap: () => PlannerMap.fit(_map, territory.polygon),
                   ),
@@ -219,32 +229,36 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
             ),
           if (ref.watch(editionProvider).hasGarminAccess)
             FormSection(
-              footer:
-                  'Neue Aktivitäten kommen nach jedem Abruf von selbst dazu. Ältere der letzten '
-                  '${ExplorationImport.recentWeeks} Wochen lädt die App auf Wunsch von Garmin – höchstens '
-                  '${ExplorationImport.maxDownloads} je Durchgang, mit Pausen.',
+              footer: tr(
+                'Neue Aktivitäten kommen nach jedem Abruf von selbst dazu. Ältere der letzten '
+                '{0} Wochen lädt die App auf Wunsch von Garmin – höchstens '
+                '{1} je Durchgang, mit Pausen.',
+                [ExplorationImport.recentWeeks, ExplorationImport.maxDownloads],
+              ),
               children: [
                 ListTile(
                   leading: _importing
                       ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
                       : const Icon(Icons.cloud_download_outlined),
-                  title: Text('Letzte ${ExplorationImport.recentWeeks} Wochen laden'),
-                  subtitle: _progress == null ? null : Text('Strecke $_progress …'),
+                  title: Text(tr('Letzte {0} Wochen laden', [ExplorationImport.recentWeeks])),
+                  subtitle: _progress == null ? null : Text(tr('Strecke {0} …', [_progress])),
                   enabled: !_importing,
                   onTap: () => unawaited(_import(download: true)),
                 ),
               ],
             ),
           FormSection(
-            footer:
-                'Eine Kachel entspricht einer OSM-Kachel der Zoomstufe ${ExplorationTile.zoom} (etwa 190 × 190 m). Eine '
-                'Runde gilt als geschlossen, wenn Start und Ziel höchstens ${ExplorationRules.closeDistance.round()} m '
-                'auseinander liegen und sie mindestens 2 ha umschließt. Gezählt werden Läufe, Radfahrten, Wanderungen '
-                'und Spaziergänge mit GPS.',
+            footer: tr(
+              'Eine Kachel entspricht einer OSM-Kachel der Zoomstufe {0} (etwa 190 × 190 m). Eine '
+              'Runde gilt als geschlossen, wenn Start und Ziel höchstens {1} m '
+              'auseinander liegen und sie mindestens 2 ha umschließt. Gezählt werden Läufe, Radfahrten, Wanderungen '
+              'und Spaziergänge mit GPS.',
+              [ExplorationTile.zoom, ExplorationRules.closeDistance.round()],
+            ),
             children: [
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: const Text('Karte zurücksetzen'),
+                title: Text(tr('Karte zurücksetzen')),
                 onTap: () => unawaited(_reset()),
               ),
             ],

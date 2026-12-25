@@ -74,7 +74,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(problem.message),
-            action: SnackBarAction(label: 'Einstellungen', onPressed: DeviceLocationSource.openSettings),
+            action: SnackBarAction(label: tr('Einstellungen'), onPressed: DeviceLocationSource.openSettings),
           ),
         );
       }
@@ -159,7 +159,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     if (open) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RouteDetailScreen(routeID: route.id)));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Route gespeichert.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Route gespeichert.'))));
     }
   }
 
@@ -171,9 +171,14 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     final favorite = ref.read(routeStoreProvider).favoriteNear(start);
     final place = favorite?.name ?? c.startAddress?.split(', ').first;
     final suggestion =
-        '${c.discipline == RouteDiscipline.walk ? 'Gassi' : c.discipline.label} '
-        '${_kmText(c.kilometers)} km${place == null ? '' : ' ab $place'}';
-    final name = await askName(context, title: 'Als Vorlage speichern', initial: suggestion, hint: 'z. B. Gassi 3 km');
+        '${c.discipline == RouteDiscipline.walk ? tr('Gassi') : c.discipline.label} '
+        '${_kmText(c.kilometers)} km${place == null ? '' : tr(' ab {0}', [place])}';
+    final name = await askName(
+      context,
+      title: tr('Als Vorlage speichern'),
+      initial: suggestion,
+      hint: tr('z. B. Gassi 3 km'),
+    );
     if (name == null || !mounted) return;
     await ref
         .read(routeStoreProvider)
@@ -191,7 +196,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
         );
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Vorlage „$name“ gespeichert – unter Routen.')));
+          .showSnackBar(SnackBar(content: Text(tr('Vorlage „{0}“ gespeichert – unter Routen.', [name]))));
     }
   }
 
@@ -212,17 +217,17 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Route planen'),
+        title: Text(tr('Route planen')),
         actions: [
           if (c.start != null && c.shape != RouteShape.toDestination)
             IconButton(
-              tooltip: 'Als Vorlage speichern',
+              tooltip: tr('Als Vorlage speichern'),
               onPressed: c.planning ? null : () => unawaited(_saveTemplate()),
               icon: const Icon(Icons.bookmark_add_outlined),
             ),
           if (c.start != null)
             IconButton(
-              tooltip: 'Planer zurücksetzen',
+              tooltip: tr('Planer zurücksetzen'),
               onPressed: c.planning ? null : c.reset,
               icon: const Icon(Icons.restart_alt),
             ),
@@ -241,9 +246,11 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   spacing: 10,
                   children: [
                     const Icon(Icons.event_note),
-                    Expanded(child: Text('Für „${slot.title}“ am ${GermanFormat.date(slot.day)}', maxLines: 2)),
+                    Expanded(
+                      child: Text(tr('Für „{0}“ am {1}', [slot.title, GermanFormat.date(slot.day)]), maxLines: 2),
+                    ),
                     IconButton(
-                      tooltip: 'Ohne Einheit planen',
+                      tooltip: tr('Ohne Einheit planen'),
                       icon: const Icon(Icons.close),
                       onPressed: () => c.update((planner) => planner.forSlot = null),
                     ),
@@ -292,7 +299,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     strong: true,
                     shadow: false,
                     child: IconButton(
-                      tooltip: 'Karte im Vollbild',
+                      tooltip: tr('Karte im Vollbild'),
                       icon: const Icon(Icons.open_in_full, size: 20),
                       onPressed: () => unawaited(_openFullscreen()),
                     ),
@@ -312,10 +319,10 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             ),
           ),
           FormSection(
-            header: 'Start',
+            header: tr('Start'),
             children: [
               AddressField(
-                hint: 'Startadresse oder Ort',
+                hint: tr('Startadresse oder Ort'),
                 icon: Icons.flag,
                 color: AppColors.of(context).good,
                 value: c.startAddress,
@@ -328,15 +335,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                 leading: _locating
                     ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
                     : Icon(Icons.my_location, color: c.startFromLocation ? theme.colorScheme.primary : null),
-                title: const Text('Aktueller Standort'),
+                title: Text(tr('Aktueller Standort')),
                 subtitle: Text(
                   c.start == null
-                      ? 'oder einen Pin auf der Karte setzen'
+                      ? tr('oder einen Pin auf der Karte setzen')
                       : c.startFromLocation
-                      ? 'Start: dein Standort'
+                      ? tr('Start: dein Standort')
                       : c.startAddress != null
-                      ? 'Start: gesuchte Adresse'
-                      : 'Start: Pin auf der Karte',
+                      ? tr('Start: gesuchte Adresse')
+                      : tr('Start: Pin auf der Karte'),
                 ),
                 onTap: _locating || c.planning ? null : () => unawaited(_useLocation()),
               ),
@@ -346,16 +353,20 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     Icons.edit_location_alt_outlined,
                     color: c.editingPins ? theme.colorScheme.primary : null,
                   ),
-                  title: Text(c.shape == RouteShape.toDestination ? 'Start oder Ziel ändern' : 'Startpunkt ändern'),
+                  title: Text(
+                    c.shape == RouteShape.toDestination ? tr('Start oder Ziel ändern') : tr('Startpunkt ändern'),
+                  ),
                   subtitle: Text(
-                    c.editingPins ? 'Tippe jetzt auf die Karte.' : 'Oder einen Punkt auf der Karte lange drücken.',
+                    c.editingPins
+                        ? tr('Tippe jetzt auf die Karte.')
+                        : tr('Oder einen Punkt auf der Karte lange drücken.'),
                   ),
                   onTap: c.planning ? null : c.changeStart,
                 ),
             ],
           ),
           FormSection(
-            header: 'Disziplin',
+            header: tr('Disziplin'),
             footer: c.discipline.surfaces,
             children: [
               Padding(
@@ -379,9 +390,9 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             ],
           ),
           FormSection(
-            header: 'Umgebung',
+            header: tr('Umgebung'),
             footer: c.preferences.isEmpty
-                ? 'Ausgewogener Mix aus Natur- und befestigten Wegen.'
+                ? tr('Ausgewogener Mix aus Natur- und befestigten Wegen.')
                 : [
                     for (final preference in RoutePreference.values)
                       if (c.preferences.contains(preference)) preference.detail,
@@ -401,22 +412,26 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             ],
           ),
           FormSection(
-            header: 'Strecke',
+            header: tr('Strecke'),
             footer: switch (c.shape) {
-              RouteShape.loop => 'Start und Ziel sind gleich – die Route schließt sich als Runde.',
-              RouteShape.laps =>
+              RouteShape.loop => tr('Start und Ziel sind gleich – die Route schließt sich als Runde.'),
+              RouteShape.laps => tr(
                 'Dieselbe kleine Runde mehrfach, bis die Distanz stimmt – mit „Wald & Natur“ im nächsten Wald, mit „Am '
-                    'Wasser“ um einen See. Der Weg dorthin zählt mit.',
-              RouteShape.outAndBack =>
+                'Wasser“ um einen See. Der Weg dorthin zählt mit.',
+              ),
+              RouteShape.outAndBack => tr(
                 'Bis zur halben Distanz, wenden und denselben Weg zurück – mit „Am Wasser“ ans nächste Ufer und dort am '
-                    'Kanal oder Fluss entlang, mit „Wald & Natur“ durch den Wald.',
-              RouteShape.toDestination when c.direct =>
+                'Kanal oder Fluss entlang, mit „Wald & Natur“ durch den Wald.',
+              ),
+              RouteShape.toDestination when c.direct => tr(
                 'Ziel als Adresse eingeben oder mit einem Pin setzen. Der Planer sucht den besten Weg dorthin – beim '
-                    'Laufen bevorzugt auf Fuß-, Park- und Uferwegen statt an Hauptstraßen.',
-              RouteShape.toDestination =>
+                'Laufen bevorzugt auf Fuß-, Park- und Uferwegen statt an Hauptstraßen.',
+              ),
+              RouteShape.toDestination => tr(
                 'Ziel als Adresse eingeben oder mit einem Pin setzen. Ist es näher als die Wunschdistanz, baut der Planer '
-                    'einen Umweg ein.',
-              RouteShape.direction => 'Offenes Ziel: Die Route führt genau die Wunschdistanz in diese Richtung.',
+                'einen Umweg ein.',
+              ),
+              RouteShape.direction => tr('Offenes Ziel: Die Route führt genau die Wunschdistanz in diese Richtung.'),
               RouteShape.drawn => null,
             },
             children: [
@@ -444,11 +459,11 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
               ),
               if (c.shape == RouteShape.toDestination)
                 SwitchListTile(
-                  title: const Text('Mit Wunschdistanz'),
+                  title: Text(tr('Mit Wunschdistanz')),
                   subtitle: Text(
                     c.direct
-                        ? 'Aus: direkt zum Ziel, z. B. Lauf zur Arbeit'
-                        : 'Ein: bei Bedarf mit Umweg auf die gewählte Distanz',
+                        ? tr('Aus: direkt zum Ziel, z. B. Lauf zur Arbeit')
+                        : tr('Ein: bei Bedarf mit Umweg auf die gewählte Distanz'),
                   ),
                   value: !c.direct,
                   onChanged: c.planning
@@ -460,7 +475,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                 ),
               if (c.shape == RouteShape.toDestination)
                 AddressField(
-                  hint: 'Zieladresse oder Ort',
+                  hint: tr('Zieladresse oder Ort'),
                   icon: Icons.sports_score,
                   color: AppColors.of(context).alert,
                   value: c.destinationAddress,
@@ -473,11 +488,11 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: SegmentedButton<PinTarget>(
-                    segments: const [
-                      ButtonSegment(value: PinTarget.start, label: Text('Pin: Start'), icon: Icon(Icons.flag)),
+                    segments: [
+                      ButtonSegment(value: PinTarget.start, label: Text(tr('Pin: Start')), icon: Icon(Icons.flag)),
                       ButtonSegment(
                         value: PinTarget.destination,
-                        label: Text('Pin: Ziel'),
+                        label: Text(tr('Pin: Ziel')),
                         icon: Icon(Icons.sports_score),
                       ),
                     ],
@@ -492,15 +507,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
                     children: [
-                      Text('Wohin?', style: LiquidText.label(context)),
+                      Text(tr('Wohin?'), style: LiquidText.label(context)),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
                           for (final heading in [null, ...CompassDirection.values])
                             ChoiceChip(
-                              label: Text(heading?.label ?? 'Egal'),
-                              tooltip: heading == null ? null : 'Nach ${heading.region}',
+                              label: Text(heading?.label ?? tr('Egal')),
+                              tooltip: heading == null ? null : tr('Nach {0}', [heading.region]),
                               selected: c.heading == heading,
                               showCheckmark: false,
                               onSelected: (_) => c.update((planner) {
@@ -535,20 +550,24 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             ],
           ),
           FormSection(
-            header: 'Ziel',
+            header: tr('Ziel'),
             footer: c.isDirect
-                ? 'Ohne Wunschdistanz ergibt sich die Länge aus dem Weg zum Ziel.'
-                : 'Der Planer passt die Wegpunkte an, bis die Distanz auf ±${GermanFormat.decimal(RouteRequest.tolerance * 100)} % '
-                      'stimmt (bei Strecken zum festen Ziel, soweit das Wegenetz es zulässt).',
+                ? tr('Ohne Wunschdistanz ergibt sich die Länge aus dem Weg zum Ziel.')
+                : tr(
+                    'Der Planer passt die Wegpunkte an, bis die Distanz auf ±{0} % '
+                    'stimmt (bei Strecken zum festen Ziel, soweit das Wegenetz es zulässt).',
+                    [GermanFormat.decimal(RouteRequest.tolerance * 100)],
+                  ),
             children: [
               if (c.isDirect)
                 ListTile(
                   leading: const Icon(Icons.straighten),
-                  title: const Text('Distanz'),
+                  title: Text(tr('Distanz')),
                   subtitle: Text(switch ((c.start, c.destination)) {
-                    (final start?, final destination?) =>
-                      'ca. ${RouteFormat.distance(RouteRequest.directEstimate(start, destination))}',
-                    _ => 'ergibt sich aus dem Ziel',
+                    (final start?, final destination?) => tr('ca. {0}', [
+                      RouteFormat.distance(RouteRequest.directEstimate(start, destination)),
+                    ]),
+                    _ => tr('ergibt sich aus dem Ziel'),
                   }),
                 ),
               if (!c.isDirect) ...[
@@ -556,7 +575,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
                   child: Row(
                     children: [
-                      const Expanded(child: Text('Distanz')),
+                      Expanded(child: Text(tr('Distanz'))),
                       SizedBox(
                         width: 72,
                         child: TextField(
@@ -588,8 +607,10 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
               ],
               if (!c.shape.repeats)
                 SwitchListTile(
-                  title: const Text('Höhenmeter vorgeben'),
-                  subtitle: Text(c.wantsElevation ? 'ca. ${c.elevation} hm Anstieg' : 'flach oder hügelig – egal'),
+                  title: Text(tr('Höhenmeter vorgeben')),
+                  subtitle: Text(
+                    c.wantsElevation ? tr('ca. {0} hm Anstieg', [c.elevation]) : tr('flach oder hügelig – egal'),
+                  ),
                   value: c.wantsElevation,
                   onChanged: (value) => c.update((planner) {
                     planner.wantsElevation = value;
@@ -617,7 +638,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
               icon: c.planning
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
                   : const Icon(Icons.route),
-              label: Text(c.planning ? (c.progress ?? 'Wird berechnet …') : 'Routen vorschlagen'),
+              label: Text(c.planning ? (c.progress ?? tr('Wird berechnet …')) : tr('Routen vorschlagen')),
             ),
           ),
           if (c.problem case final problem?)
@@ -682,17 +703,17 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
 
   String get _hint {
     final c = ref.read(routePlannerControllerProvider);
-    if (c.start == null) return 'Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.';
+    if (c.start == null) return tr('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.');
     if (c.editingPins) {
       return c.pin == PinTarget.destination
-          ? 'Tippe auf die Karte für das neue Ziel.'
-          : 'Tippe auf die Karte für den neuen Start.';
+          ? tr('Tippe auf die Karte für das neue Ziel.')
+          : tr('Tippe auf die Karte für den neuen Start.');
     }
-    if (c.pinsLocked) return 'Antippen: Vollbild · lange drücken verschiebt den Start.';
+    if (c.pinsLocked) return tr('Antippen: Vollbild · lange drücken verschiebt den Start.');
     if (c.shape == RouteShape.toDestination && (c.destination == null || c.pin == PinTarget.destination)) {
-      return 'Ziel: Adresse eingeben oder Karte lange drücken.';
+      return tr('Ziel: Adresse eingeben oder Karte lange drücken.');
     }
-    return 'Antippen: Vollbild · lange drücken verschiebt den Start.';
+    return tr('Antippen: Vollbild · lange drücken verschiebt den Start.');
   }
 
   void _setDistanceText(String text) {

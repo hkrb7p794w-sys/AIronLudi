@@ -43,7 +43,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     if (route == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Diese Route gibt es nicht mehr.')),
+        body: Center(child: Text(tr('Diese Route gibt es nicht mehr.'))),
       );
     }
     final planned = plannedLabel(route);
@@ -52,15 +52,15 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
         title: Text(route.name, overflow: TextOverflow.ellipsis),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Mehr',
+            tooltip: tr('Mehr'),
             onSelected: (action) => switch (action) {
               'rename' => _rename(route),
               'delete' => _delete(route),
               _ => null,
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('Umbenennen')),
-              PopupMenuItem(value: 'delete', child: Text('Löschen')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'rename', child: Text(tr('Umbenennen'))),
+              PopupMenuItem(value: 'delete', child: Text(tr('Löschen'))),
             ],
           ),
         ],
@@ -114,7 +114,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                     spacing: 8,
                     children: [
                       Icon(Icons.place_outlined, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      Expanded(child: Text('Unterwegs: ${PoiFormat.summary(pois)}')),
+                      Expanded(child: Text(tr('Unterwegs: {0}', [PoiFormat.summary(pois)]))),
                     ],
                   ),
               ],
@@ -132,16 +132,18 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
             ),
           ],
           FormSection(
-            header: 'Training',
+            header: tr('Training'),
             footer: planned == null
-                ? 'Übernimm die Route in eine Einheit des Ausdauerplans oder lege einen Tag fest – sie erscheint dann '
-                      'unter „Heute“.'
+                ? tr(
+                    'Übernimm die Route in eine Einheit des Ausdauerplans oder lege einen Tag fest – sie erscheint dann '
+                    'unter „Heute“.',
+                  )
                 : null,
             children: [
               ListTile(
                 leading: const Icon(Icons.event_available),
-                title: Text(planned ?? 'In Einheit übernehmen'),
-                subtitle: planned == null ? null : const Text('Antippen zum Ändern'),
+                title: Text(planned ?? tr('In Einheit übernehmen')),
+                subtitle: planned == null ? null : Text(tr('Antippen zum Ändern')),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(assignRouteToSession(context, ref, route)),
               ),
@@ -149,43 +151,51 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                 ListTile(
                   leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
                   title: Text(
-                    'Erledigt am ${GermanFormat.date(CalendarDay.fromDate(route.completedAt!.toLocal()))}'
-                    '${route.activityID == null ? '' : ' (Aktivität erkannt)'}',
+                    tr(
+                      'Erledigt am {0}'
+                      '{1}',
+                      [
+                        GermanFormat.date(CalendarDay.fromDate(route.completedAt!.toLocal())),
+                        route.activityID == null ? '' : tr(' (Aktivität erkannt)'),
+                      ],
+                    ),
                   ),
-                  subtitle: const Text('Antippen holt die Route zurück in die Planung.'),
+                  subtitle: Text(tr('Antippen holt die Route zurück in die Planung.')),
                   onTap: () => unawaited(ref.read(routeStoreProvider).setCompleted(route, completed: false)),
                 )
               else
                 ListTile(
                   leading: const Icon(Icons.task_alt),
-                  title: const Text('Als erledigt markieren'),
-                  subtitle: const Text('Die Route wandert ins Archiv.'),
+                  title: Text(tr('Als erledigt markieren')),
+                  subtitle: Text(tr('Die Route wandert ins Archiv.')),
                   onTap: () => unawaited(ref.read(routeStoreProvider).setCompleted(route, completed: true)),
                 ),
             ],
           ),
           FormSection(
-            footer:
-                'Aufzeichnen misst Strecke, Zeit und Pace mit dem Telefon, sagt jede Runde an und speichert die '
-                'Aktivität im Verlauf – mit Abbiegehinweisen wie bei „Route folgen“.',
+            footer: tr(
+              'Aufzeichnen misst Strecke, Zeit und Pace mit dem Telefon, sagt jede Runde an und speichert die '
+              'Aktivität im Verlauf – mit Abbiegehinweisen wie bei „Route folgen“.',
+            ),
             children: [
               ListTile(
                 key: const ValueKey('route:aufzeichnen'),
                 leading: const Icon(Icons.radio_button_checked),
-                title: Text(route.discipline.isBike ? 'Abfahren und aufzeichnen' : 'Ablaufen und aufzeichnen'),
+                title: Text(route.discipline.isBike ? tr('Abfahren und aufzeichnen') : tr('Ablaufen und aufzeichnen')),
                 trailing: const DisclosureChevron(),
                 onTap: () => RecordScreen.open(context, ref, route: route),
               ),
             ],
           ),
           FormSection(
-            footer:
-                'Zeigt deinen Standort live auf der Route, die Restdistanz und warnt mit Vibration, wenn du die '
-                'Route verlässt – auch bei gesperrtem Bildschirm (dann als Mitteilung). Beenden stoppt die Ortung.',
+            footer: tr(
+              'Zeigt deinen Standort live auf der Route, die Restdistanz und warnt mit Vibration, wenn du die '
+              'Route verlässt – auch bei gesperrtem Bildschirm (dann als Mitteilung). Beenden stoppt die Ortung.',
+            ),
             children: [
               ListTile(
                 leading: const Icon(Icons.navigation),
-                title: const Text('Route folgen'),
+                title: Text(tr('Route folgen')),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(
                   Navigator.of(context).push(
@@ -197,9 +207,10 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
           ),
           if (route.discipline.isBike)
             FormSection(
-              footer:
-                  'Speichert die Route unter AIronQuads › Strecke fahren: Der Smart-Trainer stellt die Steigung aus dem '
-                  'Höhenprofil ein, dazu Wind und Schaltung wie draußen.',
+              footer: tr(
+                'Speichert die Route unter AIronQuads › Strecke fahren: Der Smart-Trainer stellt die Steigung aus dem '
+                'Höhenprofil ein, dazu Wind und Schaltung wie draußen.',
+              ),
               children: [
                 ListTile(
                   key: const ValueKey('route:rolle'),
@@ -207,20 +218,20 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   leading: _toTrainerBusy
                       ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.directions_bike),
-                  title: const Text('In AIronQuads fahren'),
+                  title: Text(tr('In AIronQuads fahren')),
                   onTap: () => unawaited(_toTrainer(route)),
                 ),
               ],
             ),
           FormSection(
-            header: 'Export',
-            footer: 'GPX für Uhren, Radcomputer und Karten-Apps; FIT-Kurs für Garmin (z. B. über Garmin Connect).',
+            header: tr('Export'),
+            footer: tr('GPX für Uhren, Radcomputer und Karten-Apps; FIT-Kurs für Garmin (z. B. über Garmin Connect).'),
             children: [
               Builder(
                 builder: (context) => ListTile(
                   leading: const Icon(Icons.watch_outlined),
-                  title: const Text('An Uhr senden'),
-                  subtitle: const Text('Garmin, Apple Watch, Coros, Suunto, Polar, Wahoo'),
+                  title: Text(tr('An Uhr senden')),
+                  subtitle: Text(tr('Garmin, Apple Watch, Coros, Suunto, Polar, Wahoo')),
                   trailing: const DisclosureChevron(),
                   onTap: () => unawaited(showSendToWatchSheet(context, route)),
                 ),
@@ -228,14 +239,14 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
               Builder(
                 builder: (context) => ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Als GPX teilen'),
+                  title: Text(tr('Als GPX teilen')),
                   onTap: () => unawaited(shareRoute(context, route, fit: false)),
                 ),
               ),
               Builder(
                 builder: (context) => ListTile(
                   leading: const Icon(Icons.watch),
-                  title: const Text('Als FIT-Kurs teilen'),
+                  title: Text(tr('Als FIT-Kurs teilen')),
                   onTap: () => unawaited(shareRoute(context, route, fit: true)),
                 ),
               ),
@@ -254,18 +265,20 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     String message;
     try {
       var saved = await store.importPoints(route.points, title: route.name);
-      message = '„${saved.title}“ liegt jetzt unter AIronQuads › Strecke fahren.';
+      message = tr('„{0}“ liegt jetzt unter AIronQuads › Strecke fahren.', [saved.title]);
       if (saved.heights == RouteHeights.none) {
         try {
           saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
         } on Object {
-          message =
-              '„${saved.title}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
-              'später laden.';
+          message = tr(
+            '„{0}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
+            'später laden.',
+            [saved.title],
+          );
         }
       }
     } on Object {
-      message = 'Die Route ließ sich nicht für AIronQuads speichern. Versuche es erneut.';
+      message = tr('Die Route ließ sich nicht für AIronQuads speichern. Versuche es erneut.');
     }
     if (mounted) setState(() => _toTrainerBusy = false);
     messenger
@@ -278,11 +291,11 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Route umbenennen'),
+        title: Text(tr('Route umbenennen')),
         content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Sichern')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
         ],
       ),
     );
@@ -296,11 +309,11 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Route löschen?'),
-        content: Text('„${route.name}“ wird entfernt.'),
+        title: Text(tr('Route löschen?')),
+        content: Text(tr('„{0}“ wird entfernt.', [route.name])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Löschen'))),
         ],
       ),
     );
@@ -342,11 +355,11 @@ Future<bool> assignRouteToSession(BuildContext context, WidgetRef ref, PlannedRo
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('In Einheit übernehmen', style: Theme.of(context).textTheme.titleLarge),
+              child: Text(tr('In Einheit übernehmen'), style: Theme.of(context).textTheme.titleLarge),
             ),
             ListTile(
               leading: const Icon(Icons.today),
-              title: const Text('Heute'),
+              title: Text(tr('Heute')),
               onTap: () => Navigator.pop(context, _Assignment(day: today)),
             ),
             for (final slot in slots)
@@ -354,14 +367,17 @@ Future<bool> assignRouteToSession(BuildContext context, WidgetRef ref, PlannedRo
                 leading: const Icon(Icons.event_note),
                 title: Text(slot.current.title),
                 subtitle: Text(
-                  '${slot.day == today ? 'Heute' : GermanFormat.date(slot.day)} · ${slot.current.minutes} min',
+                  tr('{0} · {1} min', [
+                    slot.day == today ? tr('Heute') : GermanFormat.date(slot.day),
+                    slot.current.minutes,
+                  ]),
                 ),
                 onTap: () =>
                     Navigator.pop(context, _Assignment(day: slot.day, slotID: slot.id, slotTitle: slot.current.title)),
               ),
             ListTile(
               leading: const Icon(Icons.calendar_month),
-              title: const Text('Anderen Tag wählen …'),
+              title: Text(tr('Anderen Tag wählen …')),
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -378,13 +394,13 @@ Future<bool> assignRouteToSession(BuildContext context, WidgetRef ref, PlannedRo
             if (route.plannedDay != null)
               ListTile(
                 leading: const Icon(Icons.event_busy),
-                title: const Text('Zuordnung entfernen'),
+                title: Text(tr('Zuordnung entfernen')),
                 onTap: () => Navigator.pop(context, const _Assignment(day: null)),
               ),
             if (plan == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Text('Mit einem Ausdauerplan erscheinen hier auch die kommenden Einheiten.'),
+                child: Text(tr('Mit einem Ausdauerplan erscheinen hier auch die kommenden Einheiten.')),
               ),
           ],
         ),
@@ -399,7 +415,9 @@ Future<bool> assignRouteToSession(BuildContext context, WidgetRef ref, PlannedRo
   await ref.read(routeStoreProvider).save(route);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(choice.day == null ? 'Zuordnung entfernt.' : '${plannedLabel(route)} – gespeichert.')),
+      SnackBar(
+        content: Text(choice.day == null ? tr('Zuordnung entfernt.') : tr('{0} – gespeichert.', [plannedLabel(route)])),
+      ),
     );
   }
   return true;

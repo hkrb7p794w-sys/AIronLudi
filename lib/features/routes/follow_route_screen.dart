@@ -135,8 +135,8 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
       _alert(
         strong: true,
         notify: _settings.reminders.offRoute,
-        title: 'Abseits der Route',
-        body: '${state.offRouteMeters.round()} m neben „${widget.route.name}“ – zurück zur Linie.',
+        title: tr('Abseits der Route'),
+        body: tr('{0} m neben „{1}“ – zurück zur Linie.', [state.offRouteMeters.round(), widget.route.name]),
       );
     }
     if (!state.isOffRoute && (previous?.isOffRoute ?? false) && !_foreground) {
@@ -146,8 +146,8 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
       _alert(
         strong: false,
         notify: _settings.reminders.routeArrival,
-        title: 'Ziel erreicht',
-        body: '„${widget.route.name}“ geschafft.',
+        title: tr('Ziel erreicht'),
+        body: tr('„{0}“ geschafft.', [widget.route.name]),
       );
     }
     final guidance = _nav.update(
@@ -231,7 +231,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
-                    tooltip: 'Beenden',
+                    tooltip: tr('Beenden'),
                     icon: const Icon(Icons.stop_circle_outlined),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -247,12 +247,12 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                       child: Text(
                         _problem ??
                             (state == null
-                                ? 'Standort wird gesucht …'
+                                ? tr('Standort wird gesucht …')
                                 : state.arrived
-                                ? 'Geschafft – Ziel erreicht!'
+                                ? tr('Geschafft – Ziel erreicht!')
                                 : offRoute
-                                ? 'Abseits der Route (${state.offRouteMeters.round()} m)'
-                                : 'Auf der Route'),
+                                ? tr('Abseits der Route ({0} m)', [state.offRouteMeters.round()])
+                                : tr('Auf der Route')),
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: AppText.callout(
@@ -266,7 +266,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
-                    tooltip: _voiceOn ? 'Ansagen aus' : 'Ansagen an',
+                    tooltip: _voiceOn ? tr('Ansagen aus') : tr('Ansagen an'),
                     isSelected: _voiceOn,
                     icon: const Icon(Icons.volume_off_outlined),
                     selectedIcon: const Icon(Icons.volume_up),
@@ -277,7 +277,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
-                    tooltip: _keepScreenOn ? 'Bildschirm darf ausgehen' : 'Bildschirm anlassen',
+                    tooltip: _keepScreenOn ? tr('Bildschirm darf ausgehen') : tr('Bildschirm anlassen'),
                     isSelected: _keepScreenOn,
                     icon: const Icon(Icons.light_mode_outlined),
                     selectedIcon: const Icon(Icons.light_mode),
@@ -288,7 +288,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                   radius: LiquidRadii.pill,
                   strong: true,
                   child: IconButton(
-                    tooltip: _followCamera ? 'Karte frei bewegen' : 'Karte mitführen',
+                    tooltip: _followCamera ? tr('Karte frei bewegen') : tr('Karte mitführen'),
                     isSelected: _followCamera,
                     icon: const Icon(Icons.navigation_outlined),
                     selectedIcon: const Icon(Icons.navigation),
@@ -325,26 +325,31 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                     children: [
                       Semantics(
                         liveRegion: true,
-                        label:
-                            'Noch ${RouteFormat.distance(state?.remainingMeters ?? _follower.totalMeters)}, '
-                            '${((state?.fraction ?? 0) * 100).round()} Prozent geschafft',
+                        label: tr(
+                          'Noch {0}, '
+                          '{1} Prozent geschafft',
+                          [
+                            RouteFormat.distance(state?.remainingMeters ?? _follower.totalMeters),
+                            ((state?.fraction ?? 0) * 100).round(),
+                          ],
+                        ),
                         excludeSemantics: true,
                         child: Row(
                           children: [
                             Expanded(
                               child: LiquidMetric(
                                 value: RouteFormat.distance(state?.remainingMeters ?? _follower.totalMeters),
-                                label: 'noch',
+                                label: tr('noch'),
                               ),
                             ),
                             Expanded(
                               child: LiquidMetric(
                                 value: RouteFormat.distance(state?.progressMeters ?? 0),
-                                label: 'geschafft',
+                                label: tr('geschafft'),
                               ),
                             ),
                             Expanded(
-                              child: LiquidMetric(value: _clock(_watch.elapsed), label: 'unterwegs'),
+                              child: LiquidMetric(value: _clock(_watch.elapsed), label: tr('unterwegs')),
                             ),
                           ],
                         ),
@@ -355,8 +360,8 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                       ),
                       Text(
                         _keepScreenOn
-                            ? 'Bildschirm bleibt an.'
-                            : 'Du kannst den Bildschirm sperren – Warnungen kommen als Mitteilung mit Vibration.',
+                            ? tr('Bildschirm bleibt an.')
+                            : tr('Du kannst den Bildschirm sperren – Warnungen kommen als Mitteilung mit Vibration.'),
                         style: LiquidText.label(context),
                       ),
                     ],
@@ -396,11 +401,11 @@ class ManeuverBanner extends StatelessWidget {
     final then = guidance.then;
     final scheme = Theme.of(context).colorScheme;
     final distance = guidance.distanceToNext;
-    final title = next == null ? 'Geradeaus bis zum Ziel' : next.instruction;
+    final title = next == null ? tr('Geradeaus bis zum Ziel') : next.instruction;
     final label = next == null || distance == null ? title : 'In ${NavigationMath.shownDistance(distance)}: $title';
     return Semantics(
       liveRegion: true,
-      label: then == null ? label : '$label, danach ${then.instruction}',
+      label: then == null ? label : tr('{0}, danach {1}', [label, then.instruction]),
       excludeSemantics: true,
       child: LiquidCard(
         strong: true,
@@ -421,7 +426,7 @@ class ManeuverBanner extends StatelessWidget {
                     Row(
                       spacing: 4,
                       children: [
-                        Text('danach', style: LiquidText.label(context)),
+                        Text(tr('danach'), style: LiquidText.label(context)),
                         Icon(icon(then.type), size: 18, color: AppColors.muted(context)),
                         Flexible(child: Text(then.instruction, style: LiquidText.label(context))),
                       ],

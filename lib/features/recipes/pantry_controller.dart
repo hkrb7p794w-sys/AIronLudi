@@ -108,7 +108,7 @@ final class PantryController extends ChangeNotifier {
         confirmed: confirmed,
       );
       if (parsed == null) {
-        errorMessage = 'Die KI hat nichts Brauchbares geliefert. Bitte ein helleres Foto versuchen.';
+        errorMessage = tr('Die KI hat nichts Brauchbares geliefert. Bitte ein helleres Foto versuchen.');
         return;
       }
       result = parsed;
@@ -119,7 +119,9 @@ final class PantryController extends ChangeNotifier {
         for (final item in parsed.detected)
           if (!known.contains(PantryRecipes.key(item))) item,
       ];
-      if (parsed.recipes.isEmpty) errorMessage = 'Keine passenden Gerichte erhalten – Liste ergänzen und neu fragen.';
+      if (parsed.recipes.isEmpty) {
+        errorMessage = tr('Keine passenden Gerichte erhalten – Liste ergänzen und neu fragen.');
+      }
     } on AIClientError catch (error) {
       errorMessage = error.message;
     } on Object catch (error) {

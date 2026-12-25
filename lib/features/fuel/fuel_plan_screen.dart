@@ -95,7 +95,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
   Future<String?> _ensureSaved({bool announce = false}) async {
     final store = ref.read(fuelStoreProvider);
     if (store.hasForeignData) {
-      _show('Der Verpflegungsplan gehört einem anderen Benutzer – nichts gespeichert.');
+      _show(tr('Der Verpflegungsplan gehört einem anderen Benutzer – nichts gespeichert.'));
       return null;
     }
     final id = _planID ?? newUuid();
@@ -104,7 +104,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
       _planID = id;
       _dirty = false;
     });
-    if (announce) _show('Plan gespeichert');
+    if (announce) _show(tr('Plan gespeichert'));
     if (needsSave) {
       await store.savePlan(_scenario, _productIDs, id: id, everyday: _everyday, mealChoices: _mealChoices);
     }
@@ -167,19 +167,30 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
     );
     if (!mounted) return;
     unawaited(HapticFeedback.mediumImpact());
-    final where = day == CalendarDay.today() ? 'heute' : 'am ${GermanFormat.date(day)}';
+    final where = day == CalendarDay.today() ? tr('heute') : tr('am {0}', [GermanFormat.date(day)]);
     final count = result.saved.length;
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            '$count ${count == 1 ? 'Eintrag' : 'Einträge'} $where im Tagebuch'
-            '${result.removed.isNotEmpty ? ' (bisherige ersetzt)' : ''}'
-            '${consumed.isEmpty ? '' : ' · ${consumed.values.fold(0.0, (a, b) => a + b).round()} aus dem Vorrat abgebucht'}',
+            tr(
+              '{0} {1} {2} im Tagebuch'
+              '{3}'
+              '{4}',
+              [
+                count,
+                count == 1 ? tr('Eintrag') : tr('Einträge'),
+                where,
+                result.removed.isNotEmpty ? tr(' (bisherige ersetzt)') : '',
+                consumed.isEmpty
+                    ? ''
+                    : tr(' · {0} aus dem Vorrat abgebucht', [consumed.values.fold(0.0, (a, b) => a + b).round()]),
+              ],
+            ),
           ),
           action: SnackBarAction(
-            label: 'Rückgängig',
+            label: tr('Rückgängig'),
             onPressed: () => unawaited(_undo(meals, store, id, result, before, keptPrevious: keepPrevious)),
           ),
         ),
@@ -242,7 +253,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         actions: [
           TextButton(
             onPressed: _dirty ? () => unawaited(_ensureSaved(announce: true)) : null,
-            child: Text(_dirty ? 'Sichern' : 'Gesichert'),
+            child: Text(_dirty ? tr('Sichern') : tr('Gesichert')),
           ),
         ],
       ),
@@ -253,12 +264,12 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
             LiquidCard(
               tint: kpiColor(KpiStatus.moderate),
               onTap: _updateFromLink,
-              semanticLabel: 'Plan an die geänderte ${link.label} anpassen',
+              semanticLabel: tr('Plan an die geänderte {0} anpassen', [link.label]),
               child: Row(
                 spacing: 10,
                 children: [
                   Icon(Icons.update, color: kpiColor(KpiStatus.moderate)),
-                  Expanded(child: Text('Die ${link.label} hat sich geändert. Tippen, um den Plan anzupassen.')),
+                  Expanded(child: Text(tr('Die {0} hat sich geändert. Tippen, um den Plan anzupassen.', [link.label]))),
                 ],
               ),
             ),
@@ -281,9 +292,9 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           if (_phase == FuelPhase.intra) ...[
             const SizedBox(height: LiquidSpacing.s),
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Sportnahrung'), icon: Icon(Icons.bolt)),
-                ButtonSegment(value: true, label: Text('Alltag'), icon: Icon(Icons.kitchen_outlined)),
+              segments: [
+                ButtonSegment(value: false, label: Text(tr('Sportnahrung')), icon: Icon(Icons.bolt)),
+                ButtonSegment(value: true, label: Text(tr('Alltag')), icon: Icon(Icons.kitchen_outlined)),
               ],
               selected: {_everyday},
               onSelectionChanged: (value) => setState(() {
@@ -313,11 +324,11 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           FilledButton.icon(
             onPressed: () => unawaited(_log(plan)),
             icon: const Icon(Icons.playlist_add),
-            label: const Text('Ins Ernährungstagebuch übernehmen'),
+            label: Text(tr('Ins Ernährungstagebuch übernehmen')),
           ),
           const SizedBox(height: 8),
           Text(
-            'Richtwerte – Verträglichkeit im Training testen, nie erst am Wettkampftag.',
+            tr('Richtwerte – Verträglichkeit im Training testen, nie erst am Wettkampftag.'),
             style: LiquidText.label(context),
             textAlign: TextAlign.center,
           ),
@@ -330,15 +341,15 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
     final s = plan.scenario;
     final chips = [
       _duration(s.minutes),
-      s.isRace ? 'Wettkampf' : s.intensity.label,
-      '${GermanFormat.decimal(s.temperatureCelsius)} °C${s.humidity == FuelHumidity.humid ? ', schwül' : ''}',
+      s.isRace ? tr('Wettkampf') : s.intensity.label,
+      '${GermanFormat.decimal(s.temperatureCelsius)} °C${s.humidity == FuelHumidity.humid ? tr(', schwül') : ''}',
       s.gut.label,
-      if (s.day case final day?) day == CalendarDay.today() ? 'heute' : GermanFormat.date(day),
-      if (s.startMinuteOfDay case final start?) 'Start ${fuelClock(start)}',
+      if (s.day case final day?) day == CalendarDay.today() ? tr('heute') : GermanFormat.date(day),
+      if (s.startMinuteOfDay case final start?) tr('Start {0}', [fuelClock(start)]),
     ];
     return LiquidCard(
       onTap: () => unawaited(_edit()),
-      semanticLabel: 'Szenario anpassen',
+      semanticLabel: tr('Szenario anpassen'),
       child: Row(
         spacing: 14,
         children: [
@@ -367,15 +378,18 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
   static String _sodiumLine(int perLiter) {
     final (low, high) = (FuelRules.acsmDrinkSodium.low, FuelRules.acsmDrinkSodium.high);
     if (perLiter > high) {
-      return 'Natrium: ≈ $perLiter mg je Liter Getränk nötig – mehr als Sportgetränke haben ($low–$high mg/l); '
-          'den Rest über Salztablette oder salzige Snacks.';
+      return tr(
+        'Natrium: ≈ {0} mg je Liter Getränk nötig – mehr als Sportgetränke haben ({1}–{2} mg/l); '
+        'den Rest über Salztablette oder salzige Snacks.',
+        [perLiter, low, high],
+      );
     }
-    if (perLiter < low) return 'Natrium: ≈ $perLiter mg je Liter Getränk – ein Sportgetränk deckt das.';
-    return 'Natrium: ≈ $perLiter mg je Liter Getränk – wie ein Sportgetränk ($low–$high mg/l).';
+    if (perLiter < low) return tr('Natrium: ≈ {0} mg je Liter Getränk – ein Sportgetränk deckt das.', [perLiter]);
+    return tr('Natrium: ≈ {0} mg je Liter Getränk – wie ein Sportgetränk ({1}–{2} mg/l).', [perLiter, low, high]);
   }
 
   static String _duration(int minutes) =>
-      minutes < 60 ? '$minutes min' : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
+      minutes < 60 ? tr('{0} min', [minutes]) : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
 
   Widget _targets(BuildContext context, FuelPlan plan) {
     final t = plan.targets;
@@ -383,24 +397,32 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
     final segments = [
       for (final segment in t.segments)
         if (t.segments.length > 1)
-          segment.canEat ? '${segment.sport.label} ${segment.carbsPerHour} g/h' : '${segment.sport.label}: nichts',
+          segment.canEat
+              ? '${segment.sport.label} ${segment.carbsPerHour} g/h'
+              : tr('{0}: nichts', [segment.sport.label]),
     ];
     final sodiumPerLiter = t.sodiumPerLiterDrink;
     final lines = [
       if (segments.isNotEmpty) segments.join(' · '),
       if (t.fluidPerHour > 0)
-        'Schweiß ≈ ${GermanFormat.decimal(t.sweatRate)} l/h ${t.sweatEstimated ? '(geschätzt)' : '(gemessen)'} – '
-            'nie mehr als ${t.maxFluidPerHour} ml/h trinken',
+        tr(
+          'Schweiß ≈ {0} l/h {1} – '
+          'nie mehr als {2} ml/h trinken',
+          [GermanFormat.decimal(t.sweatRate), t.sweatEstimated ? tr('(geschätzt)') : '(gemessen)', t.maxFluidPerHour],
+        ),
       if (sodiumPerLiter != null && t.sodiumPerHour > 0) _sodiumLine(sodiumPerLiter),
       if (plan.caffeine case final caffeine?)
-        'Koffein ${caffeine.total.round()} mg (${GermanFormat.decimal(caffeine.total / s.weightKilograms)} mg/kg)',
+        tr('Koffein {0} mg ({1} mg/kg)', [
+          caffeine.total.round(),
+          GermanFormat.decimal(caffeine.total / s.weightKilograms),
+        ]),
     ];
     return LiquidCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
-          Text('UNTERWEGS JE STUNDE', style: LiquidText.sectionHeader(context)),
+          Text(tr('UNTERWEGS JE STUNDE'), style: LiquidText.sectionHeader(context)),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -408,7 +430,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                 child: FuelTargetRing(
                   value: '${t.carbsPerHour}',
                   unit: 'g/h',
-                  label: 'Kohlenhydrate',
+                  label: tr('Kohlenhydrate'),
                   coverage: plan.carbCoverage,
                 ),
               ),
@@ -416,7 +438,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                 child: FuelTargetRing(
                   value: '${t.fluidPerHour}',
                   unit: 'ml/h',
-                  label: 'Flüssigkeit',
+                  label: tr('Flüssigkeit'),
                   coverage: plan.fluidCoverage,
                 ),
               ),
@@ -424,7 +446,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                 child: FuelTargetRing(
                   value: '${t.sodiumPerHour}',
                   unit: 'mg/h',
-                  label: 'Natrium',
+                  label: tr('Natrium'),
                   coverage: plan.sodiumCoverage,
                   generousAbove: true,
                 ),
@@ -434,7 +456,9 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           for (final line in lines) Text(line, style: LiquidText.label(context)),
           if (t.sweatEstimated && t.fluidPerHour > 0)
             Text(
-              'Tipp: Schweißrate einmal messen (Verpflegung › Mein Profil) – die Schätzung kann um ±0,5 l/h abweichen.',
+              tr(
+                'Tipp: Schweißrate einmal messen (Verpflegung › Mein Profil) – die Schätzung kann um ±0,5 l/h abweichen.',
+              ),
               style: LiquidText.label(context),
             ),
         ],
@@ -453,46 +477,46 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         children: [
           if (delivered.carbs > 0)
             FuelDonut(
-              title: 'Glukose : Fruktose unterwegs',
+              title: tr('Glukose : Fruktose unterwegs'),
               center: share == null ? '?' : '${(share * 100).round()} %',
               slices: share == null
-                  ? [FuelSlice('Ohne Fruktose-Angabe', delivered.carbs, FuelChartColors.first(context))]
+                  ? [FuelSlice(tr('Ohne Fruktose-Angabe'), delivered.carbs, FuelChartColors.first(context))]
                   : [
                       FuelSlice(
-                        'Glukose/Maltodextrin',
+                        tr('Glukose/Maltodextrin'),
                         1 - share,
                         FuelChartColors.first(context),
                         valueText: '${((1 - share) * 100).round()} %',
                       ),
                       FuelSlice(
-                        'Fruktose',
+                        tr('Fruktose'),
                         share,
                         FuelChartColors.second(context),
                         valueText: '${(share * 100).round()} %',
                       ),
                     ],
               caption: ratio == FuelRatio.single
-                  ? 'Empfohlen: ${ratio.label}'
-                  : 'Empfohlen: ${ratio.label} (${(ratio.fructoseShare * 100).round()} % Fruktose)',
+                  ? tr('Empfohlen: {0}', [ratio.label])
+                  : tr('Empfohlen: {0} ({1} % Fruktose)', [ratio.label, (ratio.fructoseShare * 100).round()]),
             ),
           FuelDonut(
-            title: 'Makros gesamt (${GermanFormat.grouped(all.kilocalories)} kcal)',
+            title: tr('Makros gesamt ({0} kcal)', [GermanFormat.grouped(all.kilocalories)]),
             slices: [
               FuelSlice(
-                'Kohlenhydrate',
+                tr('Kohlenhydrate'),
                 all.carbs * 4,
                 FuelChartColors.first(context),
                 valueText: '${all.carbs.round()} g',
               ),
               FuelSlice(
-                'Protein',
+                tr('Protein'),
                 all.protein * 4,
                 FuelChartColors.second(context),
                 valueText: '${all.protein.round()} g',
               ),
-              FuelSlice('Fett', all.fat * 9, FuelChartColors.third(context), valueText: '${all.fat.round()} g'),
+              FuelSlice(tr('Fett'), all.fat * 9, FuelChartColors.third(context), valueText: '${all.fat.round()} g'),
             ],
-            caption: 'Vorher, unterwegs und danach zusammen',
+            caption: tr('Vorher, unterwegs und danach zusammen'),
           ),
         ],
       ),
@@ -510,15 +534,22 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
             spacing: 2,
             children: [
               Text(
-                loading.days == 2 ? 'Carboloading 36–48 h vorher' : 'Vortag kohlenhydratbetont',
+                loading.days == 2 ? tr('Carboloading 36–48 h vorher') : tr('Vortag kohlenhydratbetont'),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               Text(
-                '${GermanFormat.decimal(loading.gramsPerKilogram)} g/kg = ${loading.gramsPerDay.round()} g '
-                'Kohlenhydrate je Tag${loading.days == 2 ? ' (2 Tage)' : ''}',
+                tr(
+                  '{0} g/kg = {1} g '
+                  'Kohlenhydrate je Tag{2}',
+                  [
+                    GermanFormat.decimal(loading.gramsPerKilogram),
+                    loading.gramsPerDay.round(),
+                    loading.days == 2 ? tr(' (2 Tage)') : '',
+                  ],
+                ),
               ),
               Text(
-                'Ballaststoff- und fettarm: Weißbrot, Reis, Nudeln, Säfte. +1–2 kg auf der Waage sind gewollt.',
+                tr('Ballaststoff- und fettarm: Weißbrot, Reis, Nudeln, Säfte. +1–2 kg auf der Waage sind gewollt.'),
                 style: LiquidText.label(context),
               ),
             ],
@@ -558,8 +589,8 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           if (steps.isEmpty)
             Text(
               _phase == FuelPhase.intra
-                  ? 'Unterwegs ist nichts nötig – Wasser nach Durst.'
-                  : 'Für diese Phase gibt es nichts Besonderes.',
+                  ? tr('Unterwegs ist nichts nötig – Wasser nach Durst.')
+                  : tr('Für diese Phase gibt es nichts Besonderes.'),
               style: LiquidText.label(context),
             )
           else
@@ -597,7 +628,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        Text('So nimmst du es', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('So nimmst du es'), style: Theme.of(context).textTheme.titleMedium),
         Text(FuelHowTo.sport(plan.scenario.sport)),
         for (final item in plan.packing)
           Row(
@@ -629,7 +660,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        Text('Packliste', style: Theme.of(context).textTheme.titleMedium),
+        Text(tr('Packliste'), style: Theme.of(context).textTheme.titleMedium),
         for (final item in plan.packing)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -657,7 +688,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
             spacing: 10,
             children: [
               const Icon(Icons.water_drop_outlined, size: 20),
-              Expanded(child: Text('${GermanFormat.decimal(plan.intraWater / 1000)} l Wasser')),
+              Expanded(child: Text(tr('{0} l Wasser', [GermanFormat.decimal(plan.intraWater / 1000)]))),
             ],
           ),
       ],
@@ -673,7 +704,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           leading: Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary),
-          title: Text(infos.length == 1 ? 'Hinweis' : '${infos.length} Hinweise'),
+          title: Text(infos.length == 1 ? tr('Hinweis') : tr('{0} Hinweise', [infos.length])),
           subtitle: Text(infos.first.text, maxLines: 1, overflow: TextOverflow.ellipsis),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           children: [
