@@ -20,6 +20,7 @@ export 'src/analysis/feed_weeks.dart';
 export 'src/analysis/pace_check.dart';
 export 'src/analysis/power_curve.dart';
 export 'src/analysis/session_kind.dart';
+export 'src/app/app_access.dart';
 export 'src/app/app_appearance.dart';
 export 'src/app/app_design.dart';
 export 'src/app/app_edition.dart';

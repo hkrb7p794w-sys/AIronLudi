@@ -5165,3 +5165,15 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Gezählt wird nach der Kennung bei Apple oder Google** (nur als Hash, zwei Tage), nicht nach dem Konto. Offene Konten
   können keine Einladungen ausstellen, sonst ließe sich die Grenze über eingeladene Konten umgehen.
 - Bezahlte Websuche und Prospekte (`offer_search`, `offer_scan`) sind für offene Konten gesperrt.
+
+## 2026-12-25 – Abo der Store-Ausgabe: was kostenlos bleibt
+
+- **Ein einziges Abo** (Vorschlag 7,99 € im Monat, 49,99 € im Jahr, sieben Tage Test beim Jahresabo; vom Nutzer
+  bestätigt). Der Preis steht nur im Store, nie im Code.
+- **Mitschreiben ist kostenlos, besser werden kostet.** Alle Grenzen stehen in `AppAccess` (`coach_core/src/app`):
+  rund 130 von 477 Übungen, Animationen zu 20 Grundübungen, drei Pläne, drei eigene Übungen, drei Monate Verlauf, ein
+  Steigerungsvorschlag je Einheit, ein KI-Trainingsplan zum Ausprobieren (im Abo zwei je Monat).
+- Freie Übungen decken jeden Muskel an Langhantel, Kurzhantel, Maschine und Kabel ab, dazu alle fertigen
+  Trainingspläne. Tests prüfen das, damit niemandem im Studio eine normale Übung fehlt.
+- Im laufenden Training steht statt eines Kaufhinweises eine freie Alternative (`freeAlternative`).
+- Endet das Abo, wird nichts gelöscht. Die private App hat immer alles.
