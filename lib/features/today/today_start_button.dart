@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../services/providers.dart';
+import '../../ui/tokens.dart';
+import '../plan/start_unit.dart';
+import '../plan/today_start.dart';
+
+void startFromToday(BuildContext context, UnitStart start) {
+  final settings = ProviderScope.containerOf(context, listen: false).read(coachSettingsProvider);
+  start.start(context);
+  if (start.place case final place?) settings.lastBikePlace = place.name;
+}
+
+class TodayStartButton extends StatelessWidget {
+  const TodayStartButton({super.key, required this.start, required this.highlighted, required this.paused});
+
+  final TodayStart start;
+  final bool highlighted;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = start.primary;
+    final style = UnitStartSection.buttonStyle.copyWith(
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          FilledButton.icon(
+            style: highlighted ? style : tonalButtonStyle(context, style),
+            onPressed: () => startFromToday(context, primary),
+            icon: Icon(primary.icon),
+            label: Text(
+              paused && !start.resumesGym ? 'Trotzdem starten' : primary.label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          if (start.secondary case final secondary?)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+              onPressed: () => startFromToday(context, secondary),
+              child: Text(secondary.label, textAlign: TextAlign.center),
+            ),
+        ],
+      ),
+    );
+  }
+}

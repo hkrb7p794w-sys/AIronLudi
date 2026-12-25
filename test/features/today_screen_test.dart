@@ -136,14 +136,52 @@ void main() {
     expect(find.text('Regeln (ohne KI)'), findsOneWidget);
     Navigator.of(tester.element(find.byType(AIScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Diese Woche auslassen'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Diese Woche auslassen'));
+    final menu = find.byTooltip('Einheit ändern');
+    await tester.scrollUntilVisible(menu, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(menu);
     await tester.pumpAndSettle();
+    expect(find.text('Diese Woche auslassen'), findsNothing);
+    expect(find.text('Verschieben'), findsNothing);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Rückgängig'), findsNothing);
+    final today = CalendarDay.today();
+    final options = PlanMoveAdvisor.options(
+      weekday,
+      schedule: settings.schedule(today),
+      profile: settings.profile,
+      today: today,
+    );
+    expect(find.text('Verschieben'), options.isEmpty ? findsNothing : findsOneWidget);
 
     await tester.tap(find.text('Diese Woche auslassen'));
     await tester.pumpAndSettle();
-    expect(settings.planAdjustments.note(weekday, inWeekOf: CalendarDay.today()), isNotNull);
-    expect(find.text('Rückgängig'), findsWidgets);
+    expect(settings.planAdjustments.note(weekday, inWeekOf: today), isNotNull);
+
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Verschieben'), findsNothing);
+    expect(find.text('Diese Woche auslassen'), findsNothing);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(settings.planAdjustments.note(weekday, inWeekOf: today), isNull);
+
+    if (options.isNotEmpty) {
+      await tester.ensureVisible(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verschieben'));
+      await tester.pumpAndSettle();
+      final target = options.first;
+      expect(find.text(target.long), findsOneWidget);
+      await tester.tap(find.text(target.long));
+      await tester.pumpAndSettle();
+      expect(settings.schedule(today).slots(target), isNotEmpty);
+      expect(settings.schedule(today).slots(weekday), isEmpty);
+    }
 
     final week = find.text('Diese Woche, Ziele und Verlauf');
     await tester.scrollUntilVisible(week, 300);

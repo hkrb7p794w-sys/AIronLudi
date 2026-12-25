@@ -400,6 +400,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         if (activity.day == today) activity,
     ];
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
+    final ranToday = todaysActivities.any((activity) => activity.sport == ActivitySport.run);
     return [
       if (shows(TodayModule.kpis))
         FormSection(
@@ -439,11 +440,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
         if (snapshot.focus case final focus?)
-          NowSection(snapshot: snapshot, focus: focus, openDone: (item) => _doneScreen(item, snapshot.plan.today)),
+          NowSection(
+            snapshot: snapshot,
+            focus: focus,
+            openDone: (item) => _doneScreen(item, snapshot.plan.today),
+            ranToday: ranToday,
+          ),
         const PlannedRoutesTodaySection(),
         MissedSessionSection(week: snapshot.sessions, onSaved: _reload),
         if (settings.profile.mode == ProfileMode.season)
-          if (snapshot.today case final plan?) SeasonOpenSections(today: plan),
+          if (snapshot.today case final plan?) SeasonOpenSections(today: plan, ranToday: ranToday),
         _DoneTodaySection(
           activities: todaysActivities,
           gym: [
