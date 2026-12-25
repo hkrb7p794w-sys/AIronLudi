@@ -161,6 +161,21 @@ void main() {
     await expectLater(shared.shareOwn(), throwsA(isA<AIHttpError>()));
   });
 
+  test('Store-Ausgabe: neue Strecken bleiben privat, bis man sie teilt; neu geladen bleibt es dabei', () async {
+    store = IndoorRouteStore(() async => folder, startsPrivate: true);
+    final shared = await service();
+    final file = _gpx('Hügel', elevations: [1, 2]);
+    final saved = await store.import(file, fileName: 'h.gpx');
+    expect(saved.private, isTrue);
+    expect(await shared.shareOwn(), 0);
+    expect(requests, isEmpty);
+
+    expect((await shared.setPrivate(saved, private: false)).sharedId, saved.id);
+    expect(requests, ['PUT /v1/routes/${saved.id}']);
+    final again = await store.import(file, fileName: 'h.gpx');
+    expect((again.private, again.sharedId), (false, saved.id));
+  });
+
   test('ohne Konto: nichts geteilt; „Nur für mich“ einer geteilten Strecke braucht das Konto', () async {
     final shared = await service(signedIn: false);
     expect(shared.isAvailable, isFalse);

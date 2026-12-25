@@ -2,6 +2,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/trainer/indoor_route_store.dart';
@@ -108,9 +109,11 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
     final shared = ref.watch(sharedRoutesProvider);
     return FormSection(
       header: 'Geteilte Strecken',
-      footer:
-          'Strecken, die du lädst, sehen alle mit AIronLudi-Konto – samt Start und Ziel. Einzelne stellst du in der '
-          'Vorschau der Strecke auf „Nur für mich“.',
+      footer: ref.watch(editionProvider).sharesRoutesByDefault
+          ? 'Strecken, die du lädst, sehen alle mit AIronLudi-Konto – samt Start und Ziel. Einzelne stellst du in der '
+                'Vorschau der Strecke auf „Nur für mich“.'
+          : 'Deine Strecken siehst nur du. In der Vorschau einer Strecke kannst du sie für alle mit Konto teilen – samt '
+                'Start und Ziel.',
       children: switch (shared) {
         AsyncData(value: null) => [
           EmptyNotice(

@@ -281,7 +281,11 @@ final indoorRouteTransportProvider = Provider<HttpTransport?>((ref) => null);
 
 /// Eigene Strecken in AIronQuads im Ordner des Benutzers.
 final indoorRouteStoreProvider = Provider<IndoorRouteStore>(
-  (ref) => IndoorRouteStore(ref.watch(userDirectoryProvider), transport: ref.watch(indoorRouteTransportProvider)),
+  (ref) => IndoorRouteStore(
+    ref.watch(userDirectoryProvider),
+    transport: ref.watch(indoorRouteTransportProvider),
+    startsPrivate: !ref.watch(editionProvider).sharesRoutesByDefault,
+  ),
 );
 
 /// Geteilte Strecken in AIronQuads (Worker `shared-routes.ts`); ohne Konto bleibt alles auf dem Gerät. Hängt am Konto,
