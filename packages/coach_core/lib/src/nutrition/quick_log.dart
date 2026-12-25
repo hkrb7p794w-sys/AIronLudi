@@ -115,9 +115,9 @@ abstract final class MealSuggestions {
       for (final entry in entries)
         if (entry.day == today && entry.category == category) ...entry.items,
     ]);
-    final candidates = [
+    final previous = {
       for (final entry in yesterday(entries, category: category, today: today))
-        MealSuggestion(
+        signature(entry.items): MealSuggestion(
           id: signature(entry.items),
           title: entry.title,
           category: category,
@@ -125,6 +125,9 @@ abstract final class MealSuggestions {
           count: 1,
           lastDate: entry.date,
         ),
+    };
+    final candidates = [
+      ...previous.values,
       ...frequent(
         entries,
         category: category,

@@ -63,6 +63,16 @@ void main() {
     expect(result.single.items.single.grams, 62);
   });
 
+  test('zweimal gestern mit gleicher Signatur: die letzte Menge', () {
+    final entries = [
+      meal(1, 'Früh', [food('Haferflocken', 58)], hour: 6),
+      meal(1, 'Spät', [food('Haferflocken', 62)], hour: 9),
+    ];
+    final result = MealSuggestions.quick(entries, category: MealCategory.breakfast, today: today);
+    expect(result.single.title, 'Spät');
+    expect(result.single.items.single.grams, 62);
+  });
+
   test('heute schon Gegessenes fehlt, auch in einem gemeinsamen Eintrag „Wie gestern“', () {
     final history = [
       meal(1, 'Brot', [food('Brot'), food('Butter', 10)]),

@@ -412,7 +412,8 @@ abstract final class AppTheme {
         // Die Leiste ist in beiden Modi dunkel: Aktionen („Rückgängig“) in hellem Blau, sonst nur 2,7 : 1.
         actionTextColor: const Color(0xFF7CC4FF),
         elevation: 0,
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(borderRadius: LiquidRadii.innerAll),
+        actionOverflowThreshold: 1,
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: ios.accent,
