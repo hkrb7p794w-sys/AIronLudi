@@ -11,6 +11,7 @@ import '../profile/schedule_advisor.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_load.dart';
+import 'season_schedule.dart';
 import 'today_plan.dart';
 
 /// Eine Einheit auf der Karte „Jetzt dran“.
@@ -24,6 +25,9 @@ final class TodayFocusItem {
     required this.status,
     required this.chip,
     required this.detail,
+    this.unitKind,
+    this.workoutName,
+    this.decisionOpen = false,
   });
 
   final String id;
@@ -42,6 +46,10 @@ final class TodayFocusItem {
 
   /// Ablauf zum Aufklappen.
   final String detail;
+
+  final PlannedUnitKind? unitKind;
+  final String? workoutName;
+  final bool decisionOpen;
 
   @override
   String toString() => 'TodayFocusItem($id, $title, $target, $status)';
@@ -142,6 +150,9 @@ final class TodayFocus {
         status: item.done ? SessionStatus.done : null,
         chip: item.chip,
         detail: item.detail,
+        unitKind: item.unitKind,
+        workoutName: item.workoutName,
+        decisionOpen: item.decisionOpen,
       ),
   ];
 

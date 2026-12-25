@@ -5,6 +5,7 @@ import '../coach/heart_rate_zones.dart';
 import '../coach/recovery_level.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
+import '../gym/workout_names.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import 'season_schedule.dart';
@@ -119,6 +120,9 @@ final class TodayPlanItem {
     this.hardness = 0,
     this.chip = '',
     this.day,
+    this.unitKind,
+    this.workoutName,
+    this.decisionOpen = false,
   });
 
   final TodayPlanSport sport;
@@ -136,6 +140,10 @@ final class TodayPlanItem {
   /// Wochentag im Rest der Woche („Do“, „Sa/So“)
   String? day;
 
+  final PlannedUnitKind? unitKind;
+  final String? workoutName;
+  final bool decisionOpen;
+
   String get id => '${day ?? ''}-${sport.name}-$title';
 
   @override
@@ -148,10 +156,14 @@ final class TodayPlanItem {
       other.done == done &&
       other.hardness == hardness &&
       other.chip == chip &&
-      other.day == day;
+      other.day == day &&
+      other.unitKind == unitKind &&
+      other.workoutName == workoutName &&
+      other.decisionOpen == decisionOpen;
 
   @override
-  int get hashCode => Object.hash(sport, title, caption, detail, done, hardness, chip, day);
+  int get hashCode =>
+      Object.hash(sport, title, caption, detail, done, hardness, chip, day, unitKind, workoutName, decisionOpen);
 
   @override
   String toString() => 'TodayPlanItem($sport, $title, $caption, done: $done, chip: $chip, day: $day)';
@@ -236,12 +248,55 @@ final class TodayPlan {
       String detail, {
       bool done = false,
       int hard = 0,
-    }) => TodayPlanItem(sport: sport, title: title, caption: caption, detail: detail, done: done, hardness: hard);
+      PlannedUnitKind? kind,
+      String? workout,
+      bool decisionOpen = false,
+    }) => TodayPlanItem(
+      sport: sport,
+      title: title,
+      caption: caption,
+      detail: detail,
+      done: done,
+      hardness: hard,
+      unitKind: kind,
+      workoutName: workout,
+      decisionOpen: decisionOpen,
+    );
+
+    TodayPlanItem lower(String detail, {bool done = false}) => item(
+      TodayPlanSport.strength,
+      WorkoutNames.lower,
+      'vor der Arbeit',
+      detail,
+      done: done,
+      kind: PlannedUnitKind.gym,
+      workout: WorkoutNames.lower,
+    );
+
+    TodayPlanItem swim(String title, String detail, {bool done = false, String? workout}) => item(
+      TodayPlanSport.swim,
+      title,
+      week.swimCode,
+      detail,
+      done: done,
+      kind: PlannedUnitKind.swim,
+      workout: workout,
+    );
 
     for (final block in frame.fixed[weekday] ?? const <WeekFrameBlock>[]) {
       switch (block) {
         case WeekFrameBlock.push || WeekFrameBlock.pull || WeekFrameBlock.pp:
-          items.add(item(TodayPlanSport.strength, gymTitle(block), 'Home-Gym', '', done: gymToday));
+          items.add(
+            item(
+              TodayPlanSport.strength,
+              gymTitle(block),
+              'Home-Gym',
+              '',
+              done: gymToday,
+              kind: PlannedUnitKind.gym,
+              workout: gymTitle(block),
+            ),
+          );
         case WeekFrameBlock.rest:
           items.add(item(TodayPlanSport.rest, 'Ruhetag', 'Spazieren, Mobility', ''));
         case WeekFrameBlock.swimlegs:
@@ -249,46 +304,41 @@ final class TodayPlan {
             final detail = done.swim >= 1
                 ? ''
                 : (weekday == 1 ? 'Schwimmen dann am Donnerstag.' : 'Schwimmen fehlt diese Woche noch.');
-            items.add(item(TodayPlanSport.strength, 'Lower', 'vor der Arbeit', detail, done: true));
+            items.add(lower(detail, done: true));
           } else if (weekday == 1 && done.swim >= 1) {
-            items.add(item(TodayPlanSport.swim, 'Schwimmen', week.swimCode, 'Lower dann am Donnerstag.', done: true));
+            items.add(swim('Schwimmen', 'Lower dann am Donnerstag.', done: true));
           } else if (weekday == 1) {
             items.add(
-              item(
-                TodayPlanSport.swim,
-                'Schwimmen oder Lower',
-                week.swimCode,
-                '${week.swim} · Das andere am Donnerstag.',
-              ),
+              swim('Schwimmen oder Lower', '${week.swim} · Das andere am Donnerstag.', workout: WorkoutNames.lower),
             );
           } else if (gymTuesday && done.swim >= 1) {
-            items.add(item(TodayPlanSport.swim, 'Schwimmen', week.swimCode, 'Lower am Dienstag erledigt.', done: true));
+            items.add(swim('Schwimmen', 'Lower am Dienstag erledigt.', done: true));
           } else if (gymTuesday) {
-            items.add(
-              item(TodayPlanSport.swim, 'Schwimmen', week.swimCode, '${week.swim} · Lower am Dienstag erledigt.'),
-            );
+            items.add(swim('Schwimmen', '${week.swim} · Lower am Dienstag erledigt.'));
           } else if (done.swim >= 1) {
-            items.add(
-              item(TodayPlanSport.strength, 'Lower', 'vor der Arbeit', 'Schwimmen ist diese Woche schon erledigt.'),
-            );
+            items.add(lower('Schwimmen ist diese Woche schon erledigt.'));
           } else {
-            items.add(
-              item(
-                TodayPlanSport.swim,
-                'Schwimmen',
-                week.swimCode,
-                '${week.swim} · Lower nur, falls es am Dienstag ausgefallen ist.',
-              ),
-            );
+            items.add(swim('Schwimmen', '${week.swim} · Lower nur, falls es am Dienstag ausgefallen ist.'));
           }
         case WeekFrameBlock.zwift:
           final title = weekday == 6 && done.bike >= 1 ? 'Zwift – diese Woche schon erledigt' : 'Zwift (Sa oder So)';
-          items.add(item(TodayPlanSport.bike, title, zwiftCode, week.zwift, done: done.bike >= 1));
+          items.add(
+            item(TodayPlanSport.bike, title, zwiftCode, week.zwift, done: done.bike >= 1, kind: PlannedUnitKind.bike),
+          );
         case WeekFrameBlock.longRun when done.run < 3:
           final isOpen = week.longRunDecision == PlannedUnitDecision.open;
           final caption = week.longRunKilometers + (isOpen ? ' · 🏁 Wettkampf-Abschnitt offen' : '');
           final detail = week.longRun + (isOpen ? ' · Bei Ablehnen stattdessen: ${week.longRunAlternative}' : '');
-          items.add(item(TodayPlanSport.run, 'Longrun (Sa oder So)', caption, detail));
+          items.add(
+            item(
+              TodayPlanSport.run,
+              'Longrun (Sa oder So)',
+              caption,
+              detail,
+              kind: PlannedUnitKind.longRun,
+              decisionOpen: isOpen,
+            ),
+          );
         case WeekFrameBlock.longRide when week.zwift2.isNotEmpty:
           final weekend = week.zwift2.startsWith('Sa') || week.zwift2.startsWith('So');
           items.add(
@@ -298,6 +348,7 @@ final class TodayPlan {
               '',
               weekend ? String.fromCharCodes(week.zwift2.runes.skip(4)) : week.zwift2,
               done: done.bike >= 2,
+              kind: PlannedUnitKind.bikeOptional,
             ),
           );
         default:
@@ -314,8 +365,16 @@ final class TodayPlan {
       week.qualityCode + (qualityOpen ? ' · Wettkampf: im Reiter Plan annehmen oder ablehnen' : ''),
       week.quality + (qualityOpen ? ' · Bei Ablehnen stattdessen: ${week.qualityAlternative}' : ''),
       hard: 2,
+      kind: PlannedUnitKind.quality,
+      decisionOpen: qualityOpen,
     );
-    final easyItem = item(TodayPlanSport.run, 'Lockerer Lauf (Z2)', week.easyShort, week.easy);
+    final easyItem = item(
+      TodayPlanSport.run,
+      'Lockerer Lauf (Z2)',
+      week.easyShort,
+      week.easy,
+      kind: PlannedUnitKind.easyRun,
+    );
     if (openRuns > 0 && (frame.flex.contains(WeekFrameBlock.quality) || frame.flex.contains(WeekFrameBlock.easy))) {
       if (openRuns >= 2) {
         open.addAll([qualityItem, easyItem]);
@@ -333,6 +392,7 @@ final class TodayPlan {
               '${week.qualityCode} oder Z2 – je nachdem, was fehlt',
               'Qualität: ${week.quality} · Z2: ${week.easy}',
               hard: 1,
+              decisionOpen: qualityOpen,
             ),
           );
         }
@@ -341,7 +401,9 @@ final class TodayPlan {
       }
     }
     if (frame.flex.contains(WeekFrameBlock.zwiftInterval) && done.bike < 1 && weekday < 5) {
-      open.add(item(TodayPlanSport.bike, 'Zwift-Intervall', zwiftCode, week.zwift, hard: 2));
+      open.add(
+        item(TodayPlanSport.bike, 'Zwift-Intervall', zwiftCode, week.zwift, hard: 2, kind: PlannedUnitKind.bike),
+      );
     }
     if ((weekday == 1 || weekday == 3) &&
         open.any((entry) => entry.sport == TodayPlanSport.run && entry.hardness >= 1)) {
