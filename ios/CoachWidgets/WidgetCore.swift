@@ -86,11 +86,11 @@ public enum MealCategory: String, CaseIterable, Codable, Sendable {
 
   public var label: String {
     switch self {
-    case .breakfast: "Frühstück"
-    case .lunch: "Mittagessen"
-    case .dinner: "Abendessen"
+    case .breakfast: tr("Frühstück")
+    case .lunch: tr("Mittagessen")
+    case .dinner: tr("Abendessen")
     case .snack: "Snack"
-    case .other: "Sonstiges"
+    case .other: tr("Sonstiges")
     }
   }
 
@@ -147,19 +147,20 @@ public enum RecoveryLevel: String, Codable, Sendable, Comparable, CaseIterable {
 
   public var label: String {
     switch self {
-    case .normal: "Normal trainieren"
-    case .locker: "Locker / verkürzt"
-    case .pause: "Ruhetag oder sehr locker"
+    case .normal: tr("Normal trainieren")
+    case .locker: tr("Locker / verkürzt")
+    case .pause: tr("Ruhetag oder sehr locker")
     }
   }
 
   public var advice: String {
     switch self {
-    case .normal: "Geplante Einheit wie vorgesehen durchziehen."
+    case .normal: tr("Geplante Einheit wie vorgesehen durchziehen.")
     case .locker:
-      "Einheit machen, aber Intensität raus: harte Intervalle durch lockeres Training ersetzen oder um ein "
-        + "Drittel kürzen."
-    case .pause: "Heute Ruhetag – höchstens 20–30 min sehr locker bewegen."
+      tr(
+        "Einheit machen, aber Intensität raus: harte Intervalle durch lockeres Training ersetzen oder um ein Drittel kürzen."
+      )
+    case .pause: tr("Heute Ruhetag – höchstens 20–30 min sehr locker bewegen.")
     }
   }
 }
@@ -169,7 +170,7 @@ public enum GermanFormat {
   public static func decimal(_ value: Double) -> String {
     let rounded = (value * 10).rounded() / 10
     if rounded == rounded.rounded() { return String(Int(rounded)) }
-    return String(format: "%.1f", rounded).replacingOccurrences(of: ".", with: ",")
+    return String(format: "%.1f", rounded).replacingOccurrences(of: ".", with: decimalSeparator)
   }
 
   /// Bis zu zwei Nachkommastellen mit Komma, ohne Nullen am Ende: 52,5 / 13,75 / 55 (wie `%g`).
@@ -178,7 +179,7 @@ public enum GermanFormat {
     if rounded == rounded.rounded() { return String(Int(rounded)) }
     var text = String(format: "%.2f", rounded)
     while text.hasSuffix("0") { text.removeLast() }
-    return text.replacingOccurrences(of: ".", with: ",")
+    return text.replacingOccurrences(of: ".", with: decimalSeparator)
   }
 
   /// Ganze Zahl mit Tausenderpunkt: 1.079
@@ -187,7 +188,7 @@ public enum GermanFormat {
     let digits = String(abs(number))
     var result = ""
     for (index, character) in digits.enumerated() {
-      if index > 0, (digits.count - index) % 3 == 0 { result.append(".") }
+      if index > 0, (digits.count - index) % 3 == 0 { result.append(NativeText.isEnglish ? "," : ".") }
       result.append(character)
     }
     return number < 0 ? "-" + result : result
@@ -195,8 +196,15 @@ public enum GermanFormat {
 
   /// `dd.MM.yyyy`
   public static func date(_ day: CalendarDay) -> String {
-    String(format: "%02d.%02d.%04d", day.day, day.month, day.year)
+    String(format: NativeText.isEnglish ? "%02d/%02d/%04d" : "%02d.%02d.%04d", day.day, day.month, day.year)
   }
+
+  /// Ohne Jahr: 23.10. bzw. 23/10
+  public static func dayAndMonth(_ day: CalendarDay) -> String {
+    String(format: NativeText.isEnglish ? "%02d/%02d" : "%02d.%02d.", day.day, day.month)
+  }
+
+  private static var decimalSeparator: String { NativeText.isEnglish ? "." : "," }
 
   /// `m:ss`
   public static func minutesSeconds(_ seconds: Int) -> String {
@@ -215,15 +223,15 @@ public enum MorningReport {
 
     public var title: String {
       switch self {
-      case .sleepDuration: "Schlafdauer"
-      case .sleepQuality: "Schlafqualität"
-      case .sleepStages: "Schlafphasen"
-      case .restingHeartRate: "Ruhepuls"
+      case .sleepDuration: tr("Schlafdauer")
+      case .sleepQuality: tr("Schlafqualität")
+      case .sleepStages: tr("Schlafphasen")
+      case .restingHeartRate: tr("Ruhepuls")
       case .hrv: "HRV"
       case .stress: "Stress"
       case .bodyBattery: "Body Battery"
-      case .recovery: "Erholung"
-      case .load: "Trainingsbelastung"
+      case .recovery: tr("Erholung")
+      case .load: tr("Trainingsbelastung")
       }
     }
   }
@@ -312,27 +320,27 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
 
   public var title: String {
     switch self {
-    case .today: "Heute"
-    case .health: "Health öffnen"
-    case .nutrition: "Ernährung"
-    case .logMeal: "Mahlzeit erfassen"
+    case .today: tr("Heute")
+    case .health: tr("Health öffnen")
+    case .nutrition: tr("Ernährung")
+    case .logMeal: tr("Mahlzeit erfassen")
     case .gym: "Gym"
-    case .startWorkout: "Training starten"
+    case .startWorkout: tr("Training starten")
     case .ai: "AI"
-    case .aiAnalysis: "KI-Analyse starten"
-    case .plan: "Trainingsplan"
-    case .week: "Woche"
-    case .sleep: "Schlaf"
+    case .aiAnalysis: tr("KI-Analyse starten")
+    case .plan: tr("Trainingsplan")
+    case .week: tr("Woche")
+    case .sleep: tr("Schlaf")
     case .bodyBattery: "Body Battery"
     }
   }
 
   public var subtitle: String? {
     switch self {
-    case .health: "Morgenbericht, Body Battery, Schlaf"
-    case .logMeal: "Foto, Text, Barcode oder Suche"
-    case .startWorkout: "Nächste Einheit oder laufende fortsetzen"
-    case .aiAnalysis: "Alle Themen auswerten"
+    case .health: tr("Morgenbericht, Body Battery, Schlaf")
+    case .logMeal: tr("Foto, Text, Barcode oder Suche")
+    case .startWorkout: tr("Nächste Einheit oder laufende fortsetzen")
+    case .aiAnalysis: tr("Alle Themen auswerten")
     default: nil
     }
   }
@@ -409,10 +417,10 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     /// Kurzer Satz zur Serie. Kein Druck: Ohne Eintrag heute steht nur, was die Serie fortsetzt.
     public var headline: String {
-      if days <= 0 { return "Heute starten – erster Tag!" }
-      if !activeToday { return "Heute noch etwas erfassen" }
-      if isRunning { return "Serie läuft – weiter so!" }
-      return "Guter Start – dranbleiben!"
+      if days <= 0 { return tr("Heute starten – erster Tag!") }
+      if !activeToday { return tr("Heute noch etwas erfassen") }
+      if isRunning { return tr("Serie läuft – weiter so!") }
+      return tr("Guter Start – dranbleiben!")
     }
 
     /// Erst ab drei Tagen in Folge und mit Eintrag heute ist es eine laufende Serie.
@@ -530,7 +538,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     /// Überschrift am neuen Tag: Die Tagesampel ist ohne die letzte Nacht noch unbekannt.
     public var headline: String { 
-      sessions.isEmpty ? "Heute frei" : "Heute: " + sessions.map(\.title).joined(separator: ", ")
+      sessions.isEmpty ? tr("Heute frei") : tr("Heute: {0}", sessions.map(\.title).joined(separator: ", "))
     }
   }
 
@@ -608,7 +616,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     /// „2/3 diese Woche“ bzw. „2 diese Woche“.
     public var weekText: String {
-      weekPlanned.map { "\(weekDone)/\($0) diese Woche" } ?? "\(weekDone) diese Woche"
+      weekPlanned.map { tr("{0}/{1} diese Woche", weekDone, $0) } ?? tr("{0} diese Woche", weekDone)
     }
   }
 
@@ -722,10 +730,10 @@ public enum HealthMetric: String, Codable, CaseIterable, Sendable {
   public var title: String {
     switch self {
     case .bodyBattery: "Body Battery"
-    case .sleep: "Schlaf"
+    case .sleep: tr("Schlaf")
     case .hrv: "HRV"
     case .recovery: "Recovery"
-    case .restingHeartRate: "Ruhepuls"
+    case .restingHeartRate: tr("Ruhepuls")
     case .stress: "Stress"
     }
   }
@@ -775,7 +783,7 @@ extension WidgetSnapshot {
       let planned = upcoming?.first { $0.day == day }
       let sameWeek = day.adding(days: -day.weekdayIndex) == self.day.adding(days: -self.day.weekdayIndex)
       snapshot.today = Today(
-        level: nil, headline: planned?.headline ?? "Neuer Tag – App öffnen", sessions: planned?.sessions ?? [],
+        level: nil, headline: planned?.headline ?? tr("Neuer Tag – App öffnen"), sessions: planned?.sessions ?? [],
         // Der Wochenstand gilt bis Sonntag weiter.
         week: sameWeek ? today.week : nil, weekFraction: sameWeek ? today.weekFraction : nil)
       snapshot.upcoming = upcoming?.filter { $0.day > day }
@@ -795,7 +803,7 @@ extension WidgetSnapshot {
         gym.running = false
         gym.runningTitle = nil
         if gym.nextIsForDay == true {
-          gym.next = planned == nil ? "App öffnen" : planned?.gym
+          gym.next = planned == nil ? tr("App öffnen") : planned?.gym
           gym.nextDetail = planned?.gymDetail
         }
         // Neue Woche: Zählung beginnt von vorn.
@@ -909,9 +917,9 @@ public enum MealHeadline {
   /// Kurze Namen, damit der Satz in eine Zeile passt.
   static func name(_ category: MealCategory) -> String {
     switch category {
-    case .breakfast: "Frühstück"
-    case .lunch: "Mittagessen"
-    case .dinner: "Abendessen"
+    case .breakfast: tr("Frühstück")
+    case .lunch: tr("Mittagessen")
+    case .dinner: tr("Abendessen")
     case .snack, .other: "Snack"
     }
   }
@@ -932,24 +940,24 @@ public enum MealHeadline {
 
     // Noch nichts eingetragen: nach Tageszeit, mit laufender Serie der nächste Tag.
     if logged.isEmpty {
-      if days >= 2 { return "Tag \(days + 1) der Serie – los geht’s" }
+      if days >= 2 { return tr("Tag {0} der Serie – los geht’s", days + 1) }
       switch hour {
-      case ..<10: return "Guten Morgen – Frühstück eintragen?"
-      case ..<15: return "Mittagessen eintragen?"
-      case ..<21: return "Heute noch nichts eingetragen"
-      default: return "Noch kurz den Tag eintragen?"
+      case ..<10: return tr("Guten Morgen – Frühstück eintragen?")
+      case ..<15: return tr("Mittagessen eintragen?")
+      case ..<21: return tr("Heute noch nichts eingetragen")
+      default: return tr("Noch kurz den Tag eintragen?")
       }
     }
 
     // Alle Hauptmahlzeiten eingetragen: Tagesbilanz.
     if !mains.isEmpty, loggedMains.count == mains.count {
       guard let remaining = kcalRemaining else {
-        return days >= 3 ? "Alles eingetragen – Tag \(days) der Serie" : "Alles eingetragen – stark!"
+        return days >= 3 ? tr("Alles eingetragen – Tag {0} der Serie", days) : tr("Alles eingetragen – stark!")
       }
       let tolerance = max((kcalTarget ?? 2_000) * 0.07, 100)
-      if abs(remaining) <= tolerance { return "Tagesziel getroffen – stark!" }
-      if remaining > 0 { return "Alles eingetragen · noch \(Int(remaining.rounded())) kcal frei" }
-      return "Alles eingetragen · \(Int((-remaining).rounded())) kcal über Ziel"
+      if abs(remaining) <= tolerance { return tr("Tagesziel getroffen – stark!") }
+      if remaining > 0 { return tr("Alles eingetragen · noch {0} kcal frei", Int(remaining.rounded())) }
+      return tr("Alles eingetragen · {0} kcal über Ziel", Int((-remaining).rounded()))
     }
 
     // Dazwischen: die nächste offene Hauptmahlzeit nach der zuletzt eingetragenen, sonst die erste offene.
@@ -957,22 +965,22 @@ public enum MealHeadline {
     let open = mains.dropFirst(lastIndex + 1).first { $0.kcal <= 0 } ?? mains.first { $0.kcal <= 0 }
     guard let next = open.map({ name($0.category) }) else {
       // Nur ein Snack eingetragen (keine Hauptmahlzeiten in der Liste).
-      return "Eingetragen – weiter so!"
+      return tr("Eingetragen – weiter so!")
     }
-    if loggedMains.isEmpty { return "Snack notiert – \(next) eintragen?" }
+    if loggedMains.isEmpty { return tr("Snack notiert – {0} eintragen?", next) }
     if loggedMains.count == mains.count - 1 {
       if let remaining = kcalRemaining, remaining > 0 {
-        return "Noch \(Int(remaining.rounded())) kcal – \(next) fehlt"
+        return tr("Noch {0} kcal – {1} fehlt", Int(remaining.rounded()), next)
       }
-      return "Fast komplett – \(next) fehlt noch"
+      return tr("Fast komplett – {0} fehlt noch", next)
     }
-    if let streak, streak.isRunning { return "Tag \(streak.days) der Serie – \(next) steht an" }
-    return "Guter Start – \(next) steht an"
+    if let streak, streak.isRunning { return tr("Tag {0} der Serie – {1} steht an", streak.days, next) }
+    return tr("Guter Start – {0} steht an", next)
   }
 
   /// Satz für einen Widget-Stand.
   public static func text(_ snapshot: WidgetSnapshot, hour: Int) -> String {
-    guard let nutrition = snapshot.nutrition else { return "Mahlzeiten" }
+    guard let nutrition = snapshot.nutrition else { return tr("Mahlzeiten") }
     let meals = nutrition.meals ?? MealSplit.order.map { WidgetSnapshot.MealPart(category: $0, kcal: 0, target: nil) }
     return text(
       meals: meals, kcalRemaining: nutrition.kcalRemaining, kcalTarget: nutrition.kcalTarget,

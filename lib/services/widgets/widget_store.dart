@@ -62,7 +62,7 @@ final class ChannelWidgetHost implements WidgetHost {
   @override
   Future<void> reloadWidgets() async {
     try {
-      await _channel.invokeMethod<void>('reload');
+      await _channel.invokeMethod<void>('reload', {'language': L10n.language.code});
     } on Object {
       // Kein Plattformteil.
     }
@@ -133,7 +133,13 @@ final class WidgetStore {
 
   Future<WidgetSnapshot?> loadSnapshot() async => WidgetSnapshot.fromJson(await _read(WidgetSnapshot.fileName));
 
-  Future<void> save(WidgetSnapshot snapshot) => _write(WidgetSnapshot.fileName, snapshot.toJson());
+  /// Sprache für die nativen Texte (`NativeText.swift`, `NativeText.kt`).
+  static const languageFile = 'widget-language.json';
+
+  Future<void> save(WidgetSnapshot snapshot) async {
+    await _write(languageFile, L10n.language.code);
+    await _write(WidgetSnapshot.fileName, snapshot.toJson());
+  }
 
   Future<WidgetActionQueue> loadQueue() async =>
       WidgetActionQueue.fromJson(await _read(WidgetActionQueue.fileName)) ?? WidgetActionQueue();

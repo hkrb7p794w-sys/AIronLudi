@@ -26,17 +26,17 @@ nonisolated enum AppSection: String, AppEnum {
 
   var title: String {
     switch self {
-    case .logMeal: "Mahlzeit erfassen"
-    case .photoMeal: "Mahlzeit fotografieren"
-    case .scanFood: "Barcode scannen"
-    case .startWorkout: "Training starten"
-    case .record: "Aufzeichnen"
+    case .logMeal: tr("Mahlzeit erfassen")
+    case .photoMeal: tr("Mahlzeit fotografieren")
+    case .scanFood: tr("Barcode scannen")
+    case .startWorkout: tr("Training starten")
+    case .record: tr("Aufzeichnen")
     case .indoor: "AIronQuads"
-    case .health: "Morgenbericht"
-    case .sleep: "Schlaf"
-    case .week: "Woche"
-    case .plan: "Trainingsplan"
-    case .aiAnalysis: "KI-Analyse"
+    case .health: tr("Morgenbericht")
+    case .sleep: tr("Schlaf")
+    case .week: tr("Woche")
+    case .plan: tr("Trainingsplan")
+    case .aiAnalysis: tr("KI-Analyse")
     }
   }
 

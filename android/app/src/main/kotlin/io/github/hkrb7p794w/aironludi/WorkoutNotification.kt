@@ -33,6 +33,7 @@ object WorkoutNotification {
 
     fun handle(context: Context, method: String, arguments: Map<*, *>?): Any? = when (method) {
         "updateWorkout" -> {
+            NativeText.refresh(context)
             update(context, arguments?.get("state") as? Map<*, *>)
             null
         }
@@ -66,8 +67,8 @@ object WorkoutNotification {
         // Vorrang der Einheit: „Mahlzeiten heute“ tritt zurück (Dart startet sie nach der Einheit neu).
         MealsNotification.cancel(context)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Laufende Einheit", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Pause und nächster Satz während einer Gym-Einheit"
+            NotificationChannel(CHANNEL_ID, tr("Laufende Einheit"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Pause und nächster Satz während einer Gym-Einheit")
                 setShowBadge(false)
             },
         )
@@ -85,7 +86,7 @@ object WorkoutNotification {
         val heartRate = state["heartRate"] as? Int
         val heartRateZone = state["heartRateZone"] as? Int
         val pulse = heartRate?.let { bpm ->
-            listOfNotNull("♥ $bpm", heartRateZone?.let { if (it == 0) "unter Zone 1" else "Zone $it" })
+            listOfNotNull("♥ $bpm", heartRateZone?.let { if (it == 0) tr("unter Zone 1") else tr("Zone {0}", it) })
                 .joinToString(" · ")
         }
         // Ansicht aus den Einstellungen: nur Pause, nur Übung und Satz oder beides (Standard).
@@ -97,7 +98,7 @@ object WorkoutNotification {
         val body = if (showsExercise) {
             listOf(detail, values).filter { it.isNotEmpty() }.joinToString(" · ")
         } else if (resting) {
-            "Gleich: $exercise"
+            tr("Gleich: {0}", exercise)
         } else {
             detail
         }
@@ -111,7 +112,7 @@ object WorkoutNotification {
         )
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (resting) (if (showsExercise) "Pause · $exercise" else "Pause") else exercise)
+            .setContentTitle(if (resting) (if (showsExercise) tr("Pause · {0}", exercise) else tr("Pause")) else exercise)
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -128,15 +129,15 @@ object WorkoutNotification {
         }
         // „Satz 3/5“ klein in der Kopfzeile.
         if (setNumber != null && setCount != null && !allDone && (next == null || !showsExercise)) {
-            builder.setSubText("Satz $setNumber/$setCount")
+            builder.setSubText(tr("Satz {0}/{1}", setNumber, setCount))
         }
         // Knöpfe unten: Satz erledigt, Pause überspringen. Gewicht ± und Wiederholungen ± stehen ausgeklappt darüber
         // (wie die Live-Aktivität unter iOS); Android zeigt höchstens drei Knöpfe unten.
-        if (!allDone) builder.addAction(action(context, "completeSet", 0, "Satz erledigt"))
-        if (resting) builder.addAction(action(context, "skipRest", 0, "Pause überspringen"))
+        if (!allDone) builder.addAction(action(context, "completeSet", 0, tr("Satz erledigt")))
+        if (resting) builder.addAction(action(context, "skipRest", 0, tr("Pause überspringen")))
         if (!allDone && showsExercise && (weight != null || reps != null)) {
             val big = RemoteViews(context.packageName, R.layout.notification_workout)
-            big.setTextViewText(R.id.workout_title, if (resting) "Pause · $exercise" else exercise)
+            big.setTextViewText(R.id.workout_title, if (resting) tr("Pause · {0}", exercise) else exercise)
             big.setTextViewText(
                 R.id.workout_detail,
                 listOfNotNull(pulse, detail.ifEmpty { null }, next).joinToString(" · "),
@@ -144,7 +145,7 @@ object WorkoutNotification {
             stepper(context, big, weight, state["weightStep"] as? String, "kg", "weight",
                 R.id.workout_weight_row, R.id.workout_weight, R.id.workout_weight_minus, R.id.workout_weight_plus)
             val repsStep = state["repsStep"] as? String ?: "1"
-            stepper(context, big, reps, repsStep, if (repsStep.endsWith("s")) "" else "Wdh.", "reps",
+            stepper(context, big, reps, repsStep, if (repsStep.endsWith("s")) "" else tr("Wdh."), "reps",
                 R.id.workout_reps_row, R.id.workout_reps, R.id.workout_reps_minus, R.id.workout_reps_plus)
             builder.setStyle(Notification.DecoratedCustomViewStyle()).setCustomBigContentView(big)
         }

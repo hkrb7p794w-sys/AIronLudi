@@ -5331,3 +5331,8 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Meldungen des Workers** kommen deutsch an und werden in der App übersetzt (`WorkerErrors`); ein Test liest `worker/src` und
   verlangt zu jeder festen Meldung eine englische Fassung.
 - **Export und Prompts** für fremde KIs: Daten und Antwortformat bleiben deutsch, davor steht die Bitte um englische Antworten.
+- **Widgets, Siri und Systemtexte:** Swift und Kotlin nutzen `tr("…")` wie Dart, mit demselben Katalog (`en/native.dart`).
+  `dart run tool/native_texts.dart` erzeugt daraus `en.lproj`/`de.lproj` und `res/raw/native_en.json`; `test/native_texts_test.dart`
+  verlangt Vollständigkeit und aktuelle Dateien. Inhalte folgen der Sprache der App (`widget-language.json` neben dem Stand der
+  Widgets), dagegen folgen Namen in der Widget-Auswahl, Einstellungen der Widgets, Siri-Sätze und Systemabfragen dem Gerät, weil
+  iOS und Android sie selbst übersetzen. Sie erscheinen auf einem englischen Gerät deshalb auch ohne `ENGLISH=true` auf Englisch.

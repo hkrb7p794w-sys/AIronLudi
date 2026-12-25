@@ -133,7 +133,7 @@ private struct Header: View {
         .accessibilityHidden(true)
       Text(state.exercise).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
       if let next = state.next, !state.allDone {
-        Text(next.replacingOccurrences(of: "Danach: ", with: "→ "))
+        Text(next.replacingOccurrences(of: tr("Danach: {0}", ""), with: "→ "))
           .font(.caption2.weight(.semibold)).foregroundStyle(CardStyle.active).lineLimit(1)
           .accessibilityLabel(next)
       }
@@ -141,7 +141,7 @@ private struct Header: View {
       if let heartRate = state.heartRate {
         PulseLabel(heartRate: heartRate, zone: state.heartRateZone, showsZone: true)
       }
-      Text(state.allDone ? "FERTIG" : resting ? "PAUSE" : "SATZ")
+      Text(state.allDone ? tr("FERTIG") : resting ? tr("PAUSE") : tr("SATZ"))
         .font(.caption2.weight(.heavy))
         .tracking(1)
         .foregroundStyle(resting ? Color.white : CardStyle.active)
@@ -175,8 +175,8 @@ private struct PulseLabel: View {
   }
 
   private var accessibility: String {
-    let zoneText = zone.map { $0 == 0 ? ", unter Zone 1" : ", Zone \($0)" } ?? ""
-    return "Puls \(heartRate) Schläge pro Minute\(zoneText)"
+    let zoneText = zone.map { $0 == 0 ? tr(", unter Zone 1") : tr(", Zone {0}", $0) } ?? ""
+    return tr("Puls {0} Schläge pro Minute{1}", heartRate, zoneText)
   }
 }
 
@@ -188,7 +188,7 @@ private struct MetricsRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 18) {
       if let number = state.setNumber, let count = state.setCount {
-        metric(caption: "Satz", accessibility: "Satz \(number) von \(count)") {
+        metric(caption: tr("Satz"), accessibility: tr("Satz {0} von {1}", number, count)) {
           HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text("\(number)").foregroundStyle(resting ? Color.white : CardStyle.active)
             Text("/\(count)").foregroundStyle(.secondary)
@@ -197,11 +197,11 @@ private struct MetricsRow: View {
       }
       if let reps = state.reps {
         let parts = split(reps)
-        metric(caption: parts.unit.isEmpty ? "Wdh." : parts.unit, accessibility: reps) { Text(parts.value) }
+        metric(caption: parts.unit.isEmpty ? tr("Wdh.") : parts.unit, accessibility: reps) { Text(parts.value) }
       }
       if let weight = state.weight {
         let parts = split(weight)
-        metric(caption: parts.unit.isEmpty ? "kg" : parts.unit, accessibility: "Gewicht \(weight)") {
+        metric(caption: parts.unit.isEmpty ? "kg" : parts.unit, accessibility: tr("Gewicht {0}", weight)) {
           Text(parts.value)
         }
       }
@@ -244,7 +244,7 @@ private struct ClockRing: View {
     }
     .frame(width: size, height: size)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel(resting ? "Pause" : "Satz läuft")
+    .accessibilityLabel(resting ? tr("Pause") : tr("Satz läuft"))
   }
 }
 
@@ -260,7 +260,7 @@ private struct SetClock: View {
       Text(start, style: .timer).monospacedDigit().multilineTextAlignment(.center).lineLimit(1)
         .minimumScaleFactor(0.6)
     } else {
-      Text(state.allDone ? "✓" : "Los").bold()
+      Text(state.allDone ? "✓" : tr("Los")).bold()
     }
   }
 }
@@ -273,7 +273,7 @@ private struct TimerOnlyView: View {
   var body: some View {
     HStack(alignment: .center, spacing: 10) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(state.allDone ? "Fertig" : resting ? "Gleich" : "Jetzt")
+        Text(state.allDone ? tr("Fertig") : resting ? tr("Gleich") : tr("Jetzt"))
           .font(.caption2.weight(.bold))
           .textCase(.uppercase)
           .foregroundStyle(.secondary)
@@ -296,13 +296,13 @@ private struct Controls: View {
       if showsSteppers, !state.allDone, state.weight != nil || state.reps != nil {
         if state.weight != nil {
           CompactStepper(
-            caption: "kg", down: WeightDownIntent(), up: WeightUpIntent(), label: "Gewicht",
-            step: state.weightStep ?? "einen Schritt")
+            caption: "kg", down: WeightDownIntent(), up: WeightUpIntent(), label: tr("Gewicht"),
+            step: state.weightStep ?? tr("einen Schritt"))
         }
         if state.reps != nil {
           CompactStepper(
-            caption: (state.repsStep ?? "").hasSuffix("s") ? "s" : "Wdh.", down: RepsDownIntent(),
-            up: RepsUpIntent(), label: "Wiederholungen", step: state.repsStep ?? "1")
+            caption: (state.repsStep ?? "").hasSuffix("s") ? "s" : tr("Wdh."), down: RepsDownIntent(),
+            up: RepsUpIntent(), label: tr("Wiederholungen"), step: state.repsStep ?? "1")
         }
       }
       Spacer(minLength: 0)
@@ -312,16 +312,16 @@ private struct Controls: View {
         }
         .buttonStyle(.bordered)
         .tint(.white)
-        .accessibilityLabel("Pause überspringen")
+        .accessibilityLabel(tr("Pause überspringen"))
       }
       if !state.allDone {
         Button(intent: CompleteSetIntent()) {
-          Label("Satz", systemImage: "checkmark").frame(minHeight: 30)
+          Label(tr("Satz"), systemImage: "checkmark").frame(minHeight: 30)
         }
         .buttonStyle(.borderedProminent)
         .tint(CardStyle.active)
         .foregroundStyle(.black)
-        .accessibilityLabel("Satz erledigt")
+        .accessibilityLabel(tr("Satz erledigt"))
       }
     }
     .font(.subheadline.weight(.semibold))
@@ -339,11 +339,11 @@ private struct CompactStepper<Down: LiveActivityIntent, Up: LiveActivityIntent>:
   var body: some View {
     HStack(spacing: 0) {
       Button(intent: down) { symbol("minus") }
-        .accessibilityLabel("\(label) um \(step) verringern")
+        .accessibilityLabel(tr("{0} um {1} verringern", label, step))
       Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(minWidth: 26)
         .accessibilityHidden(true)
       Button(intent: up) { symbol("plus") }
-        .accessibilityLabel("\(label) um \(step) erhöhen")
+        .accessibilityLabel(tr("{0} um {1} erhöhen", label, step))
     }
     .buttonStyle(.plain)
     .background(Color.white.opacity(0.12), in: Capsule())
@@ -362,19 +362,19 @@ private struct ActionButtons: View {
       if !state.allDone {
         // Die eine Hauptaktion: gefüllt und über die ganze Breite.
         Button(intent: CompleteSetIntent()) {
-          Label("Satz erledigt", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 24)
+          Label(tr("Satz erledigt"), systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 24)
         }
         .buttonStyle(.borderedProminent)
         .tint(.green)
       }
       if let end = state.restEndsAt, end > .now {
         Button(intent: SkipRestIntent()) {
-          Label("Pause aus", systemImage: "forward.end.fill")
+          Label(tr("Pause aus"), systemImage: "forward.end.fill")
             .frame(maxWidth: state.allDone ? .infinity : nil, minHeight: 24)
         }
         .buttonStyle(.bordered)
         .tint(.white)
-        .accessibilityLabel("Pause überspringen")
+        .accessibilityLabel(tr("Pause überspringen"))
       }
     }
     .font(.subheadline.weight(.semibold))
@@ -446,7 +446,7 @@ private struct RideLockScreenView: View {
         if let heartRate = state.heartRate {
           PulseLabel(heartRate: heartRate, zone: state.heartRateZone, showsZone: true)
         }
-        Text(state.paused ? "PAUSE" : (state.badge ?? "Fahrt").uppercased())
+        Text(state.paused ? "PAUSE" : (state.badge ?? tr("Fahrt")).uppercased())
           .font(.caption2.weight(.heavy))
           .tracking(1)
           .foregroundStyle(state.paused ? Color.white : CardStyle.active)
@@ -469,7 +469,7 @@ private struct RideLockScreenView: View {
       if let progress = state.progress {
         ProgressView(value: min(max(progress, 0), 1))
           .tint(CardStyle.active)
-          .accessibilityLabel("Fortschritt \(Int((min(max(progress, 0), 1) * 100).rounded())) Prozent")
+          .accessibilityLabel(tr("Fortschritt {0} Prozent", Int((min(max(progress, 0), 1) * 100).rounded())))
       }
       HStack(alignment: .center, spacing: 8) {
         RideMetrics(state: state)
@@ -488,7 +488,7 @@ private struct RideClock: View {
     if state.paused, state.badge != nil {
       // Unterwegs zählt auch in der Pause die Zeit; dass sie steht, sagt das Schild.
       Text(RideClock.format(state.elapsed)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-        .accessibilityLabel("Pause, \(RideClock.format(state.elapsed))")
+        .accessibilityLabel(tr("Pause, {0}", RideClock.format(state.elapsed)))
     } else if state.paused {
       Text("Pause").bold().lineLimit(1).minimumScaleFactor(0.6)
     } else if let end = state.segmentEndsAt, end > .now {
@@ -531,16 +531,16 @@ private struct RideMetrics: View {
   @ViewBuilder private var ride: some View {
     metric(
       value: state.watts.map { "\($0)" } ?? "–",
-      caption: state.target.map { "W · Ziel \($0)" } ?? "Watt",
+      caption: state.target.map { tr("W · Ziel {0}", $0) } ?? tr("Watt"),
       accessibility: wattsLabel)
     if let cadence = state.cadence {
-      metric(value: "\(cadence)", caption: "U/min", accessibility: "Trittfrequenz \(cadence)")
+      metric(value: "\(cadence)", caption: tr("U/min"), accessibility: tr("Trittfrequenz {0}", cadence))
     }
   }
 
   private var wattsLabel: String {
-    let now = state.watts.map { "\($0) Watt" } ?? "Keine Leistung"
-    return state.target.map { "\(now), Ziel \($0) Watt" } ?? now
+    let now = state.watts.map { tr("{0} Watt", $0) } ?? tr("Keine Leistung")
+    return state.target.map { tr("{0}, Ziel {1} Watt", now, $0) } ?? now
   }
 
   private func metric(value: String, caption: String, accessibility: String) -> some View {
@@ -563,11 +563,11 @@ private struct RideControls: View {
     HStack(spacing: 8) {
       if let fuel = state.fuel {
         Button(intent: RideFuelIntent()) {
-          Label("Erledigt", systemImage: "fork.knife").frame(minHeight: 30)
+          Label(tr("Erledigt"), systemImage: "fork.knife").frame(minHeight: 30)
         }
         .buttonStyle(.bordered)
         .tint(.white)
-        .accessibilityLabel("Verpflegung abhaken: \(fuel)")
+        .accessibilityLabel(tr("Verpflegung abhaken: {0}", fuel))
       }
       Button(intent: RidePauseIntent()) {
         Image(systemName: state.paused ? "play.fill" : "pause.fill").frame(width: 36, height: 30)
@@ -575,7 +575,7 @@ private struct RideControls: View {
       .buttonStyle(.borderedProminent)
       .tint(state.paused ? CardStyle.active : Color.white.opacity(0.25))
       .foregroundStyle(state.paused ? Color.black : Color.white)
-      .accessibilityLabel(state.paused ? "Weiter" : "Pause")
+      .accessibilityLabel(state.paused ? tr("Weiter") : "Pause")
     }
     .font(.subheadline.weight(.semibold))
   }

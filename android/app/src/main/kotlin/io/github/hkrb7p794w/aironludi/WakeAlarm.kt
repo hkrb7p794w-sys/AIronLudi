@@ -104,13 +104,14 @@ object WakeAlarm {
 
     /** Klingeln: Vollbild-Mitteilung mit Weckton (wiederholt, bis „Aus“), dann den nächsten Termin stellen. */
     fun ring(context: Context) {
+        NativeText.refresh(context)
         val stored = preferences(context)
         if (stored.getString("id", null) == null) return
         val notifications = context.getSystemService(NotificationManager::class.java)
         val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Wecker", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Wecker zur empfohlenen Aufstehzeit"
+            NotificationChannel(CHANNEL_ID, tr("Wecker"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Wecker zur empfohlenen Aufstehzeit")
                 setSound(
                     sound,
                     AudioAttributes.Builder()
@@ -136,13 +137,13 @@ object WakeAlarm {
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Guten Morgen – Zeit aufzustehen")
+            .setContentTitle(tr("Guten Morgen – Zeit aufzustehen"))
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, "Aus", stop).build())
+            .addAction(Notification.Action.Builder(null, tr("Aus"), stop).build())
             .build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
         notifications.notify(NOTIFICATION_ID, notification)

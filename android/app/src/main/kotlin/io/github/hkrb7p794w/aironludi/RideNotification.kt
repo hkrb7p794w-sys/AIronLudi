@@ -18,6 +18,7 @@ object RideNotification {
     const val NOTIFICATION_ID = 4714
 
     fun update(context: Context, state: Map<*, *>?, title: String?, running: Boolean = false) {
+        NativeText.refresh(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         if (state == null && running) {
             show(context, manager, plain(context, manager, title))
@@ -52,7 +53,7 @@ object RideNotification {
         // „212 / 220 W · 90 U/min · ♥ 142“.
         val values = (metrics + listOfNotNull(
             watts?.let { current -> if (target != null) "$current / $target W" else "$current W" },
-            cadence?.let { "$it U/min" },
+            cadence?.let { tr("{0} U/min", it) },
             heartRate?.let { "♥ $it" },
         )).joinToString(" · ")
         val text = listOf(values, detail).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -73,16 +74,16 @@ object RideNotification {
             val expanded = listOf(text, next).filter { it.isNotEmpty() }.joinToString("\n")
             builder.setStyle(Notification.BigTextStyle().bigText(expanded))
         }
-        if (fuel != null) builder.addAction(WorkoutNotification.action(context, "rideFuel", 0, "Verpflegung abhaken"))
-        builder.addAction(WorkoutNotification.action(context, "ridePause", 0, if (paused) "Weiter" else "Pause"))
+        if (fuel != null) builder.addAction(WorkoutNotification.action(context, "rideFuel", 0, tr("Verpflegung abhaken")))
+        builder.addAction(WorkoutNotification.action(context, "ridePause", 0, if (paused) tr("Weiter") else "Pause"))
         show(context, manager, builder.build())
     }
 
     /** Ohne Anzeige: nur, dass die Fahrt läuft (die Mitteilung verlangt Android für den Vordergrunddienst). */
     private fun plain(context: Context, manager: NotificationManager, title: String?): Notification =
         frame(context, manager, null)
-            .setContentTitle(if (title.isNullOrEmpty()) "Fahrt" else title)
-            .setContentText("Fahrt läuft in AIronQuads")
+            .setContentTitle(if (title.isNullOrEmpty()) tr("Fahrt") else title)
+            .setContentText(tr("Fahrt läuft in AIronQuads"))
             .setShowWhen(false)
             .build()
 
@@ -94,8 +95,8 @@ object RideNotification {
     /** Gemeinsamer Rahmen: Kanal, dauerhaft, leise, Tippen öffnet die App. */
     private fun frame(context: Context, manager: NotificationManager, title: String?): Notification.Builder {
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Laufende Fahrt", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Werte und Zeit während einer Fahrt in AIronQuads oder einer Aufzeichnung unterwegs"
+            NotificationChannel(CHANNEL_ID, tr("Laufende Fahrt"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Werte und Zeit während einer Fahrt in AIronQuads oder einer Aufzeichnung unterwegs")
                 setShowBadge(false)
             },
         )

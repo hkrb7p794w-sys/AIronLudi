@@ -69,7 +69,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   englische Fassung in `coach_core/src/l10n/en/` eintragen; `l10n_test.dart` prüft Vollständigkeit und Platzhalter.
   Gespeichert, verglichen und gerechnet wird immer mit dem deutschen Text.
   Werkzeuge: `tool/wrap_texts.dart` (Texte umstellen), `tool/wrap_fields.dart` (Enums, feste Listen), `tool/missing_texts.dart`
-  (was noch keine englische Fassung hat). Datum und Uhrzeit nur über `dateFormat`/`pickerLocale` (`lib/ui/dates.dart`).
+  (was noch keine englische Fassung hat). Native Texte (Swift, Kotlin, `Info.plist`): `tr("…")`, Englisch in
+  `l10n/en/native.dart`, danach `dart run tool/native_texts.dart`. Datum und Uhrzeit nur über `dateFormat`/`pickerLocale` (`lib/ui/dates.dart`).
 - iOS 18+, Android 8.0+ (minSdk 26), Telefone nur Hochformat. Tablets (iPad, Android ab 600 dp) drehen frei: Seiten stehen als
   Spalte in der Mitte (`WideLayout`), mit `WideContent` über die ganze Breite (AIronQuads im Querformat).
 

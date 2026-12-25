@@ -65,6 +65,7 @@ import '../ui/tokens.dart';
 import 'day_change.dart';
 import 'deep_links.dart';
 import 'edition.dart';
+import 'language.dart';
 
 /// Fünf Reiter: Heute · Training · Verlauf · Ernährung · Ich. Beim ersten Anzeigen startet der App-Zustand und ruft bei
 /// Bedarf Daten ab (wie `.task { await model.syncIfDue() }` in `RootView`).
@@ -501,6 +502,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final shell = widget.shell;
     final incoming = ref.watch(socialServiceProvider).incomingCount;
     ref.listen(reminderServiceProvider, (_, reminders) => _presentReminder(reminders));
+    ref.listen(languageProvider, (_, _) => unawaited(ref.read(widgetPublisherProvider).publish()));
     ref.listen(incomingLinkProvider, (_, uri) => _presentLink(uri));
     ref.listen(gymControllerProvider, (_, gym) {
       _updateWorkoutActivity(gym);

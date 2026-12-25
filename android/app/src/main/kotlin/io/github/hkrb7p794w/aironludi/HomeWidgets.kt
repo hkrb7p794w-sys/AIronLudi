@@ -96,38 +96,38 @@ object WidgetData {
         return total
     }
 
-    fun number(value: Double): String = String.format(Locale.GERMANY, "%,d", value.roundToInt())
+    fun number(value: Double): String = String.format(NativeText.locale, "%,d", value.roundToInt())
 
     /** Eine Nachkommastelle mit Komma, ohne „,0“ (wie `GermanFormat.decimal`). */
     fun decimal(value: Double): String {
         val rounded = (value * 10).roundToInt() / 10.0
         return if (rounded == rounded.toInt().toDouble()) rounded.toInt().toString()
-        else String.format(Locale.GERMANY, "%.1f", rounded)
+        else String.format(NativeText.locale, "%.1f", rounded)
     }
 
     fun liters(milliliters: Double) = "${decimal(milliliters / 1000)} l"
 
-    private val weekdays = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+    private val weekdays get() = listOf(tr("Mo"), tr("Di"), tr("Mi"), tr("Do"), tr("Fr"), tr("Sa"), tr("So"))
 
     fun weekday(day: LocalDate) = weekdays[day.dayOfWeek.value - 1]
 
     /** „Sa, 11.09.2027“ (wie `RaceText.date` unter iOS). */
     fun date(day: LocalDate): String =
-        String.format(Locale.GERMANY, "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
+        String.format(Locale.ROOT, if (NativeText.isEnglish) "%s, %02d/%02d/%d" else "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
 
     fun days(from: LocalDate, to: LocalDate): Int = (to.toEpochDay() - from.toEpochDay()).toInt()
 
     /** „heute“, „morgen“, „42 Tage“ (wie `RaceText.countdown` unter iOS). */
     fun countdown(days: Int) = when (days) {
-        0 -> "heute"
-        1 -> "morgen"
-        else -> "$days Tage"
+        0 -> tr("heute")
+        1 -> tr("morgen")
+        else -> tr("{0} Tage", days)
     }
 
     fun mealLabel(raw: String) = when (raw) {
-        "fruehstueck" -> "Frühstück"
-        "mittagessen" -> "Mittagessen"
-        "abendessen" -> "Abendessen"
+        "fruehstueck" -> tr("Frühstück")
+        "mittagessen" -> tr("Mittagessen")
+        "abendessen" -> tr("Abendessen")
         else -> "Snack"
     }
 
@@ -169,6 +169,10 @@ object WidgetData {
 
 /** Stand für die Anzeige heute (wie `WidgetSnapshot.display(on:)`): am neuen Tag der Plan aus `upcoming`. */
 class WidgetDisplay(context: Context) {
+    init {
+        NativeText.refresh(context)
+    }
+
     val snapshot: JSONObject? = WidgetData.snapshot(context)
 
     /** Dunkles Systemdesign (Farben der Ringe und Kacheln passen sich an). */
@@ -231,7 +235,7 @@ class WidgetDisplay(context: Context) {
             val sessions = planned.optJSONArray("sessions") ?: JSONArray()
             val titles = (0 until sessions.length()).mapNotNull { sessions.optJSONObject(it)?.optString("title") }
             val result = JSONObject().put("sessions", sessions)
-                .put("headline", if (titles.isEmpty()) "Heute frei" else "Heute: ${titles.joinToString(", ")}")
+                .put("headline", if (titles.isEmpty()) tr("Heute frei") else tr("Heute: {0}", titles.joinToString(", ")))
             if (sameWeek) {
                 stored?.opt("week")?.let { result.put("week", it) }
                 stored?.opt("weekFraction")?.let { result.put("weekFraction", it) }
@@ -266,7 +270,7 @@ class WidgetDisplay(context: Context) {
                 copy.remove("next")
                 copy.remove("nextDetail")
                 val planned = planned
-                if (planned == null) copy.put("next", "App öffnen")
+                if (planned == null) copy.put("next", tr("App öffnen"))
                 else {
                     planned.opt("gym")?.let { copy.put("next", it) }
                     planned.opt("gymDetail")?.let { copy.put("nextDetail", it) }
@@ -410,60 +414,60 @@ data class TileValue(
  * Antippen öffnet direkt die passende Seite (Erfassen, Gym, Trainingsplan, Gesundheit …).
  */
 object WidgetTiles {
-    val options = listOf(
-        "training" to "Training heute",
-        "gym" to "Gym (nächste Einheit)",
-        "calories" to "Kalorien übrig",
+    val options get() = listOf(
+        "training" to tr("Training heute"),
+        "gym" to tr("Gym (nächste Einheit)"),
+        "calories" to tr("Kalorien übrig"),
         "protein" to "Protein",
-        "water" to "Wasser",
-        "week" to "Woche",
+        "water" to tr("Wasser"),
+        "week" to tr("Woche"),
         "bodyBattery" to "Body Battery",
-        "recovery" to "Erholung",
-        "strain" to "Belastung",
-        "sleep" to "Schlaf",
+        "recovery" to tr("Erholung"),
+        "strain" to tr("Belastung"),
+        "sleep" to tr("Schlaf"),
         "hrv" to "HRV",
-        "steps" to "Schritte",
+        "steps" to tr("Schritte"),
         "stress" to "Stress",
-        "activeCalories" to "Aktivkalorien",
-        "heartRate" to "Ø Puls heute",
-        "streak" to "Serie",
-        "mealStreak" to "Mahlzeiten-Serie",
-        "restingHeartRate" to "Ruhepuls",
-        "carbs" to "Kohlenhydrate",
-        "fat" to "Fett",
-        "race" to "Wettkampf (Countdown)",
-        "dayStatus" to "Tagesampel (Empfehlung)",
-        "addWater" to "Wasser +250 ml (Knopf)",
-        "capture" to "Mahlzeit erfassen",
-        "hidden" to "Leer (ausblenden)",
+        "activeCalories" to tr("Aktivkalorien"),
+        "heartRate" to tr("Ø Puls heute"),
+        "streak" to tr("Serie"),
+        "mealStreak" to tr("Mahlzeiten-Serie"),
+        "restingHeartRate" to tr("Ruhepuls"),
+        "carbs" to tr("Kohlenhydrate"),
+        "fat" to tr("Fett"),
+        "race" to tr("Wettkampf (Countdown)"),
+        "dayStatus" to tr("Tagesampel (Empfehlung)"),
+        "addWater" to tr("Wasser +250 ml (Knopf)"),
+        "capture" to tr("Mahlzeit erfassen"),
+        "hidden" to tr("Leer (ausblenden)"),
     )
 
     fun title(key: String) = when (key) {
         "training" -> "Training"
         "gym" -> "Gym"
-        "calories" -> "Kalorien"
+        "calories" -> tr("Kalorien")
         // Nicht „Kalorien“: So heißt schon die Kachel der übrigen Kalorien.
-        "activeCalories" -> "Aktiv"
-        "carbs" -> "KH"
-        "fat" -> "Fett"
-        "race" -> "Wettkampf"
+        "activeCalories" -> tr("Aktiv")
+        "carbs" -> tr("KH")
+        "fat" -> tr("Fett")
+        "race" -> tr("Wettkampf")
         "protein" -> "Protein"
-        "water" -> "Wasser"
-        "week" -> "Woche"
+        "water" -> tr("Wasser")
+        "week" -> tr("Woche")
         "bodyBattery" -> "Battery"
-        "recovery" -> "Erholung"
-        "strain" -> "Belastung"
-        "sleep" -> "Schlaf"
+        "recovery" -> tr("Erholung")
+        "strain" -> tr("Belastung")
+        "sleep" -> tr("Schlaf")
         "hrv" -> "HRV"
-        "steps" -> "Schritte"
+        "steps" -> tr("Schritte")
         "stress" -> "Stress"
-        "heartRate" -> "Ø Puls"
-        "streak" -> "Serie"
-        "mealStreak" -> "Mahlzeiten"
-        "restingHeartRate" -> "Ruhepuls"
-        "dayStatus" -> "Heute"
-        "addWater" -> "Wasser"
-        "capture" -> "Erfassen"
+        "heartRate" -> tr("Ø Puls")
+        "streak" -> tr("Serie")
+        "mealStreak" -> tr("Mahlzeiten")
+        "restingHeartRate" -> tr("Ruhepuls")
+        "dayStatus" -> tr("Heute")
+        "addWater" -> tr("Wasser")
+        "capture" -> tr("Erfassen")
         "hidden" -> ""
         else -> key
     }
@@ -512,8 +516,8 @@ object WidgetTiles {
                 empty.copy(
                     fraction = if (total > 0) done.toDouble() / total else null,
                     color = WidgetColors.good,
-                    value = next ?: if (total > 0) "erledigt" else "frei",
-                    short = if (total > 0) "$done/$total" else "frei",
+                    value = next ?: if (total > 0) tr("erledigt") else tr("frei"),
+                    short = if (total > 0) "$done/$total" else tr("frei"),
                 )
             }
             "gym" -> {
@@ -523,8 +527,8 @@ object WidgetTiles {
                 empty.copy(
                     fraction = if (planned > 0) (done.toDouble() / planned).coerceAtMost(1.0) else null,
                     color = WidgetColors.good,
-                    value = if (gym.optBoolean("running")) gym.optString("runningTitle", "läuft")
-                    else gym.optString("next").ifEmpty { "starten" },
+                    value = if (gym.optBoolean("running")) gym.optString("runningTitle", tr("läuft"))
+                    else gym.optString("next").ifEmpty { tr("starten") },
                     short = if (planned > 0) "$done/$planned" else "$done",
                 )
             }
@@ -538,8 +542,8 @@ object WidgetTiles {
                     color = WidgetColors.info,
                     value = when {
                         remaining == null -> "${WidgetData.number(eaten)} kcal"
-                        remaining >= 0 -> "${WidgetData.number(remaining)} übrig"
-                        else -> "${WidgetData.number(-remaining)} drüber"
+                        remaining >= 0 -> tr("{0} übrig", WidgetData.number(remaining))
+                        else -> tr("{0} drüber", WidgetData.number(-remaining))
                     },
                     short = WidgetData.number(kotlin.math.abs(remaining ?: eaten)),
                 )
@@ -571,7 +575,7 @@ object WidgetTiles {
                     fraction = 1.0,
                     color = WidgetColors.info,
                     value = WidgetData.countdown(days),
-                    short = if (days == 0) "heute" else "$days",
+                    short = if (days == 0) tr("heute") else "$days",
                 )
             }
             "water" -> {
@@ -640,11 +644,11 @@ object WidgetTiles {
                 empty.copy(
                     fraction = 1.0,
                     color = Color.rgb(255, 107, 51),
-                    value = if (it == 1) "1 Tag" else "$it Tage",
+                    value = if (it == 1) tr("1 Tag") else tr("{0} Tage", it),
                     short = "$it",
                 )
             } ?: empty
-            "addWater" -> value(display, "water", dark).copy(title = "Wasser", value = "+ 250 ml", route = ADD_WATER)
+            "addWater" -> value(display, "water", dark).copy(title = tr("Wasser"), value = "+ 250 ml", route = ADD_WATER)
             "restingHeartRate" -> {
                 if (display.healthIsOld) return empty
                 val item = CoachWidget.healthItem(display, "restingHeartRate") ?: return empty
@@ -661,12 +665,12 @@ object WidgetTiles {
                 val headline = today.optString("headline").ifEmpty { null } ?: return empty
                 empty.copy(fraction = 1.0, color = levelColor(today.optString("level")), value = headline, short = headline)
             }
-            "capture" -> empty.copy(color = WidgetColors.info, value = "Foto, Text", short = "+")
+            "capture" -> empty.copy(color = WidgetColors.info, value = tr("Foto, Text"), short = "+")
             "streak" -> display.streakDays()?.let {
                 empty.copy(
                     fraction = 1.0,
                     color = Color.rgb(255, 107, 51),
-                    value = if (it == 1) "1 Tag" else "$it Tage",
+                    value = if (it == 1) tr("1 Tag") else tr("{0} Tage", it),
                     short = "$it",
                 )
             } ?: empty
@@ -717,8 +721,8 @@ object WidgetTiles {
  * Liquid Glass wie das Clean Liquid Design der App, Dunkel (nur Ring-Widgets) als feste dunkle Karte.
  */
 object WidgetStyles {
-    val all = listOf("automatic" to "Automatisch (hell/dunkel)", "liquid" to "Liquid Glass", "dark" to "Dunkel")
-    val withoutDark = all.filter { it.first != "dark" }
+    val all get() = listOf("automatic" to tr("Automatisch (hell/dunkel)"), "liquid" to "Liquid Glass", "dark" to tr("Dunkel"))
+    val withoutDark get() = all.filter { it.first != "dark" }
 
     fun background(views: RemoteViews, style: String) {
         val resource = when (style) {
@@ -758,7 +762,7 @@ abstract class CoachWidget(private val layout: Int, private val route: String) :
             // Darstellung: Automatisch (hell/dunkel wie das System) oder Liquid Glass.
             WidgetStyles.background(views, WidgetSettings.string(context, id, "style", "automatic"))
             if (display.snapshot == null) {
-                views.show(R.id.widget_headline, "App öffnen, um das Widget zu füllen")
+                views.show(R.id.widget_headline, tr("App öffnen, um das Widget zu füllen"))
                 for (row in rows) views.show(row, null)
                 WidgetRings.show(context, views, emptyList())
             } else {
@@ -811,7 +815,7 @@ class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
         headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "streak"))
         val today = display.todayPart
         if (today == null) {
-            views.show(R.id.widget_headline, "Neuer Tag – App öffnen")
+            views.show(R.id.widget_headline, tr("Neuer Tag – App öffnen"))
             hideRows(views)
             WidgetRings.show(context, views, emptyList())
             return
@@ -864,8 +868,8 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
             if (vitals == null) {
                 views.show(
                     R.id.widget_headline,
-                    if (display.snapshot == null) "App öffnen, um das Widget zu füllen"
-                    else "Die Werte von heute erscheinen nach dem nächsten Abruf",
+                    if (display.snapshot == null) tr("App öffnen, um das Widget zu füllen")
+                    else tr("Die Werte von heute erscheinen nach dem nächsten Abruf"),
                 )
                 views.setViewVisibility(R.id.ring_main, View.GONE)
                 hideOnMissing(views)
@@ -1159,16 +1163,17 @@ class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
         views.setImageViewBitmap(R.id.ring_image, glow(context, 110, green, dark))
         val fitness = vitals.optDouble("fitnessAge", Double.NaN)
         views.setTextViewText(R.id.ring_value, if (fitness.isNaN()) "–" else WidgetData.decimal(fitness))
-        views.show(R.id.ring_caption, "FITNESSALTER")
+        views.show(R.id.ring_caption, tr("FITNESSALTER"))
         val age = vitals.optInt("age", 0)
+        val older = !fitness.isNaN() && age > 0 && Math.round((age - fitness) * 10) < 0
         val note = when {
-            fitness.isNaN() -> "Noch kein Wert der Uhr"
+            fitness.isNaN() -> tr("Noch kein Wert der Uhr")
             age <= 0 -> null
             else -> {
                 val younger = Math.round((age - fitness) * 10) / 10.0
                 when {
-                    younger > 0 -> "${WidgetData.decimal(younger)} Jahre jünger"
-                    younger < 0 -> "${WidgetData.decimal(-younger)} Jahre älter"
+                    younger > 0 -> tr("{0} Jahre jünger", WidgetData.decimal(younger))
+                    younger < 0 -> tr("{0} Jahre älter", WidgetData.decimal(-younger))
                     else -> null
                 }
             }
@@ -1177,7 +1182,7 @@ class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
         views.setTextColor(
             R.id.ring_note,
             when {
-                note?.endsWith("älter") == true -> status("moderate", dark)
+                older -> status("moderate", dark)
                 fitness.isNaN() -> WidgetColors.neutral
                 else -> green
             },
@@ -1185,7 +1190,7 @@ class FitnessAgeWidget : RingWidget(R.layout.widget_ring_single, "health") {
         views.show(R.id.ring_label, null)
         views.setContentDescription(
             R.id.ring_image,
-            if (fitness.isNaN()) "Fitnessalter: noch kein Wert" else "Fitnessalter ${WidgetData.decimal(fitness)} Jahre",
+            if (fitness.isNaN()) tr("Fitnessalter: noch kein Wert") else tr("Fitnessalter {0} Jahre", WidgetData.decimal(fitness)),
         )
     }
 }
@@ -1200,7 +1205,7 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
         headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "mealStreak"))
         val nutrition = display.nutrition
         if (nutrition == null) {
-            views.show(R.id.widget_headline, "Ernährung – App öffnen")
+            views.show(R.id.widget_headline, tr("Ernährung – App öffnen"))
             hideRows(views)
             WidgetRings.show(context, views, emptyList())
             return
@@ -1218,11 +1223,11 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
             when (WidgetSettings.string(context, id, "display", "remaining")) {
                 "eaten" -> if (target.isNaN()) "${WidgetData.number(kcal)} kcal"
                 else "${WidgetData.number(kcal)} / ${WidgetData.number(target)} kcal"
-                "protein" -> if (proteinTarget.isNaN()) "${protein.roundToInt()} g Protein"
-                else "${protein.roundToInt()} / ${proteinTarget.roundToInt()} g Protein"
+                "protein" -> if (proteinTarget.isNaN()) tr("{0} g Protein", protein.roundToInt())
+                else tr("{0} / {1} g Protein", protein.roundToInt(), proteinTarget.roundToInt())
                 "carbs", "fat" -> {
                     val key = WidgetSettings.string(context, id, "display", "remaining")
-                    val name = if (key == "carbs") "Kohlenhydrate" else "Fett"
+                    val name = if (key == "carbs") tr("Kohlenhydrate") else tr("Fett")
                     val grams = nutrition.optDouble(key, Double.NaN)
                     val goal = nutrition.optDouble("${key}Target", Double.NaN)
                     when {
@@ -1231,12 +1236,12 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
                         else -> "${grams.roundToInt()} / ${goal.roundToInt()} g $name"
                     }
                 }
-                "lastMeal" -> last?.let { "Zuletzt: ${it.optString("title")} · ${it.optDouble("kcal").roundToInt()} kcal" }
-                    ?: "Noch keine Mahlzeit"
+                "lastMeal" -> last?.let { tr("Zuletzt: {0} · {1} kcal", it.optString("title"), it.optDouble("kcal").roundToInt()) }
+                    ?: tr("Noch keine Mahlzeit")
                 else -> when {
                     target.isNaN() -> "${WidgetData.number(kcal)} kcal"
-                    target - kcal >= 0 -> "Noch ${WidgetData.number(target - kcal)} kcal"
-                    else -> "${WidgetData.number(kcal - target)} kcal über Ziel"
+                    target - kcal >= 0 -> tr("Noch {0} kcal", WidgetData.number(target - kcal))
+                    else -> tr("{0} kcal über Ziel", WidgetData.number(kcal - target))
                 }
             },
         )
@@ -1269,9 +1274,9 @@ class MealsWidget : CoachWidget(R.layout.widget_meals, "logMeal") {
         views.show(
             R.id.widget_headline,
             when {
-                target.isNaN() -> "Mahlzeiten"
-                target - kcal >= 0 -> "Noch ${WidgetData.number(target - kcal)} kcal frei"
-                else -> "${WidgetData.number(abs(target - kcal))} kcal über Ziel"
+                target.isNaN() -> tr("Mahlzeiten")
+                target - kcal >= 0 -> tr("Noch {0} kcal frei", WidgetData.number(target - kcal))
+                else -> tr("{0} kcal über Ziel", WidgetData.number(abs(target - kcal)))
             },
         )
         hideRows(views)
@@ -1301,14 +1306,14 @@ class MealsWidget : CoachWidget(R.layout.widget_meals, "logMeal") {
 
 class HealthWidget : CoachWidget(R.layout.widget_health, "health") {
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
-        views.show(R.id.widget_badge, if (display.healthIsOld) "von gestern" else null)
+        views.show(R.id.widget_badge, if (display.healthIsOld) tr("von gestern") else null)
         val health = display.snapshot?.optJSONArray("health") ?: JSONArray()
         val titles = mapOf(
             "bodyBattery" to "Body Battery",
-            "sleep" to "Schlaf",
+            "sleep" to tr("Schlaf"),
             "hrv" to "HRV",
-            "recovery" to "Erholung",
-            "restingHeartRate" to "Ruhepuls",
+            "recovery" to tr("Erholung"),
+            "restingHeartRate" to tr("Ruhepuls"),
             "stress" to "Stress",
         )
         // Gewählter Wert als Überschrift (Standard Body Battery), darunter bis zu vier Ringe.
@@ -1351,7 +1356,7 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
         val gym = display.gym
         if (gym == null) {
-            views.show(R.id.widget_headline, "Gym – nur mit Krafttraining im Profil")
+            views.show(R.id.widget_headline, tr("Gym – nur mit Krafttraining im Profil"))
             hideRows(views)
             WidgetRings.show(context, views, emptyList())
             return
@@ -1360,20 +1365,22 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
         val last = gym.optJSONObject("last")
         val lastText = last?.let {
             val day = WidgetData.day(it.optJSONObject("day"))
-            val date = day?.let { value -> String.format(Locale.GERMANY, "%02d.%02d.", value.dayOfMonth, value.monthValue) }
-            "${it.optString("title")} · ${date ?: ""} · ${it.optInt("sets")} Sätze"
+            val date = day?.let { value ->
+                String.format(Locale.ROOT, if (NativeText.isEnglish) "%02d/%02d" else "%02d.%02d.", value.dayOfMonth, value.monthValue)
+            }
+            tr("{0} · {1} · {2} Sätze", it.optString("title"), date ?: "", it.optInt("sets"))
         }
         val planned = gym.optInt("weekPlanned", 0)
         val done = gym.optInt("weekDone", 0)
-        val weekText = if (planned > 0) "$done von $planned" else "$done"
+        val weekText = if (planned > 0) tr("{0} von {1}", done, planned) else "$done"
         // Anzeige wie unter iOS: nächstes Training (Standard), letzte Einheit oder Wochenfortschritt.
         views.show(
             R.id.widget_headline,
             when {
-                running -> "Läuft: ${gym.optString("runningTitle", "Einheit")}"
+                running -> tr("Läuft: {0}", gym.optString("runningTitle", tr("Einheit")))
                 else -> when (WidgetSettings.string(context, id, "focus", "next")) {
-                    "last" -> lastText?.let { "Zuletzt: $it" } ?: "Noch keine Einheit"
-                    "week" -> "Woche: $weekText"
+                    "last" -> lastText?.let { tr("Zuletzt: {0}", it) } ?: tr("Noch keine Einheit")
+                    "week" -> tr("Woche: {0}", weekText)
                     else -> gym.optString("next").ifEmpty { "Gym" }
                 }
             },
@@ -1387,7 +1394,7 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
                 WidgetRing(
                     if (planned > 0) done.toDouble() / planned else null,
                     WidgetColors.good,
-                    "Woche",
+                    tr("Woche"),
                     weekText,
                     "gym",
                 ),
@@ -1412,8 +1419,8 @@ class RaceWidget : CoachWidget(R.layout.widget_race, "plan") {
         val wantsMain = WidgetSettings.string(context, id, "choice", "next") == "main"
         val chosen = races.firstOrNull { wantsMain && it.second.optBoolean("main") } ?: races.firstOrNull()
         if (chosen == null) {
-            views.show(R.id.widget_headline, "Kein Wettkampf eingetragen")
-            views.show(R.id.widget_row1, "Unter Ich › Wettkämpfe anlegen")
+            views.show(R.id.widget_headline, tr("Kein Wettkampf eingetragen"))
+            views.show(R.id.widget_row1, tr("Unter Ich › Wettkämpfe anlegen"))
             return
         }
         val (day, race) = chosen
@@ -1437,7 +1444,7 @@ class WeekPlanWidget : CoachWidget(R.layout.widget_week_plan, "week") {
         val today = display.todayPart
         // Ohne kommende Tage (älterer Stand oder lange nicht geöffnet) keine leere Woche vortäuschen.
         if (today == null || display.upcoming.isEmpty()) {
-            views.show(R.id.widget_headline, "App öffnen, um den Plan der nächsten Tage zu laden")
+            views.show(R.id.widget_headline, tr("App öffnen, um den Plan der nächsten Tage zu laden"))
             for (line in LINES) views.show(line, null)
             return
         }
@@ -1461,8 +1468,8 @@ class WeekPlanWidget : CoachWidget(R.layout.widget_week_plan, "week") {
         }
         val race = display.races.firstOrNull { it.first == day }?.let { "🏁 ${it.second.optString("name")}" }
         val done = if (sessions.isNotEmpty() && sessions.all { it.optBoolean("done") }) "✓ " else ""
-        val label = if (day == display.today) "Heute" else WidgetData.weekday(day)
-        return "$label:  $done${listOfNotNull(race, plan).joinToString(" · ").ifEmpty { "frei" }}"
+        val label = if (day == display.today) tr("Heute") else WidgetData.weekday(day)
+        return "$label:  $done${listOfNotNull(race, plan).joinToString(" · ").ifEmpty { tr("frei") }}"
     }
 
     private companion object {
@@ -1496,6 +1503,7 @@ class WidgetConfigActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NativeText.refresh(this)
         widgetID = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
         // Abbrechen fügt das Widget mit der Standard-Anzeige hinzu (Einstellung ist optional).
@@ -1514,90 +1522,90 @@ class WidgetConfigActivity : Activity() {
 
     /** Einstellungen je Widget (Schlüssel wie bisher, damit gespeicherte Werte gelten). */
     private fun entriesFor(provider: String): Pair<String, List<ConfigEntry>>? {
-        val style = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.withoutDark)
-        val ringStyle = ConfigEntry.Choice("style", "automatic", "Darstellung", WidgetStyles.all)
+        val style = ConfigEntry.Choice("style", "automatic", tr("Darstellung"), WidgetStyles.withoutDark)
+        val ringStyle = ConfigEntry.Choice("style", "automatic", tr("Darstellung"), WidgetStyles.all)
         val corners = listOf(
-            ConfigEntry.Tile("topLeft", "streak", "Oben links"),
-            ConfigEntry.Tile("topRight", "bodyBattery", "Oben rechts"),
+            ConfigEntry.Tile("topLeft", "streak", tr("Oben links")),
+            ConfigEntry.Tile("topRight", "bodyBattery", tr("Oben rechts")),
         )
         return when (provider) {
-            "TodayWidget" -> "Heute" to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
-                ConfigEntry.Tile(key, default, "Anzeige ${index + 1}")
-            } + ConfigEntry.Tile("headerLeft", "dayStatus", "Überschrift") +
-                ConfigEntry.Tile("headerRight", "streak", "Kopfzeile rechts") + style
-            "VitalsWidget" -> "Übersicht" to listOf(
-                ConfigEntry.Tile("outerRing", "recovery", "Ring außen"),
-                ConfigEntry.Tile("innerRing", "strain", "Ring innen"),
-                ConfigEntry.Tile("leftDetail", "hrv", "Zusatzwert links"),
-                ConfigEntry.Tile("rightDetail", "activeCalories", "Zusatzwert rechts"),
-                ConfigEntry.Toggle("showsDetails", "Zusatzwerte zeigen"),
+            "TodayWidget" -> tr("Heute") to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
+                ConfigEntry.Tile(key, default, tr("Anzeige {0}", index + 1))
+            } + ConfigEntry.Tile("headerLeft", "dayStatus", tr("Überschrift")) +
+                ConfigEntry.Tile("headerRight", "streak", tr("Kopfzeile rechts")) + style
+            "VitalsWidget" -> tr("Übersicht") to listOf(
+                ConfigEntry.Tile("outerRing", "recovery", tr("Ring außen")),
+                ConfigEntry.Tile("innerRing", "strain", tr("Ring innen")),
+                ConfigEntry.Tile("leftDetail", "hrv", tr("Zusatzwert links")),
+                ConfigEntry.Tile("rightDetail", "activeCalories", tr("Zusatzwert rechts")),
+                ConfigEntry.Toggle("showsDetails", tr("Zusatzwerte zeigen")),
             ) + corners + ringStyle
-            "RingsOverviewWidget" -> "Drei Ringe" to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
+            "RingsOverviewWidget" -> tr("Drei Ringe") to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Ring ${index + 1}")
-            } + ConfigEntry.Toggle("showsTitle", "Titel zeigen") + corners + ringStyle
-            "SleepRingWidget" -> "Schlaf" to listOf(ConfigEntry.Tile("tile", "sleep", "Anzeige")) + corners + ringStyle
-            "RecoveryRingWidget" -> "Erholung" to
-                listOf(ConfigEntry.Tile("tile", "recovery", "Anzeige")) + corners + ringStyle
-            "StrainRingWidget" -> "Belastung" to listOf(ConfigEntry.Tile("tile", "strain", "Anzeige")) + corners + ringStyle
-            "FitnessAgeWidget" -> "Fitnessalter" to corners + ringStyle
-            "NutritionWidget" -> "Ernährung" to listOf(
+            } + ConfigEntry.Toggle("showsTitle", tr("Titel zeigen")) + corners + ringStyle
+            "SleepRingWidget" -> tr("Schlaf") to listOf(ConfigEntry.Tile("tile", "sleep", tr("Anzeige"))) + corners + ringStyle
+            "RecoveryRingWidget" -> tr("Erholung") to
+                listOf(ConfigEntry.Tile("tile", "recovery", tr("Anzeige"))) + corners + ringStyle
+            "StrainRingWidget" -> tr("Belastung") to listOf(ConfigEntry.Tile("tile", "strain", tr("Anzeige"))) + corners + ringStyle
+            "FitnessAgeWidget" -> tr("Fitnessalter") to corners + ringStyle
+            "NutritionWidget" -> tr("Ernährung") to listOf(
                 ConfigEntry.Choice(
                     "display",
                     "remaining",
-                    "Anzeige",
+                    tr("Anzeige"),
                     listOf(
-                        "remaining" to "Verbleibende Kalorien",
-                        "eaten" to "Tageskalorien",
+                        "remaining" to tr("Verbleibende Kalorien"),
+                        "eaten" to tr("Tageskalorien"),
                         "protein" to "Protein",
-                        "carbs" to "Kohlenhydrate",
-                        "fat" to "Fett",
-                        "lastMeal" to "Letzte Mahlzeit",
+                        "carbs" to tr("Kohlenhydrate"),
+                        "fat" to tr("Fett"),
+                        "lastMeal" to tr("Letzte Mahlzeit"),
                     ),
                 ),
             ) + NutritionWidget.SLOTS.mapIndexed { index, (key, default) ->
                 ConfigEntry.Tile(key, default, "Ring ${index + 1}")
-            } + ConfigEntry.Tile("headerRight", "mealStreak", "Kopfzeile rechts") + style
-            "MealsWidget" -> "Mahlzeiten" to listOf(
-                ConfigEntry.Toggle("meal.fruehstueck", "Frühstück"),
-                ConfigEntry.Toggle("meal.mittagessen", "Mittagessen"),
-                ConfigEntry.Toggle("meal.abendessen", "Abendessen"),
+            } + ConfigEntry.Tile("headerRight", "mealStreak", tr("Kopfzeile rechts")) + style
+            "MealsWidget" -> tr("Mahlzeiten") to listOf(
+                ConfigEntry.Toggle("meal.fruehstueck", tr("Frühstück")),
+                ConfigEntry.Toggle("meal.mittagessen", tr("Mittagessen")),
+                ConfigEntry.Toggle("meal.abendessen", tr("Abendessen")),
                 ConfigEntry.Toggle("meal.snack", "Snacks"),
-                ConfigEntry.Tile("headerRight", "mealStreak", "Kopfzeile rechts"),
+                ConfigEntry.Tile("headerRight", "mealStreak", tr("Kopfzeile rechts")),
                 style,
             )
             "HealthWidget" -> "Health" to listOf(
                 ConfigEntry.Choice(
                     "metric",
                     "bodyBattery",
-                    "Wert",
+                    tr("Wert"),
                     listOf(
                         "bodyBattery" to "Body Battery",
-                        "sleep" to "Schlaf",
+                        "sleep" to tr("Schlaf"),
                         "hrv" to "HRV",
-                        "recovery" to "Erholung",
-                        "restingHeartRate" to "Ruhepuls",
+                        "recovery" to tr("Erholung"),
+                        "restingHeartRate" to tr("Ruhepuls"),
                         "stress" to "Stress",
                     ),
                 ),
                 style,
             )
-            "RaceWidget" -> "Wettkampf" to listOf(
+            "RaceWidget" -> tr("Wettkampf") to listOf(
                 ConfigEntry.Choice(
                     "choice",
                     "next",
-                    "Wettkampf",
-                    listOf("next" to "Nächster Wettkampf", "main" to "Hauptwettkampf"),
+                    tr("Wettkampf"),
+                    listOf("next" to tr("Nächster Wettkampf"), "main" to tr("Hauptwettkampf")),
                 ),
                 style,
             )
-            "WeekPlanWidget" -> "Wochenplan" to
-                listOf(ConfigEntry.Tile("headerRight", "week", "Kopfzeile rechts"), style)
+            "WeekPlanWidget" -> tr("Wochenplan") to
+                listOf(ConfigEntry.Tile("headerRight", "week", tr("Kopfzeile rechts")), style)
             "GymWidget" -> "Gym" to listOf(
                 ConfigEntry.Choice(
                     "focus",
                     "next",
-                    "Anzeige",
-                    listOf("next" to "Nächste Einheit", "last" to "Letzte Einheit", "week" to "Wochenfortschritt"),
+                    tr("Anzeige"),
+                    listOf("next" to tr("Nächste Einheit"), "last" to tr("Letzte Einheit"), "week" to tr("Wochenfortschritt")),
                 ),
                 style,
             )
@@ -1620,7 +1628,7 @@ class WidgetConfigActivity : Activity() {
             "${entry.label}: ${entry.options.toMap()[current] ?: current}"
         }
         is ConfigEntry.Toggle ->
-            "${entry.label}: ${if (WidgetSettings.bool(this, widgetID, entry.key, true)) "an" else "aus"}"
+            "${entry.label}: ${if (WidgetSettings.bool(this, widgetID, entry.key, true)) tr("an") else tr("aus")}"
     }
 
     /** Menü aller Einstellungen; nach jeder Änderung erscheint es wieder, „Fertig“ schließt. */
@@ -1643,7 +1651,7 @@ class WidgetConfigActivity : Activity() {
                     }
                 }
             }
-            .setPositiveButton("Fertig") { dialog, _ -> dialog.dismiss() }
+            .setPositiveButton(tr("Fertig")) { dialog, _ -> dialog.dismiss() }
             .setOnDismissListener { if (!reopening) done() }
             .show()
     }

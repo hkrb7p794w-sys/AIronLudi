@@ -1,0 +1,24 @@
+/* Erzeugt mit `dart run tool/native_texts.dart`, nicht von Hand ändern. */
+"${amount} Wasser in ${applicationName} eintragen" = "${amount} Wasser in ${applicationName} eintragen";
+"${applicationName} Erholung" = "${applicationName} Erholung";
+"${applicationName} Kalorien" = "${applicationName} Kalorien";
+"${applicationName} Plan für heute" = "${applicationName} Plan für heute";
+"${applicationName} Wochenstand" = "${applicationName} Wochenstand";
+"${applicationName} aktualisieren" = "${applicationName} aktualisieren";
+"${section} in ${applicationName} öffnen" = "${section} in ${applicationName} öffnen";
+"Daten in ${applicationName} aktualisieren" = "Daten in ${applicationName} aktualisieren";
+"Essen in ${applicationName} eintragen" = "Essen in ${applicationName} eintragen";
+"Gewicht in ${applicationName} eintragen" = "Gewicht in ${applicationName} eintragen";
+"Ich habe getrunken in ${applicationName}" = "Ich habe getrunken in ${applicationName}";
+"Ich habe mich gewogen in ${applicationName}" = "Ich habe mich gewogen in ${applicationName}";
+"In ${applicationName} eintragen, was ich gegessen habe" = "In ${applicationName} eintragen, was ich gegessen habe";
+"Mahlzeit in ${applicationName} eintragen" = "Mahlzeit in ${applicationName} eintragen";
+"Was kann ich heute noch essen laut ${applicationName}" = "Was kann ich heute noch essen laut ${applicationName}";
+"Was steht heute an in ${applicationName}" = "Was steht heute an in ${applicationName}";
+"Was steht heute in ${applicationName} auf dem Plan" = "Was steht heute in ${applicationName} auf dem Plan";
+"Wasser in ${applicationName} eintragen" = "Wasser in ${applicationName} eintragen";
+"Wie bin ich erholt laut ${applicationName}" = "Wie bin ich erholt laut ${applicationName}";
+"Wie ist meine Erholung in ${applicationName}" = "Wie ist meine Erholung in ${applicationName}";
+"Wie läuft meine Woche in ${applicationName}" = "Wie läuft meine Woche in ${applicationName}";
+"Wie viele Kalorien habe ich noch in ${applicationName}" = "Wie viele Kalorien habe ich noch in ${applicationName}";
+"Öffne ${section} in ${applicationName}" = "Öffne ${section} in ${applicationName}";
