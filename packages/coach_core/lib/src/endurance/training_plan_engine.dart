@@ -6,6 +6,7 @@ import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../profile/week_schedule.dart';
 import '../util/german_format.dart';
 import 'endurance_plan.dart';
@@ -45,20 +46,22 @@ abstract final class TrainingPlanEngine {
 
   /// Prüft die Eingaben; `null`, wenn ein Plan erstellt werden kann.
   static String? validate(TrainingPlanRequest request) {
-    if (request.username.isEmpty) return 'Kein Benutzer angemeldet.';
-    if (request.planSports.isEmpty) return 'Bitte mindestens eine Disziplin wählen.';
-    if (request.days.isEmpty) return 'Bitte mindestens einen Trainingstag wählen.';
-    if (request.weeklyMinutes < minWeeklyMinutes) return 'Bitte mindestens 60 Minuten je Woche einplanen.';
+    if (request.username.isEmpty) return tr('Kein Benutzer angemeldet.');
+    if (request.planSports.isEmpty) return tr('Bitte mindestens eine Disziplin wählen.');
+    if (request.days.isEmpty) return tr('Bitte mindestens einen Trainingstag wählen.');
+    if (request.weeklyMinutes < minWeeklyMinutes) return tr('Bitte mindestens 60 Minuten je Woche einplanen.');
     switch (request.mode) {
       case PlanningMode.goal:
         final event = request.event;
         final day = request.eventDay;
-        if (event == null) return 'Bitte ein Ziel wählen.';
-        if (day == null) return 'Bitte das Datum des Wettkampfs wählen.';
-        if (day < request.start) return 'Der Wettkampf liegt vor dem Planbeginn.';
-        if (weekCount(request) > maxWeeks) return 'Der Wettkampf liegt mehr als 52 Wochen entfernt.';
+        if (event == null) return tr('Bitte ein Ziel wählen.');
+        if (day == null) return tr('Bitte das Datum des Wettkampfs wählen.');
+        if (day < request.start) return tr('Der Wettkampf liegt vor dem Planbeginn.');
+        if (weekCount(request) > maxWeeks) return tr('Der Wettkampf liegt mehr als 52 Wochen entfernt.');
       case PlanningMode.period:
-        if (request.weeks < 1 || request.weeks > maxWeeks) return 'Der Zeitraum muss zwischen 1 und 52 Wochen liegen.';
+        if (request.weeks < 1 || request.weeks > maxWeeks) {
+          return tr('Der Zeitraum muss zwischen 1 und 52 Wochen liegen.');
+        }
     }
     return null;
   }
@@ -395,7 +398,7 @@ abstract final class TrainingPlanEngine {
           thresholds: request.thresholds,
           phase: phase,
           event: event,
-          note: request.targetMinutes == null ? '' : 'Zielzeit ${_clock(request.targetMinutes!)}',
+          note: request.targetMinutes == null ? '' : tr('Zielzeit {0}', [_clock(request.targetMinutes!)]),
         );
         slots.add(_slot(planID, index, eventDay, phase, workout));
       }
@@ -500,9 +503,11 @@ abstract final class TrainingPlanEngine {
         for (final slot in ordered)
           if (slot.week == week.index && slot.status == SlotStatus.missed && slot.baseline.type.isKey) slot,
       ];
-      String makeUpReason(PlanSlot lost) =>
-          'Nachgeholt: ${lost.baseline.title} vom ${_weekday(lost.day)} ${GermanFormat.date(lost.day)} '
-          'ist ausgefallen.';
+      String makeUpReason(PlanSlot lost) => tr(
+        'Nachgeholt: {0} vom {1} {2} '
+        'ist ausgefallen.',
+        [lost.baseline.title, _weekday(lost.day), GermanFormat.date(lost.day)],
+      );
       // Schon nachgeholt (erledigt): nicht ein zweites Mal einsetzen.
       final completed = {
         for (final slot in ordered)
@@ -565,11 +570,20 @@ abstract final class TrainingPlanEngine {
       if (target == null || target.day < today || target.status != SlotStatus.planned) continue;
       final current = work[target.id]!;
       if (current.type == EnduranceWorkoutType.race || current.type == EnduranceWorkoutType.rest) continue;
-      final sports = {for (final activity in dayActivities) EnduranceSport.of(activity.sport)?.label ?? 'Training'}
+      final sports = {for (final activity in dayActivities) EnduranceSport.of(activity.sport)?.label ?? tr('Training')}
           .join(' + ');
-      final reason =
-          '$sports am ${_weekday(day)}: ${_points(actual)} statt ${_points(planned)} geplanter Belastungspunkte – '
-          '${target.baseline.sport.label} ${current.type.isHard || current.type == EnduranceWorkoutType.long ? 'ohne Intensität' : 'kürzer'}.';
+      final reason = tr(
+        '{0} am {1}: {2} statt {3} geplanter Belastungspunkte – '
+        '{4} {5}.',
+        [
+          sports,
+          _weekday(day),
+          _points(actual),
+          _points(planned),
+          target.baseline.sport.label,
+          current.type.isHard || current.type == EnduranceWorkoutType.long ? tr('ohne Intensität') : tr('kürzer'),
+        ],
+      );
       if (current.type.isHard) {
         work[target.id] = _Working(
           EnduranceWorkoutType.endurance,
@@ -603,7 +617,7 @@ abstract final class TrainingPlanEngine {
         if (slot.day > today.adding(1)) continue;
         final current = work[slot.id]!;
         if (current.type == EnduranceWorkoutType.race || current.type == EnduranceWorkoutType.rest) continue;
-        final reason = 'Ermüdung hoch (Form $form): Intensität raus.';
+        final reason = tr('Ermüdung hoch (Form {0}): Intensität raus.', [form]);
         if (current.type.isHard) {
           work[slot.id] = _Working(
             EnduranceWorkoutType.endurance,
@@ -616,7 +630,7 @@ abstract final class TrainingPlanEngine {
             current.type == EnduranceWorkoutType.long ? EnduranceWorkoutType.endurance : current.type,
             (current.minutes * 0.75).round(),
             cause: AdjustmentCause.fatigue,
-            reason: 'Ermüdung sehr hoch (Form $form): kürzer und locker.',
+            reason: tr('Ermüdung sehr hoch (Form {0}): kürzer und locker.', [form]),
           );
         }
       }
@@ -635,21 +649,21 @@ abstract final class TrainingPlanEngine {
             EnduranceWorkoutType.rest,
             0,
             cause: AdjustmentCause.recovery,
-            reason: 'Ruhetag statt ${slot.baseline.type.label}: $why.',
+            reason: tr('Ruhetag statt {0}: {1}.', [slot.baseline.type.label, why]),
           );
         } else if (current.type.isHard) {
           work[slot.id] = _Working(
             EnduranceWorkoutType.endurance,
             math.min(current.minutes, 60),
             cause: AdjustmentCause.recovery,
-            reason: 'Locker in Zone 2 statt ${current.type.label}: $why.',
+            reason: tr('Locker in Zone 2 statt {0}: {1}.', [current.type.label, why]),
           );
         } else if (current.type == EnduranceWorkoutType.long) {
           work[slot.id] = _Working(
             EnduranceWorkoutType.endurance,
             (current.minutes * 2 / 3).round(),
             cause: AdjustmentCause.recovery,
-            reason: 'Um ein Drittel kürzer und locker: $why.',
+            reason: tr('Um ein Drittel kürzer und locker: {0}.', [why]),
           );
         }
       }
@@ -679,7 +693,7 @@ abstract final class TrainingPlanEngine {
           slotID: slot.id,
           day: slot.day,
           cause: working.cause ?? AdjustmentCause.restored,
-          reason: working.reason ?? 'Der Anlass ist entfallen – wieder wie geplant.',
+          reason: working.reason ?? tr('Der Anlass ist entfallen – wieder wie geplant.'),
           before: slot.current.summary,
           after: updated.summary,
         ),
@@ -717,14 +731,14 @@ abstract final class TrainingPlanEngine {
     var level = base.level;
     final reasons = [
       for (final reason in base.reasons)
-        if (reason != 'keine Erholungswerte auffällig') reason,
+        if (reason != tr('keine Erholungswerte auffällig')) reason,
     ];
     if (battery != null && battery < 25) {
       level = RecoveryLevel.pause;
-      reasons.add('${AppTerms.bodyBattery} ${battery.round()} beim Aufwachen');
+      reasons.add(tr('{0} {1} beim Aufwachen', [AppTerms.bodyBattery, battery.round()]));
     } else if (battery != null && battery < 40) {
       if (level == RecoveryLevel.normal) level = RecoveryLevel.locker;
-      reasons.add('${AppTerms.bodyBattery} ${battery.round()} beim Aufwachen');
+      reasons.add(tr('{0} {1} beim Aufwachen', [AppTerms.bodyBattery, battery.round()]));
     }
     return Recommendation(level: level, reasons: reasons);
   }

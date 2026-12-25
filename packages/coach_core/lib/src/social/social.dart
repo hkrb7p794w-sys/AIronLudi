@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../garmin/garmin_activity.dart';
 import '../gym/gym_session.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/meal_share.dart';
 import '../nutrition/nutrient.dart';
@@ -117,11 +118,12 @@ enum SocialReaction implements RawEnum {
   yummy('😋', 'Lecker'),
   heart('❤️', 'Herz');
 
-  const SocialReaction(this.rawValue, this.label);
+  const SocialReaction(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum SocialPostKind implements RawEnum {
@@ -258,9 +260,9 @@ final class SocialPost {
 
   /// Überschrift im Feed, z. B. „Lockerer Lauf“ oder „Overnight Oats“.
   String get headline => switch (kind) {
-    SocialPostKind.meal => payload.meal?.title ?? 'Mahlzeit',
-    SocialPostKind.workout || SocialPostKind.milestone => payload.title ?? 'Beitrag',
-    SocialPostKind.unknown => 'Beitrag (neuere App-Version nötig)',
+    SocialPostKind.meal => payload.meal?.title ?? tr('Mahlzeit'),
+    SocialPostKind.workout || SocialPostKind.milestone => payload.title ?? tr('Beitrag'),
+    SocialPostKind.unknown => tr('Beitrag (neuere App-Version nötig)'),
   };
 
   /// Kennzahlen in einer Zeile, z. B. „45 min · 8,2 km“ oder „620 kcal · 42 g Protein“.
@@ -268,18 +270,18 @@ final class SocialPost {
     final parts = <String>[];
     switch (kind) {
       case SocialPostKind.workout:
-        if (payload.durationMin case final minutes?) parts.add('${minutes.round()} min');
+        if (payload.durationMin case final minutes?) parts.add(tr('{0} min', [minutes.round()]));
         if (payload.distanceKm case final km? when km > 0) parts.add('${GermanFormat.decimal(km)} km');
         if (payload.elevationM case final up? when up >= 10) parts.add('${up.round()} hm');
-        if (payload.sets case final sets? when sets > 0) parts.add('${sets.truncate()} Sätze');
+        if (payload.sets case final sets? when sets > 0) parts.add(tr('{0} Sätze', [sets.truncate()]));
         if (payload.volumeKg case final volume? when volume > 0) {
-          parts.add('${GermanFormat.number((volume / 100).roundToDouble() * 100)} kg bewegt');
+          parts.add(tr('{0} kg bewegt', [GermanFormat.number((volume / 100).roundToDouble() * 100)]));
         }
       case SocialPostKind.meal:
         if (payload.meal case final meal?) {
-          parts.add('${meal.kilocalories.round()} kcal');
+          parts.add(tr('{0} kcal', [meal.kilocalories.round()]));
           final protein = NutritionSummary.totals(meal.mealItems)[Nutrient.protein] ?? 0;
-          if (protein > 0) parts.add('${protein.round()} g Protein');
+          if (protein > 0) parts.add(tr('{0} g Protein', [protein.round()]));
         }
       case SocialPostKind.milestone:
         if (payload.text case final text?) parts.add(text);
@@ -426,7 +428,7 @@ final class WorkoutShare {
   /// Krafteinheit: Dauer, Sätze, bewegtes Gewicht, Übungen (höchstens 12) und neue Bestleistungen; die einzelnen Sätze
   /// nur über [detail].
   static WorkoutShare gym(GymSession session, {List<String> records = const [], DateTime? now}) {
-    final share = WorkoutShare(sport: 'strength', title: session.title.isEmpty ? 'Krafttraining' : session.title);
+    final share = WorkoutShare(sport: 'strength', title: session.title.isEmpty ? tr('Krafttraining') : session.title);
     final end = session.end ?? now ?? DateTime.now();
     share
       ..durationMin = math.max(1, (end.difference(session.start).inMicroseconds / 1e6 / 60).round())
@@ -459,14 +461,14 @@ final class WorkoutShare {
             : 'other',
     };
     final fallback = switch (sport) {
-      'run' => 'Lauf',
-      'bike' => 'Radfahrt',
-      'swim' => 'Schwimmen',
-      'strength' => 'Krafttraining',
-      'walk' => 'Spaziergang',
-      'hike' => 'Wanderung',
-      'yoga' => 'Yoga',
-      _ => 'Training',
+      'run' => tr('Lauf'),
+      'bike' => tr('Radfahrt'),
+      'swim' => tr('Schwimmen'),
+      'strength' => tr('Krafttraining'),
+      'walk' => tr('Spaziergang'),
+      'hike' => tr('Wanderung'),
+      'yoga' => tr('Yoga'),
+      _ => tr('Training'),
     };
     final name = activity.name?.trim() ?? '';
     final share = WorkoutShare(sport: sport, title: textPrefix(name.isEmpty ? fallback : name, 80));
@@ -508,6 +510,8 @@ abstract final class SocialFormat {
     'Dez.',
   ];
 
+  static const _englishMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   /// ISO 8601 mit oder ohne Sekundenbruchteile; ohne Zeitzonenangabe ungültig (wie `ISO8601DateFormatter`).
   static DateTime? date(String iso) {
     if (!RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(iso) || !iso.contains('T')) return null;
@@ -520,10 +524,13 @@ abstract final class SocialFormat {
     final local = date.toLocal();
     final seconds = current.difference(local).inMicroseconds / 1e6;
     bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-    if (seconds < 60) return 'gerade eben';
-    if (seconds < 3600) return 'vor ${(seconds / 60).truncate()} Min.';
-    if (sameDay(local, current)) return 'vor ${(seconds / 3600).truncate()} Std.';
-    if (sameDay(local, DateTime(current.year, current.month, current.day - 1))) return 'gestern';
-    return '${local.day}. ${_months[local.month - 1]}';
+    if (seconds < 60) return tr('gerade eben');
+    if (seconds < 3600) return tr('vor {0} Min.', [(seconds / 60).truncate()]);
+    if (sameDay(local, current)) return tr('vor {0} Std.', [(seconds / 3600).truncate()]);
+    if (sameDay(local, DateTime(current.year, current.month, current.day - 1))) return tr('gestern');
+    return L10n.pick(
+      german: '${local.day}. ${_months[local.month - 1]}',
+      english: '${local.day} ${_englishMonths[local.month - 1]}',
+    );
   }
 }

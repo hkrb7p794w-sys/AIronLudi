@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../util/enum_codec.dart';
 import 'personalization.dart';
@@ -17,9 +18,10 @@ enum TrainingSport implements RawEnum {
   swim('Schwimmen'),
   other('Anderes (Yoga, Wandern …)');
 
-  const TrainingSport(this.label);
+  const TrainingSport(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -54,10 +56,12 @@ enum FitnessGoal implements RawEnum {
   improveFitness('Fitter werden', 'Ausdauer, Tempo oder Ruhepuls verbessern.'),
   maintain('Fit bleiben, Gewicht halten', 'Das aktuelle Niveau halten und regelmäßig trainieren.');
 
-  const FitnessGoal(this.label, this.detail);
+  const FitnessGoal(this._label, this._detail);
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
   /// Symbolname (SF Symbols wie in Swift).
   String get symbol => switch (this) {
@@ -83,10 +87,12 @@ enum ExperienceLevel implements RawEnum {
   intermediate('Fortgeschritten', 'Seit über 6 Monaten regelmäßig dabei.'),
   advanced('Erfahren', 'Seit Jahren strukturiert unterwegs.');
 
-  const ExperienceLevel(this.label, this.detail);
+  const ExperienceLevel(this._label, this._detail);
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
   @override
   String get rawValue => name;
@@ -100,9 +106,10 @@ enum EventKind implements RawEnum {
   triathlon('Triathlon', null),
   other('Anderer Wettkampf', null);
 
-  const EventKind(this.label, this.distanceKilometers);
+  const EventKind(this._label, this.distanceKilometers);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final double? distanceKilometers;
 
   @override
@@ -281,9 +288,10 @@ enum HealthFlag implements RawEnum {
   medicalCondition('Herz-Kreislauf- oder andere ärztlich behandelte Erkrankung'),
   injury('Akute Verletzung oder Beschwerden');
 
-  const HealthFlag(this.label);
+  const HealthFlag(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;

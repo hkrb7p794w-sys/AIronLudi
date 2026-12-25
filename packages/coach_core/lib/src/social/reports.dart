@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'social.dart';
 
 /// Was sich melden lässt (Worker `reports.ts`); der Name ist zugleich die Art in der Schnittstelle.
@@ -8,9 +9,10 @@ enum ReportKind {
   event('Event'),
   person('Person');
 
-  const ReportKind(this.title);
+  const ReportKind(this._title);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 }
 
 /// Warum gemeldet wird.
@@ -21,9 +23,10 @@ enum ReportReason {
   privacy('Verrät Persönliches'),
   other('Etwas anderes');
 
-  const ReportReason(this.title);
+  const ReportReason(this._title);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 }
 
 /// Eine offene Meldung in der Liste des Betreibers; wer gemeldet hat, steht nicht darin.

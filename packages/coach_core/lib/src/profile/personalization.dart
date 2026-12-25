@@ -4,6 +4,7 @@ import '../ai/insights.dart';
 import '../calendar/calendar_day.dart';
 import '../health/health_dashboard.dart';
 import '../integration/data_provider.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'schedule_check.dart';
 import 'user_profile.dart';
@@ -20,12 +21,14 @@ enum TrainingGoal implements RawEnum {
   health('Gesundheit', 'Regelmäßigkeit vor Leistung, Ruhepuls und Schlaf im Blick.'),
   competition('Wettkampfvorbereitung', 'Plan auf das Rennen ausgerichtet, Steigerung und Tapering.');
 
-  const TrainingGoal(this.label, this.effect);
+  const TrainingGoal(this._label, this._effect);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Was die App daraus macht (im Onboarding unter dem Ziel).
-  final String effect;
+  final String _effect;
+  String get effect => tr(_effect);
 
   @override
   String get rawValue => name;
@@ -54,9 +57,10 @@ enum FocusArea implements RawEnum {
   performance('Leistungssteigerung'),
   health('Gesundheit');
 
-  const FocusArea(this.label);
+  const FocusArea(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -357,12 +361,14 @@ abstract final class Personalization {
   }
 
   /// Zeilen für den KI-Kontext (Chat, Analyse, Tagesnotiz): Ziele, Prioritäten und worauf Empfehlungen achten sollen.
-  static List<String> contextLines(PersonalGoals goals) => [
-    'Hauptziel: ${goals.primary.label}'
-        '${goals.secondary.isEmpty ? '' : '; Nebenziele: ${goals.secondary.map((goal) => goal.label).join(', ')}'}.',
-    'Prioritäten der Person: ${goals.effectivePriorities.map((area) => area.label).join(', ')}.',
-    'Empfehlungen daran ausrichten: ${guidance(goals.primary)}',
-  ];
+  static List<String> contextLines(PersonalGoals goals) => L10n.inGerman(
+    () => [
+      'Hauptziel: ${goals.primary.label}'
+          '${goals.secondary.isEmpty ? '' : '; Nebenziele: ${goals.secondary.map((goal) => goal.label).join(', ')}'}.',
+      'Prioritäten der Person: ${goals.effectivePriorities.map((area) => area.label).join(', ')}.',
+      'Empfehlungen daran ausrichten: ${guidance(goals.primary)}',
+    ],
+  );
 
   static String guidance(TrainingGoal goal) => switch (goal) {
     TrainingGoal.muscleGain =>

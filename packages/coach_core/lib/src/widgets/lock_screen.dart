@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/meal_reminders.dart';
 import 'meal_headline.dart';
@@ -29,11 +30,11 @@ final class MealLiveNext {
     final name = MealHeadline.name(category);
     if (due) {
       final isSnack = category == MealCategory.snack || category == MealCategory.other;
-      return isSnack ? 'Zeit für einen Snack – eintragen?' : 'Zeit fürs $name – jetzt eintragen?';
+      return isSnack ? tr('Zeit für einen Snack – eintragen?') : tr('Zeit fürs {0} – jetzt eintragen?', [name]);
     }
     final hour = at.hour.toString().padLeft(2, '0');
     final minute = at.minute.toString().padLeft(2, '0');
-    return 'Als Nächstes: $name um $hour:$minute';
+    return tr('Als Nächstes: {0} um {1}:{2}', [name, hour, minute]);
   }
 
   @override

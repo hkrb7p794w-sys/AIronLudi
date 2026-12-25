@@ -3,6 +3,7 @@ library;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../util/enum_codec.dart';
 
@@ -16,9 +17,10 @@ enum GearKind implements RawEnum {
   brakePads('Bremsbeläge', 3000, indoor: false),
   other('Anderes Teil', null);
 
-  const GearKind(this.label, this.limit, {this.indoor = true});
+  const GearKind(this._label, this.limit, {this.indoor = true});
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final int? limit;
 
   /// Nutzt sich auch auf dem Trainer ab.

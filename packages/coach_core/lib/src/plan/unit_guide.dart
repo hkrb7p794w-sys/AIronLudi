@@ -1,13 +1,16 @@
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import 'season_schedule.dart';
 
 /// Ein Begriff aus einer Einheit, kurz erklärt (z. B. „CSS“, „Abschlag“, „Sweet Spot“).
 final class GuideTerm {
-  const GuideTerm({required this.name, required this.explanation});
+  const GuideTerm({required this._name, required this._explanation});
 
-  final String name;
-  final String explanation;
+  final String _name;
+  String get name => tr(_name);
+  final String _explanation;
+  String get explanation => tr(_explanation);
 
   String get id => name;
 
@@ -25,21 +28,25 @@ final class GuideTerm {
 /// Die Texte sind feste Bausteine; Zahlen kommen nur aus dem Plan bzw. den eigenen Testwerten.
 final class UnitGuide {
   const UnitGuide({
-    required this.purpose,
-    required this.steps,
-    required this.feel,
-    required this.mistakes,
+    required this._purpose,
+    required this._steps,
+    required this._feel,
+    required this._mistakes,
     required this.terms,
   });
 
-  final String purpose;
-  final List<String> steps;
-  final String feel;
-  final List<String> mistakes;
+  final String _purpose;
+  String get purpose => tr(_purpose);
+  final List<String> _steps;
+  List<String> get steps => [for (final step in _steps) tr(step)];
+  final String _feel;
+  String get feel => tr(_feel);
+  final List<String> _mistakes;
+  List<String> get mistakes => [for (final mistake in _mistakes) tr(mistake)];
   final List<GuideTerm> terms;
 
   UnitGuide withTerms(List<GuideTerm> terms) =>
-      UnitGuide(purpose: purpose, steps: steps, feel: feel, mistakes: mistakes, terms: terms);
+      UnitGuide(purpose: _purpose, steps: _steps, feel: _feel, mistakes: _mistakes, terms: terms);
 }
 
 abstract final class UnitGuides {
@@ -73,7 +80,7 @@ abstract final class UnitGuides {
   ];
   // dart format on
 
-  /// Begriffe, die im Text der Einheit vorkommen.
+  /// Begriffe, die im (deutschen) Text der Einheit vorkommen.
   static List<GuideTerm> terms(String text) {
     final lower = text.toLowerCase();
     return [
@@ -94,7 +101,7 @@ abstract final class UnitGuides {
       PlannedUnitKind.bike || PlannedUnitKind.bikeOptional => bike(code: unit.zwiftCode, title: unit.title),
       PlannedUnitKind.gym => strength,
     };
-    return guide.withTerms(terms([text, guide.purpose, ...guide.steps].join(' ')));
+    return guide.withTerms(L10n.inGerman(() => terms([text, guide.purpose, ...guide.steps].join(' '))));
   }
 
   static String swimText(List<SwimStep> steps) =>
@@ -515,6 +522,6 @@ abstract final class UnitGuides {
           terms: [],
         );
     }
-    return guide.withTerms(terms([slot.title, guide.purpose, guide.steps.join(' ')].join(' ')));
+    return guide.withTerms(L10n.inGerman(() => terms([slot.title, guide.purpose, ...guide.steps].join(' '))));
   }
 }

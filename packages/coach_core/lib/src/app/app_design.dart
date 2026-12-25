@@ -37,13 +37,15 @@ enum TrainingHero {
   other('Bewegung', 'Jede Bewegung zählt.'),
   rest('Ruhetag', 'Erholung ist Training.');
 
-  const TrainingHero(this.title, this.tagline);
+  const TrainingHero(this._title, this._tagline);
 
   /// Kurzname des Motivs (für die Bildbeschreibung).
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 
   /// Zeile unter „Heute“.
-  final String tagline;
+  final String _tagline;
+  String get tagline => tr(_tagline);
 
   static TrainingHero forSport(TrainingSport sport) => switch (sport) {
     TrainingSport.swim => TrainingHero.swim,

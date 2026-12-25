@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import 'account_rules.dart';
 
@@ -124,23 +125,23 @@ final class UserDirectory {
   String? usernameProblem(String raw) {
     final problem = AccountRules.usernameProblem(raw);
     if (problem != null) return problem;
-    if (byUsername(raw) != null) return 'Diesen Benutzernamen gibt es auf diesem Gerät schon.';
+    if (byUsername(raw) != null) return tr('Diesen Benutzernamen gibt es auf diesem Gerät schon.');
     return null;
   }
 
   /// Neuer Benutzer mit eigenem, leerem Speicher. Wird nicht automatisch aktiv.
   LocalUser add({required String username, String displayName = '', DateTime? now, String? id}) {
-    if (_users.length >= maxUsers) throw const UserDirectoryError('Mehr Benutzer passen nicht auf ein Gerät.');
+    if (_users.length >= maxUsers) throw UserDirectoryError(tr('Mehr Benutzer passen nicht auf ein Gerät.'));
     if (usernameProblem(username) case final problem?) throw UserDirectoryError(problem);
     final name = AccountRules.displayName(displayName);
-    if (name == null) throw const UserDirectoryError('Der Anzeigename darf höchstens 40 Zeichen haben.');
+    if (name == null) throw UserDirectoryError(tr('Der Anzeigename darf höchstens 40 Zeichen haben.'));
     final user = LocalUser(
       id: id ?? newUuid(),
       username: AccountRules.normalizeUsername(username),
       displayName: name,
       createdAt: (now ?? DateTime.now()).toUtc(),
     );
-    if (!isValidID(user.id) || byID(user.id) != null) throw const UserDirectoryError('Ungültige Kennung.');
+    if (!isValidID(user.id) || byID(user.id) != null) throw UserDirectoryError(tr('Ungültige Kennung.'));
     _users.add(user);
     return user;
   }
@@ -148,27 +149,27 @@ final class UserDirectory {
   /// Anzeigename ändern (der Benutzername bleibt – er bindet die Daten nicht, ist aber die feste Kennung zum Anmelden).
   void rename(String id, String displayName) {
     final index = _users.indexWhere((user) => user.id == id);
-    if (index < 0) throw const UserDirectoryError('Diesen Benutzer gibt es nicht.');
+    if (index < 0) throw UserDirectoryError(tr('Diesen Benutzer gibt es nicht.'));
     final name = AccountRules.displayName(displayName);
-    if (name == null) throw const UserDirectoryError('Der Anzeigename darf höchstens 40 Zeichen haben.');
+    if (name == null) throw UserDirectoryError(tr('Der Anzeigename darf höchstens 40 Zeichen haben.'));
     _users[index] = _users[index].copyWith(displayName: name);
   }
 
   void activate(String id) {
-    if (byID(id) == null) throw const UserDirectoryError('Diesen Benutzer gibt es nicht.');
+    if (byID(id) == null) throw UserDirectoryError(tr('Diesen Benutzer gibt es nicht.'));
     _activeID = id;
   }
 
   /// Entfernt den Benutzer aus dem Verzeichnis; seinen Speicher löscht der Aufrufer danach.
   LocalUser remove(String id) {
     final user = byID(id);
-    if (user == null) throw const UserDirectoryError('Diesen Benutzer gibt es nicht.');
+    if (user == null) throw UserDirectoryError(tr('Diesen Benutzer gibt es nicht.'));
     if (id == _activeID) {
-      throw const UserDirectoryError('Der aktive Benutzer lässt sich nicht löschen – erst wechseln.');
+      throw UserDirectoryError(tr('Der aktive Benutzer lässt sich nicht löschen – erst wechseln.'));
     }
     // Sein Speicher liegt an den Stellen von vor der Mehrbenutzer-Version, zwischen den Verzeichnissen der anderen –
     // gezielt löschen ließe er sich nur unsicher.
-    if (user.isLegacy) throw const UserDirectoryError('Der ursprüngliche Benutzer dieses Geräts bleibt bestehen.');
+    if (user.isLegacy) throw UserDirectoryError(tr('Der ursprüngliche Benutzer dieses Geräts bleibt bestehen.'));
     _users.removeWhere((other) => other.id == id);
     return user;
   }

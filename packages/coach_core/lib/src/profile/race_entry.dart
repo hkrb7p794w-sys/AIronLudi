@@ -7,6 +7,7 @@ library;
 import '../calendar/calendar_day.dart';
 import '../endurance/endurance_plan.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/text_prefix.dart';
@@ -22,10 +23,11 @@ enum RacePriority implements RawEnum {
   /// Trainingswettkampf: aus dem Training heraus.
   c('C', 'Trainingswettkampf');
 
-  const RacePriority(this.short, this.label);
+  const RacePriority(this.short, this._label);
 
   final String short;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -95,13 +97,13 @@ final class RaceEntry {
 
   /// Zielzeit „5:30 h“ bzw. „45 min“.
   static String targetText(int minutes) =>
-      minutes >= 60 ? '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h' : '$minutes min';
+      minutes >= 60 ? '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h' : tr('{0} min', [minutes]);
 
   /// Eine Zeile für KI und Export: „Challenge Roth (Triathlon Langdistanz, A – Saisonhöhepunkt) am 05.07.2027,
   /// Ziel 11:30 h“.
   String get summary => [
-    '$name (${event.label}, ${priority.short} – ${priority.label}) am ${GermanFormat.date(day)}',
-    if (targetMinutes case final minutes?) 'Ziel ${targetText(minutes)}',
+    tr('{0} ({1}, {2} – {3}) am {4}', [name, event.label, priority.short, priority.label, GermanFormat.date(day)]),
+    if (targetMinutes case final minutes?) tr('Ziel {0}', [targetText(minutes)]),
     if (note.isNotEmpty) note,
   ].join(', ');
 
@@ -171,7 +173,9 @@ abstract final class Races {
   static List<String> contextLines(Iterable<RaceEntry> races, {required CalendarDay today}) {
     final next = upcoming(races, today: today).take(8).toList();
     if (next.isEmpty) return const [];
-    return ['Weitere Wettkämpfe (A/B/C = Priorität): ${next.map((race) => race.summary).join('; ')}.'];
+    return [
+      tr('Weitere Wettkämpfe (A/B/C = Priorität): {0}.', [next.map((race) => race.summary).join('; ')]),
+    ];
   }
 
   /// Kennung für einen neuen Eintrag.
@@ -245,13 +249,13 @@ abstract final class Races {
       final day = CalendarDay.tryParse(dayText.trim()) ?? _germanDay(dayText.trim());
       final kindText = entry['art']?.stringValue ?? entry['typ']?.stringValue ?? entry['event']?.stringValue ?? '';
       final event = eventFrom(kindText) ?? eventFrom(name);
-      final label = name.isEmpty ? 'ohne Namen' : '„$name“';
+      final label = name.isEmpty ? tr('ohne Namen') : tr('„{0}“', [name]);
       if (name.isEmpty || day == null || event == null) {
-        corrections.add('Wettkampf $label ignoriert: name, datum (JJJJ-MM-TT) und art nötig.');
+        corrections.add(tr('Wettkampf {0} ignoriert: name, datum (JJJJ-MM-TT) und art nötig.', [label]));
         continue;
       }
       if (day < today) {
-        corrections.add('Wettkampf $label ignoriert: Das Datum liegt in der Vergangenheit.');
+        corrections.add(tr('Wettkampf {0} ignoriert: Das Datum liegt in der Vergangenheit.', [label]));
         continue;
       }
       final known = existing.where((race) => race.day == day && race.name.toLowerCase() == name.toLowerCase());

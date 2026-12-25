@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import 'endurance_plan.dart';
 import 'training_load.dart';
 
@@ -20,7 +21,7 @@ abstract final class EnduranceWorkouts {
       return EnduranceWorkout(
         sport: sport,
         type: type,
-        title: 'Ruhetag',
+        title: tr('Ruhetag'),
         minutes: 0,
         steps: const [],
         load: 0,
@@ -85,12 +86,12 @@ abstract final class EnduranceWorkouts {
       case EnduranceWorkoutType.rest:
         return const [];
       case EnduranceWorkoutType.recovery:
-        return [step(WorkoutStepKind.interval, IntensityZone.recovery, math.max(15, minutes), note: 'Ganz locker')];
+        return [step(WorkoutStepKind.interval, IntensityZone.recovery, math.max(15, minutes), note: tr('Ganz locker'))];
       case EnduranceWorkoutType.endurance:
         if (minutes < 30) return [step(WorkoutStepKind.interval, IntensityZone.endurance, minutes)];
         return [
           step(WorkoutStepKind.warmup, IntensityZone.recovery, 10),
-          step(WorkoutStepKind.interval, IntensityZone.endurance, minutes - 15, note: 'Gleichmäßig, Nasenatmung'),
+          step(WorkoutStepKind.interval, IntensityZone.endurance, minutes - 15, note: tr('Gleichmäßig, Nasenatmung')),
           step(WorkoutStepKind.cooldown, IntensityZone.recovery, 5),
         ];
       case EnduranceWorkoutType.long:
@@ -105,10 +106,10 @@ abstract final class EnduranceWorkouts {
               WorkoutStepKind.interval,
               IntensityZone.tempo,
               main - _round5(main * 2 / 3),
-              note: 'Im Wettkampftempo',
+              note: tr('Im Wettkampftempo'),
             ),
           ] else
-            step(WorkoutStepKind.interval, IntensityZone.endurance, main, note: 'Gleichmäßig, Verpflegung üben'),
+            step(WorkoutStepKind.interval, IntensityZone.endurance, main, note: tr('Gleichmäßig, Verpflegung üben')),
           step(WorkoutStepKind.cooldown, IntensityZone.recovery, 5),
         ];
       case EnduranceWorkoutType.tempo:
@@ -118,7 +119,7 @@ abstract final class EnduranceWorkouts {
         return [
           step(WorkoutStepKind.warmup, IntensityZone.endurance, warmup),
           EnduranceRepeat(count, [
-            step(WorkoutStepKind.interval, IntensityZone.tempo, block, note: 'Kontrolliert zügig'),
+            step(WorkoutStepKind.interval, IntensityZone.tempo, block, note: tr('Kontrolliert zügig')),
             step(WorkoutStepKind.recovery, IntensityZone.recovery, 3),
           ]),
           step(WorkoutStepKind.cooldown, IntensityZone.recovery, 10),
@@ -130,7 +131,7 @@ abstract final class EnduranceWorkouts {
         return [
           step(WorkoutStepKind.warmup, IntensityZone.endurance, warmup),
           EnduranceRepeat(count, [
-            step(WorkoutStepKind.interval, IntensityZone.threshold, on, note: 'An der Schwelle'),
+            step(WorkoutStepKind.interval, IntensityZone.threshold, on, note: tr('An der Schwelle')),
             step(WorkoutStepKind.recovery, IntensityZone.recovery, off),
           ]),
           step(WorkoutStepKind.cooldown, IntensityZone.recovery, 10),
@@ -141,13 +142,13 @@ abstract final class EnduranceWorkouts {
         return [
           step(WorkoutStepKind.warmup, IntensityZone.endurance, warmup),
           EnduranceRepeat(count, [
-            step(WorkoutStepKind.interval, IntensityZone.vo2max, 3, note: 'Hart, aber gleichmäßig'),
+            step(WorkoutStepKind.interval, IntensityZone.vo2max, 3, note: tr('Hart, aber gleichmäßig')),
             step(WorkoutStepKind.recovery, IntensityZone.recovery, 3),
           ]),
           step(WorkoutStepKind.cooldown, IntensityZone.recovery, 10),
         ];
       case EnduranceWorkoutType.race:
-        return [step(WorkoutStepKind.interval, raceZone(event, minutes), math.max(10, minutes), note: 'Wettkampf')];
+        return [step(WorkoutStepKind.interval, raceZone(event, minutes), math.max(10, minutes), note: tr('Wettkampf'))];
     }
   }
 
@@ -172,8 +173,8 @@ abstract final class EnduranceWorkouts {
       seconds: seconds,
       note: EnduranceStep.pauseNote,
     );
-    final warmup = swim(WorkoutStepKind.warmup, IntensityZone.recovery, 300, note: 'Einschwimmen, gemischt');
-    final cooldown = swim(WorkoutStepKind.cooldown, IntensityZone.recovery, 200, note: 'Ausschwimmen');
+    final warmup = swim(WorkoutStepKind.warmup, IntensityZone.recovery, 300, note: tr('Einschwimmen, gemischt'));
+    final cooldown = swim(WorkoutStepKind.cooldown, IntensityZone.recovery, 200, note: tr('Ausschwimmen'));
     final mainMinutes = math.max(10.0, minutes - 12.0);
     switch (type) {
       case EnduranceWorkoutType.rest:
@@ -184,7 +185,7 @@ abstract final class EnduranceWorkouts {
             WorkoutStepKind.interval,
             IntensityZone.recovery,
             _meters(metersFor(IntensityZone.recovery, minutes.toDouble())),
-            note: 'Technik, locker',
+            note: tr('Technik, locker'),
           ),
         ];
       case EnduranceWorkoutType.endurance || EnduranceWorkoutType.long:
@@ -193,7 +194,7 @@ abstract final class EnduranceWorkouts {
         return [
           warmup,
           EnduranceRepeat(count, [
-            swim(WorkoutStepKind.interval, IntensityZone.endurance, 400, note: 'Gleichmäßig'),
+            swim(WorkoutStepKind.interval, IntensityZone.endurance, 400, note: tr('Gleichmäßig')),
             pause(20),
           ]),
           cooldown,
@@ -220,14 +221,16 @@ abstract final class EnduranceWorkouts {
         return [
           warmup,
           EnduranceRepeat(count, [
-            swim(WorkoutStepKind.interval, IntensityZone.vo2max, 100, note: 'Schnell'),
+            swim(WorkoutStepKind.interval, IntensityZone.vo2max, 100, note: tr('Schnell')),
             pause(20),
           ]),
           cooldown,
         ];
       case EnduranceWorkoutType.race:
         final zone = raceZone(event, minutes);
-        return [swim(WorkoutStepKind.interval, zone, _meters(metersFor(zone, minutes.toDouble())), note: 'Wettkampf')];
+        return [
+          swim(WorkoutStepKind.interval, zone, _meters(metersFor(zone, minutes.toDouble())), note: tr('Wettkampf')),
+        ];
     }
   }
 
@@ -261,11 +264,11 @@ abstract final class EnduranceWorkouts {
     List<EnduranceBlock> steps,
     EnduranceEvent? event,
   ) {
-    if (type == EnduranceWorkoutType.race) return event?.label ?? 'Wettkampf';
+    if (type == EnduranceWorkoutType.race) return event?.label ?? tr('Wettkampf');
     final repeat = steps.whereType<EnduranceRepeat>().firstOrNull;
     if (repeat != null && type.isHard) {
       final work = repeat.steps.first;
-      final size = work.meters != null ? '${work.meters} m' : '${(work.seconds ?? 0) ~/ 60} min';
+      final size = work.meters != null ? '${work.meters} m' : tr('{0} min', [(work.seconds ?? 0) ~/ 60]);
       return '${sport.label} ${type.label} ${repeat.count}×$size';
     }
     return '${sport.label} ${type.label}';

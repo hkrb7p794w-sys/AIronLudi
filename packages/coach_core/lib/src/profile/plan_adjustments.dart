@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../plan/season_schedule.dart';
 import '../plan/today_plan.dart';
 import '../util/enum_codec.dart';
@@ -181,10 +182,10 @@ final class PlanAdjustments {
   String? note(Weekday weekday, {required CalendarDay inWeekOf}) {
     final week = changesInWeekOf(inWeekOf);
     final moved = week.lastWhereOrNull((change) => change.from == weekday && change.to != null);
-    if (moved != null) return 'verschoben auf ${moved.to!.long}';
-    if (week.any((change) => change.from == weekday && change.isSkip)) return 'diese Woche ausgelassen';
+    if (moved != null) return tr('verschoben auf {0}', [moved.to!.long]);
+    if (week.any((change) => change.from == weekday && change.isSkip)) return tr('diese Woche ausgelassen');
     final incoming = week.lastWhereOrNull((change) => change.to == weekday);
-    if (incoming != null) return 'von ${incoming.from.long} verschoben';
+    if (incoming != null) return tr('von {0} verschoben', [incoming.from.long]);
     return null;
   }
 
@@ -262,7 +263,7 @@ final class TrainingReminder {
 
   String get id => 'coach.reminder.${day.iso}';
 
-  String get title => 'Heute: ${titles.join(' + ')}';
+  String get title => tr('Heute: {0}', [titles.join(' + ')]);
 }
 
 /// Was schon trainiert wurde (Aktivitäten aus Garmin/Health, Krafteinheiten der App): Erinnerungen für Erledigtes
@@ -408,8 +409,8 @@ abstract final class ReminderPlanner {
           day: evening,
           hour: equipmentHour,
           minute: 0,
-          title: 'Morgen Schwimmen: $list einpacken',
-          body: 'Für die Schwimmeinheit morgen brauchst du $list. Am besten gleich in die Tasche legen.',
+          title: tr('Morgen Schwimmen: {0} einpacken', [list]),
+          body: tr('Für die Schwimmeinheit morgen brauchst du {0}. Am besten gleich in die Tasche legen.', [list]),
         ),
       );
     }
@@ -455,8 +456,8 @@ abstract final class ReminderPlanner {
   /// Text der Mitteilung. Kurz, freundlich, ohne Druck; [lead] ist ein Satz des Begleiters.
   static String body(TrainingReminder reminder, {String? lead}) {
     final base = reminder.canAdjust
-        ? 'Passt es heute nicht? Du kannst die Einheit verschieben oder diese Woche auslassen.'
-        : 'Schau in der App, was heute ansteht.';
+        ? tr('Passt es heute nicht? Du kannst die Einheit verschieben oder diese Woche auslassen.')
+        : tr('Schau in der App, was heute ansteht.');
     if (lead == null || lead.isEmpty) return base;
     return '$lead $base';
   }
@@ -477,10 +478,10 @@ abstract final class ReminderPlanner {
           day: today.adding(offset),
           hour: hour,
           minute: minute,
-          title: 'Nächste Woche planen',
+          title: tr('Nächste Woche planen'),
           body: mode == ProfileMode.personal
-              ? 'Leg fest, an welchen Tagen du nächste Woche trainierst – Termine, Wetter, Erholung.'
-              : 'Schau dir die Einheiten der nächsten Woche an und plane, wann du sie unterbringst.',
+              ? tr('Leg fest, an welchen Tagen du nächste Woche trainierst – Termine, Wetter, Erholung.')
+              : tr('Schau dir die Einheiten der nächsten Woche an und plane, wann du sie unterbringst.'),
         ),
   ];
 }
@@ -490,6 +491,6 @@ abstract final class ListFormat {
   static String german(List<String> items) {
     if (items.isEmpty) return '';
     if (items.length == 1) return items.single;
-    return '${items.sublist(0, items.length - 1).join(', ')} und ${items.last}';
+    return tr('{0} und {1}', [items.sublist(0, items.length - 1).join(', '), items.last]);
   }
 }

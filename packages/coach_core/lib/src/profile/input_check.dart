@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../garmin/race_predictions.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../util/german_format.dart';
 import 'user_profile.dart';
@@ -45,7 +46,7 @@ abstract final class InputCheck {
         InputIssue(
           id: 'weight',
           severity: InputSeverity.warning,
-          message: 'Gewicht ${GermanFormat.number(body.weightKilograms)} kg wirkt unplausibel – bitte prüfen.',
+          message: tr('Gewicht {0} kg wirkt unplausibel – bitte prüfen.', [GermanFormat.number(body.weightKilograms)]),
         ),
       );
     }
@@ -54,7 +55,7 @@ abstract final class InputCheck {
         InputIssue(
           id: 'height',
           severity: InputSeverity.warning,
-          message: 'Größe ${GermanFormat.number(body.heightCentimeters)} cm wirkt unplausibel – bitte prüfen.',
+          message: tr('Größe {0} cm wirkt unplausibel – bitte prüfen.', [GermanFormat.number(body.heightCentimeters)]),
         ),
       );
     }
@@ -63,7 +64,7 @@ abstract final class InputCheck {
         InputIssue(
           id: 'age',
           severity: InputSeverity.warning,
-          message: 'Alter ${body.age} wirkt unplausibel – bitte prüfen.',
+          message: tr('Alter {0} wirkt unplausibel – bitte prüfen.', [body.age]),
         ),
       );
     }
@@ -84,9 +85,11 @@ abstract final class InputCheck {
           InputIssue(
             id: 'target-weight-direction',
             severity: InputSeverity.warning,
-            message:
-                'Dein Ziel ist Abnehmen, das Zielgewicht (${GermanFormat.number(target)} kg) liegt aber nicht unter '
-                'deinem Gewicht (${GermanFormat.number(body.weightKilograms)} kg).',
+            message: tr(
+              'Dein Ziel ist Abnehmen, das Zielgewicht ({0} kg) liegt aber nicht unter '
+              'deinem Gewicht ({1} kg).',
+              [GermanFormat.number(target), GermanFormat.number(body.weightKilograms)],
+            ),
           ),
         );
       }
@@ -95,9 +98,11 @@ abstract final class InputCheck {
           InputIssue(
             id: 'target-weight-direction',
             severity: InputSeverity.warning,
-            message:
-                'Dein Ziel ist Zunehmen, das Zielgewicht (${GermanFormat.number(target)} kg) liegt aber nicht über '
-                'deinem Gewicht (${GermanFormat.number(body.weightKilograms)} kg).',
+            message: tr(
+              'Dein Ziel ist Zunehmen, das Zielgewicht ({0} kg) liegt aber nicht über '
+              'deinem Gewicht ({1} kg).',
+              [GermanFormat.number(target), GermanFormat.number(body.weightKilograms)],
+            ),
           ),
         );
       }
@@ -107,7 +112,7 @@ abstract final class InputCheck {
         InputIssue(
           id: 'resting-hr',
           severity: InputSeverity.tip,
-          message: 'Ein Ruhepuls-Ziel von $pulse bpm ist ungewöhnlich – bitte prüfen.',
+          message: tr('Ein Ruhepuls-Ziel von {0} bpm ist ungewöhnlich – bitte prüfen.', [pulse]),
           evidenceIDs: const ['rhr.endurance'],
         ),
       );
@@ -122,7 +127,7 @@ abstract final class InputCheck {
           InputIssue(
             id: 'event-past',
             severity: InputSeverity.warning,
-            message: '„${event.name}“ liegt in der Vergangenheit. Trage ein neues Ziel ein oder entferne es.',
+            message: tr('„{0}“ liegt in der Vergangenheit. Trage ein neues Ziel ein oder entferne es.', [event.name]),
           ),
         );
       } else if (target != null && predicted != null) {
@@ -131,7 +136,7 @@ abstract final class InputCheck {
             id: 'event-time',
             target: target.toDouble(),
             predicted: predicted,
-            what: 'Zielzeit ${time(target.toDouble())} für ${event.kind.label}',
+            what: tr('Zielzeit {0} für {1}', [time(target.toDouble()), event.kind.label]),
             weeks: days ~/ 7,
           ),
         );
@@ -146,7 +151,7 @@ abstract final class InputCheck {
             id: 'run-pace',
             target: pace * distance,
             predicted: predicted,
-            what: 'Zielpace ${paceText(pace.toDouble())} /km über ${GermanFormat.number(distance)} km',
+            what: tr('Zielpace {0} /km über {1} km', [paceText(pace.toDouble()), GermanFormat.number(distance)]),
             weeks: null,
           ),
         );
@@ -167,28 +172,35 @@ abstract final class InputCheck {
   }) {
     final ratio = target / predicted;
     final faster = ((1 - ratio) * 100).round();
-    final prognosis = 'Prognose deiner Uhr: ${time(predicted)}';
-    final timeLeft = weeks == null ? '' : ' Bis zum Wettkampf bleiben $weeks Wochen.';
+    final prognosis = tr('Prognose deiner Uhr: {0}', [time(predicted)]);
+    final timeLeft = weeks == null ? '' : tr(' Bis zum Wettkampf bleiben {0} Wochen.', [weeks]);
     if (ratio < veryAmbitious) {
       return InputIssue(
         id: id,
         severity: InputSeverity.warning,
-        message:
-            '$what ist $faster % schneller als die $prognosis. Das ist sehr ehrgeizig – plane lieber ein '
-            'Zwischenziel.$timeLeft',
+        message: tr(
+          '{0} ist {1} % schneller als die {2}. Das ist sehr ehrgeizig – plane lieber ein '
+          'Zwischenziel.{3}',
+          [what, faster, prognosis, timeLeft],
+        ),
       );
     }
     if (ratio < ambitious) {
       return InputIssue(
         id: id,
         severity: InputSeverity.tip,
-        message: '$what ist $faster % schneller als die $prognosis: ehrgeizig, aber erreichbar.$timeLeft',
+        message: tr('{0} ist {1} % schneller als die {2}: ehrgeizig, aber erreichbar.{3}', [
+          what,
+          faster,
+          prognosis,
+          timeLeft,
+        ]),
       );
     }
     return InputIssue(
       id: id,
       severity: InputSeverity.info,
-      message: '$what passt zur $prognosis – realistisch.$timeLeft',
+      message: tr('{0} passt zur {1} – realistisch.{2}', [what, prognosis, timeLeft]),
     );
   }
 
@@ -224,7 +236,7 @@ abstract final class InputCheck {
     final minutes = total % 3600 ~/ 60;
     final rest = total % 60;
     String two(int value) => value.toString().padLeft(2, '0');
-    return hours > 0 ? '$hours:${two(minutes)}:${two(rest)} h' : '$minutes:${two(rest)} min';
+    return hours > 0 ? '$hours:${two(minutes)}:${two(rest)} h' : tr('{0}:{1} min', [minutes, two(rest)]);
   }
 
   static String paceText(double seconds) {

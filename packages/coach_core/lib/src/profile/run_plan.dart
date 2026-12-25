@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import 'load_check.dart';
 import 'user_profile.dart';
 import 'week_schedule.dart';
@@ -14,10 +15,10 @@ enum RunPhase {
   race;
 
   String get label => switch (this) {
-    build => 'Aufbauwoche',
-    deload => 'Entlastungswoche',
-    taper => 'Tapering',
-    race => 'Wettkampfwoche',
+    build => tr('Aufbauwoche'),
+    deload => tr('Entlastungswoche'),
+    taper => tr('Tapering'),
+    race => tr('Wettkampfwoche'),
   };
 }
 
@@ -202,12 +203,12 @@ abstract final class RunPlanner {
             longest == null ? double.infinity : longest * LoadCheck.singleRunLimit,
           );
           var detail = switch (intensity) {
-            SessionIntensity.long => 'Ruhig und gleichmäßig, du kannst dich dabei unterhalten.',
+            SessionIntensity.long => tr('Ruhig und gleichmäßig, du kannst dich dabei unterhalten.'),
             SessionIntensity.hard => quality(level, week: week, phase: phase),
-            SessionIntensity.easy => 'Locker im Gesprächstempo.',
+            SessionIntensity.easy => tr('Locker im Gesprächstempo.'),
           };
           if (phase == RunPhase.race && event != null && Weekday.of(event.date) == weekday) {
-            detail = 'Wettkampf: ${event.name}. Viel Erfolg!';
+            detail = tr('Wettkampf: {0}. Viel Erfolg!', [event.name]);
           }
           final rounded = math.max((minutes / 5).round() * 5, minimumSessionMinutes);
           return RunSession(weekday: weekday, slot: slot, minutes: rounded, detail: detail);
@@ -218,9 +219,9 @@ abstract final class RunPlanner {
   /// Inhalt der Qualitätseinheit, wöchentlich leicht steigend (Praxiswerte); ohne Pace, nach Gefühl und Puls.
   static String quality(ExperienceLevel level, {required int week, required RunPhase phase}) {
     if (phase == RunPhase.taper || phase == RunPhase.race) {
-      return 'Kurz und zügig: 4 × 1 Minute flott, 2 Minuten locker – frisch bleiben.';
+      return tr('Kurz und zügig: 4 × 1 Minute flott, 2 Minuten locker – frisch bleiben.');
     }
-    if (phase == RunPhase.deload) return 'Locker mit 6 kurzen Steigerungen (20 Sekunden) zum Schluss.';
+    if (phase == RunPhase.deload) return tr('Locker mit 6 kurzen Steigerungen (20 Sekunden) zum Schluss.');
     final index = math.min(week, 2);
     return switch (level) {
       ExperienceLevel.beginner => const [

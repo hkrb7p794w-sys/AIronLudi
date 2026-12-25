@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'week_schedule.dart';
 
@@ -24,7 +25,7 @@ final class TrainingBreak {
     return result;
   }
 
-  String get label => '${GermanFormat.date(start)} bis ${GermanFormat.date(end)}';
+  String get label => tr('{0} bis {1}', [GermanFormat.date(start), GermanFormat.date(end)]);
 
   Map<String, Object?> toJson() => {'start': start.toJson(), 'end': end.toJson()};
 

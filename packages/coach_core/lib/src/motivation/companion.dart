@@ -1,6 +1,7 @@
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'adherence.dart';
 
@@ -19,9 +20,9 @@ enum CompanionKind implements RawEnum {
 
   String get label => switch (this) {
     daisy => '${AppTerms.companion} (animiert)',
-    dog => 'Hund',
-    cat => 'Katze',
-    coach => 'Trainer:in',
+    dog => tr('Hund'),
+    cat => tr('Katze'),
+    coach => tr('Trainer:in'),
   };
 
   String get symbol => switch (this) {
@@ -47,8 +48,8 @@ final class CompanionSettings {
     if (trimmed.isNotEmpty) return trimmed;
     return switch (kind) {
       CompanionKind.dog || CompanionKind.daisy => AppTerms.companion,
-      CompanionKind.cat => 'Mimi',
-      CompanionKind.coach => 'Coach',
+      CompanionKind.cat => tr('Mimi'),
+      CompanionKind.coach => tr('Coach'),
     };
   }
 
@@ -151,52 +152,68 @@ abstract final class CompanionVoice {
   }) {
     final mood = CompanionVoice.mood(context);
     final name = companion.displayName;
-    final session = context.plannedToday.isEmpty ? 'Training' : context.plannedToday.first;
+    final session = context.plannedToday.isEmpty ? tr('Training') : context.plannedToday.first;
     final variants = switch ((companion.voice, mood)) {
       (CompanionKind.dog, CompanionMood.happy) => [
-        'Wuff! Du warst heute fleißig – $name wedelt ganz doll mit dem Schwanz.',
-        "$name ist stolz auf dich! Jetzt gibt's Kuscheln und was Leckeres.",
+        tr('Wuff! Du warst heute fleißig – {0} wedelt ganz doll mit dem Schwanz.', [name]),
+        tr("{0} ist stolz auf dich! Jetzt gibt's Kuscheln und was Leckeres.", [name]),
       ],
       (CompanionKind.dog, CompanionMood.proud) => [
-        'Alles geschafft diese Woche! $name dreht vor Freude Kreise.',
-        'Wochenziel erreicht – $name bringt dir zur Feier das Lieblingsspielzeug.',
+        tr('Alles geschafft diese Woche! {0} dreht vor Freude Kreise.', [name]),
+        tr('Wochenziel erreicht – {0} bringt dir zur Feier das Lieblingsspielzeug.', [name]),
       ],
       (CompanionKind.dog, CompanionMood.excited) => [
-        'Heute steht „$session“ an. $name sitzt schon an der Tür und wartet auf dich!',
-        '$name stupst dich an: Heute ist „$session“ dran. Du schaffst das!',
+        tr('Heute steht „{0}“ an. {1} sitzt schon an der Tür und wartet auf dich!', [session, name]),
+        tr('{0} stupst dich an: Heute ist „{1}“ dran. Du schaffst das!', [name, session]),
       ],
       (CompanionKind.dog, CompanionMood.resting) => [
-        'Ruhetag! $name liegt im Körbchen – mach es genauso und erhol dich.',
-        'Heute ist frei. $name findet: Spaziergang und Sofa sind auch Training für die Seele.',
+        tr('Ruhetag! {0} liegt im Körbchen – mach es genauso und erhol dich.', [name]),
+        tr('Heute ist frei. {0} findet: Spaziergang und Sofa sind auch Training für die Seele.', [name]),
       ],
       (CompanionKind.dog, CompanionMood.cozy) => [
-        'Du wirkst heute müde. $name kuschelt sich an dich – Ausruhen ist heute das Beste.',
-        '$name meint: Heute lieber langsam. Erholung macht dich stärker.',
+        tr('Du wirkst heute müde. {0} kuschelt sich an dich – Ausruhen ist heute das Beste.', [name]),
+        tr('{0} meint: Heute lieber langsam. Erholung macht dich stärker.', [name]),
       ],
       (CompanionKind.dog, CompanionMood.hopeful) => [
-        "Gestern hat's nicht geklappt? Egal! $name freut sich einfach auf heute: „$session“.",
-        'Neuer Tag, neues Glück – $name wedelt und wartet auf „$session“.',
+        tr("Gestern hat's nicht geklappt? Egal! {0} freut sich einfach auf heute: „{1}“.", [name, session]),
+        tr('Neuer Tag, neues Glück – {0} wedelt und wartet auf „{1}“.', [name, session]),
       ],
-      (CompanionKind.cat, CompanionMood.happy) => ['$name schnurrt zufrieden: gut gemacht heute!'],
-      (CompanionKind.cat, CompanionMood.proud) => ['Wochenziel erreicht. $name ist (ausnahmsweise) beeindruckt.'],
-      (CompanionKind.cat, CompanionMood.excited) => ['$name streckt sich: Heute ist „$session“ dran. Du auch?'],
-      (CompanionKind.cat, CompanionMood.resting) => ['Ruhetag. $name zeigt dir, wie Entspannen geht.'],
-      (CompanionKind.cat, CompanionMood.cozy) => ['$name rollt sich neben dir ein: Heute ist Erholung angesagt.'],
+      (CompanionKind.cat, CompanionMood.happy) => [
+        tr('{0} schnurrt zufrieden: gut gemacht heute!', [name]),
+      ],
+      (CompanionKind.cat, CompanionMood.proud) => [
+        tr('Wochenziel erreicht. {0} ist (ausnahmsweise) beeindruckt.', [name]),
+      ],
+      (CompanionKind.cat, CompanionMood.excited) => [
+        tr('{0} streckt sich: Heute ist „{1}“ dran. Du auch?', [name, session]),
+      ],
+      (CompanionKind.cat, CompanionMood.resting) => [
+        tr('Ruhetag. {0} zeigt dir, wie Entspannen geht.', [name]),
+      ],
+      (CompanionKind.cat, CompanionMood.cozy) => [
+        tr('{0} rollt sich neben dir ein: Heute ist Erholung angesagt.', [name]),
+      ],
       (CompanionKind.cat, CompanionMood.hopeful) => [
-        'Gestern verpasst? $name ist nicht nachtragend. Heute: „$session“.',
+        tr('Gestern verpasst? {0} ist nicht nachtragend. Heute: „{1}“.', [name, session]),
       ],
-      (CompanionKind.coach, CompanionMood.happy) => ['Stark! Einheit erledigt. Jetzt essen, trinken, erholen.'],
+      (CompanionKind.coach, CompanionMood.happy) => [tr('Stark! Einheit erledigt. Jetzt essen, trinken, erholen.')],
       (CompanionKind.coach, CompanionMood.proud) => [
-        'Wochenziel erreicht. Genau so geht Fortschritt: Woche für Woche.',
+        tr('Wochenziel erreicht. Genau so geht Fortschritt: Woche für Woche.'),
       ],
-      (CompanionKind.coach, CompanionMood.excited) => ['Heute: „$session“. Ruhig starten, sauber durchziehen.'],
-      (CompanionKind.coach, CompanionMood.resting) => ['Ruhetag. Erholung gehört zum Training.'],
+      (CompanionKind.coach, CompanionMood.excited) => [
+        tr('Heute: „{0}“. Ruhig starten, sauber durchziehen.', [session]),
+      ],
+      (CompanionKind.coach, CompanionMood.resting) => [tr('Ruhetag. Erholung gehört zum Training.')],
       (CompanionKind.coach, CompanionMood.cozy) => [
-        'Deine Erholung ist niedrig. Heute lieber locker oder frei – das zahlt sich aus.',
+        tr('Deine Erholung ist niedrig. Heute lieber locker oder frei – das zahlt sich aus.'),
       ],
-      (CompanionKind.coach, CompanionMood.hopeful) => ['Gestern ist vorbei. Heute zählt: „$session“.'],
+      (CompanionKind.coach, CompanionMood.hopeful) => [
+        tr('Gestern ist vorbei. Heute zählt: „{0}“.', [session]),
+      ],
       // Nicht erreicht: `voice` bildet Daisy auf den Hund ab.
-      (CompanionKind.daisy, _) => ['$name ist bei dir.'],
+      (CompanionKind.daisy, _) => [
+        tr('{0} ist bei dir.', [name]),
+      ],
     };
     final index = (day.day + day.month * 31).abs() % variants.length;
     return CompanionMessage(mood: mood, text: variants[index]);
@@ -206,8 +223,8 @@ abstract final class CompanionVoice {
   static String? reminderLead(CompanionSettings companion) {
     if (!companion.isActive) return null;
     return switch (companion.kind) {
-      CompanionKind.dog || CompanionKind.daisy => '${companion.displayName} wartet schon an der Tür.',
-      CompanionKind.cat => '${companion.displayName} schaut erwartungsvoll.',
+      CompanionKind.dog || CompanionKind.daisy => tr('{0} wartet schon an der Tür.', [companion.displayName]),
+      CompanionKind.cat => tr('{0} schaut erwartungsvoll.', [companion.displayName]),
       CompanionKind.coach => null,
     };
   }
