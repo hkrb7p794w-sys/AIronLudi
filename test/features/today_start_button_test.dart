@@ -374,7 +374,11 @@ void main() {
 
   testWidgets('Menü „…“ ist ohne Eintrag nicht zu sehen', (tester) async {
     final monday = CalendarDay.today().adding(7 - CalendarDay.today().weekdayIndex);
-    await _launch(tester, [TrainingSport.swim]);
+    final container = await _launch(tester, [TrainingSport.swim]);
+    final settings = container.read(coachSettingsProvider);
+    final profile = settings.profile;
+    profile.schedule = profile.schedule.withSlots(const [], Weekday.monday);
+    settings.profile = profile;
     await _showActions(tester, monday);
     expect(find.byType(PlanDayActions), findsOneWidget);
     expect(find.byTooltip('Einheit ändern'), findsNothing);
