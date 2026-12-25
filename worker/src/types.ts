@@ -24,6 +24,13 @@ export interface Env {
   SSO_APPLE_AUDIENCES?: string;
   SSO_GOOGLE_AUDIENCES?: string;
   /**
+   * Widerruf der Apple-Anmeldung beim Löschen eines Kontos (sso.ts): Schlüssel „Sign in with Apple“ (.p8) aus dem
+   * Entwicklerkonto, seine Kennung und die Team-ID. Leer = kein Widerruf, das Konto wird trotzdem gelöscht.
+   */
+  APPLE_SIGNIN_KEY?: string;
+  APPLE_SIGNIN_KEY_ID?: string;
+  APPLE_TEAM_ID?: string;
+  /**
    * Abo-Prüfung (purchases.ts). Apple: „In-App-Kauf“-Schlüssel (.p8) aus App Store Connect mit Kennungen; Google:
    * JSON eines Dienstkontos mit Zugriff auf Käufe. Leer = kein Abo, alle offenen Konten haben dieselben Grenzen.
    */

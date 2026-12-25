@@ -63,7 +63,7 @@ import { handleSharedWorkouts } from "./shared-workouts";
 import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { handleSquads, squadPage } from "./squads";
-import { ssoVerifier } from "./sso";
+import { appleRevoker, ssoVerifier } from "./sso";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
 import { type Deps, defaultDeps, type Env, type GenerateResult, type ImageInput, PDF_TYPE } from "./types";
@@ -80,7 +80,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.17.1";
+export const VERSION = "0.18.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -273,6 +273,7 @@ export async function handle(
         principal: accountPrincipal,
         sessionToken: isSessionToken(token) ? token : undefined,
         verifySso: ssoVerifier(env, deps),
+        revokeApple: appleRevoker(env, deps),
         linkPurchase: (accountId, body) =>
           linkPurchase(env, env.DB as unknown as SqlDatabase, accountId, body, deps),
         cleanup: async () => {

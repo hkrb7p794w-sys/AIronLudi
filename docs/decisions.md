@@ -5149,9 +5149,8 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   403, denn 401 heißt für die App „Sitzung ungültig“.
 - **Kein automatisches Verknüpfen** mit bestehenden Konten, auch nicht über die E-Mail: So kann niemand ein fremdes Konto
   übernehmen.
-- **Offen bis zu den neuen IDs:** Berechtigung „Sign in with Apple“ und Link-Schema für Google im Store-Build,
-  Widerruf der Apple-Anmeldung beim Löschen (`/auth/revoke`, braucht einen Schlüssel aus dem Entwicklerkonto),
-  Apple-Anmeldung auf Android.
+- **Offen bis zu den neuen IDs:** Berechtigung „Sign in with Apple“ und Link-Schema für Google im Store-Build und
+  Apple-Anmeldung auf Android. Der Widerruf ist gebaut, siehe „Apple-Anmeldung beim Löschen widerrufen“.
 
 ## 2026-12-25 – Harte KI-Grenzen für offene Konten
 
@@ -5297,3 +5296,11 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   zum Koppeln einer Garmin-Uhr als Pulsgurt bleiben auch, die Funktion gibt es im Store.
 - **KI:** Die App ist kein Medizinprodukt. Der Chat und der Trainingsplan haben dieselbe Regel wie die Auswertungen: keine
   Diagnosen, bei Beschwerden zu ärztlicher Abklärung raten. Gilt für beide Ausgaben (Worker 0.17.1).
+
+## 2026-12-25 – Apple-Anmeldung beim Löschen widerrufen
+
+- **Grund:** Wer sein Konto löscht, dessen Anmeldung mit Apple muss laut Apple auch dort enden.
+- **Ablauf:** Das Löschen bestätigt ohnehin eine frische Anmeldung. Die App schickt deren Einmal-Code mit, der Worker tauscht
+  ihn bei Apple gegen ein Token und widerruft es sofort (`appleRevoker` in `sso.ts`). So muss er kein Token speichern.
+- **Reihenfolge:** Erst löschen, dann widerrufen. Ein Fehler bei Apple steht im Protokoll und hält das Löschen nicht auf.
+- **Offen:** Der Schlüssel (`docs/einrichtung.md`, Abschnitt 10) und ein Versuch mit echter Apple-Anmeldung. Worker 0.18.0.

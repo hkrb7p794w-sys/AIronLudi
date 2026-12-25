@@ -30,6 +30,7 @@ final class _FakeSso implements SsoSignIn {
     idToken: 'a.b.c',
     nonce: 'zufall',
     displayName: 'Lena Müller',
+    authorizationCode: 'einmal',
   );
   Object? error;
 
@@ -218,7 +219,7 @@ void main() {
     await tester.tap(find.text('Endgültig löschen'));
     await settle(tester);
     final (_, body) = sent.singleWhere((call) => call.$1 == '/v1/account/delete');
-    expect(body, {'provider': 'apple', 'idToken': 'a.b.c', 'nonce': 'zufall'});
+    expect(body, {'provider': 'apple', 'idToken': 'a.b.c', 'nonce': 'zufall', 'authorizationCode': 'einmal'});
     expect(container.read(accountServiceProvider).isSignedIn, isFalse);
     expect(find.byType(AccountDetailScreen), findsNothing);
   });
