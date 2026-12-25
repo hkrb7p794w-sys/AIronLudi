@@ -5193,3 +5193,12 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   werden, und schon trainierte Übungen bleiben samt Verlauf offen. Ältere Einheiten werden gezählt, nicht gelöscht.
 - **Nicht gesperrt, aber schon als Vorteil genannt** sind bis zur nächsten Teilphase der angepasste Trainingsplan, die
   KI-Anfragen und das Indoor-Rad. Vor der Einreichung müssen Text und Sperren übereinstimmen.
+
+## 2026-12-25 – Kollegen bekommen die private App
+
+- **Wunsch:** Garmin und alles andere für Kollegen, dauerhaft kostenlos und per Code. Entschieden vom Nutzer am 25.12.2026:
+  Sie bekommen die private App mit einer Einladung, nicht eine Freischaltung in der Store-Ausgabe.
+- **Grund:** Apple verbietet versteckte Funktionen (App Review Guidelines 2.3.1) und eigene Codes, die Bezahltes
+  freischalten (3.1.1). In der privaten App gibt es beides schon.
+- **Später:** Mit dem Apple-Entwicklerkonto interne Tester über TestFlight statt SideStore. Für die Store-Ausgabe gibt es
+  bei Bedarf die Angebotscodes der Stores.
