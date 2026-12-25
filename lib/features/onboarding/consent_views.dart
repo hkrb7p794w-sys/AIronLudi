@@ -150,14 +150,15 @@ class ConsentSettingsSection extends ConsumerWidget {
           title: const Text('Gesundheitsdaten'),
           subtitle: const Text('Einwilligung widerrufen'),
           trailing: const DisclosureChevron(),
-          onTap: () => unawaited(_revokeHealth(context, settings)),
+          onTap: () => unawaited(_revokeHealth(context, ref, settings)),
         ),
         const PrivacyPolicyTile(),
       ],
     );
   }
 
-  Future<void> _revokeHealth(BuildContext context, CoachSettings settings) async {
+  Future<void> _revokeHealth(BuildContext context, WidgetRef ref, CoachSettings settings) async {
+    final reminders = ref.read(reminderServiceProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -177,6 +178,9 @@ class ConsentSettingsSection extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed ?? false) settings.revoke(ConsentKind.health);
+    if (!(confirmed ?? false)) return;
+    settings.revoke(ConsentKind.health);
+    // Entfernt schon geplante Mitteilungen.
+    await reminders.refresh(seasonSchedule: null);
   }
 }

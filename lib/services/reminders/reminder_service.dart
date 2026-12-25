@@ -67,12 +67,24 @@ final class ReminderService extends ChangeNotifier {
     final previous = _lastRefresh;
     final task = () async {
       await previous;
+      // Auch wenn die Einwilligung erst widerrufen wurde, während diese Planung wartete.
+      if (!_settings.allowsHealthData) return _removeAll();
       await _performRefresh(seasonSchedule, log, loggedMeals, morningSummary, now ?? DateTime.now());
       // Schlafenszeit (eigene Kennung, täglich): auch ohne geöffneten Schlaf-Coach nach den letzten Nächten.
       await BedtimeReminder.schedule(_center, settings: _settings.sleep, bedtimeMinutes: bedtimeMinutes);
     }();
     _lastRefresh = task;
     return task;
+  }
+
+  /// Nach dem Widerruf der Einwilligung: Mitteilungen enthalten Werte wie die Einordnung der letzten Nacht.
+  Future<void> _removeAll() async {
+    final center = _center;
+    if (center == null) return;
+    final pending = await center.pendingIdentifiers();
+    await center.removePending(
+      pending.where((id) => id.startsWith(identifierPrefix) || id == BedtimeReminder.identifier).toList(),
+    );
   }
 
   Future<void> _performRefresh(
