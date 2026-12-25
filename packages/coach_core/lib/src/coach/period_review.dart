@@ -8,6 +8,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'weekly_report.dart';
 
@@ -39,12 +40,12 @@ final class ReviewPeriod {
     return ReviewPeriod.month(index ~/ 12, index % 12 + 1);
   }
 
-  String get title => isYear ? '$year' : '${_months[month! - 1]} $year';
+  String get title => isYear ? '$year' : '${tr(_months[month! - 1])} $year';
 
   bool contains(CalendarDay day) => start <= day && day <= end;
 
   /// Kurzname eines Monats für Diagramme.
-  static String monthInitial(int month) => _months[month - 1].substring(0, 1);
+  static String monthInitial(int month) => tr(_months[month - 1]).substring(0, 1);
 
   @override
   bool operator ==(Object other) => other is ReviewPeriod && other.year == year && other.month == month;
@@ -219,33 +220,44 @@ final class PeriodReview {
     required bool isRunning,
   }) {
     final other = switch ((period.isYear, isRunning)) {
-      (true, true) => 'im selben Abschnitt des Vorjahres',
-      (true, false) => 'im Vorjahr',
-      (false, true) => 'im selben Abschnitt des Vormonats',
-      (false, false) => 'im Vormonat',
+      (true, true) => tr('im selben Abschnitt des Vorjahres'),
+      (true, false) => tr('im Vorjahr'),
+      (false, true) => tr('im selben Abschnitt des Vormonats'),
+      (false, false) => tr('im Vormonat'),
     };
     final lines = <String>[];
-    if (now.sessions == 0) return ['Keine Einheit aufgezeichnet.'];
+    if (now.sessions == 0) return [tr('Keine Einheit aufgezeichnet.')];
     if (before.minutes > 0) {
       final change = ((now.minutes / before.minutes - 1) * 100).round();
       if (change.abs() >= 10) {
-        lines.add('${change.abs()} % ${change > 0 ? 'mehr' : 'weniger'} Trainingszeit als $other.');
+        lines.add(
+          tr('{0} % {1} Trainingszeit als {2}.', [change.abs(), change > 0 ? tr('mehr') : tr('weniger'), other]),
+        );
       } else {
-        lines.add('Etwa so viel Trainingszeit wie $other.');
+        lines.add(tr('Etwa so viel Trainingszeit wie {0}.', [other]));
       }
     }
     if ((now.averageSleepHours, before.averageSleepHours) case (final sleep?, final past?)) {
       final minutes = ((sleep - past) * 60).round();
       if (minutes.abs() >= 15) {
-        lines.add('Im Schnitt ${minutes.abs()} min ${minutes > 0 ? 'mehr' : 'weniger'} Schlaf als $other.');
+        lines.add(
+          tr('Im Schnitt {0} min {1} Schlaf als {2}.', [
+            minutes.abs(),
+            minutes > 0 ? tr('mehr') : tr('weniger'),
+            other,
+          ]),
+        );
       }
     }
     if ((now.averageRestingHeartRate, before.averageRestingHeartRate) case (final pulse?, final past?)) {
       final change = pulse - past;
       if (change.abs() >= 2) {
         lines.add(
-          'Der Ruhepuls lag ${GermanFormat.number(change.abs())} Schläge ${change > 0 ? 'höher' : 'niedriger'} als '
-          '$other.',
+          tr(
+            'Der Ruhepuls lag {0} Schläge {1} als '
+            '{2}.',
+            [GermanFormat.number(change.abs()), change > 0 ? tr('höher') : tr('niedriger'), other],
+          ),
         );
       }
     }

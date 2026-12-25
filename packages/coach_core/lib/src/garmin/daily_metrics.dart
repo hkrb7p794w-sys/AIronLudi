@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Ein Wert des Body-Battery-Tagesverlaufs: Minuten nach Mitternacht (Ortszeit) und Stand 0–100.
@@ -231,33 +232,33 @@ final class DailyMetrics {
   /// Namen der befüllten Felder – für die Diagnose in der App.
   List<String> get presentFields {
     final fields = <(String, Object?)>[
-      ('Ruhepuls', restingHeartRate),
-      ('HRV letzte Nacht', hrvLastNightAverage),
-      ('HRV 7 Tage', hrvWeeklyAverage),
+      (tr('Ruhepuls'), restingHeartRate),
+      (tr('HRV letzte Nacht'), hrvLastNightAverage),
+      (tr('HRV 7 Tage'), hrvWeeklyAverage),
       ('HRV-Status', hrvStatus),
       ('HRV-Normalbereich', hrvBaselineLow),
-      ('Schlafdauer', sleepSeconds),
-      ('Schlaf-Score', sleepScore),
+      (tr('Schlafdauer'), sleepSeconds),
+      (tr('Schlaf-Score'), sleepScore),
       (AppTerms.bodyBattery, bodyBatteryHigh),
-      ('Stress', stressAverage),
-      ('Schritte', steps),
-      ('Aktive kcal', activeKilocalories),
-      ('Atemfrequenz', respirationWaking ?? respirationSleep),
+      (tr('Stress'), stressAverage),
+      (tr('Schritte'), steps),
+      (tr('Aktive kcal'), activeKilocalories),
+      (tr('Atemfrequenz'), respirationWaking ?? respirationSleep),
       ('SpO2', spo2Average),
-      ('Schlafphasen', deepSleepSeconds),
-      ('Fitnessalter', fitnessAge),
+      (tr('Schlafphasen'), deepSleepSeconds),
+      (tr('Fitnessalter'), fitnessAge),
       ('VO2max', vo2Max),
-      ('VO2max Rad', vo2MaxCycling),
-      ('Trainingsbereitschaft', trainingReadiness),
-      ('Trainingsstatus', trainingStatus),
-      ('Endurance Score', enduranceScore),
-      (AppTerms.pick('Body-Battery-Verlauf', 'Verlauf der Energiereserve'), bodyBatteryCurve),
-      ('Ruhekalorien', restingKilocalories),
-      ('Höchster Puls', maxHeartRate),
-      ('Regenerationszeit', recoveryHours),
-      ('Akute Belastung', acuteLoad),
-      ('Pulsverlauf', heartRateCurve),
-      ('Belastung (0–${AppTerms.strainMaximum})', dayStrain),
+      (tr('VO2max Rad'), vo2MaxCycling),
+      (tr('Trainingsbereitschaft'), trainingReadiness),
+      (tr('Trainingsstatus'), trainingStatus),
+      (tr('Endurance Score'), enduranceScore),
+      (AppTerms.pick(tr('Body-Battery-Verlauf'), tr('Verlauf der Energiereserve')), bodyBatteryCurve),
+      (tr('Ruhekalorien'), restingKilocalories),
+      (tr('Höchster Puls'), maxHeartRate),
+      (tr('Regenerationszeit'), recoveryHours),
+      (tr('Akute Belastung'), acuteLoad),
+      (tr('Pulsverlauf'), heartRateCurve),
+      (tr('Belastung (0–{0})', [AppTerms.strainMaximum]), dayStrain),
     ];
     return [
       for (final (name, value) in fields)

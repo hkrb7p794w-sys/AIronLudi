@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../plan/bike_workouts.dart';
 import '../plan/season_schedule.dart';
 import '../profile/user_profile.dart';
@@ -189,12 +190,12 @@ abstract final class GarminWorkout {
 
   /// Einlaufen 15 min wie in der Anleitung zur Einheit (`UnitGuides`), Einrollen 10 min wie in den Zwift-Workouts.
   static ExecutableStep warmup(WorkoutSport sport) => sport == WorkoutSport.bike
-      ? const ExecutableStep.warmup(EndSeconds(10 * 60), note: 'Einrollen')
-      : const ExecutableStep.warmup(EndSeconds(15 * 60), note: 'Einlaufen');
+      ? ExecutableStep.warmup(EndSeconds(10 * 60), note: tr('Einrollen'))
+      : ExecutableStep.warmup(EndSeconds(15 * 60), note: tr('Einlaufen'));
 
   static ExecutableStep cooldown(WorkoutSport sport) => sport == WorkoutSport.bike
-      ? const ExecutableStep.cooldown(EndSeconds(5 * 60), note: 'Ausrollen')
-      : const ExecutableStep.cooldown(EndSeconds(10 * 60), note: 'Auslaufen');
+      ? ExecutableStep.cooldown(EndSeconds(5 * 60), note: tr('Ausrollen'))
+      : ExecutableStep.cooldown(EndSeconds(10 * 60), note: tr('Auslaufen'));
 
   /// Pause nach einer Wiederholung ohne Angabe: so lang wie die Belastung, 1 bis 3 min; nach Strecken bis 400 m 1 min,
   /// sonst 2 min.
@@ -366,7 +367,7 @@ abstract final class GarminWorkout {
         if (!easy && lastSeconds > 0 && end is EndSeconds && end.seconds > lastSeconds) {
           steps
             ..add(ExecutableStep.interval(EndSeconds(end.seconds - lastSeconds), note: _prefix(segment, 250)))
-            ..add(ExecutableStep.interval(EndSeconds(lastSeconds), note: 'Diese Runde zählt: gleichmäßig weiter'));
+            ..add(ExecutableStep.interval(EndSeconds(lastSeconds), note: tr('Diese Runde zählt: gleichmäßig weiter')));
           continue;
         }
         steps.add(
@@ -452,19 +453,19 @@ abstract final class GarminWorkout {
   /// Kurzfassung der Schritte für die Vorschau vor dem Senden.
   static List<String> summary(List<WorkoutStep> steps) {
     String end(WorkoutEnd end) => switch (end) {
-      EndSeconds(:final seconds) => seconds % 60 == 0 ? '${seconds ~/ 60} min' : '$seconds s',
+      EndSeconds(:final seconds) => seconds % 60 == 0 ? tr('{0} min', [seconds ~/ 60]) : '$seconds s',
       EndMeters(:final meters) =>
         meters >= 1000 && meters % 100 == 0 ? '${GermanFormat.decimal(meters / 1000)} km' : '$meters m',
-      EndLapButton() => 'bis Runden-Taste',
+      EndLapButton() => tr('bis Runden-Taste'),
     };
     return [
       for (final step in steps)
         switch (step) {
-          ExecutableStep(kind: WorkoutStepKind.warmup, end: final value) => 'Aufwärmen: ${end(value)}',
-          ExecutableStep(kind: WorkoutStepKind.cooldown, end: final value) => 'Ausklang: ${end(value)}',
-          ExecutableStep(kind: WorkoutStepKind.interval, end: final value) => 'Belastung: ${end(value)}',
-          ExecutableStep(kind: WorkoutStepKind.recovery, end: final value) => 'Erholung: ${end(value)}',
-          RestStep(:final seconds) => 'Pause: $seconds s',
+          ExecutableStep(kind: WorkoutStepKind.warmup, end: final value) => tr('Aufwärmen: {0}', [end(value)]),
+          ExecutableStep(kind: WorkoutStepKind.cooldown, end: final value) => tr('Ausklang: {0}', [end(value)]),
+          ExecutableStep(kind: WorkoutStepKind.interval, end: final value) => tr('Belastung: {0}', [end(value)]),
+          ExecutableStep(kind: WorkoutStepKind.recovery, end: final value) => tr('Erholung: {0}', [end(value)]),
+          RestStep(:final seconds) => tr('Pause: {0} s', [seconds]),
           RepeatStep(:final count, steps: final inner) => '$count × (${summary(inner).join(', ')})',
         },
     ];

@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
 import 'garmin_activity.dart';
 
@@ -26,9 +27,10 @@ enum ActivityKind {
   walking('Gehen', workout: false),
   other('Training', workout: false);
 
-  const ActivityKind(this.label, {required this.workout});
+  const ActivityKind(this._label, {required this.workout});
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Zählt als Training, auch ohne Eintrag im Plan (Gehen und Unbekanntes nicht).
   final bool workout;

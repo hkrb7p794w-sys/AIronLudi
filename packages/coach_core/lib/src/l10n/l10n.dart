@@ -10,6 +10,7 @@ abstract final class L10n {
   /// Sprache der angezeigten Texte; gesetzt von der App beim Start und beim Umschalten.
   static AppLanguage get language => Zone.current[_zoneKey] as AppLanguage? ?? _language;
   static set language(AppLanguage value) => _language = value;
+  static bool get isEnglish => language == AppLanguage.english;
   static AppLanguage _language = AppLanguage.german;
   static final _zoneKey = Object();
 

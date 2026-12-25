@@ -1,4 +1,5 @@
 import '../coach/sleep_coach.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Uhrzeit des Weckers (Ortszeit).
@@ -46,9 +47,9 @@ enum WakeRepeat implements RawEnum {
   String get rawValue => name;
 
   String get label => switch (this) {
-    once => 'Einmalig',
+    once => tr('Einmalig'),
     weekdays => 'Mo–Fr',
-    daily => 'Täglich',
+    daily => tr('Täglich'),
   };
 
   /// Wochentage wie `weekdays` bzw. `Calendar` in Swift (1 = Sonntag … 7 = Samstag); leer = einmalig.
@@ -99,9 +100,9 @@ abstract final class WakePlan {
   static String dayLabel(DateTime date, {required DateTime now}) {
     final (target, current) = (date.toLocal(), now.toLocal());
     bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-    if (same(target, current)) return 'heute';
-    if (same(target, DateTime(current.year, current.month, current.day + 1))) return 'morgen';
+    if (same(target, current)) return tr('heute');
+    if (same(target, DateTime(current.year, current.month, current.day + 1))) return tr('morgen');
     const names = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-    return 'am ${names[target.weekday - 1]}';
+    return tr('am {0}', [tr(names[target.weekday - 1])]);
   }
 }

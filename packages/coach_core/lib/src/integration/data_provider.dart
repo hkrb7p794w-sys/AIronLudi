@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Datenarten, die Anbieter liefern können. Herstellerunabhängig: Jede Art wird intern immer gleich abgebildet,
@@ -16,9 +17,10 @@ enum DataKind implements RawEnum {
   recovery('Erholung (Recovery)'),
   body('Körperwerte');
 
-  const DataKind(this.label);
+  const DataKind(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -49,9 +51,10 @@ enum DataProvider implements RawEnum {
   polar('Polar'),
   fitbit('Fitbit');
 
-  const DataProvider(this.label);
+  const DataProvider(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -64,17 +67,20 @@ enum DataProvider implements RawEnum {
 
   /// Kurz, warum (für die Einstellungen).
   String get availabilityNote => switch (this) {
-    garmin => 'Garmin-Konto (Connect) oder Personal API.',
-    appleHealth => 'Über HealthKit auf dem iPhone, sofern SideStore die Berechtigung erhält.',
-    whoop =>
+    garmin => tr('Garmin-Konto (Connect) oder Personal API.'),
+    appleHealth => tr('Über HealthKit auf dem iPhone, sofern SideStore die Berechtigung erhält.'),
+    whoop => tr(
       'Offizielle API (v2, OAuth): Recovery, HRV, Ruhepuls, Schlaf, Kalorien, Schritte und Trainings. Braucht eine '
-          'WHOOP-App im Developer-Dashboard, eingetragen im KI-Worker.',
-    polar =>
+      'WHOOP-App im Developer-Dashboard, eingetragen im KI-Worker.',
+    ),
+    polar => tr(
       'Offizielle AccessLink-API (OAuth). Noch nicht eingebaut; braucht einen eigenen Polar-Client und den Worker. '
-          'Bis dahin: Polar Flow schreibt Trainings in Apple Health.',
-    fitbit =>
+      'Bis dahin: Polar Flow schreibt Trainings in Apple Health.',
+    ),
+    fitbit => tr(
       'Die Fitbit Web API wurde laut Google am 30.10.2026 abgeschaltet; Nachfolger ist die Google Health API '
-          '(Google-OAuth, Prüfung durch Google). Fitbit schreibt nicht in Apple Health.',
+      '(Google-OAuth, Prüfung durch Google). Fitbit schreibt nicht in Apple Health.',
+    ),
   };
 
   /// Was der Anbieter grundsätzlich liefern kann (über seine API bzw. bei Apple Health über HealthKit).

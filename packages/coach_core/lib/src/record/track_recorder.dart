@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 import '../trainer/ride_recording.dart';
 import '../trainer/ride_summary.dart';
@@ -49,9 +50,10 @@ enum TrackSignal {
   weak('GPS schwach'),
   good('GPS gut');
 
-  const TrackSignal(this.label);
+  const TrackSignal(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static TrackSignal of(double? accuracy) => switch (accuracy) {
     null => none,

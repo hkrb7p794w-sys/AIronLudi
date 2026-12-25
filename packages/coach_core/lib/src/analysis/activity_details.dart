@@ -1,6 +1,7 @@
 import '../app/app_terms.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 
 final class DetailRow {
@@ -46,82 +47,86 @@ abstract final class ActivityDetails {
       return DetailRow(label, format(value));
     }
 
-    String bpm(double value) => '${value.round()} bpm';
+    String bpm(double value) => tr('{0} bpm', [value.round()]);
     String meters(double value) => '${value.round()} m';
     String rounded(double value) => '${value.round()}';
 
-    add('Übersicht', [
-      row('Distanz', activity.distanceMeters, (value) => distance(value, sport)),
-      row('Zeit', activity.durationSeconds, duration),
+    add(tr('Übersicht'), [
+      row(tr('Distanz'), activity.distanceMeters, (value) => distance(value, sport)),
+      row(tr('Zeit'), activity.durationSeconds, duration),
       row(speedLabel(sport), activity.averageSpeed, (value) => speed(value, sport)),
       row('Ø Herzfrequenz', activity.averageHeartRate, bpm),
-      row('Kalorien', activity.calories, (value) => '${GermanFormat.grouped(value)} kcal'),
-      row('Anstieg', activity.elevationGain, meters),
+      row(tr('Kalorien'), activity.calories, (value) => tr('{0} kcal', [GermanFormat.grouped(value)])),
+      row(tr('Anstieg'), activity.elevationGain, meters),
     ]);
-    add('Zeit', [
-      row('Zeit', activity.durationSeconds, duration),
-      row('Bewegungszeit', activity.movingSeconds, duration),
-      row('Verstrichene Zeit', activity.elapsedSeconds, duration),
+    add(tr('Zeit'), [
+      row(tr('Zeit'), activity.durationSeconds, duration),
+      row(tr('Bewegungszeit'), activity.movingSeconds, duration),
+      row(tr('Verstrichene Zeit'), activity.elapsedSeconds, duration),
     ]);
-    add(sport == ActivitySport.run || sport == ActivitySport.swim ? 'Pace' : 'Geschwindigkeit', [
+    add(sport == ActivitySport.run || sport == ActivitySport.swim ? tr('Pace') : tr('Geschwindigkeit'), [
       row(speedLabel(sport), activity.averageSpeed, (value) => speed(value, sport)),
       row(
-        sport == ActivitySport.run ? 'Beste Pace' : 'Max. Geschwindigkeit',
+        sport == ActivitySport.run ? tr('Beste Pace') : tr('Max. Geschwindigkeit'),
         activity.maxSpeed,
         (value) => speed(value, sport),
       ),
-      row('Ø bewegt', movingSpeed(activity), (value) => speed(value, sport)),
+      row(tr('Ø bewegt'), movingSpeed(activity), (value) => speed(value, sport)),
     ]);
-    add('Herzfrequenz', [
+    add(tr('Herzfrequenz'), [
       row('Ø Herzfrequenz', activity.averageHeartRate, bpm),
-      row('Max. Herzfrequenz', activity.maxHeartRate, bpm),
+      row(tr('Max. Herzfrequenz'), activity.maxHeartRate, bpm),
       ...zoneRows(activity.secondsInZones),
     ]);
-    add('Höhe', [
-      row('Anstieg', activity.elevationGain, meters),
-      row('Abstieg', activity.elevationLoss, meters),
-      row('Min. Höhe', activity.minElevation, meters),
-      row('Max. Höhe', activity.maxElevation, meters),
+    add(tr('Höhe'), [
+      row(tr('Anstieg'), activity.elevationGain, meters),
+      row(tr('Abstieg'), activity.elevationLoss, meters),
+      row(tr('Min. Höhe'), activity.minElevation, meters),
+      row(tr('Max. Höhe'), activity.maxElevation, meters),
     ]);
-    final cadenceUnit = sport == ActivitySport.bike ? 'U/min' : 'spm';
-    add(sport == ActivitySport.run ? 'Laufdynamik' : 'Kadenz', [
+    final cadenceUnit = sport == ActivitySport.bike ? tr('U/min') : 'spm';
+    add(sport == ActivitySport.run ? tr('Laufdynamik') : tr('Kadenz'), [
       row('Ø Kadenz', activity.averageCadence, (value) => '${value.round()} $cadenceUnit'),
-      row('Max. Kadenz', activity.maxCadence, (value) => '${value.round()} $cadenceUnit'),
-      row('Ø Schrittlänge', activity.strideLength, (value) => '${GermanFormat.number(value.roundToDouble() / 100)} m'),
-      row('Ø Bodenkontaktzeit', activity.groundContactTime, (value) => '${value.round()} ms'),
-      row('Ø Vertikale Bewegung', activity.verticalOscillation, (value) => '${GermanFormat.decimal(value)} cm'),
-      row('Ø Vertikales Verhältnis', activity.verticalRatio, (value) => '${GermanFormat.decimal(value)} %'),
-      row('Schritte', activity.steps, rounded),
-    ]);
-    add('Leistung', [
-      row('Ø Leistung', activity.averagePower, (value) => '${value.round()} W'),
-      row('Max. Leistung', activity.maxPower, (value) => '${value.round()} W'),
+      row(tr('Max. Kadenz'), activity.maxCadence, (value) => '${value.round()} $cadenceUnit'),
       row(
-        AppTerms.pick('Normalized Power', 'Gewichtete Leistung'),
+        tr('Ø Schrittlänge'),
+        activity.strideLength,
+        (value) => '${GermanFormat.number(value.roundToDouble() / 100)} m',
+      ),
+      row('Ø Bodenkontaktzeit', activity.groundContactTime, (value) => '${value.round()} ms'),
+      row(tr('Ø Vertikale Bewegung'), activity.verticalOscillation, (value) => '${GermanFormat.decimal(value)} cm'),
+      row(tr('Ø Vertikales Verhältnis'), activity.verticalRatio, (value) => '${GermanFormat.decimal(value)} %'),
+      row(tr('Schritte'), activity.steps, rounded),
+    ]);
+    add(tr('Leistung'), [
+      row('Ø Leistung', activity.averagePower, (value) => '${value.round()} W'),
+      row(tr('Max. Leistung'), activity.maxPower, (value) => '${value.round()} W'),
+      row(
+        AppTerms.pick(tr('Normalized Power'), tr('Gewichtete Leistung')),
         activity.normalizedPower,
         (value) => '${value.round()} W',
       ),
     ]);
-    add('Schwimmen', [
-      row('Bahnlänge', activity.poolLength, (value) => '${GermanFormat.number(value)} m'),
-      row('Bahnen', activity.lengths, rounded),
-      row('Züge gesamt', activity.strokes, rounded),
-      row('Ø Zugfrequenz', activity.strokeRate, (value) => '${value.round()} Züge/min'),
+    add(tr('Schwimmen'), [
+      row(tr('Bahnlänge'), activity.poolLength, (value) => '${GermanFormat.number(value)} m'),
+      row(tr('Bahnen'), activity.lengths, rounded),
+      row(tr('Züge gesamt'), activity.strokes, rounded),
+      row('Ø Zugfrequenz', activity.strokeRate, (value) => tr('{0} Züge/min', [value.round()])),
       row('Ø SWOLF', activity.swolf, rounded),
     ]);
-    add('Trainingseffekt', [
-      row('Aerob', activity.aerobicTrainingEffect, GermanFormat.decimal),
-      row('Anaerob', activity.anaerobicTrainingEffect, GermanFormat.decimal),
-      if (activity.trainingEffectLabel case final label?) DetailRow('Schwerpunkt', effectLabel(label)),
-      row('Trainingsbelastung', activity.trainingLoad, rounded),
+    add(tr('Trainingseffekt'), [
+      row(tr('Aerob'), activity.aerobicTrainingEffect, GermanFormat.decimal),
+      row(tr('Anaerob'), activity.anaerobicTrainingEffect, GermanFormat.decimal),
+      if (activity.trainingEffectLabel case final label?) DetailRow(tr('Schwerpunkt'), effectLabel(label)),
+      row(tr('Trainingsbelastung'), activity.trainingLoad, rounded),
       row('VO2max', activity.vo2Max, GermanFormat.decimal),
     ]);
-    add('Sonstiges', [
-      row('Aktive Kalorien', activity.activeKilocalories, (value) => '${GermanFormat.grouped(value)} kcal'),
-      if (activity.minTemperature case final value?) DetailRow('Min. Temperatur', '${value.round()} °C'),
-      if (activity.maxTemperature case final value?) DetailRow('Max. Temperatur', '${value.round()} °C'),
-      row('Runden', activity.lapCount, rounded),
-      if (activity.locationName case final name?) DetailRow('Ort', name),
+    add(tr('Sonstiges'), [
+      row(tr('Aktive Kalorien'), activity.activeKilocalories, (value) => tr('{0} kcal', [GermanFormat.grouped(value)])),
+      if (activity.minTemperature case final value?) DetailRow(tr('Min. Temperatur'), '${value.round()} °C'),
+      if (activity.maxTemperature case final value?) DetailRow(tr('Max. Temperatur'), '${value.round()} °C'),
+      row(tr('Runden'), activity.lapCount, rounded),
+      if (activity.locationName case final name?) DetailRow(tr('Ort'), name),
     ]);
     return sections;
   }
@@ -132,7 +137,7 @@ abstract final class ActivityDetails {
     if (total <= 0) return const [];
     return [
       for (var index = 0; index < 5; index++)
-        DetailRow('Zone ${index + 1}', '${duration(zones[index])} (${(zones[index] / total * 100).round()} %)'),
+        DetailRow(tr('Zone {0}', [index + 1]), '${duration(zones[index])} (${(zones[index] / total * 100).round()} %)'),
     ];
   }
 
@@ -176,14 +181,14 @@ abstract final class ActivityDetails {
   }
 
   static String effectLabel(String key) => switch (key.toUpperCase()) {
-    'RECOVERY' => 'Erholung',
-    'AEROBIC_BASE' => 'Grundlage',
+    'RECOVERY' => tr('Erholung'),
+    'AEROBIC_BASE' => tr('Grundlage'),
     'TEMPO' => 'Tempo',
-    'LACTATE_THRESHOLD' => 'Laktatschwelle',
-    'SPEED' => 'Schnelligkeit',
+    'LACTATE_THRESHOLD' => tr('Laktatschwelle'),
+    'SPEED' => tr('Schnelligkeit'),
     'VO2MAX' => 'VO2max',
-    'ANAEROBIC_CAPACITY' => 'Anaerobe Kapazität',
-    'SPRINT' => 'Sprint',
+    'ANAEROBIC_CAPACITY' => tr('Anaerobe Kapazität'),
+    'SPRINT' => tr('Sprint'),
     _ => _capitalized(key),
   };
 

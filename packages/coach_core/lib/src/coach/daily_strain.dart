@@ -6,6 +6,7 @@ import '../endurance/training_load.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import 'heart_rate_strain.dart';
@@ -20,9 +21,10 @@ enum StrainLevel {
   high('Hoch'),
   veryHigh('Sehr hoch');
 
-  const StrainLevel(this.label);
+  const StrainLevel(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// „Meine Belastung heute“: erledigte und noch geplante Belastung (Training-Stress-Punkte), der übliche Tag (Fitness,
@@ -192,26 +194,32 @@ abstract final class DailyStrainRules {
               : StrainLevel.veryHigh);
     final recoveryLevel = recovery?.level;
     final headline = switch (level) {
-      StrainLevel.rest => 'Heute ruhig',
-      _ when done < 5 => '${level.label} geplant',
-      _ => '${level.label} belastet',
+      StrainLevel.rest => tr('Heute ruhig'),
+      _ when done < 5 => tr('{0} geplant', [level.label]),
+      _ => tr('{0} belastet', [level.label]),
     };
     final advice = switch ((recoveryLevel, level)) {
-      (RecoveryLevel.pause, _) when done >= 5 =>
+      (RecoveryLevel.pause, _) when done >= 5 => tr(
         'Deine Erholung sagt Pause – heute nichts mehr, morgen locker beginnen.',
-      (RecoveryLevel.pause, _) => 'Deine Erholung sagt Pause – die geplante Einheit zählt heute nicht.',
-      (RecoveryLevel.locker, StrainLevel.high || StrainLevel.veryHigh) =>
+      ),
+      (RecoveryLevel.pause, _) => tr('Deine Erholung sagt Pause – die geplante Einheit zählt heute nicht.'),
+      (RecoveryLevel.locker, StrainLevel.high || StrainLevel.veryHigh) => tr(
         'Viel für einen Tag mit eingeschränkter Erholung – heute nichts Intensives mehr.',
-      _ when !hasHistory && planned > 0 =>
-        '${planned.round()} Punkte geplant. Noch kein Verlauf – eingeordnet nach festen Werten, bis Trainings da sind.',
-      _ when !hasHistory => 'Noch kein Verlauf – eingeordnet nach festen Werten, bis Trainings da sind.',
-      (_, StrainLevel.veryHigh) when done < 5 =>
-        'Geplant sind ${planned.round()} Punkte – deutlich mehr als dein üblicher Tag, danach bewusst erholen.',
-      (_, StrainLevel.veryHigh) => 'Deutlich mehr als dein üblicher Tag – danach bewusst erholen.',
-      (_, StrainLevel.rest) => 'Kein Training geplant oder aufgezeichnet.',
-      _ when planned > 0 && done < 5 => 'Noch nichts erledigt, ${planned.round()} Punkte geplant.',
-      _ when planned > 0 => 'Noch ${planned.round()} Punkte geplant.',
-      _ => 'Im Rahmen deines üblichen Trainings.',
+      ),
+      _ when !hasHistory && planned > 0 => tr(
+        '{0} Punkte geplant. Noch kein Verlauf – eingeordnet nach festen Werten, bis Trainings da sind.',
+        [planned.round()],
+      ),
+      _ when !hasHistory => tr('Noch kein Verlauf – eingeordnet nach festen Werten, bis Trainings da sind.'),
+      (_, StrainLevel.veryHigh) when done < 5 => tr(
+        'Geplant sind {0} Punkte – deutlich mehr als dein üblicher Tag, danach bewusst erholen.',
+        [planned.round()],
+      ),
+      (_, StrainLevel.veryHigh) => tr('Deutlich mehr als dein üblicher Tag – danach bewusst erholen.'),
+      (_, StrainLevel.rest) => tr('Kein Training geplant oder aufgezeichnet.'),
+      _ when planned > 0 && done < 5 => tr('Noch nichts erledigt, {0} Punkte geplant.', [planned.round()]),
+      _ when planned > 0 => tr('Noch {0} Punkte geplant.', [planned.round()]),
+      _ => tr('Im Rahmen deines üblichen Trainings.'),
     };
     // Strain wie bei WHOOP: Wert von WHOOP, sonst aus dem Pulsverlauf des Tages (nur Werte von heute).
     final metrics = todayMetrics?.day == today ? todayMetrics : null;

@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
-final class ZoomPreset {
-  const ZoomPreset(this.label, this.days);
+import '../l10n/l10n.dart';
 
-  final String label;
+final class ZoomPreset {
+  const ZoomPreset(this._label, this.days);
+
+  final String _label;
+  String get label => tr(_label);
 
   /// `null` = alles
   final double? days;

@@ -3,6 +3,7 @@ library;
 
 import '../endurance/endurance_plan.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../trainer/ride_cues.dart';
 import '../util/german_format.dart';
 import 'track_cues.dart';
@@ -68,18 +69,18 @@ final class TrackStep {
   final int? count;
 
   String get name => switch (kind) {
-    WorkoutStepKind.interval when number != null => 'Intervall $number von $count',
-    WorkoutStepKind.interval => 'Hauptteil',
-    WorkoutStepKind.warmup => 'Aufwärmen',
-    WorkoutStepKind.recovery => 'Erholung',
-    WorkoutStepKind.cooldown => 'Ausklang',
+    WorkoutStepKind.interval when number != null => tr('Intervall {0} von {1}', [number, count]),
+    WorkoutStepKind.interval => tr('Hauptteil'),
+    WorkoutStepKind.warmup => tr('Aufwärmen'),
+    WorkoutStepKind.recovery => tr('Erholung'),
+    WorkoutStepKind.cooldown => tr('Ausklang'),
   };
 
   /// „1 km“, „90 s“, „12 min“ bzw. „bis zum Knopf“.
   String get length => switch ((meters, seconds)) {
     (final meters?, _) => meters >= 1000 ? '${GermanFormat.number(meters / 1000)} km' : '$meters m',
-    (_, final seconds?) => seconds % 60 == 0 ? '${seconds ~/ 60} min' : TrackFormat.clock(seconds),
-    _ => 'bis zum Knopf',
+    (_, final seconds?) => seconds % 60 == 0 ? tr('{0} min', [seconds ~/ 60]) : TrackFormat.clock(seconds),
+    _ => tr('bis zum Knopf'),
   };
 }
 
@@ -191,7 +192,7 @@ final class TrackIntervals {
 abstract final class TrackPaceChoice {
   static final List<int> values = [for (var pace = 180; pace <= 540; pace += 5) pace];
 
-  static String label(int? pace) => pace == null ? 'Ohne' : '${GermanFormat.minutesSeconds(pace)} /km';
+  static String label(int? pace) => pace == null ? tr('Ohne') : '${GermanFormat.minutesSeconds(pace)} /km';
 }
 
 /// Geführte Einheit als Folge von Schritten.
@@ -310,13 +311,17 @@ final class TrackWorkoutRunner {
   /// „noch 640 m“ bzw. „noch 1:12“; `null` ohne Ende.
   String? remaining({required num seconds, required double meters}) => switch (step) {
     TrackStep(meters: final target?) => _distance(target - (meters - _meters)),
-    TrackStep(seconds: final target?) => 'noch ${TrackFormat.clock((target - (seconds - _seconds)).clamp(0, target))}',
+    TrackStep(seconds: final target?) => tr('noch {0}', [
+      TrackFormat.clock((target - (seconds - _seconds)).clamp(0, target)),
+    ]),
     _ => null,
   };
 
   static String _distance(double meters) {
     final left = meters < 0 ? 0.0 : meters;
-    return left >= 1000 ? 'noch ${TrackFormat.kilometers(left)} km' : 'noch ${(left / 10).ceil() * 10} m';
+    return left >= 1000
+        ? tr('noch {0} km', [TrackFormat.kilometers(left)])
+        : tr('noch {0} m', [(left / 10).ceil() * 10]);
   }
 
   /// Ist der Schritt zu Ende?
@@ -341,13 +346,13 @@ final class TrackWorkoutRunner {
       final left = target - (meters - _meters);
       if (!_announcedRest && target >= 800 && left <= 200 && left > 50) {
         _announcedRest = true;
-        cues.add(const RideCue(speech: 'Noch 200 Meter.'));
+        cues.add(RideCue(speech: tr('Noch 200 Meter.')));
       }
     } else if (step.seconds case final target?) {
       final left = (target - (seconds - _seconds)).ceil();
       if (!_announcedRest && target >= RideCues.lastMinuteFrom && left <= 60 && left > 50) {
         _announcedRest = true;
-        cues.add(const RideCue(speech: 'Noch eine Minute.'));
+        cues.add(RideCue(speech: tr('Noch eine Minute.')));
       }
       if (left <= 3 && left > 0 && left != _counted && next != null) {
         _counted = left;
@@ -362,12 +367,18 @@ final class TrackWorkoutRunner {
     final step = this.step;
     final result = finished == null
         ? null
-        : 'Geschafft in ${TrackCues.duration(finished.seconds.round())}, ${TrackCues.speed(sport, finished.speed) ?? ''}'
-              .replaceFirst(RegExp(r', $'), '');
+        : tr('Geschafft in {0}, {1}', [
+            TrackCues.duration(finished.seconds.round()),
+            TrackCues.speed(sport, finished.speed) ?? '',
+          ]).replaceFirst(RegExp(r', $'), '');
     if (step == null) {
       return RideCue(
         tone: CueTone.done,
-        speech: [?result, 'Einheit geschafft', 'Du kannst weitermachen oder beenden'].map((part) => '$part.').join(' '),
+        speech: [
+          ?result,
+          tr('Einheit geschafft'),
+          tr('Du kannst weitermachen oder beenden'),
+        ].map((part) => '$part.').join(' '),
       );
     }
     final length = switch ((step.meters, step.seconds)) {
@@ -380,7 +391,7 @@ final class TrackWorkoutRunner {
       speech: [
         ?result,
         [step.name, ?length].join(': '),
-        if (step.pace case final pace?) 'Ziel ${TrackCues.speed(sport, _middle(pace))}',
+        if (step.pace case final pace?) tr('Ziel {0}', [TrackCues.speed(sport, _middle(pace))]),
       ].map((part) => '$part.').join(' '),
     );
   }
@@ -429,7 +440,8 @@ final class TrackPaceGuard {
     _said = seconds;
     return RideCue(
       tone: CueTone.change,
-      speech: '${now < 0 ? 'Etwas schneller' : 'Etwas langsamer'}. ${TrackCues.speed(TrackSport.run, speed) ?? ''}.',
+      speech:
+          '${now < 0 ? tr('Etwas schneller') : tr('Etwas langsamer')}. ${TrackCues.speed(TrackSport.run, speed) ?? ''}.',
     );
   }
 }

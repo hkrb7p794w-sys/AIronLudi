@@ -5,12 +5,14 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
+import '../l10n/l10n.dart';
 
 final class Habit {
-  const Habit({required this.id, required this.name});
+  const Habit({required this.id, required this._name});
 
   final String id;
-  final String name;
+  final String _name;
+  String get name => tr(_name);
 
   /// Vorschläge; eigene kommen dazu.
   static const suggestions = [
@@ -25,10 +27,10 @@ final class Habit {
   ];
 
   @override
-  bool operator ==(Object other) => other is Habit && other.id == id && other.name == name;
+  bool operator ==(Object other) => other is Habit && other.id == id && other._name == _name;
 
   @override
-  int get hashCode => Object.hash(id, name);
+  int get hashCode => Object.hash(id, _name);
 }
 
 /// Gewählte Gewohnheiten und die Antworten je Tag. Abgewählte behalten ihre Antworten.
@@ -76,7 +78,7 @@ final class HabitLog {
 
   Map<String, Object?> toJson() => {
     'habits': [
-      for (final habit in habits) {'id': habit.id, 'name': habit.name},
+      for (final habit in habits) {'id': habit.id, 'name': habit._name},
     ],
     'days': {
       for (final MapEntry(key: day, value: values) in answers.entries)
@@ -125,9 +127,10 @@ enum HabitMeasure {
   restingHeartRate('Ruhepuls', 'bpm', higherIsBetter: false),
   sleep('Schlaf', 'min', higherIsBetter: true);
 
-  const HabitMeasure(this.label, this.unit, {required this.higherIsBetter});
+  const HabitMeasure(this._label, this.unit, {required this.higherIsBetter});
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String unit;
   final bool higherIsBetter;
 

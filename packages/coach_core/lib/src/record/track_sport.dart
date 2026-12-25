@@ -2,6 +2,7 @@
 library;
 
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../routes/route_planning.dart';
 import '../util/enum_codec.dart';
 
@@ -49,8 +50,8 @@ enum TrackSport implements RawEnum {
 
   const TrackSport(
     this.rawValue, {
-    required this.label,
-    required this.title,
+    required this._label,
+    required this._title,
     required this.symbol,
     required this.typeKey,
     required this.fitSport,
@@ -63,10 +64,12 @@ enum TrackSport implements RawEnum {
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Name der fertigen Aktivität („Lauf am Morgen“ entsteht daraus in [titleAt]).
-  final String title;
+  final String _title;
+  String get title => tr(_title);
   final String symbol;
   final String typeKey;
 
@@ -92,13 +95,12 @@ enum TrackSport implements RawEnum {
   bool get usesPace => !isBike;
 
   /// Name nach Tageszeit: „Lauf am Morgen“.
-  String titleAt(DateTime start) =>
-      '$title am ${switch (start.toLocal().hour) {
-        >= 5 && < 11 => 'Morgen',
-        >= 11 && < 14 => 'Mittag',
-        >= 14 && < 18 => 'Nachmittag',
-        _ => 'Abend',
-      }}';
+  String titleAt(DateTime start) => switch (start.toLocal().hour) {
+    >= 5 && < 11 => tr('{0} am Morgen', [title]),
+    >= 11 && < 14 => tr('{0} am Mittag', [title]),
+    >= 14 && < 18 => tr('{0} am Nachmittag', [title]),
+    _ => tr('{0} am Abend', [title]),
+  };
 
   static TrackSport ofRoute(RouteDiscipline discipline) => switch (discipline) {
     RouteDiscipline.run => run,

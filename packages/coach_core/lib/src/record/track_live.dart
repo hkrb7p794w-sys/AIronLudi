@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../trainer/ride_live.dart';
 import 'track_cues.dart';
 import 'track_recorder.dart';
@@ -25,8 +26,8 @@ abstract final class TrackLive {
     return RideLiveState(
       headline: '${TrackFormat.kilometers(recorder.distance)} km',
       detail: recorder.signal(now) == TrackSignal.none && !recorder.isPaused
-          ? 'Kein GPS-Signal'
-          : step ?? 'Runde ${lap.number} · ${TrackFormat.kilometers(lap.meters)} km',
+          ? tr('Kein GPS-Signal')
+          : step ?? tr('Runde {0} · {1} km', [lap.number, TrackFormat.kilometers(lap.meters)]),
       next: navigation,
       elapsed: elapsed,
       paused: recorder.isPaused,
@@ -37,9 +38,9 @@ abstract final class TrackLive {
       symbol: sport.symbol,
       badge: sport.title,
       metrics: [
-        metric('Jetzt', recorder.currentSpeed(now)),
-        metric('Schnitt', average),
-        if (recorder.laps.isNotEmpty) metric('Runde', lap.seconds < 10 ? null : lap.meters / lap.seconds),
+        metric(tr('Jetzt'), recorder.currentSpeed(now)),
+        metric(tr('Schnitt'), average),
+        if (recorder.laps.isNotEmpty) metric(tr('Runde'), lap.seconds < 10 ? null : lap.meters / lap.seconds),
       ],
     );
   }

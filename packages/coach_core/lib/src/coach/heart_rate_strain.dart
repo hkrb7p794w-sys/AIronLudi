@@ -4,6 +4,7 @@ import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import 'heart_rate_zones.dart';
 import 'max_heart_rate.dart';
 
@@ -18,9 +19,10 @@ enum StrainSource {
   /// Ohne Pulsverlauf: aus den Trainings geschätzt (Belastungspunkte).
   workouts('aus Trainings');
 
-  const StrainSource(this.label);
+  const StrainSource(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Ergebnis der Berechnung aus dem Pulsverlauf.

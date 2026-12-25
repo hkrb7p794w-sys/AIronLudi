@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../l10n/l10n.dart';
 import '../util/swift_date.dart';
 
 /// Bearer-Token der Personal API. Der API-Key wird per `POST` gegen ein Token getauscht, das laut Garmins offiziellem
@@ -103,12 +104,13 @@ sealed class GarminAPIError implements Exception {
 }
 
 final class _Plain extends GarminAPIError {
-  const _Plain(this.name, this.message);
+  const _Plain(this.name, this._message);
 
   final String name;
 
+  final String _message;
   @override
-  final String message;
+  String get message => tr(_message);
 
   @override
   bool operator ==(Object other) => other is _Plain && other.name == name;
@@ -123,7 +125,7 @@ final class GarminRejectedRequest extends GarminAPIError {
   final int status;
 
   @override
-  String get message => 'Garmin hat die Anfrage abgelehnt (HTTP $status).';
+  String get message => tr('Garmin hat die Anfrage abgelehnt (HTTP {0}).', [status]);
 
   @override
   bool operator ==(Object other) => other is GarminRejectedRequest && other.status == status;
@@ -138,7 +140,7 @@ final class GarminServerError extends GarminAPIError {
   final int status;
 
   @override
-  String get message => 'Garmin-Server-Fehler (HTTP $status).';
+  String get message => tr('Garmin-Server-Fehler (HTTP {0}).', [status]);
 
   @override
   bool operator ==(Object other) => other is GarminServerError && other.status == status;
@@ -153,7 +155,7 @@ final class GarminNetworkError extends GarminAPIError {
   final String detail;
 
   @override
-  String get message => 'Netzwerkfehler: $detail';
+  String get message => tr('Netzwerkfehler: {0}', [detail]);
 
   @override
   bool operator ==(Object other) => other is GarminNetworkError && other.detail == detail;

@@ -1,5 +1,7 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../social/social_timeline.dart';
+import '../util/german_format.dart';
 import 'activity_feed.dart';
 
 /// Woche im Verlauf (Roast Stufe 4 / PR 21): Aktivitäten von Montag bis Sonntag mit Anzahl und Dauer.
@@ -31,15 +33,21 @@ final class FeedWeek {
   String get title {
     final sunday = monday.adding(6);
     String dm(CalendarDay day) => '${day.day}.${day.month}.';
-    final range = monday.month == sunday.month ? '${monday.day}.–${dm(sunday)}' : '${dm(monday)}–${dm(sunday)}';
-    return 'KW $isoWeek · $range';
+    final range = L10n.isEnglish
+        ? (monday.month == sunday.month
+              ? '${monday.day}–${GermanFormat.dayMonth(sunday)}'
+              : '${GermanFormat.dayMonth(monday)} – ${GermanFormat.dayMonth(sunday)}')
+        : monday.month == sunday.month
+        ? '${monday.day}.–${dm(sunday)}'
+        : '${dm(monday)}–${dm(sunday)}';
+    return tr('KW {0} · {1}', [isoWeek, range]);
   }
 
   /// „KW 47 · 23.–29.11. · 6 Aktivitäten · 4:10 Std.“ (aufgezeichnet, daher Aktivitäten – Glossar).
   String get header {
     final number = counted.length;
-    final count = number == 1 ? '1 Aktivität' : '$number Aktivitäten';
-    final time = minutes == 0 ? '' : ' · ${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} Std.';
+    final count = number == 1 ? tr('1 Aktivität') : tr('{0} Aktivitäten', [number]);
+    final time = minutes == 0 ? '' : tr(' · {0}:{1} Std.', [minutes ~/ 60, (minutes % 60).toString().padLeft(2, '0')]);
     return '$title · $count$time';
   }
 

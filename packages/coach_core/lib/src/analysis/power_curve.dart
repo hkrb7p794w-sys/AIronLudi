@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../trainer/ride_summary.dart';
 import 'activity_report.dart';
 
@@ -82,5 +83,5 @@ abstract final class PowerCurve {
         activity,
   ];
 
-  static String label(int seconds) => seconds < 60 ? '$seconds s' : '${seconds ~/ 60} min';
+  static String label(int seconds) => seconds < 60 ? '$seconds s' : tr('{0} min', [seconds ~/ 60]);
 }

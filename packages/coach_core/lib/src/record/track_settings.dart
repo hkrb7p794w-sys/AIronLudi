@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'track_sport.dart';
 import 'track_workout.dart';
@@ -9,11 +10,12 @@ enum TrackCueField implements RawEnum {
   averagePace('averagePace', 'Durchschnitt'),
   heartRate('heartRate', 'Puls');
 
-  const TrackCueField(this.rawValue, this.label);
+  const TrackCueField(this.rawValue, this._label);
 
   @override
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Einstellungen der Aufzeichnung (Schlüssel `record.settings`). Rundenlänge je Sportart, alles andere gemeinsam.

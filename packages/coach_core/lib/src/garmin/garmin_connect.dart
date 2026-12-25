@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/swift_date.dart';
 import 'daily_metrics.dart';
 import 'garmin_endpoint.dart';
@@ -263,28 +264,28 @@ abstract final class GarminConnect {
 
   /// Antwort von `/mobile/api/login` und `/mfa/verifyCode`.
   static LoginResult loginResult({required int status, required List<int> body}) {
-    if (status == 429 || status == 427) return LoginBlocked('zu viele Anmeldeversuche (HTTP $status)');
-    if (status == 403) return const LoginBlocked('Garmin hat die Anmeldung blockiert (HTTP 403)');
+    if (status == 429 || status == 427) return LoginBlocked(tr('zu viele Anmeldeversuche (HTTP {0})', [status]));
+    if (status == 403) return LoginBlocked(tr('Garmin hat die Anmeldung blockiert (HTTP 403)'));
     final Object? decoded;
     try {
       decoded = jsonDecode(utf8.decode(body));
     } on FormatException {
-      return LoginUnexpected('keine JSON-Antwort (HTTP $status)');
+      return LoginUnexpected(tr('keine JSON-Antwort (HTTP {0})', [status]));
     }
     final json = JsonValue(decoded);
-    if (json['error']?['status-code']?.stringValue == '429') return const LoginBlocked('zu viele Anmeldeversuche');
+    if (json['error']?['status-code']?.stringValue == '429') return LoginBlocked(tr('zu viele Anmeldeversuche'));
     final type = json['responseStatus']?['type']?.stringValue;
     switch (type) {
       case 'SUCCESSFUL':
         final ticket = json['serviceTicketId']?.stringValue;
-        if (ticket == null || ticket.isEmpty) return const LoginUnexpected('Anmeldung ohne Ticket');
+        if (ticket == null || ticket.isEmpty) return LoginUnexpected(tr('Anmeldung ohne Ticket'));
         return LoginTicket(ticket);
       case 'MFA_REQUIRED':
         return LoginNeedsCode(json['customerMfaInfo']?['mfaLastMethodUsed']?.stringValue ?? 'email');
       case 'INVALID_USERNAME_PASSWORD':
         return const LoginInvalidCredentials();
       case 'CAPTCHA_REQUIRED':
-        return const LoginBlocked('Garmin verlangt ein Captcha');
+        return LoginBlocked(tr('Garmin verlangt ein Captcha'));
       default:
         return LoginUnexpected('HTTP $status, Status ${type ?? 'unbekannt'}');
     }
@@ -670,7 +671,7 @@ abstract final class GarminConnectMetrics {
     ];
     final code = phrase.toUpperCase();
     for (final (prefix, name) in names) {
-      if (code.startsWith(prefix)) return name;
+      if (code.startsWith(prefix)) return tr(name);
     }
     // Wie `capitalized` in Swift: erster Buchstabe je Wort groß, der Rest klein.
     return phrase

@@ -1,5 +1,6 @@
 import '../fuel/fuel_plan.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'power_hold.dart';
 import 'route_climbs.dart';
@@ -30,10 +31,14 @@ enum CueTone {
 
 /// Eine Ansage: Ton, gesprochener Text oder beides.
 final class RideCue {
-  const RideCue({this.tone, this.speech});
+  const RideCue({this.tone, this._speech});
 
   final CueTone? tone;
-  final String? speech;
+  final String? _speech;
+  String? get speech => switch (_speech) {
+    final speech? => tr(speech),
+    null => null,
+  };
 
   @override
   bool operator ==(Object other) => other is RideCue && other.tone == tone && other.speech == speech;

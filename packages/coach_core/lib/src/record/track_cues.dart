@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../trainer/ride_cues.dart';
 import '../util/german_format.dart';
 import '../util/time_text.dart';
@@ -19,7 +20,8 @@ abstract final class TrackFormat {
 
   static String paceUnit(TrackSport sport) => sport.usesPace ? '/km' : 'km/h';
 
-  static String paceName(TrackSport sport) => sport.usesPace ? 'Pace' : 'Tempo';
+  static String paceName(TrackSport sport) =>
+      sport.usesPace ? tr('Pace') : L10n.pick(german: 'Tempo', english: 'Speed');
 
   /// Pace mit Einheit für Listen und Sperrbildschirm („5:32 /km“).
   static String paceText(TrackSport sport, double? speed) {
@@ -42,7 +44,7 @@ abstract final class TrackFormat {
 
   /// Rundenlänge zur Wahl: „500 m“, „5 km“.
   static String lapLength(int? meters) => switch (meters) {
-    null || 0 => 'Aus',
+    null || 0 => tr('Aus'),
     < 1000 => '$meters m',
     _ => '${GermanFormat.number(meters / 1000)} km',
   };
@@ -63,19 +65,19 @@ abstract final class TrackCues {
   /// Ende einer Runde: „Kilometer 3. Pace 5 Minuten 32. Gesamtzeit 16 Minuten 40.“
   static RideCue lap(TrackLapEvent event, {required TrackSport sport, required Set<TrackCueField> fields}) {
     final lap = event.lap.manual ? event.lap : event.split;
-    final what = lap.manual ? 'Runde ${lap.number}: ${distance(lap.meters)}' : _mark(lap.totalMeters);
+    final what = lap.manual ? tr('Runde {0}: {1}', [lap.number, distance(lap.meters)]) : _mark(lap.totalMeters);
     return RideCue(
       tone: CueTone.change,
       speech: _sentences([
         what,
         // Eine Runde von Hand interessiert vor allem mit ihrer Zeit.
-        if (lap.manual) 'Rundenzeit ${duration(lap.seconds.round())}',
+        if (lap.manual) tr('Rundenzeit {0}', [duration(lap.seconds.round())]),
         if (fields.contains(TrackCueField.lapPace)) ?_pace(sport, lap.speed),
         if (fields.contains(TrackCueField.averagePace))
-          ?_pace(sport, lap.totalSeconds <= 0 ? 0 : lap.totalMeters / lap.totalSeconds, prefix: 'Durchschnitt '),
-        if (fields.contains(TrackCueField.time)) 'Gesamtzeit ${duration(lap.totalSeconds.round())}',
+          ?_pace(sport, lap.totalSeconds <= 0 ? 0 : lap.totalMeters / lap.totalSeconds, prefix: tr('Durchschnitt ')),
+        if (fields.contains(TrackCueField.time)) tr('Gesamtzeit {0}', [duration(lap.totalSeconds.round())]),
         if (fields.contains(TrackCueField.heartRate))
-          if (lap.averageHeartRate case final heart?) 'Puls $heart',
+          if (lap.averageHeartRate case final heart?) tr('Puls {0}', [heart]),
       ]),
     );
   }
@@ -95,25 +97,28 @@ abstract final class TrackCues {
       distance(meters),
       if (fields.contains(TrackCueField.lapPace)) ?_pace(sport, speed),
       if (fields.contains(TrackCueField.averagePace))
-        ?_pace(sport, seconds <= 0 ? 0 : meters / seconds, prefix: 'Durchschnitt '),
-      if (fields.contains(TrackCueField.heartRate) && heartRate != null) 'Puls $heartRate',
+        ?_pace(sport, seconds <= 0 ? 0 : meters / seconds, prefix: tr('Durchschnitt ')),
+      if (fields.contains(TrackCueField.heartRate) && heartRate != null) tr('Puls {0}', [heartRate]),
     ]),
   );
 
   /// Ende: „Aufzeichnung beendet. 5,2 Kilometer in 28 Minuten 40 Sekunden.“
-  static RideCue finished({required double meters, required int seconds}) =>
-      RideCue(tone: CueTone.done, speech: 'Aufzeichnung beendet. ${distance(meters)} in ${duration(seconds)}.');
+  static RideCue finished({required double meters, required int seconds}) => RideCue(
+    tone: CueTone.done,
+    speech: tr('Aufzeichnung beendet. {0} in {1}.', [distance(meters), duration(seconds)]),
+  );
 
   static String distance(double meters) {
-    if (meters < 995) return '${(meters / 10).round() * 10} Meter';
+    if (meters < 995) return tr('{0} Meter', [(meters / 10).round() * 10]);
     final text = GermanFormat.number((meters / 100).round() / 10);
-    return text == '1' ? '1 Kilometer' : '$text Kilometer';
+    return text == '1' ? tr('1 Kilometer') : tr('{0} Kilometer', [text]);
   }
 
   static String duration(int seconds) => RideCues.duration(seconds);
 
   /// Volle Kilometer als „Kilometer 3“, sonst die Strecke.
-  static String _mark(double meters) => meters % 1000 == 0 ? 'Kilometer ${(meters / 1000).round()}' : distance(meters);
+  static String _mark(double meters) =>
+      meters % 1000 == 0 ? tr('Kilometer {0}', [(meters / 1000).round()]) : distance(meters);
 
   /// Pace bzw. Tempo in Worten; `null` ohne Bewegung.
   static String? speed(TrackSport sport, double? speed) => _pace(sport, speed);
@@ -121,8 +126,8 @@ abstract final class TrackCues {
   static String? _pace(TrackSport sport, double? speed, {String prefix = ''}) {
     if (speed == null || TrackFormat.pace(sport, speed) == '–') return null;
     return sport.usesPace
-        ? '${prefix}Pace ${duration((1000 / speed).round())}'
-        : '${prefix}Tempo ${GermanFormat.number((speed * 36).round() / 10)} Kilometer pro Stunde';
+        ? tr('{0}Pace {1}', [prefix, duration((1000 / speed).round())])
+        : tr('{0}Tempo {1} Kilometer pro Stunde', [prefix, GermanFormat.number((speed * 36).round() / 10)]);
   }
 
   static String _sentences(List<String> parts) => '${parts.join('. ')}.';

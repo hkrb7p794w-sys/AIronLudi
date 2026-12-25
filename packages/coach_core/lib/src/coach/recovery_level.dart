@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Tagesampel der Erholung. Die Regeln dazu stehen in `RecoveryEvaluator`.
@@ -11,13 +12,16 @@ enum RecoveryLevel implements RawEnum {
   ),
   pause('Ruhetag oder sehr locker', 'Heute Ruhetag – höchstens 20–30 min sehr locker bewegen.', 'Heute Erholung');
 
-  const RecoveryLevel(this.label, this.advice, this.headline);
+  const RecoveryLevel(this._label, this._advice, this._headline);
 
-  final String label;
-  final String advice;
+  final String _label;
+  String get label => tr(_label);
+  final String _advice;
+  String get advice => tr(_advice);
 
   /// Überschrift der Tagesbewertung – dieselbe auf „Heute“, im Morning Report und in den Empfehlungen (Roast B-29).
-  final String headline;
+  final String _headline;
+  String get headline => tr(_headline);
 
   @override
   String get rawValue => name;

@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../trainer/ride_summary.dart';
 import 'track_sport.dart';
 
@@ -22,7 +23,7 @@ abstract final class TrackAnalysis {
   /// Schnellste Abschnitte, die in die Strecke passen. Pausen zählen mit: Eine Bestzeit mit Verschnaufen ist keine.
   static List<TrackBest> bests(List<RideSample> samples, TrackSport sport) => [
     for (final (label, meters) in sport.isBike ? _bike : _onFoot)
-      if (fastest(samples, meters) case final seconds?) (label: label, meters: meters, seconds: seconds),
+      if (fastest(samples, meters) case final seconds?) (label: tr(label), meters: meters, seconds: seconds),
   ];
 
   /// Kürzeste Zeit in Sekunden für [meters]; `null`, wenn die Strecke kürzer ist.

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../health/german_holidays.dart';
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../util/german_format.dart';
 
@@ -228,18 +229,20 @@ abstract final class SleepCoach {
       tips.add(
         SleepTip(
           id: 'short',
-          text:
-              'Im Schnitt ${GermanFormat.decimal(average)} Stunden – weniger als die empfohlenen 7. Gehe heute um '
-              '${clock(bedtime)} ins Bett, um wieder auf ${GermanFormat.decimal(tonight / 60)} Stunden '
-              'zu kommen.',
+          text: tr(
+            'Im Schnitt {0} Stunden – weniger als die empfohlenen 7. Gehe heute um '
+            '{1} ins Bett, um wieder auf {2} Stunden '
+            'zu kommen.',
+            [GermanFormat.decimal(average), clock(bedtime), GermanFormat.decimal(tonight / 60)],
+          ),
           evidenceIDs: const ['recovery.sleep', 'sleep.extension'],
         ),
       );
       if (goal?.losesWeight ?? false) {
         tips.add(
-          const SleepTip(
+          SleepTip(
             id: 'weight',
-            text: 'Gerade beim Abnehmen hilft ausreichend Schlaf, Muskeln zu erhalten.',
+            text: tr('Gerade beim Abnehmen hilft ausreichend Schlaf, Muskeln zu erhalten.'),
             evidenceIDs: ['weightloss.sleep'],
           ),
         );
@@ -248,17 +251,19 @@ abstract final class SleepCoach {
       tips.add(
         SleepTip(
           id: 'catch-up',
-          text:
-              'Einige Nächte waren kürzer als dein Ziel. Heute etwa ${extra.toInt()} Minuten früher ins Bett hilft '
-              'beim Aufholen.',
+          text: tr(
+            'Einige Nächte waren kürzer als dein Ziel. Heute etwa {0} Minuten früher ins Bett hilft '
+            'beim Aufholen.',
+            [extra.toInt()],
+          ),
           evidenceIDs: const ['sleep.extension'],
         ),
       );
     } else {
       tips.add(
-        const SleepTip(
+        SleepTip(
           id: 'good',
-          text: 'Dein Schlaf passt zu deinem Ziel. Bleib bei deinen Zeiten.',
+          text: tr('Dein Schlaf passt zu deinem Ziel. Bleib bei deinen Zeiten.'),
           evidenceIDs: ['recovery.sleep'],
         ),
       );
@@ -267,28 +272,30 @@ abstract final class SleepCoach {
       tips.add(
         SleepTip(
           id: 'regular',
-          text:
-              'Deine Einschlafzeit schwankt um etwa ${spread.toInt()} Minuten. Feste Zeiten – auch am Wochenende – '
-              'machen den Schlaf erholsamer.',
+          text: tr(
+            'Deine Einschlafzeit schwankt um etwa {0} Minuten. Feste Zeiten – auch am Wochenende – '
+            'machen den Schlaf erholsamer.',
+            [spread.toInt()],
+          ),
           evidenceIDs: const ['sleep.regularity'],
         ),
       );
     }
     if (nextIsFree) {
-      final reason = settings.holiday(tomorrow) ?? 'Morgen ist frei';
+      final reason = settings.holiday(tomorrow) ?? tr('Morgen ist frei');
       tips.insert(
         0,
         SleepTip(
           id: 'free',
-          text: '$reason: Aufstehen gegen ${clock(wake)}, Schlafenszeit ${clock(bedtime)}.',
+          text: tr('{0}: Aufstehen gegen {1}, Schlafenszeit {2}.', [reason, clock(wake), clock(bedtime)]),
           evidenceIDs: const ['sleep.regularity'],
         ),
       );
       if (settings.freeWakeMinutes - settings.wakeMinutes > 90) {
         tips.add(
-          const SleepTip(
+          SleepTip(
             id: 'social-jetlag',
-            text: 'Mehr als anderthalb Stunden später als unter der Woche macht den Montag schwerer.',
+            text: tr('Mehr als anderthalb Stunden später als unter der Woche macht den Montag schwerer.'),
             evidenceIDs: ['sleep.regularity'],
           ),
         );

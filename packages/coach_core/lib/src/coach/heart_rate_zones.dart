@@ -4,21 +4,23 @@ import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_profile.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'max_heart_rate.dart';
 
 /// Eine Herzfrequenzzone mit Grenzen in Schlägen pro Minute (`null` = offen).
 final class HeartRateZone {
-  HeartRateZone({required this.name, required this.use, this.low, this.high});
+  HeartRateZone({required this.name, required this._use, this.low, this.high});
 
   final String name;
-  final String use;
+  final String _use;
+  String get use => _use == 'Tempo' ? _use : tr(_use);
   int? low;
   int? high;
 
   String get rangeText => switch ((low, high)) {
-    (null, final high?) => 'bis $high',
-    (final low?, null) => 'ab $low',
+    (null, final high?) => tr('bis {0}', [high]),
+    (final low?, null) => tr('ab {0}', [low]),
     (final low?, final high?) => '$low–$high',
     _ => '–',
   };
@@ -88,7 +90,9 @@ final class CoachZones {
   List<HeartRateZone> get fiveZones {
     final top = zones.where((zone) => zone.name.startsWith('Z5')).toList();
     final base = zones.where((zone) => !zone.name.startsWith('Z5')).take(4).toList();
-    if (top.isNotEmpty) base.add(HeartRateZone(name: 'Z5', use: 'Schwelle+', low: top.first.low, high: top.last.high));
+    if (top.isNotEmpty) {
+      base.add(HeartRateZone(name: 'Z5', use: tr('Schwelle+'), low: top.first.low, high: top.last.high));
+    }
     return base;
   }
 }
@@ -398,17 +402,21 @@ abstract final class HeartRateZoneCalculator {
       final ownValue = sport == ActivitySport.run ? ownRun : overrides.valid(overrides.thresholdBike);
       final (int?, String, bool) choice;
       if (ownValue != null) {
-        choice = (ownValue, 'eigener Wert', false);
+        choice = (ownValue, tr('eigener Wert'), false);
       } else if (sport == ActivitySport.run && garminThreshold != null) {
-        choice = (garminThreshold, 'Uhr (Laktatschwelle)', false);
+        choice = (garminThreshold, tr('Uhr (Laktatschwelle)'), false);
       } else if (sport == ActivitySport.bike && ownRun != null) {
-        choice = (ownRun, 'eigener Laufwert als Näherung', true);
+        choice = (ownRun, tr('eigener Laufwert als Näherung'), true);
       } else if (sport == ActivitySport.bike && garminThreshold != null) {
-        choice = (garminThreshold, 'Laufwert der Uhr als Näherung', true);
+        choice = (garminThreshold, tr('Laufwert der Uhr als Näherung'), true);
       } else if (maxHR != null) {
-        choice = ((maxHR * estimateFactor).round(), 'Schätzung (${(estimateFactor * 100).toInt()} % HFmax)', true);
+        choice = (
+          (maxHR * estimateFactor).round(),
+          tr('Schätzung ({0} % HFmax)', [(estimateFactor * 100).toInt()]),
+          true,
+        );
       } else {
-        choice = (null, 'unbekannt', true);
+        choice = (null, tr('unbekannt'), true);
       }
       final threshold = choice.$1;
       return CoachZones(
@@ -532,30 +540,40 @@ abstract final class HeartRateZoneCalculator {
       if (lthr == null || maxHR == null) continue;
       final ratio = lthr / maxHR;
       if (ratio < ratioLow || ratio > ratioHigh) {
-        final label = zones.sport == ActivitySport.run ? 'Lauf' : 'Rad';
+        final label = zones.sport == ActivitySport.run ? tr('Lauf') : tr('Rad');
         hints.add(
-          '$label-Schwelle $lthr liegt bei ${(ratio * 100).round()} % der HFmax $maxHR – außerhalb des üblichen '
-          'Bereichs von 80–97 %. HFmax oder Schwelle prüfen.',
+          tr(
+            '{0}-Schwelle {1} liegt bei {2} % der HFmax {3} – außerhalb des üblichen '
+            'Bereichs von 80–97 %. HFmax oder Schwelle prüfen.',
+            [label, lthr, (ratio * 100).round(), maxHR],
+          ),
         );
       }
     }
     if (run.isApproximate && run.lactateThreshold != null) {
       hints.add(
-        'Die Lauf-Schwelle ist nur geschätzt. Genauer: 30 Minuten Lauf am Anschlag, Durchschnitts-HF der letzten 20 '
-        'Minuten = Schwelle (Friel-Feldtest), dann unter Einstellungen eintragen.',
+        tr(
+          'Die Lauf-Schwelle ist nur geschätzt. Genauer: 30 Minuten Lauf am Anschlag, Durchschnitts-HF der letzten 20 '
+          'Minuten = Schwelle (Friel-Feldtest), dann unter Einstellungen eintragen.',
+        ),
       );
     }
     if (bike.isApproximate && bike.lactateThreshold != null) {
       hints.add(
-        'Für das Rad liegt kein eigener Schwellenwert vor – die Rad-Zonen sind eine Näherung. Ein eigener '
-        '30-Minuten-Test auf dem Rad macht sie genau.',
+        tr(
+          'Für das Rad liegt kein eigener Schwellenwert vor – die Rad-Zonen sind eine Näherung. Ein eigener '
+          '30-Minuten-Test auf dem Rad macht sie genau.',
+        ),
       );
     }
     final confirmed = observed.confirmed;
     if (confirmed != null && garminMax != null && confirmed - garminMax > 3) {
       hints.add(
-        'Bestätigter Höchstpuls $confirmed liegt über der Uhr-Einstellung $garminMax. Die Zonen der Uhr sind dadurch '
-        'zu tief angesetzt.',
+        tr(
+          'Bestätigter Höchstpuls {0} liegt über der Uhr-Einstellung {1}. Die Zonen der Uhr sind dadurch '
+          'zu tief angesetzt.',
+          [confirmed, garminMax],
+        ),
       );
     }
     if (confirmed != null &&
@@ -564,15 +582,21 @@ abstract final class HeartRateZoneCalculator {
         observed.count >= 5 &&
         overrides.valid(overrides.maxHeartRate) == null) {
       hints.add(
-        'Die HFmax der Uhr ($garminMax) wurde bisher in keiner Einheit erreicht (höchster bestätigter Wert '
-        '$confirmed). Die Coach-Zonen hängen an der Schwelle und sind davon kaum betroffen, die Uhr-Zonen schon.',
+        tr(
+          'Die HFmax der Uhr ({0}) wurde bisher in keiner Einheit erreicht (höchster bestätigter Wert '
+          '{1}). Die Coach-Zonen hängen an der Schwelle und sind davon kaum betroffen, die Uhr-Zonen schon.',
+          [garminMax, confirmed],
+        ),
       );
     }
     final peak = observed.peak;
     if (peak != null && (confirmed == null || peak - confirmed > confirmTolerance)) {
       hints.add(
-        'Höchstwert $peak wurde in keiner zweiten Einheit annähernd erreicht und gilt als möglicher Sensor-Ausreißer – '
-        'er fließt nicht in die Zonen ein.',
+        tr(
+          'Höchstwert {0} wurde in keiner zweiten Einheit annähernd erreicht und gilt als möglicher Sensor-Ausreißer – '
+          'er fließt nicht in die Zonen ein.',
+          [peak],
+        ),
       );
     }
     final method = watch
@@ -582,29 +606,40 @@ abstract final class HeartRateZoneCalculator {
     if (method != null) {
       if (method.contains('MAX')) {
         hints.add(
-          'Die Uhr rechnet Zonen in % der HFmax. Das ist nicht dasselbe wie Zonen um die Schwelle: Z2 der Uhr liegt '
-          'tiefer als Z2 nach Schwelle.',
+          tr(
+            'Die Uhr rechnet Zonen in % der HFmax. Das ist nicht dasselbe wie Zonen um die Schwelle: Z2 der Uhr liegt '
+            'tiefer als Z2 nach Schwelle.',
+          ),
         );
       } else if (method.contains('RESERVE')) {
-        hints.add('Die Uhr rechnet Zonen nach HF-Reserve (Karvonen).');
+        hints.add(tr('Die Uhr rechnet Zonen nach HF-Reserve (Karvonen).'));
       }
     }
-    for (final (coach, label, share) in [(run, 'Laufen', distribution.run), (bike, 'Rad', distribution.bike)]) {
+    for (final (coach, label, share) in [(run, tr('Laufen'), distribution.run), (bike, tr('Rad'), distribution.bike)]) {
       final average = averageHeartRateShare(activities, coach: coach, today: today);
       if (average != null && average.minutes >= 120 && average.easyPercent < 70) {
-        final watchText = share == null ? '' : ' Nach den Zonen der Uhr sind es ${share.easyPercent} % in Z1–2.';
+        final watchText = share == null
+            ? ''
+            : tr(' Nach den Zonen der Uhr sind es {0} % in Z1–2.', [share.easyPercent]);
         hints.add(
-          '$label: ${average.easyPercent} % der Zeit liegen bei einer Durchschnitts-HF in Coach-Z1–2 (letzte 4 Wochen, '
-          'Näherung je Einheit).$watchText Richtwert ~80 % locker – zu viel Mittelbereich macht lockere Einheiten '
-          'weniger erholsam.',
+          tr(
+            '{0}: {1} % der Zeit liegen bei einer Durchschnitts-HF in Coach-Z1–2 (letzte 4 Wochen, '
+            'Näherung je Einheit).{2} Richtwert ~80 % locker – zu viel Mittelbereich macht lockere Einheiten '
+            'weniger erholsam.',
+            [label, average.easyPercent, watchText],
+          ),
         );
       } else if (average == null && share != null && share.minutes >= 120 && share.easyPercent < 70) {
-        hints.add('$label: nur ${share.easyPercent} % der Zeit in Z1–2 der Uhr (letzte 4 Wochen); Richtwert ~80 %.');
+        hints.add(
+          tr('{0}: nur {1} % der Zeit in Z1–2 der Uhr (letzte 4 Wochen); Richtwert ~80 %.', [label, share.easyPercent]),
+        );
       }
     }
     hints.add(
-      'Optisches Messen am Handgelenk unterschätzt bei intensiven Intervallen die Zeit in hohen Zonen. Der Hart-Anteil '
-      'ist eher eine Untergrenze.',
+      tr(
+        'Optisches Messen am Handgelenk unterschätzt bei intensiven Intervallen die Zeit in hohen Zonen. Der Hart-Anteil '
+        'ist eher eine Untergrenze.',
+      ),
     );
     return hints;
   }

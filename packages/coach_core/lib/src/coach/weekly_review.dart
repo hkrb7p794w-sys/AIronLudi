@@ -2,6 +2,7 @@ import '../analysis/activity_feed.dart';
 import '../analysis/session_kind.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../plan/today_focus.dart';
 import '../profile/plan_adjustments.dart';
 import '../profile/session_match.dart';
@@ -73,15 +74,18 @@ final class WeeklyReview {
   }) {
     final lines = <String>[];
     if (progress.sessionsPlanned > 0 && progress.sessionsDone >= progress.sessionsPlanned) {
-      lines.add('Alle ${progress.sessionsPlanned} geplanten Einheiten geschafft.');
+      lines.add(tr('Alle {0} geplanten Einheiten geschafft.', [progress.sessionsPlanned]));
     }
-    for (final (sport, label) in [(ActivitySport.run, 'Längster Lauf'), (ActivitySport.bike, 'Längste Radfahrt')]) {
+    for (final (sport, label) in [
+      (ActivitySport.run, tr('Längster Lauf')),
+      (ActivitySport.bike, tr('Längste Radfahrt')),
+    ]) {
       var longest = 0.0;
       for (final activity in activities) {
         final meters = activity.distanceMeters;
         if (activity.sport == sport && meters != null && meters > longest) longest = meters;
       }
-      if (longest >= 1000) lines.add('$label: ${GermanFormat.decimal(longest / 1000)} km');
+      if (longest >= 1000) lines.add(tr('{0}: {1} km', [label, GermanFormat.decimal(longest / 1000)]));
     }
     final swims = [
       for (final activity in activities)
@@ -89,7 +93,7 @@ final class WeeklyReview {
     ];
     if (swims.isNotEmpty) {
       final swim = swims.reduce((a, b) => b > a ? b : a);
-      if (swim > 0) lines.add('Weitestes Schwimmen: ${GermanFormat.number(swim)} m');
+      if (swim > 0) lines.add(tr('Weitestes Schwimmen: {0} m', [GermanFormat.number(swim)]));
     }
     final hard = activities
         .where((activity) => SessionKind.isHard(activity) && activity.sport != ActivitySport.strength)
@@ -102,7 +106,7 @@ final class WeeklyReview {
               activity.sport == ActivitySport.swim,
         )
         .length;
-    if (endurance >= 3) lines.add('${endurance - hard} von $endurance Ausdauereinheiten locker.');
+    if (endurance >= 3) lines.add(tr('{0} von {1} Ausdauereinheiten locker.', [endurance - hard, endurance]));
     final gymWeek = gym.where((item) {
       final day = _localDay(item.start);
       return day >= monday && day <= today;
@@ -110,8 +114,14 @@ final class WeeklyReview {
     if (gymWeek.isNotEmpty) {
       final volume = gymWeek.fold(0.0, (sum, item) => sum + item.volumeKg);
       lines.add(
-        '${gymWeek.length} Krafteinheiten'
-        '${volume > 0 ? ', ${GermanFormat.number((volume / 10).roundToDouble() * 10)} kg bewegt' : ''}',
+        tr(
+          '{0} Krafteinheiten'
+          '{1}',
+          [
+            gymWeek.length,
+            volume > 0 ? tr(', {0} kg bewegt', [GermanFormat.number((volume / 10).roundToDouble() * 10)]) : '',
+          ],
+        ),
       );
     }
     return lines;

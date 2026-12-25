@@ -5,6 +5,7 @@ import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
 import '../gym/gym_session.dart';
 import '../integration/source_merge.dart';
+import '../l10n/l10n.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
 import '../util/german_format.dart';
@@ -14,12 +15,12 @@ import 'session_kind.dart';
 
 extension SessionKindLabel on SessionKind {
   String get label => switch (this) {
-    SessionKind.easy => 'locker',
-    SessionKind.test => 'Test',
-    SessionKind.vo2 => 'Intervalle',
-    SessionKind.threshold => 'Schwelle',
-    SessionKind.hard => 'intensiv',
-    SessionKind.gym => 'Kraft',
+    SessionKind.easy => tr('locker'),
+    SessionKind.test => tr('Test'),
+    SessionKind.vo2 => tr('Intervalle'),
+    SessionKind.threshold => tr('Schwelle'),
+    SessionKind.hard => tr('intensiv'),
+    SessionKind.gym => tr('Kraft'),
   };
 }
 
@@ -99,9 +100,10 @@ enum FeedPeriod {
   year('Jahr', 365),
   all('Alles', null);
 
-  const FeedPeriod(this.label, this.days);
+  const FeedPeriod(this._label, this.days);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final int? days;
 }
 
@@ -188,7 +190,7 @@ abstract final class ActivityFeed {
           id: 'a${activity.id}',
           day: day,
           sortKey: activity.startLocal ?? day.iso,
-          title: item?.title ?? activity.name ?? activity.typeKey ?? 'Aktivität',
+          title: item?.title ?? activity.name ?? activity.typeKey ?? tr('Aktivität'),
           sport: activity.sport,
           sources: sources,
           activity: activity,
@@ -236,15 +238,15 @@ abstract final class ActivityFeed {
     final paceText = pace(activity);
     if (paceText != null) result.add(paceText);
     final heartRate = activity.averageHeartRate;
-    if (heartRate != null) result.add('Ø ${heartRate.round()} bpm');
+    if (heartRate != null) result.add(tr('Ø {0} bpm', [heartRate.round()]));
     final load = activity.trainingLoad;
-    if (load != null && result.length < 4) result.add('Belastung ${load.round()}');
+    if (load != null && result.length < 4) result.add(tr('Belastung {0}', [load.round()]));
     return result.take(4).toList();
   }
 
   static List<String> gymValues(GymItem gym) => [
-    if (gym.minutes != null) '${gym.minutes} min',
-    '${gym.sets} Sätze',
+    if (gym.minutes != null) tr('{0} min', [gym.minutes]),
+    tr('{0} Sätze', [gym.sets]),
     if (gym.volumeKg > 0) '${GermanFormat.number((gym.volumeKg / 10).roundToDouble() * 10)} kg',
   ];
 
@@ -276,31 +278,33 @@ abstract final class ActivityFeed {
     if (ActivityMerge.isOwnTrack(activity)) {
       return [
         if (activity.averageHeartRate == null)
-          'Ohne Puls: Koppele einen Pulsgurt oder eine Uhr, die Puls sendet, dann zeichnet das Telefon ihn mit auf.',
-        if ((activity.distanceMeters ?? 0) == 0) 'Keine Strecke – das Telefon hatte kein GPS-Signal.',
+          tr(
+            'Ohne Puls: Koppele einen Pulsgurt oder eine Uhr, die Puls sendet, dann zeichnet das Telefon ihn mit auf.',
+          ),
+        if ((activity.distanceMeters ?? 0) == 0) tr('Keine Strecke – das Telefon hatte kein GPS-Signal.'),
       ];
     }
     if (source == ActivitySource.manual && !ActivityMerge.isOwnRide(activity)) {
-      return ['Nachgetragen: Belastung aus Dauer × Anstrengung, keine Herzfrequenz oder Strecke.'];
+      return [tr('Nachgetragen: Belastung aus Dauer × Anstrengung, keine Herzfrequenz oder Strecke.')];
     }
     if (activity.averageHeartRate == null) {
-      notes.add('Keine Herzfrequenz – Intensität nur aus dem Namen der Einheit geschätzt.');
+      notes.add(tr('Keine Herzfrequenz – Intensität nur aus dem Namen der Einheit geschätzt.'));
     } else if (activity.secondsInZones == null && activity.sport != ActivitySport.strength) {
-      notes.add('Keine Zeit in Zonen – die Intensitätsverteilung zählt diese Einheit nicht mit.');
+      notes.add(tr('Keine Zeit in Zonen – die Intensitätsverteilung zählt diese Einheit nicht mit.'));
     }
     if (activity.trainingLoad == null && activity.sport != ActivitySport.strength) {
       notes.add(
         source == ActivitySource.health
-            ? 'Apple Health liefert keine Trainingsbelastung – Fitness & Form schätzen sie nicht.'
-            : 'Keine Trainingsbelastung von der Uhr – zählt nicht für Fitness & Form.',
+            ? tr('Apple Health liefert keine Trainingsbelastung – Fitness & Form schätzen sie nicht.')
+            : tr('Keine Trainingsbelastung von der Uhr – zählt nicht für Fitness & Form.'),
       );
     }
     if (activity.sport == ActivitySport.swim && activity.averageHeartRate != null) {
-      notes.add('Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen gilt nie automatisch als hart.');
+      notes.add(tr('Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen gilt nie automatisch als hart.'));
     }
     if ((activity.sport == ActivitySport.run || activity.sport == ActivitySport.bike) &&
         (activity.distanceMeters ?? 0) == 0) {
-      notes.add('Keine Strecke (Laufband, Rolle ohne Sensor?) – kein Tempo und keine Kilometer.');
+      notes.add(tr('Keine Strecke (Laufband, Rolle ohne Sensor?) – kein Tempo und keine Kilometer.'));
     }
     return notes;
   }
