@@ -18,8 +18,8 @@
  * POST   /v1/account/register   {username, displayName, password, invite?, device?} → 201 {token, account, recoveryCode}
  * POST   /v1/account/login      {username, password, device?}                        → {token, account}
  * POST   /v1/account/sso        {provider, idToken, nonce, username?, displayName?, device?}
- * POST   /v1/account/purchase   {store, purchase} (purchases.ts)                       → {plan, expiresAt}
  *                               → {token, account}, ohne Konto und ohne Benutzernamen 404 `sso_new`
+ * POST   /v1/account/purchase   {store, purchase} (purchases.ts)                       → {plan, expiresAt}
  * POST   /v1/account/recover    {username, recoveryCode, newPassword, device?}       → {token, account, recoveryCode}
  * GET    /v1/account/me         (Sitzung)                                            → {account, sessions, signIn}
  * POST   /v1/account/logout     (Sitzung) {all?}
