@@ -91,16 +91,18 @@ class UnitStartSection extends StatelessWidget {
 
   final UnitStart start;
 
+  static final ButtonStyle buttonStyle = FilledButton.styleFrom(
+    minimumSize: const Size.fromHeight(50),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  );
+
   @override
   Widget build(BuildContext context) => FormSection(
     children: [
       Padding(
         padding: const EdgeInsets.all(12),
         child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
+          style: buttonStyle,
           onPressed: () => start.start(context),
           icon: Icon(start.icon),
           label: Text(start.label, style: const TextStyle(fontWeight: FontWeight.bold)),

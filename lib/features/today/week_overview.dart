@@ -12,14 +12,18 @@ import '../activities/activities_screen.dart';
 import '../activities/activity_detail_screen.dart';
 import '../activities/activity_parts.dart';
 import '../game/game_views.dart';
+import '../plan/start_unit.dart';
+import '../plan/today_start.dart';
 import 'now_views.dart';
 import 'today_controller.dart';
+import 'today_start_button.dart';
 
 /// Eine Zeile des Saisonplans: Sportart, Titel, Hinweis, erledigt; Antippen zeigt den Ablauf.
 class TodayItemRow extends StatefulWidget {
-  const TodayItemRow({super.key, required this.item});
+  const TodayItemRow({super.key, required this.item, this.start});
 
   final TodayPlanItem item;
+  final UnitStart? start;
 
   @override
   State<TodayItemRow> createState() => _TodayItemRowState();
@@ -89,6 +93,13 @@ class _TodayItemRowState extends State<TodayItemRow> {
                     ),
                   ),
                   if (item.done) Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: 'erledigt'),
+                  if (widget.start case final start?)
+                    IconButton(
+                      tooltip: '${item.title}: ${start.label}',
+                      iconSize: 32,
+                      icon: Icon(Icons.play_circle_fill, color: Theme.of(context).colorScheme.primary),
+                      onPressed: () => startFromToday(context, start),
+                    ),
                 ],
               ),
               if (_expanded && item.detail.isNotEmpty)
@@ -102,19 +113,26 @@ class _TodayItemRowState extends State<TodayItemRow> {
 }
 
 /// Saisonplan: offene Läufe ohne festen Tag und Ausfälle (die heutigen Einheiten stehen in „Jetzt dran“).
-class SeasonOpenSections extends StatelessWidget {
-  const SeasonOpenSections({super.key, required this.today});
+class SeasonOpenSections extends ConsumerWidget {
+  const SeasonOpenSections({super.key, required this.today, this.ranToday = false});
 
   final TodayPlan today;
+  final bool ranToday;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) => Column(
     children: [
       if (today.open.isNotEmpty)
         FormSection(
           header: 'Noch offen · ohne festen Tag',
           footer: today.hint.isEmpty ? null : today.hint,
-          children: [for (final item in today.open) TodayItemRow(item: item)],
+          children: [
+            for (final item in today.open)
+              TodayItemRow(
+                item: item,
+                start: TodayStart.ofSeason(item, ref, ranToday: ranToday)?.primary,
+              ),
+          ],
         ),
       if (today.skipped.isNotEmpty)
         FormSection(

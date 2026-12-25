@@ -16,6 +16,8 @@ final class TodayStart {
   final UnitStart primary;
   final UnitStart? secondary;
 
+  bool get resumesGym => identical(primary, _resumeGym);
+
   static TodayStart? ofFocus(TodayFocusItem item, WidgetRef ref, {required bool ranToday}) {
     final season = ref.watch(coachSettingsProvider).profile.mode == ProfileMode.season;
     return _resolve(item, ref, ranToday: ranToday, season: season);
