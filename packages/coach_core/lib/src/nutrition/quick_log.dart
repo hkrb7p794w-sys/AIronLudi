@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import 'food_aggregation.dart';
 import 'food_search.dart';
 import 'meal.dart';
@@ -232,8 +233,10 @@ abstract final class NutritionBudget {
   static String remainingText(BudgetLine line) {
     final amount = line.remaining.abs().round();
     final unit = line.nutrient.unit;
-    if (line.remaining >= 0) return line.partial ? 'noch höchstens $amount $unit' : 'noch $amount $unit';
-    return line.partial ? 'mind. $amount $unit drüber' : '$amount $unit drüber';
+    if (line.remaining >= 0) {
+      return line.partial ? tr('noch höchstens {0} {1}', [amount, unit]) : tr('noch {0} {1}', [amount, unit]);
+    }
+    return line.partial ? tr('mind. {0} {1} drüber', [amount, unit]) : tr('{0} {1} drüber', [amount, unit]);
   }
 }
 

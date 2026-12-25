@@ -13,6 +13,7 @@ import 'guide_units.dart';
 import 'gym.dart';
 import 'health.dart';
 import 'indoor.dart';
+import 'mobility.dart';
 import 'nutrition.dart';
 import 'onboarding.dart';
 import 'plan.dart';
@@ -27,6 +28,7 @@ import 'training.dart';
 
 /// Alle englischen Texte; eine Datei je Bereich.
 const englishCatalog = <String, String>{
+  ...mobilityEnglish,
   ...exerciseStepsBEnglish,
   ...exerciseStepsAEnglish,
   ...exerciseNamesEnglish,
@@ -57,6 +59,7 @@ const englishCatalog = <String, String>{
 
 /// Dieselben Texte je Datei, damit Tests doppelte Schlüssel finden.
 const englishParts = [
+  mobilityEnglish,
   exerciseStepsBEnglish,
   exerciseStepsAEnglish,
   exerciseNamesEnglish,

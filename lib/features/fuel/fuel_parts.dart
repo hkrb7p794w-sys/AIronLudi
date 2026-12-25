@@ -298,7 +298,7 @@ String fuelProductSummary(FuelProduct product) {
     if (product.sodium > 0) tr('{0} mg Na', [product.sodium.round()]),
     if (product.caffeine > 0) tr('{0} mg Koffein', [product.caffeine.round()]),
   ];
-  final serving = product.isDrink ? '${product.volumeMilliliters.round()} ml' : product.serving;
+  final serving = product.isDrink ? '${product.volumeMilliliters.round()} ml' : tr(product.serving);
   return tr('{0} je {1}', [values.join(' · '), serving]);
 }
 

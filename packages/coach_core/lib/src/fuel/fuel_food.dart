@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../nutrition/bls.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
@@ -35,6 +36,9 @@ final class FuelFood {
 
   final String id;
   final String name;
+
+  /// Name in der Sprache der App; gespeichert wird [name].
+  String get label => tr(name);
 
   /// Code im Bundeslebensmittelschlüssel 4.0.
   final String bls;
@@ -547,14 +551,15 @@ typedef FuelFoodPart = ({FuelFood food, double grams});
 
 /// Alltags-Snack für unterwegs (ein oder mehrere Lebensmittel), als Produkt im Zeitstrahl nutzbar.
 final class FuelSnack {
-  const FuelSnack({required this.id, required this.name, required this.parts, required this.tip, this.heavy = false});
+  const FuelSnack({required this.id, required this.name, required this.parts, required this._tip, this.heavy = false});
 
   final String id;
   final String name;
   final List<FuelFoodPart> parts;
 
   /// Wie man es mitnimmt und isst.
-  final String tip;
+  final String _tip;
+  String get tip => tr(_tip);
 
   /// Feste Kost (Brot, Banane, Brezeln): eher in der ersten Hälfte und auf dem Rad.
   final bool heavy;
@@ -710,16 +715,18 @@ enum FuelMealSlot {
   post('Danach'),
   refuel('Schnell auffüllen');
 
-  const FuelMealSlot(this.label);
+  const FuelMealSlot(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 final class FuelMealTemplate {
-  const FuelMealTemplate(this.id, this.name, this.slots, this.parts);
+  const FuelMealTemplate(this.id, this._name, this.slots, this.parts);
 
   final String id;
-  final String name;
+  final String _name;
+  String get name => tr(_name);
   final Set<FuelMealSlot> slots;
   final List<FuelMealPart> parts;
 }
@@ -935,7 +942,7 @@ abstract final class FuelMeals {
     FuelPhase.pre when step.amounts.carbs <= 0 => null,
     FuelPhase.pre =>
       step.minute <= -120 ? FuelMealSlot.meal : (step.minute <= -60 ? FuelMealSlot.snack : FuelMealSlot.booster),
-    FuelPhase.post => step.title == 'Regenerationsmahlzeit' ? FuelMealSlot.post : FuelMealSlot.refuel,
+    FuelPhase.post => step.isRecoveryMeal ? FuelMealSlot.post : FuelMealSlot.refuel,
   };
 
   /// Bis zu [limit] Vorschläge, beste zuerst: vollständig vorhandene vor solchen mit fehlenden Zutaten, dann die
@@ -1045,10 +1052,10 @@ abstract final class FuelMeals {
         : GermanFormat.mark('$count');
     final words = food.portion.split(' ');
     final unit = count > 1 ? (_plural[words.first] ?? words.first) : words.first;
-    final portion = [unit, ...words.skip(1)].join(' ');
+    final portion = [tr(unit), ...words.skip(1)].join(' ');
     // Zählbares heißt wie die Portion: „2 Bananen“, „3 Datteln“.
     if (_countable.contains(words.first)) return '$number $portion';
-    return '$number $portion ${food.name}';
+    return L10n.pick(german: '$number $portion ${food.name}', english: '$number $portion of ${food.label}');
   }
 
   static const _countable = {'Banane', 'Ei', 'Brötchen', 'Dattel'};

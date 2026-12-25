@@ -85,7 +85,7 @@ Future<FuelDiaryResult> writeFuelPlanToDiary(
       day: day,
       createdAt: times[entry.phase]!,
       category: MealCategory.snack,
-      title: '${entry.title} · ${plan.scenario.displayTitle}',
+      title: '${tr(entry.title)} · ${plan.scenario.displayTitle}',
       hint: FuelDiary.hint(planID, entry.phase),
       items: entry.items,
     );
@@ -121,7 +121,7 @@ Future<StoredMeal?> logFuelIntake(
     day: CalendarDay.fromDate(at),
     createdAt: at,
     category: MealCategory.snack,
-    title: '${FuelDiary.title(FuelPhase.intra)} · $title',
+    title: '${tr(FuelDiary.title(FuelPhase.intra))} · $title',
     hint: FuelDiary.hint(planID, FuelPhase.intra),
     items: items,
   );

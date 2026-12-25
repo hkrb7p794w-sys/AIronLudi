@@ -3,6 +3,7 @@
 // sobald die echte Mahlzeit eingetragen wird – so zählt nichts doppelt.
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/nutrient.dart';
 import 'fuel_food.dart';
@@ -45,7 +46,7 @@ abstract final class FuelDiary {
   static const editedHint = 'Aus dem Verpflegungsplan, von dir angepasst.';
 
   /// Hinweis ohne die technische Markierung (für die Anzeige).
-  static String visibleHint(String hint) => hint.replaceAll(_marker, '').trim();
+  static String visibleHint(String hint) => tr(hint.replaceAll(_marker, '').trim());
 
   /// Plan und Phase aus dem Hinweis; `null` ohne Markierung.
   static ({String planID, FuelPhase phase})? marker(String hint) {
@@ -74,6 +75,7 @@ abstract final class FuelDiary {
       mealAt.difference(placeholderAt).abs() <= replaceWindow &&
       mealKilocalories >= math.max(replaceMinKilocalories, replaceMinShare * placeholderKilocalories);
 
+  /// Titel, wie er gespeichert wird (deutsch); angezeigt mit `tr`.
   static String title(FuelPhase phase) => switch (phase) {
     FuelPhase.pre => 'Vor dem Training',
     FuelPhase.intra => 'Verpflegung unterwegs',

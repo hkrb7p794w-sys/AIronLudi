@@ -575,7 +575,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(FuelDiary.title(_phase), style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(child: Text(tr(FuelDiary.title(_phase)), style: Theme.of(context).textTheme.titleMedium)),
               if (total.carbs > 0 || total.fluid > 0)
                 Text(
                   [
@@ -641,7 +641,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '${item.product.name}: ',
+                        text: '${item.product.label}: ',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       TextSpan(text: FuelHowTo.product(item.product)),

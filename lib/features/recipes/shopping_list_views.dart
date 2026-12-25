@@ -26,7 +26,7 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
 
   /// Menge zum Einkaufen: in Stück, wo man Stück kauft („9 × Ei (500 g)“), sonst Gramm.
   static String label(ShoppingItem item) => switch ((item.count, item.portion)) {
-    (final count?, final portion?) => '$count × ${portion.name} (${amount(item.grams)})',
+    (final count?, final portion?) => '$count × ${portion.label} (${amount(item.grams)})',
     _ => amount(item.grams),
   };
 

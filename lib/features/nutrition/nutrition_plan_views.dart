@@ -117,7 +117,7 @@ class _MealNowScreenState extends State<MealNowScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        [for (final item in recipe.ingredients) '${GermanFormat.number(item.grams)} g ${item.name}']
+                        [for (final item in recipe.ingredients) '${GermanFormat.number(item.grams)} g ${item.label}']
                             .join(', '),
                       ),
                     ],
@@ -436,7 +436,7 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
                   direction: DismissDirection.endToStart,
                   background: Container(color: AppColors.of(context).alert),
                   onDismissed: (_) => setState(() => recipe.ingredients.removeWhere((other) => other.id == item.id)),
-                  child: LabeledRow(label: item.name, value: item.amountLabel),
+                  child: LabeledRow(label: item.label, value: item.amountLabel),
                 ),
             ],
           ),

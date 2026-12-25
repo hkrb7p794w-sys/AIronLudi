@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/week_schedule.dart';
 import '../util/german_format.dart';
 import 'grocery_offers.dart';
@@ -102,7 +103,7 @@ final class WeeklyMenu {
   List<String> lines(Iterable<CalendarDay> only) => [
     for (final day in only)
       for (final dish in days[day] ?? const <MenuDish>[])
-        '${day.iso} ${dish.meal.label}: ${dish.title}'
+        '${day.iso} ${L10n.inGerman(() => dish.meal.label)}: ${dish.title}'
             '${dish.ingredients.isEmpty ? '' : ' (Hauptzutaten: ${dish.ingredients.join(', ')})'}',
   ];
 
@@ -220,7 +221,7 @@ abstract final class RecipeSwap {
       'carbs_g': rounded(Nutrient.carbs),
       'fat_g': rounded(Nutrient.fat),
       'diet': diet.rawValue,
-      'allergens': [for (final allergen in allergens) allergen.label],
+      'allergens': [for (final allergen in allergens) allergen.germanLabel],
       'dislikes': preferences.dislikes.length > 200 ? preferences.dislikes.substring(0, 200) : preferences.dislikes,
       'maxMinutes': preferences.maxMinutes.toDouble(),
       'pantry': pantry.take(30).toList(),
@@ -286,7 +287,7 @@ abstract final class RecipeAmounts {
     if (portion == null || portion.grams <= 0) return grams;
     // Auf halbe Einheiten gerundet: „2½ Ei“ statt „2,4 Ei“; mindestens ½.
     final count = math.max(0.5, (item.grams / portion.grams * 2).roundToDouble() / 2);
-    return '${PortionGuess.format(count)} ${portion.name} ($grams)';
+    return '${PortionGuess.format(count)} ${portion.label} ($grams)';
   }
 }
 
@@ -302,11 +303,16 @@ abstract final class RecipeChecks {
     for (final target in targets)
       if (plan.day(target.day) case final day? when day.recipes.isNotEmpty && target.protein > 0)
         if (day.totals[Nutrient.protein] ?? 0 case final protein when protein < proteinShare * target.protein)
-          '${Weekday.of(target.day).long}: ca. ${protein.round()} statt ${target.protein.round()} $_proteinAdvice',
+          tr('{0}: ca. {1} statt {2} {3}', [
+            Weekday.of(target.day).long,
+            protein.round(),
+            target.protein.round(),
+            tr(_proteinAdvice),
+          ]),
   ];
 
   /// Ein Hinweis aus [protein] (beim Neuberechnen ersetzt).
-  static bool isProteinNote(String note) => note.endsWith(_proteinAdvice);
+  static bool isProteinNote(String note) => note.endsWith(_proteinAdvice) || note.endsWith(tr(_proteinAdvice));
 
   /// Hinweise des Plans mit aktuellen Protein-Hinweisen (nach dem Tauschen oder Ergänzen).
   static List<String> refreshed(WeeklyRecipePlan plan, List<RecipeDayTarget> targets) => [

@@ -509,7 +509,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
                   ),
                   onDismissed: (_) => _change(plan, (plan) => plan.remove(itemID: item.id)),
                   child: ListTile(
-                    title: Text(item.name),
+                    title: Text(item.label),
                     subtitle: Text('${item.grams.round()} g'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

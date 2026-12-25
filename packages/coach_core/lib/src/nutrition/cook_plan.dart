@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -291,7 +292,7 @@ final class CookPortions extends CookAmount {
   final int count;
 
   @override
-  String get label => count == 1 ? '1 Portion' : '$count Portionen';
+  String get label => count == 1 ? tr('1 Portion') : tr('{0} Portionen', [count]);
 
   @override
   CookAmount get clamped => CookPortions(count.clamp(1, CookAmount.maxPortions));
@@ -316,7 +317,7 @@ final class CookDays extends CookAmount {
   final int count;
 
   @override
-  String get label => count == 1 ? '1 Tag' : '$count Tage';
+  String get label => count == 1 ? tr('1 Tag') : tr('{0} Tage', [count]);
 
   @override
   CookAmount get clamped => CookDays(count.clamp(1, CookAmount.maxDays));
@@ -399,9 +400,10 @@ enum CookStorage implements RawEnum {
   fridge('Kühlschrank'),
   freezer('Einfrieren, am Vortag auftauen');
 
-  const CookStorage(this.label);
+  const CookStorage(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -568,16 +570,22 @@ final class CookPlan {
     final kcal = nutrients[Nutrient.kcal];
     if (target != null && kcal != null && kcal > 0 && (kcal - target.kcal).abs() / target.kcal > 0.1) {
       result.add(
-        '${person.name}: ${GermanFormat.grouped(kcal)} statt ${GermanFormat.grouped(target.kcal)} kcal, weil die Portion sonst '
-        'unverhältnismäßig klein oder groß würde.',
+        tr(
+          '{0}: {1} statt {2} kcal, weil die Portion sonst '
+          'unverhältnismäßig klein oder groß würde.',
+          [person.name, GermanFormat.grouped(kcal), GermanFormat.grouped(target.kcal)],
+        ),
       );
     }
     final wanted = target?.protein;
     final protein = nutrients[Nutrient.protein];
     if (wanted != null && protein != null && wanted - protein >= 10) {
       result.add(
-        '${person.name}: ${protein.round()} g Protein, Ziel ${wanted.round()} g. Eine eiweißreiche Beilage gleicht '
-        'das aus.',
+        tr(
+          '{0}: {1} g Protein, Ziel {2} g. Eine eiweißreiche Beilage gleicht '
+          'das aus.',
+          [person.name, protein.round(), wanted.round()],
+        ),
       );
     }
     return result;
@@ -785,7 +793,7 @@ abstract final class CookPlanner {
       'mahlzeiten_je_person': meals.toDouble(),
       'vorkochen': meals > 1,
       'diet': mergedDiet(people).rawValue,
-      'allergens': [for (final allergen in allergens) allergen.label],
+      'allergens': [for (final allergen in allergens) allergen.germanLabel],
       'dislikes': textPrefix(dislikes.join('; '), 200),
       'maxMinutes': preferences.maxMinutes.toDouble(),
       'favorites': favorites.take(10).toList(),
@@ -816,11 +824,11 @@ abstract final class CookPlanner {
       final freezable = value['einfrierbar']?.boolValue == true;
       if (meals > 1) {
         if (value['vorkochen_geeignet']?.boolValue != true) {
-          notes.add('„${recipe.title}“ verworfen: eignet sich nicht zum Vorkochen.');
+          notes.add(tr('„{0}“ verworfen: eignet sich nicht zum Vorkochen.', [recipe.title]));
           continue;
         }
         if (storagePlan(meals: meals, fridgeDays: fridge, freezable: freezable) == null) {
-          notes.add('„${recipe.title}“ verworfen: hält nicht für $meals Mahlzeiten.');
+          notes.add(tr('„{0}“ verworfen: hält nicht für {1} Mahlzeiten.', [recipe.title, meals]));
           continue;
         }
       }
@@ -929,15 +937,22 @@ abstract final class AIErrorText {
       case 429:
         // Eigene Grenzen des Workers (Tageslimit, Sperre nach Fehlversuchen …) kommen mit Code und klarem Text.
         if (code != null && detail.isNotEmpty) return detail;
-        return 'Das KI-Kontingent ist gerade ausgeschöpft. Bitte versuche es später noch einmal. (Fehlercode 429)';
+        return tr('Das KI-Kontingent ist gerade ausgeschöpft. Bitte versuche es später noch einmal. (Fehlercode 429)');
       case 502 || 503 || 504:
         if (code == 'ai_invalid') {
-          return 'Die KI hat keine brauchbare Antwort geliefert. Bitte versuche es noch einmal. (Fehlercode $status)';
+          return tr('Die KI hat keine brauchbare Antwort geliefert. Bitte versuche es noch einmal. (Fehlercode {0})', [
+            status,
+          ]);
         }
-        return 'Die KI ist gerade nicht erreichbar oder überlastet. Bitte versuche es in ein paar Minuten noch einmal. '
-            '(Fehlercode $status)';
+        return tr(
+          'Die KI ist gerade nicht erreichbar oder überlastet. Bitte versuche es in ein paar Minuten noch einmal. '
+          '(Fehlercode {0})',
+          [status],
+        );
       case >= 500:
-        return 'Beim KI-Dienst ist ein Fehler aufgetreten. Bitte versuche es später noch einmal. (Fehlercode $status)';
+        return tr('Beim KI-Dienst ist ein Fehler aufgetreten. Bitte versuche es später noch einmal. (Fehlercode {0})', [
+          status,
+        ]);
       default:
         return detail;
     }

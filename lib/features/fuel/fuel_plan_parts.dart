@@ -35,7 +35,7 @@ class _SuggestionCard extends StatelessWidget {
                 '≈ ${current.amounts.carbs.round()} g KH',
                 if (current.amounts.protein >= 5) tr('{0} g Protein', [current.amounts.protein.round()]),
                 if (coverage != null && !current.covers) tr('deckt {0} %', [(coverage * 100).round()]),
-                if (current.missing.isNotEmpty) tr('fehlt: {0}', [current.missing.map((f) => f.name).join(', ')]),
+                if (current.missing.isNotEmpty) tr('fehlt: {0}', [current.missing.map((f) => f.label).join(', ')]),
               ].join(' · '),
               style: LiquidText.label(context).copyWith(color: current.covers ? null : kpiColor(KpiStatus.moderate)),
             ),
@@ -149,7 +149,7 @@ class _LogSheetState extends State<_LogSheet> {
                 CheckboxListTile(
                   value: _phases.contains(phase),
                   onChanged: (value) => setState(() => value == true ? _phases.add(phase) : _phases.remove(phase)),
-                  title: Text(entry.title),
+                  title: Text(tr(entry.title)),
                   subtitle: Text(_subtitle(entry)),
                   isThreeLine: true,
                   controlAffinity: ListTileControlAffinity.leading,

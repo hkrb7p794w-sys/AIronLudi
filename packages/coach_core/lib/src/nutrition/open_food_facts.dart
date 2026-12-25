@@ -1,4 +1,5 @@
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import 'meal.dart';
 import 'nutrient.dart';
 
@@ -107,7 +108,7 @@ abstract final class OpenFoodFacts {
       'product_name',
       'generic_name_de',
     ].map((key) => product[key]?.stringValue).nonNulls;
-    final name = names.where((candidate) => candidate.trim().isNotEmpty).firstOrNull ?? 'Produkt $barcode';
+    final name = names.where((candidate) => candidate.trim().isNotEmpty).firstOrNull ?? tr('Produkt {0}', [barcode]);
     // Klassische API: „Marke A, Marke B“; Search-a-licious: Liste der Marken.
     final brands = product['brands'];
     final brand = (brands?.arrayValue?.firstOrNull?.stringValue ?? brands?.stringValue)?.split(',').first.trim();

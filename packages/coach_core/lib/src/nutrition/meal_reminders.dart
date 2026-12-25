@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../profile/plan_adjustments.dart';
 import 'meal_category.dart';
 
@@ -130,7 +131,7 @@ abstract final class MealReminderPlanner {
             day: today.adding(offset),
             hour: slot.hour,
             minute: slot.minute,
-            title: '${category.label} eintragen',
+            title: tr('{0} eintragen', [category.label]),
             body: mealBody(category),
             tag: category.rawValue,
           ),
@@ -140,9 +141,9 @@ abstract final class MealReminderPlanner {
   static String loggedKey(CalendarDay day, MealCategory category) => '${day.iso}|${category.rawValue}';
 
   static String mealBody(MealCategory category) => switch (category) {
-    MealCategory.breakfast => 'Was gab es zum Frühstück? Ein Tipp auf „Zuletzt“ reicht oft.',
-    MealCategory.lunch => 'Mittagessen eintragen – Foto, Text oder aus deinen Favoriten.',
-    MealCategory.dinner => 'Abendessen eintragen, dann stimmt die Tagesbilanz.',
-    MealCategory.snack || MealCategory.other => 'Snack eintragen?',
+    MealCategory.breakfast => tr('Was gab es zum Frühstück? Ein Tipp auf „Zuletzt“ reicht oft.'),
+    MealCategory.lunch => tr('Mittagessen eintragen – Foto, Text oder aus deinen Favoriten.'),
+    MealCategory.dinner => tr('Abendessen eintragen, dann stimmt die Tagesbilanz.'),
+    MealCategory.snack || MealCategory.other => tr('Snack eintragen?'),
   };
 }

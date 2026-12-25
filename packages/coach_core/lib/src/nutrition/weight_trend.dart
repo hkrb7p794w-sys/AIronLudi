@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -180,9 +181,11 @@ abstract final class WeightTrend {
     if (today >= next) return advice;
     return WeightTrendAdvice(
       kind: WeightAdviceKind.onTrack,
-      message:
-          'Du hast deine Kalorien am ${GermanFormat.date(adjusted)} angepasst. Bis das Gewicht die Wirkung zeigt, '
-          'dauert es etwa zwei Wochen; ab ${GermanFormat.date(next)} prüft die App erneut.',
+      message: tr(
+        'Du hast deine Kalorien am {0} angepasst. Bis das Gewicht die Wirkung zeigt, '
+        'dauert es etwa zwei Wochen; ab {1} prüft die App erneut.',
+        [GermanFormat.date(adjusted), GermanFormat.date(next)],
+      ),
       kilocalories: 0,
       evidenceIDs: advice.evidenceIDs,
     );
@@ -197,9 +200,9 @@ abstract final class WeightTrend {
     WeightGoalGuard safety = WeightGoalGuard.free,
   }) {
     if (safety == WeightGoalGuard.noTargets) {
-      return const WeightTrendAdvice(
+      return WeightTrendAdvice(
         kind: WeightAdviceKind.onTrack,
-        message: 'Die App macht dir hier keine Vorschläge zu Kalorien oder Gewicht.',
+        message: tr('Die App macht dir hier keine Vorschläge zu Kalorien oder Gewicht.'),
         kilocalories: 0,
         evidenceIDs: ['nutrition.reds'],
       );
@@ -207,16 +210,18 @@ abstract final class WeightTrend {
     final planned = plannedPercent ?? 0;
     final difference = result.weeklyPercent - planned;
     final actual = GermanFormat.number(result.weeklyPercent.abs());
-    final direction = result.weeklyPercent < 0 ? 'ab' : 'zu';
+    final direction = result.weeklyPercent < 0 ? tr('ab') : tr('zu');
     const evidence = ['weightloss.rate', 'weight.trend'];
     // Schutz: schneller als 1 % pro Woche abnehmen ist nie gewollt.
     if (result.weeklyPercent < -GoalRules.maxLossPercentPerWeek) {
       final kcal = step(-difference, weight: result.trendKilograms, current: currentAdjustment, minimum: 100);
       return WeightTrendAdvice(
         kind: WeightAdviceKind.tooFast,
-        message:
-            'Du nimmst gerade etwa $actual % pro Woche ab – schneller als die Obergrenze von 1 %. Iss täglich '
-            'etwa ${kcal.truncate()} kcal mehr, damit du Muskeln behältst.',
+        message: tr(
+          'Du nimmst gerade etwa {0} % pro Woche ab – schneller als die Obergrenze von 1 %. Iss täglich '
+          'etwa {1} kcal mehr, damit du Muskeln behältst.',
+          [actual, kcal.truncate()],
+        ),
         kilocalories: kcal,
         evidenceIDs: evidence,
       );
@@ -224,7 +229,10 @@ abstract final class WeightTrend {
     if (difference.abs() <= tolerancePercent) {
       return WeightTrendAdvice(
         kind: WeightAdviceKind.onTrack,
-        message: 'Dein Gewicht entwickelt sich wie geplant (etwa $actual % pro Woche $direction). Weiter so.',
+        message: tr('Dein Gewicht entwickelt sich wie geplant (etwa {0} % pro Woche {1}). Weiter so.', [
+          actual,
+          direction,
+        ]),
         kilocalories: 0,
         evidenceIDs: evidence,
       );
@@ -233,31 +241,44 @@ abstract final class WeightTrend {
     if (safety == WeightGoalGuard.noDeficit && kcal < 0) {
       return WeightTrendAdvice(
         kind: WeightAdviceKind.onTrack,
-        message:
-            'Dein Gewicht ändert sich um etwa $actual % pro Woche $direction. Die App schlägt dir kein Defizit vor.',
+        message: tr('Dein Gewicht ändert sich um etwa {0} % pro Woche {1}. Die App schlägt dir kein Defizit vor.', [
+          actual,
+          direction,
+        ]),
         kilocalories: 0,
         evidenceIDs: const ['nutrition.reds'],
       );
     }
     if (kcal == 0) {
-      return const WeightTrendAdvice(
+      return WeightTrendAdvice(
         kind: WeightAdviceKind.onTrack,
-        message:
-            'Der Verlauf weicht etwas vom Plan ab, die Anpassung ist aber schon ausgeschöpft. Prüfe, ob alle '
-            'Mahlzeiten erfasst sind.',
+        message: tr(
+          'Der Verlauf weicht etwas vom Plan ab, die Anpassung ist aber schon ausgeschöpft. Prüfe, ob alle '
+          'Mahlzeiten erfasst sind.',
+        ),
         kilocalories: 0,
         evidenceIDs: evidence,
       );
     }
     final planText = plannedPercent == null
-        ? 'geplant: halten'
-        : 'geplant ${GermanFormat.number(plannedPercent.abs())} % ${plannedPercent < 0 ? 'ab' : 'zu'}';
+        ? tr('geplant: halten')
+        : tr('geplant {0} % {1}', [
+            GermanFormat.number(plannedPercent.abs()),
+            plannedPercent < 0 ? tr('ab') : tr('zu'),
+          ]);
     return WeightTrendAdvice(
       kind: kcal > 0 ? WeightAdviceKind.eatMore : WeightAdviceKind.eatLess,
-      message:
-          'Dein Gewicht ändert sich um etwa $actual % pro Woche $direction ($planText). Vorschlag: täglich '
-          '${kcal > 0 ? '${kcal.truncate()} kcal mehr' : '${(-kcal).truncate()} kcal weniger'}. In zwei Wochen prüft '
-          'die App erneut.',
+      message: tr(
+        'Dein Gewicht ändert sich um etwa {0} % pro Woche {1} ({2}). Vorschlag: täglich '
+        '{3}. In zwei Wochen prüft '
+        'die App erneut.',
+        [
+          actual,
+          direction,
+          planText,
+          kcal > 0 ? tr('{0} kcal mehr', [kcal.truncate()]) : tr('{0} kcal weniger', [(-kcal).truncate()]),
+        ],
+      ),
       kilocalories: kcal,
       evidenceIDs: evidence,
     );

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
 import '../util/german_format.dart';
 import 'nutrient.dart';
@@ -183,9 +184,11 @@ abstract final class GoalTimeline {
         realisticWeeks: null,
         realisticDay: null,
         fastestWeeks: null,
-        message:
-            'Dein Zielgewicht (${kg(targetKilograms)} kg) liegt nicht ${goal == NutritionGoal.lose ? 'unter' : 'über'} '
-            'deinem Gewicht (${kg(currentKilograms)} kg). Wähle ein anderes Zielgewicht oder „Halten“.',
+        message: tr(
+          'Dein Zielgewicht ({0} kg) liegt nicht {1} '
+          'deinem Gewicht ({2} kg). Wähle ein anderes Zielgewicht oder „Halten“.',
+          [kg(targetKilograms), goal == NutritionGoal.lose ? tr('unter') : tr('über'), kg(currentKilograms)],
+        ),
       );
     }
     final floor = floorKilograms(heightCentimeters);
@@ -201,9 +204,11 @@ abstract final class GoalTimeline {
         realisticWeeks: null,
         realisticDay: null,
         fastestWeeks: null,
-        message:
-            'Du liegst schon an der gesunden Untergrenze (BMI 18,5, ${kg(floor)} kg). Abnehmen ist nicht sinnvoll – '
-            'wähle „Halten“.',
+        message: tr(
+          'Du liegst schon an der gesunden Untergrenze (BMI 18,5, {0} kg). Abnehmen ist nicht sinnvoll – '
+          'wähle „Halten“.',
+          [kg(floor)],
+        ),
       );
     }
     // Tempo in % des jeweils aktuellen Gewichts, das in [weeks] Wochen ans Ziel führt.
@@ -216,36 +221,53 @@ abstract final class GoalTimeline {
     final realistic = weeksAt(moderate, currentKilograms: currentKilograms, targetKilograms: target);
     final fastest = weeksAt(paces.max, currentKilograms: currentKilograms, targetKilograms: target);
     final plannedWeeks = weeksAt(planned, currentKilograms: currentKilograms, targetKilograms: target);
-    final verb = goal == NutritionGoal.lose ? 'Defizit' : 'Überschuss';
+    final verb = goal == NutritionGoal.lose ? tr('Defizit') : tr('Überschuss');
     final amount = '${GermanFormat.decimal(difference.abs())} kg';
-    final need =
-        'Für $amount in $weeks Wochen bräuchtest du täglich etwa ${_kcal(requiredKcal.abs())} kcal $verb '
-        '(${GermanFormat.number(_round2(magnitude))} % pro Woche).';
+    final need = tr(
+      'Für {0} in {1} Wochen bräuchtest du täglich etwa {2} kcal {3} '
+      '({4} % pro Woche).',
+      [amount, weeks, _kcal(requiredKcal.abs()), verb, GermanFormat.number(_round2(magnitude))],
+    );
     final TimelineVerdict verdict;
     final String message;
     if (magnitude > paces.max + 1e-9) {
       verdict = TimelineVerdict.tooFast;
       final limit = goal == NutritionGoal.lose
-          ? 'Gesund sind höchstens ${_kcal(-EnergyCorridor.range(goal, currentKilograms).min)} kcal Defizit '
-                '(${GermanFormat.number(_round2(paces.max))} % pro Woche)'
-          : 'Mehr als ${_kcal(EnergyCorridor.range(goal, currentKilograms).max)} kcal Überschuss '
-                '(${GermanFormat.number(_round2(paces.max))} % pro Woche) baut vor allem Fett auf';
-      message =
-          '$need $limit. Realistisch sind etwa ${realistic ?? fastest} Wochen'
-          '${realistic == null ? '' : ' (bis ${GermanFormat.date(today.adding(realistic * 7))})'}. Die App begrenzt auf '
-          'das höchste gesunde Tempo; wann du damit am Ziel bist, zeigt die Vorschau.';
+          ? tr(
+              'Gesund sind höchstens {0} kcal Defizit '
+              '({1} % pro Woche)',
+              [_kcal(-EnergyCorridor.range(goal, currentKilograms).min), GermanFormat.number(_round2(paces.max))],
+            )
+          : tr(
+              'Mehr als {0} kcal Überschuss '
+              '({1} % pro Woche) baut vor allem Fett auf',
+              [_kcal(EnergyCorridor.range(goal, currentKilograms).max), GermanFormat.number(_round2(paces.max))],
+            );
+      message = tr(
+        '{0} {1}. Realistisch sind etwa {2} Wochen'
+        '{3}. Die App begrenzt auf '
+        'das höchste gesunde Tempo; wann du damit am Ziel bist, zeigt die Vorschau.',
+        [
+          need,
+          limit,
+          realistic ?? fastest,
+          realistic == null ? '' : tr(' (bis {0})', [GermanFormat.date(today.adding(realistic * 7))]),
+        ],
+      );
     } else if (magnitude < paces.min - 1e-9) {
       verdict = TimelineVerdict.tooSlow;
-      message =
-          '$need Das ist weniger als das kleinste sinnvolle Tempo – die App plant mit '
-          '${_kcal(EnergyCorridor.kilocaloriesPerDay(paces.min, currentKilograms))} kcal $verb, dann bist du nach etwa '
-          '$plannedWeeks Wochen am Ziel und die App hält ab dann dein Gewicht.';
+      message = tr(
+        '{0} Das ist weniger als das kleinste sinnvolle Tempo – die App plant mit '
+        '{1} kcal {2}, dann bist du nach etwa '
+        '{3} Wochen am Ziel und die App hält ab dann dein Gewicht.',
+        [need, _kcal(EnergyCorridor.kilocaloriesPerDay(paces.min, currentKilograms)), verb, plannedWeeks],
+      );
     } else {
       verdict = belowFloor ? TimelineVerdict.belowHealthyWeight : TimelineVerdict.fine;
       message = '';
     }
     final floorNote = belowFloor
-        ? 'Dein Zielgewicht läge unter BMI 18,5 – die App plant höchstens bis ${kg(floor)} kg.'
+        ? tr('Dein Zielgewicht läge unter BMI 18,5 – die App plant höchstens bis {0} kg.', [kg(floor)])
         : '';
     return GoalTimelineCheck(
       verdict: verdict,
@@ -400,18 +422,27 @@ abstract final class GoalForecast {
     switch (goal) {
       case NutritionGoal.gain:
         if (balance >= EnergyCorridor.minimumSurplus / 2 || gap < 100) return null;
-        return 'Dein Ziel ist Zunehmen, du isst aber im Schnitt $intake kcal – '
-            '${balance < 0 ? 'weniger als' : 'kaum mehr als'} dein Bedarf ($need kcal). Dein Tagesziel liegt bei '
-            'Ø $target kcal: etwa $difference kcal mehr am Tag.';
+        return tr(
+          'Dein Ziel ist Zunehmen, du isst aber im Schnitt {0} kcal – '
+          '{1} dein Bedarf ({2} kcal). Dein Tagesziel liegt bei '
+          'Ø {3} kcal: etwa {4} kcal mehr am Tag.',
+          [intake, balance < 0 ? tr('weniger als') : tr('kaum mehr als'), need, target, difference],
+        );
       case NutritionGoal.lose || NutritionGoal.recomposition:
         if (balance <= -50 || gap > -100) return null;
-        return 'Dein Ziel ist ${goal.shortLabel}, du isst aber im Schnitt $intake kcal – '
-            '${balance > 0 ? 'mehr als' : 'etwa so viel wie'} dein Bedarf ($need kcal). Dein Tagesziel liegt bei '
-            'Ø $target kcal: etwa $difference kcal weniger am Tag.';
+        return tr(
+          'Dein Ziel ist {0}, du isst aber im Schnitt {1} kcal – '
+          '{2} dein Bedarf ({3} kcal). Dein Tagesziel liegt bei '
+          'Ø {4} kcal: etwa {5} kcal weniger am Tag.',
+          [goal.shortLabel, intake, balance > 0 ? tr('mehr als') : tr('etwa so viel wie'), need, target, difference],
+        );
       case NutritionGoal.maintain:
         if (balance.abs() <= EnergyCorridor.maintainBandPercent / 100 * maintenance || gap.abs() < 100) return null;
-        return 'Zum Halten liegt dein Tagesziel bei Ø $target kcal; du isst im Schnitt etwa $difference kcal '
-            '${gap > 0 ? 'weniger' : 'mehr'}.';
+        return tr(
+          'Zum Halten liegt dein Tagesziel bei Ø {0} kcal; du isst im Schnitt etwa {1} kcal '
+          '{2}.',
+          [target, difference, gap > 0 ? tr('weniger') : tr('mehr')],
+        );
     }
   }
 
@@ -420,8 +451,13 @@ abstract final class GoalForecast {
   static String? reducedNote(GoalForecastResult result) {
     final days = result.reducedDays;
     if (days == 0) return null;
-    return '${days >= 7 ? 'An allen Tagen' : 'An $days ${days == 1 ? 'Tag' : 'Tagen'}'} ist das Defizit kleiner oder '
-        'entfällt (Energie fürs Training, Mindestenergie) – deshalb liegt der Schnitt unter dem gewählten Tempo.';
+    return tr(
+      '{0} ist das Defizit kleiner oder '
+      'entfällt (Energie fürs Training, Mindestenergie) – deshalb liegt der Schnitt unter dem gewählten Tempo.',
+      [
+        days >= 7 ? tr('An allen Tagen') : (days == 1 ? tr('An 1 Tag') : tr('An {0} Tagen', [days])),
+      ],
+    );
   }
 
   /// Hinweis, wenn die Tagesziele das Zielgewicht deutlich später erreichen als am gewählten Zieldatum [chosen] – damit
@@ -429,19 +465,28 @@ abstract final class GoalForecast {
   static String? lateNote(GoalForecastResult result, {required CalendarDay chosen}) {
     final (target, day) = (result.target, result.targetDay);
     if (target == null || day == null || chosen.daysUntil(day) <= 7) return null;
-    return 'Mit diesen Tageszielen bist du etwa am ${GermanFormat.date(day)} bei ${GermanFormat.decimal(target)} kg – '
-        'später als gewählt: Energie fürs Training und Untergrenzen verkleinern das Defizit an manchen Tagen.';
+    return tr(
+      'Mit diesen Tageszielen bist du etwa am {0} bei {1} kg – '
+      'später als gewählt: Energie fürs Training und Untergrenzen verkleinern das Defizit an manchen Tagen.',
+      [GermanFormat.date(day), GermanFormat.decimal(target)],
+    );
   }
 
   static String sentence(GoalForecastResult result) {
     final change = result.weeklyKilograms;
     final eight = result.points.firstWhere((point) => point.weeks == 8, orElse: () => result.points.last);
     if (change.abs() < 0.05) {
-      return 'Dein Gewicht bleibt etwa gleich (${GermanFormat.decimal(eight.kilograms)} kg in ${eight.weeks} Wochen).';
+      return tr('Dein Gewicht bleibt etwa gleich ({0} kg in {1} Wochen).', [
+        GermanFormat.decimal(eight.kilograms),
+        eight.weeks,
+      ]);
     }
     final sign = change > 0 ? '+' : '−';
-    return 'Etwa $sign${GermanFormat.number(change.abs())} kg pro Woche – in ${eight.weeks} Wochen etwa '
-        '${GermanFormat.decimal(eight.kilograms)} kg.';
+    return tr(
+      'Etwa {0}{1} kg pro Woche – in {2} Wochen etwa '
+      '{3} kg.',
+      [sign, GermanFormat.number(change.abs()), eight.weeks, GermanFormat.decimal(eight.kilograms)],
+    );
   }
 }
 

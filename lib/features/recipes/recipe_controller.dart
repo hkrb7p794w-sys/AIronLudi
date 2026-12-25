@@ -274,7 +274,7 @@ final class RecipeController extends ChangeNotifier {
     days: days,
     preferences: settings.recipes,
     diet: settings.nutrition.diet,
-    goal: settings.coachingProfile.goal.label,
+    goal: L10n.inGerman(() => settings.coachingProfile.goal.label),
     gaps: gaps,
     favorites: favorites,
     offers: offers,

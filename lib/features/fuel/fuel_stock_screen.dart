@@ -84,7 +84,7 @@ class FuelStockScreen extends ConsumerWidget {
               for (final product in others)
                 ListTile(
                   leading: const Icon(Icons.add_circle_outline),
-                  title: Text(product.name),
+                  title: Text(product.label),
                   subtitle: Text(fuelProductSummary(product)),
                   onTap: store.hasForeignData
                       ? null
@@ -131,9 +131,9 @@ class _StockRow extends ConsumerWidget {
     final date = stock.bestBefore;
     final expired = stock.expiredOn(today);
     final soon = stock.expiresSoon(today);
-    final unit = product.isDrink ? (stock.count == 1 ? tr('Flasche') : tr('Flaschen')) : product.serving;
+    final unit = product.isDrink ? (stock.count == 1 ? tr('Flasche') : tr('Flaschen')) : tr(product.serving);
     return ListTile(
-      title: Text(product.name),
+      title: Text(product.label),
       subtitle: Text(
         date == null
             ? tr('Haltbarkeit antippen zum Eintragen')

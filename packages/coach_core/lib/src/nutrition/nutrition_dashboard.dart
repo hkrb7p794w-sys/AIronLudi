@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
 /// Karte im Ernährungsreiter.
@@ -29,13 +30,13 @@ enum NutritionCard implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    budget => 'Kalorien und Makros',
-    summary => 'Tagesübersicht',
-    water => 'Wasser',
-    ideas => 'Was esse ich jetzt?',
-    quick => 'Schnell eintragen',
-    meals => 'Mahlzeiten',
-    nutrients => 'Alle Nährstoffe',
+    budget => tr('Kalorien und Makros'),
+    summary => tr('Tagesübersicht'),
+    water => tr('Wasser'),
+    ideas => tr('Was esse ich jetzt?'),
+    quick => tr('Schnell eintragen'),
+    meals => tr('Mahlzeiten'),
+    nutrients => tr('Alle Nährstoffe'),
   };
 
   String get symbol => switch (this) {

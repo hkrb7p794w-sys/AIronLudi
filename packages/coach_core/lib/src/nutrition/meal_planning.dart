@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/plan_adjustments.dart';
 import '../util/enum_codec.dart';
 import '../util/text_prefix.dart';
@@ -49,7 +50,7 @@ abstract final class MealNow {
       'carbs_g': grams(Nutrient.carbs),
       'fat_g': grams(Nutrient.fat),
       'diet': diet.rawValue,
-      'allergens': [for (final allergen in allergens) allergen.label],
+      'allergens': [for (final allergen in allergens) allergen.germanLabel],
       'dislikes': textPrefix(preferences.dislikes, 200),
       'maxMinutes': preferences.maxMinutes.toDouble(),
       'pantry': pantry.take(30).toList(),
@@ -278,8 +279,8 @@ abstract final class NutritionReviewReminder {
           day: today.adding(offset),
           hour: hour,
           minute: 0,
-          title: 'Tag auswerten',
-          body: 'Kurz schauen: Hat das Essen heute zum Training gepasst? Fehlt noch Protein?',
+          title: tr('Tag auswerten'),
+          body: tr('Kurz schauen: Hat das Essen heute zum Training gepasst? Fehlt noch Protein?'),
         ),
   ];
 }

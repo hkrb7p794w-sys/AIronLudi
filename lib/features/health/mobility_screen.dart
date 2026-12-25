@@ -209,7 +209,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                       ExerciseFigure(
                         motion: motion,
                         involvement: MobilityMotions.focus[block.drill.id] ?? const {},
-                        label: '3D-Animation: ${block.drill.name}',
+                        label: tr('3D-Animation: {0}', [block.drill.name]),
                         height: 240,
                         color: AppPalette.teal,
                       ),

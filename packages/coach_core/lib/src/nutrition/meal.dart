@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'bls.dart';
 import 'meal_category.dart';
@@ -31,6 +32,9 @@ final class Portion {
 
   final String name;
   final double grams;
+
+  /// Bezeichnung in der Sprache der App; gespeichert wird [name].
+  String get label => tr(name);
 
   Map<String, Object?> toJson() => {'name': name, 'grams': grams};
 
@@ -83,6 +87,9 @@ final class MealItem {
 
   String id;
   String name;
+
+  /// Name in der Sprache der App (bekannte Lebensmittel und „Wasser“), sonst wie eingetragen; gespeichert wird [name].
+  String get label => tr(name);
   double grams;
   String? amountText;
   bool isDrink;
@@ -133,7 +140,7 @@ final class MealItem {
     final portion = this.portion;
     final count = portionCount;
     if (portion == null || count == null) return '${GermanFormat.number(grams)} $unit';
-    return '${PortionGuess.format(count)} × ${portion.name} (${GermanFormat.number(grams.roundToDouble())} $unit)';
+    return '${PortionGuess.format(count)} × ${portion.label} (${GermanFormat.number(grams.roundToDouble())} $unit)';
   }
 
   static double _roundTenth(double value) {
@@ -428,7 +435,10 @@ abstract final class NutrientCheck {
     if (kcal == null || computed == null) return null;
     final larger = kcal > computed ? kcal : computed;
     if (larger < 20 || (kcal - computed).abs() / larger <= 0.15) return null;
-    return 'Laut Makros etwa ${GermanFormat.grouped(computed)} kcal je 100 g, eingetragen ${kcal.round()}. Bitte Etikett prüfen.';
+    return tr('Laut Makros etwa {0} kcal je 100 g, eingetragen {1}. Bitte Etikett prüfen.', [
+      GermanFormat.grouped(computed),
+      kcal.round(),
+    ]);
   }
 }
 
@@ -455,7 +465,7 @@ abstract final class NutritionLabel {
     if (portionGrams != null) {
       final rawPortion = output['portion_name']?.stringValue;
       final portionName = rawPortion == null || rawPortion.isEmpty
-          ? 'Portion'
+          ? tr('Portion')
           : (rawPortion.length > 30 ? rawPortion.substring(0, 30) : rawPortion);
       item.portion = Portion(portionName, portionGrams);
     }

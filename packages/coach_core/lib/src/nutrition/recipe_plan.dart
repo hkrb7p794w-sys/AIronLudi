@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/coaching_note.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/week_schedule.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -33,9 +34,13 @@ enum Allergen implements RawEnum {
   shellfish('Krebstiere und Weichtiere'),
   sesame('Sesam');
 
-  const Allergen(this.label);
+  const Allergen(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
+
+  /// Bezeichnung für Anfragen an die KI (immer deutsch).
+  String get germanLabel => _label;
 
   @override
   String get rawValue => name;
@@ -392,9 +397,10 @@ enum ShoppingAisle implements RawEnum {
   drinks('Getränke'),
   other('Sonstiges');
 
-  const ShoppingAisle(this.label);
+  const ShoppingAisle(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -466,10 +472,10 @@ abstract final class RecipePlanner {
       for (final target in days)
         {
           'datum': target.day.iso,
-          'wochentag': Weekday.of(target.day).long,
+          'wochentag': L10n.inGerman(() => Weekday.of(target.day).long),
           // Ohne Einheiten (frei gewählter Zeitraum): Die Rezepte hängen nicht am Trainingsplan.
           'training': target.sessions.isEmpty ? 'nicht berücksichtigt' : target.sessions.join(' + '),
-          'tagestyp': target.dayType.label,
+          'tagestyp': target.dayType.germanLabel,
           'kcal': target.kcal.roundToDouble(),
           'protein_g': target.protein.roundToDouble(),
           'kohlenhydrate_g': target.carbs.roundToDouble(),
@@ -477,9 +483,9 @@ abstract final class RecipePlanner {
         },
     ],
     'diet': diet.rawValue,
-    'dietLabel': diet.label,
+    'dietLabel': diet.germanLabel,
     'goal': goal,
-    'allergens': [for (final allergen in _sortedAllergens(preferences.allergens)) allergen.label],
+    'allergens': [for (final allergen in _sortedAllergens(preferences.allergens)) allergen.germanLabel],
     'dislikes': textPrefix(preferences.dislikes, 200),
     'maxMinutes': preferences.maxMinutes.toDouble(),
     'snacks': preferences.snacks,
@@ -521,7 +527,7 @@ abstract final class RecipePlanner {
       final before = recipes.length;
       recipes = recipes.where((recipe) => _accept(recipe, diet: diet, allergens: allergens, notes: notes)).toList();
       if (recipes.isEmpty) {
-        if (before == 0) notes.add('${Weekday.of(target.day).long}: keine Rezepte erhalten.');
+        if (before == 0) notes.add(tr('{0}: keine Rezepte erhalten.', [Weekday.of(target.day).long]));
         continue;
       }
       days.add(fit(target, recipes, notes));
@@ -539,12 +545,12 @@ abstract final class RecipePlanner {
   }) {
     final problems = recipeViolations(recipe, diet: diet, allergens: allergens);
     if (problems.isNotEmpty) {
-      notes.add('„${recipe.title}“ verworfen: enthält ${problems.join(', ')}.');
+      notes.add(tr('„{0}“ verworfen: enthält {1}.', [recipe.title, problems.join(', ')]));
       return false;
     }
     final item = recipe.ingredients.firstWhereOrNull(implausible);
     if (item != null) {
-      notes.add('„${recipe.title}“ verworfen: unstimmige Nährwerte bei „${item.name}“.');
+      notes.add(tr('„{0}“ verworfen: unstimmige Nährwerte bei „{1}“.', [recipe.title, item.name]));
       return false;
     }
     return true;
@@ -598,8 +604,11 @@ abstract final class RecipePlanner {
     final kcal = result.totals[Nutrient.kcal] ?? 0;
     if ((kcal - target.kcal).abs() / target.kcal > tolerance) {
       notes.add(
-        '${Weekday.of(target.day).long}: Rezepte ergeben ca. ${GermanFormat.grouped(kcal)} statt ${GermanFormat.grouped(target.kcal)} kcal – '
-        'Portionen anpassen.',
+        tr(
+          '{0}: Rezepte ergeben ca. {1} statt {2} kcal – '
+          'Portionen anpassen.',
+          [Weekday.of(target.day).long, GermanFormat.grouped(kcal), GermanFormat.grouped(target.kcal)],
+        ),
       );
     }
     return result;
@@ -793,7 +802,7 @@ abstract final class RecipePlanner {
         Allergen.nuts => containsAny(
           name,
           nuts,
-          except: const ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
+          except: ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
         ),
         Allergen.peanuts => lower.contains('erdnuss') || lower.contains('erdnüss'),
         Allergen.egg => isEgg(name),
@@ -805,7 +814,7 @@ abstract final class RecipePlanner {
       if (hit) result.add(allergen.label);
     }
     final seen = <String>{};
-    return result.where(seen.add).toList();
+    return result.map(tr).where(seen.add).toList();
   }
 
   static List<String> recipeViolations(Recipe recipe, {required Diet diet, required Set<Allergen> allergens}) {
@@ -839,7 +848,10 @@ abstract final class RecipePlanner {
   // Auswertung bisheriger Mahlzeiten und Einkaufsliste
 
   /// Nährstoffe, die in den letzten Tagen im Schnitt unter 80 % des Ziels lagen (nur Tage mit erfassten Mahlzeiten).
-  static List<String> gaps({required List<NutrientValues> dailyTotals, required NutrientValues targets}) {
+  static List<String> gaps({required List<NutrientValues> dailyTotals, required NutrientValues targets}) =>
+      L10n.inGerman(() => _gaps(dailyTotals, targets));
+
+  static List<String> _gaps(List<NutrientValues> dailyTotals, NutrientValues targets) {
     if (dailyTotals.length < 3) return [];
     const watched = [
       Nutrient.protein,
@@ -860,8 +872,11 @@ abstract final class RecipePlanner {
       for (final nutrient in watched)
         if (targets[nutrient] case final target? when target > 0)
           if (average(nutrient) case final average? when average < 0.8 * target)
-            '${nutrient.label}: im Schnitt ${average.round()} von ${target.round()} ${nutrient.unit} '
-                '(${(average / target * 100).round()} %)',
+            tr(
+              '{0}: im Schnitt {1} von {2} {3} '
+              '({4} %)',
+              [nutrient.label, average.round(), target.round(), nutrient.unit, (average / target * 100).round()],
+            ),
     ];
   }
 

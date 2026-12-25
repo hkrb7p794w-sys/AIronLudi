@@ -188,7 +188,7 @@ class _FuelProfileScreenState extends ConsumerState<FuelProfileScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: FlowChips<FuelFood>(
                   items: FuelFoods.choosable,
-                  label: (food) => food.name,
+                  label: (food) => food.label,
                   isSelected: (food) => p.home.contains(food.id),
                   onToggle: (food) => _set(
                     p.copyWith(
@@ -225,7 +225,7 @@ class _FuelProfileScreenState extends ConsumerState<FuelProfileScreen> {
                       ],
                     ),
                   ),
-                  title: Text(product.name),
+                  title: Text(product.label),
                   subtitle: Text(fuelProductSummary(product)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),

@@ -1,5 +1,7 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
+
 /// Kanonische Nährwerte (wie `nutrients.py` im Altbestand). Alle Quellen – KI-Schätzung, Open Food Facts, BLS,
 /// eigene Eingaben – werden auf diese Schlüssel und Einheiten normalisiert. Die Rohwerte stehen in Sicherungen.
 enum Nutrient {
@@ -23,10 +25,11 @@ enum Nutrient {
   iodine('iodine_ug', 'Jod', 'µg'),
   omega3('omega3_mg', 'Omega-3 (EPA+DHA)', 'mg');
 
-  const Nutrient(this.rawValue, this.label, this.unit);
+  const Nutrient(this.rawValue, this._label, this.unit);
 
   final String rawValue;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String unit;
 
   static Nutrient? fromRaw(String raw) => values.firstWhereOrNull((nutrient) => nutrient.rawValue == raw);

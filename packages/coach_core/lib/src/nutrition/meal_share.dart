@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import 'meal.dart';
 import 'meal_library.dart';
 import 'nutrient.dart';
@@ -166,9 +167,9 @@ abstract final class MealShare {
 
   /// Text für Nachrichten-Apps: Link (öffnet die App) und Code zum Eintippen.
   static String message({required String title, required double kilocalories, Uri? link, required String code}) => [
-    'Mahlzeit „$title“ (${kilocalories.round()} kcal) für AIronLudi:',
+    tr('Mahlzeit „{0}“ ({1} kcal) für AIronLudi:', [title, kilocalories.round()]),
     ?link?.toString(),
-    'Oder in der App unter Ernährung › „Geteilte Mahlzeit öffnen“ den Code $code eingeben.',
-    'Der Code gilt 7 Tage.',
+    tr('Oder in der App unter Ernährung › „Geteilte Mahlzeit öffnen“ den Code {0} eingeben.', [code]),
+    tr('Der Code gilt 7 Tage.'),
   ].join('\n');
 }

@@ -2,6 +2,7 @@
 // das persönliche Profil (Verträglichkeit, Schweiß). Grundlage: docs/FUEL_PLANNER_SCIENCE.md, Abschnitt 1.
 import '../calendar/calendar_day.dart';
 import '../endurance/endurance_plan.dart';
+import '../l10n/l10n.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
@@ -16,9 +17,10 @@ enum FuelSport implements RawEnum {
   strength('Kraft', 'dumbbell.fill', 60, 0.6),
   hybrid('Hybrid', 'figure.strengthtraining.functional', 90, 1.0);
 
-  const FuelSport(this.label, this.symbol, this.maxCarbsPerHour, this.sweatFactor);
+  const FuelSport(this._label, this.symbol, this.maxCarbsPerHour, this.sweatFactor);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String symbol;
 
   /// Obergrenze der Disziplin in g/h (Spezifikation 2.2).
@@ -29,12 +31,12 @@ enum FuelSport implements RawEnum {
 
   /// Kurzer Hinweis unter der Auswahl.
   String get detail => switch (this) {
-    run => 'Erschütterung: lieber kleine Portionen, öfter',
-    bike => 'Ruhiger Oberkörper, höhere Mengen möglich',
-    swim => 'Aufnahme nur am Beckenrand oder Boot',
-    triathlon => 'Großteil auf dem Rad aufnehmen',
-    strength => 'Meist reichen Mahlzeiten davor und danach',
-    hybrid => 'Hyrox, CrossFit, Koppeltraining',
+    run => tr('Erschütterung: lieber kleine Portionen, öfter'),
+    bike => tr('Ruhiger Oberkörper, höhere Mengen möglich'),
+    swim => tr('Aufnahme nur am Beckenrand oder Boot'),
+    triathlon => tr('Großteil auf dem Rad aufnehmen'),
+    strength => tr('Meist reichen Mahlzeiten davor und danach'),
+    hybrid => tr('Hyrox, CrossFit, Koppeltraining'),
   };
 
   bool get isEndurance => this != strength;
@@ -64,10 +66,12 @@ enum FuelIntensity implements RawEnum {
   tempo('Tempo', 'Zone 3', 0.9),
   threshold('Schwelle', 'Zone 4–5, Intervalle', 1.1);
 
-  const FuelIntensity(this.label, this.detail, this.sweatLitersPerHour);
+  const FuelIntensity(this._label, this._detail, this.sweatLitersPerHour);
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
   /// Geschätzte Schweißrate bei 70 kg und 20 °C (Spezifikation 4.1).
   final double sweatLitersPerHour;
@@ -98,10 +102,12 @@ enum GutTolerance implements RawEnum {
   habituated('Gewohnt', 'Gels oder Iso-Drinks regelmäßig im Training', 90, 900),
   trained('Gut-Trained', 'Hohe Mengen gezielt geübt', 120, 1000);
 
-  const GutTolerance(this.label, this.detail, this.maxCarbsPerHour, this.maxFluidPerHour);
+  const GutTolerance(this._label, this._detail, this.maxCarbsPerHour, this.maxFluidPerHour);
 
-  final String label;
-  final String detail;
+  final String _label;
+  String get label => tr(_label);
+  final String _detail;
+  String get detail => tr(_detail);
 
   /// Obergrenze Kohlenhydrate in g/h (Spezifikation 2.2).
   final int maxCarbsPerHour;
@@ -118,9 +124,10 @@ enum FuelHumidity implements RawEnum {
   normal('Normal'),
   humid('Schwül');
 
-  const FuelHumidity(this.label);
+  const FuelHumidity(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -132,9 +139,10 @@ enum SweatSaltiness implements RawEnum {
   medium('Mittel', 900),
   high('Hoch (weiße Ränder auf der Kleidung)', 1300);
 
-  const SweatSaltiness(this.label, this.sodiumPerLiter);
+  const SweatSaltiness(this._label, this.sodiumPerLiter);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// mg Natrium je Liter Schweiß.
   final int sodiumPerLiter;
@@ -449,7 +457,7 @@ final class FuelScenario {
 
   String get displayTitle {
     if (title.trim().isNotEmpty) return title.trim();
-    return '${sport.label} · $minutes min${isRace ? ' · Wettkampf' : ''}';
+    return tr('{0} · {1} min{2}', [sport.label, minutes, isRace ? tr(' · Wettkampf') : '']);
   }
 
   FuelScenario copyWith({

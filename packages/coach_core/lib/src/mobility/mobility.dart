@@ -9,6 +9,7 @@ import '../gym/exercise_catalog.dart';
 import '../gym/exercise_library.dart';
 import '../gym/gym_session.dart';
 import '../gym/muscle_load.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../util/enum_codec.dart';
 
@@ -23,9 +24,10 @@ enum MobilityArea implements RawEnum {
   shoulders('Schultern und Brust'),
   lowerBack('Unterer Rücken');
 
-  const MobilityArea(this.label);
+  const MobilityArea(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -64,9 +66,10 @@ enum ComplaintArea implements RawEnum {
   knee('Knie'),
   ankle('Sprunggelenk oder Achillessehne');
 
-  const ComplaintArea(this.label);
+  const ComplaintArea(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -113,8 +116,11 @@ enum ComplaintArea implements RawEnum {
   /// Hinweis bei einer Übung, die Beschwerdebereiche belastet; `null`, wenn keiner betroffen ist.
   static String? hint(List<ComplaintArea> areas) {
     if (areas.isEmpty) return null;
-    return 'Belastet: ${areas.map((area) => area.label).join(', ')}. Gewicht und Bewegungsumfang so wählen, dass es '
-        'schmerzfrei bleibt – sonst ersetzen. Bei anhaltenden Schmerzen ärztlich abklären lassen.';
+    return tr(
+      'Belastet: {0}. Gewicht und Bewegungsumfang so wählen, dass es '
+      'schmerzfrei bleibt – sonst ersetzen. Bei anhaltenden Schmerzen ärztlich abklären lassen.',
+      [areas.map((area) => area.label).join(', ')],
+    );
   }
 }
 
@@ -125,9 +131,10 @@ enum MobilityContext implements RawEnum {
   postTraining('Nach dem Training'),
   restDay('Ruhetag oder abends');
 
-  const MobilityContext(this.label);
+  const MobilityContext(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -148,23 +155,25 @@ enum DrillStyle {
 final class MobilityDrill {
   const MobilityDrill({
     required this.id,
-    required this.name,
+    required this._name,
     required this.areas,
     required this.style,
     required this.seconds,
     required this.perSide,
-    required this.steps,
+    required this._steps,
   });
 
   final String id;
-  final String name;
+  final String _name;
+  String get name => tr(_name);
   final List<MobilityArea> areas;
   final DrillStyle style;
 
   /// Dauer je Seite bzw. gesamt (ohne Seitenwechsel).
   final int seconds;
   final bool perSide;
-  final List<String> steps;
+  final List<String> _steps;
+  List<String> get steps => [for (final step in _steps) tr(step)];
 
   /// Gesamtdauer inklusive beider Seiten.
   int get totalSeconds => perSide ? seconds * 2 : seconds;
@@ -216,9 +225,10 @@ enum MobilityRating implements Comparable<MobilityRating> {
   moderate('mittel'),
   good('gut');
 
-  const MobilityRating(this.label);
+  const MobilityRating(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   int get rawValue => index;
 
@@ -245,9 +255,10 @@ final class MobilityCentimeters extends MobilityInput {
 
 /// Direkte Einschätzung in drei Stufen.
 final class MobilityLevels extends MobilityInput {
-  const MobilityLevels(this.levels);
+  const MobilityLevels(this._levels);
 
-  final List<String> levels;
+  final List<String> _levels;
+  List<String> get levels => [for (final level in _levels) tr(level)];
 }
 
 /// Einfache Selbsttests ohne Kamera. Ergebnis in drei Stufen; die Grenzen sind Praxiswerte zur Orientierung,
@@ -255,16 +266,18 @@ final class MobilityLevels extends MobilityInput {
 final class MobilityTest {
   const MobilityTest({
     required this.id,
-    required this.name,
+    required this._name,
     required this.areas,
-    required this.steps,
+    required this._steps,
     required this.input,
   });
 
   final String id;
-  final String name;
+  final String _name;
+  String get name => tr(_name);
   final List<MobilityArea> areas;
-  final List<String> steps;
+  final List<String> _steps;
+  List<String> get steps => [for (final step in _steps) tr(step)];
   final MobilityInput input;
 
   MobilityRating rating(double value) => switch (input) {
@@ -410,7 +423,9 @@ final class MobilitySettings {
   }
 
   /// Eine Zeile für Chat und KI-Analyse: Wochenzahl und Einstufung der Selbsttests (keine Rohwerte).
-  String? contextLine(CalendarDay today) {
+  String? contextLine(CalendarDay today) => L10n.inGerman(() => _contextLine(today));
+
+  String? _contextLine(CalendarDay today) {
     final latest = MobilityTestResult.latest(results);
     final tests = [
       for (final test in MobilityTest.all)
@@ -418,13 +433,15 @@ final class MobilitySettings {
     ];
     final count = sessions(inWeekEnding: today);
     if (count == 0 && tests.isEmpty && complaints.isEmpty) return null;
-    var line = 'Mobility: $count Einheiten in den letzten 7 Tagen';
-    if (tests.isNotEmpty) line += '; Selbsttests: ${tests.join(', ')}';
+    var line = tr('Mobility: {0} Einheiten in den letzten 7 Tagen', [count]);
+    if (tests.isNotEmpty) line += tr('; Selbsttests: {0}', [tests.join(', ')]);
     line += '.';
     if (complaints.isNotEmpty) {
-      line +=
-          ' Angegebene Beschwerden: ${complaints.map((complaint) => complaint.label).join(', ')} – keine Diagnose '
-          'stellen, Übungen schmerzfrei wählen und bei anhaltenden Schmerzen ärztliche Abklärung empfehlen.';
+      line += tr(
+        ' Angegebene Beschwerden: {0} – keine Diagnose '
+        'stellen, Übungen schmerzfrei wählen und bei anhaltenden Schmerzen ärztliche Abklärung empfehlen.',
+        [complaints.map((complaint) => complaint.label).join(', ')],
+      );
     }
     return line;
   }
@@ -490,7 +507,8 @@ final class MobilityRace {
   final int weeks;
   final List<ActivitySport> sports;
 
-  String get reason => weeks <= 1 ? 'Wettkampf „$name“ diese Woche' : 'Wettkampf „$name“ in $weeks Wochen';
+  String get reason =>
+      weeks <= 1 ? tr('Wettkampf „{0}“ diese Woche', [name]) : tr('Wettkampf „{0}“ in {1} Wochen', [name, weeks]);
 
   /// Nächster bekannter Wettkampf mit Art (Saisonplan, Profil, Wettkampfliste), höchstens [maxWeeks] entfernt.
   static MobilityRace? next(List<KnownGoal> goals, {required CalendarDay today}) {
@@ -554,14 +572,22 @@ abstract final class MobilityPlanner {
     for (final area in MobilityArea.values) {
       final sets = gymByArea[area];
       if (sets == null) continue;
-      add(area, (sets / fullSets).clamp(0, 1) * 2, 'Krafttraining: ${sets.round()} Sätze in den letzten 2 Tagen');
+      add(
+        area,
+        (sets / fullSets).clamp(0, 1) * 2,
+        tr('Krafttraining: {0} Sätze in den letzten 2 Tagen', [sets.round()]),
+      );
     }
 
     for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim]) {
       final minutes = enduranceMinutes[sport];
       if (minutes == null || minutes < 15) continue;
       for (final area in MobilityArea.forSport(sport)) {
-        add(area, (minutes / fullMinutes).clamp(0, 1) * 2, '${sportLabel(sport)} ${minutes.round()} min seit gestern');
+        add(
+          area,
+          (minutes / fullMinutes).clamp(0, 1) * 2,
+          tr('{0} {1} min seit gestern', [sportLabel(sport), minutes.round()]),
+        );
       }
     }
 
@@ -574,7 +600,7 @@ abstract final class MobilityPlanner {
         add(
           area,
           (minutes / fullMinutes).clamp(0.5, 1) * 1.5,
-          'Heute geplant: ${sportLabel(sport)} ${minutes.round()} min',
+          tr('Heute geplant: {0} {1} min', [sportLabel(sport), minutes.round()]),
         );
       }
     }
@@ -597,13 +623,13 @@ abstract final class MobilityPlanner {
       final rating = test.rating(result.value);
       if (!(rating < MobilityRating.good)) continue;
       for (final area in test.areas) {
-        add(area, rating == MobilityRating.limited ? 3 : 1.5, 'Test „${test.name}“: ${rating.label}');
+        add(area, rating == MobilityRating.limited ? 3 : 1.5, tr('Test „{0}“: {1}', [test.name, rating.label]));
       }
     }
 
     for (final complaint in complaints) {
       for (final area in complaint.mobilityAreas) {
-        add(area, 2, 'Beschwerden: ${complaint.label} – nur schmerzfrei bewegen');
+        add(area, 2, tr('Beschwerden: {0} – nur schmerzfrei bewegen', [complaint.label]));
       }
     }
 
@@ -617,11 +643,11 @@ abstract final class MobilityPlanner {
   }
 
   static String sportLabel(ActivitySport sport) => switch (sport) {
-    ActivitySport.run => 'Laufen',
-    ActivitySport.bike => 'Radfahren',
-    ActivitySport.swim => 'Schwimmen',
-    ActivitySport.strength => 'Krafttraining',
-    ActivitySport.other => 'Training',
+    ActivitySport.run => tr('Laufen'),
+    ActivitySport.bike => tr('Radfahren'),
+    ActivitySport.swim => tr('Schwimmen'),
+    ActivitySport.strength => tr('Krafttraining'),
+    ActivitySport.other => tr('Training'),
   };
 
   /// Zahl der Schwerpunkte je Dauer.

@@ -267,7 +267,7 @@ class _BottomBar extends StatelessWidget {
                           avatar: item.source == MealItemSource.ai
                               ? Icon(Icons.auto_awesome, size: 16, semanticLabel: tr('Geschätzt'))
                               : null,
-                          label: Text('${item.name} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
+                          label: Text('${item.label} · ${_number(item.grams)} ${item.isDrink ? 'ml' : 'g'}'),
                           tooltip: tr('Menge ändern'),
                           onPressed: () => onEdit(index),
                           onDeleted: () => onRemove(index),
