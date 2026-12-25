@@ -51,10 +51,10 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
     final day = _day;
     final today = CalendarDay.today();
     final dayLabel = day == today
-        ? 'heute'
+        ? tr('heute')
         : day == today.adding(1)
-        ? 'morgen'
-        : 'am ${GermanFormat.date(day)}';
+        ? tr('morgen')
+        : tr('am {0}', [GermanFormat.date(day)]);
     final scheme = Theme.of(context).colorScheme;
     if (!OpenMeteoFormat.covers(day, today: today)) {
       if (day < today) return const SizedBox.shrink();
@@ -63,7 +63,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
           spacing: 10,
           children: [
             Icon(Icons.wb_cloudy_outlined, color: scheme.onSurfaceVariant),
-            const Expanded(child: Text('Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.')),
+            Expanded(child: Text(tr('Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.'))),
           ],
         ),
       );
@@ -81,7 +81,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
             spacing: 8,
             children: [
               Icon(Icons.air, color: scheme.primary),
-              Expanded(child: Text('Wetter $dayLabel', style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(child: Text(tr('Wetter {0}', [dayLabel]), style: Theme.of(context).textTheme.titleMedium)),
             ],
           ),
           SingleChildScrollView(
@@ -91,7 +91,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
               children: [
                 for (final hour in RouteWeatherCard.startHours)
                   ChoiceChip(
-                    label: Text('$hour Uhr'),
+                    label: Text(tr('{0} Uhr', [hour])),
                     selected: hour == _startHour,
                     onSelected: (_) => setState(() => _startHour = hour),
                   ),
@@ -101,9 +101,9 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
           if (forecast.isLoading)
             const LinearProgressIndicator()
           else if (forecast.hasError)
-            Text('Die Vorhersage ist gerade nicht erreichbar.', style: LiquidText.label(context))
+            Text(tr('Die Vorhersage ist gerade nicht erreichbar.'), style: LiquidText.label(context))
           else if (weather == null)
-            Text('Für diese Zeit gibt es keine Vorhersage.', style: LiquidText.label(context))
+            Text(tr('Für diese Zeit gibt es keine Vorhersage.'), style: LiquidText.label(context))
           else ...[
             Text(weather.headline, style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
             Row(
@@ -125,11 +125,11 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
                   style: tonalButtonStyle(context),
                   onPressed: () => widget.onReverse!(route.reversed()),
                   icon: const Icon(Icons.swap_horiz),
-                  label: const Text('Richtung umkehren'),
+                  label: Text(tr('Richtung umkehren')),
                 ),
               ),
           ],
-          Text('Wetter: Open-Meteo', style: AppText.caption(context).copyWith(color: AppColors.muted(context))),
+          Text(tr('Wetter: Open-Meteo'), style: AppText.caption(context).copyWith(color: AppColors.muted(context))),
         ],
       ),
     );
@@ -141,6 +141,6 @@ Future<void> saveReversedRoute(BuildContext context, WidgetRef ref, PlannedRoute
   await ref.read(routeStoreProvider).save(reversed);
   if (context.mounted) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Route umgekehrt – Gegenwind jetzt zuerst.')));
+        .showSnackBar(SnackBar(content: Text(tr('Route umgekehrt – Gegenwind jetzt zuerst.'))));
   }
 }

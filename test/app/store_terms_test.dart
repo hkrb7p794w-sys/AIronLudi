@@ -3,6 +3,7 @@
 // begründeten Dateien.
 import 'dart:io';
 
+import 'package:coach_core/coach_core.dart' show englishCatalog;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -91,6 +92,8 @@ void main() {
       final files = Directory(dir).listSync(recursive: true).whereType<File>();
       for (final file in files.where((file) => file.path.endsWith('.dart') && !file.path.endsWith('.g.dart'))) {
         final path = p.posix.joinAll(p.split(p.normalize(file.path)));
+        // Der Katalog wiederholt die Texte von oben als Schlüssel; der nächste Test prüft ihn.
+        if (path.startsWith('packages/coach_core/lib/src/l10n/en/')) continue;
         for (final (index, line) in _withoutTerms(file.readAsStringSync()).split('\n').indexed) {
           final literal = RegExp("(['\"]).*?(?:${_names.pattern}).*\\1").hasMatch(line);
           if (!literal || line.startsWith('import ') || line.startsWith('part ')) continue;
@@ -101,6 +104,14 @@ void main() {
     }
     expect(found, isEmpty, reason: 'Im Store darf der Name nicht stehen: AppTerms.pick(privat, store) nutzen.');
     expect(_allowed.difference(used).difference({'packages/coach_core/lib/src/app/app_terms.dart'}), isEmpty);
+  });
+
+  test('englische Fassung nennt keinen fremden Namen, der im Deutschen fehlt', () {
+    final found = [
+      for (final MapEntry(:key, :value) in englishCatalog.entries)
+        if (_names.hasMatch(value) && !_names.hasMatch(key)) '$key → $value',
+    ];
+    expect(found, isEmpty);
   });
 
   test('erkennt Namen außerhalb und übergeht sie in AppTerms.pick', () {

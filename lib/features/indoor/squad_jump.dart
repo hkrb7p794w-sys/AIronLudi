@@ -25,17 +25,19 @@ Future<void> jumpToFriend(BuildContext context, WidgetRef ref, SquadMember membe
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('Zu ${member.name} springen?'),
-      content: const Text(
-        'Du fährst an derselben Stelle der Strecke weiter. Deine Kilometer und Höhenmeter zählen nur, was du selbst '
-        'gefahren bist. Für Bestzeiten zählt die Fahrt dann nicht.',
+      title: Text(tr('Zu {0} springen?', [member.name])),
+      content: Text(
+        tr(
+          'Du fährst an derselben Stelle der Strecke weiter. Deine Kilometer und Höhenmeter zählen nur, was du selbst '
+          'gefahren bist. Für Bestzeiten zählt die Fahrt dann nicht.',
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
         TextButton(
           key: const ValueKey('quads:springen-ok'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Springen'),
+          child: Text(tr('Springen')),
         ),
       ],
     ),
@@ -46,7 +48,9 @@ Future<void> jumpToFriend(BuildContext context, WidgetRef ref, SquadMember membe
   messenger.showSnackBar(
     SnackBar(
       content: Text(
-        jumped ? 'Du fährst jetzt bei ${member.name}.' : 'Zu ${member.name} kannst du gerade nicht springen.',
+        jumped
+            ? tr('Du fährst jetzt bei {0}.', [member.name])
+            : tr('Zu {0} kannst du gerade nicht springen.', [member.name]),
       ),
     ),
   );
@@ -74,7 +78,7 @@ class SquadJumpButton extends ConsumerWidget {
     if (targets.isEmpty) return const SizedBox.shrink();
     return IconButton.filledTonal(
       key: const ValueKey('quads:springen'),
-      tooltip: targets.length == 1 ? 'Zu ${targets.single.name} springen' : 'Zu einem Freund springen',
+      tooltip: targets.length == 1 ? tr('Zu {0} springen', [targets.single.name]) : tr('Zu einem Freund springen'),
       icon: const Icon(Icons.group),
       onPressed: () => _choose(context, ref, targets),
     );
@@ -94,13 +98,13 @@ class _JumpSheet extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.l, LiquidSpacing.page, LiquidSpacing.s),
-          child: Text('Zu wem springen?', style: AppText.title(context)),
+          child: Text(tr('Zu wem springen?'), style: AppText.title(context)),
         ),
         for (final member in targets)
           ListTile(
             leading: Avatar(person: member.person),
             title: Text(member.name),
-            subtitle: Text('bei ${SquadGap.meters(member.state!.meters)}'),
+            subtitle: Text(tr('bei {0}', [SquadGap.meters(member.state!.meters)])),
             onTap: () => Navigator.of(context).pop(member),
           ),
       ],

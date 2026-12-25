@@ -36,18 +36,18 @@ class _PostWorkoutSectionState extends ConsumerState<PostWorkoutSection> {
     final key = '${activity.id}';
     final effort = settings.efforts[key];
     return FormSection(
-      header: 'Nach dem Training',
+      header: tr('Nach dem Training'),
       footer: effort == null
-          ? '1 = sehr leicht, 10 = maximal. Daraus und aus der Dauer schätzt die App die Belastung (session RPE).'
+          ? tr('1 = sehr leicht, 10 = maximal. Daraus und aus der Dauer schätzt die App die Belastung (session RPE).')
           : null,
       children: [
-        ListTile(title: Text(activity.name ?? activity.typeKey ?? 'Training', style: AppText.headline(context))),
+        ListTile(title: Text(activity.name ?? activity.typeKey ?? tr('Training'), style: AppText.headline(context))),
         if (effort != null)
           ..._review(activity, effort)
         else
           EffortPicker(pick: (value) => settings.efforts = {...settings.efforts, key: value}),
         ListTile(
-          title: Text(effort == null ? 'Ohne Angabe schließen' : 'Fertig'),
+          title: Text(effort == null ? tr('Ohne Angabe schließen') : tr('Fertig')),
           textColor: Theme.of(context).colorScheme.primary,
           onTap: () {
             final closed = [...settings.closedReviews, key];
@@ -105,10 +105,10 @@ class _PostWorkoutSectionState extends ConsumerState<PostWorkoutSection> {
         ),
       ),
       if (applied != null && applied.day == tomorrow) ...[
-        const ListTile(leading: Icon(Icons.check), title: Text('Morgen ist jetzt locker geplant.')),
+        ListTile(leading: Icon(Icons.check), title: Text(tr('Morgen ist jetzt locker geplant.'))),
         ListTile(
           leading: const Icon(Icons.undo),
-          title: const Text('Rückgängig'),
+          title: Text(tr('Rückgängig')),
           onTap: () => setState(() {
             settings.planAdjustments = applied.previous;
             _applied = null;
@@ -140,7 +140,7 @@ class _PostWorkoutSectionState extends ConsumerState<PostWorkoutSection> {
         ),
       ListTile(
         dense: true,
-        title: Text('Anstrengung ändern ($effort/10)'),
+        title: Text(tr('Anstrengung ändern ({0}/10)', [effort])),
         textColor: Theme.of(context).colorScheme.primary,
         onTap: () => settings.efforts = {
           for (final entry in settings.efforts.entries)
@@ -168,14 +168,14 @@ class EffortPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: [
-        const Text('Wie anstrengend war es?'),
+        Text(tr('Wie anstrengend war es?')),
         Row(
           spacing: 4,
           children: [
             for (var value = 1; value <= 10; value++)
               Expanded(
                 child: Semantics(
-                  label: 'Anstrengung $value von 10',
+                  label: tr('Anstrengung {0} von 10', [value]),
                   button: true,
                   excludeSemantics: true,
                   child: OutlinedButton(

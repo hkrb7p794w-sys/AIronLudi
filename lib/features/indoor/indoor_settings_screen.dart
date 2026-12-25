@@ -17,7 +17,7 @@ class IndoorSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ride = ref.watch(indoorRideProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Einstellungen zur Fahrt')),
+      appBar: AppBar(title: Text(tr('Einstellungen zur Fahrt'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -28,8 +28,8 @@ class IndoorSettingsScreen extends ConsumerWidget {
                 value: ride.autoPause,
                 onChanged: ride.setAutoPause,
                 secondary: const Icon(Icons.pause_circle_outline),
-                title: const Text('Automatische Pause'),
-                subtitle: const Text('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.'),
+                title: Text(tr('Automatische Pause')),
+                subtitle: Text(tr('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.')),
               ),
               _CueRow(ride: ride),
               BikeTypeTile(ride: ride),
@@ -45,7 +45,11 @@ class IndoorSettingsScreen extends ConsumerWidget {
 class _CueRow extends StatelessWidget implements LeadingFormRow {
   const _CueRow({required this.ride});
 
-  static const _labels = {RideCueMode.off: 'Aus', RideCueMode.tones: 'Töne', RideCueMode.voice: 'Ansagen'};
+  static Map<RideCueMode, String> get _labels => {
+    RideCueMode.off: tr('Aus'),
+    RideCueMode.tones: tr('Töne'),
+    RideCueMode.voice: tr('Ansagen'),
+  };
   static const _segmentPadding = 32.0;
   static const _stackedStyle = ButtonStyle(
     shape: WidgetStatePropertyAll(
@@ -74,7 +78,7 @@ class _CueRow extends StatelessWidget implements LeadingFormRow {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const ListTile(leading: Icon(Icons.record_voice_over_outlined), title: Text('Ansagen und Töne')),
+      ListTile(leading: Icon(Icons.record_voice_over_outlined), title: Text(tr('Ansagen und Töne'))),
       Padding(
         padding: const EdgeInsets.fromLTRB(LiquidSpacing.l, 0, LiquidSpacing.l, LiquidSpacing.m),
         child: LayoutBuilder(

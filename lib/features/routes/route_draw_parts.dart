@@ -17,9 +17,9 @@ class _ToolSwitch extends StatelessWidget {
         child: SegmentedButton<DrawTool>(
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(shape: const StadiumBorder(), side: BorderSide.none),
-          segments: const [
-            ButtonSegment(value: DrawTool.points, icon: Icon(Icons.touch_app_outlined), label: Text('Punkte')),
-            ButtonSegment(value: DrawTool.freehand, icon: Icon(Icons.gesture), label: Text('Zeichnen')),
+          segments: [
+            ButtonSegment(value: DrawTool.points, icon: Icon(Icons.touch_app_outlined), label: Text(tr('Punkte'))),
+            ButtonSegment(value: DrawTool.freehand, icon: Icon(Icons.gesture), label: Text(tr('Zeichnen'))),
           ],
           selected: {tool},
           onSelectionChanged: (selection) => onChanged(selection.single),
@@ -96,24 +96,32 @@ class _TelemetryBar extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          label:
-              'Distanz ${RouteFormat.distance(distance)}, '
-              '${ascent == null ? 'Höhe unbekannt' : 'Anstieg ${RouteFormat.elevation(ascent!)}'}, '
-              'Dauer ${RouteFormat.duration(duration)}',
+          label: tr(
+            'Distanz {0}, '
+            '{1}, '
+            'Dauer {2}',
+            [
+              RouteFormat.distance(distance),
+              ascent == null ? tr('Höhe unbekannt') : tr('Anstieg {0}', [RouteFormat.elevation(ascent!)]),
+              RouteFormat.duration(duration),
+            ],
+          ),
           excludeSemantics: true,
           child: Row(
             children: [
               Expanded(
                 child: _Value(
                   value: RouteFormat.distance(distance),
-                  label: pendingMeters == null ? 'Distanz' : '+ ${RouteFormat.distance(pendingMeters!)} Entwurf',
+                  label: pendingMeters == null
+                      ? tr('Distanz')
+                      : tr('+ {0} Entwurf', [RouteFormat.distance(pendingMeters!)]),
                 ),
               ),
               Expanded(
-                child: _Value(value: ascent == null ? '–' : '↑ ${ascent!.round()} hm', label: 'Anstieg'),
+                child: _Value(value: ascent == null ? '–' : tr('↑ {0} hm', [ascent!.round()]), label: tr('Anstieg')),
               ),
               Expanded(
-                child: _Value(value: RouteFormat.duration(duration), label: 'geschätzt'),
+                child: _Value(value: RouteFormat.duration(duration), label: tr('geschätzt')),
               ),
               if (busy) const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
             ],
@@ -122,11 +130,13 @@ class _TelemetryBar extends StatelessWidget {
         Text(surroundings, style: LiquidText.label(context), maxLines: 1, overflow: TextOverflow.ellipsis),
         Row(
           children: [
-            IconButton(tooltip: 'Rückgängig', onPressed: onUndo, icon: const Icon(Icons.undo)),
-            IconButton(tooltip: 'Rundweg schließen', onPressed: onClose, icon: const Icon(Icons.loop)),
-            IconButton(tooltip: 'Zurücksetzen', onPressed: onReset, icon: const Icon(Icons.delete_sweep_outlined)),
+            IconButton(tooltip: tr('Rückgängig'), onPressed: onUndo, icon: const Icon(Icons.undo)),
+            IconButton(tooltip: tr('Rundweg schließen'), onPressed: onClose, icon: const Icon(Icons.loop)),
+            IconButton(tooltip: tr('Zurücksetzen'), onPressed: onReset, icon: const Icon(Icons.delete_sweep_outlined)),
             IconButton(
-              tooltip: followPaths ? 'Nächste Punkte als Luftlinie verbinden' : 'Nächste Punkte wieder auf Wegen',
+              tooltip: followPaths
+                  ? tr('Nächste Punkte als Luftlinie verbinden')
+                  : tr('Nächste Punkte wieder auf Wegen'),
               isSelected: !followPaths,
               onPressed: onToggleFollow,
               icon: const Icon(Icons.straight),
@@ -137,12 +147,12 @@ class _TelemetryBar extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: FilledButton(
                   onPressed: onSave,
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
                     children: [
                       Icon(Icons.bookmark_add_outlined, size: 18),
-                      Flexible(child: Text('Sichern', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Flexible(child: Text(tr('Sichern'), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ],
                   ),
                 ),
@@ -248,20 +258,22 @@ class _EditBar extends StatelessWidget {
             child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
           IconButton(
-            tooltip: moving ? 'Verschieben abbrechen' : 'Punkt verschieben',
+            tooltip: moving ? tr('Verschieben abbrechen') : tr('Punkt verschieben'),
             isSelected: moving,
             onPressed: onMove,
             icon: const Icon(Icons.open_with),
           ),
           if (direct != null)
             IconButton(
-              tooltip: direct! ? 'Abschnitt bis hier wieder auf Wege legen' : 'Abschnitt bis hier als Luftlinie',
+              tooltip: direct!
+                  ? tr('Abschnitt bis hier wieder auf Wege legen')
+                  : tr('Abschnitt bis hier als Luftlinie'),
               isSelected: direct,
               onPressed: onToggleDirect,
               icon: const Icon(Icons.straight),
             ),
-          IconButton(tooltip: 'Punkt löschen', onPressed: onDelete, icon: const Icon(Icons.delete_outline)),
-          IconButton(tooltip: 'Fertig', onPressed: onDone, icon: const Icon(Icons.check)),
+          IconButton(tooltip: tr('Punkt löschen'), onPressed: onDelete, icon: const Icon(Icons.delete_outline)),
+          IconButton(tooltip: tr('Fertig'), onPressed: onDone, icon: const Icon(Icons.check)),
         ],
       ),
     ),

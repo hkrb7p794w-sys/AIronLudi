@@ -70,13 +70,14 @@ class _HrvMeasurementScreenState extends ConsumerState<HrvMeasurementScreen> {
         children: [
           if (monitor.paired == null)
             FormSection(
-              footer:
-                  'Die Messung braucht die Abstände der einzelnen Herzschläge. Die liefern Brustgurte; Uhren beim '
-                  'Übertragen der Herzfrequenz meist nicht.',
+              footer: tr(
+                'Die Messung braucht die Abstände der einzelnen Herzschläge. Die liefern Brustgurte; Uhren beim '
+                'Übertragen der Herzfrequenz meist nicht.',
+              ),
               children: [
                 EmptyNotice(
-                  text: 'Für die Messung brauchst du einen Brustgurt mit Bluetooth.',
-                  action: 'Pulssender koppeln',
+                  text: tr('Für die Messung brauchst du einen Brustgurt mit Bluetooth.'),
+                  action: tr('Pulssender koppeln'),
                   icon: Icons.monitor_heart_outlined,
                   onAction: () =>
                       Navigator.of(context)
@@ -105,18 +106,22 @@ class _HrvMeasurementScreenState extends ConsumerState<HrvMeasurementScreen> {
 /// Texte zu den Gründen, warum eine Messung nichts ergab.
 extension HrvProblemText on HrvProblem {
   String get title => switch (this) {
-    HrvProblem.noIntervals => 'Dein Sender liefert keine Schlagabstände',
-    HrvProblem.tooFew => 'Zu wenige Herzschläge gemessen',
-    HrvProblem.unsteady => 'Messung zu unruhig',
+    HrvProblem.noIntervals => tr('Dein Sender liefert keine Schlagabstände'),
+    HrvProblem.tooFew => tr('Zu wenige Herzschläge gemessen'),
+    HrvProblem.unsteady => tr('Messung zu unruhig'),
   };
 
   String get advice => switch (this) {
-    HrvProblem.noIntervals =>
+    HrvProblem.noIntervals => tr(
       'Für die HRV braucht es die Abstände der einzelnen Schläge. Die liefern Brustgurte; Uhren beim Übertragen der '
-          'Herzfrequenz meist nicht.',
-    HrvProblem.tooFew => 'Die Verbindung war unterbrochen oder der Gurt hatte keinen Hautkontakt. Gurt anfeuchten, anlegen und neu messen.',
-    HrvProblem.unsteady =>
+      'Herzfrequenz meist nicht.',
+    ),
+    HrvProblem.tooFew => tr(
+      'Die Verbindung war unterbrochen oder der Gurt hatte keinen Hautkontakt. Gurt anfeuchten, anlegen und neu messen.',
+    ),
+    HrvProblem.unsteady => tr(
       'Viele Schläge passten nicht zusammen – meist durch Bewegung. Ruhig liegen bleiben, normal atmen und neu messen.',
+    ),
   };
 }
 
@@ -136,18 +141,19 @@ class _StartSection extends StatelessWidget {
     final bpm = monitor.beatsPerMinute;
     final problem = monitor.problem;
     final status = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm == null => 'Verbunden – Gurt anlegen',
-      HeartRateLinkState.connected => 'Puls $bpm bpm',
-      HeartRateLinkState.connecting => 'Verbindet …',
-      HeartRateLinkState.reconnecting => 'Verbindung unterbrochen, verbindet erneut …',
-      HeartRateLinkState.disconnected => 'Nicht verbunden',
+      HeartRateLinkState.connected when bpm == null => tr('Verbunden – Gurt anlegen'),
+      HeartRateLinkState.connected => tr('Puls {0} bpm', [bpm]),
+      HeartRateLinkState.connecting => tr('Verbindet …'),
+      HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
+      HeartRateLinkState.disconnected => tr('Nicht verbunden'),
     };
     return FormSection(
-      header: 'So geht’s',
-      footer:
-          'Am besten morgens nach dem Aufwachen, vor Kaffee und Training, jeden Tag gleich (liegend oder sitzend). Die '
-          'Messung dauert 2 Minuten: 1 Minute zur Ruhe kommen, 1 Minute messen. Eine Messung je Tag; eine neue ersetzt '
-          'die des Tages.',
+      header: tr('So geht’s'),
+      footer: tr(
+        'Am besten morgens nach dem Aufwachen, vor Kaffee und Training, jeden Tag gleich (liegend oder sitzend). Die '
+        'Messung dauert 2 Minuten: 1 Minute zur Ruhe kommen, 1 Minute messen. Eine Messung je Tag; eine neue ersetzt '
+        'die des Tages.',
+      ),
       children: [
         if (problem != null) ...[
           ErrorNotice(
@@ -164,7 +170,7 @@ class _StartSection extends StatelessWidget {
             leading: Icon(Icons.favorite, color: AppPalette.red),
             title: Text(status),
             trailing: monitor.state == HeartRateLinkState.disconnected && problem == null
-                ? TextButton(onPressed: monitor.connectPaired, child: const Text('Verbinden'))
+                ? TextButton(onPressed: monitor.connectPaired, child: Text(tr('Verbinden')))
                 : null,
           ),
         ),
@@ -174,7 +180,7 @@ class _StartSection extends StatelessWidget {
           child: FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: bpm == null ? null : controller.start,
-            child: const Text('Messung starten'),
+            child: Text(tr('Messung starten')),
           ),
         ),
       ],
@@ -191,11 +197,11 @@ class _RunningSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settling = controller.phase == HrvPhase.settling;
-    final phase = settling ? 'Zur Ruhe kommen' : 'Messen';
+    final phase = settling ? tr('Zur Ruhe kommen') : tr('Messen');
     final remaining = _clock(controller.remaining);
     final muted = AppText.callout(context).copyWith(color: AppColors.muted(context));
     return FormSection(
-      footer: 'Ruhig liegen oder sitzen bleiben und normal atmen. Nicht sprechen.',
+      footer: tr('Ruhig liegen oder sitzen bleiben und normal atmen. Nicht sprechen.'),
       children: [
         Padding(
           padding: const EdgeInsets.all(LiquidSpacing.l),
@@ -203,7 +209,7 @@ class _RunningSection extends StatelessWidget {
             spacing: LiquidSpacing.m,
             children: [
               Semantics(
-                label: 'Messung läuft: $phase, noch $remaining',
+                label: tr('Messung läuft: {0}, noch {1}', [phase, remaining]),
                 excludeSemantics: true,
                 child: SizedBox.square(
                   dimension: 180,
@@ -228,11 +234,11 @@ class _RunningSection extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(bpm == null ? 'Kein Puls – Gurt prüfen' : 'Puls $bpm bpm', style: muted),
+              Text(bpm == null ? tr('Kein Puls – Gurt prüfen') : tr('Puls {0} bpm', [bpm]), style: muted),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 44)),
                 onPressed: controller.cancel,
-                child: const Text('Abbrechen'),
+                child: Text(tr('Abbrechen')),
               ),
             ],
           ),
@@ -252,25 +258,32 @@ class _ResultSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final comparison = controller.comparison;
-    String range(HrvComparison c) => '${c.low.round()}–${c.high.round()} ms';
+    String range(HrvComparison c) => tr('{0}–{1} ms', [c.low.round(), c.high.round()]);
     final (String text, Color color) = switch (comparison) {
       null => (
-        'Ab 5 Messungen an verschiedenen Tagen vergleicht die App mit deinem üblichen Bereich.',
+        tr('Ab 5 Messungen an verschiedenen Tagen vergleicht die App mit deinem üblichen Bereich.'),
         AppColors.muted(context),
       ),
       HrvComparison(standing: HrvStanding.below) => (
-        'Niedriger als üblich (üblich ${range(comparison)})',
+        tr('Niedriger als üblich (üblich {0})', [range(comparison)]),
         colors.caution,
       ),
-      HrvComparison(standing: HrvStanding.usual) => ('Im üblichen Bereich (${range(comparison)})', colors.good),
-      HrvComparison(standing: HrvStanding.above) => ('Höher als üblich (üblich ${range(comparison)})', colors.info),
+      HrvComparison(standing: HrvStanding.usual) => (tr('Im üblichen Bereich ({0})', [range(comparison)]), colors.good),
+      HrvComparison(standing: HrvStanding.above) => (
+        tr('Höher als üblich (üblich {0})', [range(comparison)]),
+        colors.info,
+      ),
     };
     final artifacts = (result.artifactShare * 100).round();
     return FormSection(
-      header: 'Ergebnis',
-      footer:
-          'Gespeichert für heute. Liefert keine Uhr und kein Health eine HRV der Nacht, zählt die Messung für Erholung '
-          'und Morgenbericht.${artifacts > 0 ? ' Verworfene Schläge: $artifacts %.' : ''}',
+      header: tr('Ergebnis'),
+      footer: tr(
+        'Gespeichert für heute. Liefert keine Uhr und kein Health eine HRV der Nacht, zählt die Messung für Erholung '
+        'und Morgenbericht.{0}',
+        [
+          artifacts > 0 ? tr(' Verworfene Schläge: {0} %.', [artifacts]) : '',
+        ],
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.all(LiquidSpacing.l),
@@ -283,7 +296,7 @@ class _ResultSection extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   LiquidMetric(value: result.rmssd.round().toString(), unit: 'ms', label: 'HRV (RMSSD)'),
-                  LiquidMetric(value: '${result.heartRate}', unit: 'bpm', label: 'Puls'),
+                  LiquidMetric(value: '${result.heartRate}', unit: 'bpm', label: tr('Puls')),
                 ],
               ),
               Text(text, style: AppText.callout(context).copyWith(color: color)),
@@ -293,15 +306,15 @@ class _ResultSection extends StatelessWidget {
         if (controller.saveFailed) ...[
           FormSection.rowDivider(),
           ErrorNotice(
-            title: 'Nicht gespeichert',
-            message: 'Die Messung ließ sich nicht sichern. Versuch es noch einmal.',
+            title: tr('Nicht gespeichert'),
+            message: tr('Die Messung ließ sich nicht sichern. Versuch es noch einmal.'),
             onRetry: controller.retrySave,
-            retryLabel: 'Erneut speichern',
+            retryLabel: tr('Erneut speichern'),
           ),
         ],
         FormSection.rowDivider(),
         ListTile(
-          title: const Text('Erneut messen'),
+          title: Text(tr('Erneut messen')),
           textColor: Theme.of(context).colorScheme.primary,
           onTap: controller.start,
         ),
@@ -320,14 +333,14 @@ class _HistorySection extends StatelessWidget {
     final recent = history.reversed.take(7).toList();
     final format = dateFormat('EEE, d. MMM');
     return FormSection(
-      header: 'Letzte Messungen',
+      header: tr('Letzte Messungen'),
       children: [
         for (final (index, entry) in recent.indexed) ...[
           if (index > 0) FormSection.rowDivider(),
           ListTile(
             title: Text(format.format(entry.at)),
             trailing: Text(
-              '${entry.rmssd.round()} ms · ${entry.heartRate} bpm',
+              tr('{0} ms · {1} bpm', [entry.rmssd.round(), entry.heartRate]),
               style: AppText.callout(context).copyWith(color: AppColors.muted(context)),
             ),
           ),

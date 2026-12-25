@@ -27,14 +27,14 @@ class ActivityGearSection extends ConsumerWidget {
     ];
     if (choices.isEmpty) return const SizedBox.shrink();
     final current = gear.gearOf(activity);
-    final label = kind == GearKind.shoes ? 'Schuh' : 'Rad';
+    final label = kind == GearKind.shoes ? tr('Schuh') : tr('Rad');
     return FormSection(
       children: [
         ListTile(
           key: const ValueKey('aktivitaet:material'),
           leading: const Icon(Icons.build_outlined),
           title: Text(label),
-          subtitle: Text(current?.name ?? 'keine Zuordnung'),
+          subtitle: Text(current?.name ?? tr('keine Zuordnung')),
           trailing: const DisclosureChevron(),
           onTap: () async {
             final chosen = await showModalBottomSheet<String>(
@@ -51,7 +51,7 @@ class ActivityGearSection extends ConsumerWidget {
                         onTap: () => Navigator.of(context).pop(item.id),
                       ),
                     ListTile(
-                      title: const Text('Ohne Zuordnung'),
+                      title: Text(tr('Ohne Zuordnung')),
                       trailing: current == null ? const Icon(Icons.check) : null,
                       onTap: () => Navigator.of(context).pop(GearLibrary.none),
                     ),

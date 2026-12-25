@@ -97,7 +97,7 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                 const SizedBox(width: LiquidSpacing.s),
                 Expanded(
                   child: Text(
-                    'Ziel erreicht',
+                    tr('Ziel erreicht'),
                     key: const ValueKey('quads:ziel-erreicht'),
                     style: AppText.headline(context),
                   ),
@@ -115,7 +115,7 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                 Icon(Icons.restaurant, color: AppColors.muted(context)),
                 Expanded(
                   child: Text(
-                    'Verpflegung: ${rideFuelSummary(fuel, ride.fuelStates)}',
+                    tr('Verpflegung: {0}', [rideFuelSummary(fuel, ride.fuelStates)]),
                     key: const ValueKey('quads:verpflegung-summe'),
                     style: AppText.callout(context),
                   ),
@@ -130,8 +130,8 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
               child: testFtp == null
                   ? Text(
                       ride.kind == RideKind.ftpTest20
-                          ? 'Für eine FTP braucht der Test 20 Minuten mit Leistung.'
-                          : 'Für eine FTP braucht der Test mindestens eine Minute mit Leistung.',
+                          ? tr('Für eine FTP braucht der Test 20 Minuten mit Leistung.')
+                          : tr('Für eine FTP braucht der Test mindestens eine Minute mit Leistung.'),
                       style: AppText.body(context),
                     )
                   : Column(
@@ -139,32 +139,35 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                       children: [
                         Semantics(
                           container: true,
-                          label: 'Deine FTP: $testFtp W',
+                          label: tr('Deine FTP: {0} W', [testFtp]),
                           excludeSemantics: true,
                           child: LiquidMetric(
                             value: '$testFtp',
                             unit: 'W',
                             label: ride.kind == RideKind.ftpTest20
-                                ? 'Deine FTP (95 % der besten 20 Minuten)'
-                                : 'Deine FTP (75 % der besten Minute)',
+                                ? tr('Deine FTP (95 % der besten 20 Minuten)')
+                                : tr('Deine FTP (75 % der besten Minute)'),
                           ),
                         ),
                         if (currentFtp != null)
                           Padding(
                             padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                             child: Text(
-                              'Bisher $currentFtp W',
+                              tr('Bisher {0} W', [currentFtp]),
                               style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                             ),
                           ),
                         const SizedBox(height: LiquidSpacing.m),
                         if (_saved)
-                          Text('Übernommen – Zonen und Einheiten rechnen jetzt damit.', style: AppText.callout(context))
+                          Text(
+                            tr('Übernommen – Zonen und Einheiten rechnen jetzt damit.'),
+                            style: AppText.callout(context),
+                          )
                         else
                           FilledButton(
                             key: const ValueKey('quads:ftp-uebernehmen'),
                             onPressed: _saving || testFtp == currentFtp ? null : () => _saveFtp(testFtp),
-                            child: Text(testFtp == currentFtp ? 'FTP unverändert' : 'FTP übernehmen'),
+                            child: Text(testFtp == currentFtp ? tr('FTP unverändert') : tr('FTP übernehmen')),
                           ),
                       ],
                     ),
@@ -172,20 +175,20 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
           ),
         RideMetricGrid(
           metrics: [
-            (value: rideClock(summary.seconds), unit: null, label: 'Zeit'),
-            (value: GermanFormat.decimal(summary.distanceMeters / 1000), unit: 'km', label: 'Strecke'),
+            (value: rideClock(summary.seconds), unit: null, label: tr('Zeit')),
+            (value: GermanFormat.decimal(summary.distanceMeters / 1000), unit: 'km', label: tr('Strecke')),
             (value: watts(summary.averagePower), unit: 'W', label: 'Ø Leistung'),
-            (value: watts(summary.normalizedPower), unit: 'W', label: 'Normalisierte Leistung'),
-            (value: watts(summary.maxPower), unit: 'W', label: 'Höchste Leistung'),
-            (value: watts(summary.bestMinutePower), unit: 'W', label: 'Beste Minute'),
+            (value: watts(summary.normalizedPower), unit: 'W', label: tr('Normalisierte Leistung')),
+            (value: watts(summary.maxPower), unit: 'W', label: tr('Höchste Leistung')),
+            (value: watts(summary.bestMinutePower), unit: 'W', label: tr('Beste Minute')),
             (value: watts(summary.averageHeartRate), unit: 'bpm', label: 'Ø Puls'),
-            (value: '${summary.kilojoules}', unit: 'kJ', label: 'Arbeit'),
+            (value: '${summary.kilojoules}', unit: 'kJ', label: tr('Arbeit')),
           ],
         ),
         const SizedBox(height: LiquidSpacing.m),
         if (ride.recording case final recording?) RideRecordingCard(recording: recording),
         const SizedBox(height: LiquidSpacing.s),
-        FilledButton(key: const ValueKey('quads:fertig'), onPressed: ride.reset, child: const Text('Fertig')),
+        FilledButton(key: const ValueKey('quads:fertig'), onPressed: ride.reset, child: Text(tr('Fertig'))),
       ],
     );
   }

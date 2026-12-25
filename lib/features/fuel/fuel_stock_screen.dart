@@ -14,15 +14,23 @@ import 'fuel_parts.dart';
 /// Kurzfassung des Vorrats für die Übersicht: „12 Portionen · 1 läuft bald ab“.
 String fuelStockSummary(FuelStore store, CalendarDay today) {
   final entries = store.stock.entries.where((entry) => entry.value.count > 0).toList();
-  if (entries.isEmpty) return 'Noch nichts erfasst';
+  if (entries.isEmpty) return tr('Noch nichts erfasst');
   final total = entries.fold(0.0, (sum, entry) => sum + entry.value.count);
   final soon = entries.where((entry) => entry.value.expiresSoon(today)).length;
   final expired = entries.where((entry) => entry.value.expiredOn(today)).length;
   return [
-    '${GermanFormat.decimal(total)} ${total == 1 ? 'Portion' : 'Portionen'} von ${entries.length} '
-        '${entries.length == 1 ? 'Produkt' : 'Produkten'}',
-    if (soon > 0) '$soon läuft bald ab',
-    if (expired > 0) '$expired abgelaufen',
+    tr(
+      '{0} {1} von {2} '
+      '{3}',
+      [
+        GermanFormat.decimal(total),
+        total == 1 ? tr('Portion') : tr('Portionen'),
+        entries.length,
+        entries.length == 1 ? tr('Produkt') : tr('Produkten'),
+      ],
+    ),
+    if (soon > 0) tr('{0} läuft bald ab', [soon]),
+    if (expired > 0) tr('{0} abgelaufen', [expired]),
   ].join(' · ');
 }
 
@@ -44,17 +52,18 @@ class FuelStockScreen extends ConsumerWidget {
         if (stock[product.id] == null) product,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Vorrat')),
+      appBar: AppBar(title: Text(tr('Vorrat'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           FormSection(
-            footer:
-                'Vorrätige Gels, Riegel und Getränke plant die Verpflegung automatisch ein – bald ablaufende zuerst. '
-                'Beim Übernehmen ins Tagebuch wird abgebucht, „Rückgängig“ bucht zurück.',
+            footer: tr(
+              'Vorrätige Gels, Riegel und Getränke plant die Verpflegung automatisch ein – bald ablaufende zuerst. '
+              'Beim Übernehmen ins Tagebuch wird abgebucht, „Rückgängig“ bucht zurück.',
+            ),
             children: [
               SwitchListTile(
-                title: const Text('Vorrat zuerst aufbrauchen'),
+                title: Text(tr('Vorrat zuerst aufbrauchen')),
                 value: store.profile.useStockFirst,
                 onChanged: store.hasForeignData
                     ? null
@@ -63,14 +72,14 @@ class FuelStockScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Im Vorrat',
+            header: tr('Im Vorrat'),
             children: [
-              if (inStock.isEmpty) const ListTile(title: Text('Noch nichts – unten ein Produkt hinzufügen.')),
+              if (inStock.isEmpty) ListTile(title: Text(tr('Noch nichts – unten ein Produkt hinzufügen.'))),
               for (final product in inStock) _StockRow(product: product, stock: stock[product.id]!, today: today),
             ],
           ),
           FormSection(
-            header: 'Hinzufügen',
+            header: tr('Hinzufügen'),
             children: [
               for (final product in others)
                 ListTile(
@@ -100,7 +109,7 @@ class _StockRow extends ConsumerWidget {
     final current = stock.bestBefore ?? today.adding(180);
     final picked = await showDatePicker(
       context: context,
-      helpText: 'Mindestens haltbar bis',
+      helpText: tr('Mindestens haltbar bis'),
       initialDate: DateTime(current.year, current.month, current.day),
       firstDate: DateTime(today.year - 2),
       lastDate: DateTime(today.year + 5),
@@ -122,17 +131,20 @@ class _StockRow extends ConsumerWidget {
     final date = stock.bestBefore;
     final expired = stock.expiredOn(today);
     final soon = stock.expiresSoon(today);
-    final unit = product.isDrink ? (stock.count == 1 ? 'Flasche' : 'Flaschen') : product.serving;
+    final unit = product.isDrink ? (stock.count == 1 ? tr('Flasche') : tr('Flaschen')) : product.serving;
     return ListTile(
       title: Text(product.name),
       subtitle: Text(
         date == null
-            ? 'Haltbarkeit antippen zum Eintragen'
-            : 'haltbar bis ${GermanFormat.date(date)}${expired
-                  ? ' – abgelaufen, wird nicht eingeplant'
-                  : soon
-                  ? ' – bald, wird zuerst aufgebraucht'
-                  : ''}',
+            ? tr('Haltbarkeit antippen zum Eintragen')
+            : tr('haltbar bis {0}{1}', [
+                GermanFormat.date(date),
+                expired
+                    ? tr(' – abgelaufen, wird nicht eingeplant')
+                    : soon
+                    ? tr(' – bald, wird zuerst aufgebraucht')
+                    : '',
+              ]),
         style: TextStyle(
           color: expired
               ? kpiColor(KpiStatus.critical)
@@ -146,7 +158,7 @@ class _StockRow extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Eins weniger',
+            tooltip: tr('Eins weniger'),
             icon: const Icon(Icons.remove_circle_outline),
             onPressed: store.hasForeignData ? null : () => unawaited(_change(store, -1)),
           ),
@@ -165,7 +177,7 @@ class _StockRow extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Eins mehr',
+            tooltip: tr('Eins mehr'),
             icon: const Icon(Icons.add_circle_outline),
             onPressed: store.hasForeignData ? null : () => unawaited(_change(store, 1)),
           ),

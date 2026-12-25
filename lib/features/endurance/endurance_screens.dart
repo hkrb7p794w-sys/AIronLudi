@@ -79,7 +79,7 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     final plan = controller.plan;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ausdauerplan'),
+        title: Text(tr('Ausdauerplan')),
         actions: [
           if (controller.isBusy)
             const Padding(
@@ -108,17 +108,19 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     padding: const EdgeInsets.only(bottom: 32),
     children: [
       FormSection(
-        footer:
-            'Plan für Laufen, Rad${AppTerms.pick(' (auch Zwift)', '')} und Schwimmen – auf einen Wettkampf hin (mit Aufbau, Spitze und '
-            'Tapering) oder für einen Zeitraum. Kommende Einheiten passen sich an absolvierte Trainings, ausgefallene '
-            'Einheiten und deine Erholungswerte an.',
+        footer: tr(
+          'Plan für Laufen, Rad{0} und Schwimmen – auf einen Wettkampf hin (mit Aufbau, Spitze und '
+          'Tapering) oder für einen Zeitraum. Kommende Einheiten passen sich an absolvierte Trainings, ausgefallene '
+          'Einheiten und deine Erholungswerte an.',
+          [AppTerms.pick(tr(' (auch Zwift)'), '')],
+        ),
         children: [
           ListTile(
             leading: SportIcon(symbol: 'figure.run', color: AppColors.of(context).caution),
-            title: const Text('Plan erstellen'),
+            title: Text(tr('Plan erstellen')),
             subtitle: switch (_nextGoal()) {
-              final goal? => Text('Für ${goal.name} am ${GermanFormat.date(goal.day)}'),
-              null => const Text('Passend zu deinen Zielen und deinem Wochenplan'),
+              final goal? => Text(tr('Für {0} am {1}', [goal.name, GermanFormat.date(goal.day)])),
+              null => Text(tr('Passend zu deinen Zielen und deinem Wochenplan')),
             },
             trailing: ref.watch(appAccessProvider).hasEndurancePlan ? const DisclosureChevron() : const PlusLock(),
             onTap: () => unawaited(_setup()),
@@ -126,17 +128,17 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
         ],
       ),
       if (controller.hasForeignPlan)
-        const FormSection(
+        FormSection(
           children: [
-            ListTile(title: Text('Der gespeicherte Plan gehört einem anderen Benutzer und wird nicht angezeigt.')),
+            ListTile(title: Text(tr('Der gespeicherte Plan gehört einem anderen Benutzer und wird nicht angezeigt.'))),
           ],
         ),
       FormSection(
         children: [
           ListTile(
-            title: const Text('Einzelne Einheit exportieren'),
+            title: Text(tr('Einzelne Einheit exportieren')),
             subtitle: Text(
-              AppTerms.pick('An die Uhr senden, FIT-Datei oder Zwift-Workout', 'Als FIT- oder .zwo-Datei'),
+              AppTerms.pick(tr('An die Uhr senden, FIT-Datei oder Zwift-Workout'), tr('Als FIT- oder .zwo-Datei')),
             ),
             trailing: const DisclosureChevron(),
             onTap: () => _push(context, (_) => const AdHocWorkoutScreen()),
@@ -151,9 +153,11 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     final week = plan.weekOf(today) ?? (today < plan.firstDay ? plan.weeks.first : plan.weeks.last);
     final request = plan.request;
     final goal = switch (request.mode) {
-      PlanningMode.goal =>
-        '${request.eventName ?? request.event?.label ?? 'Ziel'} am ${GermanFormat.date(request.eventDay ?? today)}',
-      PlanningMode.period => '${request.focus.label} · ${plan.weeks.length} Wochen',
+      PlanningMode.goal => tr('{0} am {1}', [
+        request.eventName ?? request.event?.label ?? tr('Ziel'),
+        GermanFormat.date(request.eventDay ?? today),
+      ]),
+      PlanningMode.period => tr('{0} · {1} Wochen', [request.focus.label, plan.weeks.length]),
     };
     final todaySlots = plan.slotsOn(today);
     final load = controller.load;
@@ -166,35 +170,35 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
           children: [
             ListTile(title: Text(goal), subtitle: Text(request.planSports.map((sport) => sport.label).join(' · '))),
             ListTile(
-              title: Text('Woche ${week.index + 1} von ${plan.weeks.length}'),
+              title: Text(tr('Woche {0} von {1}', [week.index + 1, plan.weeks.length])),
               trailing: AppChip(text: week.phase.label, color: _phaseColor(week.phase)),
             ),
             if (load != null)
               LabeledRow(
-                label: 'Fitness · Ermüdung · Form',
+                label: tr('Fitness · Ermüdung · Form'),
                 value: '${load.fitness.round()} · ${load.fatigue.round()} · ${load.form.round()}',
               ),
-            if (recovery != null) LabeledRow(label: 'Erholung heute', value: recovery.label),
+            if (recovery != null) LabeledRow(label: tr('Erholung heute'), value: recovery.label),
           ],
         ),
         if (!ref.watch(appAccessProvider).hasEndurancePlan)
-          const FormSection(
+          FormSection(
             children: [
               PlusNotice(
                 feature: PlusFeature.endurancePlan,
-                title: 'Dein Plan passt sich gerade nicht an',
-                detail: 'Er bleibt sichtbar. Mit Abo richtet er sich wieder nach Training und Erholung.',
+                title: tr('Dein Plan passt sich gerade nicht an'),
+                detail: tr('Er bleibt sichtbar. Mit Abo richtet er sich wieder nach Training und Erholung.'),
               ),
             ],
           ),
         if (_changedGoal(plan) case final changed?)
           FormSection(
-            footer: 'Dein Plan richtet sich noch nach dem bisherigen Ziel.',
+            footer: tr('Dein Plan richtet sich noch nach dem bisherigen Ziel.'),
             children: [
               ListTile(
                 leading: Icon(Icons.flag_outlined, color: AppColors.of(context).caution),
-                title: Text('Neues Ziel: ${changed.name} am ${GermanFormat.date(changed.day)}'),
-                subtitle: const Text('Plan dafür erstellen'),
+                title: Text(tr('Neues Ziel: {0} am {1}', [changed.name, GermanFormat.date(changed.day)])),
+                subtitle: Text(tr('Plan dafür erstellen')),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(_setup(changed)),
               ),
@@ -202,19 +206,19 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
           ),
         if (controller.message case final message?) FormSection(children: [ListTile(title: Text(message))]),
         FormSection(
-          header: 'Heute',
+          header: tr('Heute'),
           children: [
-            if (todaySlots.isEmpty) const ListTile(title: Text('Keine Einheit geplant')),
+            if (todaySlots.isEmpty) ListTile(title: Text(tr('Keine Einheit geplant'))),
             for (final slot in todaySlots) _SlotTile(slot: slot),
           ],
         ),
         FormSection(
-          header: 'Diese Woche',
+          header: tr('Diese Woche'),
           children: [
             for (final slot in plan.slotsInWeek(week.index)) _SlotTile(slot: slot, showDay: true),
             ListTile(
-              title: const Text('Gesamtplan'),
-              subtitle: Text('${plan.weeks.length} Wochen, ${plan.slots.length} Einheiten'),
+              title: Text(tr('Gesamtplan')),
+              subtitle: Text(tr('{0} Wochen, {1} Einheiten', [plan.weeks.length, plan.slots.length])),
               trailing: const DisclosureChevron(),
               onTap: () => _push(context, (_) => const EnduranceOverviewScreen()),
             ),
@@ -222,34 +226,36 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
         ),
         if (ref.watch(editionProvider).hasGarminAccess)
           FormSection(
-            header: 'Garmin',
-            footer:
-                'Überträgt die Einheiten dieser und der nächsten ${WorkoutExporterService.syncWeeks - 1} Kalenderwochen samt '
-                'Schritten und Zielen (Pace, Watt, Puls) in den Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
-                'Garmin kann sie jederzeit ändern.',
+            header: tr('Garmin'),
+            footer: tr(
+              'Überträgt die Einheiten dieser und der nächsten {0} Kalenderwochen samt '
+              'Schritten und Zielen (Pace, Watt, Puls) in den Garmin-Connect-Kalender und ersetzt sie, sobald sich der Plan ändert. Inoffizielle Schnittstelle – '
+              'Garmin kann sie jederzeit ändern.',
+              [WorkoutExporterService.syncWeeks - 1],
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Automatisch in den Garmin-Kalender'),
+                title: Text(tr('Automatisch in den Garmin-Kalender')),
                 value: plan.autoSyncGarmin,
                 onChanged: controller.isBusy ? null : (value) => unawaited(controller.setAutoSync(value)),
               ),
               if (plan.autoSyncGarmin)
                 ListTile(
-                  title: const Text('Jetzt abgleichen'),
+                  title: Text(tr('Jetzt abgleichen')),
                   textColor: Theme.of(context).colorScheme.primary,
                   onTap: controller.isBusy ? null : () => unawaited(controller.refresh()),
                 ),
             ],
           ),
         FormSection(
-          header: 'Anpassungen',
+          header: tr('Anpassungen'),
           children: [
-            if (lastChanges.isEmpty) const ListTile(title: Text('Noch keine – der Plan läuft wie erstellt.')),
+            if (lastChanges.isEmpty) ListTile(title: Text(tr('Noch keine – der Plan läuft wie erstellt.'))),
             for (final entry in lastChanges)
               ListTile(title: Text('${_weekdayDate(entry.day)} · ${entry.cause.label}'), subtitle: Text(entry.reason)),
             if (plan.adjustments.length > 3)
               ListTile(
-                title: const Text('Alle Anpassungen'),
+                title: Text(tr('Alle Anpassungen')),
                 trailing: const DisclosureChevron(),
                 onTap: () => _push(context, (_) => const EnduranceAdjustmentsScreen()),
               ),
@@ -258,23 +264,23 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
         FormSection(
           children: [
             ListTile(
-              title: const Text('Schwellenwerte'),
+              title: Text(tr('Schwellenwerte')),
               subtitle: Text(_thresholdText(request.thresholds)),
               trailing: const DisclosureChevron(),
               onTap: () => _push(context, (_) => ThresholdsScreen(initial: request.thresholds)),
             ),
             ListTile(
-              title: const Text('Einzelne Einheit exportieren'),
+              title: Text(tr('Einzelne Einheit exportieren')),
               trailing: const DisclosureChevron(),
               onTap: () => _push(context, (_) => const AdHocWorkoutScreen()),
             ),
             ListTile(
-              title: const Text('Neuen Plan erstellen'),
+              title: Text(tr('Neuen Plan erstellen')),
               trailing: const DisclosureChevron(),
               onTap: () => unawaited(_setup()),
             ),
             ListTile(
-              title: const Text('Plan löschen'),
+              title: Text(tr('Plan löschen')),
               textColor: Theme.of(context).colorScheme.error,
               onTap: () => unawaited(_confirmDelete(context, controller)),
             ),
@@ -297,11 +303,11 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Plan löschen?'),
-        content: const Text('Kommende Einheiten im Garmin-Kalender werden ebenfalls entfernt.'),
+        title: Text(tr('Plan löschen?')),
+        content: Text(tr('Kommende Einheiten im Garmin-Kalender werden ebenfalls entfernt.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Löschen'))),
         ],
       ),
     );
@@ -311,10 +317,10 @@ class _EnduranceScreenState extends ConsumerState<EnduranceScreen> {
 
 String _thresholdText(AthleteThresholds thresholds) {
   final parts = [
-    if (thresholds.runThresholdPace case final pace?) 'Lauf ${clockText(pace)} /km',
+    if (thresholds.runThresholdPace case final pace?) tr('Lauf {0} /km', [clockText(pace)]),
     if (thresholds.ftpWatts case final ftp?) 'FTP $ftp W',
     if (thresholds.swimCss case final css?) 'CSS ${clockText(css)} /100 m',
-    if (thresholds.runThresholdHeartRate case final hr?) 'Schwellenpuls $hr',
+    if (thresholds.runThresholdHeartRate case final hr?) tr('Schwellenpuls {0}', [hr]),
   ];
-  return parts.isEmpty ? 'Keine – Ziele nur als Zonen' : parts.join(' · ');
+  return parts.isEmpty ? tr('Keine – Ziele nur als Zonen') : parts.join(' · ');
 }

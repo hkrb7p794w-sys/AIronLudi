@@ -46,7 +46,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              count == 1 ? 'Eine Route ist erledigt – im Archiv.' : '$count Routen sind erledigt – im Archiv.',
+              count == 1
+                  ? tr('Eine Route ist erledigt – im Archiv.')
+                  : tr('{0} Routen sind erledigt – im Archiv.', [count]),
             ),
           ),
         );
@@ -65,7 +67,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
     final enabled = store.settings.explorationEnabled;
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
     return Scaffold(
-      appBar: AppBar(title: const Text('Routen')),
+      appBar: AppBar(title: Text(tr('Routen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -73,7 +75,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
             padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 8, LiquidSpacing.page, 0),
             child: LiquidCard(
               onTap: () => open(const RoutePlannerScreen()),
-              semanticLabel: 'Neue Route planen',
+              semanticLabel: tr('Neue Route planen'),
               child: Row(
                 spacing: 14,
                 children: [
@@ -86,9 +88,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Neue Route planen', style: Theme.of(context).textTheme.titleMedium),
+                        Text(tr('Neue Route planen'), style: Theme.of(context).textTheme.titleMedium),
                         Text(
-                          'Laufen, Rennrad, Gravel oder Spazieren – Rundweg, Runden, hin & zurück oder zum Ziel',
+                          tr('Laufen, Rennrad, Gravel oder Spazieren – Rundweg, Runden, hin & zurück oder zum Ziel'),
                           style: LiquidText.label(context),
                         ),
                       ],
@@ -101,15 +103,16 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           ),
           FormSection(children: [RouteGpxImportTile(pickFile: widget.pickFile)]),
           if (store.hasForeignRoutes)
-            const FormSection(
-              footer:
-                  'Die gespeicherten Routen in diesem Speicher gehören einem anderen Benutzer und werden hier nicht '
-                  'angezeigt.',
+            FormSection(
+              footer: tr(
+                'Die gespeicherten Routen in diesem Speicher gehören einem anderen Benutzer und werden hier nicht '
+                'angezeigt.',
+              ),
               children: [],
             ),
           FormSection(
-            header: 'Geplant und gespeichert',
-            footer: routes.isEmpty ? 'Gespeicherte und in Einheiten übernommene Routen erscheinen hier.' : null,
+            header: tr('Geplant und gespeichert'),
+            footer: routes.isEmpty ? tr('Gespeicherte und in Einheiten übernommene Routen erscheinen hier.') : null,
             children: [
               for (final route in routes)
                 ListTile(
@@ -129,28 +132,32 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           ),
           const _HeightRefreshSection(),
           FormSection(
-            header: 'Archiv',
+            header: tr('Archiv'),
             footer: archive.isEmpty
-                ? 'Abgeschlossene Routen landen hier – automatisch, sobald am geplanten Tag eine passende Aktivität '
-                      'vorliegt, oder über „Als erledigt markieren“.'
+                ? tr(
+                    'Abgeschlossene Routen landen hier – automatisch, sobald am geplanten Tag eine passende Aktivität '
+                    'vorliegt, oder über „Als erledigt markieren“.',
+                  )
                 : null,
             children: [
               for (final route in archive.take(5)) ArchivedRouteTile(route: route),
               if (archive.length > 5)
                 ListTile(
                   leading: const Icon(Icons.inventory_2_outlined),
-                  title: Text('Alle ${archive.length} anzeigen'),
+                  title: Text(tr('Alle {0} anzeigen', [archive.length])),
                   trailing: const DisclosureChevron(),
                   onTap: () => open(const RouteArchiveScreen()),
                 ),
             ],
           ),
           FormSection(
-            header: 'Vorlagen',
+            header: tr('Vorlagen'),
             footer: store.templates.isEmpty
-                ? 'Im Planer speichert das Lesezeichen oben die Vorgaben samt Start als Vorlage – z. B. „Gassi 3 km ab '
-                      'Zuhause“. Antippen plant sie dann mit einem Tipp.'
-                : 'Antippen plant die Vorlage sofort.',
+                ? tr(
+                    'Im Planer speichert das Lesezeichen oben die Vorgaben samt Start als Vorlage – z. B. „Gassi 3 km ab '
+                    'Zuhause“. Antippen plant sie dann mit einem Tipp.',
+                  )
+                : tr('Antippen plant die Vorlage sofort.'),
             children: [
               for (final template in store.templates)
                 ListTile(
@@ -162,9 +169,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: PopupMenuButton<String>(
-                    tooltip: 'Vorlage bearbeiten',
+                    tooltip: tr('Vorlage bearbeiten'),
                     onSelected: (_) => unawaited(store.deleteTemplate(template.id)),
-                    itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Löschen'))],
+                    itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(tr('Löschen')))],
                   ),
                   onTap: () {
                     final planner = ref.read(routePlannerControllerProvider)..applyTemplate(template);
@@ -175,11 +182,13 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
             ],
           ),
           FormSection(
-            header: 'Favorisierte Orte',
+            header: tr('Favorisierte Orte'),
             footer: store.favorites.isEmpty
-                ? 'Tippe im Planer auf den Stern neben Start oder Ziel, um einen Ort zu merken (z. B. Zuhause, '
-                      'Hundewiese). Favoriten erscheinen beim Antippen der Adresszeile.'
-                : 'Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.',
+                ? tr(
+                    'Tippe im Planer auf den Stern neben Start oder Ziel, um einen Ort zu merken (z. B. Zuhause, '
+                    'Hundewiese). Favoriten erscheinen beim Antippen der Adresszeile.',
+                  )
+                : tr('Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.'),
             children: [
               for (final favorite in store.favorites)
                 ListTile(
@@ -192,7 +201,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: PopupMenuButton<String>(
-                    tooltip: 'Favorit bearbeiten',
+                    tooltip: tr('Favorit bearbeiten'),
                     onSelected: (action) async {
                       if (action == 'delete') {
                         await store.deleteFavorite(favorite.id);
@@ -201,23 +210,24 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                       final name = await askFavoriteName(context, initial: favorite.name);
                       if (name != null) await store.renameFavorite(favorite.id, name);
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'rename', child: Text('Umbenennen')),
-                      PopupMenuItem(value: 'delete', child: Text('Löschen')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'rename', child: Text(tr('Umbenennen'))),
+                      PopupMenuItem(value: 'delete', child: Text(tr('Löschen'))),
                     ],
                   ),
                 ),
             ],
           ),
           FormSection(
-            header: 'Gebiete & Erkundung',
-            footer:
-                'Optional: Geschlossene Runden erobern die umschlossene Fläche, alle Strecken füllen deine '
-                'Erkundungskarte. Die Daten bleiben bei deinem Benutzer.',
+            header: tr('Gebiete & Erkundung'),
+            footer: tr(
+              'Optional: Geschlossene Runden erobern die umschlossene Fläche, alle Strecken füllen deine '
+              'Erkundungskarte. Die Daten bleiben bei deinem Benutzer.',
+            ),
             children: [
               SwitchListTile(
                 secondary: const Icon(Icons.flag_circle_outlined),
-                title: const Text('Gebiete anzeigen'),
+                title: Text(tr('Gebiete anzeigen')),
                 value: enabled,
                 onChanged: (value) =>
                     unawaited(store.updateSettings((settings) => settings.explorationEnabled = value)),
@@ -225,10 +235,17 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               if (enabled)
                 ListTile(
                   leading: const Icon(Icons.map_outlined),
-                  title: const Text('Meine Karte'),
+                  title: Text(tr('Meine Karte')),
                   subtitle: Text(
-                    '${exploration.tileCount} Kacheln · ${exploration.territories.length} Gebiete · '
-                    '${GermanFormat.decimal(exploration.capturedSquareKilometers)} km²',
+                    tr(
+                      '{0} Kacheln · {1} Gebiete · '
+                      '{2} km²',
+                      [
+                        exploration.tileCount,
+                        exploration.territories.length,
+                        GermanFormat.decimal(exploration.capturedSquareKilometers),
+                      ],
+                    ),
                   ),
                   trailing: const DisclosureChevron(),
                   onTap: () => open(const ExplorationScreen()),
@@ -250,7 +267,7 @@ class PlannedRoutesTodaySection extends ConsumerWidget {
     final routes = ref.watch(routeStoreProvider).plannedOn(CalendarDay.today());
     if (routes.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: 'Route für heute',
+      header: tr('Route für heute'),
       children: [
         for (final route in routes)
           ListTile(
@@ -260,7 +277,7 @@ class PlannedRoutesTodaySection extends ConsumerWidget {
               [
                 RouteFormat.distance(route.stats.distanceMeters),
                 if (route.stats.hasElevation) '↑ ${RouteFormat.elevation(route.stats.ascentMeters)}',
-                'ca. ${RouteFormat.duration(route.duration)}',
+                tr('ca. {0}', [RouteFormat.duration(route.duration)]),
               ].join(' · '),
             ),
             trailing: const DisclosureChevron(),
@@ -292,7 +309,7 @@ class ArchivedRouteTile extends StatelessWidget {
     subtitle: Text(
       [
         RouteFormat.distance(route.stats.distanceMeters),
-        'erledigt am ${GermanFormat.date(CalendarDay.fromDate(route.completedAt!.toLocal()))}',
+        tr('erledigt am {0}', [GermanFormat.date(CalendarDay.fromDate(route.completedAt!.toLocal()))]),
       ].join(' · '),
     ),
     trailing: const DisclosureChevron(),
@@ -310,12 +327,12 @@ class RouteArchiveScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final archive = ref.watch(routeStoreProvider).archive;
     return Scaffold(
-      appBar: AppBar(title: const Text('Archiv')),
+      appBar: AppBar(title: Text(tr('Archiv'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: '${archive.length} abgeschlossene Routen',
+            footer: tr('{0} abgeschlossene Routen', [archive.length]),
             children: [for (final route in archive) ArchivedRouteTile(route: route)],
           ),
         ],
@@ -335,18 +352,19 @@ class _HeightRefreshSection extends ConsumerWidget {
     final count = refresh.pending.length;
     if (count == 0 && !refresh.isRunning && refresh.message == null) return const SizedBox.shrink();
     return FormSection(
-      footer:
-          'Bei früher gespeicherten Routen fehlen oft Hügel auf geraden Straßen. Die App fragt die Höhen neu ab; der '
-          'Verlauf der Route bleibt gleich. An die Uhr oder zu Garmin gesendete Routen danach neu senden.',
+      footer: tr(
+        'Bei früher gespeicherten Routen fehlen oft Hügel auf geraden Straßen. Die App fragt die Höhen neu ab; der '
+        'Verlauf der Route bleibt gleich. An die Uhr oder zu Garmin gesendete Routen danach neu senden.',
+      ),
       children: [
         ListTile(
           key: const ValueKey('routen:hoehen'),
           leading: const Icon(Icons.terrain),
-          title: const Text('Höhenmeter neu berechnen'),
+          title: Text(tr('Höhenmeter neu berechnen')),
           subtitle: Text(
             refresh.isRunning
-                ? '${refresh.done} von ${refresh.total} fertig'
-                : refresh.message ?? (count == 1 ? 'Für 1 Route' : 'Für $count Routen'),
+                ? tr('{0} von {1} fertig', [refresh.done, refresh.total])
+                : refresh.message ?? (count == 1 ? tr('Für 1 Route') : tr('Für {0} Routen', [count])),
           ),
           trailing: refresh.isRunning
               ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))

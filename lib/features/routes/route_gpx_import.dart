@@ -49,7 +49,7 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
       if (!mounted) return;
       if (!route.stats.hasElevation) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.')),
+          SnackBar(content: Text(tr('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.'))),
         );
       }
       setState(() => _busy = false);
@@ -111,7 +111,7 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Wofür ist die Route?', style: Theme.of(context).textTheme.titleLarge),
+              child: Text(tr('Wofür ist die Route?'), style: Theme.of(context).textTheme.titleLarge),
             ),
             for (final discipline in RouteDiscipline.values)
               ListTile(
@@ -130,12 +130,12 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
   Widget build(BuildContext context) => ListTile(
     key: const ValueKey('routen:gpx'),
     leading: const Icon(Icons.file_open_outlined),
-    title: const Text('GPX-Datei laden'),
+    title: Text(tr('GPX-Datei laden')),
     subtitle: Text(
       _error ??
           AppTerms.pick(
-            'Strecke von Komoot, Strava oder einem Veranstalter übernehmen',
-            'Strecke aus einer anderen App oder von einem Veranstalter übernehmen',
+            tr('Strecke von Komoot, Strava oder einem Veranstalter übernehmen'),
+            tr('Strecke aus einer anderen App oder von einem Veranstalter übernehmen'),
           ),
     ),
     trailing: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,

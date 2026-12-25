@@ -18,13 +18,15 @@ class LostRidesSection extends ConsumerWidget {
     final rides = ref.watch(lostRidesProvider).value ?? const [];
     if (rides.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: 'Fehlende Fahrten',
+      header: tr('Fehlende Fahrten'),
       children: [
         ListTile(
           key: const ValueKey('quads:fehlende'),
           leading: const Icon(Icons.restore),
-          title: Text(rides.length == 1 ? '1 Fahrt fehlt im Verlauf' : '${rides.length} Fahrten fehlen im Verlauf'),
-          subtitle: const Text('Die Aufzeichnung liegt noch auf diesem Gerät. Ansehen und zurückholen.'),
+          title: Text(
+            rides.length == 1 ? tr('1 Fahrt fehlt im Verlauf') : tr('{0} Fahrten fehlen im Verlauf', [rides.length]),
+          ),
+          subtitle: Text(tr('Die Aufzeichnung liegt noch auf diesem Gerät. Ansehen und zurückholen.')),
           trailing: const DisclosureChevron(),
           onTap: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LostRidesScreen(rides: rides))),
@@ -80,14 +82,15 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
     final count = _chosen.length;
     final enabled = !_busy && count > 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Fehlende Fahrten')),
+      appBar: AppBar(title: Text(tr('Fehlende Fahrten'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Zurückgeholte Fahrten stehen mit Watt, Puls und Runden wieder im Verlauf. Nur der frühere Name fehlt. '
-                'Hast du eine Fahrt absichtlich gelöscht, wähle sie ab oder blende sie aus.',
+            footer: tr(
+              'Zurückgeholte Fahrten stehen mit Watt, Puls und Runden wieder im Verlauf. Nur der frühere Name fehlt. '
+              'Hast du eine Fahrt absichtlich gelöscht, wähle sie ab oder blende sie aus.',
+            ),
             children: [
               for (final ride in widget.rides)
                 CheckboxListTile(
@@ -105,7 +108,7 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
               child: Text(
-                'Das hat nicht geklappt: $error',
+                tr('Das hat nicht geklappt: {0}', [error]),
                 style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
               ),
             ),
@@ -114,9 +117,9 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
             child: FilledButton(
               key: const ValueKey('quads:zurueckholen'),
               onPressed: enabled
-                  ? () => _run((restore) => restore.restore(_selection), 'Die Fahrten stehen wieder im Verlauf.')
+                  ? () => _run((restore) => restore.restore(_selection), tr('Die Fahrten stehen wieder im Verlauf.'))
                   : null,
-              child: Text(count == 1 ? '1 Fahrt zurückholen' : '$count Fahrten zurückholen'),
+              child: Text(count == 1 ? tr('1 Fahrt zurückholen') : tr('{0} Fahrten zurückholen', [count])),
             ),
           ),
           FormSection(
@@ -124,9 +127,10 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
               ListTile(
                 key: const ValueKey('quads:ausblenden'),
                 leading: const Icon(Icons.visibility_off_outlined),
-                title: const Text('Auswahl nicht mehr anbieten'),
+                title: Text(tr('Auswahl nicht mehr anbieten')),
                 enabled: enabled,
-                onTap: () => _run((restore) => restore.ignore(_selection), 'Die Fahrten werden nicht mehr angeboten.'),
+                onTap: () =>
+                    _run((restore) => restore.ignore(_selection), tr('Die Fahrten werden nicht mehr angeboten.')),
               ),
             ],
           ),
@@ -140,8 +144,8 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
     String two(int value) => value.toString().padLeft(2, '0');
     final summary = ride.summary;
     return [
-      '${two(start.hour)}:${two(start.minute)} Uhr',
-      '${(ride.timerSeconds / 60).round()} min',
+      tr('{0}:{1} Uhr', [two(start.hour), two(start.minute)]),
+      tr('{0} min', [(ride.timerSeconds / 60).round()]),
       '${GermanFormat.decimal(summary.distanceMeters / 1000)} km',
       if (summary.averagePower case final watts?) 'Ø $watts W',
     ].join(' · ');

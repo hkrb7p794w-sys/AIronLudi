@@ -64,7 +64,7 @@ class KilometerMarkers extends StatelessWidget {
             height: 22,
             child: IgnorePointer(
               child: Semantics(
-                label: 'Kilometer ${mark.kilometer}',
+                label: tr('Kilometer {0}', [mark.kilometer]),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: AppPalette.onColor,
@@ -152,9 +152,9 @@ class PlannerModeSwitch extends StatelessWidget {
       shape: const StadiumBorder(),
       backgroundColor: LiquidTheme.of(context).fillFor(context),
     ),
-    segments: const [
-      ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: Text('Automatisch')),
-      ButtonSegment(value: false, icon: Icon(Icons.draw_outlined), label: Text('Frei planen')),
+    segments: [
+      ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: Text(tr('Automatisch'))),
+      ButtonSegment(value: false, icon: Icon(Icons.draw_outlined), label: Text(tr('Frei planen'))),
     ],
     selected: {automatic},
     onSelectionChanged: (selection) {
@@ -242,18 +242,18 @@ class RouteStatsRow extends StatelessWidget {
       spacing: LiquidSpacing.xl,
       runSpacing: LiquidSpacing.m,
       children: [
-        LiquidMetric(value: RouteFormat.distance(stats.distanceMeters), label: 'Distanz'),
+        LiquidMetric(value: RouteFormat.distance(stats.distanceMeters), label: tr('Distanz')),
         LiquidMetric(
           value: elevationKnown ? '↑ ${stats.ascentMeters.round()}' : '–',
           unit: elevationKnown ? 'hm' : null,
-          label: 'Anstieg',
+          label: tr('Anstieg'),
         ),
         LiquidMetric(
           value: elevationKnown ? '↓ ${stats.descentMeters.round()}' : '–',
           unit: elevationKnown ? 'hm' : null,
-          label: 'Abstieg',
+          label: tr('Abstieg'),
         ),
-        LiquidMetric(value: RouteFormat.duration(route.duration), label: 'geschätzt'),
+        LiquidMetric(value: RouteFormat.duration(route.duration), label: tr('geschätzt')),
       ],
     );
   }
@@ -274,7 +274,7 @@ class ElevationProfileChart extends StatelessWidget {
       return SizedBox(
         height: 48,
         child: Center(
-          child: Text('Kein Höhenprofil verfügbar', style: AppText.footnote(context).copyWith(color: secondary)),
+          child: Text(tr('Kein Höhenprofil verfügbar'), style: AppText.footnote(context).copyWith(color: secondary)),
         ),
       );
     }
@@ -286,9 +286,11 @@ class ElevationProfileChart extends StatelessWidget {
     final maxX = samples.last.kilometers;
     final xInterval = ChartScale.axisInterval(maxX <= 0 ? 1 : maxX, ticks: 4);
     return Semantics(
-      label:
-          'Höhenprofil: von ${low.round()} bis ${high.round()} Meter, ${route.stats.ascentMeters.round()} Höhenmeter '
-          'Anstieg',
+      label: tr(
+        'Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter '
+        'Anstieg',
+        [low.round(), high.round(), route.stats.ascentMeters.round()],
+      ),
       excludeSemantics: true,
       child: SizedBox(
         height: height,
@@ -369,11 +371,11 @@ String? plannedLabel(PlannedRoute route) {
   if (day == null) return null;
   final today = CalendarDay.today();
   final when = day == today
-      ? 'heute'
+      ? tr('heute')
       : day == today.adding(1)
-      ? 'morgen'
-      : 'am ${GermanFormat.date(day)}';
-  return route.slotTitle == null ? 'Geplant für $when' : '${route.slotTitle} $when';
+      ? tr('morgen')
+      : tr('am {0}', [GermanFormat.date(day)]);
+  return route.slotTitle == null ? tr('Geplant für {0}', [when]) : '${route.slotTitle} $when';
 }
 
 /// Exportiert die Route als GPX und/oder FIT-Kurs und öffnet das Teilen-Menü des Systems.
@@ -415,13 +417,15 @@ Future<void> showSendToWatchSheet(BuildContext context, PlannedRoute route) => s
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text('An Uhr senden', style: Theme.of(sheet).textTheme.titleLarge),
+            child: Text(tr('An Uhr senden'), style: Theme.of(sheet).textTheme.titleLarge),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              'Wähle deine Uhr. Im Teilen-Menü dann die App des Herstellers wählen – sie überträgt die Strecke beim '
-              'nächsten Synchronisieren.',
+              tr(
+                'Wähle deine Uhr. Im Teilen-Menü dann die App des Herstellers wählen – sie überträgt die Strecke beim '
+                'nächsten Synchronisieren.',
+              ),
               style: LiquidText.label(sheet),
             ),
           ),
@@ -489,10 +493,12 @@ class _GarminDirectTileState extends ConsumerState<_GarminDirectTile> {
           leading: _busy
               ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
               : Icon(Icons.cloud_upload_outlined, color: scheme.primary),
-          title: Text(sent ? 'Erneut an Garmin Connect senden' : 'Direkt an Garmin Connect senden'),
-          subtitle: const Text(
-            'Legt den Kurs in deinem Garmin-Konto an – ohne Umweg über eine Datei. Nicht offiziell von Garmin '
-            'unterstützt; klappt es nicht, nimm „Garmin“ unten.',
+          title: Text(sent ? tr('Erneut an Garmin Connect senden') : tr('Direkt an Garmin Connect senden')),
+          subtitle: Text(
+            tr(
+              'Legt den Kurs in deinem Garmin-Konto an – ohne Umweg über eine Datei. Nicht offiziell von Garmin '
+              'unterstützt; klappt es nicht, nimm „Garmin“ unten.',
+            ),
           ),
           isThreeLine: true,
           enabled: !_busy,
@@ -522,7 +528,7 @@ class _GarminDirectTileState extends ConsumerState<_GarminDirectTile> {
                             style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                             onPressed: () =>
                                 unawaited(launchUrl(GarminCourse.link(courseID), mode: LaunchMode.externalApplication)),
-                            child: const Text('In Garmin Connect öffnen'),
+                            child: Text(tr('In Garmin Connect öffnen')),
                           ),
                       ],
                     ),
@@ -571,10 +577,12 @@ enum WatchTarget {
     'Teilen › Wahoo-App (ELEMNT) › Route speichern, dann synchronisieren.',
   );
 
-  const WatchTarget(this.label, this.icon, this.fit, this.steps);
+  const WatchTarget(this._label, this.icon, this.fit, this._steps);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
   final bool fit;
-  final String steps;
+  final String _steps;
+  String get steps => tr(_steps);
 }

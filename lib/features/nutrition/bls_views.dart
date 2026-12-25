@@ -13,8 +13,12 @@ String mealItemSourceText(MealItem item) => switch (item.source) {
 /// Kernwerte je 100 g.
 String blsSummary(NutrientValues values) {
   const parts = [(Nutrient.kcal, 'kcal'), (Nutrient.protein, 'g P'), (Nutrient.carbs, 'g KH'), (Nutrient.fat, 'g F')];
-  return 'je 100 g: ${[for (final (nutrient, unit) in parts)
-    if (values[nutrient] case final value?) '${value.round()} $unit'].join(' · ')}';
+  return tr('je 100 g: {0}', [
+    [
+      for (final (nutrient, unit) in parts)
+        if (values[nutrient] case final value?) '${value.round()} $unit',
+    ].join(' · '),
+  ]);
 }
 
 /// Lebensmittel im Bundeslebensmittelschlüssel suchen und übernehmen (offline, rund 7.000 Einträge).

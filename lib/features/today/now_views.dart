@@ -82,7 +82,7 @@ class NowSection extends ConsumerWidget {
   static String countdown(int days) => switch (days) {
     0 => tr('heute'),
     1 => tr('morgen'),
-    _ => 'in $days T.',
+    _ => tr('in {0} T.', [days]),
   };
 
   @override

@@ -121,19 +121,26 @@ class RouteForUnitSection extends ConsumerWidget {
         : null;
     if (suggestion == null && assigned.isEmpty) return const SizedBox.shrink();
     final section = FormSection(
-      header: 'Route',
+      header: tr('Route'),
       footer: suggestion == null
           ? null
-          : 'Vorbelegt: ${suggestion.discipline.label}, ${GermanFormat.decimal(suggestion.kilometers)} km '
-                '(${meters != null ? 'Strecke der Einheit' : '$minutes min im lockeren Tempo'}). '
-                'Gespeicherte Vorschläge gehören dann zu dieser Einheit.',
+          : tr(
+              'Vorbelegt: {0}, {1} km '
+              '({2}). '
+              'Gespeicherte Vorschläge gehören dann zu dieser Einheit.',
+              [
+                suggestion.discipline.label,
+                GermanFormat.decimal(suggestion.kilometers),
+                meters != null ? tr('Strecke der Einheit') : tr('{0} min im lockeren Tempo', [minutes]),
+              ],
+            ),
       children: [
         for (final route in assigned)
           ListTile(
             leading: SportIcon(symbol: route.discipline.symbol, color: variantColor(route.variant), size: 32),
             title: Text(route.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              [RouteFormat.distance(route.stats.distanceMeters), if (route.isCompleted) 'erledigt'].join(' · '),
+              [RouteFormat.distance(route.stats.distanceMeters), if (route.isCompleted) tr('erledigt')].join(' · '),
             ),
             trailing: const DisclosureChevron(),
             onTap: () => unawaited(
@@ -143,7 +150,7 @@ class RouteForUnitSection extends ConsumerWidget {
         if (suggestion case final suggestion?)
           ListTile(
             leading: const Icon(Icons.route),
-            title: const Text('Route dazu planen'),
+            title: Text(tr('Route dazu planen')),
             trailing: const DisclosureChevron(),
             onTap: () {
               ref

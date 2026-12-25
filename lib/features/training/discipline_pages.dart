@@ -80,11 +80,11 @@ class TestTrendSection extends ConsumerWidget {
       children: [
         if (values.isEmpty)
           ListTile(
-            title: Text('Noch kein Test eingetragen.', style: TextStyle(color: secondary)),
+            title: Text(tr('Noch kein Test eingetragen.'), style: TextStyle(color: secondary)),
           )
         else ...[
           ListTile(
-            title: Text('Zuletzt ${_day(values.last.day)}'),
+            title: Text(tr('Zuletzt {0}', [_day(values.last.day)])),
             trailing: Text(
               format(values.last.value),
               style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
@@ -191,10 +191,10 @@ class _TestEntrySectionState extends State<TestEntrySection> {
               decoration: InputDecoration(labelText: field.label, hintText: field.placeholder),
             ),
           ),
-        if (result != null) LabeledRow(label: 'Ergebnis', value: result.preview),
+        if (result != null) LabeledRow(label: tr('Ergebnis'), value: result.preview),
         ListTile(
           leading: Icon(_applied ? Icons.check : Icons.save_alt),
-          title: Text(_applied ? 'Übernommen' : 'Übernehmen'),
+          title: Text(_applied ? tr('Übernommen') : tr('Übernehmen')),
           enabled: result != null,
           onTap: () {
             result?.apply();
@@ -229,10 +229,10 @@ class KilometersSection extends StatelessWidget {
     final average = previous.isEmpty ? 0.0 : previous.reduce((a, b) => a + b) / previous.length;
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: 'Kilometer pro Woche',
+      header: tr('Kilometer pro Woche'),
       children: [
         ListTile(
-          title: const Text('Diese Woche'),
+          title: Text(tr('Diese Woche')),
           trailing: Text(
             formatNumber(thisWeek, unit: 'km', digits: sport == ActivitySport.bike ? 0 : 1),
             style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
@@ -281,8 +281,11 @@ class KilometersSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Text(
-            'Ø der 4 Wochen davor: ${formatNumber(average, unit: 'km', digits: 1)} · '
-            '${weeks.lastOrNull?.volume.sessions[sport] ?? 0} Einheiten diese Woche',
+            tr(
+              'Ø der 4 Wochen davor: {0} · '
+              '{1} Einheiten diese Woche',
+              [formatNumber(average, unit: 'km', digits: 1), weeks.lastOrNull?.volume.sessions[sport] ?? 0],
+            ),
             style: secondary,
           ),
         ),
@@ -307,7 +310,7 @@ class VO2Section extends StatelessWidget {
       header: title,
       children: [
         LabeledRow(
-          label: 'Aktuell',
+          label: tr('Aktuell'),
           value: formatNumber(trend.latest?.value, unit: 'ml/kg/min', digits: 1),
         ),
         Padding(
@@ -351,8 +354,9 @@ Color _decouplingColor(double percent) => percent < AerobicDecoupling.goodBelowP
     ? AppPalette.green
     : (percent < 10 ? AppPalette.orange : AppPalette.red);
 
-String _decouplingLabel(double percent) =>
-    percent < AerobicDecoupling.goodBelowPercent ? 'stabil' : (percent < 10 ? 'erhöhte Drift' : 'starke Drift');
+String _decouplingLabel(double percent) => percent < AerobicDecoupling.goodBelowPercent
+    ? tr('stabil')
+    : (percent < 10 ? tr('erhöhte Drift') : tr('starke Drift'));
 
 /// Aerobe Kopplung (HF-Pace- bzw. HF-Watt-Drift) gleichmäßiger Einheiten aus den FIT-Dateien.
 class DecouplingSection extends StatelessWidget {
@@ -378,25 +382,30 @@ class DecouplingSection extends StatelessWidget {
     final skipped = showsSkipped ? controller.skippedDecoupling : const <ActivityAnalysis>[];
     return FormSection(
       header: title,
-      footer:
-          'Steigt die Herzfrequenz in der zweiten Hälfte bei gleichem Tempo bzw. gleicher Leistung, ist die Kopplung '
-          'positiv. Unter 5 % gilt als stabile Grundlage für diese Dauer. Die ersten 10 Minuten zählen nicht.',
+      footer: tr(
+        'Steigt die Herzfrequenz in der zweiten Hälfte bei gleichem Tempo bzw. gleicher Leistung, ist die Kopplung '
+        'positiv. Unter 5 % gilt als stabile Grundlage für diese Dauer. Die ersten 10 Minuten zählen nicht.',
+      ),
       children: [
         if (sessions.isEmpty)
           ListTile(
             title: Text(
               sport == DecouplingSport.run
-                  ? 'Noch keine gewertete Einheit. Gewertet werden gleichmäßige Läufe ab 35 min mit höchstens 10 % der '
-                        'Zeit in Zone 4–5.'
-                  : 'Noch keine gewertete Fahrt. Gewertet werden Fahrten ab 45 min mit Leistungsmessung und höchstens '
-                        '10 % der Zeit in Zone 4–5.',
+                  ? tr(
+                      'Noch keine gewertete Einheit. Gewertet werden gleichmäßige Läufe ab 35 min mit höchstens 10 % der '
+                      'Zeit in Zone 4–5.',
+                    )
+                  : tr(
+                      'Noch keine gewertete Fahrt. Gewertet werden Fahrten ab 45 min mit Leistungsmessung und höchstens '
+                      '10 % der Zeit in Zone 4–5.',
+                    ),
               style: AppText.footnote(context).copyWith(color: secondary.color),
             ),
           )
         else ...[
           if (average != null)
             ListTile(
-              title: Text('Ø letzte ${math.min(sessions.length, 5)} Einheiten', style: secondary),
+              title: Text(tr('Ø letzte {0} Einheiten', [math.min(sessions.length, 5)]), style: secondary),
               subtitle: Text(
                 '${GermanFormat.decimal(average)} %',
                 style: AppText.title(context).copyWith(fontWeight: FontWeight.w600, color: _decouplingColor(average)),
@@ -404,7 +413,7 @@ class DecouplingSection extends StatelessWidget {
               trailing: Text(_decouplingLabel(average)),
             ),
           Semantics(
-            label: 'Kopplung der letzten Einheiten',
+            label: tr('Kopplung der letzten Einheiten'),
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
@@ -452,12 +461,12 @@ class DecouplingSection extends StatelessWidget {
         ],
         if (skipped.isNotEmpty)
           ExpansionTile(
-            title: Text('Nicht gewertet (${skipped.length})'),
+            title: Text(tr('Nicht gewertet ({0})', [skipped.length])),
             children: [
               for (final analysis in skipped.reversed)
                 ListTile(
                   dense: true,
-                  title: Text(analysis.name ?? 'Aktivität'),
+                  title: Text(analysis.name ?? tr('Aktivität')),
                   subtitle: Text('${GermanFormat.date(analysis.day)} · ${analysis.skipReason ?? ''}'),
                 ),
             ],
@@ -487,7 +496,7 @@ class _DecouplingRow extends StatelessWidget {
           ].join(' · ');
     return ListTile(
       dense: true,
-      title: Text(analysis.name ?? 'Einheit', maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(analysis.name ?? tr('Einheit'), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(detail),
       trailing: result == null
           ? null
@@ -510,11 +519,11 @@ class PaceCheckSection extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final result = controller.paceCheck(thresholdPace: settings.season.thresholdPaceSecondsPerKm);
     final (headline, icon, color) = switch (result.status) {
-      PaceStatus.fits => ('Schwellenpace passt', Icons.verified, AppColors.of(context).good),
-      PaceStatus.faster => ('Schwelle eher schneller', Icons.fast_forward, AppColors.of(context).info),
-      PaceStatus.slower => ('Schwelle eher langsamer', Icons.slow_motion_video, AppColors.of(context).caution),
+      PaceStatus.fits => (tr('Schwellenpace passt'), Icons.verified, AppColors.of(context).good),
+      PaceStatus.faster => (tr('Schwelle eher schneller'), Icons.fast_forward, AppColors.of(context).info),
+      PaceStatus.slower => (tr('Schwelle eher langsamer'), Icons.slow_motion_video, AppColors.of(context).caution),
       PaceStatus.tooFewData => (
-        'Noch zu wenig harte Läufe',
+        tr('Noch zu wenig harte Läufe'),
         Icons.hourglass_empty,
         Theme.of(context).colorScheme.onSurfaceVariant,
       ),
@@ -522,15 +531,18 @@ class PaceCheckSection extends ConsumerWidget {
     final suggestion = PaceCheck.suggestionText(result);
     final suggested = result.suggested;
     return FormSection(
-      header: 'Pace-Check',
-      footer:
-          'Ausgewertet werden Schwellen- und 4×4-Läufe der letzten 6 Wochen. Ein Vorschlag kommt erst, wenn mindestens '
-          'zwei Einheiten in dieselbe Richtung zeigen, und ändert höchstens 10 s/km. Der 30-min-Test bleibt maßgeblich.',
+      header: tr('Pace-Check'),
+      footer: tr(
+        'Ausgewertet werden Schwellen- und 4×4-Läufe der letzten 6 Wochen. Ein Vorschlag kommt erst, wenn mindestens '
+        'zwei Einheiten in dieselbe Richtung zeigen, und ändert höchstens 10 s/km. Der 30-min-Test bleibt maßgeblich.',
+      ),
       children: [
         ListTile(
           leading: Icon(icon, color: color),
           title: Text(headline, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('Schwelle ${PlanTokens.mmss(result.current)} /km · Intervalle ${result.intervalBand} /km'),
+          subtitle: Text(
+            tr('Schwelle {0} /km · Intervalle {1} /km', [PlanTokens.mmss(result.current), result.intervalBand]),
+          ),
         ),
         if (suggestion != null && suggested != null)
           Padding(
@@ -550,14 +562,14 @@ class PaceCheckSection extends ConsumerWidget {
                     HapticFeedback.mediumImpact();
                   },
                   icon: const Icon(Icons.check_circle_outline),
-                  label: Text('${PlanTokens.mmss(suggested)} /km übernehmen'),
+                  label: Text(tr('{0} /km übernehmen', [PlanTokens.mmss(suggested)])),
                 ),
               ],
             ),
           ),
         if (result.rows.isNotEmpty)
           ExpansionTile(
-            title: Text('Ausgewertete Läufe (${result.rows.length})'),
+            title: Text(tr('Ausgewertete Läufe ({0})', [result.rows.length])),
             children: [for (final row in result.rows.reversed) _PaceCheckRowView(row: row)],
           ),
       ],
@@ -573,16 +585,16 @@ class _PaceCheckRowView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final details = [
-      if (row.workMinutes case final minutes?) 'Arbeit $minutes min',
+      if (row.workMinutes case final minutes?) tr('Arbeit {0} min', [minutes]),
       if (row.workPace case final pace?) '${PlanTokens.mmss(pace)} /km',
-      if (row.workHeartRate case final heart?) '$heart bpm',
+      if (row.workHeartRate case final heart?) tr('{0} bpm', [heart]),
       if (row.heartRatePercentOfThreshold case final percent?) '$percent % Schwellen-HF',
-      if (row.estimatedThreshold case final estimate?) 'geschätzt ${PlanTokens.mmss(estimate)} /km',
-      if (row.repetitionPeakPercentOfMax case final peak?) 'Spitze $peak % HFmax',
+      if (row.estimatedThreshold case final estimate?) tr('geschätzt {0} /km', [PlanTokens.mmss(estimate)]),
+      if (row.repetitionPeakPercentOfMax case final peak?) tr('Spitze {0} % HFmax', [peak]),
     ].join(' · ');
     return ListTile(
       dense: true,
-      title: Text(row.name ?? (row.kind == PaceKind.vo2 ? '4×4' : 'Schwellenlauf')),
+      title: Text(row.name ?? (row.kind == PaceKind.vo2 ? '4×4' : tr('Schwellenlauf'))),
       subtitle: Text(details.isEmpty ? row.verdict : '${row.verdict}\n$details'),
       trailing: Text(GermanFormat.date(row.day), style: AppText.caption(context)),
     );

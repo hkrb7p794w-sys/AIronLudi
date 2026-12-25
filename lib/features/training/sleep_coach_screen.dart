@@ -93,37 +93,44 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
         if (night.day >= today.adding(-13) && (night.sleepSeconds ?? 0) > 0) night,
     ]..sort((a, b) => a.day.compareTo(b.day));
     return Scaffold(
-      appBar: AppBar(title: const Text('Schlaf-Coach')),
+      appBar: AppBar(title: Text(tr('Schlaf-Coach'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (report != null) ...[
             FormSection(
-              header: 'Heute Nacht',
+              header: tr('Heute Nacht'),
               children: [
                 ListTile(
                   title: Text(
-                    'Heute um ${SleepCoach.clock(report.bedtimeMinutes)} ins Bett',
+                    tr('Heute um {0} ins Bett', [SleepCoach.clock(report.bedtimeMinutes)]),
                     style: AppText.title(context).copyWith(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
-                    'Für ${GermanFormat.decimal(report.tonightMinutes / 60)} Stunden Schlaf bis '
-                    '${SleepCoach.clock(report.nextWakeMinutes)}, inklusive etwa ${SleepCoach.latencyMinutes} Minuten '
-                    'zum Einschlafen.',
+                    tr(
+                      'Für {0} Stunden Schlaf bis '
+                      '{1}, inklusive etwa {2} Minuten '
+                      'zum Einschlafen.',
+                      [
+                        GermanFormat.decimal(report.tonightMinutes / 60),
+                        SleepCoach.clock(report.nextWakeMinutes),
+                        SleepCoach.latencyMinutes,
+                      ],
+                    ),
                   ),
                 ),
                 LabeledRow(
-                  label: 'Schnitt ${report.nights} Nächte',
+                  label: tr('Schnitt {0} Nächte', [report.nights]),
                   value: '${GermanFormat.decimal(report.averageHours)} h',
                 ),
                 if (report.debtHours > 0)
-                  LabeledRow(label: 'Unter deinem Ziel', value: '${GermanFormat.decimal(report.debtHours)} h'),
+                  LabeledRow(label: tr('Unter deinem Ziel'), value: '${GermanFormat.decimal(report.debtHours)} h'),
                 if (report.bedtimeSpreadMinutes case final spread?)
-                  LabeledRow(label: 'Schwankung Einschlafzeit', value: '± ${spread.toInt()} min'),
+                  LabeledRow(label: tr('Schwankung Einschlafzeit'), value: tr('± {0} min', [spread.toInt()])),
               ],
             ),
             FormSection(
-              header: 'Hinweise',
+              header: tr('Hinweise'),
               children: [
                 for (final tip in report.tips)
                   ListTile(
@@ -137,7 +144,7 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
               children: [
                 ListTile(
                   title: Text(
-                    'Für den Schlaf-Coach braucht die App Schlafdaten von mindestens drei Nächten.',
+                    tr('Für den Schlaf-Coach braucht die App Schlafdaten von mindestens drei Nächten.'),
                     style: secondary,
                   ),
                 ),
@@ -145,10 +152,10 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
             ),
           if (recent.isNotEmpty)
             FormSection(
-              header: 'Letzte 14 Nächte',
+              header: tr('Letzte 14 Nächte'),
               children: [
                 Semantics(
-                  label: 'Schlafdauer der letzten 14 Nächte',
+                  label: tr('Schlafdauer der letzten 14 Nächte'),
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -209,23 +216,23 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
               ],
             ),
           FormSection(
-            header: 'Einstellungen',
-            footer: 'Erwachsene brauchen regelmäßig 7–9 Stunden. Gleichmäßige Zeiten helfen am meisten.',
+            header: tr('Einstellungen'),
+            footer: tr('Erwachsene brauchen regelmäßig 7–9 Stunden. Gleichmäßige Zeiten helfen am meisten.'),
             children: [
               ListTile(
-                title: Text('Ziel: ${GermanFormat.decimal(sleep.targetHours)} Stunden'),
+                title: Text(tr('Ziel: {0} Stunden', [GermanFormat.decimal(sleep.targetHours)])),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Ziel verringern',
+                      tooltip: tr('Ziel verringern'),
                       icon: const Icon(Icons.remove),
                       onPressed: sleep.targetHours > 7
                           ? () => _change(settings, (sleep) => sleep.targetHours -= 0.25)
                           : null,
                     ),
                     IconButton(
-                      tooltip: 'Ziel erhöhen',
+                      tooltip: tr('Ziel erhöhen'),
                       icon: const Icon(Icons.add),
                       onPressed: sleep.targetHours < 9
                           ? () => _change(settings, (sleep) => sleep.targetHours += 0.25)
@@ -235,23 +242,23 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
                 ),
               ),
               ListTile(
-                title: const Text('Aufstehen'),
+                title: Text(tr('Aufstehen')),
                 trailing: Text(clock(sleep.wakeHour, sleep.wakeMinute)),
                 onTap: () => _pickTime(settings, free: false),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Erinnerung 30 min vorher'),
+                title: Text(tr('Erinnerung 30 min vorher')),
                 value: sleep.reminder,
                 onChanged: (value) => _change(settings, (sleep) => sleep.reminder = value),
               ),
               SwitchListTile.adaptive(
-                title: const Text('An freien Tagen später aufstehen'),
+                title: Text(tr('An freien Tagen später aufstehen')),
                 value: sleep.usesFreeDayTime,
                 onChanged: (value) => _change(settings, (sleep) => sleep.usesFreeDayTime = value),
               ),
               if (sleep.usesFreeDayTime) ...[
                 ListTile(
-                  title: const Text('Aufstehen (frei)'),
+                  title: Text(tr('Aufstehen (frei)')),
                   trailing: Text(clock(sleep.freeWakeHour, sleep.freeWakeMinute)),
                   onTap: () => _pickTime(settings, free: true),
                 ),
@@ -260,9 +267,9 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
                   child: DropdownButtonFormField<GermanState?>(
                     initialValue: sleep.state,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Bundesland'),
+                    decoration: InputDecoration(labelText: tr('Bundesland')),
                     items: [
-                      const DropdownMenuItem(child: Text('Nicht festgelegt')),
+                      DropdownMenuItem(child: Text(tr('Nicht festgelegt'))),
                       for (final state in GermanState.values) DropdownMenuItem(value: state, child: Text(state.label)),
                     ],
                     onChanged: (state) => _change(settings, (sleep) => sleep.state = state),
@@ -272,7 +279,7 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Text(
-                      'Ohne Bundesland zählen nur Wochenenden als frei.',
+                      tr('Ohne Bundesland zählen nur Wochenenden als frei.'),
                       style: AppText.footnote(context).copyWith(color: secondary.color),
                     ),
                   ),

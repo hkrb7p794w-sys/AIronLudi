@@ -53,12 +53,15 @@ class _BodyBatteryScreenState extends ConsumerState<BodyBatteryScreen> {
                 children: [
                   Icon(Icons.battery_0_bar, size: 44, color: secondary),
                   Text(
-                    'Keine ${AppTerms.bodyBattery}',
+                    tr('Keine {0}', [AppTerms.bodyBattery]),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    '${AppTerms.bodyBattery} liefern nur Uhren mit dieser Messung. Verbinde deine Uhr in den Einstellungen und '
-                    'ziehe nach unten zum Abrufen; $healthStoreName hat keinen vergleichbaren Wert.',
+                    tr(
+                      '{0} liefern nur Uhren mit dieser Messung. Verbinde deine Uhr in den Einstellungen und '
+                      'ziehe nach unten zum Abrufen; {1} hat keinen vergleichbaren Wert.',
+                      [AppTerms.bodyBattery, healthStoreName],
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: secondary),
                   ),
@@ -71,27 +74,35 @@ class _BodyBatteryScreenState extends ConsumerState<BodyBatteryScreen> {
             ),
             if (summary.curve.length >= 2)
               FormSection(
-                header: summary.currentDay == today ? 'Heute' : 'Gestern',
-                footer: 'Lädt im Schlaf und in Ruhe, sinkt bei Belastung und Stress.',
+                header: summary.currentDay == today ? tr('Heute') : tr('Gestern'),
+                footer: tr('Lädt im Schlaf und in Ruhe, sinkt bei Belastung und Stress.'),
                 children: [_CurveChart(curve: summary.curve)],
               ),
             if (summary.history.length >= 2)
               FormSection(
-                header: 'Letzte 30 Tage',
-                footer:
-                    'Balken: Tiefst- bis Höchstwert des Tages. Punkt: Stand beim Aufwachen. '
-                    '${summary.wakeNorm == null ? 'Dein üblicher Bereich erscheint ab 7 Tagen mit Aufwachwert.' : 'Grau hinterlegt: dein üblicher Aufwachwert.'}',
+                header: tr('Letzte 30 Tage'),
+                footer: tr(
+                  'Balken: Tiefst- bis Höchstwert des Tages. Punkt: Stand beim Aufwachen. '
+                  '{0}',
+                  [
+                    summary.wakeNorm == null
+                        ? tr('Dein üblicher Bereich erscheint ab 7 Tagen mit Aufwachwert.')
+                        : tr('Grau hinterlegt: dein üblicher Aufwachwert.'),
+                  ],
+                ),
                 children: [_HistoryChart(history: summary.history, norm: summary.wakeNorm)],
               ),
             FormSection(
-              header: 'Schlaf und Stress',
-              footer: 'Vergleich deiner eigenen Tage, keine Ursache. Werte deiner Uhr.',
+              header: tr('Schlaf und Stress'),
+              footer: tr('Vergleich deiner eigenen Tage, keine Ursache. Werte deiner Uhr.'),
               children: [
                 if (summary.relations.isEmpty)
                   ListTile(
                     title: Text(
-                      'Für einen Vergleich braucht es je mindestens 3 Tage mit langen und kurzen Nächten bzw. viel und '
-                      'wenig Stress.',
+                      tr(
+                        'Für einen Vergleich braucht es je mindestens 3 Tage mit langen und kurzen Nächten bzw. viel und '
+                        'wenig Stress.',
+                      ),
                       style: TextStyle(color: secondary),
                     ),
                   ),
@@ -120,9 +131,9 @@ class _Header extends StatelessWidget {
     final norm = summary.wakeNorm;
     if (norm == null) return '';
     return switch (norm.position(wake)) {
-      NormPosition.below => ' – unter deinem üblichen Bereich (${norm.low.toInt()}–${norm.high.toInt()})',
-      NormPosition.within => ' – in deinem üblichen Bereich',
-      NormPosition.above => ' – über deinem üblichen Bereich',
+      NormPosition.below => tr(' – unter deinem üblichen Bereich ({0}–{1})', [norm.low.toInt(), norm.high.toInt()]),
+      NormPosition.within => tr(' – in deinem üblichen Bereich'),
+      NormPosition.above => tr(' – über deinem üblichen Bereich'),
     };
   }
 
@@ -151,18 +162,24 @@ class _Header extends StatelessWidget {
                   ),
                   if (summary.currentMinute case final minute?)
                     Text(
-                      'Stand ${summary.currentDay == today ? 'heute' : 'gestern'} ${SleepCoach.clock(minute)} Uhr',
+                      tr('Stand {0} {1} Uhr', [
+                        summary.currentDay == today ? 'heute' : 'gestern',
+                        SleepCoach.clock(minute),
+                      ]),
                       style: secondary,
                     ),
                 ] else
-                  const Text('Aktueller Stand fehlt', style: TextStyle(fontWeight: FontWeight.w600)),
+                  Text(tr('Aktueller Stand fehlt'), style: TextStyle(fontWeight: FontWeight.w600)),
                 if (wake != null)
-                  Text('Beim Aufwachen ${wake.toInt()}${_normText(wake)}')
+                  Text(tr('Beim Aufwachen {0}{1}', [wake.toInt(), _normText(wake)]))
                 else
-                  Text('Aufwachwert heute fehlt', style: AppText.callout(context).copyWith(color: secondary.color)),
+                  Text(tr('Aufwachwert heute fehlt'), style: AppText.callout(context).copyWith(color: secondary.color)),
                 if (latest != null && (latest.charged != null || latest.drained != null))
                   Text(
-                    'Geladen +${latest.charged?.toInt() ?? '–'} · verbraucht −${latest.drained?.toInt() ?? '–'}',
+                    tr('Geladen +{0} · verbraucht −{1}', [
+                      latest.charged?.toInt() ?? '–',
+                      latest.drained?.toInt() ?? '–',
+                    ]),
                     style: secondary,
                   ),
               ],
@@ -192,7 +209,7 @@ class BatteryGauge extends StatelessWidget {
     final value = this.value;
     final fraction = ((value ?? 0).clamp(0, 100)) / 100;
     return Semantics(
-      label: '${AppTerms.bodyBattery} ${value == null ? 'unbekannt' : value.toInt()}',
+      label: '${AppTerms.bodyBattery} ${value == null ? tr('unbekannt') : value.toInt()}',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 64,
@@ -229,7 +246,7 @@ class _CurveChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '${AppTerms.pick('Body-Battery-Verlauf', 'Verlauf der Energiereserve')} von heute',
+    label: tr('{0} von heute', [AppTerms.pick(tr('Body-Battery-Verlauf'), tr('Verlauf der Energiereserve'))]),
     excludeSemantics: true,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
@@ -274,7 +291,7 @@ class _CurveChart extends StatelessWidget {
                   reservedSize: 22,
                   getTitlesWidget: (value, meta) => SideTitleWidget(
                     meta: meta,
-                    child: Text('${value.toInt()} Uhr', style: AppText.caption(context)),
+                    child: Text(tr('{0} Uhr', [value.toInt()]), style: AppText.caption(context)),
                   ),
                 ),
               ),

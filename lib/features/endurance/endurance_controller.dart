@@ -76,7 +76,9 @@ final class EnduranceController extends ChangeNotifier {
     final left = _upcoming(current).length;
     message = left == 0
         ? null
-        : '$left Einheiten stehen noch im Garmin-Kalender (keine Verbindung). Bitte dort in Garmin Connect löschen.';
+        : tr('{0} Einheiten stehen noch im Garmin-Kalender (keine Verbindung). Bitte dort in Garmin Connect löschen.', [
+            left,
+          ]);
     plan = null;
     await store.delete();
     notifyListeners();
@@ -125,8 +127,8 @@ final class EnduranceController extends ChangeNotifier {
     load = TrainingLoad.state(TrainingLoad.daily(activities, current.request.thresholds), day: day);
     if (result.changed) {
       message = result.changes.length == 1
-          ? 'Plan angepasst: ${result.changes.single.reason}'
-          : '${result.changes.length} Einheiten angepasst.';
+          ? tr('Plan angepasst: {0}', [result.changes.single.reason])
+          : tr('{0} Einheiten angepasst.', [result.changes.length]);
     }
     if (result.plan.autoSyncGarmin && exporter.canSend) {
       final sync = await exporter.syncCalendar(result.plan, today: day);
@@ -157,7 +159,7 @@ final class EnduranceController extends ChangeNotifier {
       message = result.summary;
     } else {
       final removed = await exporter.removeUpcoming(current, today: today);
-      message = removed == 0 ? null : '$removed Einheiten aus dem Garmin-Kalender entfernt.';
+      message = removed == 0 ? null : tr('{0} Einheiten aus dem Garmin-Kalender entfernt.', [removed]);
     }
     await _save();
     notifyListeners();
@@ -166,7 +168,7 @@ final class EnduranceController extends ChangeNotifier {
   /// „An Uhr senden“ für eine Einheit des Plans (ersetzt ein schon gesendetes Workout derselben Einheit).
   Future<String> send(PlanSlot slot) async {
     final current = plan;
-    if (current == null) return 'Kein Plan.';
+    if (current == null) return tr('Kein Plan.');
     final (text, synced) = await exporter.sendToWatch(slot.current, day: slot.day, previous: current.synced[slot.id]);
     if (synced != null) {
       current.synced[slot.id] = synced;

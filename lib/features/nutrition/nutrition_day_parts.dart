@@ -529,7 +529,7 @@ class _DaySummarySection extends StatelessWidget {
         (
           nutrient.label,
           '${(totals[nutrient] ?? 0).round()}',
-          targets?[nutrient] == null ? 'g' : 'von ${targets![nutrient]!.round()} g',
+          targets?[nutrient] == null ? 'g' : tr('von {0} g', [targets![nutrient]!.round()]),
         ),
     ];
     final scheme = Theme.of(context).colorScheme;

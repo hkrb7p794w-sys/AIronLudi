@@ -30,11 +30,11 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
   }
 
   static String effortLabel(int effort) => switch (effort) {
-    <= 2 => 'sehr leicht',
-    <= 4 => 'leicht',
-    <= 6 => 'mittel',
-    <= 8 => 'hart',
-    _ => 'maximal',
+    <= 2 => tr('sehr leicht'),
+    <= 4 => tr('leicht'),
+    <= 6 => tr('mittel'),
+    <= 8 => tr('hart'),
+    _ => tr('maximal'),
   };
 
   Future<void> _pickStart() async {
@@ -72,10 +72,10 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
     final load = ManualActivity.estimatedLoad(minutes: _minutes, effort: _effort).round();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training nachtragen'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop(false)),
+        title: Text(tr('Training nachtragen')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop(false)),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: _save, child: const Text('Sichern'))],
+        actions: [TextButton(onPressed: _save, child: Text(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -87,7 +87,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
                 child: DropdownButtonFormField<TrainingSport>(
                   initialValue: _sport,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Sportart'),
+                  decoration: InputDecoration(labelText: tr('Sportart')),
                   items: [
                     for (final sport in TrainingSport.values)
                       DropdownMenuItem(
@@ -99,24 +99,24 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
                 ),
               ),
               ListTile(
-                title: const Text('Beginn'),
+                title: Text(tr('Beginn')),
                 trailing: Text(
                   '${GermanFormat.date(CalendarDay.fromDate(_start))}, ${two(_start.hour)}:${two(_start.minute)}',
                 ),
                 onTap: _pickStart,
               ),
               ListTile(
-                title: Text('$_minutes min'),
+                title: Text(tr('{0} min', [_minutes])),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Weniger',
+                      tooltip: tr('Weniger'),
                       icon: const Icon(Icons.remove),
                       onPressed: _minutes > 5 ? () => setState(() => _minutes -= 5) : null,
                     ),
                     IconButton(
-                      tooltip: 'Mehr',
+                      tooltip: tr('Mehr'),
                       icon: const Icon(Icons.add),
                       onPressed: _minutes < 600 ? () => setState(() => _minutes += 5) : null,
                     ),
@@ -127,17 +127,19 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Bezeichnung (optional)'),
+                  decoration: InputDecoration(labelText: tr('Bezeichnung (optional)')),
                 ),
               ),
             ],
           ),
           FormSection(
-            footer:
-                'Belastung ≈ $load (Minuten × Anstrengung, „session RPE“). Ohne Uhr gibt es keine Herzfrequenz; die '
-                'Einheit zählt trotzdem für Wochenplan und Belastung.',
+            footer: tr(
+              'Belastung ≈ {0} (Minuten × Anstrengung, „session RPE“). Ohne Uhr gibt es keine Herzfrequenz; die '
+              'Einheit zählt trotzdem für Wochenplan und Belastung.',
+              [load],
+            ),
             children: [
-              ListTile(title: const Text('Anstrengung'), trailing: Text('$_effort – ${effortLabel(_effort)}')),
+              ListTile(title: Text(tr('Anstrengung')), trailing: Text('$_effort – ${effortLabel(_effort)}')),
               Slider(
                 value: _effort.toDouble(),
                 min: 1,
@@ -164,15 +166,15 @@ class ScheduleEditorScreen extends ConsumerWidget {
     final profile = settings.profile;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wochenplan'),
+        title: Text(tr('Wochenplan')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: 'Tippe auf eine Einheit, um die Intensität zu ändern oder sie zu entfernen.',
+            footer: tr('Tippe auf eine Einheit, um die Intensität zu ändern oder sie zu entfernen.'),
             children: [
               ScheduleEditor(
                 schedule: profile.schedule,
@@ -186,7 +188,7 @@ class ScheduleEditorScreen extends ConsumerWidget {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Sportarten, Ziel und Körperdaten ändern'),
+                title: Text(tr('Sportarten, Ziel und Körperdaten ändern')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -228,10 +230,10 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
     final personal = settings.profile.mode == ProfileMode.personal;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.monday == null ? 'Nächste Woche planen' : 'Woche anpassen'),
+        title: Text(widget.monday == null ? tr('Nächste Woche planen') : tr('Woche anpassen')),
         automaticallyImplyLeading: false,
         leading: personal
-            ? TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen'))
+            ? TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen')))
             : null,
         leadingWidth: personal ? 100 : null,
         actions: [
@@ -242,10 +244,10 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
                   ..setWeekPlan(_schedule, base: settings.profile.schedule, inWeekOf: _monday);
                 Navigator.of(context).pop();
               },
-              child: const Text('Sichern'),
+              child: Text(tr('Sichern')),
             )
           else
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
         ],
       ),
       body: ListView(
@@ -255,7 +257,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
             children: [
               ListTile(
                 title: Text(
-                  'Woche ab ${GermanFormat.date(_monday)}',
+                  tr('Woche ab {0}', [GermanFormat.date(_monday)]),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -271,9 +273,10 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
     final profile = settings.profile;
     return [
       FormSection(
-        footer:
-            'Gilt nur für diese Woche – Termine, Urlaub oder Wetter. Dein Wochenplan bleibt unverändert; die '
-            'Erinnerungen richten sich nach diesem Plan.',
+        footer: tr(
+          'Gilt nur für diese Woche – Termine, Urlaub oder Wetter. Dein Wochenplan bleibt unverändert; die '
+          'Erinnerungen richten sich nach diesem Plan.',
+        ),
         children: [
           ScheduleEditor(
             schedule: _schedule,
@@ -288,7 +291,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.undo),
-              title: const Text('Wie im Wochenplan'),
+              title: Text(tr('Wie im Wochenplan')),
               onTap: () => setState(() => _schedule = profile.schedule),
             ),
           ],
@@ -301,7 +304,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
     final week = plan?.week(_monday);
     if (plan == null || week == null) {
       return [
-        const FormSection(children: [ListTile(title: Text('Für die nächste Woche gibt es keinen Saisonplan mehr.'))]),
+        FormSection(children: [ListTile(title: Text(tr('Für die nächste Woche gibt es keinen Saisonplan mehr.')))]),
       ];
     }
     final units = plan.units(
@@ -313,7 +316,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
     final equipment = SwimStepText.equipment(week.ss ?? const []);
     return [
       FormSection(
-        header: 'Einheiten · ${week.ph}',
+        header: tr('Einheiten · {0}', [week.ph]),
         footer: week.f.isEmpty ? null : week.f,
         children: [
           for (final unit in units)
@@ -325,7 +328,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
       ),
       if (equipment.isNotEmpty)
         FormSection(
-          header: 'Fürs Schwimmen einpacken',
+          header: tr('Fürs Schwimmen einpacken'),
           children: [ListTile(leading: const Icon(Icons.shopping_bag_outlined), title: Text(equipment.join(', ')))],
         ),
     ];

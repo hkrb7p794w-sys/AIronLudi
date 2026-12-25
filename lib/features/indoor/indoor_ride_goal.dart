@@ -60,13 +60,13 @@ extension RideLiveValues on IndoorRideController {
 extension _RideGoalRecords on IndoorRideController {
   /// Titel der Aufzeichnung im Verlauf.
   String get _recordingTitle => switch (_kind) {
-    RideKind.free => 'Freie Fahrt (AIronQuads)',
-    RideKind.workout => _workout?.title ?? 'Einheit (AIronQuads)',
+    RideKind.free => tr('Freie Fahrt (AIronQuads)'),
+    RideKind.workout => _workout?.title ?? tr('Einheit (AIronQuads)'),
     RideKind.rampTest => 'FTP-Rampentest',
-    RideKind.ftpTest20 => 'FTP-Test 20 Minuten',
-    RideKind.zone2 => _workout?.title ?? 'Zone 2 (AIronQuads)',
-    RideKind.power => 'Feste Watt (AIronQuads)',
-    RideKind.route => [?(_workout ?? _pastWorkout)?.title, _route?.title ?? 'Strecke (AIronQuads)'].join(' · '),
+    RideKind.ftpTest20 => tr('FTP-Test 20 Minuten'),
+    RideKind.zone2 => _workout?.title ?? tr('Zone 2 (AIronQuads)'),
+    RideKind.power => tr('Feste Watt (AIronQuads)'),
+    RideKind.route => [?(_workout ?? _pastWorkout)?.title, _route?.title ?? tr('Strecke (AIronQuads)')].join(' · '),
   };
 
   /// FTP aus einem Test: Rampe 75 % der besten Minute, 20-Minuten-Test 95 % der besten 20 Minuten.
@@ -138,7 +138,7 @@ extension _RideGoalRecords on IndoorRideController {
     if (_pacing != null) _ergChoice = null;
     _pacing = null;
     _pacingErg = false;
-    _say(const RideCue(tone: CueTone.done, speech: 'Ziel erreicht. Du fährst weiter, bis du beendest.'));
+    _say(RideCue(tone: CueTone.done, speech: tr('Ziel erreicht. Du fährst weiter, bis du beendest.')));
   }
 
   /// Neuer Abschnitt nach Start oder Pause; nie vor dem letzten Messwert.

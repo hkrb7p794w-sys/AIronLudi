@@ -55,13 +55,13 @@ final class RideLiveActivity extends RideLivePresenter {
 
   /// Überschrift wie oben auf der Seite der Fahrt.
   static String titleOf(IndoorRideController ride) => switch (ride.kind) {
-    RideKind.free => 'Freie Fahrt',
-    RideKind.workout => ride.workout?.title ?? 'Einheit',
+    RideKind.free => tr('Freie Fahrt'),
+    RideKind.workout => ride.workout?.title ?? tr('Einheit'),
     RideKind.rampTest => 'FTP-Test',
-    RideKind.ftpTest20 => 'FTP-Test 20 min',
-    RideKind.zone2 => 'Zone 2',
-    RideKind.power => 'Feste Watt',
-    RideKind.route => ride.route?.title ?? 'Strecke',
+    RideKind.ftpTest20 => tr('FTP-Test 20 min'),
+    RideKind.zone2 => tr('Zone 2'),
+    RideKind.power => tr('Feste Watt'),
+    RideKind.route => ride.route?.title ?? tr('Strecke'),
   };
 
   /// Stand der Fahrt; `null`, solange keine läuft (bereit, Auswertung).

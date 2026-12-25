@@ -64,11 +64,13 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Feste Watt', style: AppText.title(context)),
+            Text(tr('Feste Watt'), style: AppText.title(context)),
             const SizedBox(height: LiquidSpacing.s),
             Text(
-              'Der Trainer hält die Leistung, egal wie schnell du trittst. Hoch- und Runterschalten am Click oder '
-              'mit den Knöpfen hebt bzw. senkt sie.',
+              tr(
+                'Der Trainer hält die Leistung, egal wie schnell du trittst. Hoch- und Runterschalten am Click oder '
+                'mit den Knöpfen hebt bzw. senkt sie.',
+              ),
               style: muted,
             ),
             const SizedBox(height: LiquidSpacing.l),
@@ -76,7 +78,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
               children: [
                 IconButton.filledTonal(
                   key: const ValueKey('quads:watt-minus'),
-                  tooltip: '5 W weniger',
+                  tooltip: tr('5 W weniger'),
                   onPressed: _watts > PowerHold.minWatts ? () => _set(_watts - 5) : null,
                   icon: const Icon(Icons.remove),
                 ),
@@ -86,14 +88,14 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
                     child: Column(
                       children: [
                         Text('$_watts W', key: const ValueKey('quads:watt-wert'), style: LiquidText.kpi(context)),
-                        Text(percent == null ? 'ohne FTP' : '$percent % FTP', style: muted),
+                        Text(percent == null ? tr('ohne FTP') : '$percent % FTP', style: muted),
                       ],
                     ),
                   ),
                 ),
                 IconButton.filledTonal(
                   key: const ValueKey('quads:watt-plus'),
-                  tooltip: '5 W mehr',
+                  tooltip: tr('5 W mehr'),
                   onPressed: _watts < PowerHold.maxWatts ? () => _set(_watts + 5) : null,
                   icon: const Icon(Icons.add),
                 ),
@@ -116,7 +118,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
               ),
             ],
             const SizedBox(height: LiquidSpacing.l),
-            Text('Je Schaltvorgang', style: AppText.headline(context)),
+            Text(tr('Je Schaltvorgang'), style: AppText.headline(context)),
             const SizedBox(height: LiquidSpacing.s),
             SegmentedButton<int>(
               key: const ValueKey('quads:watt-schritt'),
@@ -126,28 +128,28 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
               onSelectionChanged: (value) => setState(() => _step = value.single),
             ),
             const SizedBox(height: LiquidSpacing.l),
-            Text('Wie lange?', style: AppText.headline(context)),
+            Text(tr('Wie lange?'), style: AppText.headline(context)),
             const SizedBox(height: LiquidSpacing.s),
             SegmentedButton<PowerHoldLimit>(
               key: const ValueKey('quads:watt-ziel'),
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: PowerHoldLimit.open, label: Text('Offen')),
-                ButtonSegment(value: PowerHoldLimit.time, label: Text('Zeit')),
+              segments: [
+                ButtonSegment(value: PowerHoldLimit.open, label: Text(tr('Offen'))),
+                ButtonSegment(value: PowerHoldLimit.time, label: Text(tr('Zeit'))),
                 ButtonSegment(value: PowerHoldLimit.distance, label: Text('km')),
-                ButtonSegment(value: PowerHoldLimit.route, label: Text('Strecke')),
+                ButtonSegment(value: PowerHoldLimit.route, label: Text(tr('Strecke'))),
               ],
               selected: {_limit},
               onSelectionChanged: (value) => setState(() => _limit = value.single),
             ),
             const SizedBox(height: LiquidSpacing.m),
             switch (_limit) {
-              PowerHoldLimit.open => Text('Du fährst, bis du die Fahrt beendest.', style: muted),
+              PowerHoldLimit.open => Text(tr('Du fährst, bis du die Fahrt beendest.'), style: muted),
               PowerHoldLimit.time => _chips(
                 prefix: 'min',
                 values: _minuteChoices,
                 selected: _minutes,
-                label: (value) => '$value min',
+                label: (value) => tr('{0} min', [value]),
                 onChanged: (value) => setState(() => _minutes = value),
               ),
               PowerHoldLimit.distance => _chips(
@@ -158,7 +160,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
                 onChanged: (value) => setState(() => _kilometers = value),
               ),
               PowerHoldLimit.route => Text(
-                'Du wählst gleich eine Strecke; das Tempo ergibt sich aus Watt und Steigung.',
+                tr('Du wählst gleich eine Strecke; das Tempo ergibt sich aus Watt und Steigung.'),
                 style: muted,
               ),
             },
@@ -172,7 +174,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
                 minutes: _minutes,
                 kilometers: _kilometers,
               )),
-              child: Text(_limit == PowerHoldLimit.route ? 'Strecke wählen' : 'Losfahren'),
+              child: Text(_limit == PowerHoldLimit.route ? tr('Strecke wählen') : tr('Losfahren')),
             ),
           ],
         ),
@@ -205,8 +207,8 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
 String powerHoldCaption(WidgetRef ref) {
   final watts = ref.watch(settingsStoreProvider).intValue(SettingsKeys.trainerHoldWatts);
   return watts == null
-      ? 'Leistung halten wie im ERG – Schalten hebt oder senkt die Watt'
-      : 'Zuletzt $watts W · Schalten hebt oder senkt die Watt';
+      ? tr('Leistung halten wie im ERG – Schalten hebt oder senkt die Watt')
+      : tr('Zuletzt {0} W · Schalten hebt oder senkt die Watt', [watts]);
 }
 
 /// Feste Watt wählen und starten (Wunsch vom 21.12.2026): offen, nach Zeit oder Kilometern gleich los, auf einer

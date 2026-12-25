@@ -60,10 +60,10 @@ extension MorningStatusStyle on MorningStatus {
   };
 
   String get label => switch (this) {
-    MorningStatus.good => 'gut',
-    MorningStatus.normal => 'üblich',
-    MorningStatus.attention => 'auffällig',
-    MorningStatus.missing => 'fehlt',
+    MorningStatus.good => tr('gut'),
+    MorningStatus.normal => tr('üblich'),
+    MorningStatus.attention => tr('auffällig'),
+    MorningStatus.missing => tr('fehlt'),
   };
 }
 
@@ -170,7 +170,7 @@ class MorningReportCard extends StatelessWidget {
     final first = report.findings.firstOrNull;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Morgenbericht',
+      header: tr('Morgenbericht'),
       children: [
         InkWell(
           onTap: () =>
@@ -297,7 +297,7 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final paired = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired != null));
     return Scaffold(
-      appBar: AppBar(title: const Text('Morgenbericht')),
+      appBar: AppBar(title: Text(tr('Morgenbericht'))),
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(appModelProvider).syncNow();
@@ -308,8 +308,10 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
           children: [
             FormSection(
               footer: report.isFromYesterday
-                  ? 'Für heute liegen noch keine Werte vor – gezeigt wird die letzte Nacht davor. Ziehe zum Abrufen '
-                        'nach unten.'
+                  ? tr(
+                      'Für heute liegen noch keine Werte vor – gezeigt wird die letzte Nacht davor. Ziehe zum Abrufen '
+                      'nach unten.',
+                    )
                   : null,
               children: [
                 Padding(
@@ -335,17 +337,18 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
               ],
             ),
             FormSection(
-              header: 'Werte der Nacht',
-              footer:
-                  'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
-                  'den Normalbereich deiner Uhr. Stress vom Vortag.',
+              header: tr('Werte der Nacht'),
+              footer: tr(
+                'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
+                'den Normalbereich deiner Uhr. Stress vom Vortag.',
+              ),
               children: [
                 for (final item in report.items) MorningReportRow(item: item),
                 // Mit Pulssender: HRV selbst messen (Verbesserung 23), z. B. ohne Uhr mit nächtlicher HRV.
                 if (paired) ...[
                   FormSection.rowDivider(),
                   ListTile(
-                    title: const Text('HRV mit Pulssender messen'),
+                    title: Text(tr('HRV mit Pulssender messen')),
                     textColor: Theme.of(context).colorScheme.primary,
                     trailing: const DisclosureChevron(),
                     onTap: () =>
@@ -357,11 +360,11 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
               ],
             ),
             FormSection(
-              header: 'Heute geplant',
+              header: tr('Heute geplant'),
               children: [
                 if (report.sessions.isEmpty)
                   ListTile(
-                    title: Text('Keine Einheit geplant.', style: TextStyle(color: secondary)),
+                    title: Text(tr('Keine Einheit geplant.'), style: TextStyle(color: secondary)),
                   ),
                 for (final session in report.sessions)
                   ListTile(
@@ -371,17 +374,17 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
               ],
             ),
             FormSection(
-              header: 'Schlafempfehlung',
+              header: tr('Schlafempfehlung'),
               children: [
                 ListTile(
                   title: Text(
                     report.sleepAdvice ??
-                        'Ab 3 Nächten mit Schlafdaten berechnet der Schlaf-Coach deine Schlafenszeit.',
+                        tr('Ab 3 Nächten mit Schlafdaten berechnet der Schlaf-Coach deine Schlafenszeit.'),
                     style: TextStyle(color: report.sleepAdvice == null ? secondary : null),
                   ),
                 ),
                 ListTile(
-                  title: const Text('Schlaf-Coach'),
+                  title: Text(tr('Schlaf-Coach')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SleepCoachScreen())),
@@ -401,9 +404,11 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
             ),
             if (report.missing.isNotEmpty)
               FormSection(
-                header: 'Fehlt heute',
-                footer:
-                    'Fehlende Werte werden nicht geschätzt. ${AppTerms.bodyBattery}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
+                header: tr('Fehlt heute'),
+                footer: tr(
+                  'Fehlende Werte werden nicht geschätzt. {0}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
+                  [AppTerms.bodyBattery],
+                ),
                 children: [
                   ListTile(
                     title: Text(report.missing.join(', '), style: TextStyle(color: secondary)),

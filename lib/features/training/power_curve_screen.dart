@@ -66,7 +66,7 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
           );
       if (mounted) setState(() => _state = state);
     } on Object {
-      problem = 'Garmin ist gerade nicht erreichbar. Versuche es später erneut.';
+      problem = tr('Garmin ist gerade nicht erreichbar. Versuche es später erneut.');
     }
     if (!mounted) return;
     setState(() => _loading = null);
@@ -85,14 +85,14 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
   Widget build(BuildContext context) {
     final state = _state;
     return Scaffold(
-      appBar: AppBar(title: const Text('Leistungskurve')),
+      appBar: AppBar(title: Text(tr('Leistungskurve'))),
       body: switch ((state, _error)) {
         (_, final error?) => ListView(
           children: [
             FormSection(
               children: [
-                ListTile(title: const Text('Laden hat nicht geklappt'), subtitle: Text(error)),
-                ListTile(leading: const Icon(Icons.refresh), title: const Text('Erneut versuchen'), onTap: _load),
+                ListTile(title: Text(tr('Laden hat nicht geklappt')), subtitle: Text(error)),
+                ListTile(leading: const Icon(Icons.refresh), title: Text(tr('Erneut versuchen')), onTap: _load),
               ],
             ),
           ],
@@ -113,18 +113,18 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Noch keine Fahrt mit Watt'),
+                title: Text(tr('Noch keine Fahrt mit Watt')),
                 subtitle: Text(
                   state.pending > 0
-                      ? 'Lade unten die Dateien deiner Fahrten von Garmin.'
-                      : 'Fahre mit einem Wattmesser oder in AIronQuads, dann erscheint hier deine Kurve.',
+                      ? tr('Lade unten die Dateien deiner Fahrten von Garmin.')
+                      : tr('Fahre mit einem Wattmesser oder in AIronQuads, dann erscheint hier deine Kurve.'),
                 ),
               ),
             ],
           )
         else ...[
           FormSection(
-            footer: 'Durchgezogen: letzte 6 Wochen. Gestrichelt: letztes halbes Jahr.',
+            footer: tr('Durchgezogen: letzte 6 Wochen. Gestrichelt: letztes halbes Jahr.'),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -133,7 +133,7 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
             ],
           ),
           FormSection(
-            header: 'Bestwerte im letzten halben Jahr',
+            header: tr('Bestwerte im letzten halben Jahr'),
             children: [
               for (final MapEntry(key: seconds, value: best) in all.entries)
                 ListTile(
@@ -144,9 +144,9 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
                       GermanFormat.date(best.day),
                       ?best.name,
                       switch (recent[seconds]) {
-                        null => 'keine Fahrt in 6 Wochen',
-                        final now when now.watts == best.watts => 'aktuell',
-                        final now => 'zuletzt ${now.watts} W',
+                        null => tr('keine Fahrt in 6 Wochen'),
+                        final now when now.watts == best.watts => tr('aktuell'),
+                        final now => tr('zuletzt {0} W', [now.watts]),
                       },
                     ].join(' · '),
                   ),
@@ -158,15 +158,17 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
         ],
         if (state.pending > 0)
           FormSection(
-            footer: 'Lädt je Durchgang bis zu ${PowerCurveService.maxDownloads} Dateien von Garmin.',
+            footer: tr('Lädt je Durchgang bis zu {0} Dateien von Garmin.', [PowerCurveService.maxDownloads]),
             children: [
               ListTile(
                 key: const ValueKey('leistung:laden'),
                 leading: const Icon(Icons.download_outlined),
                 title: Text(
-                  state.pending == 1 ? '1 weitere Fahrt auswerten' : '${state.pending} weitere Fahrten auswerten',
+                  state.pending == 1
+                      ? tr('1 weitere Fahrt auswerten')
+                      : tr('{0} weitere Fahrten auswerten', [state.pending]),
                 ),
-                subtitle: _loading == null ? null : Text('$_loading geladen …'),
+                subtitle: _loading == null ? null : Text(tr('{0} geladen …', [_loading])),
                 trailing: _loading == null
                     ? null
                     : const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -198,9 +200,15 @@ class _CurveChart extends StatelessWidget {
     final top = all.values.map((best) => best.watts).reduce(math.max);
     final step = top > 800 ? 200.0 : 100.0;
     return Semantics(
-      label:
-          'Leistungskurve: '
-          '${[for (final MapEntry(:key, :value) in all.entries) '${PowerCurve.label(key)} ${value.watts} Watt'].join(', ')}',
+      label: tr(
+        'Leistungskurve: '
+        '{0}',
+        [
+          [
+            for (final MapEntry(:key, :value) in all.entries) tr('{0} {1} Watt', [PowerCurve.label(key), value.watts]),
+          ].join(', '),
+        ],
+      ),
       child: SizedBox(
         height: 220,
         child: LineChart(

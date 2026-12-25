@@ -34,8 +34,8 @@ class MobilityScreen extends ConsumerStatefulWidget {
 
   static String detail(MobilityBlock block) {
     final drill = block.drill;
-    final time = '${drill.seconds} s${drill.perSide ? ' je Seite' : ''}';
-    final style = drill.style == DrillStyle.hold ? 'halten' : 'in Bewegung';
+    final time = '${drill.seconds} s${drill.perSide ? tr(' je Seite') : ''}';
+    final style = drill.style == DrillStyle.hold ? tr('halten') : tr('in Bewegung');
     return '$time · $style · ${block.area.label}';
   }
 
@@ -140,21 +140,23 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final total = MobilityScreen.minutes(routine.totalSeconds);
     return Scaffold(
-      appBar: AppBar(title: const Text('Mobility')),
+      appBar: AppBar(title: Text(tr('Mobility'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
             footer: _context == MobilityContext.preTraining
-                ? 'Vor dem Training nur Übungen in Bewegung – langes Halten direkt davor kann die Leistung kurz mindern.'
-                : 'Nach dem Training und am Ruhetag zuerst Halteübungen, je etwa 45 Sekunden.',
+                ? tr(
+                    'Vor dem Training nur Übungen in Bewegung – langes Halten direkt davor kann die Leistung kurz mindern.',
+                  )
+                : tr('Nach dem Training und am Ruhetag zuerst Halteübungen, je etwa 45 Sekunden.'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: DropdownButtonFormField<MobilityContext>(
                   initialValue: _context,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Wann'),
+                  decoration: InputDecoration(labelText: tr('Wann')),
                   items: [
                     for (final context in MobilityContext.values)
                       DropdownMenuItem(value: context, child: Text(context.label)),
@@ -169,7 +171,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                   child: SegmentedButton<int>(
                     segments: [
                       for (final minutes in MobilityPlanner.durations)
-                        ButtonSegment(value: minutes, label: Text('$minutes min')),
+                        ButtonSegment(value: minutes, label: Text(tr('{0} min', [minutes]))),
                     ],
                     selected: {mobility.minutes},
                     showSelectedIcon: false,
@@ -181,11 +183,11 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
             ],
           ),
           FormSection(
-            header: 'Schwerpunkte heute',
+            header: tr('Schwerpunkte heute'),
             children: [for (final reason in routine.reasons) ListTile(dense: true, title: Text(reason))],
           ),
           FormSection(
-            header: 'Ablauf · etwa $total min',
+            header: tr('Ablauf · etwa {0} min', [total]),
             children: [
               for (final block in routine.blocks)
                 ExpansionTile(
@@ -212,7 +214,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                         color: AppPalette.teal,
                       ),
                       Text(
-                        'Zum Drehen seitlich wischen. Grün: hier wirkt die Übung.',
+                        tr('Zum Drehen seitlich wischen. Grün: hier wirkt die Übung.'),
                         style: AppText.caption(context).copyWith(color: secondary),
                       ),
                       const SizedBox(height: 8),
@@ -227,12 +229,12 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
             ],
           ),
           FormSection(
-            footer: 'Diese Woche: ${mobility.sessions(inWeekEnding: today)} Mobility-Einheiten',
+            footer: tr('Diese Woche: {0} Mobility-Einheiten', [mobility.sessions(inWeekEnding: today)]),
             children: [
               ListTile(
                 enabled: !doneToday,
                 leading: Icon(doneToday ? Icons.check_circle : Icons.check_circle_outline),
-                title: Text(doneToday ? 'Heute erledigt' : 'Als erledigt eintragen'),
+                title: Text(doneToday ? tr('Heute erledigt') : tr('Als erledigt eintragen')),
                 onTap: () => changeMobility(
                   settings,
                   (mobility) => mobility.log = MobilityScreen.appending(
@@ -245,10 +247,11 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
             ],
           ),
           FormSection(
-            header: 'Selbsttests',
-            footer:
-                'Etwa alle vier Wochen wiederholen. Eingeschränkte Bereiche bekommen in der Einheit Vorrang. Die Grenzen '
-                'sind Orientierungswerte, keine Diagnose – bei Schmerzen ärztlich abklären lassen.',
+            header: tr('Selbsttests'),
+            footer: tr(
+              'Etwa alle vier Wochen wiederholen. Eingeschränkte Bereiche bekommen in der Einheit Vorrang. Die Grenzen '
+              'sind Orientierungswerte, keine Diagnose – bei Schmerzen ärztlich abklären lassen.',
+            ),
             children: [
               for (final test in MobilityTest.all)
                 ListTile(
@@ -260,7 +263,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                       style: AppText.caption(context)
                           .copyWith(fontWeight: FontWeight.w600, color: mobilityColor(test.rating(result.value))),
                     ),
-                    null => Text('noch nicht getestet', style: AppText.caption(context).copyWith(color: secondary)),
+                    null => Text(tr('noch nicht getestet'), style: AppText.caption(context).copyWith(color: secondary)),
                   },
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => MobilityTestScreen(test: test)),
@@ -269,11 +272,12 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
             ],
           ),
           FormSection(
-            header: 'Beschwerden',
-            footer:
-                'Diese Bereiche bekommen in der Mobility-Einheit Vorrang, Krafttraining-Übungen, die sie belasten, zeigen '
-                'einen Hinweis, und der KI-Coach berücksichtigt sie. Keine Diagnose – bei anhaltenden oder starken '
-                'Schmerzen ärztlich abklären lassen.',
+            header: tr('Beschwerden'),
+            footer: tr(
+              'Diese Bereiche bekommen in der Mobility-Einheit Vorrang, Krafttraining-Übungen, die sie belasten, zeigen '
+              'einen Hinweis, und der KI-Coach berücksichtigt sie. Keine Diagnose – bei anhaltenden oder starken '
+              'Schmerzen ärztlich abklären lassen.',
+            ),
             children: [
               for (final area in ComplaintArea.values)
                 SwitchListTile.adaptive(
@@ -303,7 +307,7 @@ class MobilityTestScreen extends ConsumerStatefulWidget {
 
   static String text(double value, MobilityTest test) => switch (test.input) {
     MobilityCentimeters() => '${value.toInt()} cm',
-    MobilityLevels(:final levels) => 'Stufe ${value.toInt() + 1} von ${levels.length}',
+    MobilityLevels(:final levels) => tr('Stufe {0} von {1}', [value.toInt() + 1, levels.length]),
   };
 
   @override
@@ -336,7 +340,7 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(test.name),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           TextButton(
@@ -350,7 +354,7 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
               );
               Navigator.of(context).pop();
             },
-            child: const Text('Sichern'),
+            child: Text(tr('Sichern')),
           ),
         ],
       ),
@@ -358,13 +362,13 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'So geht’s',
+            header: tr('So geht’s'),
             children: [
               for (final (index, step) in test.steps.indexed) ListTile(dense: true, title: Text('${index + 1}. $step')),
             ],
           ),
           FormSection(
-            header: 'Ergebnis',
+            header: tr('Ergebnis'),
             children: [
               switch (test.input) {
                 MobilityCentimeters(:final lower, :final upper) => ListTile(
@@ -373,12 +377,12 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Weniger',
+                        tooltip: tr('Weniger'),
                         icon: const Icon(Icons.remove),
                         onPressed: _value > lower ? () => setState(() => _value -= 1) : null,
                       ),
                       IconButton(
-                        tooltip: 'Mehr',
+                        tooltip: tr('Mehr'),
                         icon: const Icon(Icons.add),
                         onPressed: _value < upper ? () => setState(() => _value += 1) : null,
                       ),
@@ -397,13 +401,13 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
               },
               ListTile(
                 dense: true,
-                title: Text('Einstufung: ${rating.label}', style: TextStyle(color: mobilityColor(rating))),
+                title: Text(tr('Einstufung: {0}', [rating.label]), style: TextStyle(color: mobilityColor(rating))),
               ),
             ],
           ),
           if (history.isNotEmpty)
             FormSection(
-              header: 'Bisher',
+              header: tr('Bisher'),
               children: [
                 for (final result in history.take(6))
                   ListTile(
@@ -448,10 +452,10 @@ class MobilitySummary extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text('Mobility', style: AppText.headline(context)),
+              Text(tr('Mobility'), style: AppText.headline(context)),
               Text(
-                '${count == 0 ? 'Diese Woche noch keine Einheit' : 'Diese Woche $count Einheiten'}'
-                '${tested ? '' : ' · Selbsttests noch offen'}',
+                '${count == 0 ? tr('Diese Woche noch keine Einheit') : tr('Diese Woche {0} Einheiten', [count])}'
+                '${tested ? '' : tr(' · Selbsttests noch offen')}',
                 style: AppText.footnote(context).copyWith(color: secondary),
               ),
             ],

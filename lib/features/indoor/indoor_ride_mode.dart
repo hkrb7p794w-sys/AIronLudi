@@ -95,9 +95,9 @@ extension RideResistance on IndoorRideController {
     _ergOffset = 0;
     _ergChoice = false;
     _say(
-      const RideCue(
+      RideCue(
         tone: CueTone.done,
-        speech: 'Einheit geschafft. Die Strecke geht weiter, jetzt bestimmt die Steigung den Widerstand.',
+        speech: tr('Einheit geschafft. Die Strecke geht weiter, jetzt bestimmt die Steigung den Widerstand.'),
       ),
     );
   }

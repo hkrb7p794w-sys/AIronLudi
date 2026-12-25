@@ -33,7 +33,7 @@ class ResumeRoutesSection extends ConsumerWidget {
     if (open.isEmpty) return const SizedBox.shrink();
     final time = ref.watch(routeTimeProvider);
     return FormSection(
-      header: 'Weiterfahren',
+      header: tr('Weiterfahren'),
       children: [
         for (final (:route, progress: entry) in open.take(shown))
           ListTile(
@@ -41,12 +41,19 @@ class ResumeRoutesSection extends ConsumerWidget {
             leading: const Icon(Icons.history),
             title: Text(route.title),
             subtitle: Text(
-              'Weiter ab km ${GermanFormat.decimal(entry.at / 1000)} · noch ${routeKilometers(entry.remaining)} · '
-              '${time(entry.remaining, entry.gain)}',
+              tr(
+                'Weiter ab km {0} · noch {1} · '
+                '{2}',
+                [
+                  GermanFormat.decimal(entry.at / 1000),
+                  routeKilometers(entry.remaining),
+                  time(entry.remaining, entry.gain),
+                ],
+              ),
             ),
             trailing: IconButton(
               key: ValueKey('quads:weiter-entfernen:${route.id}'),
-              tooltip: '${route.title} nicht mehr anbieten',
+              tooltip: tr('{0} nicht mehr anbieten', [route.title]),
               icon: const Icon(Icons.close),
               onPressed: () => ref.read(routeProgressProvider.notifier).remove(route.id),
             ),
@@ -68,11 +75,11 @@ class RideFtpTile extends ConsumerWidget {
     return ListTile(
       key: const ValueKey('quads:fahrt-ftp'),
       leading: const Icon(Icons.speed),
-      title: const Text('FTP für diese Fahrt'),
+      title: Text(tr('FTP für diese Fahrt')),
       subtitle: Text(switch ((chosen, profile)) {
-        (final watts?, _) => '$watts W – nur für die nächste Fahrt',
-        (_, final watts?) => '$watts W wie im Profil',
-        _ => 'Nicht bekannt',
+        (final watts?, _) => tr('{0} W – nur für die nächste Fahrt', [watts]),
+        (_, final watts?) => tr('{0} W wie im Profil', [watts]),
+        _ => tr('Nicht bekannt'),
       }),
       trailing: const DisclosureChevron(),
       onTap: () => showModalBottomSheet<void>(
@@ -104,11 +111,13 @@ class _RideFtpSheet extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('FTP für diese Fahrt', style: AppText.title(context)),
+            Text(tr('FTP für diese Fahrt'), style: AppText.title(context)),
             const SizedBox(height: LiquidSpacing.xs),
             Text(
-              'Heute müde oder besonders fit? Einheiten, Zone 2 und Rennplan rechnen einmal mit diesem Wert. Dein Profil '
-              'bleibt, wie es ist.',
+              tr(
+                'Heute müde oder besonders fit? Einheiten, Zone 2 und Rennplan rechnen einmal mit diesem Wert. Dein Profil '
+                'bleibt, wie es ist.',
+              ),
               style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
             ),
             const SizedBox(height: LiquidSpacing.m),
@@ -116,7 +125,7 @@ class _RideFtpSheet extends ConsumerWidget {
               children: [
                 IconButton.filledTonal(
                   key: const ValueKey('quads:fahrt-ftp-weniger'),
-                  tooltip: '$_step W weniger',
+                  tooltip: tr('{0} W weniger', [_step]),
                   icon: const Icon(Icons.remove),
                   onPressed: ftp > RideFtp.min ? () => set(ftp - _step) : null,
                 ),
@@ -130,7 +139,7 @@ class _RideFtpSheet extends ConsumerWidget {
                 ),
                 IconButton.filledTonal(
                   key: const ValueKey('quads:fahrt-ftp-mehr'),
-                  tooltip: '$_step W mehr',
+                  tooltip: tr('{0} W mehr', [_step]),
                   icon: const Icon(Icons.add),
                   onPressed: ftp < RideFtp.max ? () => set(ftp + _step) : null,
                 ),
@@ -141,9 +150,9 @@ class _RideFtpSheet extends ConsumerWidget {
               TextButton(
                 key: const ValueKey('quads:fahrt-ftp-profil'),
                 onPressed: () => notifier.set(null),
-                child: Text(profile == null ? 'Zurücksetzen' : 'Wie im Profil ($profile W)'),
+                child: Text(profile == null ? tr('Zurücksetzen') : tr('Wie im Profil ({0} W)', [profile])),
               ),
-            FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+            FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
           ],
         ),
       ),

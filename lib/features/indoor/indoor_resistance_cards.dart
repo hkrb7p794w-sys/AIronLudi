@@ -24,9 +24,9 @@ class ErgSwitch extends StatelessWidget {
           SegmentedButton<bool>(
             key: const ValueKey('quads:modus'),
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(value: true, label: Text('ERG')),
-              ButtonSegment(value: false, label: Text('Simulation')),
+              ButtonSegment(value: false, label: Text(tr('Simulation'))),
             ],
             selected: {ride.isErg},
             onSelectionChanged: (selection) => ride.setErg(selection.first),
@@ -34,10 +34,10 @@ class ErgSwitch extends StatelessWidget {
           const SizedBox(height: LiquidSpacing.xs),
           Text(
             ride.isErg
-                ? 'Der Trainer hält die Watt, egal wie schnell du trittst.'
+                ? tr('Der Trainer hält die Watt, egal wie schnell du trittst.')
                 : ride.hasErgTarget
-                ? 'Gang und Steigung bestimmen den Widerstand, die Ziel-Watt triffst du selbst.'
-                : 'Gang und Steigung bestimmen den Widerstand. ERG hält die Watt, die du gerade fährst.',
+                ? tr('Gang und Steigung bestimmen den Widerstand, die Ziel-Watt triffst du selbst.')
+                : tr('Gang und Steigung bestimmen den Widerstand. ERG hält die Watt, die du gerade fährst.'),
             style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
           ),
         ],
@@ -59,14 +59,14 @@ class ErgCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Ziel ${ride.targetWatts ?? '–'} W', style: AppText.headline(context)),
+          Text(tr('Ziel {0} W', [ride.targetWatts ?? '–']), style: AppText.headline(context)),
           Text(switch (ride.kind) {
             RideKind.power => [
               if (PowerHold.percentOfFtp(ride.targetWatts ?? 0, ride.ftp) case final percent?) '$percent % FTP',
-              'Hoch- und Runterschalten ändert die Watt um ${ride.ergStepWatts} W.',
+              tr('Hoch- und Runterschalten ändert die Watt um {0} W.', [ride.ergStepWatts]),
             ].join(' · '),
-            _ when offset == 0 => 'Der Trainer hält die Leistung.',
-            _ => 'Angepasst um ${offset > 0 ? '+' : ''}$offset W.',
+            _ when offset == 0 => tr('Der Trainer hält die Leistung.'),
+            _ => tr('Angepasst um {0}{1} W.', [offset > 0 ? '+' : '', offset]),
           }, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           const SizedBox(height: LiquidSpacing.m),
           IndoorStepButtons(
@@ -94,23 +94,24 @@ class GearCard extends StatelessWidget {
     final chosen = await showDialog<({ShiftingMode? mode})>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Schaltung'),
+        title: Text(tr('Schaltung')),
         children: [
           for (final mode in [null, ...ShiftingMode.values])
             SimpleDialogOption(
               key: ValueKey('quads:schaltung:${mode?.name ?? 'auto'}'),
               onPressed: () => Navigator.of(context).pop((mode: mode)),
               child: ListTile(
-                title: Text(mode?.label ?? 'Automatisch'),
+                title: Text(mode?.label ?? tr('Automatisch')),
                 subtitle: Text(switch (mode) {
-                  null =>
-                    'Im Trainer, wenn er die ${AppTerms.pick('Zwift-Schaltung', 'virtuelle Schaltung')} hat und die Steigung schafft, sonst berechnet.',
+                  null => tr('Im Trainer, wenn er die {0} hat und die Steigung schafft, sonst berechnet.', [
+                    AppTerms.pick(tr('Zwift-Schaltung'), tr('virtuelle Schaltung')),
+                  ]),
                   ShiftingMode.trainer => AppTerms.pick(
-                    'Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).',
-                    'Der Trainer schaltet selbst.',
+                    tr('Der Trainer schaltet selbst (Zwift-Schaltung, z. B. D100 mit Zwift Cog).'),
+                    tr('Der Trainer schaltet selbst.'),
                   ),
-                  ShiftingMode.simulated => 'Die App rechnet aus Gang und Trittfrequenz die Watt.',
-                  ShiftingMode.grade => 'Jeder Gang macht die Steigung um 0,5 % steiler oder flacher.',
+                  ShiftingMode.simulated => tr('Die App rechnet aus Gang und Trittfrequenz die Watt.'),
+                  ShiftingMode.grade => tr('Jeder Gang macht die Steigung um 0,5 % steiler oder flacher.'),
                 }),
                 trailing: ride.chosenShifting == mode ? const Icon(Icons.check) : null,
               ),
@@ -125,7 +126,7 @@ class GearCard extends StatelessWidget {
     final chosen = await showDialog<int>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Schwerste Gänge'),
+        title: Text(tr('Schwerste Gänge')),
         children: [
           for (final percent in GearHardness.choices)
             SimpleDialogOption(
@@ -134,7 +135,9 @@ class GearCard extends StatelessWidget {
               child: ListTile(
                 title: Text(GearHardness.label(percent)),
                 subtitle: Text(
-                  'Gang 24: Übersetzung ${GermanFormat.decimal(VirtualGears.ratio(VirtualGears.count, hardness: percent))}',
+                  tr('Gang 24: Übersetzung {0}', [
+                    GermanFormat.decimal(VirtualGears.ratio(VirtualGears.count, hardness: percent)),
+                  ]),
                 ),
                 trailing: ride.gearHardness == percent ? const Icon(Icons.check) : null,
               ),
@@ -153,18 +156,18 @@ class GearCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           IndoorStepButtons(
-            downLabel: 'Leichter',
-            upLabel: 'Schwerer',
+            downLabel: tr('Leichter'),
+            upLabel: tr('Schwerer'),
             onDown: () => ride.shift(-1),
             onUp: () => ride.shift(1),
             center: Semantics(
               container: true,
-              label: 'Gang ${ride.gear} von ${VirtualGears.count}',
+              label: tr('Gang {0} von {1}', [ride.gear, VirtualGears.count]),
               excludeSemantics: true,
               child: Column(
                 children: [
                   Text('${ride.gear}', style: LiquidText.kpi(context, size: 44)),
-                  Text('Gang · ${GermanFormat.decimal(ratio)}', style: LiquidText.label(context)),
+                  Text(tr('Gang · {0}', [GermanFormat.decimal(ratio)]), style: LiquidText.label(context)),
                 ],
               ),
             ),
@@ -172,7 +175,7 @@ class GearCard extends StatelessWidget {
           if (ride.route == null) ...[
             const SizedBox(height: LiquidSpacing.m),
             Text(
-              'Steigung ${ride.gradePercent > 0 ? '+' : ''}${GermanFormat.decimal(ride.gradePercent)} %',
+              tr('Steigung {0}{1} %', [ride.gradePercent > 0 ? '+' : '', GermanFormat.decimal(ride.gradePercent)]),
               style: AppText.headline(context),
             ),
             Slider(
@@ -182,15 +185,15 @@ class GearCard extends StatelessWidget {
               divisions: 40,
               value: ride.gradePercent,
               label: '${GermanFormat.decimal(ride.gradePercent)} %',
-              semanticFormatterCallback: (value) => 'Steigung ${GermanFormat.decimal(value)} Prozent',
+              semanticFormatterCallback: (value) => tr('Steigung {0} Prozent', [GermanFormat.decimal(value)]),
               onChanged: ride.setGrade,
             ),
           ],
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Schaltung'),
+            title: Text(tr('Schaltung')),
             subtitle: Text(switch (ride.chosenShifting) {
-              _ when ride.shiftingUnavailable => 'Im Trainer – die Schaltung antwortet nicht, die App rechnet',
+              _ when ride.shiftingUnavailable => tr('Im Trainer – die Schaltung antwortet nicht, die App rechnet'),
               final chosen? => chosen.label,
               null => '${ride.shifting.label} (automatisch)',
             }),
@@ -200,11 +203,11 @@ class GearCard extends StatelessWidget {
           ListTile(
             key: const ValueKey('quads:gaenge'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Schwerste Gänge'),
+            title: Text(tr('Schwerste Gänge')),
             subtitle: Text(
               ride.gearHardness == GearHardness.standard
-                  ? '${AppTerms.pick('Wie Zwift', 'Standard')} – zu leicht? Hier schwerer machen'
-                  : '${GearHardness.label(ride.gearHardness)} – die oberen Gänge sind schwerer',
+                  ? tr('{0} – zu leicht? Hier schwerer machen', [AppTerms.pick(tr('Wie Zwift'), tr('Standard'))])
+                  : tr('{0} – die oberen Gänge sind schwerer', [GearHardness.label(ride.gearHardness)]),
             ),
             trailing: const DisclosureChevron(),
             onTap: () => _chooseHardness(context),

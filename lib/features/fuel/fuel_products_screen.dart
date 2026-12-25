@@ -23,25 +23,27 @@ class FuelProductsScreen extends ConsumerWidget {
             .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => FuelProductEditor(product: product)));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Meine Produkte'),
+        title: Text(tr('Meine Produkte')),
         actions: [
           IconButton(
-            tooltip: 'Vorrat',
+            tooltip: tr('Vorrat'),
             icon: const Icon(Icons.inventory_2_outlined),
             onPressed: () =>
                 unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FuelStockScreen()))),
           ),
-          IconButton(tooltip: 'Produkt anlegen', icon: const Icon(Icons.add), onPressed: () => unawaited(open())),
+          IconButton(tooltip: tr('Produkt anlegen'), icon: const Icon(Icons.add), onPressed: () => unawaited(open())),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           FormSection(
-            header: 'Eigene',
+            header: tr('Eigene'),
             footer: store.ownProducts.isEmpty
-                ? 'Lege deine Gels, Getränke oder eine eigene Mischung aus Maltodextrin, Fruktose und Salz an – der Plan '
-                      'rechnet dann aus, wie viele Flaschen, Gels und Gramm Pulver du brauchst.'
+                ? tr(
+                    'Lege deine Gels, Getränke oder eine eigene Mischung aus Maltodextrin, Fruktose und Salz an – der Plan '
+                    'rechnet dann aus, wie viele Flaschen, Gels und Gramm Pulver du brauchst.',
+                  )
                 : null,
             children: [
               for (final product in store.ownProducts)
@@ -54,14 +56,14 @@ class FuelProductsScreen extends ConsumerWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.add_circle_outline),
-                title: const Text('Produkt oder Mischung anlegen'),
+                title: Text(tr('Produkt oder Mischung anlegen')),
                 onTap: () => unawaited(open()),
               ),
             ],
           ),
           FormSection(
-            header: 'Mitgeliefert',
-            footer: 'Typische Werte ohne Marke. Für genaue Zahlen eigene Produkte vom Etikett anlegen.',
+            header: tr('Mitgeliefert'),
+            footer: tr('Typische Werte ohne Marke. Für genaue Zahlen eigene Produkte vom Etikett anlegen.'),
             children: [
               for (final product in FuelProducts.all)
                 ListTile(
@@ -79,7 +81,7 @@ class FuelProductsScreen extends ConsumerWidget {
   static String _withStock(FuelProduct product, FuelStore store) {
     final count = store.stock[product.id]?.count ?? 0;
     final summary = fuelProductSummary(product);
-    return count <= 0 ? summary : '$summary · ${GermanFormat.decimal(count)} im Vorrat';
+    return count <= 0 ? summary : tr('{0} · {1} im Vorrat', [summary, GermanFormat.decimal(count)]);
   }
 
   static IconData _icon(FuelProductKind kind) => switch (kind) {
@@ -209,16 +211,19 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Produkt löschen?'),
+        title: Text(tr('Produkt löschen?')),
         content: Text(
           used == 0
-              ? 'Es wird in keinem gespeicherten Plan genutzt.'
-              : 'Es steckt in $used gespeicherten ${used == 1 ? 'Plan' : 'Plänen'} – dort meldet der Plan es dann als '
-                    'fehlend, bis du ein anderes wählst.',
+              ? tr('Es wird in keinem gespeicherten Plan genutzt.')
+              : tr(
+                  'Es steckt in {0} gespeicherten {1} – dort meldet der Plan es dann als '
+                  'fehlend, bis du ein anderes wählst.',
+                  [used, used == 1 ? tr('Plan') : tr('Plänen')],
+                ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Löschen'))),
         ],
       ),
     );
@@ -236,11 +241,9 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
     final mix = _mix;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.product == null ? 'Neues Produkt' : 'Produkt'),
+        title: Text(widget.product == null ? tr('Neues Produkt') : tr('Produkt')),
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
-        actions: [
-          TextButton(onPressed: product == null ? null : () => unawaited(_save()), child: const Text('Sichern')),
-        ],
+        actions: [TextButton(onPressed: product == null ? null : () => unawaited(_save()), child: Text(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
@@ -252,7 +255,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                 child: TextField(
                   controller: _name,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: 'Name', border: InputBorder.none),
+                  decoration: InputDecoration(labelText: tr('Name'), border: InputBorder.none),
                 ),
               ),
               Padding(
@@ -260,7 +263,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                 child: DropdownButtonFormField<FuelProductKind>(
                   initialValue: _kind,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Art', border: InputBorder.none),
+                  decoration: InputDecoration(labelText: tr('Art'), border: InputBorder.none),
                   items: [
                     for (final kind in FuelProductKind.values) DropdownMenuItem(value: kind, child: Text(kind.label)),
                   ],
@@ -273,7 +276,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                   child: TextField(
                     controller: _serving,
                     decoration: InputDecoration(
-                      labelText: 'Portion heißt',
+                      labelText: tr('Portion heißt'),
                       hintText: _kind.servingLabel,
                       border: InputBorder.none,
                     ),
@@ -283,31 +286,32 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
           ),
           if (isMix)
             FormSection(
-              header: 'Zutaten je Flasche',
-              footer:
-                  'Maltodextrin zählt mit 95 %, Dextrose (Monohydrat) mit 91 %, Haushaltszucker zur Hälfte als '
-                  'Fruktose. 1 g Kochsalz = 393 mg Natrium.',
+              header: tr('Zutaten je Flasche'),
+              footer: tr(
+                'Maltodextrin zählt mit 95 %, Dextrose (Monohydrat) mit 91 %, Haushaltszucker zur Hälfte als '
+                'Fruktose. 1 g Kochsalz = 393 mg Natrium.',
+              ),
               children: [
-                _field('water', 'Wasser (ml)'),
-                _field('maltodextrin', 'Maltodextrin (g)'),
-                _field('dextrose', 'Dextrose (g)'),
-                _field('mixFructose', 'Fruktose (g)'),
-                _field('sucrose', 'Haushaltszucker (g)'),
-                _field('salt', 'Kochsalz (g)'),
-                _field('mixCaffeine', 'Koffein (mg, optional)'),
+                _field('water', tr('Wasser (ml)')),
+                _field('maltodextrin', tr('Maltodextrin (g)')),
+                _field('dextrose', tr('Dextrose (g)')),
+                _field('mixFructose', tr('Fruktose (g)')),
+                _field('sucrose', tr('Haushaltszucker (g)')),
+                _field('salt', tr('Kochsalz (g)')),
+                _field('mixCaffeine', tr('Koffein (mg, optional)')),
               ],
             )
           else
             FormSection(
-              header: 'Je Portion',
+              header: tr('Je Portion'),
               children: [
-                if (_kind.isDrink) _field('volume', 'Inhalt (ml)') else _field('grams', 'Gewicht (g)'),
-                _field('carbs', 'Kohlenhydrate (g)'),
-                _field('fructose', 'davon Fruktose (g, falls bekannt)'),
-                _field('sodium', 'Natrium (mg)'),
-                _field('caffeine', 'Koffein (mg)'),
-                _field('protein', 'Protein (g)'),
-                _field('fat', 'Fett (g)'),
+                if (_kind.isDrink) _field('volume', tr('Inhalt (ml)')) else _field('grams', tr('Gewicht (g)')),
+                _field('carbs', tr('Kohlenhydrate (g)')),
+                _field('fructose', tr('davon Fruktose (g, falls bekannt)')),
+                _field('sodium', tr('Natrium (mg)')),
+                _field('caffeine', tr('Koffein (mg)')),
+                _field('protein', tr('Protein (g)')),
+                _field('fat', tr('Fett (g)')),
               ],
             ),
           if (product != null)
@@ -318,17 +322,24 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 6,
                   children: [
-                    Text('Ergibt', style: LiquidText.sectionHeader(context)),
+                    Text(tr('Ergibt'), style: LiquidText.sectionHeader(context)),
                     Text(fuelProductSummary(product)),
                     if (isMix) ...[
                       Text(
-                        '${GermanFormat.decimal(mix.concentration)} % Kohlenhydrate · ${mix.powderGrams.round()} g '
-                        'Pulver je Flasche · ${GermanFormat.grouped(product.kilocalories)} kcal',
+                        tr(
+                          '{0} % Kohlenhydrate · {1} g '
+                          'Pulver je Flasche · {2} kcal',
+                          [
+                            GermanFormat.decimal(mix.concentration),
+                            mix.powderGrams.round(),
+                            GermanFormat.grouped(product.kilocalories),
+                          ],
+                        ),
                         style: LiquidText.label(context),
                       ),
                       if (mix.concentration > FuelMix.highConcentration)
                         Text(
-                          'Über 10 %: Der Magen leert sich langsamer – mit Wasser nachspülen, im Training testen.',
+                          tr('Über 10 %: Der Magen leert sich langsamer – mit Wasser nachspülen, im Training testen.'),
                           style: LiquidText.label(context).copyWith(color: Theme.of(context).colorScheme.error),
                         ),
                     ],
@@ -340,7 +351,7 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
             FormSection(
               children: [
                 ListTile(
-                  title: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () => unawaited(_delete()),
                 ),
               ],

@@ -36,21 +36,27 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
     final times = _times;
     String clock(double minutes) => '${RaceEstimate.hoursMinutes(minutes)} h';
     return FormSection(
-      header: 'Was bringt eine Verbesserung?',
-      footer:
-          'Regler nach rechts = schneller. Nur zum Durchrechnen, gespeichert wird nichts. Wechselzeiten sind Annahmen. '
-          '${AppTerms.pick('Beim 70.3', 'Auf der Mitteldistanz')} ist das Rad der größte Hebel; mehr Zeit braucht es dafür nicht, nur Umschichten.',
+      header: tr('Was bringt eine Verbesserung?'),
+      footer: tr(
+        'Regler nach rechts = schneller. Nur zum Durchrechnen, gespeichert wird nichts. Wechselzeiten sind Annahmen. '
+        '{0} ist das Rad der größte Hebel; mehr Zeit braucht es dafür nicht, nur Umschichten.',
+        [AppTerms.pick(tr('Beim 70.3'), tr('Auf der Mitteldistanz'))],
+      ),
       children: [
         CalculatorTotal(
           value: clock(times.totalMinutes),
           lines: [
-            _difference((times.totalMinutes - start.totalMinutes).round(), same: 'die Schätzung', to: 'der Schätzung'),
+            _difference(
+              (times.totalMinutes - start.totalMinutes).round(),
+              same: tr('die Schätzung'),
+              to: tr('der Schätzung'),
+            ),
             RaceEstimate.corridor(times.totalMinutes),
           ],
           onReset: times == start ? null : () => _set(start),
         ),
         CalculatorSlider(
-          label: 'Schwimmen 1,9 km',
+          label: tr('Schwimmen 1,9 km'),
           result: clock(times.swimMinutes),
           value: '${PlanTokens.mmss(times.swimSecondsPer100m)} /100 m',
           position: times.swimSecondsPer100m.toDouble(),
@@ -61,7 +67,7 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
           onChanged: (value) => _set(times.copyWith(swimSecondsPer100m: value.round())),
         ),
         CalculatorSlider(
-          label: 'Rad 94 km',
+          label: tr('Rad 94 km'),
           result: clock(times.bikeMinutes),
           value: '${GermanFormat.decimal(times.bikeKmh)} km/h',
           position: times.bikeKmh,
@@ -71,7 +77,7 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
           onChanged: (value) => _set(times.copyWith(bikeKmh: _snap(value, TriathlonTimes.bikeStep))),
         ),
         CalculatorSlider(
-          label: 'Lauf 21,1 km',
+          label: tr('Lauf 21,1 km'),
           result: clock(times.runMinutes),
           value: '${PlanTokens.mmss(times.runSecondsPerKm)} /km',
           position: times.runSecondsPerKm.toDouble(),
@@ -82,8 +88,8 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
           onChanged: (value) => _set(times.copyWith(runSecondsPerKm: value.round())),
         ),
         CalculatorSlider(
-          label: 'Wechsel 1 und 2',
-          value: '${GermanFormat.decimal(times.transitionMinutes)} min',
+          label: tr('Wechsel 1 und 2'),
+          value: tr('{0} min', [GermanFormat.decimal(times.transitionMinutes)]),
           position: times.transitionMinutes,
           min: TriathlonTimes.transitionMin,
           max: TriathlonTimes.transitionMax,
@@ -134,22 +140,22 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
     return Column(
       children: [
         FormSection(
-          header: 'Zeiten durchspielen',
-          footer: 'Regler nach rechts = schneller. Gleichmäßige Pace gerechnet; gespeichert wird nichts.',
+          header: tr('Zeiten durchspielen'),
+          footer: tr('Regler nach rechts = schneller. Gleichmäßige Pace gerechnet; gespeichert wird nichts.'),
           children: [
             CalculatorTotal(
               value: '${TimeText.hms(finish)} h',
               lines: [
                 _difference(
                   ((finish - MarathonTimes.seconds(startPace)) / 60).round(),
-                  same: 'geplant',
-                  to: 'der Zielpace',
+                  same: tr('geplant'),
+                  to: tr('der Zielpace'),
                 ),
               ],
               onReset: _pace == startPace ? null : () => setState(() => _pace = startPace),
             ),
             CalculatorSlider(
-              label: 'Pace',
+              label: tr('Pace'),
               value: '${PlanTokens.mmss(_pace)} /km',
               position: _pace.toDouble(),
               min: MarathonTimes.paceMin.toDouble(),
@@ -160,17 +166,17 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
             ),
             for (final kilometers in MarathonTimes.splits)
               LabeledRow(
-                label: kilometers == 21.0975 ? 'Halbmarathon' : '${GermanFormat.decimal(kilometers)} km',
+                label: kilometers == 21.0975 ? tr('Halbmarathon') : '${GermanFormat.decimal(kilometers)} km',
                 value: TimeText.hms(MarathonTimes.seconds(_pace, kilometers: kilometers)),
               ),
           ],
         ),
         FormSection(
-          header: 'Aus dem Halbmarathon',
-          footer: 'Praxiswert: Marathon ≈ Halbmarathon × 2,15–2,2.',
+          header: tr('Aus dem Halbmarathon'),
+          footer: tr('Praxiswert: Marathon ≈ Halbmarathon × 2,15–2,2.'),
           children: [
             CalculatorSlider(
-              label: 'Halbmarathon',
+              label: tr('Halbmarathon'),
               value: TimeText.hms(_half),
               position: _half.toDouble(),
               min: MarathonTimes.halfMin.toDouble(),
@@ -180,12 +186,12 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
               onChanged: (value) => setState(() => _half = _snap(value, MarathonTimes.halfStep.toDouble()).round()),
             ),
             LabeledRow(
-              label: 'Marathon realistisch',
+              label: tr('Marathon realistisch'),
               value: '${hm(range.low)}–${hm(range.high)} h (${pace(range.low)}–${pace(range.high)} /km)',
             ),
             if (_half != startHalf)
               ListTile(
-                title: Text('Zurücksetzen', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                title: Text(tr('Zurücksetzen'), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                 onTap: () => setState(() => _half = startHalf),
               ),
           ],
@@ -197,9 +203,9 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
 
 /// Unterschied in Minuten als Text („−4 min gegenüber der Schätzung“, ohne Unterschied „wie die Schätzung“).
 String _difference(int minutes, {required String same, required String to}) => switch (minutes) {
-  0 => 'wie $same',
-  < 0 => '−${-minutes} min gegenüber $to',
-  _ => '+$minutes min gegenüber $to',
+  0 => tr('wie {0}', [same]),
+  < 0 => tr('−{0} min gegenüber {1}', [-minutes, to]),
+  _ => tr('+{0} min gegenüber {1}', [minutes, to]),
 };
 
 /// Auf die Schrittweite des Reglers runden.
@@ -230,7 +236,7 @@ class CalculatorTotal extends StatelessWidget {
             ],
           ),
         ),
-        if (onReset case final reset?) TextButton(onPressed: reset, child: const Text('Zurücksetzen')),
+        if (onReset case final reset?) TextButton(onPressed: reset, child: Text(tr('Zurücksetzen'))),
       ],
     ),
   );

@@ -75,16 +75,17 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
     final recipes = [...controller.recipes]
       ..sort((a, b) => controller.status(a).index.compareTo(controller.status(b).index));
     return Scaffold(
-      appBar: AppBar(title: const Text('Aus dem Kühlschrank')),
+      appBar: AppBar(title: Text(tr('Aus dem Kühlschrank'))),
       body: Stack(
         children: [
           ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               FormSection(
-                footer:
-                    'Foto von Kühlschrank, Vorratsschrank oder Arbeitsplatte. Ernährungsweise, Allergene und dein Vorrat '
-                    'aus der Einkaufsliste werden berücksichtigt; das Foto geht ohne Metadaten an deinen KI-Worker.',
+                footer: tr(
+                  'Foto von Kühlschrank, Vorratsschrank oder Arbeitsplatte. Ernährungsweise, Allergene und dein Vorrat '
+                  'aus der Einkaufsliste werden berücksichtigt; das Foto geht ohne Metadaten an deinen KI-Worker.',
+                ),
                 children: [
                   if (controller.photo case final photo?)
                     Padding(
@@ -96,21 +97,23 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                     ),
                   ListTile(
                     leading: const Icon(Icons.photo_camera),
-                    title: Text(controller.photo == null ? 'Foto aufnehmen' : 'Neues Foto'),
+                    title: Text(controller.photo == null ? tr('Foto aufnehmen') : tr('Neues Foto')),
                     enabled: controller.canAsk && !controller.isWorking,
                     onTap: () => unawaited(_pick(ImageSource.camera)),
                   ),
                   ListTile(
                     leading: const Icon(Icons.photo_outlined),
-                    title: const Text('Aus der Mediathek'),
+                    title: Text(tr('Aus der Mediathek')),
                     enabled: controller.canAsk && !controller.isWorking,
                     onTap: () => unawaited(_pick(ImageSource.gallery)),
                   ),
                   if (!controller.canAsk)
                     ListTile(
                       title: Text(
-                        'Dafür muss der KI-Worker eingerichtet und die KI für Pläne und Rezepte erlaubt sein '
-                        '(Ich › KI und Automatisierung).',
+                        tr(
+                          'Dafür muss der KI-Worker eingerichtet und die KI für Pläne und Rezepte erlaubt sein '
+                          '(Ich › KI und Automatisierung).',
+                        ),
                         style: secondary,
                       ),
                     ),
@@ -120,7 +123,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                 FormSection(
                   children: [
                     ErrorNotice(
-                      title: 'Keine Vorschläge erhalten',
+                      title: tr('Keine Vorschläge erhalten'),
                       message: message,
                       busy: controller.isWorking,
                       onRetry: () => unawaited(_suggest()),
@@ -129,14 +132,14 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                 ),
               if (questions.isNotEmpty)
                 FormSection(
-                  header: 'Kurze Rückfrage',
-                  footer: 'Nur kleine Standardzutaten – mit „Ja“ ist das Gericht komplett.',
+                  header: tr('Kurze Rückfrage'),
+                  footer: tr('Nur kleine Standardzutaten – mit „Ja“ ist das Gericht komplett.'),
                   children: [
                     for (final ingredient in questions)
                       ListTile(
                         title: Text(PantryRecipes.question(ingredient)),
                         subtitle: Text(
-                          'Für ${PantryRecipes.neededFor(ingredient, controller.recipes).join(', ')}',
+                          tr('Für {0}', [PantryRecipes.neededFor(ingredient, controller.recipes).join(', ')]),
                           style: secondary,
                         ),
                         trailing: Row(
@@ -144,7 +147,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                           children: [
                             TextButton(
                               onPressed: () => controller.answer(ingredient, available: false),
-                              child: const Text('Nein'),
+                              child: Text(tr('Nein')),
                             ),
                             FilledButton.tonal(
                               style: tonalButtonStyle(context),
@@ -158,15 +161,15 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                 ),
               if (recipes.isNotEmpty)
                 FormSection(
-                  header: 'Vorschläge',
+                  header: tr('Vorschläge'),
                   children: [
                     for (final recipe in recipes) _RecipeTile(recipe: recipe, status: controller.status(recipe)),
                   ],
                 ),
               if (result != null)
                 FormSection(
-                  header: 'Erkannt',
-                  footer: 'Falsches entfernen, Fehlendes ergänzen – dann neu vorschlagen lassen.',
+                  header: tr('Erkannt'),
+                  footer: tr('Falsches entfernen, Fehlendes ergänzen – dann neu vorschlagen lassen.'),
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -185,8 +188,8 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                         controller: _addField,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
-                          hintText: 'Lebensmittel ergänzen',
-                          suffixIcon: IconButton(tooltip: 'Ergänzen', icon: const Icon(Icons.add), onPressed: _add),
+                          hintText: tr('Lebensmittel ergänzen'),
+                          suffixIcon: IconButton(tooltip: tr('Ergänzen'), icon: const Icon(Icons.add), onPressed: _add),
                         ),
                         onSubmitted: (_) => _add(),
                       ),
@@ -194,7 +197,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                     ListTile(
                       leading: const Icon(Icons.refresh),
                       title: Text(
-                        controller.allBlocked ? 'Mit deinen Antworten neu vorschlagen' : 'Neu vorschlagen',
+                        controller.allBlocked ? tr('Mit deinen Antworten neu vorschlagen') : tr('Neu vorschlagen'),
                         style: TextStyle(
                           color: theme.colorScheme.primary,
                           fontWeight: controller.allBlocked ? FontWeight.w600 : null,
@@ -207,7 +210,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                 ),
               if (result != null && result.notes.isNotEmpty)
                 FormSection(
-                  header: 'Von den Regeln aussortiert',
+                  header: tr('Von den Regeln aussortiert'),
                   children: [
                     for (final note in result.notes)
                       ListTile(dense: true, leading: const Icon(Icons.verified_user_outlined), title: Text(note)),
@@ -236,15 +239,15 @@ class _RecipeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final kcal = PantryRecipes.kilocalories(recipe).round();
-    final base = '${recipe.recipe.minutes} min · ${GermanFormat.grouped(kcal)} kcal';
+    final base = tr('{0} min · {1} kcal', [recipe.recipe.minutes, GermanFormat.grouped(kcal)]);
     final (icon, color, detail) = switch (status) {
       PantryRecipeStatus.ready => (Icons.check_circle, AppColors.of(context).good, base),
       PantryRecipeStatus.waiting => (
         Icons.help_outline,
         AppColors.of(context).caution,
-        '$base · braucht ${recipe.missing.join(', ')}',
+        tr('{0} · braucht {1}', [base, recipe.missing.join(', ')]),
       ),
-      PantryRecipeStatus.blocked => (Icons.block, secondary, 'Fehlt: ${recipe.missing.join(', ')}'),
+      PantryRecipeStatus.blocked => (Icons.block, secondary, tr('Fehlt: {0}', [recipe.missing.join(', ')])),
     };
     final blocked = status == PantryRecipeStatus.blocked;
     return ListTile(

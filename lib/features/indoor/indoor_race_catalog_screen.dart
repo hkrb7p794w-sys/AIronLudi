@@ -29,13 +29,13 @@ List<Widget> raceCourseRows(
     subtitle: Text(switch ((saved, shared)) {
       (final saved?, _) => [
         course.distanceClass,
-        'Strecke gespeichert',
+        tr('Strecke gespeichert'),
         routeFacts(length: saved.length, gain: saved.elevationGain, isLoop: saved.isLoop),
         time(saved.length, saved.elevationGain),
       ].join(' · '),
       (null, final shared?) => [
         course.distanceClass,
-        'Strecke ${sharedByLabel(shared)}',
+        tr('Strecke {0}', [sharedByLabel(shared)]),
         routeFacts(length: shared.length, gain: shared.elevationGain, isLoop: shared.isLoop),
         time(shared.length, shared.elevationGain),
       ].join(' · '),
@@ -47,7 +47,7 @@ List<Widget> raceCourseRows(
         ? const DisclosureChevron()
         : Icon(
             course.download != null || shared != null ? Icons.download : Icons.open_in_new,
-            semanticLabel: course.download != null || shared != null ? 'Laden' : 'Seite öffnen',
+            semanticLabel: course.download != null || shared != null ? tr('Laden') : tr('Seite öffnen'),
           ),
     onTap: onTap,
   ),
@@ -55,8 +55,8 @@ List<Widget> raceCourseRows(
     ListTile(
       key: ValueKey('quads:training:${course.id}'),
       leading: const Icon(Icons.loop),
-      title: Text('Trainingsrunde ${course.name}'),
-      trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
+      title: Text(tr('Trainingsrunde {0}', [course.name])),
+      trailing: Icon(Icons.open_in_new, semanticLabel: tr('Seite öffnen')),
       onTap: () => onOpen(Uri.parse(lap)),
     ),
 ];
@@ -108,7 +108,7 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
     final shared = SharedRoute.byCourse(ref.watch(sharedRoutesProvider).value ?? const []);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alle Rennen'),
+        title: Text(tr('Alle Rennen')),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(
@@ -117,8 +117,8 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
               key: const ValueKey('quads:rennen-suche'),
               controller: _search,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Rennen, Ort oder Land',
+              decoration: InputDecoration(
+                hintText: tr('Rennen, Ort oder Land'),
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
                 border: OutlineInputBorder(),
@@ -150,8 +150,8 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
             FormSection(
               children: [
                 EmptyNotice(
-                  text: 'Kein Rennen gefunden.',
-                  action: 'Im Web nach der Radstrecke suchen',
+                  text: tr('Kein Rennen gefunden.'),
+                  action: tr('Im Web nach der Radstrecke suchen'),
                   icon: Icons.travel_explore,
                   onAction: _searchWeb,
                 ),
@@ -175,20 +175,21 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
               ),
           if (results.isNotEmpty)
             FormSection(
-              footer:
-                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt, ebenso die Etappen '
-                  'der Tour de France, Mallorca 312 und Challenge Roth. Sonst öffnen '
-                  'die meisten Rennen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX exportieren), '
-                  'die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen oder mit „Teilen '
-                  '› AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert und für alle geteilt. '
-                  'Danach öffnet das Rennen die gespeicherte Strecke.',
+              footer: tr(
+                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt, ebenso die Etappen '
+                'der Tour de France, Mallorca 312 und Challenge Roth. Sonst öffnen '
+                'die meisten Rennen ihre Radstrecke bei Ride with GPS (mit kostenlosem Konto als GPX exportieren), '
+                'die übrigen die Seite des Veranstalters oder die Suche danach. Die Datei antippen oder mit „Teilen '
+                '› AIronLudi“ öffnen – sie wird unter dem Namen des Rennens gespeichert und für alle geteilt. '
+                'Danach öffnet das Rennen die gespeicherte Strecke.',
+              ),
               children: [
                 ListTile(
                   key: const ValueKey('quads:rennen-websuche'),
                   leading: const Icon(Icons.travel_explore),
-                  title: const Text('Rennen nicht dabei?'),
-                  subtitle: const Text('Im Web nach der Radstrecke suchen'),
-                  trailing: const Icon(Icons.open_in_new, semanticLabel: 'Seite öffnen'),
+                  title: Text(tr('Rennen nicht dabei?')),
+                  subtitle: Text(tr('Im Web nach der Radstrecke suchen')),
+                  trailing: Icon(Icons.open_in_new, semanticLabel: tr('Seite öffnen')),
                   onTap: _searchWeb,
                 ),
               ],

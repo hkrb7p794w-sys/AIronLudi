@@ -36,15 +36,15 @@ class IndoorRouteRecordsSection extends StatelessWidget {
         if (records.climbs[RideRecords.climbKey(route, climb)] case final record?) (climb: climb, record: record),
     ];
     return FormSection(
-      header: 'Bestzeiten',
+      header: tr('Bestzeiten'),
       footer: best == null
-          ? 'Noch keine Fahrt bis zum Ziel mit dieser Wahl. Danach fährt dein Ghost mit.'
-          : 'Der Ghost zeigt auf Karte und Profil, wo du bei deiner Bestzeit warst.',
+          ? tr('Noch keine Fahrt bis zum Ziel mit dieser Wahl. Danach fährt dein Ghost mit.')
+          : tr('Der Ghost zeigt auf Karte und Profil, wo du bei deiner Bestzeit warst.'),
       children: [
         if (best != null) ...[
           ListTile(
             key: const ValueKey('quads:bestzeit'),
-            title: Text(best.byTime ? 'Weiteste Strecke' : 'Bestzeit'),
+            title: Text(best.byTime ? tr('Weiteste Strecke') : tr('Bestzeit')),
             subtitle: Text(
               [
                 _date(best.date),
@@ -61,7 +61,7 @@ class IndoorRouteRecordsSection extends StatelessWidget {
           if (strongest?.averageWatts case final watts?)
             ListTile(
               key: const ValueKey('quads:bestleistung'),
-              title: const Text('Meiste Leistung'),
+              title: Text(tr('Meiste Leistung')),
               subtitle: Text(_date(strongest!.date)),
               trailing: Text('$watts W', style: AppText.headline(context)),
             ),
@@ -69,14 +69,14 @@ class IndoorRouteRecordsSection extends StatelessWidget {
             key: const ValueKey('quads:ghost'),
             value: ghost,
             onChanged: onGhost,
-            title: const Text('Gegen deine Bestzeit fahren'),
+            title: Text(tr('Gegen deine Bestzeit fahren')),
           ),
         ],
         for (final (:climb, :record) in climbs)
           ListTile(
             key: ValueKey('quads:anstieg-bestzeit:${climb.start.round()}'),
             leading: const Icon(Icons.terrain),
-            title: Text('Anstieg ab ${routeKilometers(climb.start)}'),
+            title: Text(tr('Anstieg ab {0}', [routeKilometers(climb.start)])),
             subtitle: Text(
               [record.label, _date(record.date), if (record.averageWatts case final watts?) '$watts W'].join(' · '),
             ),
@@ -93,11 +93,17 @@ class IndoorRouteRecordsSection extends StatelessWidget {
   if (gap == null) return null;
   if (gap.meters case final meters?) {
     final ahead = meters >= 0;
-    return (text: 'Ghost: ${routeKilometers(meters.abs())} ${ahead ? 'hinter dir' : 'vor dir'}', ahead: ahead);
+    return (
+      text: tr('Ghost: {0} {1}', [routeKilometers(meters.abs()), ahead ? tr('hinter dir') : tr('vor dir')]),
+      ahead: ahead,
+    );
   }
   final seconds = gap.seconds!.round();
   final ahead = seconds >= 0;
-  return (text: 'Ghost: ${RideRecords.clock(seconds)} ${ahead ? 'hinter dir' : 'vor dir'}', ahead: ahead);
+  return (
+    text: tr('Ghost: {0} {1}', [RideRecords.clock(seconds), ahead ? tr('hinter dir') : tr('vor dir')]),
+    ahead: ahead,
+  );
 }
 
 /// Zeile im Fahrt-Bildschirm: Abstand zum Ghost, grün voraus, orange zurück.
@@ -146,7 +152,7 @@ class RecordNewsCard extends StatelessWidget {
               spacing: LiquidSpacing.s,
               children: [
                 Icon(Icons.emoji_events_outlined, color: AppColors.of(context).good),
-                Text('Bestzeiten', style: AppText.headline(context)),
+                Text(tr('Bestzeiten'), style: AppText.headline(context)),
               ],
             ),
             for (final (index, line) in news.indexed)

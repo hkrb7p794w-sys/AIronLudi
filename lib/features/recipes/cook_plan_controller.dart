@@ -38,7 +38,7 @@ final class CookPlanController extends ChangeNotifier {
   }) {
     final body = settings.nutrition.profile(garminProfile, on: CalendarDay.fromDate(_clock()));
     final share = CookPlanner.share(
-      name: 'Ich',
+      name: tr('Ich'),
       week: targets,
       diet: settings.nutrition.diet,
       preferences: settings.recipes,
@@ -61,7 +61,7 @@ final class CookPlanController extends ChangeNotifier {
     required List<String> favorites,
   }) async {
     if (!ai.isConfigured) {
-      cookError = 'Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).';
+      cookError = tr('Für Rezeptideen muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).');
       notifyListeners();
       return;
     }
@@ -76,7 +76,7 @@ final class CookPlanController extends ChangeNotifier {
       ];
       if (audience != CookAudience.me) {
         if (partner == null) {
-          cookError = 'Verbinde zuerst eine Person unter „Gemeinsam kochen“.';
+          cookError = tr('Verbinde zuerst eine Person unter „Gemeinsam kochen“.');
           return;
         }
         final fresh = await CookShareService(ai).fetch(partner.code);
@@ -104,7 +104,7 @@ final class CookPlanController extends ChangeNotifier {
       );
       cookNotes = result.notes;
       if (result.plans.isEmpty) {
-        cookError = 'Kein vorgeschlagenes Rezept passte zu euren Angaben. Bitte erneut versuchen.';
+        cookError = tr('Kein vorgeschlagenes Rezept passte zu euren Angaben. Bitte erneut versuchen.');
         return;
       }
       cookPlans = [...result.plans, ...cookPlans.take(12)];
@@ -112,7 +112,9 @@ final class CookPlanController extends ChangeNotifier {
     } on AIHttpError catch (error) {
       if (error.status == 404) {
         if (partner != null) await forget(partner, settings: settings);
-        cookError = 'Die Freigabe wurde zurückgezogen oder ist abgelaufen. Die gespeicherten Angaben wurden gelöscht.';
+        cookError = tr(
+          'Die Freigabe wurde zurückgezogen oder ist abgelaufen. Die gespeicherten Angaben wurden gelöscht.',
+        );
       } else {
         cookError = error.message;
       }

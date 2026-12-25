@@ -32,7 +32,7 @@ Future<PickedRouteFile?> pickRouteFile() async {
   final path = file?.path;
   if (file == null || path == null) return null;
   final length = await File(path).length();
-  if (length > IndoorRouteStore.maxBytes) throw const GpxFormatException('Die Datei ist zu groß');
+  if (length > IndoorRouteStore.maxBytes) throw GpxFormatException(tr('Die Datei ist zu groß'));
   return (name: file.name, bytes: await File(path).readAsBytes());
 }
 
@@ -161,7 +161,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     } on Object {
       opened = false;
     }
-    if (!opened && mounted) setState(() => _error = 'Die Seite ließ sich nicht öffnen.');
+    if (!opened && mounted) setState(() => _error = tr('Die Seite ließ sich nicht öffnen.'));
   }
 
   Future<void> _catalog([RaceFilter filter = RaceFilter.all]) async {
@@ -198,24 +198,24 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
     final time = ref.watch(routeTimeProvider);
     final importing = _busy == 'import' || _busy == 'hoehen';
     return Scaffold(
-      appBar: AppBar(title: const Text('Strecken')),
+      appBar: AppBar(title: Text(tr('Strecken'))),
       body: ListView(
         controller: _scroll,
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (_error case final error?)
             FormSection(
-              children: [ErrorNotice(title: 'Strecke nicht geladen', message: error, onRetry: _retry ?? _import)],
+              children: [ErrorNotice(title: tr('Strecke nicht geladen'), message: error, onRetry: _retry ?? _import)],
             ),
           FormSection(
-            header: 'Meine Strecken',
-            footer: 'GPX-Datei oder ZIP mit GPX, z. B. die Radstrecke von der Seite deines Rennens.',
+            header: tr('Meine Strecken'),
+            footer: tr('GPX-Datei oder ZIP mit GPX, z. B. die Radstrecke von der Seite deines Rennens.'),
             children: [
               ...switch (routes) {
                 AsyncData(:final value) when value.isEmpty => [
                   EmptyNotice(
-                    text: 'Noch keine Strecke gespeichert.',
-                    action: 'Datei laden',
+                    text: tr('Noch keine Strecke gespeichert.'),
+                    action: tr('Datei laden'),
                     icon: Icons.map_outlined,
                     onAction: _import,
                   ),
@@ -234,9 +234,9 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                             isLoop: saved.isLoop,
                             time: time(saved.length, saved.elevationGain),
                           ),
-                          if (saved.heights == RouteHeights.none) 'ohne Höhen',
-                          if (saved.private) 'nur für mich',
-                          if (saved.sharedBy case final by? when by.isNotEmpty) 'von $by',
+                          if (saved.heights == RouteHeights.none) tr('ohne Höhen'),
+                          if (saved.private) tr('nur für mich'),
+                          if (saved.sharedBy case final by? when by.isNotEmpty) tr('von {0}', [by]),
                         ].join(' · '),
                       ),
                       trailing: const DisclosureChevron(),
@@ -245,8 +245,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 ],
                 AsyncError() => [
                   ErrorNotice(
-                    title: 'Strecken nicht geladen',
-                    message: 'Die gespeicherten Strecken ließen sich nicht lesen.',
+                    title: tr('Strecken nicht geladen'),
+                    message: tr('Die gespeicherten Strecken ließen sich nicht lesen.'),
                     onRetry: () => ref.invalidate(indoorRoutesProvider),
                   ),
                 ],
@@ -256,17 +256,21 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 ListTile(
                   key: const ValueKey('quads:zuordnung'),
                   leading: const Icon(Icons.flag_outlined),
-                  title: Text('Nächste Datei: ${course.name}'),
+                  title: Text(tr('Nächste Datei: {0}', [course.name])),
                   subtitle: Text(
                     course.onRideWithGps
-                        ? 'Bei Ride with GPS anmelden (kostenlos), die Strecke als GPX exportieren und mit „Teilen › '
-                              'AIronLudi“ öffnen – oder hier unter „Datei laden“ wählen.'
-                        : 'Radstrecke auf der geöffneten Seite laden und antippen oder hier unter „Datei laden“ wählen.',
+                        ? tr(
+                            'Bei Ride with GPS anmelden (kostenlos), die Strecke als GPX exportieren und mit „Teilen › '
+                            'AIronLudi“ öffnen – oder hier unter „Datei laden“ wählen.',
+                          )
+                        : tr(
+                            'Radstrecke auf der geöffneten Seite laden und antippen oder hier unter „Datei laden“ wählen.',
+                          ),
                   ),
                   trailing: IconButton(
                     key: const ValueKey('quads:zuordnung-aufheben'),
                     icon: const Icon(Icons.close),
-                    tooltip: 'Zuordnung aufheben',
+                    tooltip: tr('Zuordnung aufheben'),
                     onPressed: () => ref.read(pendingRaceCourseProvider.notifier).set(null),
                   ),
                 ),
@@ -276,8 +280,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                 leading: importing
                     ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.file_open_outlined),
-                title: const Text('Datei laden'),
-                subtitle: Text(_busy == 'hoehen' ? 'Höhen aus dem Geländemodell …' : 'GPX oder ZIP'),
+                title: Text(tr('Datei laden')),
+                subtitle: Text(_busy == 'hoehen' ? tr('Höhen aus dem Geländemodell …') : tr('GPX oder ZIP')),
                 onTap: _import,
               ),
             ],
@@ -290,13 +294,14 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
           ),
           if (ref.watch(editionProvider).hasRaceCatalog)
             FormSection(
-              header: 'Deine Rennen',
-              footer:
-                  'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst laden Roth '
-                  'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
-                  'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
-                  'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
-                  'Danach öffnet das Rennen die gespeicherte Strecke.',
+              header: tr('Deine Rennen'),
+              footer: tr(
+                'Hat jemand mit AIronLudi-Konto die Strecke schon geteilt, lädt die App sie direkt. Sonst laden Roth '
+                'und Mallorca 312 sie beim Veranstalter, Almere öffnet dessen Seite. Bei den übrigen öffnet sich die Radstrecke bei '
+                'Ride with GPS: mit kostenlosem Konto als GPX exportieren und mit „Teilen › AIronLudi“ öffnen oder '
+                'hier unter „Datei laden“ wählen. Hat die Datei keine Höhen, holt die App sie aus dem Geländemodell. '
+                'Danach öffnet das Rennen die gespeicherte Strecke.',
+              ),
               children: [
                 for (final course in RaceCourses.all)
                   if (RaceCourses.featured.contains(course.id))
@@ -306,7 +311,7 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                   enabled: _busy == null,
                   leading: const Icon(Icons.directions_bike),
                   title: const Text(CyclingCourses.tour),
-                  subtitle: const Text('Alle 21 Etappen'),
+                  subtitle: Text(tr('Alle 21 Etappen')),
                   trailing: const DisclosureChevron(),
                   onTap: () => _catalog(RaceFilter.tourDeFrance),
                 ),
@@ -314,8 +319,8 @@ class _IndoorRoutesScreenState extends ConsumerState<IndoorRoutesScreen> {
                   key: const ValueKey('quads:alle-rennen'),
                   enabled: _busy == null,
                   leading: const Icon(Icons.list_alt),
-                  title: const Text('Alle Rennen'),
-                  subtitle: Text('${RaceCourses.all.length} Rennen: Ironman, 70.3, Challenge und Radrennen'),
+                  title: Text(tr('Alle Rennen')),
+                  subtitle: Text(tr('{0} Rennen: Ironman, 70.3, Challenge und Radrennen', [RaceCourses.all.length])),
                   trailing: const DisclosureChevron(),
                   onTap: _catalog,
                 ),

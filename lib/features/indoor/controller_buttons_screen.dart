@@ -11,42 +11,44 @@ import '../../ui/tokens.dart';
 
 /// Name eines Befehls für Controller-Tasten.
 String controllerActionLabel(ControllerAction? action) => switch (action) {
-  ControllerAction.shiftUp => 'Schwerer',
-  ControllerAction.shiftDown => 'Leichter',
-  ControllerAction.pauseResume => 'Pause / Weiter',
-  ControllerAction.fuelTaken => 'Verpflegung abhaken',
-  ControllerAction.announce => 'Ansage wiederholen',
-  null => 'Nichts',
+  ControllerAction.shiftUp => tr('Schwerer'),
+  ControllerAction.shiftDown => tr('Leichter'),
+  ControllerAction.pauseResume => tr('Pause / Weiter'),
+  ControllerAction.fuelTaken => tr('Verpflegung abhaken'),
+  ControllerAction.announce => tr('Ansage wiederholen'),
+  null => tr('Nichts'),
 };
 
 /// Name einer Taste. Die Namen folgen der Stelle im Bitfeld; welche Taste welche ist, zeigt das Drücken.
 String zwiftButtonLabel(ZwiftButton button) => switch (button) {
-  ZwiftButton.left => 'Steuerkreuz links',
-  ZwiftButton.up => 'Steuerkreuz oben',
-  ZwiftButton.right => 'Steuerkreuz rechts',
-  ZwiftButton.down => 'Steuerkreuz unten',
-  ZwiftButton.a => 'Taste A',
-  ZwiftButton.b => 'Taste B',
-  ZwiftButton.y => 'Taste Y',
-  ZwiftButton.z => 'Taste Z',
-  ZwiftButton.shiftUpLeft => 'Schalttaste links oben',
-  ZwiftButton.shiftDownLeft => 'Schalttaste links unten',
-  ZwiftButton.powerUpLeft => 'Seitentaste links',
-  ZwiftButton.powerLeft => 'Ein/Aus links',
-  ZwiftButton.shiftUpRight => 'Schalttaste rechts oben',
-  ZwiftButton.shiftDownRight => 'Schalttaste rechts unten',
-  ZwiftButton.powerUpRight => 'Seitentaste rechts',
-  ZwiftButton.powerRight => 'Ein/Aus rechts',
-  ZwiftButton.plus => 'Taste „+“',
-  ZwiftButton.minus => 'Taste „−“',
+  ZwiftButton.left => tr('Steuerkreuz links'),
+  ZwiftButton.up => tr('Steuerkreuz oben'),
+  ZwiftButton.right => tr('Steuerkreuz rechts'),
+  ZwiftButton.down => tr('Steuerkreuz unten'),
+  ZwiftButton.a => tr('Taste A'),
+  ZwiftButton.b => tr('Taste B'),
+  ZwiftButton.y => tr('Taste Y'),
+  ZwiftButton.z => tr('Taste Z'),
+  ZwiftButton.shiftUpLeft => tr('Schalttaste links oben'),
+  ZwiftButton.shiftDownLeft => tr('Schalttaste links unten'),
+  ZwiftButton.powerUpLeft => tr('Seitentaste links'),
+  ZwiftButton.powerLeft => tr('Ein/Aus links'),
+  ZwiftButton.shiftUpRight => tr('Schalttaste rechts oben'),
+  ZwiftButton.shiftDownRight => tr('Schalttaste rechts unten'),
+  ZwiftButton.powerUpRight => tr('Seitentaste rechts'),
+  ZwiftButton.powerRight => tr('Ein/Aus rechts'),
+  ZwiftButton.plus => tr('Taste „+“'),
+  ZwiftButton.minus => tr('Taste „−“'),
 };
 
 /// Kurzfassung einer Belegung („Kurz: Leichter · Lang: Pause / Weiter“).
 String buttonBindingText(ButtonBinding binding) => switch (binding) {
-  ButtonBinding(short: null, long: null) => 'Nicht belegt',
-  ButtonBinding(:final short, long: null) => 'Kurz: ${controllerActionLabel(short)}',
-  ButtonBinding(:final short, :final long) =>
-    'Kurz: ${controllerActionLabel(short)} · Lang: ${controllerActionLabel(long)}',
+  ButtonBinding(short: null, long: null) => tr('Nicht belegt'),
+  ButtonBinding(:final short, long: null) => tr('Kurz: {0}', [controllerActionLabel(short)]),
+  ButtonBinding(:final short, :final long) => tr('Kurz: {0} · Lang: {1}', [
+    controllerActionLabel(short),
+    controllerActionLabel(long),
+  ]),
 };
 
 /// AIronQuads › Geräte › Tasten belegen (Auftrag vom 14.12.2026, Punkt 4): Taste am Controller drücken, dann wählen,
@@ -97,31 +99,34 @@ class _ControllerButtonsScreenState extends ConsumerState<ControllerButtonsScree
     final primary = Theme.of(context).colorScheme.primary;
     final last = _last;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasten belegen')),
+      appBar: AppBar(title: Text(tr('Tasten belegen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Drück am Controller die Taste, die du belegen willst – sie erscheint hier. Ohne Belegung gilt: '
-                'rechts „+“ schwerer, „B“ und links „−“ leichter.',
+            footer: tr(
+              'Drück am Controller die Taste, die du belegen willst – sie erscheint hier. Ohne Belegung gilt: '
+              'rechts „+“ schwerer, „B“ und links „−“ leichter.',
+            ),
             children: [
               Semantics(
                 liveRegion: true,
                 child: ListTile(
                   key: const ValueKey('quads:taste-zuletzt'),
                   leading: const Icon(Icons.gamepad_outlined),
-                  title: Text(last == null ? 'Drück eine Taste am Controller' : 'Gedrückt: ${zwiftButtonLabel(last)}'),
+                  title: Text(
+                    last == null ? tr('Drück eine Taste am Controller') : tr('Gedrückt: {0}', [zwiftButtonLabel(last)]),
+                  ),
                   subtitle: connected
                       ? null
-                      : const Text('Kein Controller verbunden. Drück eine Taste, um ihn zu wecken.'),
+                      : Text(tr('Kein Controller verbunden. Drück eine Taste, um ihn zu wecken.')),
                 ),
               ),
             ],
           ),
           if (rows.isNotEmpty)
             FormSection(
-              header: 'Belegung',
+              header: tr('Belegung'),
               children: [
                 for (final button in rows)
                   ListTile(
@@ -142,7 +147,7 @@ class _ControllerButtonsScreenState extends ConsumerState<ControllerButtonsScree
                 ListTile(
                   key: const ValueKey('quads:tasten-vorgabe'),
                   leading: const Icon(Icons.restore),
-                  title: const Text('Vorgabe wiederherstellen'),
+                  title: Text(tr('Vorgabe wiederherstellen')),
                   textColor: primary,
                   iconColor: primary,
                   onTap: () => devices.setButtonMapping(ControllerMapping.standard),
@@ -173,16 +178,17 @@ class ButtonBindingScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _ActionChoices(
-            header: 'Kurz drücken',
+            header: tr('Kurz drücken'),
             name: 'kurz',
             selected: binding.short,
             onSelect: (action) => set(ButtonBinding(short: action, long: binding.long)),
           ),
           _ActionChoices(
-            header: 'Lang halten',
-            footer:
-                'Länger als 0,6 s halten. Mit einer Belegung hier wirkt kurzes Drücken erst beim Loslassen, damit die '
-                'App kurz und lang unterscheiden kann.',
+            header: tr('Lang halten'),
+            footer: tr(
+              'Länger als 0,6 s halten. Mit einer Belegung hier wirkt kurzes Drücken erst beim Loslassen, damit die '
+              'App kurz und lang unterscheiden kann.',
+            ),
             name: 'lang',
             selected: binding.long,
             onSelect: (action) => set(ButtonBinding(short: binding.short, long: action)),
@@ -241,9 +247,9 @@ class ControllerButtonsTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     key: const ValueKey('quads:tasten'),
     leading: const Icon(Icons.tune),
-    title: const Text('Tasten belegen'),
+    title: Text(tr('Tasten belegen')),
     subtitle: Text(
-      mapping.isStandard ? 'Schalten wie vorgegeben' : 'Eigene Belegung',
+      mapping.isStandard ? tr('Schalten wie vorgegeben') : tr('Eigene Belegung'),
       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
     ),
     trailing: const DisclosureChevron(),

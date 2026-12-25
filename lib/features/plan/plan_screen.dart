@@ -100,12 +100,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
     final info = controller.phaseInfo;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Woche'),
+        title: Text(tr('Woche')),
         actions: [
           if (!controller.isCurrentWeek)
-            TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: const Text('Heute')),
+            TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: Text(tr('Heute'))),
           IconButton(
-            tooltip: 'Saison',
+            tooltip: tr('Saison'),
             icon: const Icon(Icons.calendar_month),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
@@ -117,10 +117,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
         ],
       ),
       body: controller.schedule == null
-          ? const Center(
+          ? Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
-                child: Text('Kein Plan\nDer Saisonplan konnte nicht geladen werden.', textAlign: TextAlign.center),
+                child: Text(tr('Kein Plan\nDer Saisonplan konnte nicht geladen werden.'), textAlign: TextAlign.center),
               ),
             )
           : week == null
@@ -130,14 +130,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
               children: [
                 _WeekHeader(controller: controller, week: week),
                 FormSection(
-                  header: 'Einheiten',
-                  footer: 'Erledigt-Haken kommen aus deinen Aktivitäten (Uhr, Gesundheitsdaten) und den Krafteinheiten der App. Testwerte unter Einstellungen.',
+                  header: tr('Einheiten'),
+                  footer: tr(
+                    'Erledigt-Haken kommen aus deinen Aktivitäten (Uhr, Gesundheitsdaten) und den Krafteinheiten der App. Testwerte unter Einstellungen.',
+                  ),
                   children: [
                     for (final unit in controller.units)
                       _PlanUnitRow(
                         unit: unit,
                         start: controller.isCurrentWeek && !unit.done
-                            ? UnitStart.of(unit, ref, when: 'Diese Woche')
+                            ? UnitStart.of(unit, ref, when: tr('Diese Woche'))
                             : null,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -150,7 +152,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
                 // Die Musterwoche steht nicht mehr hier (Wunsch vom 25.11.2026): die Einheiten oben zeigen die Woche.
                 if (info != null)
                   FormSection(
-                    header: 'Wenn die Zeit knapp ist',
+                    header: tr('Wenn die Zeit knapp ist'),
                     children: [ListTile(title: Text(info.prio))],
                   ),
               ],
@@ -174,7 +176,7 @@ class _WeekHeader extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              tooltip: 'Vorherige Woche',
+              tooltip: tr('Vorherige Woche'),
               icon: const Icon(Icons.chevron_left),
               onPressed: controller.canGoBack ? () => controller.step(-1) : null,
             ),
@@ -196,7 +198,7 @@ class _WeekHeader extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Nächste Woche',
+              tooltip: tr('Nächste Woche'),
               icon: const Icon(Icons.chevron_right),
               onPressed: controller.canGoForward ? () => controller.step(1) : null,
             ),
@@ -210,9 +212,12 @@ class _WeekHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text('Erledigt'),
+                    Text(tr('Erledigt')),
                     const Spacer(),
-                    Text('${controller.doneCount} von ${controller.requiredCount}', style: TextStyle(color: secondary)),
+                    Text(
+                      tr('{0} von {1}', [controller.doneCount, controller.requiredCount]),
+                      style: TextStyle(color: secondary),
+                    ),
                   ],
                 ),
                 LiquidProgressBar(value: controller.doneCount / controller.requiredCount),
@@ -257,9 +262,9 @@ class _PlanUnitRow extends StatelessWidget {
       ),
       subtitle: Text(unit.detail, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: unit.done
-          ? Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: 'erledigt')
+          ? Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: tr('erledigt'))
           : unit.decision == PlannedUnitDecision.open
-          ? Icon(Icons.help_outline, color: AppColors.of(context).caution, semanticLabel: 'Entscheidung offen')
+          ? Icon(Icons.help_outline, color: AppColors.of(context).caution, semanticLabel: tr('Entscheidung offen'))
           : switch (start) {
               final start? => IconButton(
                 tooltip: '${unit.title}: ${start.label}',
@@ -315,9 +320,9 @@ class _SeasonOverviewSheetState extends State<SeasonOverviewSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: Row(
               children: [
-                Text('Saison', style: Theme.of(context).textTheme.titleMedium),
+                Text(tr('Saison'), style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
               ],
             ),
           ),
@@ -335,7 +340,7 @@ class _SeasonOverviewSheetState extends State<SeasonOverviewSheet> {
                           ListTile(
                             key: index == controller.weekIndex ? _current : null,
                             title: Text(
-                              week.monday == null ? week.w : 'ab ${_short(week.monday!)}',
+                              week.monday == null ? week.w : tr('ab {0}', [_short(week.monday!)]),
                               style: TextStyle(
                                 fontWeight: index == controller.currentWeekIndex ? FontWeight.bold : null,
                               ),
@@ -343,7 +348,7 @@ class _SeasonOverviewSheetState extends State<SeasonOverviewSheet> {
                             subtitle: Text(
                               [
                                 week.qc,
-                                if (week.lr > 0) 'Longrun ${GermanFormat.decimal(week.lr)} km',
+                                if (week.lr > 0) tr('Longrun {0} km', [GermanFormat.decimal(week.lr)]),
                                 if (week.f.isNotEmpty) week.f,
                               ].where((part) => part.isNotEmpty).join(' · '),
                               maxLines: 2,
@@ -351,7 +356,7 @@ class _SeasonOverviewSheetState extends State<SeasonOverviewSheet> {
                             ),
                             trailing: index == controller.currentWeekIndex
                                 ? Text(
-                                    'jetzt',
+                                    tr('jetzt'),
                                     style: TextStyle(fontWeight: FontWeight.bold, color: primary),
                                   )
                                 : null,
@@ -407,8 +412,8 @@ class PlanUnitDetailScreen extends ConsumerWidget {
   }
 
   static String gymTarget(PlannedExercise exercise) {
-    final reps = exercise.reps == null ? '${exercise.sets} Sätze' : '${exercise.sets} × ${exercise.reps}';
-    final weight = exercise.weightKg == null ? '' : ' · ${GermanFormat.number(exercise.weightKg!)} kg';
+    final reps = exercise.reps == null ? tr('{0} Sätze', [exercise.sets]) : '${exercise.sets} × ${exercise.reps}';
+    final weight = exercise.weightKg == null ? '' : tr(' · {0} kg', [GermanFormat.number(exercise.weightKg!)]);
     return reps + weight;
   }
 
@@ -417,7 +422,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     final isTime = ExerciseLibrary.info(item.exerciseID, custom: custom)?.tracking == ExerciseTracking.time;
     final range = item.lowerReps == item.upperReps ? '${item.upperReps}' : '${item.lowerReps}–${item.upperReps}';
     final kg = item.weightKg;
-    final weight = kg == null || kg == 0 ? '' : ' · ${GermanFormat.number(kg)} kg';
+    final weight = kg == null || kg == 0 ? '' : tr(' · {0} kg', [GermanFormat.number(kg)]);
     return '${item.sets} × $range${isTime ? ' s' : ''}$weight';
   }
 
@@ -438,7 +443,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
     // Schwimmen mit den Schritten (Pace als Notiz), sonst aus dem Text.
     final watchPlan = unit.kind == PlannedUnitKind.swim && unit.swimSteps.isNotEmpty
         ? GarminWorkout.swimPlan(
-            name: 'Schwimmen: ${unit.title}',
+            name: tr('Schwimmen: {0}', [unit.title]),
             text: unit.detail,
             steps: SeasonTransfer.swimSteps(unit.swimSteps, css: css),
           )
@@ -487,7 +492,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
                               children: [
                                 Icon(Icons.check_circle, color: AppColors.of(context).good, size: 16),
                                 Text(
-                                  'Erledigt',
+                                  tr('Erledigt'),
                                   style: AppText.footnote(context).copyWith(color: AppColors.of(context).good),
                                 ),
                               ],
@@ -504,17 +509,17 @@ class PlanUnitDetailScreen extends ConsumerWidget {
                 unit,
                 ref,
                 when: week.monday == CalendarDay.today().adding(-CalendarDay.today().weekdayIndex)
-                    ? 'Diese Woche'
+                    ? tr('Diese Woche')
                     : week.monday == null
-                    ? 'Saisonplan'
-                    : 'Woche ab ${_short(week.monday!)}',
+                    ? tr('Saisonplan')
+                    : tr('Woche ab {0}', [_short(week.monday!)]),
               )
               case final start?)
             UnitStartSection(start: start),
           if (unit.adjustment case final adjustment?)
             FormSection(
-              header: 'Angepasst',
-              footer: 'Ändern oder zurücksetzen: Ich › Training und Fitness › Saisonplan.',
+              header: tr('Angepasst'),
+              footer: tr('Ändern oder zurücksetzen: Ich › Training und Fitness › Saisonplan.'),
               children: [
                 ListTile(
                   leading: const Icon(Icons.edit_calendar_outlined),
@@ -524,11 +529,14 @@ class PlanUnitDetailScreen extends ConsumerWidget {
             ),
           if (unit.kind == PlannedUnitKind.swim && unit.swimSteps.isNotEmpty) ...[
             FormSection(
-              header: 'Ablauf',
+              header: tr('Ablauf'),
               footer: unit.swimMeters == null
                   ? null
-                  : 'Gesamt ${unit.swimMeters} m · ≈ ${SwimEstimate.minutes(unit.swimSteps, css: css)} min · CSS '
-                        '${PlanTokens.mmss(css)} /100 m',
+                  : tr(
+                      'Gesamt {0} m · ≈ {1} min · CSS '
+                      '{2} /100 m',
+                      [unit.swimMeters, SwimEstimate.minutes(unit.swimSteps, css: css), PlanTokens.mmss(css)],
+                    ),
               children: [
                 for (final line in SwimStepText.lines(unit.swimSteps, tokens: tokens))
                   Padding(
@@ -539,7 +547,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
             ),
             if (equipment.isNotEmpty)
               FormSection(
-                header: 'Mitnehmen',
+                header: tr('Mitnehmen'),
                 children: [
                   for (final item in equipment)
                     ListTile(dense: true, leading: const Icon(Icons.shopping_bag_outlined), title: Text(item)),
@@ -547,8 +555,8 @@ class PlanUnitDetailScreen extends ConsumerWidget {
               ),
           ] else if (routine != null) ...[
             FormSection(
-              header: 'Übungen',
-              footer: 'Aus deinem Trainingsplan „${routine.name}“ (Gym › Trainingspläne).',
+              header: tr('Übungen'),
+              footer: tr('Aus deinem Trainingsplan „{0}“ (Gym › Trainingspläne).', [routine.name]),
               children: [
                 for (final item in routine.items)
                   LabeledRow(
@@ -559,7 +567,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
             ),
           ] else if (workout != null) ...[
             FormSection(
-              header: 'Übungen',
+              header: tr('Übungen'),
               children: [
                 for (final exercise in workout.exercises) LabeledRow(label: exercise.name, value: gymTarget(exercise)),
               ],
@@ -574,25 +582,28 @@ class PlanUnitDetailScreen extends ConsumerWidget {
               ),
           ] else
             FormSection(
-              header: 'Ablauf',
+              header: tr('Ablauf'),
               children: [ListTile(title: Text(unit.detail))],
             ),
           if (unit.kind == PlannedUnitKind.bike && (unit.zwiftCode != null || bikeBlocks != null))
             FormSection(
               footer: settings.seasonPlan.syncZwift
-                  ? 'Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen. An Zwift überträgt die App '
-                        'automatisch über intervals.icu (Ich › Training und Fitness › Saisonplan).'
-                  : 'Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen.',
+                  ? tr(
+                      'Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen. An Zwift überträgt die App '
+                      'automatisch über intervals.icu (Ich › Training und Fitness › Saisonplan).',
+                    )
+                  : tr('Watt-Angaben aus der FTP unter Ich › Training und Fitness › Disziplinen.'),
               children: [
                 LabeledRow(
-                  label: 'Zwift-Workout',
+                  label: tr('Zwift-Workout'),
                   value: switch (unit.zwiftCode) {
-                    null => 'Eigenes Workout',
-                    'RAMP' => 'FTP Ramp Test Lite',
+                    null => tr('Eigenes Workout'),
+                    'RAMP' => tr('FTP Ramp Test Lite'),
                     final code => 'GAC $code',
                   },
                 ),
-                if (bikeBlocks != null) LabeledRow(label: 'Dauer', value: '${BikeWorkouts.minutes(bikeBlocks)} min'),
+                if (bikeBlocks != null)
+                  LabeledRow(label: tr('Dauer'), value: tr('{0} min', [BikeWorkouts.minutes(bikeBlocks)])),
                 LabeledRow(label: 'FTP', value: '${settings.season.ftpWatts} W'),
               ],
             ),
@@ -600,9 +611,11 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           if (watchPlan != null && loggedIn && !unit.done)
             FormSection(
               footer: automatic
-                  ? 'Kommt automatisch auf die Uhr (Ich › Training und Fitness › Saisonplan). Hier nur, um die Einheit sofort oder '
-                        'für einen anderen Tag zu senden.'
-                  : 'Tag im nächsten Schritt wählen. Nur diese Einheit, nichts wird automatisch gesendet.',
+                  ? tr(
+                      'Kommt automatisch auf die Uhr (Ich › Training und Fitness › Saisonplan). Hier nur, um die Einheit sofort oder '
+                      'für einen anderen Tag zu senden.',
+                    )
+                  : tr('Tag im nächsten Schritt wählen. Nur diese Einheit, nichts wird automatisch gesendet.'),
               children: [SendToWatchButton(plan: watchPlan, day: defaultDay(week))],
             ),
           ...unitGuideSections(UnitGuides.guide(unit)),
@@ -625,16 +638,16 @@ class _CompetitionSection extends ConsumerWidget {
     final decision = settings.competitionDecisions[key] ?? PlannedUnitDecision.open;
     final alternative = unit.alternative;
     return FormSection(
-      header: 'Wettkampf-Einheit 🏁',
-      footer: 'Renntempo-Einheiten sind ein Angebot: Ablehnen ersetzt sie durch die Alternative, ohne mehr Umfang.',
+      header: tr('Wettkampf-Einheit 🏁'),
+      footer: tr('Renntempo-Einheiten sind ein Angebot: Ablehnen ersetzt sie durch die Alternative, ohne mehr Umfang.'),
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
           child: SegmentedButton<PlannedUnitDecision>(
-            segments: const [
-              ButtonSegment(value: PlannedUnitDecision.open, label: Text('Offen')),
-              ButtonSegment(value: PlannedUnitDecision.accepted, label: Text('Annehmen')),
-              ButtonSegment(value: PlannedUnitDecision.rejected, label: Text('Ablehnen')),
+            segments: [
+              ButtonSegment(value: PlannedUnitDecision.open, label: Text(tr('Offen'))),
+              ButtonSegment(value: PlannedUnitDecision.accepted, label: Text(tr('Annehmen'))),
+              ButtonSegment(value: PlannedUnitDecision.rejected, label: Text(tr('Ablehnen'))),
             ],
             selected: {decision},
             onSelectionChanged: (selection) {
@@ -650,7 +663,7 @@ class _CompetitionSection extends ConsumerWidget {
         if (alternative != null && decision != PlannedUnitDecision.rejected)
           ListTile(
             title: Text(
-              'Alternative bei Ablehnen',
+              tr('Alternative bei Ablehnen'),
               style: AppText.caption(context)
                   .copyWith(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -665,12 +678,12 @@ class _CompetitionSection extends ConsumerWidget {
 /// `UnitGuideSections`).
 List<Widget> unitGuideSections(UnitGuide guide) => [
   FormSection(
-    header: 'Worum es geht',
+    header: tr('Worum es geht'),
     children: [ListTile(title: Text(guide.purpose))],
   ),
   if (guide.steps.isNotEmpty)
     FormSection(
-      header: 'So gehst du vor',
+      header: tr('So gehst du vor'),
       children: [
         for (final (index, step) in guide.steps.indexed)
           ListTile(
@@ -683,12 +696,12 @@ List<Widget> unitGuideSections(UnitGuide guide) => [
       ],
     ),
   FormSection(
-    header: 'So soll es sich anfühlen',
+    header: tr('So soll es sich anfühlen'),
     children: [ListTile(leading: const Icon(Icons.monitor_heart_outlined), title: Text(guide.feel))],
   ),
   if (guide.mistakes.isNotEmpty)
     FormSection(
-      header: 'Typische Fehler',
+      header: tr('Typische Fehler'),
       children: [
         for (final mistake in guide.mistakes)
           ListTile(leading: const Icon(Icons.warning_amber_rounded), title: Text(mistake)),
@@ -696,7 +709,7 @@ List<Widget> unitGuideSections(UnitGuide guide) => [
     ),
   if (guide.terms.isNotEmpty)
     FormSection(
-      header: 'Begriffe',
+      header: tr('Begriffe'),
       children: [
         for (final term in guide.terms)
           ExpansionTile(

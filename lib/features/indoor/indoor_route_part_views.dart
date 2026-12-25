@@ -72,22 +72,26 @@ class IndoorRouteGoalSection extends StatelessWidget {
     return Column(
       children: [
         FormSection(
-          header: 'Wie weit?',
+          header: tr('Wie weit?'),
           footer: switch (goal.kind) {
             _ when goingOn =>
               route.isLoop
-                  ? 'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest.'
-                  : 'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest '
-                        '– spätestens bis zum Ende der Strecke.',
-            RideGoalKind.whole => 'Du fährst die Strecke von Anfang bis Ende.',
+                  ? tr(
+                      'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest.',
+                    )
+                  : tr(
+                      'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest '
+                      '– spätestens bis zum Ende der Strecke.',
+                    ),
+            RideGoalKind.whole => tr('Du fährst die Strecke von Anfang bis Ende.'),
             RideGoalKind.distance =>
               route.isLoop
-                  ? 'Auf dem Rundkurs geht es über das Ziel weiter, bis die Kilometer gefahren sind.'
-                  : 'Die Fahrt endet nach den Kilometern, spätestens am Ende der Strecke.',
+                  ? tr('Auf dem Rundkurs geht es über das Ziel weiter, bis die Kilometer gefahren sind.')
+                  : tr('Die Fahrt endet nach den Kilometern, spätestens am Ende der Strecke.'),
             RideGoalKind.time =>
               route.isLoop
-                  ? 'Die Fahrt endet nach Ablauf der Zeit, egal in welcher Runde du bist.'
-                  : 'Die Fahrt endet nach Ablauf der Zeit – ist die Strecke früher zu Ende, dann dort.',
+                  ? tr('Die Fahrt endet nach Ablauf der Zeit, egal in welcher Runde du bist.')
+                  : tr('Die Fahrt endet nach Ablauf der Zeit – ist die Strecke früher zu Ende, dann dort.'),
           },
           children: [
             Padding(
@@ -95,10 +99,10 @@ class IndoorRouteGoalSection extends StatelessWidget {
               child: SegmentedButton<RideGoalKind>(
                 key: const ValueKey('quads:ziel'),
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: RideGoalKind.whole, label: Text('Ganz')),
-                  ButtonSegment(value: RideGoalKind.distance, label: Text('Kilometer')),
-                  ButtonSegment(value: RideGoalKind.time, label: Text('Zeit')),
+                segments: [
+                  ButtonSegment(value: RideGoalKind.whole, label: Text(tr('Ganz'))),
+                  ButtonSegment(value: RideGoalKind.distance, label: Text(tr('Kilometer'))),
+                  ButtonSegment(value: RideGoalKind.time, label: Text(tr('Zeit'))),
                 ],
                 selected: {goal.kind},
                 onSelectionChanged: (selection) => _choose(selection.first),
@@ -111,7 +115,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
             if (goal.kind != RideGoalKind.whole && latest > 0) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(start <= 0 ? 'Start: am Anfang' : 'Start: bei km ${_km(start)}', style: muted),
+                child: Text(start <= 0 ? tr('Start: am Anfang') : tr('Start: bei km {0}', [_km(start)]), style: muted),
               ),
               Slider(
                 key: const ValueKey('quads:startpunkt'),
@@ -119,7 +123,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 divisions: (latest / 100).round().clamp(1, 1000),
                 value: start,
                 label: 'km ${_km(start)}',
-                semanticFormatterCallback: (value) => 'Start bei Kilometer ${_km(value)}',
+                semanticFormatterCallback: (value) => tr('Start bei Kilometer {0}', [_km(value)]),
                 onChanged: (value) => onGoal(goal.withStart(value)),
               ),
             ],
@@ -128,11 +132,11 @@ class IndoorRouteGoalSection extends StatelessWidget {
             if (canGoOn && onOnward != null)
               SwitchListTile.adaptive(
                 key: const ValueKey('quads:weiterfahren'),
-                title: const Text('Am Ziel weiterfahren'),
+                title: Text(tr('Am Ziel weiterfahren')),
                 subtitle: Text(
                   goal.kind == RideGoalKind.time
-                      ? 'Nach Ablauf der Zeit endet die Fahrt nicht'
-                      : 'Nach den Kilometern endet die Fahrt nicht',
+                      ? tr('Nach Ablauf der Zeit endet die Fahrt nicht')
+                      : tr('Nach den Kilometern endet die Fahrt nicht'),
                 ),
                 value: onward,
                 onChanged: onOnward,
@@ -140,14 +144,14 @@ class IndoorRouteGoalSection extends StatelessWidget {
           ],
         ),
         FormSection(
-          header: 'Anstiege',
-          footer: 'Antippen fährt nur diesen Anstieg, mit 500 m Anlauf.',
+          header: tr('Anstiege'),
+          footer: tr('Antippen fährt nur diesen Anstieg, mit 500 m Anlauf.'),
           children: [
             if (climbs.isEmpty)
               ListTile(
                 leading: const Icon(Icons.terrain),
                 title: Text(
-                  'Keine nennenswerten Anstiege.',
+                  tr('Keine nennenswerten Anstiege.'),
                   style: AppText.body(context).copyWith(color: AppColors.muted(context)),
                 ),
               ),
@@ -157,10 +161,13 @@ class IndoorRouteGoalSection extends StatelessWidget {
                   key: ValueKey('quads:anstieg:$index'),
                   leading: const Icon(Icons.terrain),
                   title: Text(
-                    'Ab km ${_km(climb.start)}: ${routeKilometers(climb.length)} · '
-                    'Ø ${GermanFormat.decimal(climb.averageGrade)} %',
+                    tr(
+                      'Ab km {0}: {1} · '
+                      'Ø {2} %',
+                      [_km(climb.start), routeKilometers(climb.length), GermanFormat.decimal(climb.averageGrade)],
+                    ),
                   ),
-                  subtitle: Text('${climb.gain.round()} hm · nur diesen Anstieg fahren'),
+                  subtitle: Text(tr('{0} hm · nur diesen Anstieg fahren', [climb.gain.round()])),
                   onTap: () {
                     final from = math.max(0.0, climb.start - leadIn);
                     onGoal(RideGoal.distance(start: from, meters: climb.end + runOut - from));
@@ -179,7 +186,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
     final km = (goal.meters / 1000).round().clamp(1, maxKm);
     void set(int value) => onGoal(RideGoal.distance(start: goal.start, meters: value * 1000.0));
     return _StepperRow(
-      title: 'Distanz',
+      title: tr('Distanz'),
       value: '$km km',
       sliderKey: const ValueKey('quads:distanz'),
       lessKey: const ValueKey('quads:distanz-weniger'),
@@ -188,7 +195,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
       max: maxKm,
       current: km,
       step: 1,
-      semantics: (value) => '$value Kilometer',
+      semantics: (value) => tr('{0} Kilometer', [value]),
       onChanged: set,
     );
   }
@@ -197,8 +204,8 @@ class IndoorRouteGoalSection extends StatelessWidget {
   Widget _time(BuildContext context) {
     final minutes = (goal.minutes / minuteStep).round() * minuteStep;
     return _StepperRow(
-      title: 'Dauer',
-      value: '${minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes)} min',
+      title: tr('Dauer'),
+      value: tr('{0} min', [minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes)]),
       sliderKey: const ValueKey('quads:dauer'),
       lessKey: const ValueKey('quads:dauer-weniger'),
       moreKey: const ValueKey('quads:dauer-mehr'),
@@ -206,7 +213,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
       max: RideGoal.maxMinutes,
       current: minutes.clamp(RideGoal.minMinutes, RideGoal.maxMinutes),
       step: minuteStep,
-      semantics: (value) => '$value Minuten',
+      semantics: (value) => tr('{0} Minuten', [value]),
       onChanged: (value) => onGoal(RideGoal.time(start: goal.start, minutes: value)),
     );
   }
@@ -252,13 +259,13 @@ class _StepperRow extends StatelessWidget {
             Text(value, style: AppText.headline(context)),
             IconButton(
               key: lessKey,
-              tooltip: '$title verringern',
+              tooltip: tr('{0} verringern', [title]),
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: current > min ? () => onChanged(math.max(min, current - step)) : null,
             ),
             IconButton(
               key: moreKey,
-              tooltip: '$title erhöhen',
+              tooltip: tr('{0} erhöhen', [title]),
               icon: const Icon(Icons.add_circle_outline),
               onPressed: current < max ? () => onChanged(math.min(max, current + step)) : null,
             ),
@@ -291,28 +298,35 @@ class IndoorTrainerLimitSection extends ConsumerWidget {
     final ride = ref.watch(indoorRideProvider);
     final limit = ride.maxGrade;
     final steepest = TrainerGradeLimit.steepestUphill(route, gradeFeel: ride.gradeFeel);
-    final steep = 'Die Strecke hat bis zu ${GermanFormat.decimal(steepest)} %';
+    final steep = tr('Die Strecke hat bis zu {0} %', [GermanFormat.decimal(steepest)]);
     final trainerOnly = ride.shiftingChosen && ride.shifting == ShiftingMode.trainer && ride.devices.hasVirtualGears;
     final detail = switch (limit) {
-      null => 'Die Steigung geht so an den Trainer, wie sie ist.',
-      _ when !TrainerGradeLimit.exceeded(route, limit, gradeFeel: ride.gradeFeel) =>
-        '$steep – das schafft der Trainer selbst.',
-      _ when trainerOnly =>
-        '$steep – mehr, als der Trainer schafft. Mit der Schaltung „Im Trainer“ wird es darüber nicht schwerer; '
-            '„Berechnet“ rechnet auch steile Anstiege mit.',
-      _ =>
-        '$steep – mehr, als der Trainer schafft. Deshalb rechnet die App den Widerstand selbst und gibt ihn als '
-            'Watt vor: So werden auch steile Anstiege schwer.',
+      null => tr('Die Steigung geht so an den Trainer, wie sie ist.'),
+      _ when !TrainerGradeLimit.exceeded(route, limit, gradeFeel: ride.gradeFeel) => tr(
+        '{0} – das schafft der Trainer selbst.',
+        [steep],
+      ),
+      _ when trainerOnly => tr(
+        '{0} – mehr, als der Trainer schafft. Mit der Schaltung „Im Trainer“ wird es darüber nicht schwerer; '
+        '„Berechnet“ rechnet auch steile Anstiege mit.',
+        [steep],
+      ),
+      _ => tr(
+        '{0} – mehr, als der Trainer schafft. Deshalb rechnet die App den Widerstand selbst und gibt ihn als '
+        'Watt vor: So werden auch steile Anstiege schwer.',
+        [steep],
+      ),
     };
     return FormSection(
-      header: 'Trainer',
-      footer:
-          'Viele Trainer bilden im SIM-Modus nur eine begrenzte Steigung nach, der Van Rysel D100 etwa 6 %. Darüber '
-          'rechnet die App die Leistung aus Gang, Trittfrequenz, Steigung und deinem Gewicht.',
+      header: tr('Trainer'),
+      footer: tr(
+        'Viele Trainer bilden im SIM-Modus nur eine begrenzte Steigung nach, der Van Rysel D100 etwa 6 %. Darüber '
+        'rechnet die App die Leistung aus Gang, Trittfrequenz, Steigung und deinem Gewicht.',
+      ),
       children: [
         MenuPickerTile<int>(
           key: const ValueKey('quads:steigungsgrenze'),
-          title: 'Steigung des Trainers',
+          title: tr('Steigung des Trainers'),
           value: limit ?? 0,
           values: [for (final choice in TrainerGradeLimit.choices) choice ?? 0],
           label: (percent) => TrainerGradeLimit.label(percent == 0 ? null : percent),

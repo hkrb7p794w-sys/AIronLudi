@@ -59,11 +59,11 @@ class _Results extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('VORSCHLÄGE', style: LiquidText.sectionHeader(context))),
+                Expanded(child: Text(tr('VORSCHLÄGE'), style: LiquidText.sectionHeader(context))),
                 TextButton.icon(
                   onPressed: onReroll,
                   icon: const Icon(Icons.casino_outlined),
-                  label: const Text('Neu würfeln'),
+                  label: Text(tr('Neu würfeln')),
                 ),
               ],
             ),
@@ -91,7 +91,10 @@ class _Results extends StatelessWidget {
                   RouteStatsRow(route: route),
                   if (route.preferenceShare case final share?)
                     AppChip(
-                      text: 'ca. ${(share * 100).round()} % ${RoutePreference.describe(route.request.preferences)}',
+                      text: tr('ca. {0} % {1}', [
+                        (share * 100).round(),
+                        RoutePreference.describe(route.request.preferences),
+                      ]),
                       color: variantColor(route.variant),
                     ),
                   ElevationProfileChart(route: route),
@@ -99,8 +102,10 @@ class _Results extends StatelessWidget {
                     Text(
                       route.request.shape == RouteShape.toDestination &&
                               route.stats.distanceMeters > route.request.distanceMeters
-                          ? 'Das Ziel liegt weiter als die Wunschdistanz – kürzer geht es nicht.'
-                          : 'Näher an die Wunschdistanz kam das Wegenetz hier nicht. „Neu würfeln“ probiert andere Wege.',
+                          ? tr('Das Ziel liegt weiter als die Wunschdistanz – kürzer geht es nicht.')
+                          : tr(
+                              'Näher an die Wunschdistanz kam das Wegenetz hier nicht. „Neu würfeln“ probiert andere Wege.',
+                            ),
                       style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                 ],
@@ -115,18 +120,18 @@ class _Results extends StatelessWidget {
                   style: tonalButtonStyle(context),
                   onPressed: () => onAssign(route),
                   icon: const Icon(Icons.event_available),
-                  label: const Text('In Einheit übernehmen'),
+                  label: Text(tr('In Einheit übernehmen')),
                 ),
                 OutlinedButton.icon(
                   onPressed: isSaved ? () => onOpen(route) : () => onSave(route),
                   icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_add_outlined),
-                  label: Text(isSaved ? 'Gesichert – öffnen' : 'Sichern'),
+                  label: Text(isSaved ? tr('Gesichert – öffnen') : tr('Sichern')),
                 ),
                 Builder(
                   builder: (context) => OutlinedButton.icon(
                     onPressed: () => unawaited(showSendToWatchSheet(context, route)),
                     icon: const Icon(Icons.watch_outlined),
-                    label: const Text('An Uhr'),
+                    label: Text(tr('An Uhr')),
                   ),
                 ),
                 Builder(
@@ -168,7 +173,7 @@ class _VariantCard extends StatelessWidget {
       button: true,
       label:
           '${route.headline}: ${RouteFormat.distance(stats.distanceMeters)}, '
-          '${stats.hasElevation ? RouteFormat.elevation(stats.ascentMeters) : 'Höhe unbekannt'}, '
+          '${stats.hasElevation ? RouteFormat.elevation(stats.ascentMeters) : tr('Höhe unbekannt')}, '
           '${RouteFormat.duration(route.duration)}',
       excludeSemantics: true,
       child: SizedBox(

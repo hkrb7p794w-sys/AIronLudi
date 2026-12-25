@@ -67,14 +67,15 @@ class _IndoorGateState extends ConsumerState<IndoorScreen> {
       body: ListView(
         children: [
           FormSection(
-            footer: 'Gefahrenes bleibt im Verlauf. Unterwegs aufzeichnen geht auch ohne Abo.',
+            footer: tr('Gefahrenes bleibt im Verlauf. Unterwegs aufzeichnen geht auch ohne Abo.'),
             children: [
               EmptyNotice(
                 icon: Icons.lock_outline,
-                text:
-                    'Fahren auf dem Smart-Trainer: Strecken mit Steigungen, Workouts nach Watt, Zone 2 und FTP-Test. '
-                    'AIronQuads ist noch in der Beta und im Abo enthalten.',
-                action: 'Abo ansehen',
+                text: tr(
+                  'Fahren auf dem Smart-Trainer: Strecken mit Steigungen, Workouts nach Watt, Zone 2 und FTP-Test. '
+                  'AIronQuads ist noch in der Beta und im Abo enthalten.',
+                ),
+                action: tr('Abo ansehen'),
                 onAction: () => unawaited(PaywallScreen.show(context, PlusFeature.indoor)),
               ),
             ],
@@ -161,11 +162,11 @@ class _IndoorScreenState extends ConsumerState<_IndoorContent> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Fahrt beenden?'),
-        content: const Text('Die Fahrt wird ausgewertet; danach kannst du die Seite verlassen.'),
+        title: Text(tr('Fahrt beenden?')),
+        content: Text(tr('Die Fahrt wird ausgewertet; danach kannst du die Seite verlassen.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Weiterfahren')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Beenden')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Weiterfahren'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Beenden'))),
         ],
       ),
     );
@@ -191,13 +192,13 @@ class _IndoorScreenState extends ConsumerState<_IndoorContent> {
         appBar: AppBar(
           title: Text(switch (ride.kind) {
             _ when !riding && ride.phase != RidePhase.finished => 'AIronQuads',
-            RideKind.free => 'Freie Fahrt',
-            RideKind.workout => ride.workout?.title ?? 'Einheit',
+            RideKind.free => tr('Freie Fahrt'),
+            RideKind.workout => ride.workout?.title ?? tr('Einheit'),
             RideKind.rampTest => 'FTP-Test',
-            RideKind.ftpTest20 => 'FTP-Test 20 min',
-            RideKind.zone2 => 'Zone 2',
-            RideKind.power => 'Feste Watt',
-            RideKind.route => ride.route?.title ?? 'Strecke',
+            RideKind.ftpTest20 => tr('FTP-Test 20 min'),
+            RideKind.zone2 => tr('Zone 2'),
+            RideKind.power => tr('Feste Watt'),
+            RideKind.route => ride.route?.title ?? tr('Strecke'),
           }),
           actions: [
             // Während der Fahrt schnell stumm schalten: Ansagen → Töne → aus → Ansagen.
@@ -205,9 +206,9 @@ class _IndoorScreenState extends ConsumerState<_IndoorContent> {
               IconButton(
                 key: const ValueKey('quads:ansagen-wechseln'),
                 tooltip: switch (ride.cues) {
-                  RideCueMode.voice => 'Ansagen an – tippen für nur Töne',
-                  RideCueMode.tones => 'Nur Töne – tippen für stumm',
-                  RideCueMode.off => 'Stumm – tippen für Ansagen',
+                  RideCueMode.voice => tr('Ansagen an – tippen für nur Töne'),
+                  RideCueMode.tones => tr('Nur Töne – tippen für stumm'),
+                  RideCueMode.off => tr('Stumm – tippen für Ansagen'),
                 },
                 icon: Icon(switch (ride.cues) {
                   RideCueMode.voice => Icons.record_voice_over_outlined,
@@ -221,7 +222,7 @@ class _IndoorScreenState extends ConsumerState<_IndoorContent> {
                 }),
               ),
             IconButton(
-              tooltip: 'Geräte',
+              tooltip: tr('Geräte'),
               icon: const Icon(Icons.settings_bluetooth),
               onPressed: () =>
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrainerDevicesScreen())),
@@ -302,7 +303,7 @@ Future<void> _rideRoute(
 }
 
 String _deviceSummary(TrainerDevices devices, HeartRateMonitor heartRate) => [
-  [trainerLinkText(devices.trainerState), if (devices.hasVirtualGears) 'Schaltung im Trainer'].join(' · '),
+  [trainerLinkText(devices.trainerState), if (devices.hasVirtualGears) tr('Schaltung im Trainer')].join(' · '),
   for (final controller in devices.controllers) '${controller.paired.name}: ${trainerLinkText(controller.state)}',
   if (heartRate.paired case final sensor?) '${sensor.name}: ${heartRateText(heartRate)}',
 ].join('\n');
@@ -339,11 +340,13 @@ class _StartView extends ConsumerWidget {
             ],
           ),
         FormSection(
-          header: 'Geräte',
+          header: tr('Geräte'),
           footer: ready || devices.pairedTrainer == null
               ? null
-              : 'Fahren geht, sobald der Trainer verbunden ist. Ohne Controller schaltest du mit den Knöpfen am '
-                    'Bildschirm.',
+              : tr(
+                  'Fahren geht, sobald der Trainer verbunden ist. Ohne Controller schaltest du mit den Knöpfen am '
+                  'Bildschirm.',
+                ),
           children: [
             if (devices.pairedTrainer case final trainer?)
               ListTile(
@@ -356,8 +359,8 @@ class _StartView extends ConsumerWidget {
               )
             else
               EmptyNotice(
-                text: 'Koppel deinen Smart-Trainer, um zu fahren.',
-                action: 'Trainer koppeln',
+                text: tr('Koppel deinen Smart-Trainer, um zu fahren.'),
+                action: tr('Trainer koppeln'),
                 icon: Icons.pedal_bike,
                 onAction: openDevices,
               ),
@@ -365,7 +368,7 @@ class _StartView extends ConsumerWidget {
         ),
         if (options.isNotEmpty)
           FormSection(
-            header: 'Aus deinem Plan',
+            header: tr('Aus deinem Plan'),
             children: [
               for (final (index, option) in options.indexed)
                 _StartRow(
@@ -392,32 +395,34 @@ class _StartView extends ConsumerWidget {
           ),
         ),
         FormSection(
-          header: 'Fahren',
-          footer: ftp == null ? 'Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.' : 'FTP $ftp W',
+          header: tr('Fahren'),
+          footer: ftp == null ? tr('Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.') : 'FTP $ftp W',
           children: [
             _StartRow(
               key: const ValueKey('quads:frei'),
               icon: Icons.route_outlined,
-              title: 'Freie Fahrt',
-              caption: 'Schalten mit dem Click, Steigung selbst wählen',
+              title: tr('Freie Fahrt'),
+              caption: tr('Schalten mit dem Click, Steigung selbst wählen'),
               enabled: ready,
               onTap: ride.start,
             ),
             _StartRow(
               key: const ValueKey('quads:strecken'),
               icon: Icons.map_outlined,
-              title: 'Strecke fahren',
-              caption: AppTerms.pick('Eigene GPX-Strecken, Ironman und Challenge', 'Eigene GPX-Strecken'),
+              title: tr('Strecke fahren'),
+              caption: AppTerms.pick(tr('Eigene GPX-Strecken, Ironman und Challenge'), tr('Eigene GPX-Strecken')),
               enabled: true,
               onTap: () => _rideRoute(context, ref, _pickRoute(context)),
             ),
             _StartRow(
               key: const ValueKey('quads:zone2'),
               icon: Icons.favorite_outline,
-              title: 'Zone 2',
+              title: tr('Zone 2'),
               caption: ftp == null
-                  ? 'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke'
-                  : 'Grundlage ${zone2Caption(ftp: ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value)}',
+                  ? tr('Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke')
+                  : tr('Grundlage {0}', [
+                      zone2Caption(ftp: ftp, maxHeartRate: ref.watch(maxHeartRateProvider).value?.value),
+                    ]),
               enabled: ready && devices.canHoldPower,
               onTap: () => startZone2(
                 context,
@@ -428,7 +433,7 @@ class _StartView extends ConsumerWidget {
             _StartRow(
               key: const ValueKey('quads:watt'),
               icon: Icons.bolt_outlined,
-              title: 'Feste Watt',
+              title: tr('Feste Watt'),
               caption: powerHoldCaption(ref),
               enabled: ready && devices.canHoldPower,
               onTap: () => startPowerHold(
@@ -442,19 +447,22 @@ class _StartView extends ConsumerWidget {
               key: const ValueKey('quads:ftp'),
               icon: Icons.trending_up,
               title: 'FTP-Test (Rampe)',
-              caption:
-                  'Start bei ${RampTest.startWatts(ftp)} W, jede Minute ${RampTest.stepWatts} W mehr, bis es nicht '
-                  'mehr geht',
+              caption: tr(
+                'Start bei {0} W, jede Minute {1} W mehr, bis es nicht '
+                'mehr geht',
+                [RampTest.startWatts(ftp), RampTest.stepWatts],
+              ),
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.rampTest),
             ),
             _StartRow(
               key: const ValueKey('quads:ftp20'),
               icon: Icons.timer_outlined,
-              title: 'FTP-Test (20 Minuten)',
-              caption:
-                  'Einfahren, dann 20 Minuten so hart wie möglich, Watt mit dem Click anpassen – für Ausdauertypen '
-                  'meist genauer (etwa 45 min)',
+              title: tr('FTP-Test (20 Minuten)'),
+              caption: tr(
+                'Einfahren, dann 20 Minuten so hart wie möglich, Watt mit dem Click anpassen – für Ausdauertypen '
+                'meist genauer (etwa 45 min)',
+              ),
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.ftpTest20),
             ),
@@ -462,7 +470,7 @@ class _StartView extends ConsumerWidget {
             ListTile(
               key: const ValueKey('quads:einstellungen'),
               leading: const Icon(Icons.tune),
-              title: const Text('Einstellungen zur Fahrt'),
+              title: Text(tr('Einstellungen zur Fahrt')),
               trailing: const DisclosureChevron(),
               onTap: () =>
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IndoorSettingsScreen())),
@@ -541,7 +549,7 @@ class _RideViewState extends ConsumerState<_RideView> {
           padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
           child: LiquidCard(
             tint: AppColors.of(context).caution,
-            child: Text('Trainer: ${trainerLinkText(devices.trainerState)}', style: AppText.callout(context)),
+            child: Text(tr('Trainer: {0}', [trainerLinkText(devices.trainerState)]), style: AppText.callout(context)),
           ),
         ),
       if (ride.autoPaused)
@@ -555,7 +563,9 @@ class _RideViewState extends ConsumerState<_RideView> {
                 Icon(Icons.pause_circle_outline, color: AppColors.muted(context)),
                 Expanded(
                   child: Text(
-                    ride.elapsed == 0 ? 'Tritt an, dann läuft die Zeit.' : 'Pause – tritt an, dann geht es weiter.',
+                    ride.elapsed == 0
+                        ? tr('Tritt an, dann läuft die Zeit.')
+                        : tr('Pause – tritt an, dann geht es weiter.'),
                     style: AppText.callout(context),
                   ),
                 ),
@@ -586,13 +596,13 @@ class _RideViewState extends ConsumerState<_RideView> {
         (
           value: devices.power?.toString() ?? '–',
           unit: 'W',
-          label: ride.targetWatts != null ? 'Leistung · Ziel ${ride.targetWatts} W' : 'Leistung',
+          label: ride.targetWatts != null ? tr('Leistung · Ziel {0} W', [ride.targetWatts]) : tr('Leistung'),
         ),
-        (value: rideClock(ride.elapsed), unit: null, label: 'Zeit'),
-        (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
-        (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
-        (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
-        (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: 'Strecke'),
+        (value: rideClock(ride.elapsed), unit: null, label: tr('Zeit')),
+        (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: tr('Trittfrequenz')),
+        (value: heartRate?.toString() ?? '–', unit: 'bpm', label: tr('Puls')),
+        (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: tr('Tempo')),
+        (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: tr('Strecke')),
       ],
     );
     final controls = [
@@ -607,7 +617,7 @@ class _RideViewState extends ConsumerState<_RideView> {
               style: tonalButtonStyle(context),
               onPressed: paused ? ride.resume : ride.pause,
               icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-              label: Text(paused ? 'Weiter' : 'Pause'),
+              label: Text(paused ? tr('Weiter') : tr('Pause')),
             ),
           ),
           const SizedBox(width: LiquidSpacing.m),
@@ -616,7 +626,7 @@ class _RideViewState extends ConsumerState<_RideView> {
               key: const ValueKey('quads:ende'),
               onPressed: ride.finish,
               icon: const Icon(Icons.stop),
-              label: const Text('Beenden'),
+              label: Text(tr('Beenden')),
             ),
           ),
         ],

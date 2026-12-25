@@ -19,7 +19,7 @@ part 'training_trend_pages.dart';
 /// „62 ms“, „7,5 h“ oder „–“ (wie `Formatters.number`).
 String formatNumber(double? value, {String unit = '', int digits = 0}) {
   if (value == null) return '–';
-  final text = NumberFormat.decimalPatternDigits(locale: 'de_DE', decimalDigits: digits).format(value);
+  final text = NumberFormat.decimalPatternDigits(locale: L10n.language.locale, decimalDigits: digits).format(value);
   return unit.isEmpty ? text : '$text $unit';
 }
 
@@ -32,15 +32,13 @@ String formatChange(double value, {String unit = '', int digits = 0}) {
 
 String formatDuration(double seconds) {
   final minutes = (seconds / 60).round();
-  return minutes >= 60 ? '${minutes ~/ 60} h ${minutes % 60} min' : '$minutes min';
+  return minutes >= 60 ? tr('{0} h {1} min', [minutes ~/ 60, minutes % 60]) : tr('{0} min', [minutes]);
 }
 
 double _x(CalendarDay day) => day.referenceDate.millisecondsSinceEpoch / Duration.millisecondsPerDay;
 
-String _dayLabel(double value) => DateFormat(
-  'd.M.',
-  'de_DE',
-).format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round()));
+String _dayLabel(double value) =>
+    dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round()));
 
 FlTitlesData _titles({double? interval}) => FlTitlesData(
   topTitles: const AxisTitles(),
@@ -77,7 +75,7 @@ class RecoveryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Erholung')),
+      appBar: AppBar(title: Text(tr('Erholung'))),
       body: RefreshIndicator(
         onRefresh: onRefresh,
         child: ListenableBuilder(
@@ -91,7 +89,7 @@ class RecoveryScreen extends StatelessWidget {
                   children: [
                     ListTile(
                       title: Text(
-                        'Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.',
+                        tr('Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.'),
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ),
@@ -100,10 +98,12 @@ class RecoveryScreen extends StatelessWidget {
               for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),
               if (controller.tiles.isNotEmpty)
                 FormSection(
-                  header: 'Werte von heute',
+                  header: tr('Werte von heute'),
                   footer: AppTerms.pick(
-                    'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
-                    '(Garmin-Konto in den Einstellungen).',
+                    tr(
+                      'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
+                      '(Garmin-Konto in den Einstellungen).',
+                    ),
                     null,
                   ),
                   children: [
@@ -154,7 +154,7 @@ class RecoveryScreen extends StatelessWidget {
                 ),
               if (controller.sleepStages case final night?)
                 FormSection(
-                  header: 'Schlafphasen (${dateFormat('EEE, d. MMM').format(night.day.referenceDate)})',
+                  header: tr('Schlafphasen ({0})', [dateFormat('EEE, d. MMM').format(night.day.referenceDate)]),
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -208,7 +208,7 @@ class TrendCardView extends StatelessWidget {
             ],
           ),
           Semantics(
-            label: 'Verlauf ${card.title}',
+            label: tr('Verlauf {0}', [card.title]),
             child: SizedBox(
               height: 110,
               child: LineChart(
@@ -247,13 +247,13 @@ class TrendCardView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Ø 28 Tage ${formatNumber(trend.average, unit: card.unit, digits: card.digits)}',
+                  tr('Ø 28 Tage {0}', [formatNumber(trend.average, unit: card.unit, digits: card.digits)]),
                   style: secondary,
                 ),
               ),
               if (change != null)
                 Text(
-                  '${formatChange(change, unit: card.unit, digits: card.digits)} zum Vormonat',
+                  tr('{0} zum Vormonat', [formatChange(change, unit: card.unit, digits: card.digits)]),
                   style: secondary.copyWith(color: changeColor),
                 ),
             ],
@@ -273,10 +273,10 @@ class SleepStages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stages = [
-      ('Tief', metrics.deepSleepSeconds ?? 0, AppPalette.indigo),
-      ('Leicht', metrics.lightSleepSeconds ?? 0, AppColors.of(context).info),
+      (tr('Tief'), metrics.deepSleepSeconds ?? 0, AppPalette.indigo),
+      (tr('Leicht'), metrics.lightSleepSeconds ?? 0, AppColors.of(context).info),
       ('REM', metrics.remSleepSeconds ?? 0, AppPalette.cyan),
-      ('Wach', metrics.awakeSleepSeconds ?? 0, AppColors.of(context).caution),
+      (tr('Wach'), metrics.awakeSleepSeconds ?? 0, AppColors.of(context).caution),
     ];
     final total = math.max(stages.fold<double>(0, (sum, stage) => sum + stage.$2), 1.0);
     return Column(
@@ -333,31 +333,38 @@ class HeartRateScreen extends StatelessWidget {
     final report = this.report;
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Herzfrequenz')),
+      appBar: AppBar(title: Text(tr('Herzfrequenz'))),
       body: report == null
-          ? const Center(child: Text('Noch keine Werte.'))
+          ? Center(child: Text(tr('Noch keine Werte.')))
           : ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
                 FormSection(
-                  header: 'Herzfrequenz-Zonen',
-                  footer:
-                      'Coach-Zonen nach Friel in % der Schwellen-HF – sie hängen an der Schwelle, nicht an der HFmax.',
+                  header: tr('Herzfrequenz-Zonen'),
+                  footer: tr(
+                    'Coach-Zonen nach Friel in % der Schwellen-HF – sie hängen an der Schwelle, nicht an der HFmax.',
+                  ),
                   children: [
-                    LabeledRow(label: 'HFmax', value: report.maxHeartRate == null ? '–' : '${report.maxHeartRate} bpm'),
+                    LabeledRow(
+                      label: 'HFmax',
+                      value: report.maxHeartRate == null ? '–' : tr('{0} bpm', [report.maxHeartRate]),
+                    ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text(report.maxHeartRateSource?.label ?? 'unbekannt', style: secondary),
+                      child: Text(report.maxHeartRateSource?.label ?? tr('unbekannt'), style: secondary),
                     ),
                   ],
                 ),
-                _CoachZoneSection(title: 'Laufen', zones: report.run),
-                _CoachZoneSection(title: 'Rad', zones: report.bike),
+                _CoachZoneSection(title: tr('Laufen'), zones: report.run),
+                _CoachZoneSection(title: tr('Rad'), zones: report.bike),
                 _IntensitySection(distribution: report.distribution),
                 for (final watch in report.watch)
                   FormSection(
-                    header:
-                        'Uhr-Zonen ${watch.sport[0].toUpperCase()}${watch.sport.substring(1).toLowerCase()} (${watch.methodText})',
+                    header: tr('Uhr-Zonen {0}{1} ({2})', [
+                      watch.sport[0].toUpperCase(),
+                      watch.sport.substring(1).toLowerCase(),
+                      watch.methodText,
+                    ]),
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(16),
@@ -366,15 +373,17 @@ class HeartRateScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                         child: Text(
-                          'Danach zählt die Uhr „Zeit in Zone“. Ändern: Garmin Connect › Benutzereinstellungen › '
-                          'Herzfrequenzzonen.',
+                          tr(
+                            'Danach zählt die Uhr „Zeit in Zone“. Ändern: Garmin Connect › Benutzereinstellungen › '
+                            'Herzfrequenzzonen.',
+                          ),
                           style: secondary,
                         ),
                       ),
                     ],
                   ),
                 FormSection(
-                  header: 'Hinweise',
+                  header: tr('Hinweise'),
                   children: [for (final hint in report.hints) ListTile(dense: true, title: Text(hint))],
                 ),
               ],
@@ -393,12 +402,12 @@ class _CoachZoneSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Coach-Zonen $title',
+      header: tr('Coach-Zonen {0}', [title]),
       children: [
         if (zones.zones.isEmpty)
           ListTile(
             title: Text(
-              'Noch keine Schwelle bekannt – HFmax oder Schwelle unter Einstellungen eintragen.',
+              tr('Noch keine Schwelle bekannt – HFmax oder Schwelle unter Einstellungen eintragen.'),
               style: TextStyle(color: secondary),
             ),
           )
@@ -410,7 +419,7 @@ class _CoachZoneSection extends StatelessWidget {
                   .copyWith(color: zones.isApproximate ? AppColors.of(context).caution : secondary),
             ),
             trailing: Text(
-              '${zones.lactateThreshold ?? 0} bpm Schwelle',
+              tr('{0} bpm Schwelle', [zones.lactateThreshold ?? 0]),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
@@ -418,9 +427,10 @@ class _CoachZoneSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _ZoneBand(zones: zones.fiveZones),
           ),
-          if (zones.easyLimit case final easy?) ListTile(dense: true, title: Text('Locker (Z1–2): bis $easy bpm')),
+          if (zones.easyLimit case final easy?)
+            ListTile(dense: true, title: Text(tr('Locker (Z1–2): bis {0} bpm', [easy]))),
           ExpansionTile(
-            title: const Text('Alle Zonen'),
+            title: Text(tr('Alle Zonen')),
             children: [
               for (final zone in zones.zones) LabeledRow(label: '${zone.name} · ${zone.use}', value: zone.rangeText),
             ],
@@ -483,21 +493,21 @@ class _IntensitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: 'Intensität (letzte ${distribution.weeks} Wochen)',
-    footer: 'Zeit in den Zonen der Uhr. Richtwert: ca. 80 % locker (Z1–2).',
+    header: tr('Intensität (letzte {0} Wochen)', [distribution.weeks]),
+    footer: tr('Zeit in den Zonen der Uhr. Richtwert: ca. 80 % locker (Z1–2).'),
     children: [
       if (distribution.run == null && distribution.bike == null)
         ListTile(
           title: Text(
-            'Keine Zonendaten der Uhr in den letzten ${distribution.weeks} Wochen.',
+            tr('Keine Zonendaten der Uhr in den letzten {0} Wochen.', [distribution.weeks]),
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
-      if (distribution.run case final share?) _ShareRow(title: 'Laufen', share: share),
-      if (distribution.bike case final share?) _ShareRow(title: 'Rad', share: share),
+      if (distribution.run case final share?) _ShareRow(title: tr('Laufen'), share: share),
+      if (distribution.bike case final share?) _ShareRow(title: tr('Rad'), share: share),
       if (distribution.perWeek.isNotEmpty)
         ExpansionTile(
-          title: const Text('Je Woche'),
+          title: Text(tr('Je Woche')),
           children: [
             for (final week in distribution.perWeek) ...[
               Padding(
@@ -505,13 +515,13 @@ class _IntensitySection extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Woche ab ${GermanFormat.date(week.monday)}',
+                    tr('Woche ab {0}', [GermanFormat.date(week.monday)]),
                     style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
-              if (week.run case final share?) _ShareRow(title: 'Laufen', share: share),
-              if (week.bike case final share?) _ShareRow(title: 'Rad', share: share),
+              if (week.run case final share?) _ShareRow(title: tr('Laufen'), share: share),
+              if (week.bike case final share?) _ShareRow(title: tr('Rad'), share: share),
             ],
           ],
         ),
@@ -559,7 +569,7 @@ class _ShareRow extends StatelessWidget {
           ),
         ),
         Text(
-          'locker ${share.easyPercent} % · mittel ${share.moderatePercent} % · hart ${share.hardPercent} %',
+          tr('locker {0} % · mittel {1} % · hart {2} %', [share.easyPercent, share.moderatePercent, share.hardPercent]),
           style: AppText.caption(context)
               .copyWith(color: share.easyPercent >= 75 ? AppColors.of(context).good : AppColors.of(context).caution),
         ),

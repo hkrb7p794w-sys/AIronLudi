@@ -10,7 +10,7 @@ class SwimScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Schwimmen')),
+      appBar: AppBar(title: Text(tr('Schwimmen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -21,23 +21,27 @@ class SwimScreen extends ConsumerWidget {
             format: (value) => PlanTokens.mmss(value.toInt()),
             lowerIsBetter: true,
           ),
-          PaceTableSection(title: 'Paces aus der CSS', rows: SwimPaces.rows(settings.season.cssSecondsPer100m)),
-          const FormSection(
-            header: 'Technik-Fokus bei 2:00–2:15 /100 m',
+          PaceTableSection(title: tr('Paces aus der CSS'), rows: SwimPaces.rows(settings.season.cssSecondsPer100m)),
+          FormSection(
+            header: tr('Technik-Fokus bei 2:00–2:15 /100 m'),
             children: [
               ListTile(
                 leading: Icon(Icons.air),
-                title: Text('Ausatmen unter Wasser – ruhig und kontinuierlich, dann reicht das kurze Einatmen.'),
+                title: Text(tr('Ausatmen unter Wasser – ruhig und kontinuierlich, dann reicht das kurze Einatmen.')),
               ),
               ListTile(
                 leading: Icon(Icons.back_hand_outlined),
                 title: Text(
-                  'Hoher Ellbogen beim Fassen – Unterarm früh senkrecht stellen, nicht mit gestrecktem Arm drücken.',
+                  tr(
+                    'Hoher Ellbogen beim Fassen – Unterarm früh senkrecht stellen, nicht mit gestrecktem Arm drücken.',
+                  ),
                 ),
               ),
               ListTile(
                 leading: Icon(Icons.visibility_outlined),
-                title: Text('Ruhiger Kopf, Blick nach unten – hebt die Beine. Ab Frühjahr: Sighting alle 6–8 Züge.'),
+                title: Text(
+                  tr('Ruhiger Kopf, Blick nach unten – hebt die Beine. Ab Frühjahr: Sighting alle 6–8 Züge.'),
+                ),
               ),
             ],
           ),
@@ -60,24 +64,24 @@ class BikeScreen extends ConsumerWidget {
     final season = settings.season;
     final schedule = ref.watch(seasonScheduleProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Rad')),
+      appBar: AppBar(title: Text(tr('Rad'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           KilometersSection(controller: controller, sport: ActivitySport.bike, color: AppColors.of(context).caution),
           TestTrendSection(title: 'FTP · Zwift-Test', kind: TestKind.ftp, format: (value) => '${value.toInt()} W'),
-          VO2Section(title: 'VO2max Rad (Uhr)', trend: controller.vo2Bike),
+          VO2Section(title: tr('VO2max Rad (Uhr)'), trend: controller.vo2Bike),
           PaceTableSection(
-            title: 'Zonen aus FTP ${season.ftpWatts} W',
+            title: tr('Zonen aus FTP {0} W', [season.ftpWatts]),
             rows: BikeZones.rows(season.ftpWatts),
-            footer: 'FTP nur als Referenz für Watt-Angaben – keine Umrechnung in km/h.',
+            footer: tr('FTP nur als Referenz für Watt-Angaben – keine Umrechnung in km/h.'),
           ),
-          DecouplingSection(title: 'Aerobe Kopplung (Pw:HR)', sport: DecouplingSport.ride, controller: controller),
+          DecouplingSection(title: tr('Aerobe Kopplung (Pw:HR)'), sport: DecouplingSport.ride, controller: controller),
           if (schedule != null)
             FormSection(
               children: [
                 ExpansionTile(
-                  title: Text('Zwift-Workouts (${schedule.zw.length})'),
+                  title: Text(tr('Zwift-Workouts ({0})', [schedule.zw.length])),
                   children: [
                     for (final workout in schedule.zw)
                       ListTile(
@@ -109,29 +113,29 @@ class RunScreen extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final predictions = ref.read(garminSyncServiceProvider).racePredictions;
     return Scaffold(
-      appBar: AppBar(title: const Text('Laufen')),
+      appBar: AppBar(title: Text(tr('Laufen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           KilometersSection(controller: controller, sport: ActivitySport.run, color: AppColors.of(context).good),
           TestTrendSection(
-            title: 'Schwellenpace',
+            title: tr('Schwellenpace'),
             kind: TestKind.threshold,
             format: (value) => '${PlanTokens.mmss(value.toInt())} /km',
             lowerIsBetter: true,
           ),
-          VO2Section(title: 'VO2max Laufen (Uhr)', trend: controller.vo2Run),
+          VO2Section(title: tr('VO2max Laufen (Uhr)'), trend: controller.vo2Run),
           if (predictions != null) _RacePredictionSection(predictions: predictions),
           PaceTableSection(
-            title: 'Paces',
+            title: tr('Paces'),
             rows: RunPaces.rows(settings.season),
-            footer: 'Läufe nur als Zone 2, Schwelle oder 4×4 min – keine anderen Intervallformen.',
+            footer: tr('Läufe nur als Zone 2, Schwelle oder 4×4 min – keine anderen Intervallformen.'),
           ),
           BenchmarkTests.threshold(settings),
           BenchmarkTests.racePace(settings),
           PaceCheckSection(controller: controller),
           DecouplingSection(
-            title: 'Aerobe Kopplung (Pa:HR)',
+            title: tr('Aerobe Kopplung (Pa:HR)'),
             sport: DecouplingSport.run,
             controller: controller,
             showsSkipped: true,
@@ -152,16 +156,16 @@ class _RacePredictionSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = [
       for (final (label, seconds, kilometers) in [
-        ('5 km', predictions.fiveK, 5.0),
-        ('10 km', predictions.tenK, 10.0),
-        ('Halbmarathon', predictions.halfMarathon, 21.0975),
-        ('Marathon', predictions.marathon, 42.195),
+        (tr('5 km'), predictions.fiveK, 5.0),
+        (tr('10 km'), predictions.tenK, 10.0),
+        (tr('Halbmarathon'), predictions.halfMarathon, 21.0975),
+        (tr('Marathon'), predictions.marathon, 42.195),
       ])
         if (seconds != null) (label, seconds, (seconds / kilometers).round()),
     ];
     return FormSection(
-      header: 'Prognose der Uhr',
-      footer: 'Schätzung deiner Uhr aus VO2max und Trainingsverlauf – eine Orientierung, kein Testergebnis.',
+      header: tr('Prognose der Uhr'),
+      footer: tr('Schätzung deiner Uhr aus VO2max und Trainingsverlauf – eine Orientierung, kein Testergebnis.'),
       children: [
         for (final (label, seconds, pace) in rows)
           ListTile(
@@ -197,7 +201,7 @@ class AlmereScreen extends ConsumerWidget {
     final estimate = RaceEstimate(config: settings.season, tests: settings.tests, today: CalendarDay.today());
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Almere')),
+      appBar: AppBar(title: Text(tr('Almere'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -221,7 +225,9 @@ class AlmereScreen extends ConsumerWidget {
                       Text(estimate.corridorText)
                     else
                       Text(
-                        'Keine Aussage zum Zielkorridor – mindestens ein Wert ist ungetestet oder älter als 8 Wochen.',
+                        tr(
+                          'Keine Aussage zum Zielkorridor – mindestens ein Wert ist ungetestet oder älter als 8 Wochen.',
+                        ),
                         style: TextStyle(color: AppColors.of(context).caution),
                       ),
                   ],
@@ -230,7 +236,7 @@ class AlmereScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Abschnitte',
+            header: tr('Abschnitte'),
             children: [
               for (final leg in estimate.legs)
                 ListTile(
@@ -241,19 +247,19 @@ class AlmereScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Aktualität der Benchmarks',
+            header: tr('Aktualität der Benchmarks'),
             children: [
               for (final item in estimate.freshness)
                 ListTile(
                   title: Text(item.label),
-                  subtitle: item.isFresh ? null : const Text('Antippen: so geht der Test'),
+                  subtitle: item.isFresh ? null : Text(tr('Antippen: so geht der Test')),
                   onTap: () =>
                       Navigator.of(context)
                           .push(MaterialPageRoute<void>(builder: (_) => BenchmarkTestScreen(label: item.label))),
                   trailing: Text(
                     item.age == null
-                        ? 'kein Test'
-                        : (item.isFresh ? 'vor ${item.age} Tagen ✓' : '${item.age} Tage alt – fällig'),
+                        ? tr('kein Test')
+                        : (item.isFresh ? tr('vor {0} Tagen ✓', [item.age]) : tr('{0} Tage alt – fällig', [item.age])),
                     style: TextStyle(color: item.isFresh ? secondary.color : AppColors.of(context).caution),
                   ),
                 ),
@@ -286,7 +292,7 @@ class MarathonScreen extends ConsumerWidget {
     final predicted = outlook.predicted;
     String pace(int seconds) => MarathonOutlook.pace(seconds / MarathonOutlook.marathonKilometers);
     return Scaffold(
-      appBar: AppBar(title: const Text('Marathon')),
+      appBar: AppBar(title: Text(tr('Marathon'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -299,30 +305,46 @@ class MarathonScreen extends ConsumerWidget {
                   spacing: 6,
                   children: [
                     Text(
-                      outlook.daysToRace >= 0 ? 'Noch ${outlook.daysToRace} Tage' : 'Marathon geschafft 🏅',
+                      outlook.daysToRace >= 0 ? tr('Noch {0} Tage', [outlook.daysToRace]) : tr('Marathon geschafft 🏅'),
                       style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(GermanFormat.date(season.marathonDate), style: secondary),
                     Text(
-                      'Zielpace ${PlanTokens.mmss(season.marathonPaceSecondsPerKm)} /km → ca. '
-                      '${MarathonOutlook.hoursMinutesFromSeconds(outlook.targetSeconds)} h',
+                      tr(
+                        'Zielpace {0} /km → ca. '
+                        '{1} h',
+                        [
+                          PlanTokens.mmss(season.marathonPaceSecondsPerKm),
+                          MarathonOutlook.hoursMinutesFromSeconds(outlook.targetSeconds),
+                        ],
+                      ),
                       style: AppText.headline(context),
                     ),
                     if (predicted != null) ...[
                       Text(
-                        'Halbmarathon-Test → realistisch ${MarathonOutlook.hoursMinutesFromSeconds(predicted.low)}–'
-                        '${MarathonOutlook.hoursMinutesFromSeconds(predicted.high)} h (Pace ${pace(predicted.low)}–'
-                        '${pace(predicted.high)} /km).',
+                        tr(
+                          'Halbmarathon-Test → realistisch {0}–'
+                          '{1} h (Pace {2}–'
+                          '{3} /km).',
+                          [
+                            MarathonOutlook.hoursMinutesFromSeconds(predicted.low),
+                            MarathonOutlook.hoursMinutesFromSeconds(predicted.high),
+                            pace(predicted.low),
+                            pace(predicted.high),
+                          ],
+                        ),
                       ),
                       if (outlook.targetTooFast)
                         Text(
-                          'Die Zielpace ist schneller als der Test hergibt.',
+                          tr('Die Zielpace ist schneller als der Test hergibt.'),
                           style: TextStyle(color: AppColors.of(context).caution),
                         ),
                     ] else
                       Text(
-                        'Die Zielpace ist vorläufig. Der Halbmarathon-Test bestätigt oder korrigiert sie (Praxiswert: '
-                        'Marathon ≈ HM × 2,15–2,2; die Riegel-Formel mit × 2,09 ist für Debütanten meist zu optimistisch).',
+                        tr(
+                          'Die Zielpace ist vorläufig. Der Halbmarathon-Test bestätigt oder korrigiert sie (Praxiswert: '
+                          'Marathon ≈ HM × 2,15–2,2; die Riegel-Formel mit × 2,09 ist für Debütanten meist zu optimistisch).',
+                        ),
                         style: AppText.footnote(context).copyWith(color: secondary.color),
                       ),
                   ],
@@ -340,9 +362,9 @@ class MarathonScreen extends ConsumerWidget {
                     .round(),
           ),
           TestEntrySection(
-            title: 'Halbmarathon-Test eintragen',
-            fields: const [(label: 'Zeit (h:mm:ss)', placeholder: 'z. B. 1:45:00')],
-            footer: 'Geplant am 14.03.2027 im Marathonblock.',
+            title: tr('Halbmarathon-Test eintragen'),
+            fields: [(label: tr('Zeit (h:mm:ss)'), placeholder: 'z. B. 1:45:00')],
+            footer: tr('Geplant am 14.03.2027 im Marathonblock.'),
             evaluate: (values) {
               final seconds = TimeText.seconds(values.first);
               if (seconds == null || seconds < 3600 || seconds > 14400) return null;
@@ -353,10 +375,11 @@ class MarathonScreen extends ConsumerWidget {
             },
           ),
           FormSection(
-            header: 'Longrun-Leiter',
-            footer:
-                'Longrun höchstens 2–3 km pro Woche steigern, jede 4. Woche Entlastung. Spitze 32 km drei Wochen vor dem '
-                'Rennen, dann 3 Wochen Taper mit weniger Umfang bei gleichem Tempo.',
+            header: tr('Longrun-Leiter'),
+            footer: tr(
+              'Longrun höchstens 2–3 km pro Woche steigern, jede 4. Woche Entlastung. Spitze 32 km drei Wochen vor dem '
+              'Rennen, dann 3 Wochen Taper mit weniger Umfang bei gleichem Tempo.',
+            ),
             children: [
               for (final week in outlook.ladder)
                 ListTile(
@@ -386,26 +409,33 @@ class MarathonScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Rennen & Verpflegung',
+            header: tr('Rennen & Verpflegung'),
             children: [
               _InfoTile(
-                'Pacing',
-                'Erste 5 km 5–10 s/km langsamer als ${PlanTokens.mmss(season.marathonPaceSecondsPerKm)} /km, bis km 30 '
-                    'gleichmäßig, erst danach zulegen.',
+                tr('Pacing'),
+                tr(
+                  'Erste 5 km 5–10 s/km langsamer als {0} /km, bis km 30 '
+                  'gleichmäßig, erst danach zulegen.',
+                  [PlanTokens.mmss(season.marathonPaceSecondsPerKm)],
+                ),
               ),
-              const _InfoTile(
-                'Verpflegung',
-                '60–90 g Kohlenhydrate pro Stunde aus Gel und Getränk, alle 15–20 min. Jeder Longrun ab 25 km ist '
-                    'Generalprobe – am Renntag nichts Neues.',
+              _InfoTile(
+                tr('Verpflegung'),
+                tr(
+                  '60–90 g Kohlenhydrate pro Stunde aus Gel und Getränk, alle 15–20 min. Jeder Longrun ab 25 km ist '
+                  'Generalprobe – am Renntag nichts Neues.',
+                ),
               ),
-              const _InfoTile('Taper', '3 Wochen, Umfang −25 / −40 / −60 %, das Tempo bleibt.'),
-              const _InfoTile(
-                'Kraft',
-                'Lower schwer und kurz (2–3 Sätze à 4–6 Wdh.), mindestens 48 h Abstand zu Longrun und Qualitätslauf.',
+              _InfoTile(tr('Taper'), tr('3 Wochen, Umfang −25 / −40 / −60 %, das Tempo bleibt.')),
+              _InfoTile(
+                tr('Kraft'),
+                tr(
+                  'Lower schwer und kurz (2–3 Sätze à 4–6 Wdh.), mindestens 48 h Abstand zu Longrun und Qualitätslauf.',
+                ),
               ),
-              const _InfoTile(
-                'Stoppsignal',
-                'Schmerz, der beim Laufen zunimmt oder humpeln lässt → abbrechen, 2–3 Tage Pause.',
+              _InfoTile(
+                tr('Stoppsignal'),
+                tr('Schmerz, der beim Laufen zunimmt oder humpeln lässt → abbrechen, 2–3 Tage Pause.'),
               ),
             ],
           ),
@@ -431,17 +461,17 @@ class PersonalSportScreen extends StatelessWidget {
       children: [
         KilometersSection(controller: controller, sport: sport.garminSport, color: sport.color),
         if (sport == TrainingSport.run) ...[
-          VO2Section(title: 'VO2max Laufen (Uhr)', trend: controller.vo2Run),
+          VO2Section(title: tr('VO2max Laufen (Uhr)'), trend: controller.vo2Run),
           DecouplingSection(
-            title: 'Aerobe Kopplung (Pa:HR)',
+            title: tr('Aerobe Kopplung (Pa:HR)'),
             sport: DecouplingSport.run,
             controller: controller,
             showsSkipped: true,
           ),
         ],
         if (sport == TrainingSport.bike) ...[
-          VO2Section(title: 'VO2max Rad (Uhr)', trend: controller.vo2Bike),
-          DecouplingSection(title: 'Aerobe Kopplung (Pw:HR)', sport: DecouplingSport.ride, controller: controller),
+          VO2Section(title: tr('VO2max Rad (Uhr)'), trend: controller.vo2Bike),
+          DecouplingSection(title: tr('Aerobe Kopplung (Pw:HR)'), sport: DecouplingSport.ride, controller: controller),
         ],
       ],
     ),

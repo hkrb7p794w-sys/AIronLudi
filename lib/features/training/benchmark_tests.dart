@@ -5,12 +5,12 @@ abstract final class BenchmarkTests {
   /// CSS-Test (Schwimmen): 400 m und 200 m maximal.
   static TestEntrySection css(CoachSettings settings) {
     return TestEntrySection(
-      title: 'CSS-Test eintragen',
-      fields: const [
-        (label: '400 m maximal', placeholder: 'z. B. 8:40'),
-        (label: '200 m maximal', placeholder: 'z. B. 4:20'),
+      title: tr('CSS-Test eintragen'),
+      fields: [
+        (label: tr('400 m maximal'), placeholder: 'z. B. 8:40'),
+        (label: tr('200 m maximal'), placeholder: 'z. B. 4:20'),
       ],
-      footer: 'Einschwimmen 400 m, 400 m maximal, 5–10 min locker, 200 m maximal. CSS = (Zeit 400 − Zeit 200) ÷ 2.',
+      footer: tr('Einschwimmen 400 m, 400 m maximal, 5–10 min locker, 200 m maximal. CSS = (Zeit 400 − Zeit 200) ÷ 2.'),
       evaluate: (values) {
         final (t400, t200) = (TimeText.seconds(values[0]), TimeText.seconds(values[1]));
         if (t400 == null || t200 == null) return null;
@@ -27,9 +27,9 @@ abstract final class BenchmarkTests {
   /// FTP-Test (Rad) in Zwift.
   static TestEntrySection ftp(CoachSettings settings) {
     return TestEntrySection(
-      title: 'FTP eintragen',
-      fields: const [(label: 'FTP in Watt', placeholder: 'z. B. 185')],
-      footer: 'Zwift ›FTP Ramp Test Lite‹ – gleicher Test wie bisher, damit die Werte vergleichbar bleiben.',
+      title: tr('FTP eintragen'),
+      fields: [(label: tr('FTP in Watt'), placeholder: 'z. B. 185')],
+      footer: tr('Zwift ›FTP Ramp Test Lite‹ – gleicher Test wie bisher, damit die Werte vergleichbar bleiben.'),
       evaluate: (values) {
         final watts = int.tryParse(values.first);
         if (watts == null || watts < 80 || watts > 500) return null;
@@ -42,9 +42,9 @@ abstract final class BenchmarkTests {
   static TestEntrySection bikeSpeed(CoachSettings settings) {
     final season = settings.season;
     return TestEntrySection(
-      title: 'Rad-Schnitt für Almere',
-      fields: [(label: 'km/h auf 94 km', placeholder: GermanFormat.decimal(season.raceBikeSpeedKmh))],
-      footer: 'Benchmark aus einer langen Ausfahrt im Renntempo; fließt in die Zielzeit ein.',
+      title: tr('Rad-Schnitt für Almere'),
+      fields: [(label: tr('km/h auf 94 km'), placeholder: GermanFormat.decimal(season.raceBikeSpeedKmh))],
+      footer: tr('Benchmark aus einer langen Ausfahrt im Renntempo; fließt in die Zielzeit ein.'),
       evaluate: (values) {
         final speed = double.tryParse(values.first.replaceAll(',', '.'));
         if (speed == null || speed < 15 || speed > 50) return null;
@@ -59,11 +59,12 @@ abstract final class BenchmarkTests {
   /// 30-min-Lauftest für die Schwellenpace.
   static TestEntrySection threshold(CoachSettings settings) {
     return TestEntrySection(
-      title: '30-min-Test eintragen',
-      fields: const [(label: 'Ø-Pace letzte 20 min', placeholder: 'z. B. 4:50')],
-      footer:
-          '15 min einlaufen, 30 min so schnell wie gleichmäßig möglich; die Ø-Pace der letzten 20 min ist die neue '
-          'Schwelle. Die Ø-Herzfrequenz derselben 20 min ist die Schwellen-HF (unter Herzfrequenz eintragen).',
+      title: tr('30-min-Test eintragen'),
+      fields: [(label: tr('Ø-Pace letzte 20 min'), placeholder: 'z. B. 4:50')],
+      footer: tr(
+        '15 min einlaufen, 30 min so schnell wie gleichmäßig möglich; die Ø-Pace der letzten 20 min ist die neue '
+        'Schwelle. Die Ø-Herzfrequenz derselben 20 min ist die Schwellen-HF (unter Herzfrequenz eintragen).',
+      ),
       evaluate: (values) {
         final pace = TimeText.seconds(values.first);
         if (pace == null || pace < 150 || pace > 480) return null;
@@ -78,9 +79,9 @@ abstract final class BenchmarkTests {
   /// Renn-Laufpace aus einem Koppellauf.
   static TestEntrySection racePace(CoachSettings settings) {
     return TestEntrySection(
-      title: 'Renn-Laufpace (nach dem Rad)',
-      fields: const [(label: 'Pace /km', placeholder: 'z. B. 5:42')],
-      footer: 'Benchmark aus einem Koppellauf im Renntempo; fließt in die Zielzeit Almere ein.',
+      title: tr('Renn-Laufpace (nach dem Rad)'),
+      fields: [(label: tr('Pace /km'), placeholder: 'z. B. 5:42')],
+      footer: tr('Benchmark aus einem Koppellauf im Renntempo; fließt in die Zielzeit Almere ein.'),
       evaluate: (values) {
         final pace = TimeText.seconds(values.first);
         if (pace == null || pace < 150 || pace > 600) return null;
@@ -129,20 +130,22 @@ class BenchmarkTestScreen extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final steps = _steps[label] ?? const <String>[];
     return Scaffold(
-      appBar: AppBar(title: Text('Test $label')),
+      appBar: AppBar(title: Text(tr('Test {0}', [tr(label)]))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'So gehst du vor',
-            footer:
-                'Ein Test gilt ${RaceEstimate.maxAgeDays} Tage; danach ist er wieder fällig. Am besten ausgeruht, nicht '
-                'nach einem harten Tag.',
+            header: tr('So gehst du vor'),
+            footer: tr(
+              'Ein Test gilt {0} Tage; danach ist er wieder fällig. Am besten ausgeruht, nicht '
+              'nach einem harten Tag.',
+              [RaceEstimate.maxAgeDays],
+            ),
             children: [
               for (final (index, step) in steps.indexed)
                 ListTile(
                   leading: CircleAvatar(radius: 14, child: Text('${index + 1}', style: AppText.footnote(context))),
-                  title: Text(step),
+                  title: Text(tr(step)),
                 ),
             ],
           ),

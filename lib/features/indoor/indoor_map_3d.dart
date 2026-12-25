@@ -54,7 +54,7 @@ class Map3dToggle extends ConsumerWidget {
     final shown = ref.watch(map3dProvider).shown;
     return IconButton.filledTonal(
       key: const ValueKey('quads:karte-3d'),
-      tooltip: shown ? 'Karte in 2D' : 'Karte in 3D',
+      tooltip: shown ? tr('Karte in 2D') : tr('Karte in 3D'),
       icon: Icon(shown ? Icons.map_outlined : Icons.view_in_ar),
       onPressed: () => ref.read(map3dProvider.notifier).show(!shown),
     );
@@ -126,7 +126,7 @@ class IndoorRideMap extends ConsumerWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       container: true,
-      label: '3D-Karte der Strecke in Fahrtrichtung',
+      label: tr('3D-Karte der Strecke in Fahrtrichtung'),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox(
@@ -257,7 +257,7 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
     _timeout?.cancel();
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('Die 3D-Karte lädt nicht – hier ist die 2D-Karte. Mit dem 3D-Knopf neu versuchen.')),
+      SnackBar(content: Text(tr('Die 3D-Karte lädt nicht – hier ist die 2D-Karte. Mit dem 3D-Knopf neu versuchen.'))),
     );
     ref.read(map3dProvider.notifier).fail();
   }
@@ -312,7 +312,7 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
       if (!_ready)
         ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: const Center(child: LoadingNotice(text: '3D-Karte lädt …')),
+          child: Center(child: LoadingNotice(text: tr('3D-Karte lädt …'))),
         ),
     ],
   );

@@ -53,11 +53,11 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
     ref.watch(accountServiceProvider);
     if (!squad.isAvailable) {
       return FormSection(
-        header: 'Squads',
+        header: tr('Squads'),
         children: [
           EmptyNotice(
-            text: 'Mit einem Konto fährst du mit Freunden auf derselben Strecke und bei offenen Events mit.',
-            action: 'Anmelden',
+            text: tr('Mit einem Konto fährst du mit Freunden auf derselben Strecke und bei offenen Events mit.'),
+            action: tr('Anmelden'),
             icon: Icons.groups_outlined,
             onAction: () => presentAccountAuth(context, AccountAuthMode.login),
           ),
@@ -65,10 +65,11 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
       );
     }
     return FormSection(
-      header: 'Squads',
-      footer:
-          'Einen Squad auf einer Strecke erstellst du in ihrer Vorschau mit „Mit Freunden fahren“. Im Workout fahren '
-          'alle nach ihrer eigenen FTP.',
+      header: tr('Squads'),
+      footer: tr(
+        'Einen Squad auf einer Strecke erstellst du in ihrer Vorschau mit „Mit Freunden fahren“. Im Workout fahren '
+        'alle nach ihrer eigenen FTP.',
+      ),
       children: [
         // Offene Events stehen unter „Events“.
         for (final open in squad.openSquads)
@@ -80,12 +81,12 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
               subtitle: Text(
                 [
                   if (open.status == SquadStatus.invited)
-                    'Einladung von ${open.host?.displayName ?? 'Freunden'}'
+                    tr('Einladung von {0}', [open.host?.displayName ?? tr('Freunden')])
                   else
-                    '${open.joined.length} dabei',
-                  if (open.hasRoute) routeKilometers(open.length) else 'Workout',
+                    tr('{0} dabei', [open.joined.length]),
+                  if (open.hasRoute) routeKilometers(open.length) else tr('Workout'),
                   if (open.startsIn case final seconds? when seconds <= 0)
-                    'läuft'
+                    tr('läuft')
                   else if (squad.startOf(open) case final start? when open.isPlanned)
                     SquadEvent.startLabel(start, now: squad.now()),
                 ].join(' · '),
@@ -96,16 +97,16 @@ class _IndoorSquadSectionState extends ConsumerState<IndoorSquadSection> {
         ListTile(
           key: const ValueKey('quads:squad-workout'),
           leading: const Icon(Icons.fitness_center),
-          title: const Text('Workout mit Freunden'),
-          subtitle: const Text('Alle im ERG, gleichzeitig'),
+          title: Text(tr('Workout mit Freunden')),
+          subtitle: Text(tr('Alle im ERG, gleichzeitig')),
           trailing: const Icon(Icons.chevron_right),
           onTap: squad.busy ? null : _workout,
         ),
         ListTile(
           key: const ValueKey('quads:squad-beitreten'),
           leading: const Icon(Icons.group_add_outlined),
-          title: const Text('Squad beitreten'),
-          subtitle: const Text('Mit dem Code von Freunden'),
+          title: Text(tr('Squad beitreten')),
+          subtitle: Text(tr('Mit dem Code von Freunden')),
           trailing: const Icon(Icons.chevron_right),
           onTap: _join,
         ),
@@ -156,11 +157,11 @@ class _SquadWorkoutPicker extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.l, LiquidSpacing.page, 0),
-            child: Text('Workout mit Freunden', style: AppText.title(context)),
+            child: Text(tr('Workout mit Freunden'), style: AppText.title(context)),
           ),
           if (plan.isNotEmpty)
             FormSection(
-              header: 'Aus deinem Plan',
+              header: tr('Aus deinem Plan'),
               children: [
                 for (final (index, item) in plan.indexed)
                   ListTile(
@@ -173,13 +174,16 @@ class _SquadWorkoutPicker extends ConsumerWidget {
               ],
             ),
           if (own.isNotEmpty)
-            FormSection(header: 'Eigene Workouts', children: [for (final workout in own) custom(workout)]),
+            FormSection(header: tr('Eigene Workouts'), children: [for (final workout in own) custom(workout)]),
           FormSection(
-            header: 'Vorlagen',
-            footer: 'Die Watt rechnet jede Person mit ihrer eigenen FTP.',
+            header: tr('Vorlagen'),
+            footer: tr('Die Watt rechnet jede Person mit ihrer eigenen FTP.'),
             children: [for (final workout in templates) custom(workout)],
           ),
-          FormSection(header: 'Bibliothek', children: [for (final entry in WorkoutLibrary.all) custom(entry.workout)]),
+          FormSection(
+            header: tr('Bibliothek'),
+            children: [for (final entry in WorkoutLibrary.all) custom(entry.workout)],
+          ),
         ],
       ),
     );
@@ -212,24 +216,24 @@ class _SquadCodeDialogState extends State<_SquadCodeDialog> {
   Widget build(BuildContext context) {
     final valid = SquadCode.isValid(_code);
     return AlertDialog(
-      title: const Text('Squad beitreten'),
+      title: Text(tr('Squad beitreten')),
       content: TextField(
         key: const ValueKey('quads:squad-code-eingabe'),
         controller: _field,
         autofocus: true,
         textCapitalization: TextCapitalization.characters,
-        decoration: const InputDecoration(labelText: 'Code', hintText: 'z. B. ABC 234'),
+        decoration: InputDecoration(labelText: tr('Code'), hintText: 'z. B. ABC 234'),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
           if (valid) Navigator.of(context).pop(_code);
         },
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
         TextButton(
           key: const ValueKey('quads:squad-code-weiter'),
           onPressed: valid ? () => Navigator.of(context).pop(_code) : null,
-          child: const Text('Weiter'),
+          child: Text(tr('Weiter')),
         ),
       ],
     );
@@ -286,12 +290,15 @@ class SquadBoard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('${current.isPlanned ? 'Event' : 'Squad'} · ${current.title}', style: AppText.headline(context)),
+            Text(
+              '${current.isPlanned ? tr('Event') : tr('Squad')} · ${current.title}',
+              style: AppText.headline(context),
+            ),
             if (squad.error case final error?)
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
-                  'Verbindung gestört: $error Die App versucht es weiter.',
+                  tr('Verbindung gestört: {0} Die App versucht es weiter.', [error]),
                   key: const ValueKey('quads:squad-fehler'),
                   style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                 ),
@@ -342,20 +349,20 @@ class _SquadRow extends StatelessWidget {
 
   /// „Ziel 240 W · 96 %“: wie nah jemand im Workout an den eigenen Ziel-Watt fährt.
   static String _aim(SquadRiderState state) => switch (state.target) {
-    final target? when target > 0 => 'Ziel $target W · ${(state.watts / target * 100).round()} %',
-    _ => 'fährt',
+    final target? when target > 0 => tr('Ziel {0} W · {1} %', [target, (state.watts / target * 100).round()]),
+    _ => tr('fährt'),
   };
 
   String _gap() {
     final member = this.member;
     final state = this.state;
     if (member == null) return ranked ? 'du' : _aim(mine);
-    if (state == null) return 'noch nicht losgefahren';
-    if (member.isStale) return 'Verbindung weg';
-    if (state.finished) return '${ranked ? 'im Ziel' : 'fertig'} · ${RideRecords.clock(state.elapsed)}';
+    if (state == null) return tr('noch nicht losgefahren');
+    if (member.isStale) return tr('Verbindung weg');
+    if (state.finished) return '${ranked ? tr('im Ziel') : tr('fertig')} · ${RideRecords.clock(state.elapsed)}';
     if (!ranked) return _aim(state);
     final gap = SquadGap.between(myMeters: mine.meters, mySpeedKmh: mine.speedKmh, other: state);
-    final where = gap.meters >= 0 ? 'hinter dir' : 'vor dir';
+    final where = gap.meters >= 0 ? tr('hinter dir') : tr('vor dir');
     return [
       SquadGap.meters(gap.meters),
       if (gap.seconds case final seconds?) SquadGap.clock(seconds),
@@ -395,7 +402,7 @@ class _SquadRow extends StatelessWidget {
           ? null
           : IconButton.filledTonal(
               key: ValueKey('quads:springen:${member?.username}'),
-              tooltip: 'Zu $name springen',
+              tooltip: tr('Zu {0} springen', [name]),
               icon: const Icon(Icons.keyboard_double_arrow_right),
               onPressed: onJump,
             ),

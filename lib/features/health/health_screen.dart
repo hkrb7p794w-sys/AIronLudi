@@ -140,7 +140,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final secondary = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gesundheit'),
+        title: Text(tr('Gesundheit')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).push(
@@ -149,7 +149,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                 builder: (_) => HealthDashboardEditor(available: available),
               ),
             ),
-            child: const Text('Anpassen'),
+            child: Text(tr('Anpassen')),
           ),
         ],
       ),
@@ -193,14 +193,17 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   children: [
                     Icon(Icons.monitor_heart_outlined, size: 44, color: secondary),
                     Text(
-                      available.isEmpty ? 'Noch keine Werte' : 'Alle Widgets ausgeblendet',
+                      available.isEmpty ? tr('Noch keine Werte') : tr('Alle Widgets ausgeblendet'),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
                       available.isEmpty
-                          ? 'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder $healthStoreName) und '
-                                'ziehe nach unten zum Abrufen.'
-                          : 'Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.',
+                          ? tr(
+                              'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und '
+                              'ziehe nach unten zum Abrufen.',
+                              [healthStoreName],
+                            )
+                          : tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary),
                     ),
@@ -235,8 +238,11 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(
-                  'Ohne Daten in den letzten 30 Tagen (ausgeblendet): '
-                  '${missing.map((entry) => '${entry.kind.title} (${entry.kind.sources})').join(', ')}',
+                  tr(
+                    'Ohne Daten in den letzten 30 Tagen (ausgeblendet): '
+                    '{0}',
+                    [missing.map((entry) => '${entry.kind.title} (${entry.kind.sources})').join(', ')],
+                  ),
                   style: AppText.footnote(context).copyWith(color: secondary),
                 ),
               ),
@@ -284,20 +290,22 @@ class HealthWidgetCard extends StatelessWidget {
   String _valueText(DayValue? latest) {
     if (latest == null) return '–';
     if (entry.kind == HealthWidget.heartRateRange) {
-      if (data.metrics(latest.day)?.minHeartRate case final low?) return '${low.toInt()}–${latest.value.toInt()} bpm';
+      if (data.metrics(latest.day)?.minHeartRate case final low?) {
+        return tr('{0}–{1} bpm', [low.toInt(), latest.value.toInt()]);
+      }
     }
-    if (entry.kind == HealthWidget.recoveryTime && latest.value == 0) return 'erholt';
+    if (entry.kind == HealthWidget.recoveryTime && latest.value == 0) return tr('erholt');
     return _value(entry.kind, latest.value);
   }
 
   String _caption(DayValue latest, PersonalNorm? norm) {
     final when = latest.day == data.today ? '' : '${shortDate(latest.day)} · ';
-    if (norm == null) return '${when}Eigener Bereich ab 7 Tagen';
+    if (norm == null) return tr('{0}Eigener Bereich ab 7 Tagen', [when]);
     return when +
         switch (norm.position(latest.value)) {
-          NormPosition.below => 'unter deinem Bereich',
-          NormPosition.within => 'im üblichen Bereich',
-          NormPosition.above => 'über deinem Bereich',
+          NormPosition.below => tr('unter deinem Bereich'),
+          NormPosition.within => tr('im üblichen Bereich'),
+          NormPosition.above => tr('über deinem Bereich'),
         };
   }
 
@@ -353,7 +361,10 @@ class HealthWidgetCard extends StatelessWidget {
                 style: AppText.caption(context).copyWith(color: _color(context, latest, norm)),
               )
             else
-              Text('Keine Werte in den letzten 7 Tagen', style: AppText.caption(context).copyWith(color: secondary)),
+              Text(
+                tr('Keine Werte in den letzten 7 Tagen'),
+                style: AppText.caption(context).copyWith(color: secondary),
+              ),
             if (entry.style != HealthWidgetStyle.value && series.length >= 2)
               SizedBox(
                 height: entry.style == HealthWidgetStyle.month ? 70 : 44,
@@ -430,17 +441,17 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
         children: [
           FormSection(
             footer: norm == null
-                ? 'Dein üblicher Bereich erscheint ab 7 Tagen mit Werten.'
-                : 'Grau: dein üblicher Bereich (Ø ${_value(kind, norm.mean)}, ${norm.count} Tage).',
+                ? tr('Dein üblicher Bereich erscheint ab 7 Tagen mit Werten.')
+                : tr('Grau: dein üblicher Bereich (Ø {0}, {1} Tage).', [_value(kind, norm.mean), norm.count]),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 30, label: Text('30 Tage')),
-                      ButtonSegment(value: 90, label: Text('90 Tage')),
+                    segments: [
+                      ButtonSegment(value: 30, label: Text(tr('30 Tage'))),
+                      ButtonSegment(value: 90, label: Text(tr('90 Tage'))),
                     ],
                     selected: {_window},
                     showSelectedIcon: false,
@@ -484,22 +495,22 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
                 )
               else
                 ListTile(
-                  title: Text('Zu wenige Werte für einen Verlauf.', style: TextStyle(color: secondary)),
+                  title: Text(tr('Zu wenige Werte für einen Verlauf.'), style: TextStyle(color: secondary)),
                 ),
             ],
           ),
           FormSection(
-            header: 'Werte',
+            header: tr('Werte'),
             children: [
-              LabeledRow(label: 'Tage mit Werten', value: '${series.length} von $_window'),
+              LabeledRow(label: tr('Tage mit Werten'), value: tr('{0} von {1}', [series.length, _window])),
               if (latest != null)
-                LabeledRow(label: 'Zuletzt (${shortDate(latest.day)})', value: _value(kind, latest.value)),
+                LabeledRow(label: tr('Zuletzt ({0})', [shortDate(latest.day)]), value: _value(kind, latest.value)),
               if (series.isNotEmpty)
                 LabeledRow(
-                  label: 'Schnitt',
+                  label: tr('Schnitt'),
                   value: _value(kind, series.fold(0.0, (sum, point) => sum + point.value) / series.length),
                 ),
-              LabeledRow(label: 'Quelle', value: kind.sources),
+              LabeledRow(label: tr('Quelle'), value: kind.sources),
             ],
           ),
         ],
@@ -532,16 +543,16 @@ class HealthDashboardEditor extends ConsumerWidget {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Übersicht anpassen'),
+        title: Text(tr('Übersicht anpassen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Im Gesundheitsbereich',
-            footer: 'Ziehen zum Sortieren, Auge zum Ein- und Ausblenden, Papierkorb zum Entfernen.',
+            header: tr('Im Gesundheitsbereich'),
+            footer: tr('Ziehen zum Sortieren, Auge zum Ein- und Ausblenden, Papierkorb zum Entfernen.'),
             children: [
               ReorderableListView(
                 shrinkWrap: true,
@@ -554,7 +565,7 @@ class HealthDashboardEditor extends ConsumerWidget {
                     ListTile(
                       key: ValueKey(entry.kind),
                       leading: IconButton(
-                        tooltip: entry.hidden ? 'Einblenden' : 'Ausblenden',
+                        tooltip: entry.hidden ? tr('Einblenden') : tr('Ausblenden'),
                         icon: Icon(
                           entry.hidden ? Icons.visibility_off : Icons.visibility,
                           color: entry.hidden ? secondary : Theme.of(context).colorScheme.primary,
@@ -572,12 +583,12 @@ class HealthDashboardEditor extends ConsumerWidget {
                       ),
                       subtitle: available.contains(entry.kind)
                           ? null
-                          : Text('keine Daten (${entry.kind.sources})', style: AppText.caption(context)),
+                          : Text(tr('keine Daten ({0})', [entry.kind.sources]), style: AppText.caption(context)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           PopupMenuButton<HealthWidgetStyle>(
-                            tooltip: 'Darstellung',
+                            tooltip: tr('Darstellung'),
                             initialValue: entry.style,
                             onSelected: (style) => _change(ref, (dashboard) => dashboard.setStyle(entry.kind, style)),
                             itemBuilder: (_) => [
@@ -590,7 +601,7 @@ class HealthDashboardEditor extends ConsumerWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Entfernen',
+                            tooltip: tr('Entfernen'),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _change(ref, (dashboard) => dashboard.remove(entry.kind)),
                           ),
@@ -605,7 +616,7 @@ class HealthDashboardEditor extends ConsumerWidget {
           for (final category in HealthCategory.values)
             if (addable.where((kind) => kind.category == category).toList() case final kinds when kinds.isNotEmpty)
               FormSection(
-                header: 'Hinzufügen · ${category.label}',
+                header: tr('Hinzufügen · {0}', [category.label]),
                 children: [
                   for (final kind in kinds)
                     ListTile(
@@ -614,7 +625,7 @@ class HealthDashboardEditor extends ConsumerWidget {
                       title: Text(kind.title),
                       trailing: available.contains(kind)
                           ? Icon(Icons.add_circle, color: AppColors.of(context).good)
-                          : Text('keine Daten', style: AppText.caption(context).copyWith(color: secondary)),
+                          : Text(tr('keine Daten'), style: AppText.caption(context).copyWith(color: secondary)),
                       onTap: () => _change(ref, (dashboard) => dashboard.add(kind)),
                     ),
                 ],
@@ -622,7 +633,7 @@ class HealthDashboardEditor extends ConsumerWidget {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Standard wiederherstellen'),
+                title: Text(tr('Standard wiederherstellen')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () => ref.read(coachSettingsProvider).healthDashboard = HealthDashboard(),
               ),

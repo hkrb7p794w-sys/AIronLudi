@@ -27,15 +27,15 @@ String squadEventCaption(SquadController squads, Squad event) {
   return [
     switch (start) {
       final start? when start.isAfter(now) => SquadEvent.startLabel(start, now: now),
-      final start? => 'läuft seit ${RideRecords.clock(now.difference(start).inSeconds)}',
-      null => 'ohne Startzeit',
+      final start? => tr('läuft seit {0}', [RideRecords.clock(now.difference(start).inSeconds)]),
+      null => tr('ohne Startzeit'),
     },
     if (event.status == SquadStatus.joined)
-      joined <= 1 ? 'du bist dabei' : 'du und ${joined - 1} weitere'
+      joined <= 1 ? tr('du bist dabei') : tr('du und {0} weitere', [joined - 1])
     else
-      '$joined dabei',
-    if (event.hasRoute) routeKilometers(event.length) else 'Workout',
-    if (!event.isHost && event.host != null) 'von ${event.host!.displayName}',
+      tr('{0} dabei', [joined]),
+    if (event.hasRoute) routeKilometers(event.length) else tr('Workout'),
+    if (!event.isHost && event.host != null) tr('von {0}', [event.host!.displayName]),
   ].join(' · ');
 }
 
@@ -72,20 +72,20 @@ class _IndoorEventSectionState extends ConsumerState<IndoorEventSection> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 0, LiquidSpacing.page, LiquidSpacing.s),
-              child: Text('Event planen', style: AppText.title(context)),
+              child: Text(tr('Event planen'), style: AppText.title(context)),
             ),
             ListTile(
               key: const ValueKey('quads:event-art:strecke'),
               leading: const Icon(Icons.map_outlined),
-              title: const Text('Auf einer Strecke'),
-              subtitle: const Text('In der Vorschau der Strecke „Als Event planen“'),
+              title: Text(tr('Auf einer Strecke')),
+              subtitle: Text(tr('In der Vorschau der Strecke „Als Event planen“')),
               onTap: () => Navigator.of(context).pop(true),
             ),
             ListTile(
               key: const ValueKey('quads:event-art:workout'),
               leading: const Icon(Icons.fitness_center),
-              title: const Text('Mit einem Workout'),
-              subtitle: const Text('Alle im ERG, jede Person nach ihrer FTP'),
+              title: Text(tr('Mit einem Workout')),
+              subtitle: Text(tr('Alle im ERG, jede Person nach ihrer FTP')),
               onTap: () => Navigator.of(context).pop(false),
             ),
           ],
@@ -95,7 +95,7 @@ class _IndoorEventSectionState extends ConsumerState<IndoorEventSection> {
     if (!mounted || onRoute == null) return;
     if (onRoute) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wähle eine Strecke und tippe in ihrer Vorschau auf „Als Event planen“.')),
+        SnackBar(content: Text(tr('Wähle eine Strecke und tippe in ihrer Vorschau auf „Als Event planen“.'))),
       );
       widget.onPlanRoute();
       return;
@@ -115,26 +115,27 @@ class _IndoorEventSectionState extends ConsumerState<IndoorEventSection> {
     if (!squads.isAvailable) return const SizedBox.shrink();
     final events = squads.events;
     return FormSection(
-      header: 'Events',
-      footer:
-          'Offene Events sehen alle mit Konto auf diesem Server. Wer mitfährt, erscheint live auf Karte und Profil; '
-          'zur Startzeit fahren alle gemeinsam los.',
+      header: tr('Events'),
+      footer: tr(
+        'Offene Events sehen alle mit Konto auf diesem Server. Wer mitfährt, erscheint live auf Karte und Profil; '
+        'zur Startzeit fahren alle gemeinsam los.',
+      ),
       children: [
         if (events.isEmpty && squads.listError != null)
           ErrorNotice(
             key: const ValueKey('quads:events-fehler'),
-            title: 'Events nicht geladen',
+            title: tr('Events nicht geladen'),
             message: squads.listError,
             busy: _retrying,
             onRetry: _retry,
           )
         else if (!squads.listLoaded)
-          const LoadingNotice(key: ValueKey('quads:events-laden'), text: 'Events werden geladen …')
+          LoadingNotice(key: ValueKey('quads:events-laden'), text: tr('Events werden geladen …'))
         else if (events.isEmpty)
           EmptyNotice(
             key: const ValueKey('quads:events-leer'),
-            text: 'Gerade ist kein Event geplant.',
-            action: 'Event planen',
+            text: tr('Gerade ist kein Event geplant.'),
+            action: tr('Event planen'),
             icon: Icons.event_outlined,
             onAction: _plan,
           )
@@ -151,8 +152,8 @@ class _IndoorEventSectionState extends ConsumerState<IndoorEventSection> {
           ListTile(
             key: const ValueKey('quads:event-planen'),
             leading: const Icon(Icons.edit_calendar_outlined),
-            title: const Text('Event planen'),
-            subtitle: const Text('Auf einer Strecke oder mit einem Workout'),
+            title: Text(tr('Event planen')),
+            subtitle: Text(tr('Auf einer Strecke oder mit einem Workout')),
             trailing: const Icon(Icons.chevron_right),
             onTap: squads.busy ? null : _plan,
           ),
@@ -226,7 +227,7 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
-              child: Text('Event planen', style: AppText.title(context)),
+              child: Text(tr('Event planen'), style: AppText.title(context)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, LiquidSpacing.xs, LiquidSpacing.page, 0),
@@ -234,13 +235,13 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
             ),
             FormSection(
               footer: _public
-                  ? 'Steht unter „Events“: Alle mit Konto auf diesem Server sehen es und fahren ohne Code mit.'
-                  : 'Nur mit Code, Link oder Einladung aus deiner Freundesliste.',
+                  ? tr('Steht unter „Events“: Alle mit Konto auf diesem Server sehen es und fahren ohne Code mit.')
+                  : tr('Nur mit Code, Link oder Einladung aus deiner Freundesliste.'),
               children: [
                 ListTile(
                   key: const ValueKey('quads:event-start'),
                   leading: const Icon(Icons.schedule),
-                  title: const Text('Start'),
+                  title: Text(tr('Start')),
                   trailing: Text(SquadEvent.startLabel(_start, now: widget.clock()), style: AppText.body(context)),
                   onTap: _pick,
                 ),
@@ -248,7 +249,7 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
                   key: const ValueKey('quads:event-offen'),
                   value: _public,
                   onChanged: (value) => setState(() => _public = value),
-                  title: const Text('Für alle mit Konto'),
+                  title: Text(tr('Für alle mit Konto')),
                 ),
               ],
             ),
@@ -256,7 +257,7 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
                 child: Text(
-                  'Der Start muss mindestens 5 Minuten und höchstens 14 Tage entfernt sein.',
+                  tr('Der Start muss mindestens 5 Minuten und höchstens 14 Tage entfernt sein.'),
                   key: const ValueKey('quads:event-start-fehler'),
                   style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
                 ),
@@ -269,7 +270,7 @@ class _SquadEventSheetState extends State<_SquadEventSheet> {
                     ? () => Navigator.of(context).pop<SquadEventPlan>((start: _start, isPublic: _public))
                     : null,
                 icon: const Icon(Icons.event_available),
-                label: const Text('Event planen'),
+                label: Text(tr('Event planen')),
               ),
             ),
           ],

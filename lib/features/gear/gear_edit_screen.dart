@@ -98,7 +98,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
           title: Text(title),
           content: Text(text),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
             TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(action)),
           ],
         ),
@@ -107,20 +107,20 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
 
   Future<void> _replace(GearItem item) async {
     final yes = await _confirm(
-      '„${item.name}“ gewechselt?',
-      'Das bisherige wird abgelegt. Ab heute zählt ein neues mit 0 km und derselben Grenze.',
-      'Gewechselt',
+      tr('„{0}“ gewechselt?', [item.name]),
+      tr('Das bisherige wird abgelegt. Ab heute zählt ein neues mit 0 km und derselben Grenze.'),
+      tr('Gewechselt'),
     );
     if (yes && mounted) _store((gear) => gear.replacing(item.id, day: CalendarDay.today()));
   }
 
   Future<void> _delete(GearItem item) async {
     final yes = await _confirm(
-      '„${item.name}“ löschen?',
+      tr('„{0}“ löschen?', [item.name]),
       item.kind == GearKind.bike
-          ? 'Auch seine Teile werden gelöscht. Deine Fahrten bleiben.'
-          : 'Deine Aktivitäten bleiben.',
-      'Löschen',
+          ? tr('Auch seine Teile werden gelöscht. Deine Fahrten bleiben.')
+          : tr('Deine Aktivitäten bleiben.'),
+      tr('Löschen'),
     );
     if (yes && mounted) _store((gear) => gear.deleting(item.id));
   }
@@ -130,12 +130,12 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
     final item = _item;
     return Scaffold(
       appBar: AppBar(
-        title: Text(item == null ? '${_kind.label} hinzufügen' : _kind.label),
+        title: Text(item == null ? tr('{0} hinzufügen', [_kind.label]) : _kind.label),
         actions: [
           TextButton(
             key: const ValueKey('material:sichern'),
             onPressed: _valid ? _save : null,
-            child: const Text('Sichern'),
+            child: Text(tr('Sichern')),
           ),
         ],
       ),
@@ -143,21 +143,22 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Die App zählt alle Kilometer ab dem Datum. Was vorher schon gefahren oder gelaufen war, trägst du '
-                'hier ein.',
+            footer: tr(
+              'Die App zählt alle Kilometer ab dem Datum. Was vorher schon gefahren oder gelaufen war, trägst du '
+              'hier ein.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   key: const ValueKey('material:name'),
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr('Name')),
                   textCapitalization: TextCapitalization.sentences,
                 ),
               ),
               ListTile(
-                title: const Text('Im Einsatz seit'),
+                title: Text(tr('Im Einsatz seit')),
                 subtitle: Text(GermanFormat.date(_start)),
                 trailing: const DisclosureChevron(),
                 onTap: _pickStart,
@@ -168,7 +169,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                   key: const ValueKey('material:vorher'),
                   controller: _before,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Vorher schon gelaufen/gefahren', suffixText: 'km'),
+                  decoration: InputDecoration(labelText: tr('Vorher schon gelaufen/gefahren'), suffixText: 'km'),
                 ),
               ),
               Padding(
@@ -177,9 +178,9 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                   key: const ValueKey('material:grenze'),
                   controller: _limit,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Wechseln nach',
-                    hintText: 'ohne Hinweis',
+                  decoration: InputDecoration(
+                    labelText: tr('Wechseln nach'),
+                    hintText: tr('ohne Hinweis'),
                     suffixText: 'km',
                   ),
                 ),
@@ -190,18 +191,18 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
             children: [
               if (!_kind.isPart)
                 SwitchListTile.adaptive(
-                  title: const Text('Standard'),
+                  title: Text(tr('Standard')),
                   subtitle: Text(
                     _kind == GearKind.shoes
-                        ? 'Zählt für alle Läufe, denen du keinen anderen Schuh gibst'
-                        : 'Zählt für alle Fahrten, denen du kein anderes Rad gibst',
+                        ? tr('Zählt für alle Läufe, denen du keinen anderen Schuh gibst')
+                        : tr('Zählt für alle Fahrten, denen du kein anderes Rad gibst'),
                   ),
                   value: _isDefault,
                   onChanged: (on) => setState(() => _isDefault = on),
                 ),
               SwitchListTile.adaptive(
-                title: Text(_kind == GearKind.shoes ? 'Auch auf dem Laufband' : 'Auch auf dem Trainer'),
-                subtitle: const Text('Aus: Einheiten drinnen zählen nicht mit'),
+                title: Text(_kind == GearKind.shoes ? tr('Auch auf dem Laufband') : tr('Auch auf dem Trainer')),
+                subtitle: Text(tr('Aus: Einheiten drinnen zählen nicht mit')),
                 value: _indoor,
                 onChanged: (on) => setState(() => _indoor = on),
               ),
@@ -214,14 +215,14 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                   ListTile(
                     key: const ValueKey('material:gewechselt'),
                     leading: const Icon(Icons.autorenew),
-                    title: const Text('Gewechselt'),
-                    subtitle: const Text('Ablegen und mit einem neuen bei 0 km beginnen'),
+                    title: Text(tr('Gewechselt')),
+                    subtitle: Text(tr('Ablegen und mit einem neuen bei 0 km beginnen')),
                     onTap: () => _replace(item),
                   ),
                 ListTile(
                   leading: Icon(_end == null ? Icons.inventory_2_outlined : Icons.unarchive_outlined),
-                  title: Text(_end == null ? 'Ablegen' : 'Wieder verwenden'),
-                  subtitle: _end == null ? const Text('Zählt ab morgen nicht mehr') : null,
+                  title: Text(_end == null ? tr('Ablegen') : tr('Wieder verwenden')),
+                  subtitle: _end == null ? Text(tr('Zählt ab morgen nicht mehr')) : null,
                   onTap: () {
                     _end = _end == null ? CalendarDay.today() : null;
                     _valid ? _save() : setState(() {});
@@ -229,7 +230,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                 ),
                 ListTile(
                   leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-                  title: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () => _delete(item),
                 ),
               ],

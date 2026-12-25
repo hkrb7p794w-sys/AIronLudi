@@ -110,11 +110,13 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
       unawaited(HapticFeedback.selectionClick());
     } on NoRouteFound {
       _say(
-        'Dorthin kennt die Karte keinen Weg. Weißt du, dass man dort lang kann, verbinde den Abschnitt als Luftlinie.',
-        action: SnackBarAction(label: 'Luftlinie', onPressed: () => _addDirect(waypoints.skip(1).toList())),
+        tr(
+          'Dorthin kennt die Karte keinen Weg. Weißt du, dass man dort lang kann, verbinde den Abschnitt als Luftlinie.',
+        ),
+        action: SnackBarAction(label: tr('Luftlinie'), onPressed: () => _addDirect(waypoints.skip(1).toList())),
       );
     } on RoutingUnavailable catch (error) {
-      _say('${error.message} Bitte gleich noch einmal versuchen.');
+      _say(tr('{0} Bitte gleich noch einmal versuchen.', [error.message]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -170,8 +172,8 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
       setState(_route.undo);
       _say(
         error is NoRouteFound
-            ? 'Dort gibt es keinen passenden Weg – Änderung zurückgenommen.'
-            : 'Neu routen hat nicht geklappt – Änderung zurückgenommen.',
+            ? tr('Dort gibt es keinen passenden Weg – Änderung zurückgenommen.')
+            : tr('Neu routen hat nicht geklappt – Änderung zurückgenommen.'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -202,7 +204,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     if (_tool != DrawTool.points || _busy || !_route.hasSegments) return;
     final segment = _route.nearestSegment(point, maxDistance: _touchMeters);
     if (segment == null) {
-      _say('Lange auf die Linie drücken, um dort einen Punkt einzufügen.');
+      _say(tr('Lange auf die Linie drücken, um dort einen Punkt einzufügen.'));
       return;
     }
     unawaited(HapticFeedback.mediumImpact());
@@ -304,11 +306,11 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Route verwerfen?'),
-          content: const Text('Alle Abschnitte werden entfernt.'),
+          title: Text(tr('Route verwerfen?')),
+          content: Text(tr('Alle Abschnitte werden entfernt.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Verwerfen')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Abbrechen'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Verwerfen'))),
           ],
         ),
       );
@@ -362,7 +364,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                 child: Text(
-                  _route.isEmpty ? 'Start suchen' : 'Nächsten Punkt suchen',
+                  _route.isEmpty ? tr('Start suchen') : tr('Nächsten Punkt suchen'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -370,13 +372,13 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
                   _route.isEmpty
-                      ? 'Die Adresse wird zum Start der Route.'
-                      : 'Die Route wird vom bisherigen Ende auf Wegen bis zu dieser Adresse verlängert.',
+                      ? tr('Die Adresse wird zum Start der Route.')
+                      : tr('Die Route wird vom bisherigen Ende auf Wegen bis zu dieser Adresse verlängert.'),
                   style: LiquidText.label(context),
                 ),
               ),
               AddressField(
-                hint: 'Adresse oder Ort',
+                hint: tr('Adresse oder Ort'),
                 icon: _route.isEmpty ? Icons.flag : Icons.add_location_alt_outlined,
                 color: _route.isEmpty ? AppColors.of(context).good : AppColors.of(context).alert,
                 near: _route.end ?? _nearCenter,
@@ -420,7 +422,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                Text('Sportart und Umgebung', style: Theme.of(context).textTheme.titleLarge),
+                Text(tr('Sportart und Umgebung'), style: Theme.of(context).textTheme.titleLarge),
                 SegmentedButton<RouteDiscipline>(
                   showSelectedIcon: false,
                   segments: [
@@ -445,7 +447,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                   },
                 ),
                 Text(
-                  'Gilt für die nächsten Abschnitte. Bereits gezeichnete bleiben, wie sie sind.',
+                  tr('Gilt für die nächsten Abschnitte. Bereits gezeichnete bleiben, wie sie sind.'),
                   style: LiquidText.label(context),
                 ),
               ],
@@ -470,15 +472,15 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     final drawing = _tool == DrawTool.freehand;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Frei planen'),
+        title: Text(tr('Frei planen')),
         actions: [
           IconButton(
-            tooltip: 'Adresse suchen',
+            tooltip: tr('Adresse suchen'),
             onPressed: _busy ? null : () => unawaited(_searchAddress()),
             icon: const Icon(Icons.search),
           ),
           IconButton(
-            tooltip: 'Sportart und Umgebung',
+            tooltip: tr('Sportart und Umgebung'),
             onPressed: _settings,
             icon: Icon(PreferenceChips.icon(_preferences.firstOrNull ?? RoutePreference.nature)),
           ),
@@ -504,7 +506,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
               children: [
                 Positioned.fill(
                   child: Semantics(
-                    label: drawing ? 'Karte: mit dem Finger eine Linie zeichnen' : 'Karte: Wegpunkte antippen',
+                    label: drawing ? tr('Karte: mit dem Finger eine Linie zeichnen') : tr('Karte: Wegpunkte antippen'),
                     child: FlutterMap(
                       mapController: _map,
                       options: MapOptions(
@@ -606,22 +608,26 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                           child: _Hint(
                             key: ValueKey('${_tool.name}${_route.isEmpty}$_busy$_selected$_moving$_followPaths'),
                             text: _busy
-                                ? 'Wird auf Wege gelegt …'
+                                ? tr('Wird auf Wege gelegt …')
                                 : !_followPaths && !_route.isEmpty && _selected == null && !_moving
-                                ? 'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
-                                      'als Weg kennt (z. B. eine wieder offene Brücke).'
+                                ? tr(
+                                    'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
+                                    'als Weg kennt (z. B. eine wieder offene Brücke).',
+                                  )
                                 : _moving
-                                ? 'Tippe auf die neue Position des Punkts.'
+                                ? tr('Tippe auf die neue Position des Punkts.')
                                 : _selected != null
-                                ? 'Punkt gewählt: verschieben, löschen oder den Abschnitt bis hier als Luftlinie.'
+                                ? tr('Punkt gewählt: verschieben, löschen oder den Abschnitt bis hier als Luftlinie.')
                                 : _route.isEmpty
                                 ? (drawing
-                                      ? 'Zeichne mit dem Finger los – der Anfang wird zum Start.'
-                                      : 'Tippe den Start an oder suche eine Adresse (Lupe).')
+                                      ? tr('Zeichne mit dem Finger los – der Anfang wird zum Start.')
+                                      : tr('Tippe den Start an oder suche eine Adresse (Lupe).'))
                                 : (drawing
-                                      ? 'Weiterzeichnen: Die Linie wird auf echte Wege gelegt.'
-                                      : 'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
-                                            'drücken fügt einen Punkt ein.'),
+                                      ? tr('Weiterzeichnen: Die Linie wird auf echte Wege gelegt.')
+                                      : tr(
+                                          'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
+                                          'drücken fügt einen Punkt ein.',
+                                        )),
                           ),
                         ),
                       ),
@@ -642,10 +648,10 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                       if (_selected case final index? when index < _route.waypoints.length)
                         _EditBar(
                           label: index == 0
-                              ? 'Start'
+                              ? tr('Start')
                               : index == _route.waypoints.length - 1
-                              ? 'Ziel'
-                              : 'Punkt $index',
+                              ? tr('Ziel')
+                              : tr('Punkt {0}', [index]),
                           moving: _moving,
                           direct: index == 0 ? null : _route.parts[index - 1].direct,
                           onToggleDirect: _busy || index == 0 ? null : _toggleSelectedDirect,
@@ -664,7 +670,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                         busy: _busy,
                         surroundings:
                             '${_discipline.label} · ${RoutePreference.describe(_preferences)}'
-                            '${_route.directMeters > 0 ? ' · ${RouteFormat.distance(_route.directMeters)} Luftlinie' : ''}',
+                            '${_route.directMeters > 0 ? tr(' · {0} Luftlinie', [RouteFormat.distance(_route.directMeters)]) : ''}',
                         followPaths: _followPaths,
                         onToggleFollow: _busy ? null : () => setState(() => _followPaths = !_followPaths),
                         onUndo: _busy || _route.isEmpty ? null : _undo,

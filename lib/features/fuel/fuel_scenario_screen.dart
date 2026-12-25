@@ -138,15 +138,15 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     final minutes = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Dauer'),
+        title: Text(tr('Dauer')),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.datetime,
-          decoration: const InputDecoration(helperText: 'h:mm oder Minuten, z. B. 1:45 oder 105'),
+          decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
             child: const Text('OK'),
@@ -174,7 +174,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
 
   /// „45 min“, „2 h“, „1:15 h“ – nie „1,3 h“ für 75 Minuten.
   static String _chip(int minutes) => minutes < 60
-      ? '$minutes min'
+      ? tr('{0} min', [minutes])
       : minutes % 60 == 0
       ? '${minutes ~/ 60} h'
       : '${_clock(minutes)} h';
@@ -209,13 +209,13 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     final carbs = FuelRules.carbsPerHour(s);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? 'Neuer Plan' : 'Szenario'),
+        title: Text(widget.isNew ? tr('Neuer Plan') : tr('Szenario')),
         leading: IconButton(
-          tooltip: 'Abbrechen',
+          tooltip: tr('Abbrechen'),
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [TextButton(onPressed: _done, child: Text(widget.isNew ? 'Berechnen' : 'Fertig'))],
+        actions: [TextButton(onPressed: _done, child: Text(widget.isNew ? tr('Berechnen') : tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
@@ -236,7 +236,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               ),
             ),
           FormSection(
-            header: 'Einheit',
+            header: tr('Einheit'),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -256,20 +256,20 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               ),
               ListTile(dense: true, title: Text(s.sport.detail, style: LiquidText.label(context))),
               ListTile(
-                title: const Text('Dauer'),
-                subtitle: const Text('Tippen für h:mm'),
+                title: Text(tr('Dauer')),
+                subtitle: Text(tr('Tippen für h:mm')),
                 onTap: _pickDuration,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: '5 Minuten weniger',
+                      tooltip: tr('5 Minuten weniger'),
                       icon: const Icon(Icons.remove_circle_outline),
                       onPressed: s.minutes <= 15 ? null : () => _set(s.copyWith(minutes: s.minutes - 5)),
                     ),
                     Text(_clock(s.minutes), style: LiquidText.kpi(context, size: 20)),
                     IconButton(
-                      tooltip: '5 Minuten mehr',
+                      tooltip: tr('5 Minuten mehr'),
                       icon: const Icon(Icons.add_circle_outline),
                       onPressed: () => _set(s.copyWith(minutes: s.minutes + 5)),
                     ),
@@ -295,19 +295,23 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 ),
               ),
               if (s.sport == FuelSport.triathlon) ...[
-                NumberField(label: 'Schwimmen in min (leer = ${split.swim})', controller: _swim, decimal: false),
-                NumberField(label: 'Rad in min (leer = ${split.bike})', controller: _bike, decimal: false),
+                NumberField(
+                  label: tr('Schwimmen in min (leer = {0})', [split.swim]),
+                  controller: _swim,
+                  decimal: false,
+                ),
+                NumberField(label: tr('Rad in min (leer = {0})', [split.bike]), controller: _bike, decimal: false),
               ],
             ],
           ),
           FormSection(
-            header: 'Intensität',
+            header: tr('Intensität'),
             footer: s.isRace
-                ? 'Wettkampf: höchste Stufe unterwegs, mehr Kohlenhydrate vorher, Carboloading ab 90 min.'
+                ? tr('Wettkampf: höchste Stufe unterwegs, mehr Kohlenhydrate vorher, Carboloading ab 90 min.')
                 : s.intensity.detail,
             children: [
               SwitchListTile(
-                title: const Text('Wettkampf / Schlüsseleinheit'),
+                title: Text(tr('Wettkampf / Schlüsseleinheit')),
                 value: s.isRace,
                 onChanged: (value) => _set(s.copyWith(isRace: value)),
               ),
@@ -327,20 +331,20 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
             ],
           ),
           FormSection(
-            header: 'Wetter',
+            header: tr('Wetter'),
             footer: _weatherMessage,
             children: [
               ListTile(
                 leading: _loadingWeather
                     ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.cloud_download_outlined),
-                title: const Text('Aus der Vorhersage übernehmen'),
-                subtitle: const Text('Ort der Route zur Einheit, „Zuhause“ oder dein Standort'),
+                title: Text(tr('Aus der Vorhersage übernehmen')),
+                subtitle: Text(tr('Ort der Route zur Einheit, „Zuhause“ oder dein Standort')),
                 enabled: !_loadingWeather,
                 onTap: () => unawaited(_weather()),
               ),
               ListTile(
-                title: const Text('Temperatur'),
+                title: Text(tr('Temperatur')),
                 trailing: Text('${GermanFormat.decimal(s.temperatureCelsius)} °C'),
               ),
               Slider(
@@ -365,21 +369,22 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               ),
               if (s.sport != FuelSport.swim)
                 SwitchListTile(
-                  title: const Text('Drinnen'),
-                  subtitle: const Text('Smart-Trainer, Laufband, Halle – kein Fahrtwind'),
+                  title: Text(tr('Drinnen')),
+                  subtitle: Text(tr('Smart-Trainer, Laufband, Halle – kein Fahrtwind')),
                   value: s.indoor,
                   onChanged: (value) => _set(s.copyWith(indoor: value)),
                 ),
             ],
           ),
           _Collapsible(
-            title: 'Produkte unterwegs',
+            title: tr('Produkte unterwegs'),
             summary: selected.isEmpty
-                ? (carbs > 0 ? 'Keine gewählt – der Plan nimmt „Gel klassisch“' : 'Keine gewählt')
+                ? (carbs > 0 ? tr('Keine gewählt – der Plan nimmt „Gel klassisch“') : tr('Keine gewählt'))
                 : selected.map((product) => product.name).join(', '),
-            footer:
-                'Getränke decken die Flüssigkeit (mehrere im Wechsel), Gels und Riegel den Rest der Kohlenhydrate, '
-                'Salztabletten das Natrium. Eigene Produkte unter Verpflegung › Meine Produkte.',
+            footer: tr(
+              'Getränke decken die Flüssigkeit (mehrere im Wechsel), Gels und Riegel den Rest der Kohlenhydrate, '
+              'Salztabletten das Natrium. Eigene Produkte unter Verpflegung › Meine Produkte.',
+            ),
             children: [
               for (final product in store.allProducts)
                 CheckboxListTile(
@@ -395,17 +400,17 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
             ],
           ),
           _Collapsible(
-            title: 'Weitere Einstellungen',
+            title: tr('Weitere Einstellungen'),
             summary: [
               s.gut.label,
-              if (s.caffeine) 'Koffein',
-              if (s.fasted) 'nüchtern',
-              s.day == null || s.day == CalendarDay.today() ? 'heute' : GermanFormat.date(s.day!),
-              if (s.startMinuteOfDay case final start?) 'Start ${fuelClock(start)}',
-              'alle ${s.intervalMinutes} min',
+              if (s.caffeine) tr('Koffein'),
+              if (s.fasted) tr('nüchtern'),
+              s.day == null || s.day == CalendarDay.today() ? tr('heute') : GermanFormat.date(s.day!),
+              if (s.startMinuteOfDay case final start?) tr('Start {0}', [fuelClock(start)]),
+              tr('alle {0} min', [s.intervalMinutes]),
             ].join(' · '),
             children: [
-              ListTile(dense: true, title: Text('Magen-Darm-Verträglichkeit', style: LiquidText.label(context))),
+              ListTile(dense: true, title: Text(tr('Magen-Darm-Verträglichkeit'), style: LiquidText.label(context))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: SegmentedButton<GutTolerance>(
@@ -420,20 +425,20 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 title: Text('${s.gut.detail}. Bis ${s.gut.maxCarbsPerHour} g/h.', style: LiquidText.label(context)),
               ),
               ListTile(
-                title: const Text('Tag'),
-                trailing: Text(s.day == null || s.day == CalendarDay.today() ? 'heute' : GermanFormat.date(s.day!)),
+                title: Text(tr('Tag')),
+                trailing: Text(s.day == null || s.day == CalendarDay.today() ? tr('heute') : GermanFormat.date(s.day!)),
                 onTap: _pickDay,
               ),
               ListTile(
-                title: const Text('Start'),
-                subtitle: const Text('Für Uhrzeiten, Wetter und Koffein-Hinweis'),
+                title: Text(tr('Start')),
+                subtitle: Text(tr('Für Uhrzeiten, Wetter und Koffein-Hinweis')),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(s.startMinuteOfDay == null ? 'offen' : fuelClock(s.startMinuteOfDay!)),
+                    Text(s.startMinuteOfDay == null ? tr('offen') : fuelClock(s.startMinuteOfDay!)),
                     if (s.startMinuteOfDay != null)
                       IconButton(
-                        tooltip: 'Startzeit entfernen',
+                        tooltip: tr('Startzeit entfernen'),
                         icon: const Icon(Icons.clear, size: 18),
                         onPressed: () => _set(s.copyWith(startMinuteOfDay: () => null)),
                       ),
@@ -442,14 +447,14 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 onTap: _pickStart,
               ),
               SwitchListTile(
-                title: const Text('Nüchtern'),
-                subtitle: const Text('Mindestens 8 h ohne Essen'),
+                title: Text(tr('Nüchtern')),
+                subtitle: Text(tr('Mindestens 8 h ohne Essen')),
                 value: s.fasted,
                 onChanged: (value) => _set(s.copyWith(fasted: value)),
               ),
               SwitchListTile(
-                title: const Text('Koffein'),
-                subtitle: Text('${GermanFormat.decimal(s.caffeineMgPerKg)} mg/kg, höchstens 6 mg/kg'),
+                title: Text(tr('Koffein')),
+                subtitle: Text(tr('{0} mg/kg, höchstens 6 mg/kg', [GermanFormat.decimal(s.caffeineMgPerKg)])),
                 value: s.caffeine,
                 onChanged: (value) => _set(s.copyWith(caffeine: value)),
               ),
@@ -467,33 +472,34 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 child: DropdownButtonFormField<int?>(
                   initialValue: _nextOptions.contains(s.hoursUntilNext) ? s.hoursUntilNext : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Nächste Einheit in', border: InputBorder.none),
+                  decoration: InputDecoration(labelText: tr('Nächste Einheit in'), border: InputBorder.none),
                   items: [
                     for (final hours in _nextOptions)
-                      DropdownMenuItem(value: hours, child: Text(hours == null ? 'mehr als 24 h' : '$hours h')),
+                      DropdownMenuItem(value: hours, child: Text(hours == null ? tr('mehr als 24 h') : '$hours h')),
                   ],
                   onChanged: (hours) => _set(s.copyWith(hoursUntilNext: () => hours)),
                 ),
               ),
-              ListTile(dense: true, title: Text('Takt unterwegs', style: LiquidText.label(context))),
+              ListTile(dense: true, title: Text(tr('Takt unterwegs'), style: LiquidText.label(context))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: SegmentedButton<int>(
                   segments: [
-                    for (final interval in fuelIntervals) ButtonSegment(value: interval, label: Text('$interval min')),
+                    for (final interval in fuelIntervals)
+                      ButtonSegment(value: interval, label: Text(tr('{0} min', [interval]))),
                   ],
                   selected: {s.intervalMinutes},
                   showSelectedIcon: false,
                   onSelectionChanged: (value) => _set(s.copyWith(intervalMinutes: value.first)),
                 ),
               ),
-              NumberField(label: 'Distanz in km (optional)', controller: _distance),
+              NumberField(label: tr('Distanz in km (optional)'), controller: _distance),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _title,
                   decoration: InputDecoration(
-                    labelText: 'Name (optional)',
+                    labelText: tr('Name (optional)'),
                     hintText: s.copyWith(title: '').displayTitle,
                     border: InputBorder.none,
                   ),

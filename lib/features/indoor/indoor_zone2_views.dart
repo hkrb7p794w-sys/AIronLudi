@@ -21,8 +21,8 @@ const _kilometerChoices = [15, 20, 30, 40, 60, 80];
 String zone2Caption({required int ftp, int? maxHeartRate}) {
   final watts = Zone2.targetWatts(ftp);
   final range = Zone2.heartRateRange(maxHeartRate);
-  final pulse = range == null ? '' : ' · Puls ${range.low}–${range.high} bpm';
-  return 'locker bei ca. $watts W$pulse';
+  final pulse = range == null ? '' : tr(' · Puls {0}–{1} bpm', [range.low, range.high]);
+  return tr('locker bei ca. {0} W{1}', [watts, pulse]);
 }
 
 /// Blatt zum Starten einer Zone-2-Fahrt: Ziel wählen (Zeit, Kilometer, Strecke) und Dauer bzw. Distanz.
@@ -61,21 +61,31 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Zone 2', style: AppText.title(context)),
+            Text(tr('Zone 2'), style: AppText.title(context)),
             const SizedBox(height: LiquidSpacing.s),
             Text(
-              'Der Trainer hält locker ${Zone2.targetWatts(widget.ftp)} W (Zone 2: $low–$high W).'
-              '${range == null ? ' Mit Pulssender folgen die Watt dem Puls in Zone 2.' : ' Puls Zone 2: ${range.low}–${range.high} bpm – die Watt folgen dem Puls.'}',
+              tr(
+                'Der Trainer hält locker {0} W (Zone 2: {1}–{2} W).'
+                '{3}',
+                [
+                  Zone2.targetWatts(widget.ftp),
+                  low,
+                  high,
+                  range == null
+                      ? tr(' Mit Pulssender folgen die Watt dem Puls in Zone 2.')
+                      : tr(' Puls Zone 2: {0}–{1} bpm – die Watt folgen dem Puls.', [range.low, range.high]),
+                ],
+              ),
               style: muted,
             ),
             const SizedBox(height: LiquidSpacing.l),
             SegmentedButton<Zone2Limit>(
               key: const ValueKey('quads:zone2-ziel'),
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: Zone2Limit.time, label: Text('Zeit')),
-                ButtonSegment(value: Zone2Limit.distance, label: Text('Kilometer')),
-                ButtonSegment(value: Zone2Limit.route, label: Text('Strecke')),
+              segments: [
+                ButtonSegment(value: Zone2Limit.time, label: Text(tr('Zeit'))),
+                ButtonSegment(value: Zone2Limit.distance, label: Text(tr('Kilometer'))),
+                ButtonSegment(value: Zone2Limit.route, label: Text(tr('Strecke'))),
               ],
               selected: {_limit},
               onSelectionChanged: (value) => setState(() => _limit = value.single),
@@ -87,7 +97,7 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
                 prefix: 'min',
                 values: _minuteChoices,
                 selected: _minutes,
-                label: (value) => '$value min',
+                label: (value) => tr('{0} min', [value]),
                 onChanged: (value) => setState(() => _minutes = value),
               ),
               Zone2Limit.distance => _chips(
@@ -98,14 +108,17 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
                 label: (value) => '$value km',
                 onChanged: (value) => setState(() => _kilometers = value),
               ),
-              Zone2Limit.route => Text('Du wählst gleich eine Strecke und fährst sie locker in Zone 2.', style: muted),
+              Zone2Limit.route => Text(
+                tr('Du wählst gleich eine Strecke und fährst sie locker in Zone 2.'),
+                style: muted,
+              ),
             },
             const SizedBox(height: LiquidSpacing.l),
             FilledButton(
               key: const ValueKey('quads:zone2-start'),
               onPressed: () =>
                   Navigator.of(context).pop<Zone2Choice>((limit: _limit, minutes: _minutes, kilometers: _kilometers)),
-              child: Text(_limit == Zone2Limit.route ? 'Strecke wählen' : 'Losfahren'),
+              child: Text(_limit == Zone2Limit.route ? tr('Strecke wählen') : tr('Losfahren')),
             ),
           ],
         ),

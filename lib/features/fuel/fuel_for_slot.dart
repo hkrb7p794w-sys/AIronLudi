@@ -30,22 +30,22 @@ class _FuelSection extends ConsumerWidget {
     final stale = saved != null && !link.matches(saved.scenario);
     final carbs = FuelRules.carbsPerHour(scenario);
     return FormSection(
-      header: 'Verpflegung',
+      header: tr('Verpflegung'),
       footer: saved == null
-          ? 'Übernimmt $summary und ${GermanFormat.decimal(scenario.weightKilograms)} kg.'
+          ? tr('Übernimmt {0} und {1} kg.', [summary, GermanFormat.decimal(scenario.weightKilograms)])
           : stale
-          ? 'Die ${link.label} hat sich seit dem Speichern geändert – im Plan anpassen.'
+          ? tr('Die {0} hat sich seit dem Speichern geändert – im Plan anpassen.', [link.label])
           : null,
       children: [
         ListTile(
           leading: Icon(stale ? Icons.update : Icons.local_drink_outlined),
-          title: Text(saved == null ? 'Verpflegung planen' : 'Verpflegungsplan'),
+          title: Text(saved == null ? tr('Verpflegung planen') : tr('Verpflegungsplan')),
           subtitle: Text(
             [
               carbs > 0
-                  ? 'Unterwegs $carbs g Kohlenhydrate je Stunde'
-                  : 'Unterwegs keine Kohlenhydrate nötig – Plan für davor und danach',
-              if (saved?.loggedAt != null) 'im Tagebuch',
+                  ? tr('Unterwegs {0} g Kohlenhydrate je Stunde', [carbs])
+                  : tr('Unterwegs keine Kohlenhydrate nötig – Plan für davor und danach'),
+              if (saved?.loggedAt != null) tr('im Tagebuch'),
             ].join(' · '),
           ),
           trailing: const DisclosureChevron(),
@@ -78,9 +78,13 @@ class FuelForSlotSection extends ConsumerWidget {
     return _FuelSection(
       slotID: slot.id,
       fresh: fresh,
-      summary: '${workout.sport.label}, ${workout.minutes} min, ${fresh.isRace ? 'Wettkampf' : fresh.intensity.label}',
+      summary: tr('{0}, {1} min, {2}', [
+        workout.sport.label,
+        workout.minutes,
+        fresh.isRace ? tr('Wettkampf') : fresh.intensity.label,
+      ]),
       link: FuelPlanLink(
-        label: 'Einheit',
+        label: tr('Einheit'),
         matches: (scenario) => scenario.matchesWorkout(workout, day: slot.day),
         update: (scenario) => scenario.updatedFromWorkout(workout, day: slot.day),
       ),
@@ -132,10 +136,10 @@ class FuelForSessionSection extends ConsumerWidget {
     return _FuelSection(
       slotID: id,
       fresh: fresh,
-      summary: '${fresh.sport.label}, ${fresh.minutes} min, ${fresh.intensity.label}',
+      summary: tr('{0}, {1} min, {2}', [fresh.sport.label, fresh.minutes, fresh.intensity.label]),
       // Im Wochenplan stehen nur Sportart und Intensität fest; die Dauer stellst du im Plan ein.
       link: FuelPlanLink(
-        label: 'Einheit',
+        label: tr('Einheit'),
         matches: (scenario) => scenario.sport == fresh.sport && scenario.intensity == fresh.intensity,
         update: (scenario) => scenario.copyWith(sport: fresh.sport, intensity: fresh.intensity),
       ),
