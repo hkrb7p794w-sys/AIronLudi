@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import 'plan_adjustments.dart';
 import 'post_workout.dart';
 import 'schedule_advisor.dart';
@@ -15,10 +16,10 @@ enum PlanSuggestionSource {
   nextWeek;
 
   String get label => switch (this) {
-    recovery => 'Tagesform',
-    load => 'Wochenbelastung',
-    postWorkout => 'Nach dem Training',
-    nextWeek => 'Wochenrückblick',
+    recovery => tr('Tagesform'),
+    load => tr('Wochenbelastung'),
+    postWorkout => tr('Nach dem Training'),
+    nextWeek => tr('Wochenrückblick'),
   };
 }
 
@@ -112,7 +113,7 @@ final class PlanSuggestion {
         if (!changed.contains(weekday))
           if (after.slots(weekday).where((slot) => slot.isDemandingEndurance).toList() case final slots
               when slots.isNotEmpty)
-            '${weekday.short}: ${text(slots)} bleibt',
+            tr('{0}: {1} bleibt', [weekday.short, text(slots)]),
     ];
     return PlanSuggestion(
       id: id,
@@ -148,7 +149,8 @@ final class PlanSuggestion {
     ];
   }
 
-  static String text(List<SessionSlot> slots) => slots.isEmpty ? 'frei' : slots.map((slot) => slot.title).join(' + ');
+  static String text(List<SessionSlot> slots) =>
+      slots.isEmpty ? tr('frei') : slots.map((slot) => slot.title).join(' + ');
 
   /// Fordernde Ausdauer an einem Tag durch lockere ersetzen.
   static WeekSchedule easing(WeekSchedule schedule, Weekday weekday) => schedule.withSlots([
@@ -170,7 +172,7 @@ final class PlanSuggestion {
     return make(
       id: 'recovery-${today.iso}-${move.rawValue}',
       source: PlanSuggestionSource.recovery,
-      title: 'Heutige Einheit auf ${move.long} verschieben',
+      title: tr('Heutige Einheit auf {0} verschieben', [move.long]),
       reason: advice.detail,
       profile: profile,
       adjustments: adjustments,
@@ -200,7 +202,7 @@ final class PlanSuggestion {
     return make(
       id: 'load-${PlanAdjustments.monday(today).iso}-${weekday.rawValue}',
       source: PlanSuggestionSource.load,
-      title: '${weekday.long}: $titles locker',
+      title: tr('{0}: {1} locker', [weekday.long, titles]),
       reason: warning,
       profile: profile,
       adjustments: adjustments,
@@ -219,7 +221,7 @@ final class PlanSuggestion {
   }) => make(
     id: 'post-$activityID-${suggestion.day.iso}',
     source: PlanSuggestionSource.postWorkout,
-    title: 'Morgen locker',
+    title: tr('Morgen locker'),
     reason: suggestion.text,
     profile: profile,
     adjustments: adjustments,
@@ -246,10 +248,12 @@ final class PlanSuggestion {
     return make(
       id: 'next-${monday.iso}',
       source: PlanSuggestionSource.nextWeek,
-      title: 'Nächste Woche ruhiger beginnen',
-      reason:
-          'Diese Woche lag die Belastung ${((load.increase ?? 0) * 100).round()} % über dem Schnitt. '
-          '${weekday.long} locker statt fordernd gibt dem Körper Zeit, sich anzupassen.',
+      title: tr('Nächste Woche ruhiger beginnen'),
+      reason: tr(
+        'Diese Woche lag die Belastung {0} % über dem Schnitt. '
+        '{1} locker statt fordernd gibt dem Körper Zeit, sich anzupassen.',
+        [((load.increase ?? 0) * 100).round(), weekday.long],
+      ),
       profile: profile,
       adjustments: adjustments,
       week: monday,

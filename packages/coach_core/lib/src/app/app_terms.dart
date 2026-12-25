@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'app_edition.dart';
 
 /// Begriffe, die in der Store-Ausgabe anders heißen, weil sie Marken anderer Anbieter sind oder deren Skala nachbilden.
@@ -14,7 +15,7 @@ abstract final class AppTerms {
 
   static const _bodyBattery = 'Body Battery';
 
-  static String get bodyBattery => pick(_bodyBattery, 'Energiereserve');
+  static String get bodyBattery => pick(_bodyBattery, tr('Energiereserve'));
 
   /// Ersetzt feste Begriffe in Texten, die `const` sein müssen (Namen in Enums).
   static String text(String value) => value.replaceAll(_bodyBattery, bodyBattery);
@@ -32,8 +33,8 @@ abstract final class AppTerms {
   static String strainText(double shown) => shown.toStringAsFixed(pick(1, 0)).replaceAll('.', ',');
 
   /// Vorgegebener Name des gezeichneten Begleiters.
-  static String get companion => pick('Daisy', 'Buddy');
+  static String get companion => pick(tr('Daisy'), tr('Buddy'));
 
   /// Einheit der Belastungspunkte einer Einheit.
-  static String get loadUnit => pick('TSS', 'Punkte');
+  static String get loadUnit => pick('TSS', tr('Punkte'));
 }

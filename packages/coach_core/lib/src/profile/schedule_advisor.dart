@@ -1,5 +1,6 @@
 import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
+import '../l10n/l10n.dart';
 import 'user_profile.dart';
 import 'week_schedule.dart';
 
@@ -63,19 +64,21 @@ abstract final class ScheduleAdvisor {
     final titles = [for (final slot in slots) slot.title];
     final joined = titles.join(' + ');
     // Im Satz in Anführungszeichen: „Halte „Lockerer Lauf“ heute ruhig“ statt „Halte Lockerer Lauf heute ruhig“.
-    final quoted = titles.map((title) => '„$title“').join(' + ');
+    final quoted = titles.map((title) => tr('„{0}“', [title])).join(' + ');
     final demanding = slots.any((slot) => slot.intensity.isDemanding);
     final tomorrow = tomorrowNote(plan.slots(weekday.next), weekday.next);
     const recoveryEvidence = ['recovery.hrv', 'recovery.subjective'];
 
     if (slots.isEmpty) {
       final base = recovery == RecoveryLevel.pause
-          ? 'Dein Plan sieht heute frei vor – gut, denn deine Erholung ist niedrig. Schlafe ausreichend und bewege '
-                'dich nur locker.'
-          : 'Heute ist laut deinem Plan frei. Nutze den Tag zur Erholung; ein Spaziergang ist in Ordnung.';
+          ? tr(
+              'Dein Plan sieht heute frei vor – gut, denn deine Erholung ist niedrig. Schlafe ausreichend und bewege '
+              'dich nur locker.',
+            )
+          : tr('Heute ist laut deinem Plan frei. Nutze den Tag zur Erholung; ein Spaziergang ist in Ordnung.');
       return ScheduleAdvice(
         mode: ScheduleAdviceMode.restDay,
-        headline: 'Ruhetag',
+        headline: tr('Ruhetag'),
         detail: '$base $tomorrow',
         move: null,
         plannedTitles: const [],
@@ -86,8 +89,8 @@ abstract final class ScheduleAdvisor {
     if (trainedToday) {
       return ScheduleAdvice(
         mode: ScheduleAdviceMode.done,
-        headline: 'Geschafft',
-        detail: 'Heute hast du trainiert. Jetzt gut essen und erholen. $tomorrow',
+        headline: tr('Geschafft'),
+        detail: tr('Heute hast du trainiert. Jetzt gut essen und erholen. {0}', [tomorrow]),
         move: null,
         plannedTitles: titles,
         evidenceIDs: const [],
@@ -100,17 +103,21 @@ abstract final class ScheduleAdvisor {
           // Der Plan ist zyklisch: Ein freier Tag in der nächsten Woche liegt für diese Woche in der Vergangenheit.
           final candidate = plan.nextRestDay(weekday, within: 3);
           final target = candidate != null && candidate.rawValue > weekday.rawValue ? candidate : null;
-          var detail =
-              'Deine Erholung ist niedrig. Mache heute nur einen lockeren Spaziergang und hole '
-              '$joined nach, sobald die Erholung wieder passt.';
+          var detail = tr(
+            'Deine Erholung ist niedrig. Mache heute nur einen lockeren Spaziergang und hole '
+            '{0} nach, sobald die Erholung wieder passt.',
+            [joined],
+          );
           if (target != null) {
-            detail =
-                'Deine Erholung ist niedrig. Verschiebe $joined auf ${target.long}, deinen nächsten freien Tag, '
-                'und ruhe dich heute aus.';
+            detail = tr(
+              'Deine Erholung ist niedrig. Verschiebe {0} auf {1}, deinen nächsten freien Tag, '
+              'und ruhe dich heute aus.',
+              [joined, target.long],
+            );
           }
           return ScheduleAdvice(
             mode: ScheduleAdviceMode.rest,
-            headline: 'Heute besser frei',
+            headline: tr('Heute besser frei'),
             detail: detail,
             move: target,
             plannedTitles: titles,
@@ -119,17 +126,22 @@ abstract final class ScheduleAdvisor {
         }
         return ScheduleAdvice(
           mode: ScheduleAdviceMode.rest,
-          headline: 'Heute nur ganz locker oder frei',
-          detail: 'Deine Erholung ist niedrig. Statt $joined reicht heute Bewegung im Alltag oder ein Spaziergang.',
+          headline: tr('Heute nur ganz locker oder frei'),
+          detail: tr('Deine Erholung ist niedrig. Statt {0} reicht heute Bewegung im Alltag oder ein Spaziergang.', [
+            joined,
+          ]),
           move: null,
           plannedTitles: titles,
           evidenceIDs: recoveryEvidence,
         );
       case RecoveryLevel.locker:
         final detail = demanding
-            ? 'Deine Erholung ist nur mittel. Mache $quoted heute lockerer: kürzer, ohne Tempo bzw. mit leichteren '
-                  'Gewichten, und höre auf deinen Körper.'
-            : 'Deine Erholung ist nur mittel. Halte $quoted heute ruhig und eher kurz.';
+            ? tr(
+                'Deine Erholung ist nur mittel. Mache {0} heute lockerer: kürzer, ohne Tempo bzw. mit leichteren '
+                'Gewichten, und höre auf deinen Körper.',
+                [quoted],
+              )
+            : tr('Deine Erholung ist nur mittel. Halte {0} heute ruhig und eher kurz.', [quoted]);
         return ScheduleAdvice(
           mode: ScheduleAdviceMode.lighter,
           headline: RecoveryLevel.locker.headline,
@@ -142,7 +154,7 @@ abstract final class ScheduleAdvisor {
         return ScheduleAdvice(
           mode: ScheduleAdviceMode.asPlanned,
           headline: joined,
-          detail: 'Deine Erholung passt – ziehe die Einheit wie geplant durch. $tomorrow',
+          detail: tr('Deine Erholung passt – ziehe die Einheit wie geplant durch. {0}', [tomorrow]),
           move: null,
           plannedTitles: titles,
           evidenceIDs: const [],
@@ -151,7 +163,7 @@ abstract final class ScheduleAdvisor {
         return ScheduleAdvice(
           mode: ScheduleAdviceMode.asPlanned,
           headline: joined,
-          detail: 'Für heute liegen noch keine Erholungswerte vor. Richte dich nach deinem Gefühl. $tomorrow',
+          detail: tr('Für heute liegen noch keine Erholungswerte vor. Richte dich nach deinem Gefühl. {0}', [tomorrow]),
           move: null,
           plannedTitles: titles,
           evidenceIDs: const [],
@@ -160,6 +172,6 @@ abstract final class ScheduleAdvisor {
   }
 
   static String tomorrowNote(List<SessionSlot> slots, Weekday weekday) => slots.isEmpty
-      ? 'Morgen (${weekday.long}) ist frei.'
-      : 'Morgen (${weekday.long}): ${slots.map((slot) => slot.title).join(' + ')}.';
+      ? tr('Morgen ({0}) ist frei.', [weekday.long])
+      : tr('Morgen ({0}): {1}.', [weekday.long, slots.map((slot) => slot.title).join(' + ')]);
 }

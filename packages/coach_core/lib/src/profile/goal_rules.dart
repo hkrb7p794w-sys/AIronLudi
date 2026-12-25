@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/goal_plan.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../nutrition/weight_trend.dart';
@@ -160,7 +161,7 @@ abstract final class GoalRules {
     GoalAssessment reachedTarget() => GoalAssessment(
       nutritionGoal: NutritionGoal.maintain,
       weeklyChangePercent: null,
-      notes: [...notes, 'Du hast dein Zielgewicht erreicht. Die App hält jetzt dein Gewicht.'],
+      notes: [...notes, tr('Du hast dein Zielgewicht erreicht. Die App hält jetzt dein Gewicht.')],
       evidenceIDs: evidence,
       blocksWeightChange: false,
     );
@@ -169,8 +170,10 @@ abstract final class GoalRules {
     if (profile.health.contains(HealthFlag.pregnantOrPostpartum)) {
       return hold(
         [
-          'In Schwangerschaft und Stillzeit gibt die App keine Gewichtsziele vor. Sprich Ernährung und Training '
-              'mit deiner Ärztin oder Hebamme ab; die WHO hat dafür eigene Empfehlungen.',
+          tr(
+            'In Schwangerschaft und Stillzeit gibt die App keine Gewichtsziele vor. Sprich Ernährung und Training '
+            'mit deiner Ärztin oder Hebamme ab; die WHO hat dafür eigene Empfehlungen.',
+          ),
         ],
         ['activity.who'],
       );
@@ -178,30 +181,38 @@ abstract final class GoalRules {
     if (profile.health.contains(HealthFlag.eatingDisorder)) {
       return hold(
         [
-          'Wegen einer Essstörung gibt die App keine Gewichts- oder Kalorienziele vor. Bitte lass Training und '
-              'Ernährung mit deinem Behandlungsteam abstimmen.',
+          tr(
+            'Wegen einer Essstörung gibt die App keine Gewichts- oder Kalorienziele vor. Bitte lass Training und '
+            'Ernährung mit deinem Behandlungsteam abstimmen.',
+          ),
         ],
         ['nutrition.reds'],
       );
     }
     if (wantsChange && body.age < minimumAge) {
       return hold([
-        'Für unter 18-Jährige gibt die App keine Gewichtsziele vor. Sie hält dein Gewicht und unterstützt das Training.',
+        tr(
+          'Für unter 18-Jährige gibt die App keine Gewichtsziele vor. Sie hält dein Gewicht und unterstützt das Training.',
+        ),
       ]);
     }
     if (goal.losesWeight && bmi(body) < minimumBMI) {
       return hold(
         [
-          'Dein BMI liegt unter 18,5. Abnehmen ist dann nicht sinnvoll: Die App hält dein Gewicht und baut mit dem '
-              'Training Kraft auf.',
+          tr(
+            'Dein BMI liegt unter 18,5. Abnehmen ist dann nicht sinnvoll: Die App hält dein Gewicht und baut mit dem '
+            'Training Kraft auf.',
+          ),
         ],
         ['nutrition.reds'],
       );
     }
     if (profile.health.contains(HealthFlag.medicalCondition) || profile.health.contains(HealthFlag.injury)) {
       notes.add(
-        'Du hast eine Erkrankung oder Verletzung angegeben. Lass dir vom Arzt bestätigen, welches Training für dich '
-        'passt, und passe den Plan an.',
+        tr(
+          'Du hast eine Erkrankung oder Verletzung angegeben. Lass dir vom Arzt bestätigen, welches Training für dich '
+          'passt, und passe den Plan an.',
+        ),
       );
       evidence.add('activity.who');
     }
@@ -247,7 +258,9 @@ abstract final class GoalRules {
           );
           if (bmi(targetBody) < minimumBMI) {
             notes.add(
-              'Dein Zielgewicht läge unter BMI 18,5. Die App plant daher mit dem Standardtempo und stoppt bei BMI 18,5.',
+              tr(
+                'Dein Zielgewicht läge unter BMI 18,5. Die App plant daher mit dem Standardtempo und stoppt bei BMI 18,5.',
+              ),
             );
           } else {
             rate = timelineRate(NutritionGoal.lose) ?? rate;
@@ -256,8 +269,10 @@ abstract final class GoalRules {
         rate = withinCorridor(NutritionGoal.lose, rate);
         if (rate > slowLossLimitPercentPerWeek) {
           notes.add(
-            'Ab etwa 0,7 % pro Woche geht beim Abnehmen eher Muskelmasse verloren als bei langsamerem Tempo. '
-            'Etwa 0,5 % pro Woche sind ein guter Standard.',
+            tr(
+              'Ab etwa 0,7 % pro Woche geht beim Abnehmen eher Muskelmasse verloren als bei langsamerem Tempo. '
+              'Etwa 0,5 % pro Woche sind ein guter Standard.',
+            ),
           );
         }
         evidence.addAll(['weightloss.rate', 'weightloss.protein', 'weightloss.exercise']);
@@ -270,8 +285,10 @@ abstract final class GoalRules {
         );
       case FitnessGoal.loseAndBuild:
         notes.add(
-          'Fett abbauen und Muskeln aufbauen gelingt am besten mit kleinem Defizit, viel Protein und regelmäßigem '
-          'Krafttraining. Der Fortschritt ist langsamer als bei nur einem der beiden Ziele.',
+          tr(
+            'Fett abbauen und Muskeln aufbauen gelingt am besten mit kleinem Defizit, viel Protein und regelmäßigem '
+            'Krafttraining. Der Fortschritt ist langsamer als bei nur einem der beiden Ziele.',
+          ),
         );
         evidence.addAll(['weightloss.protein', 'weightloss.exercise']);
         return GoalAssessment(
@@ -287,7 +304,9 @@ abstract final class GoalRules {
             pace?.percent(NutritionGoal.gain) ??
             (goal == FitnessGoal.gainWeight ? maxGainPercentPerWeek : defaultGainPercentPerWeek);
         rate = withinCorridor(NutritionGoal.gain, timelineRate(NutritionGoal.gain) ?? rate);
-        notes.add('Ein kleiner Überschuss genügt: etwa 200–500 kcal pro Tag zusammen mit konsequentem Krafttraining.');
+        notes.add(
+          tr('Ein kleiner Überschuss genügt: etwa 200–500 kcal pro Tag zusammen mit konsequentem Krafttraining.'),
+        );
         evidence.addAll(['gain.surplus', 'weightloss.protein']);
         return GoalAssessment(
           nutritionGoal: NutritionGoal.gain,
@@ -311,17 +330,24 @@ abstract final class GoalRules {
   /// Schläge pro Minute (Hespanhol Junior et al. 2015).
   static String restingHeartRateOutlook({required double? current, required int target}) {
     if (current == null) {
-      return 'Sobald deine Uhr oder deine Gesundheitsdaten den Ruhepuls liefern, zeigt die App den Verlauf zu deinem '
-          'Ziel.';
+      return tr(
+        'Sobald deine Uhr oder deine Gesundheitsdaten den Ruhepuls liefern, zeigt die App den Verlauf zu deinem '
+        'Ziel.',
+      );
     }
     final difference = current - target;
-    if (difference <= 0) return 'Du liegst schon bei oder unter deinem Ziel. Ziel ist jetzt, den Wert zu halten.';
+    if (difference <= 0) return tr('Du liegst schon bei oder unter deinem Ziel. Ziel ist jetzt, den Wert zu halten.');
     if (difference <= 7) {
-      return 'Realistisch: In Studien sank der Ruhepuls nach einem Jahr regelmäßigem Ausdauertraining im Schnitt um '
-          'etwa 7 Schläge pro Minute.';
+      return tr(
+        'Realistisch: In Studien sank der Ruhepuls nach einem Jahr regelmäßigem Ausdauertraining im Schnitt um '
+        'etwa 7 Schläge pro Minute.',
+      );
     }
-    return 'Dein Ziel liegt ${difference.round()} Schläge unter deinem Wert. Das ist mehr als der Durchschnitt aus '
-        'Studien nach einem Jahr (etwa 7). Es ist ambitioniert; die App zeigt dir den Fortschritt.';
+    return tr(
+      'Dein Ziel liegt {0} Schläge unter deinem Wert. Das ist mehr als der Durchschnitt aus '
+      'Studien nach einem Jahr (etwa 7). Es ist ambitioniert; die App zeigt dir den Fortschritt.',
+      [difference.round()],
+    );
   }
 
   /// Überträgt das Ergebnis in die Ernährungseinstellungen. Wechselt die Richtung (z. B. von Abnehmen zu Zunehmen),

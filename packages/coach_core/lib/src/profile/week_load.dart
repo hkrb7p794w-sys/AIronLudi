@@ -2,6 +2,7 @@ import '../analysis/activity_feed.dart';
 import '../analysis/session_kind.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import 'session_match.dart';
 import 'user_profile.dart';
 
@@ -74,11 +75,18 @@ abstract final class WeekLoad {
     final increase = last / baseline - 1;
     result.increase = (increase * 100).roundToDouble() / 100;
     if (increase > maxIncrease && last - baseline >= minimumDifference) {
-      result.warning =
-          'Belastung der letzten 7 Tage über alle Sportarten: ${result.last.toInt()}, '
-          '${(increase * 100).round()} % mehr als im Schnitt der drei Wochen davor (${result.baseline.toInt()}). '
-          'Plane die nächsten Tage eher locker.'
-          '${result.estimatedShare > 0.5 ? ' Ein Großteil ist aus Dauer und Intensität geschätzt.' : ''}';
+      result.warning = tr(
+        'Belastung der letzten 7 Tage über alle Sportarten: {0}, '
+        '{1} % mehr als im Schnitt der drei Wochen davor ({2}). '
+        'Plane die nächsten Tage eher locker.'
+        '{3}',
+        [
+          result.last.toInt(),
+          (increase * 100).round(),
+          result.baseline.toInt(),
+          result.estimatedShare > 0.5 ? tr(' Ein Großteil ist aus Dauer und Intensität geschätzt.') : '',
+        ],
+      );
     }
     return result;
   }

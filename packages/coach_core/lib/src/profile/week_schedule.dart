@@ -45,9 +45,10 @@ enum SessionIntensity implements RawEnum {
   hard('Intensiv'),
   long('Lang');
 
-  const SessionIntensity(this.label);
+  const SessionIntensity(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -98,34 +99,40 @@ final class SessionSlot {
   /// Kurzer Name der Einheit.
   String get title => switch ((sport, intensity)) {
     (TrainingSport.other, _) when activity != null => activity!.label,
-    (TrainingSport.run, SessionIntensity.easy) => 'Lockerer Lauf',
-    (TrainingSport.run, SessionIntensity.hard) => 'Qualitätslauf (Tempo oder Intervalle)',
-    (TrainingSport.run, SessionIntensity.long) => 'Langer Lauf',
-    (TrainingSport.bike, SessionIntensity.easy) => 'Lockere Radfahrt',
-    (TrainingSport.bike, SessionIntensity.hard) => 'Intensive Radeinheit',
-    (TrainingSport.bike, SessionIntensity.long) => 'Lange Radfahrt',
-    (TrainingSport.swim, SessionIntensity.easy) => 'Lockeres Schwimmen',
-    (TrainingSport.swim, SessionIntensity.hard) => 'Intensives Schwimmen',
-    (TrainingSport.swim, SessionIntensity.long) => 'Langes Schwimmen',
-    (TrainingSport.strength, SessionIntensity.easy) => 'Kraft leicht (Technik, Mobilität)',
-    (TrainingSport.strength, _) => 'Krafttraining',
-    (TrainingSport.other, _) => 'Yoga / Beweglichkeit / Wandern',
+    (TrainingSport.run, SessionIntensity.easy) => tr('Lockerer Lauf'),
+    (TrainingSport.run, SessionIntensity.hard) => tr('Qualitätslauf (Tempo oder Intervalle)'),
+    (TrainingSport.run, SessionIntensity.long) => tr('Langer Lauf'),
+    (TrainingSport.bike, SessionIntensity.easy) => tr('Lockere Radfahrt'),
+    (TrainingSport.bike, SessionIntensity.hard) => tr('Intensive Radeinheit'),
+    (TrainingSport.bike, SessionIntensity.long) => tr('Lange Radfahrt'),
+    (TrainingSport.swim, SessionIntensity.easy) => tr('Lockeres Schwimmen'),
+    (TrainingSport.swim, SessionIntensity.hard) => tr('Intensives Schwimmen'),
+    (TrainingSport.swim, SessionIntensity.long) => tr('Langes Schwimmen'),
+    (TrainingSport.strength, SessionIntensity.easy) => tr('Kraft leicht (Technik, Mobilität)'),
+    (TrainingSport.strength, _) => tr('Krafttraining'),
+    (TrainingSport.other, _) => tr('Yoga / Beweglichkeit / Wandern'),
   };
 
   /// Kurze Anleitung, wie die Einheit gemeint ist (allgemein, ohne Zahlen aus einem Trainingsplan).
   String get guide => switch ((sport, intensity)) {
-    (TrainingSport.run || TrainingSport.bike || TrainingSport.swim, SessionIntensity.easy) =>
+    (TrainingSport.run || TrainingSport.bike || TrainingSport.swim, SessionIntensity.easy) => tr(
       'So locker, dass du dich dabei noch unterhalten kannst. Lieber etwas kürzer als zu hart.',
-    (TrainingSport.run, SessionIntensity.hard) =>
+    ),
+    (TrainingSport.run, SessionIntensity.hard) => tr(
       'Nach etwa 10 Minuten Einlaufen zügig laufen (Tempo oder Intervalle), danach locker auslaufen. '
-          'Nur wenn du dich erholt fühlst.',
-    (TrainingSport.bike || TrainingSport.swim, SessionIntensity.hard) =>
+      'Nur wenn du dich erholt fühlst.',
+    ),
+    (TrainingSport.bike || TrainingSport.swim, SessionIntensity.hard) => tr(
       'Nach dem Einrollen bzw. Einschwimmen zügige Intervalle, danach locker ausklingen lassen.',
-    (TrainingSport.run || TrainingSport.bike || TrainingSport.swim, SessionIntensity.long) =>
+    ),
+    (TrainingSport.run || TrainingSport.bike || TrainingSport.swim, SessionIntensity.long) => tr(
       'Die längste Einheit der Woche, ruhig und gleichmäßig.',
-    (TrainingSport.strength, SessionIntensity.easy) => 'Leichte Gewichte, saubere Technik und Beweglichkeit.',
-    (TrainingSport.strength, _) => 'Ganzkörper oder Ober-/Unterkörper, mehrere Sätze je Übung mit sauberer Technik.',
-    (TrainingSport.other, _) => 'Locker, beweglich bleiben und erholen.',
+    ),
+    (TrainingSport.strength, SessionIntensity.easy) => tr('Leichte Gewichte, saubere Technik und Beweglichkeit.'),
+    (TrainingSport.strength, _) => tr(
+      'Ganzkörper oder Ober-/Unterkörper, mehrere Sätze je Übung mit sauberer Technik.',
+    ),
+    (TrainingSport.other, _) => tr('Locker, beweglich bleiben und erholen.'),
   };
 
   /// Ausdauereinheit mit hoher Belastung. Krafttraining zählt hier nicht: Es belastet andere Strukturen.

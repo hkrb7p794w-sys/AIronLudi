@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import 'user_profile.dart';
 import 'week_schedule.dart';
 
@@ -39,7 +40,11 @@ abstract final class ScheduleCheck {
         hints.add(ScheduleHint(id: id, severity: severity, message: message, evidenceIDs: evidence));
 
     if (schedule.isEmpty) {
-      add('empty', HintSeverity.info, 'Noch keine Einheiten eingetragen. Wähle, an welchen Tagen du was trainierst.');
+      add(
+        'empty',
+        HintSeverity.info,
+        tr('Noch keine Einheiten eingetragen. Wähle, an welchen Tagen du was trainierst.'),
+      );
       return hints;
     }
     final level = overallLevel(profile);
@@ -51,8 +56,10 @@ abstract final class ScheduleCheck {
       add(
         'rest',
         HintSeverity.warning,
-        'Du trainierst an allen sieben Tagen. Plane mindestens einen freien Tag ein, damit sich dein Körper anpassen '
-            'kann.',
+        tr(
+          'Du trainierst an allen sieben Tagen. Plane mindestens einen freien Tag ein, damit sich dein Körper anpassen '
+          'kann.',
+        ),
       );
     } else {
       final limit = level == ExperienceLevel.beginner ? 3 : 5;
@@ -60,8 +67,16 @@ abstract final class ScheduleCheck {
         add(
           'streak',
           HintSeverity.tip,
-          '${schedule.longestStreak} Trainingstage hintereinander. '
-              '${level == ExperienceLevel.beginner ? 'Zum Einstieg ist ein freier Tag nach spätestens drei Tagen besser.' : 'Ein freier oder sehr lockerer Tag dazwischen hilft der Erholung.'}',
+          tr(
+            '{0} Trainingstage hintereinander. '
+            '{1}',
+            [
+              schedule.longestStreak,
+              level == ExperienceLevel.beginner
+                  ? tr('Zum Einstieg ist ein freier Tag nach spätestens drei Tagen besser.')
+                  : tr('Ein freier oder sehr lockerer Tag dazwischen hilft der Erholung.'),
+            ],
+          ),
         );
       }
     }
@@ -74,8 +89,11 @@ abstract final class ScheduleCheck {
         add(
           'back-to-back-${weekday.index}',
           HintSeverity.warning,
-          '${weekday.long} und ${next.long}: zwei lange oder intensive Ausdauereinheiten direkt hintereinander. '
-              'Lege einen lockeren oder freien Tag dazwischen.',
+          tr(
+            '{0} und {1}: zwei lange oder intensive Ausdauereinheiten direkt hintereinander. '
+            'Lege einen lockeren oder freien Tag dazwischen.',
+            [weekday.long, next.long],
+          ),
           ['intensity.distribution'],
         );
       }
@@ -86,7 +104,7 @@ abstract final class ScheduleCheck {
       add(
         'hard-share',
         HintSeverity.tip,
-        'Mehr als ein Drittel deiner Ausdauereinheiten ist intensiv. Die meisten (rund 80 %) sollten locker sein.',
+        tr('Mehr als ein Drittel deiner Ausdauereinheiten ist intensiv. Die meisten (rund 80 %) sollten locker sein.'),
         ['intensity.distribution'],
       );
     }
@@ -102,7 +120,7 @@ abstract final class ScheduleCheck {
       add(
         'beginner-hard',
         HintSeverity.tip,
-        'Zum Einstieg genügt höchstens eine intensive Einheit pro Woche. Baue zuerst eine lockere Grundlage auf.',
+        tr('Zum Einstieg genügt höchstens eine intensive Einheit pro Woche. Baue zuerst eine lockere Grundlage auf.'),
       );
     }
 
@@ -111,7 +129,7 @@ abstract final class ScheduleCheck {
       add(
         'missing-${sport.rawValue}',
         HintSeverity.info,
-        'Du hast ${sport.label} gewählt, aber noch keinen Tag dafür eingeplant.',
+        tr('Du hast {0} gewählt, aber noch keinen Tag dafür eingeplant.', [sport.label]),
       );
     }
 
@@ -126,7 +144,9 @@ abstract final class ScheduleCheck {
         add(
           'strength-frequency',
           HintSeverity.tip,
-          'Für Muskelaufbau sind mindestens zwei Krafttage pro Woche sinnvoll: So verteilst du die Sätze je Muskel.',
+          tr(
+            'Für Muskelaufbau sind mindestens zwei Krafttage pro Woche sinnvoll: So verteilst du die Sätze je Muskel.',
+          ),
           ['gym.volume'],
         );
       }
@@ -134,7 +154,7 @@ abstract final class ScheduleCheck {
         add(
           'strength-for-loss',
           HintSeverity.tip,
-          'Krafttraining nimmt kaum zusätzlich ab, hilft aber, beim Abnehmen Muskelmasse zu behalten.',
+          tr('Krafttraining nimmt kaum zusätzlich ab, hilft aber, beim Abnehmen Muskelmasse zu behalten.'),
           ['weightloss.exercise'],
         );
       }
@@ -142,8 +162,10 @@ abstract final class ScheduleCheck {
         add(
           'strength-many',
           HintSeverity.info,
-          'Mehr als vier Krafttage: Achte darauf, dieselben Muskeln nicht an aufeinanderfolgenden Tagen schwer zu '
-              'belasten.',
+          tr(
+            'Mehr als vier Krafttage: Achte darauf, dieselben Muskeln nicht an aufeinanderfolgenden Tagen schwer zu '
+            'belasten.',
+          ),
         );
       }
     }
@@ -160,8 +182,11 @@ abstract final class ScheduleCheck {
         add(
           'strength-before-run-${weekday.index}',
           HintSeverity.tip,
-          'Schweres Krafttraining am ${weekday.long}, danach am ${weekday.next.long} ein langer oder intensiver Lauf: '
-              'Die Beine sind oft noch müde. Wenn möglich, tausche die Reihenfolge.',
+          tr(
+            'Schweres Krafttraining am {0}, danach am {1} ein langer oder intensiver Lauf: '
+            'Die Beine sind oft noch müde. Wenn möglich, tausche die Reihenfolge.',
+            [weekday.long, weekday.next.long],
+          ),
         );
       }
     }
@@ -176,14 +201,18 @@ abstract final class ScheduleCheck {
         add(
           'event-run-days',
           HintSeverity.tip,
-          'Für ${event.kind.label} sind mindestens $required Lauftage pro Woche sinnvoll. Aktuell: $runs.',
+          tr('Für {0} sind mindestens {1} Lauftage pro Woche sinnvoll. Aktuell: {2}.', [
+            event.kind.label,
+            required,
+            runs,
+          ]),
         );
       }
       final hasLongRun = schedule.days
           .expand((day) => day)
           .any((slot) => slot.sport == TrainingSport.run && slot.intensity == SessionIntensity.long);
       if (isLong && !hasLongRun) {
-        add('event-long-run', HintSeverity.tip, 'Plane einmal pro Woche einen langen, lockeren Lauf ein.');
+        add('event-long-run', HintSeverity.tip, tr('Plane einmal pro Woche einen langen, lockeren Lauf ein.'));
       }
     }
 
@@ -193,8 +222,10 @@ abstract final class ScheduleCheck {
       add(
         'endurance-frequency',
         HintSeverity.tip,
-        'Für bessere Fitness und einen niedrigeren Ruhepuls zählt regelmäßiges Ausdauertraining: besser mindestens '
-            'zwei Einheiten pro Woche.',
+        tr(
+          'Für bessere Fitness und einen niedrigeren Ruhepuls zählt regelmäßiges Ausdauertraining: besser mindestens '
+          'zwei Einheiten pro Woche.',
+        ),
         ['rhr.endurance'],
       );
     }
@@ -202,7 +233,9 @@ abstract final class ScheduleCheck {
       add(
         'who-minimum',
         HintSeverity.info,
-        'Die WHO empfiehlt 150–300 Minuten moderate Bewegung pro Woche. Mit weniger als drei Einheiten wird das knapp.',
+        tr(
+          'Die WHO empfiehlt 150–300 Minuten moderate Bewegung pro Woche. Mit weniger als drei Einheiten wird das knapp.',
+        ),
         ['activity.who'],
       );
     }

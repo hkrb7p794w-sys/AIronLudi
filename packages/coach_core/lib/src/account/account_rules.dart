@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../motivation/league.dart';
 import '../util/url_query.dart';
 
@@ -19,10 +20,12 @@ abstract final class AccountRules {
   static String? usernameProblem(String raw) {
     final username = normalizeUsername(raw);
     if (!_allowed.hasMatch(username) || !_startAllowed.hasMatch(username)) {
-      return 'Benutzername: 3–20 Zeichen, nur a–z, 0–9, Punkt und Unterstrich, am Anfang ein Buchstabe oder eine '
-          'Ziffer.';
+      return tr(
+        'Benutzername: 3–20 Zeichen, nur a–z, 0–9, Punkt und Unterstrich, am Anfang ein Buchstabe oder eine '
+        'Ziffer.',
+      );
     }
-    if (reserved.contains(username)) return 'Dieser Benutzername ist reserviert.';
+    if (reserved.contains(username)) return tr('Dieser Benutzername ist reserviert.');
     return null;
   }
 
@@ -44,13 +47,13 @@ abstract final class AccountRules {
   static int _length(String text) => text.runes.length;
 
   static String? passwordProblem(String password, {required String username}) {
-    if (_length(password) < minPasswordLength) return 'Das Passwort braucht mindestens 10 Zeichen.';
-    if (_length(password) > maxPasswordLength) return 'Das Passwort darf höchstens 128 Zeichen haben.';
+    if (_length(password) < minPasswordLength) return tr('Das Passwort braucht mindestens 10 Zeichen.');
+    if (_length(password) > maxPasswordLength) return tr('Das Passwort darf höchstens 128 Zeichen haben.');
     final name = normalizeUsername(username);
     if (name.isNotEmpty && password.toLowerCase().contains(name)) {
-      return 'Das Passwort darf den Benutzernamen nicht enthalten.';
+      return tr('Das Passwort darf den Benutzernamen nicht enthalten.');
     }
-    if (password.runes.toSet().length < 4) return 'Das Passwort ist zu einfach.';
+    if (password.runes.toSet().length < 4) return tr('Das Passwort ist zu einfach.');
     return null;
   }
 

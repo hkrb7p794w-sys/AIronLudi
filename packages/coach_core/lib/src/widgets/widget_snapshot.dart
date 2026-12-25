@@ -9,6 +9,7 @@ import '../coach/season_plan.dart';
 import '../coach/today_kpis.dart';
 import '../endurance/endurance_goals.dart';
 import '../health/morning_report.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/hydration.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/meal_category.dart';
@@ -54,10 +55,10 @@ final class WidgetStreak {
 
   /// Kurzer Satz zur Serie. Kein Druck: Ohne Eintrag heute steht nur, was die Serie fortsetzt.
   String get headline {
-    if (days <= 0) return 'Heute starten – erster Tag!';
-    if (!activeToday) return 'Heute noch etwas erfassen';
-    if (isRunning) return 'Serie läuft – weiter so!';
-    return 'Guter Start – dranbleiben!';
+    if (days <= 0) return tr('Heute starten – erster Tag!');
+    if (!activeToday) return tr('Heute noch etwas erfassen');
+    if (isRunning) return tr('Serie läuft – weiter so!');
+    return tr('Guter Start – dranbleiben!');
   }
 
   /// Erst ab drei Tagen in Folge und mit Eintrag heute ist es eine laufende Serie.
@@ -424,7 +425,8 @@ final class WidgetGym {
   bool? nextIsForDay;
 
   /// „2/3 diese Woche“ bzw. „2 diese Woche“.
-  String get weekText => weekPlanned == null ? '$weekDone diese Woche' : '$weekDone/$weekPlanned diese Woche';
+  String get weekText =>
+      weekPlanned == null ? tr('{0} diese Woche', [weekDone]) : tr('{0}/{1} diese Woche', [weekDone, weekPlanned]);
 
   WidgetGym copy() => WidgetGym(
     next: next,
@@ -501,7 +503,7 @@ enum HealthMetric implements RawEnum {
   const HealthMetric(this._title, this.symbol, this.reportMetric);
 
   final String _title;
-  String get title => AppTerms.text(_title);
+  String get title => AppTerms.text(tr(_title));
   final String symbol;
 
   /// Entsprechender Wert im Morning Report.
@@ -769,7 +771,7 @@ final class WidgetDay {
 
   /// Überschrift am neuen Tag: Die Tagesampel ist ohne die letzte Nacht noch unbekannt.
   String get headline =>
-      sessions.isEmpty ? 'Heute frei' : 'Heute: ${sessions.map((session) => session.title).join(', ')}';
+      sessions.isEmpty ? tr('Heute frei') : tr('Heute: {0}', [sessions.map((session) => session.title).join(', ')]);
 
   Map<String, Object?> toJson() => {
     'day': day.toJson(),
@@ -999,7 +1001,7 @@ final class WidgetSnapshot {
       snapshot
         ..today = WidgetToday(
           level: null,
-          headline: planned?.headline ?? 'Neuer Tag – App öffnen',
+          headline: planned?.headline ?? tr('Neuer Tag – App öffnen'),
           sessions: planned?.sessions ?? const [],
           // Der Wochenstand gilt bis Sonntag weiter.
           week: sameWeek ? today.week : null,
@@ -1038,7 +1040,7 @@ final class WidgetSnapshot {
           ..runningTitle = null;
         if (gym.nextIsForDay == true) {
           gym
-            ..next = planned == null ? 'App öffnen' : planned.gym
+            ..next = planned == null ? tr('App öffnen') : planned.gym
             ..nextDetail = planned?.gymDetail;
         }
         // Neue Woche: Zählung beginnt von vorn.

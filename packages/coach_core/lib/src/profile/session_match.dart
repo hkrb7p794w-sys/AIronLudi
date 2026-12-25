@@ -7,6 +7,7 @@ import '../calendar/calendar_day.dart';
 import '../coach/recovery_level.dart';
 import '../garmin/activity_kind.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'plan_adjustments.dart';
 import 'training_break.dart';
@@ -34,9 +35,10 @@ enum SessionStatus implements RawEnum {
   /// Später in der Woche.
   planned('geplant');
 
-  const SessionStatus(this.label);
+  const SessionStatus(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -95,8 +97,8 @@ final class SessionResult {
 
   /// „Soll 45 min · Ist 41 min“.
   String get compareText => actualMinutes == null
-      ? 'Soll ${planned.targetMinutes} min'
-      : 'Soll ${planned.targetMinutes} min · Ist $actualMinutes min';
+      ? tr('Soll {0} min', [planned.targetMinutes])
+      : tr('Soll {0} min · Ist {1} min', [planned.targetMinutes, actualMinutes]);
 
   @override
   String toString() => 'SessionResult(${planned.id}, ${status.name}, $activityID)';
@@ -315,9 +317,9 @@ abstract final class SessionMatcher {
     String? note;
     final hard = SessionKind.isHard(activity);
     if (session.slot.intensity == SessionIntensity.hard && !hard && activity.sport != ActivitySport.strength) {
-      note = 'locker statt intensiv';
+      note = tr('locker statt intensiv');
     } else if (session.slot.intensity == SessionIntensity.easy && hard && activity.sport != ActivitySport.strength) {
-      note = 'intensiver als geplant';
+      note = tr('intensiver als geplant');
     }
     return SessionResult(
       planned: session,

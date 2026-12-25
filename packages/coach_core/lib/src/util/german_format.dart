@@ -45,6 +45,10 @@ abstract final class GermanFormat {
       ? '${day.day} ${_months[day.month - 1]} ${day.year}'
       : '${_two(day.day)}.${_two(day.month)}.${day.year.toString().padLeft(4, '0')}';
 
+  /// `5.11.`, auf Englisch `5 Nov`.
+  static String dayMonth(CalendarDay day) =>
+      L10n.pick(german: '${day.day}.${day.month}.', english: '${day.day} ${_months[day.month - 1]}');
+
   /// `m:ss`
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';
 

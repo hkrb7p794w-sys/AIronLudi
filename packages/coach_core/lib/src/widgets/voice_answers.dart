@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/weight_trend.dart';
 import '../util/german_format.dart';
@@ -8,16 +9,16 @@ import 'widget_snapshot.dart';
 /// und Abkürzungen, die eine Sprachausgabe falsch vorliest; Zahlen mit Tausenderpunkt wie in der App.
 abstract final class VoiceAnswers {
   /// Antwort, wenn noch keine Einrichtung abgeschlossen ist.
-  static const notReady = 'Richte AIronLudi zuerst in der App ein.';
+  static String get notReady => tr('Richte AIronLudi zuerst in der App ein.');
 
   /// Antwort ohne KI-Zugang (Worker nicht eingerichtet).
-  static const noAI = 'Mahlzeiten per Sprache brauchen die KI. Richte sie in AIronLudi unter Ich, KI ein.';
+  static String get noAI => tr('Mahlzeiten per Sprache brauchen die KI. Richte sie in AIronLudi unter Ich, KI ein.');
 
   /// Antwort im Demo-Modus auf Einträge (Wasser, Gewicht).
-  static const demo = 'Im Demo-Modus trage ich nichts ein.';
+  static String get demo => tr('Im Demo-Modus trage ich nichts ein.');
 
   /// Antwort, wenn nichts gesagt wurde.
-  static const emptyMeal = 'Ich habe nicht verstanden, was du gegessen hast.';
+  static String get emptyMeal => tr('Ich habe nicht verstanden, was du gegessen hast.');
 
   /// Plan, Tagesampel und Ernährung von heute aus dem frischen Stand der Widgets.
   static String today(WidgetSnapshot snapshot) {
@@ -29,14 +30,16 @@ abstract final class VoiceAnswers {
     ];
     final done = sessions.length - open.length;
     if (sessions.isEmpty) {
-      parts.add('Heute steht keine Einheit an.');
+      parts.add(tr('Heute steht keine Einheit an.'));
     } else if (open.isEmpty) {
       parts.add(
-        sessions.length == 1 ? 'Deine Einheit heute ist erledigt.' : 'Alle $done Einheiten heute sind erledigt.',
+        sessions.length == 1
+            ? tr('Deine Einheit heute ist erledigt.')
+            : tr('Alle {0} Einheiten heute sind erledigt.', [done]),
       );
     } else {
-      final already = done == 0 ? '' : ' Erledigt: $done.';
-      parts.add('Heute steht an: ${_list(open)}.$already');
+      final already = done == 0 ? '' : tr(' Erledigt: {0}.', [done]);
+      parts.add(tr('Heute steht an: {0}.{1}', [_list(open), already]));
     }
     final headline = snapshot.today.headline.trim();
     if (headline.isNotEmpty) parts.add(_sentence(headline));
@@ -53,21 +56,25 @@ abstract final class VoiceAnswers {
     double? kcalToday,
     double? kcalTarget,
   }) {
-    final parts = ['Eingetragen: $title, ${GermanFormat.grouped(kcal.round())} Kalorien, als ${category.label}.'];
+    final parts = [
+      tr('Eingetragen: {0}, {1} Kalorien, als {2}.', [title, GermanFormat.grouped(kcal.round()), category.label]),
+    ];
     if (kcalToday != null && kcalTarget != null) {
       final rest = (kcalTarget - kcalToday).round();
       parts.add(
         rest >= 0
-            ? 'Heute noch ${GermanFormat.grouped(rest)} Kalorien übrig.'
-            : 'Heute ${GermanFormat.grouped(-rest)} Kalorien über dem Ziel.',
+            ? tr('Heute noch {0} Kalorien übrig.', [GermanFormat.grouped(rest)])
+            : tr('Heute {0} Kalorien über dem Ziel.', [GermanFormat.grouped(-rest)]),
       );
     }
     return parts.join(' ');
   }
 
   /// Auswertung gescheitert: Der Text bleibt als offene Auswertung in der App.
-  static String mealPending(String reason) =>
-      'Das konnte ich gerade nicht auswerten${reason.isEmpty ? '' : ' ($reason)'}. Ich trage es nach, sobald es geht.';
+  static String mealPending(String reason) => tr(
+    'Das konnte ich gerade nicht auswerten{0}. Ich trage es nach, sobald es geht.',
+    [reason.isEmpty ? '' : ' ($reason)'],
+  );
 
   /// Grenzen für ein gesagtes Gewicht; außerhalb fragt Siri nicht nach, sondern trägt nichts ein.
   static const minWeight = 30.0;
@@ -82,14 +89,14 @@ abstract final class VoiceAnswers {
     final parts = <String>[];
     final vitals = snapshot.vitals;
     final values = <String>[
-      if (vitals != null && _known(vitals.recovery.value)) 'Erholung ${_speak(vitals.recovery.value)}',
-      if (vitals?.sleep case final sleep? when _known(sleep.value)) 'Schlaf ${_speak(sleep.value)}',
+      if (vitals != null && _known(vitals.recovery.value)) tr('Erholung {0}', [_speak(vitals.recovery.value)]),
+      if (vitals?.sleep case final sleep? when _known(sleep.value)) tr('Schlaf {0}', [_speak(sleep.value)]),
       for (final metric in const [HealthMetric.hrv, HealthMetric.restingHeartRate, HealthMetric.bodyBattery])
         if (snapshot.healthFor(metric)?.value case final value? when _known(value))
           '${_metricName(metric)} ${_speak(value)}',
-      if (vitals != null && _known(vitals.strain.value)) 'Belastung bisher ${_speak(vitals.strain.value)}',
+      if (vitals != null && _known(vitals.strain.value)) tr('Belastung bisher {0}', [_speak(vitals.strain.value)]),
     ];
-    parts.add(values.isEmpty ? 'Für heute liegen noch keine Erholungswerte vor.' : '${values.join(', ')}.');
+    parts.add(values.isEmpty ? tr('Für heute liegen noch keine Erholungswerte vor.') : '${values.join(', ')}.');
     final headline = snapshot.today.headline.trim();
     if (headline.isNotEmpty) parts.add(_sentence(headline));
     return parts.join(' ');
@@ -98,21 +105,21 @@ abstract final class VoiceAnswers {
   /// Kalorien gegessen und übrig, Eiweiß und Wasser von heute.
   static String nutrition(WidgetSnapshot snapshot) {
     final nutrition = snapshot.nutrition;
-    if (nutrition == null) return 'Heute ist noch nichts eingetragen.';
+    if (nutrition == null) return tr('Heute ist noch nichts eingetragen.');
     final parts = [_eaten(nutrition.kcal, nutrition.kcalTarget)];
     final remaining = nutrition.kcalRemaining;
     if (remaining != null) {
       parts.add(
         remaining >= 0
-            ? 'Noch ${GermanFormat.grouped(remaining)} Kalorien übrig.'
-            : '${GermanFormat.grouped(-remaining)} Kalorien über dem Ziel.',
+            ? tr('Noch {0} Kalorien übrig.', [GermanFormat.grouped(remaining)])
+            : tr('{0} Kalorien über dem Ziel.', [GermanFormat.grouped(-remaining)]),
       );
     }
     final protein = nutrition.proteinTarget;
     parts.add(
       protein == null
-          ? 'Eiweiß ${GermanFormat.grouped(nutrition.protein)} Gramm.'
-          : 'Eiweiß ${GermanFormat.grouped(nutrition.protein)} von ${GermanFormat.grouped(protein)} Gramm.',
+          ? tr('Eiweiß {0} Gramm.', [GermanFormat.grouped(nutrition.protein)])
+          : tr('Eiweiß {0} von {1} Gramm.', [GermanFormat.grouped(nutrition.protein), GermanFormat.grouped(protein)]),
     );
     parts.add(_water(nutrition.waterMilliliters, nutrition.waterTarget));
     return parts.join(' ');
@@ -123,73 +130,82 @@ abstract final class VoiceAnswers {
     final parts = <String>[];
     final progress = snapshot.today.week;
     if (progress != null && progress.trim().isNotEmpty) {
-      parts.add('Diese Woche: ${_speak(progress.replaceAll(RegExp(r'\s*·\s*'), ', ').replaceAll('/', ' von '))}.');
+      parts.add(
+        tr('Diese Woche: {0}.', [_speak(progress.replaceAll(RegExp(r'\s*·\s*'), ', ').replaceAll('/', tr(' von ')))]),
+      );
     }
     final gym = snapshot.gym;
     if (gym != null) {
       parts.add(
         gym.weekPlanned == null
-            ? 'Krafteinheiten: ${gym.weekDone}.'
-            : 'Krafteinheiten: ${gym.weekDone} von ${gym.weekPlanned}.',
+            ? tr('Krafteinheiten: {0}.', [gym.weekDone])
+            : tr('Krafteinheiten: {0} von {1}.', [gym.weekDone, gym.weekPlanned]),
       );
     }
     final streak = snapshot.streak;
     if (streak != null && streak.days > 0) {
-      parts.add(streak.days == 1 ? 'Serie: 1 Tag.' : 'Serie: ${streak.days} Tage.');
+      parts.add(streak.days == 1 ? tr('Serie: 1 Tag.') : tr('Serie: {0} Tage.', [streak.days]));
     }
-    return parts.isEmpty ? 'Für diese Woche ist noch nichts geplant.' : parts.join(' ');
+    return parts.isEmpty ? tr('Für diese Woche ist noch nichts geplant.') : parts.join(' ');
   }
 
   /// Bestätigung nach dem Eintragen von Wasser; [total] und [target] in ml nach dem Eintrag.
   static String waterLogged(double milliliters, {double? total, double? target}) {
-    final parts = ['${GermanFormat.grouped(milliliters)} Milliliter Wasser eingetragen.'];
+    final parts = [
+      tr('{0} Milliliter Wasser eingetragen.', [GermanFormat.grouped(milliliters)]),
+    ];
     if (total != null) parts.add(_water(total, target));
     return parts.join(' ');
   }
 
   /// Menge außerhalb von [minWater] … [maxWater].
-  static const waterOutOfRange =
-      'Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 50 und 3.000 Milliliter.';
+  static String get waterOutOfRange =>
+      tr('Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 50 und 3.000 Milliliter.');
 
   /// Bestätigung nach dem Eintragen des Gewichts; [previous] ist die letzte Wägung vor heute.
   static String weightLogged(double kilograms, {WeightEntry? previous, CalendarDay? today}) {
-    final parts = ['Gewicht ${GermanFormat.decimal(kilograms)} Kilogramm eingetragen.'];
+    final parts = [
+      tr('Gewicht {0} Kilogramm eingetragen.', [GermanFormat.decimal(kilograms)]),
+    ];
     if (previous != null) {
       final difference = ((kilograms - previous.kilograms) * 10).round() / 10;
       final since = today != null && previous.day == today.adding(-1)
-          ? 'gestern'
-          : 'am ${previous.day.day}.${previous.day.month}.';
+          ? tr('gestern')
+          : tr('am {0}', [GermanFormat.dayMonth(previous.day)]);
       final sentence = difference == 0
-          ? 'Gleich wie $since'
-          : '${GermanFormat.decimal(difference.abs())} Kilogramm ${difference < 0 ? 'weniger' : 'mehr'} als $since';
+          ? tr('Gleich wie {0}', [since])
+          : tr(difference < 0 ? '{0} Kilogramm weniger als {1}' : '{0} Kilogramm mehr als {1}', [
+              GermanFormat.decimal(difference.abs()),
+              since,
+            ]);
       parts.add(_sentence(sentence));
     }
     return parts.join(' ');
   }
 
   /// Gewicht außerhalb von [minWeight] … [maxWeight].
-  static const weightOutOfRange = 'Das Gewicht kommt mir unwahrscheinlich vor. Ich habe nichts eingetragen.';
+  static String get weightOutOfRange => tr('Das Gewicht kommt mir unwahrscheinlich vor. Ich habe nichts eingetragen.');
 
   static String _water(double milliliters, double? target) {
     final liters = GermanFormat.decimal(milliliters / 1000);
-    if (target == null || target <= 0) return 'Getrunken: $liters Liter.';
-    return 'Getrunken: $liters von ${GermanFormat.decimal(target / 1000)} Litern.';
+    if (target == null || target <= 0) return tr('Getrunken: {0} Liter.', [liters]);
+    return tr('Getrunken: {0} von {1} Litern.', [liters, GermanFormat.decimal(target / 1000)]);
   }
 
   static bool _known(String value) => value.trim().isNotEmpty && value.trim() != '–' && value.trim() != '-';
 
   static String _metricName(HealthMetric metric) => switch (metric) {
-    HealthMetric.recovery => 'Erholung',
+    HealthMetric.recovery => tr('Erholung'),
     _ => metric.title,
   };
 
   /// Einheiten ausschreiben, die eine Sprachausgabe sonst buchstabiert.
   static String _speak(String text) => text
-      .replaceAllMapped(RegExp(r'(\d)\s*ms\b'), (match) => '${match[1]} Millisekunden')
-      .replaceAllMapped(RegExp(r'(\d)\s*bpm\b'), (match) => '${match[1]} Schläge pro Minute')
-      .replaceAllMapped(RegExp(r'(\d)\s*h\b'), (match) => '${match[1]} Stunden')
-      .replaceAllMapped(RegExp(r'(\d)\s*min\b'), (match) => '${match[1]} Minuten')
-      .replaceAllMapped(RegExp(r'(\d)\s*km\b'), (match) => '${match[1]} Kilometer');
+      .replaceAllMapped(RegExp(r'(\d)\s*ms\b'), (match) => tr('{0} Millisekunden', [match[1]]))
+      .replaceAllMapped(RegExp(r'(\d)\s*bpm\b'), (match) => tr('{0} Schläge pro Minute', [match[1]]))
+      .replaceAllMapped(RegExp(r'(\d)\s*h\b'), (match) => tr('{0} Stunden', [match[1]]))
+      .replaceAllMapped(RegExp(r'(\d)\s*min\b'), (match) => tr('{0} Minuten', [match[1]]))
+      .replaceAllMapped(RegExp(r'(\d)\s*km\b'), (match) => tr('{0} Kilometer', [match[1]]));
 
   static String _session(WidgetSession session) {
     final target = session.target.replaceAll(RegExp(r'\s*·\s*'), ', ').trim();
@@ -197,12 +213,12 @@ abstract final class VoiceAnswers {
   }
 
   static String _list(List<String> items) =>
-      items.length == 1 ? items.single : '${items.sublist(0, items.length - 1).join('; ')} und ${items.last}';
+      items.length == 1 ? items.single : tr('{0} und {1}', [items.sublist(0, items.length - 1).join('; '), items.last]);
 
   static String _eaten(double kcal, double? target) {
     final eaten = GermanFormat.grouped(kcal.round());
-    if (target == null || target <= 0) return 'Gegessen: $eaten Kalorien.';
-    return 'Gegessen: $eaten von ${GermanFormat.grouped(target.round())} Kalorien.';
+    if (target == null || target <= 0) return tr('Gegessen: {0} Kalorien.', [eaten]);
+    return tr('Gegessen: {0} von {1} Kalorien.', [eaten, GermanFormat.grouped(target.round())]);
   }
 
   static String _sentence(String text) => RegExp(r'[.!?]$').hasMatch(text) ? text : '$text.';

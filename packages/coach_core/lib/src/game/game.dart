@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../motivation/adherence.dart';
 import '../profile/plan_adjustments.dart';
 import '../util/enum_codec.dart';
@@ -100,16 +101,18 @@ enum BadgeMetric { workouts, dayStreak, planWeeks, mealDays, friends, challenges
 final class Badge {
   const Badge({
     required this.id,
-    required this.title,
-    required this.detail,
+    required this._title,
+    required this._detail,
     required this.symbol,
     required this.target,
     required this.metric,
   });
 
   final String id;
-  final String title;
-  final String detail;
+  final String _title;
+  String get title => tr(_title);
+  final String _detail;
+  String get detail => tr(_detail);
   final String symbol;
   final int target;
   final BadgeMetric metric;
@@ -306,13 +309,16 @@ enum ChallengeMetric implements RawEnum {
   minutes('Trainingsminuten', 'min', 'Höchstens 90 Minuten am Tag zählen – Übertraining bringt nichts.', 7 * 90),
   meals('Tage mit Ernährungstagebuch', 'Tage', 'Ein Tag zählt, sobald eine Mahlzeit erfasst ist.', 7);
 
-  const ChallengeMetric(this.title, this.unit, this.rule, this.max);
+  const ChallengeMetric(this._title, this._unit, this._rule, this.max);
 
-  final String title;
-  final String unit;
+  final String _title;
+  String get title => tr(_title);
+  final String _unit;
+  String get unit => tr(_unit);
 
   /// Warum diese Grenze: Mehr als geplant bringt keine Punkte.
-  final String rule;
+  final String _rule;
+  String get rule => tr(_rule);
   final int max;
 
   @override

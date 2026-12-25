@@ -6,6 +6,7 @@ import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
 import '../health/health_import.dart';
 import '../integration/data_provider.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 
 // Antworten der WHOOP-API v2 (Felder wie in der OpenAPI-Beschreibung
@@ -532,7 +533,7 @@ abstract final class WhoopImport {
     final label = HealthImport.label(type);
     final activity = GarminActivity(HealthImport.activityID(workout.id))
       ..typeKey = type
-      ..name = '${label == 'Training' ? _title(workout.sport) : label} · WHOOP'
+      ..name = tr('{0} · WHOOP', [label == tr('Training') ? _title(workout.sport) : label])
       ..startLocal =
           '${wall.year.toString().padLeft(4, '0')}-${_two(wall.month)}-${_two(wall.day)} '
           '${_two(wall.hour)}:${_two(wall.minute)}:${_two(wall.second)}'
@@ -555,7 +556,7 @@ abstract final class WhoopImport {
     }
     if (workout.strain case final strain?) {
       activity.trainingEffectLabel =
-          '${AppTerms.pick('WHOOP-Strain', 'Belastung laut WHOOP')} ${GermanFormat.decimal(strain)}';
+          '${AppTerms.pick('WHOOP-Strain', tr('Belastung laut WHOOP'))} ${GermanFormat.decimal(strain)}';
     }
     return activity;
   }
@@ -564,7 +565,7 @@ abstract final class WhoopImport {
 
   static String _title(String sport) {
     final words = sport.replaceAll(RegExp(r'[_-]+'), ' ').trim();
-    if (words.isEmpty) return 'Training';
+    if (words.isEmpty) return tr('Training');
     return words[0].toUpperCase() + words.substring(1);
   }
 
@@ -607,20 +608,31 @@ abstract final class WhoopImport {
 /// sagt der Text dann auch.
 abstract final class WhoopAuthErrors {
   /// Hinweis für Fehler, die nur die Betreiberin bzw. der Betreiber des Workers beheben kann.
-  static const operatorHint =
-      'Bitte gib das an die Person weiter, die den KI-Worker betreibt (Anleitung: '
-      'Einrichtung, Abschnitt WHOOP).';
+  static String get operatorHint => tr(
+    'Bitte gib das an die Person weiter, die den KI-Worker betreibt (Anleitung: '
+    'Einrichtung, Abschnitt WHOOP).',
+  );
 
   static String message(String code) => switch (code) {
-    'access_denied' => 'Freigabe bei WHOOP abgelehnt. Du kannst es jederzeit erneut versuchen.',
-    'invalid_scope' =>
+    'access_denied' => tr('Freigabe bei WHOOP abgelehnt. Du kannst es jederzeit erneut versuchen.'),
+    'invalid_scope' => tr(
       'In der WHOOP-Developer-App fehlt eine Berechtigung (Scope). Nötig sind „offline“, „read:recovery“, '
-          '„read:cycles“, „read:workout“, „read:sleep“, „read:profile“ und „read:body_measurement“. $operatorHint',
-    'unauthorized_client' || 'invalid_client' =>
-      'Die WHOOP-Developer-App ist im Worker falsch hinterlegt (Client-ID oder Client-Secret). $operatorHint',
-    'invalid_request' || 'redirect_uri_mismatch' =>
-      'Die Rücksprung-Adresse der WHOOP-Developer-App passt nicht zum Worker (…/w/whoop). $operatorHint',
-    'server_error' || 'temporarily_unavailable' => 'WHOOP ist gerade nicht erreichbar. Bitte später erneut verbinden.',
-    _ => 'WHOOP hat die Anmeldung abgebrochen ($code). Bitte erneut verbinden; tritt es wieder auf: $operatorHint',
+      '„read:cycles“, „read:workout“, „read:sleep“, „read:profile“ und „read:body_measurement“. {0}',
+      [operatorHint],
+    ),
+    'unauthorized_client' || 'invalid_client' => tr(
+      'Die WHOOP-Developer-App ist im Worker falsch hinterlegt (Client-ID oder Client-Secret). {0}',
+      [operatorHint],
+    ),
+    'invalid_request' || 'redirect_uri_mismatch' => tr(
+      'Die Rücksprung-Adresse der WHOOP-Developer-App passt nicht zum Worker (…/w/whoop). {0}',
+      [operatorHint],
+    ),
+    'server_error' ||
+    'temporarily_unavailable' => tr('WHOOP ist gerade nicht erreichbar. Bitte später erneut verbinden.'),
+    _ => tr('WHOOP hat die Anmeldung abgebrochen ({0}). Bitte erneut verbinden; tritt es wieder auf: {1}', [
+      code,
+      operatorHint,
+    ]),
   };
 }

@@ -103,6 +103,7 @@ class _Finder extends RecursiveAstVisitor<void> {
     final words = text.replaceAll(RegExp(r'\{\d+\}'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     // Einzelne kleingeschriebene Wörter sind meist Kennungen; angezeigte („mehr“, „gestern“) von Hand umstellen.
     if (RegExp(r'^[a-zäöüß]{3,}$').hasMatch(words) && _skipped(node) == null) report(node, 'Wort', text);
+    if (args.isEmpty && words.length < 2) return inner();
     final hasWord = args.isNotEmpty && RegExp(r'(^| )[A-ZÄÖÜa-zäöüß]{4,}( |$|[.,:!?…])').hasMatch(words);
     final hasShort = args.isNotEmpty && _short.hasMatch(words);
     if (!(hasWord || hasShort || _german.hasMatch(words)) || (args.isEmpty && _technical.hasMatch(words))) {

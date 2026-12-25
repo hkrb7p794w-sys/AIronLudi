@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 
 import 'app_language.dart';
@@ -7,7 +8,14 @@ import 'en/catalog.dart';
 /// steht dort der deutsche Text statt einer leeren Stelle.
 abstract final class L10n {
   /// Sprache der angezeigten Texte; gesetzt von der App beim Start und beim Umschalten.
-  static AppLanguage language = AppLanguage.german;
+  static AppLanguage get language => Zone.current[_zoneKey] as AppLanguage? ?? _language;
+  static set language(AppLanguage value) => _language = value;
+  static AppLanguage _language = AppLanguage.german;
+  static final _zoneKey = Object();
+
+  /// Rechnet [work] mit deutschen Texten, auch über `await` hinweg: für Exporte, Prüfungen und Anfragen an die KI, deren
+  /// Aufbau feste deutsche Bezeichnungen erwartet.
+  static T inGerman<T>(T Function() work) => runZoned(work, zoneValues: {_zoneKey: AppLanguage.german});
 
   static T pick<T>({required T german, required T english}) => switch (language) {
     AppLanguage.german => german,

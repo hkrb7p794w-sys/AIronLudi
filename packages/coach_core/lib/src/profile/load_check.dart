@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 
 final class LoadCheckResult {
@@ -50,10 +51,16 @@ abstract final class LoadCheck {
     result.increase = (increase * 100).roundToDouble() / 100;
     // Die Warnung zum Einzellauf ist besser belegt und hat Vorrang.
     if (result.warning == null && increase > maxIncrease && last - baseline >= minimumDifferenceKilometers) {
-      result.warning =
-          'In den letzten 7 Tagen bist du ${GermanFormat.number(result.lastWeekKilometers)} km gelaufen, '
-          '${(increase * 100).round()} % mehr als im Schnitt der drei Wochen davor '
-          '(${GermanFormat.number(result.baselineKilometers)} km). Halte den Umfang diese Woche eher gleich.';
+      result.warning = tr(
+        'In den letzten 7 Tagen bist du {0} km gelaufen, '
+        '{1} % mehr als im Schnitt der drei Wochen davor '
+        '({2} km). Halte den Umfang diese Woche eher gleich.',
+        [
+          GermanFormat.number(result.lastWeekKilometers),
+          (increase * 100).round(),
+          GermanFormat.number(result.baselineKilometers),
+        ],
+      );
     }
     return result;
   }
@@ -73,7 +80,10 @@ abstract final class LoadCheck {
     if (earlier.isEmpty) return null;
     final longest = earlier.max;
     if (longest < minimumLongestKilometers * 1000 || latest.meters <= longest * singleRunLimit) return null;
-    return 'Dein letzter Lauf war mit ${GermanFormat.number(latest.meters / 1000)} km deutlich länger als dein längster '
-        'der letzten 30 Tage (${GermanFormat.number(longest / 1000)} km). Lass die nächsten Läufe locker und kürzer.';
+    return tr(
+      'Dein letzter Lauf war mit {0} km deutlich länger als dein längster '
+      'der letzten 30 Tage ({1} km). Lass die nächsten Läufe locker und kürzer.',
+      [GermanFormat.number(latest.meters / 1000), GermanFormat.number(longest / 1000)],
+    );
   }
 }

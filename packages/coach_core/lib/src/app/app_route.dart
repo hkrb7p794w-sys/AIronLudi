@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../nutrition/meal_category.dart';
 import 'app_terms.dart';
 
@@ -53,9 +54,9 @@ enum AppRoute {
   final String _title;
   final String? _subtitle;
 
-  String get title => AppTerms.text(_title);
+  String get title => AppTerms.text(tr(_title));
   String? get subtitle => switch (_subtitle) {
-    final text? => AppTerms.text(text),
+    final text? => AppTerms.text(tr(text)),
     null => null,
   };
 
