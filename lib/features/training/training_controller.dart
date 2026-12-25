@@ -82,9 +82,14 @@ final class TrainingController extends ChangeNotifier {
     );
     recovery = [
       card('HRV · 7-Tage-Schnitt', 'ms', (metrics) => metrics.hrvWeeklyAverage, higherIsBetter: null),
-      card('Ruhepuls', 'bpm', (metrics) => metrics.restingHeartRate, higherIsBetter: false),
-      card('Schlaf', 'h', (metrics) => metrics.sleepHours, digits: 1, higherIsBetter: null),
-      card('${AppTerms.bodyBattery} (Höchstwert)', '', (metrics) => metrics.bodyBatteryHigh, higherIsBetter: true),
+      card(tr('Ruhepuls'), 'bpm', (metrics) => metrics.restingHeartRate, higherIsBetter: false),
+      card(tr('Schlaf'), 'h', (metrics) => metrics.sleepHours, digits: 1, higherIsBetter: null),
+      card(
+        tr('{0} (Höchstwert)', [AppTerms.bodyBattery]),
+        '',
+        (metrics) => metrics.bodyBatteryHigh,
+        higherIsBetter: true,
+      ),
     ].where((card) => card.trend.points.isNotEmpty).toList();
 
     DailyMetrics? lastWhere(bool Function(DailyMetrics metrics) test) => sorted.lastWhere(test, orElse: () => _none);
@@ -151,7 +156,10 @@ final class TrainingController extends ChangeNotifier {
     String? text(double? value, [String unit = '', int digits = 0]) {
       if (value == null) return null;
       // Wie `.number.precision(.fractionLength(digits))` in Swift: feste Nachkommastellen, deutsche Gruppierung.
-      final number = NumberFormat.decimalPatternDigits(locale: 'de_DE', decimalDigits: digits).format(value);
+      final number = NumberFormat.decimalPatternDigits(
+        locale: L10n.language.locale,
+        decimalDigits: digits,
+      ).format(value);
       return unit.isEmpty ? number : '$number $unit';
     }
 
@@ -166,42 +174,42 @@ final class TrainingController extends ChangeNotifier {
         : null;
     final readiness = switch (metrics?.trainingReadiness) {
       final score? =>
-        '${score.toInt()}${metrics?.trainingReadinessLevel == null ? '' : ' · ${readinessLevelGerman[metrics!.trainingReadinessLevel!.toUpperCase()] ?? metrics.trainingReadinessLevel}'}',
+        '${score.toInt()}${metrics?.trainingReadinessLevel == null ? '' : ' · ${tr(readinessLevelGerman[metrics!.trainingReadinessLevel!.toUpperCase()] ?? metrics.trainingReadinessLevel!)}'}',
       null => null,
     };
     final heart = metrics?.minHeartRate != null && metrics?.maxHeartRate != null
-        ? '${metrics!.minHeartRate!.toInt()} / ${metrics.maxHeartRate!.toInt()} bpm'
+        ? tr('{0} / {1} bpm', [metrics!.minHeartRate!.toInt(), metrics.maxHeartRate!.toInt()])
         : null;
     final load = switch (metrics?.acuteLoad) {
       final acute? => '${acute.toInt()} / ${metrics?.chronicLoad == null ? '–' : '${metrics!.chronicLoad!.toInt()}'}',
       null => null,
     };
     final candidates = <(String, String?)>[
-      ('Trainingsbereitschaft', readiness),
+      (tr('Trainingsbereitschaft'), readiness),
       (
-        'Trainingsstatus',
+        tr('Trainingsstatus'),
         metrics?.trainingStatus == null ? null : GarminConnectMetrics.trainingStatusGerman(metrics!.trainingStatus!),
       ),
-      ('Endurance Score', text(metrics?.enduranceScore)),
-      ('${AppTerms.bodyBattery} (hoch / tief)', battery),
-      ('Geladen / verbraucht', flow),
-      ('Schlaf-Score', text(metrics?.sleepScore)),
-      ('HRV letzte Nacht', text(metrics?.hrvLastNightAverage, 'ms')),
+      (tr('Endurance Score'), text(metrics?.enduranceScore)),
+      (tr('{0} (hoch / tief)', [AppTerms.bodyBattery]), battery),
+      (tr('Geladen / verbraucht'), flow),
+      (tr('Schlaf-Score'), text(metrics?.sleepScore)),
+      (tr('HRV letzte Nacht'), text(metrics?.hrvLastNightAverage, 'ms')),
       (
         'HRV-Status',
         metrics?.hrvStatus == null ? null : RecoveryEvaluator.hrvStatusGerman[metrics!.hrvStatus!] ?? metrics.hrvStatus,
       ),
-      ('Stress (Ø)', text(metrics?.stressAverage)),
-      ('Atemfrequenz', text(metrics?.respirationWaking ?? metrics?.respirationSleep, '/min', 1)),
+      (tr('Stress (Ø)'), text(metrics?.stressAverage)),
+      (tr('Atemfrequenz'), text(metrics?.respirationWaking ?? metrics?.respirationSleep, '/min', 1)),
       ('SpO2', text(metrics?.spo2Average, '%')),
-      ('VO2max Laufen', text(vo2Max, '', 1)),
-      ('VO2max Rad', text(vo2MaxBike, '', 1)),
-      ('Fitnessalter', text(metrics?.fitnessAge, 'J.', 1)),
-      ('Schritte', text(metrics?.steps)),
-      ('Ruhekalorien', text(metrics?.restingKilocalories, 'kcal')),
-      ('Puls tief / hoch', heart),
-      ('Erholungszeit', text(metrics?.recoveryHours, 'h')),
-      ('Belastung akut / chronisch', load),
+      (tr('VO2max Laufen'), text(vo2Max, '', 1)),
+      (tr('VO2max Rad'), text(vo2MaxBike, '', 1)),
+      (tr('Fitnessalter'), text(metrics?.fitnessAge, 'J.', 1)),
+      (tr('Schritte'), text(metrics?.steps)),
+      (tr('Ruhekalorien'), text(metrics?.restingKilocalories, 'kcal')),
+      (tr('Puls tief / hoch'), heart),
+      (tr('Erholungszeit'), text(metrics?.recoveryHours, 'h')),
+      (tr('Belastung akut / chronisch'), load),
     ];
     return [
       for (final (title, value) in candidates)

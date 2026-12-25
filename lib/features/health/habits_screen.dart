@@ -50,8 +50,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   }
 
   String get _dayLabel => switch (_day.daysUntil(_today)) {
-    0 => 'Heute',
-    1 => 'Gestern',
+    0 => tr('Heute'),
+    1 => tr('Gestern'),
     _ => GermanFormat.date(_day),
   };
 
@@ -63,25 +63,27 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final settings = ref.watch(coachSettingsProvider);
     final log = settings.habits;
     return Scaffold(
-      appBar: AppBar(title: const Text('Gewohnheiten')),
+      appBar: AppBar(title: Text(tr('Gewohnheiten'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (log.habits.isEmpty)
             FormSection(
-              footer: 'Deine Antworten bleiben auf diesem Gerät und in deiner Sicherung.',
+              footer: tr('Deine Antworten bleiben auf diesem Gerät und in deiner Sicherung.'),
               children: [
-                const ListTile(
-                  title: Text('Was tut deiner Erholung gut?'),
+                ListTile(
+                  title: Text(tr('Was tut deiner Erholung gut?')),
                   subtitle: Text(
-                    'Wähle ein paar Gewohnheiten und beantworte sie täglich. Nach etwa zwei Wochen siehst du, wie '
-                    'deine Nächte danach aussehen.',
+                    tr(
+                      'Wähle ein paar Gewohnheiten und beantworte sie täglich. Nach etwa zwei Wochen siehst du, wie '
+                      'deine Nächte danach aussehen.',
+                    ),
                   ),
                 ),
                 ListTile(
                   key: const ValueKey('gewohnheiten:waehlen'),
                   leading: const Icon(Icons.add),
-                  title: const Text('Gewohnheiten auswählen'),
+                  title: Text(tr('Gewohnheiten auswählen')),
                   onTap: _choose,
                 ),
               ],
@@ -97,11 +99,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             ),
             if (_failed)
               FormSection(
-                header: 'Nach diesen Tagen',
+                header: tr('Nach diesen Tagen'),
                 children: [
                   ListTile(
-                    title: const Text('Deine Werte konnten nicht geladen werden'),
-                    subtitle: const Text('Erneut versuchen'),
+                    title: Text(tr('Deine Werte konnten nicht geladen werden')),
+                    subtitle: Text(tr('Erneut versuchen')),
                     onTap: _load,
                   ),
                 ],
@@ -109,14 +111,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             else if (_metrics case final metrics?)
               for (final effect in HabitEffects.of(log, metrics, today: _today)) _EffectSection(effect: effect),
             FormSection(
-              footer:
-                  'Verglichen werden die Nächte nach Tagen mit und ohne die Gewohnheit im letzten halben Jahr. Das '
-                  'zeigt einen Zusammenhang, keinen Beweis: Oft spielt noch etwas anderes mit.',
+              footer: tr(
+                'Verglichen werden die Nächte nach Tagen mit und ohne die Gewohnheit im letzten halben Jahr. Das '
+                'zeigt einen Zusammenhang, keinen Beweis: Oft spielt noch etwas anderes mit.',
+              ),
               children: [
                 ListTile(
                   key: const ValueKey('gewohnheiten:waehlen'),
                   leading: const Icon(Icons.checklist),
-                  title: const Text('Gewohnheiten auswählen'),
+                  title: Text(tr('Gewohnheiten auswählen')),
                   trailing: const DisclosureChevron(),
                   onTap: _choose,
                 ),
@@ -151,11 +154,11 @@ class _DaySection extends StatelessWidget {
     children: [
       Row(
         children: [
-          IconButton(tooltip: 'Tag davor', icon: const Icon(Icons.chevron_left), onPressed: onPrevious),
+          IconButton(tooltip: tr('Tag davor'), icon: const Icon(Icons.chevron_left), onPressed: onPrevious),
           Expanded(
             child: Text(label, textAlign: TextAlign.center, style: AppText.headline(context)),
           ),
-          IconButton(tooltip: 'Tag danach', icon: const Icon(Icons.chevron_right), onPressed: onNext),
+          IconButton(tooltip: tr('Tag danach'), icon: const Icon(Icons.chevron_right), onPressed: onNext),
         ],
       ),
       for (final habit in log.habits)
@@ -174,8 +177,8 @@ class _DaySection extends StatelessWidget {
                 child: SegmentedButton<bool>(
                   emptySelectionAllowed: true,
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Nein')),
+                  segments: [
+                    ButtonSegment(value: false, label: Text(tr('Nein'))),
                     ButtonSegment(value: true, label: Text('Ja')),
                   ],
                   selected: {?log.answer(habit.id, day)},
@@ -188,7 +191,7 @@ class _DaySection extends StatelessWidget {
       if (log.open(day).length > 1)
         ListTile(
           key: const ValueKey('gewohnheiten:rest'),
-          title: Text(log.open(day).length == log.habits.length ? 'Alle mit Nein' : 'Rest mit Nein'),
+          title: Text(log.open(day).length == log.habits.length ? tr('Alle mit Nein') : tr('Rest mit Nein')),
           textColor: Theme.of(context).colorScheme.primary,
           onTap: () => onChanged(log.restNo(day)),
         ),
@@ -207,19 +210,21 @@ class _EffectSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final days = '${effect.yesDays} Tage mit, ${effect.noDays} ohne';
+    final days = tr('{0} Tage mit, {1} ohne', [effect.yesDays, effect.noDays]);
     if (effect.differences.isEmpty) {
       final missing = [
-        if (effect.missingYes > 0) '${effect.missingYes} mit',
-        if (effect.missingNo > 0) '${effect.missingNo} ohne',
-      ].join(' und ');
+        if (effect.missingYes > 0) tr('{0} mit', [effect.missingYes]),
+        if (effect.missingNo > 0) tr('{0} ohne', [effect.missingNo]),
+      ].join(tr(' und '));
       return FormSection(
         header: effect.habit.name,
         children: [
           ListTile(
-            title: const Text('Noch zu wenige Tage'),
+            title: Text(tr('Noch zu wenige Tage')),
             subtitle: Text(
-              missing.isEmpty ? '$days. Es fehlen Werte deiner Nächte.' : '$days. Es fehlen noch $missing.',
+              missing.isEmpty
+                  ? tr('{0}. Es fehlen Werte deiner Nächte.', [days])
+                  : tr('{0}. Es fehlen noch {1}.', [days, missing]),
             ),
           ),
         ],
@@ -232,7 +237,9 @@ class _EffectSection extends StatelessWidget {
         for (final item in effect.differences)
           ListTile(
             title: Text(item.measure.label),
-            subtitle: Text('mit ${_value(item.measure, item.withHabit)}, ohne ${_value(item.measure, item.without)}'),
+            subtitle: Text(
+              tr('mit {0}, ohne {1}', [_value(item.measure, item.withHabit), _value(item.measure, item.without)]),
+            ),
             trailing: item.isClear
                 ? Text(
                     '${item.withHabit > item.without ? '+' : '−'}'
@@ -243,7 +250,7 @@ class _EffectSection extends StatelessWidget {
                           : colors.alert,
                     ),
                   )
-                : Text('kein klarer\nUnterschied', textAlign: TextAlign.end, style: AppText.caption(context)),
+                : Text(tr('kein klarer\nUnterschied'), textAlign: TextAlign.end, style: AppText.caption(context)),
           ),
       ],
     );
@@ -270,12 +277,12 @@ class HabitChoiceScreen extends ConsumerWidget {
         if (!Habit.suggestions.any((item) => item.id == habit.id)) habit,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Gewohnheiten auswählen')),
+      appBar: AppBar(title: Text(tr('Gewohnheiten auswählen'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: 'Drei bis fünf genügen, dann bleibt das Beantworten kurz.',
+            footer: tr('Drei bis fünf genügen, dann bleibt das Beantworten kurz.'),
             children: [
               for (final habit in Habit.suggestions)
                 SwitchListTile.adaptive(
@@ -286,26 +293,23 @@ class HabitChoiceScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Eigene',
+            header: tr('Eigene'),
             children: [
               for (final habit in own)
                 ListTile(
                   title: Text(habit.name),
                   trailing: IconButton(
-                    tooltip: '${habit.name} entfernen',
+                    tooltip: tr('{0} entfernen', [habit.name]),
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
                       final yes = await showDialog<bool>(
                         context: context,
                         builder: (dialog) => AlertDialog(
-                          title: Text('„${habit.name}“ entfernen?'),
-                          content: const Text('Deine Antworten dazu sind danach nicht mehr zu sehen.'),
+                          title: Text(tr('„{0}“ entfernen?', [habit.name])),
+                          content: Text(tr('Deine Antworten dazu sind danach nicht mehr zu sehen.')),
                           actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(dialog).pop(false),
-                              child: const Text('Abbrechen'),
-                            ),
-                            TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Entfernen')),
+                            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
+                            TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(tr('Entfernen'))),
                           ],
                         ),
                       );
@@ -316,7 +320,7 @@ class HabitChoiceScreen extends ConsumerWidget {
               ListTile(
                 key: const ValueKey('gewohnheiten:eigene'),
                 leading: const Icon(Icons.add),
-                title: const Text('Eigene hinzufügen'),
+                title: Text(tr('Eigene hinzufügen')),
                 onTap: () => unawaited(_addOwn(context, settings)),
               ),
             ],
@@ -347,18 +351,18 @@ class _OwnHabitDialogState extends State<_OwnHabitDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Eigene Gewohnheit'),
+    title: Text(tr('Eigene Gewohnheit')),
     content: TextField(
       controller: _name,
       autofocus: true,
       maxLength: 40,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(labelText: 'Name', hintText: 'z. B. Sauna'),
+      decoration: InputDecoration(labelText: tr('Name'), hintText: 'z. B. Sauna'),
       onSubmitted: (_) => _done(),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
-      TextButton(onPressed: _done, child: const Text('Hinzufügen')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+      TextButton(onPressed: _done, child: Text(tr('Hinzufügen'))),
     ],
   );
 }
@@ -378,8 +382,8 @@ class HabitsTodaySection extends ConsumerWidget {
         ListTile(
           key: const ValueKey('heute:gewohnheiten'),
           leading: const Icon(Icons.checklist),
-          title: const Text('Gewohnheiten von gestern'),
-          subtitle: Text(open == 1 ? '1 Frage offen' : '$open Fragen offen'),
+          title: Text(tr('Gewohnheiten von gestern')),
+          subtitle: Text(open == 1 ? tr('1 Frage offen') : tr('{0} Fragen offen', [open])),
           trailing: const DisclosureChevron(),
           onTap: () =>
               unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HabitsScreen()))),

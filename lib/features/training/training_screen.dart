@@ -60,9 +60,10 @@ enum TrainingSection {
   plan('Training'),
   history('Auswertungen');
 
-  const TrainingSection(this.title);
+  const TrainingSection(this._title);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 }
 
 class _TrainingScreenState extends ConsumerState<TrainingScreen>
@@ -228,8 +229,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     final running = ref.watch(gymControllerProvider).active?.title;
     final endurancePlan = ref.watch(enduranceControllerProvider).plan;
     final enduranceSummary = switch (endurancePlan?.slotsOn(CalendarDay.today()).firstOrNull) {
-      final slot? => slot.current.isRest ? 'Ruhetag' : slot.current.type.label,
-      null => endurancePlan == null ? null : 'heute frei',
+      final slot? => slot.current.isRest ? tr('Ruhetag') : slot.current.type.label,
+      null => endurancePlan == null ? null : tr('heute frei'),
     };
     final today = CalendarDay.today();
     final routeStore = ref.watch(routeStoreProvider);
@@ -276,11 +277,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                 children: [
                   if (settings.profile.trains(TrainingSport.strength))
                     StartSurface(
-                      title: 'Gym',
+                      title: tr('Gym'),
                       symbol: 'dumbbell.fill',
                       color: AppColors.of(context).good,
-                      status: running == null ? 'Einheit starten' : 'läuft',
-                      description: running ?? 'Pläne, Übungen, Auswertung',
+                      status: running == null ? tr('Einheit starten') : tr('läuft'),
+                      description: running ?? tr('Pläne, Übungen, Auswertung'),
                       onTap: () => _open((_) => const GymScreen()),
                     ),
                   if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
@@ -288,28 +289,30 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       title: 'AIronQuads',
                       symbol: 'bicycle',
                       color: AppPalette.cyan,
-                      description: 'Smart-Trainer, Click, ERG und FTP-Test',
+                      description: tr('Smart-Trainer, Click, ERG und FTP-Test'),
                       onTap: () => _open((_) => const IndoorScreen()),
                     ),
                   StartSurface(
-                    title: 'Aufzeichnen',
+                    title: tr('Aufzeichnen'),
                     symbol: 'location.fill',
                     color: AppPalette.deepOrange,
-                    status: recording ? 'läuft' : null,
-                    description: 'Laufen und Radfahren mit GPS',
+                    status: recording ? tr('läuft') : null,
+                    description: tr('Laufen und Radfahren mit GPS'),
                     onTap: () => RecordScreen.open(context, ref),
                   ),
                 ],
               ),
               FormSection(
-                header: 'Planen',
+                header: tr('Planen'),
                 children: [
                   areaTile(
                     context,
-                    title: 'Woche',
+                    title: tr('Woche'),
                     symbol: 'calendar',
                     color: AppColors.of(context).caution,
-                    caption: settings.profile.mode == ProfileMode.season ? 'Saisonplan und Woche' : 'Deine Woche',
+                    caption: settings.profile.mode == ProfileMode.season
+                        ? tr('Saisonplan und Woche')
+                        : tr('Deine Woche'),
                     onTap: () => _open(
                       (_) => settings.profile.mode == ProfileMode.season ? const PlanScreen() : const MyWeekScreen(),
                     ),
@@ -317,54 +320,54 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                   if (settings.profile.mode != ProfileMode.season || endurancePlan != null)
                     areaTile(
                       context,
-                      title: 'Ausdauerplan',
+                      title: tr('Ausdauerplan'),
                       symbol: 'figure.run',
                       color: AppPalette.deepOrange,
                       value: enduranceSummary,
                       caption: switch (endurancePlan) {
                         _? => AppTerms.pick(
-                          'Laufen, Rad/Zwift, Schwimmen – passt sich an',
-                          'Laufen, Rad, Schwimmen – passt sich an',
+                          tr('Laufen, Rad/Zwift, Schwimmen – passt sich an'),
+                          tr('Laufen, Rad, Schwimmen – passt sich an'),
                         ),
-                        null => 'Noch keiner – auf ein Rennen hin erstellen',
+                        null => tr('Noch keiner – auf ein Rennen hin erstellen'),
                       },
                       onTap: () => _open((_) => const EnduranceScreen()),
                     ),
                   areaTile(
                     context,
-                    title: 'Routen',
+                    title: tr('Routen'),
                     symbol: 'point.topleft.down.to.point.bottomright.curvepath',
                     color: AppPalette.teal,
                     value: routeToday == null ? null : RouteFormat.distance(routeToday.stats.distanceMeters),
                     caption: routeToday == null
                         ? (routeStore.settings.explorationEnabled
-                              ? '${routeStore.exploration.territories.length} Gebiete · Routen planen'
-                              : 'Laufen & Rad')
-                        : 'Route heute',
+                              ? tr('{0} Gebiete · Routen planen', [routeStore.exploration.territories.length])
+                              : tr('Laufen & Rad'))
+                        : tr('Route heute'),
                     onTap: () => _open((_) => const RoutesScreen()),
                   ),
                 ],
               ),
               FormSection(
-                header: 'Mehr',
+                header: tr('Mehr'),
                 children: [
                   areaTile(
                     context,
-                    title: 'Gesundheit',
+                    title: tr('Gesundheit'),
                     symbol: 'heart.text.square.fill',
                     color: AppPalette.pink,
                     caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
-                      final current? => '${AppTerms.bodyBattery} ${current.toInt()} · Morgenbericht',
-                      null => 'Morgenbericht, ${AppTerms.bodyBattery}, Schlaf',
+                      final current? => tr('{0} {1} · Morgenbericht', [AppTerms.bodyBattery, current.toInt()]),
+                      null => tr('Morgenbericht, {0}, Schlaf', [AppTerms.bodyBattery]),
                     },
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                   areaTile(
                     context,
-                    title: 'Verpflegung',
+                    title: tr('Verpflegung'),
                     symbol: 'fork.knife',
                     color: AppColors.of(context).caution,
-                    caption: 'Rund ums Training',
+                    caption: tr('Rund ums Training'),
                     onTap: () => _open((_) => const FuelPlannerScreen()),
                   ),
                 ],
@@ -373,18 +376,18 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
               _HubGrid(
                 children: [
                   _HubRow(
-                    title: 'Gesundheit',
+                    title: tr('Gesundheit'),
                     symbol: 'heart.text.square.fill',
                     color: AppPalette.pink,
                     value: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
                       final current? => '${AppTerms.pick('BB ', '')}${current.toInt()}',
                       null => '',
                     },
-                    caption: 'Morgenbericht, Widgets, ${AppTerms.bodyBattery}',
+                    caption: tr('Morgenbericht, Widgets, {0}', [AppTerms.bodyBattery]),
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                   _HubRow(
-                    title: 'Erholung',
+                    title: tr('Erholung'),
                     symbol: 'bed.double.fill',
                     color: AppPalette.indigo,
                     value: recovery == null
@@ -394,83 +397,83 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     onTap: () => _open((_) => RecoveryScreen(controller: controller, onRefresh: _refresh)),
                   ),
                   _HubRow(
-                    title: 'Herzfrequenz',
+                    title: tr('Herzfrequenz'),
                     symbol: 'heart.fill',
                     color: AppColors.of(context).alert,
                     value: controller.zones?.run.lactateThreshold == null
                         ? '–'
-                        : '${controller.zones!.run.lactateThreshold} bpm',
-                    caption: 'Schwelle Laufen',
+                        : tr('{0} bpm', [controller.zones!.run.lactateThreshold]),
+                    caption: tr('Schwelle Laufen'),
                     onTap: () => _open((_) => HeartRateScreen(report: controller.zones)),
                   ),
                   _HubRow(
-                    title: 'Trends',
+                    title: tr('Trends'),
                     symbol: 'chart.bar.xaxis',
                     color: AppPalette.purple,
-                    value: '$weekMinutes min',
-                    caption: 'diese Woche',
+                    value: tr('{0} min', [weekMinutes]),
+                    caption: tr('diese Woche'),
                     onTap: () => _open((_) => TrendsScreen(activities: _activities, gym: gym)),
                   ),
                   _HubRow(
-                    title: 'Schlaf-Coach',
+                    title: tr('Schlaf-Coach'),
                     symbol: 'moon.stars.fill',
                     color: AppPalette.indigo,
-                    value: sleep == null ? '–' : '${SleepCoach.clock(sleep.bedtimeMinutes)} Uhr',
-                    caption: 'Schlafenszeit heute',
+                    value: sleep == null ? '–' : tr('{0} Uhr', [SleepCoach.clock(sleep.bedtimeMinutes)]),
+                    caption: tr('Schlafenszeit heute'),
                     onTap: () => _open((_) => const SleepCoachScreen()),
                   ),
                   _HubRow(
-                    title: 'Fitness & Form',
+                    title: tr('Fitness & Form'),
                     symbol: 'chart.line.uptrend.xyaxis',
                     color: AppColors.of(context).info,
                     value: formPercent == null ? '–' : FormZone.of(formPercent).label,
-                    caption: 'Belastung der Uhr',
+                    caption: tr('Belastung der Uhr'),
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
                   ),
                   _HubRow(
-                    title: 'Schuhe & Räder',
+                    title: tr('Schuhe & Räder'),
                     symbol: 'shoe',
                     color: AppPalette.brown,
                     value: switch (gearDue) {
                       0 => '',
-                      1 => '1 Wechsel fällig',
-                      _ => '$gearDue Wechsel fällig',
+                      1 => tr('1 Wechsel fällig'),
+                      _ => tr('{0} Wechsel fällig', [gearDue]),
                     },
                     valueColor: AppColors.of(context).caution,
-                    caption: 'Kilometer je Schuh, Rad und Teil',
+                    caption: tr('Kilometer je Schuh, Rad und Teil'),
                     onTap: () => _open((_) => const GearScreen()),
                   ),
                   if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
                     _HubRow(
-                      title: 'Leistungskurve',
+                      title: tr('Leistungskurve'),
                       symbol: 'bolt.heart',
                       color: AppPalette.cyan,
                       value: '',
-                      caption: 'Beste Watt über 5 s bis 60 min',
+                      caption: tr('Beste Watt über 5 s bis 60 min'),
                       onTap: () => _open((_) => const PowerCurveScreen()),
                     ),
                   _HubRow(
-                    title: 'Wochenbericht',
+                    title: tr('Wochenbericht'),
                     symbol: 'doc.text.magnifyingglass',
                     color: AppPalette.teal,
-                    value: '${report.week.sessions} Einheiten',
-                    caption: 'letzte Woche',
+                    value: tr('{0} Einheiten', [report.week.sessions]),
+                    caption: tr('letzte Woche'),
                     onTap: () => _open((_) => WeeklyReportScreen(report: report)),
                   ),
                   _HubRow(
-                    title: 'Rückblick',
+                    title: tr('Rückblick'),
                     symbol: 'calendar',
                     color: AppPalette.purple,
                     value: '',
-                    caption: 'Dein Monat, dein Jahr',
+                    caption: tr('Dein Monat, dein Jahr'),
                     onTap: () => _open((_) => const PeriodReviewScreen()),
                   ),
                   _HubRow(
-                    title: 'Gewohnheiten',
+                    title: tr('Gewohnheiten'),
                     symbol: 'list.bullet.rectangle',
                     color: AppPalette.indigo,
                     value: '',
-                    caption: 'Was deiner Erholung guttut',
+                    caption: tr('Was deiner Erholung guttut'),
                     onTap: () => _open((_) => const HabitsScreen()),
                   ),
                 ],
@@ -478,10 +481,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
             if (settings.profile.mode == ProfileMode.season) ...[
               if (!_isPlan)
                 _HubGrid(
-                  header: 'Disziplinen',
+                  header: tr('Disziplinen'),
                   children: [
                     _HubRow(
-                      title: 'Schwimmen',
+                      title: tr('Schwimmen'),
                       symbol: 'figure.pool.swim',
                       color: AppColors.of(context).info,
                       value: '${PlanTokens.mmss(season.cssSecondsPer100m)} /100 m',
@@ -489,7 +492,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       onTap: () => _open((_) => SwimScreen(controller: controller)),
                     ),
                     _HubRow(
-                      title: 'Rad',
+                      title: tr('Rad'),
                       symbol: 'figure.outdoor.cycle',
                       color: AppColors.of(context).caution,
                       value: '${season.ftpWatts} W',
@@ -497,11 +500,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       onTap: () => _open((_) => BikeScreen(controller: controller)),
                     ),
                     _HubRow(
-                      title: 'Laufen',
+                      title: tr('Laufen'),
                       symbol: 'figure.run',
                       color: AppColors.of(context).good,
                       value: '${PlanTokens.mmss(season.thresholdPaceSecondsPerKm)} /km',
-                      caption: 'Schwelle',
+                      caption: tr('Schwelle'),
                       onTap: () => _open((_) => RunScreen(controller: controller)),
                     ),
                   ],
@@ -509,22 +512,22 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
               // Saisonziele gehören zum Plan (Roast F-4: unter „Saison“ zusammengefasst).
               if (_isPlan)
                 _HubGrid(
-                  header: 'Saison',
+                  header: tr('Saison'),
                   children: [
                     _HubRow(
                       // Wie die übrigen Rennen die Tage bis zum Start groß (Rückmeldung vom 22.12.2026), Zielzeit klein.
-                      title: 'Almere · ca. ${RaceEstimate.hoursMinutes(estimate.totalMinutes)} h',
+                      title: tr('Almere · ca. {0} h', [RaceEstimate.hoursMinutes(estimate.totalMinutes)]),
                       symbol: 'flag.checkered',
                       color: AppPalette.teal,
-                      value: '${math.max(today.daysUntil(season.mainRaceDate), 0)} Tage',
-                      caption: 'geschätzte Zielzeit',
+                      value: tr('{0} Tage', [math.max(today.daysUntil(season.mainRaceDate), 0)]),
+                      caption: tr('geschätzte Zielzeit'),
                       onTap: () => _open((_) => const AlmereScreen()),
                     ),
                     _HubRow(
-                      title: 'Marathon',
+                      title: tr('Marathon'),
                       symbol: 'medal.fill',
                       color: AppPalette.pink,
-                      value: '${math.max(today.daysUntil(season.marathonDate), 0)} Tage',
+                      value: tr('{0} Tage', [math.max(today.daysUntil(season.marathonDate), 0)]),
                       caption: GermanFormat.date(season.marathonDate),
                       onTap: () => _open((_) => const MarathonScreen()),
                     ),
@@ -534,7 +537,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                 ),
             ] else if (!_isPlan)
               _HubGrid(
-                header: 'Meine Sportarten',
+                header: tr('Meine Sportarten'),
                 children: [
                   for (final sport in settings.profile.sports)
                     if (sport == TrainingSport.run || sport == TrainingSport.bike || sport == TrainingSport.swim)
@@ -551,14 +554,14 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                           unit: 'km',
                           digits: 1,
                         ),
-                        caption: 'diese Woche',
+                        caption: tr('diese Woche'),
                         onTap: () => _open((_) => PersonalSportScreen(sport: sport, controller: controller)),
                       ),
                 ],
               ),
             if (_isPlan && settings.profile.mode != ProfileMode.season && settings.profile.races.isNotEmpty)
               if (_raceRows(settings.profile, today) case final rows when rows.isNotEmpty)
-                _HubGrid(header: 'Wettkämpfe', children: rows),
+                _HubGrid(header: tr('Wettkämpfe'), children: rows),
           ],
         ),
       ),
@@ -576,7 +579,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
           RacePriority.b => AppPalette.pink,
           RacePriority.c => AppPalette.indigo,
         },
-        value: '${today.daysUntil(race.day)} Tage',
+        value: tr('{0} Tage', [today.daysUntil(race.day)]),
         caption: '${GermanFormat.date(race.day)} · ${race.priority.short}',
         onTap: () => _open((_) => RaceEditScreen(race: race)),
       ),
@@ -690,7 +693,7 @@ class _HubGrid extends StatelessWidget {
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 2,
-      ellipsis: '…',
+      ellipsis: tr('…'),
       locale: Localizations.maybeLocaleOf(context),
       textHeightBehavior: defaults.textHeightBehavior ?? DefaultTextHeightBehavior.maybeOf(context),
     )..layout(maxWidth: width);

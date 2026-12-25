@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,8 +30,8 @@ class ActivityNoteSection extends ConsumerWidget {
         ListTile(
           key: const ValueKey('aktivitaet:notiz'),
           leading: const Icon(Icons.edit_note),
-          title: Text(note ?? 'Notiz hinzufügen'),
-          subtitle: note == null ? null : const Text('Notiz · Antippen zum Ändern'),
+          title: Text(note ?? tr('Notiz hinzufügen')),
+          subtitle: note == null ? null : Text(tr('Notiz · Antippen zum Ändern')),
           onTap: () => unawaited(_edit(context, ref, note)),
         ),
       ],
@@ -58,7 +59,7 @@ class _NoteDialogState extends State<_NoteDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Notiz'),
+    title: Text(tr('Notiz')),
     content: TextField(
       controller: _text,
       autofocus: true,
@@ -66,13 +67,13 @@ class _NoteDialogState extends State<_NoteDialog> {
       maxLines: 8,
       maxLength: 1000,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(hintText: 'Wie lief es? Wetter, Material, Beschwerden …'),
+      decoration: InputDecoration(hintText: tr('Wie lief es? Wetter, Material, Beschwerden …')),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
       if (widget.note.isNotEmpty)
-        TextButton(onPressed: () => Navigator.of(context).pop(''), child: const Text('Löschen')),
-      TextButton(onPressed: () => Navigator.of(context).pop(_text.text), child: const Text('Sichern')),
+        TextButton(onPressed: () => Navigator.of(context).pop(''), child: Text(tr('Löschen'))),
+      TextButton(onPressed: () => Navigator.of(context).pop(_text.text), child: Text(tr('Sichern'))),
     ],
   );
 }

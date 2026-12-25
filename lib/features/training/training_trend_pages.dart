@@ -38,32 +38,32 @@ class _TrendsScreenState extends State<TrendsScreen> {
         for (var monday = trained.first; monday <= today; monday = monday.adding(7)) monday,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Trends')),
+      appBar: AppBar(title: Text(tr('Trends'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Minuten je Woche',
-            footer: 'Alle Quellen, Gym-Einheiten der App eingerechnet; doppelte Aufzeichnungen zählen einmal.',
+            header: tr('Minuten je Woche'),
+            footer: tr('Alle Quellen, Gym-Einheiten der App eingerechnet; doppelte Aufzeichnungen zählen einmal.'),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: SegmentedButton<int>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 12, label: Text('12 Wochen')),
-                    ButtonSegment(value: 26, label: Text('26 Wochen')),
-                    ButtonSegment(value: 52, label: Text('1 Jahr')),
+                  segments: [
+                    ButtonSegment(value: 12, label: Text(tr('12 Wochen'))),
+                    ButtonSegment(value: 26, label: Text(tr('26 Wochen'))),
+                    ButtonSegment(value: 52, label: Text(tr('1 Jahr'))),
                   ],
                   selected: {_weeks},
                   onSelectionChanged: (value) => setState(() => _weeks = value.first),
                 ),
               ),
               if (minutes.isEmpty)
-                ListTile(title: Text('Noch keine Aktivitäten in diesem Zeitraum.', style: secondary))
+                ListTile(title: Text(tr('Noch keine Aktivitäten in diesem Zeitraum.'), style: secondary))
               else ...[
                 Semantics(
-                  label: 'Trainingsminuten je Woche und Sportart, letzte $_weeks Wochen',
+                  label: tr('Trainingsminuten je Woche und Sportart, letzte {0} Wochen', [_weeks]),
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -143,45 +143,51 @@ class _TrendsScreenState extends State<TrendsScreen> {
             ],
           ),
           FormSection(
-            header: 'Form',
-            footer:
-                'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
-                'zu lockerem Training.',
+            header: tr('Form'),
+            footer: tr(
+              'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
+              'zu lockerem Training.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: FitnessForm.isReliable(form)
                     ? ZoomableTrendChart(
                         points: [for (final point in form) (date: point.day.referenceDate, value: point.form)],
-                        unit: 'Form',
+                        unit: tr('Form'),
                         includesZero: true,
                         bars: true,
                         marksToday: true,
                       )
                     : Text(
-                        'Die Form-Kurve braucht Trainingsbelastung der Uhr aus mindestens ${FitnessForm.warmUpDays} Tagen.',
+                        tr('Die Form-Kurve braucht Trainingsbelastung der Uhr aus mindestens {0} Tagen.', [
+                          FitnessForm.warmUpDays,
+                        ]),
                         style: secondary,
                       ),
               ),
             ],
           ),
           FormSection(
-            header: 'Aerobe Effizienz (lockere Läufe)',
-            footer:
-                'Meter je Herzschlag: Tempo geteilt durch die mittlere Herzfrequenz. Steigt der Wert bei lockeren '
-                'Läufen, wird die Grundlage besser. Hitze, Hügel und Müdigkeit drücken ihn – auf den Trend achten, '
-                'nicht auf einzelne Läufe.',
+            header: tr('Aerobe Effizienz (lockere Läufe)'),
+            footer: tr(
+              'Meter je Herzschlag: Tempo geteilt durch die mittlere Herzfrequenz. Steigt der Wert bei lockeren '
+              'Läufen, wird die Grundlage besser. Hitze, Hügel und Müdigkeit drücken ihn – auf den Trend achten, '
+              'nicht auf einzelne Läufe.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: efficiency.length >= 2
                     ? ZoomableTrendChart(
                         points: [for (final value in efficiency) (date: value.day.referenceDate, value: value.value)],
-                        unit: 'm je Schlag',
+                        unit: tr('m je Schlag'),
                         minimumPadding: 0.02,
                       )
                     : Text(
-                        'Dafür braucht es mindestens zwei lockere Läufe ab 20 Minuten mit Herzfrequenz und Strecke.',
+                        tr(
+                          'Dafür braucht es mindestens zwei lockere Läufe ab 20 Minuten mit Herzfrequenz und Strecke.',
+                        ),
                         style: secondary,
                       ),
               ),
@@ -208,14 +214,14 @@ class FitnessFormScreen extends StatelessWidget {
     final percent = last?.formPercent;
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Fitness & Form')),
+      appBar: AppBar(title: Text(tr('Fitness & Form'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (last != null && percent != null && FitnessForm.isReliable(points))
             FormSection(
-              header: 'Heute',
-              footer: 'Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.',
+              header: tr('Heute'),
+              footer: tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
               children: [
                 ListTile(
                   title: Text(
@@ -224,9 +230,9 @@ class FitnessFormScreen extends StatelessWidget {
                   ),
                   subtitle: Text(FormZone.of(percent).explanation),
                 ),
-                LabeledRow(label: 'Fitness', value: GermanFormat.number(last.fitness)),
-                LabeledRow(label: 'Ermüdung', value: GermanFormat.number(last.fatigue)),
-                LabeledRow(label: 'Form', value: '${GermanFormat.number(last.form)} (${percent.round()} %)'),
+                LabeledRow(label: tr('Fitness'), value: GermanFormat.number(last.fitness)),
+                LabeledRow(label: tr('Ermüdung'), value: GermanFormat.number(last.fatigue)),
+                LabeledRow(label: tr('Form'), value: '${GermanFormat.number(last.form)} (${percent.round()} %)'),
               ],
             )
           else
@@ -234,8 +240,11 @@ class FitnessFormScreen extends StatelessWidget {
               children: [
                 ListTile(
                   title: Text(
-                    'Für eine aussagekräftige Kurve braucht die App Trainingsbelastung aus mindestens '
-                    '${FitnessForm.warmUpDays} Tagen. Die Uhr liefert sie zu jeder aufgezeichneten Aktivität.',
+                    tr(
+                      'Für eine aussagekräftige Kurve braucht die App Trainingsbelastung aus mindestens '
+                      '{0} Tagen. Die Uhr liefert sie zu jeder aufgezeichneten Aktivität.',
+                      [FitnessForm.warmUpDays],
+                    ),
                     style: secondary,
                   ),
                 ),
@@ -243,10 +252,10 @@ class FitnessFormScreen extends StatelessWidget {
             ),
           if (recent.isNotEmpty)
             FormSection(
-              header: 'Letzte 90 Tage',
+              header: tr('Letzte 90 Tage'),
               children: [
                 Semantics(
-                  label: 'Fitness, Ermüdung und Form der letzten 90 Tage',
+                  label: tr('Fitness, Ermüdung und Form der letzten 90 Tage'),
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -288,9 +297,9 @@ class FitnessFormScreen extends StatelessWidget {
                   child: Row(
                     spacing: 12,
                     children: [
-                      _Legend(color: AppColors.of(context).info, label: 'Fitness'),
-                      _Legend(color: AppPalette.pink, label: 'Ermüdung'),
-                      _Legend(color: AppColors.of(context).good, label: 'Form'),
+                      _Legend(color: AppColors.of(context).info, label: tr('Fitness')),
+                      _Legend(color: AppPalette.pink, label: tr('Ermüdung')),
+                      _Legend(color: AppColors.of(context).good, label: tr('Form')),
                     ],
                   ),
                 ),
@@ -300,9 +309,11 @@ class FitnessFormScreen extends StatelessWidget {
             children: [
               ListTile(
                 title: Text(
-                  'Fitness ist der Schnitt deiner Belastung über 42 Tage, Ermüdung über 7 Tage. Form ist die Differenz: '
-                  'positiv, wenn du erholter bist, als dein Training gewohnt ist. Nur Aktivitäten mit Belastungswert der '
-                  'Uhr zählen.',
+                  tr(
+                    'Fitness ist der Schnitt deiner Belastung über 42 Tage, Ermüdung über 7 Tage. Form ist die Differenz: '
+                    'positiv, wenn du erholter bist, als dein Training gewohnt ist. Nur Aktivitäten mit Belastungswert der '
+                    'Uhr zählen.',
+                  ),
                   style: AppText.footnote(context).copyWith(color: secondary.color),
                 ),
               ),
@@ -341,15 +352,15 @@ class WeeklyReportScreen extends StatelessWidget {
 
   static String minutes(double value) {
     final total = value.toInt();
-    return total >= 60 ? '${total ~/ 60} h ${total % 60} min' : '$total min';
+    return total >= 60 ? tr('{0} h {1} min', [total ~/ 60, total % 60]) : tr('{0} min', [total]);
   }
 
   static String sportLabel(ActivitySport sport) => switch (sport) {
-    ActivitySport.run => 'Laufen',
-    ActivitySport.bike => 'Rad',
-    ActivitySport.swim => 'Schwimmen',
-    ActivitySport.strength => 'Kraft',
-    _ => 'Sonstiges',
+    ActivitySport.run => tr('Laufen'),
+    ActivitySport.bike => tr('Rad'),
+    ActivitySport.swim => tr('Schwimmen'),
+    ActivitySport.strength => tr('Kraft'),
+    _ => tr('Sonstiges'),
   };
 
   @override
@@ -360,38 +371,42 @@ class WeeklyReportScreen extends StatelessWidget {
     final week = report.week;
     final previous = report.previous;
     return Scaffold(
-      appBar: AppBar(title: const Text('Wochenbericht')),
+      appBar: AppBar(title: Text(tr('Wochenbericht'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Woche ab ${GermanFormat.date(report.monday)}',
+            header: tr('Woche ab {0}', [GermanFormat.date(report.monday)]),
             children: [
               if (report.highlights.isEmpty)
-                const ListTile(title: Text('Eine ruhige, gleichmäßige Woche – nichts Auffälliges.')),
+                ListTile(title: Text(tr('Eine ruhige, gleichmäßige Woche – nichts Auffälliges.'))),
               for (final line in report.highlights)
                 ListTile(leading: const Icon(Icons.lightbulb_outline), title: Text(line)),
             ],
           ),
           FormSection(
-            header: 'Zahlen (Vorwoche)',
+            header: tr('Zahlen (Vorwoche)'),
             children: [
-              row('Einheiten', '${week.sessions}', '${previous.sessions}'),
-              row('Trainingszeit', minutes(week.minutes), minutes(previous.minutes)),
-              row('Belastung', GermanFormat.number(week.load), GermanFormat.number(previous.load)),
+              row(tr('Einheiten'), '${week.sessions}', '${previous.sessions}'),
+              row(tr('Trainingszeit'), minutes(week.minutes), minutes(previous.minutes)),
+              row(tr('Belastung'), GermanFormat.number(week.load), GermanFormat.number(previous.load)),
               for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim])
                 if (week.kilometers[sport] case final kilometers?)
                   row(sportLabel(sport), unit(kilometers, 'km'), unit(previous.kilometers[sport], 'km')),
               if (report.fitnessChange case final change?)
-                LabeledRow(label: 'Fitness', value: '${change > 0 ? '+' : ''}${GermanFormat.number(change)}'),
+                LabeledRow(label: tr('Fitness'), value: '${change > 0 ? '+' : ''}${GermanFormat.number(change)}'),
             ],
           ),
           FormSection(
-            header: 'Erholung (Vorwoche)',
+            header: tr('Erholung (Vorwoche)'),
             children: [
-              row('Schlaf', unit(week.averageSleepHours, 'h'), unit(previous.averageSleepHours, 'h')),
+              row(tr('Schlaf'), unit(week.averageSleepHours, 'h'), unit(previous.averageSleepHours, 'h')),
               row('HRV', unit(week.averageHRV, 'ms'), unit(previous.averageHRV, 'ms')),
-              row('Ruhepuls', unit(week.averageRestingHeartRate, 'bpm'), unit(previous.averageRestingHeartRate, 'bpm')),
+              row(
+                tr('Ruhepuls'),
+                unit(week.averageRestingHeartRate, 'bpm'),
+                unit(previous.averageRestingHeartRate, 'bpm'),
+              ),
             ],
           ),
         ],

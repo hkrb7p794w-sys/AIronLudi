@@ -81,7 +81,7 @@ class _GearScreenState extends ConsumerState<GearScreen> {
     final activities = _activities;
     if (activities == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Schuhe & Räder')),
+        appBar: AppBar(title: Text(tr('Schuhe & Räder'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -96,22 +96,23 @@ class _GearScreenState extends ConsumerState<GearScreen> {
         if (!item.isActive) item,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Schuhe & Räder')),
+      appBar: AppBar(title: Text(tr('Schuhe & Räder'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Laufschuhe',
-            footer:
-                'Läufe zählen für den Schuh, der als Standard markiert ist. In der Aktivität kannst du einen anderen '
-                'wählen.',
+            header: tr('Laufschuhe'),
+            footer: tr(
+              'Läufe zählen für den Schuh, der als Standard markiert ist. In der Aktivität kannst du einen anderen '
+              'wählen.',
+            ),
             children: [
               for (final item in gear.items)
                 if (item.kind == GearKind.shoes && item.isActive) row(item),
               ListTile(
                 key: const ValueKey('material:schuh'),
                 leading: const Icon(Icons.add),
-                title: const Text('Laufschuh hinzufügen'),
+                title: Text(tr('Laufschuh hinzufügen')),
                 onTap: () => _edit(GearKind.shoes),
               ),
             ],
@@ -127,23 +128,24 @@ class _GearScreenState extends ConsumerState<GearScreen> {
                   ListTile(
                     key: ValueKey('material:teil-${bike.id}'),
                     leading: const Icon(Icons.add),
-                    title: const Text('Teil hinzufügen'),
+                    title: Text(tr('Teil hinzufügen')),
                     onTap: () => _addPart(bike),
                   ),
                 ],
               ),
           FormSection(
-            footer: 'Fahrten zählen für das Rad, das als Standard markiert ist, und für seine Teile.',
+            footer: tr('Fahrten zählen für das Rad, das als Standard markiert ist, und für seine Teile.'),
             children: [
               ListTile(
                 key: const ValueKey('material:rad'),
                 leading: const Icon(Icons.add),
-                title: const Text('Rad hinzufügen'),
+                title: Text(tr('Rad hinzufügen')),
                 onTap: () => _edit(GearKind.bike),
               ),
             ],
           ),
-          if (retired.isNotEmpty) FormSection(header: 'Abgelegt', children: [for (final item in retired) row(item)]),
+          if (retired.isNotEmpty)
+            FormSection(header: tr('Abgelegt'), children: [for (final item in retired) row(item)]),
         ],
       ),
     );
@@ -162,14 +164,14 @@ class _GearRow extends StatelessWidget {
     final limit = item.limitKilometers;
     final colors = AppColors.of(context);
     final (hint, color) = switch (GearLibrary.status(item, kilometers)) {
-      GearStatus.due => ('Wechsel fällig', colors.alert),
-      GearStatus.soon => ('bald wechseln', colors.caution),
+      GearStatus.due => (tr('Wechsel fällig'), colors.alert),
+      GearStatus.soon => (tr('bald wechseln'), colors.caution),
       GearStatus.fine => (null, Theme.of(context).colorScheme.primary),
     };
     final caption = [
       if (item.kind.isPart && item.kind.label != item.name) item.kind.label,
-      if (item.isDefault && item.isActive) 'Standard',
-      if (item.end case final end?) 'bis ${GermanFormat.date(end)}',
+      if (item.isDefault && item.isActive) tr('Standard'),
+      if (item.end case final end?) tr('bis {0}', [GermanFormat.date(end)]),
       ?hint,
     ].join(' · ');
     return ListTile(
@@ -180,7 +182,9 @@ class _GearRow extends StatelessWidget {
         spacing: 4,
         children: [
           Text(
-            limit == null ? gearKilometers(kilometers) : '${gearKilometers(kilometers)} von ${gearKilometers(limit)}',
+            limit == null
+                ? gearKilometers(kilometers)
+                : tr('{0} von {1}', [gearKilometers(kilometers), gearKilometers(limit)]),
           ),
           if (caption.isNotEmpty) Text(caption),
           if (limit != null && limit > 0 && item.isActive)

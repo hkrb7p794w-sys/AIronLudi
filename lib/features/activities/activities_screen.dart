@@ -33,9 +33,10 @@ enum ActivitiesScope {
   mine('Meine'),
   friends('Freunde');
 
-  const ActivitiesScope(this.label);
+  const ActivitiesScope(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Reiter „Verlauf“: „Meine“ ist der vollständige eigene Verlauf mit Suche und Filter (Reaktionen der Freunde unter
@@ -204,7 +205,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: incoming > 0 ? 'Freunde, $incoming neue Anfragen' : 'Freunde',
+          tooltip: incoming > 0 ? tr('Freunde, {0} neue Anfragen', [incoming]) : tr('Freunde'),
           icon: Badge(
             isLabelVisible: incoming > 0,
             label: Text('$incoming'),
@@ -215,21 +216,21 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         title: _searching && _scope == ActivitiesScope.mine
             ? TextField(
                 autofocus: true,
-                decoration: const InputDecoration(hintText: 'Name, Sportart, Wert', border: InputBorder.none),
+                decoration: InputDecoration(hintText: tr('Name, Sportart, Wert'), border: InputBorder.none),
                 onChanged: (text) => setState(() => _filter = _copy(_filter, search: text)),
               )
-            : const CollapsingTitle(child: Text('Verlauf')),
+            : CollapsingTitle(child: Text(tr('Verlauf'))),
         actions: [
           // Auswertungen (früher im Reiter Training): Gesundheit, Erholung, Trends, Schlaf, Form, Wochenbericht.
           IconButton(
-            tooltip: 'Auswertungen',
+            tooltip: tr('Auswertungen'),
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute<void>(builder: (_) => const TrainingScreen(section: TrainingSection.history))),
           ),
           if (_scope == ActivitiesScope.mine) ...[
             IconButton(
-              tooltip: _searching ? 'Suche schließen' : 'Suchen',
+              tooltip: _searching ? tr('Suche schließen') : tr('Suchen'),
               icon: Icon(_searching ? Icons.close : Icons.search),
               onPressed: () => setState(() {
                 _searching = !_searching;
@@ -239,7 +240,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
             _FilterMenu(filter: _filter, onChanged: (filter) => setState(() => _filter = filter)),
           ] else if (social.isAvailable)
             PopupMenuButton<void>(
-              tooltip: 'Teilen',
+              tooltip: tr('Teilen'),
               icon: Icon(autoShare.isEnabled ? Icons.wifi_tethering : Icons.more_horiz),
               itemBuilder: (_) => [
                 CheckedPopupMenuItem(
@@ -249,20 +250,24 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
                     setState(() {});
                     await autoShare.run(isDemo: ref.read(appModelProvider).isDemo);
                   },
-                  child: const Text('Trainings automatisch teilen'),
+                  child: Text(tr('Trainings automatisch teilen')),
                 ),
                 CheckedPopupMenuItem(
                   checked: social.sharesDetails,
                   onTap: () => social.setSharesDetails(!social.sharesDetails),
-                  child: const Text('Alle Werte teilen'),
+                  child: Text(tr('Alle Werte teilen')),
                 ),
                 PopupMenuItem(
                   enabled: false,
                   child: Text(
                     social.sharesDetails
-                        ? 'Freunde sehen deine Trainings wie du – mit Puls, Kalorien, Verlauf und Karte (ohne Start und '
-                              'Ziel). Gewicht, HRV und Schlaf bleiben auf deinem Gerät.'
-                        : 'Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.',
+                        ? tr(
+                            'Freunde sehen deine Trainings wie du – mit Puls, Kalorien, Verlauf und Karte (ohne Start und '
+                            'Ziel). Gewicht, HRV und Schlaf bleiben auf deinem Gerät.',
+                          )
+                        : tr(
+                            'Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.',
+                          ),
                   ),
                 ),
               ],
@@ -272,7 +277,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
       ),
       body: Column(
         children: [
-          if (!_searching) const LargeTitleHeader('Verlauf', collapsible: true),
+          if (!_searching) LargeTitleHeader(tr('Verlauf'), collapsible: true),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: SizedBox(
@@ -350,8 +355,17 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         SliverToBoxAdapter(
           child: FormSection(
             footer: _filter.narrows || _filter.search.isNotEmpty
-                ? '${entries.length} von ${all.length} Aktivitäten · Filter oben rechts'
-                      '${_filter.onlyPlanned ? ' · Plan-Bezug der letzten ${ActivitiesScreen.plannedWeeks} Wochen' : ''}'
+                ? tr(
+                    '{0} von {1} Aktivitäten · Filter oben rechts'
+                    '{2}',
+                    [
+                      entries.length,
+                      all.length,
+                      _filter.onlyPlanned
+                          ? tr(' · Plan-Bezug der letzten {0} Wochen', [ActivitiesScreen.plannedWeeks])
+                          : '',
+                    ],
+                  )
                 : null,
             children: [
               Padding(
@@ -377,30 +391,30 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           ),
         ),
         if (all.isEmpty && _loadState == _LoadState.loading)
-          const SliverToBoxAdapter(child: LoadingNotice(text: 'Aktivitäten werden geladen …'))
+          SliverToBoxAdapter(child: LoadingNotice(text: tr('Aktivitäten werden geladen …')))
         else if (all.isEmpty && _loadState == _LoadState.failed)
           SliverToBoxAdapter(
             child: ErrorNotice(
-              title: 'Die Aktivitäten ließen sich nicht laden',
-              message: 'Deine Daten sind weiter gespeichert.',
+              title: tr('Die Aktivitäten ließen sich nicht laden'),
+              message: tr('Deine Daten sind weiter gespeichert.'),
               onRetry: () => unawaited(_reload()),
             ),
           )
         else if (all.isEmpty)
           SliverToBoxAdapter(
             child: _Empty(
-              title: 'Noch keine Aktivitäten',
-              text: 'Ziehe unter „Heute“ nach unten, um deine Daten abzurufen, oder trage ein Training nach.',
+              title: tr('Noch keine Aktivitäten'),
+              text: tr('Ziehe unter „Heute“ nach unten, um deine Daten abzurufen, oder trage ein Training nach.'),
               color: secondary,
             ),
           )
         else if (entries.isEmpty)
           SliverToBoxAdapter(
             child: _Empty(
-              title: 'Keine Treffer',
+              title: tr('Keine Treffer'),
               text: _filter.search.isEmpty
-                  ? 'Kein Training passt zum Filter.'
-                  : 'Nichts gefunden für „${_filter.search}“.',
+                  ? tr('Kein Training passt zum Filter.')
+                  : tr('Nichts gefunden für „{0}“.', [_filter.search]),
               color: secondary,
             ),
           ),
@@ -449,14 +463,16 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     children: [
       ListTile(
         leading: const Icon(Icons.visibility_off_outlined),
-        title: const Text('Freunde sehen deine Trainings nicht', style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: const Text(
-          'Bei Freunden erscheint nur, was du teilst. Mit „Automatisch teilen“ kommen neue Trainings von selbst dazu – '
-          'mit allen Werten wie bei dir; Gewicht, HRV und Schlaf bleiben privat.',
+        title: Text(tr('Freunde sehen deine Trainings nicht'), style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(
+          tr(
+            'Bei Freunden erscheint nur, was du teilst. Mit „Automatisch teilen“ kommen neue Trainings von selbst dazu – '
+            'mit allen Werten wie bei dir; Gewicht, HRV und Schlaf bleiben privat.',
+          ),
         ),
       ),
       ListTile(
-        title: const Text('Automatisch teilen'),
+        title: Text(tr('Automatisch teilen')),
         textColor: Theme.of(context).colorScheme.primary,
         onTap: () async {
           await ref.read(socialAutoShareProvider).setEnabled(true);
@@ -465,7 +481,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
         },
       ),
       ListTile(
-        title: const Text('Nicht jetzt'),
+        title: Text(tr('Nicht jetzt')),
         textColor: Theme.of(context).colorScheme.primary,
         onTap: () async {
           await ref.read(settingsStoreProvider).setBool(SettingsKeys.socialAutoShareHintDismissed, true);
@@ -500,13 +516,13 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               children: [
                 ListTile(
                   leading: const Icon(Icons.people_outline),
-                  title: const Text('Mit Freunden wird daraus ein Feed', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text(
-                    'Mit einem Konto siehst du hier auch die Trainings deiner Freunde und kannst reagieren.',
+                  title: Text(tr('Mit Freunden wird daraus ein Feed'), style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    tr('Mit einem Konto siehst du hier auch die Trainings deiner Freunde und kannst reagieren.'),
                   ),
                 ),
                 ListTile(
-                  title: const Text('Konto und Freunde'),
+                  title: Text(tr('Konto und Freunde')),
                   textColor: Theme.of(context).colorScheme.primary,
                   onTap: _openFriends,
                 ),
@@ -516,7 +532,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
             FormSection(
               children: [
                 ErrorNotice(
-                  title: 'Trainings deiner Freunde nicht geladen',
+                  title: tr('Trainings deiner Freunde nicht geladen'),
                   message: error,
                   busy: social.isLoading,
                   onRetry: () => unawaited(_refreshSocial()),
@@ -526,8 +542,8 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           if (_showsShareHint(social)) _shareHint(),
           if (items.isEmpty && !social.isLoading)
             _Empty(
-              title: 'Noch nichts von Freunden',
-              text: 'Hier erscheint, was deine Freunde teilen. Freunde findest du über den Benutzernamen.',
+              title: tr('Noch nichts von Freunden'),
+              text: tr('Hier erscheint, was deine Freunde teilen. Freunde findest du über den Benutzernamen.'),
               color: secondary,
             ),
           for (final (index, item) in items.indexed)
@@ -590,14 +606,14 @@ class _FilterMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
-    tooltip: 'Filter',
+    tooltip: tr('Filter'),
     icon: Icon(filter.narrows ? Icons.filter_alt : Icons.filter_alt_outlined),
     onSelected: (action) => action(),
     itemBuilder: (_) => [
       CheckedPopupMenuItem(
         checked: filter.sport == null,
         value: () => onChanged(_ActivitiesScreenState._copy(filter, clearSport: true)),
-        child: const Text('Alle Sportarten'),
+        child: Text(tr('Alle Sportarten')),
       ),
       for (final sport in TrainingSport.values)
         CheckedPopupMenuItem(
@@ -615,17 +631,17 @@ class _FilterMenu extends StatelessWidget {
       CheckedPopupMenuItem(
         checked: filter.onlyPlanned,
         value: () => onChanged(_ActivitiesScreenState._copy(filter, onlyPlanned: !filter.onlyPlanned)),
-        child: const Text('Nur Plan-Einheiten'),
+        child: Text(tr('Nur Plan-Einheiten')),
       ),
       CheckedPopupMenuItem(
         checked: filter.onlyHard,
         value: () => onChanged(_ActivitiesScreenState._copy(filter, onlyHard: !filter.onlyHard)),
-        child: const Text('Nur harte Einheiten'),
+        child: Text(tr('Nur harte Einheiten')),
       ),
       if (filter.narrows)
         PopupMenuItem(
           value: () => onChanged(FeedFilter(period: filter.period, search: filter.search)),
-          child: const Text('Filter zurücksetzen'),
+          child: Text(tr('Filter zurücksetzen')),
         ),
     ],
   );

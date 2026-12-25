@@ -34,7 +34,7 @@ class FeedBadges extends StatelessWidget {
             intensity == SessionKind.easy ? AppColors.of(context).good : AppColors.of(context).caution,
           ),
         for (final source in sources) _Badge(source.label, secondary),
-        if (parallel) _Badge('Zweitaufzeichnung', secondary),
+        if (parallel) _Badge(tr('Zweitaufzeichnung'), secondary),
       ],
     );
   }
@@ -68,7 +68,11 @@ class ZoneShareBar extends StatelessWidget {
   Widget build(BuildContext context) {
     String percent(int index) => '${(shares[index] * 100).round()}';
     return Semantics(
-      label: 'Zonen: ${[for (var i = 0; i < shares.length; i++) 'Zone ${i + 1} ${percent(i)} Prozent'].join(', ')}',
+      label: tr('Zonen: {0}', [
+        [
+          for (var i = 0; i < shares.length; i++) tr('Zone {0} {1} Prozent', [i + 1, percent(i)]),
+        ].join(', '),
+      ]),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +122,7 @@ class MissingDataSection extends StatelessWidget {
     if (notes.isEmpty) return const SizedBox.shrink();
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Fehlende Daten',
+      header: tr('Fehlende Daten'),
       children: [
         for (final note in notes)
           ListTile(
@@ -196,7 +200,10 @@ class FeedRow extends StatelessWidget {
                   ),
                   if (planned != null)
                     Text(
-                      'Plan: ${planned.planned.slot.title}${planned.intensityNote == null ? '' : ' · ${planned.intensityNote}'}',
+                      tr('Plan: {0}{1}', [
+                        planned.planned.slot.title,
+                        planned.intensityNote == null ? '' : ' · ${planned.intensityNote}',
+                      ]),
                       style: AppText.caption(context).copyWith(color: secondary),
                     ),
                 ],
@@ -242,7 +249,7 @@ class ActivitySummaryRow extends StatelessWidget {
       onTap: onTap,
       leading: SportIcon(symbol: symbol(activity.sport), color: color(activity.sport)),
       title: Text(
-        activity.name ?? activity.typeKey ?? 'Aktivität',
+        activity.name ?? activity.typeKey ?? tr('Aktivität'),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
@@ -250,7 +257,7 @@ class ActivitySummaryRow extends StatelessWidget {
           if (activity.day case final day?) formatDay(day),
           if (activity.durationSeconds case final seconds?) ActivityDetails.duration(seconds),
           if (meters != null && meters > 0) ActivityDetails.distance(meters, activity.sport),
-          if (load != null) 'Belastung ${load.round()}',
+          if (load != null) tr('Belastung {0}', [load.round()]),
         ].join('   '),
       ),
       trailing: trailing,

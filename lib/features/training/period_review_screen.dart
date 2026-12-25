@@ -69,15 +69,15 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rückblick')),
+      appBar: AppBar(title: Text(tr('Rückblick'))),
       body: _failed
           ? ListView(
               children: [
                 FormSection(
                   children: [
                     ErrorNotice(
-                      title: 'Der Rückblick konnte nicht geladen werden',
-                      message: 'Deine Daten auf diesem Gerät ließen sich nicht lesen.',
+                      title: tr('Der Rückblick konnte nicht geladen werden'),
+                      message: tr('Deine Daten auf diesem Gerät ließen sich nicht lesen.'),
                       onRetry: () => unawaited(_load()),
                     ),
                   ],
@@ -98,7 +98,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
         ComparedRow(label: title, value: value, previous: previous);
     String unit(double? value, String unit) => value == null ? '–' : '${GermanFormat.number(value)} $unit';
     String tons(double kilograms) => '${GermanFormat.decimal(kilograms / 1000)} t';
-    final other = _period.isYear ? 'Vorjahr' : 'Vormonat';
+    final other = _period.isYear ? tr('Vorjahr') : tr('Vormonat');
     final canGoOn = _period.next.start <= _today;
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -109,9 +109,9 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Monat')),
-                  ButtonSegment(value: true, label: Text('Jahr')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('Monat'))),
+                  ButtonSegment(value: true, label: Text(tr('Jahr'))),
                 ],
                 selected: {_period.isYear},
                 onSelectionChanged: (chosen) => setState(
@@ -124,7 +124,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
             Row(
               children: [
                 IconButton(
-                  tooltip: _period.isYear ? 'Jahr davor' : 'Monat davor',
+                  tooltip: _period.isYear ? tr('Jahr davor') : tr('Monat davor'),
                   icon: const Icon(Icons.chevron_left),
                   onPressed: _period.year > 2000 ? () => setState(() => _period = _period.previous) : null,
                 ),
@@ -132,7 +132,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
                   child: Text(_period.title, textAlign: TextAlign.center, style: AppText.headline(context)),
                 ),
                 IconButton(
-                  tooltip: _period.isYear ? 'Jahr danach' : 'Monat danach',
+                  tooltip: _period.isYear ? tr('Jahr danach') : tr('Monat danach'),
                   icon: const Icon(Icons.chevron_right),
                   onPressed: canGoOn ? () => setState(() => _period = _period.next) : null,
                 ),
@@ -141,7 +141,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
           ],
         ),
         if (review.isEmpty)
-          const FormSection(children: [ListTile(title: Text('In diesem Zeitraum ist nichts aufgezeichnet.'))])
+          FormSection(children: [ListTile(title: Text(tr('In diesem Zeitraum ist nichts aufgezeichnet.')))])
         else ...[
           if (review.highlights.isNotEmpty)
             FormSection(
@@ -152,7 +152,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
             ),
           if (now.minutes > 0)
             FormSection(
-              header: 'Trainingszeit',
+              header: tr('Trainingszeit'),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -161,11 +161,15 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
               ],
             ),
           FormSection(
-            header: 'Zahlen ($other)',
-            footer: review.isRunning ? 'Verglichen mit dem gleichen Abschnitt davor.' : null,
+            header: tr('Zahlen ({0})', [other]),
+            footer: review.isRunning ? tr('Verglichen mit dem gleichen Abschnitt davor.') : null,
             children: [
-              row('Einheiten', '${now.sessions}', '${before.sessions}'),
-              row('Trainingszeit', WeeklyReportScreen.minutes(now.minutes), WeeklyReportScreen.minutes(before.minutes)),
+              row(tr('Einheiten'), '${now.sessions}', '${before.sessions}'),
+              row(
+                tr('Trainingszeit'),
+                WeeklyReportScreen.minutes(now.minutes),
+                WeeklyReportScreen.minutes(before.minutes),
+              ),
               for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim])
                 if (now.kilometers[sport] case final kilometers?)
                   row(
@@ -174,20 +178,27 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
                     unit(before.kilometers[sport], 'km'),
                   ),
               if (review.gymVolumeKg > 0)
-                row('Bewegtes Gewicht', tons(review.gymVolumeKg), tons(review.gymVolumeBefore)),
-              LabeledRow(label: 'Aktive Tage', value: '${review.activeDays} von ${review.days}'),
-              if (review.longestStreak > 1) LabeledRow(label: 'Längste Serie', value: '${review.longestStreak} Tage'),
+                row(tr('Bewegtes Gewicht'), tons(review.gymVolumeKg), tons(review.gymVolumeBefore)),
+              LabeledRow(label: tr('Aktive Tage'), value: tr('{0} von {1}', [review.activeDays, review.days])),
+              if (review.longestStreak > 1)
+                LabeledRow(label: tr('Längste Serie'), value: tr('{0} Tage', [review.longestStreak])),
             ],
           ),
           if (review.longest.isNotEmpty)
             FormSection(
-              header: 'Am weitesten',
+              header: tr('Am weitesten'),
               children: [
                 for (final MapEntry(key: sport, value: activity) in review.longest.entries)
                   ListTile(
                     title: Text(
-                      '${WeeklyReportScreen.sportLabel(sport)}: '
-                      '${GermanFormat.decimal((activity.distanceMeters ?? 0) / 1000)} km',
+                      tr(
+                        '{0}: '
+                        '{1} km',
+                        [
+                          WeeklyReportScreen.sportLabel(sport),
+                          GermanFormat.decimal((activity.distanceMeters ?? 0) / 1000),
+                        ],
+                      ),
                     ),
                     subtitle: Text([?activity.name, GermanFormat.date(activity.day!)].join(' · ')),
                     trailing: const DisclosureChevron(),
@@ -197,11 +208,15 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
             ),
           if (now.averageSleepHours != null || now.averageHRV != null || now.averageRestingHeartRate != null)
             FormSection(
-              header: 'Erholung im Schnitt ($other)',
+              header: tr('Erholung im Schnitt ({0})', [other]),
               children: [
-                row('Schlaf', unit(now.averageSleepHours, 'h'), unit(before.averageSleepHours, 'h')),
+                row(tr('Schlaf'), unit(now.averageSleepHours, 'h'), unit(before.averageSleepHours, 'h')),
                 row('HRV', unit(now.averageHRV, 'ms'), unit(before.averageHRV, 'ms')),
-                row('Ruhepuls', unit(now.averageRestingHeartRate, 'bpm'), unit(before.averageRestingHeartRate, 'bpm')),
+                row(
+                  tr('Ruhepuls'),
+                  unit(now.averageRestingHeartRate, 'bpm'),
+                  unit(before.averageRestingHeartRate, 'bpm'),
+                ),
               ],
             ),
         ],
@@ -231,9 +246,13 @@ class _Bars extends StatelessWidget {
       _ => 1.0,
     };
     return Semantics(
-      label:
-          'Trainingszeit: '
-          '${[for (final bar in bars) '${_label(bar.start)} ${WeeklyReportScreen.minutes(bar.minutes)}'].join(', ')}',
+      label: tr(
+        'Trainingszeit: '
+        '{0}',
+        [
+          [for (final bar in bars) '${_label(bar.start)} ${WeeklyReportScreen.minutes(bar.minutes)}'].join(', '),
+        ],
+      ),
       child: SizedBox(
         height: 180,
         child: BarChart(

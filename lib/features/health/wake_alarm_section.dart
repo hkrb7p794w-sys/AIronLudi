@@ -71,7 +71,7 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (ok) _confirmation = 'Wecker für ${time.text} Uhr gestellt.';
+      if (ok) _confirmation = tr('Wecker für {0} Uhr gestellt.', [time.text]);
     });
     _syncSleepCoach();
   }
@@ -84,22 +84,27 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
     final sleepNow = _sleepNow;
     final now = DateTime.now();
     return FormSection(
-      header: 'Wecker',
+      header: tr('Wecker'),
       footer: alarms.state == WakeAlarmState.denied
-          ? 'Wecker sind für AIronLudi nicht erlaubt (Einstellungen des Geräts › AIronLudi).'
-          : 'Ein echter Systemwecker (klingelt auch lautlos und im Fokus). Beim ersten Mal fragt das Gerät nach '
-                'Erlaubnis; ein neuer Wecker ersetzt den alten.',
+          ? tr('Wecker sind für AIronLudi nicht erlaubt (Einstellungen des Geräts › AIronLudi).')
+          : tr(
+              'Ein echter Systemwecker (klingelt auch lautlos und im Fokus). Beim ersten Mal fragt das Gerät nach '
+              'Erlaubnis; ein neuer Wecker ersetzt den alten.',
+            ),
       children: [
         if (stored != null) ...[
           LabeledRow(
-            label: 'Wecker gestellt',
+            label: tr('Wecker gestellt'),
             value: stored.repeats == WakeRepeat.once
-                ? '${WakePlan.dayLabel(WakePlan.nextDate(stored.time, now: now), now: now)} ${stored.time.text} Uhr'
-                : '${stored.time.text} Uhr · ${stored.repeats.label}',
+                ? tr('{0} {1} Uhr', [
+                    WakePlan.dayLabel(WakePlan.nextDate(stored.time, now: now), now: now),
+                    stored.time.text,
+                  ])
+                : tr('{0} Uhr · {1}', [stored.time.text, stored.repeats.label]),
           ),
           ListTile(
             leading: Icon(Icons.alarm_off, color: AppColors.of(context).alert),
-            title: Text('Wecker löschen', style: TextStyle(color: AppColors.of(context).alert)),
+            title: Text(tr('Wecker löschen'), style: TextStyle(color: AppColors.of(context).alert)),
             onTap: () async {
               await alarms.cancel();
               if (!mounted) return;
@@ -126,22 +131,28 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
           ListTile(
             enabled: !_busy,
             leading: const Icon(Icons.alarm),
-            title: Text('Wecker für ${widget.wake.text} Uhr stellen'),
+            title: Text(tr('Wecker für {0} Uhr stellen', [widget.wake.text])),
             onTap: () => _set(widget.wake),
           ),
           ListTile(
             enabled: !_busy,
             leading: const Icon(Icons.bed),
             title: Text(
-              'Jetzt ins Bett: Wecker ${sleepNow.text} Uhr (${GermanFormat.decimal(widget.tonightMinutes / 60)} h)',
+              tr('Jetzt ins Bett: Wecker {0} Uhr ({1} h)', [
+                sleepNow.text,
+                GermanFormat.decimal(widget.tonightMinutes / 60),
+              ]),
             ),
             onTap: () => _set(sleepNow, repeats: WakeRepeat.once),
           ),
         ] else
           ListTile(
             title: Text(
-              'Einen Wecker kann die App auf diesem Gerät nicht stellen. Stelle ihn in der Uhr-App auf '
-              '${widget.wake.text} Uhr – oder nutze die Schlafenszeit-Erinnerung.',
+              tr(
+                'Einen Wecker kann die App auf diesem Gerät nicht stellen. Stelle ihn in der Uhr-App auf '
+                '{0} Uhr – oder nutze die Schlafenszeit-Erinnerung.',
+                [widget.wake.text],
+              ),
               style: TextStyle(color: secondary),
             ),
           ),
@@ -152,7 +163,7 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
           ),
         if ((alarms.lastError, _lastAttempt) case (final error?, (final time, final repeats)?))
           ErrorNotice(
-            title: 'Wecker nicht gestellt',
+            title: tr('Wecker nicht gestellt'),
             message: error,
             busy: _busy,
             onRetry: () => unawaited(_set(time, repeats: repeats)),

@@ -90,8 +90,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         sync.reportStore.cacheFile(data, id: base.id);
         _storeReport(_detailed ?? base);
       } on Object {
-        _problem =
-            'Der Verlauf (FIT-Datei) konnte gerade nicht geladen werden. Die Übersicht stammt aus der Aktivitätsliste.';
+        _problem = tr(
+          'Der Verlauf (FIT-Datei) konnte gerade nicht geladen werden. Die Übersicht stammt aus der Aktivitätsliste.',
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -126,8 +127,8 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
           SnackBar(
             content: Text(
               gain.territory != null
-                  ? 'Neues Gebiet erobert: ${GermanFormat.decimal(gain.territory!.areaSquareMeters / 1e6)} km²'
-                  : '${gain.newTiles} neue Kacheln erkundet',
+                  ? tr('Neues Gebiet erobert: {0} km²', [GermanFormat.decimal(gain.territory!.areaSquareMeters / 1e6)])
+                  : tr('{0} neue Kacheln erkundet', [gain.newTiles]),
             ),
           ),
         );
@@ -142,10 +143,10 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final current = _current;
     return Scaffold(
       appBar: AppBar(
-        title: Text(current.name ?? 'Aktivität'),
+        title: Text(current.name ?? tr('Aktivität')),
         actions: [
           IconButton(
-            tooltip: 'Mit Freunden teilen',
+            tooltip: tr('Mit Freunden teilen'),
             icon: const Icon(Icons.people_outline),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -264,11 +265,11 @@ class ActivityDetailContent extends StatelessWidget {
           _ChartsSection(samples: report.samples, sport: sport, byDistance: report.byDistance),
           if (report.laps.length > 1) _LapsSection(laps: report.laps, sport: sport),
         ] else if (loading)
-          const FormSection(
+          FormSection(
             children: [
               ListTile(
                 leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                title: Text('Verlauf wird geladen …'),
+                title: Text(tr('Verlauf wird geladen …')),
               ),
             ],
           ),
@@ -309,7 +310,7 @@ class _Header extends StatelessWidget {
                 Text(
                   [
                     formatDay(day),
-                    if (start != null && start.length >= 16) '${start.substring(11, 16)} Uhr',
+                    if (start != null && start.length >= 16) tr('{0} Uhr', [start.substring(11, 16)]),
                     ?activity.locationName,
                   ].join(' · '),
                   style: TextStyle(color: secondary),
@@ -325,7 +326,7 @@ class _Header extends StatelessWidget {
                   ),
                   if (effort != null)
                     Text(
-                      'Anstrengung $effort/10',
+                      tr('Anstrengung {0}/10', [effort]),
                       style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: secondary),
                     ),
                 ],
@@ -375,13 +376,13 @@ class _FindingsSection extends StatelessWidget {
     final findings = ActivityFindings.findings(report);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Auswertung',
-      footer: 'Aus der Aufzeichnung der Uhr berechnet – feste Regeln, keine KI.',
+      header: tr('Auswertung'),
+      footer: tr('Aus der Aufzeichnung der Uhr berechnet – feste Regeln, keine KI.'),
       children: [
         if (findings.isEmpty)
           ListTile(
             title: Text(
-              'Für diese Einheit gibt es keine besonderen Auffälligkeiten.',
+              tr('Für diese Einheit gibt es keine besonderen Auffälligkeiten.'),
               style: TextStyle(color: secondary),
             ),
           ),
@@ -411,9 +412,9 @@ class _ChartsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (paceTitle, paceUnit) = switch (sport) {
-      ActivitySport.run => ('Pace (min/km)', ''),
-      ActivitySport.swim => ('Pace (min/100 m)', ''),
-      _ => ('Geschwindigkeit (km/h)', 'km/h'),
+      ActivitySport.run => (tr('Pace (min/km)'), ''),
+      ActivitySport.swim => (tr('Pace (min/100 m)'), ''),
+      _ => (tr('Geschwindigkeit (km/h)'), 'km/h'),
     };
     List<SeriesPoint> points(double? Function(DetailSample sample) value) => [
       for (final sample in samples)
@@ -421,23 +422,30 @@ class _ChartsSection extends StatelessWidget {
     ];
     final paceReversed = sport == ActivitySport.run || sport == ActivitySport.swim;
     final series = [
-      ('Herzfrequenz (bpm)', 'bpm', AppColors.of(context).alert, points((sample) => sample.heartRate), false, false),
-      (paceTitle, paceUnit, AppColors.of(context).info, points((sample) => sample.pace), paceReversed, false),
-      ('Höhe (m)', 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
       (
-        sport == ActivitySport.bike ? 'Trittfrequenz (U/min)' : 'Kadenz (spm)',
+        tr('Herzfrequenz (bpm)'),
+        'bpm',
+        AppColors.of(context).alert,
+        points((sample) => sample.heartRate),
+        false,
+        false,
+      ),
+      (paceTitle, paceUnit, AppColors.of(context).info, points((sample) => sample.pace), paceReversed, false),
+      (tr('Höhe (m)'), 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
+      (
+        sport == ActivitySport.bike ? tr('Trittfrequenz (U/min)') : tr('Kadenz (spm)'),
         sport == ActivitySport.bike ? 'U/min' : 'spm',
         AppPalette.purple,
         points((sample) => sample.cadence),
         false,
         true,
       ),
-      ('Leistung (W)', 'W', AppColors.of(context).caution, points((sample) => sample.power), false, true),
+      (tr('Leistung (W)'), 'W', AppColors.of(context).caution, points((sample) => sample.power), false, true),
     ].where((item) => item.$4.length > 1).toList();
     if (series.isEmpty) return const SizedBox.shrink();
     final unit = byDistance ? 'km' : 'min';
     return FormSection(
-      header: 'Verlauf',
+      header: tr('Verlauf'),
       children: [
         for (final (title, valueUnit, color, spots, reversed, includesZero) in series)
           Padding(
@@ -451,7 +459,7 @@ class _ChartsSection extends StatelessWidget {
               reversed: reversed,
               seconds: reversed,
               includesZero: includesZero,
-              showsAverage: title != 'Höhe (m)',
+              showsAverage: title != tr('Höhe (m)'),
             ),
           ),
       ],
@@ -473,13 +481,19 @@ class _SplitsSection extends StatelessWidget {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final tint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.7);
     return FormSection(
-      header: report.splitMeters == 1000 ? 'Kilometer' : ActivityFindings.splitTitle(report.splitMeters),
+      header: report.splitMeters == 1000 ? tr('Kilometer') : ActivityFindings.splitTitle(report.splitMeters),
       children: [
         for (final split in report.splits)
           Semantics(
-            label:
-                'Abschnitt ${split.index}: ${ActivityDetails.speed(split.speed, sport)}'
-                '${split.averageHeartRate == null ? '' : ', Puls ${split.averageHeartRate!.round()}'}',
+            label: tr(
+              'Abschnitt {0}: {1}'
+              '{2}',
+              [
+                split.index,
+                ActivityDetails.speed(split.speed, sport),
+                split.averageHeartRate == null ? '' : tr(', Puls {0}', [split.averageHeartRate!.round()]),
+              ],
+            ),
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -550,17 +564,17 @@ class _LapsSection extends StatelessWidget {
     String whole(double? value, [String suffix = '']) => value == null ? '–' : '${value.toInt()}$suffix';
     final headers = [
       '#',
-      'Distanz',
-      'Zeit',
-      if (sport == ActivitySport.run || sport == ActivitySport.swim) 'Pace' else 'km/h',
+      tr('Distanz'),
+      tr('Zeit'),
+      if (sport == ActivitySport.run || sport == ActivitySport.swim) tr('Pace') else 'km/h',
       'Ø HF',
-      'Max HF',
-      'Anstieg',
-      'Kadenz',
-      'Leistung',
+      tr('Max HF'),
+      tr('Anstieg'),
+      tr('Kadenz'),
+      tr('Leistung'),
     ];
     return FormSection(
-      header: 'Runden',
+      header: tr('Runden'),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -649,10 +663,10 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
     final session = record.session;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Sätze aus der App · ${session.title}',
+      header: tr('Sätze aus der App · {0}', [session.title]),
       footer: session.garmin?.status == GarminLinkStatus.enriched
-          ? 'Die Sätze stehen auch in Garmin Connect in dieser Aktivität.'
-          : 'Dieselbe Einheit – Kalorien und Puls kommen von der Uhr, die Sätze aus der App. Es zählt nur einmal.',
+          ? tr('Die Sätze stehen auch in Garmin Connect in dieser Aktivität.')
+          : tr('Dieselbe Einheit – Kalorien und Puls kommen von der Uhr, die Sätze aus der App. Es zählt nur einmal.'),
       children: [
         for (final exercise in session.exercises)
           if (exercise.loggedSets.isNotEmpty)
@@ -668,7 +682,7 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
               ),
             ),
         ListTile(
-          title: const Text('Einheit in der App öffnen'),
+          title: Text(tr('Einheit in der App öffnen')),
           trailing: const DisclosureChevron(),
           onTap: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record))),
