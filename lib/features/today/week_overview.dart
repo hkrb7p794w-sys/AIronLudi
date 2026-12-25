@@ -92,7 +92,8 @@ class _TodayItemRowState extends State<TodayItemRow> {
                       ],
                     ),
                   ),
-                  if (item.done) Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: 'erledigt'),
+                  if (item.done)
+                    Icon(Icons.check_circle, color: AppColors.of(context).good, semanticLabel: tr('erledigt')),
                   if (widget.start case final start?)
                     IconButton(
                       tooltip: '${item.title}: ${start.label}',
@@ -346,11 +347,11 @@ class _PersonalWeekStrip extends StatelessWidget {
                       ),
                     };
                     final label = switch (state) {
-                      _DayState.done => 'erledigt',
+                      _DayState.done => tr('erledigt'),
                       _DayState.partial => tr('teilweise oder anders gemacht'),
                       _DayState.extra => tr('frei, außerplanmäßig trainiert'),
-                      _DayState.rest => 'frei',
-                      _DayState.missed => 'verpasst',
+                      _DayState.rest => tr('frei'),
+                      _DayState.missed => tr('verpasst'),
                       _ => slots.map((slot) => slot.title).join(', '),
                     };
                     return Semantics(
@@ -426,7 +427,11 @@ class _PersonalGoalSection extends ConsumerWidget {
         if (event != null)
           () {
             final days = today.daysUntil(event.date);
-            return row(Icons.sports_score, event.name, days > 0 ? 'noch $days Tage' : (days == 0 ? 'heute' : 'vorbei'));
+            return row(
+              Icons.sports_score,
+              event.name,
+              days > 0 ? tr('noch {0} Tage', [days]) : (days == 0 ? tr('heute') : tr('vorbei')),
+            );
           }(),
         if (targets.restingHeartRate case final target?) ...[
           row(

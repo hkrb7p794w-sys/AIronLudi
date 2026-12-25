@@ -198,7 +198,7 @@ final class GymController extends ChangeNotifier {
 
   void startEmpty({DateTime? now}) => begin(
     now: now,
-    GymSession(workoutKey: null, title: 'Krafttraining', start: _now(now), exercises: []),
+    GymSession(workoutKey: null, title: tr('Krafttraining'), start: _now(now), exercises: []),
   );
 
   void addExercise(ExerciseInfo exercise) => addExercises([exercise]);
@@ -283,7 +283,7 @@ final class GymController extends ChangeNotifier {
   void replace(String exerciseID, ExerciseInfo info) {
     final session = active;
     if (session == null) return;
-    _rememberUndo('Übung ersetzt');
+    _rememberUndo(tr('Übung ersetzt'));
     final suggestion = prefillPlanned(
       info.id,
       adjusts: suggestsProgress(info.id, [
@@ -351,7 +351,7 @@ final class GymController extends ChangeNotifier {
       }
     } on Object {
       _showFallbackHints();
-      hintSource = 'Regeln (KI nicht erreichbar)';
+      hintSource = tr('Regeln (KI nicht erreichbar)');
     } finally {
       isLoadingHints = false;
       notifyListeners();
@@ -362,7 +362,7 @@ final class GymController extends ChangeNotifier {
     final session = active;
     final exercise = session?.exercises.where((exercise) => exercise.id == id).firstOrNull;
     if (session == null || exercise == null) return;
-    _rememberUndo('${exercise.name} entfernt');
+    _rememberUndo(tr('{0} entfernt', [exercise.name]));
     session.exercises.removeWhere((exercise) => exercise.id == id);
     if (focusExerciseID == id) focusExerciseID = null;
     _setActive(session);
@@ -374,7 +374,7 @@ final class GymController extends ChangeNotifier {
   });
 
   void removeSet(int index, {required String from}) {
-    _rememberUndo('Satz ${index + 1} gelöscht');
+    _rememberUndo(tr('Satz {0} gelöscht', [index + 1]));
     _mutate(from, (exercise) {
       if (index < exercise.sets.length) exercise.sets.removeAt(index);
     });
@@ -416,7 +416,7 @@ final class GymController extends ChangeNotifier {
     final session = active;
     final exercise = session?.exercises.where((exercise) => exercise.id == exerciseID).firstOrNull;
     if (session == null || exercise == null) return;
-    _rememberUndo('${exercise.name} übersprungen');
+    _rememberUndo(tr('{0} übersprungen', [exercise.name]));
     WorkoutEdits.setSkipped(true, exerciseID: exerciseID, session: session);
     if (focusExerciseID == exerciseID) focusExerciseID = null;
     if (WorkoutFlow.isComplete(session)) planCompleteCount += 1;
@@ -437,7 +437,7 @@ final class GymController extends ChangeNotifier {
     final exercise = active?.exercises.where((exercise) => exercise.id == of).firstOrNull;
     if (exercise == null || set >= exercise.sets.length) return;
     if (exercise.sets[set].done) {
-      _rememberUndo('Satz ${set + 1} wieder offen');
+      _rememberUndo(tr('Satz {0} wieder offen', [set + 1]));
       if (lastDone?.exercise == of && lastDone?.set == set) lastDone = null;
       recordSets.remove(exercise.sets[set].id);
       recordLabel = null;
@@ -707,7 +707,7 @@ final class GymController extends ChangeNotifier {
         if (exercise.loggedSets.isNotEmpty) exercise..sets = exercise.loggedSets,
     ];
     if (session.doneSetCount <= 0) {
-      message = 'Noch kein Satz abgehakt – nichts zu speichern.';
+      message = tr('Noch kein Satz abgehakt – nichts zu speichern.');
       notifyListeners();
       return null;
     }
@@ -723,7 +723,7 @@ final class GymController extends ChangeNotifier {
     try {
       await repository.save(session);
     } on Object catch (error) {
-      message = 'Speichern fehlgeschlagen: $error';
+      message = tr('Speichern fehlgeschlagen: {0}', [error]);
       isSaving = false;
       notifyListeners();
       return null;
@@ -734,7 +734,7 @@ final class GymController extends ChangeNotifier {
       title: session.title,
       summary: WorkoutFlow.summary(session, now: time),
       records: records,
-      status: 'Gespeichert. Gesundheitsdaten und Uhr werden abgeglichen …',
+      status: tr('Gespeichert. Gesundheitsdaten und Uhr werden abgeglichen …'),
       exerciseIDs: [for (final exercise in session.exercises) exercise.exerciseID],
       muscles: MuscleLoad.session(session, custom: gym.customExercises),
       volumeChange: SessionComparison.volumeChangePercent(
@@ -758,7 +758,7 @@ final class GymController extends ChangeNotifier {
     if (garminStatus != null) {
       status += '\n$garminStatus';
     } else if (syncsGarmin && (garmin == null || !garmin.isLoggedIn)) {
-      status += '\nGarmin: wird übertragen, sobald du mit dem Garmin-Konto angemeldet bist (Einstellungen).';
+      status += tr('\nGarmin: wird übertragen, sobald du mit dem Garmin-Konto angemeldet bist (Einstellungen).');
     }
     summary.status = status;
     message = records.isEmpty ? status : '🏆 ${records.join('\n🏆 ')}\n\n$status';

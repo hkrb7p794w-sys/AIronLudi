@@ -28,9 +28,9 @@ class SummaryGrid extends StatelessWidget {
     return Row(
       spacing: 8,
       children: [
-        cell('${summary.minutes} min', 'Dauer'),
-        cell('${summary.doneSets}', 'Sätze'),
-        cell('${GermanFormat.number(summary.volumeKg.roundToDouble())} kg', 'Volumen'),
+        cell(tr('{0} min', [summary.minutes]), tr('Dauer')),
+        cell('${summary.doneSets}', tr('Sätze')),
+        cell(tr('{0} kg', [GermanFormat.number(summary.volumeKg.roundToDouble())]), tr('Volumen')),
       ],
     );
   }
@@ -67,15 +67,15 @@ class FinishWorkoutSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 14,
           children: [
-            Text('Einheit beenden', style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+            Text(tr('Einheit beenden'), style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
             SummaryGrid(summary: summary),
             if (skipped > 0)
               ListTile(
                 leading: const Icon(Icons.skip_next),
                 title: Text(
                   skipped == 1
-                      ? '1 Übung übersprungen – ihre offenen Sätze werden nicht gespeichert.'
-                      : '$skipped Übungen übersprungen – ihre offenen Sätze werden nicht gespeichert.',
+                      ? tr('1 Übung übersprungen – ihre offenen Sätze werden nicht gespeichert.')
+                      : tr('{0} Übungen übersprungen – ihre offenen Sätze werden nicht gespeichert.', [skipped]),
                 ),
               ),
             if (summary.openSets > 0) ...[
@@ -83,17 +83,17 @@ class FinishWorkoutSheet extends StatelessWidget {
                 leading: const Icon(Icons.error_outline),
                 title: Text(
                   summary.openSets == 1
-                      ? '1 Satz ist eingetragen, aber nicht abgehakt.'
-                      : '${summary.openSets} Sätze sind eingetragen, aber nicht abgehakt.',
+                      ? tr('1 Satz ist eingetragen, aber nicht abgehakt.')
+                      : tr('{0} Sätze sind eingetragen, aber nicht abgehakt.', [summary.openSets]),
                 ),
               ),
-              big('Mit offenen Sätzen speichern', prominent: true, completing: true),
-              if (summary.doneSets > 0) big('Nur abgehakte speichern', prominent: false, completing: false),
+              big(tr('Mit offenen Sätzen speichern'), prominent: true, completing: true),
+              if (summary.doneSets > 0) big(tr('Nur abgehakte speichern'), prominent: false, completing: false),
             ] else if (summary.doneSets > 0)
-              big('Sichern', prominent: true, completing: false)
+              big(tr('Sichern'), prominent: true, completing: false)
             else
-              const Text('Noch kein Satz erledigt – nichts zu speichern.', textAlign: TextAlign.center),
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Weiter trainieren')),
+              Text(tr('Noch kein Satz erledigt – nichts zu speichern.'), textAlign: TextAlign.center),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Weiter trainieren'))),
           ],
         ),
       ),
@@ -124,16 +124,19 @@ class PlanCompleteSheet extends StatelessWidget {
           spacing: 12,
           children: [
             Icon(Icons.sports_score, size: 40, color: theme.colorScheme.primary),
-            Text('Plan geschafft', style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+            Text(tr('Plan geschafft'), style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
             Text(
-              '${summary.doneSets} Sätze · ${summary.minutes} min · '
-              '${GermanFormat.number(summary.volumeKg.roundToDouble())} kg',
+              tr(
+                '{0} Sätze · {1} min · '
+                '{2} kg',
+                [summary.doneSets, summary.minutes, GermanFormat.number(summary.volumeKg.roundToDouble())],
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             if (skipped > 0)
               Text(
-                '$skipped Übung(en) übersprungen – beim Fortsetzen nachholbar.',
+                tr('{0} Übung(en) übersprungen – beim Fortsetzen nachholbar.', [skipped]),
                 textAlign: TextAlign.center,
                 style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -141,15 +144,15 @@ class PlanCompleteSheet extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: shape),
               onPressed: () => Navigator.of(context).pop(PlanCompleteChoice.finish),
               icon: const Icon(Icons.check),
-              label: const Text('Training beenden'),
+              label: Text(tr('Training beenden')),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: shape),
               onPressed: () => Navigator.of(context).pop(PlanCompleteChoice.addExercise),
               icon: const Icon(Icons.add),
-              label: const Text('Übung hinzufügen'),
+              label: Text(tr('Übung hinzufügen')),
             ),
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Training fortsetzen')),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Training fortsetzen'))),
           ],
         ),
       ),
@@ -197,17 +200,19 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
         if (finished.volumeChange case final change?)
           ListTile(
             leading: Icon(change >= 0 ? Icons.north_east : Icons.south_east),
-            title: Text('${change.abs()} % ${change >= 0 ? 'mehr' : 'weniger'} Volumen als beim letzten Mal'),
+            title: Text(
+              tr('{0} % {1} Volumen als beim letzten Mal', [change.abs(), change >= 0 ? tr('mehr') : tr('weniger')]),
+            ),
           ),
         if (finished.heartRate case final heartRate?) ...[
           const SizedBox(height: 12),
-          Text('Puls', style: heading),
+          Text(tr('Puls'), style: heading),
           const SizedBox(height: 8),
           GymHeartRateView(summary: heartRate),
         ],
         if (finished.records.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Bestleistungen', style: heading),
+          Text(tr('Bestleistungen'), style: heading),
           for (final record in finished.records)
             ListTile(
               dense: true,
@@ -217,20 +222,23 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
         ],
         if (muscles.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Beanspruchte Muskeln', style: heading),
+          Text(tr('Beanspruchte Muskeln'), style: heading),
           const SizedBox(height: 8),
           BodyMap(values: finished.muscles, full: 6),
           const SizedBox(height: 6),
           Text(
-            '${muscles.take(5).map((entry) => '${entry.key.label} ${GermanFormat.decimal(entry.value)}').join(' · ')}'
-            ' Sätze. Hauptmuskel zählt voll, mitarbeitende halb – eine Schätzung.',
+            tr(
+              '{0}'
+              ' Sätze. Hauptmuskel zählt voll, mitarbeitende halb – eine Schätzung.',
+              [muscles.take(5).map((entry) => '${entry.key.label} ${GermanFormat.decimal(entry.value)}').join(' · ')],
+            ),
             style: secondary,
           ),
         ],
         // „Nächstes Mal“: die Entscheidung der Progression, sobald die neue Einheit eingerechnet ist.
         if (next.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Nächstes Mal', style: heading),
+          Text(tr('Nächstes Mal'), style: heading),
           for (final item in next)
             ListTile(
               dense: true,
@@ -240,7 +248,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
         ],
         if (gym.hints.isNotEmpty && gym.access.hasEverything) ...[
           const SizedBox(height: 12),
-          Text('Hinweise', style: heading),
+          Text(tr('Hinweise'), style: heading),
           for (final hint in gym.hints) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $hint')),
           Text(gym.hintSource, style: secondary),
         ],
@@ -250,7 +258,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
         if (finished.session case final session? when session.workoutKey == null) ...[
           const SizedBox(height: 12),
           if (_savedRoutine case final name?)
-            Text('„$name“ steht jetzt unter „Trainingspläne“.', style: secondary)
+            Text(tr('„{0}“ steht jetzt unter „Trainingspläne“.', [name]), style: secondary)
           else
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -262,7 +270,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
                 if (name != null && mounted) setState(() => _savedRoutine = name);
               },
               icon: const Icon(Icons.playlist_add),
-              label: const Text('Als Trainingsplan speichern'),
+              label: Text(tr('Als Trainingsplan speichern')),
             ),
         ],
         if (finished.share case final share?) ...[
@@ -279,7 +287,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
               ),
             ),
             icon: const Icon(Icons.people_outline),
-            label: const Text('Mit Freunden teilen'),
+            label: Text(tr('Mit Freunden teilen')),
           ),
         ],
         if (finished.shareText case final text?) ...[
@@ -292,7 +300,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
               ),
               onPressed: () => unawaited(shareGymText(context, text, subject: finished.title)),
               icon: const Icon(Icons.ios_share),
-              label: const Text('Teilen …'),
+              label: Text(tr('Teilen …')),
             ),
           ),
         ],
@@ -303,7 +311,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           onPressed: onClose,
-          child: const Text('Fertig', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(tr('Fertig'), style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -324,7 +332,7 @@ class RecentPerformances extends ConsumerWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     final style = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Semantics(
-      label: 'Letzte Leistungen',
+      label: tr('Letzte Leistungen'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
@@ -332,7 +340,7 @@ class RecentPerformances extends ConsumerWidget {
           spacing: 3,
           children: [
             Text(
-              'Zuletzt',
+              tr('Zuletzt'),
               style: AppText.caption(context).copyWith(color: style.color, fontWeight: FontWeight.bold),
             ),
             for (final item in items)

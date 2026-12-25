@@ -131,7 +131,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
       if (WorkoutFlow.upcoming(FlowPosition(exercise: index, set: set), session) case final next?
           when next.exercise == index)
         Text(
-          'Als Nächstes: Satz ${next.set + 1} · ${setValues(exercise.sets[next.set])}',
+          tr('Als Nächstes: Satz {0} · {1}', [next.set + 1, setValues(exercise.sets[next.set])]),
           textAlign: TextAlign.center,
           style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
@@ -162,7 +162,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
       children: [
         if (label != null)
           Text(
-            'Supersatz $label',
+            tr('Supersatz {0}', [label]),
             style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
           ),
         Row(
@@ -200,7 +200,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
         ),
         if (exercise.skipped)
           Text(
-            'Übersprungen',
+            tr('Übersprungen'),
             style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold, color: secondary),
           ),
         if (set != null)
@@ -220,16 +220,16 @@ class _FocusCardState extends ConsumerState<FocusCard> {
                   style: linkOnTint,
                   onPressed: () => gym.resume(exercise.id),
                   icon: const Icon(Icons.undo),
-                  label: const Text('Wieder aufnehmen'),
+                  label: Text(tr('Wieder aufnehmen')),
                 )
               else
                 Semantics(
-                  hint: 'Weiter mit der nächsten Übung, offene Sätze werden nicht gespeichert',
+                  hint: tr('Weiter mit der nächsten Übung, offene Sätze werden nicht gespeichert'),
                   child: TextButton.icon(
                     style: linkOnTint,
                     onPressed: () => gym.skip(exercise.id),
                     icon: const Icon(Icons.skip_next),
-                    label: const Text('Überspringen'),
+                    label: Text(tr('Überspringen')),
                   ),
                 ),
             ],
@@ -247,7 +247,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
           const Icon(Icons.check_circle, color: AppPalette.green),
           const SizedBox(width: 6),
           Text(
-            'Alle Sätze erledigt',
+            tr('Alle Sätze erledigt'),
             style: AppText.title(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.green),
           ),
         ],
@@ -255,13 +255,13 @@ class _FocusCardState extends ConsumerState<FocusCard> {
       OutlinedButton.icon(
         onPressed: () => gym.addSet(exercise.id),
         icon: const Icon(Icons.add_circle_outline),
-        label: const Text('Noch einen Satz'),
+        label: Text(tr('Noch einen Satz')),
       ),
       if (WorkoutFlow.current(session, preferring: exercise.id) != null)
         OutlinedButton.icon(
           onPressed: () => gym.focus(null),
           icon: const Icon(Icons.arrow_forward),
-          label: const Text('Zur nächsten Übung'),
+          label: Text(tr('Zur nächsten Übung')),
         ),
     ],
   );
@@ -279,18 +279,21 @@ class _FocusCardState extends ConsumerState<FocusCard> {
         spacing: 14,
         children: [
           const Icon(Icons.emoji_events, size: 48, color: AppPalette.amber),
-          Text('Plan geschafft', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          Text(tr('Plan geschafft'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
           Text(
-            '${session.doneSetCount} Sätze · ${GermanFormat.number(session.volumeKg.roundToDouble())} kg bewegt',
+            tr('{0} Sätze · {1} kg bewegt', [
+              session.doneSetCount,
+              GermanFormat.number(session.volumeKg.roundToDouble()),
+            ]),
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
           if (skipped.isNotEmpty) ...[
-            const Text('Übersprungen', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(tr('Übersprungen'), style: TextStyle(fontWeight: FontWeight.bold)),
             for (final exercise in skipped)
               OutlinedButton.icon(
                 onPressed: () => gym.resume(exercise.id),
                 icon: const Icon(Icons.undo),
-                label: Text('${exercise.name} nachholen'),
+                label: Text(tr('{0} nachholen', [exercise.name])),
               ),
           ],
         ],
@@ -396,7 +399,7 @@ class _SetEditor extends ConsumerWidget {
         children: [
           if (previous != null)
             Text(
-              'Zuletzt ${setValues(previous, isTime: isTime)}',
+              tr('Zuletzt {0}', [setValues(previous, isTime: isTime)]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -407,8 +410,8 @@ class _SetEditor extends ConsumerWidget {
             children: [
               _ValueColumn(
                 text: weight.value,
-                unit: weight.unit,
-                label: 'Gewicht',
+                unit: tr(weight.unit),
+                label: tr('Gewicht'),
                 minus: () => gym.setWeight(math.max(lowest, set.weightKg - step), set: index, of: exercise.id),
                 plus: () => gym.setWeight(set.weightKg + step, set: index, of: exercise.id),
                 edit: () => edit(exercise.id, index, SetField.weight),
@@ -416,7 +419,7 @@ class _SetEditor extends ConsumerWidget {
               _ValueColumn(
                 text: '${set.reps}',
                 unit: ExerciseUnits.repsUnit(exercise.exerciseID, isTime: isTime),
-                label: isTime ? 'Sekunden' : 'Wiederholungen',
+                label: isTime ? tr('Sekunden') : tr('Wiederholungen'),
                 minus: () => gym.setReps(set.reps - (isTime ? 5 : 1), set: index, of: exercise.id),
                 plus: () => gym.setReps(set.reps + (isTime ? 5 : 1), set: index, of: exercise.id),
                 edit: () => edit(exercise.id, index, SetField.reps),
@@ -475,7 +478,7 @@ class _ValueColumn extends StatelessWidget {
         children: [
           Semantics(
             label: '$label: $text $unit',
-            hint: 'Tippen zum Eintippen',
+            hint: tr('Tippen zum Eintippen'),
             button: true,
             excludeSemantics: true,
             child: Material(
@@ -515,7 +518,10 @@ class _ValueColumn extends StatelessWidget {
           ),
           Row(
             spacing: 8,
-            children: [round(Icons.remove, '$label verringern', minus), round(Icons.add, '$label erhöhen', plus)],
+            children: [
+              round(Icons.remove, tr('{0} verringern', [label]), minus),
+              round(Icons.add, tr('{0} erhöhen', [label]), plus),
+            ],
           ),
         ],
       ),
@@ -536,7 +542,7 @@ class _SetKindMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return Semantics(
-      label: 'Satz ${index + 1} von $total, ${set.kind.label}. Satzart ändern',
+      label: tr('Satz {0} von {1}, {2}. Satzart ändern', [index + 1, total, set.kind.label]),
       button: true,
       excludeSemantics: true,
       child: PopupMenuButton<SetKind>(
@@ -549,7 +555,10 @@ class _SetKindMenu extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
             children: [
-              Text('Satz ${index + 1} von $total', style: AppText.headline(context).copyWith(color: secondary)),
+              Text(
+                tr('Satz {0} von {1}', [index + 1, total]),
+                style: AppText.headline(context).copyWith(color: secondary),
+              ),
               if (set.kind != SetKind.working)
                 Text(
                   set.kind.label,
@@ -590,16 +599,19 @@ class _NextExercisePreview extends StatelessWidget {
               spacing: 2,
               children: [
                 Text(
-                  'Danach',
+                  tr('Danach'),
                   style: AppText.caption(context).copyWith(color: secondary.color, fontWeight: FontWeight.bold),
                 ),
                 Text(exercise.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text('${open.length} Sätze${open.isEmpty ? '' : ' · ${setValues(open.first)}'}', style: secondary),
+                Text(
+                  tr('{0} Sätze{1}', [open.length, open.isEmpty ? '' : ' · ${setValues(open.first)}']),
+                  style: secondary,
+                ),
               ],
             ),
           ),
           IconButton(
-            tooltip: '${exercise.name} überspringen',
+            tooltip: tr('{0} überspringen', [exercise.name]),
             icon: const Icon(Icons.skip_next),
             onPressed: () => gym.skip(exercise.id),
           ),
@@ -627,7 +639,7 @@ class _DoneButton extends ConsumerWidget {
         onPressed: finish,
         icon: const Icon(Icons.sports_score),
         label: Text(
-          'Einheit beenden',
+          tr('Einheit beenden'),
           style: AppText.headline(context)
               .copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimary),
         ),
@@ -648,7 +660,7 @@ class _DoneButton extends ConsumerWidget {
       onPressed: () => gym.complete(set: set, of: exercise.id),
       icon: const Icon(Icons.check),
       label: Text(
-        'Satz erledigt',
+        tr('Satz erledigt'),
         style: AppText.headline(context).copyWith(fontWeight: FontWeight.bold, color: AppPalette.onColor),
       ),
     );

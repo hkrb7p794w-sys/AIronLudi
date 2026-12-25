@@ -577,7 +577,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final hours = minutes ~/ 60;
     if (hours < 24) return 'vor $hours h';
     final days = hours ~/ 24;
-    return days == 1 ? 'gestern' : 'vor $days Tagen';
+    return days == 1 ? tr('gestern') : tr('vor {0} Tagen', [days]);
   }
 }
 

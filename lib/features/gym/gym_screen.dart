@@ -35,7 +35,7 @@ String _day(CalendarDay day) => DateFormat('EEE, d.M.', 'de_DE').format(day.refe
 
 String _duration(Duration duration) {
   final minutes = duration.inMinutes;
-  return minutes >= 60 ? '${minutes ~/ 60} h ${minutes % 60} min' : '$minutes min';
+  return minutes >= 60 ? tr('{0} h {1} min', [minutes ~/ 60, minutes % 60]) : tr('{0} min', [minutes]);
 }
 
 /// Eine laufende Einheit mit erledigten Sätzen wird nur nach Rückfrage ersetzt.
@@ -44,13 +44,15 @@ Future<bool> mayReplaceActive(BuildContext context, GymController gym) async {
     final replace = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Laufende Einheit ersetzen?'),
-        content: Text('„${active.title}“ läuft noch. Ihre ${active.doneSetCount} erledigten Sätze gehen verloren.'),
+        title: Text(tr('Laufende Einheit ersetzen?')),
+        content: Text(
+          tr('„{0}“ läuft noch. Ihre {1} erledigten Sätze gehen verloren.', [active.title, active.doneSetCount]),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text('Ersetzen', style: TextStyle(color: AppColors.of(dialog).alert)),
+            child: Text(tr('Ersetzen'), style: TextStyle(color: AppColors.of(dialog).alert)),
           ),
         ],
       ),
@@ -196,7 +198,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     final active = gym.active;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Gym')),
+      appBar: AppBar(title: Text(tr('Gym'))),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
@@ -205,19 +207,22 @@ class _GymScreenState extends ConsumerState<GymScreen> {
             if (active != null)
               FormSection(
                 footer: switch (gym.sessionState()) {
-                  ActiveSessionState.unfinished =>
-                    'Diese Einheit vom ${DateFormat('d. MMM', 'de_DE').format(active.day.referenceDate)} wurde nicht '
-                        'beendet. Öffnen und „Beenden“ tippen, damit sie gespeichert, für die Woche gezählt und an '
-                        'deine Datenquellen übertragen wird.',
-                  ActiveSessionState.notStarted =>
+                  ActiveSessionState.unfinished => tr(
+                    'Diese Einheit vom {0} wurde nicht '
+                    'beendet. Öffnen und „Beenden“ tippen, damit sie gespeichert, für die Woche gezählt und an '
+                    'deine Datenquellen übertragen wird.',
+                    [DateFormat('d. MMM', 'de_DE').format(active.day.referenceDate)],
+                  ),
+                  ActiveSessionState.notStarted => tr(
                     'Noch kein Satz abgehakt – erst mit dem ersten Satz gilt die Einheit als gestartet.',
+                  ),
                   _ => null,
                 },
                 children: [
                   ListTile(
                     leading: Icon(Icons.play_circle_fill, color: theme.colorScheme.primary),
                     title: Text(
-                      '${active.title} fortsetzen · ${active.doneSetCount} Sätze',
+                      tr('{0} fortsetzen · {1} Sätze', [active.title, active.doneSetCount]),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     onTap: _open,
@@ -247,14 +252,14 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                 children: [ListTile(title: Text(message, style: theme.textTheme.bodySmall))],
               ),
             FormSection(
-              header: 'Planen und auswerten',
+              header: tr('Planen und auswerten'),
               children: [
                 _HubTile(
-                  title: 'Trainingspläne',
+                  title: tr('Trainingspläne'),
                   icon: Icons.view_list_outlined,
                   caption: settings.gym.routines.isEmpty
-                      ? 'Plan anlegen oder Vorlage übernehmen'
-                      : '${settings.gym.routines.length} Pläne · bearbeiten, neu anlegen',
+                      ? tr('Plan anlegen oder Vorlage übernehmen')
+                      : tr('{0} Pläne · bearbeiten, neu anlegen', [settings.gym.routines.length]),
                   onTap: () => _push(
                     (context) => RoutinesScreen(
                       gym: gym,
@@ -267,22 +272,22 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                   ),
                 ),
                 _HubTile(
-                  title: 'Übungen',
+                  title: tr('Übungen'),
                   icon: Icons.menu_book_outlined,
-                  caption: 'Suchen, nach Muskel filtern, Anleitung',
+                  caption: tr('Suchen, nach Muskel filtern, Anleitung'),
                   onTap: () => _push((_) => ExerciseLibraryScreen(gym: gym)),
                 ),
                 _HubTile(
-                  title: 'Auswertung',
+                  title: tr('Auswertung'),
                   icon: Icons.fitness_center,
-                  caption: 'Muskel-Heatmap, Erholung, Fortschritt',
+                  caption: tr('Muskel-Heatmap, Erholung, Fortschritt'),
                   onTap: () => _push((_) => const GymAnalysisScreen()),
                 ),
               ],
             ),
             if (_records.isNotEmpty)
               FormSection(
-                header: 'Letzte Einheiten',
+                header: tr('Letzte Einheiten'),
                 children: [
                   for (final record in _records.take(3))
                     SessionRow(
@@ -291,7 +296,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
                     ),
                   if (_records.length > 3)
                     ListTile(
-                      title: Text('Alle ${_records.length} Einheiten'),
+                      title: Text(tr('Alle {0} Einheiten', [_records.length])),
                       trailing: const DisclosureChevron(),
                       onTap: () => _push((_) => const GymHistoryScreen()),
                     ),
@@ -328,8 +333,8 @@ class _PersonalGymSection extends ConsumerWidget {
     final legs = gym.daysSinceLegs;
     return FormSection(
       footer: routines.isEmpty
-          ? 'Lege unter „Trainingspläne“ deine Einheiten an oder übernimm einen Vorschlag passend zu deinem Plan.'
-          : 'Die nächste Einheit folgt der Reihenfolge deiner Trainingspläne nach dem zuletzt trainierten.',
+          ? tr('Lege unter „Trainingspläne“ deine Einheiten an oder übernimm einen Vorschlag passend zu deinem Plan.')
+          : tr('Die nächste Einheit folgt der Reihenfolge deiner Trainingspläne nach dem zuletzt trainierten.'),
       children: [
         if (next != null)
           Padding(
@@ -338,10 +343,13 @@ class _PersonalGymSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 6,
               children: [
-                Text(today.isEmpty ? 'Nächste Einheit' : 'Heute laut Wochenplan', style: theme.textTheme.labelMedium),
+                Text(
+                  today.isEmpty ? tr('Nächste Einheit') : tr('Heute laut Wochenplan'),
+                  style: theme.textTheme.labelMedium,
+                ),
                 Text(next.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                 Text(
-                  '${next.items.length} Übungen · ca. ${RoutineRotation.estimatedMinutes(next)} min',
+                  tr('{0} Übungen · ca. {1} min', [next.items.length, RoutineRotation.estimatedMinutes(next)]),
                   style: secondary,
                 ),
                 Text(
@@ -349,9 +357,9 @@ class _PersonalGymSection extends ConsumerWidget {
                   style: AppText.footnote(context).copyWith(color: secondary.color),
                 ),
                 if (legs != null && legs >= 7 && !next.setsPerGroup.containsKey(MuscleGroup.legs))
-                  _Warning('Beine seit $legs Tagen nicht trainiert'),
+                  _Warning(tr('Beine seit {0} Tagen nicht trainiert', [legs])),
                 if (gym.recovered == false)
-                  const _Warning('Erholung heute eingeschränkt: Gewichte halten, ggf. weniger Sätze.'),
+                  _Warning(tr('Erholung heute eingeschränkt: Gewichte halten, ggf. weniger Sätze.')),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: FilledButton.icon(
@@ -361,7 +369,7 @@ class _PersonalGymSection extends ConsumerWidget {
                     ),
                     onPressed: () => start(next),
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Starten', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(tr('Starten'), style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -383,7 +391,7 @@ class _PersonalGymSection extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () => start(null),
                 icon: const Icon(Icons.add),
-                label: const Text('Freies Training'),
+                label: Text(tr('Freies Training')),
               ),
             ],
           ),
@@ -427,8 +435,8 @@ class _TodaySection extends StatelessWidget {
     final theme = Theme.of(context);
     final week = [for (final item in gym.weekPlan) '${_day(item.day)}: ${item.workout.name}${item.done ? ' ✓' : ''}'];
     return FormSection(
-      header: 'Heute',
-      footer: week.isEmpty ? null : 'Diese Woche: ${week.join(' · ')}',
+      header: tr('Heute'),
+      footer: week.isEmpty ? null : tr('Diese Woche: {0}', [week.join(' · ')]),
       children: [
         if (workout != null) ...[
           Padding(
@@ -448,7 +456,7 @@ class _TodaySection extends StatelessWidget {
                   style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 if (gym.recovered == false)
-                  const _Warning('Erholung heute eingeschränkt: Gewichte halten, ggf. ⅓ weniger Sätze.'),
+                  _Warning(tr('Erholung heute eingeschränkt: Gewichte halten, ggf. ⅓ weniger Sätze.')),
               ],
             ),
           ),
@@ -461,13 +469,13 @@ class _TodaySection extends StatelessWidget {
               ),
               onPressed: () => start(workout),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Einheit starten', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: Text(tr('Einheit starten'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
         ] else
           ListTile(
             title: Text(
-              'Heute steht laut Plan kein Krafttraining an.',
+              tr('Heute steht laut Plan kein Krafttraining an.'),
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
@@ -479,10 +487,10 @@ class _TodaySection extends StatelessWidget {
           },
           itemBuilder: (_) => [
             for (final workout in gym.plan.workouts) PopupMenuItem(value: (workout,), child: Text(workout.name)),
-            const PopupMenuItem(value: (null,), child: Text('Freies Training')),
+            PopupMenuItem(value: (null,), child: Text(tr('Freies Training'))),
           ],
           child: ListTile(
-            title: Text('Andere Einheit wählen', style: TextStyle(color: theme.colorScheme.primary)),
+            title: Text(tr('Andere Einheit wählen'), style: TextStyle(color: theme.colorScheme.primary)),
             trailing: const Icon(Icons.expand_more),
           ),
         ),

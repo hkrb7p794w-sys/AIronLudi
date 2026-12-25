@@ -19,11 +19,11 @@ abstract final class GymExport {
     try {
       final created = await garmin.upload(fit: fit, fileName: name);
       await repository.setUploadedToGarmin(session.id, value: true);
-      return created ? 'Nach Garmin Connect übertragen.' : 'War in Garmin Connect schon vorhanden.';
+      return created ? tr('Nach Garmin Connect übertragen.') : tr('War in Garmin Connect schon vorhanden.');
     } on GarminConnectError catch (error) {
-      return 'Garmin: ${error.message}';
+      return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return 'Garmin: $error';
+      return tr('Garmin: {0}', [error]);
     }
   }
 
@@ -33,13 +33,15 @@ abstract final class GymExport {
     required GymRepository repository,
     required WorkoutSaving writer,
   }) async {
-    if (!await writer.isAvailable) return 'Gespeichert. $healthStoreName ist auf diesem Gerät nicht verfügbar.';
+    if (!await writer.isAvailable) {
+      return tr('Gespeichert. {0} ist auf diesem Gerät nicht verfügbar.', [healthStoreName]);
+    }
     try {
       await writer.save(session);
       await repository.setSavedToHealth(session.id, value: true);
-      return 'Gespeichert und in $healthStoreName eingetragen.';
+      return tr('Gespeichert und in {0} eingetragen.', [healthStoreName]);
     } on Object catch (error) {
-      return 'Gespeichert. $healthStoreName: $error';
+      return tr('Gespeichert. {0}: {1}', [healthStoreName, error]);
     }
   }
 }

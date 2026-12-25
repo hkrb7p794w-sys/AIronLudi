@@ -51,28 +51,32 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
         : null;
     final muted = AppText.callout(context).copyWith(color: AppColors.muted(context));
     final (String status, bool canReconnect) = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm == null => ('Puls: Gurt anlegen', false),
+      HeartRateLinkState.connected when bpm == null => (tr('Puls: Gurt anlegen'), false),
       HeartRateLinkState.connected => ('', false),
-      HeartRateLinkState.connecting => ('Puls verbindet …', false),
+      HeartRateLinkState.connecting => (tr('Puls verbindet …'), false),
       // Sender länger weg (z. B. Uhr sendet noch nicht): die App sucht weiter, bis er wieder da ist.
       HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.unreachable => (
-        'Puls nicht erreichbar – sucht weiter …',
+        tr('Puls nicht erreichbar – sucht weiter …'),
         false,
       ),
       HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => (
-        'Uhr sendet noch keinen Puls',
+        tr('Uhr sendet noch keinen Puls'),
         false,
       ),
-      HeartRateLinkState.reconnecting => ('Puls: verbindet erneut …', false),
-      HeartRateLinkState.disconnected => ('Puls nicht verbunden', true),
+      HeartRateLinkState.reconnecting => (tr('Puls: verbindet erneut …'), false),
+      HeartRateLinkState.disconnected => (tr('Puls nicht verbunden'), true),
     };
     final label = bpm == null
         ? status
-        : 'Puls $bpm Schläge pro Minute${zone == null
-              ? ''
-              : zone == 0
-              ? ', unter Zone 1'
-              : ', Zone $zone'}${readyBelow == null ? '' : ', Pause endet unter $readyBelow'}';
+        : tr('Puls {0} Schläge pro Minute{1}{2}', [
+            bpm,
+            zone == null
+                ? ''
+                : zone == 0
+                ? ', unter Zone 1'
+                : ', Zone $zone',
+            readyBelow == null ? '' : ', Pause endet unter $readyBelow',
+          ]);
     return Semantics(
       label: label,
       button: canReconnect,
@@ -99,15 +103,16 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
                     Text('bpm', style: muted),
                     // Bei großer Schrift bricht die Schwelle um, statt abgeschnitten zu werden.
                     if (readyBelow != null)
-                      Expanded(child: Text(' · bereit unter $readyBelow', style: muted))
+                      Expanded(child: Text(tr(' · bereit unter {0}', [readyBelow]), style: muted))
                     else
                       const Spacer(),
-                    if (zone != null) Text(zone == 0 ? 'unter Zone 1' : 'Zone $zone', style: AppText.headline(context)),
+                    if (zone != null)
+                      Text(zone == 0 ? tr('unter Zone 1') : tr('Zone {0}', [zone]), style: AppText.headline(context)),
                   ],
                   if (canReconnect) ...[
                     const SizedBox(width: 8),
                     Text(
-                      'Verbinden',
+                      tr('Verbinden'),
                       style: AppText.callout(context).copyWith(color: Theme.of(context).colorScheme.primary),
                     ),
                   ],

@@ -99,7 +99,8 @@ class AdjustDaySheet extends ConsumerWidget {
       today: CalendarDay.today(),
       limit: 6,
     );
-    String describe(List<SessionSlot> slots) => slots.isEmpty ? 'frei' : slots.map((slot) => slot.chipLabel).join(', ');
+    String describe(List<SessionSlot> slots) =>
+        slots.isEmpty ? tr('frei') : slots.map((slot) => slot.chipLabel).join(', ');
     final note = settings.planAdjustments.note(weekday, inWeekOf: day);
     return Scaffold(
       appBar: AppBar(
