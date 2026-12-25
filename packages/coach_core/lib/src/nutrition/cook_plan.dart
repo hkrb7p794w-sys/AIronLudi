@@ -923,7 +923,8 @@ abstract final class RecipeBatches {
 abstract final class AIErrorText {
   static String message({required int status, required String? code, required String detail}) {
     // Eigener Claude-Key: Der Worker meldet Key-, Guthaben- und Limitfehler mit eigenem Code und klarem Text.
-    if (code != null && code.startsWith('claude_') && detail.isNotEmpty) return detail;
+    // Ebenso die Anmeldung mit Apple oder Google: Ihr Ausfall ist kein Ausfall der KI.
+    if (code != null && (code.startsWith('claude_') || code.startsWith('sso_')) && detail.isNotEmpty) return detail;
     switch (status) {
       case 429:
         // Eigene Grenzen des Workers (Tageslimit, Sperre nach Fehlversuchen …) kommen mit Code und klarem Text.

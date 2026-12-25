@@ -85,6 +85,9 @@ dependencies:
   flutter_tts: ^4.2.5
   # 3D-Ansicht der Fahrt in AIronQuads (MapLibre GL JS aus assets/map3d in einer WebView). BSD-3.
   webview_flutter: ^4.14.1
+  # Anmelden mit Google und Apple, nur in der Store-Ausgabe sichtbar (sso_sign_in.dart). BSD-3 bzw. MIT.
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.2.0
 
 dev_dependencies:
   flutter_test:

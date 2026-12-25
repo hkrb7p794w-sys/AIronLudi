@@ -27,6 +27,11 @@ void main() {
     expect(features(AppEdition.store), everyElement(isFalse));
   });
 
+  test('offene Anmeldung nur im Store, die private App bleibt bei Einladungen', () {
+    expect(AppEdition.store.hasOpenSignIn, isTrue);
+    expect(AppEdition.private.hasOpenSignIn, isFalse);
+  });
+
   test('ein Tippfehler bricht ab, statt die private App zu bauen', () {
     expect(() => AppEdition.parse('Store'), throwsArgumentError);
     expect(() => AppEdition.parse('stroe'), throwsArgumentError);

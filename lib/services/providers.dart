@@ -20,6 +20,7 @@ import '../data/settings/settings_store.dart';
 import '../data/storage.dart';
 import '../platform/notifications.dart';
 import 'account/account_service.dart';
+import 'account/sso_sign_in.dart';
 import 'ai/ai_client.dart';
 import 'alarm/wake_alarm_service.dart';
 import 'diagnostics/error_log_service.dart';
@@ -126,6 +127,9 @@ final leagueServiceProvider = ChangeNotifierProvider<LeagueService>(
 final accountServiceProvider = ChangeNotifierProvider<AccountService>(
   (ref) => AccountService(ai: ref.watch(aiClientProvider), settings: ref.watch(settingsStoreProvider)),
 );
+
+/// Anmelden mit Apple und Google; ohne Anbieter in der privaten App.
+final ssoSignInProvider = Provider<SsoSignIn>((ref) => PlatformSsoSignIn(edition: ref.watch(editionProvider)));
 
 /// Foto des Begleiters im Ordner des Benutzers.
 final companionPhotoProvider = Provider<CompanionPhoto>((ref) => CompanionPhoto(ref.watch(userDirectoryProvider)));

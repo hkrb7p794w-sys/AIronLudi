@@ -5131,3 +5131,37 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Absicherung:** `test/app/store_terms_test.dart` durchsucht alle Texte im Dart-Code nach solchen Namen.
 - **Noch offen:** Texte in den nativen Widgets (Swift, Kotlin) und Kommentare im Code, Prompts im Worker, der App-Name selbst
   und die drei Ringe auf „Heute“. „Zwift Click“ bleibt als Name des Geräts.
+
+## 2026-12-24 – Anmelden mit Apple und Google im eigenen Worker
+
+- **Auftrag:** Store-Kunden brauchen Konten ohne Einladung, die Anmeldung soll nichts kosten. Entschieden vom Nutzer am
+  24.12.2026: Der vorhandene Worker prüft die Anmeldung selbst, statt Supabase (Empfehlung in
+  `commercialization/03`) einzuführen. Supabase Free pausiert nach einer Woche ohne Nutzung, Pro kostet ab 25 $ im Monat.
+  Preis dafür: D1 trennt Daten nicht selbst, jede Route muss es tun und braucht Tests.
+- **Ablauf:** Die App holt beim Anbieter ein ID-Token und schickt es an `POST /v1/account/sso`. Der Worker prüft
+  Signatur (RS256, Schlüssel von festen Adressen), Aussteller, App-Kennung, Ablauf und Zufallszahl (`sso.ts`). Beim
+  ersten Mal antwortet er `sso_new`, die App fragt nach dem Benutzernamen und schickt dasselbe Token noch einmal.
+- **Gespeichert** wird nur die Kennung des Anbieters (`identities`). E-Mail und Name aus dem Token bleiben ungenutzt.
+- **Standardmäßig aus:** Ohne `SSO_APPLE_AUDIENCES` bzw. `SSO_GOOGLE_AUDIENCES` gibt es weiter nur Konten mit Einladung.
+  In der App zeigt nur die Store-Ausgabe die Knöpfe (`AppEdition.hasOpenSignIn`), und nur mit den Angaben des Builds
+  (`SsoConfig`: `SSO_SERVER`, `SSO_APPLE`, `SSO_GOOGLE_SERVER_CLIENT_ID`, `SSO_GOOGLE_IOS_CLIENT_ID`).
+- **Konten ohne Passwort:** Löschen bestätigt eine höchstens zehn Minuten alte Anmeldung beim Anbieter. Fehler dabei sind
+  403, denn 401 heißt für die App „Sitzung ungültig“.
+- **Kein automatisches Verknüpfen** mit bestehenden Konten, auch nicht über die E-Mail: So kann niemand ein fremdes Konto
+  übernehmen.
+- **Offen bis zu den neuen IDs:** Berechtigung „Sign in with Apple“ und Link-Schema für Google im Store-Build,
+  Widerruf der Apple-Anmeldung beim Löschen (`/auth/revoke`, braucht einen Schlüssel aus dem Entwicklerkonto),
+  Apple-Anmeldung auf Android.
+
+## 2026-12-25 – Harte KI-Grenzen für offene Konten
+
+- **Grund:** Wo sich jeder anmelden kann, bezahlt sonst der Betreiber beliebig viel KI. Die weiche Grenze für Eingeladene
+  (`usage.ts`: nicht atomar, bei Ausfall ohne Zählung) bleibt für sie unverändert.
+- **Regeln (`quota.ts`):** je Person 20 Anfragen am Tag und 10 in der Minute, alle offenen Konten zusammen 500 am Tag
+  (`AI_OPEN_DAILY_LIMIT`, `AI_OPEN_MINUTE_LIMIT`, `AI_OPEN_TOTAL_DAILY_LIMIT`; 0 = KI aus). Die Zahlen sind
+  Startwerte ohne Messung und werden mit dem Abo je Tarif festgelegt.
+- **Erst abbuchen, dann fragen**, mit einer SQL-Anweisung je Zähler. Ohne Datenbank läuft für offene Konten keine KI.
+- Scheitert die KI, bekommt die Person die Anfrage zurück; der Gesamtdeckel zählt sie, weil auch sie kosten kann.
+- **Gezählt wird nach der Kennung bei Apple oder Google** (nur als Hash, zwei Tage), nicht nach dem Konto. Offene Konten
+  können keine Einladungen ausstellen, sonst ließe sich die Grenze über eingeladene Konten umgehen.
+- Bezahlte Websuche und Prospekte (`offer_search`, `offer_scan`) sind für offene Konten gesperrt.

@@ -12,15 +12,19 @@
  * - Kein E-Mail-Versand: Wer das Passwort vergisst, nutzt den Wiederherstellungscode von der Registrierung. Fehlt der,
  *   stellt der Betreiber (Haupt-Token) einen neuen Wiederherstellungscode aus. Daten sieht er dabei nicht.
  * - Gespeichert werden nur Benutzername, Anzeigename und die Hashes – keine Gesundheitsdaten.
+ * - Anmelden mit Apple oder Google (sso.ts) braucht keine Einladung und kein Passwort, ist aber nur mit eingetragenen
+ *   App-Kennungen an. Solche Konten haben kein Passwort; Löschen bestätigt eine frische Anmeldung beim Anbieter.
  *
  * POST   /v1/account/register   {username, displayName, password, invite?, device?} → 201 {token, account, recoveryCode}
  * POST   /v1/account/login      {username, password, device?}                        → {token, account}
+ * POST   /v1/account/sso        {provider, idToken, nonce, username?, displayName?, device?}
+ *                               → {token, account}, ohne Konto und ohne Benutzernamen 404 `sso_new`
  * POST   /v1/account/recover    {username, recoveryCode, newPassword, device?}       → {token, account, recoveryCode}
- * GET    /v1/account/me         (Sitzung)                                            → {account, sessions}
+ * GET    /v1/account/me         (Sitzung)                                            → {account, sessions, signIn}
  * POST   /v1/account/logout     (Sitzung) {all?}
  * POST   /v1/account/password   (Sitzung) {oldPassword, newPassword}                 → andere Sitzungen beendet
  * PATCH  /v1/account/profile    (Sitzung) {displayName} – auch als POST
- * POST   /v1/account/delete     (Sitzung) {password}
+ * POST   /v1/account/delete     (Sitzung) {password} oder {provider, idToken, nonce}
  * GET    /v1/account/invites    (Sitzung oder Haupt-Token)                           → offene Einladungen
  * POST   /v1/account/invites    (Sitzung oder Haupt-Token)                           → {code, expiresAt}
  * DELETE /v1/account/invites/<code>
@@ -33,6 +37,7 @@ import { SHARED_ROUTE_CLEANUP } from "./shared-routes";
 import { SHARED_WORKOUT_CLEANUP } from "./shared-workouts";
 import { SOCIAL_CLEANUP } from "./social";
 import { SQUAD_CLEANUP } from "./squads";
+import type { SsoFailure, SsoVerifier } from "./sso";
 import { readLimited } from "./tasks-util";
 
 export const PBKDF2_ITERATIONS = 100_000;
@@ -43,6 +48,10 @@ export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MS = 15 * 60 * 1000;
 export const INVITE_TTL_MS = 14 * 24 * 3600 * 1000;
 export const MAX_OPEN_INVITES = 5;
+/** Löschen ohne Passwort: So alt darf die Anmeldung bei Apple oder Google höchstens sein. */
+export const FRESH_SSO_MS = 10 * 60 * 1000;
+/** Steht statt eines Hashs bei Konten ohne Passwort; kein Passwort und kein Code passt dazu. */
+const NO_SECRET = "none";
 /** Letzte Nutzung höchstens einmal am Tag schreiben (spart Schreibzugriffe). */
 const TOUCH_INTERVAL_MS = 24 * 3600 * 1000;
 const MAX_BODY = 8_192;
@@ -85,6 +94,8 @@ export interface AccountContext {
   principal: Principal | null;
   /** Rohes Sitzungs-Token, falls mit einer Sitzung angemeldet (für „dieses Gerät abmelden“). */
   sessionToken?: string;
+  /** Prüft Anmeldungen mit Apple und Google (sso.ts). */
+  verifySso: SsoVerifier;
   /** Räumt beim Löschen eines Kontos auf, was nicht in der Datenbank liegt (Uhr-Routen, Rangliste). */
   cleanup?: () => Promise<void>;
 }
@@ -231,12 +242,15 @@ export async function accountForSession(
   db: SqlDatabase,
   token: string,
   now: number,
-): Promise<(Account & { guestId?: string }) | null> {
+): Promise<(Account & { guestId?: string; identity?: string }) | null> {
   await ensureSchema(db);
   const tokenHash = await sha256Hex(token);
   const row = await db
     .prepare(
-      `SELECT a.id, a.username, a.display_name, a.is_admin, a.guest_id, s.last_used FROM sessions s
+      `SELECT a.id, a.username, a.display_name, a.is_admin, a.guest_id, s.last_used,
+         (SELECT provider || ':' || subject FROM identities i WHERE i.account_id = a.id ORDER BY provider LIMIT 1)
+           AS identity
+       FROM sessions s
        JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?`,
     )
     .bind(tokenHash)
@@ -246,6 +260,7 @@ export async function accountForSession(
       display_name: string;
       is_admin: number;
       guest_id: string | null;
+      identity: string | null;
       last_used: number;
     }>();
   if (!row) return null;
@@ -262,6 +277,7 @@ export async function accountForSession(
     displayName: row.display_name,
     isAdmin: row.is_admin === 1,
     ...(row.guest_id ? { guestId: row.guest_id } : {}),
+    ...(row.identity ? { identity: row.identity } : {}),
   };
 }
 
@@ -444,6 +460,78 @@ async function login(db: SqlDatabase, body: Record<string, unknown>, ctx: Accoun
   return json(200, { token, account: publicAccount(row) });
 }
 
+const SSO_ERRORS: Record<SsoFailure, [number, string, string]> = {
+  unavailable: [503, "Diese Anmeldung ist auf diesem Server nicht eingerichtet.", "sso_unavailable"],
+  invalid: [401, "Die Anmeldung wurde nicht bestätigt. Bitte noch einmal versuchen.", "sso_invalid"],
+  expired: [401, "Die Anmeldung ist abgelaufen. Bitte noch einmal anmelden.", "sso_expired"],
+  provider_down: [503, "Der Anmeldedienst antwortet gerade nicht. Bitte später erneut.", "sso_provider_down"],
+};
+
+/** `signedIn`: 403 statt 401, denn 401 heißt für die App „Sitzung ungültig“ und meldet das Gerät ab. */
+function ssoFailed(reason: SsoFailure, signedIn = false): Response {
+  const [status, message, code] = SSO_ERRORS[reason];
+  return fail(signedIn && status === 401 ? 403 : status, message, code);
+}
+
+/** Konto zu einer Kennung von Apple oder Google. */
+async function findIdentity(db: SqlDatabase, provider: string, subject: string): Promise<AccountRow | null> {
+  return db
+    .prepare(
+      `SELECT a.id, a.username, a.display_name, a.pw_hash, a.recovery_hash, a.is_admin, a.failed_logins,
+         a.locked_until
+       FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.provider = ? AND i.subject = ?`,
+    )
+    .bind(provider, subject)
+    .first<AccountRow>();
+}
+
+/**
+ * Anmelden mit Apple oder Google. Kennt der Server die Person noch nicht, braucht das neue Konto einen Benutzernamen:
+ * Ohne ihn antwortet er mit 404 `sso_new`, die App fragt nach und schickt dieselbe Anmeldung noch einmal.
+ */
+async function sso(db: SqlDatabase, body: Record<string, unknown>, ctx: AccountContext): Promise<Response> {
+  const identity = await ctx.verifySso(body);
+  if (!identity.ok) return ssoFailed(identity.reason);
+  const signIn = async (row: AccountRow) =>
+    json(200, {
+      token: await createSession(db, row.id, deviceOf(body.device), ctx.now),
+      account: publicAccount(row),
+    });
+  const known = await findIdentity(db, identity.provider, identity.subject);
+  if (known) return signIn(known);
+
+  if (body.username === undefined)
+    return fail(404, "Zu dieser Anmeldung gibt es noch kein Konto. Wähle einen Benutzernamen.", "sso_new");
+  const username = normalizeUsername(body.username);
+  const usernameError = usernameProblem(username);
+  if (usernameError) return fail(400, usernameError, "invalid_username");
+  const displayName = displayNameOf(body.displayName, username);
+  if (!displayName) return fail(400, "Anzeigename: 1–40 Zeichen.", "invalid_display_name");
+
+  const id = base64url(randomBytes(12));
+  try {
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO accounts (id, username, display_name, pw_hash, recovery_hash, is_admin, invited_by, created_at)
+           VALUES (?, ?, ?, ?, ?, 0, NULL, ?)`,
+        )
+        .bind(id, username, displayName, NO_SECRET, NO_SECRET, ctx.now),
+      db
+        .prepare("INSERT INTO identities (provider, subject, account_id, created_at) VALUES (?, ?, ?, ?)")
+        .bind(identity.provider, identity.subject, id, ctx.now),
+    ]);
+  } catch (error) {
+    if (!/unique/i.test(String(error))) throw error;
+    // Zweimal getippt: Das Konto gibt es inzwischen. Sonst ist der Name vergeben.
+    const winner = await findIdentity(db, identity.provider, identity.subject);
+    if (winner) return signIn(winner);
+    return fail(409, "Dieser Benutzername ist schon vergeben.", "username_taken");
+  }
+  const token = await createSession(db, id, deviceOf(body.device), ctx.now);
+  return json(201, { token, account: { id, username, displayName, isAdmin: false } });
+}
+
 async function recover(
   db: SqlDatabase,
   body: Record<string, unknown>,
@@ -483,8 +571,16 @@ async function me(db: SqlDatabase, account: Account, ctx: AccountContext): Promi
     )
     .bind(account.id)
     .all<{ token_hash: string; device: string; created_at: number; last_used: number }>();
+  const identities = await db
+    .prepare("SELECT provider FROM identities WHERE account_id = ? ORDER BY provider")
+    .bind(account.id)
+    .all<{ provider: string }>();
   return json(200, {
     account,
+    signIn: {
+      password: (await passwordRow(db, account)).pw_hash !== NO_SECRET,
+      providers: identities.results.map((identity) => identity.provider),
+    },
     sessions: results.map((session) => ({
       device: session.device,
       createdAt: new Date(session.created_at).toISOString(),
@@ -507,6 +603,12 @@ async function changePassword(
   ctx: AccountContext,
 ): Promise<Response> {
   const row = await passwordRow(db, account);
+  if (row.pw_hash === NO_SECRET)
+    return fail(
+      409,
+      "Dieses Konto hat kein Passwort. Du meldest dich mit Apple oder Google an.",
+      "no_password",
+    );
   const locked = await reserveAttempt(db, row, ctx.now);
   if (locked) return locked;
   if (!(await verifyPassword(String(body.oldPassword ?? ""), row.pw_hash))) {
@@ -529,6 +631,7 @@ async function changePassword(
 export const ACCOUNT_CLEANUP: ((db: SqlDatabase, accountId: string) => ReturnType<SqlDatabase["prepare"]>)[] =
   [
     (db, id) => db.prepare("DELETE FROM sessions WHERE account_id = ?").bind(id),
+    (db, id) => db.prepare("DELETE FROM identities WHERE account_id = ?").bind(id),
     (db, id) => db.prepare("DELETE FROM invites WHERE created_by = ? AND used_by IS NULL").bind(id),
     ...SOCIAL_CLEANUP,
     ...GAME_CLEANUP,
@@ -545,10 +648,21 @@ async function deleteAccount(
   ctx: AccountContext,
 ): Promise<Response> {
   const row = await passwordRow(db, account);
-  const locked = await reserveAttempt(db, row, ctx.now);
-  if (locked) return locked;
-  if (!(await verifyPassword(String(body.password ?? ""), row.pw_hash))) {
-    return fail(401, "Das Passwort stimmt nicht.", "wrong_password");
+  if (body.idToken !== undefined) {
+    const identity = await ctx.verifySso(body);
+    if (!identity.ok) return ssoFailed(identity.reason, true);
+    if (identity.issuedAt < ctx.now - FRESH_SSO_MS) return ssoFailed("expired", true);
+    const owner = await findIdentity(db, identity.provider, identity.subject);
+    if (owner?.id !== row.id)
+      return fail(403, "Diese Anmeldung gehört zu einem anderen Konto.", "sso_other_account");
+  } else {
+    if (row.pw_hash === NO_SECRET)
+      return fail(400, "Bestätige das Löschen mit einer Anmeldung bei Apple oder Google.", "sso_required");
+    const locked = await reserveAttempt(db, row, ctx.now);
+    if (locked) return locked;
+    if (!(await verifyPassword(String(body.password ?? ""), row.pw_hash))) {
+      return fail(401, "Das Passwort stimmt nicht.", "wrong_password");
+    }
   }
   // Zuerst die Ablage außerhalb der Datenbank: Scheitert sie, bleibt das Konto und Löschen lässt sich wiederholen.
   await ctx.cleanup?.();
@@ -584,6 +698,13 @@ async function invites(db: SqlDatabase, request: Request, owner: string, ctx: Ac
     });
   }
   if (request.method !== "POST") return fail(405, "Methode nicht erlaubt", "method");
+  // Eingeladene haben die weiche KI-Grenze; offene Konten dürfen sie nicht über Einladungen umgehen.
+  if (ctx.principal?.kind === "account" && ctx.principal.identity)
+    return fail(
+      403,
+      "Einladungen braucht es hier nicht: Alle können sich selbst anmelden.",
+      "invites_closed",
+    );
   if (owner !== "owner" && open.results.length >= MAX_OPEN_INVITES) {
     return fail(
       429,
@@ -646,6 +767,7 @@ export async function handleAccount(request: Request, ctx: AccountContext): Prom
     return register(db, body, ctx);
   }
   if (method === "POST" && action === "login") return login(db, body, ctx);
+  if (method === "POST" && action === "sso") return sso(db, body, ctx);
   if (method === "POST" && action === "recover") return recover(db, body, ctx);
 
   if (action === "invites" || action.startsWith("invites/")) {

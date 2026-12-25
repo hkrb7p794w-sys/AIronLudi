@@ -52,6 +52,22 @@ const SCHEMA = [
     used_by TEXT
   )`,
   "CREATE INDEX IF NOT EXISTS invites_creator ON invites(created_by)",
+  // Anmelden mit Apple oder Google (sso.ts): nur die Kennung des Anbieters, keine E-Mail.
+  `CREATE TABLE IF NOT EXISTS identities (
+    provider TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (provider, subject)
+  )`,
+  "CREATE INDEX IF NOT EXISTS identities_account ON identities(account_id)",
+  // KI-Zähler offener Konten (quota.ts): je Person nur ein Hash, zwei Tage lang.
+  `CREATE TABLE IF NOT EXISTS ai_quota (
+    bucket TEXT PRIMARY KEY,
+    used INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS ai_quota_expires ON ai_quota(expires_at)",
   // Freunde (social.ts): ein Eintrag je Paar, a < b.
   `CREATE TABLE IF NOT EXISTS friendships (
     a TEXT NOT NULL,
