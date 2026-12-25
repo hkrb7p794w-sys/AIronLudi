@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
@@ -37,11 +36,11 @@ final class SyncReport {
 
   String get summary {
     final buffer = StringBuffer(
-      '$daysUpdated Tage, $activitiesUpdated Aktivitäten (${range.start.iso} – ${range.end.iso})',
+      tr('{0} Tage, {1} Aktivitäten ({2} – {3})', [daysUpdated, activitiesUpdated, range.start.iso, range.end.iso]),
     );
-    if (activitiesAnalyzed > 0) buffer.write(', $activitiesAnalyzed ausgewertet');
-    if (activitiesDetailed > 0) buffer.write(', $activitiesDetailed mit Runden und Verlauf');
-    if (errors.isNotEmpty) buffer.write(', ${errors.length} Fehler');
+    if (activitiesAnalyzed > 0) buffer.write(tr(', {0} ausgewertet', [activitiesAnalyzed]));
+    if (activitiesDetailed > 0) buffer.write(tr(', {0} mit Runden und Verlauf', [activitiesDetailed]));
+    if (errors.isNotEmpty) buffer.write(tr(', {0} Fehler', [errors.length]));
     if (sources.isNotEmpty) {
       final keys = sources.keys.toList()..sort();
       buffer.write(' · ${keys.map((key) => '$key: ${sources[key]}').join(', ')}');
@@ -151,7 +150,7 @@ final class GarminSyncService {
     if (connect?.isLoggedIn ?? false) maps.addAll(await _connectExtras(today, report));
     // Nichts kam an (z. B. offline): Das ist kein erfolgreicher Abruf, sonst wartet die App zu Unrecht bis zum nächsten.
     if (maps.isEmpty && report.errors.isNotEmpty) {
-      throw const GarminAPIError.network('Garmin ist gerade nicht erreichbar. Die App versucht es später erneut.');
+      throw GarminAPIError.network(tr('Garmin ist gerade nicht erreichbar. Die App versucht es später erneut.'));
     }
     final merged = {
       for (final MapEntry(:key, :value) in GarminMetricsParser.merge(maps).entries)
@@ -264,9 +263,9 @@ final class GarminSyncService {
     try {
       name = await _client.connect?.ensureDisplayName();
     } on Object catch (error) {
-      report.errors.add('Konto Profilname: ${_message(error)}');
+      report.errors.add(tr('Konto Profilname: {0}', [_message(error)]));
     }
-    if (name == null) report.errors.add('Konto: Profilname fehlt – Tageszusammenfassung nicht abrufbar');
+    if (name == null) report.errors.add(tr('Konto: Profilname fehlt – Tageszusammenfassung nicht abrufbar'));
     // Schritte, Stress, SpO2, VO2max und Fitnessalter auch ohne Profilnamen (Pfade wie in python-garminconnect).
     if (await _fetchConnect(ConnectEndpoint.dailySteps(start: today.adding(-6), end: today), report) case final json?) {
       maps.add(GarminMetricsParser.dailySummaries(json));
@@ -324,7 +323,7 @@ final class GarminSyncService {
       }
       return json;
     } on Object catch (error) {
-      report.errors.add('Konto ${endpoint.path}: ${_message(error)}');
+      report.errors.add(tr('Konto {0}: {1}', [endpoint.path, _message(error)]));
       return null;
     }
   }
@@ -448,7 +447,7 @@ final class GarminSyncService {
 
   /// Entpacken und Lesen im Hintergrund, damit die Oberfläche flüssig bleibt.
   static Future<FitActivity> decodeFit(Uint8List data) =>
-      Isolate.run(() => FitDecoder.decode(ZipArchive.fitData(data)));
+      L10n.isolate(() => FitDecoder.decode(ZipArchive.fitData(data)));
 
   Future<void> _refreshProfileIfNeeded(CalendarDay today, SyncReport report) async {
     if (_settings.string(profileDateKey) == today.iso) return;

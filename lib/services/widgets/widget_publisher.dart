@@ -262,7 +262,7 @@ final class WidgetPublisher {
         next: routine?.name ?? gym.todayWorkout?.name ?? openStrength?.title,
         nextDetail: routine == null
             ? openStrength?.target
-            : '${routine.items.length} Übungen · ca. ${RoutineRotation.estimatedMinutes(routine)} min',
+            : tr('{0} Übungen · ca. {1} min', [routine.items.length, RoutineRotation.estimatedMinutes(routine)]),
         running: running,
         runningTitle: running ? active.title : null,
         last: lastSession == null

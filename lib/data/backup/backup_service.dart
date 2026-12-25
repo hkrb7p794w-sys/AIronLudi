@@ -36,12 +36,22 @@ final class RestoreResult {
   final int? extras;
 
   String get text => switch (extras) {
-    final extras? =>
-      '$gym Krafteinheiten, $meals Mahlzeiten, $foods Lebensmittel und $extras Pläne, Übungen, Favoriten, Rezepte und '
-          'Gewichte ergänzt.',
-    null =>
-      '$gym Krafteinheiten, $meals Mahlzeiten${activities == 0 ? '' : ', $activities Aktivitäten'} und $foods '
-          'Lebensmittel ergänzt, $settings Einstellungen übernommen.',
+    final extras? => tr(
+      '{0} Krafteinheiten, {1} Mahlzeiten, {2} Lebensmittel und {3} Pläne, Übungen, Favoriten, Rezepte und '
+      'Gewichte ergänzt.',
+      [gym, meals, foods, extras],
+    ),
+    null => tr(
+      '{0} Krafteinheiten, {1} Mahlzeiten{2} und {3} '
+      'Lebensmittel ergänzt, {4} Einstellungen übernommen.',
+      [
+        gym,
+        meals,
+        activities == 0 ? '' : tr(', {0} Aktivitäten', [activities]),
+        foods,
+        settings,
+      ],
+    ),
   };
 }
 

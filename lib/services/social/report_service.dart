@@ -22,9 +22,9 @@ class ReportService {
     } on AIHttpError catch (error) {
       // Ältere Worker antworten mit 404 ohne Fehlercode.
       if (error.status != 404 || error.code != null) rethrow;
-      throw const AIClientError.http(
+      throw AIClientError.http(
         404,
-        'Der Worker kennt Meldungen noch nicht. Bitte den Worker aktualisieren (ab Version 0.17.0).',
+        tr('Der Worker kennt Meldungen noch nicht. Bitte den Worker aktualisieren (ab Version 0.17.0).'),
       );
     }
   }
@@ -39,9 +39,9 @@ class ReportService {
     try {
       json = jsonDecode(utf8.decode(await _send('v1/reports', method: 'GET')));
     } on FormatException {
-      throw AIClientError.network('Unerwartete Antwort des Workers.');
+      throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
     }
-    if (json is! Map || json['reports'] is! List) throw AIClientError.network('Unerwartete Antwort des Workers.');
+    if (json is! Map || json['reports'] is! List) throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
     return (json['reports'] as List).map(ContentReport.fromJson).nonNulls.toList();
   }
 

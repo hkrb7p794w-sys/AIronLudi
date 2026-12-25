@@ -100,9 +100,9 @@ Future<void> settle(WidgetTester tester, {int milliseconds = 300}) async {
 /// Frames bis Ruhe, höchstens 5 s (Testzeit). Läuft danach noch eine Animation (Ladekreis, Puls), wird das als
 /// Befund gemeldet: Auf dem Gerät hieße das Dauer-Animation, also Akku und Unruhe.
 Future<void> settleFrames(WidgetTester tester) async {
-  // Läuft noch eine Anfrage (Ladekreis während Anmeldung oder Abruf), braucht sie echte Zeit: bis zu acht Runden, erst
-  // danach gilt eine Animation als Dauer-Animation.
-  for (var round = 0; round < 8; round++) {
+  // Läuft noch eine Anfrage (Ladekreis während Anmeldung oder Abruf), braucht sie echte Zeit: bis zu 20 Runden (volle
+  // Rechner brauchen länger), erst danach gilt eine Animation als Dauer-Animation.
+  for (var round = 0; round < 20; round++) {
     try {
       await tester.pumpAndSettle(
         const Duration(milliseconds: 100),

@@ -52,7 +52,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
     if (!mounted) return;
     setState(() {
       _status = message ?? tr('Nichts zu übertragen: Garmin-Konto oder intervals.icu fehlt, oder alles ist aus.');
-      _statusOk = message != null && !message.contains('nicht geklappt') && !message.contains('fehlgeschlagen');
+      _statusOk = message != null && ref.read(seasonTransferProvider).lastSucceeded;
     });
   }
 
@@ -64,7 +64,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
     if (!mounted) return;
     setState(() {
       _status = message;
-      _statusOk = message.startsWith('Verbunden');
+      _statusOk = transfer.lastSucceeded;
     });
   }
 
@@ -192,7 +192,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                       if (mounted) {
                         setState(() {
                           _status = message;
-                          _statusOk = message.startsWith('Verbunden');
+                          _statusOk = transfer.lastSucceeded;
                         });
                       }
                     },

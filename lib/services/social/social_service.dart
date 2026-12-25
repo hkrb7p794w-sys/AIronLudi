@@ -106,9 +106,9 @@ base class SocialService extends ChangeNotifier {
     try {
       json = jsonDecode(utf8.decode(data));
     } on FormatException {
-      throw AIClientError.network('Unerwartete Antwort des Workers.');
+      throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
     }
-    return read(json) ?? (throw AIClientError.network('Unerwartete Antwort des Workers.'));
+    return read(json) ?? (throw AIClientError.network(tr('Unerwartete Antwort des Workers.')));
   }
 
   Future<List<int>> _send(String path, {required String method, Object? body}) => _ai.send(
@@ -212,7 +212,7 @@ base class SocialService extends ChangeNotifier {
       {'post': final Object? raw} => SocialPost.fromJson(raw),
       _ => null,
     };
-    return post ?? (throw AIClientError.network('Unerwartete Antwort des Workers.'));
+    return post ?? (throw AIClientError.network(tr('Unerwartete Antwort des Workers.')));
   }
 
   static Object? _decode(List<int> data) {

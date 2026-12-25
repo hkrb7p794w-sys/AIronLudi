@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
@@ -63,9 +62,9 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
 
   // Eigene Funktionen: Der Isolate bekommt nur die Daten, nicht den Zustand des Widgets.
   static Future<GpxTrack> _parse(Uint8List bytes) =>
-      Isolate.run(() => GpxReader.parse(IndoorRouteStore.gpxText(bytes)));
+      L10n.isolate(() => GpxReader.parse(IndoorRouteStore.gpxText(bytes)));
 
-  static Future<List<GeoPoint>> _storable(List<GeoPoint> points) => Isolate.run(() => PlannedRoute.storable(points));
+  static Future<List<GeoPoint>> _storable(List<GeoPoint> points) => L10n.isolate(() => PlannedRoute.storable(points));
 
   Future<PlannedRoute> _build(GpxTrack track, RouteDiscipline discipline, String name) async {
     var points = track.points;

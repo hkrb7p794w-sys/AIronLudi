@@ -21,7 +21,11 @@ void main() {
     final source = File('lib/platform/notifications.dart').readAsStringSync();
     for (final action in ['moveAction', 'skipAction']) {
       final start = source.indexOf('NotificationCategories.$action,');
-      expect(source.substring(start, source.indexOf('),', start)), contains('ActionOption.foreground'), reason: action);
+      expect(
+        source.substring(start, source.indexOf('\n            ),', start)),
+        contains('ActionOption.foreground'),
+        reason: action,
+      );
     }
   });
 }

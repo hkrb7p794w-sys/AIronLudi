@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'app_language.dart';
 import 'en/catalog.dart';
 
@@ -10,6 +12,14 @@ abstract final class L10n {
   static T pick<T>({required T german, required T english}) => switch (language) {
     AppLanguage.german => german,
     AppLanguage.english => english,
+  };
+
+  /// Rechnet [work] in einem eigenen Isolate; dort gilt sonst wieder Deutsch, weil jedes Isolate eigene Werte hat.
+  static Future<T> isolate<T>(T Function() work) => Isolate.run(_carrying(language, work));
+
+  static T Function() _carrying<T>(AppLanguage language, T Function() work) => () {
+    L10n.language = language;
+    return work();
   };
 
   static final _placeholder = RegExp(r'\{(\d+)\}');

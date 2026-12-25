@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
@@ -102,11 +103,11 @@ final class DioTransport implements HttpTransport {
   static String _describe(DioException error) => switch (error.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => 'Zeitüberschreitung der Anfrage.',
-    DioExceptionType.connectionError => 'Keine Verbindung zum Server.',
-    DioExceptionType.badCertificate => 'Das Zertifikat des Servers ist ungültig.',
-    DioExceptionType.cancel => 'Anfrage abgebrochen.',
-    _ => error.message ?? error.error?.toString() ?? 'Unbekannter Netzwerkfehler.',
+    DioExceptionType.receiveTimeout => tr('Zeitüberschreitung der Anfrage.'),
+    DioExceptionType.connectionError => tr('Keine Verbindung zum Server.'),
+    DioExceptionType.badCertificate => tr('Das Zertifikat des Servers ist ungültig.'),
+    DioExceptionType.cancel => tr('Anfrage abgebrochen.'),
+    _ => error.message ?? error.error?.toString() ?? tr('Unbekannter Netzwerkfehler.'),
   };
 
   @override

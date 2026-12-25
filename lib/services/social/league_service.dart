@@ -10,9 +10,10 @@ import '../ai/ai_client.dart';
 final class LeagueInviteOtherServer implements Exception {
   const LeagueInviteOtherServer();
 
-  String get message =>
-      'Diese Einladung gehört zu einem anderen Server. Dein eigener Zugang bleibt unverändert, ein Beitritt ist so '
-      'nicht möglich.';
+  String get message => tr(
+    'Diese Einladung gehört zu einem anderen Server. Dein eigener Zugang bleibt unverändert, ein Beitritt ist so '
+    'nicht möglich.',
+  );
 
   @override
   String toString() => message;
@@ -57,7 +58,7 @@ final class LeagueService extends ChangeNotifier {
     final avatar = companion.isActive ? companion.kind.symbol : 'person.fill';
     final entry = LeagueEntry.fromSummary(
       id: league.memberID,
-      name: name.isEmpty ? 'Ich' : name,
+      name: name.isEmpty ? tr('Ich') : name,
       avatar: avatar,
       summary: summary,
     );
@@ -70,7 +71,7 @@ final class LeagueService extends ChangeNotifier {
       final data = await _ai.send('v1/league/${league.code}', method: 'GET', query: {'week': summary.week.monday.iso});
       final json = jsonDecode(utf8.decode(data));
       final list = json is Map && json['members'] is List ? listStrict(json['members'], LeagueEntry.fromJson) : null;
-      if (list == null) throw AIClientError.network('Unerwartete Antwort des Workers.');
+      if (list == null) throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
       members = list;
       lastError = null;
       lastUpdate = _clock();

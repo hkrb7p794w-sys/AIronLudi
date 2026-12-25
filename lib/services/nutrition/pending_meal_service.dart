@@ -31,7 +31,7 @@ abstract final class MealAnalyzer {
       images: photo == null ? const [] : [AIImage(mimeType: 'image/jpeg', data: photo)],
     );
     final analysis = MealAnalysis.fromOutput(response.output);
-    if (analysis == null) throw const AIClientError.http(200, 'Die KI hat keine Lebensmittel erkannt.');
+    if (analysis == null) throw AIClientError.http(200, tr('Die KI hat keine Lebensmittel erkannt.'));
     return analysis;
   }
 
@@ -176,7 +176,9 @@ final class PendingMealService {
       day: CalendarDay.fromDate(at),
       createdAt: at,
       category: item.category ?? analysis.category ?? MealCategory.guess(hour: at.hour, minute: at.minute),
-      title: analysis.title.isNotEmpty ? analysis.title : (item.text.trim().isEmpty ? 'Mahlzeit' : item.text.trim()),
+      title: analysis.title.isNotEmpty
+          ? analysis.title
+          : (item.text.trim().isEmpty ? tr('Mahlzeit') : item.text.trim()),
       hint: [analysis.hint, autoHint].where((part) => part.isNotEmpty).join(' '),
       items: items,
     );
@@ -187,7 +189,7 @@ final class PendingMealService {
   }
 
   /// Hinweis an automatisch eingetragenen Mahlzeiten.
-  static const autoHint = 'Automatisch nachgetragen – bitte prüfen.';
+  static String get autoHint => tr('Automatisch nachgetragen – bitte prüfen.');
 
   Future<void> _notify(StoredMeal meal) async {
     final center = _notifications;
@@ -200,8 +202,8 @@ final class PendingMealService {
       await center.add(
         LocalNotification(
           id: '$notificationPrefix${meal.id}',
-          title: 'Mahlzeit nachgetragen',
-          body: '${meal.title} · ${GermanFormat.grouped(kcal)} kcal · ${meal.category.label} um $time',
+          title: tr('Mahlzeit nachgetragen'),
+          body: tr('{0} · {1} kcal · {2} um {3}', [meal.title, GermanFormat.grouped(kcal), meal.category.label, time]),
           day: CalendarDay.fromDate(at),
           hour: at.hour,
           minute: at.minute,

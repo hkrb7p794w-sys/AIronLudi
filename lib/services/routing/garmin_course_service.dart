@@ -20,10 +20,12 @@ sealed class GarminCourseResult {
 }
 
 final class GarminCourseSent extends GarminCourseResult {
-  const GarminCourseSent(this.courseID)
+  GarminCourseSent(this.courseID)
     : super(
-        'Der Kurs ist in Garmin Connect (Training › Strecken). Dort „An Gerät senden“ – auf der Uhr dann unter '
-        'Navigation › Kurse.',
+        tr(
+          'Der Kurs ist in Garmin Connect (Training › Strecken). Dort „An Gerät senden“ – auf der Uhr dann unter '
+          'Navigation › Kurse.',
+        ),
       );
 
   final int courseID;
@@ -45,8 +47,10 @@ abstract final class GarminCourseService {
     required GarminJsonSender sender,
   }) async {
     if (!isLoggedIn) {
-      return const GarminCourseFailed(
-        'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto). Alternativ den FIT-Kurs teilen.',
+      return GarminCourseFailed(
+        tr(
+          'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto). Alternativ den FIT-Kurs teilen.',
+        ),
         needsLogin: true,
       );
     }
@@ -54,7 +58,7 @@ abstract final class GarminCourseService {
       final body = utf8.encode(jsonEncode(GarminCourse.payload(route)));
       final response = decodeGarminJson(await sender(method: 'POST', path: GarminCourse.createPath, json: body));
       final id = GarminCourse.courseID(response.raw);
-      if (id == null) return const GarminCourseFailed('Garmin hat den Kurs nicht angenommen. Teile ihn als FIT-Datei.');
+      if (id == null) return GarminCourseFailed(tr('Garmin hat den Kurs nicht angenommen. Teile ihn als FIT-Datei.'));
       final old = route.garminCourseID;
       route.garminCourseID = id;
       // Alten Kurs erst jetzt entfernen: Scheitert das Anlegen, ist er noch da.
@@ -71,7 +75,9 @@ abstract final class GarminCourseService {
         GarminAPIError(:final message) || GarminConnectError(:final message) => message,
         _ => '$error',
       };
-      return GarminCourseFailed('Senden hat nicht geklappt: $detail. Teile den Kurs alternativ als FIT-Datei.');
+      return GarminCourseFailed(
+        tr('Senden hat nicht geklappt: {0}. Teile den Kurs alternativ als FIT-Datei.', [detail]),
+      );
     }
   }
 }

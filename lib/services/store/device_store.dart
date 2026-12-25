@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -25,8 +26,8 @@ final class DeviceAppStore implements AppStore {
   final _products = <PlanPeriod, ProductDetails>{};
   late final StreamSubscription<List<PurchaseDetails>> _purchases;
 
-  static const _unavailable =
-      'Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.';
+  static String get _unavailable =>
+      tr('Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.');
 
   bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -62,7 +63,7 @@ final class DeviceAppStore implements AppStore {
   @override
   Future<List<PlanOffer>> offers() async {
     try {
-      if (!await _store.isAvailable()) throw const StoreException(_unavailable);
+      if (!await _store.isAvailable()) throw StoreException(_unavailable);
       final response = await _store.queryProductDetails({for (final period in PlanPeriod.values) period.productID});
       final offers = <PlanPeriod, PlanOffer>{};
       for (final product in response.productDetails) {
@@ -72,10 +73,10 @@ final class DeviceAppStore implements AppStore {
         offers[offer.period] = offer;
         _products[offer.period] = product;
       }
-      if (offers.isEmpty) throw const StoreException(_unavailable);
+      if (offers.isEmpty) throw StoreException(_unavailable);
       return [for (final period in PlanPeriod.values) ?offers[period]];
     } on PlatformException {
-      throw const StoreException(_unavailable);
+      throw StoreException(_unavailable);
     }
   }
 
@@ -142,12 +143,12 @@ final class DeviceAppStore implements AppStore {
   @override
   Future<void> buy(PlanPeriod period) async {
     final product = _products[period];
-    if (product == null) throw const StoreException(_unavailable);
+    if (product == null) throw StoreException(_unavailable);
     try {
       final started = await _store.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: product));
-      if (!started) throw const StoreException('Der Kauf ließ sich nicht starten. Bitte versuche es noch einmal.');
+      if (!started) throw StoreException(tr('Der Kauf ließ sich nicht starten. Bitte versuche es noch einmal.'));
     } on PlatformException {
-      throw const StoreException('Der Kauf ließ sich nicht starten. Bitte versuche es noch einmal.');
+      throw StoreException(tr('Der Kauf ließ sich nicht starten. Bitte versuche es noch einmal.'));
     }
   }
 
@@ -162,7 +163,7 @@ final class DeviceAppStore implements AppStore {
     }
     final addition = _store.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
     final response = await addition.queryPastPurchases();
-    if (response.error != null) throw const StoreException(_unavailable);
+    if (response.error != null) throw StoreException(_unavailable);
     return [
       for (final item in response.pastPurchases)
         if (PlanPeriod.byID(item.productID) != null &&

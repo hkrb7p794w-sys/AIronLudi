@@ -147,7 +147,7 @@ abstract final class VoiceShortcuts {
 @pragma('vm:entry-point')
 void siriShortcut() {
   unawaited(() async {
-    var spoken = 'Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort.';
+    var spoken = tr('Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort.');
     final later = <Future<void> Function()>[];
     ProviderContainer? container;
     try {

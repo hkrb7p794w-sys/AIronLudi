@@ -145,7 +145,9 @@ void main() {
       await wrong.service.run(schedule: _schedule, activities: const [], gymDays: const {}),
       'Zwift: hat nicht geklappt: intervals.icu lehnt den API-Key ab – bitte prüfen.',
     );
+    expect(wrong.service.lastSucceeded, isFalse);
     expect(await wrong.service.checkIntervals(), 'intervals.icu lehnt den API-Key ab – bitte prüfen.');
+    expect(wrong.service.lastSucceeded, isFalse);
     expect(settings.seasonPlan.intervals, isEmpty);
   });
 
@@ -163,6 +165,7 @@ void main() {
     await service.setIntervalsKey('  neu  ');
     expect(service.hasIntervalsKey, isTrue);
     expect(await service.checkIntervals(), 'Verbunden als Alex.');
+    expect(service.lastSucceeded, isTrue);
     expect(intervals.requests.single.url.path, '/api/v1/athlete/0');
   });
 }

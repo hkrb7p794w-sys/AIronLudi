@@ -23,14 +23,14 @@ final class GymBookOpenError extends GymBookReadError {
   const GymBookOpenError(super.detail);
 
   @override
-  String get message => 'Die Datei ließ sich nicht öffnen ($detail). Ist es ein GymBook-Backup?';
+  String get message => tr('Die Datei ließ sich nicht öffnen ({0}). Ist es ein GymBook-Backup?', [detail]);
 }
 
 final class GymBookQueryError extends GymBookReadError {
   const GymBookQueryError(super.detail);
 
   @override
-  String get message => 'Die Datei enthält kein GymBook-Protokoll ($detail).';
+  String get message => tr('Die Datei enthält kein GymBook-Protokoll ({0}).', [detail]);
 }
 
 /// Liest ein GymBook-Backup (SQLite) nur lesend und übernimmt den Verlauf als Krafteinheiten.
@@ -119,9 +119,11 @@ LEFT JOIN ZWORKOUT w ON w.Z_PK = l.ZWORKOUT
         settings.gym = settings.gym..customExercises = [...settings.gym.customExercises, ...result.newCustom];
       }
       final sets = result.sessions.fold(0, (sum, session) => sum + session.doneSetCount);
-      final buffer = StringBuffer('$added Einheiten übernommen (${result.sessions.length} im Backup, $sets Sätze)');
-      if (result.newCustom.isNotEmpty) buffer.write(', ${result.newCustom.length} Übungen neu angelegt');
-      if (added < result.sessions.length) buffer.write(', ${result.sessions.length - added} schon vorhanden');
+      final buffer = StringBuffer(
+        tr('{0} Einheiten übernommen ({1} im Backup, {2} Sätze)', [added, result.sessions.length, sets]),
+      );
+      if (result.newCustom.isNotEmpty) buffer.write(tr(', {0} Übungen neu angelegt', [result.newCustom.length]));
+      if (added < result.sessions.length) buffer.write(tr(', {0} schon vorhanden', [result.sessions.length - added]));
       return '$buffer.';
     } finally {
       try {

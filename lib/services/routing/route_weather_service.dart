@@ -35,7 +35,7 @@ final class OpenMeteoWeather implements WeatherSource {
         timeout: const Duration(seconds: 12),
       ),
     );
-    if (!response.isSuccess) throw HttpTransportException('Open-Meteo antwortet ${response.status}');
+    if (!response.isSuccess) throw HttpTransportException(tr('Open-Meteo antwortet {0}', [response.status]));
     final hours = OpenMeteoFormat.parse(jsonDecode(utf8.decode(response.body)));
     _cache[uri] = (_now(), hours);
     return hours;

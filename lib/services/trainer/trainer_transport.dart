@@ -78,11 +78,11 @@ final class FoundTrainerDevice {
       };
     }
     return switch (role) {
-      TrainerDeviceRole.trainer => 'Smart-Trainer',
+      TrainerDeviceRole.trainer => tr('Smart-Trainer'),
       TrainerDeviceRole.controller => zwiftKind!.label,
-      TrainerDeviceRole.powerMeter => 'Wattmesser',
-      TrainerDeviceRole.cadenceSensor => 'Trittfrequenzsensor',
-      null => 'Unbekanntes Gerät',
+      TrainerDeviceRole.powerMeter => tr('Wattmesser'),
+      TrainerDeviceRole.cadenceSensor => tr('Trittfrequenzsensor'),
+      null => tr('Unbekanntes Gerät'),
     };
   }
 }

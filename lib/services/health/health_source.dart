@@ -18,10 +18,11 @@ enum HealthQuantity {
   distanceCycling('Strecke Rad'),
   distanceSwimming('Strecke Schwimmen');
 
-  const HealthQuantity(this.label);
+  const HealthQuantity(this._label);
 
   /// Deutsche Bezeichnung für Meldungen.
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Eine Probe mit Zeitraum, Wert (in der Einheit der App: kcal, ms, /min, Anteil, kg, m) und Quelle.
@@ -57,7 +58,7 @@ final class HealthAccessDenied implements Exception {
   const HealthAccessDenied();
 
   @override
-  String toString() => 'Zugriff auf die Gesundheitsdaten wurde nicht erlaubt.';
+  String toString() => tr('Zugriff auf die Gesundheitsdaten wurde nicht erlaubt.');
 }
 
 /// HealthKit nimmt keine Anfrage an, weil der installierten App das HealthKit-Entitlement fehlt (SideStore mit
@@ -67,10 +68,11 @@ final class HealthNotEntitled implements Exception {
   const HealthNotEntitled();
 
   @override
-  String toString() =>
-      'Dieser Installation fehlt die Berechtigung für Apple Health (SideStore mit kostenloser Apple-ID entfernt sie). '
-      'Deshalb steht AIronLudi auch nicht in den Health-Einstellungen des Geräts. Die App funktioniert ohne Apple '
-      'Health weiter.';
+  String toString() => tr(
+    'Dieser Installation fehlt die Berechtigung für Apple Health (SideStore mit kostenloser Apple-ID entfernt sie). '
+    'Deshalb steht AIronLudi auch nicht in den Health-Einstellungen des Geräts. Die App funktioniert ohne Apple '
+    'Health weiter.',
+  );
 }
 
 /// Ob HealthKit Anfragen abweist, weil der Installation das Entitlement fehlt. Nur für iOS nach einem `false` von

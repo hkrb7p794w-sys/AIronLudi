@@ -20,8 +20,8 @@ abstract final class BedtimeReminder {
     await center.add(
       LocalNotification(
         id: identifier,
-        title: 'Bald Schlafenszeit',
-        body: 'Um ${SleepCoach.clock(bedtimeMinutes)} ins Bett – dann reicht der Schlaf für morgen.',
+        title: tr('Bald Schlafenszeit'),
+        body: tr('Um {0} ins Bett – dann reicht der Schlaf für morgen.', [SleepCoach.clock(bedtimeMinutes)]),
         day: CalendarDay.today(),
         hour: reminder ~/ 60,
         minute: reminder % 60,

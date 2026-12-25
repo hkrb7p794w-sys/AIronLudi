@@ -91,7 +91,9 @@ final class GarminStrengthService {
             ),
           );
         case _ when action == StrengthSyncAction.wait:
-          message = 'Wartet auf die Aufzeichnung der Uhr – die Sätze werden ergänzt, sobald sie in Garmin Connect ist.';
+          message = tr(
+            'Wartet auf die Aufzeichnung der Uhr – die Sätze werden ergänzt, sobald sie in Garmin Connect ist.',
+          );
         case _:
           break;
       }
@@ -106,9 +108,9 @@ final class GarminStrengthService {
     try {
       final created = await garmin.upload(fit: fit, fileName: name);
       await _gym.setUploadedToGarmin(session.id, value: true);
-      return created ? 'Nach Garmin Connect übertragen.' : 'War in Garmin Connect schon vorhanden.';
+      return created ? tr('Nach Garmin Connect übertragen.') : tr('War in Garmin Connect schon vorhanden.');
     } on Object catch (error) {
-      return 'Garmin: ${_message(error)}';
+      return tr('Garmin: {0}', [_message(error)]);
     }
   }
 
@@ -146,9 +148,11 @@ final class GarminStrengthService {
         );
         await garmin.sendJson(method: 'PUT', path: path, json: utf8.encode(jsonEncode(result.payload)));
       }
-      final text =
-          '${result.sets} Sätze in die Garmin-Aufzeichnung der Uhr geschrieben – eine Aktivität mit Kalorien, Puls und '
-          'Übungen.';
+      final text = tr(
+        '{0} Sätze in die Garmin-Aufzeichnung der Uhr geschrieben – eine Aktivität mit Kalorien, Puls und '
+        'Übungen.',
+        [result.sets],
+      );
       await _gym.setGarmin(
         session.id,
         GarminLink(status: GarminLinkStatus.enriched, activityID: activityID, note: text, updatedAt: now),
@@ -160,7 +164,7 @@ final class GarminStrengthService {
         session.id,
         GarminLink(status: GarminLinkStatus.failed, activityID: activityID, note: message, updatedAt: now),
       );
-      return 'Garmin: $message';
+      return tr('Garmin: {0}', [message]);
     }
   }
 
@@ -177,14 +181,14 @@ final class GarminStrengthService {
   Future<String> restore(GymSession session, {required int activityID, required GarminConnectSession garmin}) async {
     try {
       final file = _backupFile(activityID);
-      if (file == null) throw const FileSystemException('Keine Sicherung vorhanden.');
+      if (file == null) throw FileSystemException(tr('Keine Sicherung vorhanden.'));
       final data = file.readAsBytesSync();
       await garmin.sendJson(method: 'PUT', path: GarminConnect.exerciseSetsPath(activityID), json: data);
       // Ohne Verbindung: „Abgleichen“ steht wieder zur Wahl; die Sicherung bleibt erhalten.
       await _gym.setGarmin(session.id, null);
-      return 'Ursprüngliche Sätze der Uhr wiederhergestellt.';
+      return tr('Ursprüngliche Sätze der Uhr wiederhergestellt.');
     } on Object catch (error) {
-      return 'Garmin: ${error is FileSystemException ? error.message : _message(error)}';
+      return tr('Garmin: {0}', [error is FileSystemException ? error.message : _message(error)]);
     }
   }
 }

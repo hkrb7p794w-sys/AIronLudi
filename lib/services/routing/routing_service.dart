@@ -87,14 +87,16 @@ abstract base class _HttpEngine implements RoutingEngine {
     try {
       response = await sendWithRetry(transport, request);
     } on HttpTransportException catch (error) {
-      throw RoutingUnavailable('$name nicht erreichbar: ${error.message}');
+      throw RoutingUnavailable(tr('{0} nicht erreichbar: {1}', [name, error.message]));
     }
     if (response.status == 429 || response.status >= 500) {
       final seconds = int.tryParse(response.headers['retry-after'] ?? '');
       final retry = Duration(seconds: seconds ?? (response.status == 429 ? 5 : 2));
       gate.backOff(retry);
       throw RoutingUnavailable(
-        response.status == 429 ? '$name: zu viele Anfragen, bitte kurz warten.' : '$name ist gerade gestört.',
+        response.status == 429
+            ? tr('{0}: zu viele Anfragen, bitte kurz warten.', [name])
+            : tr('{0} ist gerade gestört.', [name]),
         retryAfter: retry,
       );
     }
@@ -151,14 +153,18 @@ final class ValhallaEngine extends _HttpEngine {
       ),
     );
     final json = _HttpEngine.decode(response);
-    if (!response.isSuccess && json == null) throw RoutingUnavailable('$name antwortet mit Status ${response.status}.');
+    if (!response.isSuccess && json == null) {
+      throw RoutingUnavailable(tr('{0} antwortet mit Status {1}.', [name, response.status]));
+    }
     return ValhallaFormat.parseRoute(json);
   }
 
   @override
   Future<List<double?>> elevations(List<GeoPoint> points) async {
     final response = await send(_post(ValhallaFormat.heightUri, ValhallaFormat.heightBody(points)));
-    if (!response.isSuccess) throw RoutingUnavailable('Höhendaten gerade nicht verfügbar (${response.status}).');
+    if (!response.isSuccess) {
+      throw RoutingUnavailable(tr('Höhendaten gerade nicht verfügbar ({0}).', [response.status]));
+    }
     return ValhallaFormat.parseHeight(_HttpEngine.decode(response), points.length);
   }
 }
@@ -206,17 +212,17 @@ final class BRouterEngine extends _HttpEngine {
           continue;
         }
         throw RoutingUnavailable(
-          'BRouter ist gerade ausgelastet (${response.status}).',
+          tr('BRouter ist gerade ausgelastet ({0}).', [response.status]),
           retryAfter: const Duration(seconds: 20),
         );
       }
-      throw NoRouteFound(body.trim().isEmpty ? 'Kein Weg gefunden.' : body.trim());
+      throw NoRouteFound(body.trim().isEmpty ? tr('Kein Weg gefunden.') : body.trim());
     }
   }
 
   @override
   Future<List<double?>> elevations(List<GeoPoint> points) =>
-      Future.error(const RoutingUnavailable('BRouter liefert keine Höhen einzeln.'));
+      Future.error(RoutingUnavailable(tr('BRouter liefert keine Höhen einzeln.')));
 }
 
 /// Router mit Ausweichen: zuerst Valhalla, bei Störung (nicht bei „kein Weg“) BRouter. Mit Natur-Wunsch („Wald &
@@ -298,7 +304,7 @@ final class FallbackRoutingBackend implements RoutingBackend {
       }
     }
     if (noRoute != null) throw noRoute;
-    throw lastProblem ?? const RoutingUnavailable('Kein Router erreichbar.');
+    throw lastProblem ?? RoutingUnavailable(tr('Kein Router erreichbar.'));
   }
 
   @override
@@ -311,7 +317,7 @@ final class FallbackRoutingBackend implements RoutingBackend {
         lastProblem = error;
       }
     }
-    throw lastProblem ?? const RoutingUnavailable('Keine Höhendaten verfügbar.');
+    throw lastProblem ?? RoutingUnavailable(tr('Keine Höhendaten verfügbar.'));
   }
 }
 
@@ -399,7 +405,7 @@ final class OverpassFeatureSource implements RouteFeatureSource {
         _disabledUntil[server.host] = DateTime.now().add(const Duration(minutes: 3));
       }
     }
-    throw const RoutingUnavailable('Die Wegdaten (Overpass) sind gerade nicht erreichbar.');
+    throw RoutingUnavailable(tr('Die Wegdaten (Overpass) sind gerade nicht erreichbar.'));
   }
 
   static bool _busy(HttpResponse response, Object? json) =>
@@ -424,7 +430,7 @@ final class OsmPlaceSearch implements PlaceSearch {
   @override
   Future<List<Place>> search(String query, {GeoPoint? near, bool typing = false}) async {
     if (GeocodingFormat.coordinates(query) case final point?) {
-      return [Place(title: 'Koordinaten', detail: query.trim(), point: point)];
+      return [Place(title: tr('Koordinaten'), detail: query.trim(), point: point)];
     }
     final text = GeocodingFormat.normalized(query);
     if (text == null) return const [];
@@ -468,13 +474,13 @@ final class OsmPlaceSearch implements PlaceSearch {
         ),
       );
     } on HttpTransportException catch (error) {
-      throw RoutingUnavailable('Adresssuche nicht erreichbar: ${error.message}');
+      throw RoutingUnavailable(tr('Adresssuche nicht erreichbar: {0}', [error.message]));
     }
     if (response.status == 429) {
       gate.backOff(const Duration(seconds: 5));
-      throw const RoutingUnavailable('Adresssuche: zu viele Anfragen, bitte kurz warten.');
+      throw RoutingUnavailable(tr('Adresssuche: zu viele Anfragen, bitte kurz warten.'));
     }
-    if (!response.isSuccess) throw RoutingUnavailable('Adresssuche gestört (${response.status}).');
+    if (!response.isSuccess) throw RoutingUnavailable(tr('Adresssuche gestört ({0}).', [response.status]));
     return parse(_HttpEngine.decode(response));
   });
 }
@@ -504,7 +510,7 @@ final class OverpassPoiSource implements RoutePoiSource {
             HttpRequest(
               method: 'POST',
               url: server,
-              headers: const {
+              headers: {
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'User-Agent': _HttpEngine.userAgent,
               },
@@ -523,7 +529,7 @@ final class OverpassPoiSource implements RoutePoiSource {
         continue;
       }
     }
-    throw const RoutingUnavailable('Punkte unterwegs sind gerade nicht abrufbar.');
+    throw RoutingUnavailable(tr('Punkte unterwegs sind gerade nicht abrufbar.'));
   }
 }
 
@@ -566,7 +572,7 @@ final class OverpassNetworkSource implements WatchNetworkSource {
         // Nächster Spiegel.
       }
     }
-    throw const RoutingUnavailable('Das Wegenetz (Overpass) ist gerade nicht erreichbar.');
+    throw RoutingUnavailable(tr('Das Wegenetz (Overpass) ist gerade nicht erreichbar.'));
   }
 }
 
@@ -601,16 +607,16 @@ final class ValhallaSurfaceSource implements RouteSurfaceSource {
             ),
           );
         } on HttpTransportException catch (error) {
-          throw RoutingUnavailable('Wegdaten nicht erreichbar: ${error.message}');
+          throw RoutingUnavailable(tr('Wegdaten nicht erreichbar: {0}', [error.message]));
         }
       });
       if (response.status == 429 || response.status >= 500) {
         gate.backOff(const Duration(seconds: 5));
-        throw const RoutingUnavailable('Die Wegdaten sind gerade überlastet, bitte kurz warten.');
+        throw RoutingUnavailable(tr('Die Wegdaten sind gerade überlastet, bitte kurz warten.'));
       }
       final json = _HttpEngine.decode(response);
       if (!response.isSuccess && json == null) {
-        throw RoutingUnavailable('Wegdaten: Status ${response.status}.');
+        throw RoutingUnavailable(tr('Wegdaten: Status {0}.', [response.status]));
       }
       segments.addAll(ValhallaTraceFormat.parse(json, lengthMeters: length, offsetMeters: offset));
       offset += length;
@@ -653,15 +659,17 @@ final class ValhallaDirectionsSource implements RouteDirectionsSource {
             ),
           );
         } on HttpTransportException catch (error) {
-          throw RoutingUnavailable('Abbiegehinweise nicht erreichbar: ${error.message}');
+          throw RoutingUnavailable(tr('Abbiegehinweise nicht erreichbar: {0}', [error.message]));
         }
       });
       if (response.status == 429 || response.status >= 500) {
         gate.backOff(const Duration(seconds: 5));
-        throw const RoutingUnavailable('Die Abbiegehinweise sind gerade überlastet.');
+        throw RoutingUnavailable(tr('Die Abbiegehinweise sind gerade überlastet.'));
       }
       final json = _HttpEngine.decode(response);
-      if (!response.isSuccess && json == null) throw RoutingUnavailable('Abbiegehinweise: Status ${response.status}.');
+      if (!response.isSuccess && json == null) {
+        throw RoutingUnavailable(tr('Abbiegehinweise: Status {0}.', [response.status]));
+      }
       chunks.add(ValhallaDirectionsFormat.parse(json, lengthMeters: length, offsetMeters: offset));
       offset += length;
     }

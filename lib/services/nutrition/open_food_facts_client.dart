@@ -20,12 +20,14 @@ sealed class FoodLookupError implements Exception {
 }
 
 final class _LookupPlain extends FoodLookupError {
-  const _LookupPlain(this.name, this.message);
+  const _LookupPlain(this.name, this._message);
 
   final String name;
 
+  final String _message;
+
   @override
-  final String message;
+  String get message => tr(_message);
 
   @override
   bool operator ==(Object other) => other is _LookupPlain && other.name == name;
@@ -40,7 +42,7 @@ final class FoodLookupNetwork extends FoodLookupError {
   final String detail;
 
   @override
-  String get message => 'Open Food Facts nicht erreichbar: $detail';
+  String get message => tr('Open Food Facts nicht erreichbar: {0}', [detail]);
 
   @override
   bool operator ==(Object other) => other is FoodLookupNetwork && other.detail == detail;
@@ -72,7 +74,9 @@ final class OpenFoodFactsClient {
       throw FoodLookupError.network(error.message);
     }
     // Nur 404 heißt „gibt es nicht“; bei Überlastung oder Störung lohnt ein neuer Versuch.
-    if (!response.isSuccess && response.status != 404) throw FoodLookupError.network('Antwort ${response.status}');
+    if (!response.isSuccess && response.status != 404) {
+      throw FoodLookupError.network(tr('Antwort {0}', [response.status]));
+    }
     final JsonValue json;
     try {
       json = JsonValue(jsonDecode(utf8.decode(response.body)));
@@ -126,15 +130,15 @@ final class OpenFoodFactsClient {
     } on HttpTransportException catch (error) {
       throw FoodLookupError.network(error.message);
     }
-    if (response.status == 429) throw const FoodLookupError.network('zu viele Suchen – bitte kurz warten');
+    if (response.status == 429) throw FoodLookupError.network(tr('zu viele Suchen – bitte kurz warten'));
     if (response.status < 200 || response.status >= 300) {
-      throw FoodLookupError.network('Server antwortet mit Fehler ${response.status}');
+      throw FoodLookupError.network(tr('Server antwortet mit Fehler {0}', [response.status]));
     }
     try {
       return ProductSearch.searchResults(JsonValue(jsonDecode(utf8.decode(response.body))));
     } on FormatException {
       // Statt JSON eine Fehlerseite (z. B. „vorübergehend nicht verfügbar“): als Fehler melden, nicht als „nichts“.
-      throw const FoodLookupError.network('unerwartete Antwort des Servers');
+      throw FoodLookupError.network(tr('unerwartete Antwort des Servers'));
     }
   }
 }

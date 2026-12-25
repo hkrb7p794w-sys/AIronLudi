@@ -30,12 +30,14 @@ sealed class GarminConnectError implements Exception {
 }
 
 final class _ConnectPlain extends GarminConnectError {
-  const _ConnectPlain(this.name, this.message);
+  const _ConnectPlain(this.name, this._message);
 
   final String name;
 
+  final String _message;
+
   @override
-  final String message;
+  String get message => tr(_message);
 
   @override
   bool operator ==(Object other) => other is _ConnectPlain && other.name == name;
@@ -50,7 +52,7 @@ final class GarminConnectBlocked extends GarminConnectError {
   final String detail;
 
   @override
-  String get message => 'Garmin blockiert die Anmeldung gerade ($detail). Bitte später erneut versuchen.';
+  String get message => tr('Garmin blockiert die Anmeldung gerade ({0}). Bitte später erneut versuchen.', [detail]);
 
   @override
   bool operator ==(Object other) => other is GarminConnectBlocked && other.detail == detail;
@@ -65,7 +67,7 @@ final class GarminConnectUnexpected extends GarminConnectError {
   final String detail;
 
   @override
-  String get message => 'Garmin-Anmeldung fehlgeschlagen: $detail';
+  String get message => tr('Garmin-Anmeldung fehlgeschlagen: {0}', [detail]);
 
   @override
   bool operator ==(Object other) => other is GarminConnectUnexpected && other.detail == detail;
@@ -167,7 +169,7 @@ final class GarminConnectSession {
     _pendingMethod = null;
     final page = await _send(GarminConnect.signInPage, session);
     if (page.status == 429 || page.status == 427 || page.status == 403) {
-      throw GarminConnectError.blocked('Anmeldeseite HTTP ${page.status}');
+      throw GarminConnectError.blocked(tr('Anmeldeseite HTTP {0}', [page.status]));
     }
     await pause();
     final trimmed = email.trim();
@@ -218,7 +220,7 @@ final class GarminConnectSession {
   Future<void> _exchange(String ticket, HttpTransport session) async {
     for (final clientID in GarminConnect.diClientIDs) {
       final response = await _send(GarminConnect.exchange(ticket: ticket, clientID: clientID), session);
-      if (response.status == 429) throw GarminConnectError.blocked('Token-Tausch HTTP 429');
+      if (response.status == 429) throw GarminConnectError.blocked(tr('Token-Tausch HTTP 429'));
       if (!response.isSuccess) continue;
       final token = ConnectToken.fromResponse(response.body, clientID: clientID, now: _clock());
       if (token == null) continue;
@@ -227,7 +229,7 @@ final class GarminConnectSession {
       if (profile['displayName']?.stringValue case final name?) await _settings.setString(displayNameKey, name);
       return;
     }
-    throw GarminConnectError.unexpected('Token-Tausch fehlgeschlagen');
+    throw GarminConnectError.unexpected(tr('Token-Tausch fehlgeschlagen'));
   }
 
   // Token

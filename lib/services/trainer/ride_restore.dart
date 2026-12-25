@@ -19,12 +19,12 @@ final class RideRestore {
   final RideExport export;
   final SettingsStore settings;
 
-  static const title = 'AIronQuads (zurückgeholt)';
+  static String get title => tr('AIronQuads (zurückgeholt)');
 
   static String titleOf(FitActivity fit) {
     final indoor = fit.subSport == RideRecording.fitIndoorCycling || fit.subSport == RideRecording.fitVirtualActivity;
     final sport = indoor ? null : TrackSport.ofFit(fit.sport);
-    return sport == null ? title : '${sport.title} (zurückgeholt)';
+    return sport == null ? title : tr('{0} (zurückgeholt)', [sport.title]);
   }
 
   Set<int> get _ignored => {

@@ -48,8 +48,8 @@ final class NotificationRestAlarm implements RestAlarm {
     await center.add(
       LocalNotification(
         id: identifier,
-        title: 'Pause vorbei',
-        body: body == null ? 'Weiter mit dem nächsten Satz.' : '$body.',
+        title: tr('Pause vorbei'),
+        body: body == null ? tr('Weiter mit dem nächsten Satz.') : '$body.',
         day: CalendarDay.fromDate(local),
         hour: local.hour,
         minute: local.minute,

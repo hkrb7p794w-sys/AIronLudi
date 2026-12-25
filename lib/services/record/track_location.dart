@@ -36,16 +36,18 @@ final class DeviceTrackLocationSource implements TrackLocationSource {
 
   static Future<void> _ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const LocationProblem(
-        'Die Ortungsdienste sind ausgeschaltet. Schalte sie in den Einstellungen des Telefons ein.',
+      throw LocationProblem(
+        tr('Die Ortungsdienste sind ausgeschaltet. Schalte sie in den Einstellungen des Telefons ein.'),
       );
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw const LocationProblem(
-        'Ohne Standortfreigabe kann AIronLudi deine Strecke nicht aufzeichnen. Erlaube den Standort in den '
-        'Einstellungen.',
+      throw LocationProblem(
+        tr(
+          'Ohne Standortfreigabe kann AIronLudi deine Strecke nicht aufzeichnen. Erlaube den Standort in den '
+          'Einstellungen.',
+        ),
         canOpenSettings: true,
       );
     }
@@ -81,10 +83,10 @@ final class DeviceTrackLocationSource implements TrackLocationSource {
         // Höhe über dem Meer wie unter iOS statt über dem Ellipsoid (in Deutschland rund 45 m Unterschied).
         useMSLAltitude: true,
         foregroundNotificationConfig: background
-            ? const ForegroundNotificationConfig(
-                notificationTitle: 'Aufzeichnung läuft',
-                notificationText: 'AIronLudi zeichnet deine Strecke auf – auch bei gesperrtem Bildschirm.',
-                notificationChannelName: 'Aufzeichnung (Ortung)',
+            ? ForegroundNotificationConfig(
+                notificationTitle: tr('Aufzeichnung läuft'),
+                notificationText: tr('AIronLudi zeichnet deine Strecke auf – auch bei gesperrtem Bildschirm.'),
+                notificationChannelName: tr('Aufzeichnung (Ortung)'),
                 enableWakeLock: true,
                 setOngoing: true,
               )

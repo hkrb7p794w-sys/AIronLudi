@@ -21,7 +21,7 @@ final class SquadService {
 
   String get workerURL => _ai.workerURL;
 
-  static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
+  static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
   static Map<Object?, Object?> _object(List<int> data) {
     try {
@@ -85,9 +85,9 @@ final class SquadService {
     } on AIClientError {
       // Er verfällt sonst nach zehn Stunden von selbst.
     }
-    throw const AIClientError.http(
+    throw AIClientError.http(
       501,
-      'Der Worker kennt Events noch nicht. Bitte den Worker aktualisieren (ab Version 0.10.0).',
+      tr('Der Worker kennt Events noch nicht. Bitte den Worker aktualisieren (ab Version 0.10.0).'),
       code: 'events_unsupported',
     );
   }

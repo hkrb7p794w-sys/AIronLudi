@@ -120,7 +120,7 @@ final class PlatformSsoSignIn implements SsoSignIn {
 
   static String nonceHash(String nonce) => sha256.convert(utf8.encode(nonce)).toString();
 
-  static const _failed = 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.';
+  static String get _failed => tr('Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.');
 
   @override
   Future<SsoCredential?> signIn(SsoProvider provider) => switch (provider) {
@@ -137,7 +137,7 @@ final class PlatformSsoSignIn implements SsoSignIn {
         nonce: nonceHash(nonce),
       );
       final token = credential.identityToken;
-      if (token == null) throw const SsoException(_failed);
+      if (token == null) throw SsoException(_failed);
       return SsoCredential(
         provider: SsoProvider.apple,
         idToken: token,
@@ -147,9 +147,9 @@ final class PlatformSsoSignIn implements SsoSignIn {
       );
     } on SignInWithAppleAuthorizationException catch (error) {
       if (error.code == AuthorizationErrorCode.canceled) return null;
-      throw const SsoException(_failed);
+      throw SsoException(_failed);
     } on SignInWithAppleException {
-      throw const SsoException(_failed);
+      throw SsoException(_failed);
     }
   }
 
@@ -158,7 +158,7 @@ final class PlatformSsoSignIn implements SsoSignIn {
       await _prepareGoogle();
       final account = await GoogleSignIn.instance.authenticate();
       final token = account.authentication.idToken;
-      if (token == null) throw const SsoException(_failed);
+      if (token == null) throw SsoException(_failed);
       return SsoCredential(
         provider: SsoProvider.google,
         idToken: token,
@@ -167,7 +167,7 @@ final class PlatformSsoSignIn implements SsoSignIn {
       );
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) return null;
-      throw const SsoException(_failed);
+      throw SsoException(_failed);
     }
   }
 

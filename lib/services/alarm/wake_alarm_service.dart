@@ -127,8 +127,8 @@ final class WakeAlarmService extends ChangeNotifier {
       state = await _bridge.state();
       if (!ok) {
         lastError = stored == null
-            ? 'Wecker oder Mitteilungen sind nicht erlaubt.'
-            : 'Wecker oder Mitteilungen sind nicht erlaubt. Der bisherige Wecker bleibt gestellt.';
+            ? tr('Wecker oder Mitteilungen sind nicht erlaubt.')
+            : tr('Wecker oder Mitteilungen sind nicht erlaubt. Der bisherige Wecker bleibt gestellt.');
         notifyListeners();
         return false;
       }
@@ -140,7 +140,7 @@ final class WakeAlarmService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on Object catch (error) {
-      lastError = 'Wecker konnte nicht gestellt werden: $error';
+      lastError = tr('Wecker konnte nicht gestellt werden: {0}', [error]);
       notifyListeners();
       return false;
     }

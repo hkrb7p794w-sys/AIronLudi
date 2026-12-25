@@ -19,7 +19,7 @@ class SharedRouteService {
 
   bool get isAvailable => _account.isSignedIn;
 
-  static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
+  static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
   static Map<Object?, Object?> _object(List<int> data) {
     try {
@@ -48,9 +48,9 @@ class SharedRouteService {
     } on AIHttpError catch (error) {
       // Ältere Worker antworten auf `/v1/routes` mit 404 ohne Fehlercode.
       if (error.status != 404 || error.code != null) rethrow;
-      throw const AIClientError.http(
+      throw AIClientError.http(
         404,
-        'Der Worker kennt geteilte Strecken noch nicht. Bitte den Worker aktualisieren (ab Version 0.9.0).',
+        tr('Der Worker kennt geteilte Strecken noch nicht. Bitte den Worker aktualisieren (ab Version 0.9.0).'),
         code: unsupported,
       );
     }
@@ -147,7 +147,7 @@ class SharedRouteService {
   Future<SavedIndoorRoute> download(SharedRoute shared) async {
     final full = await fetch(shared.id);
     final route = full.decode();
-    if (route == null) throw AIClientError.network('Die geteilte Strecke ist beschädigt.');
+    if (route == null) throw AIClientError.network(tr('Die geteilte Strecke ist beschädigt.'));
     return _store.importShared(full, route);
   }
 }
