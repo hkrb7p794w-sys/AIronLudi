@@ -29,50 +29,55 @@ class PlanDayActions extends ConsumerWidget {
     if (suggested case final target? when options.contains(target)) {
       options = [target, ...options.where((other) => other != target)];
     }
-    // Nebeneinander, wenn genug Platz ist; sonst untereinander (kleines Telefon, große Schrift).
-    return Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      children: [
-        if (schedule.slots(weekday).isNotEmpty) ...[
-          if (options.isNotEmpty)
-            PopupMenuButton<Weekday>(
-              onSelected: (target) => reminders.move(day, to: target),
-              itemBuilder: (_) => [
-                for (final target in options)
-                  PopupMenuItem(
-                    value: target,
-                    child: Text(target == suggested ? '${target.long} (empfohlen)' : target.long),
-                  ),
-              ],
-              child: const _ActionChip(icon: Icons.subdirectory_arrow_right, label: 'Verschieben'),
-            ),
-          ActionChip(
-            avatar: const Icon(Icons.skip_next, size: 18),
-            label: const Text('Diese Woche auslassen'),
-            onPressed: () => reminders.skip(day),
+    final hasUnits = schedule.slots(weekday).isNotEmpty;
+    final entries = <PopupMenuEntry<_DayAction>>[
+      if (hasUnits && options.isNotEmpty) const PopupMenuItem(value: _DayAction.move, child: Text('Verschieben')),
+      if (hasUnits) const PopupMenuItem(value: _DayAction.skip, child: Text('Diese Woche auslassen')),
+      if (note != null) const PopupMenuItem(value: _DayAction.undo, child: Text('Rückgängig')),
+    ];
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Builder(
+          builder: (buttonContext) => PopupMenuButton<_DayAction>(
+            tooltip: 'Einheit ändern',
+            icon: const Icon(Icons.more_horiz),
+            style: IconButton.styleFrom(minimumSize: const Size.square(44)),
+            itemBuilder: (_) => entries,
+            onSelected: (action) async {
+              switch (action) {
+                case _DayAction.move:
+                  if (await _pickTarget(buttonContext, options) case final target?) reminders.move(day, to: target);
+                case _DayAction.skip:
+                  reminders.skip(day);
+                case _DayAction.undo:
+                  settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day);
+              }
+            },
           ),
-        ],
-        if (note != null)
-          ActionChip(
-            avatar: const Icon(Icons.undo, size: 18),
-            label: const Text('Rückgängig'),
-            onPressed: () => settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day),
-          ),
+        ),
+      ),
+    );
+  }
+
+  Future<Weekday?> _pickTarget(BuildContext context, List<Weekday> options) {
+    final button = context.findRenderObject()! as RenderBox;
+    final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final area = button.localToGlobal(Offset.zero, ancestor: overlay) & button.size;
+    return showMenu<Weekday>(
+      context: context,
+      position: RelativeRect.fromRect(area, Offset.zero & overlay.size),
+      items: [
+        for (final target in options)
+          PopupMenuItem(value: target, child: Text(target == suggested ? '${target.long} (empfohlen)' : target.long)),
       ],
     );
   }
 }
 
-class _ActionChip extends StatelessWidget {
-  const _ActionChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Chip(avatar: Icon(icon, size: 18), label: Text(label));
-}
+enum _DayAction { move, skip, undo }
 
 /// Aus einer Mitteilung geöffnet: Einheit des Tages verschieben oder auslassen (Port von `AdjustDaySheet`).
 class AdjustDaySheet extends ConsumerWidget {

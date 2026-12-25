@@ -13,8 +13,10 @@ import '../gear/gear_screen.dart';
 import '../health/mobility_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../plan/send_to_watch_screen.dart';
+import '../plan/today_start.dart';
 import 'plan_day_actions.dart';
 import 'today_controller.dart';
+import 'today_start_button.dart';
 
 /// Kleine farbige Kapsel für Phase, Countdown und Hinweise.
 class CoachChip extends StatelessWidget {
@@ -42,13 +44,15 @@ String shortDate(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${da
 /// „Jetzt dran“: immer die erste Karte auf „Heute“, in beiden Modi gleich. Heutige Einheiten mit Soll, Ampel, eine
 /// Zeile „warum“ und – wenn Regel und Plan sich widersprechen – beides mit der Entscheidung (Port von `NowSection`).
 class NowSection extends ConsumerWidget {
-  const NowSection({super.key, required this.snapshot, required this.focus, this.openDone});
+  const NowSection({super.key, required this.snapshot, required this.focus, this.openDone, this.ranToday = false});
 
   final TodaySnapshot snapshot;
   final TodayFocus focus;
 
   /// Ansicht der Aufzeichnung zu einer erledigten Einheit (`null` = keine gefunden).
   final Widget? Function(TodayFocusItem item)? openDone;
+
+  final bool ranToday;
 
   static WorkoutPlan? watchPlan(TodayFocusItem item, {required bool season}) {
     final sport = item.sport == null ? null : WorkoutSport.of(item.sport!);
@@ -94,6 +98,10 @@ class NowSection extends ConsumerWidget {
     final advice = snapshot.advice;
     final note = settings.planAdjustments.note(Weekday.of(today), inWeekOf: today);
     final slots = settings.schedule(today).slots(Weekday.of(today));
+    final starts = [for (final item in focus.items) TodayStart.ofFocus(item, ref, ranToday: ranToday)];
+    final paused = focus.level == RecoveryLevel.pause;
+    final highlighted =
+        starts.nonNulls.where((start) => start.resumesGym).firstOrNull ?? (paused ? null : starts.nonNulls.firstOrNull);
     return FormSection(
       header: 'Jetzt dran · ${plan.weekday}, ${shortDate(today)}',
       children: [
@@ -176,7 +184,7 @@ class NowSection extends ConsumerWidget {
           ),
         if (focus.items.isEmpty)
           ListTile(title: Text(season ? 'Heute nichts Festes.' : 'Heute nichts geplant.', style: secondary)),
-        for (final item in focus.items) ...[
+        for (final (index, item) in focus.items.indexed) ...[
           FocusItemRow(
             item: item,
             onOpen: switch (item.status) {
@@ -191,6 +199,15 @@ class NowSection extends ConsumerWidget {
                 context,
               ).push(MaterialPageRoute<void>(builder: (_) => const EnduranceScreen())),
               _ => null,
+            },
+            footer: switch (starts[index]) {
+              final start? => TodayStartButton(
+                title: item.title,
+                start: start,
+                highlighted: identical(start, highlighted),
+                paused: paused,
+              ),
+              null => null,
             },
           ),
           // Auf Wunsch an die Uhr; Schwimmen des Saisonplans überträgt die App automatisch (Ich › Training und Fitness › Saisonplan).
@@ -222,10 +239,7 @@ class NowSection extends ConsumerWidget {
               title: Text('Heute: $note', style: secondary),
             ),
           if (advice.mode != ScheduleAdviceMode.done && (slots.isNotEmpty || note != null))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: PlanDayActions(day: today, suggested: advice.move),
-            ),
+            PlanDayActions(day: today, suggested: advice.move),
         ],
       ],
     );
@@ -255,7 +269,9 @@ class _IconLine extends StatelessWidget {
 
 /// Eine heutige Einheit: Sportart, Titel, Soll bzw. Soll/Ist, Status; Antippen zeigt den Ablauf.
 class FocusItemRow extends StatefulWidget {
-  const FocusItemRow({super.key, required this.item, this.onOpen});
+  const FocusItemRow({super.key, required this.item, this.onOpen, this.footer});
+
+  final Widget? footer;
 
   final TodayFocusItem item;
 
@@ -274,7 +290,7 @@ class _FocusItemRowState extends State<FocusItemRow> {
     final item = widget.item;
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final status = item.status;
-    return InkWell(
+    final row = InkWell(
       onTap: widget.onOpen ?? (item.detail.isEmpty ? null : () => setState(() => _expanded = !_expanded)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -315,6 +331,10 @@ class _FocusItemRowState extends State<FocusItemRow> {
         ),
       ),
     );
+    return switch (widget.footer) {
+      final footer? => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, footer]),
+      null => row,
+    };
   }
 }
 

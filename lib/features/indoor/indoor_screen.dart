@@ -14,8 +14,6 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../../ui/wide_layout.dart';
-import '../settings/heart_rate_sensor_screen.dart';
-import 'indoor_bike_views.dart';
 import 'indoor_fuel_views.dart';
 import 'indoor_pacing_views.dart';
 import 'indoor_power_band.dart';
@@ -26,6 +24,7 @@ import 'indoor_ride_controller.dart';
 import 'indoor_route_detail_screen.dart';
 import 'indoor_route_views.dart';
 import 'indoor_routes_screen.dart';
+import 'indoor_settings_screen.dart';
 import 'indoor_start_views.dart';
 import 'indoor_summary_view.dart';
 import 'indoor_workout_views.dart';
@@ -258,6 +257,12 @@ Future<void> _rideRoute(
       );
 }
 
+String _deviceSummary(TrainerDevices devices, HeartRateMonitor heartRate) => [
+  [trainerLinkText(devices.trainerState), if (devices.hasVirtualGears) 'Schaltung im Trainer'].join(' · '),
+  for (final controller in devices.controllers) '${controller.paired.name}: ${trainerLinkText(controller.state)}',
+  if (heartRate.paired case final sensor?) '${sensor.name}: ${heartRateText(heartRate)}',
+].join('\n');
+
 /// Geräte prüfen und die Fahrt wählen.
 class _StartView extends ConsumerWidget {
   const _StartView({super.key});
@@ -291,55 +296,46 @@ class _StartView extends ConsumerWidget {
           ),
         FormSection(
           header: 'Geräte',
-          footer: ready
+          footer: ready || devices.pairedTrainer == null
               ? null
               : 'Fahren geht, sobald der Trainer verbunden ist. Ohne Controller schaltest du mit den Knöpfen am '
                     'Bildschirm.',
           children: [
-            if (devices.pairedTrainer == null)
+            if (devices.pairedTrainer case final trainer?)
+              ListTile(
+                key: const ValueKey('quads:geraete'),
+                leading: const Icon(Icons.pedal_bike),
+                title: Text(trainer.name),
+                subtitle: Text(_deviceSummary(devices, heartRate)),
+                trailing: const DisclosureChevron(),
+                onTap: openDevices,
+              )
+            else
               EmptyNotice(
                 text: 'Koppel deinen Smart-Trainer, um zu fahren.',
                 action: 'Trainer koppeln',
                 icon: Icons.pedal_bike,
                 onAction: openDevices,
-              )
-            else
-              _DeviceRow(
-                icon: Icons.pedal_bike,
-                name: devices.pairedTrainer!.name,
-                status: [
-                  trainerLinkText(devices.trainerState),
-                  if (devices.hasVirtualGears) 'Schaltung im Trainer',
-                ].join(' · '),
-                onTap: openDevices,
               ),
-            if (devices.controllers.isEmpty)
-              _DeviceRow(
-                icon: Icons.gamepad_outlined,
-                name: 'Zwift Click',
-                status: 'Nicht gekoppelt',
-                onTap: openDevices,
-              )
-            else
-              for (final controller in devices.controllers)
-                _DeviceRow(
-                  icon: Icons.gamepad_outlined,
-                  name: controller.paired.name,
-                  status: trainerLinkText(controller.state),
-                  onTap: openDevices,
-                ),
-            _DeviceRow(
-              icon: Icons.monitor_heart_outlined,
-              name: heartRate.paired?.name ?? 'Pulssender',
-              status: switch (heartRate.beatsPerMinute) {
-                final bpm? => '$bpm bpm',
-                null => heartRate.paired == null ? 'Nicht gekoppelt' : 'Wartet auf Puls',
-              },
-              onTap: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HeartRateSensorScreen())),
-            ),
           ],
         ),
+        if (options.isNotEmpty)
+          FormSection(
+            header: 'Aus deinem Plan',
+            children: [
+              for (final (index, option) in options.indexed)
+                _StartRow(
+                  key: ValueKey('quads:plan:$index'),
+                  icon: option.rampTest ? Icons.trending_up : Icons.fitness_center,
+                  title: option.title,
+                  caption: option.caption,
+                  enabled: ready && devices.canHoldPower,
+                  onTap: () => option.rampTest
+                      ? ride.start(kind: RideKind.rampTest)
+                      : ride.start(kind: RideKind.workout, workout: option.workout),
+                ),
+            ],
+          ),
         ResumeRoutesSection(
           onResume: (saved, progress) => _rideRoute(
             context,
@@ -353,6 +349,7 @@ class _StartView extends ConsumerWidget {
         ),
         FormSection(
           header: 'Fahren',
+          footer: ftp == null ? 'Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.' : 'FTP $ftp W',
           children: [
             _StartRow(
               key: const ValueKey('quads:frei'),
@@ -417,60 +414,15 @@ class _StartView extends ConsumerWidget {
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.ftpTest20),
             ),
-            SwitchListTile.adaptive(
-              key: const ValueKey('quads:autopause'),
-              value: ride.autoPause,
-              onChanged: ride.setAutoPause,
-              secondary: const Icon(Icons.pause_circle_outline),
-              title: const Text('Automatische Pause'),
-              subtitle: const Text('Die Zeit läuft ab dem ersten Tritt und hält an, wenn du stehst.'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.record_voice_over_outlined),
-              title: const Text('Ansagen und Töne'),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: LiquidSpacing.s),
-                child: SegmentedButton<RideCueMode>(
-                  key: const ValueKey('quads:ansagen'),
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: RideCueMode.off, label: Text('Aus')),
-                    ButtonSegment(value: RideCueMode.tones, label: Text('Töne')),
-                    ButtonSegment(value: RideCueMode.voice, label: Text('Ansagen')),
-                  ],
-                  selected: {ride.cues},
-                  onSelectionChanged: (value) => ride.setCues(value.single),
-                ),
-              ),
-            ),
             const RideFtpTile(),
-            BikeTypeTile(ride: ride),
-            const BikeFeelTile(),
-          ],
-        ),
-        FormSection(
-          header: 'Aus deinem Plan',
-          footer: ftp == null ? 'Ohne FTP rechnet die App mit 200 W. Der FTP-Test oben ermittelt deine.' : 'FTP $ftp W',
-          children: [
-            if (options.isEmpty)
-              EmptyNotice(
-                text: 'Diese Woche ist keine Rad-Einheit geplant.',
-                action: 'Freie Fahrt starten',
-                icon: Icons.route_outlined,
-                onAction: ready ? ride.start : openDevices,
-              ),
-            for (final (index, option) in options.indexed) ...[
-              _StartRow(
-                key: ValueKey('quads:plan:$index'),
-                icon: option.rampTest ? Icons.trending_up : Icons.fitness_center,
-                title: option.title,
-                caption: option.caption,
-                enabled: ready && devices.canHoldPower,
-                onTap: () => option.rampTest
-                    ? ride.start(kind: RideKind.rampTest)
-                    : ride.start(kind: RideKind.workout, workout: option.workout),
-              ),
-            ],
+            ListTile(
+              key: const ValueKey('quads:einstellungen'),
+              leading: const Icon(Icons.tune),
+              title: const Text('Einstellungen zur Fahrt'),
+              trailing: const DisclosureChevron(),
+              onTap: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IndoorSettingsScreen())),
+            ),
           ],
         ),
         const WorkoutSuggestionSection(),
@@ -491,24 +443,6 @@ class _StartView extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _DeviceRow extends StatelessWidget {
-  const _DeviceRow({required this.icon, required this.name, required this.status, required this.onTap});
-
-  final IconData icon;
-  final String name;
-  final String status;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(name),
-    subtitle: Text(status),
-    trailing: const DisclosureChevron(),
-    onTap: onTap,
-  );
 }
 
 class _StartRow extends StatelessWidget {

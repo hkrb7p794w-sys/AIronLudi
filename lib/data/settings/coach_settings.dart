@@ -107,6 +107,7 @@ final class CoachSettings extends ChangeNotifier {
     _trainingBreak = _store.read<TrainingBreak?>(SettingsKeys.trainingBreak, TrainingBreak.fromJson, null);
     _importedNotes = _store.read<ImportedNotes?>(SettingsKeys.importedNotes, ImportedNotes.fromJson, null);
     _privacy = enumFromRaw(PrivacyMode.values, _store.string(SettingsKeys.privacy)) ?? PrivacyMode.reduced;
+    _lastBikePlace = _store.string(SettingsKeys.lastBikePlace);
     _showsEvidence = _store.boolValue(SettingsKeys.showsEvidence);
     // Ausnahmen der vergangenen Wochen fallen beim Start weg (gespeichert erst bei der nächsten Änderung, wie in Swift).
     _planAdjustments = _store.read(SettingsKeys.adjustments, PlanAdjustments.fromJson, PlanAdjustments())
@@ -194,6 +195,15 @@ final class CoachSettings extends ChangeNotifier {
   set privacy(PrivacyMode value) {
     _privacy = value;
     unawaited(_store.setString(SettingsKeys.privacy, value.rawValue));
+    notifyListeners();
+  }
+
+  String? _lastBikePlace;
+
+  String? get lastBikePlace => _lastBikePlace;
+  set lastBikePlace(String? value) {
+    _lastBikePlace = value;
+    unawaited(_store.setString(SettingsKeys.lastBikePlace, value));
     notifyListeners();
   }
 

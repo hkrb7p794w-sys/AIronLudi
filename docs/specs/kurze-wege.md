@@ -58,7 +58,8 @@ zeigen zuerst, womit man loslegt. Alle vorhandenen Funktionen bleiben erreichbar
 
 ### T1: Heutige Einheiten kennen Art und Krafteinheit
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 157778
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -76,18 +77,19 @@ in `season_schedule.dart`. Gesetzt wird in der Fabrik `TodayPlan` für `items` u
 
 **Akzeptanzkriterien:**
 
-- [ ] Qualitätslauf hat `quality`, Lockerer Lauf `easyRun`, Longrun `longRun`, Zwift und Zwift-Intervall `bike`, lange Radeinheit bzw. „Rad“ `bikeOptional`, Schwimmen `swim`, Krafteinheiten `gym`
-- [ ] Krafteinheiten haben `workoutName` gleich „Push“, „Pull“, „Lower“ oder „Pull & Push“; „Schwimmen oder Lower“ hat `swim` und `workoutName` „Lower“
-- [ ] `decisionOpen` ist genau dann `true`, wenn `qualityDecision` (Qualitätslauf) bzw. `longRunDecision` (Longrun) `open` ist; bei „Noch 1 Lauf“ gilt `qualityDecision`
-- [ ] „Noch 1 Lauf“ und Ruhetag haben `unitKind` und `workoutName` gleich `null`
-- [ ] Einheiten des eigenen Wochenplans und des Ausdauerplans haben `null`, `null` und `false`
-- [ ] Alle vorhandenen Tests in `packages/coach_core` bleiben unverändert grün
+- [x] Qualitätslauf hat `quality`, Lockerer Lauf `easyRun`, Longrun `longRun`, Zwift und Zwift-Intervall `bike`, lange Radeinheit bzw. „Rad“ `bikeOptional`, Schwimmen `swim`, Krafteinheiten `gym`
+- [x] Krafteinheiten haben `workoutName` gleich „Push“, „Pull“, „Lower“ oder „Pull & Push“; „Schwimmen oder Lower“ hat `swim` und `workoutName` „Lower“
+- [x] `decisionOpen` ist genau dann `true`, wenn `qualityDecision` (Qualitätslauf) bzw. `longRunDecision` (Longrun) `open` ist; bei „Noch 1 Lauf“ gilt `qualityDecision`
+- [x] „Noch 1 Lauf“ und Ruhetag haben `unitKind` und `workoutName` gleich `null`
+- [x] Einheiten des eigenen Wochenplans und des Ausdauerplans haben `null`, `null` und `false`
+- [x] Alle vorhandenen Tests in `packages/coach_core` bleiben unverändert grün
 
 **Tests:** `today_start_info_test.dart` mit je einem Fall pro Zeile oben, für `items` und `open`.
 
 ### T2: Startziel für jede heutige Einheit
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 314288
 - **Abhängig von:** T1
 - **UI:** nein
 - **Modell:** opus
@@ -128,20 +130,21 @@ Auflösung in dieser Reihenfolge; die Schritte 3 bis 5 gelten nur im Saisonplan 
 
 **Akzeptanzkriterien:**
 
-- [ ] Kraft im Saisonplan öffnet die Vorschau der genannten Einheit, im eigenen Wochenplan die der nächsten Routine; ohne Routinen öffnet sich die Gym-Seite
-- [ ] Abbrechen der Vorschau führt zurück auf die Seite davor
-- [ ] Rad liefert immer beide Orte: `primary` nach `lastBikePlace`, ohne Wert oder mit unbekanntem Wert `indoor`
-- [ ] Rad drinnen öffnet das Workout der Einheit; gibt es keins, die Startseite von AIronQuads
-- [ ] Lauf öffnet `RecordScreen` mit den Schritten der Einheit, ohne lesbare Schritte als freien Lauf
-- [ ] Schwimmen, Ruhetag, offene Wettkampf-Entscheidung sowie erledigte, teilweise erledigte und ersetzte Einheiten liefern `null`, Läufe auch bei `ranToday`; „Schwimmen oder Lower“ liefert die Vorschau von Lower
-- [ ] Läuft schon eine Gym-Einheit, heißt der Knopf der heutigen Kraft-Einheit „Gym fortsetzen“ und öffnet sie wieder, in beiden Modi auch mit erledigtem Satz und Status „erledigt“
+- [x] Kraft im Saisonplan öffnet die Vorschau der genannten Einheit, im eigenen Wochenplan die der nächsten Routine; ohne Routinen öffnet sich die Gym-Seite
+- [x] Abbrechen der Vorschau führt zurück auf die Seite davor
+- [x] Rad liefert immer beide Orte: `primary` nach `lastBikePlace`, ohne Wert oder mit unbekanntem Wert `indoor`
+- [x] Rad drinnen öffnet das Workout der Einheit; gibt es keins, die Startseite von AIronQuads
+- [x] Lauf öffnet `RecordScreen` mit den Schritten der Einheit, ohne lesbare Schritte als freien Lauf
+- [x] Schwimmen, Ruhetag, offene Wettkampf-Entscheidung sowie erledigte, teilweise erledigte und ersetzte Einheiten liefern `null`, Läufe auch bei `ranToday`; „Schwimmen oder Lower“ liefert die Vorschau von Lower
+- [x] Läuft schon eine Gym-Einheit, heißt der Knopf der heutigen Kraft-Einheit „Gym fortsetzen“ und öffnet sie wieder, in beiden Modi auch mit erledigtem Satz und Status „erledigt“
 
 **Tests:** `today_start_test.dart` mit allen Zeilen oben für Saisonplan, eigenen Wochenplan und Ausdauerplan; dazu
 Speichern und Lesen von `lastBikePlace`.
 
 ### T3: Startknopf auf „Heute“, Verschieben im Menü
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 1251306
 - **Abhängig von:** T2
 - **UI:** ja
 - **Modell:** sonnet
@@ -158,14 +161,14 @@ Speichern und Lesen von `lastBikePlace`.
 
 **Akzeptanzkriterien:**
 
-- [ ] Eine offene Kraft- oder Laufeinheit zeigt einen Knopf über die ganze Breite, mindestens 50 pt hoch, mit dem Text aus `UnitStart.label`
-- [ ] Eine Rad-Einheit zeigt den großen Knopf für `primary` und darunter einen Textknopf für `secondary`; der gewählte Ort steht danach in `lastBikePlace`
-- [ ] Bei Tagesampel „Pause“ heißt der große Knopf „Trotzdem starten“ und ist tonal (`tonalButtonStyle`), das Ziel bleibt gleich; „Gym fortsetzen“ behält Text und Hervorhebung; der zweite Rad-Knopf behält seinen Text
-- [ ] Bei mehreren offenen Einheiten ist nur der erste Knopf gefüllt, alle weiteren tonal
-- [ ] Ohne `TodayStart` erscheint kein Knopf und keine Lücke
-- [ ] Das Menü „…“ enthält „Verschieben“ (öffnet ein zweites Menü mit den bisherigen Zieltagen samt „(empfohlen)“), „Diese Woche auslassen“ und „Rückgängig“ unter denselben Bedingungen wie bisher; ohne Eintrag ist es nicht zu sehen
-- [ ] Menü und Knöpfe sind mindestens 44 pt groß und beschriftet; bei doppelter Schriftgröße auf 320 pt Breite läuft nichts über
-- [ ] Tippen auf die Zeile und „An Uhr senden“ verhalten sich wie bisher
+- [x] Eine offene Kraft- oder Laufeinheit zeigt einen Knopf über die ganze Breite, mindestens 50 pt hoch, mit dem Text aus `UnitStart.label`
+- [x] Eine Rad-Einheit zeigt den großen Knopf für `primary` und darunter einen Textknopf für `secondary`; der gewählte Ort steht danach in `lastBikePlace`
+- [x] Bei Tagesampel „Pause“ heißt der große Knopf „Trotzdem starten“ und ist tonal (`tonalButtonStyle`), das Ziel bleibt gleich; „Gym fortsetzen“ behält Text und Hervorhebung; der zweite Rad-Knopf behält seinen Text
+- [x] Bei mehreren offenen Einheiten ist nur der erste Knopf gefüllt, alle weiteren tonal
+- [x] Ohne `TodayStart` erscheint kein Knopf und keine Lücke
+- [x] Das Menü „…“ enthält „Verschieben“ (öffnet ein zweites Menü mit den bisherigen Zieltagen samt „(empfohlen)“), „Diese Woche auslassen“ und „Rückgängig“ unter denselben Bedingungen wie bisher; ohne Eintrag ist es nicht zu sehen
+- [x] Menü und Knöpfe sind mindestens 44 pt groß und beschriftet; bei doppelter Schriftgröße auf 320 pt Breite läuft nichts über
+- [x] Tippen auf die Zeile und „An Uhr senden“ verhalten sich wie bisher
 
 **Tests:** `today_start_button_test.dart` für Kraft, Lauf, Rad (beide Orte, Speichern), Pause, laufende Gym-Einheit, zwei
 Einheiten, schon gelaufen, große Schrift;
@@ -173,7 +176,8 @@ Einheiten, schon gelaufen, große Schrift;
 
 ### T4: Reiter Training zeigt zuerst, womit man loslegt
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 923171
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -188,19 +192,20 @@ gleich groß“ prüft danach die drei Startflächen. Bilder im Prüfstand: `03-
 
 **Akzeptanzkriterien:**
 
-- [ ] Reihenfolge: Belastung heute, „Starten“ (Gym, AIronQuads, Aufzeichnen), „Planen“ (Woche, Ausdauerplan, Routen), „Mehr“ (Gesundheit, Verpflegung), danach Saison bzw. Wettkämpfe wie bisher
-- [ ] Startflächen gehen über die ganze Breite, sind gleich hoch, mindestens 64 pt, und zeigen Symbol, Titel und eine Zeile Beschreibung
-- [ ] „Planen“ und „Mehr“ sind Listen aus `FormSection` und `ListTile`
-- [ ] Gym zeigt weiterhin „Gym“ und „Einheit starten“ bzw. „läuft“ mit dem Namen der Einheit; Aufzeichnen zeigt „läuft“ während einer Aufzeichnung
-- [ ] Bereiche erscheinen unter denselben Bedingungen wie bisher: Gym nur mit Kraft, AIronQuads nur mit Rad oder im Saisonplan, Ausdauerplan im Saisonplan nur mit vorhandenem Plan
-- [ ] „Heute“-Werte wie „Route heute“, Body Battery und die heutige Einheit des Ausdauerplans bleiben sichtbar
-- [ ] Bei doppelter Schriftgröße auf 320 pt Breite läuft nichts über
+- [x] Reihenfolge: Belastung heute, „Starten“ (Gym, AIronQuads, Aufzeichnen), „Planen“ (Woche, Ausdauerplan, Routen), „Mehr“ (Gesundheit, Verpflegung), danach Saison bzw. Wettkämpfe wie bisher
+- [x] Startflächen gehen über die ganze Breite, sind gleich hoch, mindestens 64 pt, und zeigen Symbol, Titel und eine Zeile Beschreibung
+- [x] „Planen“ und „Mehr“ sind Listen aus `FormSection` und `ListTile`
+- [x] Gym zeigt weiterhin „Gym“ und „Einheit starten“ bzw. „läuft“ mit dem Namen der Einheit; Aufzeichnen zeigt „läuft“ während einer Aufzeichnung
+- [x] Bereiche erscheinen unter denselben Bedingungen wie bisher: Gym nur mit Kraft, AIronQuads nur mit Rad oder im Saisonplan, Ausdauerplan im Saisonplan nur mit vorhandenem Plan
+- [x] „Heute“-Werte wie „Route heute“, Body Battery und die heutige Einheit des Ausdauerplans bleiben sichtbar
+- [x] Bei doppelter Schriftgröße auf 320 pt Breite läuft nichts über
 
 **Tests:** `training_screen_test.dart`: Reihenfolge, Bedingungen in beiden Modi, jedes Ziel öffnet seinen Screen, große Schrift.
 
 ### T5: AIronQuads zeigt zuerst die geplante Einheit
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 707215
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -217,20 +222,21 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 
 **Akzeptanzkriterien:**
 
-- [ ] Reihenfolge: Fehlerhinweis, Geräte, „Aus deinem Plan“, angefangene Strecken, „Fahren“, danach die übrigen Abschnitte wie bisher
-- [ ] Mit gekoppeltem Trainer ist „Geräte“ eine einzige Zeile mit Name und Verbindungsstand des Trainers sowie Zwift Click und Puls, soweit gekoppelt; Tippen öffnet die Geräteseite, die neu ganz am Ende eine Zeile „Pulssender“ zum `HeartRateSensorScreen` hat
-- [ ] Ohne gekoppelten Trainer steht oben „Koppel deinen Smart-Trainer, um zu fahren.“ mit „Trainer koppeln“
-- [ ] Ohne geplante Rad-Einheit entfällt „Aus deinem Plan“; „Freie Fahrt“ steht dann als erste Zeile unter „Fahren“
-- [ ] Der FTP-Hinweis steht als Fußzeile unter „Fahren“, auch ohne geplante Einheit: „FTP … W“ bzw. „Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.“
-- [ ] Eine Zeile „Einstellungen zur Fahrt“ am Ende von „Fahren“ öffnet `IndoorSettingsScreen`; Änderungen dort gelten sofort und bleiben nach einem Neustart erhalten
-- [ ] Fahrten, Pausen und das Öffnen einer Einheit über `openPlan` verhalten sich wie bisher
+- [x] Reihenfolge: Fehlerhinweis, Geräte, „Aus deinem Plan“, angefangene Strecken, „Fahren“, danach die übrigen Abschnitte wie bisher
+- [x] Mit gekoppeltem Trainer ist „Geräte“ eine einzige Zeile mit Name und Verbindungsstand des Trainers sowie Zwift Click und Puls, soweit gekoppelt; Tippen öffnet die Geräteseite, die neu ganz am Ende eine Zeile „Pulssender“ zum `HeartRateSensorScreen` hat
+- [x] Ohne gekoppelten Trainer steht oben „Koppel deinen Smart-Trainer, um zu fahren.“ mit „Trainer koppeln“
+- [x] Ohne geplante Rad-Einheit entfällt „Aus deinem Plan“; „Freie Fahrt“ steht dann als erste Zeile unter „Fahren“
+- [x] Der FTP-Hinweis steht als Fußzeile unter „Fahren“, auch ohne geplante Einheit: „FTP … W“ bzw. „Ohne FTP rechnet die App mit 200 W. Ein FTP-Test ermittelt deine.“
+- [x] Eine Zeile „Einstellungen zur Fahrt“ am Ende von „Fahren“ öffnet `IndoorSettingsScreen`; Änderungen dort gelten sofort und bleiben nach einem Neustart erhalten
+- [x] Fahrten, Pausen und das Öffnen einer Einheit über `openPlan` verhalten sich wie bisher
 
 **Tests:** `indoor_home_test.dart` für Reihenfolge, mit und ohne Trainer, mit und ohne Plan, Einstellungen; vorhandene Tests
 öffnen für Pause, Ansagen und Radtyp die neue Seite.
 
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 1287804
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -249,13 +255,13 @@ Vorbild `_QuickRow` in `nutrition_entry_parts.dart`. Die Karte lädt dafür die 
 
 **Akzeptanzkriterien:**
 
-- [ ] `quick` liefert zuerst die Mahlzeiten von gestern in dieser Kategorie, dann häufige mit mindestens zwei Einträgen in 60 Tagen, ohne Doppelte nach `signature` und höchstens `limit`
-- [ ] Eine Mahlzeit wird nicht vorgeschlagen, wenn alle ihre Lebensmittel mit etwa gleicher Menge (wie in `signature`) schon in den heutigen Einträgen der Kategorie stecken, auch wenn sie dort in einem gemeinsamen Eintrag „Wie gestern“ stehen; Wasser nie
-- [ ] „Heute“ zeigt höchstens drei Zeilen über „Mahlzeit erfassen“, je mit Name und Kalorien
-- [ ] Ein Tipp trägt die Mahlzeit für heute mit der letzten Menge ein, die übrigen Kalorien ändern sich sofort, und 5 Sekunden lang steht „Rückgängig“ bereit, das den Eintrag und ersetzte Platzhalter wiederherstellt
-- [ ] Schnelles Doppeltippen trägt nur einmal ein
-- [ ] Ohne Vorschläge sieht die Karte aus wie bisher; schlägt das Speichern fehl, erscheint eine Meldung und nichts wird gezählt
-- [ ] Jede Zeile ist mindestens 44 pt hoch und mit „… eintragen“ beschriftet
+- [x] `quick` liefert zuerst die Mahlzeiten von gestern in dieser Kategorie, dann häufige mit mindestens zwei Einträgen in 60 Tagen, ohne Doppelte nach `signature` und höchstens `limit`
+- [x] Eine Mahlzeit wird nicht vorgeschlagen, wenn alle ihre Lebensmittel mit etwa gleicher Menge (wie in `signature`) schon in den heutigen Einträgen der Kategorie stecken, auch wenn sie dort in einem gemeinsamen Eintrag „Wie gestern“ stehen; Wasser nie
+- [x] „Heute“ zeigt höchstens drei Zeilen über „Mahlzeit erfassen“, je mit Name und Kalorien
+- [x] Ein Tipp trägt die Mahlzeit für heute mit der letzten Menge ein, die übrigen Kalorien ändern sich sofort, und 5 Sekunden lang steht „Rückgängig“ bereit, das den Eintrag und ersetzte Platzhalter wiederherstellt
+- [x] Schnelles Doppeltippen trägt nur einmal ein
+- [x] Ohne Vorschläge sieht die Karte aus wie bisher; schlägt das Speichern fehl, erscheint eine Meldung und nichts wird gezählt
+- [x] Jede Zeile ist mindestens 44 pt hoch und mit „… eintragen“ beschriftet
 
 **Tests:** `quick_meals_test.dart` für Reihenfolge, Grenzen, Doppelte und Wasser; `today_nutrition_test.dart` für Anzeige,
 Eintragen, Rückgängig, Doppeltippen, keine Vorschläge und Fehler.

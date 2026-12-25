@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,11 +12,11 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
+import '../../ui/tokens.dart';
 import '../nutrition/nutrition_controller.dart';
 
-/// „Ernährung heute“ auf „Heute“ (Roast B-02): übrige Kalorien und Protein mit denselben Tageszielen wie im Reiter
-/// Ernährung, dazu „Mahlzeit erfassen“. Lädt die Mahlzeiten von heute selbst und rechnet bei jeder Änderung neu
-/// (auch aus dem Fuel Planner oder einem Widget).
+final todayNutritionClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 class TodayNutritionSection extends ConsumerStatefulWidget {
   const TodayNutritionSection({
     super.key,
@@ -35,22 +36,35 @@ class TodayNutritionSection extends ConsumerStatefulWidget {
 class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
   List<StoredMeal> _meals = const [];
   StreamSubscription<void>? _changes;
+  Timer? _unlockTimer;
+  bool _locked = false;
+  late final AppLifecycleListener _lifecycle;
+
+  DateTime _now() => ref.read(todayNutritionClockProvider)();
+
+  CalendarDay _today() => CalendarDay.fromDate(_now());
+
+  MealCategory _category() => NutritionController.category(_now());
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
     _changes = ref.read(mealDataChangesProvider).listen((_) => unawaited(_load()));
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_load()));
   }
 
   @override
   void dispose() {
     unawaited(_changes?.cancel());
+    _unlockTimer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    final meals = await ref.read(mealRepositoryProvider).day(CalendarDay.today());
+    final today = _today();
+    final meals = await ref.read(mealRepositoryProvider).range(from: today.adding(-60), to: today);
     if (mounted) setState(() => _meals = meals);
   }
 
@@ -60,10 +74,92 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     ref.read(routerProvider).go(tabPath(AppRoute.logMeal.tab));
   }
 
+  Future<void> _logAgain(MealSuggestion suggestion) async {
+    if (_locked) return;
+    _locked = true;
+    try {
+      if (suggestion.category == _category()) {
+        await _log(suggestion);
+      } else {
+        await _load();
+      }
+    } finally {
+      if (mounted) _unlockTimer = Timer(kDoubleTapTimeout, () => _locked = false);
+    }
+  }
+
+  Future<void> _log(MealSuggestion suggestion) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final meals = ref.read(mealRepositoryProvider);
+    final nutrition = NutritionController(
+      meals: meals,
+      settings: ref.read(coachSettingsProvider),
+      ai: ref.read(aiClientProvider),
+      openFoodFacts: ref.read(openFoodFactsProvider),
+      clock: ref.read(todayNutritionClockProvider),
+    );
+    final errorLog = ref.read(errorLogProvider);
+    final today = _today();
+    final known = {for (final meal in _meals) meal.id};
+    final confirmation = '${_shortName(suggestion.title)} eingetragen';
+    try {
+      await nutrition.log(
+        title: suggestion.title,
+        category: suggestion.category,
+        items: suggestion.items,
+        label: confirmation,
+      );
+      if (mounted) await _load();
+      final logged = nutrition.lastLogged;
+      if (logged != null) _offerUndo(messenger, logged.label, nutrition.undoLastLog);
+    } on Object catch (error, stack) {
+      errorLog.record(error, stack, context: 'Mahlzeit eintragen');
+      final saved = <StoredMeal>[];
+      try {
+        saved.addAll([
+          for (final meal in await meals.day(today))
+            if (!known.contains(meal.id) && meal.title == suggestion.title) meal,
+        ]);
+      } on Object catch (error, stack) {
+        errorLog.record(error, stack, context: 'Mahlzeit prüfen');
+      }
+      if (saved.isEmpty) {
+        _show(messenger, const SnackBar(content: Text('Nicht gespeichert. Bitte noch einmal versuchen.')));
+      } else {
+        if (mounted) await _load();
+        _offerUndo(messenger, confirmation, () async {
+          for (final meal in saved) {
+            await meals.delete(meal.id);
+          }
+        });
+      }
+    }
+  }
+
+  static String _shortName(String title) =>
+      title.characters.length <= 30 ? title : '${title.characters.take(29).toString().trimRight()}…';
+
+  void _offerUndo(ScaffoldMessengerState messenger, String label, Future<void> Function() undo) => _show(
+    messenger,
+    SnackBar(
+      content: Text(label),
+      duration: const Duration(seconds: 5),
+      persist: false,
+      action: SnackBarAction(label: 'Rückgängig', onPressed: () => unawaited(undo())),
+    ),
+  );
+
+  void _show(ScaffoldMessengerState messenger, SnackBar snackBar) {
+    if (!messenger.mounted) return;
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(snackBar);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
-    final today = CalendarDay.today();
+    final today = _today();
     final targets = DayTargets.forDay(
       today,
       activities: widget.activities,
@@ -72,10 +168,16 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
       hasGarminData: widget.hasGarminData,
       recovery: widget.recovery,
     );
-    final intake = FoodAggregation.of([
+    final todaysMeals = [
       for (final meal in _meals)
-        if (meal.day == today) ...meal.items,
-    ]);
+        if (meal.day == today) meal,
+    ];
+    final intake = FoodAggregation.of([for (final meal in todaysMeals) ...meal.items]);
+    final suggestions = MealSuggestions.quick(
+      MealRepository.entries(_meals.where((meal) => !FuelDiary.isPlaceholder(hint: meal.hint, items: meal.items))),
+      category: _category(),
+      today: today,
+    );
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: intake.totals, intake: intake);
     final protein = NutritionBudget.line(
       Nutrient.protein,
@@ -84,7 +186,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
       intake: intake,
     );
     final theme = Theme.of(context);
-    final eaten = _meals.where((meal) => !meal.isWater).length;
+    final eaten = todaysMeals.where((meal) => !meal.isWater).length;
     return FormSection(
       header: 'Ernährung heute · ${targets.dayType.label}',
       children: [
@@ -114,6 +216,8 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
               ],
             ),
           ),
+        if (suggestions.isNotEmpty)
+          _Suggestions(suggestions: suggestions, onAdd: (suggestion) => unawaited(_logAgain(suggestion))),
         ListTile(
           leading: const Icon(Icons.add_circle_outline),
           title: const Text('Mahlzeit erfassen'),
@@ -122,6 +226,60 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
           onTap: _logMeal,
         ),
       ],
+    );
+  }
+}
+
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.suggestions, required this.onAdd});
+
+  final List<MealSuggestion> suggestions;
+  final ValueChanged<MealSuggestion> onAdd;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: Semantics(
+          container: true,
+          child: Text(
+            'Noch einmal eintragen',
+            style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+          ),
+        ),
+      ),
+      for (final (index, suggestion) in suggestions.indexed) ...[
+        if (index > 0) FormSection.rowDivider(),
+        _SuggestionRow(suggestion: suggestion, onAdd: () => onAdd(suggestion)),
+      ],
+    ],
+  );
+}
+
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.suggestion, required this.onAdd});
+
+  final MealSuggestion suggestion;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final energy = '${GermanFormat.grouped(suggestion.kilocalories)} kcal';
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${suggestion.title} eintragen',
+      value: energy,
+      excludeSemantics: true,
+      onTap: onAdd,
+      child: ListTile(
+        title: Text(suggestion.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(energy),
+        trailing: Icon(Icons.add_circle, size: 32, color: Theme.of(context).colorScheme.primary),
+        onTap: onAdd,
+      ),
     );
   }
 }

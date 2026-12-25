@@ -71,8 +71,11 @@ void main() {
     // Ruhetag, sonntags gibt es kein Ziel mehr (sonst scheitert der Durchlauf an diesen Tagen).
     if (!{Weekday.friday, Weekday.sunday}.contains(Weekday.of(CalendarDay.fromDate(DateTime.now())))) {
       step('Verschieben');
+      final menu = await reveal(tester, find.byTooltip('Einheit ändern'));
+      await tester.tap(menu);
+      await settle(tester);
       await tapText(tester, 'Verschieben');
-      await scrollToEnd(tester);
+      expect(find.byType(PopupMenuItem<Weekday>), findsWidgets);
       await back(tester);
     }
 

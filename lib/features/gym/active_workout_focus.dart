@@ -174,8 +174,11 @@ class _FocusCardState extends ConsumerState<FocusCard> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   elapsedText(session.start, DateTime.now()),
-                  style: AppText.footnote(context)
-                      .copyWith(color: secondary, fontFeatures: [FontFeature.tabularFigures()]),
+                  style: AppText.footnote(context).copyWith(
+                    color: secondary,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),

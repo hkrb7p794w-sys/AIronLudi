@@ -5216,3 +5216,22 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   betrifft das nie.
 - **Bewusst einfach:** Abfrage statt Server-Mitteilungen der Stores; eine Rückerstattung wirkt deshalb bis zu einem Tag
   später.
+
+## 2026-12-25 – Kurze Wege: Einheit und Essen in höchstens drei Tipps
+
+- **Anlass:** Prüfung der ganzen App mit dem Nutzer (`/grill-me`), Spec `docs/specs/kurze-wege.md`, gebaut mit der Software
+  Factory.
+- **Heute startet direkt:** Jede offene Kraft-, Rad- oder Laufeinheit hat einen großen Knopf in ihre Vorschau (`TodayStart`).
+  Nichts startet ohne eigenen Knopfdruck. Rad bietet drinnen und draußen an, der zuletzt gewählte Ort steht oben.
+- **Bei „Pause“** heißt der Knopf „Trotzdem starten“ und tritt zurück: Die Ampel rät, sie verbietet nicht. Eine laufende
+  Gym-Einheit bleibt immer hervorgehoben.
+- **Laufen** startet jetzt „Aufzeichnen“ mit den Schritten der Einheit, statt nur „An Uhr senden“ anzubieten. Damit gilt „Aus
+  der Woche direkt in die Einheit“ (23.12.2026) dort nicht mehr.
+- **Verschieben, Auslassen, Rückgängig** liegen im Menü „…“ der Karte: Man braucht sie selten, sie standen vor dem Starten.
+- **Reiter Training** zeigt zuerst Starten, dann Planen, dann Mehr. Startflächen gehen über die ganze Breite, der Rest sind
+  Listen. „Kacheln statt Listenzeilen“ und „Plan-Kacheln gleich groß“ gelten hier nicht mehr.
+- **AIronQuads** zeigt zuerst die geplante Einheit; Einstellungen zur Fahrt haben eine eigene Seite.
+- **Häufige Mahlzeiten:** bis zu drei Vorschläge auf „Heute“, erst die von gestern, dann häufige, ein Tipp trägt ein. Platzhalter
+  aus dem Plan werden nicht vorgeschlagen.
+- **Meldungen unten** sind abgerundete Rechtecke statt Kapseln, damit lange Texte bei großer Schrift nicht aus der Form laufen.
+- **Trainingszeit im Gym-Fokus** ist halbfett: Die dünnen Ziffern erreichten den geforderten Kontrast nicht immer.

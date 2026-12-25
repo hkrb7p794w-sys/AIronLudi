@@ -49,16 +49,21 @@ class DailyStrainCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
                         strain.headline,
                         style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: color),
                       ),
-                    ),
-                    AppChip(text: recoveryText, color: recoveryColor),
-                  ],
+                      AppChip(text: recoveryText, color: recoveryColor),
+                    ],
+                  ),
                 ),
                 StrainBar(strain: strain),
                 Row(

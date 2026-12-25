@@ -10,10 +10,17 @@ import '../indoor/indoor_providers.dart';
 import '../indoor/indoor_screen.dart';
 import '../record/record_screen.dart';
 
+enum BikePlace {
+  indoor,
+  outdoor;
+
+  static BikePlace named(String? name) => values.asNameMap()[name] ?? indoor;
+}
+
 /// Wohin eine Einheit aus dem Plan direkt führt: Kraft in die Gym-Vorschau, Rad-Workouts nach AIronQuads, Laufen in die
 /// Aufzeichnung mit dem Telefon.
 final class UnitStart {
-  const UnitStart({required this.label, required this.icon, required this.open, this.overTabs = false});
+  const UnitStart({required this.label, required this.icon, required this.open, this.overTabs = false, this.place});
 
   final String label;
   final IconData icon;
@@ -22,6 +29,8 @@ final class UnitStart {
   /// Über den Reitern öffnen (Karte im Vollbild).
   final bool overTabs;
 
+  final BikePlace? place;
+
   void start(BuildContext context) =>
       unawaited(Navigator.of(context, rootNavigator: overTabs).push(MaterialPageRoute<void>(builder: (_) => open())));
 
@@ -29,11 +38,7 @@ final class UnitStart {
   /// [when]: Woche der Einheit für die Vorschau.
   static UnitStart? of(PlannedUnit unit, WidgetRef ref, {required String when}) {
     if (unit.gymWorkout case final workout?) {
-      return UnitStart(
-        label: 'Training vorbereiten',
-        icon: Icons.play_arrow,
-        open: () => GymScreen(openWorkout: workout),
-      );
+      return gym(() => GymScreen(openWorkout: workout));
     }
     final ftp = ref.watch(indoorFtpProvider) ?? 200;
     final option = IndoorPlan.forUnit(unit, ftp: ftp, when: when);
@@ -44,21 +49,23 @@ final class UnitStart {
         _ => null,
       };
     }
-    return UnitStart(
-      label: option.rampTest ? 'AIronQuads öffnen' : 'In AIronQuads fahren',
-      icon: Icons.play_arrow,
-      open: () => IndoorScreen(openPlan: option),
-    );
+    return indoor(option);
   }
+
+  static UnitStart gym(Widget Function() open) =>
+      UnitStart(label: 'Training vorbereiten', icon: Icons.play_arrow, open: open);
+
+  static UnitStart indoor([IndoorPlanOption? option]) => UnitStart(
+    label: option?.workout == null ? 'AIronQuads öffnen' : 'In AIronQuads fahren',
+    icon: option == null ? Icons.pedal_bike : Icons.play_arrow,
+    open: () => IndoorScreen(openPlan: option),
+    place: BikePlace.indoor,
+  );
 
   /// Einheit des eigenen Wochenplans: Sie nennt nur Sportart und Intensität, darum der Bereich statt eines Workouts.
   static UnitStart? ofSlot(SessionSlot slot) => switch (slot.sport) {
     TrainingSport.strength => UnitStart(label: 'Gym öffnen', icon: Icons.fitness_center, open: () => const GymScreen()),
-    TrainingSport.bike => UnitStart(
-      label: 'AIronQuads öffnen',
-      icon: Icons.pedal_bike,
-      open: () => const IndoorScreen(),
-    ),
+    TrainingSport.bike => indoor(),
     TrainingSport.run => record(TrackSport.run),
     _ => null,
   };
@@ -74,6 +81,7 @@ final class UnitStart {
     icon: Icons.radio_button_checked,
     open: () => RecordScreen(sport: sport, workout: workout),
     overTabs: true,
+    place: sport.isBike ? BikePlace.outdoor : null,
   );
 }
 
@@ -83,16 +91,18 @@ class UnitStartSection extends StatelessWidget {
 
   final UnitStart start;
 
+  static final ButtonStyle buttonStyle = FilledButton.styleFrom(
+    minimumSize: const Size.fromHeight(50),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  );
+
   @override
   Widget build(BuildContext context) => FormSection(
     children: [
       Padding(
         padding: const EdgeInsets.all(12),
         child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
+          style: buttonStyle,
           onPressed: () => start.start(context),
           icon: Icon(start.icon),
           label: Text(start.label, style: const TextStyle(fontWeight: FontWeight.bold)),
