@@ -32,14 +32,14 @@ class PowerBandCard extends StatelessWidget {
     final bars = PowerBand.of(ride.samples);
     final current = ride.recentPower(seconds: 3);
     final zone = current == null ? null : PowerZones.zone(current, ftp);
-    final zoneText = zone == null ? 'Noch keine Leistung' : 'Zone $zone · ${PowerZones.name(zone)}';
+    final zoneText = zone == null ? tr('Noch keine Leistung') : tr('Zone {0} · {1}', [zone, PowerZones.name(zone)]);
     final target = ride.targetWatts;
     return Semantics(
       container: true,
       label: [
-        'Leistung der letzten ${PowerBand.seconds ~/ 60} Minuten',
-        'jetzt $zoneText',
-        if (target != null) 'Ziel $target Watt',
+        tr('Leistung der letzten {0} Minuten', [PowerBand.seconds ~/ 60]),
+        tr('jetzt {0}', [zoneText]),
+        if (target != null) tr('Ziel {0} Watt', [target]),
       ].join(', '),
       excludeSemantics: true,
       child: LiquidCard(
@@ -56,7 +56,7 @@ class PowerBandCard extends StatelessWidget {
                 Icon(Icons.circle, size: 14, color: zone == null ? AppColors.muted(context) : powerZoneColor(zone)),
                 Text(zoneText, style: AppText.callout(context)),
                 Text(
-                  'letzte ${PowerBand.seconds ~/ 60} min',
+                  tr('letzte {0} min', [PowerBand.seconds ~/ 60]),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
               ],

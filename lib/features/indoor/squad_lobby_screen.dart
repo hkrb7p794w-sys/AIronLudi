@@ -58,7 +58,7 @@ Future<void> openSquadLobby(
     _ => false,
   };
   if (!ok) {
-    messenger.showSnackBar(SnackBar(content: Text(squad.error ?? 'Squad nicht geladen.')));
+    messenger.showSnackBar(SnackBar(content: Text(squad.error ?? tr('Squad nicht geladen.'))));
     return;
   }
   await navigator.push(MaterialPageRoute<void>(builder: (_) => SquadLobbyScreen(options: create)));
@@ -174,23 +174,24 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(switch ((squad.isHost, squad.isPlanned)) {
-          (true, true) => 'Event absagen?',
-          (true, false) => 'Squad beenden?',
-          (false, true) => 'Event verlassen?',
-          (false, false) => 'Squad verlassen?',
+          (true, true) => tr('Event absagen?'),
+          (true, false) => tr('Squad beenden?'),
+          (false, true) => tr('Event verlassen?'),
+          (false, false) => tr('Squad verlassen?'),
         }),
         content: Text(switch ((squad.isHost, squad.isPlanned)) {
-          (true, true) =>
+          (true, true) => tr(
             'Das Event endet für alle und verschwindet aus der Liste. Wer gerade fährt, fährt allein weiter.',
-          (true, false) => 'Der Squad endet für alle. Wer gerade fährt, fährt allein weiter.',
-          (false, _) when squad.isPublic => 'Du fährst nicht mehr mit. Unter „Events“ kommst du wieder hinein.',
-          (false, _) => 'Du fährst nicht mehr mit. Mit dem Code kommst du wieder hinein.',
+          ),
+          (true, false) => tr('Der Squad endet für alle. Wer gerade fährt, fährt allein weiter.'),
+          (false, _) when squad.isPublic => tr('Du fährst nicht mehr mit. Unter „Events“ kommst du wieder hinein.'),
+          (false, _) => tr('Du fährst nicht mehr mit. Mit dem Code kommst du wieder hinein.'),
         }),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(squad.isHost ? (squad.isPlanned ? 'Absagen' : 'Beenden') : 'Verlassen'),
+            child: Text(squad.isHost ? (squad.isPlanned ? tr('Absagen') : tr('Beenden')) : tr('Verlassen')),
           ),
         ],
       ),
@@ -219,8 +220,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     final riding = _busy(phase);
     if (current == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Squad')),
-        body: const Center(child: Text('Der Squad ist beendet.')),
+        appBar: AppBar(title: Text(tr('Squad'))),
+        body: Center(child: Text(tr('Der Squad ist beendet.'))),
       );
     }
     final route = squad.route;
@@ -240,7 +241,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
       });
     }
     final share = squad.shareURL;
-    final host = current.host?.displayName ?? 'der Person, die ihn erstellt hat';
+    final host = current.host?.displayName ?? tr('der Person, die ihn erstellt hat');
     final workout = squad.workout;
     final preview = route == null ? ownSquadWorkout(ref, workout) : null;
     return Scaffold(
@@ -259,20 +260,20 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
               child: WorkoutProfile(key: const ValueKey('quads:squad-workout-profil'), workout: preview, height: 96),
             ),
           FormSection(
-            header: 'Code',
+            header: tr('Code'),
             footer: [
               if (current.hasRoute) routeKilometers(current.length),
               if (workout != null) ...[
-                if (current.hasRoute) 'mit Workout „${workout.title}“',
+                if (current.hasRoute) tr('mit Workout „{0}“', [workout.title]),
                 CustomWorkout.durationLabel(workout.totalSeconds),
-                'jede Person nach ihrer FTP',
+                tr('jede Person nach ihrer FTP'),
               ],
-              if (current.limit.seconds case final seconds?) '${seconds ~/ 60} min',
-              if (current.limit.meters case final meters?) 'bis ${routeKilometers(meters)}',
+              if (current.limit.seconds case final seconds?) tr('{0} min', [seconds ~/ 60]),
+              if (current.limit.meters case final meters?) tr('bis {0}', [routeKilometers(meters)]),
               if (current.isPublic)
-                'Offenes Event: Alle mit Konto auf diesem Server sehen es unter „Events“ und fahren ohne Code mit.'
+                tr('Offenes Event: Alle mit Konto auf diesem Server sehen es unter „Events“ und fahren ohne Code mit.')
               else
-                'Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).',
+                tr('Mit Code oder Link kommen Freunde dazu (eigenes Konto auf demselben Server).'),
             ].join(' · '),
             children: [
               ListTile(
@@ -280,10 +281,10 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   SquadCode.display(current.code),
                   key: const ValueKey('quads:squad-code'),
                   style: LiquidText.kpi(context),
-                  semanticsLabel: 'Code ${current.code.split('').join(' ')}',
+                  semanticsLabel: tr('Code {0}', [current.code.split('').join(' ')]),
                 ),
                 trailing: IconButton(
-                  tooltip: 'Code kopieren',
+                  tooltip: tr('Code kopieren'),
                   icon: const Icon(Icons.copy),
                   onPressed: () => Clipboard.setData(ClipboardData(text: current.code)),
                 ),
@@ -292,19 +293,23 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 ListTile(
                   key: const ValueKey('quads:squad-teilen'),
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Link teilen'),
+                  title: Text(tr('Link teilen')),
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
                       sharePositionOrigin: shareOrigin(),
                       subject: 'AIronQuads',
-                      text: 'Fahr mit mir „${current.title}“ in AIronQuads: $share (Code ${current.code})',
+                      text: tr('Fahr mit mir „{0}“ in AIronQuads: {1} (Code {2})', [
+                        current.title,
+                        share,
+                        current.code,
+                      ]),
                     ),
                   ),
                 ),
             ],
           ),
           FormSection(
-            header: 'Dabei',
+            header: tr('Dabei'),
             children: [
               for (final member in current.members)
                 ListTile(
@@ -312,28 +317,29 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   leading: Avatar(person: member.person),
                   title: Text(member.username == squad.me ? '${member.name} (du)' : member.name),
                   subtitle: Text(switch (member.status) {
-                    _ when member.isHost => current.isPlanned ? 'hat das Event geplant' : 'hat den Squad erstellt',
-                    SquadStatus.invited => 'eingeladen',
-                    _ => 'dabei',
+                    _ when member.isHost =>
+                      current.isPlanned ? tr('hat das Event geplant') : tr('hat den Squad erstellt'),
+                    SquadStatus.invited => tr('eingeladen'),
+                    _ => tr('dabei'),
                   }),
                 ),
               if (joined)
                 ListTile(
                   key: const ValueKey('quads:squad-einladen'),
                   leading: const Icon(Icons.person_add_alt),
-                  title: const Text('Freunde einladen'),
+                  title: Text(tr('Freunde einladen')),
                   onTap: squad.busy ? null : _invite,
                 ),
             ],
           ),
           FormSection(
-            footer: 'Mit den Watt verrät W/kg ungefähr dein Gewicht. Puls und Gewicht gehen nie an den Squad.',
+            footer: tr('Mit den Watt verrät W/kg ungefähr dein Gewicht. Puls und Gewicht gehen nie an den Squad.'),
             children: [
               SwitchListTile.adaptive(
                 key: const ValueKey('quads:squad-wkg'),
                 value: squad.shareWkg,
                 onChanged: squad.setShareWkg,
-                title: const Text('W/kg zeigen'),
+                title: Text(tr('W/kg zeigen')),
               ),
             ],
           ),
@@ -364,18 +370,20 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                     key: const ValueKey('quads:squad-mitfahren'),
                     onPressed: squad.busy ? null : squad.join,
                     icon: const Icon(Icons.group_add_outlined),
-                    label: const Text('Mitfahren'),
+                    label: Text(tr('Mitfahren')),
                   ),
                 ] else ...[
                   Semantics(
                     liveRegion: true,
                     child: Text(
                       switch (countdown) {
-                        null when current.isHost => 'Starte, wenn alle da sind. Alle fahren dann gleichzeitig los.',
-                        null => 'Wartet auf den Start von $host.',
+                        null when current.isHost => tr('Starte, wenn alle da sind. Alle fahren dann gleichzeitig los.'),
+                        null => tr('Wartet auf den Start von {0}.', [host]),
                         final seconds when seconds > 0 => SquadEvent.waitLabel(seconds, now: squad.now()) ?? '',
-                        final seconds =>
-                          '${current.isPlanned ? 'Das Event' : 'Der Squad'} fährt seit ${RideRecords.clock(-seconds)}.',
+                        final seconds => tr('{0} fährt seit {1}.', [
+                          current.isPlanned ? tr('Das Event') : tr('Der Squad'),
+                          RideRecords.clock(-seconds),
+                        ]),
                       },
                       key: const ValueKey('quads:squad-start-text'),
                       style: switch (countdown) {
@@ -390,9 +398,9 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   if (current.isPlanned && countdown != null && countdown > 0)
                     Text(
                       [
-                        'Sei vor dem Start hier und verbinde den Trainer: Bei null fahren alle gemeinsam los.',
+                        tr('Sei vor dem Start hier und verbinde den Trainer: Bei null fahren alle gemeinsam los.'),
                         if (countdown > SquadEvent.reminderLead.inSeconds && squad.remindsOfEvents)
-                          'Zehn Minuten vorher kommt eine Erinnerung.',
+                          tr('Zehn Minuten vorher kommt eine Erinnerung.'),
                       ].join(' '),
                       key: const ValueKey('quads:event-hinweis'),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
@@ -403,20 +411,20 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                       key: const ValueKey('quads:squad-start'),
                       onPressed: squad.busy ? null : squad.startTogether,
                       icon: const Icon(Icons.flag_outlined),
-                      label: const Text('Gemeinsam starten (in 10 s)'),
+                      label: Text(tr('Gemeinsam starten (in 10 s)')),
                     ),
                   if (countdown == null || countdown <= 0)
                     OutlinedButton.icon(
                       key: const ValueKey('quads:squad-losfahren'),
                       onPressed: ready && !riding && (route != null || workout != null) ? _ride : null,
                       icon: const Icon(Icons.play_arrow),
-                      label: Text(countdown == null ? 'Schon losfahren' : 'Losfahren'),
+                      label: Text(countdown == null ? tr('Schon losfahren') : tr('Losfahren')),
                     ),
                   if (riding || !ready)
                     Text(
                       riding
-                          ? 'Du fährst gerade. Beende die Fahrt, dann fährst du hier mit.'
-                          : 'Verbinde zuerst den Trainer.',
+                          ? tr('Du fährst gerade. Beende die Fahrt, dann fährst du hier mit.')
+                          : tr('Verbinde zuerst den Trainer.'),
                       key: const ValueKey('quads:squad-hinweis'),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                       textAlign: TextAlign.center,
@@ -436,10 +444,10 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   color: AppColors.of(context).alert,
                 ),
                 title: Text(switch ((current.isHost, current.isPlanned)) {
-                  (true, true) => 'Event absagen',
-                  (true, false) => 'Squad beenden',
-                  (false, true) => 'Event verlassen',
-                  (false, false) => 'Squad verlassen',
+                  (true, true) => tr('Event absagen'),
+                  (true, false) => tr('Squad beenden'),
+                  (false, true) => tr('Event verlassen'),
+                  (false, false) => tr('Squad verlassen'),
                 }, style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _leave,
               ),
@@ -447,7 +455,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 ListTile(
                   key: const ValueKey('quads:event-melden'),
                   leading: const Icon(Icons.flag_outlined),
-                  title: const Text('Event melden'),
+                  title: Text(tr('Event melden')),
                   onTap: () => showReportSheet(context, kind: ReportKind.event, id: current.code),
                 ),
             ],
@@ -491,14 +499,14 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.all(LiquidSpacing.page),
-            child: Text('Freunde einladen', style: AppText.title(context)),
+            child: Text(tr('Freunde einladen'), style: AppText.title(context)),
           ),
           if (friends.isEmpty)
             Padding(
               padding: const EdgeInsets.all(LiquidSpacing.page),
               child: social.isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : const Text('Alle Freunde sind schon dabei oder eingeladen. Teile sonst den Code.'),
+                  : Text(tr('Alle Freunde sind schon dabei oder eingeladen. Teile sonst den Code.')),
             )
           else
             Flexible(
@@ -524,7 +532,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
             child: FilledButton(
               key: const ValueKey('quads:einladen-senden'),
               onPressed: _chosen.isEmpty ? null : () => Navigator.of(context).pop(_chosen.toList()),
-              child: Text(_chosen.length <= 1 ? 'Einladen' : '${_chosen.length} einladen'),
+              child: Text(_chosen.length <= 1 ? tr('Einladen') : tr('{0} einladen', [_chosen.length])),
             ),
           ),
         ],

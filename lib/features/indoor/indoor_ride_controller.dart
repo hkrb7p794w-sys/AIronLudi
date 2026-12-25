@@ -712,7 +712,7 @@ class IndoorRideController extends ChangeNotifier {
       _goalReached = true;
       // Das Ende einer Einheit sagt `RideCues.workout` an.
       if (_workout == null || _elapsed < _workout!.totalSeconds) {
-        _say(const RideCue(tone: CueTone.done, speech: 'Ziel erreicht. Locker ausrollen.'));
+        _say(RideCue(tone: CueTone.done, speech: tr('Ziel erreicht. Locker ausrollen.')));
       }
       finish();
       return;

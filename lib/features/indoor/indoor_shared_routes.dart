@@ -38,13 +38,13 @@ Future<void> shareOwnRoutes(WidgetRef ref) async {
 
 /// Was ist passiert, was kann ich tun.
 String sharedRouteError(Object error) => switch (error) {
-  AINetworkError(:final message) => '$message. Prüfe die Verbindung und versuche es noch einmal.',
+  AINetworkError(:final message) => tr('{0}. Prüfe die Verbindung und versuche es noch einmal.', [message]),
   AIClientError(:final message) => message,
-  _ => 'Die geteilten Strecken sind gerade nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal.',
+  _ => tr('Die geteilten Strecken sind gerade nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal.'),
 };
 
 /// Wer eine Strecke geteilt hat, für die Zeile („von Anna“, „von dir“).
-String sharedByLabel(SharedRoute route) => route.mine ? 'von dir' : 'von ${route.byName}';
+String sharedByLabel(SharedRoute route) => route.mine ? tr('von dir') : tr('von {0}', [route.byName]);
 
 /// Geteilte Strecken, die du noch nicht hast: von anderen oder deine von einem anderen Gerät. Rennen, zu denen schon
 /// eine Strecke gespeichert ist, fehlen – die öffnet das Rennen.
@@ -101,7 +101,7 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
     ),
     trailing: widget.busy == route.id
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-        : const Icon(Icons.download, semanticLabel: 'Laden'),
+        : Icon(Icons.download, semanticLabel: tr('Laden')),
     onTap: widget.onLoad == null ? null : () => widget.onLoad!(route),
   );
 
@@ -109,17 +109,21 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
   Widget build(BuildContext context) {
     final shared = ref.watch(sharedRoutesProvider);
     return FormSection(
-      header: 'Geteilte Strecken',
+      header: tr('Geteilte Strecken'),
       footer: ref.watch(editionProvider).sharesRoutesByDefault
-          ? 'Strecken, die du lädst, sehen alle mit AIronLudi-Konto – samt Start und Ziel. Einzelne stellst du in der '
-                'Vorschau der Strecke auf „Nur für mich“.'
-          : 'Deine Strecken siehst nur du. In der Vorschau einer Strecke kannst du sie für alle mit Konto teilen – samt '
-                'Start und Ziel.',
+          ? tr(
+              'Strecken, die du lädst, sehen alle mit AIronLudi-Konto – samt Start und Ziel. Einzelne stellst du in der '
+              'Vorschau der Strecke auf „Nur für mich“.',
+            )
+          : tr(
+              'Deine Strecken siehst nur du. In der Vorschau einer Strecke kannst du sie für alle mit Konto teilen – samt '
+              'Start und Ziel.',
+            ),
       children: switch (shared) {
         AsyncData(value: null) => [
           EmptyNotice(
-            text: 'Mit einem Konto siehst du die Strecken der anderen und teilst deine.',
-            action: 'Anmelden',
+            text: tr('Mit einem Konto siehst du die Strecken der anderen und teilst deine.'),
+            action: tr('Anmelden'),
             icon: Icons.public,
             onAction: () => presentAccountAuth(context, AccountAuthMode.login),
           ),
@@ -127,8 +131,8 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
         AsyncData(:final value?) => switch (missingSharedRoutes(value, widget.saved)) {
           final missing when missing.isEmpty => [
             EmptyNotice(
-              text: 'Keine neuen Strecken von anderen.',
-              action: 'Eigene Datei laden',
+              text: tr('Keine neuen Strecken von anderen.'),
+              action: tr('Eigene Datei laden'),
               icon: Icons.public,
               onAction: widget.onImport,
             ),
@@ -139,14 +143,14 @@ class _SharedRoutesSectionState extends ConsumerState<SharedRoutesSection> {
               ListTile(
                 key: const ValueKey('quads:geteilt-alle'),
                 leading: const Icon(Icons.expand_more),
-                title: Text('Alle anzeigen (${missing.length})'),
+                title: Text(tr('Alle anzeigen ({0})', [missing.length])),
                 onTap: () => setState(() => _all = true),
               ),
           ],
         },
         AsyncError(:final error) => [
           ErrorNotice(
-            title: 'Geteilte Strecken nicht geladen',
+            title: tr('Geteilte Strecken nicht geladen'),
             message: sharedRouteError(error),
             onRetry: () => ref.invalidate(sharedRoutesProvider),
           ),
@@ -177,22 +181,22 @@ class SharedRouteSection extends StatelessWidget {
   final String? error;
 
   String get _status => switch (saved) {
-    SavedIndoorRoute(private: true) => 'Nur auf diesem Telefon',
-    SavedIndoorRoute(sharedId: _?) => 'Alle mit AIronLudi-Konto sehen und fahren sie',
-    _ when !signedIn => 'Mit Konto sehen sie alle mit AIronLudi-Konto',
-    _ => 'Wird geteilt, sobald die Verbindung steht',
+    SavedIndoorRoute(private: true) => tr('Nur auf diesem Telefon'),
+    SavedIndoorRoute(sharedId: _?) => tr('Alle mit AIronLudi-Konto sehen und fahren sie'),
+    _ when !signedIn => tr('Mit Konto sehen sie alle mit AIronLudi-Konto'),
+    _ => tr('Wird geteilt, sobald die Verbindung steht'),
   };
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: 'Teilen',
+    header: tr('Teilen'),
     children: [
       if (saved.sharedBy case final by?)
         ListTile(
           key: const ValueKey('quads:geteilt-von'),
           leading: const Icon(Icons.public),
-          title: Text(by.isEmpty ? 'Geteilt von jemand anderem' : 'Geteilt von $by'),
-          subtitle: const Text('Löschen entfernt sie nur von diesem Telefon.'),
+          title: Text(by.isEmpty ? tr('Geteilt von jemand anderem') : tr('Geteilt von {0}', [by])),
+          subtitle: Text(tr('Löschen entfernt sie nur von diesem Telefon.')),
         )
       else
         SwitchListTile.adaptive(
@@ -200,7 +204,7 @@ class SharedRouteSection extends StatelessWidget {
           secondary: busy
               ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.lock_outline),
-          title: const Text('Nur für mich'),
+          title: Text(tr('Nur für mich')),
           subtitle: Text(_status),
           value: saved.private,
           onChanged: busy ? null : onPrivate,
@@ -209,11 +213,11 @@ class SharedRouteSection extends StatelessWidget {
         ListTile(
           key: const ValueKey('quads:strecke-melden'),
           leading: const Icon(Icons.flag_outlined),
-          title: const Text('Strecke melden'),
+          title: Text(tr('Strecke melden')),
           onTap: () => showReportSheet(context, kind: ReportKind.route, id: id),
         ),
       if (error case final error?)
-        ErrorNotice(title: 'Nicht geändert', message: error, onRetry: () => onPrivate(!saved.private)),
+        ErrorNotice(title: tr('Nicht geändert'), message: error, onRetry: () => onPrivate(!saved.private)),
     ],
   );
 }

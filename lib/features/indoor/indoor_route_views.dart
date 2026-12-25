@@ -24,7 +24,7 @@ String routeKilometers(double meters) => '${GermanFormat.decimal(meters / 1000)}
 /// Kurzbeschreibung einer Strecke: Länge, Höhenmeter, Runde.
 /// Mit [time] auch die geschätzte Fahrzeit ([routeTimeProvider]).
 String routeFacts({required double length, required double gain, required bool isLoop, String? time}) =>
-    [routeKilometers(length), '${gain.round()} hm', ?time, if (isLoop) 'Runde'].join(' · ');
+    [routeKilometers(length), '${gain.round()} hm', ?time, if (isLoop) tr('Runde')].join(' · ');
 
 /// Karte der Strecke (OpenStreetMap bzw. Kacheln des Workers). Ohne [distance] zeigt sie die ganze Strecke nach Norden
 /// ausgerichtet. Mit [distance] (Meter seit dem Start) ist sie eine Navigationsansicht wie in Karten-Apps
@@ -177,7 +177,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
           ];
     return Semantics(
       container: true,
-      label: here == null ? 'Karte der Strecke' : 'Karte der Strecke in Fahrtrichtung',
+      label: here == null ? tr('Karte der Strecke') : tr('Karte der Strecke in Fahrtrichtung'),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.radius),
         child: SizedBox(
@@ -323,7 +323,7 @@ class IndoorElevationProfile extends StatelessWidget {
       return SizedBox(
         height: 48,
         child: Center(
-          child: Text('Die Datei hat keine Höhen – die Strecke ist flach.', style: AppText.footnote(context)),
+          child: Text(tr('Die Datei hat keine Höhen – die Strecke ist flach.'), style: AppText.footnote(context)),
         ),
       );
     }
@@ -339,10 +339,15 @@ class IndoorElevationProfile extends StatelessWidget {
     return Semantics(
       container: true,
       label: [
-        'Höhenprofil: von ${low.round()} bis ${high.round()} Meter, ${route.elevationGain.round()} Höhenmeter',
-        if (here != null) 'du bist bei ${routeKilometers(here)}',
-        if (ghost case final ghost?) 'Ghost bei ${routeKilometers(ghost.lapDistance)}',
-        for (final friend in friends) '${friend.name} bei ${routeKilometers(route.at(friend.meters).lapDistance)}',
+        tr('Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter', [
+          low.round(),
+          high.round(),
+          route.elevationGain.round(),
+        ]),
+        if (here != null) tr('du bist bei {0}', [routeKilometers(here)]),
+        if (ghost case final ghost?) tr('Ghost bei {0}', [routeKilometers(ghost.lapDistance)]),
+        for (final friend in friends)
+          tr('{0} bei {1}', [friend.name, routeKilometers(route.at(friend.meters).lapDistance)]),
       ].join(', '),
       excludeSemantics: true,
       child: SizedBox(
@@ -423,18 +428,20 @@ class IndoorElevationProfile extends StatelessWidget {
 String? windLabel(RideWind wind, double headwind) {
   if (wind.isCalm) return null;
   final kmh = (headwind.abs() * 3.6).round();
-  if (kmh < 2) return 'Seitenwind';
-  return '${headwind > 0 ? 'Gegenwind' : 'Rückenwind'} $kmh km/h';
+  if (kmh < 2) return tr('Seitenwind');
+  return '${headwind > 0 ? tr('Gegenwind') : tr('Rückenwind')} $kmh km/h';
 }
 
 /// Während der Fahrt auf einer Strecke: Navigationskarte, Steigung, Rest, Wind und Höhenprofil.
 /// Was der Trainer gerade bekommt, z. B. „Trainer: 312 W (berechnet)“; `null` vor dem ersten Befehl.
 String? resistanceLabel(TrainerCommand? command) => switch (command) {
   null => null,
-  SetTargetPower(:final watts) => 'Trainer: $watts W (berechnet)',
-  SetSimulation(:final gradePercent) => 'Trainer: ${GermanFormat.decimal(gradePercent)} %',
-  SetTrainerGear(:final ratio, :final gradePercent) =>
-    'Trainer: Übersetzung ${GermanFormat.decimal(ratio)} bei ${GermanFormat.decimal(gradePercent)} %',
+  SetTargetPower(:final watts) => tr('Trainer: {0} W (berechnet)', [watts]),
+  SetSimulation(:final gradePercent) => tr('Trainer: {0} %', [GermanFormat.decimal(gradePercent)]),
+  SetTrainerGear(:final ratio, :final gradePercent) => tr('Trainer: Übersetzung {0} bei {1} %', [
+    GermanFormat.decimal(ratio),
+    GermanFormat.decimal(gradePercent),
+  ]),
 };
 
 /// Anstieg, in dem der Fahrer ist, oder der nächste: Länge, mittlere Steigung, Höhenmeter.
@@ -443,18 +450,21 @@ String climbLabel(ClimbAhead ahead, IndoorRoute route, RoutePosition position) {
   final average = 'Ø ${GermanFormat.decimal(climb.averageGrade)} %';
   if (ahead.inside) {
     final left = math.max(0, route.at(climb.end).elevation - position.elevation).round();
-    return 'Anstieg: noch ${routeKilometers(ahead.ahead)} · $average · $left hm bis oben';
+    return tr('Anstieg: noch {0} · {1} · {2} hm bis oben', [routeKilometers(ahead.ahead), average, left]);
   }
-  return 'Nächster Anstieg in ${routeKilometers(ahead.ahead)}: ${routeKilometers(climb.length)} · $average · '
-      '${climb.gain.round()} hm';
+  return tr(
+    'Nächster Anstieg in {0}: {1} · {2} · '
+    '{3} hm',
+    [routeKilometers(ahead.ahead), routeKilometers(climb.length), average, climb.gain.round()],
+  );
 }
 
 /// Was bis zur Wunschdauer bzw. -distanz fehlt, z. B. „Ziel in 12:30 min“; nach dem Ziel mit „Am Ziel weiterfahren“
 /// „Ziel erreicht · weiter“; `null` ohne Grenze.
 String? goalLabel(IndoorRideController ride) => switch ((ride.remainingSeconds, ride.remainingMeters)) {
-  _ when ride.pastGoal => 'Ziel erreicht · weiter',
-  (final seconds?, _) => 'Ziel in ${GermanFormat.minutesSeconds(seconds)} min',
-  (_, final meters?) => 'Ziel in ${routeKilometers(meters)}',
+  _ when ride.pastGoal => tr('Ziel erreicht · weiter'),
+  (final seconds?, _) => tr('Ziel in {0} min', [GermanFormat.minutesSeconds(seconds)]),
+  (_, final meters?) => tr('Ziel in {0}', [routeKilometers(meters)]),
   _ => null,
 };
 
@@ -479,8 +489,12 @@ class IndoorRouteRideCard extends StatelessWidget {
     final position = route.at(ride.distanceMeters);
     final grade = ride.gradePercent;
     final rest = route.isLoop
-        ? 'Runde ${position.lap} · ${routeKilometers(position.lapDistance)} von ${routeKilometers(route.length)}'
-        : 'Noch ${routeKilometers(math.max(0, route.length - position.lapDistance))}';
+        ? tr('Runde {0} · {1} von {2}', [
+            position.lap,
+            routeKilometers(position.lapDistance),
+            routeKilometers(route.length),
+          ])
+        : tr('Noch {0}', [routeKilometers(math.max(0, route.length - position.lapDistance))]);
     final felt = GradeFeel.apply(grade, ride.gradeFeel);
     // Die Zwift-Schaltung im Trainer rechnet selbst: über seiner Grenze wird es dort nicht schwerer.
     final atLimit =
@@ -492,11 +506,11 @@ class IndoorRouteRideCard extends StatelessWidget {
       ?goalLabel(ride),
       rest,
       ?windLabel(ride.wind, ride.headwind),
-      if (ride.gradeFeel != GradeFeel.standard) 'Steigungsgefühl ${ride.gradeFeel} %',
+      if (ride.gradeFeel != GradeFeel.standard) tr('Steigungsgefühl {0} %', [ride.gradeFeel]),
     ].join(' · ');
     final resistance = [
       ?resistanceLabel(ride.lastCommand),
-      if (atLimit) 'am Limit des Trainers (${ride.maxGrade} %)',
+      if (atLimit) tr('am Limit des Trainers ({0} %)', [ride.maxGrade]),
     ].join(' · ');
     final climb = ride.climbAhead;
     final ghost = ride.ghost?.metersAt(ride.elapsed);
@@ -523,7 +537,7 @@ class IndoorRouteRideCard extends StatelessWidget {
                     children: [
                       IconButton.filledTonal(
                         key: const ValueKey('quads:karte-vollbild'),
-                        tooltip: 'Karte im Vollbild',
+                        tooltip: tr('Karte im Vollbild'),
                         icon: const Icon(Icons.fullscreen),
                         onPressed: () =>
                             Navigator.of(context)
@@ -538,7 +552,7 @@ class IndoorRouteRideCard extends StatelessWidget {
             const SizedBox(height: LiquidSpacing.s),
             Semantics(
               container: true,
-              label: 'Steigung ${GermanFormat.decimal(grade)} Prozent. $conditions',
+              label: tr('Steigung {0} Prozent. {1}', [GermanFormat.decimal(grade), conditions]),
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -547,11 +561,11 @@ class IndoorRouteRideCard extends StatelessWidget {
                     child: LiquidMetric(
                       value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}',
                       unit: '%',
-                      label: 'Steigung',
+                      label: tr('Steigung'),
                     ),
                   ),
                   Expanded(
-                    child: LiquidMetric(value: '${position.gain.round()}', unit: 'hm', label: 'Bergauf'),
+                    child: LiquidMetric(value: '${position.gain.round()}', unit: 'hm', label: tr('Bergauf')),
                   ),
                 ],
               ),

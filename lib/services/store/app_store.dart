@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show L10n;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
@@ -45,7 +46,7 @@ final class PlanOffer {
 
   /// Umgerechnet je Monat, nur beim Jahresabo.
   String? get perMonth => period == PlanPeriod.yearly
-      ? NumberFormat.simpleCurrency(locale: 'de_DE', name: currency).format(amount / 12)
+      ? NumberFormat.simpleCurrency(locale: L10n.language.locale, name: currency).format(amount / 12)
       : null;
 }
 

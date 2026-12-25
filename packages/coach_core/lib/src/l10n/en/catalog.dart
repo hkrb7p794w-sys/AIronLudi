@@ -4,6 +4,7 @@ import 'endurance.dart';
 import 'fuel.dart';
 import 'gym.dart';
 import 'health.dart';
+import 'indoor.dart';
 import 'nutrition.dart';
 import 'onboarding.dart';
 import 'plan.dart';
@@ -16,6 +17,7 @@ import 'training.dart';
 
 /// Alle englischen Texte; eine Datei je Bereich.
 const englishCatalog = <String, String>{
+  ...indoorEnglish,
   ...routesEnglish,
   ...recipesEnglish,
   ...fuelEnglish,
@@ -35,6 +37,7 @@ const englishCatalog = <String, String>{
 
 /// Dieselben Texte je Datei, damit Tests doppelte Schlüssel finden.
 const englishParts = [
+  indoorEnglish,
   routesEnglish,
   recipesEnglish,
   fuelEnglish,

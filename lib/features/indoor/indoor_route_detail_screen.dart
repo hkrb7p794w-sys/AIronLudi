@@ -150,9 +150,10 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     } on Object {
       if (mounted) {
         setState(
-          () => _terrainError =
-              'Die Höhendaten sind gerade nicht erreichbar. Prüfe die Verbindung und versuche es '
-              'gleich noch einmal.',
+          () => _terrainError = tr(
+            'Die Höhendaten sind gerade nicht erreichbar. Prüfe die Verbindung und versuche es '
+            'gleich noch einmal.',
+          ),
         );
       }
     } finally {
@@ -308,15 +309,17 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Strecke löschen?'),
+        title: Text(tr('Strecke löschen?')),
         content: Text(
           shared
-              ? '„${_saved.title}“ wird von diesem Telefon gelöscht und ist auch für alle anderen nicht mehr zu sehen.'
-              : '„${_saved.title}“ wird von diesem Telefon gelöscht.',
+              ? tr('„{0}“ wird von diesem Telefon gelöscht und ist auch für alle anderen nicht mehr zu sehen.', [
+                  _saved.title,
+                ])
+              : tr('„{0}“ wird von diesem Telefon gelöscht.', [_saved.title]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Löschen'))),
         ],
       ),
     );
@@ -325,7 +328,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
     try {
       await ref.read(sharedRouteServiceProvider).delete(_saved);
     } on Object catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('Nicht gelöscht. ${sharedRouteError(error)}')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Nicht gelöscht. {0}', [sharedRouteError(error)]))));
       return;
     }
     ref
@@ -377,8 +380,8 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                 FormSection(
                   children: [
                     ErrorNotice(
-                      title: 'Strecke nicht geladen',
-                      message: 'Die Datei ließ sich nicht lesen. Lösche die Strecke und lade sie neu.',
+                      title: tr('Strecke nicht geladen'),
+                      message: tr('Die Datei ließ sich nicht lesen. Lösche die Strecke und lade sie neu.'),
                       onRetry: () => setState(() => _route = _load()),
                     ),
                   ],
@@ -485,26 +488,26 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                       key: const ValueKey('quads:losfahren'),
                       onPressed: ready && _terrain == null ? () => _start(route) : null,
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Losfahren'),
+                      label: Text(tr('Losfahren')),
                     ),
                     const SizedBox(height: LiquidSpacing.s),
                     OutlinedButton.icon(
                       key: const ValueKey('quads:mit-freunden'),
                       onPressed: _terrain == null && signedIn ? () => _start(route, squad: true) : null,
                       icon: const Icon(Icons.groups_outlined),
-                      label: const Text('Mit Freunden fahren'),
+                      label: Text(tr('Mit Freunden fahren')),
                     ),
                     TextButton.icon(
                       key: const ValueKey('quads:als-event'),
                       onPressed: _terrain == null && signedIn ? () => _planEvent(route) : null,
                       icon: const Icon(Icons.edit_calendar_outlined),
-                      label: const Text('Als Event planen'),
+                      label: Text(tr('Als Event planen')),
                     ),
                     if (!ready)
                       Padding(
                         padding: const EdgeInsets.only(top: LiquidSpacing.s),
                         child: Text(
-                          'Verbinde zuerst den Trainer.',
+                          tr('Verbinde zuerst den Trainer.'),
                           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                           textAlign: TextAlign.center,
                         ),
@@ -524,7 +527,7 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                   ListTile(
                     key: const ValueKey('quads:strecke-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-                    title: Text('Strecke löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                    title: Text(tr('Strecke löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                     onTap: _delete,
                   ),
                 ],
@@ -555,14 +558,14 @@ class _RouteFacts extends StatelessWidget {
           spacing: LiquidSpacing.l,
           runSpacing: LiquidSpacing.s,
           children: [
-            LiquidMetric(value: GermanFormat.decimal(route.length / 1000), unit: 'km', label: 'Länge'),
-            LiquidMetric(value: '${route.elevationGain.round()}', unit: 'hm', label: 'Bergauf'),
-            LiquidMetric(value: GermanFormat.decimal(route.steepest), unit: '%', label: 'Steilste Stelle'),
+            LiquidMetric(value: GermanFormat.decimal(route.length / 1000), unit: 'km', label: tr('Länge')),
+            LiquidMetric(value: '${route.elevationGain.round()}', unit: 'hm', label: tr('Bergauf')),
+            LiquidMetric(value: GermanFormat.decimal(route.steepest), unit: '%', label: tr('Steilste Stelle')),
           ],
         ),
         const SizedBox(height: LiquidSpacing.s),
         Text(
-          '${RouteEstimate.label(seconds)} bei ${(RouteEstimate.ftpShare * 100).round()} % FTP',
+          tr('{0} bei {1} % FTP', [RouteEstimate.label(seconds), (RouteEstimate.ftpShare * 100).round()]),
           key: const ValueKey('quads:strecke-zeit'),
           style: AppText.callout(context),
         ),
@@ -571,7 +574,7 @@ class _RouteFacts extends StatelessWidget {
         if (route.isLoop) ...[
           const SizedBox(height: LiquidSpacing.s),
           Text(
-            'Rundkurs: nach dem Ziel geht es in die nächste Runde.',
+            tr('Rundkurs: nach dem Ziel geht es in die nächste Runde.'),
             style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
           ),
         ],
@@ -591,12 +594,15 @@ class _SmoothingCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Höhen glätten', style: AppText.headline(context)),
+        Text(tr('Höhen glätten'), style: AppText.headline(context)),
         Text(
           level == 0
-              ? 'Aus: Höhen wie in der Datei.'
-              : 'Stufe $level von ${RouteSmoothing.maxLevel}: GPS-Zacken werden ausgeglichen, die Steigung fühlt '
-                    'sich ruhiger an.',
+              ? tr('Aus: Höhen wie in der Datei.')
+              : tr(
+                  'Stufe {0} von {1}: GPS-Zacken werden ausgeglichen, die Steigung fühlt '
+                  'sich ruhiger an.',
+                  [level, RouteSmoothing.maxLevel],
+                ),
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         Slider(
@@ -604,8 +610,9 @@ class _SmoothingCard extends StatelessWidget {
           max: RouteSmoothing.maxLevel.toDouble(),
           divisions: RouteSmoothing.maxLevel,
           value: level.toDouble(),
-          label: level == 0 ? 'Aus' : '$level',
-          semanticFormatterCallback: (value) => value == 0 ? 'Glättung aus' : 'Glättung Stufe ${value.round()}',
+          label: level == 0 ? tr('Aus') : '$level',
+          semanticFormatterCallback: (value) =>
+              value == 0 ? tr('Glättung aus') : tr('Glättung Stufe {0}', [value.round()]),
           onChanged: (value) => onChanged(value.round()),
         ),
       ],
@@ -626,10 +633,11 @@ class _HeightsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final loading = progress != null;
     return FormSection(
-      header: 'Höhen',
-      footer:
-          'Das Geländemodell kennt die Höhe jeder Stelle (etwa alle 50 m). Das hilft bei Dateien ohne Höhen und '
-          'bei springenden GPS-Höhen.',
+      header: tr('Höhen'),
+      footer: tr(
+        'Das Geländemodell kennt die Höhe jeder Stelle (etwa alle 50 m). Das hilft bei Dateien ohne Höhen und '
+        'bei springenden GPS-Höhen.',
+      ),
       children: [
         ListTile(
           key: const ValueKey('quads:hoehen'),
@@ -641,19 +649,19 @@ class _HeightsSection extends StatelessWidget {
                 )
               : const Icon(Icons.terrain_outlined),
           title: Text(switch (heights) {
-            RouteHeights.none => 'Höhen aus dem Geländemodell laden',
-            _ when loading => 'Höhen werden geladen …',
-            _ => 'Höhen aus dem Geländemodell',
+            RouteHeights.none => tr('Höhen aus dem Geländemodell laden'),
+            _ when loading => tr('Höhen werden geladen …'),
+            _ => tr('Höhen aus dem Geländemodell'),
           }),
           subtitle: Text(switch (heights) {
             _ when loading => '${((progress ?? 0) * 100).round()} %',
-            RouteHeights.file => 'Jetzt aus der Datei. Antippen, um sie zu ersetzen.',
-            RouteHeights.terrain => 'Höhen kommen aus dem Geländemodell.',
-            RouteHeights.none => 'Die Datei hat keine Höhen – ohne sie ist die Strecke flach.',
+            RouteHeights.file => tr('Jetzt aus der Datei. Antippen, um sie zu ersetzen.'),
+            RouteHeights.terrain => tr('Höhen kommen aus dem Geländemodell.'),
+            RouteHeights.none => tr('Die Datei hat keine Höhen – ohne sie ist die Strecke flach.'),
           }),
           onTap: heights == RouteHeights.terrain ? null : onLoad,
         ),
-        if (error case final error?) ErrorNotice(title: 'Höhen nicht geladen', message: error, onRetry: onLoad),
+        if (error case final error?) ErrorNotice(title: tr('Höhen nicht geladen'), message: error, onRetry: onLoad),
       ],
     );
   }
@@ -680,42 +688,44 @@ class _ConditionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FormSection(
-      header: 'Bedingungen',
-      footer:
-          'Am deutlichsten spürst du Wind und steile Anstiege mit der Schaltung „Berechnet“: Dann rechnet die App '
-          'beides selbst ein, auch steiler, als der Trainer im SIM-Modus kann.',
+      header: tr('Bedingungen'),
+      footer: tr(
+        'Am deutlichsten spürst du Wind und steile Anstiege mit der Schaltung „Berechnet“: Dann rechnet die App '
+        'beides selbst ein, auch steiler, als der Trainer im SIM-Modus kann.',
+      ),
       children: [
         FutureBuilder<RideWind?>(
           future: weather,
           builder: (context, snapshot) => MenuPickerTile<WindMode>(
             key: const ValueKey('quads:wind'),
-            title: 'Wind',
+            title: tr('Wind'),
             value: wind.mode,
             values: WindMode.values,
             label: (mode) => mode.label,
             onChanged: (mode) => onWind(wind.copyWith(mode: mode)),
             detail: switch (wind.mode) {
-              WindMode.off => 'Ohne Wind.',
-              WindMode.manual => '${wind.manual.summary}. Gegenwind bremst, Rückenwind schiebt.',
+              WindMode.off => tr('Ohne Wind.'),
+              WindMode.manual => tr('{0}. Gegenwind bremst, Rückenwind schiebt.', [wind.manual.summary]),
               WindMode.weather => switch (snapshot) {
-                AsyncSnapshot(hasError: true) || AsyncSnapshot(connectionState: ConnectionState.done, data: null) =>
+                AsyncSnapshot(hasError: true) || AsyncSnapshot(connectionState: ConnectionState.done, data: null) => tr(
                   'Wetter gerade nicht verfügbar – es geht ohne Wind los.',
-                AsyncSnapshot(:final data?) => 'Heute um diese Uhrzeit am Start: ${data.summary}.',
-                _ => 'Wetter wird geladen …',
+                ),
+                AsyncSnapshot(:final data?) => tr('Heute um diese Uhrzeit am Start: {0}.', [data.summary]),
+                _ => tr('Wetter wird geladen …'),
               },
             },
           ),
         ),
         if (wind.mode == WindMode.manual) ...[
           _SliderRow(
-            title: 'Windstärke: ${wind.manual.speedKmh.round()} km/h',
+            title: tr('Windstärke: {0} km/h', [wind.manual.speedKmh.round()]),
             slider: Slider(
               key: const ValueKey('quads:windstaerke'),
               max: _maxManualKmh.toDouble(),
               divisions: _maxManualKmh ~/ 5,
               value: wind.manual.speedKmh.clamp(0, _maxManualKmh).toDouble(),
               label: '${wind.manual.speedKmh.round()} km/h',
-              semanticFormatterCallback: (value) => 'Windstärke ${value.round()} Kilometer pro Stunde',
+              semanticFormatterCallback: (value) => tr('Windstärke {0} Kilometer pro Stunde', [value.round()]),
               onChanged: (value) => onWind(
                 wind.copyWith(
                   manual: RideWind(speedKmh: value.roundToDouble(), fromDegrees: wind.manual.fromDegrees),
@@ -725,10 +735,10 @@ class _ConditionsSection extends StatelessWidget {
           ),
           MenuPickerTile<int>(
             key: const ValueKey('quads:windrichtung'),
-            title: 'Richtung',
+            title: tr('Richtung'),
             value: (wind.manual.fromDegrees / 45).round() % 8,
             values: const [0, 1, 2, 3, 4, 5, 6, 7],
-            label: (sector) => 'aus ${RideWind.directionNames[sector]}',
+            label: (sector) => tr('aus {0}', [RideWind.directionNames[sector]]),
             onChanged: (sector) => onWind(
               wind.copyWith(
                 manual: RideWind(speedKmh: wind.manual.speedKmh, fromDegrees: sector * 45.0),
@@ -737,11 +747,11 @@ class _ConditionsSection extends StatelessWidget {
           ),
         ],
         _SliderRow(
-          title: 'Steigungsgefühl: $gradeFeel %',
+          title: tr('Steigungsgefühl: {0} %', [gradeFeel]),
           detail: switch (gradeFeel) {
-            GradeFeel.standard => 'Anstiege wie im Höhenprofil.',
-            > GradeFeel.standard => 'Anstiege fühlen sich steiler an, bergab bleibt wie es ist.',
-            _ => 'Anstiege fühlen sich flacher an.',
+            GradeFeel.standard => tr('Anstiege wie im Höhenprofil.'),
+            > GradeFeel.standard => tr('Anstiege fühlen sich steiler an, bergab bleibt wie es ist.'),
+            _ => tr('Anstiege fühlen sich flacher an.'),
           },
           slider: Slider(
             key: const ValueKey('quads:steigungsgefuehl'),
@@ -750,7 +760,7 @@ class _ConditionsSection extends StatelessWidget {
             divisions: (GradeFeel.max - GradeFeel.min) ~/ GradeFeel.step,
             value: gradeFeel.toDouble(),
             label: '$gradeFeel %',
-            semanticFormatterCallback: (value) => 'Steigungsgefühl ${value.round()} Prozent',
+            semanticFormatterCallback: (value) => tr('Steigungsgefühl {0} Prozent', [value.round()]),
             onChanged: (value) => onGradeFeel(value.round()),
           ),
         ),

@@ -100,8 +100,8 @@ class WorkoutSuggestionSection extends ConsumerWidget {
     final library = ListTile(
       key: const ValueKey('quads:bibliothek'),
       leading: const Icon(Icons.menu_book_outlined),
-      title: const Text('Workout-Bibliothek'),
-      subtitle: Text('${WorkoutLibrary.all.length} Workouts nach Dauer und Belastung'),
+      title: Text(tr('Workout-Bibliothek')),
+      subtitle: Text(tr('{0} Workouts nach Dauer und Belastung', [WorkoutLibrary.all.length])),
       trailing: const DisclosureChevron(),
       onTap: () => unawaited(
         _ride(
@@ -111,24 +111,24 @@ class WorkoutSuggestionSection extends ConsumerWidget {
       ),
     );
     return FormSection(
-      header: 'Vorschlag für heute',
+      header: tr('Vorschlag für heute'),
       children: switch (day) {
         AsyncData(:final value) => [
           ..._suggestion(context, ref, value, minutes),
           MenuPickerTile<int>(
             key: const ValueKey('quads:zeit'),
-            title: 'Verfügbare Zeit',
+            title: tr('Verfügbare Zeit'),
             value: minutes,
             values: workoutMinutes,
-            label: (value) => '$value min',
+            label: (value) => tr('{0} min', [value]),
             onChanged: ref.read(availableMinutesProvider.notifier).set,
           ),
           library,
         ],
         AsyncError() => [
           ErrorNotice(
-            title: 'Kein Vorschlag',
-            message: 'Deine Werte ließen sich nicht lesen.',
+            title: tr('Kein Vorschlag'),
+            message: tr('Deine Werte ließen sich nicht lesen.'),
             onRetry: () => ref.invalidate(workoutDayProvider),
           ),
           library,
@@ -146,12 +146,12 @@ class WorkoutSuggestionSection extends ConsumerWidget {
 
   List<Widget> _suggestion(BuildContext context, WidgetRef ref, WorkoutDay day, int minutes) {
     if (day.sick) {
-      return const [
+      return [
         ListTile(
           key: ValueKey('quads:vorschlag-krank'),
           leading: Icon(Icons.bed),
-          title: Text('Heute kein Training'),
-          subtitle: Text('Du hast dich krank gemeldet. Gute Besserung!'),
+          title: Text(tr('Heute kein Training')),
+          subtitle: Text(tr('Du hast dich krank gemeldet. Gute Besserung!')),
         ),
       ];
     }
@@ -175,7 +175,7 @@ class WorkoutSuggestionSection extends ConsumerWidget {
             key: const ValueKey('quads:vorschlag-plan'),
             leading: const Icon(Icons.event_note),
             title: Text(planned.title),
-            subtitle: Text('Aus deinem Plan · ${planned.caption}'),
+            subtitle: Text(tr('Aus deinem Plan · {0}', [planned.caption])),
             trailing: const DisclosureChevron(),
             onTap: planned.workout == null
                 ? null
@@ -238,7 +238,7 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
     final ftp = ref.watch(indoorFtpProvider) ?? 200;
     final found = WorkoutLibrary.filter(level: _level, maxMinutes: _minutes, query: _search.text);
     return Scaffold(
-      appBar: AppBar(title: const Text('Workout-Bibliothek')),
+      appBar: AppBar(title: Text(tr('Workout-Bibliothek'))),
       body: ListView(
         padding: const EdgeInsets.only(top: LiquidSpacing.s, bottom: 32),
         children: [
@@ -251,7 +251,7 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
                   key: const ValueKey('quads:bib-suche'),
                   controller: _search,
                   textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(labelText: 'Workout suchen', prefixIcon: Icon(Icons.search)),
+                  decoration: InputDecoration(labelText: tr('Workout suchen'), prefixIcon: Icon(Icons.search)),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: LiquidSpacing.m),
@@ -268,7 +268,7 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
                     for (final minutes in workoutMinutes)
                       ChoiceChip(
                         key: ValueKey('quads:bib-zeit:$minutes'),
-                        label: Text('bis $minutes min'),
+                        label: Text(tr('bis {0} min', [minutes])),
                         selected: _minutes == minutes,
                         onSelected: (on) => setState(() => _minutes = on ? minutes : null),
                       ),
@@ -281,8 +281,8 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
             FormSection(
               children: [
                 EmptyNotice(
-                  text: 'Kein Workout passt zu deiner Auswahl.',
-                  action: 'Filter zurücksetzen',
+                  text: tr('Kein Workout passt zu deiner Auswahl.'),
+                  action: tr('Filter zurücksetzen'),
                   icon: Icons.filter_alt_off_outlined,
                   onAction: _reset,
                 ),
@@ -358,7 +358,7 @@ class _WorkoutPreview extends ConsumerWidget {
     navigator.pop();
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('„${custom.title}“ unter „Eigene Workouts“ gespeichert')));
+      ..showSnackBar(SnackBar(content: Text(tr('„{0}“ unter „Eigene Workouts“ gespeichert', [custom.title]))));
   }
 
   @override
@@ -380,7 +380,7 @@ class _WorkoutPreview extends ConsumerWidget {
           WorkoutProfile(workout: trainer),
           const SizedBox(height: LiquidSpacing.s),
           Text(
-            '${CustomWorkout.durationLabel(trainer.totalSeconds)} · Watt mit deiner FTP von $ftp W',
+            tr('{0} · Watt mit deiner FTP von {1} W', [CustomWorkout.durationLabel(trainer.totalSeconds), ftp]),
             style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
           ),
           const SizedBox(height: LiquidSpacing.m),
@@ -391,13 +391,13 @@ class _WorkoutPreview extends ConsumerWidget {
               key: const ValueKey('quads:workout-fahren'),
               onPressed: ready ? () => Navigator.of(context).pop(trainer) : null,
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Losfahren'),
+              label: Text(tr('Losfahren')),
             ),
           if (canRide && !ready)
             Padding(
               padding: const EdgeInsets.only(top: LiquidSpacing.xs),
               child: Text(
-                'Losfahren geht, sobald dein Trainer verbunden ist.',
+                tr('Losfahren geht, sobald dein Trainer verbunden ist.'),
                 style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
               ),
             ),
@@ -408,7 +408,7 @@ class _WorkoutPreview extends ConsumerWidget {
               style: tonalButtonStyle(context),
               onPressed: saved ? null : () => unawaited(_save(context, ref, custom)),
               icon: Icon(saved ? Icons.check : Icons.bookmark_add_outlined),
-              label: Text(saved ? 'Unter „Eigene Workouts“' : 'Speichern'),
+              label: Text(saved ? tr('Unter „Eigene Workouts“') : tr('Speichern')),
             ),
           ],
         ],

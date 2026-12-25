@@ -15,21 +15,27 @@ const _calibrationFooter =
 String manufacturerCalibrationHint(String? trainerName) {
   final name = (trainerName ?? '').toUpperCase();
   final where = name.contains('D100') || name.contains('VAN RYSEL')
-      ? 'Beim Van Rysel D100 geht das in der App OneLap FIT unter „Kalibrierung“.'
-      : 'Das geht in der App des Herstellers.';
-  return 'Dein Trainer bietet die Kalibrierung über Bluetooth nicht an. $where Verlasse dafür AIronQuads, dann gibt '
-      'AIronLudi den Trainer frei – er lässt sich nur von einer App steuern.';
+      ? tr('Beim Van Rysel D100 geht das in der App OneLap FIT unter „Kalibrierung“.')
+      : tr('Das geht in der App des Herstellers.');
+  return tr(
+    'Dein Trainer bietet die Kalibrierung über Bluetooth nicht an. {0} Verlasse dafür AIronQuads, dann gibt '
+    'AIronLudi den Trainer frei – er lässt sich nur von einer App steuern.',
+    [where],
+  );
 }
 
 /// Text zu einem gescheiterten Spin-Down: was passiert ist und was man tun kann.
 String spinDownFailureText(SpinDownFailure failure) => switch (failure) {
-  SpinDownFailure.notSupported => 'Der Trainer kennt den Befehl nicht. Kalibriere ihn in der App des Herstellers.',
-  SpinDownFailure.notPermitted =>
-    'Eine andere App steuert den Trainer. Schließe sie${AppTerms.pick(' (etwa Zwift)', '')} und versuch es noch einmal.',
-  SpinDownFailure.error =>
+  SpinDownFailure.notSupported => tr('Der Trainer kennt den Befehl nicht. Kalibriere ihn in der App des Herstellers.'),
+  SpinDownFailure.notPermitted => tr(
+    'Eine andere App steuert den Trainer. Schließe sie{0} und versuch es noch einmal.',
+    [AppTerms.pick(tr(' (etwa Zwift)'), '')],
+  ),
+  SpinDownFailure.error => tr(
     'Der Trainer meldet einen Fehler. Tritt bis in den Zielbereich und hör erst auf, wenn die App es sagt.',
-  SpinDownFailure.timeout => 'Der Trainer hat sich nicht zurückgemeldet. Versuch es noch einmal.',
-  SpinDownFailure.disconnected => 'Die Verbindung zum Trainer ist abgebrochen. Versuch es noch einmal.',
+  ),
+  SpinDownFailure.timeout => tr('Der Trainer hat sich nicht zurückgemeldet. Versuch es noch einmal.'),
+  SpinDownFailure.disconnected => tr('Die Verbindung zum Trainer ist abgebrochen. Versuch es noch einmal.'),
 };
 
 /// AIronQuads › Geräte › Kalibrieren: Spin-Down über FTMS, wenn der Trainer es anbietet, sonst der Weg über die App
@@ -46,12 +52,12 @@ class TrainerCalibrationSection extends StatelessWidget {
     final state = devices.spinDown;
     if (!devices.canSpinDown && state == null) {
       return FormSection(
-        header: 'Kalibrieren',
+        header: tr('Kalibrieren'),
         children: [
           ListTile(
             key: const ValueKey('quads:kalibrieren-hersteller'),
             leading: const Icon(Icons.tune),
-            title: const Text('In der App des Herstellers'),
+            title: Text(tr('In der App des Herstellers')),
             subtitle: Text(manufacturerCalibrationHint(devices.pairedTrainer?.name)),
           ),
         ],
@@ -60,15 +66,15 @@ class TrainerCalibrationSection extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final running = state != null && !state.finished;
     return FormSection(
-      header: 'Kalibrieren',
-      footer: _calibrationFooter,
+      header: tr('Kalibrieren'),
+      footer: tr(_calibrationFooter),
       children: [
         if (running) ...[
           _SpinDownProgress(state: state, speedKmh: devices.speedKmh),
           ListTile(
             key: const ValueKey('quads:kalibrieren-abbrechen'),
             leading: const Icon(Icons.close),
-            title: const Text('Abbrechen'),
+            title: Text(tr('Abbrechen')),
             textColor: primary,
             iconColor: primary,
             onTap: devices.cancelSpinDown,
@@ -79,13 +85,13 @@ class TrainerCalibrationSection extends StatelessWidget {
             key: const ValueKey('quads:kalibrieren'),
             enabled: !riding,
             leading: const Icon(Icons.tune),
-            title: Text(state == null ? 'Kalibrieren (Spin-Down)' : 'Erneut kalibrieren'),
+            title: Text(state == null ? tr('Kalibrieren (Spin-Down)') : tr('Erneut kalibrieren')),
             subtitle: Text(
               riding
-                  ? 'Nicht während einer Fahrt'
+                  ? tr('Nicht während einer Fahrt')
                   : devices.spinDownRequested
-                  ? 'Der Trainer bittet um eine Kalibrierung'
-                  : 'Dauert etwa eine Minute',
+                  ? tr('Der Trainer bittet um eine Kalibrierung')
+                  : tr('Dauert etwa eine Minute'),
             ),
             textColor: primary,
             iconColor: primary,
@@ -109,19 +115,26 @@ class _SpinDownProgress extends StatelessWidget {
     final low = state.targetLowKmh;
     final high = state.targetHighKmh;
     final (title, detail) = switch (state.phase) {
-      SpinDownPhase.starting => ('Startet …', 'Warte auf den Trainer.'),
+      SpinDownPhase.starting => (tr('Startet …'), tr('Warte auf den Trainer.')),
       SpinDownPhase.speedUp when low != null && high != null => (
         switch (state.pace(speedKmh)) {
-          SpinDownPace.faster => 'Schneller treten',
-          SpinDownPace.hold => 'Tempo halten',
-          SpinDownPace.slower => 'Etwas langsamer',
-          null => 'Antreten',
+          SpinDownPace.faster => tr('Schneller treten'),
+          SpinDownPace.hold => tr('Tempo halten'),
+          SpinDownPace.slower => tr('Etwas langsamer'),
+          null => tr('Antreten'),
         },
-        'Ziel ${_kmh(low)}–${_kmh(high)} km/h${speedKmh == null ? '' : ' · jetzt ${_kmh(speedKmh!)} km/h'}. '
-            'Hör erst auf, wenn die App es sagt.',
+        tr(
+          'Ziel {0}–{1} km/h{2}. '
+          'Hör erst auf, wenn die App es sagt.',
+          [
+            _kmh(low),
+            _kmh(high),
+            speedKmh == null ? '' : tr(' · jetzt {0} km/h', [_kmh(speedKmh!)]),
+          ],
+        ),
       ),
-      SpinDownPhase.speedUp => ('Antreten', 'Tritt kräftig, bis die App sagt, dass du aufhören kannst.'),
-      _ => ('Aufhören zu treten', 'Lass das Schwungrad auslaufen, ohne zu bremsen.'),
+      SpinDownPhase.speedUp => (tr('Antreten'), tr('Tritt kräftig, bis die App sagt, dass du aufhören kannst.')),
+      _ => (tr('Aufhören zu treten'), tr('Lass das Schwungrad auslaufen, ohne zu bremsen.')),
     };
     return Semantics(
       liveRegion: true,
@@ -157,11 +170,11 @@ class _SpinDownResult extends StatelessWidget {
         leading: failure == null
             ? Icon(Icons.check_circle_outline, color: colors.good)
             : Icon(Icons.warning_amber_rounded, color: colors.caution),
-        title: Text(failure == null ? 'Kalibriert' : 'Kalibrierung nicht abgeschlossen'),
+        title: Text(failure == null ? tr('Kalibriert') : tr('Kalibrierung nicht abgeschlossen')),
         subtitle: Text(switch (failure) {
           final failure? => spinDownFailureText(failure),
-          null when time != null => 'Auslaufzeit ${_seconds(time)} s. Die Watt stimmen wieder.',
-          null => 'Die Watt stimmen wieder.',
+          null when time != null => tr('Auslaufzeit {0} s. Die Watt stimmen wieder.', [_seconds(time)]),
+          null => tr('Die Watt stimmen wieder.'),
         }),
       ),
     );

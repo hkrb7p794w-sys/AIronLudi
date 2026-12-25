@@ -18,36 +18,39 @@ import 'trainer_calibration_views.dart';
 /// Texte zu den Gründen, warum Trainer oder Controller nicht verbunden sind.
 extension TrainerProblemText on TrainerProblem {
   String get title => switch (this) {
-    TrainerProblem.unsupported => 'Bluetooth wird hier nicht unterstützt',
-    TrainerProblem.bluetoothOff => 'Bluetooth ist aus',
-    TrainerProblem.permissionDenied => 'Keine Erlaubnis für Bluetooth',
-    TrainerProblem.unreachable => 'Gerät nicht erreichbar',
-    TrainerProblem.failed => 'Bluetooth meldet einen Fehler',
+    TrainerProblem.unsupported => tr('Bluetooth wird hier nicht unterstützt'),
+    TrainerProblem.bluetoothOff => tr('Bluetooth ist aus'),
+    TrainerProblem.permissionDenied => tr('Keine Erlaubnis für Bluetooth'),
+    TrainerProblem.unreachable => tr('Gerät nicht erreichbar'),
+    TrainerProblem.failed => tr('Bluetooth meldet einen Fehler'),
   };
 
   String get advice => switch (this) {
-    TrainerProblem.unsupported => 'Dieses Gerät hat kein Bluetooth Low Energy.',
-    TrainerProblem.bluetoothOff => 'Schalte Bluetooth in den Einstellungen des Telefons ein.',
-    TrainerProblem.permissionDenied =>
+    TrainerProblem.unsupported => tr('Dieses Gerät hat kein Bluetooth Low Energy.'),
+    TrainerProblem.bluetoothOff => tr('Schalte Bluetooth in den Einstellungen des Telefons ein.'),
+    TrainerProblem.permissionDenied => tr(
       'Erlaube Bluetooth („Geräte in der Nähe“) in den Einstellungen des Telefons unter AIronLudi.',
-    TrainerProblem.unreachable =>
-      'Hat der Trainer Strom? Kurz antreten weckt ihn. Ist ${AppTerms.pick('die Zwift-App', 'eine andere Trainer-App')} offen, gib ihn dort frei – ein Trainer '
-          'verbindet sich nur mit einer App.',
-    TrainerProblem.failed => 'Schalte Bluetooth kurz aus und wieder ein.',
+    ),
+    TrainerProblem.unreachable => tr(
+      'Hat der Trainer Strom? Kurz antreten weckt ihn. Ist {0} offen, gib ihn dort frei – ein Trainer '
+      'verbindet sich nur mit einer App.',
+      [AppTerms.pick(tr('die Zwift-App'), tr('eine andere Trainer-App'))],
+    ),
+    TrainerProblem.failed => tr('Schalte Bluetooth kurz aus und wieder ein.'),
   };
 }
 
 /// Text zum Verbindungsstand.
 String trainerLinkText(TrainerLinkState state) => switch (state) {
-  TrainerLinkState.connected => 'Verbunden',
-  TrainerLinkState.connecting => 'Verbindet …',
-  TrainerLinkState.reconnecting => 'Verbindung unterbrochen, verbindet erneut …',
-  TrainerLinkState.disconnected => 'Nicht verbunden',
+  TrainerLinkState.connected => tr('Verbunden'),
+  TrainerLinkState.connecting => tr('Verbindet …'),
+  TrainerLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
+  TrainerLinkState.disconnected => tr('Nicht verbunden'),
 };
 
 String heartRateText(HeartRateMonitor monitor) => switch (monitor.beatsPerMinute) {
-  final bpm? => '$bpm bpm',
-  null => monitor.paired == null ? 'Nicht gekoppelt' : 'Wartet auf Puls',
+  final bpm? => tr('{0} bpm', [bpm]),
+  null => monitor.paired == null ? tr('Nicht gekoppelt') : tr('Wartet auf Puls'),
 };
 
 /// AIronQuads › Geräte: Smart-Trainer (FTMS), Zwift Click und eigene Sensoren koppeln. Solange die Seite offen ist, sind die gekoppelten
@@ -99,14 +102,16 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     };
     final others = devices.found.where((device) => !pairedIds.contains(device.id)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Geräte für AIronQuads')),
+      appBar: AppBar(title: Text(tr('Geräte für AIronQuads'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer:
-                'Trainer einschalten und kurz antreten. Am Zwift Click eine Taste drücken, damit er sichtbar wird. '
-                'Ist ${AppTerms.pick('die Zwift-App', 'eine andere Trainer-App')} offen, schließe sie: Trainer und Click verbinden sich nur mit einer App.',
+            footer: tr(
+              'Trainer einschalten und kurz antreten. Am Zwift Click eine Taste drücken, damit er sichtbar wird. '
+              'Ist {0} offen, schließe sie: Trainer und Click verbinden sich nur mit einer App.',
+              [AppTerms.pick(tr('die Zwift-App'), tr('eine andere Trainer-App'))],
+            ),
             children: const [],
           ),
           if (problem != null)
@@ -121,7 +126,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
               ],
             ),
           _PairedSection(
-            header: 'Trainer',
+            header: tr('Trainer'),
             symbol: Icons.pedal_bike,
             entries: [
               if (devices.pairedTrainer case final trainer?)
@@ -137,7 +142,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
           ),
           TrainerCalibrationSection(devices: devices, riding: _riding),
           _PairedSection(
-            header: 'Controller',
+            header: tr('Controller'),
             symbol: Icons.gamepad_outlined,
             entries: [
               for (final controller in controllers)
@@ -145,7 +150,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                   paired: controller.paired,
                   state: controller.state,
                   detail: controller.state == TrainerLinkState.connected
-                      ? (controller.lastKeyAt == null ? 'Drück eine Taste zum Prüfen' : 'Taste erkannt')
+                      ? (controller.lastKeyAt == null ? tr('Drück eine Taste zum Prüfen') : tr('Taste erkannt'))
                       : null,
                   onForget: () => devices.forget(TrainerDeviceRole.controller, id: controller.paired.id),
                 ),
@@ -156,30 +161,35 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
           if (controllers.isNotEmpty) FormSection(children: [ControllerButtonsTile(mapping: devices.buttonMapping)]),
           if (devices.hasLeftController && devices.canRestartLocked)
             FormSection(
-              header: 'Linke Hälfte',
+              header: tr('Linke Hälfte'),
               footer: devices.leftKeepAlive
-                  ? 'Ist die linke Hälfte nicht in der Zwift-App freigeschaltet, startet die App sie etwa einmal pro '
-                        'Minute kurz neu; ein, zwei Sekunden lang kommen ihre Tasten dann nicht an. Hast du sie in der '
-                        'Zwift-App freigeschaltet, kannst du das ausschalten.'
-                  : 'Die linke Hälfte meldet sich dann nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses '
-                        'Konto, etwa einmal am Tag).',
+                  ? tr(
+                      'Ist die linke Hälfte nicht in der Zwift-App freigeschaltet, startet die App sie etwa einmal pro '
+                      'Minute kurz neu; ein, zwei Sekunden lang kommen ihre Tasten dann nicht an. Hast du sie in der '
+                      'Zwift-App freigeschaltet, kannst du das ausschalten.',
+                    )
+                  : tr(
+                      'Die linke Hälfte meldet sich dann nur, wenn sie in der Zwift-App freigeschaltet ist (kostenloses '
+                      'Konto, etwa einmal am Tag).',
+                    ),
               children: [
                 SwitchListTile.adaptive(
                   key: const ValueKey('quads:links-wach'),
                   value: devices.leftKeepAlive,
                   onChanged: devices.setLeftKeepAlive,
-                  title: const Text('Ohne Zwift-App betreiben'),
-                  subtitle: const Text('Linke Hälfte bei Bedarf kurz neu starten'),
+                  title: Text(tr('Ohne Zwift-App betreiben')),
+                  subtitle: Text(tr('Linke Hälfte bei Bedarf kurz neu starten')),
                 ),
               ],
             ),
           if (sensors.isNotEmpty)
             _PairedSection(
-              header: 'Eigene Sensoren',
+              header: tr('Eigene Sensoren'),
               symbol: Icons.sensors,
-              footer:
-                  'Ihre Werte gelten für Anzeige und Aufzeichnung und gehen denen des Trainers vor. Im ERG hält der '
-                  'Trainer die Watt weiter nach seiner eigenen Messung; die angezeigten Watt können deshalb etwas abweichen.',
+              footer: tr(
+                'Ihre Werte gelten für Anzeige und Aufzeichnung und gehen denen des Trainers vor. Im ERG hält der '
+                'Trainer die Watt weiter nach seiner eigenen Messung; die angezeigten Watt können deshalb etwas abweichen.',
+              ),
               entries: [
                 for (final sensor in sensors)
                   (
@@ -193,18 +203,19 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
               onDisconnect: devices.disconnect,
             ),
           FormSection(
-            header: 'Geräte in der Nähe',
-            footer:
-                'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
-                'leichter. Die rechte Hälfte reicht auch allein.\n\nEin eigener Wattmesser oder Trittfrequenzsensor '
-                'erscheint hier, sobald du die Kurbel drehst.',
+            header: tr('Geräte in der Nähe'),
+            footer: tr(
+              'Click v2: Koppel beide Hälften, dann schalten beide – rechts „+“ schwerer und „B“ leichter, links „−“ '
+              'leichter. Die rechte Hälfte reicht auch allein.\n\nEin eigener Wattmesser oder Trittfrequenzsensor '
+              'erscheint hier, sobald du die Kurbel drehst.',
+            ),
             children: [
               if (devices.isScanning)
-                const LoadingNotice(text: 'Suche läuft …')
+                LoadingNotice(text: tr('Suche läuft …'))
               else if (devices.hasScanned && others.isEmpty && problem == null)
                 EmptyNotice(
-                  text: 'Kein Trainer, Controller oder Sensor gefunden.',
-                  action: 'Erneut suchen',
+                  text: tr('Kein Trainer, Controller oder Sensor gefunden.'),
+                  action: tr('Erneut suchen'),
                   icon: Icons.bluetooth_searching,
                   onAction: devices.scan,
                 )
@@ -212,7 +223,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                 ListTile(
                   key: const ValueKey('quads:suchen'),
                   leading: const Icon(Icons.bluetooth_searching),
-                  title: const Text('Suchen'),
+                  title: Text(tr('Suchen')),
                   textColor: Theme.of(context).colorScheme.primary,
                   iconColor: Theme.of(context).colorScheme.primary,
                   onTap: devices.scan,
@@ -223,7 +234,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                   leading: Icon(_roleSymbol(device.role)),
                   title: Text(device.label),
                   subtitle: Text([_roleText(device.role), ?_signal(device.rssi)].join(' · ')),
-                  trailing: const Text('Koppeln'),
+                  trailing: Text(tr('Koppeln')),
                   onTap: () => devices.pair(device),
                 ),
             ],
@@ -239,9 +250,9 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     final parts = [
       if (devices.trainerPower case final watts?) '$watts W',
       if (devices.trainerCadence case final cadence?) '${cadence.round()} U/min',
-      if (devices.hasVirtualGears) 'Schaltung im Trainer',
+      if (devices.hasVirtualGears) tr('Schaltung im Trainer'),
     ];
-    return parts.isEmpty ? 'Tritt kurz an zum Prüfen' : parts.join(' · ');
+    return parts.isEmpty ? tr('Tritt kurz an zum Prüfen') : parts.join(' · ');
   }
 
   static String _sensorDetail(SensorStatus sensor) {
@@ -251,14 +262,14 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
       if (sensor.cadence case final cadence?) '${cadence.round()} U/min',
     ];
     final waiting = sensor.state == TrainerLinkState.connected && parts.length == 1;
-    return [...parts, if (waiting) 'dreh die Kurbel zum Prüfen'].join(' · ');
+    return [...parts, if (waiting) tr('dreh die Kurbel zum Prüfen')].join(' · ');
   }
 
   static String _roleText(TrainerDeviceRole? role) => switch (role) {
-    TrainerDeviceRole.trainer => 'Trainer',
-    TrainerDeviceRole.powerMeter => 'Wattmesser',
-    TrainerDeviceRole.cadenceSensor => 'Trittfrequenz',
-    TrainerDeviceRole.controller || null => 'Controller',
+    TrainerDeviceRole.trainer => tr('Trainer'),
+    TrainerDeviceRole.powerMeter => tr('Wattmesser'),
+    TrainerDeviceRole.cadenceSensor => tr('Trittfrequenz'),
+    TrainerDeviceRole.controller || null => tr('Controller'),
   };
 
   static IconData _roleSymbol(TrainerDeviceRole? role) => switch (role) {
@@ -269,9 +280,9 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
 
   static String? _signal(int? rssi) => switch (rssi) {
     null => null,
-    >= -65 => 'Empfang gut',
-    >= -80 => 'Empfang mittel',
-    _ => 'Empfang schwach',
+    >= -65 => tr('Empfang gut'),
+    >= -80 => tr('Empfang mittel'),
+    _ => tr('Empfang schwach'),
   };
 }
 
@@ -282,12 +293,12 @@ class _HeartRateSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final heartRate = ref.watch(heartRateMonitorProvider);
     return FormSection(
-      header: 'Puls',
+      header: tr('Puls'),
       children: [
         ListTile(
           key: const ValueKey('quads:pulssender'),
           leading: const Icon(Icons.monitor_heart_outlined),
-          title: const Text('Pulssender'),
+          title: Text(tr('Pulssender')),
           subtitle: Text([?heartRate.paired?.name, heartRateText(heartRate)].join(' · ')),
           trailing: const DisclosureChevron(),
           onTap: () =>
@@ -328,8 +339,8 @@ class _PairedSection extends StatelessWidget {
         children: [
           ListTile(
             leading: Icon(symbol),
-            title: const Text('Nicht gekoppelt'),
-            subtitle: const Text('Unten suchen und koppeln'),
+            title: Text(tr('Nicht gekoppelt')),
+            subtitle: Text(tr('Unten suchen und koppeln')),
           ),
         ],
       );
@@ -358,7 +369,7 @@ class _PairedSection extends StatelessWidget {
         if (linked)
           ListTile(
             leading: const Icon(Icons.link_off),
-            title: const Text('Trennen'),
+            title: Text(tr('Trennen')),
             textColor: primary,
             iconColor: primary,
             onTap: onDisconnect,
@@ -367,7 +378,7 @@ class _PairedSection extends StatelessWidget {
           ListTile(
             enabled: entries.every((entry) => entry.state == TrainerLinkState.disconnected),
             leading: const Icon(Icons.bluetooth_connected),
-            title: const Text('Verbinden'),
+            title: Text(tr('Verbinden')),
             textColor: primary,
             iconColor: primary,
             onTap: onConnect,
@@ -376,7 +387,10 @@ class _PairedSection extends StatelessWidget {
           ListTile(
             leading: Icon(Icons.delete_outline, color: alert),
             // Bei zwei Controllern sagt die Zeile, welcher vergessen wird.
-            title: Text(several ? '„${entry.paired.name}“ vergessen' : 'Vergessen', style: TextStyle(color: alert)),
+            title: Text(
+              several ? tr('„{0}“ vergessen', [entry.paired.name]) : tr('Vergessen'),
+              style: TextStyle(color: alert),
+            ),
             onTap: entry.onForget,
           ),
       ],

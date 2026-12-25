@@ -38,7 +38,7 @@ class WorkoutProfile extends StatelessWidget {
       (peak, segment) => math.max(peak, math.max(segment.startWatts, segment.endWatts)),
     );
     return Semantics(
-      label: 'Profil des Workouts: ${CustomWorkout.durationLabel(workout.totalSeconds)}, bis $peak W',
+      label: tr('Profil des Workouts: {0}, bis {1} W', [CustomWorkout.durationLabel(workout.totalSeconds), peak]),
       child: SizedBox(
         height: height,
         width: double.infinity,
@@ -124,7 +124,10 @@ class WorkoutOverlayCard extends StatelessWidget {
     final range = segment.heartRate;
     final pulseHit = range == null || heartRate == null ? null : heartRate! >= range.low && heartRate! <= range.high;
     final title = [segment.label, if (cadence != null) '$cadence U/min'].where((text) => text.isNotEmpty).join(' · ');
-    final goal = ['Ziel $target W', if (segment.target.isNotEmpty) segment.target].join(' · ');
+    final goal = [
+      tr('Ziel {0} W', [target]),
+      if (segment.target.isNotEmpty) segment.target,
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: LiquidSpacing.m),
       child: LiquidCard(
@@ -139,7 +142,7 @@ class WorkoutOverlayCard extends StatelessWidget {
                 if (segment.seconds < PowerHold.openSeconds) ...[
                   const SizedBox(width: LiquidSpacing.s),
                   Text(
-                    'noch ${workoutClock(position.remainingInSegment)}',
+                    tr('noch {0}', [workoutClock(position.remainingInSegment)]),
                     key: const ValueKey('quads:abschnitt-rest'),
                     style: AppText.headline(context),
                   ),
@@ -149,14 +152,15 @@ class WorkoutOverlayCard extends StatelessWidget {
             const SizedBox(height: LiquidSpacing.xs),
             Semantics(
               container: true,
-              label: '$goal. Jetzt ${power ?? 'keine'} Watt.',
+              label: tr('{0}. Jetzt {1} Watt.', [goal, power ?? 'keine']),
               excludeSemantics: true,
               child: Wrap(
                 spacing: LiquidSpacing.s,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(goal, key: const ValueKey('quads:workout-ziel'), style: AppText.callout(context)),
-                  if (power != null) AppChip(text: 'jetzt $power W', color: hit! ? colors.good : colors.caution),
+                  if (power != null)
+                    AppChip(text: tr('jetzt {0} W', [power]), color: hit! ? colors.good : colors.caution),
                 ],
               ),
             ),
@@ -166,12 +170,12 @@ class WorkoutOverlayCard extends StatelessWidget {
                 spacing: LiquidSpacing.s,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('Puls ${range.low}–${range.high} bpm', style: AppText.callout(context)),
+                  Text(tr('Puls {0}–{1} bpm', [range.low, range.high]), style: AppText.callout(context)),
                   if (heartRate != null)
-                    AppChip(text: 'jetzt $heartRate bpm', color: pulseHit! ? colors.good : colors.caution),
+                    AppChip(text: tr('jetzt {0} bpm', [heartRate]), color: pulseHit! ? colors.good : colors.caution),
                   if (ride.pulseOffset != 0)
                     Text(
-                      'Watt ${ride.pulseOffset > 0 ? '+' : ''}${ride.pulseOffset} für den Puls',
+                      tr('Watt {0}{1} für den Puls', [ride.pulseOffset > 0 ? '+' : '', ride.pulseOffset]),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                     ),
                 ],
@@ -181,7 +185,7 @@ class WorkoutOverlayCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
-                  'Die Steigung bestimmt den Widerstand – triff die Watt mit Gang und Trittfrequenz.',
+                  tr('Die Steigung bestimmt den Widerstand – triff die Watt mit Gang und Trittfrequenz.'),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
               ),
@@ -191,7 +195,7 @@ class WorkoutOverlayCard extends StatelessWidget {
             if (position.segment.seconds < PowerHold.openSeconds) ...[
               const SizedBox(height: LiquidSpacing.xs),
               Text(
-                'Gesamt noch ${workoutClock(position.remaining)}',
+                tr('Gesamt noch {0}', [workoutClock(position.remaining)]),
                 style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
               ),
             ],
@@ -199,7 +203,7 @@ class WorkoutOverlayCard extends StatelessWidget {
               const SizedBox(height: LiquidSpacing.xs),
               Text(
                 [
-                  'Danach: ${next.label.isEmpty ? 'Abschnitt' : next.label}',
+                  tr('Danach: {0}', [next.label.isEmpty ? tr('Abschnitt') : next.label]),
                   if (next.target.isNotEmpty)
                     next.target
                   else
@@ -238,14 +242,18 @@ class _WorkoutChangeRow extends StatelessWidget {
           children: [
             IconButton(
               key: const ValueKey('quads:watt-weniger'),
-              tooltip: 'Watt ${TrainerWorkout.intensityStep} % senken',
+              tooltip: tr('Watt {0} % senken', [TrainerWorkout.intensityStep]),
               onPressed: percent > TrainerWorkout.minimumIntensity ? () => change(-TrainerWorkout.intensityStep) : null,
               icon: const Icon(Icons.remove),
             ),
-            Text('$percent % Watt', key: const ValueKey('quads:watt-anteil'), style: AppText.callout(context)),
+            Text(
+              tr('{0} % Watt', [percent]),
+              key: const ValueKey('quads:watt-anteil'),
+              style: AppText.callout(context),
+            ),
             IconButton(
               key: const ValueKey('quads:watt-mehr'),
-              tooltip: 'Watt ${TrainerWorkout.intensityStep} % erhöhen',
+              tooltip: tr('Watt {0} % erhöhen', [TrainerWorkout.intensityStep]),
               onPressed: percent < TrainerWorkout.maximumIntensity ? () => change(TrainerWorkout.intensityStep) : null,
               icon: const Icon(Icons.add),
             ),
@@ -256,7 +264,7 @@ class _WorkoutChangeRow extends StatelessWidget {
             key: const ValueKey('quads:abschnitt-weiter'),
             onPressed: ride.skipSegment,
             icon: const Icon(Icons.skip_next),
-            label: const Text('Abschnitt überspringen'),
+            label: Text(tr('Abschnitt überspringen')),
           ),
       ],
     );
@@ -276,14 +284,15 @@ class CustomWorkoutsSection extends ConsumerWidget {
     final ftp = ref.watch(indoorFtpProvider) ?? 200;
     void manage() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CustomWorkoutsScreen()));
     return FormSection(
-      header: 'Eigene Workouts',
-      footer:
-          'Ohne Strecke hält der Trainer die Watt (ERG). Auf einer Strecke wählst du das Workout in ihrer Vorschau.',
+      header: tr('Eigene Workouts'),
+      footer: tr(
+        'Ohne Strecke hält der Trainer die Watt (ERG). Auf einer Strecke wählst du das Workout in ihrer Vorschau.',
+      ),
       children: [
         if (workouts.isEmpty)
           EmptyNotice(
-            text: 'Noch kein eigenes Workout.',
-            action: 'Workout erstellen',
+            text: tr('Noch kein eigenes Workout.'),
+            action: tr('Workout erstellen'),
             icon: Icons.add,
             onAction: manage,
           )
@@ -301,7 +310,7 @@ class CustomWorkoutsSection extends ConsumerWidget {
           ListTile(
             key: const ValueKey('quads:workouts'),
             leading: const Icon(Icons.edit_note),
-            title: const Text('Workouts verwalten'),
+            title: Text(tr('Workouts verwalten')),
             trailing: const DisclosureChevron(),
             onTap: manage,
           ),
@@ -317,7 +326,7 @@ String customWorkoutCaption(CustomWorkout workout, {required int ftp}) {
   return [
     CustomWorkout.durationLabel(workout.totalSeconds),
     'Ø ${workout.averagePercent(ftp: ftp).round()} % FTP',
-    '$count ${count == 1 ? 'Abschnitt' : 'Abschnitte'}',
+    '$count ${count == 1 ? tr('Abschnitt') : tr('Abschnitte')}',
   ].join(' · ');
 }
 
@@ -349,27 +358,37 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
     final ends = chosen == null
         ? ''
         : afterWorkout
-        ? ' Das Workout dauert ${CustomWorkout.durationLabel(chosen.totalSeconds)}; danach fährst du die Strecke in '
-              'der Simulation weiter.'
-        : ' Die Fahrt endet mit dem Workout nach ${CustomWorkout.durationLabel(chosen.totalSeconds)} – oder vorher am '
-              'Ende der Strecke bzw. nach deiner Wahl unter „Wie weit?“.';
+        ? tr(
+            ' Das Workout dauert {0}; danach fährst du die Strecke in '
+            'der Simulation weiter.',
+            [CustomWorkout.durationLabel(chosen.totalSeconds)],
+          )
+        : tr(
+            ' Die Fahrt endet mit dem Workout nach {0} – oder vorher am '
+            'Ende der Strecke bzw. nach deiner Wahl unter „Wie weit?“.',
+            [CustomWorkout.durationLabel(chosen.totalSeconds)],
+          );
     return FormSection(
-      header: 'Workout',
+      header: tr('Workout'),
       footer: switch (chosen) {
-        null => 'Fahre die Strecke frei oder mit einem eigenen Workout.',
-        _ when erg =>
+        null => tr('Fahre die Strecke frei oder mit einem eigenen Workout.'),
+        _ when erg => tr(
           'ERG: Der Trainer hält die Watt des Workouts, egal wie steil es ist; die Strecke bestimmt nur das '
-              'Tempo.$ends',
-        _ =>
+          'Tempo.{0}',
+          [ends],
+        ),
+        _ => tr(
           'Simulation: Die Steigung bestimmt den Widerstand wie sonst auch; das Workout zeigt dir die Ziel-Watt, die '
-              'du mit Gang und Trittfrequenz triffst.$ends',
+          'du mit Gang und Trittfrequenz triffst.{0}',
+          [ends],
+        ),
       },
       children: [
         if (workouts.isEmpty)
           ListTile(
             key: const ValueKey('quads:workout-erstellen'),
             leading: const Icon(Icons.add),
-            title: const Text('Workout erstellen'),
+            title: Text(tr('Workout erstellen')),
             trailing: const DisclosureChevron(),
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CustomWorkoutsScreen())),
@@ -377,10 +396,10 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
         else
           MenuPickerTile<String>(
             key: const ValueKey('quads:strecke-workout'),
-            title: 'Workout',
+            title: tr('Workout'),
             value: chosen?.id ?? '',
             values: ['', for (final workout in workouts) workout.id],
-            label: (id) => id.isEmpty ? 'Ohne' : workouts.firstWhere((workout) => workout.id == id).title,
+            label: (id) => id.isEmpty ? tr('Ohne') : workouts.firstWhere((workout) => workout.id == id).title,
             onChanged: (id) => onWorkout(id.isEmpty ? null : id),
           ),
         if (chosen != null)
@@ -389,9 +408,9 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
             child: SegmentedButton<bool>(
               key: const ValueKey('quads:strecke-modus'),
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(value: true, label: Text('ERG')),
-                ButtonSegment(value: false, label: Text('Simulation')),
+                ButtonSegment(value: false, label: Text(tr('Simulation'))),
               ],
               selected: {erg},
               onSelectionChanged: (selection) => onErg(selection.first),
@@ -402,8 +421,8 @@ class IndoorRouteWorkoutSection extends ConsumerWidget {
             key: const ValueKey('quads:nach-workout'),
             value: afterWorkout,
             onChanged: onAfterWorkout,
-            title: const Text('Nach dem Workout weiterfahren'),
-            subtitle: const Text('Die Fahrt endet dann erst am Ziel der Strecke.'),
+            title: Text(tr('Nach dem Workout weiterfahren')),
+            subtitle: Text(tr('Die Fahrt endet dann erst am Ziel der Strecke.')),
           ),
       ],
     );

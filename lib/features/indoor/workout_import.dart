@@ -27,7 +27,7 @@ Future<PickedWorkoutFile?> pickWorkoutFile() async {
 /// Liest eine Workout-Datei; zu große Dateien sind keine Workouts.
 Future<Uint8List> readWorkoutFile(String path) async {
   final file = File(path);
-  if (await file.length() > ZwoReader.maxBytes) throw const ZwoFormatException('Die Datei ist zu groß');
+  if (await file.length() > ZwoReader.maxBytes) throw ZwoFormatException(tr('Die Datei ist zu groß'));
   return file.readAsBytes();
 }
 
@@ -43,16 +43,16 @@ Future<(CustomWorkout, String)> importWorkoutFile(WidgetRef ref, PickedWorkoutFi
   );
   await ref.read(customWorkoutsProvider.notifier).save(result.workout);
   final details = [
-    if (result.skipped == 1) '1 unbekannter Abschnitt übersprungen',
-    if (result.skipped > 1) '${result.skipped} unbekannte Abschnitte übersprungen',
+    if (result.skipped == 1) tr('1 unbekannter Abschnitt übersprungen'),
+    if (result.skipped > 1) tr('{0} unbekannte Abschnitte übersprungen', [result.skipped]),
     ...result.notes,
   ];
-  final message = '„${result.workout.title}“ unter „Eigene Workouts“ gespeichert';
+  final message = tr('„{0}“ unter „Eigene Workouts“ gespeichert', [result.workout.title]);
   return (result.workout, details.isEmpty ? message : '$message. ${details.join('. ')}.');
 }
 
 /// Was ist passiert, was kann ich tun – für eine Datei, die sich nicht als Workout laden ließ.
 String workoutImportError(Object error) => switch (error) {
-  ZwoFormatException(:final message) => '$message. Wähle ein Rad-Workout als ${WorkoutFile.endings}.',
-  _ => 'Die Datei ließ sich nicht lesen. Wähle ein Rad-Workout als ${WorkoutFile.endings}.',
+  ZwoFormatException(:final message) => tr('{0}. Wähle ein Rad-Workout als {1}.', [message, WorkoutFile.endings]),
+  _ => tr('Die Datei ließ sich nicht lesen. Wähle ein Rad-Workout als {0}.', [WorkoutFile.endings]),
 };

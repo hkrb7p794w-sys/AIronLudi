@@ -48,11 +48,11 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
       await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Text verwerfen?'),
-          content: const Text('Das Workout ist noch nicht gesichert.'),
+          title: Text(tr('Text verwerfen?')),
+          content: Text(tr('Das Workout ist noch nicht gesichert.')),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Weiter bearbeiten')),
-            TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Verwerfen')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Weiter bearbeiten'))),
+            TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Verwerfen'))),
           ],
         ),
       ) ??
@@ -77,12 +77,12 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Workout als Text'),
+          title: Text(tr('Workout als Text')),
           actions: [
             TextButton(
               key: const ValueKey('quads:text-weiter'),
               onPressed: result.isComplete ? () => _next(result) : null,
-              child: const Text('Weiter'),
+              child: Text(tr('Weiter')),
             ),
           ],
         ),
@@ -98,8 +98,8 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
                 maxLines: null,
                 keyboardType: TextInputType.multiline,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Ein Abschnitt je Zeile',
+                decoration: InputDecoration(
+                  labelText: tr('Ein Abschnitt je Zeile'),
                   alignLabelWithHint: true,
                   border: OutlineInputBorder(),
                 ),
@@ -107,10 +107,11 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
             ),
             if (empty)
               FormSection(
-                header: 'So geht es',
-                footer:
-                    'Ziel: % der FTP, Watt oder Zone 1–5 (Puls). Dauer: 45 s, 10 min, 1:30 oder 1 h. „50-75 %“ ist eine '
-                    'Rampe, „88-93 %“ die Mitte. Aufwärmen, Ausklang und Pause gehen ohne Ziel.',
+                header: tr('So geht es'),
+                footer: tr(
+                  'Ziel: % der FTP, Watt oder Zone 1–5 (Puls). Dauer: 45 s, 10 min, 1:30 oder 1 h. „50-75 %“ ist eine '
+                  'Rampe, „88-93 %“ die Mitte. Aufwärmen, Ausklang und Pause gehen ohne Ziel.',
+                ),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -119,7 +120,7 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
                   ListTile(
                     key: const ValueKey('quads:text-beispiel'),
                     leading: const Icon(Icons.content_paste_go),
-                    title: const Text('Beispiel übernehmen'),
+                    title: Text(tr('Beispiel übernehmen')),
                     onTap: () => _text.text = WorkoutText.example,
                   ),
                 ],
@@ -162,13 +163,13 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
               ),
             if (!empty && result.problems.isNotEmpty)
               FormSection(
-                header: 'Noch nicht verstanden',
+                header: tr('Noch nicht verstanden'),
                 children: [
                   for (final problem in result.problems)
                     ListTile(
                       key: ValueKey('quads:text-fehler:${problem.line}'),
                       leading: const Icon(Icons.error_outline),
-                      title: Text('Zeile ${problem.line}'),
+                      title: Text(tr('Zeile {0}', [problem.line])),
                       subtitle: Text(problem.message),
                     ),
                 ],

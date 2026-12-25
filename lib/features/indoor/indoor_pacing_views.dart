@@ -9,7 +9,7 @@ import 'indoor_ride_controller.dart';
 /// Geplante Dauer: „5:12 h“ bzw. „48 min“.
 String pacingDuration(int seconds) {
   final minutes = (seconds / 60).round();
-  return minutes < 60 ? '$minutes min' : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
+  return minutes < 60 ? tr('{0} min', [minutes]) : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
 }
 
 /// Rennplan in der Vorschau einer Strecke (nur ohne Workout): Zielintensität, Radzeit, Watt nach Gelände und je
@@ -59,44 +59,46 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
     final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
     final ergOn = widget.erg && widget.canHoldPower;
     return FormSection(
-      header: 'Rennplan',
+      header: tr('Rennplan'),
       footer: widget.enabled
-          ? 'Bergauf etwas mehr, bergab weniger, in der Ebene gleichmäßig: So bist du bei gleicher Anstrengung schneller '
-                'als mit immer gleichen Watt. Gerechnet mit deiner FTP, deinem Gewicht und dem Wind.'
+          ? tr(
+              'Bergauf etwas mehr, bergab weniger, in der Ebene gleichmäßig: So bist du bei gleicher Anstrengung schneller '
+              'als mit immer gleichen Watt. Gerechnet mit deiner FTP, deinem Gewicht und dem Wind.',
+            )
           : null,
       children: [
         SwitchListTile.adaptive(
           key: const ValueKey('quads:rennplan'),
           value: widget.enabled,
           onChanged: widget.onEnabled,
-          title: const Text('Rennplan'),
+          title: Text(tr('Rennplan')),
           subtitle: Text(
             plan == null || !widget.enabled
-                ? 'Watt je Abschnitt für eine Zielintensität, mit Radzeit'
-                : '≈ ${pacingDuration(plan.seconds)} · ${GermanFormat.decimal(plan.speedKmh)} km/h',
+                ? tr('Watt je Abschnitt für eine Zielintensität, mit Radzeit')
+                : tr('≈ {0} · {1} km/h', [pacingDuration(plan.seconds), GermanFormat.decimal(plan.speedKmh)]),
             key: const ValueKey('quads:rennplan-zeit'),
           ),
         ),
         if (widget.enabled && plan != null) ...[
           _intensity(context, plan, muted),
           ListTile(
-            title: const Text('Kennzahlen'),
+            title: Text(tr('Kennzahlen')),
             subtitle: Text(
               [
-                '${AppTerms.pick('NP', 'Gewichtet')} ${plan.normalizedWatts} W',
+                '${AppTerms.pick('NP', tr('Gewichtet'))} ${plan.normalizedWatts} W',
                 'Ø ${plan.averageWatts} W',
-                AppTerms.pick('TSS ${plan.stress}', '${plan.stress} Punkte'),
+                AppTerms.pick('TSS ${plan.stress}', tr('{0} Punkte', [plan.stress])),
                 '${GermanFormat.grouped(plan.kilojoules)} kJ',
               ].join(' · '),
               key: const ValueKey('quads:rennplan-werte'),
             ),
           ),
           ListTile(
-            title: const Text('Watt nach Gelände'),
+            title: Text(tr('Watt nach Gelände')),
             subtitle: Text(
               [
                 for (final grade in IndoorRoutePacingSection.terrain)
-                  '${grade == 0 ? 'Ebene' : '${grade > 0 ? '' : '−'}${GermanFormat.decimal(grade.abs())} %'} '
+                  '${grade == 0 ? tr('Ebene') : '${grade > 0 ? '' : '−'}${GermanFormat.decimal(grade.abs())} %'} '
                       '${(plan.baseWatts * RacePacing.factor(grade)).round()} W',
               ].join(' · '),
               key: const ValueKey('quads:rennplan-gelaende'),
@@ -105,7 +107,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
           for (final (index, climb) in plan.climbs.take(IndoorRoutePacingSection.maxClimbs).indexed)
             ListTile(
               key: ValueKey('quads:rennplan-anstieg-$index'),
-              title: Text('Anstieg bei km ${GermanFormat.decimal(climb.climb.start / 1000)}'),
+              title: Text(tr('Anstieg bei km {0}', [GermanFormat.decimal(climb.climb.start / 1000)])),
               subtitle: Text(
                 [
                   '${GermanFormat.decimal(climb.climb.length / 1000)} km',
@@ -118,7 +120,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
           if (plan.climbs.length > IndoorRoutePacingSection.maxClimbs)
             ListTile(
               subtitle: Text(
-                'und ${plan.climbs.length - IndoorRoutePacingSection.maxClimbs} weitere Anstiege',
+                tr('und {0} weitere Anstiege', [plan.climbs.length - IndoorRoutePacingSection.maxClimbs]),
                 style: muted,
               ),
             ),
@@ -126,11 +128,11 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
             key: const ValueKey('quads:rennplan-erg'),
             value: ergOn,
             onChanged: widget.canHoldPower ? widget.onErg : null,
-            title: const Text('Trainer hält die Plan-Watt'),
+            title: Text(tr('Trainer hält die Plan-Watt')),
             subtitle: Text(switch ((widget.canHoldPower, ergOn)) {
-              (false, _) => 'Dein Trainer kann keine Watt vorgeben – die Plan-Watt siehst du als Ziel.',
-              (_, true) => 'ERG: Der Trainer stellt die Watt je Abschnitt ein, die Strecke bestimmt das Tempo.',
-              _ => 'Aus: Die Steigung bestimmt den Widerstand, die Plan-Watt siehst du als Ziel.',
+              (false, _) => tr('Dein Trainer kann keine Watt vorgeben – die Plan-Watt siehst du als Ziel.'),
+              (_, true) => tr('ERG: Der Trainer stellt die Watt je Abschnitt ein, die Strecke bestimmt das Tempo.'),
+              _ => tr('Aus: Die Steigung bestimmt den Widerstand, die Plan-Watt siehst du als Ziel.'),
             }),
           ),
         ],
@@ -148,13 +150,16 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Intensität: $percent % der FTP', style: AppText.body(context)),
+            child: Text(tr('Intensität: {0} % der FTP', [percent]), style: AppText.body(context)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              '${AppTerms.pick('NP', 'Gewichtet')} ${(plan.ftp * value).round()} W bei FTP ${plan.ftp} W. Langdistanz meist 68–78 %, '
-              'Mitteldistanz 75–85 %.',
+              tr(
+                '{0} {1} W bei FTP {2} W. Langdistanz meist 68–78 %, '
+                'Mitteldistanz 75–85 %.',
+                [AppTerms.pick('NP', tr('Gewichtet')), (plan.ftp * value).round(), plan.ftp],
+              ),
               style: muted,
             ),
           ),
@@ -165,7 +170,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
             divisions: ((RacePacing.maxIntensity - RacePacing.minIntensity) * 100).round(),
             value: (value * 100).clamp(RacePacing.minIntensity * 100, RacePacing.maxIntensity * 100).toDouble(),
             label: '$percent %',
-            semanticFormatterCallback: (value) => 'Intensität ${value.round()} Prozent der FTP',
+            semanticFormatterCallback: (value) => tr('Intensität {0} Prozent der FTP', [value.round()]),
             onChanged: (value) => setState(() => _dragging = value.roundToDouble() / 100),
             onChangeEnd: (value) {
               setState(() => _dragging = null);
@@ -208,14 +213,14 @@ class PacingRideCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text('Rennplan', style: AppText.headline(context))),
+                Expanded(child: Text(tr('Rennplan'), style: AppText.headline(context))),
                 const SizedBox(width: LiquidSpacing.s),
                 Text(
                   switch (ahead) {
-                    null => 'Plan ≈ ${pacingDuration(pacing.seconds)}',
-                    0 => 'genau im Plan',
-                    > 0 => '${_gap(ahead)} vor dem Plan',
-                    _ => '${_gap(-ahead)} hinter dem Plan',
+                    null => tr('Plan ≈ {0}', [pacingDuration(pacing.seconds)]),
+                    0 => tr('genau im Plan'),
+                    > 0 => tr('{0} vor dem Plan', [_gap(ahead)]),
+                    _ => tr('{0} hinter dem Plan', [_gap(-ahead)]),
                   },
                   key: const ValueKey('quads:rennplan-abstand'),
                   style: AppText.callout(context),
@@ -225,13 +230,17 @@ class PacingRideCard extends StatelessWidget {
             const SizedBox(height: LiquidSpacing.xs),
             Semantics(
               container: true,
-              label: 'Ziel $target Watt. Letzte 30 Sekunden ${recent ?? 'keine'} Watt.',
+              label: tr('Ziel {0} Watt. Letzte 30 Sekunden {1} Watt.', [target, recent ?? 'keine']),
               excludeSemantics: true,
               child: Wrap(
                 spacing: LiquidSpacing.s,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('Ziel $target W', key: const ValueKey('quads:rennplan-ziel'), style: AppText.callout(context)),
+                  Text(
+                    tr('Ziel {0} W', [target]),
+                    key: const ValueKey('quads:rennplan-ziel'),
+                    style: AppText.callout(context),
+                  ),
                   if (recent != null) AppChip(text: '30 s: $recent W', color: hit! ? colors.good : colors.caution),
                 ],
               ),
@@ -240,8 +249,8 @@ class PacingRideCard extends StatelessWidget {
               const SizedBox(height: LiquidSpacing.xs),
               Text(
                 next.inside
-                    ? 'Im Anstieg: ${climb.watts} W halten'
-                    : 'Nächster Anstieg in ${GermanFormat.decimal(next.ahead / 1000)} km: ${climb.watts} W',
+                    ? tr('Im Anstieg: {0} W halten', [climb.watts])
+                    : tr('Nächster Anstieg in {0} km: {1} W', [GermanFormat.decimal(next.ahead / 1000), climb.watts]),
                 style: muted,
               ),
             ],
@@ -249,7 +258,7 @@ class PacingRideCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
-                  'Die Steigung bestimmt den Widerstand – triff die Watt mit Gang und Trittfrequenz.',
+                  tr('Die Steigung bestimmt den Widerstand – triff die Watt mit Gang und Trittfrequenz.'),
                   style: muted,
                 ),
               ),
@@ -260,5 +269,6 @@ class PacingRideCard extends StatelessWidget {
   }
 
   /// „1:05 min“ bzw. „12 s“.
-  static String _gap(int seconds) => seconds < 60 ? '$seconds s' : '${GermanFormat.minutesSeconds(seconds)} min';
+  static String _gap(int seconds) =>
+      seconds < 60 ? '$seconds s' : tr('{0} min', [GermanFormat.minutesSeconds(seconds)]);
 }

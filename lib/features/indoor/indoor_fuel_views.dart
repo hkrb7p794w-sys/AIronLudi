@@ -59,7 +59,7 @@ FuelPlan? rideFuelPlan(
 
 /// „1:30 h“ bzw. „45 min“.
 String _duration(int minutes) =>
-    minutes < 60 ? '$minutes min' : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
+    minutes < 60 ? tr('{0} min', [minutes]) : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} h';
 
 /// Vorschau einer Strecke: Verpflegung mit einem Schalter planen, Ziele je Stunde, Intensität, ganzer Plan.
 class IndoorRouteFuelSection extends ConsumerWidget {
@@ -84,32 +84,32 @@ class IndoorRouteFuelSection extends ConsumerWidget {
     final scenario = plan?.scenario;
     final count = plan?.intra.length ?? 0;
     return FormSection(
-      header: 'Verpflegung',
+      header: tr('Verpflegung'),
       footer: enabled
-          ? 'Während der Fahrt erinnert AIronQuads an jede Einnahme. Abgehakt steht sie im Ernährungstagebuch.'
+          ? tr('Während der Fahrt erinnert AIronQuads an jede Einnahme. Abgehakt steht sie im Ernährungstagebuch.')
           : null,
       children: [
         SwitchListTile(
           key: const ValueKey('quads:verpflegung'),
           value: enabled,
           onChanged: onEnabled,
-          title: const Text('Verpflegung planen'),
+          title: Text(tr('Verpflegung planen')),
           subtitle: Text(switch ((plan, scenario)) {
-            _ when !enabled => 'Kohlenhydrate, Trinken und Natrium zur Fahrt, mit Erinnerungen',
+            _ when !enabled => tr('Kohlenhydrate, Trinken und Natrium zur Fahrt, mit Erinnerungen'),
             (_?, final scenario?) =>
-              '≈ ${_duration(scenario.minutes)} · ${count == 1 ? '1 Einnahme' : '$count Einnahmen'}'
-                  '${count > 0 ? ' alle ${scenario.intervalMinutes} min' : ''}',
-            _ => 'Erst ab ${RideFuel.minMinutes} min Fahrt.',
+              '≈ ${_duration(scenario.minutes)} · ${count == 1 ? tr('1 Einnahme') : tr('{0} Einnahmen', [count])}'
+                  '${count > 0 ? tr(' alle {0} min', [scenario.intervalMinutes]) : ''}',
+            _ => tr('Erst ab {0} min Fahrt.', [RideFuel.minMinutes]),
           }),
         ),
         if (enabled && plan != null && scenario != null) ...[
           ListTile(
-            title: const Text('Pro Stunde'),
+            title: Text(tr('Pro Stunde')),
             subtitle: Text(
               [
                 '${plan.targets.carbsPerHour} g KH',
                 '${plan.targets.fluidPerHour} ml',
-                if (plan.targets.sodiumPerHour > 0) '${plan.targets.sodiumPerHour} mg Natrium',
+                if (plan.targets.sodiumPerHour > 0) tr('{0} mg Natrium', [plan.targets.sodiumPerHour]),
               ].join(' · '),
               key: const ValueKey('quads:verpflegung-ziele'),
             ),
@@ -120,7 +120,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: LiquidSpacing.xs,
               children: [
-                Text('Intensität', style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
+                Text(tr('Intensität'), style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
                 SegmentedButton<FuelIntensity>(
                   key: const ValueKey('quads:verpflegung-intensitaet'),
                   segments: [
@@ -137,8 +137,8 @@ class IndoorRouteFuelSection extends ConsumerWidget {
           ListTile(
             key: const ValueKey('quads:verpflegung-plan'),
             leading: const Icon(Icons.restaurant),
-            title: const Text('Plan ansehen'),
-            subtitle: const Text('Vorher, unterwegs, danach und Packliste'),
+            title: Text(tr('Plan ansehen')),
+            subtitle: Text(tr('Vorher, unterwegs, danach und Packliste')),
             trailing: const DisclosureChevron(),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -214,16 +214,16 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
       );
     } on Object {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Nicht ins Ernährungstagebuch geschrieben. Trag es später von Hand ein.')),
+        SnackBar(content: Text(tr('Nicht ins Ernährungstagebuch geschrieben. Trag es später von Hand ein.'))),
       );
       return;
     }
     if (meal == null) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Im Ernährungstagebuch: ${step.content}'),
+        content: Text(tr('Im Ernährungstagebuch: {0}', [step.content])),
         action: SnackBarAction(
-          label: 'Rückgängig',
+          label: tr('Rückgängig'),
           onPressed: () {
             unawaited(meals.delete(meal!.id));
             ride.markFuel(index, RideFuelState.open);
@@ -240,7 +240,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
     final colors = AppColors.of(context);
     final states = ride.fuelStates;
     final taken = states.where((state) => state == RideFuelState.taken).length;
-    final progress = '$taken von ${plan.intra.length} eingenommen';
+    final progress = tr('{0} von {1} eingenommen', [taken, plan.intra.length]);
     final due = ride.fuelDue;
     final next = ride.fuelNext;
     if (due == null && next == null && taken == 0) return const SizedBox.shrink();
@@ -258,7 +258,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                 Icon(Icons.restaurant, color: due == null ? AppColors.muted(context) : colors.info),
                 Expanded(
                   child: Text(
-                    due == null ? 'Verpflegung' : 'Verpflegung · ${plan.intra[due].timeLabel}',
+                    due == null ? tr('Verpflegung') : tr('Verpflegung · {0}', [plan.intra[due].timeLabel]),
                     style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                   ),
                 ),
@@ -283,21 +283,24 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
                       style: FilledButton.styleFrom(backgroundColor: colors.goodFill),
                       onPressed: () => unawaited(_take(due)),
                       icon: const Icon(Icons.check),
-                      label: const Text('Erledigt'),
+                      label: Text(tr('Erledigt')),
                     ),
                   ),
                   Expanded(
                     child: OutlinedButton(
                       key: const ValueKey('quads:verpflegung-auslassen'),
                       onPressed: () => ride.markFuel(due, RideFuelState.skipped),
-                      child: const Text('Auslassen'),
+                      child: Text(tr('Auslassen')),
                     ),
                   ),
                 ],
               ),
             ] else if (next != null)
               Text(
-                'In ${((plan.intra[next].minute * 60 - ride.elapsed) / 60).ceil()} min: ${plan.intra[next].content}',
+                tr('In {0} min: {1}', [
+                  ((plan.intra[next].minute * 60 - ride.elapsed) / 60).ceil(),
+                  plan.intra[next].content,
+                ]),
                 key: const ValueKey('quads:verpflegung-naechste'),
                 style: AppText.callout(context),
               ),
@@ -313,7 +316,7 @@ String rideFuelSummary(FuelPlan plan, List<RideFuelState> states) {
   final taken = RideFuel.taken(plan, states);
   final count = states.where((state) => state == RideFuelState.taken).length;
   return [
-    '$count von ${plan.intra.length} Einnahmen',
+    tr('{0} von {1} Einnahmen', [count, plan.intra.length]),
     if (taken.carbs > 0) '${taken.carbs.round()} g KH',
     if (taken.fluid > 0) '${taken.fluid.round()} ml',
   ].join(' · ');

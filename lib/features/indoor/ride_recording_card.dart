@@ -61,7 +61,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         files: [XFile(file.path, mimeType: 'application/octet-stream')],
       ),
     );
-    return 'Für ${AppTerms.pick('Strava, TrainingPeaks und ', '')}andere Apps.';
+    return tr('Für {0}andere Apps.', [AppTerms.pick(tr('Strava, TrainingPeaks und '), '')]);
   }
 
   @override
@@ -95,12 +95,12 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
     if (!recording.isWorthSaving) {
       status = ListTile(
         leading: Icon(Icons.info_outline, color: AppColors.muted(context)),
-        title: const Text('Nicht gespeichert'),
-        subtitle: Text('Unter einer Minute – zu kurz für den Verlauf.', style: muted),
+        title: Text(tr('Nicht gespeichert')),
+        subtitle: Text(tr('Unter einer Minute – zu kurz für den Verlauf.'), style: muted),
       );
     } else if (history.error case final error? when current) {
       status = ErrorNotice(
-        title: 'Nicht im Verlauf gespeichert',
+        title: tr('Nicht im Verlauf gespeichert'),
         message: '$error',
         onRetry: history.save,
         busy: history.saving,
@@ -108,28 +108,28 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
     } else if (current && history.saved != null) {
       status = ListTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
-        title: const Text('Im Verlauf gespeichert'),
+        title: Text(tr('Im Verlauf gespeichert')),
         subtitle: Text(recording.title, style: muted),
         trailing: TextButton(
           key: const ValueKey('quads:verlauf-loeschen'),
           onPressed: history.remove,
-          child: const Text('Löschen'),
+          child: Text(tr('Löschen')),
         ),
       );
     } else if (current && history.removed) {
       status = ListTile(
         leading: Icon(Icons.history, color: AppColors.muted(context)),
-        title: const Text('Nicht im Verlauf'),
+        title: Text(tr('Nicht im Verlauf')),
         trailing: TextButton(
           key: const ValueKey('quads:verlauf-speichern'),
           onPressed: history.saving ? null : history.save,
-          child: const Text('Speichern'),
+          child: Text(tr('Speichern')),
         ),
       );
     } else {
-      status = const ListTile(
+      status = ListTile(
         leading: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-        title: Text('Wird gespeichert …'),
+        title: Text(tr('Wird gespeichert …')),
       );
     }
 
@@ -146,19 +146,19 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
                 tile(
                   _Target.garmin,
                   Icons.watch_outlined,
-                  'Nach Garmin Connect',
-                  hint: export.garminConnected ? null : 'Erst mit dem Garmin-Konto anmelden (Einstellungen).',
+                  tr('Nach Garmin Connect'),
+                  hint: export.garminConnected ? null : tr('Erst mit dem Garmin-Konto anmelden (Einstellungen).'),
                   enabled: export.garminConnected,
                 ),
               ],
               FormSection.rowDivider(leading: true),
-              tile(_Target.health, Icons.favorite_border, 'In $healthStoreName eintragen'),
+              tile(_Target.health, Icons.favorite_border, tr('In {0} eintragen', [healthStoreName])),
               if (export.intervalsConnected) ...[
                 FormSection.rowDivider(leading: true),
-                tile(_Target.intervals, Icons.insights, 'Zu intervals.icu hochladen'),
+                tile(_Target.intervals, Icons.insights, tr('Zu intervals.icu hochladen')),
               ],
               FormSection.rowDivider(leading: true),
-              tile(_Target.file, Icons.ios_share, 'FIT-Datei teilen'),
+              tile(_Target.file, Icons.ios_share, tr('FIT-Datei teilen')),
             ],
           ],
         ),

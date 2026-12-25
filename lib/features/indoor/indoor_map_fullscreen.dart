@@ -55,15 +55,15 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
     final position = route.at(ride.distanceMeters);
     final grade = ride.gradePercent;
     final (restValue, restLabel) = route.isLoop
-        ? ('${position.lap}', 'Runde')
-        : (GermanFormat.decimal(math.max(0, route.length - position.lapDistance) / 1000), 'Noch');
-    final power = (value: devices.power?.toString() ?? '–', unit: 'W', label: 'Leistung');
-    final time = (value: rideClock(ride.elapsed), unit: null, label: 'Zeit');
-    final slope = (value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}', unit: '%', label: 'Steigung');
+        ? ('${position.lap}', tr('Runde'))
+        : (GermanFormat.decimal(math.max(0, route.length - position.lapDistance) / 1000), tr('Noch'));
+    final power = (value: devices.power?.toString() ?? '–', unit: 'W', label: tr('Leistung'));
+    final time = (value: rideClock(ride.elapsed), unit: null, label: tr('Zeit'));
+    final slope = (value: '${grade > 0 ? '+' : ''}${GermanFormat.decimal(grade)}', unit: '%', label: tr('Steigung'));
     final rest = (value: restValue, unit: route.isLoop ? null : 'km', label: restLabel);
     final close = IconButton.filledTonal(
       key: const ValueKey('quads:karte-schliessen'),
-      tooltip: 'Vollbild beenden',
+      tooltip: tr('Vollbild beenden'),
       icon: const Icon(Icons.fullscreen_exit),
       onPressed: () => Navigator.of(context).pop(),
     );
@@ -122,13 +122,13 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                   close,
                   RideMetricGrid(
                     metrics: [
-                      target == null ? power : (value: power.value, unit: 'W', label: 'Ziel $target W'),
+                      target == null ? power : (value: power.value, unit: 'W', label: tr('Ziel {0} W', [target])),
                       time,
-                      (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: 'Trittfrequenz'),
-                      (value: heartRate?.toString() ?? '–', unit: 'bpm', label: 'Puls'),
-                      (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: 'Tempo'),
+                      (value: devices.cadence?.round().toString() ?? '–', unit: 'U/min', label: tr('Trittfrequenz')),
+                      (value: heartRate?.toString() ?? '–', unit: 'bpm', label: tr('Puls')),
+                      (value: GermanFormat.decimal(ride.speedKmh), unit: 'km/h', label: tr('Tempo')),
                       slope,
-                      (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: 'Strecke'),
+                      (value: GermanFormat.decimal(ride.riddenMeters / 1000), unit: 'km', label: tr('Strecke')),
                       rest,
                     ],
                   ),

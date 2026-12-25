@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 import 'route_surface.dart';
@@ -122,7 +123,7 @@ abstract final class ValhallaDirectionsFormat {
       'costing_options': {
         'pedestrian': {'max_hiking_difficulty': 6},
       },
-    'language': 'de-DE',
+    'language': L10n.language.locale.replaceAll('_', '-'),
     'units': 'kilometers',
   };
 

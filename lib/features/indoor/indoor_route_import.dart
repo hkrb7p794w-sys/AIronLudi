@@ -25,7 +25,7 @@ Future<(SavedIndoorRoute, String)> completeRouteImport(
   ref.invalidate(indoorRoutesProvider);
   if (saved.heights != RouteHeights.none) {
     unawaited(shareOwnRoutes(ref));
-    return (saved, '„${saved.title}“ gespeichert');
+    return (saved, tr('„{0}“ gespeichert', [saved.title]));
   }
   onHeights?.call();
   try {
@@ -34,19 +34,21 @@ Future<(SavedIndoorRoute, String)> completeRouteImport(
         .fillHeights(saved, ref.read(routingBackendProvider).elevations);
     ref.invalidate(indoorRoutesProvider);
     unawaited(shareOwnRoutes(ref));
-    return (filled, '„${filled.title}“ gespeichert, Höhen aus dem Geländemodell');
+    return (filled, tr('„{0}“ gespeichert, Höhen aus dem Geländemodell', [filled.title]));
   } on Object {
     unawaited(shareOwnRoutes(ref));
-    return (saved, '„${saved.title}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.');
+    return (saved, tr('„{0}“ gespeichert, aber ohne Höhen. Öffne die Strecke, um sie später zu laden.', [saved.title]));
   }
 }
 
 /// Was ist passiert, was kann ich tun – für eine Datei, die sich nicht laden ließ.
 String routeImportError(Object error) => switch (error) {
-  GpxFormatException(:final message) => '$message. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.',
-  IndoorRouteDownloadException(:final message) =>
-    '$message Prüfe die Verbindung oder lade die Datei auf der Seite des Veranstalters.',
-  _ => 'Die Datei ließ sich nicht lesen. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.',
+  GpxFormatException(:final message) => tr('{0}. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.', [message]),
+  IndoorRouteDownloadException(:final message) => tr(
+    '{0} Prüfe die Verbindung oder lade die Datei auf der Seite des Veranstalters.',
+    [message],
+  ),
+  _ => tr('Die Datei ließ sich nicht lesen. Wähle eine GPX-Datei oder ein ZIP mit einer GPX-Datei.'),
 };
 
 /// Dateien von außen („Öffnen in“ bzw. Tippen auf die Datei, „Teilen › AIronLudi“) als Strecken speichern (Textdateien
@@ -67,13 +69,16 @@ Future<SavedIndoorRoute?> importIncomingRouteFiles(
       try {
         final source = File(file.path);
         if (await source.length() > PlanFile.maxBytes) {
-          notify('„${file.name}“ ist zu groß für einen Trainingsplan.');
+          notify(tr('„{0}“ ist zu groß für einen Trainingsplan.', [file.name]));
         } else {
           onPlanText(PlanFile.decode(await source.readAsBytes()), file.name);
         }
       } on Object {
         notify(
-          '„${file.name}“ ließ sich nicht lesen. Teile die Datei erneut oder füge den Text unter KI › Antwort übernehmen ein.',
+          tr(
+            '„{0}“ ließ sich nicht lesen. Teile die Datei erneut oder füge den Text unter KI › Antwort übernehmen ein.',
+            [file.name],
+          ),
         );
       } finally {
         await _delete(file.path);
@@ -85,7 +90,7 @@ Future<SavedIndoorRoute?> importIncomingRouteFiles(
         final (_, message) = await importWorkoutFile(ref, (name: file.name, bytes: await readWorkoutFile(file.path)));
         notify(message);
       } on Object catch (error) {
-        notify('„${file.name}“ nicht geladen. ${workoutImportError(error)}');
+        notify(tr('„{0}“ nicht geladen. {1}', [file.name, workoutImportError(error)]));
       } finally {
         await _delete(file.path);
       }
@@ -100,7 +105,7 @@ Future<SavedIndoorRoute?> importIncomingRouteFiles(
       last = complete;
       notify(message);
     } on Object catch (error) {
-      notify('„${file.name}“ nicht geladen. ${routeImportError(error)}');
+      notify(tr('„{0}“ nicht geladen. {1}', [file.name, routeImportError(error)]));
     } finally {
       await _delete(file.path);
     }
@@ -110,7 +115,7 @@ Future<SavedIndoorRoute?> importIncomingRouteFiles(
 
 Future<Uint8List> _read(String path) async {
   final file = File(path);
-  if (await file.length() > IndoorRouteStore.maxBytes) throw const GpxFormatException('Die Datei ist zu groß');
+  if (await file.length() > IndoorRouteStore.maxBytes) throw GpxFormatException(tr('Die Datei ist zu groß'));
   return file.readAsBytes();
 }
 

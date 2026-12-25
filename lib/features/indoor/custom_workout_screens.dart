@@ -35,7 +35,7 @@ class CustomWorkoutsScreen extends ConsumerWidget {
       show(message);
       if (context.mounted) _edit(context, workout);
     } on Object catch (error) {
-      show('Workout nicht importiert. ${workoutImportError(error)}');
+      show(tr('Workout nicht importiert. {0}', [workoutImportError(error)]));
     }
   }
 
@@ -54,11 +54,11 @@ class CustomWorkoutsScreen extends ConsumerWidget {
     void create() => _edit(context, CustomWorkout.draft(newCustomWorkoutId()), isNew: true);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Eigene Workouts'),
+        title: Text(tr('Eigene Workouts')),
         actions: [
           IconButton(
             key: const ValueKey('quads:workout-neu'),
-            tooltip: 'Neues Workout',
+            tooltip: tr('Neues Workout'),
             icon: const Icon(Icons.add),
             onPressed: create,
           ),
@@ -68,12 +68,12 @@ class CustomWorkoutsScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(top: LiquidSpacing.s, bottom: 32),
         children: [
           FormSection(
-            header: 'Deine Workouts',
+            header: tr('Deine Workouts'),
             children: [
               if (workouts.isEmpty)
                 EmptyNotice(
-                  text: 'Noch kein eigenes Workout.',
-                  action: 'Neues Workout',
+                  text: tr('Noch kein eigenes Workout.'),
+                  action: tr('Neues Workout'),
                   icon: Icons.add,
                   onAction: create,
                 )
@@ -89,23 +89,25 @@ class CustomWorkoutsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Importieren',
-            footer:
-                'Workouts aus ${AppTerms.pick('Zwift, TrainerRoad', 'anderen Apps')} und Workout-Editoren als .zwo, .erg oder .mrc, dazu .fit aus '
-                'Garmin Connect. .zwo, .erg und .mrc kannst du auch antippen und mit AIronLudi öffnen.',
+            header: tr('Importieren'),
+            footer: tr(
+              'Workouts aus {0} und Workout-Editoren als .zwo, .erg oder .mrc, dazu .fit aus '
+              'Garmin Connect. .zwo, .erg und .mrc kannst du auch antippen und mit AIronLudi öffnen.',
+              [AppTerms.pick(tr('Zwift, TrainerRoad'), tr('anderen Apps'))],
+            ),
             children: [
               ListTile(
                 key: const ValueKey('quads:workout-import'),
                 leading: const Icon(Icons.file_download_outlined),
-                title: const Text('Workout-Datei importieren'),
+                title: Text(tr('Workout-Datei importieren')),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(_import(context, ref)),
               ),
               ListTile(
                 key: const ValueKey('quads:workout-text'),
                 leading: const Icon(Icons.edit_note),
-                title: const Text('Workout als Text schreiben'),
-                subtitle: const Text('Zum Beispiel „3x 8 min 100 % + 4 min 55 %“'),
+                title: Text(tr('Workout als Text schreiben')),
+                subtitle: Text(tr('Zum Beispiel „3x 8 min 100 % + 4 min 55 %“')),
                 trailing: const DisclosureChevron(),
                 onTap: () => unawaited(
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkoutTextScreen())),
@@ -115,8 +117,8 @@ class CustomWorkoutsScreen extends ConsumerWidget {
           ),
           const SharedWorkoutsSection(),
           FormSection(
-            header: 'Vorlagen',
-            footer: 'Eine Vorlage öffnet sich als Kopie, die du anpassen und sichern kannst.',
+            header: tr('Vorlagen'),
+            footer: tr('Eine Vorlage öffnet sich als Kopie, die du anpassen und sichern kannst.'),
             children: [
               for (final template in CustomWorkout.templates())
                 ListTile(
@@ -172,7 +174,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
     final messenger = ScaffoldMessenger.of(context);
     final service = ref.read(sharedWorkoutServiceProvider);
     final shared = isWorkoutShared(ref.read(sharedWorkoutsProvider).value, _workout.id);
-    final saved = _workout.copyWith(title: title.isEmpty ? 'Mein Workout' : title);
+    final saved = _workout.copyWith(title: title.isEmpty ? tr('Mein Workout') : title);
     await ref.read(customWorkoutsProvider.notifier).save(saved);
     _changed = false;
     if (mounted) Navigator.of(context).pop();
@@ -182,7 +184,9 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
       await service.share(saved);
     } on Object catch (error) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Gesichert, aber Freunde sehen noch den alten Stand. ${sharedWorkoutError(error)}')),
+        SnackBar(
+          content: Text(tr('Gesichert, aber Freunde sehen noch den alten Stand. {0}', [sharedWorkoutError(error)])),
+        ),
       );
     }
   }
@@ -191,11 +195,11 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Workout löschen?'),
-        content: Text('„${_workout.title}“ wird gelöscht.'),
+        title: Text(tr('Workout löschen?')),
+        content: Text(tr('„{0}“ wird gelöscht.', [_workout.title])),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Löschen'))),
         ],
       ),
     );
@@ -213,7 +217,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
     } on Object catch (error) {
       // Es steht dann unter „Von Freunden“ als „von dir“ und lässt sich von dort wiederholen.
       messenger.showSnackBar(
-        SnackBar(content: Text('Gelöscht, aber Freunde sehen es noch. ${sharedWorkoutError(error)}')),
+        SnackBar(content: Text(tr('Gelöscht, aber Freunde sehen es noch. {0}', [sharedWorkoutError(error)]))),
       );
     }
   }
@@ -222,11 +226,11 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Änderungen verwerfen?'),
-        content: const Text('Das Workout ist noch nicht gesichert.'),
+        title: Text(tr('Änderungen verwerfen?')),
+        content: Text(tr('Das Workout ist noch nicht gesichert.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Weiter bearbeiten')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Verwerfen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Weiter bearbeiten'))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Verwerfen'))),
         ],
       ),
     );
@@ -326,9 +330,9 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isNew ? 'Neues Workout' : 'Workout bearbeiten'),
+          title: Text(widget.isNew ? tr('Neues Workout') : tr('Workout bearbeiten')),
           actions: [
-            TextButton(key: const ValueKey('quads:workout-sichern'), onPressed: _save, child: const Text('Sichern')),
+            TextButton(key: const ValueKey('quads:workout-sichern'), onPressed: _save, child: Text(tr('Sichern'))),
           ],
         ),
         body: ListView(
@@ -340,7 +344,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                 key: const ValueKey('quads:workout-titel'),
                 controller: _title,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
                 // Neu bauen, damit „Zurück“ auch nach einer reinen Namensänderung nachfragt.
                 onChanged: _changed ? null : (_) => setState(() => _changed = true),
               ),
@@ -361,7 +365,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                     WorkoutProfile(workout: trainer),
                     const SizedBox(height: LiquidSpacing.xs),
                     Text(
-                      'Watt mit deiner FTP von $ftp W.',
+                      tr('Watt mit deiner FTP von {0} W.', [ftp]),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                     ),
                   ],
@@ -370,12 +374,12 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
             ),
             for (final (b, block) in _blocks.indexed)
               FormSection(
-                header: block.steps.length > 1 || block.repeat > 1 ? 'Wiederholung' : null,
+                header: block.steps.length > 1 || block.repeat > 1 ? tr('Wiederholung') : null,
                 children: [
                   if (block.steps.length > 1 || block.repeat > 1)
                     _CountRow(
                       key: ValueKey('quads:wiederholung:$b'),
-                      title: 'Durchgänge',
+                      title: tr('Durchgänge'),
                       value: '${block.repeat} ×',
                       onLess: block.repeat > 1 ? () => _setRepeat(b, block.repeat - 1) : null,
                       onMore: block.repeat < CustomBlock.maxRepeat ? () => _setRepeat(b, block.repeat + 1) : null,
@@ -387,16 +391,16 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                       title: Text('${step.kindLabel} · ${workoutClock(step.seconds)}'),
                       subtitle: Text([step.targetLabel, if (step.cadence != null) '${step.cadence} U/min'].join(' · ')),
                       trailing: PopupMenuButton<String>(
-                        tooltip: 'Mehr zu ${step.kindLabel}',
+                        tooltip: tr('Mehr zu {0}', [step.kindLabel]),
                         onSelected: (action) => switch (action) {
                           'up' => _move(b, i, -1),
                           'down' => _move(b, i, 1),
                           _ => _removeStep(b, i),
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'up', child: Text('Nach oben')),
-                          const PopupMenuItem(value: 'down', child: Text('Nach unten')),
-                          PopupMenuItem(value: 'delete', enabled: !single, child: const Text('Löschen')),
+                          PopupMenuItem(value: 'up', child: Text(tr('Nach oben'))),
+                          PopupMenuItem(value: 'down', child: Text(tr('Nach unten'))),
+                          PopupMenuItem(value: 'delete', enabled: !single, child: Text(tr('Löschen'))),
                         ],
                       ),
                       onTap: () => _editStep(b, i),
@@ -405,7 +409,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                     ListTile(
                       key: ValueKey('quads:wiederholung-abschnitt:$b'),
                       leading: const Icon(Icons.add),
-                      title: const Text('Abschnitt in die Wiederholung'),
+                      title: Text(tr('Abschnitt in die Wiederholung')),
                       onTap: () => _addToBlock(b),
                     ),
                 ],
@@ -415,13 +419,13 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                 ListTile(
                   key: const ValueKey('quads:abschnitt-neu'),
                   leading: const Icon(Icons.add),
-                  title: const Text('Abschnitt hinzufügen'),
+                  title: Text(tr('Abschnitt hinzufügen')),
                   onTap: _addStep,
                 ),
                 ListTile(
                   key: const ValueKey('quads:wiederholung-neu'),
                   leading: const Icon(Icons.repeat),
-                  title: const Text('Wiederholung hinzufügen'),
+                  title: Text(tr('Wiederholung hinzufügen')),
                   onTap: _addRepeat,
                 ),
               ],
@@ -433,7 +437,7 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
                   ListTile(
                     key: const ValueKey('quads:workout-loeschen'),
                     leading: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
-                    title: Text('Workout löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                    title: Text(tr('Workout löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                     onTap: _delete,
                   ),
                 ],
@@ -461,8 +465,12 @@ class _CountRow extends StatelessWidget {
       children: [
         Expanded(child: Text(title, style: AppText.body(context))),
         Text(value, style: AppText.headline(context)),
-        IconButton(tooltip: '$title verringern', icon: const Icon(Icons.remove_circle_outline), onPressed: onLess),
-        IconButton(tooltip: '$title erhöhen', icon: const Icon(Icons.add_circle_outline), onPressed: onMore),
+        IconButton(
+          tooltip: tr('{0} verringern', [title]),
+          icon: const Icon(Icons.remove_circle_outline),
+          onPressed: onLess,
+        ),
+        IconButton(tooltip: tr('{0} erhöhen', [title]), icon: const Icon(Icons.add_circle_outline), onPressed: onMore),
       ],
     ),
   );
@@ -488,7 +496,7 @@ class _StepSheetState extends State<_StepSheet> {
   String _value(int value) => switch (_step.target) {
     CustomTarget.watts => '$value W',
     CustomTarget.ftpPercent => '$value % FTP',
-    CustomTarget.heartRateZone => 'Zone $value',
+    CustomTarget.heartRateZone => tr('Zone {0}', [value]),
   };
 
   void _set(CustomStep step) => setState(() => _step = step);
@@ -503,9 +511,9 @@ class _StepSheetState extends State<_StepSheet> {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
-          Text('Abschnitt', style: AppText.headline(context)),
+          Text(tr('Abschnitt'), style: AppText.headline(context)),
           const SizedBox(height: LiquidSpacing.m),
-          Text('Art', style: muted),
+          Text(tr('Art'), style: muted),
           const SizedBox(height: LiquidSpacing.xs),
           FlowChips<WorkoutStepKind>(
             items: WorkoutStepKind.values,
@@ -516,7 +524,7 @@ class _StepSheetState extends State<_StepSheet> {
           const SizedBox(height: LiquidSpacing.s),
           _CountRow(
             key: const ValueKey('quads:abschnitt-dauer'),
-            title: 'Dauer',
+            title: tr('Dauer'),
             value: workoutClock(_step.seconds),
             onLess: _step.seconds > CustomStep.minSeconds
                 ? () => _set(
@@ -534,7 +542,7 @@ class _StepSheetState extends State<_StepSheet> {
                 : null,
           ),
           const SizedBox(height: LiquidSpacing.s),
-          Text('Ziel', style: muted),
+          Text(tr('Ziel'), style: muted),
           const SizedBox(height: LiquidSpacing.xs),
           FlowChips<CustomTarget>(
             items: CustomTarget.values,
@@ -544,7 +552,7 @@ class _StepSheetState extends State<_StepSheet> {
           ),
           _CountRow(
             key: const ValueKey('quads:abschnitt-wert'),
-            title: _step.isRamp ? 'Start' : 'Wert',
+            title: _step.isRamp ? tr('Start') : tr('Wert'),
             value: _value(_step.value),
             onLess: _step.value > range.min
                 ? () => _set(_step.copyWith(value: (_step.value - range.step).clamp(range.min, range.max)))
@@ -557,15 +565,15 @@ class _StepSheetState extends State<_StepSheet> {
             SwitchListTile(
               key: const ValueKey('quads:abschnitt-rampe'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Rampe'),
-              subtitle: const Text('Die Leistung ändert sich gleichmäßig bis zum Ende.'),
+              title: Text(tr('Rampe')),
+              subtitle: Text(tr('Die Leistung ändert sich gleichmäßig bis zum Ende.')),
               value: _step.endValue != null,
               onChanged: (on) => _set(_step.copyWith(endValue: () => on ? _step.value : null)),
             ),
             if (_step.endValue case final end?)
               _CountRow(
                 key: const ValueKey('quads:abschnitt-ende'),
-                title: 'Ende',
+                title: tr('Ende'),
                 value: _value(end),
                 onLess: end > range.min
                     ? () => _set(_step.copyWith(endValue: () => (end - range.step).clamp(range.min, range.max)))
@@ -577,20 +585,22 @@ class _StepSheetState extends State<_StepSheet> {
           ],
           Text(
             _step.target == CustomTarget.heartRateZone
-                ? 'Start mit etwa ${watts.$1} W; im ERG führt die App die Watt nach, bis der Puls in der Zone liegt.'
-                : 'Mit deiner FTP: ${watts.$1 == watts.$2 ? '${watts.$1}' : '${watts.$1}–${watts.$2}'} W.',
+                ? tr('Start mit etwa {0} W; im ERG führt die App die Watt nach, bis der Puls in der Zone liegt.', [
+                    watts.$1,
+                  ])
+                : tr('Mit deiner FTP: {0} W.', [watts.$1 == watts.$2 ? '${watts.$1}' : '${watts.$1}–${watts.$2}']),
             style: muted,
           ),
           SwitchListTile(
             key: const ValueKey('quads:abschnitt-trittfrequenz'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Trittfrequenz vorgeben'),
+            title: Text(tr('Trittfrequenz vorgeben')),
             value: _step.cadence != null,
             onChanged: (on) => _set(_step.copyWith(cadence: () => on ? 90 : null)),
           ),
           if (_step.cadence case final cadence?)
             _CountRow(
-              title: 'Trittfrequenz',
+              title: tr('Trittfrequenz'),
               value: '$cadence U/min',
               onLess: cadence > 50 ? () => _set(_step.copyWith(cadence: () => cadence - 5)) : null,
               onMore: cadence < 130 ? () => _set(_step.copyWith(cadence: () => cadence + 5)) : null,
@@ -599,14 +609,14 @@ class _StepSheetState extends State<_StepSheet> {
           Row(
             children: [
               Expanded(
-                child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+                child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
               ),
               const SizedBox(width: LiquidSpacing.m),
               Expanded(
                 child: FilledButton(
                   key: const ValueKey('quads:abschnitt-uebernehmen'),
                   onPressed: () => Navigator.of(context).pop(_step),
-                  child: const Text('Übernehmen'),
+                  child: Text(tr('Übernehmen')),
                 ),
               ),
             ],
