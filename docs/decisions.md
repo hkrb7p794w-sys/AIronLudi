@@ -5288,3 +5288,11 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Entscheiden:** nur das Konto mit `is_admin` (Ich › Konto › Meldungen). Wer gemeldet hat, steht nicht in der Liste. Bei
   einer Person wird der Anzeigename auf den Benutzernamen zurückgesetzt, das Konto bleibt.
 - **Beide Ausgaben:** auch die private App, weil Server und Inhalte dieselben sind. Braucht den Worker ab 0.17.0.
+
+## 2026-12-25 – Store ohne Garmin-Hinweise, KI ohne Diagnosen
+
+- **Garmin:** Im Store gibt es keinen Garmin-Zugang. Knöpfe und Hinweise, die dorthin führen, fehlen deshalb: „Einheit an Uhr
+  senden“, Garmin-Konto bei den Werten von heute, Garmin als primäres Gerät. Der Weg über FIT- und .zwo-Dateien bleibt. Tipps
+  zum Koppeln einer Garmin-Uhr als Pulsgurt bleiben auch, die Funktion gibt es im Store.
+- **KI:** Die App ist kein Medizinprodukt. Der Chat und der Trainingsplan haben dieselbe Regel wie die Auswertungen: keine
+  Diagnosen, bei Beschwerden zu ärztlicher Abklärung raten. Gilt für beide Ausgaben (Worker 0.17.1).

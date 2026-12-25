@@ -100,9 +100,11 @@ class RecoveryScreen extends StatelessWidget {
               if (controller.tiles.isNotEmpty)
                 FormSection(
                   header: 'Werte von heute',
-                  footer:
-                      'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
-                      '(Garmin-Konto in den Einstellungen).',
+                  footer: AppTerms.pick(
+                    'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
+                    '(Garmin-Konto in den Einstellungen).',
+                    null,
+                  ),
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(10),

@@ -246,13 +246,14 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
             'FIT-Datei: für Uhren und Apps, die Trainings importieren. .zwo-Datei: für Indoor-Rad-Apps.',
           ),
           children: [
-            ListTile(
-              enabled: !_busy,
-              leading: const Icon(Icons.watch),
-              title: const Text('Einheit an Uhr senden'),
-              textColor: primary,
-              onTap: () => unawaited(_run(widget.onSend)),
-            ),
+            if (ref.watch(editionProvider).hasGarminAccess)
+              ListTile(
+                enabled: !_busy,
+                leading: const Icon(Icons.watch),
+                title: const Text('Einheit an Uhr senden'),
+                textColor: primary,
+                onTap: () => unawaited(_run(widget.onSend)),
+              ),
             ListTile(
               enabled: !_busy,
               leading: const Icon(Icons.description_outlined),

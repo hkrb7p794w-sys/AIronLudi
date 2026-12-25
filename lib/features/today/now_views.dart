@@ -153,7 +153,7 @@ class NowSection extends ConsumerWidget {
               if (snapshot.isFromYesterday)
                 _IconLine(
                   Icons.schedule,
-                  'Noch keine Garmin-Werte für heute – Einordnung mit den Werten von gestern.',
+                  'Noch keine ${AppTerms.pick('Garmin-Werte', 'Werte')} für heute – Einordnung mit den Werten von gestern.',
                   AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
                 ),
               if (season)

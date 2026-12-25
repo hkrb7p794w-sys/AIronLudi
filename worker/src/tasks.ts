@@ -42,7 +42,7 @@ import {
   weeklyMenuPrompt,
   weeklyRecipesPrompt,
 } from "./recipes";
-import { list, text, USER_TEXT_RULE } from "./tasks-util";
+import { list, NO_DIAGNOSIS_RULE, text, USER_TEXT_RULE } from "./tasks-util";
 
 export { list, text } from "./tasks-util";
 
@@ -225,7 +225,7 @@ export const TASKS: Record<string, TaskDefinition> = {
     allowImages: false,
     temperature: 0.3,
     maxOutputTokens: 8000,
-    build: (input) => ({ system: USER_TEXT_RULE, prompt: gymPlanPrompt(input) }),
+    build: (input) => ({ system: `${USER_TEXT_RULE}\n${NO_DIAGNOSIS_RULE}`, prompt: gymPlanPrompt(input) }),
     ground: checkGymPlan,
   },
   /** Chat mit dem Coach, nur aus den Fakten der App. */
