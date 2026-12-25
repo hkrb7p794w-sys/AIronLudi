@@ -1,12 +1,19 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/app_language.dart';
+import '../l10n/l10n.dart';
 
 /// Zahlen und Daten in deutscher Schreibweise (Port von `GermanFormat`).
 abstract final class GermanFormat {
+  static String get _decimalMark => L10n.pick(german: ',', english: '.');
+  static String get _groupMark => L10n.pick(german: '.', english: ',');
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   /// Eine Nachkommastelle mit Komma, ohne „,0“ bei ganzen Zahlen: 4,5 / 6.
   static String decimal(double value) {
     final rounded = (value * 10).roundToDouble() / 10;
     if (rounded == rounded.roundToDouble()) return rounded.toInt().toString();
-    return rounded.toStringAsFixed(1).replaceAll('.', ',');
+    return rounded.toStringAsFixed(1).replaceAll('.', _decimalMark);
   }
 
   /// Bis zu zwei Nachkommastellen mit Komma, ohne Nullen am Ende: 52,5 / 13,75 / 55.
@@ -17,7 +24,7 @@ abstract final class GermanFormat {
     while (text.endsWith('0')) {
       text = text.substring(0, text.length - 1);
     }
-    return text.replaceAll('.', ',');
+    return text.replaceAll('.', _decimalMark);
   }
 
   /// Ganze Zahl mit Tausenderpunkt, kaufmännisch gerundet: 2.400 / 950 / -1.250 (wie `GermanFormat.grouped` der
@@ -27,14 +34,16 @@ abstract final class GermanFormat {
     final digits = number.abs().toString();
     final buffer = StringBuffer(number < 0 ? '-' : '');
     for (var index = 0; index < digits.length; index++) {
-      if (index > 0 && (digits.length - index) % 3 == 0) buffer.write('.');
+      if (index > 0 && (digits.length - index) % 3 == 0) buffer.write(_groupMark);
       buffer.write(digits[index]);
     }
     return buffer.toString();
   }
 
-  /// `dd.MM.yyyy`
-  static String date(CalendarDay day) => '${_two(day.day)}.${_two(day.month)}.${day.year.toString().padLeft(4, '0')}';
+  /// `dd.MM.yyyy`, auf Englisch `25 Dec 2026`: Nur Zahlen ließen offen, was Tag und was Monat ist.
+  static String date(CalendarDay day) => L10n.language == AppLanguage.english
+      ? '${day.day} ${_months[day.month - 1]} ${day.year}'
+      : '${_two(day.day)}.${_two(day.month)}.${day.year.toString().padLeft(4, '0')}';
 
   /// `m:ss`
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';

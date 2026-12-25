@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/language.dart';
 import '../../data/settings/appearance.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
@@ -42,11 +43,13 @@ class AppearanceSettingsSection extends ConsumerWidget {
     final design = ref.watch(appDesignProvider);
     return Column(
       children: [
+        if (ref.watch(offersEnglishProvider)) const _LanguageSection(),
         FormSection(
-          header: 'Design',
-          footer:
-              'Athletisch und Ausdauer sind immer dunkel und zeigen unter „Heute“ ein Bild zu deiner Einheit des '
-              'Tages – Schwimmen, Rad, Laufen, Kraft oder Ruhetag.',
+          header: tr('Design'),
+          footer: tr(
+            'Athletisch und Ausdauer sind immer dunkel und zeigen unter „Heute“ ein Bild zu deiner Einheit des '
+            'Tages – Schwimmen, Rad, Laufen, Kraft oder Ruhetag.',
+          ),
           children: [
             for (final option in AppDesign.values)
               ListTile(
@@ -54,7 +57,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
                 title: Text(option.title),
                 subtitle: Text(option.subtitle),
                 trailing: option == design
-                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: 'ausgewählt')
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('ausgewählt'))
                     : null,
                 selected: option == design,
                 onTap: () => ref.read(appDesignProvider.notifier).select(option),
@@ -62,10 +65,10 @@ class AppearanceSettingsSection extends ConsumerWidget {
           ],
         ),
         FormSection(
-          header: 'Darstellung',
+          header: tr('Darstellung'),
           footer: design.isSporty
-              ? 'Das Design „${design.title}“ ist immer dunkel. Widgets richten sich nach dem System.'
-              : '„Wie System“ folgt dem Dunkelmodus des Geräts. Widgets richten sich immer nach dem System.',
+              ? tr('Das Design „{0}“ ist immer dunkel. Widgets richten sich nach dem System.', [design.title])
+              : tr('„Wie System“ folgt dem Dunkelmodus des Geräts. Widgets richten sich immer nach dem System.'),
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -82,6 +85,32 @@ class AppearanceSettingsSection extends ConsumerWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Sprache der App: wie das Gerät, Deutsch oder Englisch.
+class _LanguageSection extends ConsumerWidget {
+  const _LanguageSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(languageProvider);
+    final controller = ref.read(languageProvider.notifier);
+    final choice = controller.choice;
+    return FormSection(
+      header: tr('Sprache'),
+      children: [
+        for (final option in [null, ...AppLanguage.values])
+          ListTile(
+            title: Text(option?.title ?? tr('Wie das Gerät')),
+            trailing: option == choice
+                ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('ausgewählt'))
+                : null,
+            selected: option == choice,
+            onTap: () => controller.select(option),
+          ),
       ],
     );
   }

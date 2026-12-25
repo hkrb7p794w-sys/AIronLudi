@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/template_item.dart';
 import '../garmin/activity_kind.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../util/enum_codec.dart';
 import 'session_match.dart';
@@ -18,10 +19,13 @@ enum Weekday {
   saturday('Sa', 'Samstag'),
   sunday('So', 'Sonntag');
 
-  const Weekday(this.short, this.long);
+  const Weekday(this._short, this._long);
 
-  final String short;
-  final String long;
+  final String _short;
+  final String _long;
+
+  String get short => tr(_short);
+  String get long => tr(_long);
 
   factory Weekday.of(CalendarDay day) => values[day.weekdayIndex];
 

@@ -5304,3 +5304,16 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   ihn bei Apple gegen ein Token und widerruft es sofort (`appleRevoker` in `sso.ts`). So muss er kein Token speichern.
 - **Reihenfolge:** Erst löschen, dann widerrufen. Ein Fehler bei Apple steht im Protokoll und hält das Löschen nicht auf.
 - **Offen:** Der Schlüssel (`docs/einrichtung.md`, Abschnitt 10) und ein Versuch mit echter Apple-Anmeldung. Worker 0.18.0.
+
+## 2026-12-25 – Zweisprachig: Deutsch und Englisch
+
+- **Auftrag:** Die ganze App auch auf Englisch (25.12.2026). Umfang: rund 12.000 verschiedene Texte in App, Logik und Worker.
+- **Der deutsche Text ist der Schlüssel** (`tr('…')` in `coach_core/src/l10n`), statt 12.000 Kennungen zu erfinden. So bleibt die
+  deutsche App Zeichen für Zeichen gleich, und alle bisherigen Tests prüfen das mit. Fehlt eine Übersetzung, steht dort Deutsch.
+- **Nur die Anzeige wird übersetzt.** Gespeicherte Daten, Sicherungen und Vergleiche behalten die deutschen Texte, damit ein
+  Wechsel der Sprache nichts verändert.
+- **Britisches Englisch:** 24 Stunden, Kilometer, Kilogramm; Datum „25 Dec 2026“, weil reine Zahlen Tag und Monat offen ließen.
+- **Auswahl** unter Ich › Allgemein: wie das Gerät, Deutsch oder Englisch. Sichtbar erst mit `--dart-define=ENGLISH=true`, bis
+  alles übersetzt ist; so sieht niemand eine halb englische App.
+- **Reihenfolge:** Einstieg und Einwilligungen, Heute, Gym, Aufzeichnen, Ernährung, Verlauf, Training und AIronQuads,
+  Einstellungen, danach KI-Antworten und Fehlermeldungen des Workers, Widgets, Siri und Systemtexte.
