@@ -26,6 +26,7 @@ import '../onboarding/onboarding_screen.dart';
 import '../onboarding/schedule_editor.dart';
 import '../record/record_settings_screen.dart';
 import '../social/social_views.dart';
+import '../subscription/plus_views.dart';
 import '../training/sleep_coach_screen.dart';
 import 'ai_settings.dart';
 import 'backup_screen.dart';
@@ -280,6 +281,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.users => const UsersScreen(),
     SettingsPage.friends => const FriendsScreen(),
     SettingsPage.aiHub => const AIScreen(),
+    SettingsPage.subscription => const SubscriptionScreen(),
   };
 
   List<InputIssue> _profileIssues(AppModel model) {
@@ -302,6 +304,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final model = ref.watch(appModelProvider);
     final profile = settings.profile;
     final season = profile.mode == ProfileMode.season;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 15;
     return Scaffold(
       appBar: widget.isTab
           ? AppBar(title: const CollapsingTitle(child: Text('Ich')))
@@ -334,6 +337,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             const AccountSettingsSection(),
+            const SubscriptionSection(),
             FormSection(
               header: 'Profil',
               footer: season
@@ -377,7 +381,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
                 ListTile(
                   title: const Text('Ziele & Prioritäten'),
-                  trailing: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  // Bei sehr großer Schrift hätte der Text rechts keinen Platz.
+                  subtitle: large ? Text(profile.effectiveGoals(CalendarDay.today()).primary.label) : null,
+                  trailing: large ? null : Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
                 ),
                 ListTile(

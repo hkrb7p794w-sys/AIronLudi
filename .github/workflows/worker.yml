@@ -59,6 +59,12 @@ jobs:
       RELEASES_READ_TOKEN: ${{ secrets.RELEASES_READ_TOKEN }}
       ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
       MAPTILER_API_KEY: ${{ secrets.MAPTILER_API_KEY }}
+      APPLE_IAP_KEY: ${{ secrets.APPLE_IAP_KEY }}
+      APPLE_IAP_KEY_ID: ${{ secrets.APPLE_IAP_KEY_ID }}
+      APPLE_IAP_ISSUER_ID: ${{ secrets.APPLE_IAP_ISSUER_ID }}
+      GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+      STORE_BUNDLE_ID: ${{ vars.STORE_BUNDLE_ID }}
+      STORE_PACKAGE_NAME: ${{ vars.STORE_PACKAGE_NAME }}
     steps:
       - name: Secrets prüfen
         id: secrets
@@ -107,6 +113,13 @@ jobs:
           # Kartendienste für den Routenplaner (maps.ts), beide optional.
           [ -n "$ORS_API_KEY" ] && names="$names"$'\n'"ORS_API_KEY"
           [ -n "$MAPTILER_API_KEY" ] && names="$names"$'\n'"MAPTILER_API_KEY"
+          # Abo-Prüfung der Store-Ausgabe (purchases.ts), je Store nur vollständig.
+          if [ -n "$APPLE_IAP_KEY" ] && [ -n "$APPLE_IAP_KEY_ID" ] && [ -n "$APPLE_IAP_ISSUER_ID" ] && [ -n "$STORE_BUNDLE_ID" ]; then
+            names="$names"$'\n'"APPLE_IAP_KEY"$'\n'"APPLE_IAP_KEY_ID"$'\n'"APPLE_IAP_ISSUER_ID"$'\n'"STORE_BUNDLE_ID"
+          fi
+          if [ -n "$GOOGLE_PLAY_KEY" ] && [ -n "$STORE_PACKAGE_NAME" ]; then
+            names="$names"$'\n'"GOOGLE_PLAY_KEY"$'\n'"STORE_PACKAGE_NAME"
+          fi
           { echo "names<<EOF"; echo "$names"; echo "EOF"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7

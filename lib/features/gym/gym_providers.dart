@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../data/storage.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import 'gym_controller.dart';
 import 'gym_heart_rate_recording.dart';
 import 'gym_heart_rate_rest.dart';
@@ -38,6 +39,7 @@ final gymControllerProvider = ChangeNotifierProvider<GymController>((ref) {
     maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
   );
   ref
+    ..listen(appAccessProvider, (_, access) => controller.access = access, fireImmediately: true)
     ..listen(
       coachSettingsProvider.select((settings) => settings.gym.usesHeartRate),
       (_, _) => recording.settingsChanged(),

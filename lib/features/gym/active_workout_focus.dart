@@ -54,7 +54,18 @@ class _FocusCardState extends ConsumerState<FocusCard> {
       builder: (context, constraints) {
         final set = target?.set;
         final stripOnTop = set == null || constraints.maxHeight >= _stripFrom * scale;
-        final motionOnTop = set != null && constraints.maxHeight >= _motionFrom * scale;
+        final hasMotion =
+            exercise != null &&
+            ref
+                .watch(appAccessProvider)
+                .canShowMotion(
+                  ExerciseMotionView.shownID(
+                    exercise.exerciseID,
+                    name: exercise.name,
+                    info: gymSettings.exercise(exercise.exerciseID),
+                  ),
+                );
+        final motionOnTop = hasMotion && set != null && constraints.maxHeight >= _motionFrom * scale;
         return SingleChildScrollView(
           controller: _scroll,
           child: Column(
@@ -101,7 +112,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
                   children: [
                     if (!stripOnTop) strip,
                     if (target != null && exercise != null) ..._more(context, exercise, target.exercise, set),
-                    if (exercise != null && set != null && !motionOnTop) _motion(exercise, gymSettings, height: 150),
+                    if (hasMotion && set != null && !motionOnTop) _motion(exercise, gymSettings, height: 150),
                   ],
                 ),
               ),

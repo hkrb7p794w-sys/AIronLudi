@@ -5,6 +5,7 @@ import 'package:coach_core/coach_core.dart'
     show
         AccountInvite,
         AndroidConnectLink,
+        AppEdition,
         CookLink,
         CookPartnerLink,
         CookReleaseLink,
@@ -24,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/settings/settings_store.dart';
 import '../data/storage.dart';
 import '../features/account/account_views.dart';
 import '../features/ai/coach_exchange.dart';
@@ -41,6 +43,7 @@ import '../features/plan/my_week_screen.dart';
 import '../features/recipes/cook_plan_views.dart';
 import '../features/record/record_bar.dart';
 import '../features/record/record_providers.dart';
+import '../features/subscription/paywall_screen.dart';
 import '../features/today/plan_day_actions.dart';
 import '../services/activities/live_activities.dart';
 import '../services/ai/ai_client.dart';
@@ -50,6 +53,8 @@ import '../services/gym/rest_alarm.dart';
 import '../services/providers.dart';
 import '../services/reminders/reminder_service.dart';
 import '../services/routing/routing_providers.dart';
+import '../services/store/purchase_link.dart';
+import '../services/store/subscription_service.dart';
 import '../services/update/app_update_service.dart';
 import '../services/whoop/whoop_service.dart';
 import '../services/widgets/widget_providers.dart';
@@ -57,6 +62,7 @@ import '../ui/liquid.dart';
 import '../ui/tokens.dart';
 import 'day_change.dart';
 import 'deep_links.dart';
+import 'edition.dart';
 
 /// Fünf Reiter: Heute · Training · Verlauf · Ernährung · Ich. Beim ersten Anzeigen startet der App-Zustand und ruft bei
 /// Bedarf Daten ab (wie `.task { await model.syncIfDue() }` in `RootView`).
@@ -110,11 +116,26 @@ class _RootShellState extends ConsumerState<RootShell> {
         unawaited(_leave());
       },
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_introducePlus()));
     _startForegroundSync();
     // Schon vor dem ersten Bild beantwortete Mitteilungen (App aus einer Mitteilung gestartet).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _presentReminder(ref.read(reminderServiceProvider));
     });
+  }
+
+  /// Store-Ausgabe: nach der Einrichtung einmal zeigen, was das Abo bietet. Wer schon eines hat (neues Gerät), sieht es
+  /// nicht.
+  Future<void> _introducePlus() async {
+    if (!mounted || ref.read(editionProvider) == AppEdition.private) return;
+    // Früh anlegen: Der Store meldet offene Käufe nur, wenn jemand zuhört.
+    final service = ref.read(subscriptionProvider);
+    ref.read(purchaseLinkProvider);
+    final settings = ref.read(settingsStoreProvider);
+    if (!settings.boolValue(SettingsKeys.introducesPlus)) return;
+    await settings.setBool(SettingsKeys.introducesPlus, false);
+    await service.refresh();
+    if (mounted && !ref.read(appAccessProvider).hasEverything) await PaywallScreen.show(context);
   }
 
   Timer? _foregroundSync;

@@ -17,6 +17,10 @@ class ExerciseMotionView extends StatelessWidget {
     this.cycles = 10,
   });
 
+  /// Übung, deren Ablauf zu sehen ist: bei eigenen Übungen eine ähnliche.
+  static String shownID(String exerciseID, {required String name, ExerciseInfo? info}) =>
+      ExerciseMotions.match(exerciseID, name: name, info: info)?.similarTo?.id ?? exerciseID;
+
   final String exerciseID;
   final String name;
   final MuscleGroup group;

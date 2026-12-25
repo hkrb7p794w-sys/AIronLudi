@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../subscription/plus_views.dart';
 import 'workout_parts.dart';
 
 /// Einheit oder Trainingsplan über das Teilen-Menü des Systems (Nachrichten, Mail, …) als Text mit Link
@@ -85,7 +87,9 @@ class ImportRoutineScreen extends ConsumerWidget {
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               icon: const Icon(Icons.download),
               label: const Text('Als eigenen Trainingsplan übernehmen'),
-              onPressed: () {
+              onPressed: () async {
+                final allowed = ref.read(appAccessProvider).canAddRoutines(settings.gym.routines.length);
+                if (!await requirePlus(context, PlusFeature.routines, allowed: allowed) || !context.mounted) return;
                 changeGym(settings, (gym) => gym.routines.add(routine));
                 final messenger = ScaffoldMessenger.maybeOf(context);
                 Navigator.of(context).pop();

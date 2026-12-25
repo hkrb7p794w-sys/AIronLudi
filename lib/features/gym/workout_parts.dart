@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
@@ -77,6 +78,9 @@ class ExerciseNotes extends ConsumerWidget {
     final note = gymSettings.notes[exercise.exerciseID];
     final last = centered ? null : gym.lastTime(exercise.exerciseID);
     final progress = gym.progress.where((item) => item.exerciseID == exercise.exerciseID).firstOrNull;
+    final ids = [
+      for (final item in gym.active?.exercises ?? [exercise]) item.exerciseID,
+    ];
     final working = exercise.sets
         .where((set) => set.kind != SetKind.warmup)
         .fold<double>(0, (top, set) => set.weightKg > top ? set.weightKg : top);
@@ -94,7 +98,7 @@ class ExerciseNotes extends ConsumerWidget {
         if (note != null && note.isNotEmpty) _IconText(Icons.sticky_note_2_outlined, note, strong, align),
         if (last != null) Text(last, style: style, textAlign: align),
         // Was die Progression für heute vorschlägt – sichtbar statt nur vorbefüllt.
-        if (progress != null)
+        if (progress != null && gym.suggestsProgress(exercise.exerciseID, ids))
           Text(
             GymTarget.text(progress, recovered: gym.recovered),
             style: AppText.callout(context).copyWith(color: strong.color, fontWeight: FontWeight.w500),
@@ -328,7 +332,8 @@ class ReplaceExerciseScreen extends ConsumerWidget {
       ),
       body: ListView(
         children: [
-          for (final option in options) ExerciseLabel(exercise: option, onTap: () => choose(option)),
+          for (final option in options.where(ref.watch(appAccessProvider).canUseExercise))
+            ExerciseLabel(exercise: option, onTap: () => choose(option)),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
@@ -342,7 +347,7 @@ class ReplaceExerciseScreen extends ConsumerWidget {
             title: const Text('Andere Übung wählen …'),
             onTap: () async {
               final option = await Navigator.of(context).push<ExerciseInfo>(
-                MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen()),
+                MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen(inWorkout: true)),
               );
               if (option != null) choose(option);
             },

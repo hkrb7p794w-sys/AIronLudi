@@ -61,13 +61,23 @@ const SCHEMA = [
     PRIMARY KEY (provider, subject)
   )`,
   "CREATE INDEX IF NOT EXISTS identities_account ON identities(account_id)",
-  // KI-Zähler offener Konten (quota.ts): je Person nur ein Hash, zwei Tage lang.
+  // KI-Zähler offener Konten (quota.ts): je Person nur ein Hash, je nach Zeitraum bis zu 400 Tage.
   `CREATE TABLE IF NOT EXISTS ai_quota (
     bucket TEXT PRIMARY KEY,
     used INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS ai_quota_expires ON ai_quota(expires_at)",
+  // Abos der Store-Ausgabe (purchases.ts): ein Kauf gehört zu genau einem Konto.
+  `CREATE TABLE IF NOT EXISTS purchases (
+    store TEXT NOT NULL,
+    id TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    checked_at INTEGER NOT NULL,
+    PRIMARY KEY (store, id)
+  )`,
+  "CREATE INDEX IF NOT EXISTS purchases_account ON purchases(account_id)",
   // Freunde (social.ts): ein Eintrag je Paar, a < b.
   `CREATE TABLE IF NOT EXISTS friendships (
     a TEXT NOT NULL,

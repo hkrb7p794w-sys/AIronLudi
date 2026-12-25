@@ -5165,3 +5165,54 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Gezählt wird nach der Kennung bei Apple oder Google** (nur als Hash, zwei Tage), nicht nach dem Konto. Offene Konten
   können keine Einladungen ausstellen, sonst ließe sich die Grenze über eingeladene Konten umgehen.
 - Bezahlte Websuche und Prospekte (`offer_search`, `offer_scan`) sind für offene Konten gesperrt.
+
+## 2026-12-25 – Abo der Store-Ausgabe: was kostenlos bleibt
+
+- **Ein einziges Abo** (Vorschlag 7,99 € im Monat, 49,99 € im Jahr, sieben Tage Test beim Jahresabo; vom Nutzer
+  bestätigt). Der Preis steht nur im Store, nie im Code.
+- **Mitschreiben ist kostenlos, besser werden kostet.** Alle Grenzen stehen in `AppAccess` (`coach_core/src/app`):
+  rund 130 von 477 Übungen, Animationen zu 20 Grundübungen, drei Pläne, drei eigene Übungen, drei Monate Verlauf, ein
+  Steigerungsvorschlag je Einheit, ein KI-Trainingsplan zum Ausprobieren (im Abo zwei je Monat).
+- Freie Übungen decken jeden Muskel an Langhantel, Kurzhantel, Maschine und Kabel ab, dazu alle fertigen
+  Trainingspläne. Tests prüfen das, damit niemandem im Studio eine normale Übung fehlt.
+- Im laufenden Training steht statt eines Kaufhinweises eine freie Alternative (`freeAlternative`).
+- Endet das Abo, wird nichts gelöscht. Die private App hat immer alles.
+
+## 2026-12-25 – Kaufbildschirm und Sperren im Gym der Store-Ausgabe
+
+- **Bezahlen mit dem offiziellen Paket `in_app_purchase`** statt RevenueCat: kostenlos, kein weiterer Anbieter mit Kundendaten.
+  Alles liegt hinter der Schnittstelle `AppStore`; die private App legt sie nie an (`appAccessProvider`).
+- **Preise, Währung und Anspruch auf die Testphase kommen vom Store.** Wer keinen Anspruch hat, liest nichts von
+  „kostenlos“. Produktkennungen: `plus_yearly`, `plus_monthly`.
+- **Der Kaufbildschirm erscheint** einmal nach der Einrichtung, sonst nur beim Antippen von etwas Gesperrtem und unter
+  „Ich › Abo“. Schließen geht immer. Nach dem Kauf geht es dort weiter, wo man war.
+- **Ohne Netz gilt der letzte bekannte Stand.** Erst ein klares Nein des Stores beendet das Abo in der App.
+- **Auf dem Gerät** entscheidet der Store, was die App freischaltet; für die KI prüft der Worker den Kauf selbst (nächster
+  Abschnitt).
+- **Großzügig ausgelegt:** Der fertige Startplan zählt nicht zur Grenze von drei Plänen, ein KI-Plan darf ganz übernommen
+  werden, und schon trainierte Übungen bleiben samt Verlauf offen. Ältere Einheiten werden gezählt, nicht gelöscht.
+- **Nicht gesperrt, aber schon als Vorteil genannt** sind bis zur nächsten Teilphase der angepasste Trainingsplan, die
+  KI-Anfragen und das Indoor-Rad. Vor der Einreichung müssen Text und Sperren übereinstimmen.
+
+## 2026-12-25 – Kollegen bekommen die private App
+
+- **Wunsch:** Garmin und alles andere für Kollegen, dauerhaft kostenlos und per Code. Entschieden vom Nutzer am 25.12.2026:
+  Sie bekommen die private App mit einer Einladung, nicht eine Freischaltung in der Store-Ausgabe.
+- **Grund:** Apple verbietet versteckte Funktionen (App Review Guidelines 2.3.1) und eigene Codes, die Bezahltes
+  freischalten (3.1.1). In der privaten App gibt es beides schon.
+- **Später:** Mit dem Apple-Entwicklerkonto interne Tester über TestFlight statt SideStore. Für die Store-Ausgabe gibt es
+  bei Bedarf die Angebotscodes der Stores.
+
+## 2026-12-25 – Der Worker prüft Käufe selbst, KI je Tarif
+
+- **Grund:** KI kostet Geld. Gäbe die App selbst an, ob ein Abo läuft, ließe sich das fälschen.
+- **Ablauf:** Die App schickt nur die Kaufkennung (`POST /v1/account/purchase`). Der Worker fragt damit bei Apple (App Store
+  Server API, danach die Testumgebung für Apples Prüfer) bzw. Google (Play Developer API) nach (`purchases.ts`).
+- **Ein Abo gehört zu einem Konto.** Verlängerung und Rückerstattung merkt der Worker selbst: nach dem Ablauf stündlich,
+  sonst einmal am Tag. Fällt der Store aus, gilt der letzte Stand bis zum bezahlten Ende.
+- **Kostenlos:** drei KI-Mahlzeiten je Woche (dazu sechs Berichtigungen) und ein Trainingsplan. **Im Abo:** alles, bis 20 Anfragen
+  am Tag, zwei Trainingspläne je Monat. Gezählt wird wie bisher nach der Kennung bei Apple oder Google.
+- **Aus, solange kein Store eingerichtet ist.** Dann gelten die bisherigen Grenzen. Eingeladene und die private App
+  betrifft das nie.
+- **Bewusst einfach:** Abfrage statt Server-Mitteilungen der Stores; eine Rückerstattung wirkt deshalb bis zu einem Tag
+  später.

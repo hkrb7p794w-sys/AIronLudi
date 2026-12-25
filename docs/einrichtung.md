@@ -203,3 +203,19 @@ an den PC, Datei nach `GARMIN/APPS`, dann im Rad- bzw. Laufprofil auf einer Date
 *AIronLudi-Watt* › *Einstellungen*. Für den Wind braucht es die Variable `WATCH_WORKER_URL` (wie bei der Karte)
 und den Worker ab Version 0.6.0; vor der Fahrt das Radprofil öffnen, solange das Handy verbunden ist. Der CdA lernt
 sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Kalibrieren: `garmin/power/README.md`.
+
+## 10. Abo der Store-Ausgabe (nur für den Verkauf)
+
+1. In App Store Connect und in der Play Console zwei Abos anlegen, mit genau diesen Kennungen: `plus_yearly` und
+   `plus_monthly`. Sieben Tage kostenlose Testphase nur beim Jahresabo. Den Preis legst du dort fest, nicht im Code.
+2. Store-Build mit den Adressen von AGB und Datenschutzerklärung bauen:
+   `--dart-define=EDITION=store --dart-define=TERMS_URL=https://… --dart-define=PRIVACY_URL=https://…`
+   Fehlen sie, blendet der Kaufbildschirm die Links aus. **Beide Stores verlangen sie**, also nicht ohne einreichen.
+3. Damit der Worker Käufe prüfen kann, in GitHub (*Settings › Secrets and variables › Actions*) anlegen:
+   - **Apple:** App Store Connect › *Benutzer und Zugriff › Integrationen › In-App-Kauf*, Schlüssel erstellen. Secrets
+     `APPLE_IAP_KEY` (ganzer Inhalt der `.p8`-Datei), `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`; Variable `STORE_BUNDLE_ID`.
+   - **Google:** Dienstkonto in der Google Cloud mit JSON-Schlüssel, in der Play Console eingeladen mit den Rechten zum
+     Ansehen von Finanzdaten und zum Verwalten von Bestellungen und Abos. Secret `GOOGLE_PLAY_KEY` (ganzes JSON);
+     Variable `STORE_PACKAGE_NAME`.
+   - **Beide Stores vor dem Verkauf einrichten.** Schon mit einem gelten die Grenzen der kostenlosen Fassung für alle offenen
+     Konten, und Käufe aus dem anderen Store ließen sich nicht prüfen.

@@ -88,6 +88,10 @@ dependencies:
   # Anmelden mit Google und Apple, nur in der Store-Ausgabe sichtbar (sso_sign_in.dart). BSD-3 bzw. MIT.
   google_sign_in: ^7.2.0
   sign_in_with_apple: ^8.2.0
+  # Abo der Store-Ausgabe über App Store und Google Play (services/store/device_store.dart). BSD-3.
+  in_app_purchase: ^3.3.2
+  in_app_purchase_storekit: ^0.4.17+1
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:

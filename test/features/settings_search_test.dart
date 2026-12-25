@@ -130,7 +130,8 @@ void main() {
     final season = UserProfile(mode: ProfileMode.season, onboardingDone: true);
     await _openMe(tester, profile: season);
     final entries = settingsEntries().where((entry) => entry.page.availableFor(season)).toList();
-    expect(entries.length, settingsEntries().length);
+    // Das Abo gibt es nur in der Store-Ausgabe (`subscription_test.dart`).
+    expect(entries.length, settingsEntries().where((entry) => entry.page != SettingsPage.subscription).length);
     final missing = <String>[];
     for (final entry in entries) {
       await tester.enterText(_searchField, entry.title);

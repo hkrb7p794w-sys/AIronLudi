@@ -37,6 +37,12 @@ abstract final class SettingsKeys {
   static const companion = 'coach.companion';
   static const league = 'coach.league';
   static const gym = 'coach.gym';
+
+  /// Tage, an denen die KI einen Gym-Plan erstellt hat (Grenze der Store-Ausgabe).
+  static const gymPlansCreated = 'coach.gymPlansCreated';
+
+  /// Kaufbildschirm nach der Einrichtung noch zeigen (Store-Ausgabe).
+  static const introducesPlus = 'coach.introducesPlus';
   static const recipes = 'coach.recipes';
   static const weights = 'coach.weights';
   static const sleep = 'coach.sleep';

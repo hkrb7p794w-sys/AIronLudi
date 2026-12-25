@@ -19,6 +19,7 @@
  * POST   /v1/account/login      {username, password, device?}                        → {token, account}
  * POST   /v1/account/sso        {provider, idToken, nonce, username?, displayName?, device?}
  *                               → {token, account}, ohne Konto und ohne Benutzernamen 404 `sso_new`
+ * POST   /v1/account/purchase   {store, purchase} (purchases.ts)                       → {plan, expiresAt}
  * POST   /v1/account/recover    {username, recoveryCode, newPassword, device?}       → {token, account, recoveryCode}
  * GET    /v1/account/me         (Sitzung)                                            → {account, sessions, signIn}
  * POST   /v1/account/logout     (Sitzung) {all?}
@@ -33,6 +34,8 @@
 import type { Principal } from "./auth";
 import { ensureSchema, type SqlDatabase } from "./db";
 import { GAME_CLEANUP } from "./game";
+import { type LinkResult, PURCHASE_CLEANUP } from "./purchases";
+import { takePurchaseCheck } from "./quota";
 import { SHARED_ROUTE_CLEANUP } from "./shared-routes";
 import { SHARED_WORKOUT_CLEANUP } from "./shared-workouts";
 import { SOCIAL_CLEANUP } from "./social";
@@ -96,6 +99,8 @@ export interface AccountContext {
   sessionToken?: string;
   /** Prüft Anmeldungen mit Apple und Google (sso.ts). */
   verifySso: SsoVerifier;
+  /** Prüft einen Kauf beim Store und verbindet ihn mit dem Konto (purchases.ts). */
+  linkPurchase: (accountId: string, body: Record<string, unknown>) => Promise<LinkResult>;
   /** Räumt beim Löschen eines Kontos auf, was nicht in der Datenbank liegt (Uhr-Routen, Rangliste). */
   cleanup?: () => Promise<void>;
 }
@@ -638,6 +643,7 @@ export const ACCOUNT_CLEANUP: ((db: SqlDatabase, accountId: string) => ReturnTyp
     ...SQUAD_CLEANUP,
     ...SHARED_ROUTE_CLEANUP,
     ...SHARED_WORKOUT_CLEANUP,
+    ...PURCHASE_CLEANUP,
     (db, id) => db.prepare("DELETE FROM accounts WHERE id = ?").bind(id),
   ];
 
@@ -800,6 +806,14 @@ export async function handleAccount(request: Request, ctx: AccountContext): Prom
     if (!displayName) return fail(400, "Anzeigename: 1–40 Zeichen.", "invalid_display_name");
     await db.prepare("UPDATE accounts SET display_name = ? WHERE id = ?").bind(displayName, account.id).run();
     return json(200, { account: { ...account, displayName } });
+  }
+  if (method === "POST" && action === "purchase") {
+    if (!(await takePurchaseCheck(db, account.id, ctx.now)))
+      return fail(429, "Das waren heute zu viele Versuche. Morgen geht es weiter.", "rate_limited");
+    const result = await ctx.linkPurchase(account.id, body);
+    return result.ok
+      ? json(200, { plan: result.plan, expiresAt: result.expiresAt })
+      : fail(result.status, result.error, result.code);
   }
   if (method === "POST" && action === "delete") return deleteAccount(db, account, body, ctx);
   return fail(404, "Nicht gefunden", "not_found");
