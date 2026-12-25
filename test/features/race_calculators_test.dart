@@ -1,9 +1,12 @@
 // Wünsche vom 25.11.2026: Zeitrechner mit Reglern (Almere, Marathon), Auswahl im Menüstil, gleich große Kacheln.
 import 'package:aironludi/features/training/race_calculators.dart';
+import 'package:aironludi/features/training/training_start_views.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
@@ -81,19 +84,31 @@ void main() {
     expect(chosen, 'Aus');
   });
 
-  testWidgets('Plan: Kacheln sind gleich groß', (tester) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+  testWidgets('Plan: Startflächen sind gleich groß', (tester) async {
+    tester.view.physicalSize = const Size(960, 4200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
     await tester.pumpAndSettle();
+    final settings = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar))).read(coachSettingsProvider);
+    settings.profile = settings.profile.copy()..sports = [...settings.profile.sports, TrainingSport.bike];
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
-    Size tile(String text) => tester.getSize(find.ancestor(of: find.text(text), matching: find.byType(Card)).first);
-    final endurance = tile('Ausdauerplan');
-    expect(tile('Laufen & Rad'), endurance);
-    expect(tile('Rund ums Training'), endurance);
+    final surfaces = find.byType(StartSurface);
+    expect(surfaces, findsNWidgets(3));
+    final sizes = [for (var index = 0; index < 3; index++) tester.getSize(surfaces.at(index))];
+    final descriptionHeights = {
+      for (final text in [
+        'Pläne, Übungen, Auswertung',
+        'Smart-Trainer, Click, ERG und FTP-Test',
+        'Laufen und Radfahren mit GPS',
+      ])
+        tester.getSize(find.text(text)).height,
+    };
+    expect(descriptionHeights.length, greaterThan(1));
+    expect(sizes.toSet(), hasLength(1));
+    expect(sizes.first.width, 320 - 2 * 16);
     expect(find.text('Laufen & Rad auf OpenStreetMap'), findsNothing);
     // Ohne Ausdauerplan kein „Erstellen“ als Kernwert, sondern eine Erklärung (Rückmeldung vom 21.12.2026).
     expect(find.text('Erstellen'), findsNothing);

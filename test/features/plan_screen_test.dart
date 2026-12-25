@@ -35,6 +35,9 @@ Future<ProviderContainer> _openPlan(WidgetTester tester, UserProfile profile) as
   await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text('Woche'), 200, scrollable: find.byType(Scrollable).first);
+  await Scrollable.ensureVisible(tester.element(find.text('Woche')), alignment: 0.5);
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Woche'));
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pumpAndSettle();

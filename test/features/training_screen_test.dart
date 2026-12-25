@@ -1,19 +1,292 @@
 // Reiter Training: Übersicht, Erholung mit Kacheln, Trends, Fitness & Form, Wochenbericht, Schlaf-Coach.
 import 'dart:async';
 
+import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/endurance/endurance_controller.dart';
+import 'package:aironludi/features/endurance/endurance_screens.dart';
+import 'package:aironludi/features/fuel/fuel_planner_screen.dart';
+import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/health/health_screen.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/plan/my_week_screen.dart';
+import 'package:aironludi/features/plan/plan_screen.dart';
+import 'package:aironludi/features/record/record_providers.dart';
+import 'package:aironludi/features/record/record_screen.dart';
+import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/routes/routes_screen.dart';
 import 'package:aironludi/features/training/sleep_coach_screen.dart';
 import 'package:aironludi/features/training/training_pages.dart';
+import 'package:aironludi/features/training/training_start_views.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/trainer/ride_voice.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_track_location.dart';
+
+Future<ProviderContainer> _openTraining(
+  WidgetTester tester, {
+  ProfileMode mode = ProfileMode.personal,
+  List<TrainingSport> sports = const [TrainingSport.run, TrainingSport.bike, TrainingSport.strength],
+  Size size = const Size(1170, 6000),
+  double ratio = 3,
+}) async {
+  OsmTiles.cacheDisabled = true;
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = ratio;
+  addTearDown(tester.view.reset);
+  final root = await tester.runAsync(
+    () => app(
+      onboarded: true,
+      overrides: [
+        trackLocationProvider.overrideWithValue(FakeTrackLocation()),
+        recordTicksProvider.overrideWithValue(false),
+        rideVoiceProvider.overrideWithValue(FakeRideVoice()),
+        screenAwakeProvider.overrideWithValue((_) async {}),
+      ],
+    ),
+  ) as UncontrolledProviderScope;
+  final settings = root.container.read(coachSettingsProvider);
+  settings.profile = settings.profile.copy()
+    ..mode = mode
+    ..sports = sports;
+  await tester.pumpWidget(root);
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
+  await _settle(tester);
+  return root.container;
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Finder _surface(String title) => find.ancestor(of: find.text(title), matching: find.byType(StartSurface));
+
+Finder _row(String title) => find.widgetWithText(ListTile, title);
+
+Future<void> _createEndurancePlan(WidgetTester tester, ProviderContainer container) async {
+  final today = CalendarDay.today();
+  await tester.runAsync(
+    () => container
+        .read(enduranceControllerProvider)
+        .create(
+          TrainingPlanRequest(
+            username: container.read(currentUserProvider).username,
+            mode: PlanningMode.period,
+            sports: const [EnduranceSport.bike],
+            start: today,
+            weeklyMinutes: 300,
+            days: Weekday.values,
+            longDay: Weekday.values[today.weekdayIndex],
+            weeks: 4,
+            thresholds: const AthleteThresholds(ftpWatts: 200),
+          ),
+        ),
+  );
+  await _settle(tester);
+}
 
 void main() {
+  testWidgets('Plan: Belastung, Starten, Planen, Mehr, danach Wettkämpfe', (tester) async {
+    final container = await _openTraining(tester);
+    final settings = container.read(coachSettingsProvider);
+    settings.profile = settings.profile.copy()
+      ..races = [
+        RaceEntry(
+          id: 'stadtlauf',
+          name: 'Stadtlauf',
+          day: CalendarDay.today().adding(30),
+          event: EnduranceEvent.values.first,
+        ),
+      ];
+    await _settle(tester);
+    final order = [
+      'MEINE BELASTUNG HEUTE',
+      'STARTEN',
+      'Gym',
+      'AIronQuads',
+      'Aufzeichnen',
+      'PLANEN',
+      'Woche',
+      'Ausdauerplan',
+      'Routen',
+      'MEHR',
+      'Gesundheit',
+      'Verpflegung',
+      'WETTKÄMPFE',
+    ];
+    final tops = [for (final text in order) tester.getTopLeft(find.text(text)).dy];
+    expect(tops, [...tops]..sort());
+    for (final header in ['PLANEN', 'MEHR']) {
+      expect(find.ancestor(of: find.text(header), matching: find.byType(FormSection)), findsOneWidget);
+    }
+    for (final title in ['Woche', 'Ausdauerplan', 'Routen', 'Gesundheit', 'Verpflegung']) {
+      expect(_row(title), findsOneWidget, reason: title);
+    }
+    expect(find.text('Morgenbericht, Body Battery, Schlaf'), findsOneWidget);
+    expect(find.text('Einheit starten'), findsOneWidget);
+  });
+
+  testWidgets('Plan: heute geplante Route steht mit Länge in der Zeile Routen', (tester) async {
+    final container = await _openTraining(tester);
+    expect(find.text('Route heute'), findsNothing);
+    final store = container.read(routeStoreProvider);
+    const start = GeoPoint(52.52, 13.405);
+    final route = PlannedRoute(
+      id: 'r',
+      username: store.username,
+      name: 'Parkrunde',
+      request: const RouteRequest(
+        discipline: RouteDiscipline.run,
+        shape: RouteShape.toDestination,
+        start: start,
+        distanceMeters: 1000,
+      ),
+      variant: RouteVariant.balanced,
+      points: [for (var index = 0; index <= 20; index++) Geo.destination(start, 0, index * 50.0)],
+      engine: 'Test',
+      createdAt: DateTime.now(),
+      plannedDay: CalendarDay.today(),
+    );
+    unawaited(store.save(route));
+    await _settle(tester);
+    expect(find.descendant(of: _row('Routen'), matching: find.text('Route heute')), findsOneWidget);
+    expect(
+      find.descendant(of: _row('Routen'), matching: find.text(RouteFormat.distance(route.stats.distanceMeters))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Plan: Body Battery von heute steht in der Zeile Gesundheit', (tester) async {
+    final container = await _openTraining(tester);
+    unawaited(
+      container.read(metricsRepositoryProvider).merge(DailyMetrics(CalendarDay.today())..bodyBatteryLatest = 47),
+    );
+    await _settle(tester);
+    await _settle(tester);
+    expect(
+      find.descendant(of: _row('Gesundheit'), matching: find.text('Body Battery 47 · Morgenbericht')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Plan: Startflächen über die ganze Breite, gleich hoch, mit Beschreibung', (tester) async {
+    await _openTraining(tester);
+    final sizes = [
+      for (final title in ['Gym', 'AIronQuads', 'Aufzeichnen']) tester.getSize(_surface(title)),
+    ];
+    expect(sizes.toSet(), hasLength(1));
+    expect(sizes.first.width, 390 - 2 * 16);
+    expect(sizes.first.height, greaterThanOrEqualTo(64));
+    for (final (title, description) in [
+      ('Gym', 'Pläne, Übungen, Auswertung'),
+      ('AIronQuads', 'Smart-Trainer, Click, ERG und FTP-Test'),
+      ('Aufzeichnen', 'Laufen und Radfahren mit GPS'),
+    ]) {
+      expect(find.descendant(of: _surface(title), matching: find.text(description)), findsOneWidget);
+      expect(find.descendant(of: _surface(title), matching: find.byType(SportIcon)), findsOneWidget);
+    }
+  });
+
+  testWidgets('Plan persönlich: Gym nur mit Kraft, AIronQuads nur mit Rad, Ausdauerplan immer', (tester) async {
+    await _openTraining(tester, sports: const [TrainingSport.run]);
+    expect(_surface('Gym'), findsNothing);
+    expect(_surface('AIronQuads'), findsNothing);
+    expect(_surface('Aufzeichnen'), findsOneWidget);
+    expect(_row('Ausdauerplan'), findsOneWidget);
+  });
+
+  testWidgets('Saisonplan: AIronQuads auch ohne Rad, Ausdauerplan erst mit Plan', (tester) async {
+    final container = await _openTraining(tester, mode: ProfileMode.season, sports: const [TrainingSport.run]);
+    expect(_surface('AIronQuads'), findsOneWidget);
+    expect(_surface('Gym'), findsNothing);
+    expect(_row('Ausdauerplan'), findsNothing);
+    expect(find.text('Saisonplan und Woche'), findsOneWidget);
+    expect(find.text('SAISON'), findsOneWidget);
+    await _createEndurancePlan(tester, container);
+    expect(_row('Ausdauerplan'), findsOneWidget);
+    final today = container.read(enduranceControllerProvider).plan!.slotsOn(CalendarDay.today()).first.current;
+    expect(find.descendant(of: _row('Ausdauerplan'), matching: find.text(today.type.label)), findsOneWidget);
+  });
+
+  testWidgets('Plan: laufende Einheit und Aufzeichnung zeigen „läuft“', (tester) async {
+    final container = await _openTraining(tester);
+    final gym = container.read(gymControllerProvider)..startEmpty();
+    final record = container.read(recordProvider)..open();
+    expect(record.start(), isTrue);
+    await _settle(tester);
+    expect(find.descendant(of: _surface('Gym'), matching: find.text('läuft')), findsOneWidget);
+    expect(find.descendant(of: _surface('Gym'), matching: find.text(gym.active!.title)), findsOneWidget);
+    expect(find.descendant(of: _surface('Aufzeichnen'), matching: find.text('läuft')), findsOneWidget);
+    expect(find.text('Einheit starten'), findsNothing);
+    final onSurface = Theme.of(tester.element(_surface('Gym'))).colorScheme.onSurface;
+    for (final status in tester.widgetList<Text>(find.text('läuft'))) {
+      expect(status.style?.color, onSurface);
+    }
+    record.reset();
+  });
+
+  for (final mode in ProfileMode.values) {
+    testWidgets('Plan (${mode.name}): jedes Ziel öffnet seinen Screen', (tester) async {
+      final container = await _openTraining(tester, mode: mode);
+      await _createEndurancePlan(tester, container);
+      for (final (target, screen) in [
+        (_surface('Gym'), GymScreen),
+        (_surface('AIronQuads'), IndoorScreen),
+        (_surface('Aufzeichnen'), RecordScreen),
+        (_row('Woche'), mode == ProfileMode.season ? PlanScreen : MyWeekScreen),
+        (_row('Ausdauerplan'), EnduranceScreen),
+        (_row('Routen'), RoutesScreen),
+        (_row('Gesundheit'), HealthScreen),
+        (_row('Verpflegung'), FuelPlannerScreen),
+      ]) {
+        await tester.tap(target);
+        await _settle(tester);
+        expect(find.byType(screen), findsOneWidget, reason: '$screen');
+        Navigator.of(tester.element(find.byType(screen))).pop();
+        await _settle(tester);
+        expect(find.byType(screen), findsNothing, reason: '$screen');
+      }
+    });
+  }
+
+  testWidgets('Plan: auf dem Tablet bleiben Symbol und Pfeil auch bei großer Schrift', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _openTraining(tester, size: const Size(1600, 4800), ratio: 2);
+    expect(tester.widget<ListTile>(_row('Woche')).leading, isNotNull);
+    expect(tester.widget<ListTile>(_row('Woche')).trailing, isNotNull);
+    expect(find.descendant(of: _surface('Gym'), matching: find.byType(DisclosureChevron)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Plan: doppelte Schrift auf 320 pt läuft nicht über', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final container = await _openTraining(tester, size: const Size(640, 1136), ratio: 2);
+    container.read(gymControllerProvider).startEmpty();
+    await _createEndurancePlan(tester, container);
+    for (final title in ['Gym', 'AIronQuads', 'Aufzeichnen', 'Woche', 'Ausdauerplan', 'Routen', 'Verpflegung']) {
+      await _scrollTo(tester, title);
+      expect(tester.takeException(), isNull, reason: title);
+      if (!['Gym', 'AIronQuads', 'Aufzeichnen'].contains(title)) {
+        final row = tester.widget<ListTile>(_row(title));
+        expect((row.leading, row.trailing), (null, null), reason: '$title braucht die ganze Breite');
+      }
+    }
+  });
+
   testWidgets('Übersicht und Unterseiten', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
