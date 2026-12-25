@@ -175,8 +175,8 @@ Einheiten, schon gelaufen, große Schrift;
 
 ### T4: Reiter Training zeigt zuerst, womit man loslegt
 
-- **Status:** in Arbeit
-- **Verbrauch:** 739403
+- **Status:** erledigt
+- **Verbrauch:** 923171
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -235,7 +235,7 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
 - **Status:** in Arbeit
-- **Verbrauch:** 346222
+- **Verbrauch:** 796294
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
