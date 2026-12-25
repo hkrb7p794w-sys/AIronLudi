@@ -106,12 +106,14 @@ sealed class AIClientError implements Exception {
 }
 
 final class _AIPlain extends AIClientError {
-  const _AIPlain(this.name, this.message);
+  const _AIPlain(this.name, this._message);
 
   final String name;
 
+  final String _message;
+
   @override
-  final String message;
+  String get message => tr(_message);
 
   @override
   bool operator ==(Object other) => other is _AIPlain && other.name == name;
@@ -145,7 +147,7 @@ final class AINetworkError extends AIClientError {
   final String detail;
 
   @override
-  String get message => 'Netzwerkfehler: $detail';
+  String get message => tr('Netzwerkfehler: {0}', [detail]);
 
   @override
   bool operator ==(Object other) => other is AINetworkError && other.detail == detail;
@@ -457,7 +459,7 @@ final class AIClient {
           model: model.rawValue,
           ok: false,
           milliseconds: _milliseconds(started),
-          error: '${error.message} Weiter über den kostenlosen Standardweg.',
+          error: tr('{0} Weiter über den kostenlosen Standardweg.', [error.message]),
         ),
       );
       return _generate(task, input, images, provider, null);
@@ -491,7 +493,7 @@ final class AIClient {
       timeout: const Duration(seconds: 120),
     );
     final response = AIResponse.fromJson(_decode(data));
-    if (response == null) throw AIClientError.network('Unerwartete Antwort des Workers.');
+    if (response == null) throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
     // Ein älterer Worker übergeht `ownKey` und antwortet mit seinen eigenen Anbietern: nicht stillschweigend annehmen.
     if (claudeModel != null && response.provider != 'anthropic') throw AIClientError.claudeUnsupported;
     return response;
@@ -504,7 +506,7 @@ final class AIClient {
       {'token': final String token} => token,
       _ => null,
     };
-    if (token == null) throw AIClientError.network('Unerwartete Antwort des Workers.');
+    if (token == null) throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
     return token;
   }
 
@@ -574,7 +576,11 @@ final class AIClient {
     };
     throw AIClientError.http(
       status,
-      AIErrorText.message(status: status, code: code, detail: detail ?? 'Unbekannter Fehler (Fehlercode $status).'),
+      AIErrorText.message(
+        status: status,
+        code: code,
+        detail: detail ?? tr('Unbekannter Fehler (Fehlercode {0}).', [status]),
+      ),
       code: code,
     );
   }

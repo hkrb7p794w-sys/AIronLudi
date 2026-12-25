@@ -1,4 +1,4 @@
-import 'package:coach_core/coach_core.dart' show L10n;
+import 'package:coach_core/coach_core.dart' show L10n, tr;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
@@ -7,13 +7,15 @@ enum PlanPeriod {
   yearly('plus_yearly', 'Jährlich', 'pro Jahr'),
   monthly('plus_monthly', 'Monatlich', 'pro Monat');
 
-  const PlanPeriod(this.productID, this.title, this.per);
+  const PlanPeriod(this.productID, this._title, this._per);
 
   final String productID;
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 
   /// „49,99 € pro Jahr“.
-  final String per;
+  final String _per;
+  String get per => tr(_per);
 
   static PlanPeriod? byID(String id) => values.where((period) => period.productID == id).firstOrNull;
 }

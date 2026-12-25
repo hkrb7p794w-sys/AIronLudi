@@ -27,7 +27,7 @@ final class CookShareService {
     if (json case {'code': final String code}) {
       return CookShareCreated(code: code, expiresAt: json['expiresAt'] is String ? json['expiresAt'] as String : null);
     }
-    throw const AIClientError.http(200, 'Antwort des Workers unvollständig.');
+    throw AIClientError.http(200, tr('Antwort des Workers unvollständig.'));
   }
 
   /// Freigabe ersetzen; liefert das neue Ablaufdatum.
@@ -42,7 +42,7 @@ final class CookShareService {
   Future<CookShare> fetch(String code) async {
     final data = await _ai.send('v1/share/cook/$code', method: 'GET');
     final json = _decode(data);
-    if (json is! Map) throw const AIClientError.http(200, 'Freigabe nicht lesbar.');
+    if (json is! Map) throw AIClientError.http(200, tr('Freigabe nicht lesbar.'));
     return CookShare.fromJson(json);
   }
 

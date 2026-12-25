@@ -6,6 +6,7 @@ import '../endurance/endurance_plan.dart';
 import '../endurance/workout_export.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../util/fnv.dart';
 import '../util/german_format.dart';
 import 'bike_workouts.dart';
@@ -279,16 +280,17 @@ final class TransferSyncResult {
   final String? message;
 
   bool get changed => created + replaced + removed > 0;
+  bool get succeeded => failed == 0 && message == null;
 
   /// „Uhr: 1 neu, 1 aktualisiert.“
   String summary(String label) {
     if (message case final message?) return '$label: $message';
-    if (!changed && failed == 0) return '$label: aktuell.';
+    if (!changed && failed == 0) return tr('{0}: aktuell.', [label]);
     final parts = [
-      if (created > 0) '$created neu',
-      if (replaced > 0) '$replaced aktualisiert',
-      if (removed > 0) '$removed entfernt',
-      if (failed > 0) '$failed fehlgeschlagen',
+      if (created > 0) tr('{0} neu', [created]),
+      if (replaced > 0) tr('{0} aktualisiert', [replaced]),
+      if (removed > 0) tr('{0} entfernt', [removed]),
+      if (failed > 0) tr('{0} fehlgeschlagen', [failed]),
     ];
     return '$label: ${parts.join(', ')}.';
   }

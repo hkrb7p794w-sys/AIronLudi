@@ -60,7 +60,7 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
         _error = switch (error) {
           AIClientError(:final message) => message,
           SsoException(:final message) => message,
-          _ => 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
+          _ => tr('Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.'),
         };
         // Bestätigung abgelaufen oder abgelehnt: noch einmal beim Anbieter anmelden.
         if (error case AIHttpError(status: 401)) _pending = null;
@@ -103,8 +103,8 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
       canPop: !_working,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(pending == null ? 'Anmelden' : 'Konto erstellen'),
-          leading: BarTextButton('Abbrechen', onPressed: _working ? null : () => Navigator.of(context).pop()),
+          title: Text(pending == null ? tr('Anmelden') : tr('Konto erstellen')),
+          leading: BarTextButton(tr('Abbrechen'), onPressed: _working ? null : () => Navigator.of(context).pop()),
           leadingWidth: 100,
         ),
         body: ListView(
@@ -132,9 +132,9 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
         spacing: 12,
         children: [
           Icon(Icons.group_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
-          Text('Ein Konto für Freunde und KI', textAlign: TextAlign.center, style: AppText.title(context)),
-          const Text(
-            'Du brauchst kein neues Passwort, und deine E‑Mail‑Adresse speichern wir nicht.',
+          Text(tr('Ein Konto für Freunde und KI'), textAlign: TextAlign.center, style: AppText.title(context)),
+          Text(
+            tr('Du brauchst kein neues Passwort, und deine E‑Mail‑Adresse speichern wir nicht.'),
             textAlign: TextAlign.center,
           ),
         ],
@@ -146,9 +146,9 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
         child: SsoButton(provider: provider, onPressed: _working ? null : () => _signIn(provider)),
       ),
     if (_working)
-      const Padding(
+      Padding(
         padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator(semanticsLabel: 'Anmeldung läuft')),
+        child: Center(child: CircularProgressIndicator(semanticsLabel: tr('Anmeldung läuft'))),
       ),
   ];
 
@@ -156,10 +156,10 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
     final problem = _username.text.isEmpty ? null : AccountRules.usernameProblem(_username.text);
     return [
       FormSection(
-        header: 'Fast fertig',
-        footer: problem ?? 'Freunde finden dich über den Benutzernamen. Den Anzeigenamen kannst du später ändern.',
+        header: tr('Fast fertig'),
+        footer: problem ?? tr('Freunde finden dich über den Benutzernamen. Den Anzeigenamen kannst du später ändern.'),
         children: [
-          for (final (controller, label) in [(_username, 'Benutzername'), (_displayName, 'Anzeigename')])
+          for (final (controller, label) in [(_username, tr('Benutzername')), (_displayName, tr('Anzeigename'))])
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: TextField(
@@ -175,7 +175,7 @@ class _SsoScreenState extends ConsumerState<SsoScreen> {
         children: [
           ListTile(
             enabled: _canCreate,
-            title: const Text('Konto erstellen'),
+            title: Text(tr('Konto erstellen')),
             textColor: Theme.of(context).colorScheme.primary,
             trailing: _working
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))

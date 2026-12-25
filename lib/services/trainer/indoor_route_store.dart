@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -209,7 +208,7 @@ class IndoorRouteStore {
   }) async {
     final text = gpxText(bytes);
     final fallback = titleFromFileName(fileName);
-    final (route, flat) = await Isolate.run(() {
+    final (route, flat) = await L10n.isolate(() {
       final track = GpxReader.parse(text);
       final route = IndoorRoute.fromPoints(track.points, title: track.name ?? fallback, description: track.description);
       return (route, RouteTerrain.needsTerrain(track.points));
@@ -245,7 +244,7 @@ class IndoorRouteStore {
     void Function(double share)? onProgress,
   }) async {
     final text = await (await _file(saved.id)).readAsString();
-    final (track, samples) = await Isolate.run(() {
+    final (track, samples) = await L10n.isolate(() {
       final track = GpxReader.parse(text);
       return (track, RouteTerrain.samples(track.points));
     });
@@ -257,7 +256,7 @@ class IndoorRouteStore {
       onProgress?.call((index + 1) / batches.length);
     }
     final title = saved.title;
-    final (gpx, gain) = await Isolate.run(() {
+    final (gpx, gain) = await L10n.isolate(() {
       final points = RouteTerrain.apply(track.points, samples, heights);
       final route = IndoorRoute.fromPoints(points, title: title);
       return (
@@ -332,16 +331,18 @@ class IndoorRouteStore {
   /// Lädt die Datei einer Rennstrecke direkt (Veranstalter bzw. Anbieter der Datei) und importiert sie.
   Future<SavedIndoorRoute> download(RaceCourse course, {DateTime? now}) async {
     final url = course.download;
-    if (url == null) throw const IndoorRouteDownloadException('Für diese Strecke gibt es keinen direkten Download.');
+    if (url == null) throw IndoorRouteDownloadException(tr('Für diese Strecke gibt es keinen direkten Download.'));
     final transport = _transport ?? DioTransport();
     try {
       final response = await transport.send(
         HttpRequest(method: 'GET', url: Uri.parse(url), timeout: const Duration(seconds: 60)),
       );
       if (!response.isSuccess) {
-        throw IndoorRouteDownloadException('Der Anbieter der Datei antwortet nicht wie erwartet (${response.status}).');
+        throw IndoorRouteDownloadException(
+          tr('Der Anbieter der Datei antwortet nicht wie erwartet ({0}).', [response.status]),
+        );
       }
-      if (response.body.length > maxBytes) throw const IndoorRouteDownloadException('Die Datei ist zu groß.');
+      if (response.body.length > maxBytes) throw IndoorRouteDownloadException(tr('Die Datei ist zu groß.'));
       return await import(response.body, fileName: p.basename(Uri.parse(url).path), courseId: course.id, now: now);
     } on HttpTransportException catch (error) {
       throw IndoorRouteDownloadException(error.message);
@@ -354,7 +355,7 @@ class IndoorRouteStore {
   Future<IndoorRoute> load(SavedIndoorRoute saved, {int smoothing = RouteSmoothing.defaultLevel}) async {
     final text = await (await _file(saved.id)).readAsString();
     final title = saved.title;
-    return Isolate.run(() {
+    return L10n.isolate(() {
       final track = GpxReader.parse(text);
       return IndoorRoute.fromPoints(track.points, title: title, description: track.description, smoothing: smoothing);
     });
@@ -387,7 +388,7 @@ class IndoorRouteStore {
           .where((file) => file.isFile && !file.name.startsWith('__MACOSX'))
           .where((file) => file.name.toLowerCase().endsWith('.gpx'))
           .firstOrNull;
-      if (entry == null) throw const GpxFormatException('Im ZIP ist keine GPX-Datei');
+      if (entry == null) throw GpxFormatException(tr('Im ZIP ist keine GPX-Datei'));
       data = entry.content;
     }
     final text = utf8.decode(data, allowMalformed: true);
@@ -403,6 +404,6 @@ class IndoorRouteStore {
       decoded = fileName;
     }
     final base = p.basenameWithoutExtension(decoded).replaceAll(RegExp('[_-]+'), ' ').trim();
-    return base.isEmpty ? 'Strecke' : base;
+    return base.isEmpty ? tr('Strecke') : base;
   }
 }

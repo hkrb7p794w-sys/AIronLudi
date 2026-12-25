@@ -19,7 +19,8 @@ import 'package:coach_core/coach_core.dart'
         RoutineLink,
         SquadLink,
         SyncPlan,
-        TrainingSport;
+        TrainingSport,
+        tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -282,9 +283,10 @@ class _RootShellState extends ConsumerState<RootShell> {
     final rides = await ref.read(rideHistoryProvider).recover();
     final tracks = await ref.read(recordHistoryProvider).recover(adopt: _resumeRecording);
     if ((rides.isEmpty && tracks.isEmpty) || !mounted) return;
-    final what = tracks.isEmpty ? 'Fahrt' : 'Aufzeichnung';
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text('Deine unterbrochene $what steht jetzt im Verlauf.')));
+    final message = tracks.isEmpty
+        ? tr('Deine unterbrochene Fahrt steht jetzt im Verlauf.')
+        : tr('Deine unterbrochene Aufzeichnung steht jetzt im Verlauf.');
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Eine eben erst unterbrochene Aufzeichnung läuft weiter statt in den Verlauf zu gehen.
@@ -294,7 +296,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final route = id == null ? null : ref.read(routeStoreProvider).route(id);
     if (!ref.read(recordProvider).restore(file, recording, route: route)) return false;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('Deine Aufzeichnung wurde unterbrochen. Über die Leiste unten geht es weiter.')),
+      SnackBar(content: Text(tr('Deine Aufzeichnung wurde unterbrochen. Über die Leiste unten geht es weiter.'))),
     );
     return true;
   }
@@ -417,12 +419,12 @@ class _RootShellState extends ConsumerState<RootShell> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!link.matches(ref.read(aiClientProvider).workerURL)) {
       messenger?.showSnackBar(
-        SnackBar(content: Text('Dieser Squad liegt auf ${link.host}. Melde dich dort mit einem Konto an.')),
+        SnackBar(content: Text(tr('Dieser Squad liegt auf {0}. Melde dich dort mit einem Konto an.', [link.host]))),
       );
       return;
     }
     if (!ref.read(accountServiceProvider).isSignedIn) {
-      messenger?.showSnackBar(const SnackBar(content: Text('Für Squads brauchst du ein Konto.')));
+      messenger?.showSnackBar(SnackBar(content: Text(tr('Für Squads brauchst du ein Konto.'))));
       await presentAccountAuth(context, AccountAuthMode.login);
       return;
     }
@@ -438,12 +440,13 @@ class _RootShellState extends ConsumerState<RootShell> {
     switch (link.decision(currentURL: ai.workerURL, currentToken: ai.storedToken)) {
       case InviteDecision.useInviteToken:
         await ai.configure(url: link.workerURL, token: link.token);
-        message = 'KI-Zugang verbunden.';
+        message = tr('KI-Zugang verbunden.');
       case InviteDecision.keepCurrentToken:
-        message = 'KI-Zugang ist schon verbunden.';
+        message = tr('KI-Zugang ist schon verbunden.');
       case InviteDecision.rejectOtherServer:
-        message =
-            'Dieser Link gehört zu einem anderen Server (${link.host}). Dein eigener KI-Zugang bleibt unverändert.';
+        message = tr('Dieser Link gehört zu einem anderen Server ({0}). Dein eigener KI-Zugang bleibt unverändert.', [
+          link.host,
+        ]);
     }
     messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -452,7 +455,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       await ref.read(whoopServiceProvider).complete(uri);
-      messenger?.showSnackBar(const SnackBar(content: Text('WHOOP verbunden – Daten werden abgerufen.')));
+      messenger?.showSnackBar(SnackBar(content: Text(tr('WHOOP verbunden – Daten werden abgerufen.'))));
       await ref.read(appModelProvider).syncNow();
     } on WhoopError catch (error) {
       messenger?.showSnackBar(SnackBar(content: Text(error.message)));
@@ -544,12 +547,12 @@ class _RootShellState extends ConsumerState<RootShell> {
             // Erneutes Tippen auf den aktiven Reiter springt an den Anfang seines Stapels.
             onTap: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
             items: [
-              const LiquidTabItem(icon: Icons.wb_sunny_outlined, label: 'Heute'),
-              const LiquidTabItem(icon: Icons.event_note_outlined, label: 'Training'),
-              const LiquidTabItem(icon: Icons.directions_run, label: 'Verlauf'),
-              const LiquidTabItem(icon: Icons.restaurant, label: 'Ernährung'),
+              LiquidTabItem(icon: Icons.wb_sunny_outlined, label: tr('Heute')),
+              LiquidTabItem(icon: Icons.event_note_outlined, label: tr('Training')),
+              LiquidTabItem(icon: Icons.directions_run, label: tr('Verlauf')),
+              LiquidTabItem(icon: Icons.restaurant, label: tr('Ernährung')),
               // Freundschaftsanfragen: Freunde & Liga liegen unter „Ich“.
-              LiquidTabItem(icon: Icons.person_outline, label: 'Ich', badge: incoming),
+              LiquidTabItem(icon: Icons.person_outline, label: tr('Ich'), badge: incoming),
             ],
           ),
         ],
@@ -576,8 +579,10 @@ class _StorageWarningBanner extends StatelessWidget {
           const Icon(Icons.warning_amber_rounded, size: 18),
           Expanded(
             child: Text(
-              'Gespeicherte Daten konnten nicht geöffnet werden. Neue Einträge gehen beim Schließen verloren – bitte '
-              'nichts erfassen und auf ein Update warten. Deine bisherigen Daten bleiben erhalten.',
+              tr(
+                'Gespeicherte Daten konnten nicht geöffnet werden. Neue Einträge gehen beim Schließen verloren – bitte '
+                'nichts erfassen und auf ein Update warten. Deine bisherigen Daten bleiben erhalten.',
+              ),
               style: AppText.footnote(context),
             ),
           ),
@@ -612,7 +617,7 @@ class _UpdateBanner extends ConsumerWidget {
                 Icon(Icons.system_update, size: 18, color: scheme.onPrimaryContainer),
                 Expanded(
                   child: Text(
-                    'Neue Version ${update.versionName} verfügbar',
+                    tr('Neue Version {0} verfügbar', [update.versionName]),
                     style: TextStyle(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
                   ),
                 ),
@@ -633,11 +638,11 @@ class _UpdateBanner extends ConsumerWidget {
               children: [
                 TextButton(
                   onPressed: () => unawaited(ref.read(appUpdateServiceProvider).dismiss()),
-                  child: const Text('Später'),
+                  child: Text(tr('Später')),
                 ),
                 FilledButton(
                   onPressed: () => unawaited(launchUrl(update.url, mode: LaunchMode.externalApplication)),
-                  child: const Text('Jetzt laden'),
+                  child: Text(tr('Jetzt laden')),
                 ),
               ],
             ),

@@ -22,7 +22,7 @@ final class WorkerRoundTripSource implements RoundTripSource {
     required int seed,
   }) async {
     if (_notConfigured || !_ai.isConfigured) {
-      throw const RoutingUnavailable('Kein Ausweich-Router eingerichtet.');
+      throw RoutingUnavailable(tr('Kein Ausweich-Router eingerichtet.'));
     }
     try {
       final body = await _ai.send(
@@ -35,13 +35,13 @@ final class WorkerRoundTripSource implements RoundTripSource {
       );
       return WorkerRoundTripFormat.parse(jsonDecode(utf8.decode(body)));
     } on AIHttpError catch (error) {
-      if (error.status == 404) throw const NoRouteFound('Kein Rundweg gefunden.');
+      if (error.status == 404) throw NoRouteFound(tr('Kein Rundweg gefunden.'));
       if (error.status == 503) _notConfigured = true;
       throw RoutingUnavailable('openrouteservice: ${error.message}');
     } on AIClientError catch (error) {
       throw RoutingUnavailable(error.message);
     } on FormatException {
-      throw const RoutingUnavailable('Unerwartete Antwort für den Rundweg.');
+      throw RoutingUnavailable(tr('Unerwartete Antwort für den Rundweg.'));
     }
   }
 }

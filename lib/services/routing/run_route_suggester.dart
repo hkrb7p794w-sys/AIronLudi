@@ -66,8 +66,8 @@ final class RunRouteSuggester {
       return await location.current().timeout(const Duration(seconds: 20));
     } on Object {
       // Ohne Freigabe, Ortung aus oder kein Gerät (Tests): Hinweis statt Fehler.
-      throw const RunRouteNoStart(
-        'Kein Startpunkt: Speichere einen Favoriten (z. B. „Zuhause“) oder erlaube den Standort.',
+      throw RunRouteNoStart(
+        tr('Kein Startpunkt: Speichere einen Favoriten (z. B. „Zuhause“) oder erlaube den Standort.'),
       );
     }
   }

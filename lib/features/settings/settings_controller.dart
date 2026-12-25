@@ -71,18 +71,18 @@ final class SettingsController extends ChangeNotifier {
       keyExpiry.month,
       keyExpiry.day,
     ).difference(DateTime(now.year, now.month, now.day)).inDays;
-    if (days < 0) return 'Der Garmin-Key ist abgelaufen. Bitte in Garmin Connect einen neuen erzeugen.';
-    if (days <= expiryWarningDays) return 'Der Garmin-Key läuft in $days Tagen ab.';
+    if (days < 0) return tr('Der Garmin-Key ist abgelaufen. Bitte in Garmin Connect einen neuen erzeugen.');
+    if (days <= expiryWarningDays) return tr('Der Garmin-Key läuft in {0} Tagen ab.', [days]);
     return null;
   }
 
   String _afterSync(String fallback) =>
-      _model.lastError ?? (_model.lastReport == null ? fallback : 'Abgerufen: ${_model.lastReport!.summary}');
+      _model.lastError ?? (_model.lastReport == null ? fallback : tr('Abgerufen: {0}', [_model.lastReport!.summary]));
 
   Future<void> saveGarminKey() async {
     final key = garminKeyInput.trim();
     if (key.isEmpty) {
-      garminStatus = 'Bitte den Key einfügen.';
+      garminStatus = tr('Bitte den Key einfügen.');
       notifyListeners();
       return;
     }
@@ -92,10 +92,10 @@ final class SettingsController extends ChangeNotifier {
       await _settings.setDate(keyExpiryKey, keyExpiry);
       await _model.garmin.validToken(forceRefresh: true);
       garminKeyInput = '';
-      garminStatus = 'Verbunden. Daten werden abgerufen …';
+      garminStatus = tr('Verbunden. Daten werden abgerufen …');
       notifyListeners();
       await _model.syncNow();
-      garminStatus = _afterSync('Verbunden.');
+      garminStatus = _afterSync(tr('Verbunden.'));
     } on Object catch (error) {
       garminStatus = _message(error);
     } finally {
@@ -109,12 +109,12 @@ final class SettingsController extends ChangeNotifier {
     final connect = _model.garmin.connect;
     if (connect == null) return;
     if (connectEmail.isEmpty || connectPassword.isEmpty) {
-      connectStatus = 'Bitte E-Mail und Passwort eingeben.';
+      connectStatus = tr('Bitte E-Mail und Passwort eingeben.');
       notifyListeners();
       return;
     }
     _busy(true);
-    connectStatus = 'Anmeldung läuft …';
+    connectStatus = tr('Anmeldung läuft …');
     try {
       final state = await connect.login(email: connectEmail, password: connectPassword);
       connectPassword = '';
@@ -147,15 +147,15 @@ final class SettingsController extends ChangeNotifier {
       case ConnectNeedsCode(:final method):
         awaitingCodeVia = method;
         connectStatus = method.toLowerCase() == 'email'
-            ? 'Garmin hat dir einen Code per E-Mail geschickt.'
-            : 'Garmin hat dir einen Code geschickt ($method).';
+            ? tr('Garmin hat dir einen Code per E-Mail geschickt.')
+            : tr('Garmin hat dir einen Code geschickt ({0}).', [method]);
       case ConnectLoggedIn():
         awaitingCodeVia = null;
         connectLoggedIn = true;
-        connectStatus = 'Angemeldet. Daten werden abgerufen …';
+        connectStatus = tr('Angemeldet. Daten werden abgerufen …');
         notifyListeners();
         await _model.syncNow();
-        connectStatus = _afterSync('Angemeldet.');
+        connectStatus = _afterSync(tr('Angemeldet.'));
     }
   }
 
@@ -163,7 +163,7 @@ final class SettingsController extends ChangeNotifier {
     await _model.garmin.connect?.logout();
     connectLoggedIn = false;
     awaitingCodeVia = null;
-    connectStatus = 'Abgemeldet.';
+    connectStatus = tr('Abgemeldet.');
     notifyListeners();
   }
 
@@ -176,7 +176,7 @@ final class SettingsController extends ChangeNotifier {
   Future<void> removeGarminKey() async {
     await _model.garmin.updateKey('');
     await _settings.remove(keyExpiryKey);
-    garminStatus = 'Key entfernt.';
+    garminStatus = tr('Key entfernt.');
     notifyListeners();
   }
 

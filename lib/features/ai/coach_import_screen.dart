@@ -83,11 +83,19 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     };
   }
 
-  static String _slots(List<SessionSlot> slots) => slots.isEmpty ? 'frei' : slots.map((slot) => slot.title).join(', ');
+  static String _slots(List<SessionSlot> slots) =>
+      slots.isEmpty ? tr('frei') : slots.map((slot) => slot.title).join(', ');
 
   static String _itemText(RoutineItem item) {
-    final weight = item.weightKg == null ? '' : ', ${GermanFormat.number(item.weightKg!)} kg';
-    return '${item.name}: ${item.sets} × ${item.lowerReps}–${item.upperReps}, Pause ${item.restSeconds} s$weight';
+    final weight = item.weightKg == null ? '' : tr(', {0} kg', [GermanFormat.number(item.weightKg!)]);
+    return tr('{0}: {1} × {2}–{3}, Pause {4} s{5}', [
+      item.name,
+      item.sets,
+      item.lowerReps,
+      item.upperReps,
+      item.restSeconds,
+      weight,
+    ]);
   }
 
   /// Antwort als Datei (z. B. aus Claude heruntergeladen oder über „Teilen“ gesichert): Text übernehmen und prüfen.
@@ -258,7 +266,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final preview = _preview;
     final canApply = preview != null && !_applied && CoachImport.hasChanges(preview, selection: _selection);
     return Scaffold(
-      appBar: AppBar(title: const Text('KI-Antwort importieren')),
+      appBar: AppBar(title: Text(tr('KI-Antwort importieren'))),
       // Übernehmen bleibt sichtbar, auch wenn die Vorschau lang ist – sonst bleibt es leicht beim „Prüfen“.
       bottomNavigationBar: preview == null || _applied
           ? null
@@ -268,7 +276,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                 child: FilledButton.icon(
                   onPressed: canApply ? () => _apply(preview) : null,
                   icon: const Icon(Icons.download),
-                  label: Text(canApply ? 'Auswahl übernehmen' : 'Nichts ausgewählt'),
+                  label: Text(canApply ? tr('Auswahl übernehmen') : tr('Nichts ausgewählt')),
                 ),
               ),
             ),
@@ -278,10 +286,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         children: [
           if (_applied) ..._appliedSections(),
           FormSection(
-            header: 'Antwort der KI',
-            footer:
-                'Die ganze Antwort einfügen oder als Datei laden (z. B. aus Claude heruntergeladen). Die App findet den '
-                'Plan auch, wenn die KI vom Format abweicht – was sie übernimmt, siehst du vor dem Übernehmen.',
+            header: tr('Antwort der KI'),
+            footer: tr(
+              'Die ganze Antwort einfügen oder als Datei laden (z. B. aus Claude heruntergeladen). Die App findet den '
+              'Plan auch, wenn die KI vom Format abweicht – was sie übernimmt, siehst du vor dem Übernehmen.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -290,12 +299,12 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                   minLines: 6,
                   maxLines: 14,
                   style: AppText.footnote(context).copyWith(fontFamily: 'monospace'),
-                  decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Antwort einfügen'),
+                  decoration: InputDecoration(border: OutlineInputBorder(), hintText: tr('Antwort einfügen')),
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.content_paste),
-                title: const Text('Aus Zwischenablage einfügen'),
+                title: Text(tr('Aus Zwischenablage einfügen')),
                 onTap: () async {
                   final data = await Clipboard.getData(Clipboard.kTextPlain);
                   _text.text = data?.text ?? '';
@@ -303,14 +312,14 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.file_open_outlined),
-                title: const Text('Aus Datei laden'),
-                subtitle: const Text('.md, .txt oder .json'),
+                title: Text(tr('Aus Datei laden')),
+                subtitle: Text(tr('.md, .txt oder .json')),
                 onTap: () => unawaited(_loadFile()),
               ),
               ListTile(
                 enabled: _text.text.trim().isNotEmpty,
                 leading: const Icon(Icons.verified_user_outlined),
-                title: const Text('Prüfen'),
+                title: Text(tr('Prüfen')),
                 onTap: _check,
               ),
               if (_error case final error?)
@@ -331,20 +340,20 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
     return [
       FormSection(
-        header: 'Übernommen',
+        header: tr('Übernommen'),
         children: [
           ListTile(
             leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
             title: Text(
-              'Übernommen',
+              tr('Übernommen'),
               style: TextStyle(color: AppColors.of(context).good, fontWeight: FontWeight.w600),
             ),
           ),
           if (parts?.routines ?? false)
             ListTile(
               leading: const Icon(Icons.fitness_center),
-              title: const Text('Trainingspläne ansehen'),
-              subtitle: const Text('Training › Gym'),
+              title: Text(tr('Trainingspläne ansehen')),
+              subtitle: Text(tr('Training › Gym')),
               trailing: const DisclosureChevron(),
               onTap: () => open(const GymScreen()),
             ),
@@ -353,46 +362,46 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               leading: const Icon(Icons.calendar_month),
               title: Text(
                 _preview?.schedule == null
-                    ? 'Plan dieser Woche ansehen'
+                    ? tr('Plan dieser Woche ansehen')
                     : _selection.scheduleScope == ScheduleScope.nextWeek
-                    ? 'Plan der nächsten Woche ansehen'
-                    : 'Wochenplan ansehen',
+                    ? tr('Plan der nächsten Woche ansehen')
+                    : tr('Wochenplan ansehen'),
               ),
-              subtitle: const Text('Training › Woche'),
+              subtitle: Text(tr('Training › Woche')),
               trailing: const DisclosureChevron(),
               onTap: () => open(const MyWeekScreen()),
             ),
           if (parts?.notes ?? false)
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.sticky_note_2_outlined),
-              title: Text('Hinweise'),
-              subtitle: Text('Heute › „Diese Woche, Ziele und Verlauf“'),
+              title: Text(tr('Hinweise')),
+              subtitle: Text(tr('Heute › „Diese Woche, Ziele und Verlauf“')),
             ),
           if (parts?.insights ?? false)
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.auto_awesome),
-              title: Text('Empfehlungen'),
-              subtitle: Text('Heute › KI-Empfehlungen'),
+              title: Text(tr('Empfehlungen')),
+              subtitle: Text(tr('Heute › KI-Empfehlungen')),
             ),
           if (parts?.season ?? false)
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Saisonplan ansehen'),
-              subtitle: Text(_transferMessage ?? 'Training › Woche'),
+              title: Text(tr('Saisonplan ansehen')),
+              subtitle: Text(_transferMessage ?? tr('Training › Woche')),
             ),
           if (parts?.races ?? false)
             ListTile(
               leading: const Icon(Icons.emoji_events_outlined),
-              title: const Text('Wettkämpfe ansehen'),
-              subtitle: const Text('Ich › Wettkämpfe'),
+              title: Text(tr('Wettkämpfe ansehen')),
+              subtitle: Text(tr('Ich › Wettkämpfe')),
               trailing: const DisclosureChevron(),
               onTap: () => open(const RacesScreen()),
             ),
           if (parts?.bikeWorkouts ?? false)
             ListTile(
               leading: const Icon(Icons.directions_bike),
-              title: const Text('Rad-Workouts ansehen'),
-              subtitle: const Text('Training › AIronQuads › Eigene Workouts'),
+              title: Text(tr('Rad-Workouts ansehen')),
+              subtitle: Text(tr('Training › AIronQuads › Eigene Workouts')),
               trailing: const DisclosureChevron(),
               onTap: () => open(const CustomWorkoutsScreen()),
             ),
@@ -409,13 +418,15 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     return [
       if (preview.routines.isNotEmpty)
         FormSection(
-          header: 'Trainingspläne',
+          header: tr('Trainingspläne'),
           footer: _selection.replaceAllRoutines
-              ? 'Achtung: Deine bisherigen Trainingspläne werden gelöscht; übrig bleiben nur die übernommenen.'
-              : 'Für jeden Trainingsplan einzeln: bestehende gleichnamige ersetzen, zusätzlich anlegen oder weglassen.',
+              ? tr('Achtung: Deine bisherigen Trainingspläne werden gelöscht; übrig bleiben nur die übernommenen.')
+              : tr(
+                  'Für jeden Trainingsplan einzeln: bestehende gleichnamige ersetzen, zusätzlich anlegen oder weglassen.',
+                ),
           children: [
             SwitchListTile.adaptive(
-              title: const Text('Alle bisherigen Trainingspläne löschen'),
+              title: Text(tr('Alle bisherigen Trainingspläne löschen')),
               value: _selection.replaceAllRoutines,
               onChanged: (on) => setState(() => _selection.replaceAllRoutines = on),
             ),
@@ -445,8 +456,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                       if (exists && !_selection.replaceAllRoutines)
                         Text(
                           choice == RoutineChoice.replace
-                              ? 'Ersetzt deinen Trainingsplan „${routine.name}“.'
-                              : 'Dein Trainingsplan „${routine.name}“ bleibt erhalten.',
+                              ? tr('Ersetzt deinen Trainingsplan „{0}“.', [routine.name])
+                              : tr('Dein Trainingsplan „{0}“ bleibt erhalten.', [routine.name]),
                           style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                         ),
                     ],
@@ -457,11 +468,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         ),
       if (schedule != null)
         FormSection(
-          header: 'Wochenplan',
-          footer: 'Nur die Tage mit Änderungen; abgewählte Tage bleiben wie bisher.',
+          header: tr('Wochenplan'),
+          footer: tr('Nur die Tage mit Änderungen; abgewählte Tage bleiben wie bisher.'),
           children: [
             SwitchListTile.adaptive(
-              title: const Text('Wochenplan übernehmen'),
+              title: Text(tr('Wochenplan übernehmen')),
               value: _selection.schedule,
               onChanged: (on) => setState(() => _selection.schedule = on),
             ),
@@ -471,9 +482,9 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<ScheduleScope>(
-                    segments: const [
-                      ButtonSegment(value: ScheduleScope.permanent, label: Text('Dauerhaft')),
-                      ButtonSegment(value: ScheduleScope.nextWeek, label: Text('Nur nächste Woche')),
+                    segments: [
+                      ButtonSegment(value: ScheduleScope.permanent, label: Text(tr('Dauerhaft'))),
+                      ButtonSegment(value: ScheduleScope.nextWeek, label: Text(tr('Nur nächste Woche'))),
                     ],
                     selected: {_selection.scheduleScope},
                     showSelectedIcon: false,
@@ -491,18 +502,18 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                           on ?? false ? _selection.scheduleDays.add(weekday) : _selection.scheduleDays.remove(weekday),
                     ),
                     title: Text(weekday.long, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('bisher: ${_slots(current.slots(weekday))}\nneu: ${_slots(proposed)}'),
+                    subtitle: Text(tr('bisher: {0}\nneu: {1}', [_slots(current.slots(weekday)), _slots(proposed)])),
                   ),
             ],
           ],
         ),
       if (preview.currentWeek.isNotEmpty)
         FormSection(
-          header: 'Diese Woche',
-          footer: 'Gilt nur bis Sonntag, danach wieder dein Wochenplan.',
+          header: tr('Diese Woche'),
+          footer: tr('Gilt nur bis Sonntag, danach wieder dein Wochenplan.'),
           children: [
             SwitchListTile.adaptive(
-              title: const Text('Für diese Woche übernehmen'),
+              title: Text(tr('Für diese Woche übernehmen')),
               value: _selection.currentWeek,
               onChanged: (on) => setState(() => _selection.currentWeek = on),
             ),
@@ -512,15 +523,18 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                   dense: true,
                   title: Text(weekday.long, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    'bisher: ${_slots(settings.schedule(_thisMonday).slots(weekday))}\nneu: ${_slots(proposed)}',
+                    tr('bisher: {0}\nneu: {1}', [
+                      _slots(settings.schedule(_thisMonday).slots(weekday)),
+                      _slots(proposed),
+                    ]),
                   ),
                 ),
           ],
         ),
       if (preview.notes.isNotEmpty)
         FormSection(
-          header: 'Hinweise der KI',
-          footer: 'Ausgewählte Hinweise ersetzen die Hinweise des letzten Imports.',
+          header: tr('Hinweise der KI'),
+          footer: tr('Ausgewählte Hinweise ersetzen die Hinweise des letzten Imports.'),
           children: [
             for (final (index, note) in preview.notes.indexed)
               CheckboxListTile(
@@ -538,7 +552,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
       if (preview.dismiss.isNotEmpty) _dismissSection(preview, settings.insights),
       if (preview.corrections.isNotEmpty || preview.ruleNotes.isNotEmpty)
         FormSection(
-          header: 'Geprüft von den Regeln',
+          header: tr('Geprüft von den Regeln'),
           children: [
             for (final correction in preview.corrections)
               ListTile(dense: true, leading: const Icon(Icons.cancel_outlined), title: Text(correction)),
@@ -548,9 +562,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
         ),
       FormSection(
         footer: preview.isEmpty
-            ? 'Im Block war nichts, was die App übernehmen kann – die Gründe stehen unter „Geprüft von den Regeln“.'
-            : 'Trainingspläne und Wochenplan lassen sich danach wie gewohnt bearbeiten; die Hinweise stehen unter '
-                  '„Heute“ › „Diese Woche, Ziele und Verlauf“.',
+            ? tr('Im Block war nichts, was die App übernehmen kann – die Gründe stehen unter „Geprüft von den Regeln“.')
+            : tr(
+                'Trainingspläne und Wochenplan lassen sich danach wie gewohnt bearbeiten; die Hinweise stehen unter '
+                '„Heute“ › „Diese Woche, Ziele und Verlauf“.',
+              ),
         children: const [],
       ),
     ];
@@ -561,11 +577,12 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final caption = AppText.caption(context).copyWith(color: secondary);
     return FormSection(
-      header: 'Saisonplan',
-      footer:
-          'Angehakte Änderungen gelten für die genannte Woche; die Regeln haben sie geprüft. Rad- und '
-          'Schwimmeinheiten überträgt die App danach an Zwift bzw. die Uhr, sofern unter Ich › Training und Fitness › '
-          'Saisonplan eingerichtet.',
+      header: tr('Saisonplan'),
+      footer: tr(
+        'Angehakte Änderungen gelten für die genannte Woche; die Regeln haben sie geprüft. Rad- und '
+        'Schwimmeinheiten überträgt die App danach an Zwift bzw. die Uhr, sofern unter Ich › Training und Fitness › '
+        'Saisonplan eingerichtet.',
+      ),
       children: [
         for (final proposal in preview.seasonChanges)
           CheckboxListTile(
@@ -580,9 +597,10 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text('Bisher: ${proposal.before}', style: caption),
-                Text(proposal.reset ? 'Zurück ${proposal.after}' : 'Neu: ${proposal.after}'),
-                if (proposal.change.reason.isNotEmpty) Text('Begründung: ${proposal.change.reason}', style: caption),
+                Text(tr('Bisher: {0}', [proposal.before]), style: caption),
+                Text(proposal.reset ? tr('Zurück {0}', [proposal.after]) : tr('Neu: {0}', [proposal.after])),
+                if (proposal.change.reason.isNotEmpty)
+                  Text(tr('Begründung: {0}', [proposal.change.reason]), style: caption),
                 for (final note in proposal.notes) Text(note, style: caption),
               ],
             ),
@@ -596,8 +614,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final caption = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final known = {for (final race in ref.watch(coachSettingsProvider).profile.races) race.id};
     return FormSection(
-      header: 'Wettkämpfe',
-      footer: 'Angehakte Wettkämpfe stehen danach unter Ich › Wettkämpfe; Plan und KI berücksichtigen sie.',
+      header: tr('Wettkämpfe'),
+      footer: tr('Angehakte Wettkämpfe stehen danach unter Ich › Wettkämpfe; Plan und KI berücksichtigen sie.'),
       children: [
         for (final race in preview.races)
           CheckboxListTile(
@@ -610,7 +628,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               spacing: 2,
               children: [
                 Text(race.summary.substring(race.name.length).trim()),
-                Text(known.contains(race.id) ? 'Aktualisiert den vorhandenen' : 'Neu', style: caption),
+                Text(known.contains(race.id) ? tr('Aktualisiert den vorhandenen') : tr('Neu'), style: caption),
               ],
             ),
           ),
@@ -623,10 +641,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final caption = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final titles = {for (final workout in ref.watch(customWorkoutsProvider)) workout.title.toLowerCase()};
     return FormSection(
-      header: 'Rad-Workouts für AIronQuads',
-      footer:
-          'Angehakte Workouts stehen danach unter Training › AIronQuads › „Eigene Workouts“ – im ERG oder auf einer '
-          'Strecke fahrbar, die Watt passen sich deiner FTP an. Ein Workout mit gleichem Namen wird ersetzt.',
+      header: tr('Rad-Workouts für AIronQuads'),
+      footer: tr(
+        'Angehakte Workouts stehen danach unter Training › AIronQuads › „Eigene Workouts“ – im ERG oder auf einer '
+        'Strecke fahrbar, die Watt passen sich deiner FTP an. Ein Workout mit gleichem Namen wird ersetzt.',
+      ),
       children: [
         for (final imported in preview.bikeWorkouts)
           CheckboxListTile(
@@ -641,11 +660,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
               spacing: 2,
               children: [
                 Text(BikeWorkoutImport.summary(imported.workout)),
-                if (imported.reason.isNotEmpty) Text('Begründung: ${imported.reason}', style: caption),
+                if (imported.reason.isNotEmpty) Text(tr('Begründung: {0}', [imported.reason]), style: caption),
                 Text(
                   [
-                    titles.contains(imported.title.toLowerCase()) ? 'Ersetzt das bisherige' : 'Neu',
-                    if (imported.fromSeasonPlan) 'aus dem Saisonplan',
+                    titles.contains(imported.title.toLowerCase()) ? tr('Ersetzt das bisherige') : tr('Neu'),
+                    if (imported.fromSeasonPlan) tr('aus dem Saisonplan'),
                   ].join(' · '),
                   style: caption,
                 ),
@@ -657,7 +676,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
   }
 
   static String _origin(Insight insight) => insight.origin == InsightOrigin.rules
-      ? 'Regeln der App'
+      ? tr('Regeln der App')
       : 'KI${insight.model == null ? '' : ' (${insight.model})'}';
 
   /// Empfehlungen der externen KI: je Eintrag übernehmen oder nicht; ersetzt sie eine bestehende, steht diese dabei.
@@ -665,10 +684,11 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final byID = {for (final insight in existing) insight.id: insight};
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
-      header: 'Empfehlungen von ${preview.model}',
-      footer:
-          'Angehakte Empfehlungen erscheinen im Bereich „KI“; eine bestehende mit gleichem Thema wird überschrieben. '
-          'Empfehlungen der Regeln sind nicht vorausgewählt – sie beruhen auf festen, geprüften Regeln.',
+      header: tr('Empfehlungen von {0}', [preview.model]),
+      footer: tr(
+        'Angehakte Empfehlungen erscheinen im Bereich „KI“; eine bestehende mit gleichem Thema wird überschrieben. '
+        'Empfehlungen der Regeln sind nicht vorausgewählt – sie beruhen auf festen, geprüften Regeln.',
+      ),
       children: [
         for (final insight in preview.insights)
           CheckboxListTile(
@@ -684,12 +704,12 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                 Text(insight.text),
                 if (byID[insight.id] case final old?)
                   Text(
-                    'Überschreibt: „${old.title}“ (${_origin(old)})',
+                    tr('Überschreibt: „{0}“ ({1})', [old.title, _origin(old)]),
                     style: AppText.caption(context)
                         .copyWith(color: old.origin == InsightOrigin.rules ? AppColors.of(context).caution : secondary),
                   )
                 else
-                  Text('Neu', style: AppText.caption(context).copyWith(color: secondary)),
+                  Text(tr('Neu'), style: AppText.caption(context).copyWith(color: secondary)),
               ],
             ),
           ),
@@ -702,10 +722,10 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final byID = {for (final insight in existing) insight.id: insight};
     final known = [for (final id in preview.dismiss) ?byID[id]];
     return FormSection(
-      header: 'Als falsch oder überholt markiert',
+      header: tr('Als falsch oder überholt markiert'),
       footer: known.isEmpty
-          ? 'Keine dieser Empfehlungen gibt es (noch) in der App.'
-          : 'Angehakte Empfehlungen werden verworfen; du findest sie unter „Umgesetzt und verworfen“.',
+          ? tr('Keine dieser Empfehlungen gibt es (noch) in der App.')
+          : tr('Angehakte Empfehlungen werden verworfen; du findest sie unter „Umgesetzt und verworfen“.'),
       children: [
         for (final insight in known)
           CheckboxListTile(

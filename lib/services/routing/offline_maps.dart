@@ -182,7 +182,7 @@ final class OfflineMapStore extends ChangeNotifier {
     await load();
     final root = _root;
     if (root == null) {
-      _errors[route.id] = 'Auf diesem Gerät lässt sich nichts speichern.';
+      _errors[route.id] = tr('Auf diesem Gerät lässt sich nichts speichern.');
       notifyListeners();
       return;
     }
@@ -260,7 +260,7 @@ final class OfflineMapStore extends ChangeNotifier {
       return;
     }
     if (loaded.isEmpty) {
-      _errors[route.id] = 'Keine Kartenkacheln geladen. Prüfe die Verbindung und versuche es erneut.';
+      _errors[route.id] = tr('Keine Kartenkacheln geladen. Prüfe die Verbindung und versuche es erneut.');
       notifyListeners();
       return;
     }
@@ -276,8 +276,11 @@ final class OfflineMapStore extends ChangeNotifier {
     );
     if (failed > 0) {
       _errors[route.id] = loaded.length == keys.length
-          ? '$failed von ${keys.length} Kacheln ließen sich nicht aktualisieren. Die bisherige Karte bleibt.'
-          : '$failed von ${keys.length} Kacheln fehlen. Erneut versuchen lädt nur die fehlenden.';
+          ? tr('{0} von {1} Kacheln ließen sich nicht aktualisieren. Die bisherige Karte bleibt.', [
+              failed,
+              keys.length,
+            ])
+          : tr('{0} von {1} Kacheln fehlen. Erneut versuchen lädt nur die fehlenden.', [failed, keys.length]);
     }
     _rebuildStored();
     await _writeIndex(root);

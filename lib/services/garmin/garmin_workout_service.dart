@@ -16,7 +16,7 @@ abstract final class GarminWorkoutService {
     DateTime? now,
   }) async {
     if (connect == null || !connect.isLoggedIn) {
-      return 'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).';
+      return tr('Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).');
     }
     final key = SentWorkouts.key(name: plan.name, day: day);
     try {
@@ -25,18 +25,20 @@ abstract final class GarminWorkoutService {
         await GarminCalendar.delete(connect.sendJson, old);
       }
       final id = await GarminCalendar.create(connect.sendJson, payload: GarminWorkout.payload(plan), day: day);
-      if (id == null) return 'Garmin hat die Einheit nicht angenommen.';
+      if (id == null) return tr('Garmin hat die Einheit nicht angenommen.');
       final sent = SentWorkouts(ids: {...settings.sentWorkouts.ids})
         ..prune(CalendarDay.fromDate(now ?? DateTime.now()));
       sent.ids[key] = id;
       settings.sentWorkouts = sent;
-      return 'Im Garmin-Kalender am ${GermanFormat.date(day)}. Auf die Uhr kommt es beim nächsten Synchronisieren.';
+      return tr('Im Garmin-Kalender am {0}. Auf die Uhr kommt es beim nächsten Synchronisieren.', [
+        GermanFormat.date(day),
+      ]);
     } on Object catch (error) {
       final detail = switch (error) {
         GarminAPIError(:final message) || GarminConnectError(:final message) => message,
         _ => '$error',
       };
-      return 'Senden hat nicht geklappt: $detail';
+      return tr('Senden hat nicht geklappt: {0}', [detail]);
     }
   }
 }

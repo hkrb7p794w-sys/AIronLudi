@@ -147,17 +147,17 @@ class ExportRangeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    footer: 'Zeitraum: ${range.start.iso} bis ${range.end.iso}',
+    footer: tr('Zeitraum: {0} bis {1}', [range.start.iso, range.end.iso]),
     children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: DropdownButtonFormField<int?>(
           initialValue: range.presetDays,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Zeitraum'),
+          decoration: InputDecoration(labelText: tr('Zeitraum')),
           items: [
             for (final preset in CoachExport.presets) DropdownMenuItem(value: preset.days, child: Text(preset.label)),
-            const DropdownMenuItem(child: Text('Eigener')),
+            DropdownMenuItem(child: Text(tr('Eigener'))),
           ],
           onChanged: (days) {
             range.presetDays = days;
@@ -167,12 +167,12 @@ class ExportRangeSection extends StatelessWidget {
       ),
       if (range.presetDays == null) ...[
         ListTile(
-          title: const Text('Von'),
+          title: Text(tr('Von')),
           trailing: Text(GermanFormat.date(range.from)),
           onTap: () => _pick(context, from: true),
         ),
         ListTile(
-          title: const Text('Bis'),
+          title: Text(tr('Bis')),
           trailing: Text(GermanFormat.date(range.to)),
           onTap: () => _pick(context, from: false),
         ),
@@ -213,11 +213,12 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
   });
 
   String get _formatNote => switch (_format) {
-    ExportFormat.markdown =>
+    ExportFormat.markdown => tr(
       'Lesbar für Menschen und jede KI. Mit Antwortformat schlägt die KI Planänderungen so vor, dass die App sie '
-          'prüfen und übernehmen kann.',
-    ExportFormat.json => 'Strukturiert mit festen Feldnamen; fehlende Werte sind null. Gut für längere Analysen.',
-    ExportFormat.csv => 'Eine Tabelle je Bereich – gut für Tabellenkalkulationen und Datenanalyse-Werkzeuge.',
+      'prüfen und übernehmen kann.',
+    ),
+    ExportFormat.json => tr('Strukturiert mit festen Feldnamen; fehlende Werte sind null. Gut für längere Analysen.'),
+    ExportFormat.csv => tr('Eine Tabelle je Bereich – gut für Tabellenkalkulationen und Datenanalyse-Werkzeuge.'),
   };
 
   void _make(CoachExportInput input) {
@@ -257,19 +258,19 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
         : DataExport.counts(input, from: _range.start, to: _range.end);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return Scaffold(
-      appBar: AppBar(title: const Text('Daten für KI exportieren')),
+      appBar: AppBar(title: Text(tr('Daten für KI exportieren'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           ExportRangeSection(range: _range, onChanged: _reset),
           FormSection(
-            header: 'Daten',
-            footer: 'Profil und Ziel sind immer dabei. Ohne Einträge im Zeitraum bleibt ein Bereich leer.',
+            header: tr('Daten'),
+            footer: tr('Profil und Ziel sind immer dabei. Ohne Einträge im Zeitraum bleibt ein Bereich leer.'),
             children: [
               for (final category in ExportCategory.values)
                 SwitchListTile.adaptive(
                   title: Text(category.label),
-                  subtitle: Text('${counts[category] ?? 0} Einträge · ${category.detail}'),
+                  subtitle: Text(tr('{0} Einträge · {1}', [counts[category] ?? 0, category.detail])),
                   value: _categories.contains(category),
                   onChanged: (on) {
                     on ? _categories.add(category) : _categories.remove(category);
@@ -286,7 +287,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                 child: DropdownButtonFormField<ExportFormat>(
                   initialValue: _format,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Format'),
+                  decoration: InputDecoration(labelText: tr('Format')),
                   items: [
                     for (final format in ExportFormat.values)
                       DropdownMenuItem(value: format, child: Text(format.label)),
@@ -299,12 +300,20 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
               ),
               if (_format == ExportFormat.markdown)
                 SwitchListTile.adaptive(
-                  title: const Text('Antwortformat für den Import beilegen'),
+                  title: Text(tr('Antwortformat für den Import beilegen')),
                   subtitle: switch (input?.openInsights.length ?? 0) {
                     0 => null,
                     final count => Text(
-                      'Mit Prüfauftrag für $count offene Empfehlung${count == 1 ? '' : 'en'} aus „KI“ – die externe '
-                      'KI bestätigt, verbessert oder verwirft sie.',
+                      count == 1
+                          ? tr(
+                              'Mit Prüfauftrag für 1 offene Empfehlung aus „KI“ – die externe KI bestätigt, verbessert '
+                              'oder verwirft sie.',
+                            )
+                          : tr(
+                              'Mit Prüfauftrag für {0} offene Empfehlungen aus „KI“ – die externe KI bestätigt, '
+                              'verbessert oder verwirft sie.',
+                              [count],
+                            ),
                     ),
                   },
                   value: _withImportFormat,
@@ -316,20 +325,21 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
             ],
           ),
           FormSection(
-            footer:
-                'Die Dateien enthalten Gesundheitsdaten. Teile sie nur mit Diensten, denen du sie anvertrauen willst – '
-                'oder nutze ein lokales Modell.',
+            footer: tr(
+              'Die Dateien enthalten Gesundheitsdaten. Teile sie nur mit Diensten, denen du sie anvertrauen willst – '
+              'oder nutze ein lokales Modell.',
+            ),
             children: [
               ListTile(
                 enabled: input != null && _categories.isNotEmpty,
                 leading: const Icon(Icons.upload_file),
-                title: const Text('Export erstellen'),
+                title: Text(tr('Export erstellen')),
                 onTap: input == null ? null : () => _make(input),
               ),
               if (_files.isNotEmpty) ...[
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: Text(_files.length == 1 ? 'Datei teilen' : '${_files.length} Dateien teilen'),
+                  title: Text(_files.length == 1 ? tr('Datei teilen') : tr('{0} Dateien teilen', [_files.length])),
                   onTap: () async {
                     final files = await writeExportFiles(_files);
                     await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), files: files));
@@ -338,7 +348,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                 if (_format != ExportFormat.csv)
                   ListTile(
                     leading: Icon(_copied ? Icons.check : Icons.copy),
-                    title: Text(_copied ? 'Kopiert' : 'Als Text kopieren'),
+                    title: Text(_copied ? tr('Kopiert') : tr('Als Text kopieren')),
                     onTap: () async {
                       await Clipboard.setData(ClipboardData(text: _files.first.content));
                       setState(() => _copied = true);
@@ -347,7 +357,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
               ],
               if (input == null)
                 ListTile(
-                  title: Text('Daten werden geladen …', style: TextStyle(color: secondary)),
+                  title: Text(tr('Daten werden geladen …'), style: TextStyle(color: secondary)),
                 ),
             ],
           ),

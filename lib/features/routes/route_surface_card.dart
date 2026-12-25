@@ -192,7 +192,12 @@ class _DifficultyBlock extends StatelessWidget {
           ),
           Text(difficulty.level.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.w700)),
           row(Icons.favorite_outline, tr('Kondition'), difficulty.fitness, difficulty.fitnessText),
-          row(Icons.hiking, tr('Technik'), difficulty.technique, difficulty.techniqueText),
+          row(
+            Icons.hiking,
+            L10n.pick(german: 'Technik', english: 'Technique'),
+            difficulty.technique,
+            difficulty.techniqueText,
+          ),
           Wrap(
             spacing: 6,
             runSpacing: 6,

@@ -29,17 +29,19 @@ final class DeviceLocationSource implements LocationSource {
   @override
   Future<GeoPoint> current() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const LocationProblem('Ortungsdienste sind ausgeschaltet. Setze den Start alternativ auf der Karte.');
+      throw LocationProblem(tr('Ortungsdienste sind ausgeschaltet. Setze den Start alternativ auf der Karte.'));
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied) {
-      throw const LocationProblem('Ohne Standortfreigabe: Setze den Start mit einem Pin auf der Karte.');
+      throw LocationProblem(tr('Ohne Standortfreigabe: Setze den Start mit einem Pin auf der Karte.'));
     }
     if (permission == LocationPermission.deniedForever) {
-      throw const LocationProblem(
-        'Der Standort ist für AIronLudi gesperrt. Du kannst ihn in den Einstellungen freigeben oder den Start auf der '
-        'Karte setzen.',
+      throw LocationProblem(
+        tr(
+          'Der Standort ist für AIronLudi gesperrt. Du kannst ihn in den Einstellungen freigeben oder den Start auf der '
+          'Karte setzen.',
+        ),
         canOpenSettings: true,
       );
     }
@@ -51,7 +53,7 @@ final class DeviceLocationSource implements LocationSource {
     } on Object {
       final last = await Geolocator.getLastKnownPosition();
       if (last != null) return GeoPoint(last.latitude, last.longitude);
-      throw const LocationProblem('Der Standort ließ sich gerade nicht bestimmen. Setze den Start auf der Karte.');
+      throw LocationProblem(tr('Der Standort ließ sich gerade nicht bestimmen. Setze den Start auf der Karte.'));
     }
   }
 
@@ -81,10 +83,10 @@ final class DeviceLocationSource implements LocationSource {
       return AndroidSettings(
         accuracy: LocationAccuracy.best,
         distanceFilter: 5,
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'Route folgen',
-          notificationText: 'AIronLudi zeigt dir den Weg – auch bei gesperrtem Bildschirm.',
-          notificationChannelName: 'Route folgen (Ortung)',
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: tr('Route folgen'),
+          notificationText: tr('AIronLudi zeigt dir den Weg – auch bei gesperrtem Bildschirm.'),
+          notificationChannelName: tr('Route folgen (Ortung)'),
           enableWakeLock: true,
           setOngoing: true,
         ),

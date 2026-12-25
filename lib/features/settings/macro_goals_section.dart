@@ -29,15 +29,17 @@ class MacroGoalsSection extends StatelessWidget {
     final macros = nutrition.macros ?? _defaults(mode);
     final rest = nutrition.restDayMacros;
     return FormSection(
-      header: 'Eigene Makroziele',
+      header: tr('Eigene Makroziele'),
       footer: switch (mode) {
-        MacroMode.auto =>
+        MacroMode.auto => tr(
           'Automatisch: Die App rechnet Kalorien, Protein, Kohlenhydrate und Fett aus Ziel, Körperwerten und Training.',
-        _ =>
+        ),
+        _ => tr(
           'Eigene Werte bleiben auf der Seite deines Ziels: beim Zunehmen 200–500 kcal über dem Bedarf, beim Abnehmen '
-              'darunter (nie mehr als das größte erlaubte Defizit), beim Halten höchstens 10 % daneben; mindestens 20 % '
-              'Fett. Die App passt dann an und sagt es im Reiter Ernährung. Ohne Gewichtsziele (Schutzeinstellung) gilt '
-              'weiter die automatische Rechnung.',
+          'darunter (nie mehr als das größte erlaubte Defizit), beim Halten höchstens 10 % daneben; mindestens 20 % '
+          'Fett. Die App passt dann an und sagt es im Reiter Ernährung. Ohne Gewichtsziele (Schutzeinstellung) gilt '
+          'weiter die automatische Rechnung.',
+        ),
       },
       children: [
         Padding(
@@ -64,14 +66,14 @@ class MacroGoalsSection extends StatelessWidget {
         if (mode != MacroMode.auto) ...[
           _MacroGoalEditor(
             key: ValueKey('alle-${mode.rawValue}'),
-            title: rest == null ? 'Alle Tage' : 'Trainingstage',
+            title: rest == null ? tr('Alle Tage') : tr('Trainingstage'),
             mode: mode,
             goal: macros,
             onChanged: (goal) => change((value) => value.macros = goal),
           ),
           SwitchListTile.adaptive(
-            title: const Text('Ruhetage mit eigenen Werten'),
-            subtitle: const Text('Zum Beispiel weniger Kohlenhydrate an Tagen ohne Training.'),
+            title: Text(tr('Ruhetage mit eigenen Werten')),
+            subtitle: Text(tr('Zum Beispiel weniger Kohlenhydrate an Tagen ohne Training.')),
             value: rest != null,
             onChanged: (on) => change((value) {
               value
@@ -82,7 +84,7 @@ class MacroGoalsSection extends StatelessWidget {
           if (rest != null)
             _MacroGoalEditor(
               key: ValueKey('ruhe-${mode.rawValue}'),
-              title: 'Ruhetage',
+              title: tr('Ruhetage'),
               mode: mode,
               goal: rest,
               onChanged: (goal) => change((value) => value.restDayMacros = goal),
@@ -176,22 +178,22 @@ class _MacroGoalEditorState extends State<_MacroGoalEditor> {
           Row(
             spacing: 10,
             children: [
-              _field('Protein', _protein, unit),
-              _field('Kohlenhydrate', _carbs, unit),
-              _field('Fett', _fat, unit),
+              _field(tr('Protein'), _protein, unit),
+              _field(tr('Kohlenhydrate'), _carbs, unit),
+              _field(tr('Fett'), _fat, unit),
             ],
           ),
           if (percent) ...[
-            Row(children: [_field('Energie (leer = automatisch)', _kcal, 'kcal')]),
+            Row(children: [_field(tr('Energie (leer = automatisch)'), _kcal, 'kcal')]),
             Text(
               (sum - 100).abs() < 0.5
-                  ? 'Zusammen 100 %.'
-                  : 'Zusammen ${GermanFormat.number(sum)} % – die App rechnet die Anteile auf 100 % um.',
+                  ? tr('Zusammen 100 %.')
+                  : tr('Zusammen {0} % – die App rechnet die Anteile auf 100 % um.', [GermanFormat.number(sum)]),
               style: (sum - 100).abs() < 0.5 ? secondary : secondary.copyWith(color: AppColors.of(context).caution),
             ),
           ] else
             Text(
-              'Ergibt ${GermanFormat.grouped(4 * goal.protein + 4 * goal.carbs + 9 * goal.fat)} kcal.',
+              tr('Ergibt {0} kcal.', [GermanFormat.grouped(4 * goal.protein + 4 * goal.carbs + 9 * goal.fat)]),
               style: secondary,
             ),
         ],

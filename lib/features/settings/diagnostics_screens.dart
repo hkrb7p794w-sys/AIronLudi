@@ -53,13 +53,13 @@ class _GarminDiagnosticsScreenState extends ConsumerState<GarminDiagnosticsScree
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final time = dateFormat('d. MMM, HH:mm');
     return Scaffold(
-      appBar: AppBar(title: const Text('Garmin-Diagnose')),
+      appBar: AppBar(title: Text(tr('Garmin-Diagnose'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (report != null)
             FormSection(
-              header: 'Letzter Abruf',
+              header: tr('Letzter Abruf'),
               children: [
                 ListTile(title: Text(report.summary)),
                 for (final error in report.errors)
@@ -71,19 +71,19 @@ class _GarminDiagnosticsScreenState extends ConsumerState<GarminDiagnosticsScree
             ),
           if (latest != null)
             FormSection(
-              header: 'Befüllte Werte (${latest.day.iso})',
+              header: tr('Befüllte Werte ({0})', [latest.day.iso]),
               children: [
-                ListTile(title: Text(latest.presentFields.isEmpty ? 'keine' : latest.presentFields.join(', '))),
+                ListTile(title: Text(latest.presentFields.isEmpty ? tr('keine') : latest.presentFields.join(', '))),
               ],
             ),
           FormSection(
-            header: 'Rohantworten',
+            header: tr('Rohantworten'),
             children: [
-              if (_responses.isEmpty) ListTile(title: Text('Noch kein Abruf.', style: secondary)),
+              if (_responses.isEmpty) ListTile(title: Text(tr('Noch kein Abruf.'), style: secondary)),
               for (final response in _responses)
                 ListTile(
                   title: Text(response.endpoint, style: AppText.footnote(context).copyWith(fontFamily: 'monospace')),
-                  subtitle: Text('${response.body.length} Bytes · ${time.format(response.fetchedAt)}'),
+                  subtitle: Text(tr('{0} Bytes · {1}', [response.body.length, time.format(response.fetchedAt)])),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context)
@@ -119,7 +119,7 @@ class RawResponseScreen extends StatelessWidget {
         title: Text(record.endpoint),
         actions: [
           IconButton(
-            tooltip: 'Feldliste teilen',
+            tooltip: tr('Feldliste teilen'),
             icon: const Icon(Icons.ios_share),
             onPressed: () =>
                 SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), text: paths.join('\n'))),
@@ -130,9 +130,9 @@ class RawResponseScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Felder (ohne Werte)',
+            header: tr('Felder (ohne Werte)'),
             children: [
-              if (paths.isEmpty) const ListTile(title: Text('Leere oder keine JSON-Antwort')),
+              if (paths.isEmpty) ListTile(title: Text(tr('Leere oder keine JSON-Antwort'))),
               for (final path in paths)
                 ListTile(
                   dense: true,
@@ -188,10 +188,12 @@ class _HealthDiagnosticsScreenState extends ConsumerState<HealthDiagnosticsScree
         children: [
           FormSection(
             header: healthStoreName,
-            footer: 'Fragt Lesezugriff auf Trainings, Schlaf und Herzfrequenz sowie Schreibzugriff für Trainings an.',
+            footer: tr(
+              'Fragt Lesezugriff auf Trainings, Schlaf und Herzfrequenz sowie Schreibzugriff für Trainings an.',
+            ),
             children: [
               ListTile(
-                title: const Text('Status'),
+                title: Text(tr('Status')),
                 subtitle: Row(
                   spacing: 6,
                   children: [
@@ -213,15 +215,15 @@ class _HealthDiagnosticsScreenState extends ConsumerState<HealthDiagnosticsScree
                         alignment: Alignment.centerLeft,
                         child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
-                    : Text('$healthStoreName prüfen'),
+                    : Text(tr('{0} prüfen', [healthStoreName])),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: _check,
               ),
             ],
           ),
           FormSection(
-            header: 'App',
-            children: [LabeledRow(label: 'Version', value: version)],
+            header: tr('App'),
+            children: [LabeledRow(label: tr('Version'), value: version)],
           ),
         ],
       ),

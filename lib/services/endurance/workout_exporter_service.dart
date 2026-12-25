@@ -30,14 +30,14 @@ final class CalendarSyncResult {
 
   String get summary {
     if (message case final message?) return message;
-    if (!changed && failed == 0) return 'Garmin-Kalender ist aktuell.';
+    if (!changed && failed == 0) return tr('Garmin-Kalender ist aktuell.');
     final parts = [
-      if (created > 0) '$created neu',
-      if (replaced > 0) '$replaced aktualisiert',
-      if (removed > 0) '$removed entfernt',
-      if (failed > 0) '$failed fehlgeschlagen',
+      if (created > 0) tr('{0} neu', [created]),
+      if (replaced > 0) tr('{0} aktualisiert', [replaced]),
+      if (removed > 0) tr('{0} entfernt', [removed]),
+      if (failed > 0) tr('{0} fehlgeschlagen', [failed]),
     ];
-    return 'Garmin-Kalender: ${parts.join(', ')}.';
+    return tr('Garmin-Kalender: {0}.', [parts.join(', ')]);
   }
 }
 
@@ -76,8 +76,8 @@ final class WorkoutExporterService {
   /// Saisonplan.
   static const syncWeeks = SeasonTransfer.garminWeeks;
 
-  static const loginHint =
-      'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).';
+  static String get loginHint =>
+      tr('Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto).');
 
   bool get canSend => _isLoggedIn();
 
@@ -119,17 +119,17 @@ final class WorkoutExporterService {
     SyncedWorkout? previous,
   }) async {
     if (!canSend) return (loginHint, null);
-    if (workout.isRest) return ('Ein Ruhetag wird nicht gesendet.', null);
+    if (workout.isRest) return (tr('Ein Ruhetag wird nicht gesendet.'), null);
     try {
       if (previous != null) await _delete(previous.workoutID);
       final id = await _create(workout, day);
-      if (id == null) return ('Garmin hat die Einheit nicht angenommen.', null);
+      if (id == null) return (tr('Garmin hat die Einheit nicht angenommen.'), null);
       return (
-        'Im Garmin-Kalender am ${GermanFormat.date(day)}. Auf die Uhr kommt es beim nächsten Synchronisieren.',
+        tr('Im Garmin-Kalender am {0}. Auf die Uhr kommt es beim nächsten Synchronisieren.', [GermanFormat.date(day)]),
         SyncedWorkout(workoutID: id, fingerprint: WorkoutExport.fingerprint(workout, day), day: day),
       );
     } on Object catch (error) {
-      return ('Senden hat nicht geklappt: ${_detail(error)}', null);
+      return (tr('Senden hat nicht geklappt: {0}', [_detail(error)]), null);
     }
   }
 
@@ -137,9 +137,9 @@ final class WorkoutExporterService {
   /// Fingerabdruck) ersetzen, zu Ruhetagen gewordene oder entfernte löschen. Ändert `plan.synced`.
   Future<CalendarSyncResult> syncCalendar(EndurancePlan plan, {required CalendarDay today}) async {
     if (plan.username != username) {
-      return const CalendarSyncResult(message: 'Der Plan gehört einem anderen Benutzer.');
+      return CalendarSyncResult(message: tr('Der Plan gehört einem anderen Benutzer.'));
     }
-    if (!canSend) return const CalendarSyncResult(message: loginHint);
+    if (!canSend) return CalendarSyncResult(message: loginHint);
     final end = SeasonTransfer.garminLast(today);
     final wanted = <String, PlanSlot>{
       for (final slot in plan.slots)
@@ -196,8 +196,11 @@ final class WorkoutExporterService {
     return CalendarSyncResult(created: created, replaced: replaced, removed: removed, failed: failed);
   }
 
-  static CalendarSyncResult _givenUp(Object error, {required int removed, required int failed}) =>
-      CalendarSyncResult(removed: removed, failed: failed, message: 'Abgleich hat nicht geklappt: ${_detail(error)}');
+  static CalendarSyncResult _givenUp(Object error, {required int removed, required int failed}) => CalendarSyncResult(
+    removed: removed,
+    failed: failed,
+    message: tr('Abgleich hat nicht geklappt: {0}', [_detail(error)]),
+  );
 
   /// Alle kommenden übertragenen Workouts entfernen (beim Löschen des Plans oder Ausschalten des Abgleichs). Was sich
   /// nicht löschen ließ, bleibt in `plan.synced`.

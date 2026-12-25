@@ -102,21 +102,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const ConsentSettingsSection(),
       // Sicherung unter „Allgemein“ wie bei iOS (vorher versteckt unter „KI und Automatisierung“).
       FormSection(
-        header: 'Daten',
-        footer: 'Alles dieses Benutzers sichern oder einspielen, z. B. beim Wechsel auf ein neues Gerät.',
+        header: tr('Daten'),
+        footer: tr('Alles dieses Benutzers sichern oder einspielen, z. B. beim Wechsel auf ein neues Gerät.'),
         children: [
           ListTile(
-            title: const Text('Datensicherung'),
+            title: Text(tr('Datensicherung')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const BackupScreen()),
           ),
         ],
       ),
       FormSection(
-        header: 'Motivation',
+        header: tr('Motivation'),
         children: [
           ListTile(
-            title: const Text('Begleiter & Rangliste'),
+            title: Text(tr('Begleiter & Rangliste')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const MotivationSettingsScreen()),
           ),
@@ -128,16 +128,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const TrainingBreakSection(),
       if (ref.read(coachSettingsProvider).profile.mode == ProfileMode.season)
         FormSection(
-          header: 'Saison',
+          header: tr('Saison'),
           children: [
             ListTile(
-              title: const Text('Saison & Rennen'),
+              title: Text(tr('Saison & Rennen')),
               trailing: const DisclosureChevron(),
               onTap: () => _push(const SeasonSettingsScreen()),
             ),
             ListTile(
-              title: const Text('Saisonplan'),
-              subtitle: const Text('Zeitrahmen Schwimmen, Übertragung an Uhr und Zwift, KI-Anpassungen'),
+              title: Text(tr('Saisonplan')),
+              subtitle: Text(tr('Zeitrahmen Schwimmen, Übertragung an Uhr und Zwift, KI-Anpassungen')),
               trailing: const DisclosureChevron(),
               onTap: () => _push(const SeasonPlanSettingsScreen()),
             ),
@@ -146,15 +146,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       FormSection(
         children: [
           ListTile(
-            title: const Text('Aufzeichnung'),
-            subtitle: const Text('Runden und Ansagen beim Laufen und Radfahren mit GPS'),
+            title: Text(tr('Aufzeichnung')),
+            subtitle: Text(tr('Runden und Ansagen beim Laufen und Radfahren mit GPS')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const RecordSettingsScreen()),
           ),
         ],
       ),
       FormSection(
-        header: 'Geräte',
+        header: tr('Geräte'),
         children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
       ),
       if (_edition.hasGarminAccess) _ConnectSection(controller: _controller),
@@ -164,7 +164,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       FormSection(
         children: [
           ListTile(
-            title: const Text('Schlaf-Coach'),
+            title: Text(tr('Schlaf-Coach')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const SleepCoachScreen()),
           ),
@@ -172,10 +172,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       const HealthImportSection(),
       FormSection(
-        footer: 'Mehrere Geräte: welche Quelle für Schlaf, HRV, Aktivitäten usw. zählt.',
+        footer: tr('Mehrere Geräte: welche Quelle für Schlaf, HRV, Aktivitäten usw. zählt.'),
         children: [
           ListTile(
-            title: const Text('Datenquellen und Vorrang'),
+            title: Text(tr('Datenquellen und Vorrang')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const DataSourcesScreen()),
           ),
@@ -185,20 +185,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.ai => [
       const AISettingsSection(),
       FormSection(
-        header: 'Eigene Quellen und Austausch',
+        header: tr('Eigene Quellen und Austausch'),
         children: [
           ListTile(
-            title: const Text('Eigene Quellen'),
+            title: Text(tr('Eigene Quellen')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const UserSourcesScreen()),
           ),
           ListTile(
-            title: const Text('Daten für KI exportieren'),
+            title: Text(tr('Daten für KI exportieren')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const CoachExportScreen()),
           ),
           ListTile(
-            title: const Text('KI-Antwort importieren'),
+            title: Text(tr('KI-Antwort importieren')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(const CoachImportScreen()),
           ),
@@ -210,11 +210,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
-        header: 'Diagnose',
+        header: tr('Diagnose'),
         children: [
           if (_edition.hasDiagnostics)
             ListTile(
-              title: const Text('Garmin-Diagnose'),
+              title: Text(tr('Garmin-Diagnose')),
               trailing: const DisclosureChevron(),
               onTap: () => _push(const GarminDiagnosticsScreen()),
             ),
@@ -226,7 +226,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           Consumer(
             builder: (context, ref, _) => ListTile(
-              title: const Text('Fehlerprotokoll'),
+              title: Text(tr('Fehlerprotokoll')),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 6,
@@ -309,15 +309,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final large = MediaQuery.textScalerOf(context).scale(10) > 15;
     return Scaffold(
       appBar: widget.isTab
-          ? AppBar(title: const CollapsingTitle(child: Text('Ich')))
+          ? AppBar(title: CollapsingTitle(child: Text(tr('Ich'))))
           : AppBar(
-              title: const Text('Einstellungen'),
-              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+              title: Text(tr('Einstellungen')),
+              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
             ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (widget.isTab) const LargeTitleHeader('Ich'),
+          if (widget.isTab) LargeTitleHeader(tr('Ich')),
           _searchField(),
           if (_query.trim().isNotEmpty)
             ..._results(profile)
@@ -332,7 +332,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ref.watch(currentUserProvider).title,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: const Text('Benutzer dieses Geräts: wechseln, hinzufügen'),
+                    subtitle: Text(tr('Benutzer dieses Geräts: wechseln, hinzufügen')),
                     trailing: const DisclosureChevron(),
                     onTap: () => _push(const UsersScreen()),
                   ),
@@ -341,27 +341,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const AccountSettingsSection(),
             const SubscriptionSection(),
             FormSection(
-              header: 'Profil',
+              header: tr('Profil'),
               footer: season
-                  ? 'Mit einem persönlichen Profil wählst du Sportarten, Ziel und Wochenplan selbst; der Saisonplan wird '
-                        'dann nicht mehr verwendet. Werte deiner Datenquellen, Gym-Einheiten und Mahlzeiten bleiben erhalten.'
-                  : 'Plan, Ernährung und Empfehlungen passen sich an dein Profil an.',
+                  ? tr(
+                      'Mit einem persönlichen Profil wählst du Sportarten, Ziel und Wochenplan selbst; der Saisonplan wird '
+                      'dann nicht mehr verwendet. Werte deiner Datenquellen, Gym-Einheiten und Mahlzeiten bleiben erhalten.',
+                    )
+                  : tr('Plan, Ernährung und Empfehlungen passen sich an dein Profil an.'),
               children: [
                 if (season) ...[
                   // Klarer als „Du nutzt den Saisonplan (…)“ (Rückmeldung vom 21.12.2026): Plan und Ziele nennen.
                   ListTile(
                     leading: Icon(AppSymbols.of('flag.checkered')),
-                    title: const Text('Saisonplan'),
+                    title: Text(tr('Saisonplan')),
                     subtitle: Text(
-                      'Training auf ${settings.season.mainRaceName} '
-                      '(${GermanFormat.date(settings.season.mainRaceDate)}) und Marathon '
-                      '(${GermanFormat.date(settings.season.marathonDate)})',
+                      tr(
+                        'Training auf {0} '
+                        '({1}) und Marathon '
+                        '({2})',
+                        [
+                          settings.season.mainRaceName,
+                          GermanFormat.date(settings.season.mainRaceDate),
+                          GermanFormat.date(settings.season.marathonDate),
+                        ],
+                      ),
                     ),
                     trailing: const DisclosureChevron(),
                     onTap: () => _push(_destination(SettingsPage.season)),
                   ),
                   ListTile(
-                    title: const Text('Zu persönlichem Profil wechseln'),
+                    title: Text(tr('Zu persönlichem Profil wechseln')),
                     onTap: () => _push(
                       OnboardingScreen(isEditing: true, initial: UserProfile.personalDraft(settings.season)),
                       fullscreen: true,
@@ -370,29 +379,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ] else ...[
                   ListTile(
                     leading: Icon(AppSymbols.of(profile.goal == FitnessGoal.loseWeight ? 'flame.fill' : 'heart.fill')),
-                    title: Text('Ernährung: ${settings.coachingProfile.goal.label}'),
+                    title: Text(tr('Ernährung: {0}', [settings.coachingProfile.goal.label])),
                   ),
                   ListTile(
                     leading: Icon(AppSymbols.of('figure.mixed.cardio')),
                     title: Text(profile.sports.map((sport) => sport.shortLabel).join(', ')),
                   ),
                   ListTile(
-                    title: const Text('Sportarten, Ziel, Körperdaten ändern'),
+                    title: Text(tr('Sportarten, Ziel, Körperdaten ändern')),
                     onTap: () => _push(OnboardingScreen(isEditing: true, initial: profile), fullscreen: true),
                   ),
                 ],
                 ListTile(
-                  title: const Text('Ziele & Prioritäten'),
+                  title: Text(tr('Ziele & Prioritäten')),
                   // Bei sehr großer Schrift hätte der Text rechts keinen Platz.
                   subtitle: large ? Text(profile.effectiveGoals(CalendarDay.today()).primary.label) : null,
                   trailing: large ? null : Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
                 ),
                 ListTile(
-                  title: const Text('Wettkämpfe'),
+                  title: Text(tr('Wettkämpfe')),
                   trailing: Text(
                     // Hauptrennen und Marathon zählen mit (Rückmeldung vom 21.12.2026); ab heute, ein Rennen je Tag.
-                    '${EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length} geplant',
+                    tr('{0} geplant', [
+                      EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length,
+                    ]),
                     style: AppText.footnote(context),
                   ),
                   onTap: () => _push(const RacesScreen()),
@@ -405,22 +416,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _area(SettingsPage.general, Icons.settings_outlined),
                 ListTile(
                   leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Mitteilungen'),
-                  subtitle: const Text('Jede einzeln ein- und ausschalten'),
+                  title: Text(tr('Mitteilungen')),
+                  subtitle: Text(tr('Jede einzeln ein- und ausschalten')),
                   trailing: const DisclosureChevron(),
                   onTap: () => _push(const NotificationSettingsScreen()),
                 ),
                 _area(SettingsPage.training, Icons.sports_gymnastics),
                 ListTile(
                   leading: const Icon(Icons.restaurant),
-                  title: const Text('Ernährung'),
+                  title: Text(tr('Ernährung')),
                   trailing: const DisclosureChevron(),
                   onTap: () => _push(const NutritionSettingsScreen()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.phone_iphone),
-                  title: const Text('Sperrbildschirm'),
-                  subtitle: const Text('Live-Aktivitäten für Gym und Ernährung'),
+                  title: Text(tr('Sperrbildschirm')),
+                  subtitle: Text(tr('Live-Aktivitäten für Gym und Ernährung')),
                   trailing: const DisclosureChevron(),
                   onTap: () => _push(const LockScreenSettingsScreen()),
                 ),
@@ -444,7 +455,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       controller: _search,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Einstellungen durchsuchen',
+        hintText: tr('Einstellungen durchsuchen'),
         prefixIcon: const Icon(Icons.search),
         isDense: true,
         // Wie die Suche beim Erfassen: gefüllte Pille.
@@ -453,7 +464,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         suffixIcon: _query.isEmpty
             ? null
             : IconButton(
-                tooltip: 'Suche leeren',
+                tooltip: tr('Suche leeren'),
                 icon: const Icon(Icons.cancel),
                 onPressed: () => setState(() {
                   _search.clear();
@@ -470,12 +481,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final hits = SettingsSearch.find(_query, profile: profile, edition: _edition);
     if (hits.isEmpty) {
       return [
-        FormSection(children: [ListTile(title: Text('Keine Einstellung zu „${_query.trim()}“ gefunden.'))]),
+        FormSection(
+          children: [
+            ListTile(title: Text(tr('Keine Einstellung zu „{0}“ gefunden.', [_query.trim()]))),
+          ],
+        ),
       ];
     }
     return [
       FormSection(
-        header: hits.length == 1 ? '1 Treffer' : '${hits.length} Treffer',
+        header: hits.length == 1 ? tr('1 Treffer') : tr('{0} Treffer', [hits.length]),
         children: [
           for (final entry in hits)
             ListTile(
@@ -506,8 +521,8 @@ class _HeartRateSensorTile extends ConsumerWidget {
     final name = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired?.name));
     return ListTile(
       leading: const Icon(Icons.monitor_heart_outlined),
-      title: const Text('Pulssender'),
-      subtitle: Text(name ?? 'Brustgurt oder Uhr per Bluetooth'),
+      title: Text(tr('Pulssender')),
+      subtitle: Text(name ?? tr('Brustgurt oder Uhr per Bluetooth')),
       trailing: const DisclosureChevron(),
       onTap: onTap,
     );
@@ -616,34 +631,35 @@ class _ConnectSection extends ConsumerWidget {
     final model = ref.watch(appModelProvider);
     final problem = model.lastReport?.connectProblem;
     return FormSection(
-      header: 'Garmin-Konto',
-      footer:
-          'Inoffizieller Zugang wie die Garmin-Connect-App: mehr Werte (Training Readiness, Trainingsstatus, '
-          'Endurance Score, Wettkampfprognosen). Das Passwort wird nicht gespeichert, nur das Anmelde-Token im '
-          'sicheren Speicher. Fällt der Zugang aus, springt die Personal API ein, sofern ein Key hinterlegt ist.',
+      header: tr('Garmin-Konto'),
+      footer: tr(
+        'Inoffizieller Zugang wie die Garmin-Connect-App: mehr Werte (Training Readiness, Trainingsstatus, '
+        'Endurance Score, Wettkampfprognosen). Das Passwort wird nicht gespeichert, nur das Anmelde-Token im '
+        'sicheren Speicher. Fällt der Zugang aus, springt die Personal API ein, sofern ein Key hinterlegt ist.',
+      ),
       children: [
         if (controller.connectLoggedIn) ...[
           ListTile(
             leading: Icon(Icons.verified_user, color: AppColors.of(context).good),
             title: Text(
-              model.garmin.connect?.email ?? 'Angemeldet',
+              model.garmin.connect?.email ?? tr('Angemeldet'),
               style: TextStyle(color: AppColors.of(context).good),
             ),
           ),
-          ListTile(title: const Text('Jetzt abrufen'), onTap: () => unawaited(model.syncNow())),
+          ListTile(title: Text(tr('Jetzt abrufen')), onTap: () => unawaited(model.syncNow())),
           ListTile(
-            title: Text('Abmelden', style: TextStyle(color: AppColors.of(context).alert)),
+            title: Text(tr('Abmelden'), style: TextStyle(color: AppColors.of(context).alert)),
             onTap: controller.logoutConnect,
           ),
         ] else if (controller.awaitingCodeVia != null) ...[
           _ControllerField(
-            label: 'Bestätigungscode',
+            label: tr('Bestätigungscode'),
             value: controller.connectCode,
             keyboard: TextInputType.number,
             onChanged: controller.setConnectCode,
           ),
           ListTile(
-            title: const Text('Code bestätigen'),
+            title: Text(tr('Code bestätigen')),
             enabled: controller.connectCode.length >= 4,
             onTap: controller.submitConnectCode,
           ),
@@ -655,19 +671,19 @@ class _ConnectSection extends ConsumerWidget {
             onChanged: (text) => controller.connectEmail = text,
           ),
           _ControllerField(
-            label: 'Passwort',
+            label: tr('Passwort'),
             value: controller.connectPassword,
             obscure: true,
             onChanged: (text) => controller.connectPassword = text,
           ),
-          ListTile(title: const Text('Anmelden'), onTap: controller.loginConnect),
+          ListTile(title: Text(tr('Anmelden')), onTap: controller.loginConnect),
         ],
         _status(context, controller.connectStatus),
         if (problem != null && controller.connectLoggedIn)
           ListTile(
             leading: Icon(Icons.call_split, color: AppColors.of(context).caution),
             title: Text(
-              'Personal API ist eingesprungen: $problem',
+              tr('Personal API ist eingesprungen: {0}', [problem]),
               style: TextStyle(color: AppColors.of(context).caution),
             ),
           ),
@@ -687,15 +703,16 @@ class _GarminKeySection extends ConsumerWidget {
     final model = ref.watch(appModelProvider);
     final expiry = controller.keyExpiry;
     return FormSection(
-      header: 'Garmin Personal API (Rückfall)',
-      footer:
-          'Key erzeugen: Garmin Connect im Browser › Einstellungen › Personal API Key (Laufzeit 1 Jahr). Der Key '
-          'bleibt nur im sicheren Speicher dieses Geräts.',
+      header: tr('Garmin Personal API (Rückfall)'),
+      footer: tr(
+        'Key erzeugen: Garmin Connect im Browser › Einstellungen › Personal API Key (Laufzeit 1 Jahr). Der Key '
+        'bleibt nur im sicheren Speicher dieses Geräts.',
+      ),
       children: [
         if (controller.hasGarminKey)
           ListTile(
             leading: Icon(Icons.verified, color: AppColors.of(context).good),
-            title: Text('Key hinterlegt', style: TextStyle(color: AppColors.of(context).good)),
+            title: Text(tr('Key hinterlegt'), style: TextStyle(color: AppColors.of(context).good)),
           ),
         if (controller.expiryWarning case final warning?)
           ListTile(
@@ -703,13 +720,13 @@ class _GarminKeySection extends ConsumerWidget {
             title: Text(warning, style: TextStyle(color: AppColors.of(context).caution)),
           ),
         _ControllerField(
-          label: controller.hasGarminKey ? 'Neuen Key einfügen' : 'Personal API Key',
+          label: controller.hasGarminKey ? tr('Neuen Key einfügen') : tr('Personal API Key'),
           value: controller.garminKeyInput,
           obscure: true,
           onChanged: (text) => controller.garminKeyInput = text,
         ),
         ListTile(
-          title: const Text('Gültig bis'),
+          title: Text(tr('Gültig bis')),
           trailing: Text(GermanFormat.date(CalendarDay.fromDate(expiry))),
           onTap: () async {
             final date = await showDatePicker(
@@ -721,11 +738,11 @@ class _GarminKeySection extends ConsumerWidget {
             if (date != null) await controller.saveExpiry(date);
           },
         ),
-        ListTile(title: const Text('Speichern und verbinden'), onTap: controller.saveGarminKey),
+        ListTile(title: Text(tr('Speichern und verbinden')), onTap: controller.saveGarminKey),
         if (controller.hasGarminKey) ...[
-          ListTile(title: const Text('Jetzt abrufen'), onTap: () => unawaited(model.syncNow())),
+          ListTile(title: Text(tr('Jetzt abrufen')), onTap: () => unawaited(model.syncNow())),
           ListTile(
-            title: Text('Key entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+            title: Text(tr('Key entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
             onTap: controller.removeGarminKey,
           ),
         ],
@@ -746,10 +763,11 @@ class _AISection extends ConsumerWidget {
     final ai = ref.watch(aiClientProvider);
     return FormSection(
       header: 'KI-Worker',
-      footer:
-          'Adresse und App-Token aus der Einrichtung des Cloudflare Workers (siehe docs/einrichtung.md). '
-          'SideStore-Quelle und Android-Link sind privat: Wer den Link hat, kann die App laden – nur an Vertraute '
-          'weitergeben.',
+      footer: tr(
+        'Adresse und App-Token aus der Einrichtung des Cloudflare Workers (siehe docs/einrichtung.md). '
+        'SideStore-Quelle und Android-Link sind privat: Wer den Link hat, kann die App laden – nur an Vertraute '
+        'weitergeben.',
+      ),
       children: [
         _ControllerField(
           label: 'https://coach-ai.<name>.workers.dev',
@@ -758,12 +776,12 @@ class _AISection extends ConsumerWidget {
           onChanged: (text) => controller.workerURLInput = text,
         ),
         _ControllerField(
-          label: controller.hasAIToken ? 'App-Token (gespeichert)' : 'App-Token',
+          label: controller.hasAIToken ? tr('App-Token (gespeichert)') : tr('App-Token'),
           value: controller.appTokenInput,
           obscure: true,
           onChanged: (text) => controller.appTokenInput = text,
         ),
-        ListTile(title: const Text('Speichern und testen'), onTap: controller.saveAndTestAI),
+        ListTile(title: Text(tr('Speichern und testen')), onTap: controller.saveAndTestAI),
         _status(context, controller.aiStatus),
         if (ai.sideStoreSourceURL case final source?) SideStoreRows(source: source),
         if (ai.androidDownloadURL != null) const AndroidShareRow(),

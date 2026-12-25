@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,12 +35,12 @@ class _SwitchingApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     darkTheme: AppTheme.dark(),
-    home: const Scaffold(
+    home: Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 16,
-          children: [CircularProgressIndicator(), Text('Benutzer wird gewechselt …')],
+          children: [CircularProgressIndicator(), Text(tr('Benutzer wird gewechselt …'))],
         ),
       ),
     ),

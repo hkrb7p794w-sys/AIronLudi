@@ -56,8 +56,11 @@ final class RouteHeightRefresh extends ChangeNotifier {
     _running = false;
     final left = _total - _done;
     _message = left == 0
-        ? (_done == 1 ? '1 Route neu berechnet.' : '$_done Routen neu berechnet.')
-        : '$_done von $_total neu berechnet. Der Höhendienst hat nicht für alle geantwortet, versuche es später erneut.';
+        ? (_done == 1 ? tr('1 Route neu berechnet.') : tr('{0} Routen neu berechnet.', [_done]))
+        : tr('{0} von {1} neu berechnet. Der Höhendienst hat nicht für alle geantwortet, versuche es später erneut.', [
+            _done,
+            _total,
+          ]);
     notifyListeners();
   }
 
@@ -75,7 +78,7 @@ final class RouteHeightRefresh extends ChangeNotifier {
     }
     // Viele Lücken ergäben wieder zu wenig Höhenmeter.
     if (heights.nonNulls.length * 10 < samples.length * 9) {
-      throw const TerrainUnavailable('Für diese Strecke gibt es keine vollständigen Höhendaten.');
+      throw TerrainUnavailable(tr('Für diese Strecke gibt es keine vollständigen Höhendaten.'));
     }
     return RouteTerrain.refine(points, samples, heights);
   }

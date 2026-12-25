@@ -257,7 +257,7 @@ const routesEnglish = <String, String>{
       'Difficulty {0}. Fitness {1}: {2}. Technique {3}: {4}. {5}',
   'Untergrund & Schwierigkeit': 'Surface & difficulty',
   'Kondition': 'Fitness',
-  'Technik': 'Technique',
+  'Technik': 'Technical',
   '{0} {1}, {2}. Auf der Karte zeigen': '{0} {1}, {2}. Show on the map',
   'Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.':
       'Weather and wind are available from 15 days before the planned day.',

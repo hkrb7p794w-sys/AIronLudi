@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,15 +30,17 @@ class MeShortcutsSection extends ConsumerWidget {
       children: [
         ListTile(
           leading: const Icon(Icons.group_outlined),
-          title: const Text('Freunde & Liga'),
-          subtitle: Text(incoming > 0 ? '$incoming neue Anfragen' : 'Feed, Freunde, Rangliste, Challenges'),
+          title: Text(tr('Freunde & Liga')),
+          subtitle: Text(
+            incoming > 0 ? tr('{0} neue Anfragen', [incoming]) : tr('Feed, Freunde, Rangliste, Challenges'),
+          ),
           trailing: const DisclosureChevron(),
           onTap: () => open(const FriendsScreen()),
         ),
         ListTile(
           leading: const Icon(Icons.auto_awesome_outlined),
           title: const Text('KI'),
-          subtitle: const Text('Empfehlungen, Analyse, Chat, Export und Import'),
+          subtitle: Text(tr('Empfehlungen, Analyse, Chat, Export und Import')),
           trailing: const DisclosureChevron(),
           onTap: () => open(const AIScreen()),
         ),

@@ -1,4 +1,4 @@
-import 'package:coach_core/coach_core.dart' show L10n;
+import 'package:coach_core/coach_core.dart' show L10n, tr;
 import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -65,12 +65,14 @@ final class Dictation extends ChangeNotifier {
     try {
       ready = await _engine.initialize(onError: _failed);
     } on Object {
-      error = 'Spracherkennung ist gerade nicht verfügbar.';
+      error = tr('Spracherkennung ist gerade nicht verfügbar.');
       notifyListeners();
       return;
     }
     if (!ready) {
-      error = 'Mikrofon oder Spracherkennung nicht erlaubt – in den Einstellungen des Geräts › AIronLudi einschalten.';
+      error = tr(
+        'Mikrofon oder Spracherkennung nicht erlaubt – in den Einstellungen des Geräts › AIronLudi einschalten.',
+      );
       notifyListeners();
       return;
     }
@@ -80,7 +82,7 @@ final class Dictation extends ChangeNotifier {
       isRecording = true;
     } on Object catch (failure) {
       await _engine.stop();
-      error = 'Aufnahme ließ sich nicht starten: $failure';
+      error = tr('Aufnahme ließ sich nicht starten: {0}', [failure]);
     }
     notifyListeners();
   }
@@ -102,7 +104,7 @@ final class Dictation extends ChangeNotifier {
 
   void _failed(String _) {
     // „Kein Sprachsignal“ nach Stopp ist kein Fehler, wenn schon Text da ist.
-    if (transcript.isEmpty) error = 'Nichts verstanden – bitte noch einmal.';
+    if (transcript.isEmpty) error = tr('Nichts verstanden – bitte noch einmal.');
     isRecording = false;
     notifyListeners();
   }

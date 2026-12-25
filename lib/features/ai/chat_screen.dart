@@ -28,11 +28,11 @@ class ChatScreen extends ConsumerStatefulWidget {
 
   final TodaySnapshot? snapshot;
 
-  static const suggestions = [
-    'Soll ich heute hart trainieren?',
-    'Wie war mein Schlaf diese Woche?',
-    'Wie viel sollte ich heute essen?',
-    'Wie läuft meine Vorbereitung?',
+  static List<String> get suggestions => [
+    tr('Soll ich heute hart trainieren?'),
+    tr('Wie war mein Schlaf diese Woche?'),
+    tr('Wie viel sollte ich heute essen?'),
+    tr('Wie läuft meine Vorbereitung?'),
   ];
 
   @override
@@ -85,7 +85,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _append(
         _Message(
           fromCoach: true,
-          text: 'Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.',
+          text: tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'),
         ),
       );
       return;
@@ -109,7 +109,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final answer = ChatContext.answer(response.output);
       _append(
         answer == null
-            ? _Message(fromCoach: true, text: 'Dazu habe ich gerade keine belegte Antwort.')
+            ? _Message(fromCoach: true, text: tr('Dazu habe ich gerade keine belegte Antwort.'))
             : _Message(fromCoach: true, text: answer.text, sources: answer.sources),
       );
     } on Object catch (error) {
@@ -126,9 +126,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final secondary = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Coach fragen'),
+        title: Text(tr('Coach fragen')),
         automaticallyImplyLeading: false,
-        leading: BarTextButton('Schließen', onPressed: () => Navigator.of(context).pop()),
+        leading: BarTextButton(tr('Schließen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
       body: Column(
@@ -140,8 +140,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               children: [
                 if (_messages.isEmpty) ...[
                   Text(
-                    'Frag mich zu Training, Erholung, Schlaf oder Ernährung. Ich antworte nur aus deinen Daten und den '
-                    'Regeln der App.',
+                    tr(
+                      'Frag mich zu Training, Erholung, Schlaf oder Ernährung. Ich antworte nur aus deinen Daten und den '
+                      'Regeln der App.',
+                    ),
                     style: TextStyle(color: secondary),
                   ),
                   const SizedBox(height: 8),
@@ -159,7 +161,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       spacing: 8,
                       children: [
                         const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                        Text('Coach denkt nach …', style: TextStyle(color: secondary)),
+                        Text(tr('Coach denkt nach …'), style: TextStyle(color: secondary)),
                       ],
                     ),
                   ),
@@ -181,12 +183,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
-                        decoration: const InputDecoration(hintText: 'Frage stellen', border: OutlineInputBorder()),
+                        decoration: InputDecoration(hintText: tr('Frage stellen'), border: OutlineInputBorder()),
                         onSubmitted: _send,
                       ),
                     ),
                     IconButton.filled(
-                      tooltip: 'Senden',
+                      tooltip: tr('Senden'),
                       icon: const Icon(Icons.arrow_upward),
                       onPressed: _draft.text.trim().isEmpty || _sending ? null : () => _send(_draft.text),
                     ),

@@ -62,7 +62,12 @@ final class ExplorationImport {
       for (final point in ActivityDetails.route(fit, maxPoints: 3000)) GeoPoint(point.latitude, point.longitude),
     ];
     if (points.length < 2) return null;
-    return ExplorationTrack(sourceID: sourceID(activity), name: activity.name ?? 'Aktivität', day: day, points: points);
+    return ExplorationTrack(
+      sourceID: sourceID(activity),
+      name: activity.name ?? tr('Aktivität'),
+      day: day,
+      points: points,
+    );
   }
 
   /// Eine gerade geladene Aktivität (Detailseite) aufnehmen.

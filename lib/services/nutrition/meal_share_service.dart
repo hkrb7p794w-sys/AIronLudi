@@ -25,13 +25,13 @@ final class MealShareService {
     if (json case {'code': final String code, 'expiresAt': final String expiresAt}) {
       return MealShareCreated(code: code, expiresAt: expiresAt);
     }
-    throw const AIClientError.http(200, 'Antwort des Workers unvollständig.');
+    throw AIClientError.http(200, tr('Antwort des Workers unvollständig.'));
   }
 
   Future<SharedMeal> fetch(String code) async {
     final data = await _ai.send('v1/share/meal/$code', method: 'GET');
     final meal = SharedMeal.fromJson(jsonDecode(utf8.decode(data)));
-    if (meal == null) throw const AIClientError.http(200, 'Geteilte Mahlzeit nicht lesbar.');
+    if (meal == null) throw AIClientError.http(200, tr('Geteilte Mahlzeit nicht lesbar.'));
     return meal;
   }
 

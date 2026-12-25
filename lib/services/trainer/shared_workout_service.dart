@@ -16,7 +16,7 @@ class SharedWorkoutService {
 
   bool get isAvailable => _account.isSignedIn;
 
-  static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
+  static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
   Future<Uint8List> _send(String path, {required String method, Object? body}) async {
     try {
@@ -30,9 +30,9 @@ class SharedWorkoutService {
     } on AIHttpError catch (error) {
       // Ältere Worker antworten auf `/v1/workouts` mit 404 ohne Fehlercode.
       if (error.status != 404 || error.code != null) rethrow;
-      throw const AIClientError.http(
+      throw AIClientError.http(
         404,
-        'Der Worker kennt geteilte Workouts noch nicht. Bitte den Worker aktualisieren (ab Version 0.14.0).',
+        tr('Der Worker kennt geteilte Workouts noch nicht. Bitte den Worker aktualisieren (ab Version 0.14.0).'),
         code: 'workouts_unsupported',
       );
     }

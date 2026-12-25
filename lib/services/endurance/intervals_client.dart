@@ -42,7 +42,7 @@ final class IntervalsClient {
 
   Future<(int, JsonValue)> _sendRaw(String method, Uri url, {String? contentType, List<int>? body}) async {
     final key = _apiKey();
-    if (key == null || key.isEmpty) throw const IntervalsError('Kein API-Key von intervals.icu hinterlegt.');
+    if (key == null || key.isEmpty) throw IntervalsError(tr('Kein API-Key von intervals.icu hinterlegt.'));
     final response = await _transport.send(
       HttpRequest(
         method: method,
@@ -56,12 +56,12 @@ final class IntervalsClient {
       ),
     );
     if (response.status == 401 || response.status == 403) {
-      throw const IntervalsError('intervals.icu lehnt den API-Key ab – bitte prüfen.');
+      throw IntervalsError(tr('intervals.icu lehnt den API-Key ab – bitte prüfen.'));
     }
     if (response.status == 404) {
-      throw const IntervalsError('Athleten-ID bei intervals.icu nicht gefunden.', status: 404);
+      throw IntervalsError(tr('Athleten-ID bei intervals.icu nicht gefunden.'), status: 404);
     }
-    if (!response.isSuccess) throw IntervalsError('intervals.icu antwortet mit Status ${response.status}.');
+    if (!response.isSuccess) throw IntervalsError(tr('intervals.icu antwortet mit Status {0}.', [response.status]));
     if (response.body.isEmpty) return (response.status, const JsonValue(null));
     try {
       return (response.status, JsonValue(jsonDecode(utf8.decode(response.body))));

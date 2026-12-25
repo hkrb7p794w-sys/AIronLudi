@@ -33,7 +33,7 @@ class WeekMinutesChart extends StatelessWidget {
     final previous = total(thisMonday.adding(-7));
     String hours(int minutes) => '${GermanFormat.decimal((minutes / 6).round() / 10)} h';
     return FormSection(
-      header: 'Trainingszeit je Woche',
+      header: tr('Trainingszeit je Woche'),
       children: [
         InkWell(
           onTap: onTap,
@@ -49,21 +49,21 @@ class WeekMinutesChart extends StatelessWidget {
                   children: [
                     Text(hours(current), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     Text(
-                      'diese Woche · Vorwoche ${hours(previous)}',
+                      tr('diese Woche · Vorwoche {0}', [hours(previous)]),
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
                 if (sports.isEmpty)
                   Text(
-                    'Noch keine Trainings in den letzten $weeks Wochen.',
+                    tr('Noch keine Trainings in den letzten {0} Wochen.', [weeks]),
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   )
                 else
                   SizedBox(
                     height: 120,
                     child: Semantics(
-                      label: 'Trainingszeit der letzten $weeks Wochen, diese Woche ${hours(current)}',
+                      label: tr('Trainingszeit der letzten {0} Wochen, diese Woche {1}', [weeks, hours(current)]),
                       excludeSemantics: true,
                       child: BarChart(
                         BarChartData(
@@ -86,7 +86,7 @@ class WeekMinutesChart extends StatelessWidget {
                                   return SideTitleWidget(
                                     meta: meta,
                                     child: AxisLabel(
-                                      index == mondays.length - 1 ? 'jetzt' : '${day.day}.${day.month}.',
+                                      index == mondays.length - 1 ? tr('jetzt') : '${day.day}.${day.month}.',
                                     ),
                                   );
                                 },

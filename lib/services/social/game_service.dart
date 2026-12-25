@@ -56,7 +56,7 @@ final class GameService extends ChangeNotifier {
     return items.contains(null) ? null : items.nonNulls.toList();
   }
 
-  static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
+  static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
   static String _message(Object error) => error is AIClientError ? error.message : '$error';
 

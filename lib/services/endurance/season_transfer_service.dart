@@ -36,6 +36,9 @@ final class SeasonTransferService extends ChangeNotifier {
   /// Ergebnis der letzten Übertragung („Uhr: 1 neu. Zwift: aktuell.“).
   String? lastResult;
 
+  /// Ob die letzte Übertragung oder Prüfung ohne Fehler durchlief.
+  bool lastSucceeded = false;
+
   bool get garminConnected => _connect.isLoggedIn;
   bool get hasIntervalsKey => intervals.isConfigured;
 
@@ -46,9 +49,11 @@ final class SeasonTransferService extends ChangeNotifier {
 
   /// Verbindung zu intervals.icu prüfen: Name des Athleten oder Fehlermeldung.
   Future<String> checkIntervals() async {
+    lastSucceeded = false;
     try {
       final name = await intervals.athleteName(athlete: settings.seasonPlan.intervalsAthlete);
-      return name == null || name.isEmpty ? 'Verbunden.' : 'Verbunden als $name.';
+      lastSucceeded = true;
+      return name == null || name.isEmpty ? tr('Verbunden.') : tr('Verbunden als {0}.', [name]);
     } on Object catch (error) {
       return _detail(error);
     }
@@ -72,6 +77,7 @@ final class SeasonTransferService extends ChangeNotifier {
   }) async {
     if (isRunning || schedule == null || settings.profile.mode != ProfileMode.season) return null;
     isRunning = true;
+    lastSucceeded = false;
     notifyListeners();
     try {
       final options = settings.seasonPlan.copy();
@@ -91,6 +97,7 @@ final class SeasonTransferService extends ChangeNotifier {
         intervals: zwift,
       );
       final lines = <String>[];
+      var succeeded = true;
       if (garmin) {
         final result = await syncTransfers(
           wanted: plan.of(TransferTarget.garmin),
@@ -101,7 +108,8 @@ final class SeasonTransferService extends ChangeNotifier {
           delete: (id) => GarminCalendar.delete(_connect.sendJson, id),
           describe: _detail,
         );
-        lines.add(result.summary('Uhr'));
+        succeeded = succeeded && result.succeeded;
+        lines.add(result.summary(tr('Uhr')));
       }
       if (zwift) {
         final athlete = options.intervalsAthlete;
@@ -119,13 +127,15 @@ final class SeasonTransferService extends ChangeNotifier {
           delete: (id) => intervals.deleteEvent(athlete: athlete, id: id),
           describe: _detail,
         );
-        lines.add(result.summary('Zwift'));
+        succeeded = succeeded && result.succeeded;
+        lines.add(result.summary(tr('Zwift')));
       }
       // Nur den Stand übernehmen: Anpassungen und Schalter könnten sich inzwischen geändert haben.
       settings.seasonPlan = settings.seasonPlan.copy()
         ..garmin = options.garmin
         ..intervals = options.intervals;
       lastResult = lines.join(' ');
+      lastSucceeded = succeeded;
       return lastResult;
     } finally {
       isRunning = false;

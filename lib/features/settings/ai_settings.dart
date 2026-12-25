@@ -24,13 +24,14 @@ class AISettingsSection extends ConsumerWidget {
     final claudeActive = settings.claude.enabled && hasClaudeKey;
     return FormSection(
       header: 'KI',
-      footer:
-          'Empfehlungen, Ampel und Ziele kommen immer aus den Regeln der App; die KI formuliert und fasst nur '
-          'zusammen. Fällt sie aus oder ist sie aus, bleibt alles nutzbar – auch Importe und der Export.',
+      footer: tr(
+        'Empfehlungen, Ampel und Ziele kommen immer aus den Regeln der App; die KI formuliert und fasst nur '
+        'zusammen. Fällt sie aus oder ist sie aus, bleibt alles nutzbar – auch Importe und der Export.',
+      ),
       children: [
         // Wert rechts, Erklärung in voller Breite darunter (vorher drückte die Auswahlliste den Text zusammen).
         MenuPickerTile<AIMode>(
-          title: 'KI nutzen',
+          title: tr('KI nutzen'),
           value: ai.mode,
           values: AIMode.values,
           label: (mode) => mode.label,
@@ -40,7 +41,7 @@ class AISettingsSection extends ConsumerWidget {
         if (ai.mode != AIMode.off) ...[
           if (!claudeActive)
             MenuPickerTile<AIProviderChoice>(
-              title: 'Anbieter',
+              title: tr('Anbieter'),
               value: ai.provider,
               values: AIProviderChoice.values,
               label: (provider) => provider.label,
@@ -48,7 +49,7 @@ class AISettingsSection extends ConsumerWidget {
               onChanged: (provider) => settings.ai = ai.copyWith(provider: provider),
             ),
           SwitchListTile.adaptive(
-            title: const Text('Wochenanalyse'),
+            title: Text(tr('Wochenanalyse')),
             subtitle: Text(
               _weeklySubtitle(settings.weeklyAnalysis, ai.mode, notifies: settings.reminders.weeklyAnalysis),
             ),
@@ -59,21 +60,24 @@ class AISettingsSection extends ConsumerWidget {
           ),
           if (ref.watch(editionProvider).allowsOwnAIKey)
             ListTile(
-              title: const Text('Eigener Claude-Key'),
+              title: Text(tr('Eigener Claude-Key')),
               subtitle: Text(
                 claudeActive
-                    ? 'Aktiv: ${settings.claude.simpleModel.label} für Einfaches, '
-                          '${settings.claude.complexModel.label} für Analysen'
+                    ? tr(
+                        'Aktiv: {0} für Einfaches, '
+                        '{1} für Analysen',
+                        [settings.claude.simpleModel.label, settings.claude.complexModel.label],
+                      )
                     : hasClaudeKey
-                    ? 'Hinterlegt, ausgeschaltet'
-                    : 'Optional: Claude über dein eigenes Anthropic-Konto',
+                    ? tr('Hinterlegt, ausgeschaltet')
+                    : tr('Optional: Claude über dein eigenes Anthropic-Konto'),
               ),
               trailing: const DisclosureChevron(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaudeKeyScreen())),
             ),
         ],
         ListTile(
-          title: const Text('KI-Anbieter und Nutzung'),
+          title: Text(tr('KI-Anbieter und Nutzung')),
           trailing: const DisclosureChevron(),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AIUsageScreen())),
         ),
@@ -84,12 +88,14 @@ class AISettingsSection extends ConsumerWidget {
 
 /// Erklärung unter dem Schalter „Wochenanalyse“: was passiert, wann zuletzt, und warum er gesperrt ist.
 String _weeklySubtitle(WeeklyAnalysisSettings weekly, AIMode mode, {required bool notifies}) {
-  if (mode != AIMode.full) return 'Nur mit „KI nutzen: Vollständig“ – sie startet ohne Antippen.';
-  final what =
-      'Jeden Montag (beim ersten Öffnen oder im Hintergrund) wertet die KI deine Woche aus; neue Empfehlungen '
-      '${notifies ? 'kommen per Mitteilung' : 'stehen unter KI'}. Kostenlos über die Anbieter im Worker.';
+  if (mode != AIMode.full) return tr('Nur mit „KI nutzen: Vollständig“ – sie startet ohne Antippen.');
+  final what = tr(
+    'Jeden Montag (beim ersten Öffnen oder im Hintergrund) wertet die KI deine Woche aus; neue Empfehlungen '
+    '{0}. Kostenlos über die Anbieter im Worker.',
+    [notifies ? tr('kommen per Mitteilung') : tr('stehen unter KI')],
+  );
   return switch (weekly.lastRun) {
-    final last? when weekly.enabled => '$what Zuletzt: ${dateFormat('d. MMM, HH:mm').format(last)}.',
+    final last? when weekly.enabled => tr('{0} Zuletzt: {1}.', [what, dateFormat('d. MMM, HH:mm').format(last)]),
     _ => what,
   };
 }
@@ -135,22 +141,22 @@ class AIUsageScreen extends ConsumerStatefulWidget {
   static String dollars(double value) => value < 0.01 && value > 0 ? '< 0,01 \$' : '${GermanFormat.number(value)} \$';
 
   static String taskLabel(String task) => switch (task) {
-    'daily_note' || 'personal_note' => 'Tagesnotiz',
-    'meal_analyze' => 'Mahlzeit auswerten',
-    'nutrition_label' => 'Etikett lesen',
-    'nutrition_review' => 'Ernährung auswerten',
-    'gym_hints' => 'Gym-Tipps',
-    'gym_plan' => 'Trainingsplan',
-    'coach_chat' => 'Chat',
-    'meal_now' => 'Was jetzt?',
-    'weekly_menu' => 'Wochenmenü',
-    'weekly_recipes' => 'Rezeptideen',
-    'cook_plan' => 'Gemeinsam kochen',
-    'pantry_recipes' => 'Aus dem Kühlschrank',
-    'offer_scan' => 'Prospekt lesen',
-    'offer_search' => 'Angebote suchen',
+    'daily_note' || 'personal_note' => tr('Tagesnotiz'),
+    'meal_analyze' => tr('Mahlzeit auswerten'),
+    'nutrition_label' => tr('Etikett lesen'),
+    'nutrition_review' => tr('Ernährung auswerten'),
+    'gym_hints' => tr('Gym-Tipps'),
+    'gym_plan' => tr('Trainingsplan'),
+    'coach_chat' => tr('Chat'),
+    'meal_now' => tr('Was jetzt?'),
+    'weekly_menu' => tr('Wochenmenü'),
+    'weekly_recipes' => tr('Rezeptideen'),
+    'cook_plan' => tr('Gemeinsam kochen'),
+    'pantry_recipes' => tr('Aus dem Kühlschrank'),
+    'offer_scan' => tr('Prospekt lesen'),
+    'offer_search' => tr('Angebote suchen'),
     'ai_insights' => 'KI-Analyse',
-    'ping' => 'Verbindungstest',
+    'ping' => tr('Verbindungstest'),
     _ => task,
   };
 
@@ -179,7 +185,7 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
       if (!mounted) return;
       setState(() {
         _providers = list;
-        if (list.isEmpty) _providerError = 'Der Worker meldet keine Anbieterliste (ältere Version).';
+        if (list.isEmpty) _providerError = tr('Der Worker meldet keine Anbieterliste (ältere Version).');
       });
     } on Object catch (error) {
       if (mounted) setState(() => _providerError = '$error');
@@ -195,77 +201,90 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
     final muted = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('KI-Anbieter und Nutzung')),
+      appBar: AppBar(title: Text(tr('KI-Anbieter und Nutzung'))),
       body: ListView(
         children: [
           FormSection(
-            header: 'Im Worker eingerichtet',
-            footer:
-                'Anbieter und Modelle stellst du im Worker ein (docs/ki-modelle.md). Fällt einer aus, nimmt der '
-                'Worker den nächsten.',
+            header: tr('Im Worker eingerichtet'),
+            footer: tr(
+              'Anbieter und Modelle stellst du im Worker ein (docs/ki-modelle.md). Fällt einer aus, nimmt der '
+              'Worker den nächsten.',
+            ),
             children: [
-              if (_providers.isEmpty) ListTile(title: Text(_providerError ?? 'Wird geladen …', style: muted)),
+              if (_providers.isEmpty) ListTile(title: Text(_providerError ?? tr('Wird geladen …'), style: muted)),
               for (final provider in _providers)
                 ListTile(
                   title: Text(provider.label),
                   trailing: Icon(
                     provider.enabled ? Icons.check_circle : Icons.remove_circle_outline,
                     color: provider.enabled ? AppColors.of(context).good : Theme.of(context).colorScheme.outline,
-                    semanticLabel: provider.enabled ? 'eingerichtet' : 'nicht eingerichtet',
+                    semanticLabel: provider.enabled ? tr('eingerichtet') : tr('nicht eingerichtet'),
                   ),
                   subtitle: provider.enabled && provider.model != null
                       ? Text(
                           provider.model! +
-                              (provider.usesInputsForTraining ? ' · kostenloses Kontingent wertet Eingaben aus' : ''),
+                              (provider.usesInputsForTraining
+                                  ? tr(' · kostenloses Kontingent wertet Eingaben aus')
+                                  : ''),
                         )
                       : null,
                 ),
             ],
           ),
           FormSection(
-            header: 'Nutzung',
-            footer:
-                'Listenpreis = was die Anfragen bei bezahlter Nutzung kosten würden. In den kostenlosen Kontingenten '
-                '(Gemini, Cerebras, Groq, Mistral, GitHub Models, Workers AI bis 10.000 Neurons am Tag) und auf dem '
-                'eigenen Server zahlst du nichts je Anfrage. Mit eigenem Claude-Key ist der Listenpreis das, was '
-                'Anthropic deinem Konto berechnet. Protokolliert werden nur Aufgabe, Anbieter, Modell, Tokens und '
-                'Dauer – keine Inhalte.',
+            header: tr('Nutzung'),
+            footer: tr(
+              'Listenpreis = was die Anfragen bei bezahlter Nutzung kosten würden. In den kostenlosen Kontingenten '
+              '(Gemini, Cerebras, Groq, Mistral, GitHub Models, Workers AI bis 10.000 Neurons am Tag) und auf dem '
+              'eigenen Server zahlst du nichts je Anfrage. Mit eigenem Claude-Key ist der Listenpreis das, was '
+              'Anthropic deinem Konto berechnet. Protokolliert werden nur Aufgabe, Anbieter, Modell, Tokens und '
+              'Dauer – keine Inhalte.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 7, label: Text('7 Tage')),
-                    ButtonSegment(value: 30, label: Text('30 Tage')),
-                    ButtonSegment(value: 180, label: Text('180 Tage')),
+                  segments: [
+                    ButtonSegment(value: 7, label: Text(tr('7 Tage'))),
+                    ButtonSegment(value: 30, label: Text(tr('30 Tage'))),
+                    ButtonSegment(value: 180, label: Text(tr('180 Tage'))),
                   ],
                   selected: {_days},
                   onSelectionChanged: (selection) => setState(() => _days = selection.first),
                 ),
               ),
-              LabeledRow(label: 'Anfragen', value: '${summary.requests}'),
-              LabeledRow(label: 'davon automatisch', value: '${summary.automatic}'),
-              LabeledRow(label: 'fehlgeschlagen', value: '${summary.failures}'),
-              LabeledRow(label: 'Listenpreis', value: AIUsageScreen.dollars(summary.listPriceUsd)),
+              LabeledRow(label: tr('Anfragen'), value: '${summary.requests}'),
+              LabeledRow(label: tr('davon automatisch'), value: '${summary.automatic}'),
+              LabeledRow(label: tr('fehlgeschlagen'), value: '${summary.failures}'),
+              LabeledRow(label: tr('Listenpreis'), value: AIUsageScreen.dollars(summary.listPriceUsd)),
             ],
           ),
           if (summary.lines.isNotEmpty) ...[
             FormSection(
-              header: 'Je Anbieter und Modell',
+              header: tr('Je Anbieter und Modell'),
               children: [
                 for (final line in summary.lines)
                   ListTile(
                     title: Text('${AIUsageLog.providerLabel(line.provider)} · ${line.model}', maxLines: 2),
                     subtitle: Text(
-                      '${line.requests} Anfragen · ${line.failures} Fehler · '
-                      '${line.inputTokens + line.outputTokens} Tokens · '
-                      'Ø ${GermanFormat.decimal(line.averageSeconds)} s · ${AIUsageScreen.dollars(line.listPriceUsd)}',
+                      tr(
+                        '{0} Anfragen · {1} Fehler · '
+                        '{2} Tokens · '
+                        'Ø {3} s · {4}',
+                        [
+                          line.requests,
+                          line.failures,
+                          line.inputTokens + line.outputTokens,
+                          GermanFormat.decimal(line.averageSeconds),
+                          AIUsageScreen.dollars(line.listPriceUsd),
+                        ],
+                      ),
                     ),
                   ),
               ],
             ),
             FormSection(
-              header: 'Je Aufgabe',
+              header: tr('Je Aufgabe'),
               children: [
                 for (final item in summary.byTask)
                   LabeledRow(label: AIUsageScreen.taskLabel(item.task), value: '${item.count}'),
@@ -274,7 +293,7 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
           ],
           if (failures.isNotEmpty)
             FormSection(
-              header: 'Letzte Fehler',
+              header: tr('Letzte Fehler'),
               children: [
                 for (final entry in failures)
                   ListTile(
@@ -282,7 +301,7 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
                       '${AIUsageScreen.taskLabel(entry.task)} · '
                       '${dateFormat('d. MMM y, HH:mm').format(entry.date.toLocal())}',
                     ),
-                    subtitle: Text(entry.error ?? 'unbekannt'),
+                    subtitle: Text(entry.error ?? tr('unbekannt')),
                   ),
               ],
             ),

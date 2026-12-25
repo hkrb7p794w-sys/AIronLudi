@@ -72,7 +72,7 @@ final class WatchExportService {
       final target = ((kilometers + delta) * 2).round() / 2;
       if (target < 1 || target > max) continue;
       final label = '${delta > 0 ? '+' : '−'}${GermanFormat.decimal(delta.abs())} km';
-      onProgress?.call('Variante $label wird geplant …');
+      onProgress?.call(tr('Variante {0} wird geplant …', [label]));
       try {
         final routes = await planner.generate(
           RouteRequest(
@@ -99,10 +99,10 @@ final class WatchExportService {
   /// Paket bauen und hochladen. Wirft [WatchExportFailed] mit verständlicher Meldung.
   Future<WatchExportResult> export(PlannedRoute route, {void Function(String message)? onProgress}) async {
     if (!ai.isConfigured) {
-      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).');
+      throw WatchExportFailed(tr('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).'));
     }
     final variants = await this.variants(route, onProgress: onProgress);
-    onProgress?.call('Wegenetz wird geladen …');
+    onProgress?.call(tr('Wegenetz wird geladen …'));
     // Ohne Wegenetz geht die Route trotzdem auf die Uhr (Overpass ist ein öffentlicher Dienst und öfter überlastet).
     var osm = const OsmWays(nodes: {}, ways: []);
     var withoutNetwork = false;
@@ -113,14 +113,14 @@ final class WatchExportService {
     }
     final WatchPackage package;
     try {
-      onProgress?.call('Paket für die Uhr wird gepackt …');
+      onProgress?.call(tr('Paket für die Uhr wird gepackt …'));
       package = WatchPackage.build(route: route, variants: variants, osm: osm);
     } on WatchPackageTooLarge catch (error) {
       throw WatchExportFailed(error.message);
     }
     final bytes = package.encode();
     final chunks = WatchPackage.chunks(bytes);
-    onProgress?.call('Wird hochgeladen …');
+    onProgress?.call(tr('Wird hochgeladen …'));
     try {
       await ai.send(
         'v1/watch/routes/${route.id}',
@@ -136,7 +136,7 @@ final class WatchExportService {
         timeout: const Duration(seconds: 60),
       );
     } on AIClientError catch (error) {
-      throw WatchExportFailed('Hochladen hat nicht geklappt: ${error.message}');
+      throw WatchExportFailed(tr('Hochladen hat nicht geklappt: {0}', [error.message]));
     }
     return WatchExportResult(
       bytes: bytes.length,
@@ -150,12 +150,12 @@ final class WatchExportService {
   /// Uhr mit dem Code koppeln, den das Datenfeld anzeigt. Wirft [WatchExportFailed].
   Future<void> pair(String code) async {
     final cleaned = code.trim().toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
-    if (cleaned.length != 6) throw const WatchExportFailed('Der Code hat sechs Zeichen.');
+    if (cleaned.length != 6) throw WatchExportFailed(tr('Der Code hat sechs Zeichen.'));
     try {
       await ai.send('v1/watch/pair', method: 'POST', body: utf8.encode(jsonEncode({'code': cleaned})));
     } on AIHttpError catch (error) {
       throw WatchExportFailed(
-        error.status == 404 ? 'Code unbekannt oder abgelaufen – öffne das Datenfeld erneut.' : error.message,
+        error.status == 404 ? tr('Code unbekannt oder abgelaufen – öffne das Datenfeld erneut.') : error.message,
       );
     } on AIClientError catch (error) {
       throw WatchExportFailed(error.message);
@@ -166,7 +166,7 @@ final class WatchExportService {
   /// (Datenfeld geöffnet, Handy in der Nähe). Liefert, wie viele gelöscht wurden. Wirft [WatchExportFailed].
   Future<int> clear() async {
     if (!ai.isConfigured) {
-      throw const WatchExportFailed('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).');
+      throw WatchExportFailed(tr('Dafür ist der eigene Worker nötig (Ich › Technik › KI-Worker).'));
     }
     try {
       try {
@@ -187,9 +187,9 @@ final class WatchExportService {
       }
       return removed;
     } on AIClientError catch (error) {
-      throw WatchExportFailed('Löschen hat nicht geklappt: ${error.message}');
+      throw WatchExportFailed(tr('Löschen hat nicht geklappt: {0}', [error.message]));
     } on FormatException {
-      throw const WatchExportFailed('Antwort des Workers unlesbar – später noch einmal versuchen.');
+      throw WatchExportFailed(tr('Antwort des Workers unlesbar – später noch einmal versuchen.'));
     }
   }
 }

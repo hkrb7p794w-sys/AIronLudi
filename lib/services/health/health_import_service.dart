@@ -103,7 +103,7 @@ final class HealthImportService extends ChangeNotifier {
       isEnabled = false;
       return;
     } on Object catch (error) {
-      lastResult = 'Keine Berechtigung: $error';
+      lastResult = tr('Keine Berechtigung: {0}', [error]);
       lastProblem = lastResult;
       return;
     }
@@ -146,7 +146,7 @@ final class HealthImportService extends ChangeNotifier {
         map[day] = map[day]?.merging(night) ?? night;
       }
     } on Object {
-      problems.add('Schlaf');
+      problems.add(tr('Schlaf'));
     }
     // Puls über den ganzen Tag (gestern und heute) für den Strain wie bei WHOOP.
     try {
@@ -158,7 +158,7 @@ final class HealthImportService extends ChangeNotifier {
         map[day] = map[day]?.merging(values) ?? values;
       }
     } on Object {
-      problems.add('Puls');
+      problems.add(tr('Puls'));
     }
     final daysUpdated = await _saveMetrics(map, now);
 
@@ -189,7 +189,7 @@ final class HealthImportService extends ChangeNotifier {
       await _activities.upsertAll(fresh);
       added = fresh.where((activity) => !known.contains(activity.id)).length;
     } on Object {
-      problems.add('Aktivitäten');
+      problems.add(tr('Aktivitäten'));
     }
 
     // Gewicht
@@ -205,17 +205,17 @@ final class HealthImportService extends ChangeNotifier {
       // Gesperrtes iPhone: Health liefert nichts, die bekannten Gewichte bleiben.
       if (!_source.wasLocked) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
     } on Object {
-      problems.add('Gewicht');
+      problems.add(tr('Gewicht'));
     }
 
     final detailed = await _detailWorkouts(now);
     // War das iPhone gesperrt, holt der nächste Abruf denselben Zeitraum nach.
     if (!_source.wasLocked) await _settings.setDate(lastImportKey, now);
-    final buffer = StringBuffer('$daysUpdated Tage, $added neue Aktivitäten aus den Gesundheitsdaten');
-    if (detailed > 0) buffer.write(', $detailed mit Verlauf');
-    if (problems.isNotEmpty) buffer.write(' · nicht lesbar: ${problems.join(', ')}');
+    final buffer = StringBuffer(tr('{0} Tage, {1} neue Aktivitäten aus den Gesundheitsdaten', [daysUpdated, added]));
+    if (detailed > 0) buffer.write(tr(', {0} mit Verlauf', [detailed]));
+    if (problems.isNotEmpty) buffer.write(tr(' · nicht lesbar: {0}', [problems.join(', ')]));
     lastResult = buffer.toString();
-    lastProblem = problems.isEmpty ? null : 'Nicht lesbar: ${problems.join(', ')}';
+    lastProblem = problems.isEmpty ? null : tr('Nicht lesbar: {0}', [problems.join(', ')]);
   }
 
   // Tagesstatistik (wie `HKStatisticsCollectionQuery` mit Tagesintervallen in der Zeitzone des Geräts)

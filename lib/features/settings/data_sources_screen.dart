@@ -13,11 +13,13 @@ import 'background_refresh_screen.dart';
 /// „vor 3 Stunden“ wie `.relative(presentation: .named)`.
 String relativeTime(DateTime date, {DateTime? now}) {
   final difference = (now ?? DateTime.now()).difference(date);
-  if (difference.inMinutes < 1) return 'gerade eben';
-  if (difference.inHours < 1) return 'vor ${difference.inMinutes} Minuten';
-  if (difference.inDays < 1) return difference.inHours == 1 ? 'vor 1 Stunde' : 'vor ${difference.inHours} Stunden';
-  if (difference.inDays == 1) return 'gestern';
-  return 'vor ${difference.inDays} Tagen';
+  if (difference.inMinutes < 1) return tr('gerade eben');
+  if (difference.inHours < 1) return tr('vor {0} Minuten', [difference.inMinutes]);
+  if (difference.inDays < 1) {
+    return difference.inHours == 1 ? tr('vor 1 Stunde') : tr('vor {0} Stunden', [difference.inHours]);
+  }
+  if (difference.inDays == 1) return tr('gestern');
+  return tr('vor {0} Tagen', [difference.inDays]);
 }
 
 /// Datenquellen: verbundene Anbieter mit Synchronisierungsstatus, primäres Gerät, bevorzugte Quelle je Datenart und
@@ -61,21 +63,22 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
         .where((kind) => connected.where((provider) => provider.capabilities.contains(kind)).length > 1)
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Datenquellen')),
+      appBar: AppBar(title: Text(tr('Datenquellen'))),
       body: ListView(
         children: [
           FormSection(
-            header: 'Anbieter',
-            footer:
-                'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische '
-                'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
+            header: tr('Anbieter'),
+            footer: tr(
+              'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische '
+              'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
+            ),
             children: [
               for (final provider in DataProvider.values)
                 if (provider != DataProvider.garmin || ref.watch(editionProvider).hasGarminAccess)
                   _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
               ListTile(
                 leading: const Icon(Icons.sync),
-                title: Text(_syncing ? 'Wird abgerufen …' : 'Jetzt alle abrufen'),
+                title: Text(_syncing ? tr('Wird abgerufen …') : tr('Jetzt alle abrufen')),
                 enabled: !_syncing && connected.isNotEmpty,
                 onTap: () async {
                   setState(() => _syncing = true);
@@ -90,22 +93,27 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           if (connected.length > 1) ...[
             FormSection(
               footer: AppTerms.pick(
-                'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, ${AppTerms.bodyBattery}; WHOOP: '
-                    'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
-                    'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
-                    'beide im Verlauf und im Export.',
-                'Das primäre Gerät gewinnt nur bei seinen Stärken (WHOOP: Schlaf, HRV, Erholung). Für alles andere gilt die '
-                    'bewährte Reihenfolge – oder deine Wahl unten. Trainings aller Geräte bleiben erhalten: Zeichnen zwei '
-                    'Geräte dieselbe Einheit auf, stehen beide im Verlauf und im Export.',
+                tr(
+                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, {0}; WHOOP: '
+                  'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
+                  'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
+                  'beide im Verlauf und im Export.',
+                  [AppTerms.bodyBattery],
+                ),
+                tr(
+                  'Das primäre Gerät gewinnt nur bei seinen Stärken (WHOOP: Schlaf, HRV, Erholung). Für alles andere gilt die '
+                  'bewährte Reihenfolge – oder deine Wahl unten. Trainings aller Geräte bleiben erhalten: Zeichnen zwei '
+                  'Geräte dieselbe Einheit auf, stehen beide im Verlauf und im Export.',
+                ),
               ),
               children: [
                 ListTile(
-                  title: const Text('Primäres Gerät'),
+                  title: Text(tr('Primäres Gerät')),
                   trailing: DropdownButton<DataProvider?>(
                     value: settings.sources.primary,
                     underline: const SizedBox.shrink(),
                     items: [
-                      const DropdownMenuItem(child: Text('Keins')),
+                      DropdownMenuItem(child: Text(tr('Keins'))),
                       for (final provider in DataProvider.values.where(connected.contains))
                         DropdownMenuItem(value: provider, child: Text(provider.label)),
                     ],
@@ -117,12 +125,13 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
               ],
             ),
             FormSection(
-              header: 'Bevorzugte Quelle je Datenart',
-              footer:
-                  'Je Datenart zählt genau eine Quelle – keine doppelten Kalorien oder Belastungen und keine gemischten '
-                  'Werte. Bei Aktivitäten zählt die bevorzugte Quelle in Summen und Belastung, die Aufzeichnung des '
-                  'anderen Geräts bleibt als Zweitaufzeichnung sichtbar. Fehlen bei der bevorzugten Quelle Werte für '
-                  'einen Tag, springt die nächste ein.',
+              header: tr('Bevorzugte Quelle je Datenart'),
+              footer: tr(
+                'Je Datenart zählt genau eine Quelle – keine doppelten Kalorien oder Belastungen und keine gemischten '
+                'Werte. Bei Aktivitäten zählt die bevorzugte Quelle in Summen und Belastung, die Aufzeichnung des '
+                'anderen Geräts bleibt als Zweitaufzeichnung sichtbar. Fehlen bei der bevorzugten Quelle Werte für '
+                'einen Tag, springt die nächste ein.',
+              ),
               children: [
                 for (final kind in choosable)
                   ListTile(
@@ -133,7 +142,12 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                       items: [
                         DropdownMenuItem(
                           child: Text(
-                            'Automatisch (${SourcePreferences(primary: settings.sources.primary).preferred(kind, connected: connected)?.label ?? '–'})',
+                            tr('Automatisch ({0})', [
+                              SourcePreferences(primary: settings.sources.primary)
+                                      .preferred(kind, connected: connected)
+                                      ?.label ??
+                                  '–',
+                            ]),
                           ),
                         ),
                         for (final provider in DataProvider.values.where(
@@ -157,7 +171,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           ],
           if (_today.isNotEmpty)
             FormSection(
-              header: 'Herkunft der Werte von heute',
+              header: tr('Herkunft der Werte von heute'),
               children: [
                 for (final kind in MetricsMerge.dailyKinds.where(_today.containsKey))
                   LabeledRow(label: kind.label, value: _today[kind]?.label ?? '–'),
@@ -166,7 +180,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Welche Anbieter gehen?'),
+                title: Text(tr('Welche Anbieter gehen?')),
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context)
@@ -192,11 +206,11 @@ class _ProviderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = state?.lastError;
     final status = connected
-        ? (error == null ? 'verbunden' : 'Fehler')
+        ? (error == null ? tr('verbunden') : tr('Fehler'))
         : switch (provider.availability) {
-            ProviderAvailability.available => 'nicht verbunden',
-            ProviderAvailability.planned => 'noch nicht eingebaut',
-            ProviderAvailability.unavailable => 'nicht verfügbar',
+            ProviderAvailability.available => tr('nicht verbunden'),
+            ProviderAvailability.planned => tr('noch nicht eingebaut'),
+            ProviderAvailability.unavailable => tr('nicht verfügbar'),
           };
     final color = connected
         ? (error == null ? AppColors.of(context).good : AppColors.of(context).caution)
@@ -211,12 +225,12 @@ class _ProviderRow extends StatelessWidget {
           if (connected && state != null) ...[
             if (error != null)
               Text(
-                'Letzter Fehler: $error',
+                tr('Letzter Fehler: {0}', [error]),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: small?.copyWith(color: AppColors.of(context).caution),
               ),
-            if (state!.lastSuccess case final success?) Text('Zuletzt erfolgreich ${relativeTime(success)}'),
+            if (state!.lastSuccess case final success?) Text(tr('Zuletzt erfolgreich {0}', [relativeTime(success)])),
           ] else if (!connected)
             Text(provider.availabilityNote),
         ],
@@ -231,7 +245,7 @@ class IntegrationMatrixScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Anbieter')),
+    appBar: AppBar(title: Text(tr('Anbieter'))),
     body: ListView(
       children: [
         for (final provider in DataProvider.values)
@@ -240,12 +254,12 @@ class IntegrationMatrixScreen extends StatelessWidget {
             children: [
               ListTile(title: Text(provider.availabilityNote)),
               LabeledRow(
-                label: 'Datenarten',
+                label: tr('Datenarten'),
                 value: DataKind.values.where(provider.capabilities.contains).map((kind) => kind.label).join(', '),
               ),
             ],
           ),
-        const FormSection(footer: 'Ausführlich mit Quellen: docs/integrationen.md im Repository.', children: []),
+        FormSection(footer: tr('Ausführlich mit Quellen: docs/integrationen.md im Repository.'), children: []),
       ],
     ),
   );

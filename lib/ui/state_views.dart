@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 
 import 'components.dart';
@@ -8,9 +9,10 @@ import 'tokens.dart';
 
 /// Laden: kleiner Kreis und ein Satz; Screenreader sagen ihn an.
 class LoadingNotice extends StatelessWidget implements LeadingFormRow {
-  const LoadingNotice({super.key, this.text = 'Wird geladen …'});
+  const LoadingNotice({super.key, this._text});
 
-  final String text;
+  final String? _text;
+  String get text => _text ?? tr('Wird geladen …');
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -63,14 +65,15 @@ class ErrorNotice extends StatelessWidget implements LeadingFormRow {
     required this.title,
     this.message,
     required this.onRetry,
-    this.retryLabel = 'Erneut versuchen',
+    this._retryLabel,
     this.busy = false,
   });
 
   final String title;
   final String? message;
   final VoidCallback onRetry;
-  final String retryLabel;
+  final String? _retryLabel;
+  String get retryLabel => _retryLabel ?? tr('Erneut versuchen');
   final bool busy;
 
   @override

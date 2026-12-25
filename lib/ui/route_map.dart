@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -23,7 +24,7 @@ class RouteMap extends StatelessWidget {
   Widget build(BuildContext context) {
     final points = [for (final point in route) LatLng(point.latitude, point.longitude)];
     return Semantics(
-      label: 'Karte der Strecke',
+      label: tr('Karte der Strecke'),
       child: SizedBox(
         height: height,
         child: FlutterMap(

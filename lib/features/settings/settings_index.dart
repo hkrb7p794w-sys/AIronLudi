@@ -42,41 +42,41 @@ enum SettingsPage {
   subscription;
 
   List<String> get path => switch (this) {
-    general => const ['Allgemein'],
-    notifications => const ['Mitteilungen'],
-    backup => const ['Allgemein', 'Datensicherung'],
-    motivation => const ['Allgemein', 'Begleiter & Rangliste'],
-    training => const ['Training und Fitness'],
-    gym => const ['Training und Fitness', 'Gym'],
-    exercises => const ['Training und Fitness', 'Gym', 'Je Übung'],
-    equipment => const ['Training und Fitness', 'Gym', 'Ausstattung'],
-    run => const ['Training und Fitness', 'Laufen'],
-    bike => const ['Training und Fitness', 'Rad'],
-    swim => const ['Training und Fitness', 'Schwimmen'],
-    season => const ['Training und Fitness', 'Saison & Rennen'],
-    seasonPlan => const ['Training und Fitness', 'Saisonplan'],
-    nutrition => const ['Ernährung'],
-    lockScreen => const ['Sperrbildschirm'],
-    health => const ['Health und Erholung'],
-    sleep => const ['Health und Erholung', 'Schlaf-Coach'],
-    dataSources => const ['Health und Erholung', 'Datenquellen'],
-    ai => const ['KI und Automatisierung'],
-    aiUsage => const ['KI und Automatisierung', 'KI-Anbieter und Nutzung'],
-    userSources => const ['KI und Automatisierung', 'Eigene Quellen'],
-    coachExport => const ['KI und Automatisierung', 'Daten für KI exportieren'],
-    coachImport => const ['KI und Automatisierung', 'KI-Antwort importieren'],
-    technik => const ['Technik'],
-    garminDiagnostics => const ['Technik', 'Garmin-Diagnose'],
-    healthDiagnostics => ['Technik', healthStoreName],
-    errorLog => const ['Technik', 'Fehlerprotokoll'],
-    goals => const ['Ziele & Prioritäten'],
-    races => const ['Wettkämpfe'],
-    users => const ['Benutzer'],
-    friends => const ['Freunde'],
+    general => [tr('Allgemein')],
+    notifications => [tr('Mitteilungen')],
+    backup => [tr('Allgemein'), tr('Datensicherung')],
+    motivation => [tr('Allgemein'), tr('Begleiter & Rangliste')],
+    training => [tr('Training und Fitness')],
+    gym => [tr('Training und Fitness'), tr('Gym')],
+    exercises => [tr('Training und Fitness'), tr('Gym'), tr('Je Übung')],
+    equipment => [tr('Training und Fitness'), tr('Gym'), tr('Ausstattung')],
+    run => [tr('Training und Fitness'), tr('Laufen')],
+    bike => [tr('Training und Fitness'), tr('Rad')],
+    swim => [tr('Training und Fitness'), tr('Schwimmen')],
+    season => [tr('Training und Fitness'), tr('Saison & Rennen')],
+    seasonPlan => [tr('Training und Fitness'), tr('Saisonplan')],
+    nutrition => [tr('Ernährung')],
+    lockScreen => [tr('Sperrbildschirm')],
+    health => [tr('Health und Erholung')],
+    sleep => [tr('Health und Erholung'), tr('Schlaf-Coach')],
+    dataSources => [tr('Health und Erholung'), tr('Datenquellen')],
+    ai => [tr('KI und Automatisierung')],
+    aiUsage => [tr('KI und Automatisierung'), tr('KI-Anbieter und Nutzung')],
+    userSources => [tr('KI und Automatisierung'), tr('Eigene Quellen')],
+    coachExport => [tr('KI und Automatisierung'), tr('Daten für KI exportieren')],
+    coachImport => [tr('KI und Automatisierung'), tr('KI-Antwort importieren')],
+    technik => [tr('Technik')],
+    garminDiagnostics => [tr('Technik'), tr('Garmin-Diagnose')],
+    healthDiagnostics => [tr('Technik'), healthStoreName],
+    errorLog => [tr('Technik'), tr('Fehlerprotokoll')],
+    goals => [tr('Ziele & Prioritäten')],
+    races => [tr('Wettkämpfe')],
+    users => [tr('Benutzer')],
+    friends => [tr('Freunde')],
     aiHub => const ['KI'],
-    heartRateSensor => const ['Training und Fitness', 'Pulssender'],
-    subscription => const ['Abo'],
-    recording => const ['Training und Fitness', 'Aufzeichnung'],
+    heartRateSensor => [tr('Training und Fitness'), tr('Pulssender')],
+    subscription => [tr('Abo')],
+    recording => [tr('Training und Fitness'), tr('Aufzeichnung')],
   };
 
   /// Titel der Seite (letztes Stück des Wegs).
@@ -103,11 +103,13 @@ enum SettingsPage {
 /// Ein Eintrag der Suche: [title] steht so (Groß-/Kleinschreibung egal) auf der Seite [page]; [keywords] sind
 /// weitere Suchbegriffe, die nicht im Titel stehen.
 final class SettingsEntry {
-  const SettingsEntry(this.title, this.page, [this.keywords = '', this.inEdition]);
+  const SettingsEntry(this._title, this.page, [this._keywords = '', this.inEdition]);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
   final SettingsPage page;
-  final String keywords;
+  final String _keywords;
+  String get keywords => tr(_keywords);
 
   /// Nur in Ausgaben mit dieser Eigenschaft; `null` = in jeder.
   final bool Function(AppEdition edition)? inEdition;

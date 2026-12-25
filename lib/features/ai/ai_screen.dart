@@ -131,30 +131,30 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             if (insight.status == InsightStatus.newInsight)
               ListTile(
                 leading: const Icon(Icons.drafts_outlined),
-                title: const Text('Als gelesen markieren'),
+                title: Text(tr('Als gelesen markieren')),
                 onTap: () => Navigator.of(context).pop(() => _mark(InsightStatus.read, insight)),
               ),
             if (insight.status != InsightStatus.done)
               ListTile(
                 leading: const Icon(Icons.check),
-                title: const Text('Umgesetzt'),
+                title: Text(tr('Umgesetzt')),
                 onTap: () => Navigator.of(context).pop(() => _mark(InsightStatus.done, insight)),
               ),
             if (insight.status != InsightStatus.dismissed)
               ListTile(
                 leading: const Icon(Icons.close),
-                title: const Text('Verwerfen'),
+                title: Text(tr('Verwerfen')),
                 onTap: () => Navigator.of(context).pop(() => _mark(InsightStatus.dismissed, insight)),
               ),
             if (insight.status == InsightStatus.done || insight.status == InsightStatus.dismissed)
               ListTile(
                 leading: const Icon(Icons.undo),
-                title: const Text('Wieder öffnen'),
+                title: Text(tr('Wieder öffnen')),
                 onTap: () => Navigator.of(context).pop(() => _mark(InsightStatus.read, insight)),
               ),
             ListTile(
               leading: const Icon(Icons.info_outline),
-              title: const Text('Worauf beruht das?'),
+              title: Text(tr('Worauf beruht das?')),
               onTap: () => Navigator.of(context).pop(
                 () => showModalBottomSheet<void>(
                   context: this.context,
@@ -185,13 +185,13 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           color: AppColors.of(context).good,
           alignment: Alignment.centerLeft,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: const Text('Umgesetzt', style: TextStyle(color: AppPalette.onColor)),
+          child: Text(tr('Umgesetzt'), style: TextStyle(color: AppPalette.onColor)),
         ),
         secondaryBackground: Container(
           color: AppPalette.grey,
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: const Text('Verwerfen', style: TextStyle(color: AppPalette.onColor)),
+          child: Text(tr('Verwerfen'), style: TextStyle(color: AppPalette.onColor)),
         ),
         confirmDismiss: (direction) async {
           _mark(direction == DismissDirection.startToEnd ? InsightStatus.done : InsightStatus.dismissed, insight);
@@ -240,31 +240,34 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ListTile(
                     title: Text(
                       _category == null
-                          ? 'Gerade keine offenen Empfehlungen. Die Regeln der App melden sich, sobald es etwas gibt.'
-                          : 'Zu „${_category!.label}“ gibt es gerade nichts Offenes.',
+                          ? tr(
+                              'Gerade keine offenen Empfehlungen. Die Regeln der App melden sich, sobald es etwas gibt.',
+                            )
+                          : tr('Zu „{0}“ gibt es gerade nichts Offenes.', [_category!.label]),
                       style: TextStyle(color: secondary),
                     ),
                   ),
                 ],
               ),
-            if (groups.newItems.isNotEmpty) FormSection(header: 'Neu', children: _rows(groups.newItems)),
-            if (groups.open.isNotEmpty) FormSection(header: 'Aktuell', children: _rows(groups.open)),
+            if (groups.newItems.isNotEmpty) FormSection(header: tr('Neu'), children: _rows(groups.newItems)),
+            if (groups.open.isNotEmpty) FormSection(header: tr('Aktuell'), children: _rows(groups.open)),
             FormSection(
               key: _analysisKey,
               header: 'KI-Analyse',
-              footer:
-                  'Die KI wertet nur deine Daten aus, die die App selbst berechnet hat, und widerspricht den Regeln '
-                  'nicht. Unsichere Aussagen sind gekennzeichnet.',
+              footer: tr(
+                'Die KI wertet nur deine Daten aus, die die App selbst berechnet hat, und widerspricht den Regeln '
+                'nicht. Unsichere Aussagen sind gekennzeichnet.',
+              ),
               children: [
                 if (!access.canAsk('ai_insights'))
-                  const PlusNotice(feature: PlusFeature.coach, title: 'Deine Daten von der KI auswerten lassen')
+                  PlusNotice(feature: PlusFeature.coach, title: tr('Deine Daten von der KI auswerten lassen'))
                 else if (ai.allows('ai_insights'))
                   ListTile(
                     enabled: !controller.isAnalyzing,
                     leading: Icon(controller.isAnalyzing ? Icons.hourglass_top : Icons.auto_awesome),
                     title: Text(switch (_category?.analysisTopic) {
-                      final topic? => '„${topic.label}“ analysieren',
-                      null => 'Alles analysieren',
+                      final topic? => tr('„{0}“ analysieren', [topic.label]),
+                      null => tr('Alles analysieren'),
                     }),
                     textColor: Theme.of(context).colorScheme.primary,
                     onTap: _analyze,
@@ -274,13 +277,13 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                     title: Text(
                       ai.isConfigured
                           ? AIPolicy.blockedMessage(settings.ai.mode)
-                          : 'Für die KI-Analyse den KI-Worker in den Einstellungen einrichten.',
+                          : tr('Für die KI-Analyse den KI-Worker in den Einstellungen einrichten.'),
                       style: TextStyle(color: secondary),
                     ),
                   ),
                 if (controller.error case final error?)
                   ErrorNotice(
-                    title: 'Analyse hat nicht geklappt',
+                    title: tr('Analyse hat nicht geklappt'),
                     message: error,
                     busy: controller.isAnalyzing,
                     onRetry: () => unawaited(_analyze()),
@@ -292,10 +295,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 if ([...groups.newItems, ...groups.open].any((insight) => insight.origin == InsightOrigin.ai))
                   ListTile(
                     leading: const Icon(Icons.fact_check_outlined),
-                    title: const Text('Von Claude oder ChatGPT prüfen lassen'),
-                    subtitle: const Text(
-                      'Export mit allen offenen Empfehlungen und Prüfauftrag; die Antwort danach übernehmen – du '
-                      'wählst, was überschrieben wird.',
+                    title: Text(tr('Von Claude oder ChatGPT prüfen lassen')),
+                    subtitle: Text(
+                      tr(
+                        'Export mit allen offenen Empfehlungen und Prüfauftrag; die Antwort danach übernehmen – du '
+                        'wählst, was überschrieben wird.',
+                      ),
                     ),
                     trailing: const DisclosureChevron(),
                     onTap: () =>
@@ -309,7 +314,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       spacing: 4,
                       children: [
                         Text(
-                          'Es fehlen Daten – dazu gibt es keine Aussage:',
+                          tr('Es fehlen Daten – dazu gibt es keine Aussage:'),
                           style: AppText.footnote(context).copyWith(fontWeight: FontWeight.bold, color: secondary),
                         ),
                         for (final line in controller.missing)
@@ -321,15 +326,15 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ),
             if (groups.expired.isNotEmpty)
               FormSection(
-                header: 'Nicht mehr aktuell',
-                footer: 'Gilt nicht mehr, weil sich deine Daten geändert haben oder die Zeit abgelaufen ist.',
+                header: tr('Nicht mehr aktuell'),
+                footer: tr('Gilt nicht mehr, weil sich deine Daten geändert haben oder die Zeit abgelaufen ist.'),
                 children: _rows(groups.expired),
               ),
             if (groups.closed.isNotEmpty)
               FormSection(
                 children: [
                   ExpansionTile(
-                    title: Text('Umgesetzt und verworfen (${groups.closed.length})'),
+                    title: Text(tr('Umgesetzt und verworfen ({0})', [groups.closed.length])),
                     initiallyExpanded: _showsClosed,
                     onExpansionChanged: (open) => _showsClosed = open,
                     children: _rows(groups.closed),
@@ -337,16 +342,17 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 ],
               ),
             FormSection(
-              header: 'Weitere KI-Funktionen',
-              footer:
-                  'Mahlzeiten per Foto oder Text erfasst du im Reiter Ernährung, die Tagesnotiz steht unter „Heute“.',
+              header: tr('Weitere KI-Funktionen'),
+              footer: tr(
+                'Mahlzeiten per Foto oder Text erfasst du im Reiter Ernährung, die Tagesnotiz steht unter „Heute“.',
+              ),
               children: [
                 if (!access.canAsk('coach_chat'))
-                  const PlusNotice(feature: PlusFeature.coach, title: 'Coach fragen')
+                  PlusNotice(feature: PlusFeature.coach, title: tr('Coach fragen'))
                 else if (ai.allows('coach_chat'))
                   ListTile(
                     leading: const Icon(Icons.forum_outlined),
-                    title: const Text('Coach fragen'),
+                    title: Text(tr('Coach fragen')),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         fullscreenDialog: true,
@@ -357,7 +363,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 if (settings.profile.trains(TrainingSport.strength))
                   ListTile(
                     leading: const Icon(Icons.fitness_center),
-                    title: const Text('Trainingsplan von der KI'),
+                    title: Text(tr('Trainingsplan von der KI')),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         fullscreenDialog: true,
@@ -367,7 +373,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                 ListTile(
                   leading: const Icon(Icons.soup_kitchen_outlined),
-                  title: const Text('Rezeptideen für die Woche'),
+                  title: Text(tr('Rezeptideen für die Woche')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecipesScreen())),
@@ -375,9 +381,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 if (ref.watch(editionProvider).hasPromptLibrary)
                   ListTile(
                     leading: const Icon(Icons.chat_outlined),
-                    title: const Text('Mit Claude auswerten'),
-                    subtitle: const Text(
-                      'Prompt wählen, in Claude öffnen, Antwort übernehmen – kostenlos über dein Konto',
+                    title: Text(tr('Mit Claude auswerten')),
+                    subtitle: Text(
+                      tr('Prompt wählen, in Claude öffnen, Antwort übernehmen – kostenlos über dein Konto'),
                     ),
                     trailing: const DisclosureChevron(),
                     onTap: () =>
@@ -386,14 +392,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                 ListTile(
                   leading: const Icon(Icons.ios_share),
-                  title: const Text('Daten für KI exportieren'),
+                  title: Text(tr('Daten für KI exportieren')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CoachExportScreen())),
                 ),
                 ListTile(
                   leading: const Icon(Icons.download),
-                  title: const Text('KI-Antwort importieren'),
+                  title: Text(tr('KI-Antwort importieren')),
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CoachImportScreen())),
@@ -452,7 +458,7 @@ class _CategoryChips extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Row(
       children: [
-        _chip(context, null, 'Alle', InsightInbox.unreadCount(insights, now: now)),
+        _chip(context, null, tr('Alle'), InsightInbox.unreadCount(insights, now: now)),
         for (final category in InsightCategory.values)
           if (insights.where((insight) => insight.category == category).toList() case final matching
               when matching.isNotEmpty)
@@ -477,9 +483,9 @@ class InsightRow extends StatelessWidget {
     final isNew = insight.status == InsightStatus.newInsight;
     final meta = [
       insight.topic.label,
-      if (insight.uncertain) 'unsicher, wenige Daten',
-      if (insight.status == InsightStatus.done) 'umgesetzt',
-      if (insight.status == InsightStatus.dismissed) 'verworfen',
+      if (insight.uncertain) tr('unsicher, wenige Daten'),
+      if (insight.status == InsightStatus.done) tr('umgesetzt'),
+      if (insight.status == InsightStatus.dismissed) tr('verworfen'),
     ].join(' · ');
     return InkWell(
       onTap: onTap,
@@ -502,7 +508,7 @@ class InsightRow extends StatelessWidget {
                       Flexible(child: Text(insight.title, style: AppText.headline(context))),
                       if (isNew)
                         Semantics(
-                          label: 'neu',
+                          label: tr('neu'),
                           child: Container(
                             width: 8,
                             height: 8,
@@ -544,35 +550,40 @@ class InsightBasisSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: Row(
               children: [
-                Expanded(child: Text('Worauf beruht das?', style: Theme.of(context).textTheme.titleMedium)),
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig')),
+                Expanded(child: Text(tr('Worauf beruht das?'), style: Theme.of(context).textTheme.titleMedium)),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
               ],
             ),
           ),
           FormSection(
-            header: 'Grundlage',
+            header: tr('Grundlage'),
             children: [for (final line in insight.basis) ListTile(dense: true, title: Text(line))],
           ),
           FormSection(
-            header: 'Herkunft',
+            header: tr('Herkunft'),
             children: [
-              LabeledRow(label: 'Erstellt von', value: insight.origin == InsightOrigin.rules ? 'Regeln der App' : 'KI'),
-              if (insight.model case final model?) LabeledRow(label: 'Modell', value: model),
-              LabeledRow(label: 'Erstellt', value: format.format(insight.created.toLocal())),
-              LabeledRow(label: 'Gilt bis', value: format.format(insight.validUntil.toLocal())),
-              LabeledRow(label: 'Betreff', value: insight.subject),
+              LabeledRow(
+                label: tr('Erstellt von'),
+                value: insight.origin == InsightOrigin.rules ? tr('Regeln der App') : 'KI',
+              ),
+              if (insight.model case final model?) LabeledRow(label: tr('Modell'), value: model),
+              LabeledRow(label: tr('Erstellt'), value: format.format(insight.created.toLocal())),
+              LabeledRow(label: tr('Gilt bis'), value: format.format(insight.validUntil.toLocal())),
+              LabeledRow(label: tr('Betreff'), value: insight.subject),
             ],
           ),
           if (insight.origin == InsightOrigin.ai && insight.model != CoachImport.externalModel)
-            const FormSection(
+            FormSection(
               children: [
                 ListTile(
                   dense: true,
                   leading: Icon(Icons.fact_check_outlined),
                   title: Text(
-                    'Tipp: Ein stärkeres Modell (Claude, ChatGPT) kann diese Empfehlung prüfen. „Daten für KI '
-                    'exportieren“ unter Ich › KI legt sie mit Prüfauftrag bei; die Antwort übernimmst du über '
-                    '„KI-Antwort importieren“.',
+                    tr(
+                      'Tipp: Ein stärkeres Modell (Claude, ChatGPT) kann diese Empfehlung prüfen. „Daten für KI '
+                      'exportieren“ unter Ich › KI legt sie mit Prüfauftrag bei; die Antwort übernimmst du über '
+                      '„KI-Antwort importieren“.',
+                    ),
                   ),
                 ),
               ],

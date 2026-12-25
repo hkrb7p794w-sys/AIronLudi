@@ -31,23 +31,24 @@ class NutritionSettingsScreen extends ConsumerWidget {
     final reminders = settings.reminders;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ernährung')),
+      appBar: AppBar(title: Text(tr('Ernährung'))),
       body: ListView(
         children: [
           FormSection(
-            footer:
-                'Ziel, Zielgewicht, Tempo oder Zieldatum und Alltag stellst du unter „Ernährungsziel“ ein – mit Vorschau. '
-                'Defizit gilt voll an Ruhe- und leichten Tagen, halb an moderaten, an harten Tagen nicht.',
+            footer: tr(
+              'Ziel, Zielgewicht, Tempo oder Zieldatum und Alltag stellst du unter „Ernährungsziel“ ein – mit Vorschau. '
+              'Defizit gilt voll an Ruhe- und leichten Tagen, halb an moderaten, an harten Tagen nicht.',
+            ),
             children: [
               ListTile(
-                title: const Text('Ernährungsziel'),
+                title: Text(tr('Ernährungsziel')),
                 subtitle: Text(_goalSummary(nutrition)),
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
               ),
               ListTile(
-                title: const Text('Ernährungsweise'),
+                title: Text(tr('Ernährungsweise')),
                 trailing: DropdownButton<Diet>(
                   value: nutrition.diet,
                   underline: const SizedBox.shrink(),
@@ -58,40 +59,44 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Körperwerte',
-            footer: 'Leer lassen, um die Werte deiner Uhr bzw. Gesundheitsdaten zu nutzen. Körperfett ohne Angabe: 15 % (Männer) bzw. 25 %.',
+            header: tr('Körperwerte'),
+            footer: tr(
+              'Leer lassen, um die Werte deiner Uhr bzw. Gesundheitsdaten zu nutzen. Körperfett ohne Angabe: 15 % (Männer) bzw. 25 %.',
+            ),
             children: [
               _OptionalNumberField(
-                title: 'Gewicht',
+                title: tr('Gewicht'),
                 unit: 'kg',
                 value: nutrition.weightKilograms,
                 placeholder: garmin?.weightKilograms,
                 onChanged: (number) => change((value) => value.weightKilograms = number),
               ),
               _OptionalNumberField(
-                title: 'Größe',
+                title: tr('Größe'),
                 unit: 'cm',
                 value: nutrition.heightCentimeters,
                 placeholder: garmin?.heightCentimeters,
                 onChanged: (number) => change((value) => value.heightCentimeters = number),
               ),
               _OptionalNumberField(
-                title: 'Körperfett',
+                title: tr('Körperfett'),
                 unit: '%',
                 value: nutrition.bodyFatPercent,
                 onChanged: (number) => change((value) => value.bodyFatPercent = number),
               ),
               ListTile(
-                title: Text('Aktivitätsfaktor ohne Sport ${GermanFormat.decimal(nutrition.activityFactor)}'),
+                title: Text(tr('Aktivitätsfaktor ohne Sport {0}', [GermanFormat.decimal(nutrition.activityFactor)])),
                 // Training rechnet die App aus Garmin bzw. dem Wochenplan dazu; ein höherer Faktor zählt es doppelt.
-                subtitle: const Text(
-                  'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training zählt die App selbst dazu.',
+                subtitle: Text(
+                  tr(
+                    'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training zählt die App selbst dazu.',
+                  ),
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Weniger',
+                      tooltip: tr('Weniger'),
                       icon: const Icon(Icons.remove),
                       onPressed: nutrition.activityFactor <= 1.2
                           ? null
@@ -100,7 +105,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
                             ),
                     ),
                     IconButton(
-                      tooltip: 'Mehr',
+                      tooltip: tr('Mehr'),
                       icon: const Icon(Icons.add),
                       onPressed: nutrition.activityFactor >= 2.0
                           ? null
@@ -114,17 +119,19 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Makro-Verteilung',
-            footer:
-                'Ohne eigene Werte richtet sich Protein nach deinem Ziel (${GermanFormat.decimal(nutrition.goal.proteinPerKilogram)} g/kg) '
-                'und Fett nach dem Rest (mindestens 20 %). Kohlenhydrate folgen dem Training. Einzelne Tage passt du im '
-                'Reiter Ernährung unter „Tagesziel anpassen“ an (Refeed, Ruhetag, ±kcal).',
+            header: tr('Makro-Verteilung'),
+            footer: tr(
+              'Ohne eigene Werte richtet sich Protein nach deinem Ziel ({0} g/kg) '
+              'und Fett nach dem Rest (mindestens 20 %). Kohlenhydrate folgen dem Training. Einzelne Tage passt du im '
+              'Reiter Ernährung unter „Tagesziel anpassen“ an (Refeed, Ruhetag, ±kcal).',
+              [GermanFormat.decimal(nutrition.goal.proteinPerKilogram)],
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Eigenes Protein'),
+                title: Text(tr('Eigenes Protein')),
                 subtitle: nutrition.proteinPerKilogram == null
                     ? null
-                    : Text('${GermanFormat.decimal(nutrition.proteinPerKilogram!)} g je kg'),
+                    : Text(tr('{0} g je kg', [GermanFormat.decimal(nutrition.proteinPerKilogram!)])),
                 value: nutrition.proteinPerKilogram != null,
                 onChanged: (on) =>
                     change((value) => value.proteinPerKilogram = on ? value.goal.proteinPerKilogram : null),
@@ -139,10 +146,10 @@ class NutritionSettingsScreen extends ConsumerWidget {
                   onChanged: (number) => change((value) => value.proteinPerKilogram = (number * 10).round() / 10),
                 ),
               SwitchListTile.adaptive(
-                title: const Text('Eigener Fettanteil'),
+                title: Text(tr('Eigener Fettanteil')),
                 subtitle: nutrition.fatSharePercent == null
                     ? null
-                    : Text('mindestens ${nutrition.fatSharePercent!.round()} % der Energie'),
+                    : Text(tr('mindestens {0} % der Energie', [nutrition.fatSharePercent!.round()])),
                 value: nutrition.fatSharePercent != null,
                 onChanged: (on) => change((value) => value.fatSharePercent = on ? 30 : null),
               ),
@@ -165,24 +172,27 @@ class NutritionSettingsScreen extends ConsumerWidget {
           ),
           const MealReminderSection(),
           FormSection(
-            header: 'Erinnerung',
+            header: tr('Erinnerung'),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Abends um 20 Uhr „Tag auswerten“'),
+                title: Text(tr('Abends um 20 Uhr „Tag auswerten“')),
                 value: reminders.nutritionReview,
                 onChanged: (on) => settings.reminders = reminders.copy()..nutritionReview = on,
               ),
             ],
           ),
           FormSection(
-            footer:
-                'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
-                'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
-                'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
+            footer: tr(
+              'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
+              'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
+              'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
+            ),
             children: [
               ListTile(
-                title: const Text('Sperrbildschirm'),
-                subtitle: Text(store.boolValue(SettingsKeys.mealsLiveActivity) ? 'Mahlzeiten heute: an' : 'Aus'),
+                title: Text(tr('Sperrbildschirm')),
+                subtitle: Text(
+                  store.boolValue(SettingsKeys.mealsLiveActivity) ? tr('Mahlzeiten heute: an') : tr('Aus'),
+                ),
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context)
@@ -191,25 +201,27 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            header: 'Lebensmittel',
+            header: tr('Lebensmittel'),
             children: [
               ListTile(
-                title: const Text('Eigene Lebensmittel'),
-                subtitle: const Text('Gemerkte Nährwerte und Portionen ändern oder löschen'),
+                title: Text(tr('Eigene Lebensmittel')),
+                subtitle: Text(tr('Gemerkte Nährwerte und Portionen ändern oder löschen')),
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OwnFoodsScreen())),
               ),
             ],
           ),
-          const FormSection(
-            header: 'Nährwertquellen',
-            footer:
-                '${BLS.attribution}. Die KI zerlegt Mahlzeiten nur in Lebensmittel; die Nährwerte kommen aus dem BLS. '
-                'Ohne passenden Eintrag bleibt die KI-Schätzung (in der Mahlzeit als „geschätzt“ markiert).',
+          FormSection(
+            header: tr('Nährwertquellen'),
+            footer: tr(
+              '{0}. Die KI zerlegt Mahlzeiten nur in Lebensmittel; die Nährwerte kommen aus dem BLS. '
+              'Ohne passenden Eintrag bleibt die KI-Schätzung (in der Mahlzeit als „geschätzt“ markiert).',
+              [BLS.attribution],
+            ),
             children: [
-              LabeledRow(label: 'Lebensmittel', value: 'BLS 4.0'),
-              LabeledRow(label: 'Markenprodukte (Barcode)', value: 'Open Food Facts'),
+              LabeledRow(label: tr('Lebensmittel'), value: 'BLS 4.0'),
+              LabeledRow(label: tr('Markenprodukte (Barcode)'), value: tr('Open Food Facts')),
             ],
           ),
           const SizedBox(height: 24),
@@ -223,7 +235,11 @@ class NutritionSettingsScreen extends ConsumerWidget {
 String _goalSummary(NutritionSettings nutrition) {
   final rate = nutrition.weeklyWeightChangePercent;
   if (rate == null || !nutrition.goal.hasPace) return nutrition.goal.label;
-  return '${nutrition.goal.shortLabel} · ${rate > 0 ? '+' : '−'}${GermanFormat.number(rate.abs())} % pro Woche';
+  return tr('{0} · {1}{2} % pro Woche', [
+    nutrition.goal.shortLabel,
+    rate > 0 ? '+' : '−',
+    GermanFormat.number(rate.abs()),
+  ]);
 }
 
 class _OptionalNumberField extends StatefulWidget {

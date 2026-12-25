@@ -37,12 +37,12 @@ class DisciplineSettingsSection extends ConsumerWidget {
         if (season || profile.sports.contains(sport)) sport,
     ];
     return FormSection(
-      header: 'Disziplinen',
+      header: tr('Disziplinen'),
       children: [
         if (season || profile.sports.contains(TrainingSport.strength))
           ListTile(
             leading: Icon(AppSymbols.of('dumbbell.fill')),
-            title: const Text('Gym'),
+            title: Text(tr('Gym')),
             trailing: const DisclosureChevron(),
             onTap: () => _push(context, const GymSettingsScreen()),
           ),
@@ -116,33 +116,34 @@ class GymSettingsScreen extends ConsumerWidget {
 
     final hours = GarminStrengthSync.fallbackDelay.inHours;
     return Scaffold(
-      appBar: AppBar(title: const Text('Gym')),
+      appBar: AppBar(title: Text(tr('Gym'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            header: 'Satzpausen',
-            footer:
-                'Vorrang: eigene Pause der Übung, dann eine bewusst andere Pause im Trainingsplan, dann diese Werte. '
-                'Gilt ab der nächsten Einheit. Eine Pause je Übung stellst du unter „Pausen und Notizen je Übung“ oder '
-                'während der Einheit im Menü der Übung ein. Ohne sofortigen Start erscheint nach dem Satz „Pause '
-                'starten“.',
+            header: tr('Satzpausen'),
+            footer: tr(
+              'Vorrang: eigene Pause der Übung, dann eine bewusst andere Pause im Trainingsplan, dann diese Werte. '
+              'Gilt ab der nächsten Einheit. Eine Pause je Übung stellst du unter „Pausen und Notizen je Übung“ oder '
+              'während der Einheit im Menü der Übung ein. Ohne sofortigen Start erscheint nach dem Satz „Pause '
+              'starten“.',
+            ),
             children: [
-              rest('Grundübungen', gym.restCompound, (gym, seconds) => gym.restCompound = seconds),
-              rest('Isolationsübungen', gym.restIsolation, (gym, seconds) => gym.restIsolation = seconds),
-              rest('Nach Aufwärmsätzen', gym.restWarmup, (gym, seconds) => gym.restWarmup = seconds),
+              rest(tr('Grundübungen'), gym.restCompound, (gym, seconds) => gym.restCompound = seconds),
+              rest(tr('Isolationsübungen'), gym.restIsolation, (gym, seconds) => gym.restIsolation = seconds),
+              rest(tr('Nach Aufwärmsätzen'), gym.restWarmup, (gym, seconds) => gym.restWarmup = seconds),
               SwitchListTile.adaptive(
-                title: const Text('Pause nach dem Satz sofort starten'),
+                title: Text(tr('Pause nach dem Satz sofort starten')),
                 value: gym.autoStartsRest,
                 onChanged: (value) => change((gym) => gym.autoStartsRest = value),
               ),
               ListTile(
-                title: const Text('Pausen und Notizen je Übung'),
+                title: Text(tr('Pausen und Notizen je Übung')),
                 trailing: const DisclosureChevron(),
                 onTap: () => _push(context, const ExerciseSettingsScreen()),
               ),
               _Choice<RestSound>(
-                label: 'Ton am Pausenende',
+                label: tr('Ton am Pausenende'),
                 value: gym.restSound,
                 items: {for (final sound in RestSound.values) sound: sound.label},
                 onChanged: (sound) {
@@ -151,7 +152,7 @@ class GymSettingsScreen extends ConsumerWidget {
                 },
               ),
               SwitchListTile.adaptive(
-                title: const Text('Vibration am Pausenende'),
+                title: Text(tr('Vibration am Pausenende')),
                 value: gym.restHaptic,
                 onChanged: (value) => change((gym) => gym.restHaptic = value),
               ),
@@ -159,13 +160,14 @@ class GymSettingsScreen extends ConsumerWidget {
           ),
           const RestHeartRateSection(),
           FormSection(
-            header: 'Nach dem Eintippen',
-            footer:
-                'Wenn du Gewicht oder Wiederholungen über den Ziffernblock einträgst, hakt die App den Satz ab und '
-                'startet die Pause – ein Tipp weniger. Die ±-Knöpfe haken nie ab.',
+            header: tr('Nach dem Eintippen'),
+            footer: tr(
+              'Wenn du Gewicht oder Wiederholungen über den Ziffernblock einträgst, hakt die App den Satz ab und '
+              'startet die Pause – ein Tipp weniger. Die ±-Knöpfe haken nie ab.',
+            ),
             children: [
               _Choice<CompleteOnEdit>(
-                label: 'Satz abhaken',
+                label: tr('Satz abhaken'),
                 value: gym.completeOnEdit,
                 items: {for (final mode in CompleteOnEdit.values) mode: mode.label},
                 onChanged: (mode) => change((gym) => gym.completeOnEdit = mode),
@@ -174,26 +176,28 @@ class GymSettingsScreen extends ConsumerWidget {
           ),
           const GymBookImportSection(),
           FormSection(
-            footer:
-                'Grundübungen: leere Stange, dann etwa 50, 70 und 85 % des Arbeitsgewichts, Kurzhantel und Maschine 50 '
-                'und 75 %. Schwere Isolationsübungen: ein Satz. Ist der Muskel schon gearbeitet, genügt ein '
-                'Einstiegssatz. Aufwärmsätze zählen nicht zum Volumen.',
+            footer: tr(
+              'Grundübungen: leere Stange, dann etwa 50, 70 und 85 % des Arbeitsgewichts, Kurzhantel und Maschine 50 '
+              'und 75 %. Schwere Isolationsübungen: ein Satz. Ist der Muskel schon gearbeitet, genügt ein '
+              'Einstiegssatz. Aufwärmsätze zählen nicht zum Volumen.',
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Aufwärmsätze vorschlagen'),
+                title: Text(tr('Aufwärmsätze vorschlagen')),
                 value: gym.suggestsWarmUp,
                 onChanged: (value) => change((gym) => gym.suggestsWarmUp = value),
               ),
             ],
           ),
           FormSection(
-            footer:
-                'An: Beim Start einer Einheit steht das Gewicht aus der Progression – mehr, sobald du den '
-                'Wiederholungsbereich schaffst, nach über drei Wochen Pause etwa 10 % weniger. Aus: Es steht das '
-                'Gewicht aus deinem Plan, ohne eines das vom letzten Mal. Die Empfehlungen im Verlauf bleiben sichtbar.',
+            footer: tr(
+              'An: Beim Start einer Einheit steht das Gewicht aus der Progression – mehr, sobald du den '
+              'Wiederholungsbereich schaffst, nach über drei Wochen Pause etwa 10 % weniger. Aus: Es steht das '
+              'Gewicht aus deinem Plan, ohne eines das vom letzten Mal. Die Empfehlungen im Verlauf bleiben sichtbar.',
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Gewichte automatisch anpassen'),
+                title: Text(tr('Gewichte automatisch anpassen')),
                 value: gym.adjustsWeights,
                 onChanged: (value) => change((gym) => gym.adjustsWeights = value),
               ),
@@ -202,44 +206,46 @@ class GymSettingsScreen extends ConsumerWidget {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Ausstattung, Stange und Scheiben'),
+                title: Text(tr('Ausstattung, Stange und Scheiben')),
                 trailing: const DisclosureChevron(),
                 onTap: () => _push(context, const EquipmentSettingsScreen()),
               ),
             ],
           ),
           FormSection(
-            footer:
-                'In der Pause nach jedem Satz kurz antippen, wie viele Wiederholungen noch gegangen wären (RIR) – '
-                'freiwillig, das Abhaken bleibt ein Tipp. Bleiben in allen Sätzen 4 oder mehr übrig, schlägt die App '
-                'sofort mehr Gewicht vor.',
+            footer: tr(
+              'In der Pause nach jedem Satz kurz antippen, wie viele Wiederholungen noch gegangen wären (RIR) – '
+              'freiwillig, das Abhaken bleibt ein Tipp. Bleiben in allen Sätzen 4 oder mehr übrig, schlägt die App '
+              'sofort mehr Gewicht vor.',
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Wiederholungen in Reserve abfragen'),
+                title: Text(tr('Wiederholungen in Reserve abfragen')),
                 value: gym.tracksRIR,
                 onChanged: (value) => change((gym) => gym.tracksRIR = value),
               ),
             ],
           ),
           FormSection(
-            footer:
-                'Während einer Einheit sperrt sich das Gerät nicht – kein Entsperren mit verschwitzten Händen. Auf dem '
-                'Sperrbildschirm stehen Pause und nächster Satz, mit „Satz erledigt“ zum Antippen (Live-Aktivität bzw. '
-                'Mitteilung; in den Systemeinstellungen unter AIronLudi abschaltbar).',
+            footer: tr(
+              'Während einer Einheit sperrt sich das Gerät nicht – kein Entsperren mit verschwitzten Händen. Auf dem '
+              'Sperrbildschirm stehen Pause und nächster Satz, mit „Satz erledigt“ zum Antippen (Live-Aktivität bzw. '
+              'Mitteilung; in den Systemeinstellungen unter AIronLudi abschaltbar).',
+            ),
             children: [
               SwitchListTile.adaptive(
-                title: const Text('Bildschirm anlassen'),
+                title: Text(tr('Bildschirm anlassen')),
                 value: gym.keepsScreenOn,
                 onChanged: (value) => change((gym) => gym.keepsScreenOn = value),
               ),
               SwitchListTile.adaptive(
-                title: const Text('Pause auf dem Sperrbildschirm'),
+                title: Text(tr('Pause auf dem Sperrbildschirm')),
                 value: gym.liveActivity,
                 onChanged: (value) => change((gym) => gym.liveActivity = value),
               ),
               if (gym.liveActivity)
                 ListTile(
-                  title: const Text('Ansicht auf dem Sperrbildschirm'),
+                  title: Text(tr('Ansicht auf dem Sperrbildschirm')),
                   subtitle: Text(gym.liveActivityLayout.label),
                   trailing: const DisclosureChevron(),
                   onTap: () => _push(context, const LockScreenSettingsScreen()),
@@ -248,21 +254,23 @@ class GymSettingsScreen extends ConsumerWidget {
           ),
           if (ref.watch(editionProvider).hasGarminAccess)
             FormSection(
-              footer:
-                  'Zeichnest du die Einheit auch mit der Uhr auf, schreibt AIronLudi die Übungen, Wiederholungen und '
-                  'Gewichte in diese Aufzeichnung – eine Aktivität mit Kalorien und Puls der Uhr, nichts doppelt. Die '
-                  'ursprünglichen Sätze der Uhr werden vorher gesichert. Ohne Aufzeichnung der Uhr wird die Einheit nach '
-                  '$hours Stunden als eigenes Krafttraining hochgeladen (abschaltbar). Nur mit Garmin-Konto; nutzt die '
-                  'Schnittstelle von „Sätze bearbeiten“ in Garmin Connect.',
+              footer: tr(
+                'Zeichnest du die Einheit auch mit der Uhr auf, schreibt AIronLudi die Übungen, Wiederholungen und '
+                'Gewichte in diese Aufzeichnung – eine Aktivität mit Kalorien und Puls der Uhr, nichts doppelt. Die '
+                'ursprünglichen Sätze der Uhr werden vorher gesichert. Ohne Aufzeichnung der Uhr wird die Einheit nach '
+                '{0} Stunden als eigenes Krafttraining hochgeladen (abschaltbar). Nur mit Garmin-Konto; nutzt die '
+                'Schnittstelle von „Sätze bearbeiten“ in Garmin Connect.',
+                [hours],
+              ),
               children: [
                 SwitchListTile.adaptive(
-                  title: const Text('Mit Garmin Connect abgleichen'),
+                  title: Text(tr('Mit Garmin Connect abgleichen')),
                   value: gym.uploadsToGarmin,
                   onChanged: (value) => change((gym) => gym.uploadsToGarmin = value),
                 ),
                 if (gym.uploadsToGarmin)
                   SwitchListTile.adaptive(
-                    title: const Text('Ohne Uhr als eigene Aktivität hochladen'),
+                    title: Text(tr('Ohne Uhr als eigene Aktivität hochladen')),
                     value: gym.garminFallbackUpload,
                     onChanged: (value) => change((gym) => gym.garminFallbackUpload = value),
                   ),
@@ -307,12 +315,12 @@ class _GymBookImportSectionState extends ConsumerState<GymBookImportSection> {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: 'Daten übernehmen',
-    footer: 'Backup-Datei von GymBook (….database) auswählen. Mehrfaches Importieren legt nichts doppelt an.',
+    header: tr('Daten übernehmen'),
+    footer: tr('Backup-Datei von GymBook (….database) auswählen. Mehrfaches Importieren legt nichts doppelt an.'),
     children: [
       ListTile(
         leading: const Icon(Icons.history),
-        title: const Text('Verlauf aus Backup importieren'),
+        title: Text(tr('Verlauf aus Backup importieren')),
         textColor: Theme.of(context).colorScheme.primary,
         onTap: _import,
       ),
@@ -356,21 +364,21 @@ class _ExerciseSettingsScreenState extends ConsumerState<ExerciseSettingsScreen>
         if (!mine.contains(exercise.id)) exercise,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Je Übung')),
+      appBar: AppBar(title: Text(tr('Je Übung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Übung suchen'),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Übung suchen')),
               onChanged: (text) => setState(() => _search = text),
             ),
           ),
           if (own.isNotEmpty)
-            FormSection(header: 'Meine Übungen', children: [for (final exercise in own) _row(gym, exercise)]),
+            FormSection(header: tr('Meine Übungen'), children: [for (final exercise in own) _row(gym, exercise)]),
           if (others.isNotEmpty)
-            FormSection(header: 'Suche', children: [for (final exercise in others) _row(gym, exercise)]),
+            FormSection(header: tr('Suche'), children: [for (final exercise in others) _row(gym, exercise)]),
         ],
       ),
     );
@@ -383,7 +391,7 @@ class _ExerciseSettingsScreenState extends ConsumerState<ExerciseSettingsScreen>
     return ListTile(
       title: Text(exercise.name),
       subtitle: Text(
-        'Pause ${RestText.format(rest)}${custom ? '' : ' (Standard)'}${note == null ? '' : ' · $note'}',
+        tr('Pause {0}{1}{2}', [RestText.format(rest), custom ? '' : tr(' (Standard)'), note == null ? '' : ' · $note']),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -437,13 +445,13 @@ class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsD
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: 'Gilt ab der nächsten Einheit, auch wenn der Trainingsplan eine andere Pause hat.',
+            footer: tr('Gilt ab der nächsten Einheit, auch wenn der Trainingsplan eine andere Pause hat.'),
             children: [
               _Choice<int>(
-                label: 'Pause',
+                label: tr('Pause'),
                 value: current,
                 items: {
-                  0: 'Standard (${RestText.format(gym.rest('', compound: exercise.compound))})',
+                  0: tr('Standard ({0})', [RestText.format(gym.rest('', compound: exercise.compound))]),
                   ..._restItems(current == 0 ? RestText.options.first : current),
                 },
                 onChanged: (seconds) => change(
@@ -454,8 +462,10 @@ class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsD
             ],
           ),
           FormSection(
-            header: 'Notiz',
-            footer: 'Steht bei jeder Einheit unter der Übung – für Sitzhöhe, Griff, Bankeinstellung oder Gerätenummer.',
+            header: tr('Notiz'),
+            footer: tr(
+              'Steht bei jeder Einheit unter der Übung – für Sitzhöhe, Griff, Bankeinstellung oder Gerätenummer.',
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -463,7 +473,7 @@ class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsD
                   controller: _note,
                   minLines: 2,
                   maxLines: 5,
-                  decoration: const InputDecoration(hintText: 'z. B. Sitz 4, Griff weit, Bank auf Stufe 3'),
+                  decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit, Bank auf Stufe 3')),
                   onChanged: (text) => change(
                     (gym) => text.trim().isEmpty ? gym.notes.remove(exercise.id) : gym.notes[exercise.id] = text,
                   ),
@@ -473,13 +483,13 @@ class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsD
           ),
           if (exercise.equipment.firstOrNull == Equipment.barbell)
             FormSection(
-              header: 'Stange',
+              header: tr('Stange'),
               children: [
                 _Choice<double>(
-                  label: 'Stange',
+                  label: tr('Stange'),
                   value: bar,
                   items: {
-                    0: 'Standard (${GermanFormat.number(gym.barKg)} kg)',
+                    0: tr('Standard ({0} kg)', [GermanFormat.number(gym.barKg)]),
                     for (final kg in const [20.0, 15.0, 10.0, 25.0, 7.5]) kg: '${GermanFormat.number(kg)} kg',
                   },
                   onChanged: (kg) =>
@@ -534,15 +544,20 @@ class EnduranceSettingsScreen extends ConsumerWidget {
         children: [
           if (season)
             FormSection(
-              header: 'Testwerte',
-              footer:
-                  'Nach jedem Test aktualisieren – Watt- und Pace-Angaben im Plan und in der KI-Notiz rechnen sich '
-                  'daraus.',
+              header: tr('Testwerte'),
+              footer: tr(
+                'Nach jedem Test aktualisieren – Watt- und Pace-Angaben im Plan und in der KI-Notiz rechnen sich '
+                'daraus.',
+              ),
               children: [
                 if (sport == TrainingSport.run) ...[
-                  pace('Schwellenpace', config.thresholdPaceSecondsPerKm, (c, v) => c.thresholdPaceSecondsPerKm = v),
-                  pace('Marathonpace', config.marathonPaceSecondsPerKm, (c, v) => c.marathonPaceSecondsPerKm = v),
-                  pace('Renn-Laufpace', config.racePaceSecondsPerKm, (c, v) => c.racePaceSecondsPerKm = v),
+                  pace(
+                    tr('Schwellenpace'),
+                    config.thresholdPaceSecondsPerKm,
+                    (c, v) => c.thresholdPaceSecondsPerKm = v,
+                  ),
+                  pace(tr('Marathonpace'), config.marathonPaceSecondsPerKm, (c, v) => c.marathonPaceSecondsPerKm = v),
+                  pace(tr('Renn-Laufpace'), config.racePaceSecondsPerKm, (c, v) => c.racePaceSecondsPerKm = v),
                 ],
                 if (sport == TrainingSport.bike)
                   StepperRow(
@@ -564,11 +579,12 @@ class EnduranceSettingsScreen extends ConsumerWidget {
             ),
           if (sport == TrainingSport.run || sport == TrainingSport.bike)
             FormSection(
-              header: 'Herzfrequenz',
-              footer:
-                  'Ohne eigene Werte nutzt die App die Laktatschwelle deiner Uhr und den höchsten bestätigten Puls aus '
-                  'deinen Einheiten. Schwelle: 30 Minuten am Anschlag, Ø-HF der letzten 20 Minuten. HFmax gilt für '
-                  'Laufen und Rad.',
+              header: tr('Herzfrequenz'),
+              footer: tr(
+                'Ohne eigene Werte nutzt die App die Laktatschwelle deiner Uhr und den höchsten bestätigten Puls aus '
+                'deinen Einheiten. Schwelle: 30 Minuten am Anschlag, Ø-HF der letzten 20 Minuten. HFmax gilt für '
+                'Laufen und Rad.',
+              ),
               children: [
                 HeartRateRow(
                   title: 'HFmax',
@@ -579,7 +595,7 @@ class EnduranceSettingsScreen extends ConsumerWidget {
                 ),
                 if (sport == TrainingSport.run)
                   HeartRateRow(
-                    title: 'Schwelle Laufen',
+                    title: tr('Schwelle Laufen'),
                     value: heartRate.thresholdRun,
                     min: 120,
                     max: 210,
@@ -587,7 +603,7 @@ class EnduranceSettingsScreen extends ConsumerWidget {
                   )
                 else
                   HeartRateRow(
-                    title: 'Schwelle Rad',
+                    title: tr('Schwelle Rad'),
                     value: heartRate.thresholdBike,
                     min: 120,
                     max: 210,
@@ -597,12 +613,16 @@ class EnduranceSettingsScreen extends ConsumerWidget {
             ),
           if (sport == TrainingSport.swim)
             FormSection(
-              header: 'Erinnerung',
-              footer: season ? 'Am Abend vor dem Schwimmen: Badesachen, Brille, Schloss.' : 'Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen bewertet die App nach Dauer und Plan.',
+              header: tr('Erinnerung'),
+              footer: season
+                  ? tr('Am Abend vor dem Schwimmen: Badesachen, Brille, Schloss.')
+                  : tr(
+                      'Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen bewertet die App nach Dauer und Plan.',
+                    ),
               children: [
                 if (season)
                   SwitchListTile.adaptive(
-                    title: const Text('Ausrüstung am Vorabend (18 Uhr)'),
+                    title: Text(tr('Ausrüstung am Vorabend (18 Uhr)')),
                     value: settings.reminders.equipment,
                     onChanged: (value) => settings.reminders = settings.reminders.copy()..equipment = value,
                   ),
@@ -641,12 +661,12 @@ class StepperRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Weniger',
+          tooltip: tr('Weniger'),
           icon: const Icon(Icons.remove),
           onPressed: value > min ? () => onChanged(value - 1) : null,
         ),
         IconButton(
-          tooltip: 'Mehr',
+          tooltip: tr('Mehr'),
           icon: const Icon(Icons.add),
           onPressed: value < max ? () => onChanged(value + 1) : null,
         ),
@@ -678,11 +698,11 @@ class HeartRateRow extends StatelessWidget {
     if (current == null) {
       return ListTile(
         title: Text(title),
-        subtitle: const Text('automatisch'),
+        subtitle: Text(tr('automatisch')),
         trailing: TextButton(
           style: TextButton.styleFrom(textStyle: Theme.of(context).textTheme.bodyMedium),
           onPressed: () => onChanged((min + max) ~/ 2 + 10),
-          child: const Text('eigenen Wert setzen'),
+          child: Text(tr('eigenen Wert setzen')),
         ),
       );
     }
@@ -692,16 +712,16 @@ class HeartRateRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Weniger',
+            tooltip: tr('Weniger'),
             icon: const Icon(Icons.remove),
             onPressed: current > min ? () => onChanged(current - 1) : null,
           ),
           IconButton(
-            tooltip: 'Mehr',
+            tooltip: tr('Mehr'),
             icon: const Icon(Icons.add),
             onPressed: current < max ? () => onChanged(current + 1) : null,
           ),
-          TextButton(onPressed: () => onChanged(null), child: const Text('Auto')),
+          TextButton(onPressed: () => onChanged(null), child: Text(tr('Auto'))),
         ],
       ),
     );
@@ -720,21 +740,22 @@ class RunRouteSettingsSection extends ConsumerWidget {
     Future<void> change(void Function(RunRouteSuggestions runs) edit) => store.updateRunSuggestions(edit);
     final chosen = favorites.where((place) => place.id == runs.startFavoriteID).firstOrNull;
     return FormSection(
-      header: 'Routenvorschläge',
-      footer:
-          'Zu jeder geplanten Laufeinheit schlägt die App eine Runde vor, die zum Training passt (Tempo und Intervalle '
-          'flach, Regeneration weich, lange Läufe als große Runde) – jedes Mal in eine andere Richtung als die Strecken '
-          'der letzten vier Wochen. Annehmen ordnet sie der Einheit zu, Ablehnen zeigt eine andere.',
+      header: tr('Routenvorschläge'),
+      footer: tr(
+        'Zu jeder geplanten Laufeinheit schlägt die App eine Runde vor, die zum Training passt (Tempo und Intervalle '
+        'flach, Regeneration weich, lange Läufe als große Runde) – jedes Mal in eine andere Richtung als die Strecken '
+        'der letzten vier Wochen. Annehmen ordnet sie der Einheit zu, Ablehnen zeigt eine andere.',
+      ),
       children: [
         SwitchListTile.adaptive(
-          title: const Text('Routen zu geplanten Läufen vorschlagen'),
+          title: Text(tr('Routen zu geplanten Läufen vorschlagen')),
           value: runs.enabled,
           onChanged: (value) => unawaited(change((runs) => runs.enabled = value)),
         ),
         if (runs.enabled) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text('Am liebsten laufe ich …', style: AppText.footnote(context)),
+            child: Text(tr('Am liebsten laufe ich …'), style: AppText.footnote(context)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -745,10 +766,10 @@ class RunRouteSettingsSection extends ConsumerWidget {
             ),
           ),
           _Choice<String>(
-            label: 'Start der Runden',
+            label: tr('Start der Runden'),
             value: chosen?.id ?? '',
             items: {
-              '': 'Automatisch (Favorit „Zuhause“, sonst Standort)',
+              '': tr('Automatisch (Favorit „Zuhause“, sonst Standort)'),
               for (final place in favorites) place.id: place.name,
             },
             onChanged: (id) => unawaited(change((runs) => runs.startFavoriteID = id.isEmpty ? null : id)),

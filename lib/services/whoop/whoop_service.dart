@@ -82,7 +82,7 @@ final class WhoopService extends ChangeNotifier {
   /// Anmelde-Adresse bei WHOOP (vom Worker, mit Zufalls-`state`). Öffnet die Oberfläche im Browser.
   Future<Uri> beginConnect() async {
     if (!_ai.isConfigured) {
-      throw const WhoopError('Für WHOOP muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).');
+      throw WhoopError(tr('Für WHOOP muss der KI-Worker eingerichtet sein (Ich › Technik › KI-Worker).'));
     }
     final Object? json;
     try {
@@ -94,7 +94,7 @@ final class WhoopService extends ChangeNotifier {
       await _settings.setString(SettingsKeys.whoopState, state);
       return Uri.parse(url);
     }
-    throw const WhoopError('Antwort des Workers unvollständig.');
+    throw WhoopError(tr('Antwort des Workers unvollständig.'));
   }
 
   /// Rücksprung `coach://whoop?code=…&state=…`: Code tauschen, Profil holen, ersten Abruf starten.
@@ -106,7 +106,7 @@ final class WhoopService extends ChangeNotifier {
     final expected = _settings.string(SettingsKeys.whoopState);
     final code = query['code'];
     if (code == null || expected == null || query['state'] != expected) {
-      throw const WhoopError('Die Anmeldung passt nicht zu diesem Gerät. Bitte erneut verbinden.');
+      throw WhoopError(tr('Die Anmeldung passt nicht zu diesem Gerät. Bitte erneut verbinden.'));
     }
     await _settings.remove(SettingsKeys.whoopState);
     await _store(await _exchange({'grant_type': 'authorization_code', 'code': code}));
@@ -124,7 +124,7 @@ final class WhoopService extends ChangeNotifier {
       throw WhoopError(error.message, reconnect: error.status == 400);
     }
     final token = WhoopToken.fromResponse(json, now: _clock());
-    if (token == null) throw const WhoopError('Antwort von WHOOP unvollständig.');
+    if (token == null) throw WhoopError(tr('Antwort von WHOOP unvollständig.'));
     return token;
   }
 
@@ -133,7 +133,7 @@ final class WhoopService extends ChangeNotifier {
   /// Gültiges Access-Token; abgelaufen: genau ein Refresh, das neue Refresh-Token wird sofort gespeichert.
   Future<WhoopToken> _validToken({bool force = false}) async {
     final token = _token;
-    if (token == null) throw const WhoopError('WHOOP ist nicht verbunden.', reconnect: true);
+    if (token == null) throw WhoopError(tr('WHOOP ist nicht verbunden.'), reconnect: true);
     if (!force && !token.isExpired(_clock())) return token;
     return _refreshing ??= _refresh(token).whenComplete(() => _refreshing = null);
   }
@@ -147,7 +147,7 @@ final class WhoopService extends ChangeNotifier {
       final refresh = token.refreshToken;
       if (refresh == null) {
         await _forget();
-        throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
+        throw WhoopError(tr('WHOOP-Zugang abgelaufen. Bitte neu verbinden.'), reconnect: true);
       }
       try {
         final fresh = await _exchange({'grant_type': 'refresh_token', 'refresh_token': refresh});
@@ -161,7 +161,7 @@ final class WhoopService extends ChangeNotifier {
         final newer = attempt == 0 ? await _renewedElsewhere(token) : null;
         if (newer == null) {
           await _forget();
-          throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
+          throw WhoopError(tr('WHOOP-Zugang abgelaufen. Bitte neu verbinden.'), reconnect: true);
         }
         if (!newer.isExpired(_clock())) return newer;
         token = newer;
@@ -216,7 +216,7 @@ final class WhoopService extends ChangeNotifier {
           ),
         );
       } on HttpTransportException catch (error) {
-        throw WhoopError('WHOOP nicht erreichbar: ${error.message}');
+        throw WhoopError(tr('WHOOP nicht erreichbar: {0}', [error.message]));
       }
     }
 
@@ -225,11 +225,11 @@ final class WhoopService extends ChangeNotifier {
     if (response.status == 401) response = await send(await _validToken(force: true));
     if (response.status == 401) {
       await _forget();
-      throw const WhoopError('WHOOP-Zugang abgelaufen. Bitte neu verbinden.', reconnect: true);
+      throw WhoopError(tr('WHOOP-Zugang abgelaufen. Bitte neu verbinden.'), reconnect: true);
     }
-    if (response.status == 429) throw const WhoopError('WHOOP-Abruflimit erreicht. Später erneut versuchen.');
+    if (response.status == 429) throw WhoopError(tr('WHOOP-Abruflimit erreicht. Später erneut versuchen.'));
     if (!response.isSuccess && response.status != 404) {
-      throw WhoopError('WHOOP antwortet mit Fehler ${response.status}.');
+      throw WhoopError(tr('WHOOP antwortet mit Fehler {0}.', [response.status]));
     }
     return response;
   }
@@ -286,7 +286,7 @@ final class WhoopService extends ChangeNotifier {
   /// Holt Erholung, Schlaf, Zyklen und Trainings seit dem letzten Abruf (beim ersten Mal 90 Tage) und übernimmt
   /// sie. Gibt eine kurze Zusammenfassung zurück.
   Future<String> sync() async {
-    if (!isConnected) throw const WhoopError('WHOOP ist nicht verbunden.', reconnect: true);
+    if (!isConnected) throw WhoopError(tr('WHOOP ist nicht verbunden.'), reconnect: true);
     if (isSyncing) return lastResult ?? '';
     isSyncing = true;
     notifyListeners();
@@ -341,7 +341,7 @@ final class WhoopService extends ChangeNotifier {
       }
       await _settings.setDate(SettingsKeys.whoopLastSync, now);
       if (restore) await _settings.setString(SettingsKeys.whoopWorkoutsRestored, CalendarDay.fromDate(now).iso);
-      final result = '${days.length} Tage, $added neue Trainings von WHOOP';
+      final result = tr('{0} Tage, {1} neue Trainings von WHOOP', [days.length, added]);
       await _settings.setString(SettingsKeys.whoopLastResult, result);
       return result;
     } finally {

@@ -94,19 +94,19 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
 
   final FlutterLocalNotificationsPlugin _plugin;
 
-  static const _channel = AndroidNotificationDetails(
+  static AndroidNotificationDetails get _channel => AndroidNotificationDetails(
     'coach.reminders',
-    'Erinnerungen',
-    channelDescription: 'Training, Mahlzeiten, Wochenplanung und Morgenbericht',
+    tr('Erinnerungen'),
+    channelDescription: tr('Training, Mahlzeiten, Wochenplanung und Morgenbericht'),
     importance: Importance.high,
     priority: Priority.high,
   );
 
   /// Unterwegs (Route folgen): wichtig, mit Vibration, auch bei gesperrtem Bildschirm.
-  static final _routeChannel = AndroidNotificationDetails(
+  static AndroidNotificationDetails get _routeChannel => AndroidNotificationDetails(
     'coach.route',
-    'Route folgen',
-    channelDescription: 'Warnung, wenn du die Route verlässt, und Ankunft am Ziel',
+    tr('Route folgen'),
+    channelDescription: tr('Warnung, wenn du die Route verlässt, und Ankunft am Ziel'),
     importance: Importance.max,
     priority: Priority.max,
     category: AndroidNotificationCategory.navigation,
@@ -143,15 +143,15 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
         DarwinNotificationCategory(
           NotificationCategories.adjustable,
           actions: [
-            DarwinNotificationAction.plain(NotificationCategories.doneAction, 'Erledigt'),
+            DarwinNotificationAction.plain(NotificationCategories.doneAction, tr('Erledigt')),
             DarwinNotificationAction.plain(
               NotificationCategories.moveAction,
-              'Verschieben …',
+              tr('Verschieben …'),
               options: {DarwinNotificationActionOption.foreground},
             ),
             DarwinNotificationAction.plain(
               NotificationCategories.skipAction,
-              'Diese Woche auslassen',
+              tr('Diese Woche auslassen'),
               // Ohne `foreground` startet iOS dafür nur eine Hintergrund-Engine, in der die App nicht läuft.
               options: {DarwinNotificationActionOption.destructive, DarwinNotificationActionOption.foreground},
             ),
@@ -159,7 +159,7 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
         ),
         DarwinNotificationCategory(
           NotificationCategories.plain,
-          actions: [DarwinNotificationAction.plain(NotificationCategories.doneAction, 'Erledigt')],
+          actions: [DarwinNotificationAction.plain(NotificationCategories.doneAction, tr('Erledigt'))],
         ),
         const DarwinNotificationCategory(NotificationCategories.planning),
       ],

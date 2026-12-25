@@ -73,7 +73,7 @@ class WeeklyAnalysisService {
       await center.add(
         LocalNotification(
           id: notificationId,
-          title: 'Deine Wochenanalyse ist da',
+          title: tr('Deine Wochenanalyse ist da'),
           body: WeeklyAnalysis.notificationBody(added),
           day: CalendarDay.fromDate(at),
           hour: at.hour,

@@ -128,8 +128,8 @@ final class AccountService extends ChangeNotifier {
   /// Gerätename für die Sitzungsliste, z. B. „iPhone (iOS 18.1)“.
   static String _deviceName() {
     final version = RegExp(r'\d+(\.\d+)*').firstMatch(Platform.operatingSystemVersion)?.group(0) ?? '';
-    if (Platform.isIOS) return 'iPhone (iOS $version)';
-    if (Platform.isAndroid) return 'Android (Android $version)';
+    if (Platform.isIOS) return tr('iPhone (iOS {0})', [version]);
+    if (Platform.isAndroid) return tr('Android (Android {0})', [version]);
     return '${Platform.operatingSystem} ($version)';
   }
 
@@ -235,7 +235,7 @@ final class AccountService extends ChangeNotifier {
     }
   }
 
-  static Never _unexpected() => throw AIClientError.network('Unerwartete Antwort des Workers.');
+  static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
   /// Speichert Sitzung und Profil; liefert den Wiederherstellungscode (leer, wenn keiner kam).
   Future<String> _store(List<int> data, {bool hasPassword = true}) async {
@@ -268,7 +268,9 @@ final class AccountService extends ChangeNotifier {
 
   void _signedOutByServer() {
     if (account == null) return;
-    notice = 'Du wurdest abgemeldet (Passwort geändert, auf einem anderen Gerät abgemeldet oder lange nicht genutzt).';
+    notice = tr(
+      'Du wurdest abgemeldet (Passwort geändert, auf einem anderen Gerät abgemeldet oder lange nicht genutzt).',
+    );
     // Sofort abgemeldet zeigen; das Aufräumen im Speicher folgt.
     account = null;
     _clearLocal();

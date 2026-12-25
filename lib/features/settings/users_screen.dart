@@ -19,12 +19,12 @@ class UsersScreen extends ConsumerWidget {
     final session = ref.watch(userSessionProvider);
     final current = ref.watch(currentUserProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Benutzer')),
+      appBar: AppBar(title: Text(tr('Benutzer'))),
       body: session == null
           ? ListView(
               children: [
                 FormSection(
-                  children: [LabeledRow(label: 'Angemeldet', value: current.title)],
+                  children: [LabeledRow(label: tr('Angemeldet'), value: current.title)],
                 ),
               ],
             )
@@ -45,14 +45,16 @@ class _UserList extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Zu „${user.title}“ wechseln?'),
-        content: const Text(
-          'Die App schließt alle Daten des aktuellen Benutzers und öffnet die von '
-          'diesem Benutzer. Laufende Live-Aktivitäten und geplante Mitteilungen enden.',
+        title: Text(tr('Zu „{0}“ wechseln?', [user.title])),
+        content: Text(
+          tr(
+            'Die App schließt alle Daten des aktuellen Benutzers und öffnet die von '
+            'diesem Benutzer. Laufende Live-Aktivitäten und geplante Mitteilungen enden.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Wechseln')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Wechseln'))),
         ],
       ),
     );
@@ -78,7 +80,7 @@ class _UserList extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Anzeigename'),
+        title: Text(tr('Anzeigename')),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -86,8 +88,8 @@ class _UserList extends StatelessWidget {
           decoration: InputDecoration(hintText: user.username),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: const Text('Sichern')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(tr('Sichern'))),
         ],
       ),
     );
@@ -104,18 +106,20 @@ class _UserList extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('„${user.title}“ löschen?'),
-        content: const Text(
-          'Alle Daten dieses Benutzers auf diesem Gerät werden endgültig gelöscht: Trainings, Mahlzeiten, Rezepte, '
-          'KI-Empfehlungen, Einstellungen und gespeicherte Zugänge. Eine Sicherung vorher geht über „Datensicherung“, '
-          'solange dieser Benutzer aktiv ist.',
+        title: Text(tr('„{0}“ löschen?', [user.title])),
+        content: Text(
+          tr(
+            'Alle Daten dieses Benutzers auf diesem Gerät werden endgültig gelöscht: Trainings, Mahlzeiten, Rezepte, '
+            'KI-Empfehlungen, Einstellungen und gespeicherte Zugänge. Eine Sicherung vorher geht über „Datensicherung“, '
+            'solange dieser Benutzer aktiv ist.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.of(context).alertFill),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Löschen'),
+            child: Text(tr('Löschen')),
           ),
         ],
       ),
@@ -129,7 +133,7 @@ class _UserList extends StatelessWidget {
       // Ordner oder Zugänge ließen sich nicht ganz entfernen: ein Satz statt der rohen Ausnahme.
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Der Benutzer ließ sich nicht ganz löschen. Bitte erneut versuchen.')),
+          SnackBar(content: Text(tr('Der Benutzer ließ sich nicht ganz löschen. Bitte erneut versuchen.'))),
         );
       }
     }
@@ -143,36 +147,37 @@ class _UserList extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         FormSection(
-          header: 'Auf diesem Gerät',
-          footer:
-              'Jeder Benutzer hat einen eigenen, vollständig getrennten Speicher: eigene Datenbank, eigene Dateien und '
-              'eigene Zugänge (Garmin, WHOOP, KI-Worker, Konto). Beim Wechsel wird alles des bisherigen Benutzers '
-              'geschlossen und aus dem Arbeitsspeicher entfernt. Die Homescreen-Widgets zeigen immer den aktiven '
-              'Benutzer.',
+          header: tr('Auf diesem Gerät'),
+          footer: tr(
+            'Jeder Benutzer hat einen eigenen, vollständig getrennten Speicher: eigene Datenbank, eigene Dateien und '
+            'eigene Zugänge (Garmin, WHOOP, KI-Worker, Konto). Beim Wechsel wird alles des bisherigen Benutzers '
+            'geschlossen und aus dem Arbeitsspeicher entfernt. Die Homescreen-Widgets zeigen immer den aktiven '
+            'Benutzer.',
+          ),
           children: [
             for (final user in session.users)
               ListTile(
                 leading: CircleAvatar(child: Text(user.title.characters.first.toUpperCase())),
                 title: Text(user.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('@${user.username}${user.id == active.id ? ' · aktiv' : ''}', style: secondary),
+                subtitle: Text('@${user.username}${user.id == active.id ? tr(' · aktiv') : ''}', style: secondary),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (user.id == active.id) Icon(Icons.check, color: AppColors.of(context).good),
                     PopupMenuButton<String>(
-                      tooltip: 'Mehr',
+                      tooltip: tr('Mehr'),
                       onSelected: (action) => unawaited(switch (action) {
                         'rename' => _rename(context, user),
                         'remove' => _remove(context, user),
                         _ => _switch(context, user),
                       }),
                       itemBuilder: (_) => [
-                        if (user.id != active.id) const PopupMenuItem(value: 'switch', child: Text('Wechseln')),
-                        const PopupMenuItem(value: 'rename', child: Text('Anzeigename ändern')),
+                        if (user.id != active.id) PopupMenuItem(value: 'switch', child: Text(tr('Wechseln'))),
+                        PopupMenuItem(value: 'rename', child: Text(tr('Anzeigename ändern'))),
                         if (user.id != active.id && !user.isLegacy)
                           PopupMenuItem(
                             value: 'remove',
-                            child: Text('Löschen', style: TextStyle(color: AppColors.of(context).alert)),
+                            child: Text(tr('Löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                           ),
                       ],
                     ),
@@ -186,7 +191,7 @@ class _UserList extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.person_add_alt),
-              title: const Text('Benutzer hinzufügen'),
+              title: Text(tr('Benutzer hinzufügen')),
               enabled: session.users.length < UserDirectory.maxUsers && !session.isSwitching,
               onTap: () => unawaited(_add(context)),
             ),
@@ -226,7 +231,7 @@ class _AddUserDialogState extends State<_AddUserDialog> {
   Widget build(BuildContext context) {
     final valid = _username.text.trim().isNotEmpty && _problem == null;
     return AlertDialog(
-      title: const Text('Neuer Benutzer'),
+      title: Text(tr('Neuer Benutzer')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -235,25 +240,28 @@ class _AddUserDialogState extends State<_AddUserDialog> {
             controller: _username,
             autofocus: true,
             autocorrect: false,
-            decoration: InputDecoration(labelText: 'Benutzername', errorText: _problem, errorMaxLines: 3),
+            decoration: InputDecoration(labelText: tr('Benutzername'), errorText: _problem, errorMaxLines: 3),
             onChanged: (_) => _check(),
           ),
           TextField(
             key: const ValueKey('displayName'),
             controller: _displayName,
             maxLength: 40,
-            decoration: const InputDecoration(labelText: 'Anzeigename (optional)'),
+            decoration: InputDecoration(labelText: tr('Anzeigename (optional)')),
           ),
-          Text('Der neue Benutzer startet mit leerem Speicher und der Einrichtung.', style: AppText.caption(context)),
+          Text(
+            tr('Der neue Benutzer startet mit leerem Speicher und der Einrichtung.'),
+            style: AppText.caption(context),
+          ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
         FilledButton(
           onPressed: valid
               ? () => Navigator.of(context).pop((username: _username.text, displayName: _displayName.text))
               : null,
-          child: const Text('Anlegen und wechseln'),
+          child: Text(tr('Anlegen und wechseln')),
         ),
       ],
     );

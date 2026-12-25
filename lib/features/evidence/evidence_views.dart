@@ -26,7 +26,7 @@ class UserSourceRow extends StatelessWidget {
             children: [
               Expanded(child: Text(source.citation, style: text.titleSmall)),
               Text(
-                'Eigene Quelle',
+                tr('Eigene Quelle'),
                 style: text.labelSmall?.copyWith(color: AppPalette.purple, fontWeight: FontWeight.w600),
               ),
             ],
@@ -73,18 +73,20 @@ class UserSourcesScreen extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final sources = settings.userSources;
     return Scaffold(
-      appBar: AppBar(title: const Text('Eigene Quellen')),
+      appBar: AppBar(title: Text(tr('Eigene Quellen'))),
       body: ListView(
         children: [
           FormSection(
-            footer:
-                'Gemini Flash bekommt passende Quellen bei Coach-Notiz, Gym-Tipps, KI-Trainingsplan, '
-                'Ernährungsauswertung, Rezeptideen und im Chat zusätzlich zu den Regeln der App (höchstens '
-                '${UserSources.maxPerRequest} je Anfrage) und darf sie zitieren. Tagesampel, Ziele, Gewichtssteigerung '
-                'und Schutzgrenzen bleiben bei den geprüften Regeln der App. Am besten Übersichtsarbeiten oder '
-                'Meta-Analysen eintragen.',
+            footer: tr(
+              'Gemini Flash bekommt passende Quellen bei Coach-Notiz, Gym-Tipps, KI-Trainingsplan, '
+              'Ernährungsauswertung, Rezeptideen und im Chat zusätzlich zu den Regeln der App (höchstens '
+              '{0} je Anfrage) und darf sie zitieren. Tagesampel, Ziele, Gewichtssteigerung '
+              'und Schutzgrenzen bleiben bei den geprüften Regeln der App. Am besten Übersichtsarbeiten oder '
+              'Meta-Analysen eintragen.',
+              [UserSources.maxPerRequest],
+            ),
             children: [
-              if (sources.isEmpty) const ListTile(title: Text('Noch keine eigenen Quellen.')),
+              if (sources.isEmpty) ListTile(title: Text(tr('Noch keine eigenen Quellen.'))),
               for (final source in sources)
                 Dismissible(
                   key: ValueKey(source.id),
@@ -106,7 +108,7 @@ class UserSourcesScreen extends ConsumerWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('Quelle hinzufügen'),
+                title: Text(tr('Quelle hinzufügen')),
                 onTap: () => _edit(context, ref, UserSource(citation: '', statement: '')),
               ),
             ],
@@ -161,8 +163,8 @@ class _UserSourceEditorState extends State<UserSourceEditor> {
     final draft = _draft;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Eigene Quelle'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Eigene Quelle')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [
           TextButton(
@@ -175,20 +177,20 @@ class _UserSourceEditorState extends State<UserSourceEditor> {
                         : statement;
                     Navigator.of(context).pop(draft);
                   },
-            child: const Text('Sichern'),
+            child: Text(tr('Sichern')),
           ),
         ],
       ),
       body: ListView(
         children: [
           FormSection(
-            header: 'Quelle',
+            header: tr('Quelle'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _citation,
-                  decoration: const InputDecoration(hintText: 'Kurzbeleg, z. B. Schoenfeld et al. 2017'),
+                  decoration: InputDecoration(hintText: tr('Kurzbeleg, z. B. Schoenfeld et al. 2017')),
                 ),
               ),
               Padding(
@@ -197,16 +199,18 @@ class _UserSourceEditorState extends State<UserSourceEditor> {
                   controller: _reference,
                   autocorrect: false,
                   textCapitalization: TextCapitalization.none,
-                  decoration: const InputDecoration(hintText: 'DOI, PMID oder Link'),
+                  decoration: InputDecoration(hintText: tr('DOI, PMID oder Link')),
                 ),
               ),
             ],
           ),
           FormSection(
-            header: 'Kernaussage',
-            footer:
-                'In eigenen Worten und so konkret wie möglich, höchstens ${UserSources.maxStatementLength} Zeichen. '
-                'Diese Aussage bekommt die KI.',
+            header: tr('Kernaussage'),
+            footer: tr(
+              'In eigenen Worten und so konkret wie möglich, höchstens {0} Zeichen. '
+              'Diese Aussage bekommt die KI.',
+              [UserSources.maxStatementLength],
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -214,13 +218,13 @@ class _UserSourceEditorState extends State<UserSourceEditor> {
                   controller: _statement,
                   minLines: 3,
                   maxLines: 8,
-                  decoration: const InputDecoration(hintText: 'Was sagt die Studie?'),
+                  decoration: InputDecoration(hintText: tr('Was sagt die Studie?')),
                 ),
               ),
             ],
           ),
           FormSection(
-            header: 'Themen',
+            header: tr('Themen'),
             children: [
               for (final topic in UserSourceTopic.values)
                 SwitchListTile.adaptive(

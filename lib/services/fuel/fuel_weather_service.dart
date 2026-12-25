@@ -34,7 +34,7 @@ final class FuelWeatherService {
     final now = today ?? CalendarDay.today();
     final day = scenario.day ?? now;
     if (!OpenMeteoFormat.covers(day, today: now)) {
-      throw const FuelWeatherProblem('Die Vorhersage reicht nur 15 Tage voraus.');
+      throw FuelWeatherProblem(tr('Die Vorhersage reicht nur 15 Tage voraus.'));
     }
     final GeoPoint point;
     try {
@@ -46,15 +46,15 @@ final class FuelWeatherService {
     try {
       hours = await weather.forecast(point, day);
     } on Object {
-      throw const FuelWeatherProblem('Die Vorhersage ist gerade nicht erreichbar.');
+      throw FuelWeatherProblem(tr('Die Vorhersage ist gerade nicht erreichbar.'));
     }
     final start = scenario.startMinuteOfDay ?? FuelWeather.defaultStartMinute;
     final result = FuelWeather.of(hours, startMinuteOfDay: start, minutes: scenario.minutes);
-    if (result == null) throw const FuelWeatherProblem('Für diese Zeit gibt es keine Vorhersage.');
-    final humidity = result.relativeHumidity == null ? '' : ', ${result.relativeHumidity} % Luftfeuchte';
+    if (result == null) throw FuelWeatherProblem(tr('Für diese Zeit gibt es keine Vorhersage.'));
+    final humidity = result.relativeHumidity == null ? '' : tr(', {0} % Luftfeuchte', [result.relativeHumidity]);
     return (
       scenario.copyWith(temperatureCelsius: result.temperature, humidity: result.humidity),
-      'Wetter ab ${start ~/ 60} Uhr: ${GermanFormat.decimal(result.temperature)} °C$humidity',
+      tr('Wetter ab {0} Uhr: {1} °C{2}', [start ~/ 60, GermanFormat.decimal(result.temperature), humidity]),
     );
   }
 }

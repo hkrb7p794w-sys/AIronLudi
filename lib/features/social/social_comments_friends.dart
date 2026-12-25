@@ -58,7 +58,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
       appBar: AppBar(
         title: Text(widget.post.headline),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fertig'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
       ),
       body: Column(
         children: [
@@ -83,7 +83,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                       children: [
                         if (comment.author.username != me)
                           IconButton(
-                            tooltip: 'Kommentar melden',
+                            tooltip: tr('Kommentar melden'),
                             icon: const Icon(Icons.flag_outlined),
                             onPressed: () async {
                               final sent = await showReportSheet(context, kind: ReportKind.comment, id: comment.id);
@@ -92,7 +92,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                           ),
                         if (comment.canDelete)
                           IconButton(
-                            tooltip: 'Löschen',
+                            tooltip: tr('Löschen'),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () async {
                               try {
@@ -108,7 +108,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                   ),
                 if (_comments.isEmpty)
                   ListTile(
-                    title: Text('Noch keine Kommentare.', style: TextStyle(color: secondary)),
+                    title: Text(tr('Noch keine Kommentare.'), style: TextStyle(color: secondary)),
                   ),
                 if (_error case final error?)
                   ListTile(
@@ -131,11 +131,11 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                         controller: _text,
                         minLines: 1,
                         maxLines: 4,
-                        decoration: const InputDecoration(hintText: 'Kommentar …', border: OutlineInputBorder()),
+                        decoration: InputDecoration(hintText: tr('Kommentar …'), border: OutlineInputBorder()),
                       ),
                     ),
                     IconButton.filled(
-                      tooltip: 'Senden',
+                      tooltip: tr('Senden'),
                       icon: const Icon(Icons.send),
                       onPressed: _text.text.trim().isEmpty ? null : _send,
                     ),
@@ -234,20 +234,20 @@ class _FriendListState extends ConsumerState<FriendList> {
     final social = ref.read(socialServiceProvider);
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return switch (person.relation ?? SocialRelation.none) {
-      SocialRelation.friends => Text('Befreundet', style: secondary),
-      SocialRelation.outgoing => Text('Angefragt', style: secondary),
+      SocialRelation.friends => Text(tr('Befreundet'), style: secondary),
+      SocialRelation.outgoing => Text(tr('Angefragt'), style: secondary),
       SocialRelation.incoming => TextButton(
         onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
-        child: const Text('Annehmen'),
+        child: Text(tr('Annehmen')),
       ),
       SocialRelation.blocked => TextButton(
         onPressed: () => _act(() => social.unblock(person.username), researchAfter: true),
-        child: const Text('Entsperren'),
+        child: Text(tr('Entsperren')),
       ),
       SocialRelation.none || SocialRelation.me => FilledButton.icon(
         onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
         icon: const Icon(Icons.person_add_alt, size: 18),
-        label: const Text('Hinzufügen'),
+        label: Text(tr('Hinzufügen')),
       ),
     };
   }
@@ -268,21 +268,21 @@ class _FriendListState extends ConsumerState<FriendList> {
             child: TextField(
               controller: _query,
               autocorrect: false,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Benutzername suchen',
+                hintText: tr('Benutzername suchen'),
                 border: OutlineInputBorder(),
               ),
             ),
           ),
           if (_query.text.isNotEmpty)
             FormSection(
-              header: 'Suche',
+              header: tr('Suche'),
               children: [
                 if (_results.isEmpty)
                   ListTile(
                     title: Text(
-                      'Niemand gefunden. Benutzernamen beginnen mit dem, was du tippst.',
+                      tr('Niemand gefunden. Benutzernamen beginnen mit dem, was du tippst.'),
                       style: TextStyle(color: secondary),
                     ),
                   ),
@@ -295,7 +295,7 @@ class _FriendListState extends ConsumerState<FriendList> {
             ),
           if (friends.incoming.isNotEmpty)
             FormSection(
-              header: 'Anfragen an dich',
+              header: tr('Anfragen an dich'),
               children: [
                 for (final person in friends.incoming)
                   ListTile(
@@ -305,10 +305,10 @@ class _FriendListState extends ConsumerState<FriendList> {
                       children: [
                         FilledButton(
                           onPressed: () => _act(() => social.addFriend(person.username)),
-                          child: const Text('Annehmen'),
+                          child: Text(tr('Annehmen')),
                         ),
                         IconButton(
-                          tooltip: 'Ablehnen',
+                          tooltip: tr('Ablehnen'),
                           icon: const Icon(Icons.close),
                           onPressed: () => _act(() => social.removeFriend(person.username)),
                         ),
@@ -318,12 +318,12 @@ class _FriendListState extends ConsumerState<FriendList> {
               ],
             ),
           FormSection(
-            header: 'Freunde (${friends.friends.length})',
+            header: tr('Freunde ({0})', [friends.friends.length]),
             children: [
               if (friends.friends.isEmpty)
                 ListTile(
                   title: Text(
-                    'Noch keine Freunde. Suche oben nach einem Benutzernamen oder lade jemanden ein.',
+                    tr('Noch keine Freunde. Suche oben nach einem Benutzernamen oder lade jemanden ein.'),
                     style: TextStyle(color: secondary),
                   ),
                 ),
@@ -341,26 +341,27 @@ class _FriendListState extends ConsumerState<FriendList> {
           ),
           if (friends.outgoing.isNotEmpty)
             FormSection(
-              header: 'Gesendete Anfragen',
+              header: tr('Gesendete Anfragen'),
               children: [
                 for (final person in friends.outgoing)
                   ListTile(
                     title: _PersonLabel(person: person),
                     trailing: TextButton(
                       onPressed: () => _act(() => social.removeFriend(person.username)),
-                      child: const Text('Zurückziehen'),
+                      child: Text(tr('Zurückziehen')),
                     ),
                   ),
               ],
             ),
           FormSection(
-            footer:
-                'Freunde sehen nur, was du ausdrücklich teilst – Trainings auf Wunsch mit allen Werten wie bei dir, '
-                'nie Gewicht, HRV oder Schlaf.',
+            footer: tr(
+              'Freunde sehen nur, was du ausdrücklich teilst – Trainings auf Wunsch mit allen Werten wie bei dir, '
+              'nie Gewicht, HRV oder Schlaf.',
+            ),
             children: [
               ListTile(
                 leading: const Icon(Icons.person_add_alt),
-                title: const Text('Jemanden ohne Konto einladen'),
+                title: Text(tr('Jemanden ohne Konto einladen')),
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountDetailScreen())),
@@ -412,12 +413,12 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${widget.displayName} sperren?'),
+        title: Text(tr('{0} sperren?', [widget.displayName])),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Sperren', style: TextStyle(color: AppColors.of(context).alert)),
+            child: Text(tr('Sperren'), style: TextStyle(color: AppColors.of(context).alert)),
           ),
         ],
       ),
@@ -457,11 +458,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
           ),
           if (profile != null)
             FormSection(
-              header: 'Letzte Beiträge',
+              header: tr('Letzte Beiträge'),
               children: [
                 if (profile.posts.isEmpty)
                   ListTile(
-                    title: Text('Noch nichts geteilt.', style: TextStyle(color: secondary)),
+                    title: Text(tr('Noch nichts geteilt.'), style: TextStyle(color: secondary)),
                   ),
                 for (final post in profile.posts)
                   ListTile(
@@ -477,12 +478,13 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
               ],
             ),
           FormSection(
-            footer:
-                'Wer gesperrt ist, sieht deine Beiträge nicht und kann dir keine Anfragen schicken. Es gibt keine '
-                'Mitteilung.',
+            footer: tr(
+              'Wer gesperrt ist, sieht deine Beiträge nicht und kann dir keine Anfragen schicken. Es gibt keine '
+              'Mitteilung.',
+            ),
             children: [
               ListTile(
-                title: Text('Freundschaft beenden', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Freundschaft beenden'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: () async {
                   try {
                     await ref.read(socialServiceProvider).removeFriend(widget.username);
@@ -493,11 +495,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 },
               ),
               ListTile(
-                title: Text('Sperren', style: TextStyle(color: AppColors.of(context).alert)),
+                title: Text(tr('Sperren'), style: TextStyle(color: AppColors.of(context).alert)),
                 onTap: _block,
               ),
               ListTile(
-                title: const Text('Person melden'),
+                title: Text(tr('Person melden')),
                 onTap: () => showReportSheet(context, kind: ReportKind.person, id: widget.username),
               ),
             ],
@@ -589,15 +591,15 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
     ShareWorkout(:final workout) => [
       if (_hasDetail)
         SwitchListTile.adaptive(
-          title: const Text('Alle Werte teilen'),
+          title: Text(tr('Alle Werte teilen')),
           value: social.sharesDetails,
           onChanged: (on) => social.setSharesDetails(on),
         ),
-      LabeledRow(label: 'Training', value: workout.title),
-      if (workout.durationMin case final minutes?) LabeledRow(label: 'Dauer', value: '$minutes min'),
-      if (workout.distanceKm case final km?) LabeledRow(label: 'Strecke', value: '${GermanFormat.decimal(km)} km'),
-      if (workout.elevationM case final up?) LabeledRow(label: 'Höhenmeter', value: '$up m'),
-      if (workout.sets case final sets?) LabeledRow(label: 'Sätze', value: '$sets'),
+      LabeledRow(label: tr('Training'), value: workout.title),
+      if (workout.durationMin case final minutes?) LabeledRow(label: tr('Dauer'), value: tr('{0} min', [minutes])),
+      if (workout.distanceKm case final km?) LabeledRow(label: tr('Strecke'), value: '${GermanFormat.decimal(km)} km'),
+      if (workout.elevationM case final up?) LabeledRow(label: tr('Höhenmeter'), value: '$up m'),
+      if (workout.sets case final sets?) LabeledRow(label: tr('Sätze'), value: '$sets'),
       if (workout.exercises case final exercises?) ListTile(dense: true, title: Text(exercises.join(' · '))),
       for (final record in workout.records ?? const <String>[])
         ListTile(dense: true, leading: const Icon(Icons.emoji_events), title: Text(record)),
@@ -606,29 +608,33 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
           ListTile(dense: true, leading: const Icon(Icons.check), title: Text(line)),
     ],
     ShareMeal(:final meal) => [
-      LabeledRow(label: meal.title, value: '${GermanFormat.grouped(meal.kilocalories)} kcal'),
+      LabeledRow(label: meal.title, value: tr('{0} kcal', [GermanFormat.grouped(meal.kilocalories)])),
       ListTile(
         dense: true,
-        title: Text('${meal.items.length} Positionen mit Mengen und Nährwerten – deine Freunde können sie übernehmen.'),
+        title: Text(
+          tr('{0} Positionen mit Mengen und Nährwerten – deine Freunde können sie übernehmen.', [meal.items.length]),
+        ),
       ),
     ],
   };
 
   static List<String> _detailLines(WorkoutDetail? detail) => [
-    if (detail?.activity != null) 'Alle Kennzahlen: Puls, Zonen, Kalorien, Tempo, Trainingseffekt …',
-    if (detail?.report != null) 'Verlauf, Runden und Abschnitte',
-    if ((detail?.route.length ?? 0) > 1) 'Karte – ohne die ersten und letzten ${WorkoutDetail.hiddenMeters.round()} m',
-    if (detail?.exercises.isNotEmpty ?? false) 'Alle Sätze mit Gewicht und Wiederholungen',
+    if (detail?.activity != null) tr('Alle Kennzahlen: Puls, Zonen, Kalorien, Tempo, Trainingseffekt …'),
+    if (detail?.report != null) tr('Verlauf, Runden und Abschnitte'),
+    if ((detail?.route.length ?? 0) > 1)
+      tr('Karte – ohne die ersten und letzten {0} m', [WorkoutDetail.hiddenMeters.round()]),
+    if (detail?.exercises.isNotEmpty ?? false) tr('Alle Sätze mit Gewicht und Wiederholungen'),
   ];
 
   bool get _hasDetail => !(_detail?.isEmpty ?? true);
 
   String get _footer => switch (widget.content) {
-    ShareWorkout() when _hasDetail && ref.read(socialServiceProvider).sharesDetails =>
+    ShareWorkout() when _hasDetail && ref.read(socialServiceProvider).sharesDetails => tr(
       'Deine Freunde sehen das Training wie du. Gewicht, HRV und Schlaf bleiben auf deinem Gerät. Die Einstellung gilt '
-          'auch für „Automatisch teilen“.',
-    ShareWorkout() => 'Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.',
-    ShareMeal() => 'Keine Körperwerte: Gewicht und Schlaf bleiben auf deinem Gerät.',
+      'auch für „Automatisch teilen“.',
+    ),
+    ShareWorkout() => tr('Nur Eckdaten: Puls, Kalorien, Verlauf, Karte, Gewicht und Schlaf bleiben auf deinem Gerät.'),
+    ShareMeal() => tr('Keine Körperwerte: Gewicht und Schlaf bleiben auf deinem Gerät.'),
   };
 
   @override
@@ -636,17 +642,17 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
     final social = ref.watch(socialServiceProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mit Freunden teilen'),
-        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        title: Text(tr('Mit Freunden teilen')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
       body: social.isAvailable
           ? ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
-                FormSection(header: 'Das sehen deine Freunde', footer: _footer, children: _preview(social)),
+                FormSection(header: tr('Das sehen deine Freunde'), footer: _footer, children: _preview(social)),
                 FormSection(
-                  header: 'Notiz (optional)',
+                  header: tr('Notiz (optional)'),
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -654,7 +660,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
                         controller: _note,
                         minLines: 1,
                         maxLines: 4,
-                        decoration: const InputDecoration(hintText: 'z. B. Endlich wieder unter 5 min/km!'),
+                        decoration: InputDecoration(hintText: tr('z. B. Endlich wieder unter 5 min/km!')),
                       ),
                     ),
                   ],
@@ -664,7 +670,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
                   children: [
                     ListTile(
                       enabled: !_sending,
-                      title: const Text('Teilen'),
+                      title: Text(tr('Teilen')),
                       textColor: Theme.of(context).colorScheme.primary,
                       trailing: _sending
                           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -675,7 +681,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
                 ),
               ],
             )
-          : const SignInPrompt(title: 'Konto nötig', text: 'Zum Teilen mit Freunden brauchst du ein Konto.'),
+          : SignInPrompt(title: tr('Konto nötig'), text: tr('Zum Teilen mit Freunden brauchst du ein Konto.')),
     );
   }
 }

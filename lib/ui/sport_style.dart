@@ -12,11 +12,11 @@ extension TrainingSportStyle on TrainingSport {
   };
 
   String get shortLabel => switch (this) {
-    TrainingSport.run => 'Laufen',
-    TrainingSport.strength => 'Kraft',
-    TrainingSport.bike => 'Rad',
-    TrainingSport.swim => 'Schwimmen',
-    TrainingSport.other => 'Anderes',
+    TrainingSport.run => tr('Laufen'),
+    TrainingSport.strength => tr('Kraft'),
+    TrainingSport.bike => tr('Rad'),
+    TrainingSport.swim => tr('Schwimmen'),
+    TrainingSport.other => tr('Anderes'),
   };
 }
 

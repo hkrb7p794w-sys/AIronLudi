@@ -43,7 +43,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final hint = _new.text.isEmpty
         ? null
         : AccountRules.passwordProblem(_new.text, username: username) ??
-              (_repeated.text.isEmpty || _repeated.text == _new.text ? null : 'Die Passwörter stimmen nicht überein.');
+              (_repeated.text.isEmpty || _repeated.text == _new.text
+                  ? null
+                  : tr('Die Passwörter stimmen nicht überein.'));
     final enabled =
         !_working && _old.text.isNotEmpty && hint == null && _repeated.text == _new.text && _new.text.isNotEmpty;
     Widget field(TextEditingController controller, String label) => Padding(
@@ -55,16 +57,16 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Passwort ändern')),
+      appBar: AppBar(title: Text(tr('Passwort ändern'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           FormSection(
-            footer: hint ?? 'Andere Geräte werden danach abgemeldet.',
+            footer: hint ?? tr('Andere Geräte werden danach abgemeldet.'),
             children: [
-              field(_old, 'Bisheriges Passwort'),
-              field(_new, 'Neues Passwort'),
-              field(_repeated, 'Neues Passwort wiederholen'),
+              field(_old, tr('Bisheriges Passwort')),
+              field(_new, tr('Neues Passwort')),
+              field(_repeated, tr('Neues Passwort wiederholen')),
             ],
           ),
           FormSection(
@@ -72,7 +74,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             children: [
               ListTile(
                 enabled: enabled,
-                title: const Text('Passwort ändern'),
+                title: Text(tr('Passwort ändern')),
                 textColor: Theme.of(context).colorScheme.primary,
                 onTap: () async {
                   setState(() => _working = true);

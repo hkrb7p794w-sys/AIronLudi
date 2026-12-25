@@ -68,19 +68,19 @@ final class RideExport {
   Future<String> uploadToGarmin(RideRecording ride) async {
     try {
       final created = await garmin.upload(fit: ride.fit(), fileName: ride.fileName);
-      return created ? 'Nach Garmin Connect übertragen.' : 'War in Garmin Connect schon vorhanden.';
+      return created ? tr('Nach Garmin Connect übertragen.') : tr('War in Garmin Connect schon vorhanden.');
     } on GarminConnectError catch (error) {
-      return 'Garmin: ${error.message}';
+      return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return 'Garmin: $error';
+      return tr('Garmin: {0}', [error]);
     }
   }
 
   Future<String> saveToHealth(RideRecording ride, {required String storeName}) async {
-    if (!await health.isAvailable) return '$storeName ist auf diesem Gerät nicht verfügbar.';
+    if (!await health.isAvailable) return tr('{0} ist auf diesem Gerät nicht verfügbar.', [storeName]);
     try {
       await health.saveRide(ride);
-      return 'In $storeName eingetragen.';
+      return tr('In {0} eingetragen.', [storeName]);
     } on Object catch (error) {
       return '$storeName: $error';
     }
@@ -94,13 +94,13 @@ final class RideExport {
         fileName: ride.fileName,
         name: ride.title,
       );
-      return created ? 'Zu intervals.icu hochgeladen.' : 'War bei intervals.icu schon vorhanden.';
+      return created ? tr('Zu intervals.icu hochgeladen.') : tr('War bei intervals.icu schon vorhanden.');
     } on IntervalsError catch (error) {
-      return 'intervals.icu: ${error.message}';
+      return tr('intervals.icu: {0}', [error.message]);
     } on HttpTransportException catch (error) {
-      return 'intervals.icu: ${error.message}';
+      return tr('intervals.icu: {0}', [error.message]);
     } on Object catch (error) {
-      return 'intervals.icu: $error';
+      return tr('intervals.icu: {0}', [error]);
     }
   }
 }

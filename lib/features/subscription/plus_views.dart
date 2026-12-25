@@ -19,7 +19,7 @@ class PlusLock extends StatelessWidget {
   const PlusLock({super.key});
 
   @override
-  Widget build(BuildContext context) => const Icon(Icons.lock_outline, size: 20, semanticLabel: 'Im Abo enthalten');
+  Widget build(BuildContext context) => Icon(Icons.lock_outline, size: 20, semanticLabel: tr('Im Abo enthalten'));
 }
 
 /// Vor einer KI-Funktion, die es nur im Abo gibt.
@@ -28,11 +28,12 @@ Future<bool> requirePlusAI(BuildContext context, WidgetRef ref, String task) =>
 
 /// Zeile an der Stelle von etwas, das im Abo steckt; Antippen öffnet den Kaufbildschirm.
 class PlusNotice extends StatelessWidget {
-  const PlusNotice({super.key, required this.feature, required this.title, this.detail = 'Im Abo enthalten'});
+  const PlusNotice({super.key, required this.feature, required this.title, this._detail});
 
   final PlusFeature feature;
   final String title;
-  final String detail;
+  final String? _detail;
+  String get detail => _detail ?? tr('Im Abo enthalten');
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -52,11 +53,16 @@ Future<ExerciseInfo?> offerFreeAlternative(BuildContext context, AppAccess acces
     context: context,
     builder: (dialog) => AlertDialog(
       title: Text(exercise.name),
-      content: Text('${exercise.name} gibt es im Abo.${free == null ? '' : ' Ähnlich und kostenlos: ${free.name}.'}'),
+      content: Text(
+        tr('{0} gibt es im Abo.{1}', [
+          exercise.name,
+          free == null ? '' : tr(' Ähnlich und kostenlos: {0}.', [free.name]),
+        ]),
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Abbrechen')),
+        TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
         if (free != null)
-          TextButton(onPressed: () => Navigator.of(dialog).pop(free), child: Text('${free.name} nehmen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(free), child: Text(tr('{0} nehmen', [free.name]))),
       ],
     ),
   );
@@ -80,7 +86,7 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
     try {
       message = await action(ref.read(subscriptionProvider));
     } on Object {
-      message = 'Der Store ist gerade nicht erreichbar. Bitte versuche es noch einmal.';
+      message = tr('Der Store ist gerade nicht erreichbar. Bitte versuche es noch einmal.');
     }
     if (mounted) setState(() => _working = false);
     if (message != null) messenger?.showSnackBar(SnackBar(content: Text(message)));
@@ -92,20 +98,20 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
     final active = ref.watch(appAccessProvider).hasEverything;
     final link = ref.watch(purchaseLinkProvider);
     return FormSection(
-      header: 'Abo',
+      header: tr('Abo'),
       footer: active && link.problem != null
           ? link.problem
           : active && link.needsAccount
-          ? 'Für die KI im Abo brauchst du ein Konto. Alles andere geht auch ohne.'
+          ? tr('Für die KI im Abo brauchst du ein Konto. Alles andere geht auch ohne.')
           : active
-          ? 'Beim Kündigen bleibt alles bis zum Ende der bezahlten Zeit frei. Deine Daten bleiben auch danach.'
+          ? tr('Beim Kündigen bleibt alles bis zum Ende der bezahlten Zeit frei. Deine Daten bleiben auch danach.')
           : null,
       children: [
         if (active)
           ListTile(
             leading: const Icon(Icons.workspace_premium_outlined),
-            title: const Text('Abo verwalten oder kündigen'),
-            subtitle: const Text('Läuft. Alles ist freigeschaltet.'),
+            title: Text(tr('Abo verwalten oder kündigen')),
+            subtitle: Text(tr('Läuft. Alles ist freigeschaltet.')),
             trailing: const DisclosureChevron(),
             enabled: !_working,
             onTap: () => unawaited(
@@ -118,14 +124,14 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
         else
           ListTile(
             leading: const Icon(Icons.workspace_premium_outlined),
-            title: const Text('Abo ansehen'),
-            subtitle: const Text('Du nutzt die kostenlose Fassung.'),
+            title: Text(tr('Abo ansehen')),
+            subtitle: Text(tr('Du nutzt die kostenlose Fassung.')),
             trailing: const DisclosureChevron(),
             onTap: () => unawaited(PaywallScreen.show(context)),
           ),
         ListTile(
           leading: const Icon(Icons.restore),
-          title: const Text('Käufe wiederherstellen'),
+          title: Text(tr('Käufe wiederherstellen')),
           enabled: !_working,
           onTap: () => unawaited(
             _run((service) async {
@@ -133,9 +139,9 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
               final active = await service.restore();
               if (active ?? false) await link.sync(again: true);
               return switch (active) {
-                true => 'Dein Abo läuft. Alles ist freigeschaltet.',
-                false => 'Zu diesem Store-Konto gibt es kein laufendes Abo.',
-                null => 'Der Store hat nicht geantwortet. Bitte versuche es noch einmal.',
+                true => tr('Dein Abo läuft. Alles ist freigeschaltet.'),
+                false => tr('Zu diesem Store-Konto gibt es kein laufendes Abo.'),
+                null => tr('Der Store hat nicht geantwortet. Bitte versuche es noch einmal.'),
               };
             }),
           ),
@@ -151,7 +157,7 @@ class SubscriptionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Abo')),
+    appBar: AppBar(title: Text(tr('Abo'))),
     body: ListView(children: const [SubscriptionSection()]),
   );
 }

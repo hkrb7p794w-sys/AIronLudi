@@ -326,7 +326,7 @@ final class AppModel extends ChangeNotifier {
       final log = await trainingLog();
       return await transfer.run(schedule: season, activities: log.activities, gymDays: log.gymDays);
     } on Object catch (error) {
-      return 'Übertragung hat nicht geklappt: $error';
+      return tr('Übertragung hat nicht geklappt: {0}', [error]);
     }
   }
 }

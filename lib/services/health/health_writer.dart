@@ -14,14 +14,17 @@ enum WorkoutWriterError implements Exception {
   notEntitled;
 
   String get message => switch (this) {
-    unavailable => 'Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.',
-    notAuthorized when Platform.isAndroid =>
+    unavailable => tr('Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.'),
+    notAuthorized when Platform.isAndroid => tr(
       'Keine Schreibberechtigung für Trainings. In Health Connect die Berechtigungen von AIronLudi prüfen.',
-    notAuthorized =>
+    ),
+    notAuthorized => tr(
       'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Apps › Health › Datenzugriff & '
-          'Geräte › AIronLudi prüfen.',
-    notEntitled =>
+      'Geräte › AIronLudi prüfen.',
+    ),
+    notEntitled => tr(
       'Dieser Installation fehlt die Berechtigung dafür (SideStore mit kostenloser Apple-ID entfernt sie).',
+    ),
   };
 
   @override

@@ -130,7 +130,7 @@ final class AIController extends ChangeNotifier {
         ),
       );
       if (facts.isEmpty) {
-        error = 'Noch zu wenige Daten für eine Analyse.';
+        error = tr('Noch zu wenige Daten für eine Analyse.');
         return;
       }
       final rules = [
@@ -150,8 +150,8 @@ final class AIController extends ChangeNotifier {
       settings.insights = InsightInbox.merge(settings.insights, insights, now: time);
       added = settings.insights.length - before;
       note = added > 0
-          ? '$added neue Empfehlung${added == 1 ? '' : 'en'}.'
-          : 'Keine neuen Empfehlungen – die bisherigen gelten weiter.';
+          ? (added == 1 ? tr('1 neue Empfehlung.') : tr('{0} neue Empfehlungen.', [added]))
+          : tr('Keine neuen Empfehlungen – die bisherigen gelten weiter.');
     } on Object catch (failure) {
       error = failure is AIClientError ? failure.message : '$failure';
     } finally {

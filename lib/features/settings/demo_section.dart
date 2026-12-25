@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,28 +24,30 @@ class DemoSection extends ConsumerWidget {
     if (session == null) return const SizedBox.shrink();
     final isDemo = ref.watch(appModelProvider).isDemo;
     return FormSection(
-      header: 'Demo',
+      header: tr('Demo'),
       footer: isDemo
-          ? 'Du siehst die Demo. Zurück zu deinen Daten über „Benutzer“ oben unter „Ich“.'
-          : 'Legt einen eigenen Benutzer „Demo“ mit erfundenen Daten an. Deine Daten bleiben unberührt; zurück geht es '
-                'über „Benutzer“.',
+          ? tr('Du siehst die Demo. Zurück zu deinen Daten über „Benutzer“ oben unter „Ich“.')
+          : tr(
+              'Legt einen eigenen Benutzer „Demo“ mit erfundenen Daten an. Deine Daten bleiben unberührt; zurück geht es '
+              'über „Benutzer“.',
+            ),
       children: [
         if (!isDemo)
           ListTile(
             leading: const Icon(Icons.play_circle_outline),
-            title: const Text('Demo ansehen'),
+            title: Text(tr('Demo ansehen')),
             trailing: const DisclosureChevron(),
             onTap: () async {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('Demo ansehen?'),
-                  content: const Text(
-                    'Die App wechselt zum Benutzer „Demo“ mit erfundenen Daten. Deine Daten bleiben unverändert.',
+                  title: Text(tr('Demo ansehen?')),
+                  content: Text(
+                    tr('Die App wechselt zum Benutzer „Demo“ mit erfundenen Daten. Deine Daten bleiben unverändert.'),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
-                    TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Demo öffnen')),
+                    TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+                    TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Demo öffnen'))),
                   ],
                 ),
               );
@@ -54,7 +57,7 @@ class DemoSection extends ConsumerWidget {
                 await session.switchTo(existing.id);
                 return;
               }
-              await session.add(username: username, displayName: 'Demo');
+              await session.add(username: username, displayName: tr('Demo'));
               // Der neue Container gehört jetzt dem Demo-Benutzer (dieses Widget ist schon abgebaut).
               final container = session.container;
               await container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);

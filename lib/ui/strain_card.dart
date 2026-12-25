@@ -16,10 +16,10 @@ Color strainColor(StrainLevel level) => switch (level) {
 };
 
 (String, Color) recoveryChip(RecoveryLevel? level) => switch (level) {
-  RecoveryLevel.normal => ('Erholt', Colors.green),
-  RecoveryLevel.locker => ('Eingeschränkt', Colors.orange),
-  RecoveryLevel.pause => ('Erholung nötig', Colors.red),
-  null => ('Erholung unbekannt', Colors.grey),
+  RecoveryLevel.normal => (tr('Erholt'), Colors.green),
+  RecoveryLevel.locker => (tr('Eingeschränkt'), Colors.orange),
+  RecoveryLevel.pause => (tr('Erholung nötig'), Colors.red),
+  null => (tr('Erholung unbekannt'), Colors.grey),
 };
 
 /// „Meine Belastung heute“: Balken aus Erledigtem und Geplantem gegen den üblichen Tag, Erholungsampel, die letzten
@@ -35,7 +35,7 @@ class DailyStrainCard extends StatelessWidget {
     final color = strainColor(strain.level);
     final (recoveryText, recoveryColor) = recoveryChip(strain.recovery);
     return FormSection(
-      header: 'Meine Belastung heute',
+      header: tr('Meine Belastung heute'),
       children: [
         InkWell(
           onTap: () => showModalBottomSheet<void>(
@@ -100,9 +100,11 @@ class StrainBar extends StatelessWidget {
     final scale = math.max(strain.total, strain.typical * 1.6);
     final track = LiquidTheme.of(context).track;
     return Semantics(
-      label:
-          'Erledigt ${strain.done.round()} Punkte, geplant ${strain.planned.round()}, üblicher Tag '
-          '${strain.typical.round()}',
+      label: tr(
+        'Erledigt {0} Punkte, geplant {1}, üblicher Tag '
+        '{2}',
+        [strain.done.round(), strain.planned.round(), strain.typical.round()],
+      ),
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -221,60 +223,70 @@ class DailyStrainDetails extends StatelessWidget {
         children: [
           if (strain.measured case final measured?)
             FormSection(
-              header: AppTerms.pick('Belastung (Skala wie WHOOP-Strain)', 'Belastung'),
+              header: AppTerms.pick(tr('Belastung (Skala wie WHOOP-Strain)'), tr('Belastung')),
               footer: switch (strain.source) {
-                StrainSource.whoop => 'Wert von WHOOP (Tageszyklus).',
-                _ =>
+                StrainSource.whoop => tr('Wert von WHOOP (Tageszyklus).'),
+                _ => tr(
                   'Aus deinem Puls über den ganzen Tag: Jede Minute zählt nach ihrem Anteil an der '
-                      'Herzfrequenzreserve (Zonen 50–60 … 90–100 %, Gewicht 1–5; Alltagsbewegung ab 30 % leicht). '
-                      '${AppTerms.pick('Skala 0–21 wie bei WHOOP – nach oben immer schwerer zu steigern. Näherung, die genaue WHOOP-Formel ist nicht öffentlich.', 'Skala 0–100, nach oben immer schwerer zu steigern.')} Krafttraining kommt mit seinen Punkten obendrauf, weil der '
-                      'Puls Muskelarbeit kaum zeigt.',
+                  'Herzfrequenzreserve (Zonen 50–60 … 90–100 %, Gewicht 1–5; Alltagsbewegung ab 30 % leicht). '
+                  '{0} Krafttraining kommt mit seinen Punkten obendrauf, weil der '
+                  'Puls Muskelarbeit kaum zeigt.',
+                  [
+                    AppTerms.pick(
+                      tr(
+                        'Skala 0–21 wie bei WHOOP – nach oben immer schwerer zu steigern. Näherung, die genaue WHOOP-Formel ist nicht öffentlich.',
+                      ),
+                      tr('Skala 0–100, nach oben immer schwerer zu steigern.'),
+                    ),
+                  ],
+                ),
               },
               children: [
                 LabeledRow(
-                  label: strain.addsStrength ? 'Aus dem Puls' : 'Belastung',
-                  value: '${AppTerms.strain(measured)} von ${AppTerms.strainMaximum}',
+                  label: strain.addsStrength ? tr('Aus dem Puls') : tr('Belastung'),
+                  value: tr('{0} von {1}', [AppTerms.strain(measured), AppTerms.strainMaximum]),
                 ),
-                LabeledRow(label: 'Quelle', value: strain.source.label),
+                LabeledRow(label: tr('Quelle'), value: strain.source.label),
                 // Im Ring kommt Krafttraining obendrauf; der Puls zeigt Muskelarbeit kaum.
                 if (strain.addsStrength)
                   LabeledRow(
-                    label: 'Mit Kraft',
-                    value: '${TodayKpis.strain(strain).value} von ${AppTerms.strainMaximum}',
+                    label: tr('Mit Kraft'),
+                    value: tr('{0} von {1}', [TodayKpis.strain(strain).value, AppTerms.strainMaximum]),
                   ),
                 if (strain.heartRate case final result?) ...[
                   LabeledRow(
-                    label: 'Ruhepuls · HFmax',
-                    value: '${result.restingHeartRate.round()} · ${result.maxHeartRate.round()} bpm',
+                    label: tr('Ruhepuls · HFmax'),
+                    value: tr('{0} · {1} bpm', [result.restingHeartRate.round(), result.maxHeartRate.round()]),
                   ),
                   for (final (zone, minutes) in result.zoneMinutes.indexed.skip(1))
                     if (minutes > 0)
                       LabeledRow(
-                        label: 'Zone $zone (${40 + zone * 10}–${50 + zone * 10} %)',
-                        value: '${minutes.round()} min',
+                        label: tr('Zone {0} ({1}–{2} %)', [zone, 40 + zone * 10, 50 + zone * 10]),
+                        value: tr('{0} min', [minutes.round()]),
                       ),
                 ],
               ],
             ),
           FormSection(
-            header: strain.measured == null ? 'Heute' : 'Trainings heute (Belastungspunkte)',
+            header: strain.measured == null ? tr('Heute') : tr('Trainings heute (Belastungspunkte)'),
             children: [
-              LabeledRow(label: 'Erledigt', value: '${strain.done.round()} Punkte'),
-              LabeledRow(label: 'Noch geplant', value: '${strain.planned.round()} Punkte'),
-              LabeledRow(label: 'Üblicher Tag', value: '${strain.typical.round()} Punkte'),
-              LabeledRow(label: 'Erholung', value: recoveryChip(strain.recovery).$1),
+              LabeledRow(label: tr('Erledigt'), value: tr('{0} Punkte', [strain.done.round()])),
+              LabeledRow(label: tr('Noch geplant'), value: tr('{0} Punkte', [strain.planned.round()])),
+              LabeledRow(label: tr('Üblicher Tag'), value: tr('{0} Punkte', [strain.typical.round()])),
+              LabeledRow(label: tr('Erholung'), value: recoveryChip(strain.recovery).$1),
             ],
           ),
           FormSection(
-            header: 'Letzte Wochen',
-            footer:
-                'Punkte wie Training Stress Score: 100 = eine Stunde an der Schwelle. Aus Leistung, Tempo bzw. Puls '
-                'deiner Aufzeichnungen, sonst geschätzt aus Dauer und Sportart; geplante Einheiten nach Sportart und '
-                'Intensität. Üblicher Tag = Fitness (Schnitt der letzten 6 Wochen), Ermüdung = letzte Woche.',
+            header: tr('Letzte Wochen'),
+            footer: tr(
+              'Punkte wie Training Stress Score: 100 = eine Stunde an der Schwelle. Aus Leistung, Tempo bzw. Puls '
+              'deiner Aufzeichnungen, sonst geschätzt aus Dauer und Sportart; geplante Einheiten nach Sportart und '
+              'Intensität. Üblicher Tag = Fitness (Schnitt der letzten 6 Wochen), Ermüdung = letzte Woche.',
+            ),
             children: [
-              LabeledRow(label: 'Fitness', value: strain.typical.round().toString()),
-              LabeledRow(label: 'Ermüdung', value: strain.fatigue.round().toString()),
-              LabeledRow(label: 'Form', value: strain.form.round().toString()),
+              LabeledRow(label: tr('Fitness'), value: strain.typical.round().toString()),
+              LabeledRow(label: tr('Ermüdung'), value: strain.fatigue.round().toString()),
+              LabeledRow(label: tr('Form'), value: strain.form.round().toString()),
             ],
           ),
         ],
