@@ -74,6 +74,21 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  Future<void> openSettings(WidgetTester tester) async {
+    final row = find.byKey(const ValueKey('quads:einstellungen'));
+    await tester.scrollUntilVisible(row, 200);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    unawaited(Scrollable.ensureVisible(tester.element(row), alignment: 0.5));
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byKey(const ValueKey('quads:ansagen')))).pop();
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Einheit mit Ansagen und Countdown, Stand per Taste, während der Fahrt nur Töne, Wahl gemerkt', (
     tester,
   ) async {
@@ -81,10 +96,9 @@ void main() {
     final container = await open(tester);
     final store = container.read(settingsStoreProvider);
     final choice = find.byKey(const ValueKey('quads:ansagen'));
-    await tester.scrollUntilVisible(choice, 200);
-    unawaited(Scrollable.ensureVisible(tester.element(choice), alignment: 0.5));
-    await tester.pumpAndSettle();
+    await openSettings(tester);
     expect(tester.widget<SegmentedButton<RideCueMode>>(choice).selected, {RideCueMode.voice}, reason: 'ohne Wahl');
+    await closeSettings(tester);
 
     final ride = container.read(indoorRideProvider)..start(kind: RideKind.workout, workout: _workout);
     await tester.pump();
@@ -125,13 +139,12 @@ void main() {
     // Stumm: nichts mehr; „Ansagen“ wieder gewählt entfernt den Schlüssel (Vorgabe).
     ride.reset();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(choice, 200);
-    unawaited(Scrollable.ensureVisible(tester.element(choice), alignment: 0.5));
-    await tester.pumpAndSettle();
+    await openSettings(tester);
     expect(tester.widget<SegmentedButton<RideCueMode>>(choice).selected, {RideCueMode.tones});
     await tester.tap(find.descendant(of: choice, matching: find.text('Aus')));
     await tester.pumpAndSettle();
     expect(store.string(SettingsKeys.trainerCues), 'off');
+    await closeSettings(tester);
     voice.played.clear();
     ride.start(kind: RideKind.workout, workout: _workout);
     await tester.pump();
@@ -143,9 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     ride.reset();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(choice, 200);
-    unawaited(Scrollable.ensureVisible(tester.element(choice), alignment: 0.5));
-    await tester.pumpAndSettle();
+    await openSettings(tester);
     await tester.tap(find.descendant(of: choice, matching: find.text('Ansagen')));
     await tester.pumpAndSettle();
     expect(store.contains(SettingsKeys.trainerCues), isFalse);

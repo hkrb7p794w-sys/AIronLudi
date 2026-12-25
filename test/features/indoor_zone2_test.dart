@@ -48,6 +48,7 @@ void main() {
   Future<void> tapZone2(WidgetTester tester) async {
     final row = find.byKey(const ValueKey('quads:zone2'));
     await tester.scrollUntilVisible(row, 200);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();

@@ -8,6 +8,7 @@ import '../../services/trainer/trainer_transport.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../settings/heart_rate_sensor_screen.dart';
 import 'controller_buttons_screen.dart';
 import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
@@ -221,6 +222,7 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
                 ),
             ],
           ),
+          const _HeartRateSection(),
         ],
       ),
     );
@@ -265,6 +267,32 @@ class _TrainerDevicesScreenState extends ConsumerState<TrainerDevicesScreen> {
     >= -80 => 'Empfang mittel',
     _ => 'Empfang schwach',
   };
+}
+
+class _HeartRateSection extends ConsumerWidget {
+  const _HeartRateSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final heartRate = ref.watch(heartRateMonitorProvider);
+    final status = switch (heartRate.beatsPerMinute) {
+      final bpm? => '$bpm bpm',
+      null => heartRate.paired == null ? 'Nicht gekoppelt' : 'Wartet auf Puls',
+    };
+    return FormSection(
+      children: [
+        ListTile(
+          key: const ValueKey('quads:pulssender'),
+          leading: const Icon(Icons.monitor_heart_outlined),
+          title: const Text('Pulssender'),
+          subtitle: Text([?heartRate.paired?.name, status].join(' · ')),
+          trailing: const DisclosureChevron(),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HeartRateSensorScreen())),
+        ),
+      ],
+    );
+  }
 }
 
 /// Ein gekoppeltes Gerät in [_PairedSection].

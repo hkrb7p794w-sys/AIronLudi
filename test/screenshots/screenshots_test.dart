@@ -16,6 +16,7 @@ import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/preferences.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
@@ -24,6 +25,7 @@ import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
+import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
@@ -37,6 +39,7 @@ import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -50,6 +53,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../support/fake_heart_rate_transport.dart';
+import '../support/fake_trainer_transport.dart';
 import 'demo_data.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
@@ -140,6 +145,8 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded}) async {
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
       midnightTimerProvider.overrideWithValue(false),
+      trainerTransportProvider.overrideWithValue(FakeTrainerTransport()..services['T1'] = {Ftms.service}),
+      heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
     ],
   );
   if (onboarded) await seedDemo(container);
@@ -363,6 +370,16 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const RoutePlannerScreen());
   }),
+  Shot('45-aironquads', (t) async {
+    final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
+    await t.runAsync(
+      () => container
+          .read(settingsStoreProvider)
+          .setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson()),
+    );
+    await tab(t, 'Training');
+    await push(t, find.byType(TrainingScreen), const IndoorScreen());
+  }, long: true),
   // Ernährung
   for (final (name, row) in const [
     ('50-ernaehrung-woche', 'Woche und Auswertung'),
