@@ -58,7 +58,8 @@ zeigen zuerst, womit man loslegt. Alle vorhandenen Funktionen bleiben erreichbar
 
 ### T1: Heutige Einheiten kennen Art und Krafteinheit
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 157778
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -200,7 +201,7 @@ gleich groß“ prüft danach die drei Startflächen. Bilder im Prüfstand: `03-
 
 ### T5: AIronQuads zeigt zuerst die geplante Einheit
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
