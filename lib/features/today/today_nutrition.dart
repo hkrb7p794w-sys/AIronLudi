@@ -101,7 +101,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     final errorLog = ref.read(errorLogProvider);
     final today = _today();
     final known = {for (final meal in _meals) meal.id};
-    final confirmation = '${_shortName(suggestion.title)} eingetragen';
+    final confirmation = tr('{0} eingetragen', [_shortName(suggestion.title)]);
     try {
       await nutrition.log(
         title: suggestion.title,
@@ -124,7 +124,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
         errorLog.record(error, stack, context: 'Mahlzeit prüfen');
       }
       if (saved.isEmpty) {
-        _show(messenger, const SnackBar(content: Text('Nicht gespeichert. Bitte noch einmal versuchen.')));
+        _show(messenger, SnackBar(content: Text(tr('Nicht gespeichert. Bitte noch einmal versuchen.'))));
       } else {
         if (mounted) await _load();
         _offerUndo(messenger, confirmation, () async {
@@ -137,7 +137,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
   }
 
   static String _shortName(String title) =>
-      title.characters.length <= 30 ? title : '${title.characters.take(29).toString().trimRight()}…';
+      title.characters.length <= 30 ? title : tr('{0}…', [title.characters.take(29).toString().trimRight()]);
 
   void _offerUndo(ScaffoldMessengerState messenger, String label, Future<void> Function() undo) => _show(
     messenger,
@@ -145,7 +145,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
       content: Text(label),
       duration: const Duration(seconds: 5),
       persist: false,
-      action: SnackBarAction(label: 'Rückgängig', onPressed: () => unawaited(undo())),
+      action: SnackBarAction(label: tr('Rückgängig'), onPressed: () => unawaited(undo())),
     ),
   );
 
@@ -188,14 +188,14 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     final theme = Theme.of(context);
     final eaten = todaysMeals.where((meal) => !meal.isWater).length;
     return FormSection(
-      header: ['Ernährung heute', ?DayTargets.dayLabel(targets, settings: settings)].join(' · '),
+      header: [tr('Ernährung heute'), ?DayTargets.dayLabel(targets, settings: settings)].join(' · '),
       children: [
         if (kcal != null)
           ListTile(
             title: Text(
               kcal.remaining >= 0
-                  ? '${GermanFormat.grouped(kcal.remaining)} kcal übrig'
-                  : '${GermanFormat.grouped(-kcal.remaining)} kcal drüber',
+                  ? tr('{0} kcal übrig', [GermanFormat.grouped(kcal.remaining)])
+                  : tr('{0} kcal drüber', [GermanFormat.grouped(-kcal.remaining)]),
               style: theme.textTheme.titleMedium,
             ),
             subtitle: Column(
@@ -205,12 +205,14 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
                 const SizedBox(height: 2),
                 LiquidProgressBar(
                   value: kcal.progress,
-                  semanticsLabel: 'Kalorien: ${kcal.progress >= 1 ? 'erreicht' : '${(kcal.progress * 100).round()} %'}',
+                  semanticsLabel: tr('Kalorien: {0}', [
+                    kcal.progress >= 1 ? 'erreicht' : '${(kcal.progress * 100).round()} %',
+                  ]),
                 ),
                 Text(
                   [
-                    if (protein != null) 'Protein ${NutritionBudget.remainingText(protein)}',
-                    eaten == 0 ? 'noch nichts erfasst' : '$eaten ${eaten == 1 ? 'Mahlzeit' : 'Mahlzeiten'}',
+                    if (protein != null) tr('Protein {0}', [NutritionBudget.remainingText(protein)]),
+                    eaten == 0 ? tr('noch nichts erfasst') : '$eaten ${eaten == 1 ? tr('Mahlzeit') : tr('Mahlzeiten')}',
                   ].join(' · '),
                 ),
               ],
@@ -220,7 +222,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
           _Suggestions(suggestions: suggestions, onAdd: (suggestion) => unawaited(_logAgain(suggestion))),
         ListTile(
           leading: const Icon(Icons.add_circle_outline),
-          title: const Text('Mahlzeit erfassen'),
+          title: Text(tr('Mahlzeit erfassen')),
           textColor: theme.colorScheme.primary,
           iconColor: theme.colorScheme.primary,
           onTap: _logMeal,
@@ -245,7 +247,7 @@ class _Suggestions extends StatelessWidget {
         child: Semantics(
           container: true,
           child: Text(
-            'Noch einmal eintragen',
+            tr('Noch einmal eintragen'),
             style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
           ),
         ),
@@ -266,11 +268,11 @@ class _SuggestionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final energy = '${GermanFormat.grouped(suggestion.kilocalories)} kcal';
+    final energy = tr('{0} kcal', [GermanFormat.grouped(suggestion.kilocalories)]);
     return Semantics(
       container: true,
       button: true,
-      label: '${suggestion.title} eintragen',
+      label: tr('{0} eintragen', [suggestion.title]),
       value: energy,
       excludeSemantics: true,
       onTap: onAdd,

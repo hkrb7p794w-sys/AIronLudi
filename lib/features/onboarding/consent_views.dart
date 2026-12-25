@@ -30,25 +30,27 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
     // Kräftiger als sonst unter einer Zeile: Worin man einwilligt, muss gut lesbar sein.
     final detail = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Willkommen'), automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text(tr('Willkommen')), automaticallyImplyLeading: false),
       body: ListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text('Training, Ernährung und Erholung an einem Ort.', style: AppText.body(context)),
+            child: Text(tr('Training, Ernährung und Erholung an einem Ort.'), style: AppText.body(context)),
           ),
           FormSection(
-            header: 'Deine Daten',
-            footer: 'Du kannst das jederzeit unter Ich › Allgemein widerrufen.',
+            header: tr('Deine Daten'),
+            footer: tr('Du kannst das jederzeit unter Ich › Allgemein widerrufen.'),
             children: [
               CheckboxListTile(
                 value: _health,
                 onChanged: (value) => setState(() => _health = value ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Ich willige ein, dass die App meine Gesundheitsdaten verarbeitet.'),
+                title: Text(tr('Ich willige ein, dass die App meine Gesundheitsdaten verarbeitet.')),
                 subtitle: Text(
-                  'Das sind Körperdaten, Training, Ernährung, Schlaf und Puls. Sie liegen auf deinem Gerät. Nur wenn du '
-                  'Konto, Teilen oder KI nutzt, gehen die nötigen Angaben an unseren Server.',
+                  tr(
+                    'Das sind Körperdaten, Training, Ernährung, Schlaf und Puls. Sie liegen auf deinem Gerät. Nur wenn du '
+                    'Konto, Teilen oder KI nutzt, gehen die nötigen Angaben an unseren Server.',
+                  ),
                   style: detail,
                 ),
               ),
@@ -56,19 +58,21 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                 value: _adult,
                 onChanged: (value) => setState(() => _adult = value ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Ich bin mindestens 18 Jahre alt.'),
+                title: Text(tr('Ich bin mindestens 18 Jahre alt.')),
               ),
               const PrivacyPolicyTile(),
             ],
           ),
           FormSection(
-            header: 'Gut zu wissen',
+            header: tr('Gut zu wissen'),
             children: [
               ListTile(
                 leading: const Icon(Icons.info_outline),
-                title: const Text('Die App ersetzt keinen ärztlichen Rat.'),
+                title: Text(tr('Die App ersetzt keinen ärztlichen Rat.')),
                 subtitle: Text(
-                  'Frag bei Beschwerden, Vorerkrankungen, Schwangerschaft oder einer Essstörung zuerst ärztlich nach.',
+                  tr(
+                    'Frag bei Beschwerden, Vorerkrankungen, Schwangerschaft oder einer Essstörung zuerst ärztlich nach.',
+                  ),
                   style: detail,
                 ),
               ),
@@ -81,7 +85,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
         child: FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           onPressed: _health && _adult ? () => ref.read(coachSettingsProvider).grant(ConsentKind.health) : null,
-          child: const Text('Weiter'),
+          child: Text(tr('Weiter')),
         ),
       ),
     );
@@ -97,7 +101,7 @@ class PrivacyPolicyTile extends ConsumerWidget {
     final url = ref.watch(legalLinksProvider).privacy;
     if (url.isEmpty) return const SizedBox.shrink();
     return ListTile(
-      title: const Text('Datenschutzerklärung'),
+      title: Text(tr('Datenschutzerklärung')),
       trailing: const DisclosureChevron(),
       onTap: () => unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
     );
@@ -111,16 +115,18 @@ Future<bool> askAIConsent(BuildContext context, CoachSettings settings) async {
     context: context,
     builder: (dialog) => AlertDialog(
       scrollable: true,
-      title: const Text('KI nutzen?'),
-      content: const Text(
-        'Dafür schickt die App, was du eingibst oder fotografierst, und passende Angaben zu Training, Ernährung und '
-        'Erholung an unseren Server. Der gibt sie an einen KI-Anbieter weiter: Google, Mistral, Groq, Cerebras, GitHub '
-        'oder Cloudflare. Name und Konto gehen nicht mit.\n\n'
-        'Ohne KI läuft alles andere weiter. Widerrufen kannst du unter Ich › Allgemein.',
+      title: Text(tr('KI nutzen?')),
+      content: Text(
+        tr(
+          'Dafür schickt die App, was du eingibst oder fotografierst, und passende Angaben zu Training, Ernährung und '
+          'Erholung an unseren Server. Der gibt sie an einen KI-Anbieter weiter: Google, Mistral, Groq, Cerebras, GitHub '
+          'oder Cloudflare. Name und Konto gehen nicht mit.\n\n'
+          'Ohne KI läuft alles andere weiter. Widerrufen kannst du unter Ich › Allgemein.',
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Nicht jetzt')),
-        TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Einwilligen')),
+        TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Nicht jetzt'))),
+        TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(tr('Einwilligen'))),
       ],
     ),
   );
@@ -138,17 +144,17 @@ class ConsentSettingsSection extends ConsumerWidget {
     if (!ref.watch(editionProvider).asksConsent) return const SizedBox.shrink();
     final settings = ref.watch(coachSettingsProvider);
     return FormSection(
-      header: 'Einwilligungen',
+      header: tr('Einwilligungen'),
       children: [
         SwitchListTile(
           value: settings.allowsAI,
-          title: const Text('Daten an die KI schicken'),
-          subtitle: const Text('Aus: Alles andere läuft weiter.'),
+          title: Text(tr('Daten an die KI schicken')),
+          subtitle: Text(tr('Aus: Alles andere läuft weiter.')),
           onChanged: (value) => value ? unawaited(askAIConsent(context, settings)) : settings.revoke(ConsentKind.ai),
         ),
         ListTile(
-          title: const Text('Gesundheitsdaten'),
-          subtitle: const Text('Einwilligung widerrufen'),
+          title: Text(tr('Gesundheitsdaten')),
+          subtitle: Text(tr('Einwilligung widerrufen')),
           trailing: const DisclosureChevron(),
           onTap: () => unawaited(_revokeHealth(context, ref, settings)),
         ),
@@ -163,17 +169,19 @@ class ConsentSettingsSection extends ConsumerWidget {
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
-        title: const Text('Einwilligung widerrufen?'),
-        content: const Text(
-          'Ohne sie kannst du die App nicht weiter nutzen. Deine Daten bleiben auf dem Gerät, bis du die App löschst '
-          'oder wieder einwilligst. Dein Konto löschst du vorher unter Ich › Konto, ein Abo kündigst du im Store.',
+        title: Text(tr('Einwilligung widerrufen?')),
+        content: Text(
+          tr(
+            'Ohne sie kannst du die App nicht weiter nutzen. Deine Daten bleiben auf dem Gerät, bis du die App löschst '
+            'oder wieder einwilligst. Dein Konto löschst du vorher unter Ich › Konto, ein Abo kündigst du im Store.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(tr('Abbrechen'))),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: Theme.of(dialog).colorScheme.error),
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text('Widerrufen'),
+            child: Text(tr('Widerrufen')),
           ),
         ],
       ),

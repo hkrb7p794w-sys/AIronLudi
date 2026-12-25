@@ -68,6 +68,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
 - **Zweisprachig** (Auftrag vom 25.12.2026, im Aufbau): Neue angezeigte Texte als `tr('Noch {0} km', [rest])` schreiben und die
   englische Fassung in `coach_core/src/l10n/en/` eintragen; `l10n_test.dart` prüft Vollständigkeit und Platzhalter.
   Gespeichert, verglichen und gerechnet wird immer mit dem deutschen Text.
+  Werkzeuge: `tool/wrap_texts.dart` (Texte umstellen), `tool/wrap_fields.dart` (Enums, feste Listen), `tool/missing_texts.dart`
+  (was noch keine englische Fassung hat).
 - iOS 18+, Android 8.0+ (minSdk 26), Telefone nur Hochformat. Tablets (iPad, Android ab 600 dp) drehen frei: Seiten stehen als
   Spalte in der Mitte (`WideLayout`), mit `WideContent` über die ganze Breite (AIronQuads im Querformat).
 

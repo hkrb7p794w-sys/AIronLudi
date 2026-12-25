@@ -67,11 +67,11 @@ class _DayEditorRow extends StatelessWidget {
               ),
               if (isHighlighted) ...[
                 const SizedBox(width: 8),
-                AppChip(text: 'Heute', color: theme.colorScheme.primary),
+                AppChip(text: tr('Heute'), color: theme.colorScheme.primary),
               ],
               const Spacer(),
               PopupMenuButton<TrainingSport>(
-                tooltip: 'Einheit am ${weekday.long} hinzufügen',
+                tooltip: tr('Einheit am {0} hinzufügen', [weekday.long]),
                 icon: Icon(Icons.add_circle, color: theme.colorScheme.primary),
                 onSelected: (sport) => onChanged([
                   ...slots,
@@ -88,7 +88,7 @@ class _DayEditorRow extends StatelessWidget {
             ],
           ),
           if (slots.isEmpty)
-            Text('Frei', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))
+            Text(tr('Frei'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))
           else
             Wrap(
               spacing: 8,
@@ -174,7 +174,7 @@ class _SlotChip extends StatelessWidget {
           CheckedPopupMenuItem<_SlotAction>(
             value: const _SetActivity(null),
             checked: slot.activity == null,
-            child: const Text('Beliebig (Yoga, Wandern …)'),
+            child: Text(tr('Beliebig (Yoga, Wandern …)')),
           ),
           for (final kind in SessionSlot.otherActivities)
             CheckedPopupMenuItem<_SlotAction>(
@@ -185,7 +185,7 @@ class _SlotChip extends StatelessWidget {
         ],
         PopupMenuItem<_SlotAction>(
           value: _RemoveSlot(),
-          child: Text('Entfernen', style: TextStyle(color: AppColors.of(context).alert)),
+          child: Text(tr('Entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
         ),
       ],
       child: Container(
@@ -218,7 +218,7 @@ class ScheduleHintsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (hints.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: 'Dein Plan im Check',
+      header: tr('Dein Plan im Check'),
       children: [
         for (final hint in hints)
           ListTile(
@@ -235,7 +235,7 @@ class ScheduleHintsSection extends StatelessWidget {
               },
             ),
             title: Text(hint.message),
-            subtitle: hint.isPracticeRule && hint.severity != HintSeverity.info ? const Text('Praxisregel') : null,
+            subtitle: hint.isPracticeRule && hint.severity != HintSeverity.info ? Text(tr('Praxisregel')) : null,
           ),
       ],
     );
@@ -253,7 +253,7 @@ class InputIssuesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (issues.isEmpty) return const SizedBox.shrink();
     return FormSection(
-      header: title,
+      header: tr(title),
       children: [
         for (final issue in issues)
           ListTile(

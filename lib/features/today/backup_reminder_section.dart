@@ -71,7 +71,7 @@ class _BackupReminderSectionState extends ConsumerState<BackupReminderSection> {
         ),
         ListTile(
           key: const ValueKey('heute:sicherung-spaeter'),
-          title: const Text('In zwei Wochen erinnern'),
+          title: Text(tr('In zwei Wochen erinnern')),
           textColor: Theme.of(context).colorScheme.primary,
           onTap: () => unawaited(_settings.setDouble(SettingsKeys.backupSnoozedAt, _seconds(DateTime.now()))),
         ),

@@ -31,9 +31,10 @@ enum OnboardingStep {
   tracker('Fitness-Tracker'),
   summary('Alles bereit');
 
-  const OnboardingStep(this.title);
+  const OnboardingStep(this._title);
 
-  final String title;
+  final String _title;
+  String get title => tr(_title);
 }
 
 /// Einrichtung und späteres Bearbeiten des Profils: Sportarten, Ziel, Fokus, Erfahrung, Körperdaten mit
@@ -291,11 +292,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           automaticallyImplyLeading: false,
           leading: _step == OnboardingStep.sports
               ? null
-              : IconButton(tooltip: 'Zurück', icon: const Icon(Icons.arrow_back), onPressed: () => _go(-1)),
+              : IconButton(tooltip: tr('Zurück'), icon: const Icon(Icons.arrow_back), onPressed: () => _go(-1)),
           actions: [
             if (widget.isEditing)
               IconButton(
-                tooltip: 'Schließen',
+                tooltip: tr('Schließen'),
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -330,7 +331,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _sportsStep() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      _intro('Wähle alles, was du regelmäßig machst oder machen möchtest. Die App richtet sich danach.'),
+      _intro(tr('Wähle alles, was du regelmäßig machst oder machen möchtest. Die App richtet sich danach.')),
       // Nach einer Neuinstallation: Daten aus der Datensicherung zurückholen statt neu einzurichten. Steht hier statt
       // in der Kopfzeile, damit es bei großer Schrift nicht überläuft.
       if (!widget.isEditing)
@@ -338,7 +339,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             icon: const Icon(Icons.settings_backup_restore),
-            label: const Text('Sicherung einspielen'),
+            label: Text(tr('Sicherung einspielen')),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BackupScreen())),
           ),
         ),
@@ -363,7 +364,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _goalStep() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      _intro('Das Hauptziel bestimmt Plan-Vorschlag, Ernährung und worauf Empfehlungen achten.'),
+      _intro(tr('Das Hauptziel bestimmt Plan-Vorschlag, Ernährung und worauf Empfehlungen achten.')),
       GoalsPicker(
         goals: _goals,
         onChanged: (goals) => setState(() {
@@ -382,7 +383,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _prioritiesStep() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      _intro('Bis zu drei, das Wichtigste zuerst. Optional – ohne Auswahl gelten die Standards zu deinem Ziel.'),
+      _intro(tr('Bis zu drei, das Wichtigste zuerst. Optional – ohne Auswahl gelten die Standards zu deinem Ziel.')),
       PrioritiesPicker(goals: _goals, onChanged: (goals) => setState(() => _goals = goals)),
     ],
   );
@@ -390,7 +391,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _trackerStep() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      _intro('Damit die App weiß, woher Schlaf, Puls und Trainings kommen. Verbinden geht auch später.'),
+      _intro(tr('Damit die App weiß, woher Schlaf, Puls und Trainings kommen. Verbinden geht auch später.')),
       TrackerPicker(setup: _tracker, onChanged: (setup) => setState(() => _tracker = setup)),
     ],
   );
@@ -415,10 +416,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           RadioGroup<bool>(
             groupValue: _eventEnabled,
             onChanged: (value) => setState(() => _eventEnabled = value ?? false),
-            child: const Column(
+            child: Column(
               children: [
-                RadioListTile(value: false, title: Text('Allgemein besser werden')),
-                RadioListTile(value: true, title: Text('Wettkampf oder Lauf')),
+                RadioListTile(value: false, title: Text(tr('Allgemein besser werden'))),
+                RadioListTile(value: true, title: Text(tr('Wettkampf oder Lauf'))),
               ],
             ),
           ),
@@ -426,20 +427,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       if (_eventEnabled)
         FormSection(
-          header: 'Wettkampf',
+          header: tr('Wettkampf'),
           children: [
-            _field(_eventName, 'Name (z. B. Stadtlauf)'),
+            _field(_eventName, tr('Name (z. B. Stadtlauf)')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: DropdownButtonFormField<EventKind>(
                 initialValue: _eventKind,
-                decoration: const InputDecoration(labelText: 'Art'),
+                decoration: InputDecoration(labelText: tr('Art')),
                 items: [for (final kind in EventKind.values) DropdownMenuItem(value: kind, child: Text(kind.label))],
                 onChanged: (kind) => setState(() => _eventKind = kind ?? _eventKind),
               ),
             ),
             ListTile(
-              title: const Text('Datum'),
+              title: Text(tr('Datum')),
               trailing: Text(DateFormat('d. MMM y', 'de_DE').format(_eventDate)),
               onTap: () async {
                 final now = DateTime.now();
@@ -452,22 +453,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 if (picked != null) setState(() => _eventDate = picked);
               },
             ),
-            _field(_eventTarget, 'Zielzeit (optional, z. B. 1:45:00)', keyboard: _time),
+            _field(_eventTarget, tr('Zielzeit (optional, z. B. 1:45:00)'), keyboard: _time),
           ],
         )
       else
         FormSection(
-          header: 'Ziele (alles optional)',
-          footer: 'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.',
+          header: tr('Ziele (alles optional)'),
+          footer: tr(
+            'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.',
+          ),
           children: [
             if (_draft.sports.contains(TrainingSport.run)) ...[
-              _field(_runDistance, 'Strecke am Stück in km (z. B. 10)', keyboard: _decimal),
-              _field(_runPace, 'Wunschtempo in min/km (z. B. 5:45)', keyboard: _time),
+              _field(_runDistance, tr('Strecke am Stück in km (z. B. 10)'), keyboard: _decimal),
+              _field(_runPace, tr('Wunschtempo in min/km (z. B. 5:45)'), keyboard: _time),
             ],
-            _field(_restingHeartRate, 'Ruhepuls senken auf … bpm', keyboard: _digits),
+            _field(_restingHeartRate, tr('Ruhepuls senken auf … bpm'), keyboard: _digits),
             if (_draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight) ...[
-              _field(_targetWeight, 'Zielgewicht in kg', keyboard: _decimal),
-              _field(_weeks, 'In wie vielen Wochen? (optional)', keyboard: _digits),
+              _field(_targetWeight, tr('Zielgewicht in kg'), keyboard: _decimal),
+              _field(_weeks, tr('In wie vielen Wochen? (optional)'), keyboard: _digits),
             ],
           ],
         ),
@@ -496,9 +499,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
       if (_draft.sports.contains(TrainingSport.run))
         FormSection(
-          header: 'Aktuell gelaufen',
-          footer: 'Leer lassen: Dann nutzt die App die Daten deiner Uhr bzw. Gesundheitsdaten der letzten Wochen.',
-          children: [_field(_currentRunKilometers, 'Kilometer pro Woche', keyboard: _decimal)],
+          header: tr('Aktuell gelaufen'),
+          footer: tr('Leer lassen: Dann nutzt die App die Daten deiner Uhr bzw. Gesundheitsdaten der letzten Wochen.'),
+          children: [_field(_currentRunKilometers, tr('Kilometer pro Woche'), keyboard: _decimal)],
         ),
     ],
   );
@@ -508,18 +511,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return ListView(
       children: [
         FormSection(
-          header: 'Körperdaten',
-          footer: 'Für Kalorien- und Proteinziele. Leer lassen geht nicht; du kannst sie später ändern.',
+          header: tr('Körperdaten'),
+          footer: tr('Für Kalorien- und Proteinziele. Leer lassen geht nicht; du kannst sie später ändern.'),
           children: [
-            _field(_weight, 'Gewicht in kg', keyboard: _decimal),
-            _field(_height, 'Größe in cm', keyboard: _digits),
-            _field(_age, 'Alter', keyboard: _digits),
+            _field(_weight, tr('Gewicht in kg'), keyboard: _decimal),
+            _field(_height, tr('Größe in cm'), keyboard: _digits),
+            _field(_age, tr('Alter'), keyboard: _digits),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('Weiblich')),
-                  ButtonSegment(value: false, label: Text('Männlich')),
+                segments: [
+                  ButtonSegment(value: true, label: Text(tr('Weiblich'))),
+                  ButtonSegment(value: false, label: Text(tr('Männlich'))),
                 ],
                 selected: {_isFemale},
                 onSelectionChanged: (selection) => setState(() => _isFemale = selection.first),
@@ -530,8 +533,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Eigene Frage statt einer Auswahlliste zwischen den Körperdaten: Die Ernährungsweise wirkt auf Rezepte und
         // Vorschläge und soll bewusst gewählt werden. Neue Benutzer starten mit „Alles“, bestehende mit ihrem Wert.
         FormSection(
-          header: 'Wie isst du?',
-          footer: 'Danach richten sich Rezepte, Kochplan und Essensvorschläge. Später unter Ich › Ernährung änderbar.',
+          header: tr('Wie isst du?'),
+          footer: tr(
+            'Danach richten sich Rezepte, Kochplan und Essensvorschläge. Später unter Ich › Ernährung änderbar.',
+          ),
           children: [
             RadioGroup<Diet>(
               groupValue: _diet,
@@ -546,10 +551,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
         FormSection(
-          header: 'Sicherheits-Check',
-          footer:
-              'Bei diesen Angaben ist die App vorsichtiger und setzt keine Gewichtsziele. Sie ersetzt keine ärztliche '
-              'Beratung.',
+          header: tr('Sicherheits-Check'),
+          footer: tr(
+            'Bei diesen Angaben ist die App vorsichtiger und setzt keine Gewichtsziele. Sie ersetzt keine ärztliche '
+            'Beratung.',
+          ),
           children: [
             for (final flag in HealthFlag.values)
               SwitchListTile.adaptive(
@@ -565,7 +571,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
         if (assessment != null && assessment.notes.isNotEmpty)
           FormSection(
-            header: 'Hinweise zu deinem Ziel',
+            header: tr('Hinweise zu deinem Ziel'),
             children: [for (final note in assessment.notes) ListTile(title: Text(note))],
           ),
         InputIssuesSection(issues: _inputIssues),
@@ -578,8 +584,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return ListView(
       children: [
         FormSection(
-          header: 'An welchen Tagen hast du Zeit?',
-          footer: 'Die App verteilt passende Einheiten auf diese Tage. Danach kannst du alles frei ändern.',
+          header: tr('An welchen Tagen hast du Zeit?'),
+          footer: tr('Die App verteilt passende Einheiten auf diese Tage. Danach kannst du alles frei ändern.'),
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -625,14 +631,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             ListTile(
               leading: Icon(AppSymbols.of('wand.and.stars')),
-              title: const Text('Wochenplan vorschlagen'),
+              title: Text(tr('Wochenplan vorschlagen')),
               enabled: _availableDays.isNotEmpty && _draft.sports.isNotEmpty,
               onTap: () => setState(_suggestSchedule),
             ),
           ],
         ),
         FormSection(
-          header: 'Was machst du an welchem Tag?',
+          header: tr('Was machst du an welchem Tag?'),
           children: [
             ScheduleEditor(
               schedule: _draft.schedule,
@@ -654,42 +660,48 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return ListView(
       children: [
         FormSection(
-          header: 'Dein Profil',
+          header: tr('Dein Profil'),
           children: [
-            LabeledRow(label: 'Sportarten', value: _draft.sports.map((sport) => sport.shortLabel).join(', ')),
-            LabeledRow(label: 'Hauptziel', value: _goals.primary.label),
+            LabeledRow(label: tr('Sportarten'), value: _draft.sports.map((sport) => sport.shortLabel).join(', ')),
+            LabeledRow(label: tr('Hauptziel'), value: _goals.primary.label),
             if (_goals.secondary.isNotEmpty)
-              LabeledRow(label: 'Nebenziele', value: _goals.secondary.map((goal) => goal.label).join(', ')),
-            LabeledRow(label: 'Wichtig', value: _goals.effectivePriorities.map((area) => area.label).join(', ')),
+              LabeledRow(label: tr('Nebenziele'), value: _goals.secondary.map((goal) => goal.label).join(', ')),
+            LabeledRow(label: tr('Wichtig'), value: _goals.effectivePriorities.map((area) => area.label).join(', ')),
             if (event != null)
-              LabeledRow(label: 'Wettkampf', value: '${event.name} · ${GermanFormat.date(event.date)}'),
-            LabeledRow(label: 'Trainingstage', value: '${_draft.schedule.trainingDays.length} pro Woche'),
-            LabeledRow(label: 'Ernährung', value: _diet.label),
+              LabeledRow(label: tr('Wettkampf'), value: '${event.name} · ${GermanFormat.date(event.date)}'),
+            LabeledRow(label: tr('Trainingstage'), value: tr('{0} pro Woche', [_draft.schedule.trainingDays.length])),
+            LabeledRow(label: tr('Ernährung'), value: _diet.label),
           ],
         ),
         if (assessment != null && assessment.notes.isNotEmpty)
           FormSection(
-            header: 'Gut zu wissen',
+            header: tr('Gut zu wissen'),
             children: [for (final note in assessment.notes) ListTile(title: Text(note))],
           ),
         InputIssuesSection(issues: _inputIssues),
         if (_tracker.usesTracker == true && _tracker.providers.isNotEmpty)
           FormSection(
-            header: 'Verbinden',
+            header: tr('Verbinden'),
             children: [
               for (final provider in _tracker.providers)
                 if (switch (provider) {
                       DataProvider.garmin
                           when ref.watch(editionProvider).hasGarminAccess && !model.garmin.isConfigured =>
-                        'Garmin: nach dem Start unter Ich › Training und Fitness › Garmin-Konto anmelden.',
-                      DataProvider.appleHealth =>
-                        '$healthStoreName: Der Import wird eingeschaltet; das Gerät fragt gleich nach den Daten.',
-                      DataProvider.whoop when !model.isWhoopConnected =>
+                        tr('Garmin: nach dem Start unter Ich › Training und Fitness › Garmin-Konto anmelden.'),
+                      DataProvider.appleHealth => tr(
+                        '{0}: Der Import wird eingeschaltet; das Gerät fragt gleich nach den Daten.',
+                        [healthStoreName],
+                      ),
+                      DataProvider.whoop when !model.isWhoopConnected => tr(
                         'WHOOP: nach dem Start unter Ich › Training und Fitness › WHOOP verbinden. Bis dahin '
-                            'kommen Schlaf, Ruhepuls und Trainings über $healthStoreName.',
-                      DataProvider.polar =>
-                        '${provider.label}: kommt über $healthStoreName – schalte dort die Weitergabe ein.',
-                      DataProvider.fitbit => 'Fitbit: derzeit keine Verbindung möglich.',
+                        'kommen Schlaf, Ruhepuls und Trainings über {0}.',
+                        [healthStoreName],
+                      ),
+                      DataProvider.polar => tr('{0}: kommt über {1} – schalte dort die Weitergabe ein.', [
+                        provider.label,
+                        healthStoreName,
+                      ]),
+                      DataProvider.fitbit => tr('Fitbit: derzeit keine Verbindung möglich.'),
                       _ => null,
                     }
                     case final text?)
@@ -701,9 +713,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'Die App prüft täglich deine Erholung (Uhr bzw. Gesundheitsdaten) gegen deinen Wochenplan und schlägt vor, Einheiten zu '
-                'verschieben oder lockerer zu machen. Ruhetage und Ziele kannst du jederzeit in den Einstellungen '
-                'ändern.',
+                tr(
+                  'Die App prüft täglich deine Erholung (Uhr bzw. Gesundheitsdaten) gegen deinen Wochenplan und schlägt vor, Einheiten zu '
+                  'verschieben oder lockerer zu machen. Ruhetage und Ziele kannst du jederzeit in den Einstellungen '
+                  'ändern.',
+                ),
                 style: muted,
               ),
             ),
@@ -723,7 +737,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Semantics(
-              label: 'Schritt ${_step.index + 1} von $total',
+              label: tr('Schritt {0} von {1}', [_step.index + 1, total]),
               child: LiquidProgressBar(value: (_step.index + 1) / total),
             ),
             const SizedBox(height: 8),
@@ -732,7 +746,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               height: 48,
               child: FilledButton(
                 onPressed: _canContinue ? () => _step == OnboardingStep.summary ? _finish() : _go(1) : null,
-                child: Text(_step == OnboardingStep.summary ? 'Los geht’s' : 'Weiter'),
+                child: Text(_step == OnboardingStep.summary ? tr('Los geht’s') : tr('Weiter')),
               ),
             ),
             if (_step == OnboardingStep.priorities || _step == OnboardingStep.tracker)
@@ -747,7 +761,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   });
                   _go(1);
                 },
-                child: const Text('Überspringen'),
+                child: Text(tr('Überspringen')),
               ),
           ],
         ),

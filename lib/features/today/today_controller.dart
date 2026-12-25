@@ -318,7 +318,7 @@ final class TodayController extends ChangeNotifier {
       }
       final response = await ai.run(task, input: input, trigger: trigger);
       final points = CoachingNote.points(response.output);
-      if (points.isEmpty) throw const AIClientError.http(200, 'Leere KI-Antwort');
+      if (points.isEmpty) throw AIClientError.http(200, tr('Leere KI-Antwort'));
       await _store.setJson(noteKey, {
         'day': snapshot.plan.today.iso,
         'level': snapshot.recommendation.level.rawValue,

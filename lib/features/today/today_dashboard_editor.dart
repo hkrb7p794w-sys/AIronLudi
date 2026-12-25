@@ -10,11 +10,13 @@ class TodayDashboardEditor extends ConsumerWidget {
   const TodayDashboardEditor({super.key});
 
   static String? _detail(TodayModule module) => switch (module) {
-    TodayModule.kpis => 'Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis 21.',
-    TodayModule.training => 'Jetzt dran, Geplantes und heute Erledigtes mit Dauer, Puls und Belastung.',
-    TodayModule.ai => 'Empfehlungen aus Regeln und KI. Export und Import für externe KI bleiben in den Einstellungen.',
-    TodayModule.suggestions => 'Plan an Tagesform und Wochenbelastung anpassen.',
-    TodayModule.strainDetails => 'Balken mit Erledigtem, Geplantem und dem üblichen Tag.',
+    TodayModule.kpis => tr('Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis 21.'),
+    TodayModule.training => tr('Jetzt dran, Geplantes und heute Erledigtes mit Dauer, Puls und Belastung.'),
+    TodayModule.ai => tr(
+      'Empfehlungen aus Regeln und KI. Export und Import für externe KI bleiben in den Einstellungen.',
+    ),
+    TodayModule.suggestions => tr('Plan an Tagesform und Wochenbelastung anpassen.'),
+    TodayModule.strainDetails => tr('Balken mit Erledigtem, Geplantem und dem üblichen Tag.'),
     _ => null,
   };
 
@@ -23,12 +25,12 @@ class TodayDashboardEditor extends ConsumerWidget {
     final settings = ref.watch(coachSettingsProvider);
     final dashboard = settings.todayDashboard;
     return Scaffold(
-      appBar: AppBar(title: const Text('Heute anpassen')),
+      appBar: AppBar(title: Text(tr('Heute anpassen'))),
       body: ListView(
         children: [
           FormSection(
-            header: 'Bereiche',
-            footer: 'Reihenfolge fest: oben Schlaf, Erholung und Belastung, darunter das Training des Tages.',
+            header: tr('Bereiche'),
+            footer: tr('Reihenfolge fest: oben Schlaf, Erholung und Belastung, darunter das Training des Tages.'),
             children: [
               for (final module in TodayModule.values)
                 SwitchListTile.adaptive(
@@ -47,7 +49,7 @@ class TodayDashboardEditor extends ConsumerWidget {
           FormSection(
             children: [
               ListTile(
-                title: const Text('Standard wiederherstellen'),
+                title: Text(tr('Standard wiederherstellen')),
                 onTap: () => settings.todayDashboard = TodayDashboard(),
               ),
             ],

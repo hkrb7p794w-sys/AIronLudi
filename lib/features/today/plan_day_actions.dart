@@ -31,9 +31,9 @@ class PlanDayActions extends ConsumerWidget {
     }
     final hasUnits = schedule.slots(weekday).isNotEmpty;
     final entries = <PopupMenuEntry<_DayAction>>[
-      if (hasUnits && options.isNotEmpty) const PopupMenuItem(value: _DayAction.move, child: Text('Verschieben')),
-      if (hasUnits) const PopupMenuItem(value: _DayAction.skip, child: Text('Diese Woche auslassen')),
-      if (note != null) const PopupMenuItem(value: _DayAction.undo, child: Text('Rückgängig')),
+      if (hasUnits && options.isNotEmpty) PopupMenuItem(value: _DayAction.move, child: Text(tr('Verschieben'))),
+      if (hasUnits) PopupMenuItem(value: _DayAction.skip, child: Text(tr('Diese Woche auslassen'))),
+      if (note != null) PopupMenuItem(value: _DayAction.undo, child: Text(tr('Rückgängig'))),
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
     return Align(
@@ -42,7 +42,7 @@ class PlanDayActions extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         child: Builder(
           builder: (buttonContext) => PopupMenuButton<_DayAction>(
-            tooltip: 'Einheit ändern',
+            tooltip: tr('Einheit ändern'),
             icon: const Icon(Icons.more_horiz),
             style: IconButton.styleFrom(minimumSize: const Size.square(44)),
             itemBuilder: (_) => entries,
@@ -103,9 +103,9 @@ class AdjustDaySheet extends ConsumerWidget {
     final note = settings.planAdjustments.note(weekday, inWeekOf: day);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Einheit anpassen'),
+        title: Text(tr('Einheit anpassen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Schließen'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Schließen')))],
       ),
       body: ListView(
         children: [
@@ -113,7 +113,9 @@ class AdjustDaySheet extends ConsumerWidget {
             FormSection(
               children: [
                 ListTile(
-                  title: Text(note == null ? 'Für ${weekday.long} ist nichts geplant.' : '${weekday.long}: $note.'),
+                  title: Text(
+                    note == null ? tr('Für {0} ist nichts geplant.', [weekday.long]) : '${weekday.long}: $note.',
+                  ),
                 ),
               ],
             )
@@ -125,10 +127,10 @@ class AdjustDaySheet extends ConsumerWidget {
               ],
             ),
             FormSection(
-              header: 'Verschieben auf',
+              header: tr('Verschieben auf'),
               footer: options.isEmpty
-                  ? 'Diese Woche ist kein späterer Tag mehr frei.'
-                  : 'Die besten Tage stehen oben: möglichst kein harter Tag direkt neben einem anderen.',
+                  ? tr('Diese Woche ist kein späterer Tag mehr frei.')
+                  : tr('Die besten Tage stehen oben: möglichst kein harter Tag direkt neben einem anderen.'),
               children: [
                 for (final target in options)
                   ListTile(
@@ -142,10 +144,10 @@ class AdjustDaySheet extends ConsumerWidget {
               ],
             ),
             FormSection(
-              footer: 'Der Wochenplan selbst bleibt unverändert; nächste Woche gilt er wieder.',
+              footer: tr('Der Wochenplan selbst bleibt unverändert; nächste Woche gilt er wieder.'),
               children: [
                 ListTile(
-                  title: Text('Diese Woche auslassen', style: TextStyle(color: AppColors.of(context).alert)),
+                  title: Text(tr('Diese Woche auslassen'), style: TextStyle(color: AppColors.of(context).alert)),
                   onTap: () {
                     reminders.skip(day);
                     Navigator.of(context).pop();

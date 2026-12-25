@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,8 +45,8 @@ class TodayStartButton extends StatelessWidget {
             onPressed: () => startFromToday(context, primary),
             icon: Icon(primary.icon),
             label: Text(
-              overrides ? 'Trotzdem starten' : primary.label,
-              semanticsLabel: overrides ? 'Trotzdem starten: $title' : null,
+              overrides ? tr('Trotzdem starten') : primary.label,
+              semanticsLabel: overrides ? tr('Trotzdem starten: {0}', [title]) : null,
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
