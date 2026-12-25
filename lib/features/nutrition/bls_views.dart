@@ -5,7 +5,7 @@ import '../../ui/components.dart';
 
 /// Herkunft der Nährwerte für Fußnoten: BLS mit Eintrag, KI als Schätzung.
 String mealItemSourceText(MealItem item) => switch (item.source) {
-  MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.name ?? ''}'}',
+  MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.title ?? ''}'}',
   MealItemSource.ai => tr('KI, geschätzt'),
   _ => item.source.rawValue,
 };
@@ -68,7 +68,7 @@ class _BLSPickerScreenState extends State<BLSPickerScreen> {
                 ),
               for (final food in results)
                 ListTile(
-                  title: Text(food.name, maxLines: 2),
+                  title: Text(food.title, maxLines: 2),
                   subtitle: Text(blsSummary(food.per100g)),
                   onTap: () {
                     widget.onSelect(food);

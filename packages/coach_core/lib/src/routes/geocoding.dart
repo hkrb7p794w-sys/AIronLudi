@@ -43,7 +43,7 @@ abstract final class GeocodingFormat {
 
   static Uri photonUri(String query, {GeoPoint? near}) => Uri.https('photon.komoot.io', '/api/', {
     'q': query,
-    'lang': 'de',
+    'lang': L10n.language.code,
     'limit': '$maxResults',
     if (near != null) ...{'lat': near.latitude.toStringAsFixed(4), 'lon': near.longitude.toStringAsFixed(4)},
   });
@@ -87,7 +87,7 @@ abstract final class GeocodingFormat {
     'q': query,
     'format': 'jsonv2',
     'limit': '$maxResults',
-    'accept-language': 'de',
+    'accept-language': L10n.language.code,
     'addressdetails': '0',
   });
 

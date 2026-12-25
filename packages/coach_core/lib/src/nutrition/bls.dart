@@ -1,16 +1,25 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import 'food_search.dart';
 import 'meal.dart';
 import 'nutrient.dart';
 
 /// Ein Lebensmittel aus dem Bundeslebensmittelschlüssel mit Nährwerten je 100 g.
 final class BLSFood {
-  const BLSFood({required this.code, required this.name, required this.per100g});
+  const BLSFood({required this.code, required this.name, required this.per100g, this.english});
 
   final String code;
+
+  /// Deutscher Name; danach suchen KI und Regeln, unabhängig von der Sprache der App.
   final String name;
   final NutrientValues per100g;
+
+  /// Englischer Name aus dem BLS (`assets/bls_en.tsv`).
+  final String? english;
+
+  /// Name in der Sprache der App.
+  String get title => L10n.isEnglish ? english ?? name : name;
 
   String get id => code;
 
@@ -19,7 +28,7 @@ final class BLSFood {
 
   /// Als Position einer Mahlzeit (Standardmenge 100 g).
   MealItem item({double grams = 100}) => MealItem(
-    name: name,
+    name: title,
     grams: grams,
     source: MealItemSource.bls,
     per100g: per100g.copy(),
@@ -55,12 +64,13 @@ abstract final class BLS {
   static BLSTable _table = BLSTable(const []);
 
   /// Tabelle aus dem Text von `bls.tsv` laden (einmal beim Start).
-  static void load(String tsv) => _table = BLSTable(parse(tsv));
+  /// [english]: die englischen Namen dazu (`bls_en.tsv`: Code und Name).
+  static void load(String tsv, {String? english}) => _table = BLSTable(parse(tsv, english: english));
 
   static List<BLSFood> get foods => _table.foods;
 
-  /// Alle Wörter der Namen, zum Berichtigen vertippter Suchen (`FoodSearch.corrected`).
-  static Set<String> get vocabulary => _table.vocabulary;
+  /// Alle Wörter der Namen in der Sprache der App, zum Berichtigen vertippter Suchen (`FoodSearch.corrected`).
+  static Set<String> get vocabulary => L10n.isEnglish ? _table.englishVocabulary : _table.vocabulary;
 
   static BLSFood? food(String code) {
     final index = _table.byCode[code];
@@ -68,7 +78,45 @@ abstract final class BLS {
   }
 
   /// Freie Suche wie in der Suchleiste: alle Wörter müssen vorkommen (Wortanfang), kurze Namen zuerst.
+  /// Auf Englisch zuerst in den englischen Namen, danach in den deutschen („Quark“ kennt man auch so).
   static List<BLSFood> search(String query, {int limit = 20}) {
+    if (!L10n.isEnglish) return _searchGerman(query, limit);
+    return {..._searchEnglish(query, limit), ..._searchGerman(query, limit)}.take(limit).toList();
+  }
+
+  static List<BLSFood> _searchEnglish(String query, int limit) {
+    final words = FoodSearch.words(query).where((word) => !EnglishFoodWords.ignored.contains(word)).toList();
+    if (words.isEmpty || words.join().length < 2) return const [];
+    final usual = EnglishFoodWords.usual(words);
+    return {if (usual != null) ..._rankedEnglish(usual).take(3), ..._rankedEnglish(words)}.take(limit).toList();
+  }
+
+  /// Schlichte Lebensmittel („Apple raw“) vor Zusammengesetztem („Apple juice“), Gerichte zuletzt.
+  static List<BLSFood> _rankedEnglish(List<String> words) {
+    final options = [for (final word in words) EnglishFoodWords.options(word)];
+    final scored = <(BLSFood, int)>[];
+    for (final (food, tokens) in _table.englishEntries) {
+      if (!options.every((option) => tokens.any((token) => option.any(token.startsWith)))) continue;
+      final head = options.first.contains(EnglishFoodWords.singular(tokens.first));
+      final extras = tokens.where(
+        (token) =>
+            !EnglishFoodWords.states.contains(token) &&
+            int.tryParse(token) == null &&
+            !options.any((option) => option.contains(token) || option.contains(EnglishFoodWords.singular(token))),
+      );
+      scored.add((food, (head ? 0 : 100) + (food.isDish ? 20 : 0) + extras.length * 10 + tokens.length));
+    }
+    mergeSort(
+      scored,
+      compare: (a, b) {
+        final byScore = a.$2.compareTo(b.$2);
+        return byScore != 0 ? byScore : a.$1.title.length.compareTo(b.$1.title.length);
+      },
+    );
+    return [for (final (food, _) in scored) food];
+  }
+
+  static List<BLSFood> _searchGerman(String query, int limit) {
     final words = Tokens.words(query)
         .map((word) => word.text)
         .where((word) => !Tokens.stopwords.contains(word))
@@ -181,7 +229,11 @@ abstract final class BLS {
   }
 
   /// Liest die Tabelle: Kommentarzeile, Kopfzeile mit Nährstoff-Schlüsseln, dann eine Zeile je Lebensmittel.
-  static List<BLSFood> parse(String text) {
+  static List<BLSFood> parse(String text, {String? english}) {
+    final names = {
+      for (final line in (english ?? '').split('\n'))
+        if (line.split('\t') case [final code, final name]) code: name.trim(),
+    };
     final lines = text.split('\n').where((line) => line.isNotEmpty && !line.startsWith('#')).toList();
     if (lines.isEmpty) return const [];
     final header = lines.removeAt(0).split('\t');
@@ -197,7 +249,7 @@ abstract final class BLS {
         final value = double.tryParse(fields[offset + 2]);
         if (value != null) values[nutrient] = value;
       }
-      foods.add(BLSFood(code: fields[0], name: fields[1], per100g: NutrientValues(values)));
+      foods.add(BLSFood(code: fields[0], name: fields[1], per100g: NutrientValues(values), english: names[fields[0]]));
     }
     return foods;
   }
@@ -229,6 +281,14 @@ final class BLSTable {
   final Map<String, int> byCode;
 
   late final Set<String> vocabulary = {for (final food in foods) ...FoodSearch.words(food.name)};
+  late final Set<String> englishVocabulary = {for (final (_, tokens) in englishEntries) ...tokens};
+
+  /// Wörter der englischen Namen, erst beim ersten Suchen auf Englisch.
+  late final List<(BLSFood, List<String>)> englishEntries = [
+    for (final food in foods)
+      if (food.english case final name?)
+        if (FoodSearch.words(name) case final tokens when tokens.isNotEmpty) (food, tokens),
+  ];
 }
 
 final class BLSEntry {
@@ -397,5 +457,70 @@ abstract final class Tokens {
     if (singleWord && plain + inParens > 0) return null;
     if (plain > 1 || plain + inParens > 2) return null;
     return plain + inParens;
+  }
+}
+
+/// Suchwörter für die englischen Namen des BLS: Mehrzahl und Wörter, die dort anders heißen.
+abstract final class EnglishFoodWords {
+  static const ignored = {'with', 'and', 'the', 'of', 'a', 'in'};
+
+  /// Zubereitung und Beschaffenheit: machen aus einem Lebensmittel kein anderes.
+  static const states = {
+    'raw', 'fresh', 'boiled', 'mature', 'whole', 'baked', 'min', 'max', 'fat', 'pasteurised', 'infusion', 'peeled', //
+    'with', 'without', 'unsweetened', 'various', 'types', 'in', 'dry', 'matter',
+  };
+
+  static const _aliases = {
+    'yoghurt': 'yogurt',
+    'eggplant': 'aubergine',
+    'cooked': 'boiled',
+    'potato': 'potatoe', // Schreibfehler im BLS
+    'ground': 'mince',
+    'minced': 'mince',
+    'shrimp': 'prawn',
+    'prawn': 'shrimp',
+    'arugula': 'rocket',
+    'rutabaga': 'swede',
+  };
+
+  /// Alltagsnamen (Einzahl) und der übliche Eintrag dazu; er steht vor den übrigen Treffern.
+  static const _usual = {
+    'egg': 'chicken egg',
+    'milk': 'whole milk fresh',
+    'oat': 'oat flakes',
+    'oatmeal': 'oat flakes',
+    'porridge': 'oat flakes',
+    'rice': 'white rice',
+    'cooked rice': 'white rice boiled',
+    'rice cooked': 'white rice boiled',
+    'boiled rice': 'white rice boiled',
+    'greek yogurt': 'yogurt min 10 fat',
+    'greek yoghurt': 'yogurt min 10 fat',
+    'bell pepper': 'sweet pepper',
+    'pepper': 'sweet pepper',
+    'prawn': 'common shrimp',
+    'water': 'drinking water',
+    'beer': 'pale beer',
+    'fry': 'french fries',
+    'chip': 'potato chips',
+    'crisp': 'potato crisps',
+    'bread': 'wholemeal bread',
+    'cheese': 'gouda',
+    'tea': 'black tea',
+  };
+
+  static List<String>? usual(List<String> words) => _usual[words.map(singular).join(' ')]?.split(' ');
+
+  static String singular(String word) {
+    if (word.length > 4 && word.endsWith('ies')) return '${word.substring(0, word.length - 3)}y';
+    if (word.length > 4 && word.endsWith('oes')) return word.substring(0, word.length - 2);
+    if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.substring(0, word.length - 1);
+    return word;
+  }
+
+  /// Schreibweisen, von denen eine am Anfang eines Namensworts stehen muss.
+  static Set<String> options(String word) {
+    final single = singular(word);
+    return {word, single, ?_aliases[single]};
   }
 }

@@ -5336,3 +5336,8 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   verlangt Vollständigkeit und aktuelle Dateien. Inhalte folgen der Sprache der App (`widget-language.json` neben dem Stand der
   Widgets), dagegen folgen Namen in der Widget-Auswahl, Einstellungen der Widgets, Siri-Sätze und Systemabfragen dem Gerät, weil
   iOS und Android sie selbst übersetzen. Sie erscheinen auf einem englischen Gerät deshalb auch ohne `ENGLISH=true` auf Englisch.
+- **Lebensmittel:** Die englischen Namen stammen aus dem offiziellen Datensatz des BLS 4.0 (Max Rubner-Institut, CC BY 4.0, auch
+  gewerblich nutzbar) und liegen als `assets/bls_en.tsv` neben der Tabelle, unverändert samt Schreibfehlern. Die Suche ordnet
+  schlichte Lebensmittel vor Zusammengesetztes und kennt Alltagsnamen („porridge“, „ground beef“); deutsche Namen findet sie
+  weiter. KI-Abgleich und Haushaltsmaße nutzen den deutschen Namen. Einträge behalten den Namen, mit dem sie gespeichert wurden.
+- **Karten und Adressen** fragen in der Sprache der App nach Ortsnamen.

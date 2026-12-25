@@ -469,7 +469,7 @@ final class OsmPlaceSearch implements PlaceSearch {
         HttpRequest(
           method: 'GET',
           url: uri,
-          headers: const {'User-Agent': _HttpEngine.userAgent, 'Accept-Language': 'de'},
+          headers: {'User-Agent': _HttpEngine.userAgent, 'Accept-Language': L10n.language.code},
           timeout: const Duration(seconds: 15),
         ),
       );
