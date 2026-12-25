@@ -58,3 +58,21 @@ describe("daily_note", () => {
     expect(findTask("daily_note")).toMatchObject({ json: true, allowImages: false });
   });
 });
+
+describe("Zweckbestimmung", () => {
+  it("Chat, Trainingsplan und alle Auswertungen dürfen nichts diagnostizieren", () => {
+    for (const name of [
+      "coach_chat",
+      "gym_plan",
+      "daily_note",
+      "personal_note",
+      "nutrition_review",
+      "gym_hints",
+      "ai_insights",
+    ]) {
+      const task = findTask(name);
+      expect(task, name).toBeDefined();
+      expect(task?.build({}, 0).system, name).toContain("Keine Diagnosen");
+    }
+  });
+});

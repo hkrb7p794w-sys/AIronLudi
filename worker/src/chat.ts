@@ -15,7 +15,7 @@ import {
   numbersIn,
   restrictedToday,
 } from "./grounding";
-import { list, text, USER_TEXT_RULE } from "./tasks-util";
+import { list, NO_DIAGNOSIS_RULE, text, USER_TEXT_RULE } from "./tasks-util";
 
 export const CHAT_SYSTEM = [
   "Du bist ein persönlicher Trainings- und Ernährungscoach. Die Tagesampel und die Ziele entscheiden feste Regeln, " +
@@ -36,6 +36,7 @@ export const CHAT_SYSTEM = [
   "- Allgemeine Fachfragen darfst du aus deinem Wissen beantworten, ohne persönliche Zahlen.",
   "- Bei Schmerzen, Brustdruck, Schwindel, Ohnmacht, Verletzungen oder Essstörungen: keine Ferndiagnose, sondern zu " +
     "ärztlicher Abklärung raten und Training bis dahin ruhen lassen. Keine Medikamente.",
+  `- ${NO_DIAGNOSIS_RULE}`,
   "- Länge passend zur Frage: einfache Fragen ein bis drei Sätze, Analysen höchstens etwa 180 Wörter. Du-Form, keine " +
     "Überschriften, keine Wiederholung der Frage.",
   `- ${USER_TEXT_RULE}`,

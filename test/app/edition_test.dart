@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/features/indoor/indoor_routes_screen.dart';
 import 'package:aironludi/features/onboarding/personalization_widgets.dart';
 import 'package:aironludi/features/recipes/recipe_views.dart';
@@ -163,6 +164,27 @@ void main() {
         );
         expect(find.text('Garmin'), shown);
         expect(find.text('WHOOP'), findsOneWidget);
+      });
+
+      testWidgets('Einheit im Detail: an die Uhr nur mit Garmin-Zugang, als Datei immer', (tester) async {
+        await start(tester, edition);
+        final workout = EnduranceWorkouts.build(
+          sport: EnduranceSport.run,
+          type: EnduranceWorkoutType.endurance,
+          minutes: 45,
+          thresholds: const AthleteThresholds(),
+        );
+        await push(
+          tester,
+          Scaffold(
+            body: ListView(
+              children: [WorkoutDetailSections(workout: workout, day: CalendarDay.today(), onSend: () async => '')],
+            ),
+          ),
+        );
+        expect(find.text('Einheit an Uhr senden'), shown);
+        expect(find.textContaining('Garmin'), shown);
+        expect(find.text('FIT-Datei teilen'), findsOneWidget);
       });
 
       testWidgets('Karte ohne Worker: öffentliche OSM-Kacheln nur privat', (tester) async {

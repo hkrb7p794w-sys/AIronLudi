@@ -89,11 +89,15 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
           const BackgroundRefreshSection(),
           if (connected.length > 1) ...[
             FormSection(
-              footer:
-                  'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, ${AppTerms.bodyBattery}; WHOOP: '
-                  'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
-                  'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
-                  'beide im Verlauf und im Export.',
+              footer: AppTerms.pick(
+                'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, ${AppTerms.bodyBattery}; WHOOP: '
+                    'Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. '
+                    'Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen '
+                    'beide im Verlauf und im Export.',
+                'Das primäre Gerät gewinnt nur bei seinen Stärken (WHOOP: Schlaf, HRV, Erholung). Für alles andere gilt die '
+                    'bewährte Reihenfolge – oder deine Wahl unten. Trainings aller Geräte bleiben erhalten: Zeichnen zwei '
+                    'Geräte dieselbe Einheit auf, stehen beide im Verlauf und im Export.',
+              ),
               children: [
                 ListTile(
                   title: const Text('Primäres Gerät'),
