@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
+import '../l10n/l10n.dart';
 import '../profile/personalization.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
@@ -40,7 +41,7 @@ abstract final class EnduranceGoals {
           day: race.day,
           event: race.event,
           targetMinutes: race.targetMinutes,
-          source: 'Wettkämpfe (${race.priority.short})',
+          source: tr('Wettkämpfe ({0})', [race.priority.short]),
         ),
       );
     }
@@ -62,16 +63,16 @@ abstract final class EnduranceGoals {
             day: season.mainRaceDate,
             event: EnduranceEvent.triMiddle,
             targetMinutes: firstClock(season.raceGoal),
-            source: 'Saisonplan',
+            source: tr('Saisonplan'),
           ),
         )
         ..add(
           KnownGoal(
-            name: 'Marathon',
+            name: tr('Marathon'),
             day: season.marathonDate,
             event: EnduranceEvent.marathon,
             targetMinutes: (season.marathonPaceSecondsPerKm * 42.195 / 60).round(),
-            source: 'Saisonplan',
+            source: tr('Saisonplan'),
           ),
         );
     }
@@ -81,7 +82,7 @@ abstract final class EnduranceGoals {
         day: event.date,
         event: eventOf(event, profile),
         targetMinutes: event.targetSeconds == null ? null : (event.targetSeconds! / 60).round(),
-        source: 'Deine Ziele',
+        source: tr('Deine Ziele'),
       );
       if (!result.any((other) => other.day == goal.day)) result.add(goal);
     }
@@ -212,9 +213,9 @@ abstract final class EnduranceGoals {
   static String explanation(UserProfile profile, {required CalendarDay today, KnownGoal? goal}) {
     final goals = profile.effectiveGoals(today);
     final parts = [
-      if (goal != null) 'Ziel: ${goal.name} am ${_date(goal.day)} (${goal.source})',
-      'Hauptziel: ${goals.primary.label}',
-      if (profile.schedule.trainingDays.isNotEmpty) 'Tage und Zeit aus deinem Wochenplan',
+      if (goal != null) tr('Ziel: {0} am {1} ({2})', [goal.name, _date(goal.day), goal.source]),
+      tr('Hauptziel: {0}', [goals.primary.label]),
+      if (profile.schedule.trainingDays.isNotEmpty) tr('Tage und Zeit aus deinem Wochenplan'),
     ];
     return '${parts.join(' · ')}.';
   }

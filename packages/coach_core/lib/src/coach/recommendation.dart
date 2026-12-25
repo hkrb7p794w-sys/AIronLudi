@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import '../whoop/whoop.dart';
 import 'fitness_form.dart';
@@ -104,7 +105,7 @@ abstract final class RecoveryEvaluator {
         reasons.add('HRV-Status unausgeglichen (über dem Normalbereich) – im Blick behalten');
       }
     } else if (status == 'BALANCED') {
-      reasons.add('HRV-Status ausgeglichen');
+      reasons.add(tr('HRV-Status ausgeglichen'));
     } else if (hrvTrend != null) {
       // Ohne Garmins Status (WHOOP, Apple Health, Health Connect): eigener 7-Tage-Schnitt gegen die eigene Basis.
       if (hrvTrend.isBelowBaseline) {
@@ -156,7 +157,7 @@ abstract final class RecoveryEvaluator {
       }
     }
 
-    if (reasons.isEmpty) reasons.add('keine Erholungswerte auffällig');
+    if (reasons.isEmpty) reasons.add(tr('keine Erholungswerte auffällig'));
     return Recommendation(level: level, reasons: reasons);
   }
 

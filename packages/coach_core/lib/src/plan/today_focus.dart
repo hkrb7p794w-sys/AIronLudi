@@ -7,6 +7,7 @@ import '../coach/season_plan.dart';
 import '../endurance/endurance_plan.dart';
 import '../evidence/evidence.dart';
 import '../garmin/garmin_activity.dart';
+import '../l10n/l10n.dart';
 import '../profile/schedule_advisor.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
@@ -76,9 +77,15 @@ final class TodayFocusProgress {
   }
 
   /// „3/5 Einheiten · 140/210 min“
-  String get text =>
-      '$sessionsDone/$sessionsPlanned Einheiten · '
-      '${minutesPlanned == null ? '$minutesDone min' : '$minutesDone/$minutesPlanned min'}';
+  String get text => tr(
+    '{0}/{1} Einheiten · '
+    '{2}',
+    [
+      sessionsDone,
+      sessionsPlanned,
+      minutesPlanned == null ? tr('{0} min', [minutesDone]) : tr('{0}/{1} min', [minutesDone, minutesPlanned]),
+    ],
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -129,7 +136,7 @@ final class TodayFocus {
         sport: result.planned.slot.sport,
         title: result.planned.slot.title,
         target: result.actualMinutes == null
-            ? 'Soll ${result.planned.targetMinutes} min · ${result.planned.slot.intensity.label}'
+            ? tr('Soll {0} min · {1}', [result.planned.targetMinutes, result.planned.slot.intensity.label])
             : result.compareText,
         demanding: result.planned.slot.intensity.isDemanding,
         status: result.status,
@@ -250,8 +257,8 @@ final class TodayFocus {
     final fixed = today.items.where((item) => item.sport != TodayPlanSport.rest).toList();
     final allDone = fixed.isNotEmpty && fixed.every((item) => item.done);
     return switch (level) {
-      RecoveryLevel.locker when allDone => 'Erledigt – Rest locker',
-      RecoveryLevel.pause when allDone => 'Erledigt – Rest erholen',
+      RecoveryLevel.locker when allDone => tr('Erledigt – Rest locker'),
+      RecoveryLevel.pause when allDone => tr('Erledigt – Rest erholen'),
       _ => fallback,
     };
   }
@@ -267,7 +274,7 @@ final class TodayFocus {
   /// Unauffällige Gründe („HRV-Status ausgeglichen“) sind keine Begründung wert.
   static String? whyText(List<String> reasons) {
     final relevant = reasons
-        .where((reason) => reason != 'keine Erholungswerte auffällig' && reason != 'HRV-Status ausgeglichen')
+        .where((reason) => reason != tr('keine Erholungswerte auffällig') && reason != tr('HRV-Status ausgeglichen'))
         .toList();
     return relevant.isEmpty ? null : relevant.join(' · ');
   }
@@ -279,9 +286,13 @@ final class TodayFocus {
     required List<String> planned,
   }) {
     if (level == null || level == RecoveryLevel.normal || planned.isEmpty) return null;
-    final rule = level == RecoveryLevel.pause ? 'Pause' : 'locker';
+    final rule = level == RecoveryLevel.pause ? tr('Pause') : tr('locker');
     final because = whyText(reasons);
-    return 'Regel: $rule${because == null ? '' : ' ($because)'} · geplant: ${planned.join(', ')}. Es gilt die Regel.';
+    return tr('Regel: {0}{1} · geplant: {2}. Es gilt die Regel.', [
+      rule,
+      because == null ? '' : ' ($because)',
+      planned.join(', '),
+    ]);
   }
 
   /// Einheiten des Ausdauerplans ohne Ruhetage.
@@ -296,9 +307,11 @@ final class TodayFocus {
             EnduranceSport.swim => TrainingSport.swim,
           },
           title: slot.current.title,
-          target:
-              'Soll ${slot.current.minutes} min · ${slot.current.type.label}'
-              '${slot.isAdapted ? ' · angepasst' : ''} · Ausdauerplan',
+          target: tr(
+            'Soll {0} min · {1}'
+            '{2} · Ausdauerplan',
+            [slot.current.minutes, slot.current.type.label, slot.isAdapted ? tr(' · angepasst') : ''],
+          ),
           demanding: slot.current.type.isHard,
           status: switch (slot.status) {
             SlotStatus.completed => SessionStatus.done,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../calendar/calendar_day.dart';
 import '../fit/fit_encoder.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../util/fnv.dart';
 import 'endurance_plan.dart';
 import 'training_load.dart';
@@ -33,7 +34,7 @@ abstract final class WorkoutExport {
     String size(EnduranceStep step) {
       if (step.meters case final meters?) return '$meters m';
       final seconds = step.seconds ?? 0;
-      return seconds % 60 == 0 ? '${seconds ~/ 60} min' : '$seconds s';
+      return seconds % 60 == 0 ? tr('{0} min', [seconds ~/ 60]) : '$seconds s';
     }
 
     String target(EnduranceStep step) => switch (step.target.kind) {
@@ -42,16 +43,16 @@ abstract final class WorkoutExport {
             ? '${_clock(step.target.low)}–${_clock(step.target.high)} /100 m'
             : '${_clock(step.target.low)}–${_clock(step.target.high)} /km',
       TargetKind.power => '${step.target.low}–${step.target.high} W',
-      TargetKind.heartRate => '${step.target.low}–${step.target.high} bpm',
+      TargetKind.heartRate => tr('{0}–{1} bpm', [step.target.low, step.target.high]),
       TargetKind.open => step.zone.label,
     };
 
     String label(EnduranceStep step) {
       final kind = switch (step.kind) {
-        WorkoutStepKind.warmup => 'Aufwärmen',
-        WorkoutStepKind.interval => 'Belastung',
-        WorkoutStepKind.recovery => 'Erholung',
-        WorkoutStepKind.cooldown => 'Ausklang',
+        WorkoutStepKind.warmup => tr('Aufwärmen'),
+        WorkoutStepKind.interval => tr('Belastung'),
+        WorkoutStepKind.recovery => tr('Erholung'),
+        WorkoutStepKind.cooldown => tr('Ausklang'),
       };
       return '$kind ${size(step)} · ${target(step)}';
     }
@@ -282,7 +283,7 @@ abstract final class GarminEnduranceWorkout {
         if (step.note.isNotEmpty) step.note,
         if (workout.sport == EnduranceSport.swim || step.target.kind == TargetKind.open) step.zone.label,
         if (workout.sport == EnduranceSport.swim && step.target.kind == TargetKind.pace)
-          'Pace ${_clock(step.target.low)}–${_clock(step.target.high)} /100 m',
+          tr('Pace {0}–{1} /100 m', [_clock(step.target.low), _clock(step.target.high)]),
       ].join(' · ');
       final result = <String, Object?>{
         'type': 'ExecutableStepDTO',

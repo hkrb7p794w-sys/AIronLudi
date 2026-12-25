@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/garmin_workout.dart';
+import '../l10n/l10n.dart';
 import '../profile/week_schedule.dart';
 import '../util/enum_codec.dart';
 
@@ -13,9 +14,10 @@ enum EnduranceSport implements RawEnum {
   bike('Rad', 'figure.outdoor.cycle'),
   swim('Schwimmen', 'figure.pool.swim');
 
-  const EnduranceSport(this.label, this.symbol);
+  const EnduranceSport(this._label, this.symbol);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final String symbol;
 
   @override
@@ -46,9 +48,10 @@ enum PlanningMode implements RawEnum {
   goal('Auf ein Ziel'),
   period('Für einen Zeitraum');
 
-  const PlanningMode(this.label);
+  const PlanningMode(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -59,9 +62,10 @@ enum PeriodFocus implements RawEnum {
   base('Grundlagenausdauer'),
   fitness('Formsteigerung');
 
-  const PeriodFocus(this.label);
+  const PeriodFocus(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -80,9 +84,10 @@ enum EnduranceEvent implements RawEnum {
   bikeEvent('Radrennen / Radmarathon', [EnduranceSport.bike], 2, 240),
   swimEvent('Schwimmwettkampf / Freiwasser', [EnduranceSport.swim], 1, 60);
 
-  const EnduranceEvent(this.label, this.sports, this.taperWeeks, this.defaultMinutes);
+  const EnduranceEvent(this._label, this.sports, this.taperWeeks, this.defaultMinutes);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final List<EnduranceSport> sports;
 
   /// Wochen mit reduziertem Umfang einschließlich der Wettkampfwoche.
@@ -109,9 +114,10 @@ enum EndurancePhase implements RawEnum {
   recovery('Entlastung'),
   race('Wettkampfwoche');
 
-  const EndurancePhase(this.label);
+  const EndurancePhase(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -128,9 +134,10 @@ enum EnduranceWorkoutType implements RawEnum {
   vo2max('VO2max-Intervalle'),
   race('Wettkampf');
 
-  const EnduranceWorkoutType(this.label);
+  const EnduranceWorkoutType(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Hart im Sinne der Belastungssteuerung (Intensität über Zone 2).
   bool get isHard => this == tempo || this == threshold || this == vo2max || this == race;
@@ -150,9 +157,10 @@ enum IntensityZone implements RawEnum {
   threshold('Zone 4 · Schwelle'),
   vo2max('Zone 5 · VO2max');
 
-  const IntensityZone(this.label);
+  const IntensityZone(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   int get number => index + 1;
 
@@ -398,8 +406,9 @@ final class EnduranceWorkout {
       Iterable<int>.generate(steps.length).every((index) => other.steps[index] == steps[index]);
 
   /// Kurzbeschreibung für Verlauf und Liste („Rad · Schwelle · 70 min“).
-  String get summary =>
-      isRest ? 'Ruhetag' : '${sport.label} · ${type.label} · ${meters != null ? '$meters m' : '$minutes min'}';
+  String get summary => isRest
+      ? tr('Ruhetag')
+      : '${sport.label} · ${type.label} · ${meters != null ? '$meters m' : tr('{0} min', [minutes])}';
 }
 
 /// Stand einer geplanten Einheit.
@@ -408,9 +417,10 @@ enum SlotStatus implements RawEnum {
   completed('erledigt'),
   missed('ausgefallen');
 
-  const SlotStatus(this.label);
+  const SlotStatus(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
@@ -703,9 +713,10 @@ enum AdjustmentCause implements RawEnum {
   /// Der Grund ist entfallen, die Einheit gilt wieder wie ursprünglich geplant.
   restored('Wieder wie geplant');
 
-  const AdjustmentCause(this.label);
+  const AdjustmentCause(this._label);
 
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   @override
   String get rawValue => name;
