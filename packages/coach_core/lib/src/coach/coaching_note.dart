@@ -36,6 +36,24 @@ abstract final class CoachingNote {
     required SeasonConfig config,
     required WeeklyVolume week,
     required PrivacyMode privacy,
+  }) => L10n.inGerman(
+    () => _input(
+      recommendation: recommendation,
+      metrics: metrics,
+      plan: plan,
+      config: config,
+      week: week,
+      privacy: privacy,
+    ),
+  );
+
+  static Map<String, Object?> _input({
+    required Recommendation recommendation,
+    required DailyMetrics? metrics,
+    required PlanState plan,
+    required SeasonConfig config,
+    required WeeklyVolume week,
+    required PrivacyMode privacy,
   }) {
     final decisionReasons = privacy == PrivacyMode.full
         ? recommendation.reasons

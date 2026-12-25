@@ -117,16 +117,18 @@ final class AIController extends ChangeNotifier {
     notifyListeners();
     try {
       final facts = InsightAnalysis.facts(
-        CoachFacts.analysis(
-          settings: settings,
-          sync: sync,
-          weights: data.weights,
-          snapshot: snapshot,
-          metrics: data.metrics,
-          activities: data.activities,
-          meals: data.meals,
-          gym: data.gym,
-          now: time,
+        L10n.inGerman(
+          () => CoachFacts.analysis(
+            settings: settings,
+            sync: sync,
+            weights: data.weights,
+            snapshot: snapshot,
+            metrics: data.metrics,
+            activities: data.activities,
+            meals: data.meals,
+            gym: data.gym,
+            now: time,
+          ),
         ),
       );
       if (facts.isEmpty) {

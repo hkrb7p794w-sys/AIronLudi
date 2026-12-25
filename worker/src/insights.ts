@@ -3,7 +3,8 @@
  * Empfehlungen ihrer Regeln. Die KI fasst daraus Empfehlungen nach Themen; jede muss Fakten nennen, Zahlen müssen in
  * der Anfrage stehen, und den Regeln darf sie nicht widersprechen. Quellen und Datensätze gehören nicht in den Text.
  */
-import { GroundingError, numbersIn } from "./grounding";
+import { GroundingError, knownNumbers, numbersIn } from "./grounding";
+import type { Language } from "./language";
 import { list, text } from "./tasks-util";
 
 const TOPICS = [
@@ -20,7 +21,7 @@ const DIRECTIONS = ["mehr", "weniger", "halten", "aendern", "pruefen"];
 const FREE_NUMBERS = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "14", "30"]);
 /** Technische Herkunft gehört nicht in die Ansicht („laut Garmin Connect, Datensatz …“). */
 const TECHNICAL =
-  /\b(datensatz|datenquelle|datenbank|garmin connect|healthkit|apple health|json|fakt(en)? ?f\d+)\b/i;
+  /\b(datensatz|datenquelle|datenbank|garmin connect|healthkit|apple health|json|fakt(en)? ?f\d+|facts? ?f\d+|dataset|data source|database)\b/i;
 
 export const INSIGHTS_SYSTEM = [
   "Du bist ein sachlicher Trainings-, Erholungs- und Ernährungscoach. Feste Regeln der App entscheiden; du fasst " +
@@ -83,11 +84,11 @@ export function insightsPrompt(input: Record<string, unknown>): string {
 /** Prüft jede Empfehlung: bekannte Belege, belegte Zahlen, kein Widerspruch zu einer Regel, kein Technik-Jargon. */
 /** Andere Wörter für dasselbe Thema, sonst widerspricht „nachtschlaf“ einer Regel zu „schlaf“ unbemerkt. */
 const SAME_SUBJECT: [RegExp, string][] = [
-  [/schlaf|bettzeit/, "schlaf"],
+  [/schlaf|bettzeit|sleep|bedtime/, "schlaf"],
   [/protein|eiwei/, "protein"],
-  [/kalorien|energie|kcal/, "kalorien"],
-  [/erholung|regeneration|ruhetag/, "erholung"],
-  [/gewicht|abnehm|zunehm/, "gewicht"],
+  [/kalorien|energie|kcal|calorie|energy/, "kalorien"],
+  [/erholung|regeneration|ruhetag|recovery|rest day/, "erholung"],
+  [/gewicht|abnehm|zunehm|weight/, "gewicht"],
 ];
 
 function sameSubject(value: string): string {
@@ -99,6 +100,7 @@ export function groundInsights(
   output: unknown,
   requestText: string,
   input: Record<string, unknown>,
+  language: Language = "de",
 ): unknown {
   const record = object(output);
   const raw = Array.isArray(record.empfehlungen) ? record.empfehlungen.slice(0, 8) : [];
@@ -106,7 +108,7 @@ export function groundInsights(
     (Array.isArray(input.fakten) ? input.fakten : []).map((item) => text(object(item).id, 6)).filter(Boolean),
   );
   const rules = (Array.isArray(input.regeln) ? input.regeln : []).map((item) => object(item));
-  const known = numbersIn(requestText);
+  const known = knownNumbers(requestText, language);
   const empfehlungen = raw
     .map((item) => object(item))
     .filter((item) => {
@@ -116,7 +118,7 @@ export function groundInsights(
       item.belege = belege;
       const body = `${text(item.titel, 120)} ${text(item.text, 600)}`;
       if (TECHNICAL.test(body)) return false;
-      if (![...numbersIn(body)].every((n) => known.has(n) || FREE_NUMBERS.has(n))) return false;
+      if (![...numbersIn(body, language)].every((n) => known.has(n) || FREE_NUMBERS.has(n))) return false;
       const subject = sameSubject(text(item.betreff, 40));
       const direction = text(item.richtung, 10);
       return !rules.some(

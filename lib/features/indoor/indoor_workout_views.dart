@@ -305,7 +305,7 @@ class CustomWorkoutsSection extends ConsumerWidget {
               key: ValueKey('quads:eigen:${workout.id}'),
               enabled: enabled,
               leading: const Icon(Icons.fitness_center),
-              title: Text(workout.title),
+              title: Text(workout.label),
               subtitle: Text(customWorkoutCaption(workout, ftp: ftp)),
               trailing: const Icon(Icons.play_arrow),
               onTap: () => onStart(workout),

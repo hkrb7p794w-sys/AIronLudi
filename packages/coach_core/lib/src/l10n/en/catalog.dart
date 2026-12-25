@@ -27,9 +27,11 @@ import 'settings.dart';
 import 'today.dart';
 import 'trainer.dart';
 import 'training.dart';
+import 'worker.dart';
 
 /// Alle englischen Texte; eine Datei je Bereich.
 const englishCatalog = <String, String>{
+  ...workerEnglish,
   ...reportsEnglish,
   ...trainerEnglish,
   ...mobilityEnglish,
@@ -63,6 +65,7 @@ const englishCatalog = <String, String>{
 
 /// Dieselben Texte je Datei, damit Tests doppelte Schlüssel finden.
 const englishParts = [
+  workerEnglish,
   reportsEnglish,
   trainerEnglish,
   mobilityEnglish,

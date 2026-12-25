@@ -5323,3 +5323,11 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Inhalte der eigenen Saison bleiben deutsch** (`SeasonPlan`, `season_schedule`, `disciplines`): Den Saisonplan nutzt nur
   die private App des Betreibers.
 - **Datenschutz „reduziert“:** Der HRV-Schnitt steht in der Begründung für die KI jetzt ohne Zahl, wie die übrigen Werte.
+- **Antworten der KI:** Die Prompts bleiben in einer deutschen Fassung; die App schickt `language: "en"`, der Worker hängt eine
+  Sprachregel an (`worker/src/language.ts`) und prüft Zahlen, Einheiten und die Tagesampel auch in englischen Antworten.
+  Prospekte und Etiketten werden weiter deutsch abgelesen, weil die Namen zum Markt passen müssen.
+- **Allergene und Ernährungsweise** prüft die App jetzt auch an englischen Zutaten (`english_ingredients.dart`); zusätzlich
+  liefert die KI je Zutat den deutschen Namen (`suchbegriff`), beide Namen müssen passen. Im Zweifel wird ein Rezept verworfen.
+- **Meldungen des Workers** kommen deutsch an und werden in der App übersetzt (`WorkerErrors`); ein Test liest `worker/src` und
+  verlangt zu jeder festen Meldung eine englische Fassung.
+- **Export und Prompts** für fremde KIs: Daten und Antwortformat bleiben deutsch, davor steht die Bitte um englische Antworten.

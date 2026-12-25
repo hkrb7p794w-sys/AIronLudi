@@ -51,6 +51,7 @@ import {
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
 import { GroundingError } from "./grounding";
+import { inLanguage, type Language, parseLanguage } from "./language";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
@@ -80,7 +81,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.18.0";
+export const VERSION = "0.19.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -435,9 +436,14 @@ export async function handle(
     });
   }
 
-  const { system, prompt } = task.build(input as Record<string, unknown>, images.length);
+  const language = parseLanguage(body.language);
+  const { system, prompt } = inLanguage(
+    task.build(input as Record<string, unknown>, images.length),
+    language,
+    String(body.task),
+  );
   // Unbrauchbare Antworten (kein JSON, nichts belegt) gelten als Ausfall des Anbieters: Der nächste kommt dran.
-  const accept = acceptFor(task, system, prompt, input as Record<string, unknown>);
+  const accept = acceptFor(task, system, prompt, input as Record<string, unknown>, language);
   try {
     const result = await generate(
       {
@@ -517,10 +523,13 @@ function acceptFor(
   system: string | undefined,
   prompt: string,
   input: Record<string, unknown>,
+  language: Language,
 ): (text: string, result?: GenerateResult) => unknown {
   return (text, result) => {
     const output: unknown = task.json ? parseJsonOutput(text) : text;
-    const grounded = task.ground ? task.ground(output, `${system ?? ""}\n${prompt}`, input) : output;
+    const grounded = task.ground
+      ? task.ground(output, `${system ?? ""}\n${prompt}`, input, language)
+      : output;
     if (!task.search) return grounded;
     // Ohne Suchanfrage oder ohne gefundene Webseite hat das Modell nichts nachgeschlagen.
     const queries = result?.searchQueries ?? [];
@@ -547,9 +556,10 @@ async function generateOwnKey(
   images: ImageInput[],
   deps: Deps,
 ): Promise<Response> {
-  const { system, prompt } = task.build(input, images.length);
-  const accept = acceptFor(task, system, prompt, input);
   const name = String(body.task);
+  const language = parseLanguage(body.language);
+  const { system, prompt } = inLanguage(task.build(input, images.length), language, name);
+  const accept = acceptFor(task, system, prompt, input, language);
   try {
     const result = await generateWithOwnKey(
       ownKey,

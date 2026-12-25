@@ -2,6 +2,7 @@
  * Ernährungs-Prompts (Portierung von `ernaehrung/app/analyze.py` aus dem Altbestand, ohne BLS-Abgleich).
  */
 import { evidenceBlock, evidenceFrom, GroundingError, POINTS_WITH_SOURCES } from "./grounding";
+import type { Language } from "./language";
 import { list, nutrientLimit, text, userText } from "./tasks-util";
 
 const MAX_ITEM_GRAMS = 5_000;
@@ -139,8 +140,13 @@ ${SHAPE}`;
 }
 
 /** Wiederholte Positionen (gleicher Name, etwa gleiche Menge wie im Bestand) fallen weg – nur Neues bleibt. */
-export function groundAmend(output: unknown, _requestText: string, input: Record<string, unknown>): unknown {
-  const merged = mergeMeals(output);
+export function groundAmend(
+  output: unknown,
+  _requestText: string,
+  input: Record<string, unknown>,
+  language: Language = "de",
+): unknown {
+  const merged = mergeMeals(output, language);
   const record = (typeof merged === "object" && merged !== null ? merged : {}) as Record<string, unknown>;
   const items = Array.isArray(record.items) ? record.items : [];
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
@@ -153,7 +159,7 @@ export function groundAmend(output: unknown, _requestText: string, input: Record
       (old) => normalize(old.name) === name && Math.abs(old.grams - grams) <= Math.max(5, old.grams * 0.1),
     );
   });
-  return { ...limitItems(record, fresh), verworfen: items.length - fresh.length };
+  return { ...limitItems(record, fresh, language), verworfen: items.length - fresh.length };
 }
 
 /** Reste-Foto (Wunsch vom 21.12.2026): Positionen der gegessenen Mahlzeit mit Nummer und ursprünglicher Menge. */
@@ -225,20 +231,32 @@ function plausibleItem(item: unknown): boolean {
 }
 
 /** Unmögliche Positionen fallen weg und werden im Hinweis genannt. */
-function limitItems(record: Record<string, unknown>, items: unknown[]): Record<string, unknown> {
+function limitItems(
+  record: Record<string, unknown>,
+  items: unknown[],
+  language: Language,
+): Record<string, unknown> {
   const kept = items.filter(plausibleItem);
   if (kept.length === items.length) return { ...record, items };
   if (kept.length === 0) throw new GroundingError("KI-Antwort enthielt nur unmögliche Mengen oder Nährwerte");
-  const note = "Eine Position hatte unmögliche Werte und fehlt.";
+  const note =
+    language === "en"
+      ? "One item had impossible values and was left out."
+      : "Eine Position hatte unmögliche Werte und fehlt.";
   return { ...record, items: kept, hinweis: `${text(record.hinweis, 200)} ${note}`.trim() };
 }
 
 /** Mahlzeit zusammenführen und Mengen sowie Nährwerte auf das physikalisch Mögliche prüfen. */
-export function groundMeal(output: unknown): unknown {
-  const merged = mergeMeals(output);
+export function groundMeal(
+  output: unknown,
+  _requestText = "",
+  _input: Record<string, unknown> = {},
+  language: Language = "de",
+): unknown {
+  const merged = mergeMeals(output, language);
   if (typeof merged !== "object" || merged === null || Array.isArray(merged)) return merged;
   const record = merged as Record<string, unknown>;
-  return Array.isArray(record.items) ? limitItems(record, record.items) : record;
+  return Array.isArray(record.items) ? limitItems(record, record.items, language) : record;
 }
 
 function fmt(value: unknown, unit: string): string {
@@ -319,7 +337,7 @@ Antwortformat (JSON): {"name": str, "portion_name": str|null, "portion_g": numbe
  * Mehrere Mahlzeiten als Liste von Objekten (statt einem) zu einer zusammenführen: Positionen hintereinander,
  * Titel und Hinweise verbunden. Ein einzelnes Objekt bleibt unverändert.
  */
-export function mergeMeals(output: unknown): unknown {
+export function mergeMeals(output: unknown, language: Language = "de"): unknown {
   const meals = Array.isArray(output) ? output : null;
   if (!meals) return output;
   const objects = meals.filter(
@@ -335,7 +353,7 @@ export function mergeMeals(output: unknown): unknown {
   );
   const categories = new Set(objects.map((meal) => meal.kategorie ?? null));
   return {
-    titel: titles.join(" + ").slice(0, 40) || "Mahlzeiten",
+    titel: titles.join(" + ").slice(0, 40) || (language === "en" ? "Meals" : "Mahlzeiten"),
     kategorie: categories.size === 1 ? [...categories][0] : null,
     hinweis: hints.join(" "),
     items: objects.flatMap((meal) => (Array.isArray(meal.items) ? meal.items : [])),

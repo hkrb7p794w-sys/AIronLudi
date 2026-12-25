@@ -479,6 +479,8 @@ final class AIClient {
       'task': task,
       'input': UserSources.inject(userSources(), input, task: task),
       'provider': provider.rawValue,
+      // Antwort in der Sprache der App (worker/src/language.ts); ein älterer Worker antwortet auf Deutsch.
+      if (L10n.isEnglish) 'language': AppLanguage.english.code,
       // Der Key geht nur im Anfragekörper an den eigenen Worker und nur für diese Anfrage (worker/src/anthropic.ts).
       if (claudeModel != null) 'ownKey': {'provider': 'anthropic', 'apiKey': key, 'model': claudeModel.rawValue},
       if (images.isNotEmpty)
@@ -571,7 +573,10 @@ final class AIClient {
     }
     final failure = _decode(response.body);
     final (detail, code) = switch (failure) {
-      {'error': final String error} => (error, failure['code'] is String ? failure['code'] as String : null),
+      {'error': final String error} => (
+        WorkerErrors.text(error),
+        failure['code'] is String ? failure['code'] as String : null,
+      ),
       _ => (null, null),
     };
     throw AIClientError.http(

@@ -11,6 +11,7 @@ import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/swift_date.dart';
 import '../util/text_prefix.dart';
+import 'english_ingredients.dart';
 import 'food_search.dart';
 import 'grocery_offers.dart';
 import 'meal.dart';
@@ -417,12 +418,20 @@ enum ShoppingAisle implements RawEnum {
     _ => byName(name) ?? other,
   };
 
+  static final _englishBakery = RegExp(r'\b(?:\w*bread|rolls?|buns?|bagels?|pitt?as?|naan)\b');
+  static final _englishSpices = RegExp(
+    r'\b(?:oil|salt|pepper|spices?|seasoning|vinegar|stock|broth|mustard|honey|paprika|cumin)\b',
+  );
+
   static ShoppingAisle? byName(String name) {
     final lower = FoodSearch.normalized(name);
     if (['brot', 'broetchen', 'toast', 'wrap', 'tortilla'].any(lower.contains)) return bakery;
     if (['tiefkuehl', 'tk-', 'gefroren'].any(lower.contains)) return frozen;
     const spiceWords = ['oel', 'salz', 'pfeffer', 'gewuerz', 'sauce', 'sosse', 'essig', 'bruehe', 'senf', 'honig'];
     if (spiceWords.any(lower.contains)) return spices;
+    if (_englishBakery.hasMatch(lower)) return bakery;
+    if (lower.contains('frozen')) return frozen;
+    if (_englishSpices.hasMatch(lower)) return spices;
     return null;
   }
 }
@@ -750,38 +759,49 @@ abstract final class RecipePlanner {
   static bool containsAny(String name, List<String> keywords, {List<String> except = const []}) =>
       words(name).any((word) => keywords.any(word.contains) && !except.any(word.contains));
 
-  static bool isEgg(String name) => words(name).any(
-    (word) =>
-        word == 'ei' ||
-        word.startsWith('eier') ||
-        word.startsWith('eigelb') ||
-        word.startsWith('eiklar') ||
-        word == 'eiweiß' ||
-        (word.endsWith('eier') && !word.endsWith('breier')) ||
-        (word.endsWith('ei') && word.runes.length > 3 && !word.endsWith('brei')),
-  );
+  static bool isEgg(String name) =>
+      EnglishIngredients.isEgg(name) ||
+      words(name).any(
+        (word) =>
+            word == 'ei' ||
+            word.startsWith('eier') ||
+            word.startsWith('eigelb') ||
+            word.startsWith('eiklar') ||
+            word == 'eiweiß' ||
+            (word.endsWith('eier') && !word.endsWith('breier')) ||
+            (word.endsWith('ei') && word.runes.length > 3 && !word.endsWith('brei')),
+      );
 
   static bool isDairy(String name) =>
-      words(name).any((word) => dairy.any(word.contains) && !plantPrefixes.any(word.startsWith));
+      EnglishIngredients.isDairy(name) ||
+      words(EnglishIngredients.withoutPlantDairy(name))
+          .any((word) => dairy.any(word.contains) && !plantPrefixes.any(word.startsWith));
 
   /// Was an einer Zutat nicht zu Ernährungsweise oder Allergenen passt.
-  static List<String> violations(String name, {required Diet diet, required Set<Allergen> allergens}) {
+  static List<String> violations(String ingredient, {required Diet diet, required Set<Allergen> allergens}) {
+    final name = EnglishIngredients.forGermanWords(ingredient);
     final lower = name.toLowerCase();
     final result = <String>[];
-    final plantBased = lower.contains('vegan') || lower.contains('vegetarisch');
+    final plantBased =
+        lower.contains('vegan') || lower.contains('vegetarisch') || EnglishIngredients.isPlantBased(name);
     if (!plantBased) {
       // Pflanzliche Ersatzprodukte wie „Sojahack“ oder „Erbsenwurst“ zählen nicht als Fleisch.
-      if (diet != Diet.omnivore && containsAny(name, meat, except: const ['soja', 'erbsen', 'tofu', 'seitan'])) {
+      if (diet != Diet.omnivore &&
+          (EnglishIngredients.isMeat(name) ||
+              containsAny(name, meat, except: const ['soja', 'erbsen', 'tofu', 'seitan']))) {
         result.add('Fleisch');
       }
       if ((diet == Diet.vegetarian || diet == Diet.vegan) &&
-          (containsAny(name, fish) || containsAny(name, shellfish, except: oysterMushroom))) {
+          (EnglishIngredients.isFish(name) ||
+              EnglishIngredients.isShellfish(name) ||
+              containsAny(name, fish) ||
+              containsAny(name, shellfish, except: oysterMushroom))) {
         result.add('Fisch');
       }
       if (diet == Diet.vegan) {
         if (isEgg(name)) result.add('Ei');
         if (isDairy(name)) result.add('Milchprodukte');
-        if (containsAny(name, const ['honig'])) result.add('Honig');
+        if (EnglishIngredients.isHoney(name) || containsAny(name, const ['honig'])) result.add('Honig');
       }
     }
     for (final item in hidden) {
@@ -797,19 +817,28 @@ abstract final class RecipePlanner {
     }
     for (final allergen in _sortedAllergens(allergens)) {
       final hit = switch (allergen) {
-        Allergen.gluten => containsAny(name, gluten) && !glutenFree.any(lower.contains),
-        Allergen.lactose => isDairy(name) && !lower.contains('laktosefrei'),
-        Allergen.nuts => containsAny(
-          name,
-          nuts,
-          except: ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
-        ),
-        Allergen.peanuts => lower.contains('erdnuss') || lower.contains('erdnüss'),
+        Allergen.gluten =>
+          EnglishIngredients.hasGluten(name) ||
+              (containsAny(EnglishIngredients.withoutGlutenFree(name), gluten) &&
+                  !glutenFree.any(lower.contains) &&
+                  !EnglishIngredients.isFree(name, 'gluten')),
+        Allergen.lactose =>
+          isDairy(name) && !lower.contains('laktosefrei') && !EnglishIngredients.isFree(name, 'lactose'),
+        Allergen.nuts =>
+          EnglishIngredients.hasNuts(name) ||
+              containsAny(
+                name,
+                nuts,
+                except: ['erdnuss', 'erdnüss', 'muskatnuss', 'muskatnüss', 'kokosnuss', 'kokosnüss', 'butternu'],
+              ),
+        Allergen.peanuts =>
+          EnglishIngredients.hasPeanuts(name) || lower.contains('erdnuss') || lower.contains('erdnüss'),
         Allergen.egg => isEgg(name),
-        Allergen.soy => containsAny(name, soy),
-        Allergen.fish => containsAny(name, fish),
-        Allergen.shellfish => containsAny(name, shellfish, except: oysterMushroom),
-        Allergen.sesame => containsAny(name, sesame),
+        Allergen.soy => EnglishIngredients.hasSoy(name) || containsAny(name, soy),
+        Allergen.fish => EnglishIngredients.isFish(name) || containsAny(name, fish),
+        Allergen.shellfish =>
+          EnglishIngredients.isShellfish(name) || containsAny(name, shellfish, except: oysterMushroom),
+        Allergen.sesame => EnglishIngredients.hasSesame(name) || containsAny(name, sesame),
       };
       if (hit) result.add(allergen.label);
     }
@@ -817,10 +846,12 @@ abstract final class RecipePlanner {
     return result.map(tr).where(seen.add).toList();
   }
 
+  /// Bei englischen Rezepten steht der deutsche Name zusätzlich unter `suchbegriff`; beide werden geprüft.
   static List<String> recipeViolations(Recipe recipe, {required Diet diet, required Set<Allergen> allergens}) {
     final seen = <String>{};
     return recipe.ingredients
-        .expand((item) => violations(item.name, diet: diet, allergens: allergens))
+        .expand((item) => [item.name, ?item.searchTerm])
+        .expand((name) => violations(name, diet: diet, allergens: allergens))
         .where(seen.add)
         .toList();
   }

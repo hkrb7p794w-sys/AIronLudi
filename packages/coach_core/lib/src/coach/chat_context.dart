@@ -7,6 +7,7 @@ import '../garmin/garmin_activity.dart';
 import '../gym/exercise_library.dart';
 import '../gym/gym_session.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../nutrition/nutrient.dart';
 import '../nutrition/nutrition_planner.dart';
 import '../nutrition/weight_trend.dart';
@@ -118,6 +119,26 @@ abstract final class ChatRouter {
     ChatTopic.app: ['in der app', 'einstellung', 'wo finde', 'wie stelle ich', 'widget', 'funktion'],
   };
 
+  static final Map<ChatTopic, RegExp> _english = {
+    for (final MapEntry(:key, :value) in const {
+      ChatTopic.strength:
+          'bench|squat|deadlift|overhead press|pull-?up|chin-?up|rows?|sets?|reps?|repetition|strength|lift|gym|exercise|'
+          'progression|deload|muscle',
+      ChatTopic.endurance: 'run|ran|jog|cycl|bike|biking|ride|riding|swim|swam|pace|endurance|interval|marathon|triathlon|kilomet|zone 2',
+      ChatTopic.nutrition:
+          'protein|calorie|kcal|eat|ate|food|meal|nutrition|diet|carb|macro|hungry|hunger|lose weight|gain weight|drink|'
+          'breakfast|lunch|dinner|snack',
+      ChatTopic.recovery:
+          'sleep|slept|tired|recover|rest|hrv|resting heart rate|train hard|train today|strain|body battery|sick|ill|'
+          'should i .*today',
+      ChatTopic.longTerm:
+          'history|weight|body fat|develop|last few weeks|past weeks|month|progress|long[- ]term|trend|since|'
+          'preparation',
+      ChatTopic.app: 'in the app|setting|where do i find|where can i find|how do i set|widget|feature',
+    }.entries)
+      key: RegExp('\\b(?:$value)'),
+  };
+
   static Set<ChatTopic> topics({required String question, required List<ChatMessage> history}) {
     final result = match(question);
     if (isFollowUp(question)) {
@@ -126,7 +147,7 @@ abstract final class ChatRouter {
         if (entry.role == 'user') result.addAll(match(entry.text));
       }
       // Kommt nach einer Antwort „… und morgen?“, gehört der Plan dazu.
-      if (question.toLowerCase().contains('training')) result.add(ChatTopic.recovery);
+      if (question.toLowerCase().contains('train')) result.add(ChatTopic.recovery);
     }
     return result;
   }
@@ -135,7 +156,7 @@ abstract final class ChatRouter {
     final lower = text.toLowerCase();
     return {
       for (final MapEntry(:key, value: words) in _keywords.entries)
-        if (words.any(lower.contains)) key,
+        if (words.any(lower.contains) || (L10n.isEnglish && _english[key]!.hasMatch(lower))) key,
     };
   }
 
@@ -143,7 +164,10 @@ abstract final class ChatRouter {
   static bool isFollowUp(String question) {
     final lower = question.toLowerCase().trim();
     const starts = ['und ', 'aber ', 'was bedeutet', 'was heißt', 'warum', 'wieso', 'dann ', 'also ', 'dafür', 'das '];
-    return starts.any(lower.startsWith) || lower.split(' ').where((word) => word.isNotEmpty).length <= 5;
+    const english = ['and ', 'but ', 'what does', 'what do you mean', 'why', 'then ', 'so ', 'that ', 'for that'];
+    return starts.any(lower.startsWith) ||
+        (L10n.isEnglish && english.any(lower.startsWith)) ||
+        lower.split(' ').where((word) => word.isNotEmpty).length <= 5;
   }
 }
 
@@ -319,7 +343,7 @@ abstract final class ChatContext {
     'history': [
       for (final entry in _suffix(history, 6)) {'role': entry.role, 'text': textPrefix(entry.text, 600)},
     ],
-    'facts': lines(facts, today: today),
+    'facts': L10n.inGerman(() => lines(facts, today: today)),
     'evidence': CoachingNote.evidenceInput(evidence),
   };
 
@@ -390,7 +414,8 @@ abstract final class ChatContext {
     ];
     String set(LoggedSet value) => '${GermanFormat.number(value.weightKg)} kg für ${value.reps} Wiederholungen';
     for (final exercise in [...known, ...logged]) {
-      if (!lower.contains(exercise.name.toLowerCase())) continue;
+      final english = L10n.english(exercise.name)?.toLowerCase();
+      if (!lower.contains(exercise.name.toLowerCase()) && !(english != null && lower.contains(english))) continue;
       if (!seen.add(exercise.id)) continue;
       final history = <({CalendarDay day, LoggedSet best, int count})>[];
       for (final session in sessions) {
@@ -635,7 +660,7 @@ abstract final class ChatContext {
         for (final entry in recent) {'role': entry.role, 'text': textPrefix(entry.text, 800)},
       ],
       'olderQuestions': _suffix(older, 6),
-      'facts': focusedLines(facts, topics: topics, question: question, today: today),
+      'facts': L10n.inGerman(() => focusedLines(facts, topics: topics, question: question, today: today)),
       'evidence': CoachingNote.evidenceInput(evidence),
     };
   }

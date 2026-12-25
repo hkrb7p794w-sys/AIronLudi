@@ -130,6 +130,7 @@ export 'src/json/json_value.dart';
 export 'src/l10n/app_language.dart';
 export 'src/l10n/en/catalog.dart';
 export 'src/l10n/l10n.dart';
+export 'src/l10n/worker_errors.dart';
 export 'src/map/vector_tile.dart';
 export 'src/mobility/mobility.dart';
 export 'src/motivation/adherence.dart';

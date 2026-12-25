@@ -258,4 +258,6 @@ const trainerEnglish = <String, String>{
   'Erholt, vorgestern war es hart: mittlere Belastung':
       'Recovered, but the day before yesterday was hard: moderate effort',
   'Erholt und länger nichts Hartes: Zeit für Intervalle': 'Recovered and nothing hard for a while: time for intervals',
+  'Keine GPX-Datei': 'Not a GPX file',
+  'Die Datei enthält keine Strecke': 'The file doesn’t contain a route',
 };

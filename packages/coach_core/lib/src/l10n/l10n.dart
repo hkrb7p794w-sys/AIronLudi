@@ -18,6 +18,9 @@ abstract final class L10n {
   /// Aufbau feste deutsche Bezeichnungen erwartet.
   static T inGerman<T>(T Function() work) => runZoned(work, zoneValues: {_zoneKey: AppLanguage.german});
 
+  /// Englische Fassung eines Textes, unabhängig von der gewählten Sprache; `null` ohne Eintrag.
+  static String? english(String german) => englishCatalog[german];
+
   static T pick<T>({required T german, required T english}) => switch (language) {
     AppLanguage.german => german,
     AppLanguage.english => english,

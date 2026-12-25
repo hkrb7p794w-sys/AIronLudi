@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
+import '../l10n/l10n.dart';
 import '../profile/schedule_advisor.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
@@ -24,6 +25,26 @@ abstract final class PersonalNote {
   ];
 
   static Map<String, Object?> input({
+    required UserProfile profile,
+    required ScheduleAdvice advice,
+    required Recommendation? recommendation,
+    required DailyMetrics? metrics,
+    required SessionWeek? week,
+    required CalendarDay today,
+    required PrivacyMode privacy,
+  }) => L10n.inGerman(
+    () => _input(
+      profile: profile,
+      advice: advice,
+      recommendation: recommendation,
+      metrics: metrics,
+      week: week,
+      today: today,
+      privacy: privacy,
+    ),
+  );
+
+  static Map<String, Object?> _input({
     required UserProfile profile,
     required ScheduleAdvice advice,
     required Recommendation? recommendation,

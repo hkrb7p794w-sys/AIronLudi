@@ -6,6 +6,7 @@
 /// übersprungen. Zusätzlich zu Incyclist liest er Routen (`rte`/`rtept`), wie sie manche Veranstalter anbieten.
 library;
 
+import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 
 /// Inhalt einer GPX-Datei: Name, Beschreibung und die Punkte des ersten Tracks (sonst der ersten Route).
@@ -34,7 +35,7 @@ final class GpxFormatException implements Exception {
 abstract final class GpxReader {
   /// Liest die Datei; wirft [GpxFormatException], wenn es keine GPX-Datei ist oder sie keine Punkte enthält.
   static GpxTrack parse(String text) {
-    if (!_hasTag(text, 'gpx')) throw const GpxFormatException('Keine GPX-Datei');
+    if (!_hasTag(text, 'gpx')) throw GpxFormatException(tr('Keine GPX-Datei'));
     final metadata = _blocks(text, 'metadata').firstOrNull;
     for (final (container, segment, point) in const [('trk', 'trkseg', 'trkpt'), ('rte', null, 'rtept')]) {
       final first = _blocks(text, container).firstOrNull;
@@ -46,7 +47,7 @@ abstract final class GpxReader {
       final description = _leaf(_head(first, segment ?? point), 'desc') ?? _leaf(metadata ?? '', 'desc');
       return GpxTrack(name: _blank(name), description: _blank(description), points: points);
     }
-    throw const GpxFormatException('Die Datei enthält keine Strecke');
+    throw GpxFormatException(tr('Die Datei enthält keine Strecke'));
   }
 
   static String? _blank(String? value) => value == null || value.trim().isEmpty ? null : value.trim();

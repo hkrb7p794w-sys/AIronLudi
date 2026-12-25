@@ -128,7 +128,9 @@ final class WeeklyMenu {
 /// übernimmt das Mittagessen das Rezept des Vorabends, skaliert auf seine eigene Energie.
 abstract final class RecipeLeftovers {
   static final _brackets = RegExp(r'\([^)]*\)');
-  static final _restWords = RegExp(r'\b(reste?|vom vortag|von gestern)\b');
+  static final _restWords = RegExp(
+    r'\b(reste?|vom vortag|von gestern|leftovers?|from yesterday|from the day before)\b',
+  );
   static final _space = RegExp(r'\s+');
   static final _edges = RegExp(r'^[\s:–-]+|[\s:–-]+$');
 

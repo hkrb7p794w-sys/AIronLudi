@@ -361,9 +361,82 @@ abstract final class PortionGuess {
     'würfel': 'Würfel',
     'beutel': 'Beutel',
     'kapseln': 'Kapsel',
+    'slice': 'Scheibe',
+    'slices': 'Scheibe',
+    'piece': 'Stück',
+    'pieces': 'Stück',
+    'egg': 'Ei',
+    'eggs': 'Ei',
+    'glass': 'Glas',
+    'glasses': 'Glas',
+    'cup': 'Tasse',
+    'cups': 'Tasse',
+    'mug': 'Becher',
+    'mugs': 'Becher',
+    'serving': 'Portion',
+    'servings': 'Portion',
+    'portions': 'Portion',
+    'bar': 'Riegel',
+    'bars': 'Riegel',
+    'roll': 'Brötchen',
+    'rolls': 'Brötchen',
+    'pack': 'Packung',
+    'packs': 'Packung',
+    'can': 'Dose',
+    'cans': 'Dose',
+    'tin': 'Dose',
+    'tins': 'Dose',
+    'bottle': 'Flasche',
+    'bottles': 'Flasche',
+    'banana': 'Banane',
+    'bananas': 'Banane',
+    'apple': 'Apfel',
+    'apples': 'Apfel',
+    'tbsp': 'EL',
+    'tablespoon': 'EL',
+    'tablespoons': 'EL',
+    'tsp': 'TL',
+    'teaspoon': 'TL',
+    'teaspoons': 'TL',
+    'handful': 'Handvoll',
+    'handfuls': 'Handvoll',
+    'bowl': 'Schale',
+    'bowls': 'Schale',
+    'plate': 'Teller',
+    'plates': 'Teller',
+    'cube': 'Würfel',
+    'cubes': 'Würfel',
+    'bag': 'Beutel',
+    'bags': 'Beutel',
+    'sachet': 'Beutel',
+    'sachets': 'Beutel',
+    'capsule': 'Kapsel',
+    'capsules': 'Kapsel',
+    'pinch': 'Prise',
+    'pinches': 'Prise',
+    'splash': 'Schuss',
+    'dash': 'Schuss',
   };
 
-  static const words = {'ein': 1.0, 'eine': 1.0, 'einen': 1.0, 'zwei': 2.0, 'drei': 3.0, 'vier': 4.0, 'halbe': 0.5};
+  static const words = {
+    'ein': 1.0,
+    'eine': 1.0,
+    'einen': 1.0,
+    'zwei': 2.0,
+    'drei': 3.0,
+    'vier': 4.0,
+    'halbe': 0.5,
+    'a': 1.0,
+    'an': 1.0,
+    'one': 1.0,
+    'two': 2.0,
+    'three': 3.0,
+    'four': 4.0,
+    'half': 0.5,
+  };
+
+  /// Größenangaben vor der Einheit („1 large egg“).
+  static const _sizes = {'small', 'medium', 'large', 'whole', 'heaped', 'level'};
 
   static final _letter = RegExp(r'\p{L}', unicode: true);
   static final _punctuation = RegExp(r'^[\p{P}]+|[\p{P}]+$', unicode: true);
@@ -373,6 +446,7 @@ abstract final class PortionGuess {
     final text = amountText?.trim();
     if (text == null || text.isEmpty || grams <= 0) return null;
     final parts = text.replaceAll('(', ' ').split(' ').where((part) => part.isNotEmpty).toList();
+    if (parts.length > 2) parts.removeWhere((part) => _sizes.contains(part.toLowerCase()));
     if (parts.length < 2) return null;
     final count = number(parts[0]);
     if (count == null || count <= 0) return null;
