@@ -143,8 +143,8 @@ Speichern und Lesen von `lastBikePlace`.
 
 ### T3: Startknopf auf „Heute“, Verschieben im Menü
 
-- **Status:** in Arbeit
-- **Verbrauch:** 180782
+- **Status:** erledigt
+- **Verbrauch:** 1251306
 - **Abhängig von:** T2
 - **UI:** ja
 - **Modell:** sonnet
