@@ -144,6 +144,7 @@ Speichern und Lesen von `lastBikePlace`.
 ### T3: Startknopf auf „Heute“, Verschieben im Menü
 
 - **Status:** in Arbeit
+- **Verbrauch:** 180782
 - **Abhängig von:** T2
 - **UI:** ja
 - **Modell:** sonnet
@@ -234,8 +235,8 @@ bleiben. Durch die kürzere Seite baut sich der Ladehinweis aus `WorkoutSuggesti
 
 ### T6: Häufige Mahlzeiten mit einem Tipp auf „Heute“
 
-- **Status:** in Arbeit
-- **Verbrauch:** 796294
+- **Status:** erledigt
+- **Verbrauch:** 1287804
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
