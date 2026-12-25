@@ -5262,7 +5262,8 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **KI getrennt, erst beim ersten Mal:** `AIClient.run` fragt selbst, darum kann keine Funktion die Frage vergessen. Der Text
   nennt alle Anbieter, an die der Worker weitergibt. Automatische Abläufe fragen nie und bleiben ohne Ja still.
 - **Widerruf** unter Ich › Allgemein. Ohne KI läuft alles andere weiter, ohne Gesundheitsdaten kommt der erste Bildschirm
-  zurück, und Abruf, Widgets, Siri und neue Erinnerungen pausieren. Daten werden dabei nicht gelöscht.
+  zurück, und Abruf, Widgets, Siri und Erinnerungen pausieren; schon geplante Erinnerungen entfallen sofort. Daten werden
+  dabei nicht gelöscht.
 - **Nachweis:** Zeitpunkt und Textstand liegen auf dem Gerät (`Consents`). Ändert sich der Zweck, steigt der Stand, und die App
   fragt neu.
 - **Kein Training mit Daten offener Konten:** Der Worker schickt sie nie an Anbieter, die Eingaben zum Training nutzen dürfen

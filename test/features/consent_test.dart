@@ -2,8 +2,11 @@
 // nie.
 import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/features/onboarding/consent_views.dart';
+import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/reminders/bedtime_reminder.dart';
+import 'package:aironludi/services/reminders/reminder_service.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +20,9 @@ import '../support/fake_store.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
+  late FakeNotificationCenter center;
+  setUp(() => center = FakeNotificationCenter());
+
   Future<ProviderContainer> start(
     WidgetTester tester, {
     AppEdition edition = AppEdition.store,
@@ -28,7 +34,11 @@ void main() {
     final scope = await tester.runAsync(
       () => app(
         onboarded: onboarded,
-        overrides: [editionProvider.overrideWithValue(edition), appStoreProvider.overrideWith((ref) => FakeStore())],
+        overrides: [
+          editionProvider.overrideWithValue(edition),
+          appStoreProvider.overrideWith((ref) => FakeStore()),
+          notificationCenterProvider.overrideWithValue(center),
+        ],
       ),
     );
     await tester.pumpWidget(scope!);
@@ -85,11 +95,18 @@ void main() {
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     expect(settings.allowsAI, isFalse);
+    const planned = ['${ReminderService.identifierPrefix}test', BedtimeReminder.identifier];
+    for (final id in [...planned, 'fremd']) {
+      await center.add(LocalNotification(id: id, title: '', body: '', day: CalendarDay.today(), hour: 8, minute: 0));
+    }
     await tester.tap(find.text('Einwilligung widerrufen'));
     await tester.pumpAndSettle();
     expect(settings.allowsHealthData, isTrue);
+    expect(center.pending.keys, containsAll(planned));
     await tester.tap(find.text('Widerrufen'));
     await tester.pumpAndSettle();
+    // Auch der Morgenbericht (von Haus aus an) wird nicht neu geplant.
+    expect(center.pending.keys, ['fremd']);
     expect(find.byType(ConsentScreen), findsOneWidget);
   });
 
