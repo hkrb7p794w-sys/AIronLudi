@@ -10,8 +10,13 @@ import 'settings_store.dart';
 /// seinem Schlüssel der Swift-App (`coach.*`) als JSON. Gespeichert wird beim Zuweisen (wie `didSet`); wer ein Objekt
 /// ändert, weist es danach erneut zu (`settings.league = settings.league..code = 'x'`).
 final class CoachSettings extends ChangeNotifier {
-  CoachSettings(this._store, {DateTime Function()? clock, this.username, this.hasSeasonPlan = true})
-    : _clock = clock ?? DateTime.now {
+  CoachSettings(
+    this._store, {
+    DateTime Function()? clock,
+    this.username,
+    this.hasSeasonPlan = true,
+    this.asksConsent = false,
+  }) : _clock = clock ?? DateTime.now {
     _load();
   }
 
@@ -44,6 +49,7 @@ final class CoachSettings extends ChangeNotifier {
   void _load() {
     final today = CalendarDay.fromDate(_clock());
     _season = _store.read(SettingsKeys.season, SeasonConfig.fromJson, SeasonConfig.standard);
+    _consents = _store.read(SettingsKeys.consents, Consents.fromJson, const Consents());
     _ai = _store.read(SettingsKeys.ai, AISettings.fromJson, const AISettings());
     _claude = _store.read(SettingsKeys.claude, ClaudeSettings.fromJson, const ClaudeSettings());
     _weeklyAnalysis = _store.read(
@@ -201,6 +207,26 @@ final class CoachSettings extends ChangeNotifier {
   set privacy(PrivacyMode value) {
     _privacy = value;
     unawaited(_store.setString(SettingsKeys.privacy, value.rawValue));
+    notifyListeners();
+  }
+
+  /// Nur die Store-Ausgabe fragt (`AppEdition.asksConsent`).
+  final bool asksConsent;
+
+  Consents _consents = const Consents();
+
+  bool get allowsHealthData => !asksConsent || _consents.has(ConsentKind.health);
+  bool get allowsAI => !asksConsent || _consents.has(ConsentKind.ai);
+
+  /// Eingerichtet und eingewilligt: Erst dann darf im Hintergrund etwas laufen.
+  bool get isReady => profile.onboardingDone && allowsHealthData;
+
+  void grant(ConsentKind kind) => _saveConsents(_consents.granting(kind, _clock()));
+  void revoke(ConsentKind kind) => _saveConsents(_consents.revoking(kind));
+
+  void _saveConsents(Consents value) {
+    _consents = value;
+    unawaited(_store.setJson(SettingsKeys.consents, value.toJson()));
     notifyListeners();
   }
 

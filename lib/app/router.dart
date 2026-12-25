@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../features/activities/activities_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/nutrition/nutrition_screen.dart';
+import '../features/onboarding/consent_views.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/training/training_screen.dart';
@@ -28,6 +29,9 @@ const legacyTabPaths = {'/aktivitaeten': '/verlauf', '/training': '/plan'};
 /// Einrichtungsassistent beim ersten Start (in Swift ein `fullScreenCover`, bis das Profil fertig ist).
 const onboardingPath = '/einrichtung';
 
+/// Store-Ausgabe: Einwilligung vor allem anderen, auch vor dem Einspielen einer Sicherung.
+const consentPath = '/einwilligung';
+
 StatefulShellBranch _branch(AppTab tab, Widget screen) => StatefulShellBranch(
   routes: [
     GoRoute(
@@ -43,6 +47,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: tabPath(AppTab.today),
     refreshListenable: settings,
     redirect: (context, state) {
+      final onConsent = state.matchedLocation == consentPath;
+      if (!settings.allowsHealthData) return onConsent ? null : consentPath;
+      if (onConsent) return tabPath(AppTab.today);
       final done = settings.profile.onboardingDone;
       final onOnboarding = state.matchedLocation == onboardingPath;
       if (!done && !onOnboarding) return onboardingPath;
@@ -50,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return legacyTabPaths[state.matchedLocation];
     },
     routes: [
+      GoRoute(path: consentPath, builder: (context, state) => const ConsentScreen()),
       GoRoute(path: onboardingPath, builder: (context, state) => const OnboardingScreen()),
       for (final legacy in legacyTabPaths.keys) GoRoute(path: legacy, redirect: (_, _) => legacyTabPaths[legacy]),
       StatefulShellRoute.indexedStack(

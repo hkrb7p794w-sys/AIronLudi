@@ -55,7 +55,7 @@ abstract final class VoiceShortcuts {
   }) async {
     final model = container.read(appModelProvider);
     final settings = container.read(coachSettingsProvider);
-    if (!settings.profile.onboardingDone) return VoiceAnswers.notReady;
+    if (!settings.isReady) return VoiceAnswers.notReady;
     final publisher = container.read(widgetPublisherProvider);
     Future<WidgetSnapshot> snapshot() async {
       await model.start();

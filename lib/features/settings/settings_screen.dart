@@ -22,6 +22,7 @@ import '../evidence/evidence_views.dart';
 import '../gym/gym_library.dart';
 import '../me/me_screen.dart';
 import '../motivation/motivation_views.dart';
+import '../onboarding/consent_views.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../onboarding/schedule_editor.dart';
 import '../record/record_settings_screen.dart';
@@ -98,6 +99,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.general => [
       const AppearanceSettingsSection(),
       const PrivacySettingsSection(),
+      const ConsentSettingsSection(),
       // Sicherung unter „Allgemein“ wie bei iOS (vorher versteckt unter „KI und Automatisierung“).
       FormSection(
         header: 'Daten',

@@ -106,6 +106,7 @@ final aiClientProvider = Provider<AIClient>((ref) {
     ..settings = (() => coach().ai)
     ..claude = (() => coach().claude)
     ..access = (() => ref.read(appAccessProvider))
+    ..hasConsent = (() => coach().allowsAI)
     ..onServerChanged = (() {
       if (coach().claude.enabled) coach().claude = coach().claude.copyWith(enabled: false);
     })
@@ -119,6 +120,7 @@ final coachSettingsProvider = ChangeNotifierProvider<CoachSettings>((ref) {
     ref.watch(settingsStoreProvider),
     username: ref.watch(currentUserProvider).username,
     hasSeasonPlan: ref.watch(editionProvider).hasSeasonPlan,
+    asksConsent: ref.watch(editionProvider).asksConsent,
   )..access = () => ref.read(appAccessProvider);
   ref.listen(appAccessProvider, (_, _) => settings.accessChanged());
   return settings;

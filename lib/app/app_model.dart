@@ -155,7 +155,7 @@ final class AppModel extends ChangeNotifier {
   /// Erinnerungen der nächsten 14 Tage neu planen (nach Änderungen am Plan und beim Öffnen der App). Nach jedem Abruf
   /// und jeder Krafteinheit erneut: Erinnerungen für schon Erledigtes entfallen.
   Future<void> refreshReminders() async {
-    if (!settings.profile.onboardingDone || isDemo) return;
+    if (!settings.isReady || isDemo) return;
     await reminders.refresh(
       seasonSchedule: _season,
       log: await trainingLog(),

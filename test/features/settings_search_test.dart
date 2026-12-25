@@ -129,9 +129,10 @@ void main() {
     // Im Saisonplan gibt es alle Seiten (alle Disziplinen, Saison und Saisonplan).
     final season = UserProfile(mode: ProfileMode.season, onboardingDone: true);
     await _openMe(tester, profile: season);
-    final entries = settingsEntries().where((entry) => entry.page.availableFor(season)).toList();
-    // Das Abo gibt es nur in der Store-Ausgabe (`subscription_test.dart`).
-    expect(entries.length, settingsEntries().where((entry) => entry.page != SettingsPage.subscription).length);
+    // Abo und Einwilligungen gibt es nur in der Store-Ausgabe (`subscription_test.dart`, `consent_test.dart`).
+    final all = settingsEntries().where((entry) => entry.inEdition?.call(AppEdition.private) ?? true).toList();
+    final entries = all.where((entry) => entry.page.availableFor(season)).toList();
+    expect(entries.length, all.where((entry) => entry.page != SettingsPage.subscription).length);
     final missing = <String>[];
     for (final entry in entries) {
       await tester.enterText(_searchField, entry.title);

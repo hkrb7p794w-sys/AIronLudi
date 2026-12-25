@@ -128,6 +128,7 @@ List<SettingsEntry> settingsEntries() => [
 ];
 
 bool _hasGarmin(AppEdition edition) => edition.hasGarminAccess;
+bool _asksConsent(AppEdition edition) => edition.asksConsent;
 bool _allowsOwnKey(AppEdition edition) => edition.allowsOwnAIKey;
 
 final _rows = <SettingsEntry>[
@@ -139,6 +140,7 @@ final _rows = <SettingsEntry>[
     'Erscheinungsbild Darstellung Dunkelmodus Hell Dunkel Design',
   ),
   const SettingsEntry('Datenschutz', SettingsPage.general, 'Privatsphäre KI Messwerte Einordnungen'),
+  const SettingsEntry('Einwilligungen', SettingsPage.general, 'widerrufen KI Gesundheitsdaten DSGVO', _asksConsent),
   const SettingsEntry('Sicherung erstellen', SettingsPage.backup, 'Backup exportieren teilen Umzug'),
   const SettingsEntry('Sicherung einspielen', SettingsPage.backup, 'Backup importieren wiederherstellen Umzug'),
   const SettingsEntry('Begleiter anzeigen', SettingsPage.motivation, 'Daisy Motivation'),

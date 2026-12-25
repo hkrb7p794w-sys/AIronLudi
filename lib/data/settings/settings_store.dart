@@ -12,6 +12,7 @@ import '../db/database.dart';
 abstract final class SettingsKeys {
   static const season = 'coach.season';
   static const privacy = 'coach.privacy';
+  static const consents = 'coach.consents';
   static const lastBikePlace = 'coach.lastBikePlace';
   static const ai = 'coach.ai';
 

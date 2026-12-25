@@ -5252,3 +5252,18 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **AIronQuads:** Die Seite öffnet sich und sagt, was sie kann, mit einem Knopf zum Abo. Eine offene Seite schließt sich
   nie, auch wenn das Abo während der Fahrt endet. Einladungen in Squads öffnen ohne Abo dieselbe Seite.
 - **Hintergrund:** Abruf, Widgets und Siri nehmen den zuletzt bekannten Stand vom Gerät und sprechen nicht mit dem Store.
+
+## 2026-12-25 – Einwilligungen in der Store-Ausgabe
+
+- **Grund:** Gesundheitsdaten brauchen eine ausdrückliche Einwilligung (Art. 9 DSGVO), und Apple verlangt eine Zustimmung,
+  bevor Angaben an eine fremde KI gehen (Richtlinie 5.1.2). Die private App fragt nicht.
+- **Erster Bildschirm:** Einwilligung in die Gesundheitsdaten und Alter ab 18, nichts vorausgewählt. Er kommt vor der
+  Einrichtung und vor dem Einspielen einer Sicherung; eine Sicherung überträgt keine Einwilligung.
+- **KI getrennt, erst beim ersten Mal:** `AIClient.run` fragt selbst, darum kann keine Funktion die Frage vergessen. Der Text
+  nennt alle Anbieter, an die der Worker weitergibt. Automatische Abläufe fragen nie und bleiben ohne Ja still.
+- **Widerruf** unter Ich › Allgemein. Ohne KI läuft alles andere weiter, ohne Gesundheitsdaten kommt der erste Bildschirm
+  zurück, und Abruf, Widgets, Siri und neue Erinnerungen pausieren. Daten werden dabei nicht gelöscht.
+- **Nachweis:** Zeitpunkt und Textstand liegen auf dem Gerät (`Consents`). Ändert sich der Zweck, steigt der Stand, und die App
+  fragt neu.
+- **Offen vor dem Verkauf:** Texte anwaltlich prüfen; im Worker nur Anbieter lassen, die Eingaben nicht zum Training nutzen
+  (das kostenlose Gemini und Mistral dürfen das), und die Liste im Text danach kürzen.

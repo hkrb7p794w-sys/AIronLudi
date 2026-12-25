@@ -115,7 +115,7 @@ final class WidgetPublisher {
 
   /// Stand schreiben und die Widgets neu laden. Günstig: rechnet dieselben Regeln wie die Reiter, ohne KI.
   Future<void> publish({DateTime? now}) async {
-    if (isDemo || !settings.profile.onboardingDone) return;
+    if (isDemo || !settings.isReady) return;
     final current = now ?? DateTime.now();
     final available = await store.isAvailable;
     // Die Live-Aktivität „Mahlzeiten heute“ braucht keinen gemeinsamen Ordner. Während einer Einheit tritt sie zurück
