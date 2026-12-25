@@ -81,7 +81,7 @@ void main() {
     expect(chosen, 'Aus');
   });
 
-  testWidgets('Plan: Kacheln sind gleich groß', (tester) async {
+  testWidgets('Plan: Startflächen sind gleich groß', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -90,10 +90,9 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
-    Size tile(String text) => tester.getSize(find.ancestor(of: find.text(text), matching: find.byType(Card)).first);
-    final endurance = tile('Ausdauerplan');
-    expect(tile('Laufen & Rad'), endurance);
-    expect(tile('Rund ums Training'), endurance);
+    Size surface(String text) => tester.getSize(find.ancestor(of: find.text(text), matching: find.byType(Card)).first);
+    final record = surface('Aufzeichnen');
+    expect(surface('Gym'), record);
     expect(find.text('Laufen & Rad auf OpenStreetMap'), findsNothing);
     // Ohne Ausdauerplan kein „Erstellen“ als Kernwert, sondern eine Erklärung (Rückmeldung vom 21.12.2026).
     expect(find.text('Erstellen'), findsNothing);

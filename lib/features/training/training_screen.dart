@@ -40,6 +40,7 @@ import 'power_curve_screen.dart';
 import 'sleep_coach_screen.dart';
 import 'training_controller.dart';
 import 'training_pages.dart';
+import 'training_start_views.dart';
 
 /// Übersicht der Leistungsbereiche: Gym, Erholung, Herzfrequenz, Trends, Schlaf-Coach, Fitness & Form und
 /// Wochenbericht – jeweils eine eigene Seite (Port von `TrainingView.swift`).
@@ -270,70 +271,109 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                 today: today,
                 onTap: () => _open((_) => TrendsScreen(activities: _activities, gym: gym)),
               ),
-            _HubGrid(
-              children: [
-                if (_isPlan)
-                  _HubRow(
+            if (_isPlan) ...[
+              StartSection(
+                children: [
+                  if (settings.profile.trains(TrainingSport.strength))
+                    StartSurface(
+                      title: 'Gym',
+                      symbol: 'dumbbell.fill',
+                      color: AppColors.of(context).good,
+                      status: running == null ? 'Einheit starten' : 'läuft',
+                      statusColor: running == null ? null : AppColors.of(context).good,
+                      description: running ?? 'Pläne, Übungen, Auswertung',
+                      onTap: () => _open((_) => const GymScreen()),
+                    ),
+                  if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
+                    StartSurface(
+                      title: 'AIronQuads',
+                      symbol: 'bicycle',
+                      color: AppPalette.cyan,
+                      description: 'Smart-Trainer, Click, ERG und FTP-Test',
+                      onTap: () => _open((_) => const IndoorScreen()),
+                    ),
+                  StartSurface(
+                    title: 'Aufzeichnen',
+                    symbol: 'location.fill',
+                    color: AppPalette.deepOrange,
+                    status: recording ? 'läuft' : null,
+                    statusColor: AppColors.of(context).good,
+                    description: 'Laufen und Radfahren mit GPS',
+                    onTap: () => RecordScreen.open(context, ref),
+                  ),
+                ],
+              ),
+              FormSection(
+                header: 'Planen',
+                children: [
+                  areaTile(
+                    context,
                     title: 'Woche',
                     symbol: 'calendar',
                     color: AppColors.of(context).caution,
-                    value: '',
                     caption: settings.profile.mode == ProfileMode.season ? 'Saisonplan und Woche' : 'Deine Woche',
                     onTap: () => _open(
                       (_) => settings.profile.mode == ProfileMode.season ? const PlanScreen() : const MyWeekScreen(),
                     ),
                   ),
-                // Im Saisonplan steuert dieser die Ausdauereinheiten; ein zweiter Plan daneben widerspräche ihm
-                // (Rückmeldung vom 22.12.2026). Die Kachel erscheint dort nur, wenn schon ein Ausdauerplan besteht.
-                if (_isPlan && (settings.profile.mode != ProfileMode.season || endurancePlan != null))
-                  _HubRow(
-                    title: 'Ausdauerplan',
-                    symbol: 'figure.run',
-                    color: AppPalette.deepOrange,
-                    // Ohne Plan kein „Erstellen“ als Kernwert (Rückmeldung vom 21.12.2026: las sich wie ein leerer Bereich).
-                    value: enduranceSummary ?? '',
-                    caption: switch ((endurancePlan, settings.profile.mode)) {
-                      (_?, _) => AppTerms.pick(
-                        'Laufen, Rad/Zwift, Schwimmen – passt sich an',
-                        'Laufen, Rad, Schwimmen – passt sich an',
-                      ),
-                      (null, _) => 'Noch keiner – auf ein Rennen hin erstellen',
+                  if (settings.profile.mode != ProfileMode.season || endurancePlan != null)
+                    areaTile(
+                      context,
+                      title: 'Ausdauerplan',
+                      symbol: 'figure.run',
+                      color: AppPalette.deepOrange,
+                      value: enduranceSummary,
+                      caption: switch (endurancePlan) {
+                        _? => AppTerms.pick(
+                          'Laufen, Rad/Zwift, Schwimmen – passt sich an',
+                          'Laufen, Rad, Schwimmen – passt sich an',
+                        ),
+                        null => 'Noch keiner – auf ein Rennen hin erstellen',
+                      },
+                      onTap: () => _open((_) => const EnduranceScreen()),
+                    ),
+                  areaTile(
+                    context,
+                    title: 'Routen',
+                    symbol: 'point.topleft.down.to.point.bottomright.curvepath',
+                    color: AppPalette.teal,
+                    value: routeToday == null ? null : RouteFormat.distance(routeToday.stats.distanceMeters),
+                    caption: routeToday == null
+                        ? (routeStore.settings.explorationEnabled
+                              ? '${routeStore.exploration.territories.length} Gebiete · Routen planen'
+                              : 'Laufen & Rad')
+                        : 'Route heute',
+                    onTap: () => _open((_) => const RoutesScreen()),
+                  ),
+                ],
+              ),
+              FormSection(
+                header: 'Mehr',
+                children: [
+                  areaTile(
+                    context,
+                    title: 'Gesundheit',
+                    symbol: 'heart.text.square.fill',
+                    color: AppPalette.pink,
+                    caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
+                      final current? => '${AppTerms.bodyBattery} ${current.toInt()} · Morgenbericht',
+                      null => 'Morgenbericht, ${AppTerms.bodyBattery}, Schlaf',
                     },
-                    onTap: () => _open((_) => const EnduranceScreen()),
+                    onTap: () => _open((_) => const HealthScreen()),
                   ),
-                if (_isPlan)
-                  _HubRow(
-                    title: 'Aufzeichnen',
-                    symbol: 'location.fill',
-                    color: AppPalette.deepOrange,
-                    value: recording ? 'läuft' : '',
-                    valueColor: recording ? AppColors.of(context).good : null,
-                    caption: 'Laufen und Radfahren mit GPS',
-                    onTap: () => RecordScreen.open(context, ref),
+                  areaTile(
+                    context,
+                    title: 'Verpflegung',
+                    symbol: 'fork.knife',
+                    color: AppColors.of(context).caution,
+                    caption: 'Rund ums Training',
+                    onTap: () => _open((_) => const FuelPlannerScreen()),
                   ),
-                // AIronQuads: Smart-Trainer ohne Zwift-Abo (Entscheidung vom 13.12.2026).
-                if (_isPlan &&
-                    (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
-                  _HubRow(
-                    title: 'AIronQuads',
-                    symbol: 'bicycle',
-                    color: AppPalette.cyan,
-                    value: '',
-                    caption: 'Smart-Trainer, Click, ERG und FTP-Test',
-                    onTap: () => _open((_) => const IndoorScreen()),
-                  ),
-                // Früher eigener Reiter; „Training starten“ (App-Icon, Kurzbefehl, Widget) öffnet diesen Bereich direkt.
-                if (_isPlan && settings.profile.trains(TrainingSport.strength))
-                  _HubRow(
-                    title: 'Gym',
-                    symbol: 'dumbbell.fill',
-                    color: AppColors.of(context).good,
-                    value: running == null ? 'Einheit starten' : 'läuft',
-                    valueColor: running == null ? null : AppColors.of(context).good,
-                    caption: running ?? 'Pläne, Übungen, Auswertung',
-                    onTap: () => _open((_) => const GymScreen()),
-                  ),
-                if (!_isPlan)
+                ],
+              ),
+            ] else
+              _HubGrid(
+                children: [
                   _HubRow(
                     title: 'Gesundheit',
                     symbol: 'heart.text.square.fill',
@@ -345,7 +385,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Morgenbericht, Widgets, ${AppTerms.bodyBattery}',
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Erholung',
                     symbol: 'bed.double.fill',
@@ -356,7 +395,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'HRV, Ruhepuls, Schlaf',
                     onTap: () => _open((_) => RecoveryScreen(controller: controller, onRefresh: _refresh)),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Herzfrequenz',
                     symbol: 'heart.fill',
@@ -367,7 +405,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Schwelle Laufen',
                     onTap: () => _open((_) => HeartRateScreen(report: controller.zones)),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Trends',
                     symbol: 'chart.bar.xaxis',
@@ -376,7 +413,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'diese Woche',
                     onTap: () => _open((_) => TrendsScreen(activities: _activities, gym: gym)),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Schlaf-Coach',
                     symbol: 'moon.stars.fill',
@@ -385,7 +421,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Schlafenszeit heute',
                     onTap: () => _open((_) => const SleepCoachScreen()),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Fitness & Form',
                     symbol: 'chart.line.uptrend.xyaxis',
@@ -394,7 +429,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Belastung der Uhr',
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Schuhe & Räder',
                     symbol: 'shoe',
@@ -408,17 +442,15 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Kilometer je Schuh, Rad und Teil',
                     onTap: () => _open((_) => const GearScreen()),
                   ),
-                if (!_isPlan &&
-                    (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike)))
-                  _HubRow(
-                    title: 'Leistungskurve',
-                    symbol: 'bolt.heart',
-                    color: AppPalette.cyan,
-                    value: '',
-                    caption: 'Beste Watt über 5 s bis 60 min',
-                    onTap: () => _open((_) => const PowerCurveScreen()),
-                  ),
-                if (!_isPlan)
+                  if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
+                    _HubRow(
+                      title: 'Leistungskurve',
+                      symbol: 'bolt.heart',
+                      color: AppPalette.cyan,
+                      value: '',
+                      caption: 'Beste Watt über 5 s bis 60 min',
+                      onTap: () => _open((_) => const PowerCurveScreen()),
+                    ),
                   _HubRow(
                     title: 'Wochenbericht',
                     symbol: 'doc.text.magnifyingglass',
@@ -427,7 +459,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'letzte Woche',
                     onTap: () => _open((_) => WeeklyReportScreen(report: report)),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Rückblick',
                     symbol: 'calendar',
@@ -436,7 +467,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Dein Monat, dein Jahr',
                     onTap: () => _open((_) => const PeriodReviewScreen()),
                   ),
-                if (!_isPlan)
                   _HubRow(
                     title: 'Gewohnheiten',
                     symbol: 'list.bullet.rectangle',
@@ -445,43 +475,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     caption: 'Was deiner Erholung guttut',
                     onTap: () => _open((_) => const HabitsScreen()),
                   ),
-                if (_isPlan)
-                  _HubRow(
-                    title: 'Routen',
-                    symbol: 'point.topleft.down.to.point.bottomright.curvepath',
-                    color: AppPalette.teal,
-                    value: routeToday == null ? '' : RouteFormat.distance(routeToday.stats.distanceMeters),
-                    caption: routeToday == null
-                        ? (routeStore.settings.explorationEnabled
-                              ? '${routeStore.exploration.territories.length} Gebiete · Routen planen'
-                              : 'Laufen & Rad')
-                        : 'Route heute',
-                    onTap: () => _open((_) => const RoutesScreen()),
-                  ),
-                // Gesundheit auch hier (Wunsch vom 02.12.2026): Morgenbericht und Body Battery gehören zur Planung des Tages.
-                if (_isPlan)
-                  _HubRow(
-                    title: 'Gesundheit',
-                    symbol: 'heart.text.square.fill',
-                    color: AppPalette.pink,
-                    value: '',
-                    caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
-                      final current? => '${AppTerms.bodyBattery} ${current.toInt()} · Morgenbericht',
-                      null => 'Morgenbericht, ${AppTerms.bodyBattery}, Schlaf',
-                    },
-                    onTap: () => _open((_) => const HealthScreen()),
-                  ),
-                if (_isPlan)
-                  _HubRow(
-                    title: 'Verpflegung',
-                    symbol: 'fork.knife',
-                    color: AppColors.of(context).caution,
-                    value: '',
-                    caption: 'Rund ums Training',
-                    onTap: () => _open((_) => const FuelPlannerScreen()),
-                  ),
-              ],
-            ),
+                ],
+              ),
             if (settings.profile.mode == ProfileMode.season) ...[
               if (!_isPlan)
                 _HubGrid(
