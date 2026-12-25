@@ -101,22 +101,33 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     final errorLog = ref.read(errorLogProvider);
     final today = _today();
     final known = {for (final meal in _meals) meal.id};
+    final confirmation = '${_shortName(suggestion.title)} eingetragen';
     try {
-      await nutrition.log(title: suggestion.title, category: suggestion.category, items: suggestion.items);
+      await nutrition.log(
+        title: suggestion.title,
+        category: suggestion.category,
+        items: suggestion.items,
+        label: confirmation,
+      );
       if (mounted) await _load();
       final logged = nutrition.lastLogged;
       if (logged != null) _offerUndo(messenger, logged.label, nutrition.undoLastLog);
     } on Object catch (error, stack) {
       errorLog.record(error, stack, context: 'Mahlzeit eintragen');
-      final saved = [
-        for (final meal in await meals.day(today))
-          if (!known.contains(meal.id) && meal.title == suggestion.title) meal,
-      ];
+      final saved = <StoredMeal>[];
+      try {
+        saved.addAll([
+          for (final meal in await meals.day(today))
+            if (!known.contains(meal.id) && meal.title == suggestion.title) meal,
+        ]);
+      } on Object catch (error, stack) {
+        errorLog.record(error, stack, context: 'Mahlzeit prüfen');
+      }
       if (saved.isEmpty) {
         _show(messenger, const SnackBar(content: Text('Nicht gespeichert. Bitte noch einmal versuchen.')));
       } else {
         if (mounted) await _load();
-        _offerUndo(messenger, '${suggestion.title} eingetragen', () async {
+        _offerUndo(messenger, confirmation, () async {
           for (final meal in saved) {
             await meals.delete(meal.id);
           }
@@ -125,10 +136,13 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
     }
   }
 
+  static String _shortName(String title) =>
+      title.characters.length <= 30 ? title : '${title.characters.take(29).toString().trimRight()}…';
+
   void _offerUndo(ScaffoldMessengerState messenger, String label, Future<void> Function() undo) => _show(
     messenger,
     SnackBar(
-      content: Text(label, maxLines: 3, overflow: TextOverflow.ellipsis),
+      content: Text(label),
       duration: const Duration(seconds: 5),
       persist: false,
       action: SnackBarAction(label: 'Rückgängig', onPressed: () => unawaited(undo())),

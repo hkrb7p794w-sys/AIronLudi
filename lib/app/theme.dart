@@ -413,7 +413,6 @@ abstract final class AppTheme {
         actionTextColor: const Color(0xFF7CC4FF),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: LiquidRadii.innerAll),
-        actionOverflowThreshold: 1,
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: ios.accent,

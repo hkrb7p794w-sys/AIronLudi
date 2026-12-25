@@ -10,10 +10,31 @@ import 'package:coach_core/coach_core.dart';
 import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+
+final class _FailingAfterSave extends QueryInterceptor {
+  bool fail = false;
+  bool _readsFail = false;
+
+  @override
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) {
+    if (fail && statement.contains('food_records')) {
+      _readsFail = true;
+      throw StateError('Datenbank gesperrt');
+    }
+    return super.runInsert(executor, statement, args);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) {
+    if (_readsFail && statement.contains('meal_records')) throw StateError('Datenbank gesperrt');
+    return super.runSelect(executor, statement, args);
+  }
+}
 
 final class _FailingInserts extends QueryInterceptor {
   _FailingInserts([this.table = 'meal_records']);
@@ -195,11 +216,23 @@ void main() {
     expect(await _todays(tester, container), isEmpty);
   });
 
+  testWidgets('auch die Nachprüfung scheitert: Meldung „Nicht gespeichert“', (tester) async {
+    final failing = _FailingAfterSave();
+    await _start(tester, [_meal(1, 'Porridge', 410)], interceptor: failing);
+    failing.fail = true;
+    await tester.tap(_row('Porridge'));
+    await _wait(tester);
+    expect(find.text('Nicht gespeichert. Bitte noch einmal versuchen.'), findsOneWidget);
+  });
+
   testWidgets('lange Meldung bleibt bei 360 pt und großer Schrift in der Fläche', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     const name = 'Proteinshake mit Haferflocken, Banane, Erdnussmus, Heidelbeeren und Honig';
-    final container = await _start(tester, [_meal(1, name, 256)], size: const Size(1080, 2220));
+    final container = await _start(tester, [
+      _meal(1, name, 256),
+      _meal(0, 'Plan ${FuelDiary.placeholderSuffix}', 250, hint: FuelDiary.hint('test', FuelPhase.pre)),
+    ], size: const Size(1080, 2220));
     await tester.scrollUntilVisible(
       _row(name),
       200,
@@ -214,7 +247,9 @@ void main() {
     final shape = tester.widget<Material>(surface).shape!;
     final outline = shape.getOuterPath(tester.getRect(surface));
     final undo = find.text('Rückgängig');
-    for (final text in [find.text('$name eingetragen'), undo]) {
+    final message = find.text('Proteinshake mit Haferflocken… eingetragen · Plan-Platzhalter ersetzt');
+    expect(tester.renderObject<RenderParagraph>(message).didExceedMaxLines, isFalse);
+    for (final text in [message, undo]) {
       final rect = tester.getRect(text);
       for (final corner in [rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight]) {
         expect(outline.contains(corner), isTrue, reason: '$corner von $text außerhalb von ${tester.getRect(surface)}');
@@ -223,7 +258,7 @@ void main() {
 
     await tester.tap(undo);
     await _wait(tester);
-    expect(await _todays(tester, container), isEmpty);
+    expect((await _todays(tester, container)).map((meal) => meal.title), ['Plan ${FuelDiary.placeholderSuffix}']);
   });
 
   testWidgets('höchstens drei Zeilen mit Name und Kalorien über „Mahlzeit erfassen“', (tester) async {
