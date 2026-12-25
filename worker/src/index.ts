@@ -79,7 +79,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.16.0";
+export const VERSION = "0.16.1";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
