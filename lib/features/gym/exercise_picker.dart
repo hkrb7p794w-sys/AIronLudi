@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/exercise_figure.dart';
 import '../../ui/tokens.dart';
+import '../subscription/paywall_screen.dart';
+import '../subscription/plus_views.dart';
 import 'exercise_browser.dart';
 import 'gym_library.dart';
 import 'gym_providers.dart';
@@ -40,7 +43,14 @@ class MuscleGroupChips extends StatelessWidget {
 
 /// Standbild der Ausführung, Name, Geräte und „eigene Übung“.
 class ExerciseLabel extends StatelessWidget {
-  const ExerciseLabel({super.key, required this.exercise, this.onTap, this.trailing, this.selected = false});
+  const ExerciseLabel({
+    super.key,
+    required this.exercise,
+    this.onTap,
+    this.trailing,
+    this.selected = false,
+    this.locked = false,
+  });
 
   final ExerciseInfo exercise;
   final VoidCallback? onTap;
@@ -49,10 +59,13 @@ class ExerciseLabel extends StatelessWidget {
   /// Ausgewählt (Mehrfachauswahl in der Übungsauswahl).
   final bool selected;
 
+  /// Nur im Abo: Schloss statt [trailing].
+  final bool locked;
+
   @override
   Widget build(BuildContext context) {
     final detail = [
-      exercise.equipment.map((item) => item.label).join(' / '),
+      if (locked) 'Im Abo enthalten' else exercise.equipment.map((item) => item.label).join(' / '),
       if (exercise.isCustom) 'eigene Übung',
     ].where((text) => text.isNotEmpty).join(' · ');
     final match = ExerciseMotions.match(exercise.id, name: exercise.name, info: exercise);
@@ -66,7 +79,7 @@ class ExerciseLabel extends StatelessWidget {
             ),
       title: Text(exercise.name),
       subtitle: detail.isEmpty ? null : Text(detail),
-      trailing: trailing,
+      trailing: locked ? const Icon(Icons.lock_outline, semanticLabel: 'gesperrt') : trailing,
       selected: selected,
       onTap: onTap,
     );
@@ -77,14 +90,20 @@ class ExerciseLabel extends StatelessWidget {
 /// Mit [multiple] (Trainingsplan) werden mehrere Übungen angetippt und mit „Hinzufügen“ in dieser Reihenfolge als
 /// `List<ExerciseInfo>` zurückgegeben.
 class ExercisePickerScreen extends ConsumerStatefulWidget {
-  const ExercisePickerScreen({super.key, this.multiple = false});
+  const ExercisePickerScreen({super.key, this.multiple = false, this.inWorkout = false});
 
   final bool multiple;
 
+  /// Im laufenden Training führt Gesperrtes nicht zum Kaufbildschirm, sondern zu einer freien Übung.
+  final bool inWorkout;
+
   /// Mehrere Übungen auf einmal wählen; leer bei „Abbrechen“.
-  static Future<List<ExerciseInfo>> pickMany(BuildContext context) async =>
+  static Future<List<ExerciseInfo>> pickMany(BuildContext context, {bool inWorkout = false}) async =>
       await Navigator.of(context).push<List<ExerciseInfo>>(
-        MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ExercisePickerScreen(multiple: true)),
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ExercisePickerScreen(multiple: true, inWorkout: inWorkout),
+        ),
       ) ??
       const [];
 
@@ -99,6 +118,17 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   final _selected = <ExerciseInfo>[];
 
   bool _isSelected(ExerciseInfo exercise) => _selected.any((item) => item.id == exercise.id);
+
+  Future<void> _tap(ExerciseInfo exercise) async {
+    final access = ref.read(appAccessProvider);
+    if (access.canUseExercise(exercise)) return _choose(exercise);
+    if (!widget.inWorkout) {
+      if (await PaywallScreen.show(context, PlusFeature.exercises) && mounted) _choose(exercise);
+      return;
+    }
+    final free = await offerFreeAlternative(context, access, exercise);
+    if (free != null && mounted && !_isSelected(free)) _choose(free);
+  }
 
   void _choose(ExerciseInfo exercise) {
     if (!widget.multiple) {
@@ -115,6 +145,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   }
 
   Future<void> _create() async {
+    if (!await mayCreateExercise(context, ref, inWorkout: widget.inWorkout) || !mounted) return;
     final exercise = await Navigator.of(context).push<ExerciseInfo>(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => CustomExerciseEditor(initialName: _search.text)),
     );
@@ -137,72 +168,95 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
-      leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
-      leadingWidth: 100,
-      actions: [
-        if (widget.multiple)
-          TextButton(
-            onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-            child: const Text('Hinzufügen'),
-          ),
-      ],
-      bottom: ExerciseSearchBar(controller: _search, hint: 'Übung suchen'),
-    ),
-    // Im Daumenbereich, sobald etwas gewählt ist.
-    bottomNavigationBar: _selected.isEmpty
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                onPressed: () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-                child: Text(_selected.length == 1 ? '1 Übung hinzufügen' : '${_selected.length} Übungen hinzufügen'),
-              ),
+  Widget build(BuildContext context) {
+    final access = ref.watch(appAccessProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.multiple ? 'Übungen wählen' : 'Übung wählen'),
+        leading: BarTextButton('Abbrechen', onPressed: () => Navigator.of(context).pop()),
+        leadingWidth: 100,
+        actions: [
+          if (widget.multiple)
+            TextButton(
+              onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
+              child: const Text('Hinzufügen'),
             ),
-          ),
-    body: ExerciseBrowser(
-      search: _search,
-      create: () => unawaited(_create()),
-      top: widget.multiple
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                _selected.isEmpty
-                    ? 'Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.'
-                    : '${_selected.length} gewählt: ${_selected.map((item) => item.name).join(', ')}',
-                style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-              ),
-            )
-          : null,
-      row: (exercise) => ExerciseLabel(
-        exercise: exercise,
-        selected: widget.multiple && _isSelected(exercise),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'Anleitung zu ${exercise.name}',
-              icon: const Icon(Icons.info_outline),
-              onPressed: () => _info(exercise),
-            ),
-            if (widget.multiple)
-              Icon(
-                _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
-                semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
-              ),
-          ],
-        ),
-        onTap: () => _choose(exercise),
+        ],
+        bottom: ExerciseSearchBar(controller: _search, hint: 'Übung suchen'),
       ),
+      // Im Daumenbereich, sobald etwas gewählt ist.
+      bottomNavigationBar: _selected.isEmpty
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
+                  child: Text(_selected.length == 1 ? '1 Übung hinzufügen' : '${_selected.length} Übungen hinzufügen'),
+                ),
+              ),
+            ),
+      body: ExerciseBrowser(
+        search: _search,
+        create: () => unawaited(_create()),
+        top: widget.multiple
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  _selected.isEmpty
+                      ? 'Tippe alle Übungen an, die dazukommen sollen, dann „Hinzufügen“.'
+                      : '${_selected.length} gewählt: ${_selected.map((item) => item.name).join(', ')}',
+                  style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                ),
+              )
+            : null,
+        row: (exercise) => ExerciseLabel(
+          exercise: exercise,
+          locked: !access.canUseExercise(exercise),
+          selected: widget.multiple && _isSelected(exercise),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Anleitung zu ${exercise.name}',
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => _info(exercise),
+              ),
+              if (widget.multiple)
+                Icon(
+                  _isSelected(exercise) ? Icons.check_circle : Icons.circle_outlined,
+                  semanticLabel: _isSelected(exercise) ? 'ausgewählt' : 'nicht ausgewählt',
+                ),
+            ],
+          ),
+          onTap: () => unawaited(_tap(exercise)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Passt noch eine eigene Übung dazu? Sonst Kaufbildschirm, im laufenden Training nur ein Hinweis.
+Future<bool> mayCreateExercise(BuildContext context, WidgetRef ref, {bool inWorkout = false}) async {
+  final existing = ref.read(coachSettingsProvider).gym.customExercises.length;
+  final allowed = ref.read(appAccessProvider).canAddCustomExercise(existing);
+  if (allowed || !inWorkout) return requirePlus(context, PlusFeature.customExercises, allowed: allowed);
+  await showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Eigene Übungen'),
+      content: const Text(
+        'Kostenlos sind ${AppAccess.freeCustomExercises} eigene Übungen dabei, mehr gibt es im Abo. Nimm für heute eine '
+        'ähnliche aus der Liste.',
+      ),
+      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Verstanden'))],
     ),
   );
+  return false;
 }
 
 /// Eigene Übung anlegen oder ([exercise]) ändern und löschen; wird in den Gym-Einstellungen gespeichert.

@@ -5177,3 +5177,19 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   Trainingspläne. Tests prüfen das, damit niemandem im Studio eine normale Übung fehlt.
 - Im laufenden Training steht statt eines Kaufhinweises eine freie Alternative (`freeAlternative`).
 - Endet das Abo, wird nichts gelöscht. Die private App hat immer alles.
+
+## 2026-12-25 – Kaufbildschirm und Sperren im Gym der Store-Ausgabe
+
+- **Bezahlen mit dem offiziellen Paket `in_app_purchase`** statt RevenueCat: kostenlos, kein weiterer Anbieter mit Kundendaten.
+  Alles liegt hinter der Schnittstelle `AppStore`; die private App legt sie nie an (`appAccessProvider`).
+- **Preise, Währung und Anspruch auf die Testphase kommen vom Store.** Wer keinen Anspruch hat, liest nichts von
+  „kostenlos“. Produktkennungen: `plus_yearly`, `plus_monthly`.
+- **Der Kaufbildschirm erscheint** einmal nach der Einrichtung, sonst nur beim Antippen von etwas Gesperrtem und unter
+  „Ich › Abo“. Schließen geht immer. Nach dem Kauf geht es dort weiter, wo man war.
+- **Ohne Netz gilt der letzte bekannte Stand.** Erst ein klares Nein des Stores beendet das Abo in der App.
+- **Geprüft wird vorerst nur auf dem Gerät.** Vor dem Verkauf muss der Worker Käufe selbst prüfen, sonst lassen sich
+  KI-Anfragen ohne Abo erschleichen.
+- **Großzügig ausgelegt:** Der fertige Startplan zählt nicht zur Grenze von drei Plänen, ein KI-Plan darf ganz übernommen
+  werden, und schon trainierte Übungen bleiben samt Verlauf offen. Ältere Einheiten werden gezählt, nicht gelöscht.
+- **Nicht gesperrt, aber schon als Vorteil genannt** sind bis zur nächsten Teilphase der angepasste Trainingsplan, die
+  KI-Anfragen und das Indoor-Rad. Vor der Einreichung müssen Text und Sperren übereinstimmen.

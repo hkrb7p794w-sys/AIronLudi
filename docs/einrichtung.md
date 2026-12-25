@@ -203,3 +203,11 @@ an den PC, Datei nach `GARMIN/APPS`, dann im Rad- bzw. Laufprofil auf einer Date
 *AIronLudi-Watt* › *Einstellungen*. Für den Wind braucht es die Variable `WATCH_WORKER_URL` (wie bei der Karte)
 und den Worker ab Version 0.6.0; vor der Fahrt das Radprofil öffnen, solange das Handy verbunden ist. Der CdA lernt
 sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Kalibrieren: `garmin/power/README.md`.
+
+## 10. Abo der Store-Ausgabe (nur für den Verkauf)
+
+1. In App Store Connect und in der Play Console zwei Abos anlegen, mit genau diesen Kennungen: `plus_yearly` und
+   `plus_monthly`. Sieben Tage kostenlose Testphase nur beim Jahresabo. Den Preis legst du dort fest, nicht im Code.
+2. Store-Build mit den Adressen von AGB und Datenschutzerklärung bauen:
+   `--dart-define=EDITION=store --dart-define=TERMS_URL=https://… --dart-define=PRIVACY_URL=https://…`
+   Fehlen sie, blendet der Kaufbildschirm die Links aus. **Beide Stores verlangen sie**, also nicht ohne einreichen.

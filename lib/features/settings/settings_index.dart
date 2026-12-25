@@ -38,7 +38,8 @@ enum SettingsPage {
   users,
   friends,
   aiHub,
-  heartRateSensor;
+  heartRateSensor,
+  subscription;
 
   List<String> get path => switch (this) {
     general => const ['Allgemein'],
@@ -74,6 +75,7 @@ enum SettingsPage {
     friends => const ['Freunde'],
     aiHub => const ['KI'],
     heartRateSensor => const ['Training und Fitness', 'Pulssender'],
+    subscription => const ['Abo'],
     recording => const ['Training und Fitness', 'Aufzeichnung'],
   };
 
@@ -92,6 +94,7 @@ enum SettingsPage {
       season || seasonPlan => inSeason,
       garminDiagnostics || healthDiagnostics => edition.hasDiagnostics,
       users => edition.hasDeviceUsers,
+      subscription => edition == AppEdition.store,
       _ => true,
     };
   }
@@ -248,6 +251,7 @@ final _rows = <SettingsEntry>[
   // Oberer Block von „Ich“
   const SettingsEntry('Freunde', SettingsPage.friends, 'Feed Rangliste Challenges Einladung Liga'),
   const SettingsEntry('Schlaf-Coach', SettingsPage.sleep, 'Schlafenszeit Wecker Schlaf'),
+  const SettingsEntry('Käufe wiederherstellen', SettingsPage.subscription, 'Abo kündigen verwalten Preis Kosten'),
   const SettingsEntry('Benutzer', SettingsPage.users, 'wechseln hinzufügen Person'),
 ];
 

@@ -16,11 +16,12 @@ extension GymControllerDrafts on GymController {
     if (routineFor(workout) case final routine?) {
       return draftRoutine(routine, now: now, workoutKey: workout.key);
     }
+    final ids = [for (final planned in workout.exercises) planned.rule.id];
     final exercises = [
       for (final planned in workout.exercises)
         () {
           final rule = planned.rule;
-          final suggestion = prefillPlanned(rule.id, planned: planned);
+          final suggestion = prefillPlanned(rule.id, planned: planned, adjusts: suggestsProgress(rule.id, ids));
           return LoggedExercise(
             exerciseID: rule.id,
             name: planned.name,
@@ -53,11 +54,12 @@ extension GymControllerDrafts on GymController {
 
   /// Eigene Routine vorbereiten, ohne sie zu starten (Vorschau).
   GymSession draftRoutine(Routine routine, {DateTime? now, String? workoutKey}) {
+    final ids = [for (final item in routine.items) item.exerciseID];
     final exercises = [
       for (final item in routine.items)
         () {
           final info = gym.exercise(item.exerciseID);
-          final suggestion = prefillRoutine(item);
+          final suggestion = prefillRoutine(item, adjusts: suggestsProgress(item.exerciseID, ids));
           return LoggedExercise(
             exerciseID: item.exerciseID,
             name: item.name,

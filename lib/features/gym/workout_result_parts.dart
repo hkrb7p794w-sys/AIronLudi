@@ -182,7 +182,9 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
     final muscles = finished.muscles.entries.where((entry) => entry.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final next = [
-      for (final id in finished.exerciseIDs) ?gym.progress.where((item) => item.exerciseID == id).firstOrNull,
+      for (final id in finished.exerciseIDs)
+        if (gym.suggestsProgress(id, finished.exerciseIDs))
+          ?gym.progress.where((item) => item.exerciseID == id).firstOrNull,
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -236,7 +238,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
               subtitle: Text(item.headline),
             ),
         ],
-        if (gym.hints.isNotEmpty) ...[
+        if (gym.hints.isNotEmpty && gym.access.hasEverything) ...[
           const SizedBox(height: 12),
           Text('Hinweise', style: heading),
           for (final hint in gym.hints) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $hint')),

@@ -65,7 +65,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
   }
 
   Future<void> _addExercise() async {
-    final chosen = await ExercisePickerScreen.pickMany(context);
+    final chosen = await ExercisePickerScreen.pickMany(context, inWorkout: true);
     if (chosen.isEmpty || !mounted) return;
     _change(() {
       for (final info in chosen) {

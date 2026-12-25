@@ -19,6 +19,9 @@ final class AppAccess {
   final AppEdition edition;
   final AppPlan plan;
 
+  /// Die private App: keine Grenzen.
+  static const everything = AppAccess(edition: AppEdition.private, plan: AppPlan.free);
+
   static const freeRoutines = 3;
   static const freeCustomExercises = 3;
   static const freeHistoryMonths = 3;
@@ -39,6 +42,13 @@ final class AppAccess {
   /// Passt zu [existing] vorhandenen Plänen noch [adding] weitere? Überzählige aus der Abo-Zeit bleiben
   /// bearbeitbar.
   bool canAddRoutines(int existing, {int adding = 1}) => hasEverything || existing + adding <= freeRoutines;
+
+  /// Fertige Vorschläge übernehmen: Der ganze Startplan geht immer, auch mit mehr Plänen als sonst frei sind. Sobald
+  /// eigene Pläne dabei sind, zählt die normale Grenze.
+  bool canAdoptTemplates({required Iterable<String> existing, required Iterable<String> templates, int adding = 1}) {
+    final names = templates.toSet();
+    return existing.every(names.contains) || canAddRoutines(existing.length, adding: adding);
+  }
 
   bool canAddCustomExercise(int existing) => hasEverything || existing < freeCustomExercises;
 

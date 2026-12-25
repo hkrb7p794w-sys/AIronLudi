@@ -43,6 +43,9 @@ final class GymController extends ChangeNotifier {
   final RestSoundPlaying? _sound;
   final DateTime Function() _clock;
 
+  /// Grenzen der Ausgabe und des Abos; gesetzt vom Provider.
+  AppAccess access = AppAccess.everything;
+
   GymPlan plan = GymPlan.standard;
   CalendarDay today = CalendarDay.today();
 
@@ -211,7 +214,10 @@ final class GymController extends ChangeNotifier {
   }
 
   void _append(ExerciseInfo exercise, GymSession session) {
-    final suggestion = prefillPlanned(exercise.id);
+    final suggestion = prefillPlanned(
+      exercise.id,
+      adjusts: suggestsProgress(exercise.id, [for (final item in session.exercises) item.exerciseID, exercise.id]),
+    );
     session.exercises.add(
       LoggedExercise(
         exerciseID: exercise.id,
@@ -278,7 +284,12 @@ final class GymController extends ChangeNotifier {
     final session = active;
     if (session == null) return;
     _rememberUndo('Übung ersetzt');
-    final suggestion = prefillPlanned(info.id);
+    final suggestion = prefillPlanned(
+      info.id,
+      adjusts: suggestsProgress(info.id, [
+        for (final item in session.exercises) item.id == exerciseID ? info.id : item.exerciseID,
+      ]),
+    );
     WorkoutEdits.replace(exerciseID, info: info, weightKg: suggestion.weight, session: session);
     if (focusExerciseID == exerciseID) {
       focusExerciseID = session.exercises
@@ -307,6 +318,11 @@ final class GymController extends ChangeNotifier {
 
   /// Hinweise zur Gewichtssteigerung von der KI; ohne Worker bleiben die Regeln stehen.
   Future<void> loadHints(AIClient ai, {required FitnessGoal? goal, AITrigger trigger = AITrigger.user}) async {
+    // Die Hinweise nennen Steigerungen für alle Übungen; sie gehören zum Abo.
+    if (!access.hasEverything) {
+      hints = const [];
+      return;
+    }
     if (!ai.isConfigured || isLoadingHints || progress.isEmpty) return;
     if (!ai.allows('gym_hints', trigger: trigger)) {
       _showFallbackHints();

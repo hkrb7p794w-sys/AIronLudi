@@ -10,6 +10,7 @@ import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'exercise_motion_view.dart';
@@ -185,7 +186,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   Future<void> _addExercise() async {
-    _gym.addExercises(await ExercisePickerScreen.pickMany(context));
+    _gym.addExercises(await ExercisePickerScreen.pickMany(context, inWorkout: true));
   }
 
   Future<void> _showFinish() async {

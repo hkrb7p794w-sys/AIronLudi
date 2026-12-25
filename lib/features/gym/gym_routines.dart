@@ -137,7 +137,11 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
               ),
             ],
           ),
-          if (items.isNotEmpty)
+          if (items.isNotEmpty && !ref.watch(appAccessProvider).hasMuscleMap)
+            const FormSection(
+              children: [PlusNotice(feature: PlusFeature.muscleMap, title: 'Welche Muskeln der Plan trifft')],
+            )
+          else if (items.isNotEmpty)
             MuscleHeatmapSection(
               title: 'Beanspruchung je Einheit',
               values: MuscleLoad.routine(_routine, custom: custom),
@@ -238,6 +242,8 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
 /// „Sichern“. Gibt den Namen des neuen Plans zurück, `null` bei „Abbrechen“.
 Future<String?> saveAsRoutine(BuildContext context, WidgetRef ref, GymSession session) async {
   final settings = ref.read(coachSettingsProvider);
+  final allowed = ref.read(appAccessProvider).canAddRoutines(settings.gym.routines.length);
+  if (!await requirePlus(context, PlusFeature.routines, allowed: allowed) || !context.mounted) return null;
   final routine = await Navigator.of(context).push<Routine>(
     MaterialPageRoute(
       fullscreenDialog: true,
@@ -316,6 +322,36 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
     );
   }
 
+  /// Tage, an denen die KI schon einen brauchbaren Plan geliefert hat.
+  List<CalendarDay> get _created => [
+    for (final text in ref.read(settingsStoreProvider).json(SettingsKeys.gymPlansCreated) as List<Object?>? ?? const [])
+      if (text is String) ?CalendarDay.tryParse(text),
+  ];
+
+  void _rememberPlan() {
+    if (ref.read(editionProvider) == AppEdition.private) return;
+    unawaited(
+      ref.read(settingsStoreProvider).setJson(SettingsKeys.gymPlansCreated, [
+        for (final day in [..._created, CalendarDay.today()]) '$day',
+      ]),
+    );
+  }
+
+  /// KI-Pläne kosten Geld: kostenlos einer, im Abo zwei im Monat.
+  Future<bool> _mayAskAI() async {
+    final access = ref.read(appAccessProvider);
+    final allowed = access.canCreateGymPlan(_created, today: CalendarDay.today());
+    if (allowed || !access.hasEverything) return requirePlus(context, PlusFeature.gymPlan, allowed: allowed);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Diesen Monat hast du schon ${AppAccess.plusGymPlansPerMonth} KI-Pläne erstellt. Am Monatsersten geht es weiter.',
+        ),
+      ),
+    );
+    return false;
+  }
+
   Future<void> _generate() async {
     final settings = ref.read(coachSettingsProvider);
     final ai = ref.read(aiClientProvider);
@@ -329,6 +365,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
       });
       return;
     }
+    if (!await _mayAskAI() || !mounted) return;
     setState(() => _loading = true);
     try {
       final response = await ai.run(
@@ -358,6 +395,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
           _source = 'Regeln (KI-Vorschlag unbrauchbar)';
         } else {
           _result = checked;
+          _rememberPlan();
           _source = 'KI · ${response.model}, geprüft von den Regeln';
         }
       });

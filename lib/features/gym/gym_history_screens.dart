@@ -314,48 +314,67 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
       false;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Verlauf')),
-    body: ListView(
-      children: [
-        if (_loaded?.isEmpty ?? false)
-          FormSection(
-            children: [
-              EmptyNotice(
-                icon: Icons.fitness_center,
-                text: 'Hier stehen deine Einheiten mit allen Sätzen, sobald du die erste beendet hast.',
-                action: 'Zum Training',
-                onAction: () => Navigator.of(context).pop(),
+  Widget build(BuildContext context) {
+    final access = ref.watch(appAccessProvider);
+    final today = CalendarDay.today();
+    final shown = [
+      for (final record in _records)
+        if (access.showsHistory(record.session.day, today: today)) record,
+    ];
+    final older = _records.length - shown.length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Verlauf')),
+      body: ListView(
+        children: [
+          if (_loaded?.isEmpty ?? false)
+            FormSection(
+              children: [
+                EmptyNotice(
+                  icon: Icons.fitness_center,
+                  text: 'Hier stehen deine Einheiten mit allen Sätzen, sobald du die erste beendet hast.',
+                  action: 'Zum Training',
+                  onAction: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          for (final record in shown)
+            Dismissible(
+              key: ValueKey(record.session.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                color: AppColors.of(context).alert,
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 16),
+                child: const Icon(Icons.delete, color: AppPalette.onColor),
               ),
-            ],
-          ),
-        for (final record in _records)
-          Dismissible(
-            key: ValueKey(record.session.id),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              color: AppColors.of(context).alert,
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 16),
-              child: const Icon(Icons.delete, color: AppPalette.onColor),
-            ),
-            confirmDismiss: (_) => _confirmDelete(),
-            onDismissed: (_) async {
-              setState(() => _loaded = [..._records]..remove(record));
-              await ref.read(gymRepositoryProvider).delete(record.session.id);
-            },
-            child: SessionRow(
-              record: record,
-              onTap: () async {
-                await Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
-                await _load();
+              confirmDismiss: (_) => _confirmDelete(),
+              onDismissed: (_) async {
+                setState(() => _loaded = [..._records]..remove(record));
+                await ref.read(gymRepositoryProvider).delete(record.session.id);
               },
+              child: SessionRow(
+                record: record,
+                onTap: () async {
+                  await Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
+                  await _load();
+                },
+              ),
             ),
-          ),
-      ],
-    ),
-  );
+          if (older > 0)
+            FormSection(
+              children: [
+                PlusNotice(
+                  feature: PlusFeature.gymHistory,
+                  title: olderSessions(older),
+                  detail: 'Älter als ${AppAccess.freeHistoryMonths} Monate, im Abo enthalten',
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Auswertung: Kalender, Hinweise, Muskeln, Fortschritt je Übung, Sätze je Muskel.
@@ -365,6 +384,7 @@ class GymAnalysisScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gym = ref.watch(gymControllerProvider);
+    final access = ref.watch(appAccessProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Auswertung')),
       body: ListView(
@@ -372,9 +392,17 @@ class GymAnalysisScreen extends ConsumerWidget {
         children: [
           _CalendarSection(gym: gym),
           GymHintsSection(gym: gym),
-          MuscleOverviewSection(sessions: gym.sessions),
-          _ProgressSection(gym: gym),
-          _VolumeSection(gym: gym),
+          if (access.hasMuscleMap)
+            MuscleOverviewSection(sessions: gym.sessions)
+          else
+            const FormSection(
+              header: 'Muskeln',
+              children: [
+                PlusNotice(feature: PlusFeature.muscleMap, title: 'Muskelkarte, Erholung und Sätze je Muskel'),
+              ],
+            ),
+          _ProgressSection(gym: gym, showsAll: access.hasEverything),
+          if (access.hasMuscleMap) _VolumeSection(gym: gym),
         ],
       ),
     );
@@ -466,7 +494,7 @@ class GymHintsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (gym.progress.isEmpty) return const SizedBox.shrink();
+    if (gym.progress.isEmpty || !ref.watch(appAccessProvider).hasEverything) return const SizedBox.shrink();
     final ai = ref.watch(aiClientProvider);
     return FormSection(
       header: 'Tipps für die nächste Einheit',
@@ -491,9 +519,12 @@ class GymHintsSection extends ConsumerWidget {
 }
 
 class _ProgressSection extends StatefulWidget {
-  const _ProgressSection({required this.gym});
+  const _ProgressSection({required this.gym, required this.showsAll});
 
   final GymController gym;
+
+  /// Kostenlos nur die erste Übung mit Steigerung.
+  final bool showsAll;
 
   @override
   State<_ProgressSection> createState() => _ProgressSectionState();
@@ -524,8 +555,11 @@ class _ProgressSectionState extends State<_ProgressSection> {
               style: secondary,
             ),
           ),
-        for (final item in active) _ProgressRow(item: item, gym: widget.gym),
-        if (rest.isNotEmpty)
+        for (final item in widget.showsAll ? active : active.take(AppAccess.freeProgressionsPerWorkout))
+          _ProgressRow(item: item, gym: widget.gym),
+        if (!widget.showsAll && progress.isNotEmpty)
+          const PlusNotice(feature: PlusFeature.progression, title: 'Steigerung für jede Übung')
+        else if (rest.isNotEmpty)
           ExpansionTile(
             title: Text('${rest.length} weitere Übungen'),
             children: [for (final item in rest) _ProgressRow(item: item, gym: widget.gym)],

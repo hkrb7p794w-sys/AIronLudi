@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../app/app_model.dart';
 import '../../app/edition.dart';
+import '../../data/settings/settings_store.dart';
+import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
@@ -260,6 +262,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ..age = body?.age
       ..isFemale = _isFemale
       ..diet = _diet;
+    // Einmal am Ende der Einrichtung, sobald die App offen ist (`RootShell`).
+    if (!widget.isEditing && ref.read(editionProvider) == AppEdition.store) {
+      unawaited(ref.read(settingsStoreProvider).setBool(SettingsKeys.introducesPlus, true));
+    }
     model.settings.profile = _draft;
     model.settings.applyProfileToNutrition(model.sync.profile);
     PersonalizationApply.applyDefaults(goals: _goals, before: before, tracker: _tracker, model: model);

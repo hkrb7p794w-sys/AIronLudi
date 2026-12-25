@@ -93,5 +93,17 @@ void main() {
       }
       expect(free.freeAlternative(ExerciseLibrary.byID['pendlay_rudern']!)?.id, 'rudern_langhantel');
     });
+
+    test('der fertige Startplan geht ganz, danach zählt die normale Grenze', () {
+      const plan = ['Push', 'Pull', 'Beine', 'Oberkörper'];
+      expect(free.canAdoptTemplates(existing: const [], templates: plan, adding: 4), isTrue);
+      expect(free.canAdoptTemplates(existing: const ['Push', 'Pull', 'Beine'], templates: plan), isTrue);
+      expect(free.canAdoptTemplates(existing: const ['Eigener', 'Pull', 'Beine'], templates: plan), isFalse);
+      expect(free.canAdoptTemplates(existing: const ['Eigener', 'Pull'], templates: plan), isTrue);
+      expect(
+        AppAccess.everything.canAdoptTemplates(existing: List.filled(9, 'Eigener'), templates: plan, adding: 4),
+        isTrue,
+      );
+    });
   });
 }
