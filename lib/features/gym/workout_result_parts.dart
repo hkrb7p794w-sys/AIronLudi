@@ -242,7 +242,7 @@ class _WorkoutResultViewState extends ConsumerState<WorkoutResultView> {
           for (final item in next)
             ListTile(
               dense: true,
-              title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(tr(item.name), style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(item.headline),
             ),
         ],

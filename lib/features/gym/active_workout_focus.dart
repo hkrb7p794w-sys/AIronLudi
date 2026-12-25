@@ -184,7 +184,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
             ),
             Expanded(
               child: Text(
-                exercise.name,
+                tr(exercise.name),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -293,7 +293,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
               OutlinedButton.icon(
                 onPressed: () => gym.resume(exercise.id),
                 icon: const Icon(Icons.undo),
-                label: Text(tr('{0} nachholen', [exercise.name])),
+                label: Text(tr('{0} nachholen', [tr(exercise.name)])),
               ),
           ],
         ],
@@ -348,7 +348,7 @@ class _ExerciseStrip extends StatelessWidget {
                               label,
                               style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
                             ),
-                          Text(exercise.name, maxLines: 1),
+                          Text(tr(exercise.name), maxLines: 1),
                           Text(
                             '${progress.done}/${progress.total}',
                             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
@@ -602,7 +602,7 @@ class _NextExercisePreview extends StatelessWidget {
                   tr('Danach'),
                   style: AppText.caption(context).copyWith(color: secondary.color, fontWeight: FontWeight.bold),
                 ),
-                Text(exercise.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(tr(exercise.name), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Text(
                   tr('{0} Sätze{1}', [open.length, open.isEmpty ? '' : ' · ${setValues(open.first)}']),
                   style: secondary,
@@ -611,7 +611,7 @@ class _NextExercisePreview extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: tr('{0} überspringen', [exercise.name]),
+            tooltip: tr('{0} überspringen', [tr(exercise.name)]),
             icon: const Icon(Icons.skip_next),
             onPressed: () => gym.skip(exercise.id),
           ),

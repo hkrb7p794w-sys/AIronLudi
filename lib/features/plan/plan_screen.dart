@@ -556,7 +556,7 @@ class PlanUnitDetailScreen extends ConsumerWidget {
           ] else if (routine != null) ...[
             FormSection(
               header: tr('Übungen'),
-              footer: tr('Aus deinem Trainingsplan „{0}“ (Gym › Trainingspläne).', [routine.name]),
+              footer: tr('Aus deinem Trainingsplan „{0}“ (Gym › Trainingspläne).', [tr(routine.name)]),
               children: [
                 for (final item in routine.items)
                   LabeledRow(
@@ -569,7 +569,8 @@ class PlanUnitDetailScreen extends ConsumerWidget {
             FormSection(
               header: tr('Übungen'),
               children: [
-                for (final exercise in workout.exercises) LabeledRow(label: exercise.name, value: gymTarget(exercise)),
+                for (final exercise in workout.exercises)
+                  LabeledRow(label: tr(exercise.name), value: gymTarget(exercise)),
               ],
             ),
             if (workout.note.isNotEmpty)

@@ -164,7 +164,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     final light = names((value) => value < MuscleMap.primary);
     return Scaffold(
       appBar: AppBar(
-        title: Text(exercise?.name ?? progress?.name ?? tr('Übung')),
+        title: Text(tr(exercise?.name ?? progress?.name ?? 'Übung')),
         automaticallyImplyLeading: !showsDone,
         actions: [
           if (exercise != null && exercise.isCustom)
@@ -267,7 +267,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               children: [
                 LabeledRow(
                   label: tr('Muskel'),
-                  value: [exercise.group, ...exercise.secondary].map((group) => group.rawValue).join(', '),
+                  value: [exercise.group, ...exercise.secondary].map((group) => group.label).join(', '),
                 ),
                 if (exercise.equipment.isNotEmpty)
                   LabeledRow(label: tr('Geräte'), value: exercise.equipment.map((item) => item.label).join(' / ')),
@@ -292,7 +292,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                           style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      title: Text(step),
+                      title: Text(tr(step)),
                     ),
                 ],
               ),
@@ -567,7 +567,7 @@ class RoutinesScreen extends ConsumerWidget {
                           changeGym(settings, (gym) => gym.routines.removeWhere((other) => other.id == routine.id)),
                       child: ListTile(
                         leading: ReorderableDragStartListener(index: index, child: const Icon(Icons.drag_handle)),
-                        title: Text(routine.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        title: Text(tr(routine.name), style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           tr(
                             '{0} Übungen · '
@@ -619,8 +619,8 @@ class RoutinesScreen extends ConsumerWidget {
             children: [
               for (final routine in suggestions)
                 ListTile(
-                  title: Text(routine.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(routine.items.map((item) => item.name).join(' · ')),
+                  title: Text(tr(routine.name), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(routine.items.map((item) => tr(item.name)).join(' · ')),
                   trailing: TextButton(
                     onPressed: routines.any((other) => other.name == routine.name)
                         ? null

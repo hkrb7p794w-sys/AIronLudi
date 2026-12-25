@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'gym_session.dart';
 
@@ -106,8 +107,8 @@ abstract final class WorkoutFlow {
     final position = current(session, preferring: focus);
     if (position == null) return null;
     final exercise = session.exercises[position.exercise];
-    if (exercise.id != previous || position.set == 0) return 'Weiter mit ${exercise.name}';
-    return 'Weiter mit Satz ${position.set + 1} · ${exercise.name}';
+    if (exercise.id != previous || position.set == 0) return tr('Weiter mit {0}', [tr(exercise.name)]);
+    return tr('Weiter mit Satz {0} · {1}', [position.set + 1, tr(exercise.name)]);
   }
 
   /// Der Satz nach [position], als Vorschau („Als Nächstes“).

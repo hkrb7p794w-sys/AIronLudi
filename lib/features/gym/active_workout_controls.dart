@@ -311,7 +311,7 @@ class _ReserveQuestion extends ConsumerWidget {
       spacing: 6,
       children: [
         Text(
-          tr('{0}, Satz {1}: wie viele wären noch gegangen?', [exercise.name, last.set + 1]),
+          tr('{0}, Satz {1}: wie viele wären noch gegangen?', [tr(exercise.name), last.set + 1]),
           style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         Semantics(
@@ -414,7 +414,7 @@ class WorkoutList extends ConsumerWidget {
                                 constraints: const BoxConstraints(minHeight: 44),
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  exercise.name + (exercise.skipped ? tr(' · übersprungen') : ''),
+                                  tr(exercise.name) + (exercise.skipped ? tr(' · übersprungen') : ''),
                                   style: AppText.headline(
                                     context,
                                   ).copyWith(fontWeight: FontWeight.bold, color: exercise.skipped ? secondary : null),

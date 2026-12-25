@@ -10,7 +10,7 @@ class SessionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = record.session;
     return ListTile(
-      title: Text(session.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(tr(session.title), style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(
         tr(
           '{0} · {1} Sätze · '
@@ -98,7 +98,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     final connect = ref.watch(garminConnectProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.title),
+        title: Text(tr(session.title)),
         actions: [
           IconButton(
             key: const ValueKey('gym:berichtigen'),
@@ -162,7 +162,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
           if (connect.isLoggedIn) _garminSection(connect),
           for (final exercise in session.exercises)
             FormSection(
-              header: exercise.name,
+              header: tr(exercise.name),
               children: [
                 for (final (index, set) in exercise.sets.indexed)
                   LabeledRow(
@@ -603,7 +603,7 @@ class _ProgressRow extends StatelessWidget {
           builder: (_) => ExerciseDetailScreen(exerciseID: item.exerciseID, gym: gym),
         ),
       ),
-      title: Text(item.name, style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold)),
+      title: Text(tr(item.name), style: AppText.callout(context).copyWith(fontWeight: FontWeight.bold)),
       subtitle: Text(
         tr(
           '{0} × '
@@ -656,7 +656,7 @@ class _VolumeSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(
               children: [
-                SizedBox(width: 90, child: Text(group.rawValue)),
+                SizedBox(width: 90, child: Text(group.label)),
                 Expanded(
                   child: LiquidProgressBar(
                     value: (count > 14 ? 14 : count) / 14,

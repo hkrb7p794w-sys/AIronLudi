@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import '../util/text_prefix.dart';
 import 'exercise_library.dart';
@@ -17,26 +19,29 @@ abstract final class GymShareText {
     final end = session.end ?? now ?? DateTime.now();
     final minutes = math.max(1, end.difference(session.start).inMinutes);
     final day = session.start.toLocal();
-    final title = session.title.isEmpty ? 'Krafttraining' : session.title;
+    final title = session.title.isEmpty ? tr('Krafttraining') : tr(session.title);
     final lines = <String>[
       '🏋️ $title – ${_date(day)}',
-      '$minutes min · ${session.doneSetCount} Sätze'
-          '${session.volumeKg > 0 ? ' · ${GermanFormat.number(session.volumeKg.roundToDouble())} kg bewegt' : ''}',
+      tr('{0} min · {1} Sätze{2}', [
+        minutes,
+        session.doneSetCount,
+        session.volumeKg > 0 ? tr(' · {0} kg bewegt', [GermanFormat.number(session.volumeKg.roundToDouble())]) : '',
+      ]),
       '',
     ];
     for (final exercise in session.exercises) {
       final sets = exercise.doneSets;
       if (sets.isEmpty) continue;
-      lines.add('• ${exercise.name}: ${_sets(sets, exerciseID: exercise.exerciseID, custom: custom)}');
+      lines.add('• ${tr(exercise.name)}: ${_sets(sets, exerciseID: exercise.exerciseID, custom: custom)}');
     }
     final link = RoutineLink.fromSession(session);
-    if (link != null) lines.addAll(['', 'Als Routine in AIronLudi übernehmen:', link]);
+    if (link != null) lines.addAll(['', tr('Als Routine in AIronLudi übernehmen:'), link]);
     return lines.join('\n');
   }
 
   /// Geplante Einheit (Routine): je Übung Sätze, Wiederholungsbereich und – falls hinterlegt – Gewicht.
   static String routine(Routine routine, {required List<ExerciseInfo> custom}) {
-    final lines = <String>['🏋️ ${routine.name.isEmpty ? 'Routine' : routine.name}', ''];
+    final lines = <String>['🏋️ ${routine.name.isEmpty ? tr('Routine') : tr(routine.name)}', ''];
     for (final item in routine.items) {
       final info = ExerciseLibrary.info(item.exerciseID, custom: custom);
       final isTime = info?.tracking == ExerciseTracking.time;
@@ -49,9 +54,11 @@ abstract final class GymShareText {
         }(),
         _ => '',
       };
-      lines.add('• ${item.name}: ${item.sets} × $reps $unit$weight${item.supersetWithNext ? ' (Supersatz)' : ''}');
+      lines.add(
+        '• ${tr(item.name)}: ${item.sets} × $reps $unit$weight${item.supersetWithNext ? tr(' (Supersatz)') : ''}',
+      );
     }
-    lines.addAll(['', 'In AIronLudi übernehmen:', RoutineLink.encode(routine)]);
+    lines.addAll(['', tr('In AIronLudi übernehmen:'), RoutineLink.encode(routine)]);
     return lines.join('\n');
   }
 
@@ -79,8 +86,7 @@ abstract final class GymShareText {
     ].join(', ');
   }
 
-  static String _date(DateTime day) =>
-      '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.${day.year}';
+  static String _date(DateTime day) => GermanFormat.date(CalendarDay(day.year, day.month, day.day));
 }
 
 /// Routine als Link `coach://routine/<base64url(JSON)>`. Kurzes JSON (`n` Name, `i` Übungen als Liste

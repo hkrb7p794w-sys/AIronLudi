@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 
@@ -17,6 +18,9 @@ enum MuscleGroup implements RawEnum {
 
   @override
   final String rawValue;
+
+  /// Angezeigter Name; [rawValue] wird gespeichert.
+  String get label => tr(rawValue);
 
   static MuscleGroup? fromRaw(Object? raw) => enumFromRaw(values, raw);
 }

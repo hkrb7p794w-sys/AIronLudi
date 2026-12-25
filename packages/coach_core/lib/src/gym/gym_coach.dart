@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../coach/coaching_note.dart';
 import '../json/json_value.dart';
+import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -38,10 +39,10 @@ enum PlanGoal implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    muscle => 'Muskelaufbau',
-    strength => 'Kraft',
-    fitness => 'Allgemeine Fitness',
-    fatLoss => 'Abnehmen mit Krafterhalt',
+    muscle => tr('Muskelaufbau'),
+    strength => tr('Kraft'),
+    fitness => tr('Allgemeine Fitness'),
+    fatLoss => tr('Abnehmen mit Krafterhalt'),
   };
 
   /// Wiederholungsbereich für Grundübungen (Schoenfeld et al. 2017: Zuwachs in einem weiten Bereich).
@@ -175,8 +176,11 @@ abstract final class GymCoach {
       final (first, latest) = (last.first, last.last);
       if (weights.length == 1 && latest.reps <= first.reps && latest.weight > 0) {
         lines.add(
-          '${latest.name}: seit drei Einheiten ${GermanFormat.number(latest.weight)} kg ohne mehr Wiederholungen – '
-          'Stillstand. Satzzahl oder Variante ändern bzw. eine leichtere Woche einlegen.',
+          tr(
+            '{0}: seit drei Einheiten {1} kg ohne mehr Wiederholungen – '
+            'Stillstand. Satzzahl oder Variante ändern bzw. eine leichtere Woche einlegen.',
+            [latest.name, GermanFormat.number(latest.weight)],
+          ),
         );
       }
     }
@@ -195,14 +199,19 @@ abstract final class GymCoach {
           .length;
       if (week.isNotEmpty && sets < minimumWeeklySets) {
         lines.add(
-          '${group.rawValue}: $sets Sätze in 7 Tagen – unter $minimumWeeklySets. Für mehr Zuwachs Sätze '
-          'ergänzen.',
+          tr(
+            '{0}: {1} Sätze in 7 Tagen – unter {2}. Für mehr Zuwachs Sätze '
+            'ergänzen.',
+            [group.label, sets, minimumWeeklySets],
+          ),
         );
       } else if (sets > maximumWeeklySets) {
-        lines.add('${group.rawValue}: $sets Sätze in 7 Tagen – mehr als $maximumWeeklySets. Auf Erholung achten.');
+        lines.add(
+          tr('{0}: {1} Sätze in 7 Tagen – mehr als {2}. Auf Erholung achten.', [group.label, sets, maximumWeeklySets]),
+        );
       }
       if (week.isNotEmpty && days == 1 && sets > 0) {
-        lines.add('${group.rawValue}: nur an einem Tag trainiert – auf zwei Tage verteilen wirkt meist besser.');
+        lines.add(tr('{0}: nur an einem Tag trainiert – auf zwei Tage verteilen wirkt meist besser.', [group.label]));
       }
     }
     return lines;
@@ -221,15 +230,15 @@ abstract final class GymCoach {
     final blocking = <String>[];
     final hints = <String>[];
     final usable = request.equipment ?? equipment;
-    if (usable.isEmpty) blocking.add('Wähle mindestens eine Ausstattung, sonst gibt es keine passenden Übungen.');
+    if (usable.isEmpty) blocking.add(tr('Wähle mindestens eine Ausstattung, sonst gibt es keine passenden Übungen.'));
     if (request.daysPerWeek >= 5 && request.minutesPerSession <= 30) {
-      hints.add('Sehr viele kurze Einheiten: Drei längere Einheiten sind meist leichter unterzubringen.');
+      hints.add(tr('Sehr viele kurze Einheiten: Drei längere Einheiten sind meist leichter unterzubringen.'));
     }
     if (request.goal == PlanGoal.strength && request.minutesPerSession <= 30) {
-      hints.add('Für Kraft sind lange Pausen nötig. In 30 Minuten passen nur wenige Übungen.');
+      hints.add(tr('Für Kraft sind lange Pausen nötig. In 30 Minuten passen nur wenige Übungen.'));
     }
     if (request.focus.length > request.daysPerWeek * 2) {
-      hints.add('Viele Schwerpunkte bei wenigen Tagen: Die KI kann nicht alle gleich gewichten.');
+      hints.add(tr('Viele Schwerpunkte bei wenigen Tagen: Die KI kann nicht alle gleich gewichten.'));
     }
     return (blocking: blocking, hints: hints);
   }
@@ -244,7 +253,7 @@ abstract final class GymCoach {
     required List<ExerciseInfo> custom,
     required CalendarDay today,
     Map<String, String> notes = const {},
-  }) {
+  }) => L10n.inGerman(() {
     final usable = request.equipment ?? equipment;
     final available = [...ExerciseLibrary.all, ...custom].where((exercise) => exercise.isAvailable(usable));
     final library = [
@@ -283,7 +292,7 @@ abstract final class GymCoach {
       'recentPerformance': recentPerformance(sessions),
       'evidence': CoachingNote.evidenceInput(['gym.frequency', 'gym.volume', 'gym.load', 'gym.rir', 'gym.progression']),
     };
-  }
+  });
 
   static List<GymSession> _newestFirst(List<GymSession> sessions) =>
       [...sessions]..sort((a, b) => b.start.compareTo(a.start));
@@ -335,17 +344,17 @@ abstract final class GymCoach {
     final maxExercises = math.max(3, math.min(10, request.minutesPerSession ~/ 8));
     final rawRoutines = output['routinen']?.arrayValue ?? const <JsonValue>[];
     for (final raw in rawRoutines.take(math.max(0, request.daysPerWeek))) {
-      final name = _prefix(raw['name']?.stringValue ?? 'Einheit ${routines.length + 1}', 40);
+      final name = _prefix(raw['name']?.stringValue ?? tr('Einheit {0}', [routines.length + 1]), 40);
       final items = <RoutineItem>[];
       for (final entry in raw['uebungen']?.arrayValue ?? const <JsonValue>[]) {
         final id = entry['id']?.stringValue;
         final info = id == null ? null : ExerciseLibrary.info(id, custom: custom);
         if (id == null || info == null) {
-          corrections.add('Unbekannte Übung „${entry['id']?.stringValue ?? '?'}“ entfernt.');
+          corrections.add(tr('Unbekannte Übung „{0}“ entfernt.', [entry['id']?.stringValue ?? '?']));
           continue;
         }
         if (!info.isAvailable(equipment)) {
-          corrections.add('${info.name} braucht Ausstattung, die du nicht hast – entfernt.');
+          corrections.add(tr('{0} braucht Ausstattung, die du nicht hast – entfernt.', [tr(info.name)]));
           continue;
         }
         if (items.any((item) => item.exerciseID == id) || items.length >= maxExercises) continue;
@@ -357,7 +366,7 @@ abstract final class GymCoach {
         lower = math.min(math.max(lower, limits.lower), limits.upper);
         upper = math.min(math.max(upper, lower), limits.upper);
         final clampedSets = math.min(math.max(sets, 1), 5);
-        if (clampedSets != sets) corrections.add('${info.name}: Sätze auf $clampedSets begrenzt.');
+        if (clampedSets != sets) corrections.add(tr('{0}: Sätze auf {1} begrenzt.', [tr(info.name), clampedSets]));
         final rest = entry['pause']?.clampedInt(45, 240) ?? (info.compound ? 120 : 90);
         items.add(
           RoutineItem(
@@ -374,7 +383,7 @@ abstract final class GymCoach {
       if (items.isNotEmpty) {
         routines.add(Routine(name: name, items: items));
       } else {
-        corrections.add('Trainingsplan „$name“ nicht übernommen: keine bekannte Übung darin.');
+        corrections.add(tr('Trainingsplan „{0}“ nicht übernommen: keine bekannte Übung darin.', [name]));
       }
     }
 
@@ -395,9 +404,15 @@ abstract final class GymCoach {
       for (final group in majorGroups) {
         final sets = weekly[group] ?? 0;
         if (sets < minimumWeeklySets) {
-          notes.add('${group.rawValue}: $sets Sätze pro Woche – für Muskelaufbau eher $minimumWeeklySets oder mehr.');
+          notes.add(
+            tr('{0}: {1} Sätze pro Woche – für Muskelaufbau eher {2} oder mehr.', [
+              group.label,
+              sets,
+              minimumWeeklySets,
+            ]),
+          );
         } else if (sets > maximumWeeklySets) {
-          notes.add('${group.rawValue}: $sets Sätze pro Woche – viel; auf Erholung achten.');
+          notes.add(tr('{0}: {1} Sätze pro Woche – viel; auf Erholung achten.', [group.label, sets]));
         }
       }
     }

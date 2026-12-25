@@ -175,7 +175,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
             for (final exercise in _draft.exercises)
               FormSection(
                 key: ValueKey(exercise.id),
-                header: exercise.name,
+                header: tr(exercise.name),
                 children: [
                   for (final (index, set) in exercise.sets.indexed)
                     _SetRow(

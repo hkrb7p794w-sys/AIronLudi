@@ -347,13 +347,13 @@ class _PersonalGymSection extends ConsumerWidget {
                   today.isEmpty ? tr('Nächste Einheit') : tr('Heute laut Wochenplan'),
                   style: theme.textTheme.labelMedium,
                 ),
-                Text(next.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text(tr(next.name), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                 Text(
                   tr('{0} Übungen · ca. {1} min', [next.items.length, RoutineRotation.estimatedMinutes(next)]),
                   style: secondary,
                 ),
                 Text(
-                  next.items.map((item) => item.name).join(' · '),
+                  next.items.map((item) => tr(item.name)).join(' · '),
                   style: AppText.footnote(context).copyWith(color: secondary.color),
                 ),
                 if (legs != null && legs >= 7 && !next.setsPerGroup.containsKey(MuscleGroup.legs))
@@ -387,7 +387,7 @@ class _PersonalGymSection extends ConsumerWidget {
             spacing: 8,
             children: [
               for (final routine in routines.where((routine) => routine.id != next?.id))
-                OutlinedButton(onPressed: () => preview(routine), child: Text(routine.name)),
+                OutlinedButton(onPressed: () => preview(routine), child: Text(tr(routine.name))),
               OutlinedButton.icon(
                 onPressed: () => start(null),
                 icon: const Icon(Icons.add),
@@ -433,7 +433,9 @@ class _TodaySection extends StatelessWidget {
     // Angepasster Trainingsplan gleichen Namens: dessen Übungen zeigen und starten (`GymController.startWorkout`).
     final routine = workout == null ? null : gym.routineFor(workout);
     final theme = Theme.of(context);
-    final week = [for (final item in gym.weekPlan) '${_day(item.day)}: ${item.workout.name}${item.done ? ' ✓' : ''}'];
+    final week = [
+      for (final item in gym.weekPlan) '${_day(item.day)}: ${tr(item.workout.name)}${item.done ? ' ✓' : ''}',
+    ];
     return FormSection(
       header: tr('Heute'),
       footer: week.isEmpty ? null : tr('Diese Woche: {0}', [week.join(' · ')]),
@@ -445,13 +447,13 @@ class _TodaySection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 4,
               children: [
-                Text(workout.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                Text(tr(workout.name), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                 Text(
                   [
                     if (routine != null)
-                      for (final item in routine.items) item.name
+                      for (final item in routine.items) tr(item.name)
                     else
-                      for (final exercise in workout.exercises) exercise.name,
+                      for (final exercise in workout.exercises) tr(exercise.name),
                   ].join(' · '),
                   style: AppText.footnote(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -486,7 +488,7 @@ class _TodaySection extends StatelessWidget {
             null => start(null),
           },
           itemBuilder: (_) => [
-            for (final workout in gym.plan.workouts) PopupMenuItem(value: (workout,), child: Text(workout.name)),
+            for (final workout in gym.plan.workouts) PopupMenuItem(value: (workout,), child: Text(tr(workout.name))),
             PopupMenuItem(value: (null,), child: Text(tr('Freies Training'))),
           ],
           child: ListTile(

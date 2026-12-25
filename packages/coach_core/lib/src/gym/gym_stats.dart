@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import 'exercise_library.dart';
 import 'gym_session.dart';
@@ -67,9 +68,11 @@ final class GymPerformance {
   /// „80 kg × 10“, „× 12“ (Körpergewicht), „+10 kg × 8“ (Zusatz), „45 s“ (Halteübung).
   String text({bool isTime = false, bool allowsAssistance = false}) {
     final amount = isTime ? '$reps s' : '× $reps';
-    if (weightKg == 0) return isTime ? amount : '$reps Wdh.';
+    if (weightKg == 0) return isTime ? amount : tr('{0} Wdh.', [reps]);
     final weight = allowsAssistance
-        ? (weightKg > 0 ? '+${GermanFormat.number(weightKg)} kg' : '${GermanFormat.number(-weightKg)} kg Hilfe')
+        ? (weightKg > 0
+              ? tr('+{0} kg', [GermanFormat.number(weightKg)])
+              : tr('{0} kg Hilfe', [GermanFormat.number(-weightKg)]))
         : '${GermanFormat.number(weightKg)} kg';
     return '$weight $amount';
   }
@@ -168,19 +171,21 @@ abstract final class GymStats {
     ];
     if (set.weightKg > 0) {
       final heaviest = others.map((other) => other.weightKg).reduce(math.max);
-      if (set.weightKg > math.max(heaviest, 0)) return 'Neues Höchstgewicht: ${GermanFormat.number(set.weightKg)} kg';
+      if (set.weightKg > math.max(heaviest, 0)) {
+        return tr('Neues Höchstgewicht: {0} kg', [GermanFormat.number(set.weightKg)]);
+      }
       if (isTime) return null;
       double? estimate(LoggedSet value) => estimatedOneRepMax(weightKg: value.weightKg, reps: value.reps);
       final best = estimate(set);
       if (best != null && best > (_maxOrNull(others.map(estimate).nonNulls) ?? 0) + 0.01) {
-        return 'Bestes geschätztes 1RM: ${GermanFormat.number(best.roundToDouble())} kg';
+        return tr('Bestes geschätztes 1RM: {0} kg', [GermanFormat.number(best.roundToDouble())]);
       }
       return null;
     }
     if (set.weightKg < 0 || others.any((other) => other.weightKg > 0)) return null;
     final most = others.where((other) => other.weightKg == 0).map((other) => other.reps).fold(0, math.max);
     if (set.reps <= most) return null;
-    return isTime ? 'Neue Bestzeit: ${set.reps} s' : 'Neuer Bestwert: ${set.reps} Wiederholungen';
+    return isTime ? tr('Neue Bestzeit: {0} s', [set.reps]) : tr('Neuer Bestwert: {0} Wiederholungen', [set.reps]);
   }
 
   /// Kennungen der zuletzt trainierten Übungen, neueste zuerst.
@@ -219,14 +224,18 @@ abstract final class GymStats {
       final top = sets.map((set) => set.weightKg).reduce(math.max);
       final best = _maxOrNull(sets.map((set) => estimatedOneRepMax(weightKg: set.weightKg, reps: set.reps)).nonNulls);
       if (top > 0 && top > (old.heaviestKg ?? 0)) {
-        result.add('${exercise.name}: neues Höchstgewicht ${GermanFormat.number(top)} kg');
+        result.add(tr('{0}: neues Höchstgewicht {1} kg', [tr(exercise.name), GermanFormat.number(top)]));
       } else if (best != null && best > (old.bestOneRepMaxKg ?? 0) + 0.01) {
-        result.add('${exercise.name}: bestes geschätztes 1RM ${GermanFormat.number(best.roundToDouble())} kg');
+        result.add(
+          tr('{0}: bestes geschätztes 1RM {1} kg', [tr(exercise.name), GermanFormat.number(best.roundToDouble())]),
+        );
       } else if (top == 0) {
         final reps = sets.map((set) => set.reps).reduce(math.max);
         final isTime = ExerciseLibrary.info(exercise.exerciseID)?.tracking == ExerciseTracking.time;
         if (reps > (old.mostReps ?? 0)) {
-          result.add('${exercise.name}: $reps ${isTime ? 'Sekunden' : 'Wiederholungen'} – Bestwert');
+          result.add(
+            tr('{0}: {1} {2} – Bestwert', [tr(exercise.name), reps, isTime ? tr('Sekunden') : tr('Wiederholungen')]),
+          );
         }
       }
     }

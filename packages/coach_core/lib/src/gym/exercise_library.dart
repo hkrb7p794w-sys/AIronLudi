@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../l10n/en/exercise_names.dart';
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import 'exercise_catalog.dart';
@@ -24,15 +26,15 @@ enum Equipment implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    barbell => 'Langhantel',
-    dumbbell => 'Kurzhanteln',
-    machine => 'Maschinen',
-    cable => 'Kabelzug',
-    kettlebell => 'Kettlebell',
-    band => 'Widerstandsband',
-    pullupBar => 'Klimmzugstange',
-    bench => 'Hantelbank',
-    bodyweight => 'Körpergewicht',
+    barbell => tr('Langhantel'),
+    dumbbell => tr('Kurzhanteln'),
+    machine => tr('Maschinen'),
+    cable => tr('Kabelzug'),
+    kettlebell => tr('Kettlebell'),
+    band => tr('Widerstandsband'),
+    pullupBar => tr('Klimmzugstange'),
+    bench => tr('Hantelbank'),
+    bodyweight => tr('Körpergewicht'),
   };
 
   /// Typische Ausstattungen für die Auswahl im Profil.
@@ -125,6 +127,9 @@ final class ExerciseInfo {
   bool isCustom;
 
   IntRange get repRange => IntRange(lowerReps, upperReps);
+
+  /// Name in der Sprache der App; gespeichert wird immer [name].
+  String get label => isCustom ? name : tr(name);
 
   /// Mit der vorhandenen Ausstattung machbar.
   bool isAvailable(Set<Equipment> available) =>
@@ -856,15 +861,15 @@ abstract final class ExerciseLibrary {
   /// in einem Wort, 4 = alle Wörter kommen vor; `null` = kein Treffer.
   static int? _rank(ExerciseInfo item, String query, List<String> words) {
     if (words.isEmpty) return 0;
-    final known = item.isCustom ? null : _keys[item.id];
+    final known = item.isCustom ? null : (L10n.isEnglish ? _englishKeys : _keys)[item.id];
     final (:own, :other) = known ?? (own: [searchKey(item.name)], other: const <String>[]);
     if (own.contains(query)) return 0;
     if (own.first.startsWith(query)) return 1;
-    final group = searchKey(item.group.rawValue);
+    final group = searchKey(item.group.label);
     final names = [...own, ...other];
     if (group.startsWith(query) || names.any((name) => ' $name'.contains(' $query'))) return 2;
     // „Rücken“ meint die Muskelgruppe und nicht „Bankdrücken“.
-    if (_groups.contains(query)) return null;
+    if (!L10n.isEnglish && _groups.contains(query)) return null;
     if (names.any((name) => name.contains(query))) return 3;
     final around = [group, for (final tool in item.equipment) searchKey(tool.label)].join(' ');
     bool all(String name) {
@@ -878,6 +883,11 @@ abstract final class ExerciseLibrary {
   static final Set<String> _groups = {for (final group in MuscleGroup.values) searchKey(group.rawValue)};
 
   /// Vergleichsnamen je Übung: der angezeigte Name und die gebräuchlichen Bezeichnungen, dazu die Namen aus GymBook.
+  static final Map<String, ({List<String> own, List<String> other})> _englishKeys = {
+    for (final MapEntry(key: id, value: keys) in _keys.entries)
+      id: (own: [searchKey(exerciseNamesEnglish[byID[id]!.name] ?? byID[id]!.name), ...keys.own], other: keys.other),
+  };
+
   static final Map<String, ({List<String> own, List<String> other})> _keys = {
     for (final item in all)
       item.id: (

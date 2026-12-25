@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import 'exercise_catalog.dart';
 import 'exercise_library.dart';
@@ -32,23 +33,23 @@ enum Muscle implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    chest => 'Brust',
-    frontDelts => 'Vordere Schulter',
-    sideDelts => 'Seitliche Schulter',
-    rearDelts => 'Hintere Schulter',
-    traps => 'Nacken (Trapez)',
-    lats => 'Latissimus',
-    lowerBack => 'Unterer Rücken',
-    biceps => 'Bizeps',
-    triceps => 'Trizeps',
-    forearms => 'Unterarme',
-    abs => 'Bauch',
-    obliques => 'Seitliche Bauchmuskeln',
-    glutes => 'Gesäß',
-    quads => 'Oberschenkel vorn',
-    hamstrings => 'Oberschenkel hinten',
-    adductors => 'Adduktoren',
-    calves => 'Waden',
+    chest => tr('Brust'),
+    frontDelts => tr('Vordere Schulter'),
+    sideDelts => tr('Seitliche Schulter'),
+    rearDelts => tr('Hintere Schulter'),
+    traps => tr('Nacken (Trapez)'),
+    lats => tr('Latissimus'),
+    lowerBack => tr('Unterer Rücken'),
+    biceps => tr('Bizeps'),
+    triceps => tr('Trizeps'),
+    forearms => tr('Unterarme'),
+    abs => tr('Bauch'),
+    obliques => tr('Seitliche Bauchmuskeln'),
+    glutes => tr('Gesäß'),
+    quads => tr('Oberschenkel vorn'),
+    hamstrings => tr('Oberschenkel hinten'),
+    adductors => tr('Adduktoren'),
+    calves => tr('Waden'),
   };
 
   /// Zuordnung zur bisherigen Muskelgruppe (Filter in der Bibliothek).
@@ -598,9 +599,9 @@ enum MuscleRecovery {
   neglected;
 
   String get label => switch (this) {
-    recovering => 'vermutlich noch in der Erholung',
+    recovering => tr('vermutlich noch in der Erholung'),
     ready => 'bereit',
-    neglected => 'länger nicht trainiert',
+    neglected => tr('länger nicht trainiert'),
   };
 }
 

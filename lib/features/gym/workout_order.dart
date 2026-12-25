@@ -42,7 +42,7 @@ class ExerciseOrderList extends StatelessWidget {
               index: index,
               child: const SizedBox(width: 32, height: 44, child: Icon(Icons.drag_handle)),
             ),
-            title: Text(exercise.name),
+            title: Text(tr(exercise.name)),
             subtitle: Text(
               [
                 detail(exercise),
@@ -55,18 +55,18 @@ class ExerciseOrderList extends StatelessWidget {
               children: [
                 if (exercise.supersetID != null)
                   IconButton(
-                    tooltip: tr('Supersatz mit {0} auflösen', [exercise.name]),
+                    tooltip: tr('Supersatz mit {0} auflösen', [tr(exercise.name)]),
                     icon: const Icon(Icons.link_off),
                     onPressed: () => onToggleSuperset(exercise),
                   )
                 else if (index < exercises.length - 1)
                   IconButton(
-                    tooltip: tr('Supersatz: {0} mit {1}', [exercise.name, exercises[index + 1].name]),
+                    tooltip: tr('Supersatz: {0} mit {1}', [tr(exercise.name), tr(exercises[index + 1].name)]),
                     icon: const Icon(Icons.link),
                     onPressed: () => onToggleSuperset(exercise),
                   ),
                 IconButton(
-                  tooltip: tr('{0} entfernen', [exercise.name]),
+                  tooltip: tr('{0} entfernen', [tr(exercise.name)]),
                   icon: Icon(Icons.delete_outline, color: AppColors.of(context).alert),
                   onPressed: () => onRemove(exercise),
                 ),
@@ -142,7 +142,7 @@ class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final note = AppText.footnote(context).copyWith(color: secondary);
     return Scaffold(
-      appBar: AppBar(title: Text(session.title)),
+      appBar: AppBar(title: Text(tr(session.title))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

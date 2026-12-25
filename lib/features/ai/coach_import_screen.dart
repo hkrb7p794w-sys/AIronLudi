@@ -440,7 +440,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(routine.name, style: AppText.headline(context)),
+                      Text(tr(routine.name), style: AppText.headline(context)),
                       for (final item in routine.items)
                         Text(_itemText(item), style: AppText.caption(context).copyWith(color: secondary)),
                       DropdownButton<RoutineChoice>(
@@ -456,8 +456,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                       if (exists && !_selection.replaceAllRoutines)
                         Text(
                           choice == RoutineChoice.replace
-                              ? tr('Ersetzt deinen Trainingsplan „{0}“.', [routine.name])
-                              : tr('Dein Trainingsplan „{0}“ bleibt erhalten.', [routine.name]),
+                              ? tr('Ersetzt deinen Trainingsplan „{0}“.', [tr(routine.name)])
+                              : tr('Dein Trainingsplan „{0}“ bleibt erhalten.', [tr(routine.name)]),
                           style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                         ),
                     ],

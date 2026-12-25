@@ -192,7 +192,7 @@ class ExerciseMenu extends ConsumerWidget {
           ),
         );
     return PopupMenuButton<VoidCallback>(
-      tooltip: tr('Optionen für {0}', [exercise.name]),
+      tooltip: tr('Optionen für {0}', [tr(exercise.name)]),
       icon: const Icon(Icons.more_horiz),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
@@ -274,7 +274,7 @@ class ExerciseMenu extends ConsumerWidget {
     final text = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(tr('Notiz zu {0}', [exercise.name])),
+        title: Text(tr('Notiz zu {0}', [tr(exercise.name)])),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -342,7 +342,7 @@ class ReplaceExerciseScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('{0} ersetzen', [exercise.name])),
+        title: Text(tr('{0} ersetzen', [tr(exercise.name)])),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),
@@ -354,7 +354,7 @@ class ReplaceExerciseScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               exercise.sets.any((set) => set.done)
-                  ? tr('Erledigte Sätze bleiben bei {0}; die offenen übernimmt die neue Übung.', [exercise.name])
+                  ? tr('Erledigte Sätze bleiben bei {0}; die offenen übernimmt die neue Übung.', [tr(exercise.name)])
                   : tr('Satzzahl und Wiederholungen bleiben, das Gewicht kommt aus deinem Verlauf.'),
               style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),

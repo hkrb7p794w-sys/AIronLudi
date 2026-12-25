@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 import '../util/german_format.dart';
 import '../util/int_range.dart';
 import '../util/rounding.dart';
@@ -222,21 +223,28 @@ abstract final class GymProgression {
       ..detail = detail;
 
     if (high <= 1) {
-      return set(ProgressStatus.noWeight, 'Haltübung', 'Keine Wiederholungsprogression – Zeit statt Gewicht steigern.');
+      return set(
+        ProgressStatus.noWeight,
+        tr('Haltübung'),
+        tr('Keine Wiederholungsprogression – Zeit statt Gewicht steigern.'),
+      );
     }
     if (weight <= 0) {
       if (last.minReps >= high) {
         return set(
           ProgressStatus.increase,
-          'Zusatzgewicht beginnen',
-          'Alle Sätze mit ${_repsText(last.reps)} Wdh. (Ziel $low–$high) – nächstes Mal mit kleinem Zusatzgewicht '
-              'starten.',
+          tr('Zusatzgewicht beginnen'),
+          tr(
+            'Alle Sätze mit {0} Wdh. (Ziel {1}–{2}) – nächstes Mal mit kleinem Zusatzgewicht '
+            'starten.',
+            [_repsText(last.reps), low, high],
+          ),
         );
       }
       return set(
         ProgressStatus.build,
-        'Wiederholungen steigern',
-        '${_repsText(last.reps)} Wdh. – Ziel: alle Sätze auf $high.',
+        tr('Wiederholungen steigern'),
+        tr('{0} Wdh. – Ziel: alle Sätze auf {1}.', [_repsText(last.reps), high]),
       );
     }
     if (daysSince > breakDays) {
@@ -244,9 +252,12 @@ abstract final class GymProgression {
       result.nextWeightKg = restart;
       return set(
         ProgressStatus.restart,
-        'Wiedereinstieg mit ca. ${_kg(restart)} kg',
-        'Letzte Einheit vor $daysSince Tagen mit ${_kg(weight)} kg × ${_repsText(last.reps)}. Nach Pause ~10 % '
-            'weniger ansetzen und in 1–2 Einheiten wieder hocharbeiten (Erfahrungswert).',
+        tr('Wiedereinstieg mit ca. {0} kg', [_kg(restart)]),
+        tr(
+          'Letzte Einheit vor {0} Tagen mit {1} kg × {2}. Nach Pause ~10 % '
+          'weniger ansetzen und in 1–2 Einheiten wieder hocharbeiten (Erfahrungswert).',
+          [daysSince, _kg(weight), _repsText(last.reps)],
+        ),
       );
     }
 
@@ -282,56 +293,79 @@ abstract final class GymProgression {
       result
         ..nextWeightKg = nextKg
         ..increasePercent = percent;
-      final gate = recovered == false ? ' Erholung aktuell eingeschränkt: Steigerung erst bei guter Tagesform.' : '';
+      final gate = recovered == false
+          ? tr(' Erholung aktuell eingeschränkt: Steigerung erst bei guter Tagesform.')
+          : '';
       return set(
         ProgressStatus.increase,
-        'Erhöhen auf ${_kg(nextKg)} kg (+${_kg(percent)} %)',
-        '${_kg(weight)} kg × ${_repsText(last.reps)} mit noch ${minRir ?? easyRIR}+ Wdh. in Reserve: deutlich '
-            'zu leicht. Für Muskelaufbau sollten die Sätze näher am Muskelversagen enden (etwa 1–3 Wdh. in '
-            'Reserve).$gate',
+        tr('Erhöhen auf {0} kg (+{1} %)', [_kg(nextKg), _kg(percent)]),
+        tr(
+          '{0} kg × {1} mit noch {2}+ Wdh. in Reserve: deutlich '
+          'zu leicht. Für Muskelaufbau sollten die Sätze näher am Muskelversagen enden (etwa 1–3 Wdh. in '
+          'Reserve).{3}',
+          [_kg(weight), _repsText(last.reps), minRir ?? easyRIR, gate],
+        ),
       );
     }
     if ((ruleA || ruleB || ruleC) && next != null) {
       final (nextKg, percent) = next;
       final String why;
       if (ruleA) {
-        why = 'alle ${last.reps.length} Arbeitssätze bei ${_repsText(last.reps)} Wdh. (Ziel $low–$high)';
+        why = tr('alle {0} Arbeitssätze bei {1} Wdh. (Ziel {2}–{3})', [
+          last.reps.length,
+          _repsText(last.reps),
+          low,
+          high,
+        ]);
       } else if (ruleB) {
-        why =
-            'letzte Serie in zwei Einheiten in Folge mit ${previous.lastReps} bzw. ${last.lastReps} Wdh. '
-            '(Ziel $high)';
+        why = tr(
+          'letzte Serie in zwei Einheiten in Folge mit {0} bzw. {1} Wdh. '
+          '(Ziel {2})',
+          [previous.lastReps, last.lastReps, high],
+        );
       } else {
-        why =
-            'zwei Einheiten in Folge knapp an der Obergrenze (${_repsText(previous?.reps ?? [])} → '
-            '${_repsText(last.reps)} Wdh., Ziel $high)';
+        why = tr(
+          'zwei Einheiten in Folge knapp an der Obergrenze ({0} → '
+          '{1} Wdh., Ziel {2})',
+          [_repsText(previous?.reps ?? []), _repsText(last.reps), high],
+        );
       }
-      final gate = recovered == false ? ' Erholung aktuell eingeschränkt: Steigerung erst bei guter Tagesform.' : '';
-      var detail = '${_kg(weight)} kg: $why. Danach wieder bei $low Wdh. beginnen.$gate';
+      final gate = recovered == false
+          ? tr(' Erholung aktuell eingeschränkt: Steigerung erst bei guter Tagesform.')
+          : '';
+      var detail = tr('{0} kg: {1}. Danach wieder bei {2} Wdh. beginnen.{3}', [_kg(weight), why, low, gate]);
       if (percent > maxIncreasePercent) {
-        detail +=
-            ' Kleinster Sprung ist größer als 10 %: erst Zwischenschritt (z. B. Mikroscheiben) oder nur den ersten '
-            'Satz steigern.';
+        detail += tr(
+          ' Kleinster Sprung ist größer als 10 %: erst Zwischenschritt (z. B. Mikroscheiben) oder nur den ersten '
+          'Satz steigern.',
+        );
       }
       result
         ..nextWeightKg = nextKg
         ..increasePercent = percent;
-      return set(ProgressStatus.increase, 'Erhöhen auf ${_kg(nextKg)} kg (+${_kg(percent)} %)', detail);
+      return set(ProgressStatus.increase, tr('Erhöhen auf {0} kg (+{1} %)', [_kg(nextKg), _kg(percent)]), detail);
     }
     if (drop) {
       return set(
         ProgressStatus.check,
-        'Gewicht halten oder senken',
-        'Zwei Einheiten in Folge mindestens 2 Wdh. unter dem Ziel $low–$high (${_repsText(previous.reps)} → '
-            '${_repsText(last.reps)}) bei ${_kg(weight)} kg. Gewicht nicht erhöhen; bei weiterer Stagnation 5–10 % '
-            'reduzieren. Erholung und Reihenfolge im Training mitprüfen.',
+        tr('Gewicht halten oder senken'),
+        tr(
+          'Zwei Einheiten in Folge mindestens 2 Wdh. unter dem Ziel {0}–{1} ({2} → '
+          '{3}) bei {4} kg. Gewicht nicht erhöhen; bei weiterer Stagnation 5–10 % '
+          'reduzieren. Erholung und Reihenfolge im Training mitprüfen.',
+          [low, high, _repsText(previous.reps), _repsText(last.reps), _kg(weight)],
+        ),
       );
     }
     if (entries.length == 1) {
       return set(
         ProgressStatus.baseline,
-        'Ausgangswert ${_kg(weight)} kg',
-        '${_repsText(last.reps)} Wdh. – eine Einheit reicht noch nicht für eine Empfehlung. Ziel: alle Sätze auf '
-            '$high Wdh.',
+        tr('Ausgangswert {0} kg', [_kg(weight)]),
+        tr(
+          '{0} Wdh. – eine Einheit reicht noch nicht für eine Empfehlung. Ziel: alle Sätze auf '
+          '{1} Wdh.',
+          [_repsText(last.reps), high],
+        ),
       );
     }
     final left = math.max(0, high - last.minReps);
@@ -340,9 +374,12 @@ abstract final class GymProgression {
       ..increasePercent = next?.$2;
     return set(
       ProgressStatus.build,
-      'Bei ${_kg(weight)} kg bleiben',
-      '${_repsText(last.reps)} Wdh. – noch $left Wdh. bis zur Obergrenze $high im schwächsten Satz. Dann auf '
-          '${_kg(next?.$1 ?? weight)} kg gehen.',
+      tr('Bei {0} kg bleiben', [_kg(weight)]),
+      tr(
+        '{0} Wdh. – noch {1} Wdh. bis zur Obergrenze {2} im schwächsten Satz. Dann auf '
+        '{3} kg gehen.',
+        [_repsText(last.reps), left, high, _kg(next?.$1 ?? weight)],
+      ),
     );
   }
 

@@ -498,7 +498,7 @@ class SharedExercisesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormSection(
-    header: exercise.name,
+    header: tr(exercise.name),
     children: [
       for (final (index, set) in exercise.sets.indexed)
         LabeledRow(

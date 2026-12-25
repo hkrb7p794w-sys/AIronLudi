@@ -1,6 +1,7 @@
 /// Gespeicherte Krafteinheit nachträglich berichtigen (Funktionswunsch vom 22.12.2026): Prüfung und Übernahme.
 library;
 
+import '../l10n/l10n.dart';
 import 'gym_session.dart';
 
 abstract final class GymSessionEdit {
@@ -17,14 +18,18 @@ abstract final class GymSessionEdit {
   /// Was am Entwurf nicht stimmt, sonst `null`.
   static String? problem(GymSession draft, {required DateTime now}) {
     final sets = [for (final exercise in draft.exercises) ...exercise.sets];
-    if (sets.isEmpty) return 'Mindestens ein Satz muss bleiben. Zum Löschen wische die Einheit im Verlauf nach links.';
-    if (sets.any((set) => set.reps < 1 || set.reps > maxReps)) return 'Jeder Satz braucht mindestens 1 Wiederholung.';
-    if (sets.any((set) => set.weightKg.abs() > maxWeight)) return 'Ein Gewicht ist zu hoch.';
-    if (draft.start.isAfter(now)) return 'Der Beginn liegt in der Zukunft.';
+    if (sets.isEmpty) {
+      return tr('Mindestens ein Satz muss bleiben. Zum Löschen wische die Einheit im Verlauf nach links.');
+    }
+    if (sets.any((set) => set.reps < 1 || set.reps > maxReps)) {
+      return tr('Jeder Satz braucht mindestens 1 Wiederholung.');
+    }
+    if (sets.any((set) => set.weightKg.abs() > maxWeight)) return tr('Ein Gewicht ist zu hoch.');
+    if (draft.start.isAfter(now)) return tr('Der Beginn liegt in der Zukunft.');
     if (draft.end case final end?) {
       final minutes = end.difference(draft.start).inMinutes;
-      if (minutes < 1) return 'Die Dauer muss mindestens 1 Minute betragen.';
-      if (minutes > maxMinutes) return 'Die Dauer darf höchstens ${maxMinutes ~/ 60} Stunden betragen.';
+      if (minutes < 1) return tr('Die Dauer muss mindestens 1 Minute betragen.');
+      if (minutes > maxMinutes) return tr('Die Dauer darf höchstens {0} Stunden betragen.', [maxMinutes ~/ 60]);
     }
     return null;
   }
