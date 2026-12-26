@@ -8,7 +8,7 @@ Für den Betreiber der Store-Ausgabe. Zugänge: Cloudflare (*Workers & Pages ›
 | Wann | Was |
 |---|---|
 | täglich in der ersten Woche, dann wöchentlich | Meldungen (Ich › Konto › Meldungen), Abstürze in App Store Connect und Play Console, KI-Verbrauch beim Anbieter |
-| monatlich | Cloudflare *Metrics*: Anfragen, D1-Zeilen; Rechnung des KI-Anbieters |
+| monatlich | Cloudflare *Metrics*: Anfragen, D1-Zeilen; Rechnung des KI-Anbieters; Ich › Konto › Nutzungsstatistik ansehen und die Tabelle aufheben |
 | jährlich | Schlüssel tauschen, Datenschutztexte und Liste der Empfänger prüfen |
 
 Beim KI-Anbieter ein hartes Ausgabenlimit und eine Warnung per Mail einrichten.

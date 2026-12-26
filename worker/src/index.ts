@@ -74,6 +74,7 @@ import { handleSideStore } from "./sidestore";
 import { handleSocial } from "./social";
 import { handleSquads, squadPage } from "./squads";
 import { appleRevoker, ssoVerifier } from "./sso";
+import { readStatistics, submitStatistics } from "./statistics";
 import { findTask, type TaskDefinition } from "./tasks";
 import { readLimited } from "./tasks-util";
 import { type Deps, defaultDeps, type Env, type GenerateResult, type ImageInput, PDF_TYPE } from "./types";
@@ -90,7 +91,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.22.0";
+export const VERSION = "0.23.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -273,6 +274,16 @@ export async function handle(
         ...(origin ? { origin } : {}),
       })) ?? json(404, { error: "Nicht gefunden" })
     );
+  }
+
+  if (pathname === "/v1/statistics") {
+    const db = env.DB as unknown as SqlDatabase | undefined;
+    // Ohne Anmeldung (Begründung in statistics.ts): Der Worker soll nicht wissen, wer antwortet.
+    if (request.method === "POST") return submitStatistics(request, db, deps.now());
+    if (request.method !== "GET") return json(405, { error: "Methode nicht erlaubt" });
+    const principal = await authenticate(request.headers.get("authorization") ?? "", env, deps.now());
+    if (!principal) return json(401, { error: "Nicht autorisiert", code: "unauthorized" });
+    return readStatistics(db, principal.kind === "account" && principal.admin);
   }
 
   if (pathname === "/v1/app/android") {

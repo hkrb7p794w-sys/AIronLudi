@@ -5,7 +5,10 @@ enum ConsentKind {
   health(version: 1),
 
   /// Angaben an einen KI-Anbieter schicken; ohne sie läuft die App ohne KI.
-  ai(version: 1);
+  ai(version: 1),
+
+  /// Freiwillige, anonyme Statistik (`UsageStatistics`); ohne sie ändert sich an der App nichts.
+  statistics(version: 1);
 
   const ConsentKind({required this.version});
 

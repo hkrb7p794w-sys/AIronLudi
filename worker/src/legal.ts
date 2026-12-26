@@ -59,8 +59,9 @@ function privacy(operator: Operator, german: boolean): string[] {
         "Das Wichtigste",
         list([
           "Deine Daten liegen zuerst auf deinem Gerät. Ein Konto ist freiwillig.",
-          "Keine Werbung, kein Tracking, kein Verkauf von Daten.",
+          "Keine Werbung, kein Tracking, kein Verkauf deiner Daten.",
           "KI-Funktionen und die Verarbeitung von Gesundheitsdaten nur mit deiner Einwilligung, jederzeit widerrufbar.",
+          "Eine anonyme Statistik nur, wenn du sie einschaltest.",
         ]),
       ),
       section(
@@ -82,6 +83,21 @@ function privacy(operator: Operator, german: boolean): string[] {
         "KI-Anfragen und Fotos speichern wir nicht. Protokolle enthalten Fehler, keine Inhalte.",
       ),
       section(
+        "Anonyme Statistik (freiwillig)",
+        "Sie ist aus, bis du sie einschaltest. Dann schickt die App höchstens einmal im Monat grobe Angaben, ohne Name, Konto, Gerätekennung oder genaue Werte:",
+        list([
+          "Gerätetyp (iPhone oder Android), Sprache, kostenlos oder Abo, ob du ein Konto, KI oder einen Fitness-Tracker nutzt, seit wann du die App nutzt",
+          "Altersgruppe, Geschlecht, Hauptziel, Sportarten, Trainingstage je Woche, Ernährungsform",
+          "wie oft du Tagebuch, Gym, Aufzeichnen und Indoor-Fahrten genutzt hast und wie viele Fehler die App hatte, jeweils in groben Stufen",
+        ]),
+        "Der Server erhöht damit nur Zähler und speichert keine Zeile je Person. Antworten lassen sich nicht verknüpfen. Nach Monatsende löschen wir Monate mit weniger als 20 Teilnehmenden und Antworten, die weniger als 5 Personen gegeben haben.",
+        "Wir nutzen die Summen vor allem, um die App zu verbessern. Die Gesamtzahlen dürfen wir auch veröffentlichen oder weitergeben, etwa an einen Käufer der App. Werte aus Apple Health, Health Connect oder verbundenen Diensten, Gewicht und Angaben zu Erkrankungen gehen nie ein. Schaltest du die Statistik aus, kommt nichts mehr dazu; schon gezählte Antworten können wir dir nicht mehr zuordnen und deshalb nicht einzeln löschen.",
+      ),
+      section(
+        "Wenn die App den Betreiber wechselt",
+        "Übernimmt jemand anderes die App, sagen wir dir vorher Bescheid. Du kannst dein Konto vorher löschen. Gesundheitsdaten verarbeitet ein neuer Betreiber nur mit deiner Einwilligung.",
+      ),
+      section(
         "Wer Daten bekommt",
         list([
           "Cloudflare: betreibt unseren Server.",
@@ -98,7 +114,7 @@ function privacy(operator: Operator, german: boolean): string[] {
       section(
         "Rechtsgrundlagen",
         list([
-          "Gesundheitsdaten und KI: deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO). Widerruf unter Ich › Allgemein; er wirkt für die Zukunft.",
+          "Gesundheitsdaten, KI und Statistik: deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO). Widerruf unter Ich › Allgemein; er wirkt für die Zukunft.",
           "Konto, Teilen und Abo: Vertrag (Art. 6 Abs. 1 lit. b DSGVO).",
           "Schutz vor Missbrauch: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).",
         ]),
@@ -117,8 +133,9 @@ function privacy(operator: Operator, german: boolean): string[] {
       "In short",
       list([
         "Your data stays on your device first. An account is optional.",
-        "No advertising, no tracking, no selling of data.",
+        "No advertising, no tracking, no selling of your data.",
         "AI features and processing of health data only with your consent, which you can withdraw at any time.",
+        "Anonymous statistics only if you turn them on.",
       ]),
     ),
     section(
@@ -140,6 +157,21 @@ function privacy(operator: Operator, german: boolean): string[] {
       "We don’t store AI requests or photos. Logs contain errors, not content.",
     ),
     section(
+      "Anonymous statistics (optional)",
+      "They are off until you turn them on. The app then sends rough details at most once a month, without name, account, device identifier or exact values:",
+      list([
+        "device type (iPhone or Android), language, free or subscription, whether you use an account, AI or a fitness tracker, and how long you have used the app",
+        "age group, sex, main goal, sports, training days per week, diet",
+        "how often you used the diary, gym, recording and indoor rides, and how many errors the app had, each in rough steps",
+      ]),
+      "Our server only increases counters and stores no row per person. Answers can’t be linked to each other. After the end of a month, we delete months with fewer than 20 participants and answers given by fewer than 5 people.",
+      "We use the totals mainly to improve the app. We may also publish the overall figures or pass them on, for example to a buyer of the app. Values from Apple Health, Health Connect or connected services, weight and details about medical conditions are never included. If you turn the statistics off, nothing more is added; answers already counted can’t be traced back to you, so we can’t delete them individually.",
+    ),
+    section(
+      "If the app changes hands",
+      "If someone else takes over the app, we’ll tell you beforehand. You can delete your account before that. A new operator processes health data only with your consent.",
+    ),
+    section(
       "Who receives data",
       list([
         "Cloudflare: runs our server.",
@@ -156,7 +188,7 @@ function privacy(operator: Operator, german: boolean): string[] {
     section(
       "Legal bases",
       list([
-        "Health data and AI: your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Withdraw it under Me › General; this applies to the future.",
+        "Health data, AI and statistics: your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Withdraw it under Me › General; this applies to the future.",
         "Account, sharing and subscription: contract (Art. 6(1)(b) GDPR).",
         "Protection against abuse: legitimate interest (Art. 6(1)(f) GDPR).",
       ]),

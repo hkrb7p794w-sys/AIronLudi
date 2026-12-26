@@ -11,6 +11,7 @@ getrennt).
 | `GET /v1/health` | Version, konfigurierte Anbieter (ohne Anmeldung, ohne Keys) |
 | `POST /v1/invite` | nur Haupt-Token: neues Gast-Token `{id, token}` für einen Einladungslink |
 | `POST /v1/ai/generate` | `{ "task": "ping", "input": {…}, "images": [{ "mimeType": "image/jpeg", "data": "<base64>" }] }` |
+| `POST /v1/statistics`, `GET /v1/statistics` | freiwillige, anonyme Statistik der Store-Ausgabe: ohne Anmeldung zählen, Summen lesen nur mit dem Konto des Betreibers (`src/statistics.ts`) |
 | `POST /v1/reports`, `GET /v1/reports`, `POST /v1/reports/resolve` | nur mit Konto: Inhalte anderer melden; Liste und Entscheidung nur für das Konto des Betreibers (`src/reports.ts`) |
 | `GET/PUT/DELETE /v1/routes[/<id>]` | nur mit Konto: geteilte Strecken in AIronQuads, für alle mit Konto sichtbar (`src/shared-routes.ts`) |
 | `GET/PUT/DELETE /v1/game/trophies` | nur mit Konto: Trophäen, sichtbar für Freunde (`src/trophies.ts`) |

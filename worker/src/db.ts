@@ -241,6 +241,14 @@ const SCHEMA = [
     expires_at INTEGER NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS owned_keys_owner ON owned_keys(owner)",
+  // Freiwillige Statistik (statistics.ts): nur Summen, nichts je Person.
+  `CREATE TABLE IF NOT EXISTS statistics (
+    month TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (month, question, answer)
+  )`,
 ];
 
 const ready = new WeakMap<SqlDatabase, Promise<void>>();

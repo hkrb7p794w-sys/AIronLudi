@@ -214,6 +214,7 @@ final class CoachSettings extends ChangeNotifier {
   final bool asksConsent;
 
   Consents _consents = const Consents();
+  Consents get consents => _consents;
 
   /// Die Demo zeigt nur erfundene Daten, dafür braucht es keine Einwilligung.
   bool get allowsHealthData => !asksConsent || _store.boolValue(SettingsKeys.demo) || _consents.has(ConsentKind.health);

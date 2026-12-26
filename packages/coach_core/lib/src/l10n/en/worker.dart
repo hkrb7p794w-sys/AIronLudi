@@ -151,6 +151,7 @@ const workerEnglish = <String, String>{
   'Melden ist auf diesem Server nicht eingerichtet (D1 fehlt).':
       'Reporting isn’t set up on this server (D1 is missing).',
   'Zum Melden brauchst du ein Konto. Bitte anmelden.': 'You need an account to report something. Please sign in.',
+  'Ungültige Anfrage': 'Invalid request',
   'Das darf nur der Betreiber.': 'Only the operator can do this.',
   'Unbekannter Inhalt.': 'Unknown content.',
   'Diese Meldung ist schon erledigt.': 'This report has already been dealt with.',

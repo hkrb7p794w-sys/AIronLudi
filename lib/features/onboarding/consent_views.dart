@@ -9,6 +9,7 @@ import '../../app/edition.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
+import '../../services/store/usage_statistics_service.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
@@ -25,6 +26,7 @@ class ConsentScreen extends ConsumerStatefulWidget {
 class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   bool _health = false;
   bool _adult = false;
+  bool _statistics = false;
 
   /// Wer schon eingerichtet ist (Einwilligung widerrufen), braucht keine Begrüßung mehr.
   late bool _welcome = !ref.read(coachSettingsProvider).profile.onboardingDone;
@@ -65,6 +67,19 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
             ],
           ),
           FormSection(
+            header: tr('Freiwillig'),
+            children: [
+              CheckboxListTile(
+                key: const ValueKey('einwilligung:statistik'),
+                value: _statistics,
+                onChanged: (value) => setState(() => _statistics = value ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(tr('Ich helfe mit anonymen Angaben, die App zu verbessern.')),
+                subtitle: Text(statisticsExplanation, style: detail),
+              ),
+            ],
+          ),
+          FormSection(
             header: tr('Gut zu wissen'),
             children: [
               ListTile(
@@ -85,13 +100,26 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: _health && _adult ? () => ref.read(coachSettingsProvider).grant(ConsentKind.health) : null,
+          onPressed: _health && _adult
+              ? () {
+                  final settings = ref.read(coachSettingsProvider);
+                  if (_statistics) settings.grant(ConsentKind.statistics);
+                  settings.grant(ConsentKind.health);
+                }
+              : null,
           child: Text(tr('Weiter')),
         ),
       ),
     );
   }
 }
+
+/// Umfang und Zweck der Statistik; wie in `worker/src/legal.ts`.
+String get statisticsExplanation => tr(
+  'Höchstens einmal im Monat grobe Angaben: etwa Altersgruppe, Geschlecht, Ziel, Sportarten und wie oft du Bereiche nutzt. '
+  'Ohne Name, Konto, Gewicht, Erkrankungen oder Werte aus Health. Wir zählen nur Summen, um die App zu verbessern. '
+  'Diese Summen dürfen wir auch weitergeben.',
+);
 
 class _WelcomeView extends StatelessWidget {
   const _WelcomeView({required this.onContinue});
@@ -245,6 +273,14 @@ class ConsentSettingsSection extends ConsumerWidget {
           title: Text(tr('Daten an die KI schicken')),
           subtitle: Text(tr('Aus: Alles andere läuft weiter.')),
           onChanged: (value) => value ? unawaited(askAIConsent(context, settings)) : settings.revoke(ConsentKind.ai),
+        ),
+        SwitchListTile(
+          key: const ValueKey('einwilligungen:statistik'),
+          value: settings.statisticsSince != null,
+          title: Text(tr('Anonyme Statistik')),
+          subtitle: Text(statisticsExplanation),
+          onChanged: (value) =>
+              value ? settings.grant(ConsentKind.statistics) : settings.revoke(ConsentKind.statistics),
         ),
         ListTile(
           title: Text(tr('Gesundheitsdaten')),

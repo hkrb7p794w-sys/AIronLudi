@@ -29,7 +29,7 @@ ehrlich antworten und die Freigabe danach auf 18+ anheben.
 
 ## Datenschutz
 
-Tabelle in Dokument 06, Abschnitt 6. Tracking: **nein**. Google zusätzlich: Übertragung verschlüsselt **ja**, Löschen möglich **ja**.
+Tabelle in Dokument 06, Abschnitt 6. Tracking: **nein**. Die freiwillige Statistik gehört trotzdem angegeben: Apple „Produktinteraktion“ und „Andere Daten“, Zweck Analyse, nicht verknüpft. Google zusätzlich: Übertragung verschlüsselt **ja**, Löschen möglich **ja**.
 
 ## Weitere Erklärungen
 

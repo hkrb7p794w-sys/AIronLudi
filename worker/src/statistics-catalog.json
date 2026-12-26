@@ -1,0 +1,20 @@
+{
+  "platform": ["ios", "android"],
+  "language": ["de", "en"],
+  "plan": ["free", "plus"],
+  "since": ["0", "1-2", "3-5", "6-11", "12+"],
+  "age": ["18-29", "30-39", "40-49", "50-59", "60+"],
+  "sex": ["female", "male"],
+  "goal": ["loseWeight", "loseAndBuild", "buildMuscle", "gainWeight", "improveFitness", "maintain"],
+  "sport": ["run", "strength", "bike", "swim", "other"],
+  "days": ["0-1", "2-3", "4-5", "6-7"],
+  "diet": ["omnivore", "pescetarian", "vegetarian", "vegan"],
+  "tracker": ["yes", "no"],
+  "ai": ["yes", "no"],
+  "account": ["yes", "no"],
+  "diary": ["0", "1-7", "8-14", "15-21", "22-28"],
+  "gym": ["0", "1-4", "5-12", "13+"],
+  "recording": ["0", "1-4", "5-12", "13+"],
+  "indoor": ["0", "1-4", "5-12", "13+"],
+  "errors": ["0", "1-4", "5+"]
+}

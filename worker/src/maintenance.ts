@@ -9,6 +9,7 @@ import { SESSION_TTL_MS } from "./accounts";
 import type { SqlDatabase } from "./db";
 import { REPORT_KEEP_MS } from "./reports";
 import { POST_TTL_MS } from "./social";
+import { statisticsCleanup } from "./statistics";
 
 const DAY_MS = 24 * 3600 * 1000;
 const SCORE_KEEP_MS = 84 * DAY_MS;
@@ -65,6 +66,7 @@ export async function cleanUp(db: SqlDatabase, now: number): Promise<void> {
     remove("scores WHERE updated_at < ?", now - SCORE_KEEP_MS),
     remove("challenges WHERE created_at < ?", now - CHALLENGE_KEEP_MS),
     remove("reports WHERE handled_at > 0 AND handled_at < ?", now - REPORT_KEEP_MS),
+    statisticsCleanup(db, now),
     ...ACCOUNT_TABLES.map(([table, column]) =>
       remove(`${table} WHERE ${column} NOT IN (SELECT id FROM accounts)`),
     ),

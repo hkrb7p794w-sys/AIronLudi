@@ -528,8 +528,11 @@ final class AIClient {
     Map<String, String> query = const {},
     Duration timeout = const Duration(seconds: 30),
     AIAuth auth = AIAuth.preferred,
+    String? server,
   }) async {
-    final base = normalizedURL(workerURL);
+    // Ein anderer Server bekommt nie ein Token.
+    assert(server == null || auth == AIAuth.none, 'server nur ohne Anmeldung');
+    final base = normalizedURL(server ?? workerURL);
     if (base == null) throw AIClientError.notConfigured;
     final token = switch (auth) {
       AIAuth.preferred => sessionToken ?? appToken,

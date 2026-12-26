@@ -58,6 +58,7 @@ import 'speech/dictation.dart';
 import 'squads/squad_service.dart';
 import 'store/review_service.dart';
 import 'store/subscription_service.dart';
+import 'store/usage_statistics_service.dart';
 import 'trainer/indoor_route_store.dart';
 import 'trainer/ride_voice.dart';
 import 'trainer/shared_route_service.dart';
@@ -501,6 +502,22 @@ final reviewServiceProvider = Provider<ReviewService>(
     settings: ref.watch(settingsStoreProvider),
     enabled: ref.watch(editionProvider).isFromStore,
     lastError: () => ref.read(errorLogProvider).entries.lastOrNull?.time,
+  ),
+);
+
+/// Freiwillige, anonyme Statistik der Store-Ausgabe (Worker `statistics.ts`).
+final usageStatisticsProvider = Provider<UsageStatisticsService>(
+  (ref) => UsageStatisticsService(
+    ai: ref.watch(aiClientProvider),
+    store: ref.watch(settingsStoreProvider),
+    settings: ref.read(coachSettingsProvider),
+    meals: ref.watch(mealRepositoryProvider),
+    gym: ref.watch(gymRepositoryProvider),
+    activities: ref.watch(activityRepositoryProvider),
+    errors: () => ref.read(errorLogProvider).entries,
+    access: () => ref.read(appAccessProvider),
+    hasAccount: () => ref.read(accountServiceProvider).isSignedIn,
+    server: SsoConfig.fromBuild.server,
   ),
 );
 

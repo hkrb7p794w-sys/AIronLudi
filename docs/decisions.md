@@ -5500,3 +5500,19 @@ Auftrag: an passenden Stellen und in sinnvollen Abständen um eine Bewertung bit
 - **Bewusst nicht:** vorher fragen, ob die App gefällt, und nur Zufriedene weiterschicken, Sterne vorgeben oder etwas dafür
   versprechen. Beide Stores verbieten das. Gute Bewertungen kommen über den Zeitpunkt.
 - Nur in der Store-Ausgabe, die private App hat keine Seite im Store.
+
+## 2026-12-26 – Anonyme Statistik
+
+Auftrag: Daten vor allem zum Verbessern der App erheben und für einen möglichen Verkauf anonym vorzeigen können.
+
+- **Summen statt Datensätze:** Die App schickt höchstens einmal im Monat grobe Antworten (`UsageStatistics`), der Worker erhöht nur
+  Zähler. Keine Zeile je Person, keine Kennung, kein Token. Einzelne Datensätze ohne Namen wären nicht anonym: Alter, Geschlecht,
+  Sportarten und Zeiten zusammen führen oft zu einer Person zurück.
+- **Kleine Zahlen verschwinden:** Monate unter 20 Teilnehmenden und Antworten unter 5 sind unsichtbar und werden nach Monatsende
+  gelöscht.
+- **Freiwillig:** eigenes Häkchen beim ersten Start, nicht vorausgewählt, Schalter unter Ich › Allgemein. Auslesen vom Gerät und
+  Angaben mit Gesundheitsbezug brauchen eine freie Einwilligung; sie zur Bedingung zu machen, wäre keine.
+- **Nie dabei:** Gewicht, Erkrankungen, freie Texte, Werte aus Health oder verbundenen Diensten. Apple und Google verbieten, sie dafür zu
+  nutzen.
+- **Ansehen:** Ich › Konto › Nutzungsstatistik, nur mit dem Konto des Betreibers, auch als Tabelle.
+- Nur in der Store-Ausgabe. In der privaten App sind es zu wenige Personen, um anonym zu sein.
