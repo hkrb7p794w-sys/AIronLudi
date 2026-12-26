@@ -106,7 +106,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                 ),
               ),
               children: [
-                ListTile(
+                StackingTile(
                   title: Text(tr('Primäres Gerät')),
                   trailing: DropdownButton<DataProvider?>(
                     value: settings.sources.primary,
@@ -133,7 +133,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
               ),
               children: [
                 for (final kind in choosable)
-                  ListTile(
+                  StackingTile(
                     title: Text(kind.label),
                     trailing: DropdownButton<DataProvider?>(
                       value: settings.sources.overrides[kind],
@@ -216,7 +216,7 @@ class _ProviderRow extends StatelessWidget {
         ? (error == null ? AppColors.of(context).good : AppColors.of(context).caution)
         : Theme.of(context).colorScheme.onSurfaceVariant;
     final small = Theme.of(context).textTheme.bodySmall;
-    return ListTile(
+    return StackingTile(
       title: Text(provider.label, style: const TextStyle(fontWeight: FontWeight.w600)),
       trailing: Text(status, style: small?.copyWith(color: color)),
       subtitle: Column(

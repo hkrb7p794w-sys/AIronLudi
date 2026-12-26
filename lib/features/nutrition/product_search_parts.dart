@@ -334,7 +334,7 @@ class _BottomBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                     onPressed: onLog,
-                    child: Text(basket.isEmpty ? tr('Eintragen') : tr('Eintragen ({0})', [basket.length])),
+                    child: CompactText(basket.isEmpty ? tr('Eintragen') : tr('Eintragen ({0})', [basket.length])),
                   ),
                 ],
               ),
@@ -384,13 +384,9 @@ class _CategoryChip extends StatelessWidget {
                 spacing: 4,
                 children: [
                   Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        category.label,
-                        maxLines: 1,
-                        style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
-                      ),
+                    child: CompactText(
+                      category.label,
+                      style: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
                     ),
                   ),
                   const Icon(Icons.expand_more, size: 18),
@@ -427,7 +423,7 @@ class _KilocaloriePill extends StatelessWidget {
         spacing: 8,
         children: [
           ProgressRing(fraction: fraction, color: color, size: 28, stroke: 4),
-          Text(
+          CompactText(
             '${GermanFormat.grouped(eaten)} / ${GermanFormat.grouped(goal)}',
             style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
           ),

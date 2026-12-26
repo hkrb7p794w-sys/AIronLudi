@@ -313,7 +313,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
             ),
             FormSection(
               children: [
-                ListTile(
+                StackingTile(
                   title: Text(tr('Mahlzeit')),
                   trailing: DropdownButton<MealCategory>(
                     value: _category,

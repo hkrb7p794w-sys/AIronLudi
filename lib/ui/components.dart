@@ -289,6 +289,28 @@ class LabeledRow extends StatelessWidget {
   }
 }
 
+/// Zeile mit einem breiten Knopf, Menü oder Status rechts. Bei großer Schrift rückt er unter den Text, sonst bliebe für den Titel nur
+/// eine Spalte mit einzelnen Buchstaben.
+class StackingTile extends StatelessWidget {
+  const StackingTile({super.key, this.leading, required this.title, this.subtitle, required this.trailing, this.onTap});
+
+  final Widget? leading;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? ListTile(
+          leading: leading,
+          title: title,
+          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [?subtitle, trailing]),
+          onTap: onTap,
+        )
+      : ListTile(leading: leading, title: title, subtitle: subtitle, trailing: trailing, onTap: onTap);
+}
+
 /// Auswahl wie ein iOS-`Picker` im Menüstil: Titel links, gewählter Wert rechts, Erklärung in voller Breite darunter.
 /// Antippen öffnet das Menü an der Zeile. Statt `DropdownButton` als `trailing`, das Titel und Erklärung auf eine
 /// schmale Spalte zusammendrückt.
@@ -334,6 +356,20 @@ class MenuPickerTile<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (hasLargeText(context)) {
+      return ListTile(
+        title: Text(title),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label(value), style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
+            if (detail case final detail?) Text(detail),
+          ],
+        ),
+        trailing: Icon(Icons.unfold_more, size: 18, color: theme.colorScheme.primary),
+        onTap: () => unawaited(_open(context)),
+      );
+    }
     return ListTile(
       title: Row(
         spacing: 8,

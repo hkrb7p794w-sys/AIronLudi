@@ -476,7 +476,7 @@ class _WaterSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FormSection(
     children: [
-      ListTile(
+      StackingTile(
         onTap: onOpen,
         leading: const Icon(Icons.water_drop, color: AppPalette.cyan),
         title: Text(

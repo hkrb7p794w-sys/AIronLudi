@@ -196,7 +196,7 @@ class _CookPartnersScreenState extends ConsumerState<CookPartnersScreen> {
             ),
             children: [
               for (final partner in settings.cookPartners)
-                ListTile(
+                StackingTile(
                   title: Text(partner.share.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(cookShareSummary(partner.share)),
                   trailing: TextButton(

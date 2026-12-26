@@ -344,7 +344,7 @@ class _FriendListState extends ConsumerState<FriendList> {
               header: tr('Gesendete Anfragen'),
               children: [
                 for (final person in friends.outgoing)
-                  ListTile(
+                  StackingTile(
                     title: _PersonLabel(person: person),
                     trailing: TextButton(
                       onPressed: () => _act(() => social.removeFriend(person.username)),

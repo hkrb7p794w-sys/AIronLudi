@@ -428,7 +428,7 @@ class EquipmentSettingsScreen extends ConsumerWidget {
               'du während der Einheit im Menü der Übung ein.',
             ),
             children: [
-              ListTile(
+              StackingTile(
                 title: Text(tr('Langhantelstange')),
                 trailing: DropdownButton<double>(
                   value: const <double>[20, 15, 10, 7.5].contains(gym.barKg) ? gym.barKg : 20,
@@ -615,7 +615,7 @@ class RoutinesScreen extends ConsumerWidget {
             ),
             children: [
               for (final routine in suggestions)
-                ListTile(
+                StackingTile(
                   title: Text(tr(routine.name), style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(routine.items.map((item) => tr(item.name)).join(' · ')),
                   trailing: TextButton(

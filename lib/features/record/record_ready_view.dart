@@ -291,20 +291,27 @@ class RecordSignalNotice extends StatelessWidget {
         tr('GPS wird gesucht … Du kannst trotzdem starten.'),
       ),
     };
+    final action = settings
+        ? TextButton(onPressed: () => unawaited(DeviceLocationSource.openSettings()), child: Text(tr('Einstellungen')))
+        : problem == null
+        ? null
+        : TextButton(onPressed: record.retryLocation, child: Text(tr('Erneut versuchen')));
     return Semantics(
       liveRegion: true,
-      child: Row(
-        spacing: LiquidSpacing.s,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Icon(icon, color: color, size: 20),
-          Expanded(child: Text(text, style: AppText.callout(context))),
-          if (settings)
-            TextButton(
-              onPressed: () => unawaited(DeviceLocationSource.openSettings()),
-              child: Text(tr('Einstellungen')),
-            )
-          else if (problem != null)
-            TextButton(onPressed: record.retryLocation, child: Text(tr('Erneut versuchen'))),
+          Row(
+            spacing: LiquidSpacing.s,
+            children: [
+              Icon(icon, color: color, size: 20),
+              Expanded(child: Text(text, style: AppText.callout(context))),
+              if (!hasLargeText(context)) ?action,
+            ],
+          ),
+          // Große Schrift: Knopf darunter, sonst bleibt für den Hinweis kein Platz.
+          if (hasLargeText(context)) ?action,
         ],
       ),
     );

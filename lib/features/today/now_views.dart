@@ -389,7 +389,7 @@ class _SuggestionsSectionState extends ConsumerState<SuggestionsSection> {
       header: tr(widget.title),
       children: [
         for (final entry in _applied)
-          ListTile(
+          StackingTile(
             leading: const Icon(Icons.check),
             title: Text(tr('Übernommen: {0}', [entry.title])),
             trailing: TextButton(

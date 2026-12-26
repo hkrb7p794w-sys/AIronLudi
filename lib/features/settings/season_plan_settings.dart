@@ -234,7 +234,7 @@ class _SeasonPlanSettingsScreenState extends ConsumerState<SeasonPlanSettingsScr
                   : tr('Zurücksetzen stellt die Einheit aus dem ursprünglichen Plan wieder her.'),
               children: [
                 for (final change in plan.changes)
-                  ListTile(
+                  StackingTile(
                     title: Text(
                       '${CalendarDay.tryParse(change.week) == null ? change.week : GermanFormat.date(CalendarDay.tryParse(change.week)!)}'
                       ' · ${change.kind.label}',

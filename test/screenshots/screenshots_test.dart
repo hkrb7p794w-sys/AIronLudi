@@ -527,6 +527,11 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const MobilityScreen());
     // Erste Übung aufklappen: 3D-Animation.
+    await t.scrollUntilVisible(
+      find.byType(ExpansionTile),
+      200,
+      scrollable: find.descendant(of: find.byType(MobilityScreen), matching: find.byType(Scrollable)).first,
+    );
     final tile = find.byType(ExpansionTile).first;
     await Scrollable.ensureVisible(t.element(tile), alignment: 0.15);
     await settle(t);
@@ -685,7 +690,9 @@ final shots = <Shot>[
   }, long: true),
   Shot('80-aktivitaet', (t) async {
     await tab(t, 'Verlauf');
-    await t.tap(find.text(tr('Grundlage drinnen')).first);
+    final entry = find.text(tr(_store ? 'Grundlage drinnen' : 'Zwift Grundlage'));
+    await t.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(entry.first);
     await settle(t);
   }, long: true),
   for (final (name, page) in [

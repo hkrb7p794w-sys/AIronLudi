@@ -173,7 +173,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
                   decoration: InputDecoration(labelText: tr('Titel')),
                 ),
               ),
-              ListTile(
+              StackingTile(
                 title: Text(tr('Mahlzeit')),
                 trailing: DropdownButton<MealCategory>(
                   value: draft.category,
