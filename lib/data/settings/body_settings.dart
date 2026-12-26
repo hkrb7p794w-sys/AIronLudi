@@ -1,0 +1,39 @@
+part of 'coach_settings.dart';
+
+/// Gewohnheiten, Supplemente und Körpermaße.
+mixin _BodySettings {
+  void _changed(String key, Object? json);
+
+  void _loadBody(SettingsStore store) {
+    _habits = store.read(SettingsKeys.habits, HabitLog.fromJson, const HabitLog());
+    _supplements = store.read(SettingsKeys.supplements, SupplementLog.fromJson, const SupplementLog());
+    _bodyMeasures = store.read(SettingsKeys.bodyMeasures, BodyMeasureLog.fromJson, const BodyMeasureLog());
+  }
+
+  late HabitLog _habits;
+
+  /// Gewohnheiten und Antworten je Tag.
+  HabitLog get habits => _habits;
+  set habits(HabitLog v) {
+    _habits = v;
+    _changed(SettingsKeys.habits, v.toJson());
+  }
+
+  late SupplementLog _supplements;
+
+  /// Supplemente und Häkchen je Tag.
+  SupplementLog get supplements => _supplements;
+  set supplements(SupplementLog v) {
+    _supplements = v;
+    _changed(SettingsKeys.supplements, v.toJson());
+  }
+
+  late BodyMeasureLog _bodyMeasures;
+
+  /// Körpermaße je Tag.
+  BodyMeasureLog get bodyMeasures => _bodyMeasures;
+  set bodyMeasures(BodyMeasureLog v) {
+    _bodyMeasures = v;
+    _changed(SettingsKeys.bodyMeasures, v.toJson());
+  }
+}

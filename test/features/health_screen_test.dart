@@ -88,7 +88,7 @@ void main() {
     await tester.tap(find.text('Fertig'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.byType(MorningReportHeader));
+    await tester.scrollUntilVisible(find.byType(MorningReportHeader), -300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(MorningReportHeader));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));

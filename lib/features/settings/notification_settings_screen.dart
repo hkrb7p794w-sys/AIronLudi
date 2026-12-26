@@ -243,6 +243,23 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 (value, on) => value.nutritionReview = on,
               ),
               toggle(
+                tr('An Supplemente erinnern'),
+                settings.supplements.items.isEmpty
+                    ? tr('Noch keine eingetragen (Ernährung › Supplemente)')
+                    : tr('Nur, solange noch etwas offen ist'),
+                reminders.supplements,
+                (value, on) => value.supplements = on,
+              ),
+              if (reminders.supplements)
+                time(
+                  tr('Uhrzeit für Supplemente'),
+                  reminders.supplementsHour,
+                  reminders.supplementsMinute,
+                  (value, time) => value
+                    ..supplementsHour = time.hour
+                    ..supplementsMinute = time.minute,
+                ),
+              toggle(
                 tr('Mahlzeit nachgetragen'),
                 tr('Wenn ein wartendes Foto im Hintergrund eingetragen wurde'),
                 reminders.loggedMeal,

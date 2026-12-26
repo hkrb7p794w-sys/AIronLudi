@@ -18,6 +18,7 @@ import '../today/now_views.dart';
 import '../training/sleep_coach_screen.dart';
 import '../training/training_pages.dart';
 import 'body_battery_screen.dart';
+import 'breathing_screen.dart';
 import 'mobility_screen.dart';
 import 'morning_report_views.dart';
 
@@ -185,6 +186,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             ),
             const SizedBox(height: 16),
             _Card(onTap: () => _push(const MobilityScreen()), child: const MobilitySummary()),
+            const SizedBox(height: 16),
+            _Card(onTap: () => _push(const BreathingScreen()), child: const BreathingSummary()),
             const SizedBox(height: 16),
             if (visible.isEmpty)
               Padding(

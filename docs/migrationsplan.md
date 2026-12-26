@@ -704,3 +704,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Kräftigeres Symbol für Trainbalance. Test: `store_build_test` | erledigt (26.12.2026) |
 | Meilen und Pfund, amerikanische Schreibweise, Datum und Uhrzeit, Lebensmittelsuche nach Land, Seite `/health-privacy`, Länder und Preise. Tests: `units_test` (Paket und App), `legal.test.ts` | erledigt (26.12.2026) |
 | Prüfrunde 5 anhand der amerikanischen Bilder: Datum („December 26“), Uhrzeiten, Gewichtsdiagramm und Gym-Volumen in Pfund, 13,1/26,2 Meilen, Notruf 911, Glanz auf Knöpfen in Knopfform. Tests: `units_test` (Paket und App), `button_sheen_test` | erledigt (26.12.2026) |
+| Neu: Körpermaße, Supplemente zum Abhaken mit Erinnerung, geführte Atemübungen (beide Ausgaben). Tests: `body_test`, `body_views_test` | erledigt (26.12.2026) |

@@ -310,7 +310,8 @@ enum ScheduledNoteKind implements RawEnum {
   weekPlanning,
   nutritionReview,
   meal,
-  morningReport;
+  morningReport,
+  supplements;
 
   @override
   String get rawValue => name;

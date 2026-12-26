@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../../services/endurance/endurance_plan_store.dart';
 import 'settings_store.dart';
 
+part 'body_settings.dart';
+
 /// Einstellungen der App (Port von `CoachSettings`): Saison, Profil, KI, Ernährung, Plan und mehr – jeder Wert unter
 /// seinem Schlüssel der Swift-App (`coach.*`) als JSON. Gespeichert wird beim Zuweisen (wie `didSet`); wer ein Objekt
 /// ändert, weist es danach erneut zu (`settings.league = settings.league..code = 'x'`).
-final class CoachSettings extends ChangeNotifier {
+final class CoachSettings extends ChangeNotifier with _BodySettings {
   CoachSettings(
     this._store, {
     DateTime Function()? clock,
@@ -109,7 +111,7 @@ final class CoachSettings extends ChangeNotifier {
     );
     _efforts = _store.read(SettingsKeys.efforts, _ints, const <String, int>{});
     _activityNotes = _store.read(SettingsKeys.activityNotes, _texts, const <String, String>{});
-    _habits = _store.read(SettingsKeys.habits, HabitLog.fromJson, const HabitLog());
+    _loadBody(_store);
     _gear = _store.read(SettingsKeys.gear, GearLibrary.fromJson, const GearLibrary());
     _closedReviews = _store.read(SettingsKeys.closedReviews, _strings, <String>[]);
     _dismissedSuggestions = _store.read(SettingsKeys.dismissedSuggestions, _strings, <String>[]);
@@ -161,6 +163,7 @@ final class CoachSettings extends ChangeNotifier {
   /// Speichert im Hintergrund (der Zwischenspeicher der Einstellungen ist sofort aktuell).
   void _persist(String key, Object? json) => unawaited(_store.setJson(key, json));
 
+  @override
   void _changed(String key, Object? json) {
     _persist(key, json);
     notifyListeners();
@@ -595,15 +598,6 @@ final class CoachSettings extends ChangeNotifier {
       if (note.isNotEmpty) id: note,
     };
     _changed(SettingsKeys.activityNotes, _activityNotes);
-  }
-
-  late HabitLog _habits;
-
-  /// Gewohnheiten und Antworten je Tag.
-  HabitLog get habits => _habits;
-  set habits(HabitLog v) {
-    _habits = v;
-    _changed(SettingsKeys.habits, v.toJson());
   }
 
   late GearLibrary _gear;

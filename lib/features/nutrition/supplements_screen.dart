@@ -1,0 +1,283 @@
+import 'dart:async';
+
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../services/providers.dart';
+import '../../ui/components.dart';
+import '../../ui/tokens.dart';
+import '../settings/notification_settings_screen.dart';
+
+/// Eigene Supplemente je Tag abhaken. Die App empfiehlt keine Präparate und keine Mengen.
+class SupplementsScreen extends ConsumerStatefulWidget {
+  const SupplementsScreen({super.key});
+
+  @override
+  ConsumerState<SupplementsScreen> createState() => _SupplementsScreenState();
+}
+
+class _SupplementsScreenState extends ConsumerState<SupplementsScreen> {
+  /// So weit zurück lassen sich Tage nachtragen.
+  static const _maxBack = 13;
+
+  final _today = CalendarDay.today();
+  late CalendarDay _day = _today;
+
+  String get _dayLabel => switch (_day.daysUntil(_today)) {
+    0 => tr('Heute'),
+    1 => tr('Gestern'),
+    _ => GermanFormat.date(_day),
+  };
+
+  Future<void> _edit([Supplement? item]) async {
+    final result = await showDialog<_SupplementEdit>(
+      context: context,
+      builder: (_) => _SupplementDialog(item: item),
+    );
+    if (result == null || !mounted) return;
+    final settings = ref.read(coachSettingsProvider);
+    settings.supplements = switch (result) {
+      (remove: true, name: _, dose: _) => settings.supplements.removing(item!.id),
+      (remove: false, :final name, :final dose) => settings.supplements.saving(
+        item == null ? Supplement(id: newUuid(), name: name, dose: dose) : item.withDose(dose),
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(coachSettingsProvider);
+    final log = settings.supplements;
+    final suggestions = [
+      for (final item in Supplement.suggestions)
+        if (!log.items.any((other) => other.id == item.id)) item,
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Supplemente'))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          if (log.items.isEmpty)
+            FormSection(
+              children: [
+                ListTile(
+                  title: Text(tr('Nichts mehr vergessen')),
+                  subtitle: Text(tr('Trag ein, was du regelmäßig nimmst, und hake es auf „Heute“ mit einem Tipp ab.')),
+                ),
+              ],
+            )
+          else
+            FormSection(
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: tr('Tag davor'),
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: _day.daysUntil(_today) < _maxBack
+                          ? () => setState(() => _day = _day.adding(-1))
+                          : null,
+                    ),
+                    Expanded(
+                      child: Text(_dayLabel, textAlign: TextAlign.center, style: AppText.headline(context)),
+                    ),
+                    IconButton(
+                      tooltip: tr('Tag danach'),
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: _day < _today ? () => setState(() => _day = _day.adding(1)) : null,
+                    ),
+                  ],
+                ),
+                for (final item in log.items)
+                  Row(
+                    key: ValueKey('supplement:${item.id}'),
+                    children: [
+                      Expanded(
+                        child: CheckboxListTile.adaptive(
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(item.name),
+                          subtitle: Text(
+                            [
+                              if (item.dose.isNotEmpty) item.dose,
+                              tr('{0} von 7 Tagen', [log.count(item.id, until: _day)]),
+                            ].join(' · '),
+                          ),
+                          value: log.isTaken(item.id, _day),
+                          onChanged: (on) =>
+                              settings.supplements = settings.supplements.marking(item.id, _day, taken: on ?? false),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: tr('{0} bearbeiten', [item.name]),
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => unawaited(_edit(item)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          FormSection(
+            header: tr('Hinzufügen'),
+            footer: tr(
+              'Die App empfiehlt keine Präparate und keine Mengen. Frag im Zweifel ärztlich nach, vor allem mit '
+              'Medikamenten, in der Schwangerschaft oder bei Vorerkrankungen.',
+            ),
+            children: [
+              if (suggestions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final item in suggestions)
+                        ActionChip(
+                          label: Text(item.name),
+                          onPressed: () => settings.supplements = settings.supplements.saving(item),
+                        ),
+                    ],
+                  ),
+                ),
+              ListTile(
+                key: const ValueKey('supplemente:eigenes'),
+                leading: const Icon(Icons.add),
+                title: Text(tr('Eigenes hinzufügen')),
+                onTap: () => unawaited(_edit()),
+              ),
+            ],
+          ),
+          if (log.items.isNotEmpty)
+            FormSection(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: Text(tr('Erinnerung')),
+                  subtitle: Text(
+                    settings.reminders.supplements
+                        ? tr('Täglich um {0}', [
+                            GermanFormat.clock(
+                              settings.reminders.supplementsHour,
+                              settings.reminders.supplementsMinute,
+                              padded: true,
+                            ),
+                          ])
+                        : tr('Aus'),
+                  ),
+                  trailing: const DisclosureChevron(),
+                  onTap: () => unawaited(
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen())),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef _SupplementEdit = ({bool remove, String name, String dose});
+
+class _SupplementDialog extends StatefulWidget {
+  const _SupplementDialog({this.item});
+
+  final Supplement? item;
+
+  @override
+  State<_SupplementDialog> createState() => _SupplementDialogState();
+}
+
+class _SupplementDialogState extends State<_SupplementDialog> {
+  final _name = TextEditingController();
+  late final _dose = TextEditingController(text: widget.item?.dose);
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _dose.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final valid = item != null || _name.text.trim().isNotEmpty;
+    return AlertDialog(
+      title: Text(item?.name ?? tr('Eigenes Supplement')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (item == null)
+              TextField(
+                key: const ValueKey('supplement:name'),
+                controller: _name,
+                autofocus: true,
+                maxLength: 40,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: tr('Name')),
+              ),
+            TextField(
+              key: const ValueKey('supplement:menge'),
+              controller: _dose,
+              autofocus: item != null,
+              maxLength: 30,
+              decoration: InputDecoration(labelText: tr('Menge (optional)'), hintText: tr('z. B. 1 Kapsel')),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (item != null)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.of(context).alert),
+            onPressed: () => Navigator.of(context).pop((remove: true, name: '', dose: '')),
+            child: Text(tr('Entfernen')),
+          ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: valid
+              ? () => Navigator.of(context).pop((remove: false, name: _name.text.trim(), dose: _dose.text.trim()))
+              : null,
+          child: Text(tr('Sichern')),
+        ),
+      ],
+    );
+  }
+}
+
+/// Offene Supplemente auf „Heute“: ein Tipp hakt ab; ist alles genommen, verschwindet der Bereich.
+class SupplementsTodaySection extends ConsumerWidget {
+  const SupplementsTodaySection({super.key, required this.today});
+
+  final CalendarDay today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(coachSettingsProvider);
+    final open = settings.supplements.open(today);
+    if (open.isEmpty) return const SizedBox.shrink();
+    return FormSection(
+      header: tr('Supplemente'),
+      children: [
+        for (final item in open)
+          CheckboxListTile.adaptive(
+            key: ValueKey('heute:supplement:${item.id}'),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(item.name),
+            subtitle: item.dose.isEmpty ? null : Text(item.dose),
+            value: false,
+            onChanged: (_) => settings.supplements = settings.supplements.marking(item.id, today, taken: true),
+          ),
+      ],
+    );
+  }
+}

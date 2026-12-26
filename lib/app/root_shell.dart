@@ -548,11 +548,11 @@ class _RootShellState extends ConsumerState<RootShell> {
     ref.listen(appModelProvider, (_, model) => _trophiesAfter(syncing: model.isSyncing));
     // Ansicht oder Schalter der Live-Aktivität geändert: sofort übernehmen.
     ref.listen(coachSettingsProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
-    // Mitteilung ein- oder ausgeschaltet, Uhrzeit geändert (gleich auf welcher Seite): sofort neu planen, nicht erst beim
+    // Mitteilung ein- oder ausgeschaltet, Uhrzeit geändert, Supplement abgehakt (gleich auf welcher Seite): sofort neu planen, nicht erst beim
     // nächsten Öffnen – sonst käme eine abgeschaltete noch.
     ref
       ..listen(
-        coachSettingsProvider.select((settings) => (settings.reminders, settings.sleep.reminder)),
+        coachSettingsProvider.select((settings) => (settings.reminders, settings.sleep.reminder, settings.supplements)),
         (_, _) => unawaited(ref.read(appModelProvider).refreshReminders()),
       )
       ..listen(

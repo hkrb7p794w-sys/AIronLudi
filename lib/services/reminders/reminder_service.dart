@@ -104,6 +104,7 @@ final class ReminderService extends ChangeNotifier {
         config.nutritionReview ||
         config.meals.anyEnabled ||
         config.morningReport ||
+        config.supplements ||
         config.ftpRetest;
     permission = await center.permission(requestIfNeeded: wanted);
     notifyListeners();
@@ -215,6 +216,14 @@ final class ReminderService extends ChangeNotifier {
         ...MealReminderPlanner.meals(config.meals, today: today, minutesNow: minutesNow, logged: loggedMeals),
       if (config.morningReport)
         ...MorningReportReminder.morningReport(today: today, minutesNow: minutesNow, summary: morningSummary),
+      if (config.supplements)
+        ...SupplementReminder.notes(
+          _settings.supplements,
+          today: today,
+          minutesNow: minutesNow,
+          hour: config.supplementsHour,
+          minute: config.supplementsMinute,
+        ),
     ];
   }
 

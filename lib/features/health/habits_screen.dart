@@ -357,7 +357,7 @@ class _OwnHabitDialogState extends State<_OwnHabitDialog> {
       autofocus: true,
       maxLength: 40,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(labelText: tr('Name'), hintText: 'z. B. Sauna'),
+      decoration: InputDecoration(labelText: tr('Name'), hintText: tr('z. B. Sauna')),
       onSubmitted: (_) => _done(),
     ),
     actions: [

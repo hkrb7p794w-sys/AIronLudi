@@ -1,6 +1,7 @@
 import 'account.dart';
 import 'activities.dart';
 import 'ai.dart';
+import 'body.dart';
 import 'coach.dart';
 import 'common.dart';
 import 'companion.dart';
@@ -48,6 +49,7 @@ const englishCatalog = <String, String>{
   ...guideUnitsEnglish,
   ...aiEnglish,
   ...coachEnglish,
+  ...bodyEnglish,
   ...companionEnglish,
   ...profileEnglish,
   ...servicesEnglish,
@@ -87,6 +89,7 @@ const englishParts = [
   guideUnitsEnglish,
   aiEnglish,
   coachEnglish,
+  bodyEnglish,
   companionEnglish,
   profileEnglish,
   servicesEnglish,
