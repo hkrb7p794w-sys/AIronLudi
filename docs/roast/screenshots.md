@@ -144,6 +144,36 @@ Ganze Seite: <img src="screenshots/iphone15/hell/17-einst-mitteilungen-lang.png"
 |---|---|---|---|---|---|
 | <img src="screenshots/iphone15/hell/21-spiel.png" width="140"> | <img src="screenshots/iphone15/dunkel/21-spiel.png" width="140"> | <img src="screenshots/iphone15/grossschrift/21-spiel.png" width="140"> | <img src="screenshots/android-klein/hell/21-spiel.png" width="140"> | <img src="screenshots/android-klein/dunkel/21-spiel.png" width="140"> | <img src="screenshots/android-klein/grossschrift/21-spiel.png" width="140"> |
 
+## 22-trophaeen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/22-trophaeen.png" width="140"> | <img src="screenshots/iphone15/dunkel/22-trophaeen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/22-trophaeen.png" width="140"> | <img src="screenshots/android-klein/hell/22-trophaeen.png" width="140"> | <img src="screenshots/android-klein/dunkel/22-trophaeen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/22-trophaeen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/22-trophaeen-lang.png" width="220">
+
+## 23-trophaeen-laufen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/23-trophaeen-laufen.png" width="140"> | <img src="screenshots/iphone15/dunkel/23-trophaeen-laufen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/23-trophaeen-laufen.png" width="140"> | <img src="screenshots/android-klein/hell/23-trophaeen-laufen.png" width="140"> | <img src="screenshots/android-klein/dunkel/23-trophaeen-laufen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/23-trophaeen-laufen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/23-trophaeen-laufen-lang.png" width="220">
+
+## 24-trophaeen-freund
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/24-trophaeen-freund.png" width="140"> | <img src="screenshots/iphone15/dunkel/24-trophaeen-freund.png" width="140"> | <img src="screenshots/iphone15/grossschrift/24-trophaeen-freund.png" width="140"> | <img src="screenshots/android-klein/hell/24-trophaeen-freund.png" width="140"> | <img src="screenshots/android-klein/dunkel/24-trophaeen-freund.png" width="140"> | <img src="screenshots/android-klein/grossschrift/24-trophaeen-freund.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/24-trophaeen-freund-lang.png" width="220">
+
+## 25-trophaee-heute
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/25-trophaee-heute.png" width="140"> | <img src="screenshots/iphone15/dunkel/25-trophaee-heute.png" width="140"> | <img src="screenshots/iphone15/grossschrift/25-trophaee-heute.png" width="140"> | <img src="screenshots/android-klein/hell/25-trophaee-heute.png" width="140"> | <img src="screenshots/android-klein/dunkel/25-trophaee-heute.png" width="140"> | <img src="screenshots/android-klein/grossschrift/25-trophaee-heute.png" width="140"> |
+
 ## 30-plan-woche
 
 | iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
@@ -237,6 +267,30 @@ Ganze Seite: <img src="screenshots/iphone15/hell/32-gym-lang.png" width="220">
 | iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
 |---|---|---|---|---|---|
 | <img src="screenshots/iphone15/hell/44-routenplaner.png" width="140"> | <img src="screenshots/iphone15/dunkel/44-routenplaner.png" width="140"> | <img src="screenshots/iphone15/grossschrift/44-routenplaner.png" width="140"> | <img src="screenshots/android-klein/hell/44-routenplaner.png" width="140"> | <img src="screenshots/android-klein/dunkel/44-routenplaner.png" width="140"> | <img src="screenshots/android-klein/grossschrift/44-routenplaner.png" width="140"> |
+
+## 45-aironquads
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/45-aironquads.png" width="140"> | <img src="screenshots/iphone15/dunkel/45-aironquads.png" width="140"> | <img src="screenshots/iphone15/grossschrift/45-aironquads.png" width="140"> | <img src="screenshots/android-klein/hell/45-aironquads.png" width="140"> | <img src="screenshots/android-klein/dunkel/45-aironquads.png" width="140"> | <img src="screenshots/android-klein/grossschrift/45-aironquads.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/45-aironquads-lang.png" width="220">
+
+## 46-aironquads-einstellungen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/46-aironquads-einstellungen.png" width="140"> | <img src="screenshots/iphone15/dunkel/46-aironquads-einstellungen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/46-aironquads-einstellungen.png" width="140"> | <img src="screenshots/android-klein/hell/46-aironquads-einstellungen.png" width="140"> | <img src="screenshots/android-klein/dunkel/46-aironquads-einstellungen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/46-aironquads-einstellungen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/46-aironquads-einstellungen-lang.png" width="220">
+
+## 47-aironquads-geraete
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/47-aironquads-geraete.png" width="140"> | <img src="screenshots/iphone15/dunkel/47-aironquads-geraete.png" width="140"> | <img src="screenshots/iphone15/grossschrift/47-aironquads-geraete.png" width="140"> | <img src="screenshots/android-klein/hell/47-aironquads-geraete.png" width="140"> | <img src="screenshots/android-klein/dunkel/47-aironquads-geraete.png" width="140"> | <img src="screenshots/android-klein/grossschrift/47-aironquads-geraete.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/47-aironquads-geraete-lang.png" width="220">
 
 ## 50-ernaehrung-woche
 

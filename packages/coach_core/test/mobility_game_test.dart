@@ -313,19 +313,6 @@ void main() {
       expect(old.best, 10);
     });
 
-    test('Abzeichen belohnen Beständigkeit, nicht Menge', () {
-      final stats = GameStats()
-        ..workouts = 12
-        ..bestDayStreak = 8
-        ..friends = 1;
-      expect(
-        {for (final badge in BadgeRules.earned(stats)) badge.id},
-        {'workout.1', 'workout.10', 'streak.7', 'friends.1'},
-      );
-      expect(BadgeRules.next(stats), isNotNull);
-      expect({for (final badge in BadgeRules.all) badge.id}.length, BadgeRules.all.length);
-    });
-
     test('Challenge-Werte sind gedeckelt', () {
       final monday = november(9);
       final minutes = {monday: 200, monday.adding(1): 45, monday.adding(5): 60};

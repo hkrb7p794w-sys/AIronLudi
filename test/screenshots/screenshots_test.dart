@@ -22,6 +22,7 @@ import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/game/game_views.dart';
+import 'package:aironludi/features/game/trophy_views.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
@@ -30,6 +31,7 @@ import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/indoor_settings_screen.dart';
 import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
+import 'package:aironludi/features/me/me_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
@@ -159,7 +161,13 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
     ],
   );
   container.read(languageProvider);
-  if (onboarded) await seedDemo(container);
+  if (onboarded) {
+    await seedDemo(container);
+    // Der Hinweis auf die ersten Trophäen stünde sonst auf jedem Bild von „Heute“.
+    final trophies = container.read(trophyServiceProvider);
+    await trophies.refresh();
+    trophies.clearNews();
+  }
   return (
     RepaintBoundary(
       key: _shot,
@@ -380,6 +388,47 @@ final shots = <Shot>[
     await tab(t, 'Verlauf');
     await push(t, find.byType(ActivitiesScreen), const GameScreen());
   }),
+  Shot('22-trophaeen', (t) async {
+    await tab(t, 'Ich');
+    await push(t, find.byType(MeShortcutsSection), const TrophyScreen(), root: true);
+  }, long: true),
+  Shot('25-trophaee-heute', (t) async {
+    await tab(t, 'Heute');
+    final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
+    await t.runAsync(
+      () => container.read(settingsStoreProvider).setJson(SettingsKeys.trophyNews, {
+        'ids': ['run.longest.21', 'run.longest.10'],
+        'first': false,
+      }),
+    );
+    container.invalidate(trophyServiceProvider);
+  }),
+  Shot('23-trophaeen-laufen', (t) async {
+    await tab(t, 'Ich');
+    await push(t, find.byType(MeShortcutsSection), const TrophyScreen(), root: true);
+    await push(t, find.byType(TrophyScreen), const TrophyAreaScreen(area: TrophyArea.running), root: true);
+  }, long: true),
+  Shot('24-trophaeen-freund', (t) async {
+    await tab(t, 'Ich');
+    final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
+    container.read(trophyServiceProvider).people = [
+      TrophyPerson(
+        username: 'lena',
+        displayName: 'Lena',
+        me: false,
+        collection: TrophyCollection({
+          for (final (index, trophy) in TrophyCatalog.all.indexed)
+            if (index % 3 != 2) trophy.id: CalendarDay.today().adding(-index),
+        }),
+      ),
+    ];
+    await push(
+      t,
+      find.byType(MeShortcutsSection),
+      const PersonScreen(username: 'lena', displayName: 'Lena'),
+      root: true,
+    );
+  }, long: true),
   // Training
   for (final (name, row) in const [
     ('30-plan-woche', 'Woche'),

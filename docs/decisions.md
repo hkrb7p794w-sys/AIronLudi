@@ -5346,3 +5346,24 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   mit Wörtern, die nur im deutschen Katalog vorkommen. So fielen kurze Beschriftungen ohne Umlaut auf (`en/short.dart`).
 - **Ernährungslücken** gehen weiter deutsch an die KI; `RecipePlanner.gapText` übersetzt sie für die Anzeige.
 - **Deutsch bleiben** der fest eingebaute Saisonplan (nur private App) und die Quellen für die KI.
+
+## 2026-12-26 – Trophäen je Disziplin
+
+- **Auftrag:** für jede Disziplin Trophäen für erreichte Meilensteine, unter Freunden sichtbar wie auf einer Spielkonsole.
+- **Ein System statt zwei:** Die 18 Abzeichen der Swift-App sind jetzt Trophäen in „Beständigkeit“, „Ernährung“ und „Freunde“
+  mit denselben Kennungen und Zielen. `Badge`, `BadgeRules` und `GameStats` entfallen.
+- **Abweichung vom bisherigen Grundsatz** „Abzeichen nie für Menge“: Meilensteine zählen Gesamtwerte (Kilometer, Einheiten,
+  Tonnen) und die längste Einheit. Es bleibt dabei, dass nichts je Woche, für Tempo, Kaloriendefizit oder Gewicht belohnt wird.
+- **Stufen:** Bronze 10, Silber 25, Gold 50, Platin 100 Punkte. Platin folgt aus allen übrigen Trophäen eines Bereichs. Die
+  Punkte sind von Stufe und Wochenpunkten der Rangliste getrennt, die weiter am eigenen Plan hängen.
+- **Datum:** Der Tag, an dem der Verlauf den Wert erstmals erreicht. Für Serie, Stufe, Planwochen und Freunde gibt es keinen
+  Verlauf, dort gilt der Tag der Auswertung.
+- **Bleibt erhalten:** Erreichtes steht unter `coach.trophies` (in der Sicherung) und verschwindet nicht, wenn Aktivitäten
+  gelöscht werden. Auf einem neuen Gerät kommt der Stand vom Worker zurück.
+- **Freunde:** Sichtbar sind Kennung und Tag, von Anfang an eingeschaltet, weil der Vergleich der Zweck ist; unter „Trophäen“
+  abschaltbar, dann löscht der Worker den Stand. Der Worker prüft Form und Datum, nicht die Wahrheit (wie bei Challenges).
+- **Hinweis** auf Neues als Karte auf „Heute“, bis sie angesehen oder geschlossen ist. Eine Einblendung über allen Seiten
+  verdeckte Knöpfe mitten in der Bedienung (Gym-Einheit, Squad), aufgefallen in den Durchlauf-Tests.
+- **Beide Ausgaben, kostenlos:** Trophäen sind nicht Teil des Abos.
+- **Akzent im dunklen Design** „Schlicht“ minimal heller (`#1A8CFF` statt `#0A84FF`): Je nach Lage der Zeile auf dem
+  Hintergrund lag blaue Schrift knapp unter 4,5 : 1 (gemessen 4,48).

@@ -355,8 +355,8 @@ class _FriendListState extends ConsumerState<FriendList> {
             ),
           FormSection(
             footer: tr(
-              'Freunde sehen nur, was du ausdrücklich teilst – Trainings auf Wunsch mit allen Werten wie bei dir, '
-              'nie Gewicht, HRV oder Schlaf.',
+              'Trainings und Mahlzeiten sehen Freunde nur, wenn du sie teilst – Trainings auf Wunsch mit allen Werten wie bei dir, '
+              'nie Gewicht, HRV oder Schlaf. Punkte, Serie und Trophäen sehen sie immer; Trophäen kannst du verbergen.',
             ),
             children: [
               ListTile(
@@ -396,6 +396,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(ref.read(trophyServiceProvider).loadFriends());
     ref
         .read(socialServiceProvider)
         .profile(widget.username)
@@ -456,6 +457,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
               ),
             ],
           ),
+          PersonTrophies(username: widget.username),
           if (profile != null)
             FormSection(
               header: tr('Letzte Beiträge'),

@@ -14,7 +14,7 @@ import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/pending_analysis.dart';
-import 'package:coach_core/coach_core.dart' hide Badge;
+import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;

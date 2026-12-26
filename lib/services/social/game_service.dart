@@ -6,13 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../account/account_service.dart';
 import '../ai/ai_client.dart';
 
-/// Zuletzt auf „Heute“ berechneter Stand (Serie, Stufe, Abzeichen), damit „Wettkampf“ ihn ohne Neuberechnung zeigt.
+/// Zuletzt auf „Heute“ berechneter Stand (Serie, Stufe), damit „Wettkampf“ ihn ohne Neuberechnung zeigt.
 final class GameSnapshot {
-  const GameSnapshot({required this.streak, required this.summary, required this.stats});
+  const GameSnapshot({required this.streak, required this.summary});
 
   final DailyStreak streak;
   final MotivationSummary summary;
-  final GameStats stats;
 }
 
 /// Eingaben für Challenges der laufenden Woche.
@@ -40,7 +39,6 @@ final class GameService extends ChangeNotifier {
   String? _lastReported;
 
   bool get isAvailable => _account.isSignedIn;
-  int get challengesWon => challenges.where((challenge) => challenge.iWon).length;
   List<Challenge> get invitations =>
       challenges.where((challenge) => challenge.status == 'invited' && !challenge.finished).toList();
 

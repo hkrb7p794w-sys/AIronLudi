@@ -135,6 +135,12 @@ const SCHEMA = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (account_id, week)
   )`,
+  // Trophäen (trophies.ts): eine Zeile je Konto, `items` ist JSON {Kennung: Tag}.
+  `CREATE TABLE IF NOT EXISTS trophies (
+    account_id TEXT PRIMARY KEY,
+    items TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS challenges (
     id TEXT PRIMARY KEY,
     creator TEXT NOT NULL,

@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:coach_core/coach_core.dart' as core show Badge;
-import 'package:coach_core/coach_core.dart' hide Badge;
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,47 +9,16 @@ import '../../data/storage.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/social/game_service.dart';
+import '../../services/social/trophy_service.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
-import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../motivation/motivation_views.dart';
 import '../social/social_views.dart';
 import '../today/now_views.dart';
 import '../today/today_controller.dart';
-
-IconData badgeIcon(String symbol) => switch (symbol) {
-  '5.circle.fill' || '10.circle.fill' || 'star.circle.fill' => Icons.stars,
-  'calendar' => Icons.calendar_month,
-  'calendar.badge.checkmark' => Icons.event_available,
-  'checkmark.seal' || 'checkmark.seal.fill' => Icons.verified,
-  'flame' || 'flame.fill' => Icons.local_fire_department,
-  'fork.knife' || 'fork.knife.circle.fill' => Icons.restaurant,
-  'medal.fill' => Icons.military_tech,
-  'person.2' || 'person.3.fill' => Icons.groups,
-  'rosette' => Icons.workspace_premium,
-  'trophy' || 'trophy.fill' => Icons.emoji_events,
-  final other => AppSymbols.of(other),
-};
-
-/// Trainingstage für Serie und Begleiter: zählende Aktivitäten (Port von `MotivationSections.trainingDays`).
-Set<CalendarDay> trainingDays(WidgetRef ref, List<GarminActivity> activities, Set<CalendarDay> gymDays) {
-  final settings = ref.read(coachSettingsProvider);
-  return {
-    for (final activity in activities)
-      if (activity.day case final day?
-          when ScoreRules.countsAsTraining(
-            activity,
-            otherIsPlanned: settings
-                .schedule(day)
-                .slots(Weekday.of(day))
-                .any((slot) => slot.sport == TrainingSport.other),
-          ))
-        day,
-    ...gymDays,
-  };
-}
+import 'trophy_views.dart';
 
 /// Begleiter und Rangliste unter „Heute“ (Port von `MotivationSections`).
 class MotivationSections extends ConsumerWidget {
@@ -88,7 +56,11 @@ class MotivationSections extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
     final today = snapshot.plan.today;
-    final days = trainingDays(ref, activities, gymDays ?? {for (final record in gym) record.session.day});
+    final days = TrophyService.trainingDays(
+      settings,
+      activities,
+      gymDays ?? {for (final record in gym) record.session.day},
+    );
     final summary = ref.read(appModelProvider).motivation(days, today: today);
     final companion = settings.companion;
     return Column(
@@ -108,7 +80,7 @@ class MotivationSections extends ConsumerWidget {
               day: today,
             ),
           ),
-        // Serie, Stufe und Abzeichen (auf „Heute“); meldet den Stand an die Freundes-Rangliste.
+        // Serie, Stufe und nächste Trophäe (auf „Heute“); meldet den Stand an die Freundes-Rangliste.
         if (showsCompanion)
           GameSection(summary: summary, activities: activities, gym: gym, trainingDays: days, today: today),
         if (showsLeague && settings.league.isJoined) LeagueSection(summary: summary),
@@ -117,7 +89,7 @@ class MotivationSections extends ConsumerWidget {
   }
 }
 
-/// „Heute“: Tages-Serie, Stufe und nächstes Abzeichen; meldet den Stand an die Freundes-Rangliste (Port von
+/// „Heute“: Tages-Serie, Stufe und nächste Trophäe; meldet den Stand an die Freundes-Rangliste (Port von
 /// `GameSection`).
 class GameSection extends ConsumerStatefulWidget {
   const GameSection({
@@ -182,27 +154,19 @@ class _GameSectionState extends ConsumerState<GameSection> {
   @override
   Widget build(BuildContext context) {
     final game = ref.watch(gameServiceProvider);
-    final social = ref.watch(socialServiceProvider);
     final meals = _mealDays;
     final streak = DailyStreak.compute(activeDays: {...widget.trainingDays, ...meals}, today: widget.today);
     final summary = widget.summary;
     final level = GameLevel.progress(summary.totalPoints);
-    final stats = GameStats()
-      ..workouts = widget.activities.length + widget.gym.length
-      ..bestDayStreak = streak.best
-      ..planWeekStreak = summary.streak
-      ..mealDays = meals.length
-      ..friends = social.friends.friends.length
-      ..challengesWon = game.challengesWon
-      ..level = level.level;
-    final next = BadgeRules.next(stats);
+    final trophies = ref.watch(trophyServiceProvider);
+    final next = trophies.isReady ? trophies.collection.next(trophies.progress) : null;
     final key =
         '${summary.weekPoints}-${summary.totalPoints}-${streak.current}-${meals.length}-${widget.trainingDays.length}';
     if (_reported != key) {
       _reported = key;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        game.snapshot = GameSnapshot(streak: streak, summary: summary, stats: stats);
+        game.snapshot = GameSnapshot(streak: streak, summary: summary);
         unawaited(
           game.report(
             summary: summary,
@@ -262,29 +226,24 @@ class _GameSectionState extends ConsumerState<GameSection> {
                     tr('Erfasse heute ein Training oder eine Mahlzeit, damit die Serie weiterläuft.'),
                     style: AppText.caption(context).copyWith(color: secondary),
                   ),
-                if (next != null)
-                  Row(
-                    spacing: 6,
-                    children: [
-                      Icon(badgeIcon(next.symbol), size: 16, color: secondary),
-                      Expanded(
-                        child: Text(
-                          tr('Nächstes Abzeichen: {0} ({1}/{2})', [next.title, next.progress(stats), next.target]),
-                          style: AppText.caption(context).copyWith(color: secondary),
-                        ),
-                      ),
-                    ],
-                  ),
               ],
             ),
           ),
         ),
+        if (next != null)
+          ListTile(
+            leading: TrophyMedal(trophy: next, earned: false, size: 32),
+            title: Text(tr('Nächste Trophäe: {0}', [next.title])),
+            subtitle: Text(trophies.collection.progressText(next, trophies.progress)),
+            trailing: const DisclosureChevron(),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrophyScreen())),
+          ),
       ],
     );
   }
 }
 
-/// „Wettkampf“ in Freunde: Stufe und Serie, Rangliste der Woche, Challenges, Abzeichen (Port von `GameView`).
+/// „Wettkampf“ in Freunde: Stufe und Serie, Rangliste der Woche, Challenges, Trophäen (Port von `GameView`).
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
 
@@ -298,8 +257,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.initState();
     // Nach dem ersten Frame (siehe FriendsScreen): `refresh` meldet sofort „lädt“.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(ref.read(gameServiceProvider).refresh());
+      if (mounted) unawaited(_load());
     });
+  }
+
+  Future<void> _load() async {
+    final (game, trophies) = (ref.read(gameServiceProvider), ref.read(trophyServiceProvider));
+    await Future.wait([game.refresh(), trophies.loadFriends()]);
+    await trophies.refresh();
   }
 
   Widget _tile(String value, String label, IconData icon, Color color) => Expanded(
@@ -328,7 +293,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final noFriends = social.friends.friends.isEmpty;
     return RefreshIndicator(
-      onRefresh: game.refresh,
+      onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
@@ -472,7 +437,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 if (challenge.status == 'joined') _ChallengeRow(challenge: challenge),
             ],
           ),
-          if (snapshot != null) BadgeGrid(stats: snapshot.stats),
+          const TrophyBoardSection(),
         ],
       ),
     );
@@ -573,72 +538,6 @@ class _ChallengeRow extends ConsumerWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Abzeichen mit Fortschritt (Port von `BadgeGrid`).
-class BadgeGrid extends StatelessWidget {
-  const BadgeGrid({super.key, required this.stats});
-
-  final GameStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final earned = BadgeRules.earned(stats).length;
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    Widget badge(core.Badge badge) {
-      final done = badge.isEarned(stats);
-      return SizedBox(
-        width: 96,
-        child: Semantics(
-          label: '${badge.title}, ${done ? tr('erreicht') : tr('{0} von {1}', [badge.progress(stats), badge.target])}',
-          excludeSemantics: true,
-          child: Column(
-            spacing: 4,
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: done
-                    ? AppColors.of(context).caution.withValues(alpha: 0.15)
-                    : secondary.withValues(alpha: 0.08),
-                child: Icon(
-                  badgeIcon(badge.symbol),
-                  color: done ? AppColors.of(context).caution : secondary.withValues(alpha: 0.5),
-                ),
-              ),
-              Text(
-                badge.title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold),
-              ),
-              Text(
-                done ? badge.detail : '${badge.progress(stats)}/${badge.target}',
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: AppText.caption(context).copyWith(color: secondary),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return FormSection(
-      header: tr('Abzeichen ({0}/{1})', [earned, BadgeRules.all.length]),
-      footer: tr('Abzeichen gibt es für Beständigkeit – nie für mehr Training als geplant oder für weniger Essen.'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.center,
-            children: [for (final item in BadgeRules.all) badge(item)],
-          ),
-        ),
-      ],
     );
   }
 }

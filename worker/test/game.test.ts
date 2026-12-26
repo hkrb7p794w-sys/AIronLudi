@@ -215,3 +215,58 @@ describe("Challenges", () => {
     }
   });
 });
+
+describe("Trophäen", () => {
+  it("sehen nur Freunde; der Stand wird ergänzt und behält den früheren Tag", async () => {
+    const app = setup();
+    const lena = await app.person("lena");
+    const tom = await app.person("tom");
+    const fremd = await app.person("fremd");
+    await app.befriend(lena, "lena", tom, "tom");
+    const put = (token: string, items: unknown) =>
+      app.call("/v1/game/trophies", { method: "PUT", body: { items }, token });
+    await put(lena, { "run.count.1": "2026-03-01", "run.longest.21": "2026-10-04" });
+    const merged = await put(lena, { "run.count.1": "2026-05-01", "swim.longest.0_5": "2026-11-11" });
+    expect(merged.body.items).toEqual({
+      "run.count.1": "2026-03-01",
+      "run.longest.21": "2026-10-04",
+      "swim.longest.0_5": "2026-11-11",
+    });
+    const seen = await app.call("/v1/game/trophies", { token: tom });
+    expect(seen.body.people).toEqual([
+      { username: "lena", displayName: "LENA", me: false, items: merged.body.items },
+    ]);
+    expect((await app.call("/v1/game/trophies", { token: fremd })).body.people).toEqual([]);
+    expect((await app.call("/v1/game/trophies")).status).toBe(401);
+  });
+
+  it("verwirft Ungültiges und verschwindet auf Wunsch und mit dem Konto", async () => {
+    const app = setup();
+    const lena = await app.person("lena");
+    const put = await app.call("/v1/game/trophies", {
+      method: "PUT",
+      body: {
+        items: {
+          "run.count.1": "2027-01-01",
+          "<b>": "2026-01-01",
+          "run.total.100": "x",
+          "run.climb.8849": 5,
+        },
+      },
+      token: lena,
+    });
+    expect(put.body.items).toEqual({});
+    const bad = await app.call("/v1/game/trophies", { method: "PUT", body: { items: [] }, token: lena });
+    expect(bad.status).toBe(400);
+    await app.call("/v1/game/trophies", { method: "DELETE", token: lena });
+    expect((await app.call("/v1/game/trophies", { token: lena })).body.people).toEqual([]);
+    await app.call("/v1/game/trophies", {
+      method: "PUT",
+      body: { items: { "run.count.1": "2026-01-01" } },
+      token: lena,
+    });
+    await app.call("/v1/account/delete", { body: { password: PASSWORD }, token: lena });
+    const left = await app.db.prepare("SELECT COUNT(*) AS n FROM trophies").first<{ n: number }>();
+    expect(left?.n).toBe(0);
+  });
+});

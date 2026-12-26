@@ -69,7 +69,7 @@ final class IOSColors {
   );
 
   static const dark = IOSColors._(
-    accent: Color(0xFF0A84FF),
+    accent: Color(0xFF1A8CFF),
     groupedBackground: Color(0xFF000000),
     secondaryGroupedBackground: Color(0xFF1C1C1E),
     tertiaryGroupedBackground: Color(0xFF2C2C2E),
@@ -253,7 +253,7 @@ abstract final class AppTheme {
       iconTheme: IconThemeData(color: ios.accent),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          // Weiß auf dem dunklen Akzent (#0A84FF) ergibt nur 3,65 : 1; das Blau des hellen Modus 5,4 : 1. Als Textfarbe
+          // Weiß auf dem dunklen Akzent (#1A8CFF) ergibt nur 3,4 : 1; das Blau des hellen Modus 5,4 : 1. Als Textfarbe
           // bleibt der helle Akzent, auf Schwarz liest er sich besser (`accessibility_pulse_test.dart`, iPhoneDark).
           backgroundColor: sporty ? designTheme.accentFill : (dark ? IOSColors.light.accent : null),
           shape: buttonShape,

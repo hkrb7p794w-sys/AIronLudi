@@ -29,6 +29,7 @@ import '../ai/ai_screen.dart';
 import '../ai/chat_screen.dart';
 import '../endurance/endurance_controller.dart';
 import '../game/game_views.dart';
+import '../game/trophy_views.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/habits_screen.dart';
@@ -295,6 +296,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               LargeTitleHeader(tr('Heute')),
             // Abrufstatus: was ist passiert, was kann ich tun (erneut abrufen, Garmin-Diagnose).
             SyncStatusSection(model: model),
+            const TrophyNewsSection(),
             const BackupReminderSection(),
             // Nur ohne Quelle und ohne Tageswerte der letzten sieben Tage (z. B. aus einer Sicherung oder Hand-Eingabe);
             // mit direktem Weg zu den Datenquellen statt nur einem Text.

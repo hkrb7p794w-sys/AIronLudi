@@ -43,7 +43,7 @@ final class AppColors {
     good: Color(0xFF30D158),
     caution: Color(0xFFFF9F0A),
     alert: Color(0xFFFF453A),
-    info: Color(0xFF0A84FF),
+    info: Color(0xFF1A8CFF),
   );
 
   static AppColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
@@ -53,7 +53,7 @@ final class AppColors {
 }
 
 /// Stil für `FilledButton.tonal` (getönte Fläche, Akzent als Schrift). Die Farben stehen ausdrücklich darin, weil das
-/// Theme gefüllte Knöpfe im Dunkelmodus dunkler füllt (weiße Schrift auf #0A84FF ergäbe nur 3,65 : 1) und tonale
+/// Theme gefüllte Knöpfe im Dunkelmodus dunkler füllt (weiße Schrift auf #1A8CFF ergäbe nur 3,4 : 1) und tonale
 /// Knöpfe dieselbe Vorgabe erben. [style] ergänzt eigene Maße; `test/ui/tonal_button_test.dart` achtet darauf.
 ButtonStyle tonalButtonStyle(BuildContext context, [ButtonStyle? style]) {
   final scheme = Theme.of(context).colorScheme;
@@ -109,6 +109,12 @@ abstract final class AppPalette {
   static const lightBlue = Colors.lightBlue;
   static const brown = Colors.brown;
   static const grey = Colors.grey;
+
+  // Stufen der Trophäen; dunkel genug für weiße Symbole.
+  static const trophyBronze = Color(0xFFA8623A);
+  static const trophySilver = Color(0xFF74808F);
+  static const trophyGold = Color(0xFFB98200);
+  static const trophyPlatinum = Color(0xFF3A8FB0);
 
   /// Schrift und Symbole auf farbigen Flächen (Sport-Symbole, Löschen-Hintergrund, gefüllte Knöpfe).
   static const onColor = Colors.white;

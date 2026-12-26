@@ -12,10 +12,12 @@
  * POST   /v1/game/challenges {metric, week, title?, invite: [username]}              – neue Challenge (nur Freunde)
  * POST   /v1/game/challenges/<id>/join   ·   DELETE /v1/game/challenges/<id>         – beitreten / verlassen
  * PUT    /v1/game/challenges/<id>/progress {value}                                   – eigener Stand
+ * GET/PUT/DELETE /v1/game/trophies                                                    – Trophäen (trophies.ts)
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import { friendIdsSql, type Me } from "./social";
 import { readLimited } from "./tasks-util";
+import { handleTrophies } from "./trophies";
 
 const WEEK = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 3600 * 1000;
@@ -76,6 +78,7 @@ async function readBody(request: Request): Promise<Record<string, unknown> | Res
 
 export const GAME_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] = [
   (db, id) => db.prepare("DELETE FROM scores WHERE account_id = ?").bind(id),
+  (db, id) => db.prepare("DELETE FROM trophies WHERE account_id = ?").bind(id),
   (db, id) => db.prepare("DELETE FROM challenge_members WHERE account_id = ?").bind(id),
   (db, id) =>
     db
@@ -141,6 +144,8 @@ export async function handleGame(
   await ensureSchema(db);
   const [section, target, sub] = url.pathname.slice("/v1/game/".length).split("/").filter(Boolean);
   const method = request.method;
+
+  if (section === "trophies" && !target) return handleTrophies(request, db, me, now);
 
   if (section === "score" && method === "PUT") {
     const body = await readBody(request);

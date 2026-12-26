@@ -75,6 +75,7 @@ export 'src/fuel/fuel_scenario.dart';
 export 'src/fuel/fuel_stock.dart';
 export 'src/fuel/fuel_weather.dart';
 export 'src/game/game.dart';
+export 'src/game/trophies.dart';
 export 'src/garmin/activity_kind.dart';
 export 'src/garmin/daily_metrics.dart';
 export 'src/garmin/garmin_activity.dart';
