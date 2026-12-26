@@ -57,10 +57,12 @@ for (const [language, folder, index] of [['de', 'build/screenshots-store', 1], [
   }
   const title = JSON.parse(readFileSync(join(root, 'store/store.json'), 'utf8')).APP_NAME || 'Name'
   const line = language === 'de' ? 'Training, Ernährung und Erholung' : 'Training, nutrition and recovery'
-  const mark = readFileSync(join(root, 'store/icon/icon.svg'), 'utf8').replace(/<rect id="background"[^>]*>/, '').replace('url(#g)', '#fff')
+  const mark = readFileSync(join(root, 'store/icon/icon.svg'), 'utf8').replace(/<rect id="background"[^>]*>/, '')
   await save(join(root, 'build/store-bilder', language, 'titelgrafik.png'), 1024, 500,
     `<div style="display:flex;align-items:center;gap:24px;height:100%;padding:0 72px"><div style="width:260px">${mark}</div>
       <div><h1 style="font-size:72px;letter-spacing:-.02em">${title}</h1><p style="font-size:32px;font-weight:600">${line}</p></div></div>`)
 }
+const icon = readFileSync(join(root, 'store/icon/icon.svg'), 'utf8')
+await save(join(root, 'build/store-bilder/symbol-512.png'), 512, 512, `<div style="width:512px;height:512px">${icon}</div>`)
 await browser.close()
 console.log('Fertig: build/store-bilder')
