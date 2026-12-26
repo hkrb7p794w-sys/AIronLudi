@@ -194,8 +194,8 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                   width: double.infinity,
                   child: SegmentedButton<ExportFormat>(
                     segments: [
-                      ButtonSegment(value: ExportFormat.markdown, label: Text(tr('Markdown'))),
-                      ButtonSegment(value: ExportFormat.json, label: Text('JSON')),
+                      ButtonSegment(value: ExportFormat.markdown, label: SegmentLabel(tr('Markdown'))),
+                      ButtonSegment(value: ExportFormat.json, label: SegmentLabel('JSON')),
                     ],
                     selected: {_format},
                     showSelectedIcon: false,

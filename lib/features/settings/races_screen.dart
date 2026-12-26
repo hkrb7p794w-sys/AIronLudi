@@ -280,7 +280,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
                 child: SegmentedButton<RacePriority>(
                   segments: [
                     for (final priority in RacePriority.values)
-                      ButtonSegment(value: priority, label: Text(priority.short), tooltip: priority.label),
+                      ButtonSegment(value: priority, label: SegmentLabel(priority.short), tooltip: priority.label),
                   ],
                   selected: {_priority},
                   onSelectionChanged: (selection) => setState(() => _priority = selection.single),

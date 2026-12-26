@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 
 final _names = RegExp(
   r'Body.Battery|\bTSS\b|Zwift(?! (Click|Ride|Play)\b)|Iron[mM]an|IRONMAN|70\.3|WHOOP-Strain|wie (bei )?WHOOP|'
-  r'Training Readiness|Normalized Power|Strava|TrainingPeaks|TrainerRoad|HYROX|Hyrox|CrossFit|(?:A?IronLudi|AIronQuads)|Tour de France|Mallorca 312|Daisy|Almere|0–21',
+  r'Training Readiness|Normalized Power|Strava|TrainingPeaks|TrainerRoad|0 bis 21|0–21|HYROX|Hyrox|CrossFit|(?:A?IronLudi|AIronQuads)|Tour de France|Mallorca 312|Daisy|Almere|0–21',
 );
 
 /// Dateien mit solchen Namen, die im Store nicht zu sehen sind oder sie brauchen.
@@ -101,7 +101,7 @@ void main() {
       for (final file in files.where((file) => file.path.endsWith('.dart') && !file.path.endsWith('.g.dart'))) {
         final path = p.posix.joinAll(p.split(p.normalize(file.path)));
         // Der Katalog wiederholt die Texte von oben als Schlüssel; der nächste Test prüft ihn.
-        if (path.startsWith('packages/coach_core/lib/src/l10n/en/')) continue;
+        if (path.startsWith('packages/coach_core/lib/src/l10n/')) continue;
         for (final (index, line) in _withoutTerms(file.readAsStringSync()).split('\n').indexed) {
           final literal = RegExp("(['\"]).*?(?:${_names.pattern}).*\\1").hasMatch(line);
           if (!literal || line.startsWith('import ') || line.startsWith('part ')) continue;

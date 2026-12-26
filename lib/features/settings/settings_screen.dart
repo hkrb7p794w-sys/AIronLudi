@@ -158,7 +158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
       ),
       if (_edition.hasGarminAccess) _ConnectSection(controller: _controller),
-      const WhoopSection(),
+      if (_edition.hasWhoopAccess) const WhoopSection(),
     ],
     SettingsPage.health => [
       FormSection(
@@ -206,7 +206,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      _AISection(controller: _controller),
+      if (_edition.showsServerSettings) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(

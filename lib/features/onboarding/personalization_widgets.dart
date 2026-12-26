@@ -124,14 +124,6 @@ class TrackerPicker extends ConsumerWidget {
   final TrackerSetup setup;
   final ValueChanged<TrackerSetup> onChanged;
 
-  static const offered = [
-    DataProvider.garmin,
-    DataProvider.appleHealth,
-    DataProvider.whoop,
-    DataProvider.polar,
-    DataProvider.fitbit,
-  ];
-
   static String note(DataProvider provider) => switch (provider) {
     DataProvider.garmin => tr('Direkt verbinden: Anmeldung mit dem Garmin-Konto.'),
     DataProvider.appleHealth => tr('Direkt verbinden: Import aus {0} einschalten.', [healthStoreName]),
@@ -160,8 +152,8 @@ class TrackerPicker extends ConsumerWidget {
       children: [
         SegmentedButton<bool>(
           segments: [
-            ButtonSegment(value: true, label: Text(tr('Ja'))),
-            ButtonSegment(value: false, label: Text(tr('Nein'))),
+            ButtonSegment(value: true, label: SegmentLabel(tr('Ja'))),
+            ButtonSegment(value: false, label: SegmentLabel(tr('Nein'))),
           ],
           selected: {?setup.usesTracker},
           emptySelectionAllowed: true,
@@ -170,32 +162,31 @@ class TrackerPicker extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         if (setup.usesTracker == true)
-          for (final provider in offered)
-            if (provider != DataProvider.garmin || ref.watch(editionProvider).hasGarminAccess)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SelectionCard(
-                  title: provider == DataProvider.appleHealth ? healthStoreName : provider.label,
-                  detail: note(provider),
-                  symbol: symbol(provider),
-                  color: accent,
-                  isSelected: setup.providers.contains(provider),
-                  onTap: () {
-                    final providers = [...setup.providers];
-                    if (!providers.remove(provider)) providers.add(provider);
-                    onChanged(TrackerSetup(usesTracker: setup.usesTracker, providers: providers));
-                  },
-                ),
-              )
-            else if (setup.usesTracker == false)
-              Text(
-                tr(
-                  'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
-                  'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
-                ),
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          for (final provider in ref.watch(editionProvider).dataProviders)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SelectionCard(
+                title: provider == DataProvider.appleHealth ? healthStoreName : provider.label,
+                detail: note(provider),
+                symbol: symbol(provider),
+                color: accent,
+                isSelected: setup.providers.contains(provider),
+                onTap: () {
+                  final providers = [...setup.providers];
+                  if (!providers.remove(provider)) providers.add(provider);
+                  onChanged(TrackerSetup(usesTracker: setup.usesTracker, providers: providers));
+                },
               ),
+            )
+        else if (setup.usesTracker == false)
+          Text(
+            tr(
+              'Kein Problem: Trainings trägst du in der App ein (Gym-Einheiten, „Nachtragen“). Schritte zählt das '
+              'Handy über Apple Health bzw. Health Connect, wenn du es später einschaltest.',
+            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
       ],
     );
   }

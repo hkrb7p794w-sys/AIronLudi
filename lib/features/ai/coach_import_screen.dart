@@ -483,8 +483,8 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                   width: double.infinity,
                   child: SegmentedButton<ScheduleScope>(
                     segments: [
-                      ButtonSegment(value: ScheduleScope.permanent, label: Text(tr('Dauerhaft'))),
-                      ButtonSegment(value: ScheduleScope.nextWeek, label: Text(tr('Nur nächste Woche'))),
+                      ButtonSegment(value: ScheduleScope.permanent, label: SegmentLabel(tr('Dauerhaft'))),
+                      ButtonSegment(value: ScheduleScope.nextWeek, label: SegmentLabel(tr('Nur nächste Woche'))),
                     ],
                     selected: {_selection.scheduleScope},
                     showSelectedIcon: false,

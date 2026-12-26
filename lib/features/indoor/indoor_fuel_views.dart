@@ -125,7 +125,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
                   key: const ValueKey('quads:verpflegung-intensitaet'),
                   segments: [
                     for (final intensity in FuelIntensity.values)
-                      ButtonSegment(value: intensity, label: Text(intensity.label)),
+                      ButtonSegment(value: intensity, label: SegmentLabel(intensity.label)),
                   ],
                   selected: {scenario.intensity},
                   showSelectedIcon: false,

@@ -648,9 +648,9 @@ class _CompetitionSection extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           child: SegmentedButton<PlannedUnitDecision>(
             segments: [
-              ButtonSegment(value: PlannedUnitDecision.open, label: Text(tr('Offen'))),
-              ButtonSegment(value: PlannedUnitDecision.accepted, label: Text(tr('Annehmen'))),
-              ButtonSegment(value: PlannedUnitDecision.rejected, label: Text(tr('Ablehnen'))),
+              ButtonSegment(value: PlannedUnitDecision.open, label: SegmentLabel(tr('Offen'))),
+              ButtonSegment(value: PlannedUnitDecision.accepted, label: SegmentLabel(tr('Annehmen'))),
+              ButtonSegment(value: PlannedUnitDecision.rejected, label: SegmentLabel(tr('Ablehnen'))),
             ],
             selected: {decision},
             onSelectionChanged: (selection) {

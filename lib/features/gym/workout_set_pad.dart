@@ -254,8 +254,8 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
               SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: false, label: Text(tr('Zusatzgewicht'))),
-                  ButtonSegment(value: true, label: Text(tr('Unterstützung'))),
+                  ButtonSegment(value: false, label: SegmentLabel(tr('Zusatzgewicht'))),
+                  ButtonSegment(value: true, label: SegmentLabel(tr('Unterstützung'))),
                 ],
                 selected: {_assisted},
                 onSelectionChanged: (value) => setState(() => _assisted = value.first),

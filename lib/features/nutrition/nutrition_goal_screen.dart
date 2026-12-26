@@ -278,8 +278,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
             width: double.infinity,
             child: SegmentedButton<_Horizon>(
               segments: [
-                ButtonSegment(value: _Horizon.pace, label: Text(tr('Tempo'))),
-                ButtonSegment(value: _Horizon.date, label: Text(tr('Zieldatum'))),
+                ButtonSegment(value: _Horizon.pace, label: SegmentLabel(tr('Tempo'))),
+                ButtonSegment(value: _Horizon.date, label: SegmentLabel(tr('Zieldatum'))),
               ],
               selected: {_horizon},
               showSelectedIcon: false,

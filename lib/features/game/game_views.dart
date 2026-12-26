@@ -622,8 +622,8 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
                   width: double.infinity,
                   child: SegmentedButton<bool>(
                     segments: [
-                      ButtonSegment(value: false, label: Text(tr('Diese Woche'))),
-                      ButtonSegment(value: true, label: Text(tr('Nächste Woche'))),
+                      ButtonSegment(value: false, label: SegmentLabel(tr('Diese Woche'))),
+                      ButtonSegment(value: true, label: SegmentLabel(tr('Nächste Woche'))),
                     ],
                     selected: {_nextWeek},
                     showSelectedIcon: false,

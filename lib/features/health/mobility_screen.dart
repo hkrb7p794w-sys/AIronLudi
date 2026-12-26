@@ -171,7 +171,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                   child: SegmentedButton<int>(
                     segments: [
                       for (final minutes in MobilityPlanner.durations)
-                        ButtonSegment(value: minutes, label: Text(tr('{0} min', [minutes]))),
+                        ButtonSegment(value: minutes, label: SegmentLabel(tr('{0} min', [minutes]))),
                     ],
                     selected: {mobility.minutes},
                     showSelectedIcon: false,

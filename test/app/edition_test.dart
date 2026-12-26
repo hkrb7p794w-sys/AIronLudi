@@ -16,6 +16,7 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/platform_names.dart';
 import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -152,7 +153,7 @@ void main() {
         expect(find.byKey(const ValueKey('quads:strecke-laden')), findsOneWidget);
       });
 
-      testWidgets('Einrichtung: Garmin nur, wo es sich verbinden lässt', (tester) async {
+      testWidgets('Einrichtung: nur Datenquellen, die sich verbinden lassen', (tester) async {
         await start(tester, edition);
         await push(
           tester,
@@ -163,7 +164,9 @@ void main() {
           ),
         );
         expect(find.text('Garmin'), shown);
-        expect(find.text('WHOOP'), findsOneWidget);
+        expect(find.text('WHOOP'), shown);
+        expect(find.text('Fitbit'), shown);
+        expect(find.text(healthStoreName), findsOneWidget);
       });
 
       testWidgets('Einheit im Detail: an die Uhr nur mit Garmin-Zugang, als Datei immer', (tester) async {

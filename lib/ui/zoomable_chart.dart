@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import 'chart_axes.dart';
+import 'components.dart';
 import 'dates.dart';
 import 'tokens.dart';
 
@@ -138,7 +139,8 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
           showSelectedIcon: false,
           emptySelectionAllowed: true,
           segments: [
-            for (final preset in ChartZoom.presets) ButtonSegment(value: preset.label, label: Text(tr(preset.label))),
+            for (final preset in ChartZoom.presets)
+              ButtonSegment(value: preset.label, label: SegmentLabel(tr(preset.label))),
           ],
           selected: {?_presetLabel},
           onSelectionChanged: (selection) {

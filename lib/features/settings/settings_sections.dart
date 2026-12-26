@@ -76,7 +76,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
               child: SegmentedButton<AppAppearance>(
                 segments: [
                   for (final appearance in AppAppearance.values)
-                    ButtonSegment(value: appearance, label: Text(appearance.title)),
+                    ButtonSegment(value: appearance, label: SegmentLabel(appearance.title)),
                 ],
                 selected: {current},
                 onSelectionChanged: design.isSporty

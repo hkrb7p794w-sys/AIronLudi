@@ -90,7 +90,7 @@ class _CueRow extends StatelessWidget implements LeadingFormRow {
               direction: stacked ? Axis.vertical : Axis.horizontal,
               style: stacked ? _stackedStyle : null,
               segments: [
-                for (final entry in _labels.entries) ButtonSegment(value: entry.key, label: Text(entry.value)),
+                for (final entry in _labels.entries) ButtonSegment(value: entry.key, label: SegmentLabel(entry.value)),
               ],
               selected: {ride.cues},
               onSelectionChanged: (value) => ride.setCues(value.single),

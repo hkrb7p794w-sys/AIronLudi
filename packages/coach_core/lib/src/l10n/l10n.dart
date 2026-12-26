@@ -4,6 +4,7 @@ import 'dart:isolate';
 import '../app/app_terms.dart';
 import 'app_language.dart';
 import 'en/catalog.dart';
+import 'store_texts.dart';
 
 /// Übersetzung mit dem deutschen Text als Schlüssel. So bleibt die deutsche App unverändert, und fehlt eine Übersetzung,
 /// steht dort der deutsche Text statt einer leeren Stelle.
@@ -48,6 +49,10 @@ abstract final class L10n {
 
 /// Text in der Sprache der App: `tr('Noch {0} km', [rest])`. Nur beim Anzeigen aufrufen; gespeichert, verglichen und
 /// an die Rechenregeln gegeben wird immer der deutsche Text. Neue Texte in `l10n/en/` eintragen. Den Namen der App setzt
-/// [AppTerms.brand] je Ausgabe ein.
-String tr(String german, [List<Object?> args = const []]) =>
-    L10n.fill(AppTerms.brand(L10n.language == AppLanguage.english ? englishCatalog[german] ?? german : german), args);
+/// [AppTerms.brand] je Ausgabe ein; Texte zum eigenen Betrieb haben im Store eine andere Fassung ([storeTexts]).
+String tr(String german, [List<Object?> args = const []]) {
+  final english = L10n.isEnglish;
+  final store = AppTerms.pick(null, storeTexts[german]);
+  final text = store == null ? (english ? englishCatalog[german] ?? german : german) : (english ? store.en : store.de);
+  return L10n.fill(AppTerms.brand(text), args);
+}

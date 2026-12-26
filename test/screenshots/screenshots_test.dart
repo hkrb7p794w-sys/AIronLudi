@@ -72,7 +72,20 @@ const _only = String.fromEnvironment('SHOTS');
 /// Alle Bilder auf Englisch (`--dart-define=ENGLISH=true`): nach `build/screenshots-en`, dazu `deutsch.md` mit den
 /// Texten, die noch deutsch sind.
 const _english = bool.fromEnvironment('ENGLISH');
-const _folder = _english ? 'build/screenshots-en' : 'docs/roast/screenshots';
+
+/// Store-Ausgabe (`--dart-define=EDITION=store`): nach `build/screenshots-store`, dazu `namen.md` mit allen Texten, in denen
+/// ein Name der privaten App oder eine fremde Marke steht.
+const _store = String.fromEnvironment('EDITION') == 'store';
+
+/// Größe der großen Schrift in Prozent, z. B. `--dart-define=LARGE=200` (dann nach `build/screenshots-schrift`).
+const _large = int.fromEnvironment('LARGE', defaultValue: 130);
+const _folder = _store
+    ? 'build/screenshots-store'
+    : _large != 130
+    ? 'build/screenshots-schrift'
+    : _english
+    ? 'build/screenshots-en'
+    : 'docs/roast/screenshots';
 
 final class Device {
   const Device(this.name, this.size, this.ratio, this.platform);
@@ -229,11 +242,21 @@ final _germanWords = englishCatalog.keys
     .toSet()
     .difference(englishCatalog.values.expand(_words).toSet());
 
+/// Texte der Store-Ausgabe mit Namen, die dort nichts zu suchen haben.
+final names = <String, Set<String>>{};
+final _names = RegExp(
+  'IronLudi|IronQuads|Body Battery|Garmin|WHOOP|Zwift|Strava|Ironman|Challenge Almere|Claude|ChatGPT|Gemini|Apple|Google|'
+  'TrainingPeaks|TSS|Hyrox|CrossFit|Edeka|Rewe|Lidl|Aldi|Maurten|Peloton|Fitbit|Polar|Oura|Coros|Suunto|Wahoo|Tacx|Komoot',
+  caseSensitive: false,
+);
+
 void _collectGerman() {
-  if (!_english) return;
+  if (!_english && !_store) return;
   void add(String? text) {
     final line = text?.replaceAll('\n', ' ').trim() ?? '';
     if (line.isEmpty) return;
+    if (_store && _names.hasMatch(line)) names.putIfAbsent(line, () => {}).add(_current.split('/').last);
+    if (!_english) return;
     if (_words(line).any(_germanWords.contains) || RegExp('[äöüß]').hasMatch(line)) {
       german.putIfAbsent(line, () => {}).add(_current.split('/').last);
     }
@@ -658,6 +681,16 @@ void main() {
           ].join(),
         );
     }
+    if (_enabled && _store) {
+      File('$_folder/namen.md')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          [
+            for (final entry in (names.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+              '- ${entry.key} (${entry.value.take(3).join(', ')})\n',
+          ].join(),
+        );
+    }
     if (_enabled && _only.isEmpty) {
       final lines = [
         '# Layoutfehler im Prüfstand',
@@ -701,7 +734,7 @@ void main() {
             tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
                 ? Brightness.dark
                 : Brightness.light;
-            tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? 1.3 : 1.0;
+            tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
             try {
               final (widget, _) = (await tester.runAsync(
                 () => demoApp(onboarded: true, overrides: shot.overrides?.call() ?? const []),
@@ -733,7 +766,7 @@ void main() {
         tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
             ? Brightness.dark
             : Brightness.light;
-        tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? 1.3 : 1.0;
+        tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
         try {
           final (widget, _) = (await tester.runAsync(() => demoApp(onboarded: false)))!;
           await tester.pumpWidget(widget);

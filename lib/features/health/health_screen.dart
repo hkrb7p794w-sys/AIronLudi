@@ -450,8 +450,8 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
                   width: double.infinity,
                   child: SegmentedButton<int>(
                     segments: [
-                      ButtonSegment(value: 30, label: Text(tr('30 Tage'))),
-                      ButtonSegment(value: 90, label: Text(tr('90 Tage'))),
+                      ButtonSegment(value: 30, label: SegmentLabel(tr('30 Tage'))),
+                      ButtonSegment(value: 90, label: SegmentLabel(tr('90 Tage'))),
                     ],
                     selected: {_window},
                     showSelectedIcon: false,

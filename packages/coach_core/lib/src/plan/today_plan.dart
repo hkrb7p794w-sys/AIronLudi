@@ -443,7 +443,7 @@ final class TodayPlan {
             } else if (swimLeft) {
               entry = item(TodayPlanSport.swim, 'Schwimmen', week.swimCode, week.swim);
             } else if (legsLeft) {
-              entry = item(TodayPlanSport.strength, 'Lower', 'vor der Arbeit', '');
+              entry = item(TodayPlanSport.strength, WorkoutNames.lower, 'vor der Arbeit', '');
             }
             entry?.day = 'Do';
           case WeekFrameBlock.zwift when weekday < 5 && !weekendZwift && done.bike < 1:
@@ -577,9 +577,9 @@ final class TodayPlan {
   }
 
   static String gymTitle(WeekFrameBlock block) => switch (block) {
-    WeekFrameBlock.push => 'Push',
-    WeekFrameBlock.pull => 'Pull',
-    _ => 'Pull & Push',
+    WeekFrameBlock.push => WorkoutNames.push,
+    WeekFrameBlock.pull => WorkoutNames.pull,
+    _ => WorkoutNames.pullPush,
   };
 
   /// Hinweis je Einheit (`_chip` im Altbestand). „skip“: Die Einheit kann diese Woche nicht mehr stattfinden.

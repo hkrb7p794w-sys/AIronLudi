@@ -47,7 +47,9 @@ class MacroGoalsSection extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<MacroMode>(
-              segments: [for (final value in MacroMode.values) ButtonSegment(value: value, label: Text(value.label))],
+              segments: [
+                for (final value in MacroMode.values) ButtonSegment(value: value, label: SegmentLabel(value.label)),
+              ],
               selected: {mode},
               showSelectedIcon: false,
               onSelectionChanged: (selection) => change((value) {

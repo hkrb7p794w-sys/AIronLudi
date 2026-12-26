@@ -323,7 +323,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   child: SegmentedButton<FuelIntensity>(
                     segments: [
                       for (final intensity in FuelIntensity.values)
-                        ButtonSegment(value: intensity, label: Text(intensity.label)),
+                        ButtonSegment(value: intensity, label: SegmentLabel(intensity.label)),
                     ],
                     selected: {s.intensity},
                     showSelectedIcon: false,
@@ -362,7 +362,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 child: SegmentedButton<FuelHumidity>(
                   segments: [
                     for (final humidity in FuelHumidity.values)
-                      ButtonSegment(value: humidity, label: Text(humidity.label)),
+                      ButtonSegment(value: humidity, label: SegmentLabel(humidity.label)),
                   ],
                   selected: {s.humidity},
                   showSelectedIcon: false,
@@ -416,7 +416,9 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: SegmentedButton<GutTolerance>(
-                  segments: [for (final gut in GutTolerance.values) ButtonSegment(value: gut, label: Text(gut.label))],
+                  segments: [
+                    for (final gut in GutTolerance.values) ButtonSegment(value: gut, label: SegmentLabel(gut.label)),
+                  ],
                   selected: {s.gut},
                   showSelectedIcon: false,
                   onSelectionChanged: (value) => _set(s.copyWith(gut: value.first)),
@@ -491,7 +493,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 child: SegmentedButton<int>(
                   segments: [
                     for (final interval in fuelIntervals)
-                      ButtonSegment(value: interval, label: Text(tr('{0} min', [interval]))),
+                      ButtonSegment(value: interval, label: SegmentLabel(tr('{0} min', [interval]))),
                   ],
                   selected: {s.intervalMinutes},
                   showSelectedIcon: false,

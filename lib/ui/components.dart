@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -379,8 +380,55 @@ class BarTextButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false)),
+  Widget build(BuildContext context) => TextButton(onPressed: onPressed, child: CompactText(label));
+}
+
+/// Eine Zeile an einer Stelle mit fester Größe (Leiste, Ring, Knopfreihe): Wächst mit der Schriftgröße des Systems nur bis
+/// [maxScale] und wird bei Platzmangel kleiner statt abgeschnitten. Fließtext nimmt weiter `Text`.
+class CompactText extends StatelessWidget {
+  const CompactText(this.text, {super.key, this.style, this.maxScale = 1.3});
+
+  final String text;
+  final TextStyle? style;
+  final double maxScale;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: maxScale,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, style: style),
+    ),
+  );
+}
+
+/// Beschriftung in einem `SegmentedButton`. iOS vergrößert Umschalter gar nicht; hier wachsen alle Felder gleich wenig mit.
+class SegmentLabel extends StatelessWidget {
+  const SegmentLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => CompactText(text, maxScale: 1.15);
+}
+
+/// Leerer Zustand in der Mitte der Seite; reicht der Platz nicht (große Schrift, kleines Gerät), lässt er sich rollen.
+class CenteredScroll extends StatelessWidget {
+  const CenteredScroll({super.key, this.padding = const EdgeInsets.all(24), required this.child});
+
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      padding: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: constraints.hasBoundedHeight ? math.max(0, constraints.maxHeight - padding.vertical) : 0,
+        ),
+        child: Center(child: child),
+      ),
+    ),
   );
 }

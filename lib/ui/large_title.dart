@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'components.dart';
 import 'design_theme.dart';
 
 /// Große Überschrift der Hauptseiten wie `navigationTitle` in SwiftUI (Anzeige „large“): Der Titel steht groß über
@@ -69,11 +70,10 @@ class LargeTitleHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = DesignTheme.of(context);
-    final text = Text(
+    // Bis 1,3-fach; darüber passte „Auswertungen“ nicht mehr in eine Zeile.
+    final text = CompactText(
       // Sportliche Designs: Versalien und ein Strich in der Akzentfarbe wie im Kopfbild auf „Heute“.
       design.isSporty ? title.toUpperCase() : title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.headlineLarge,
     );
     final header = Semantics(

@@ -284,7 +284,8 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               width: double.infinity,
               child: SegmentedButton<ActivitiesScope>(
                 segments: [
-                  for (final scope in ActivitiesScope.values) ButtonSegment(value: scope, label: Text(scope.label)),
+                  for (final scope in ActivitiesScope.values)
+                    ButtonSegment(value: scope, label: SegmentLabel(scope.label)),
                 ],
                 selected: {_scope},
                 showSelectedIcon: false,
@@ -375,10 +376,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
                   child: SegmentedButton<FeedPeriod>(
                     segments: [
                       for (final period in FeedPeriod.values)
-                        ButtonSegment(
-                          value: period,
-                          label: FittedBox(child: Text(period.label)),
-                        ),
+                        ButtonSegment(value: period, label: SegmentLabel(period.label)),
                     ],
                     selected: {_filter.period},
                     showSelectedIcon: false,

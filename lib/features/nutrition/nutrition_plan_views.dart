@@ -207,30 +207,31 @@ class OwnRecipesScreen extends ConsumerWidget {
         ],
       ),
       body: recipes.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.restaurant, size: 48),
-                    const SizedBox(height: 12),
-                    Text(tr('Noch keine eigenen Rezepte'), style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text(
-                      tr(
-                        'Eine eingetragene Mahlzeit wird zum Rezept – mit Portionen und gekochtem Gewicht für Meal-Prep.',
-                      ),
-                      textAlign: TextAlign.center,
+          ? CenteredScroll(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.restaurant, size: 48),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr('Noch keine eigenen Rezepte'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    tr(
+                      'Eine eingetragene Mahlzeit wird zum Rezept – mit Portionen und gekochtem Gewicht für Meal-Prep.',
                     ),
-                    const SizedBox(height: 16),
-                    // Leerer Zustand mit Knopf (UI-Regeln); vorher nur der Hinweis aufs Gedrückthalten im Tagebuch.
-                    FilledButton.icon(
-                      icon: const Icon(Icons.add),
-                      label: Text(tr('Aus einer Mahlzeit anlegen')),
-                      onPressed: () => unawaited(_fromMeal(context, ref)),
-                    ),
-                  ],
-                ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  // Leerer Zustand mit Knopf (UI-Regeln); vorher nur der Hinweis aufs Gedrückthalten im Tagebuch.
+                  FilledButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: Text(tr('Aus einer Mahlzeit anlegen')),
+                    onPressed: () => unawaited(_fromMeal(context, ref)),
+                  ),
+                ],
               ),
             )
           : ListView(

@@ -184,8 +184,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: false, label: Text(tr('Anleitung'))),
-                ButtonSegment(value: true, label: Text(tr('Verlauf'))),
+                ButtonSegment(value: false, label: SegmentLabel(tr('Anleitung'))),
+                ButtonSegment(value: true, label: SegmentLabel(tr('Verlauf'))),
               ],
               selected: {_showsHistory},
               onSelectionChanged: (value) => setState(() => _showsHistory = value.first),

@@ -47,8 +47,8 @@ const todayEnglish = <String, String>{
   '{0} Garmin-Endpunkte ohne Daten': '{0} Garmin endpoints without data',
   'Garmin-Diagnose öffnen': 'Open Garmin diagnostics',
   'Leere KI-Antwort': 'Empty AI response',
-  'Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis 21.':
-      'Three rings in traffic-light colours; load on a scale from 0 to 21.',
+  'Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.':
+      'Three rings in traffic-light colours; load on a scale from 0 to {0}.',
   'Jetzt dran, Geplantes und heute Erledigtes mit Dauer, Puls und Belastung.':
       'Up next, planned and done today, with duration, heart rate and load.',
   'Empfehlungen aus Regeln und KI. Export und Import für externe KI bleiben in den Einstellungen.':

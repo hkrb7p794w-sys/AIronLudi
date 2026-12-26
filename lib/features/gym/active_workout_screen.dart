@@ -11,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
+import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'exercise_motion_view.dart';
@@ -261,14 +262,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 // Schmaler Rand, sonst bricht „Fokus“ auf kleinen Geräten um.
                 style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8))),
                 segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Fokus'), softWrap: false)),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Liste'), softWrap: false)),
-                  ),
+                  ButtonSegment(value: false, label: SegmentLabel(tr('Fokus'))),
+                  ButtonSegment(value: true, label: SegmentLabel(tr('Liste'))),
                 ],
                 selected: {_showsList},
                 onSelectionChanged: (value) => _setShowsList(value.first),

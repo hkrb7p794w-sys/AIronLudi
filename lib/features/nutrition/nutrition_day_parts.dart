@@ -399,18 +399,21 @@ class _CalorieRing extends StatelessWidget {
                 color: line.isOver ? AppColors.of(context).alert : scheme.primary,
               ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  GermanFormat.grouped(amount.toDouble()),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  line.remaining >= 0 ? tr('kcal übrig') : tr('kcal drüber'),
-                  style: AppText.caption(context).copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
+            SizedBox(
+              width: 82,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CompactText(
+                    GermanFormat.grouped(amount.toDouble()),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  CompactText(
+                    line.remaining >= 0 ? tr('kcal übrig') : tr('kcal drüber'),
+                    style: AppText.caption(context).copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -440,7 +443,7 @@ class _MacroBar extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: 8,
             children: [
-              Text(line.nutrient.label, style: AppText.callout(context).copyWith(color: muted)),
+              CompactText(line.nutrient.label, maxScale: 2, style: AppText.callout(context).copyWith(color: muted)),
               Text(
                 NutritionBudget.remainingText(line),
                 style: AppText.callout(context)

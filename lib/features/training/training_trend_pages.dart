@@ -51,9 +51,9 @@ class _TrendsScreenState extends State<TrendsScreen> {
                 child: SegmentedButton<int>(
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(value: 12, label: Text(tr('12 Wochen'))),
-                    ButtonSegment(value: 26, label: Text(tr('26 Wochen'))),
-                    ButtonSegment(value: 52, label: Text(tr('1 Jahr'))),
+                    ButtonSegment(value: 12, label: SegmentLabel(tr('12 Wochen'))),
+                    ButtonSegment(value: 26, label: SegmentLabel(tr('26 Wochen'))),
+                    ButtonSegment(value: 52, label: SegmentLabel(tr('1 Jahr'))),
                   ],
                   selected: {_weeks},
                   onSelectionChanged: (value) => setState(() => _weeks = value.first),
@@ -294,8 +294,9 @@ class FitnessFormScreen extends StatelessWidget {
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Row(
+                  child: Wrap(
                     spacing: 12,
+                    runSpacing: 4,
                     children: [
                       _Legend(color: AppColors.of(context).info, label: tr('Fitness')),
                       _Legend(color: AppPalette.pink, label: tr('Ermüdung')),

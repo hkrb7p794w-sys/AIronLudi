@@ -111,8 +111,8 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
               child: SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: false, label: Text(tr('Monat'))),
-                  ButtonSegment(value: true, label: Text(tr('Jahr'))),
+                  ButtonSegment(value: false, label: SegmentLabel(tr('Monat'))),
+                  ButtonSegment(value: true, label: SegmentLabel(tr('Jahr'))),
                 ],
                 selected: {_period.isYear},
                 onSelectionChanged: (chosen) => setState(

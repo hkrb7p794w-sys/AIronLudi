@@ -18,8 +18,12 @@ class _ToolSwitch extends StatelessWidget {
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(shape: const StadiumBorder(), side: BorderSide.none),
           segments: [
-            ButtonSegment(value: DrawTool.points, icon: Icon(Icons.touch_app_outlined), label: Text(tr('Punkte'))),
-            ButtonSegment(value: DrawTool.freehand, icon: Icon(Icons.gesture), label: Text(tr('Zeichnen'))),
+            ButtonSegment(
+              value: DrawTool.points,
+              icon: Icon(Icons.touch_app_outlined),
+              label: SegmentLabel(tr('Punkte')),
+            ),
+            ButtonSegment(value: DrawTool.freehand, icon: Icon(Icons.gesture), label: SegmentLabel(tr('Zeichnen'))),
           ],
           selected: {tool},
           onSelectionChanged: (selection) => onChanged(selection.single),
