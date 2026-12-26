@@ -48,6 +48,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Pflichtangaben fürs Hochladen
+        if: inputs.upload
+        run: |
+          flutter pub get
+          dart run tool/store_build.dart --upload-check
+
       - name: Name und Symbol eintragen
         run: bash store/prepare.sh
 
@@ -110,6 +116,12 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Pflichtangaben fürs Hochladen
+        if: inputs.upload
+        run: |
+          flutter pub get
+          dart run tool/store_build.dart --upload-check
 
       - name: Name und Symbol eintragen
         run: bash store/prepare.sh

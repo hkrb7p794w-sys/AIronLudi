@@ -95,4 +95,7 @@ const enduranceEnglish = <String, String>{
   'Zeit je Woche': 'Time per week',
   'Daraus werden die Ziele je Schritt: Pace, Watt bzw. Puls. Leer lassen geht – dann gibt es nur Zonen.': 'These become the targets for each step: pace, watts or heart rate. You can leave them empty – then there are only zones.',
   'Einzelne Einheit': 'Single session',
+  'VO2max-Intervalle': 'VO2max intervals',
+  'ausgefallen': 'missed',
+  'teilweise': 'partly done',
 };

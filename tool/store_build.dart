@@ -13,6 +13,14 @@ const storeFile = 'store/store.json';
 const overlayFolder = 'store/overlay';
 
 void main(List<String> arguments) {
+  if (arguments.contains('--upload-check')) {
+    final missing = missingForUpload(jsonDecode(File(storeFile).readAsStringSync()) as Map<String, dynamic>);
+    if (missing.isNotEmpty) {
+      stderr.writeln('Hochladen gesperrt. In $storeFile fehlt oder ist ungültig: ${missing.join(', ')}');
+      exitCode = 1;
+    }
+    return;
+  }
   final StoreBrand brand;
   try {
     brand = StoreBrand.fromJson(jsonDecode(File(storeFile).readAsStringSync()) as Map<String, dynamic>);
@@ -43,6 +51,16 @@ void main(List<String> arguments) {
     exitCode = 1;
   }
 }
+
+/// Angaben, ohne die nichts hochgeladen wird: der Name, der Server und die Adressen, die beide Stores auf dem Kaufbildschirm
+/// verlangen. Ohne Adresse blendet die App den Link still aus.
+List<String> missingForUpload(Map<String, dynamic> json) => [
+  if ((json['APP_NAME'] as String? ?? '').trim().isEmpty) 'APP_NAME',
+  for (final key in ['TERMS_URL', 'PRIVACY_URL', 'SSO_SERVER'])
+    if (Uri.tryParse((json[key] as String? ?? '').trim()) case final uri
+        when uri?.scheme != 'https' || uri!.host.isEmpty)
+      key,
+];
 
 /// Name und Kennungen aus `store/store.json`.
 final class StoreBrand {

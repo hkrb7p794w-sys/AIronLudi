@@ -509,4 +509,7 @@ const routesEnglish = <String, String>{
   'scharf rechts': 'sharp right',
   'scharf links': 'sharp left',
   'leicht links': 'slight left',
+  'rechts': 'right',
+  'links': 'left',
+  'wenden': 'turn around',
 };

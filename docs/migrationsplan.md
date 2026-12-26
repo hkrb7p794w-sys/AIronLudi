@@ -698,3 +698,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Pflichthinweise ohne Ausnahme: Nutzungsbedingungen (Store) und „Wichtige Hinweise“ (beide Ausgaben) vor jeder Nutzung, Rechtstexte ergänzt (`docs/decisions.md`). Tests: `consent_test`, `legal.test.ts` | erledigt (26.12.2026) |
 | Prüfrunde 4: Tablets im Prüfstand (`TABLET=true`), Kopfbild und Hintergrund auf Tablets, Achsen der Verlaufsdiagramme, Update-Hinweis im Store auch ohne Konto, Kopfbild Schwimmen im Store ohne Schriftzug (`docs/decisions.md`) | erledigt (26.12.2026) |
 | Prüfrunde 5: doppelt große Schrift – Knöpfe und Menüs rücken unter den Text (`StackingTile`), „Aufzeichnen“ und Einrichtung ohne Abschneiden. Test: `large_text_test` | erledigt (26.12.2026) |
+| Prüfrunde 6: Englisch auch für Texte aus Enums und Klassen (Kaufbildschirm, Abbiegungen, Planstatus, Health-Arten); `tool/missing_texts.dart` findet sie jetzt. Test: `missing_texts_test` | erledigt (26.12.2026) |
