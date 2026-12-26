@@ -165,7 +165,7 @@ bash test/screenshots/make_index.sh
 
 Mit `--dart-define=ENGLISH=true` entstehen englische Bilder in `build/screenshots-en` (nicht eingecheckt), dazu `deutsch.md` mit
 Texten, die noch deutsch sind. `EDITION=store` zeigt die Store-Ausgabe (`build/screenshots-store`, `namen.md` mit fremden Marken),
-`LARGE=200` doppelt große Schrift (`build/screenshots-schrift`), `SHOTS=…` nur einzelne Bilder. Bei großer Schrift helfen `CompactText`,
+`LARGE=200` doppelt große Schrift (`build/screenshots-schrift`), `SHOTS=…` nur einzelne Bilder, `TABLET=true` dazu ein Tablet hoch und quer. Bei großer Schrift helfen `CompactText`,
 `SegmentLabel` und `CenteredScroll` (`lib/ui/components.dart`).
 
 ## CI

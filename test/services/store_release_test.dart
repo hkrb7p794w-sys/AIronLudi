@@ -84,6 +84,30 @@ void main() {
         expect(service.requiredUpdate, isNull);
       }
     });
+
+    test('fragt auch ohne Konto beim festen Server, ohne Token', () async {
+      final sent = <HttpRequest>[];
+      final service = StoreVersionService(
+        ai: AIClient(
+          secrets: Secrets.memory(),
+          settings: settings,
+          transport: FakeHttpTransport((request) {
+            sent.add(request);
+            return HttpResponse(200, utf8.encode('{"minBuild": 41, "ios": "https://apps.apple.com/app/id1"}'));
+          }),
+        ),
+        settings: settings,
+        installedBuild: () async => 40,
+        enabled: true,
+        server: 'https://store.example.dev',
+        isIOS: true,
+        clock: () => now,
+      );
+      await service.check();
+      expect('${sent.single.url}', 'https://store.example.dev/v1/app/store');
+      expect(sent.single.headers.keys.map((key) => key.toLowerCase()), isNot(contains('authorization')));
+      expect(service.requiredUpdate, isNotNull);
+    });
   });
 
   group('Bewertung', () {

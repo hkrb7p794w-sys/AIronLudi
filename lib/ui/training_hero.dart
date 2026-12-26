@@ -19,13 +19,17 @@ class TrainingHeroHeader extends StatelessWidget {
   /// Höhe des Bildes unterhalb der Statusleiste und der Navigationsleiste.
   static const double height = 220;
 
+  /// Auf Tablets wächst das Bild mit der Breite, sonst fehlt den Motiven der Kopf.
+  static double heightFor(double width) => (width * 0.42).clamp(height, 340).toDouble();
+
   @override
   Widget build(BuildContext context) {
     final design = DesignTheme.of(context);
     final top = MediaQuery.paddingOf(context).top;
+    final width = MediaQuery.sizeOf(context).width;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return SizedBox(
-      height: top + height,
+      height: top + heightFor(width),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -143,7 +147,7 @@ class _HeroArt extends StatelessWidget {
           assetFor(hero),
           fit: BoxFit.cover,
           // Motive stehen rechts im Bild; links bleibt Platz für den Titel.
-          alignment: const Alignment(0.4, -0.2),
+          alignment: Alignment(0.4, MediaQuery.sizeOf(context).width < 600 ? -0.2 : -0.7),
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => Stack(
             fit: StackFit.expand,

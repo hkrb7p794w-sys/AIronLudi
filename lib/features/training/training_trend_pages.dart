@@ -126,6 +126,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Wrap(
                     spacing: 12,
+                    runSpacing: 4,
                     children: [
                       for (final sport in sports)
                         Row(
@@ -133,7 +134,11 @@ class _TrendsScreenState extends State<TrendsScreen> {
                           spacing: 4,
                           children: [
                             CircleAvatar(radius: 5, backgroundColor: sport.color),
-                            Text(sport.label, style: AppText.caption(context)),
+                            Text(switch (sport) {
+                              TrainingSport.bike => tr('Rad'),
+                              TrainingSport.strength => tr('Kraft'),
+                              _ => sport.label,
+                            }, style: AppText.caption(context)),
                           ],
                         ),
                     ],

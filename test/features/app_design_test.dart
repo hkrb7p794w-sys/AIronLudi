@@ -105,4 +105,21 @@ void main() {
       expect(find.bySemanticsLabel('Heute, ${hero.title}'), findsOneWidget);
     });
   }
+
+  testWidgets('Kopfbild wächst auf Tablets mit, damit den Motiven nicht der Kopf fehlt', (tester) async {
+    for (final (width, height) in [(393.0, 220.0), (840.0, 340.0)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(AppDesign.athletic),
+          home: MediaQuery(
+            data: MediaQueryData(size: Size(width, 800)),
+            child: const Scaffold(
+              body: Column(children: [TrainingHeroHeader(hero: TrainingHero.run)]),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(TrainingHeroHeader)).height, height);
+    }
+  });
 }

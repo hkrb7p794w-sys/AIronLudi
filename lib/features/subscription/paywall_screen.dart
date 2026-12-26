@@ -389,7 +389,7 @@ class _LoadError extends StatelessWidget {
   );
 }
 
-/// Wiederherstellen, AGB und Datenschutz; Apple verlangt alle drei auf diesem Bildschirm.
+/// Wiederherstellen, Nutzungsbedingungen und Datenschutz; Apple verlangt alle drei auf diesem Bildschirm.
 class _Links extends ConsumerWidget {
   const _Links({required this.onRestore});
 
@@ -410,7 +410,7 @@ class _Links extends ConsumerWidget {
       children: [
         TextButton(style: style, onPressed: onRestore, child: Text(tr('Käufe wiederherstellen'))),
         if (links.terms.isNotEmpty)
-          TextButton(style: style, onPressed: () => open(links.terms), child: Text(tr('AGB'))),
+          TextButton(style: style, onPressed: () => open(links.terms), child: Text(tr('Nutzungsbedingungen'))),
         if (links.privacy.isNotEmpty)
           TextButton(style: style, onPressed: () => open(links.privacy), child: Text(tr('Datenschutz'))),
       ],

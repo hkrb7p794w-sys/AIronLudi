@@ -61,13 +61,13 @@ void main() {
     );
     expect(find.textContaining('Kacheln, etwa'), findsOneWidget);
     await tester.tap(find.text('Offline speichern'));
-    await settle(tester, () => store.entry('a') != null);
+    await settle(tester, () => store.entry('a') != null && find.text('Offline verfügbar').evaluate().isNotEmpty);
     expect(find.text('Offline verfügbar'), findsOneWidget);
     expect(find.textContaining('bleibt bis'), findsOneWidget);
     expect(find.text('Aktualisieren'), findsOneWidget);
 
     await tester.tap(find.text('Entfernen'));
-    await settle(tester, () => store.entry('a') == null);
+    await settle(tester, () => store.entry('a') == null && find.text('Offline speichern').evaluate().isNotEmpty);
     expect(find.text('Offline speichern'), findsOneWidget);
   });
 

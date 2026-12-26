@@ -122,7 +122,7 @@ void main() {
       expect(find.text('4,17\u00a0€ im Monat'), findsOneWidget);
       expect(find.text('7 Tage kostenlos testen'), findsOneWidget);
       expect(find.textContaining('Danach 49,99\u00a0€ pro Jahr. Verlängert sich automatisch'), findsOneWidget);
-      for (final link in ['Käufe wiederherstellen', 'AGB', 'Datenschutz']) {
+      for (final link in ['Käufe wiederherstellen', 'Nutzungsbedingungen', 'Datenschutz']) {
         expect(find.text(link), findsOneWidget);
       }
       await tester.tap(find.text('Monatlich'));

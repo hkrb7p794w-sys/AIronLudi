@@ -36,7 +36,6 @@ const shortEnglish = <String, String>{
   'HFmax': 'HRmax',
   '{0} (Uhr)': '{0} (watch)',
   'E-Mail': 'Email',
-  'AGB': 'Terms',
   '{0} (empfohlen)': '{0} (recommended)',
   'KI-Empfehlungen': 'AI recommendations',
   'HF {0} → {1}': 'HR {0} → {1}',
