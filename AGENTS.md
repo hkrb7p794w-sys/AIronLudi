@@ -135,7 +135,8 @@ Grundlage: `docs/roast/design-konzept.md` (Abschnitt 3 und Glossar).
   (aufgezeichnet), Kraft (Sportart) / Gym (Live-Einheit), Verpflegung, Morgenbericht. Krafteinheiten heißen Push, Pull,
   Lower und Pull & Push (`WorkoutNames`).
 - **Keine Quellen oder Literaturangaben in der UI** (Wunsch vom 25.11.2026): Belege bleiben in `coach_core` für KI und
-  Export, die App zeigt sie nicht an.
+  Export, die App zeigt sie nicht an. Einzige Ausnahme (26.12.2026): die Seite „Wissenschaftliche Quellen“ unter „Rechtliches“ in
+  der Store-Ausgabe (`SourceTopics`); neue Studien dort nur mit geprüfter Angabe aus PubMed.
 - Eine Linie für beide Plattformen mit iOS-Grammatik; plattformgerecht nur bei Schaltern, Zurück-Geste,
   Datums-/Zeitwählern, Teilen und Haptik.
 

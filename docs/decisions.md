@@ -5537,3 +5537,13 @@ Auftrag: alles Rechtliche durchgehen, Fehlendes erstellen und jeden Nutzer ohne 
 - **Update-Hinweis:** Die Store-Ausgabe fragt ohne Anmeldung nach der nötigen Version. Sonst bekäme ihn niemand, der kein Konto hat.
 - **Bewegte Last je Einheit:** Balken auf derselben Zeitachse wie das Diagramm darüber statt dicht nebeneinander.
 - **Tablets:** Das Kopfbild wächst mit der Breite; Lichtflecken im Hintergrund gehen ohne Kante durch.
+
+## 2026-12-26 – Quellenseite nur in der Store-Ausgabe
+
+Der Wunsch vom 25.11.2026 (keine Quellen in der App) gilt weiter, mit einer Ausnahme, die der Nutzer am 26.12.2026 freigegeben hat:
+
+- **Warum:** Apple verlangt bei Gesundheitsempfehlungen leicht auffindbare Belege (Richtlinie 1.4.1).
+- **Wo:** Ich › Rechtliches › „Wissenschaftliche Quellen“, nur bei `AppEdition.showsSources`. An den Empfehlungen selbst steht nichts.
+- **Was:** alle Regeln aus `Evidence.rules` nach Themen, dazu Studien für das, was die App nur rechnet (Verpflegung, HRV-Messung,
+  HFmax-Schätzung, Körperfett). Diese stehen in `SourceTopics`, damit sich an den Fakten für die KI nichts ändert.
+- Angaben der neuen Studien am 26.12.2026 in PubMed geprüft.
