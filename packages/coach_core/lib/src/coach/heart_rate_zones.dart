@@ -19,7 +19,7 @@ final class HeartRateZone {
   int? high;
 
   String get rangeText => switch ((low, high)) {
-    (null, final high?) => tr('bis {0}', [high]),
+    (null, final high?) => L10n.pick(german: 'bis $high', english: 'up to $high'),
     (final low?, null) => tr('ab {0}', [low]),
     (final low?, final high?) => '$low–$high',
     _ => '–',

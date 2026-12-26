@@ -33,7 +33,7 @@ enum AccountAuthMode {
   const AccountAuthMode(this._title);
 
   final String _title;
-  String get title => tr(_title);
+  String get title => this == recover ? L10n.pick(german: _title, english: 'Reset') : tr(_title);
 }
 
 /// Anmeldefenster öffnen (Einstellungen, Freunde, Einladungslink).

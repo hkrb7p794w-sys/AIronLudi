@@ -1,6 +1,7 @@
 import '../l10n/l10n.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/meal_reminders.dart';
+import '../util/german_format.dart';
 import 'meal_headline.dart';
 import 'widget_snapshot.dart';
 
@@ -32,9 +33,7 @@ final class MealLiveNext {
       final isSnack = category == MealCategory.snack || category == MealCategory.other;
       return isSnack ? tr('Zeit für einen Snack – eintragen?') : tr('Zeit fürs {0} – jetzt eintragen?', [name]);
     }
-    final hour = at.hour.toString().padLeft(2, '0');
-    final minute = at.minute.toString().padLeft(2, '0');
-    return tr('Als Nächstes: {0} um {1}:{2}', [name, hour, minute]);
+    return tr('Als Nächstes: {0} um {1}', [name, GermanFormat.clock(at.hour, at.minute, padded: true)]);
   }
 
   @override

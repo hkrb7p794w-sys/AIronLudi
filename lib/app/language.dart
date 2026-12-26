@@ -12,7 +12,8 @@ final offersEnglishProvider = Provider<bool>((ref) => AppLanguage.offersEnglish)
 final languageProvider = NotifierProvider<LanguageController, AppLanguage>(LanguageController.new);
 
 Locale languageLocale(AppLanguage language) {
-  final [code, country] = language.locale.split('_');
+  final locale = language == AppLanguage.english && L10n.american ? L10n.americanLocale : language.locale;
+  final [code, country] = locale.split('_');
   return Locale(code, country);
 }
 

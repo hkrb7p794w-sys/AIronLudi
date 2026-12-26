@@ -5577,3 +5577,13 @@ Die Store-Ausgabe soll auch in die USA. Dafür rechnet die App um, ohne dass sic
 
 Erst Deutschland, Österreich, Schweiz, USA, Irland, Australien und Neuseeland. Großbritannien, Kanada und die übrige EU folgen, weil
 dort ein Vertreter oder eine weitere Sprache nötig ist. Tabelle und Preise: `store/listing/angaben.md`.
+
+## 2026-12-26 – Prüfrunde 5: die App mit amerikanischen Augen
+
+- **Datum und Uhrzeit:** Lange Monatsnamen („Saturday, December 26“), Zeiträume („Dec 21–27“) und Stunden („8 AM“) kommen aus
+  `GermanFormat.range`/`hour`/`clock`. Feste Uhrzeiten in Texten übersetzt `AmericanEnglish`. Auch Datums- und Zeitwähler folgen dem Land.
+- **Gewicht:** Bewegtes Gewicht im Gym steht mit Meilen und Pfund in Pfund (`Units.volume`), nicht in Tonnen.
+- **Trophäen:** Halbmarathon und Marathon zeigen 13,1 und 26,2 Meilen. Schwellen (21 und 42 km) und Kennungen bleiben gleich.
+- **Notruf:** In den USA 911 statt 112. Der Sinn des Hinweises ist unverändert, deshalb keine neue Version der Zustimmung.
+- **Glanz auf Knöpfen:** `FilledButton` schneidet von sich aus nicht zu; der Glanz stand als Rechteck über die runden Ecken. Er
+  nimmt jetzt die Form des Knopfs an (betraf beide Ausgaben, sichtbar im Dunkelmodus).

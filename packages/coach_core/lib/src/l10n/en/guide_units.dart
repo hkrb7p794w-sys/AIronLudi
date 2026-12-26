@@ -264,7 +264,7 @@ const guideUnitsEnglish = <String, String>{
       'Run calmly in zone 2, evenly over the whole distance.',
   'Bei Läufen über etwa eine Stunde unterwegs trinken und Kohlenhydrate zu dir nehmen – das trainiert auch die Verdauung fürs Rennen.': 'On runs longer than about an hour, drink and take carbohydrates on the way – this also trains your gut for the race.',
   'Die letzten Kilometer dürfen sich anstrengend anfühlen, das Tempo bleibt trotzdem ruhig.':
-      'The last few kilometres may feel hard, but the pace stays calm.',
+      'The last stretch may feel hard, but the pace stays calm.',
   'Anfangs fast zu leicht, gegen Ende fordernd.': 'Almost too easy at first, demanding towards the end.',
   'Zu schnell starten und am Ende einbrechen.': 'Starting too fast and fading at the end.',
   'Ohne Verpflegung laufen.': 'Running without fuel.',

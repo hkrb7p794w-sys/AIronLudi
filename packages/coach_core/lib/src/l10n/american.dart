@@ -39,10 +39,11 @@ abstract final class AmericanEnglish {
     'modelled': 'modeled',
     'analyse': 'analyze',
     'analysed': 'analyzed',
-    'analyses': 'analyzes',
     'analysing': 'analyzing',
     'organise': 'organize',
     'organised': 'organized',
+    'organiser': 'organizer',
+    'organisers': 'organizers',
     'recognise': 'recognize',
     'recognised': 'recognized',
     'recognises': 'recognizes',
@@ -72,6 +73,8 @@ abstract final class AmericanEnglish {
     'licences': 'licenses',
     'practise': 'practice',
     'practising': 'practicing',
+    'practised': 'practiced',
+    'wholegrain': 'whole-grain',
     'catalogue': 'catalog',
     'defence': 'defense',
     'towards': 'toward',
@@ -91,7 +94,22 @@ abstract final class AmericanEnglish {
 
   static final _pattern = RegExp('\\b(?:${_words.keys.join('|')}|per cent)\\b', caseSensitive: false);
 
-  static String text(String british) => british.replaceAllMapped(_pattern, (match) {
+  /// Feste Uhrzeiten in Texten und das Verb „analyses“ (das Hauptwort „analyses“ bleibt).
+  static final _phrases = {
+    'call 112 or your local emergency number': 'call 911 or your local emergency number',
+    'at 8:00': 'at 8 AM',
+    'at 20:00': 'at 8 PM',
+    '(18:00)': '(6 PM)',
+    'after 14:00': 'after 2 PM',
+    'until 12:00': 'until noon',
+    '8:00, 12:30 and 19:00': '8 AM, 12:30 PM and 7 PM',
+    RegExp(r'\banalyses(?= (?:your|the|only|data|it|them|automatically)\b)'): 'analyzes',
+  };
+
+  static String text(String british) =>
+      _spelled(_phrases.entries.fold(british, (text, entry) => text.replaceAll(entry.key, entry.value)));
+
+  static String _spelled(String british) => british.replaceAllMapped(_pattern, (match) {
     final word = match[0]!;
     final american = _words[word.toLowerCase()] ?? 'percent';
     return word[0] == word[0].toLowerCase() ? american : american[0].toUpperCase() + american.substring(1);

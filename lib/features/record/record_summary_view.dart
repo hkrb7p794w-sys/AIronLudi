@@ -112,7 +112,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                 (
                   value: TrackFormat.pace(sport, seconds == 0 ? null : summary.distanceMeters / seconds),
                   unit: unit,
-                  label: 'Ø $name',
+                  label: GermanFormat.average(name),
                 ),
                 if (flat != null)
                   (value: TrackFormat.pace(sport, flat), unit: unit, label: tr('Ø auf flacher Strecke')),

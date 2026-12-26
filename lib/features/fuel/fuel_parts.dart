@@ -306,5 +306,5 @@ String fuelProductSummary(FuelProduct product) {
 /// „8:30“ aus Minuten nach Mitternacht (über den Tag hinaus modulo 24 h).
 String fuelClock(int minuteOfDay) {
   final minutes = ((minuteOfDay % 1440) + 1440) % 1440;
-  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
+  return GermanFormat.clock(minutes ~/ 60, minutes % 60);
 }

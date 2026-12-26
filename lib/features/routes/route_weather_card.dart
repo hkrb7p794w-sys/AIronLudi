@@ -96,7 +96,7 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
               children: [
                 for (final hour in RouteWeatherCard.startHours)
                   ChoiceChip(
-                    label: Text(tr('{0} Uhr', [hour])),
+                    label: Text(GermanFormat.hour(hour)),
                     selected: hour == _startHour,
                     onSelected: (_) => setState(() => _startHour = hour),
                   ),

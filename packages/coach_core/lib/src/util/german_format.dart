@@ -85,6 +85,24 @@ abstract final class GermanFormat {
       ? '${hour % 12 == 0 ? 12 : hour % 12}:${_two(minute)} ${hour < 12 ? 'AM' : 'PM'}'
       : '${padded ? _two(hour) : hour}:${_two(minute)}';
 
+  /// Volle Stunde: „8 Uhr“, auf Englisch „8:00“, amerikanisch „8 AM“.
+  static String hour(int hour) => L10n.isAmerican
+      ? '${hour % 12 == 0 ? 12 : hour % 12} ${hour % 24 < 12 ? 'AM' : 'PM'}'
+      : L10n.pick(german: '$hour Uhr', english: '$hour:00');
+
+  /// Zeitraum im selben oder in zwei Monaten: „23.–29.11.“, „23–29 Nov“, „Nov 23–29“.
+  static String range(CalendarDay from, CalendarDay to) {
+    if (from.month != to.month || from.year != to.year) {
+      return '${dayMonth(from)}${L10n.pick(german: '–', english: ' – ')}${dayMonth(to)}';
+    }
+    return L10n.isAmerican
+        ? '${dayMonth(from)}–${to.day}'
+        : '${from.day}${L10n.pick(german: '.', english: '')}–${dayMonth(to)}';
+  }
+
+  /// Durchschnitt: „Ø 190 W“, auf Englisch „Avg 190 W“.
+  static String average(Object value) => L10n.pick(german: 'Ø $value', english: 'Avg $value');
+
   /// `m:ss`
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';
 

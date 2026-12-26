@@ -98,7 +98,6 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
     Widget row(String title, String value, String previous) =>
         ComparedRow(label: title, value: value, previous: previous);
     String unit(double? value, String unit) => value == null ? '–' : Units.text('${GermanFormat.number(value)} $unit');
-    String tons(double kilograms) => '${GermanFormat.decimal(kilograms / 1000)} t';
     final other = _period.isYear ? tr('Vorjahr') : tr('Vormonat');
     final canGoOn = _period.next.start <= _today;
     return ListView(
@@ -179,7 +178,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
                     unit(before.kilometers[sport], 'km'),
                   ),
               if (review.gymVolumeKg > 0)
-                row(tr('Bewegtes Gewicht'), tons(review.gymVolumeKg), tons(review.gymVolumeBefore)),
+                row(tr('Bewegtes Gewicht'), Units.volume(review.gymVolumeKg), Units.volume(review.gymVolumeBefore)),
               LabeledRow(label: tr('Aktive Tage'), value: tr('{0} von {1}', [review.activeDays, review.days])),
               if (review.longestStreak > 1)
                 LabeledRow(label: tr('Längste Serie'), value: tr('{0} Tage', [review.longestStreak])),

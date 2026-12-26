@@ -163,7 +163,7 @@ class _Header extends StatelessWidget {
                   if (summary.currentMinute case final minute?)
                     Text(
                       tr('Stand {0} {1} Uhr', [
-                        summary.currentDay == today ? 'heute' : 'gestern',
+                        summary.currentDay == today ? tr('heute') : tr('gestern'),
                         SleepCoach.clock(minute),
                       ]),
                       style: secondary,
@@ -292,7 +292,7 @@ class _CurveChart extends StatelessWidget {
                   reservedSize: 22,
                   getTitlesWidget: (value, meta) => SideTitleWidget(
                     meta: meta,
-                    child: Text(tr('{0} Uhr', [value.toInt()]), style: AppText.caption(context)),
+                    child: Text(GermanFormat.hour(value.toInt()), style: AppText.caption(context)),
                   ),
                 ),
               ),

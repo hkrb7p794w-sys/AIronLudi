@@ -431,20 +431,24 @@ abstract final class AppTheme {
     );
   }
 
-  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche. Ohne eigene Form: Der Knopf
-  /// schneidet ihn auf seine zu (`ButtonStyleButton` mit `backgroundBuilder`).
-  static Widget _sheen(BuildContext context, Set<WidgetState> states, Widget? child) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: states.contains(WidgetState.disabled)
-          ? null
-          : LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)],
-              stops: const [0, 0.6],
-            ),
+  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche, in der Form des Knopfs.
+  /// `FilledButton` schneidet von sich aus nicht zu (`clipBehavior: Clip.none`), der Glanz stünde sonst über die Ecken.
+  static Widget _sheen(BuildContext context, Set<WidgetState> states, Widget? child) => Builder(
+    builder: (context) => DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: context.findAncestorWidgetOfExactType<Material>()?.shape ?? const RoundedRectangleBorder(),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: states.contains(WidgetState.disabled) ? 0 : 0.22),
+            Colors.white.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.6],
+        ),
+      ),
+      child: child,
     ),
-    child: child,
   );
 
   /// Schriftgrößen von iOS (Dynamic Type „Groß“): Fließtext 17, Unterzeile 15, Fußnote 13, Beschriftung 12.

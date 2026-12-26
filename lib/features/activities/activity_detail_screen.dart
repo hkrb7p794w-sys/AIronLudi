@@ -310,7 +310,14 @@ class _Header extends StatelessWidget {
                 Text(
                   [
                     formatDay(day),
-                    if (start != null && start.length >= 16) tr('{0} Uhr', [start.substring(11, 16)]),
+                    if (start != null && start.length >= 16)
+                      tr('{0} Uhr', [
+                        GermanFormat.clock(
+                          int.parse(start.substring(11, 13)),
+                          int.parse(start.substring(14, 16)),
+                          padded: true,
+                        ),
+                      ]),
                     ?activity.locationName,
                   ].join(' · '),
                   style: TextStyle(color: secondary),

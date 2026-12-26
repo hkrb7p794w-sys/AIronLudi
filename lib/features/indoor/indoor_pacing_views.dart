@@ -86,7 +86,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
             subtitle: Text(
               [
                 '${AppTerms.pick('NP', tr('Gewichtet'))} ${plan.normalizedWatts} W',
-                'Ø ${plan.averageWatts} W',
+                GermanFormat.average('${plan.averageWatts} W'),
                 AppTerms.pick('TSS ${plan.stress}', tr('{0} Punkte', [plan.stress])),
                 '${GermanFormat.grouped(plan.kilojoules)} kJ',
               ].join(' · '),

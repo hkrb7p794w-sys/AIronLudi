@@ -123,7 +123,7 @@ abstract final class ActivityDetails {
       row(tr('Bahnen'), activity.lengths, rounded),
       row(tr('Züge gesamt'), activity.strokes, rounded),
       row(tr('Ø Zugfrequenz'), activity.strokeRate, (value) => tr('{0} Züge/min', [value.round()])),
-      row('Ø SWOLF', activity.swolf, rounded),
+      row(GermanFormat.average('SWOLF'), activity.swolf, rounded),
     ]);
     add(tr('Trainingseffekt'), [
       row(tr('Aerob'), activity.aerobicTrainingEffect, GermanFormat.decimal),

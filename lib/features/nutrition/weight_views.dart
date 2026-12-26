@@ -466,7 +466,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         ),
       ];
     }
-    final values = [for (final entry in recent) entry.kilograms];
+    final values = [for (final entry in recent) Units.fromKilograms(entry.kilograms)];
     final minY = values.isEmpty ? 0.0 : (values.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
     final maxY = values.isEmpty ? 1.0 : (values.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
     return FormSection(
@@ -490,7 +490,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                     for (final entry in recent)
                       ScatterSpot(
                         start.daysUntil(entry.day).toDouble(),
-                        entry.kilograms,
+                        Units.fromKilograms(entry.kilograms),
                         dotPainter: FlDotCirclePainter(
                           radius: 4,
                           color: entry.source == WeightSource.manual
