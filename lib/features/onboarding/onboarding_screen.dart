@@ -318,7 +318,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       canPop: widget.isEditing,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_step.title),
+          title: CompactText(_step.title),
           automaticallyImplyLeading: false,
           leading: _step == OnboardingStep.sports
               ? null
