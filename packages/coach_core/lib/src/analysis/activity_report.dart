@@ -587,7 +587,7 @@ abstract final class ActivityFindings {
     return result;
   }
 
-  static String percent(double value) => '${GermanFormat.decimal(value)} %';
+  static String percent(double value) => GermanFormat.percent(GermanFormat.decimal(value));
 
   /// Überschrift der Split-Liste.
   static String splitTitle(double meters) => switch (meters) {

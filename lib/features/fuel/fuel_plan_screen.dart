@@ -478,7 +478,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           if (delivered.carbs > 0)
             FuelDonut(
               title: tr('Glukose : Fruktose unterwegs'),
-              center: share == null ? '?' : '${(share * 100).round()} %',
+              center: share == null ? '?' : GermanFormat.percent((share * 100).round()),
               slices: share == null
                   ? [FuelSlice(tr('Ohne Fruktose-Angabe'), delivered.carbs, FuelChartColors.first(context))]
                   : [
@@ -486,13 +486,13 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
                         tr('Glukose/Maltodextrin'),
                         1 - share,
                         FuelChartColors.first(context),
-                        valueText: '${((1 - share) * 100).round()} %',
+                        valueText: GermanFormat.percent(((1 - share) * 100).round()),
                       ),
                       FuelSlice(
                         tr('Fruktose'),
                         share,
                         FuelChartColors.second(context),
-                        valueText: '${(share * 100).round()} %',
+                        valueText: GermanFormat.percent((share * 100).round()),
                       ),
                     ],
               caption: ratio == FuelRatio.single

@@ -576,5 +576,5 @@ final class RouteDifficulty {
     return best;
   }
 
-  static String _percent(double fraction) => '${(fraction * 100).round()} %';
+  static String _percent(double fraction) => GermanFormat.percent((fraction * 100).round());
 }

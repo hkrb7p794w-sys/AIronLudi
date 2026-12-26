@@ -15,15 +15,15 @@ enum AppLanguage {
 
   static const storageKey = 'coach.language';
 
-  /// Englisch ist wählbar, sobald alle Texte übersetzt sind. Bis dahin nur in Builds mit
-  /// `--dart-define=ENGLISH=true`, damit niemand eine halb übersetzte App sieht.
-  static const offersEnglish = bool.fromEnvironment('ENGLISH');
+  /// Englisch ist in beiden Ausgaben wählbar; `--dart-define=ENGLISH=false` schaltet es ab. Tests setzen es auf
+  /// `false`, weil ihr Gerät Englisch spricht (`test/flutter_test_config.dart`).
+  static bool offersEnglish = const bool.fromEnvironment('ENGLISH', defaultValue: true);
 
   static AppLanguage? fromStored(String? stored) => values.where((value) => value.code == stored).firstOrNull;
 
   /// Gespeicherte Wahl, sonst die Sprache des Geräts: Deutsch für Deutsch, Englisch für alles andere.
-  static AppLanguage resolve({String? stored, required String device, bool enabled = offersEnglish}) {
-    if (!enabled) return german;
+  static AppLanguage resolve({String? stored, required String device, bool? enabled}) {
+    if (!(enabled ?? offersEnglish)) return german;
     return fromStored(stored) ?? (device.toLowerCase().startsWith(german.code) ? german : english);
   }
 }

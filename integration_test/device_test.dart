@@ -22,6 +22,7 @@ void main() {
   testWidgets('Erster Start, Einrichtung, alle Reiter, Datensicherung, Demo mit Benutzerwechsel', (tester) async {
     step('Start');
     final testHandler = FlutterError.onError;
+    AppLanguage.offersEnglish = false; // Emulator und Simulator sprechen Englisch, der Test liest deutsche Texte.
     await app.main();
     // `main` setzt eine eigene Fehlerbehandlung (Fehlerprotokoll) und ersetzt damit die des Testgerüsts. Ein
     // Fehlschlag des Tests selbst (z. B. „Nicht erschienen: …“) blieb dann ohne Meldung und der Lauf hing bis zum

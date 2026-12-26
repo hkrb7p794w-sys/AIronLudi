@@ -95,7 +95,11 @@ abstract final class ActivityDetails {
       ),
       row(tr('Ø Bodenkontaktzeit'), activity.groundContactTime, (value) => '${value.round()} ms'),
       row(tr('Ø Vertikale Bewegung'), activity.verticalOscillation, (value) => '${GermanFormat.decimal(value)} cm'),
-      row(tr('Ø Vertikales Verhältnis'), activity.verticalRatio, (value) => '${GermanFormat.decimal(value)} %'),
+      row(
+        tr('Ø Vertikales Verhältnis'),
+        activity.verticalRatio,
+        (value) => GermanFormat.percent(GermanFormat.decimal(value)),
+      ),
       row(tr('Schritte'), activity.steps, rounded),
     ]);
     add(tr('Leistung'), [

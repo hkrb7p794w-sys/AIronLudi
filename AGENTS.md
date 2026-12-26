@@ -65,7 +65,7 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   Einstellungsschlüssel `coach.*`, Link-Schemata `coach://` und `ironludi://` (Android, bisherige App).
   Bundle-/Application-ID nicht ändern (die Flutter-App ersetzt die bisherigen Apps).
 - UI-Texte auf Deutsch mit echten Umlauten, Bezeichner auf Englisch, Kommentare auf Deutsch.
-- **Zweisprachig** (Auftrag vom 25.12.2026, im Aufbau): Neue angezeigte Texte als `tr('Noch {0} km', [rest])` schreiben und die
+- **Zweisprachig** (Auftrag vom 25.12.2026): Neue angezeigte Texte als `tr('Noch {0} km', [rest])` schreiben und die
   englische Fassung in `coach_core/src/l10n/en/` eintragen; `l10n_test.dart` prüft Vollständigkeit und Platzhalter.
   Gespeichert, verglichen und gerechnet wird immer mit dem deutschen Text.
   Werkzeuge: `tool/wrap_texts.dart` (Texte umstellen), `tool/wrap_fields.dart` (Enums, feste Listen), `tool/missing_texts.dart`
@@ -157,6 +157,9 @@ Screenshot-Prüfstand (nicht im normalen Testlauf; Bilder und Übersicht in `doc
 flutter test --tags screenshots --dart-define=SCREENSHOTS=true --update-goldens test/screenshots
 bash test/screenshots/make_index.sh
 ```
+
+Mit `--dart-define=ENGLISH=true` entstehen englische Bilder in `build/screenshots-en` (nicht eingecheckt), dazu `deutsch.md` mit
+Texten, die noch deutsch sind.
 
 ## CI
 

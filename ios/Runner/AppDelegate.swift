@@ -933,8 +933,10 @@ enum AlarmBridge {
     static func schedule(id: UUID, hour: Int, minute: Int, weekdays: [Locale.Weekday]) async throws {
       let schedule = Alarm.Schedule.relative(
         .init(time: .init(hour: hour, minute: minute), repeats: weekdays.isEmpty ? .never : .weekly(weekdays)))
-      let stop = AlarmButton(text: tr("Aus"), textColor: .white, systemImageName: "sun.max.fill")
-      let alert = AlarmPresentation.Alert(title: tr("Guten Morgen – Zeit aufzustehen"), stopButton: stop)
+      let stop = AlarmButton(
+        text: LocalizedStringResource(stringLiteral: tr("Aus")), textColor: .white, systemImageName: "sun.max.fill")
+      let alert = AlarmPresentation.Alert(
+        title: LocalizedStringResource(stringLiteral: tr("Guten Morgen – Zeit aufzustehen")), stopButton: stop)
       let attributes = AlarmAttributes<IronLudiAlarmMetadata>(
         presentation: AlarmPresentation(alert: alert), metadata: IronLudiAlarmMetadata(), tintColor: .indigo)
       let configuration = AlarmManager.AlarmConfiguration<IronLudiAlarmMetadata>(

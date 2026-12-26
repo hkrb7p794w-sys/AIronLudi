@@ -69,7 +69,7 @@ const _only = String.fromEnvironment('SHOTS');
 
 /// Alle Bilder auf Englisch (`--dart-define=ENGLISH=true`): nach `build/screenshots-en`, dazu `deutsch.md` mit den
 /// Texten, die noch deutsch sind.
-const _english = AppLanguage.offersEnglish;
+const _english = bool.fromEnvironment('ENGLISH');
 const _folder = _english ? 'build/screenshots-en' : 'docs/roast/screenshots';
 
 final class Device {

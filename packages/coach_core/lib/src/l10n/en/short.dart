@@ -72,4 +72,5 @@ const shortEnglish = <String, String>{
   'HRV, Ruhepuls, Schlaf': 'HRV, resting HR, sleep',
   'unausgeglichen': 'unbalanced',
   'schlecht': 'poor',
+  ' K': ' C',
 };

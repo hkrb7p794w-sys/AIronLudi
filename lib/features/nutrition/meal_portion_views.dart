@@ -63,7 +63,7 @@ class EatenAmountSection extends StatelessWidget {
           min: _min,
           max: _max,
           divisions: 39,
-          label: '${(fraction * 100).round()} %',
+          label: GermanFormat.percent((fraction * 100).round()),
           semanticFormatterCallback: (value) => tr('{0} Prozent der Portion', [(value * 100).round()]),
           onChanged: (value) => onChanged(MealPortion.adjusted(items, (value * 20).round() / 20)),
         ),

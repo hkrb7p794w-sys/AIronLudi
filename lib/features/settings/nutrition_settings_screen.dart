@@ -159,7 +159,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
                   min: NutritionSettings.fatShareRange.$1,
                   max: NutritionSettings.fatShareRange.$2,
                   divisions: 15,
-                  label: '${share.round()} %',
+                  label: GermanFormat.percent(share.round()),
                   onChanged: (number) => change((value) => value.fatSharePercent = number.roundToDouble()),
                 ),
             ],

@@ -409,7 +409,7 @@ class DecouplingSection extends StatelessWidget {
             ListTile(
               title: Text(tr('Ø letzte {0} Einheiten', [math.min(sessions.length, 5)]), style: secondary),
               subtitle: Text(
-                '${GermanFormat.decimal(average)} %',
+                GermanFormat.percent(GermanFormat.decimal(average)),
                 style: AppText.title(context).copyWith(fontWeight: FontWeight.w600, color: _decouplingColor(average)),
               ),
               trailing: Text(_decouplingLabel(average)),
@@ -503,7 +503,7 @@ class _DecouplingRow extends StatelessWidget {
       trailing: result == null
           ? null
           : Text(
-              '${GermanFormat.decimal(result.percent)} %',
+              GermanFormat.percent(GermanFormat.decimal(result.percent)),
               style: TextStyle(fontWeight: FontWeight.w600, color: _decouplingColor(result.percent)),
             ),
     );

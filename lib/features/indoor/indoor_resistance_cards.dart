@@ -184,7 +184,7 @@ class GearCard extends StatelessWidget {
               max: 15,
               divisions: 40,
               value: ride.gradePercent,
-              label: '${GermanFormat.decimal(ride.gradePercent)} %',
+              label: GermanFormat.percent(GermanFormat.decimal(ride.gradePercent)),
               semanticFormatterCallback: (value) => tr('Steigung {0} Prozent', [GermanFormat.decimal(value)]),
               onChanged: ride.setGrade,
             ),

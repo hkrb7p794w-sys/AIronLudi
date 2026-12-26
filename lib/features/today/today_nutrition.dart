@@ -206,7 +206,7 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
                 LiquidProgressBar(
                   value: kcal.progress,
                   semanticsLabel: tr('Kalorien: {0}', [
-                    kcal.progress >= 1 ? tr('erreicht') : '${(kcal.progress * 100).round()} %',
+                    kcal.progress >= 1 ? tr('erreicht') : GermanFormat.percent((kcal.progress * 100).round()),
                   ]),
                 ),
                 Text(

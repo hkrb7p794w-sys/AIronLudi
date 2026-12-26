@@ -200,8 +200,15 @@ class _RestPanel extends ConsumerWidget {
             children: [
               const ExcludeSemantics(child: Icon(Icons.timer_outlined)),
               Text(countdown, style: AppText.title(context).copyWith(fontWeight: FontWeight.bold)),
-              const Spacer(),
-              OutlinedButton(onPressed: gym.skipRest, child: Text(tr('Weiter'))),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton(
+                    onPressed: gym.skipRest,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Weiter'))),
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: tr('Pause groß anzeigen'),
                 icon: const Icon(Icons.keyboard_arrow_up),
