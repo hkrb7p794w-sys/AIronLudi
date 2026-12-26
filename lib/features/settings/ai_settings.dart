@@ -245,6 +245,7 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<int>(
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: 7, label: SegmentLabel(tr('7 Tage'))),
                     ButtonSegment(value: 30, label: SegmentLabel(tr('30 Tage'))),

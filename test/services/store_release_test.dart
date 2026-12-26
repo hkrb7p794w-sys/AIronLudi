@@ -8,6 +8,7 @@ import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/store/review_service.dart';
 import 'package:aironludi/services/update/store_version_service.dart';
+import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,24 +86,82 @@ void main() {
     });
   });
 
-  test('Bewertung: nach der fünften Einheit einmal, nie in der privaten App oder Demo', () async {
+  group('Bewertung', () {
     var asked = 0;
-    ReviewService service({bool enabled = true}) =>
-        ReviewService(settings: settings, enabled: enabled, ask: () async => asked++, clock: () => now);
-    for (var i = 0; i < 6; i++) {
-      await service(enabled: false).workoutFinished();
+    DateTime? lastError;
+    setUp(() {
+      asked = 0;
+      lastError = null;
+    });
+    ReviewService service({bool enabled = true, bool isIOS = false, String id = ''}) => ReviewService(
+      settings: settings,
+      enabled: enabled,
+      lastError: () => lastError,
+      ask: () async => asked++,
+      open: () async {},
+      clock: () => now,
+      isIOS: isIOS,
+      appStoreID: id,
+    );
+    Future<void> workouts(int count) async {
+      for (var i = 0; i < count; i++) {
+        await service().succeeded(ReviewMoment.workout);
+      }
     }
-    expect(asked, 0);
-    for (var i = 0; i < 8; i++) {
-      await service().workoutFinished();
-    }
-    expect(asked, 1);
-    await settings.setBool(SettingsKeys.demo, true);
-    now = now.add(const Duration(days: 200));
-    await service().workoutFinished();
-    expect(asked, 1);
-    await settings.setBool(SettingsKeys.demo, false);
-    await service().workoutFinished();
-    expect(asked, 2);
+
+    test('erst nach fünf Punkten und einer Woche, dann 120 Tage Ruhe und wieder fünf Punkte', () async {
+      await workouts(8);
+      expect(asked, 0, reason: 'erster Tag');
+      now = now.add(const Duration(days: 7));
+      await workouts(1);
+      expect(asked, 1);
+      now = now.add(const Duration(days: 119));
+      await workouts(6);
+      expect(asked, 1);
+      now = now.add(const Duration(days: 1));
+      await workouts(1);
+      expect(asked, 2);
+      now = now.add(const Duration(days: 130));
+      await workouts(4);
+      expect(asked, 2, reason: 'Punkte zählen neu');
+    });
+
+    test('Ernährungstag zählt einmal am Tag, Trophäe doppelt', () async {
+      for (var i = 0; i < 5; i++) {
+        await service().succeeded(ReviewMoment.foodDay);
+      }
+      now = now.add(const Duration(days: 8));
+      await service().succeeded(ReviewMoment.trophy);
+      expect(asked, 0);
+      await service().succeeded(ReviewMoment.trophy);
+      expect(asked, 1);
+    });
+
+    test('nie in der privaten App, in der Demo oder kurz nach einem Fehler', () async {
+      await workouts(5);
+      now = now.add(const Duration(days: 10));
+      await service(enabled: false).succeeded(ReviewMoment.workout);
+      await settings.setBool(SettingsKeys.demo, true);
+      await workouts(1);
+      await settings.setBool(SettingsKeys.demo, false);
+      lastError = now.subtract(const Duration(hours: 5));
+      await workouts(1);
+      expect(asked, 0);
+      now = now.add(const Duration(days: 2));
+      await workouts(1);
+      expect(asked, 1);
+    });
+
+    test('Eintrag unter Ich: iPhone erst mit Store-Nummer; danach keine Bitte mehr', () async {
+      expect(service().canOpenStore, isTrue);
+      expect(service(enabled: false).canOpenStore, isFalse);
+      expect(service(isIOS: true).canOpenStore, isFalse);
+      expect(service(isIOS: true, id: '123').canOpenStore, isTrue);
+      await workouts(4);
+      expect(await service().openStore(), isTrue);
+      now = now.add(const Duration(days: 20));
+      await workouts(6);
+      expect(asked, 0);
+    });
   });
 }

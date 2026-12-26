@@ -15,6 +15,7 @@ import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
+import '../../ui/weekday_picker.dart';
 import '../settings/backup_screen.dart';
 import 'personalization_widgets.dart';
 import 'schedule_editor.dart';
@@ -28,7 +29,7 @@ enum OnboardingStep {
   level('Wie viel Erfahrung hast du?'),
   body('Über dich'),
   schedule('Dein Wochenplan'),
-  tracker('Fitness-Tracker'),
+  tracker('Hast du einen Fitness-Tracker?'),
   summary('Alles bereit');
 
   const OnboardingStep(this._title);
@@ -73,7 +74,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _weight = TextEditingController();
   final _height = TextEditingController();
   final _age = TextEditingController();
-  bool _isFemale = true;
+
+  /// Ohne Vorauswahl: Der Kalorienbedarf hängt daran, eine übersehene Vorgabe läge um gut 150 kcal daneben.
+  bool? _isFemale;
+  bool _goalsTouched = false;
+  bool _scheduleTouched = false;
   Diet _diet = Diet.omnivore;
 
   Set<Weekday> _availableDays = {};
@@ -158,8 +163,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       parseNumber(_height.text),
       int.tryParse(_age.text.trim()),
     );
-    if (weight == null || height == null || age == null) return null;
-    return BodyProfile(weightKilograms: weight, heightCentimeters: height, age: age, isFemale: _isFemale);
+    final isFemale = _isFemale;
+    if (weight == null || height == null || age == null || isFemale == null) return null;
+    return BodyProfile(weightKilograms: weight, heightCentimeters: height, age: age, isFemale: isFemale);
   }
 
   bool get _bodyIsValid {
@@ -223,14 +229,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  /// Beim ersten Start nur, was der Plan braucht. Prioritäten und freie Ziele stehen später unter Ich › Profil.
+  List<OnboardingStep> get _steps => [
+    for (final step in OnboardingStep.values)
+      if (widget.isEditing ||
+          switch (step) {
+            OnboardingStep.priorities => false,
+            OnboardingStep.focus => _eventEnabled || _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight,
+            _ => true,
+          })
+        step,
+  ];
+
   void _go(int direction) {
-    // Tage gewählt, aber noch kein Plan: „Weiter“ schlägt ihn vor, wie es der Fußtext verspricht (vorher war „Weiter“
-    // gesperrt, bis man zusätzlich „Wochenplan vorschlagen“ tippte).
+    // Tage gewählt, aber noch kein Plan: „Weiter“ schlägt ihn vor, wie es der Fußtext verspricht.
     if (direction > 0 && _step == OnboardingStep.schedule && _draft.schedule.isEmpty) _suggestSchedule();
     if (direction > 0) _commit(_step);
-    final index = _step.index + direction;
-    if (index < 0 || index >= OnboardingStep.values.length) return;
-    setState(() => _step = OnboardingStep.values[index]);
+    if (direction > 0 && _step == OnboardingStep.sports && !widget.isEditing && !_goalsTouched) {
+      _setGoals(_goals.copyWith(primary: Personalization.suggestedGoal(_draft.sports)));
+    }
+    final steps = _steps;
+    final index = steps.indexOf(_step) + direction;
+    if (index < 0 || index >= steps.length) return;
+    setState(() => _step = steps[index]);
+  }
+
+  void _setGoals(PersonalGoals goals) {
+    _goals = goals;
+    // Neue Ziele bestimmen auch die Ernährungsrichtung (bleibt unter „Ernährungsziel“ änderbar).
+    _draft
+      ..goal = Personalization.fitnessGoal(goals)
+      ..nutritionGoal = null;
+    if (goals.has(TrainingGoal.competition)) _eventEnabled = true;
   }
 
   void _suggestSchedule() => _draft.schedule = SchedulePlanner.suggest(
@@ -261,7 +291,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ..weightKilograms = body?.weightKilograms
       ..heightCentimeters = body?.heightCentimeters
       ..age = body?.age
-      ..isFemale = _isFemale
+      ..isFemale = body?.isFemale ?? model.settings.nutrition.isFemale
       ..diet = _diet;
     // Einmal am Ende der Einrichtung, sobald die App offen ist (`RootShell`).
     if (!widget.isEditing && ref.read(editionProvider) == AppEdition.store) {
@@ -292,7 +322,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           automaticallyImplyLeading: false,
           leading: _step == OnboardingStep.sports
               ? null
-              : IconButton(tooltip: tr('Zurück'), icon: const Icon(Icons.arrow_back), onPressed: () => _go(-1)),
+              : IconButton(tooltip: tr('Zurück'), icon: const BackButtonIcon(), onPressed: () => _go(-1)),
           actions: [
             if (widget.isEditing)
               IconButton(
@@ -302,8 +332,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
           ],
         ),
-        // Je Schritt ein eigener Schlüssel: Sonst übernimmt die Liste des nächsten Schritts die Scrollposition des
-        // vorigen, und z. B. die Tagesauswahl oben im Wochenplan läge außerhalb des Bildes.
+        // Je Schritt ein eigener Schlüssel: Sonst übernimmt die nächste Liste die Scrollposition der vorigen.
         body: KeyedSubtree(
           key: ValueKey(_step),
           child: switch (_step) {
@@ -332,8 +361,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     padding: const EdgeInsets.all(16),
     children: [
       _intro(tr('Wähle alles, was du regelmäßig machst oder machen möchtest. Die App richtet sich danach.')),
-      // Nach einer Neuinstallation: Daten aus der Datensicherung zurückholen statt neu einzurichten. Steht hier statt
-      // in der Kopfzeile, damit es bei großer Schrift nicht überläuft.
+      // Nach einer Neuinstallation: Daten zurückholen statt neu einzurichten.
       if (!widget.isEditing)
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -368,13 +396,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       GoalsPicker(
         goals: _goals,
         onChanged: (goals) => setState(() {
-          _goals = goals;
-          // Ernährungs- und Gewichtsrichtung folgt den Zielen (bleibt unter „Ernährungsziel“ änderbar); ein dort
-          // früher gewähltes Ziel weicht, sobald hier neue Ziele gewählt werden.
-          _draft
-            ..goal = Personalization.fitnessGoal(goals)
-            ..nutritionGoal = null;
-          if (goals.has(TrainingGoal.competition)) _eventEnabled = true;
+          _goalsTouched = true;
+          _setGoals(goals);
         }),
       ),
     ],
@@ -459,9 +482,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       else
         FormSection(
           header: tr('Ziele (alles optional)'),
-          footer: tr(
-            'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.',
-          ),
+          footer: _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight
+              ? tr(
+                  'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller '
+                  'wäre.',
+                )
+              : null,
           children: [
             if (_draft.sports.contains(TrainingSport.run)) ...[
               _field(_runDistance, tr('Strecke am Stück in km (z. B. 10)'), keyboard: _decimal),
@@ -512,7 +538,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       children: [
         FormSection(
           header: tr('Körperdaten'),
-          footer: tr('Für Kalorien- und Proteinziele. Leer lassen geht nicht; du kannst sie später ändern.'),
+          footer: tr('Daraus berechnet die App deinen Kalorien- und Proteinbedarf. Du kannst alles später ändern.'),
           children: [
             _field(_weight, tr('Gewicht in kg'), keyboard: _decimal),
             _field(_height, tr('Größe in cm'), keyboard: _digits),
@@ -520,18 +546,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<bool>(
+                showSelectedIcon: false,
                 segments: [
                   ButtonSegment(value: true, label: SegmentLabel(tr('Weiblich'))),
                   ButtonSegment(value: false, label: SegmentLabel(tr('Männlich'))),
                 ],
-                selected: {_isFemale},
+                selected: {?_isFemale},
+                emptySelectionAllowed: _isFemale == null,
                 onSelectionChanged: (selection) => setState(() => _isFemale = selection.first),
               ),
             ),
           ],
         ),
-        // Eigene Frage statt einer Auswahlliste zwischen den Körperdaten: Die Ernährungsweise wirkt auf Rezepte und
-        // Vorschläge und soll bewusst gewählt werden. Neue Benutzer starten mit „Alles“, bestehende mit ihrem Wert.
+        // Eigene Frage statt einer Auswahlliste: Die Ernährungsweise soll bewusst gewählt werden.
         FormSection(
           header: tr('Wie isst du?'),
           footer: tr(
@@ -580,54 +607,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _scheduleStep() {
-    final scheme = Theme.of(context).colorScheme;
     return ListView(
       children: [
         FormSection(
           header: tr('An welchen Tagen hast du Zeit?'),
           footer: tr('Die App verteilt passende Einheiten auf diese Tage. Danach kannst du alles frei ändern.'),
           children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  for (final weekday in Weekday.values)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Semantics(
-                          label: weekday.long,
-                          selected: _availableDays.contains(weekday),
-                          button: true,
-                          child: Material(
-                            color: _availableDays.contains(weekday)
-                                ? scheme.primary
-                                : scheme.onSurface.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () => setState(() {
-                                if (!_availableDays.remove(weekday)) _availableDays.add(weekday);
-                              }),
-                              child: SizedBox(
-                                height: 44,
-                                child: Center(
-                                  child: Text(
-                                    weekday.short,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: _availableDays.contains(weekday) ? scheme.onPrimary : scheme.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+            WeekdayPicker(
+              selected: _availableDays,
+              onChanged: (days) => setState(() {
+                _availableDays = days;
+                // Der Vorschlag wächst mit den Tagen, bis jemand selbst etwas ändert.
+                if (!widget.isEditing && !_scheduleTouched) _suggestSchedule();
+              }),
             ),
             ListTile(
               leading: Icon(AppSymbols.of('wand.and.stars')),
@@ -643,7 +635,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ScheduleEditor(
               schedule: _draft.schedule,
               sports: _draft.sports,
-              onChanged: (schedule) => setState(() => _draft.schedule = schedule),
+              onChanged: (schedule) => setState(() {
+                _scheduleTouched = true;
+                _draft.schedule = schedule;
+              }),
             ),
           ],
         ),
@@ -666,7 +661,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             LabeledRow(label: tr('Hauptziel'), value: _goals.primary.label),
             if (_goals.secondary.isNotEmpty)
               LabeledRow(label: tr('Nebenziele'), value: _goals.secondary.map((goal) => goal.label).join(', ')),
-            LabeledRow(label: tr('Wichtig'), value: _goals.effectivePriorities.map((area) => area.label).join(', ')),
+            if (_steps.contains(OnboardingStep.priorities))
+              LabeledRow(label: tr('Wichtig'), value: _goals.effectivePriorities.map((area) => area.label).join(', ')),
             if (event != null)
               LabeledRow(label: tr('Wettkampf'), value: '${event.name} · ${GermanFormat.date(event.date)}'),
             LabeledRow(label: tr('Trainingstage'), value: tr('{0} pro Woche', [_draft.schedule.trainingDays.length])),
@@ -729,7 +725,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _bottomBar() {
-    final total = OnboardingStep.values.length;
+    final steps = _steps;
+    final number = steps.indexOf(_step) + 1;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -737,8 +734,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Semantics(
-              label: tr('Schritt {0} von {1}', [_step.index + 1, total]),
-              child: LiquidProgressBar(value: (_step.index + 1) / total),
+              label: tr('Schritt {0} von {1}', [number, steps.length]),
+              child: SizedBox(
+                width: double.infinity,
+                child: LiquidProgressBar(value: number / steps.length),
+              ),
             ),
             const SizedBox(height: 8),
             SizedBox(

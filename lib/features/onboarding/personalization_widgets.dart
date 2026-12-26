@@ -106,9 +106,8 @@ class PrioritiesPicker extends StatelessWidget {
         Text(tr('Das ändert sich dadurch:'), style: muted?.copyWith(fontWeight: FontWeight.w600)),
         Text(
           tr(
-            'Reihenfolge der KI-Empfehlungen unter „Heute“, Startauswahl der Gesundheits-Widgets, worauf die KI in '
-            'Analysen achtet, und wie vorsichtig die Wochenbelastung steigen darf (Erholung/Gesundheit: 20 % statt '
-            '30 %).',
+            'Was bei Empfehlungen oben steht, welche Gesundheitswerte du zuerst siehst und wie vorsichtig dein Training '
+            'steigt.',
           ),
           style: muted,
         ),
@@ -151,6 +150,7 @@ class TrackerPicker extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedButton<bool>(
+          showSelectedIcon: false,
           segments: [
             ButtonSegment(value: true, label: SegmentLabel(tr('Ja'))),
             ButtonSegment(value: false, label: SegmentLabel(tr('Nein'))),

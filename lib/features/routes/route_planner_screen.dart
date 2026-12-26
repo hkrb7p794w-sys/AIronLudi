@@ -488,6 +488,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: SegmentedButton<PinTarget>(
+                    showSelectedIcon: false,
                     segments: [
                       ButtonSegment(
                         value: PinTarget.start,

@@ -214,7 +214,7 @@ const profileEnglish = <String, String>{
       'Consistency before performance, with an eye on resting heart rate and sleep.',
   'Wettkampfvorbereitung': 'Race preparation',
   'Plan auf das Rennen ausgerichtet, Steigerung und Tapering.': 'Plan geared to the race, with build-up and taper.',
-  'Körperkomposition': 'Body composition',
+  'Körperfett und Muskeln': 'Body fat and muscle',
   'Recovery': 'Recovery',
   'Leistungssteigerung': 'Performance',
   'Saisonhöhepunkt': 'Main race of the season',

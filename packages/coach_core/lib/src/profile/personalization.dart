@@ -50,9 +50,9 @@ enum TrainingGoal implements RawEnum {
 enum FocusArea implements RawEnum {
   muscle('Muskelaufbau'),
   endurance('Ausdauer'),
-  bodyComposition('Körperkomposition'),
+  bodyComposition('Körperfett und Muskeln'),
   sleep('Schlaf'),
-  recovery('Recovery'),
+  recovery('Erholung'),
   nutrition('Ernährung'),
   performance('Leistungssteigerung'),
   health('Gesundheit');
@@ -191,6 +191,14 @@ final class PersonalGoals {
 /// Eine Stelle für alles, was aus Zielen und Prioritäten folgt. Regeln entscheiden, die KI formuliert.
 ///
 abstract final class Personalization {
+  /// Vorschlag in der Einrichtung passend zu den gewählten Sportarten; frei änderbar.
+  static TrainingGoal suggestedGoal(Iterable<TrainingSport> sports) {
+    final strength = sports.contains(TrainingSport.strength);
+    final endurance = const [TrainingSport.run, TrainingSport.bike, TrainingSport.swim].any(sports.contains);
+    if (strength && !endurance) return TrainingGoal.muscleGain;
+    return endurance && !strength ? TrainingGoal.endurance : TrainingGoal.generalFitness;
+  }
+
   /// Ziele aus dem bisherigen Einzelziel (`FitnessGoal`) und einem Wettkampf – für Profile von vor Paket 6.
   static PersonalGoals derived(UserProfile profile, {required CalendarDay since}) {
     if (profile.mode == ProfileMode.season) {

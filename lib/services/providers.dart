@@ -495,9 +495,13 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
   ),
 );
 
-/// Bitte um eine Bewertung nach einer Einheit (siehe [ReviewService]).
+/// Bitte um eine Bewertung nach Erfolgen (siehe [ReviewService]).
 final reviewServiceProvider = Provider<ReviewService>(
-  (ref) => ReviewService(settings: ref.watch(settingsStoreProvider), enabled: ref.watch(editionProvider).isFromStore),
+  (ref) => ReviewService(
+    settings: ref.watch(settingsStoreProvider),
+    enabled: ref.watch(editionProvider).isFromStore,
+    lastError: () => ref.read(errorLogProvider).entries.lastOrNull?.time,
+  ),
 );
 
 /// Bildschirm anlassen (laufende Gym-Einheit); in Tests ohne Wirkung.

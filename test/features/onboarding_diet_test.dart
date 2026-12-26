@@ -1,4 +1,5 @@
 import 'package:aironludi/features/onboarding/onboarding_screen.dart';
+import 'package:aironludi/features/onboarding/schedule_editor.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -23,14 +24,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Was trainierst du?'), findsOneWidget);
 
-    // Sportarten (vorausgewählt), Ziel, Prioritäten, Fokus, Erfahrung.
-    for (var step = 0; step < 5; step++) {
+    // Sportarten (vorausgewählt), Ziel, Erfahrung. Prioritäten und Fokus sind beim ersten Start nicht dabei.
+    for (var step = 0; step < 3; step++) {
       await next(tester);
     }
     expect(find.text('Über dich'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Gewicht in kg'), '70');
     await tester.enterText(find.widgetWithText(TextField, 'Größe in cm'), '175');
     await tester.enterText(find.widgetWithText(TextField, 'Alter'), '35');
+    await tester.pump();
+    // Kein vorausgewähltes Geschlecht: „Weiter“ wartet auf die Angabe.
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Weiter')).onPressed, isNull);
+    await tester.ensureVisible(find.text('Weiblich'));
+    await tester.tap(find.text('Weiblich'));
     await tester.pump();
 
     final vegetarian = find.byKey(const ValueKey('ernaehrung:vegetarisch'));
@@ -52,8 +58,10 @@ void main() {
     expect(find.text('An welchen Tagen hast du Zeit?'.toUpperCase()), findsOneWidget);
     await tester.tap(find.text('Mo'));
     await tester.pump();
+    // Der Vorschlag steht sofort da, ohne „Wochenplan vorschlagen“ zu tippen.
+    expect(tester.widget<ScheduleEditor>(find.byType(ScheduleEditor)).schedule.trainingDays, [Weekday.monday]);
     await next(tester);
-    expect(find.text('Fitness-Tracker'), findsOneWidget);
+    expect(find.text('Hast du einen Fitness-Tracker?'), findsOneWidget);
     await next(tester);
 
     expect(find.text('Alles bereit'), findsOneWidget);
@@ -65,6 +73,7 @@ void main() {
     final settings = root.container.read(coachSettingsProvider);
     expect(settings.profile.onboardingDone, isTrue);
     expect(settings.nutrition.diet, Diet.vegetarian);
+    expect(settings.nutrition.isFemale, isTrue);
   });
 
   testWidgets('Profil bearbeiten: bestehender Benutzer ohne gespeicherte Wahl behält „Pescetarisch“', (tester) async {

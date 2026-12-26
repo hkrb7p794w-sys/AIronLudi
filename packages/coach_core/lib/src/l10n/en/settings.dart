@@ -1,5 +1,8 @@
 /// Einstellungen (Ich).
 const settingsEnglish = <String, String>{
+  'App bewerten': 'Rate the app',
+  'Deine Bewertung hilft anderen, die App zu finden': 'Your rating helps others find the app',
+  'Der Store ließ sich nicht öffnen. Versuche es später erneut.': 'Couldn’t open the store. Try again later.',
   'Sprache': 'Language',
   'Wie das Gerät': 'Same as device',
   'Design': 'Design',

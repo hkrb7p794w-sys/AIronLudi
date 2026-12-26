@@ -1,5 +1,6 @@
 /// Einrichtung und Einwilligungen.
 const onboardingEnglish = <String, String>{
+  'Hast du einen Fitness-Tracker?': 'Do you have a fitness tracker?',
   'Bevor es losgeht': 'Before you start',
   'Wissen, was heute dran ist': 'Know what to do today',
   'Dein Plan passt sich an, wenn du müde bist oder etwas ausfällt.':
@@ -62,8 +63,8 @@ const onboardingEnglish = <String, String>{
       'Leave empty to use your watch or health data from the past weeks.',
   'Kilometer pro Woche': 'Kilometres per week',
   'Körperdaten': 'Body data',
-  'Für Kalorien- und Proteinziele. Leer lassen geht nicht; du kannst sie später ändern.':
-      'For your calorie and protein targets. These are required; you can change them later.',
+  'Daraus berechnet die App deinen Kalorien- und Proteinbedarf. Du kannst alles später ändern.':
+      'The app uses this to work out your calorie and protein needs. You can change it all later.',
   'Gewicht in kg': 'Weight in kg',
   'Größe in cm': 'Height in cm',
   'Alter': 'Age',
@@ -103,7 +104,8 @@ const onboardingEnglish = <String, String>{
   'Nebenziele (optional, bis zu {0})': 'Secondary goals (optional, up to {0})',
   'Ohne Auswahl: {0} – passend zu den Zielen.': 'If you choose none: {0} – to match your goals.',
   'Das ändert sich dadurch:': 'What this changes:',
-  'Reihenfolge der KI-Empfehlungen unter „Heute“, Startauswahl der Gesundheits-Widgets, worauf die KI in Analysen achtet, und wie vorsichtig die Wochenbelastung steigen darf (Erholung/Gesundheit: 20 % statt 30 %).': 'The order of AI recommendations on “Today”, the initial health widgets, what the AI looks at in analyses, and how carefully your weekly load may rise (recovery/health: 20% instead of 30%).',
+  'Was bei Empfehlungen oben steht, welche Gesundheitswerte du zuerst siehst und wie vorsichtig dein Training steigt.':
+      'Which recommendations come first, which health values you see first and how carefully your training increases.',
   'Direkt verbinden: Anmeldung mit dem Garmin-Konto.': 'Connect directly: sign in with your Garmin account.',
   'Direkt verbinden: Import aus {0} einschalten.': 'Connect directly: switch on import from {0}.',
   'Direkt verbinden: Anmeldung bei WHOOP (Erholung, HRV, Schlaf, Trainings).':

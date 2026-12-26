@@ -281,10 +281,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
           const Icon(Icons.emoji_events, size: 48, color: AppPalette.amber),
           Text(tr('Plan geschafft'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
           Text(
-            tr('{0} Sätze · {1} kg bewegt', [
-              session.doneSetCount,
-              GermanFormat.number(session.volumeKg.roundToDouble()),
-            ]),
+            tr('{0} Sätze · {1} kg bewegt', [session.doneSetCount, GermanFormat.grouped(session.volumeKg)]),
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
           if (skipped.isNotEmpty) ...[

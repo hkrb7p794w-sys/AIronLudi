@@ -74,6 +74,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(12),
               child: SegmentedButton<AppAppearance>(
+                showSelectedIcon: false,
                 segments: [
                   for (final appearance in AppAppearance.values)
                     ButtonSegment(value: appearance, label: SegmentLabel(appearance.title)),

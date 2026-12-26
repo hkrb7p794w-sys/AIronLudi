@@ -8,6 +8,13 @@ import 'package:test/test.dart';
 const today = CalendarDay(2026, 11, 2);
 
 void main() {
+  test('Einrichtung: Zielvorschlag passt zu den Sportarten', () {
+    expect(Personalization.suggestedGoal([TrainingSport.strength]), TrainingGoal.muscleGain);
+    expect(Personalization.suggestedGoal([TrainingSport.run, TrainingSport.other]), TrainingGoal.endurance);
+    expect(Personalization.suggestedGoal([TrainingSport.run, TrainingSport.strength]), TrainingGoal.generalFitness);
+    expect(Personalization.suggestedGoal([TrainingSport.other]), TrainingGoal.generalFitness);
+  });
+
   test('Hauptziel nicht unter den Nebenzielen, Anzahl begrenzt', () {
     final goals = PersonalGoals(
       primary: TrainingGoal.muscleGain,
