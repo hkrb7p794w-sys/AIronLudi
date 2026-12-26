@@ -5547,3 +5547,11 @@ Der Wunsch vom 25.11.2026 (keine Quellen in der App) gilt weiter, mit einer Ausn
 - **Was:** alle Regeln aus `Evidence.rules` nach Themen, dazu Studien für das, was die App nur rechnet (Verpflegung, HRV-Messung,
   HFmax-Schätzung, Körperfett). Diese stehen in `SourceTopics`, damit sich an den Fakten für die KI nichts ändert.
 - Angaben der neuen Studien am 26.12.2026 in PubMed geprüft.
+
+## 2026-12-26 – Die Store-Ausgabe heißt Trainbalance
+
+- **Entscheidung des Nutzers.** Untertitel in beiden Sprachen: „AI Coach: Training & Food“. Die private App heißt weiter AIronLudi.
+- **Nicht „AI Coach“ als Name:** beschreibt nur die Funktion, ist im App Store vielfach vergeben und kaum schützbar. Im Untertitel
+  wird die App trotzdem darüber gefunden.
+- **Kennung:** `app.trainbalance.coach`, aus dem Namen abgeleitet. Bis zur ersten Veröffentlichung änderbar, danach fest.
+- **Offen:** Eine Websuche fand keine gleichnamige App oder Marke; sie ersetzt keine Recherche bei DPMA und EUIPO.

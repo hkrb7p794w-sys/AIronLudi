@@ -11,7 +11,7 @@ eigene Worker übernimmt Konten und Abo.
 
 | | Schritt | Kosten | Was danach geht |
 |---|---|---|---|
-| 👤 | **Name wählen** und in `store/store.json` (`APP_NAME`) eintragen | – | Alles andere mit dem Namen |
+| ✅ | **Name gewählt:** Trainbalance (26.12.2026), Untertitel „AI Coach: Training & Food“ | – | Alles andere mit dem Namen |
 | 👤⚖️ | Name beim DPMA und EUIPO (TMview) recherchieren, möglichst anmelden | Recherche 0 €, Anmeldung DPMA ab ≈ 290 € | Kein Umbenennen nach dem Start |
 | 👤 | Gewerbe anmelden, Nebentätigkeit beim Arbeitgeber klären, Steuerfragen | ≈ 20–60 € | Verträge mit Apple und Google |
 | 👤 | Apple Developer Program | 99 $ im Jahr | TestFlight, Abo, Anmelden mit Apple |

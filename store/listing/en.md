@@ -8,7 +8,7 @@
 
 ## Untertitel
 
-AI Fitness Coach
+AI Coach: Training & Food
 
 ## Kurzbeschreibung
 
@@ -16,7 +16,7 @@ Training, nutrition and recovery in one place – with a plan for every day.
 
 ## Suchwörter
 
-calories,workout,gym,strength,running,cycling,training plan,nutrition,macros,sleep,recovery,barcode
+calories,workout,gym,strength,running,cycling,plan,nutrition,macros,sleep,recovery,barcode,fitness
 
 ## Beschreibung
 
