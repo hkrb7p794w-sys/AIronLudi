@@ -36,6 +36,9 @@ jobs:
           flutter pub get
           (cd packages/coach_core && dart pub get)
 
+      - name: Store-Upload (Trockenlauf)
+        run: node --test store/upload/play.test.mjs
+
       - name: Format
         id: format
         continue-on-error: true

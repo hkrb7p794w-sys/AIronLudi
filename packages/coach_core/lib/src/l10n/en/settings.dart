@@ -198,6 +198,21 @@ const settingsEnglish = <String, String>{
   'Ausführlich mit Quellen: docs/integrationen.md im Repository.':
       'In detail with sources: docs/integrationen.md in the repository.',
   'Demo': 'Demo',
+  'Intervalle 6 × 800 m': '6 × 800 m intervals',
+  'Grundlage drinnen': 'Indoor endurance ride',
+  'Sonntagsrunde': 'Sunday ride',
+  'Oberkörper': 'Upper body',
+  'Ganzkörper': 'Full body',
+  'Haferflocken mit Skyr und Beeren': 'Oats with skyr and berries',
+  'Heidelbeeren': 'Blueberries',
+  'Hähnchen, Reis und Brokkoli': 'Chicken, rice and broccoli',
+  'Hähnchenbrust': 'Chicken breast',
+  'Basmatireis gekocht': 'Cooked basmati rice',
+  'Brokkoli': 'Broccoli',
+  'Olivenöl': 'Olive oil',
+  'Vollkornbrot mit Käse und Ei': 'Wholegrain bread with cheese and egg',
+  'Vollkornbrot': 'Wholegrain bread',
+  'Gouda': 'Gouda',
   'Du siehst erfundene Daten. Deine eigenen sind unverändert.':
       'You’re viewing made-up data. Your own data is unchanged.',
   'Zeigt die App mit erfundenen Daten. Deine Daten bleiben unberührt; zurück geht es an derselben Stelle.':

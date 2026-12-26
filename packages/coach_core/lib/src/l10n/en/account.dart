@@ -447,7 +447,7 @@ const accountEnglish = <String, String>{
   'Neue Trainingspläne von der KI': 'New training plans from the AI',
   'Ein Plan, der sich dir anpasst': 'A plan that adapts to you',
   'Tagesziel passend zum Training': 'Daily target to match your training',
-  'Indoor-Rad freischalten (Beta)': 'Unlock indoor cycling (beta)',
+  '{0} freischalten (Beta)': 'Unlock {0} (beta)',
   'Mehr aus der KI holen': 'Get more from the AI',
   'Alles freischalten': 'Unlock everything',
   'Steigerung für jede Übung statt nur für eine': 'Progression for every exercise, not just one',
@@ -455,7 +455,7 @@ const accountEnglish = <String, String>{
   'Trainingsplan, der sich deiner Erholung anpasst': 'Training plan that adapts to your recovery',
   'Kalorien und Makros passend zum Training': 'Calories and macros to match your training',
   'Bis zu 20 KI-Anfragen am Tag': 'Up to 20 AI requests a day',
-  'Indoor-Rad (Beta)': 'Indoor cycling (beta)',
+  '{0}: Smart-Trainer steuern (Beta)': '{0}: control your smart trainer (beta)',
   'Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.':
       'The store is unavailable right now. Check your connection and try again.',
   'Der Store hat nicht geantwortet. Bitte versuche es noch einmal.': 'The store didn’t respond. Please try again.',

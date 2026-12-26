@@ -360,7 +360,7 @@ export function squadPage(pathname: string, origin: string, language: PageLangua
     ],
     after: [
       german
-        ? `Falls nichts passiert: App öffnen › Training › Indoor-Rad › „Squad beitreten“ und den Code <strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.`
+        ? `Falls nichts passiert: App öffnen › Training › Indoor Ride › „Squad beitreten“ und den Code <strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.`
         : `If nothing happens, open the app › Training › indoor cycling › “Join squad” and enter the code <strong>${code}</strong>. You need an account on this server.`,
     ],
   });

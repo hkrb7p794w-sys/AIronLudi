@@ -21,6 +21,7 @@ import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
+import 'package:aironludi/features/ai/chat_screen.dart';
 import 'package:aironludi/features/game/game_views.dart';
 import 'package:aironludi/features/game/trophy_views.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
@@ -37,15 +38,19 @@ import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
+import 'package:aironludi/features/settings/legal_screen.dart';
 import 'package:aironludi/features/settings/lock_screen_settings.dart';
 import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
+import 'package:aironludi/features/subscription/paywall_screen.dart';
+import 'package:aironludi/features/subscription/plus_views.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -61,6 +66,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../support/fake_heart_rate_transport.dart';
+import '../support/fake_store.dart';
 import '../support/fake_trainer_transport.dart';
 import 'demo_data.dart';
 
@@ -80,7 +86,7 @@ const _store = String.fromEnvironment('EDITION') == 'store';
 /// Größe der großen Schrift in Prozent, z. B. `--dart-define=LARGE=200` (dann nach `build/screenshots-schrift`).
 const _large = int.fromEnvironment('LARGE', defaultValue: 130);
 const _folder = _store
-    ? 'build/screenshots-store'
+    ? (_english ? 'build/screenshots-store-en' : 'build/screenshots-store')
     : _large != 130
     ? 'build/screenshots-schrift'
     : _english
@@ -96,7 +102,15 @@ final class Device {
   final TargetPlatform platform;
 }
 
+/// Bilder für die Einträge in den Stores (`store/listing/render.sh`), in den dort verlangten Größen.
+const _listing = bool.fromEnvironment('LISTING');
+
 const devices = [
+  if (_listing) ...[
+    Device('store-iphone', Size(440, 956), 3, TargetPlatform.iOS),
+    Device('store-ipad', Size(1032, 1376), 2, TargetPlatform.iOS),
+    Device('store-android', Size(412, 824), 3, TargetPlatform.android),
+  ],
   Device('iphone15', Size(393, 852), 3, TargetPlatform.iOS),
   Device('android-klein', Size(360, 640), 2, TargetPlatform.android),
 ];
@@ -170,6 +184,7 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
       midnightTimerProvider.overrideWithValue(false),
+      if (_store) appStoreProvider.overrideWithValue(FakeStore()),
       ...overrides,
     ],
   );
@@ -645,6 +660,12 @@ final shots = <Shot>[
     await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text(tr('Verlauf'))));
     await settle(t);
   }, long: true),
+  Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
+  Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
+  if (_store) ...[
+    Shot('72-kaufen', (t) => push(t, find.byType(TodayScreen), const PaywallScreen(), root: true), long: true),
+    Shot('73-abo', (t) => push(t, find.byType(TodayScreen), const SubscriptionScreen(), root: true)),
+  ],
 ];
 
 /// Design wählen (wie unter Ich › Allgemein).

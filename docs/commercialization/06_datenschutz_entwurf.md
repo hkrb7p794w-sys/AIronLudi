@@ -28,6 +28,7 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
 | geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage; beim Löschen des Kontos sofort |
 | Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
+| Sperre eines Kontos mit Zeitpunkt | Schutz vor Missbrauch | bis zur Aufhebung oder zum Löschen des Kontos (gesperrte Personen: per E-Mail) |
 | Uhr-Pakete, gekoppelte Uhr | Karte auf der Uhr | 60 Tage; 1 Jahr; beim Löschen des Kontos sofort |
 | Netzadresse als Zähler (nur im Arbeitsspeicher) | Schutz vor Missbrauch | 1 Minute |
 
@@ -111,5 +112,5 @@ Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/Pri
 ## 7. Offen vor dem Verkauf
 
 - **Betreiber:** Anbieter für die KI festlegen, Verträge zur Auftragsverarbeitung abschließen, Texte prüfen lassen, Seiten für
-  Datenschutz, Impressum, Hilfe und Kontolöschung freischalten (`worker/src/legal.ts`, `docs/einrichtung.md` Abschnitt 10), AGB klären.
+  Datenschutz, Impressum, Hilfe und AGB und Kontolöschung freischalten (`worker/src/legal.ts`, `docs/einrichtung.md` Abschnitt 10).
 - **Betreiber:** Meldungen zügig prüfen (Ich › Konto › Meldungen, nur mit dem Konto des Betreibers).

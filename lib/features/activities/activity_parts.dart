@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/platform_names.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
@@ -33,7 +34,7 @@ class FeedBadges extends StatelessWidget {
             intensity.label,
             intensity == SessionKind.easy ? AppColors.of(context).good : AppColors.of(context).caution,
           ),
-        for (final source in sources) _Badge(source.label, secondary),
+        for (final source in sources) _Badge(activitySourceName(source), secondary),
         if (parallel) _Badge(tr('Zweitaufzeichnung'), secondary),
       ],
     );

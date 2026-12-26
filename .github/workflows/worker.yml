@@ -71,6 +71,11 @@ jobs:
       OPERATOR_ADDRESS: ${{ secrets.OPERATOR_ADDRESS }}
       STORE_BUNDLE_ID: ${{ vars.STORE_BUNDLE_ID }}
       STORE_PACKAGE_NAME: ${{ vars.STORE_PACKAGE_NAME }}
+      STORE_MIN_BUILD: ${{ vars.STORE_MIN_BUILD }}
+      STORE_URL_IOS: ${{ vars.STORE_URL_IOS }}
+      STORE_URL_ANDROID: ${{ vars.STORE_URL_ANDROID }}
+      AI_OPEN_DAILY_LIMIT: ${{ vars.AI_OPEN_DAILY_LIMIT }}
+      AI_OPEN_TOTAL_DAILY_LIMIT: ${{ vars.AI_OPEN_TOTAL_DAILY_LIMIT }}
     steps:
       - name: Secrets prüfen
         id: secrets
@@ -136,6 +141,10 @@ jobs:
           if [ -n "$APPLE_SIGNIN_KEY" ] && [ -n "$APPLE_SIGNIN_KEY_ID" ] && [ -n "$APPLE_TEAM_ID" ]; then
             names="$names"$'\n'"APPLE_SIGNIN_KEY"$'\n'"APPLE_SIGNIN_KEY_ID"$'\n'"APPLE_TEAM_ID"
           fi
+          # Notschalter der Store-Ausgabe (docs/betrieb.md).
+          for name in STORE_MIN_BUILD STORE_URL_IOS STORE_URL_ANDROID AI_OPEN_DAILY_LIMIT AI_OPEN_TOTAL_DAILY_LIMIT; do
+            [ -n "${!name}" ] && names="$names"$'\n'"$name"
+          done
           { echo "names<<EOF"; echo "$names"; echo "EOF"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7

@@ -1,7 +1,8 @@
 # 05 – Recht, Marketing und Roadmap
 
 Stand 20.12.2026. Ergänzt die Dokumente 01–04. Die Roadmap rechnet ab Montag, 21.12.2026, mit 15–20 Stunden
-Gründerzeit pro Woche plus Claude-Code-Sessions.
+Gründerzeit pro Woche plus Claude-Code-Sessions. **Den aktuellen Stand und die Reihenfolge bis zum Start zeigt
+`docs/release-roadmap.md`** (26.12.2026); Abschnitt 3 hier ist überholt.
 
 > **Kein Rechtsrat.** Die Checkliste zeigt, was zu regeln ist und wo die Fallstricke liegen. Für Gesundheitsdaten +
 > KI + Abos ist mindestens eine einmalige anwaltliche Prüfung (IT-/Datenschutzrecht) dringend empfohlen

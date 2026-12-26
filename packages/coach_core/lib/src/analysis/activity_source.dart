@@ -21,9 +21,10 @@ enum ActivitySource implements RawEnum {
   const ActivitySource(this._label);
 
   final String? _label;
-  String get label => switch (_label) {
-    final text? => tr(text),
-    null => AppTerms.appName,
+  String get label => switch (this) {
+    garmin => AppTerms.pick(tr('Garmin'), tr('Uhr')),
+    recorded => AppTerms.appName,
+    _ => tr(_label!),
   };
 
   @override

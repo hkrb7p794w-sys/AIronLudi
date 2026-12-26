@@ -5422,3 +5422,26 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   Betreibers als Secrets. Der Datenschutztext folgt dem Code und ist ungeprüft von Juristen.
 - **Offen:** Die amtliche Markenrecherche ersetzt das nicht. Valhalla, BRouter, Photon, Nominatim und Overpass sind Server der
   OSM-Gemeinschaft mit Grenzen: für wenige Nutzer in Ordnung, bei Wachstum braucht es einen bezahlten Dienst.
+
+## 2026-12-26 – Store: Weg bis zur Veröffentlichung
+
+- **Auftrag:** „erstelle eine roadmap für den release einer app, gehe diesen durch und prüfe auf vollständigkeit, führe alles durch
+  was ggf fehlen könnte“. Ergebnis: `docs/release-roadmap.md` mit Stand je Punkt; Lücken, die ohne Konten und Verträge gehen, sind gebaut.
+- **Zweckbestimmung:** Die App ist ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene. Sie erkennt,
+  überwacht oder behandelt keine Krankheit und ist damit nach unserer Einschätzung kein Medizinprodukt (EU 2017/745). Das begrenzt neue
+  Funktionen: keine Warnung vor Krankheiten, keine Auswertung für Therapie, keine Zielgruppe mit Erkrankung. Steht in der App unter
+  „Rechtliches“; ein Anwalt bestätigt es.
+- **Nichts lädt sich selbst hoch:** Der Store-Lauf lädt nur mit gesetztem Haken und nur von `main` hoch, bei Google als Entwurf im
+  internen Test. Veröffentlichen bleibt Handarbeit.
+- **Google Play erlaubt `USE_EXACT_ALARM` und Vollbild-Mitteilungen nur Weckern und Kalendern.** Die Store-Ausgabe lässt beide weg; ohne
+  Erlaubnis kommen Erinnerungen einige Minuten ungenau.
+- **Update nötig statt gesperrt:** Passt eine Version nicht mehr zum Server (`STORE_MIN_BUILD`), bittet ein Hinweis um das Update. Tagebuch
+  und Training auf dem Gerät gehen weiter.
+- **Bewertung:** gefragt wird frühestens nach fünf beendeten Einheiten und höchstens alle 120 Tage, nie mitten in einer Aufgabe.
+- **Konto sperren** kann nur der Betreiber, aus einer Meldung heraus. Eine eigene Tabelle statt einer Spalte, weil fast kein Konto
+  gesperrt ist. Die Antwort nennt die Sperre erst nach richtigem Passwort.
+- **Demo mit Rückweg:** Sie war im Store eine Sackgasse, weil es dort keine Benutzerauswahl gibt. „Demo beenden“ löscht den Demo-Benutzer.
+  Sie braucht keine Einwilligung zu Gesundheitsdaten, denn die Daten sind erfunden.
+- **Kein Absturzdienst:** App Store Connect und Play Console zeigen Abstürze ohne zusätzlichen Empfänger von Daten.
+- **Quellen in der App:** Unter „Rechtliches“ stehen Datenbanken und Karten, weil ihre Lizenzen das verlangen. Der Wunsch vom 25.11.2026
+  („keine Quellen“) meinte Studien; die bleiben draußen.

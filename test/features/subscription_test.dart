@@ -308,7 +308,7 @@ void main() {
       expect(find.byTooltip('Geräte'), findsNothing);
       await tester.tap(find.text('Abo ansehen'));
       await tester.pumpAndSettle();
-      expect(find.text('Indoor-Rad freischalten (Beta)'), findsOneWidget);
+      expect(find.text('AIronQuads freischalten (Beta)'), findsOneWidget);
       store
         ..active = true
         ..controller.add(StoreEvent.purchased);

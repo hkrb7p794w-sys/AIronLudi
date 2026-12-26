@@ -235,11 +235,18 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
 5. **Wetter:** Secret `OPERATOR_EMAIL` (Kontaktadresse) anlegen. MET Norway verlangt sie bei jeder Anfrage; ohne sie zeigt
    die Store-Ausgabe keine Vorhersage. Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung erlaubt.
 6. **Öffentliche Seiten:** Mit `OPERATOR_NAME`, `OPERATOR_ADDRESS` (Zeilen mit `\n` trennen) und `OPERATOR_EMAIL` als Secrets und dem
-   Namen in `store/store.json` zeigt der Worker `/privacy`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
+   Namen in `store/store.json` zeigt der Worker `/privacy`, `/terms`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
    Englisch. Diese Adressen in beiden Stores und bei `PRIVACY_URL` eintragen; eine eigene Domain ist nicht nötig. **Den Text
-   vorher rechtlich prüfen lassen.** Für `TERMS_URL` genügt im App Store Apples Standardvertrag
-   (`https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`); für Google Play eigene AGB verlinken.
-7. **Texte für die Stores** liegen auf Deutsch und Englisch in `store/listing/`.
+   vorher rechtlich prüfen lassen.** `TERMS_URL` ist die Adresse mit `/terms`.
+7. **Texte, Bilder und Antworten auf die Fragebögen** der Stores liegen auf Deutsch und Englisch in `store/listing/`; die Bilder
+   erzeugt `store/listing/render.sh`. Hinweise für die Prüfer und die Prüfliste: `store/listing/angaben.md`.
 8. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
    Abrechnung dort wirklich läuft. Ohne Eintrag bekommen Store-Konten kein Gemini und kein Mistral, weil deren kostenlose
    Zugänge Eingaben zum Training nutzen dürfen.
+9. **Hochladen:** *Actions › Store › Run workflow* mit Haken bei „Hochladen“ schickt den Stand von `main` zu TestFlight und als Entwurf in
+   den internen Test der Play Console. Veröffentlicht wird nichts. Secrets:
+   - **Apple:** App Store Connect › *Benutzer und Zugriff › Integrationen › App Store Connect API*, Schlüssel mit der Rolle
+     „App-Manager“: `ASC_KEY` (Inhalt der `.p8`-Datei), `ASC_KEY_ID`, `ASC_ISSUER_ID`; dazu `APPLE_TEAM_ID`.
+   - **Google:** `GOOGLE_PLAY_KEY` aus Punkt 3, das Dienstkonto braucht zusätzlich das Recht zum Veröffentlichen in Testspuren.
+     Das allererste Bundle lädst du von Hand in der Play Console hoch, erst danach nimmt Google Uploads per Schnittstelle an.
+10. **Betrieb, Notschalter und Datenpannen:** `docs/betrieb.md`. Der ganze Weg bis zum Start: `docs/release-roadmap.md`.
