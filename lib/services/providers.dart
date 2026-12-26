@@ -493,6 +493,7 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
     settings: ref.watch(settingsStoreProvider),
     installedBuild: ref.watch(installedBuildProvider),
     enabled: ref.watch(editionProvider).isFromStore,
+    server: SsoConfig.fromBuild.server,
   ),
 );
 

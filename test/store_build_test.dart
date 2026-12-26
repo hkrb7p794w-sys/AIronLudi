@@ -42,6 +42,13 @@ void main() {
     expect(files['android/app/src/main/AndroidManifest.xml'], contains('android:label="Probe Name"'));
   });
 
+  test('Kopfbild Schwimmen: eigene Fassung ohne Schriftzug, gleiche Pfade wie in der App', () {
+    final store = File('$overlayFolder/assets/hero/swim.jpg');
+    final own = File('assets/hero/swim.jpg');
+    expect(own.existsSync(), isTrue);
+    expect(store.readAsBytesSync(), isNot(own.readAsBytesSync()));
+  });
+
   test('Google Play: keine Berechtigungen, die nur Wecker-Apps zustehen', () {
     final manifest = files['android/app/src/main/AndroidManifest.xml']!;
     expect(manifest, isNot(contains('permission.USE_EXACT_ALARM')));

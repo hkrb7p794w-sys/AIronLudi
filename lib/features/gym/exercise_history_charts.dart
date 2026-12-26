@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
-import '../../ui/tokens.dart';
 
 /// Verlauf einer Übung: 1RM bzw. Höchstgewicht und die bewegte Last je Einheit. Zeitraum per Knopf, mit zwei
 /// Fingern zoomen, seitlich wischen zum Verschieben; die Y-Achse passt sich dem sichtbaren Ausschnitt an. Beide
@@ -52,49 +51,16 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
   Widget _chart(List<({DateTime date, double value})> points, {required bool includesZero, required bool bars}) {
     final color = Theme.of(context).colorScheme.primary;
     final domain = ChartZoom.yDomain(points, from: _start, days: _days, includesZero: includesZero);
+    final step = ChartScale.axisInterval(domain.high - domain.low, ticks: 4);
     final minX = _x(_start);
     final maxX = minX + _days;
     final showsPoints = ChartZoom.showsPoints(days: _days, count: points.length, span: _span);
     final titles = FlTitlesData(
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
-      leftTitles: valueAxis(reservedSize: 40),
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          interval: math.max(1, _days / 4),
-          getTitlesWidget: (value, meta) => SideTitleWidget(
-            meta: meta,
-            child: Text(
-              dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
-              style: AppText.caption(context),
-            ),
-          ),
-        ),
-      ),
+      leftTitles: valueAxis(interval: step),
+      bottomTitles: dayAxis(days: _days),
     );
-    final visible = [
-      for (final point in points)
-        if (_x(point.date) >= minX - 1 && _x(point.date) <= maxX + 1) point,
-    ];
-    if (bars) {
-      return BarChart(
-        BarChartData(
-          minY: domain.low,
-          maxY: domain.high,
-          alignment: BarChartAlignment.center,
-          barGroups: [
-            for (final point in visible)
-              BarChartGroupData(
-                x: _x(point.date).round(),
-                barRods: [BarChartRodData(toY: point.value, width: 6, color: color.withValues(alpha: 0.7))],
-              ),
-          ],
-          titlesData: titles,
-          borderData: FlBorderData(show: false),
-        ),
-      );
-    }
     return LineChart(
       LineChartData(
         minX: minX,
@@ -103,14 +69,25 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
         maxY: domain.high,
         clipData: const FlClipData.all(),
         lineBarsData: [
-          LineChartBarData(
-            spots: [for (final point in points) FlSpot(_x(point.date), point.value)],
-            color: color,
-            barWidth: 2,
-            dotData: FlDotData(show: showsPoints),
-          ),
+          if (bars)
+            // Balken als senkrechte Linien, dann liegen sie genau unter den Punkten des Diagramms darüber.
+            for (final point in points)
+              LineChartBarData(
+                spots: [FlSpot(_x(point.date), 0), FlSpot(_x(point.date), point.value)],
+                color: color.withValues(alpha: 0.7),
+                barWidth: math.max(2, math.min(8, 240 / _days)),
+                dotData: const FlDotData(show: false),
+              )
+          else
+            LineChartBarData(
+              spots: [for (final point in points) FlSpot(_x(point.date), point.value)],
+              color: color,
+              barWidth: 2,
+              dotData: FlDotData(show: showsPoints),
+            ),
         ],
         titlesData: titles,
+        gridData: FlGridData(horizontalInterval: step, verticalInterval: dayStep(_days)),
         borderData: FlBorderData(show: false),
       ),
     );
@@ -164,7 +141,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
             emptySelectionAllowed: true,
             segments: [
               for (final preset in ChartZoom.presets)
-                ButtonSegment(value: preset.label, label: SegmentLabel(preset.label)),
+                ButtonSegment(value: preset.label, label: SegmentLabel(tr(preset.label))),
             ],
             selected: {?_presetLabel},
             onSelectionChanged: (selection) {

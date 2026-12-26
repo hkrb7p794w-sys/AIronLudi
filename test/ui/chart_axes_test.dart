@@ -35,4 +35,12 @@ void main() {
     expect(isOffGridEdge(1.37, min: 1.37, max: 1.5, interval: 0.02), isTrue);
     expect(isOffGridEdge(1.36, min: 1.36, max: 1.5, interval: 0.02), isFalse);
   });
+
+  test('Zeitachse: etwa vier Beschriftungen, nie enger als ein Tag, ohne Randwerte', () {
+    expect(dayStep(28), 7);
+    expect(dayStep(2), 1);
+    final titles = dayAxis(days: 28).sideTitles;
+    expect(titles.interval, 7);
+    expect(titles.minIncluded || titles.maxIncluded, isFalse);
+  });
 }

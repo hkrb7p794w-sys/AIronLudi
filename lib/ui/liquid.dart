@@ -7,6 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
+import 'liquid_background.dart';
+
+export 'liquid_background.dart';
+
 /// „Clean Liquid Design“: zentrale Werte für Radien, Abstände, Bewegung, Glas und Hintergrund. Alle Bausteine der App
 /// (Karten, Abschnitte, Ringe, Tab-Leiste, Knöpfe) lesen von hier – so wirkt die App wie aus einem Guss.
 abstract final class LiquidRadii {
@@ -240,53 +244,6 @@ abstract final class LiquidGradients {
       LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: of(color));
 
   static LinearGradient accent(BuildContext context) => linear(Theme.of(context).colorScheme.primary);
-}
-
-/// Hintergrund jeder Seite: ruhiger Verlauf mit weichen Lichtflecken, die unter den Glasflächen durchschimmern.
-class LiquidBackground extends StatelessWidget {
-  const LiquidBackground({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final liquid = LiquidTheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [liquid.base, liquid.baseEnd],
-        ),
-      ),
-      child: CustomPaint(
-        painter: _GlowPainter(liquid.glows),
-        // Mehrere Glasflächen teilen sich das Lesen des Hintergrunds (günstiger als je ein eigener Filter).
-        child: BackdropGroup(child: child),
-      ),
-    );
-  }
-}
-
-class _GlowPainter extends CustomPainter {
-  _GlowPainter(this.glows);
-
-  final List<LiquidGlow> glows;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final extent = math.max(size.width, math.min(size.height, size.width * 1.6));
-    for (final glow in glows) {
-      final center = glow.center.withinRect(Offset.zero & size);
-      final radius = extent * glow.radius;
-      final paint = Paint()
-        ..shader = ui.Gradient.radial(center, radius, [glow.color, glow.color.withValues(alpha: 0)], [0, 1]);
-      canvas.drawCircle(center, radius, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GlowPainter old) => old.glows != glows;
 }
 
 /// Transluzente Glasfläche mit Hintergrund-Unschärfe, hauchdünner Lichtkante und weichem Schatten. Mit [onTap]

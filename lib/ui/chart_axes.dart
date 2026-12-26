@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import 'dates.dart';
 import 'tokens.dart';
 
 // Gemeinsame Achsen für alle fl_chart-Diagramme (Roast B-30): deutsches Zahlenformat, keine krummen Randwerte
@@ -24,6 +27,27 @@ AxisTitles valueAxis({double reservedSize = 40, double? interval, String Functio
         child: AxisLabel(format?.call(value) ?? axisNumber(value, interval: meta.appliedInterval)),
       );
     },
+  ),
+);
+
+/// Rasterweite der Zeitachse über [days] Tage, auch für die senkrechten Linien.
+double dayStep(double days) => math.max(1, days / 4);
+
+/// Zeitachse mit Tagen seit 1970 als x-Wert, etwa vier Beschriftungen über [days] Tage. Ohne die Randwerte, die sonst auf der
+/// nächsten Beschriftung liegen, und immer innerhalb des Diagramms.
+AxisTitles dayAxis({required double days}) => AxisTitles(
+  sideTitles: SideTitles(
+    showTitles: true,
+    interval: dayStep(days),
+    minIncluded: false,
+    maxIncluded: false,
+    getTitlesWidget: (value, meta) => SideTitleWidget(
+      meta: meta,
+      fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+      child: AxisLabel(
+        dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round())),
+      ),
+    ),
   ),
 );
 

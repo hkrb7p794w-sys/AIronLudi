@@ -14,6 +14,7 @@ final class StoreVersionService extends ChangeNotifier {
     required this._settings,
     required this._installedBuild,
     required this._enabled,
+    this._server = '',
     bool? isIOS,
     DateTime Function()? clock,
   }) : _isIOS = isIOS ?? (!kIsWeb && Platform.isIOS),
@@ -27,6 +28,9 @@ final class StoreVersionService extends ChangeNotifier {
   final SettingsStore _settings;
   final Future<int?> Function() _installedBuild;
   final bool _enabled;
+
+  /// Fester Server der Store-Ausgabe; leer = der eingestellte.
+  final String _server;
   final bool _isIOS;
   final DateTime Function() _clock;
 
@@ -35,12 +39,20 @@ final class StoreVersionService extends ChangeNotifier {
   Uri? _required;
 
   Future<void> check() async {
-    if (!_enabled || !_ai.isConfigured) return;
+    // Auch ohne Konto: Wer nur das Tagebuch nutzt, braucht das Update genauso.
+    final server = _server.isEmpty ? _ai.workerURL : _server;
+    if (!_enabled || server.isEmpty) return;
     final now = _clock();
     final last = _settings.date(lastCheckKey);
     if (_required == null && last != null && !now.isBefore(last) && now.difference(last) < interval) return;
     try {
-      final data = await _ai.send('v1/app/store', method: 'GET', timeout: const Duration(seconds: 15));
+      final data = await _ai.send(
+        'v1/app/store',
+        method: 'GET',
+        auth: AIAuth.none,
+        server: server,
+        timeout: const Duration(seconds: 15),
+      );
       final json = jsonDecode(utf8.decode(data));
       final installed = await _installedBuild();
       if (json is! Map || installed == null) return;

@@ -121,7 +121,14 @@ final class Device {
 /// Bilder für die Einträge in den Stores (`store/listing/render.sh`), in den dort verlangten Größen.
 const _listing = bool.fromEnvironment('LISTING');
 
+/// Dazu ein Tablet hoch und quer (`--dart-define=TABLET=true`), mit `EDITION=store` nach `build/screenshots-store`.
+const _tablet = bool.fromEnvironment('TABLET');
+
 const devices = [
+  if (_tablet) ...[
+    Device('tablet-hoch', Size(820, 1180), 1, TargetPlatform.iOS),
+    Device('tablet-quer', Size(1180, 820), 1, TargetPlatform.iOS),
+  ],
   if (_listing) ...[
     Device('store-iphone', Size(440, 956), 3, TargetPlatform.iOS),
     Device('store-ipad', Size(1032, 1376), 2, TargetPlatform.iOS),

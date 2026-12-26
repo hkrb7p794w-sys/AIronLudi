@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import 'chart_axes.dart';
 import 'components.dart';
-import 'dates.dart';
 import 'tokens.dart';
 
 /// Verlauf mit Zeitraum-Knöpfen, Zoom mit zwei Fingern und seitlichem Verschieben (Port von `ZoomableTrendChart`).
@@ -71,6 +70,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
       includesZero: widget.includesZero,
       minimumPadding: widget.minimumPadding,
     );
+    final step = ChartScale.axisInterval(domain.high - domain.low, ticks: 4);
     final minX = _x(_start);
     final maxX = minX + _days;
     final showsPoints = ChartZoom.showsPoints(days: _days, count: widget.points.length, span: _span);
@@ -114,20 +114,10 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
           rightTitles: const AxisTitles(),
-          leftTitles: valueAxis(reservedSize: 40),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              interval: math.max(1, _days / 4),
-              getTitlesWidget: (value, meta) => SideTitleWidget(
-                meta: meta,
-                child: AxisLabel(
-                  dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * _dayMs).round())),
-                ),
-              ),
-            ),
-          ),
+          leftTitles: valueAxis(interval: step),
+          bottomTitles: dayAxis(days: _days),
         ),
+        gridData: FlGridData(horizontalInterval: step, verticalInterval: dayStep(_days)),
         borderData: FlBorderData(show: false),
       ),
     );

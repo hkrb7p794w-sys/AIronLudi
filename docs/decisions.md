@@ -5529,3 +5529,11 @@ Auftrag: alles Rechtliche durchgehen, Fehlendes erstellen und jeden Nutzer ohne 
 - **Demo:** Man erreicht sie nur nach beiden Bildschirmen, dort stehen sie deshalb als erledigt.
 - **Private App ohne Bedingungen:** Dort gibt es keinen Verkauf und keinen Anbieter mit AGB; die Hinweise gelten trotzdem.
 - Ergänzt: Widerruf, Kontaktstelle nach DSA, § 36 VSBG, Drittländer, Allergien, Verkehr, Rechte an geteilten Inhalten.
+
+## 2026-12-26 – Prüfrunde 4: Tablets, Diagramme, Kopfbild im Store
+
+- **Kopfbild Schwimmen:** Der Schriftzug „IRONDAWG“ auf der Badekappe war ein Wunsch für die private App und bleibt dort. Im Store
+  steht unter `store/overlay/assets/hero/` eine Fassung ohne Schriftzug, weil er an eine fremde Marke erinnert.
+- **Update-Hinweis:** Die Store-Ausgabe fragt ohne Anmeldung nach der nötigen Version. Sonst bekäme ihn niemand, der kein Konto hat.
+- **Bewegte Last je Einheit:** Balken auf derselben Zeitachse wie das Diagramm darüber statt dicht nebeneinander.
+- **Tablets:** Das Kopfbild wächst mit der Breite; Lichtflecken im Hintergrund gehen ohne Kante durch.
