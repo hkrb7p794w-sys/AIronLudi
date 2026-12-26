@@ -97,7 +97,7 @@ String _english(String text, StoreBrand brand) =>
     _german(text.replaceAll('Body Battery', englishCatalog['Energiereserve']!), brand);
 
 String _identifiers(String text, StoreBrand brand) =>
-    _oldIds.fold(text, (result, id) => result.replaceAll(id, brand.id)).replaceAll('com.zwift.zwo', '${brand.id}.zwo');
+    _oldIds.fold(text, (result, id) => result.replaceAll(id, brand.id));
 
 /// Alle Dateien, die sich für [brand] ändern, mit neuem Inhalt.
 Map<String, String> storeFiles(StoreBrand brand) {
@@ -164,7 +164,7 @@ String _signIn(String path, String source, StoreBrand brand) {
 
 /// Stellen, an denen trotzdem noch ein alter Name in einem Text steht (Kommentare zählen nicht).
 List<String> leftovers(String path, String source) {
-  final old = RegExp(r'(?<![\w/])AIronLudi(?!\w)|AIronQuads|Body Battery|0–21|com\.zwift|hkrb7p794w\.(coach|gym)');
+  final old = RegExp(r'(?<![\w/])AIronLudi(?!\w)|AIronQuads|Body Battery|0–21|hkrb7p794w\.(coach|gym)');
   if (path.endsWith('.dart')) return const [];
   final code = source
       .replaceAll(RegExp(r'<!--.*?-->|/\*.*?\*/', dotAll: true), '')

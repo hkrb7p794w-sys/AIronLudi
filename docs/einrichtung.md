@@ -63,6 +63,7 @@ schließt beide aus.
 | `COACH_APP_TOKEN` | App-Token |
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GH_MODELS_TOKEN` | KI-Keys (Abschnitt 2) |
 | `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` | optional, Abschnitt 6 |
+| `OPERATOR_EMAIL` | nur für den Verkauf: Kontaktadresse für den Wetterdienst (Abschnitt 10) |
 | `ORS_API_KEY`, `MAPTILER_API_KEY` | optional, Kartendienste für den Routenplaner (Abschnitt 8) |
 | `RELEASES_TOKEN`, `RELEASES_READ_TOKEN` | Android-Download über das private Repo (Abschnitt unten) |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` | Signaturschlüssel der Android-App (Keystore vom 16.11.2026, Alias `aironludi`). **Nicht mehr wechseln:** Jede spätere Version muss mit genau diesem Schlüssel signiert sein, sonst lässt sie sich nicht als Update installieren. Datei und Passwort sicher aufbewahren |
@@ -208,9 +209,17 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
 
 1. In App Store Connect und in der Play Console zwei Abos anlegen, mit genau diesen Kennungen: `plus_yearly` und
    `plus_monthly`. Sieben Tage kostenlose Testphase nur beim Jahresabo. Den Preis legst du dort fest, nicht im Code.
-2. Store-Build mit den Adressen von AGB und Datenschutzerklärung bauen:
-   `--dart-define=EDITION=store --dart-define=TERMS_URL=https://… --dart-define=PRIVACY_URL=https://…`
-   Fehlen sie, blendet der Kaufbildschirm die Links aus. **Beide Stores verlangen sie**, also nicht ohne einreichen.
+2. **Name und Adressen stehen nur in `store/store.json`:**
+   - `APP_NAME`: der Name. Mehr ist dafür nicht zu ändern; Symbolname, Texte in beiden Sprachen, Widgets, Siri und Dateinamen
+     folgen daraus.
+   - `APP_ID`: Kennung im Store, leer = `app.<name>.coach`. **Nach der ersten Veröffentlichung nie mehr ändern.**
+   - `TERMS_URL`, `PRIVACY_URL`: AGB und Datenschutz. **Beide Stores verlangen sie**, also nicht ohne einreichen.
+   - `SSO_…`: Anmeldung mit Apple und Google (Punkt 4). `SSO_APPLE` auf `true` setzt auch die nötige Berechtigung.
+
+   Danach unter *Actions › Store › Run workflow* bauen: Das Artefakt enthält das Bundle für die Play Console. Ohne Namen baut der
+   Lauf mit „Testname“, nur zum Prüfen. Signiert wird mit einem eigenen Schlüssel (Alias `aironludi`, nach außen nicht
+   sichtbar): Secrets `STORE_KEYSTORE_B64`, `STORE_KEYSTORE_PASSWORD`. Das Symbol liegt in `store/icon/icon.svg`; nach
+   einer Änderung `node store/icon/render.mjs`.
 3. Damit der Worker Käufe prüfen kann, in GitHub (*Settings › Secrets and variables › Actions*) anlegen:
    - **Apple:** App Store Connect › *Benutzer und Zugriff › Integrationen › In-App-Kauf*, Schlüssel erstellen. Secrets
      `APPLE_IAP_KEY` (ganzer Inhalt der `.p8`-Datei), `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`; Variable `STORE_BUNDLE_ID`.
@@ -223,6 +232,8 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    with Apple“ erstellen. Secrets `APPLE_SIGNIN_KEY` (ganzer Inhalt der `.p8`-Datei), `APPLE_SIGNIN_KEY_ID` und
    `APPLE_TEAM_ID`. Damit widerruft der Worker die Anmeldung, wenn jemand sein Konto löscht; Apple verlangt das. Fehlen sie,
    wird das Konto trotzdem gelöscht, die Anmeldung aber nicht widerrufen.
-5. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
+5. **Wetter:** Secret `OPERATOR_EMAIL` (Kontaktadresse) anlegen. MET Norway verlangt sie bei jeder Anfrage; ohne sie zeigt
+   die Store-Ausgabe keine Vorhersage. Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung erlaubt.
+6. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
    Abrechnung dort wirklich läuft. Ohne Eintrag bekommen Store-Konten kein Gemini und kein Mistral, weil deren kostenlose
    Zugänge Eingaben zum Training nutzen dürfen.

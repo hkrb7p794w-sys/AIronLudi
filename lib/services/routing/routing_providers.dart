@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../app/edition.dart';
 import '../../app/user_providers.dart';
 import '../../data/repositories/route_repository.dart';
 import '../../data/storage.dart';
@@ -148,8 +149,9 @@ final offlineMapStoreProvider = ChangeNotifierProvider<OfflineMapStore>((ref) {
   return OfflineMapStore(folder: ref.watch(userDirectoryProvider), transport: transport)..load();
 });
 
-/// Wetter für den geplanten Tag (Open-Meteo); in Tests überschreibbar.
+/// Wetter für den geplanten Tag; in Tests überschreibbar.
 final weatherSourceProvider = Provider<WeatherSource>((ref) {
+  if (!ref.watch(editionProvider).usesOpenMeteo) return WorkerWeather(ref.watch(aiClientProvider));
   final transport = DioTransport();
   ref.onDispose(transport.close);
   return OpenMeteoWeather(transport);

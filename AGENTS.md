@@ -27,6 +27,7 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 | `docs/roast/` | UI-Prüfung vom 24.11.2026: `design-konzept.md` (Designregeln, Glossar), `umsetzungsplan.md`, Screenshots |
 | `.claude/skills/`, `.claude/agents/` | Software Factory: `/grill-me` macht aus einer Idee eine Spec, `/software-factory` baut deren Tickets, `/factory-issue` startet beides per Issue-Label (siehe „Software Factory“) |
 | `docs/specs/` | Specs mit Tickets und Stand; Format `.claude/skills/grill-me/spec-template.md`, gelesen von `factory.mjs` – beides gemeinsam ändern |
+| `store/` | Store-Ausgabe: Name, Kennung und Adressen **nur** in `store.json`, eigenes Symbol (`icon/`, erzeugt nach `overlay/`); `tool/store_build.dart` trägt alles in die nativen Teile ein (nur im Store-Lauf, nie einchecken) |
 | `docs/einrichtung.md`, `docs/anleitung.md` | Einrichtung für die Betreiberin bzw. den Betreiber; Installationsanleitungen |
 
 ## Funktionsübersicht
@@ -98,7 +99,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   allen Funktionen, mit `--dart-define=EDITION=store` die Store-Fassung. Was im Store fehlt, steht nur dort. Dienste und
   Screens lesen `editionProvider`; Tests für beide Ausgaben in `test/app/edition_test.dart`. Neue Funktionen mit
   inoffiziellen Zugängen oder fremden Marken gleich dort eintragen. Alles Neue für den Store (Englisch, Verbesserungen)
-  bekommt bis auf weiteres auch die private App (SideStore; Auftrag vom 26.12.2026). Fremde Marken und
+  bekommt bis auf weiteres auch die private App (SideStore; Auftrag vom 26.12.2026). Den Namen der App setzt `tr` je Ausgabe ein;
+  ohne `tr` `AppTerms.appName` bzw. `AppTerms.indoor` nehmen. Fremde Marken und
   Skalen in Texten nur über `AppTerms.pick(privat, store)` (`test/app/store_terms_test.dart` prüft das); die Belastung zeigt
   der Store als 0–100, gerechnet und gespeichert wird immer 0–21.
 
@@ -165,6 +167,7 @@ Texten, die noch deutsch sind.
 
 - `flutter.yml`: Format, Analyse, Tests (Linux, jeder PR und `main`); Fehler als PR-Kommentar.
 - `android.yml`: Release-APK als Artefakt; Bereitstellung nur mit `vars.DEPLOY_ANDROID == 'true'`.
+- `store.yml`: Store-Ausgabe (Android-Bundle, auf Wunsch iOS ohne Signatur) per „Run workflow“ oder Label `store-build`; reicht nichts ein.
 - `worker.yml`: Lint, Typen, Tests bei PRs mit Änderungen in `worker/`; Bereitstellung auf `main` bzw. per
   „Run workflow“, sofern die Secrets gesetzt sind (`docs/einrichtung.md`). `worker-smoke.yml`: Prüfung gegen den
   bereitgestellten Worker, nur manuell.

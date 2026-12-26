@@ -20,6 +20,7 @@
  *                         die Uhr selbst meldet sich mit ihrem Geräteschlüssel
  * /v1/maps/…            – Rundwege (openrouteservice) und Kartenkacheln (MapTiler) mit Schlüssel im Worker (siehe
  *                         maps.ts), mit Anmeldung
+ * /v1/weather/forecast  – stündliche Vorhersage für die Store-Ausgabe (siehe forecast.ts); ohne Anmeldung
  * /v1/weather/wind      – Windvorhersage für das Garmin-Datenfeld AIronLudi-Watt (siehe weather.ts); ohne Anmeldung
  *                         (das Datenfeld hat kein Token, nur öffentliche Wetterdaten, Ort auf 0,1° gerundet)
  * /v1/account/…         – Konten: Registrieren mit Einladung, Anmelden, Sitzungen (siehe accounts.ts). Überall, wo ein
@@ -49,6 +50,7 @@ import {
   tokensMatch,
 } from "./auth";
 import type { SqlDatabase } from "./db";
+import { handleForecast } from "./forecast";
 import { handleGame } from "./game";
 import { GroundingError } from "./grounding";
 import { limitRequest, withSecurityHeaders } from "./guard";
@@ -85,7 +87,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.21.0";
+export const VERSION = "0.22.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -218,6 +220,10 @@ export async function handle(
         counters: env.LEAGUE as unknown as CounterStore | undefined,
       })) ?? json(404, { error: "Nicht gefunden" })
     );
+  }
+
+  if (pathname === "/v1/weather/forecast") {
+    return handleForecast(request, { deps, env, cache: cache ?? defaultCache() });
   }
 
   if (pathname.startsWith("/v1/weather/")) {

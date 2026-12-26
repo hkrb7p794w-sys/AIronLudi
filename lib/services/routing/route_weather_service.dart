@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:coach_core/coach_core.dart';
 
+import '../ai/ai_client.dart';
 import '../http/http_transport.dart';
 import 'routing_service.dart';
 
@@ -39,5 +40,26 @@ final class OpenMeteoWeather implements WeatherSource {
     final hours = OpenMeteoFormat.parse(jsonDecode(utf8.decode(response.body)));
     _cache[uri] = (_now(), hours);
     return hours;
+  }
+}
+
+/// Vorhersage von MET Norway über den Worker. Der Dienst verlangt für Apps einen eigenen Server mit Zwischenspeicher.
+final class WorkerWeather implements WeatherSource {
+  const WorkerWeather(this._ai);
+
+  final AIClient _ai;
+
+  @override
+  Future<List<WeatherHour>> forecast(GeoPoint point, CalendarDay day) async {
+    final body = await _ai.send(
+      OpenMeteoFormat.workerPath(point),
+      method: 'GET',
+      auth: AIAuth.none,
+      timeout: const Duration(seconds: 12),
+    );
+    return [
+      for (final hour in OpenMeteoFormat.parse(jsonDecode(utf8.decode(body))))
+        if (CalendarDay(hour.time.year, hour.time.month, hour.time.day) == day) hour,
+    ];
   }
 }

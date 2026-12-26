@@ -6,6 +6,7 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
+import 'package:aironludi/services/routing/route_weather_service.dart';
 import 'package:aironludi/services/routing/worker_maps.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -40,6 +41,25 @@ void main() {
   tearDown(() async {
     await settings.close();
     await db.close();
+  });
+
+  test('Wetter im Store: über den Worker ohne Anmeldung, nur der gefragte Tag in Ortszeit', () async {
+    final noon = DateTime(2026, 7, 12, 12);
+    handler = (_) => (
+      200,
+      {
+        'hourly': {
+          'time': [noon.toUtc().toIso8601String(), noon.add(const Duration(days: 1)).toUtc().toIso8601String()],
+          'temperature_2m': [20, 21],
+          'wind_speed_10m': [12, 14],
+          'wind_direction_10m': [250, 260],
+        },
+      },
+    );
+    final hours = await WorkerWeather(ai).forecast(const GeoPoint(53.55123, 9.98765), const CalendarDay(2026, 7, 12));
+    expect(hours.single.time, noon);
+    expect(requests.single.url.toString(), 'https://w.example/v1/weather/forecast?lat=53.55&lon=9.99');
+    expect(requests.single.headers.keys.map((key) => key.toLowerCase()), isNot(contains('authorization')));
   });
 
   test('Rundweg: Anfrage mit Token, Antwort als Strecke; Fehler als Router-Fehler', () async {

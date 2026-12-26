@@ -43,7 +43,7 @@ passt zur bestehenden Tiefe). Nicht umgekehrt: Wer mit C startet, baut eine Nisc
 5. **Deutsch zuerst, Englisch zum Launch in DACH+EU.** EN ist Pflicht für internationale Sichtbarkeit; Prompts und
    UI müssen beide Sprachen sprechen (Aufwand in Dokument 03).
 
-### 1.4 Drei Namensvorschläge mit Tagline
+### 1.4 Namensvorschläge mit Tagline
 
 Kriterien: kurz, in DE und EN aussprechbar, kein „Iron“, kein „Coach“ (überlaufen, schwach unterscheidungskräftig),
 kein „AI“ (beschreibend, veraltet schnell), keine medizinische Anmutung („Health“, „Sana“, „Med“), Domain und
@@ -51,11 +51,11 @@ Store-Name plausibel frei.
 
 | Name | Herleitung | Tagline DE | Tagline EN | Schnellcheck 19.12.2026 |
 |---|---|---|---|---|
-| **Ludora** | Fortführung von „Ludi“ (lat. *ludus*: Spiel/Übung), weich, international | „Essen, Training, Erholung – an einem Ort, klar erklärt.“ | „Eat, train, recover. One clear plan.“ | Keine App gleichen Namens in der Websuche gefunden (nur „Ludorati“, ein Spiel) |
 | **Tagvia** | „Tag“ + „via“ (Weg): der Weg durch den Tag | „Dein Tag. Dein Plan. Jeden Morgen neu.“ | „Your day, planned around you.“ | Keine Treffer in der Websuche |
 | **Pulvio** | von „Puls“, dynamisch | „Hör auf deinen Körper – wir übersetzen.“ | „Listen to your body. We translate.“ | Keine App gefunden; ähnliche Marke „PULVO“ (USPTO) existiert → Verwechslungsgefahr prüfen |
 
-**Empfehlung:** *Ludora* (Kontinuität zum bisherigen Namen, keine sichtbare Kollision). **Vor jeder Investition in
+**Stand 26.12.2026:** Der erste Vorschlag ist verworfen (kein Bezug zum bisherigen Namen gewünscht). Die Entscheidung über den
+Namen steht aus; eingetragen wird er nur in `store/store.json`. **Vor jeder Investition in
 Logo/Domain verpflichtend:** Recherche in DPMAregister, EUIPO eSearch/TMview und USPTO in den Nizza-Klassen **9**
 (Software), **41** (Training/Coaching), **42** (SaaS), **44** (Ernährungs-/Gesundheitsberatung); Domain-Check
 (.app, .de, .com); App-Store- und Play-Suche; danach Unionsmarke anmelden (≈ 850 € für eine Klasse, je weitere 50 €

@@ -5401,3 +5401,22 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Namen und Titel** verlieren unsichtbare und richtungsändernde Zeichen; Namen wie „support“ oder „ironludi1“ lassen sich nicht mehr
   neu anlegen. Bestehende Konten bleiben.
 - **Seiten hinter Links** sind zweisprachig und nennen keinen App-Namen, weil beide Ausgaben denselben Worker nutzen.
+
+## 2026-12-26 – Store: Name an einer Stelle, eigene Begriffe, eigenes Symbol, Wetter ohne Lizenzproblem
+
+- **Auftrag:** „Bereite alles vor sodass nur noch der Name ausgesucht werden muss“ und „Prüfe alle
+  funktionen/darstellungen/widgets nach möglichen markenrechtsverletzungen“.
+- **Ein Ort:** `store/store.json`. Die App liest den Namen per `--dart-define-from-file`; `tr` setzt ihn in jeden Text ein, der
+  „AIronLudi“ enthält (`AppTerms.brand`). `tool/store_build.dart` trägt ihn in die nativen Teile ein, wo es keine Variable gibt
+  (Siri, Widget-Galerie, Systemabfragen), dazu Kennungen und Symbol. Es ändert nur die Arbeitskopie des Store-Laufs. Die private App
+  bleibt Zeile für Zeile dieselbe.
+- **AIronQuads heißt im Store „Indoor Ride“**, in beiden Sprachen, weil „Iron“ zusammen mit Triathlon an eine geschützte
+  Marke erinnert. „Body Battery“ heißt jetzt auch in den Widgets und bei Siri „Energiereserve“, die Belastung 0–100.
+- **Symbol:** Hantel im Gleichgewicht statt „AL“. Vorläufig, bis der Name feststeht.
+- **Bleiben darf** die Beschreibung, womit etwas zusammenarbeitet (Zwift Click, `.zwo`, Uhrenhersteller, Komoot als GPX-Quelle):
+  ohne Logo und nie als eigener Name. Interne Bezeichner (Kotlin-Paket, Kanäle) sind unsichtbar und bleiben.
+- **Wetter:** Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung. Der Store fragt MET Norway (CC BY 4.0) über den Worker,
+  weil der Dienst für Apps einen eigenen Server mit Zwischenspeicher und eine Kontaktadresse verlangt. Die Vorhersage reicht dort
+  8 statt 15 Tage; die späten Tage kommen in Sechs-Stunden-Schritten und werden dazwischen gerade verbunden.
+- **Offen:** Die amtliche Markenrecherche ersetzt das nicht. Valhalla, BRouter, Photon, Nominatim und Overpass sind Server der
+  OSM-Gemeinschaft mit Grenzen: für wenige Nutzer in Ordnung, bei Wachstum braucht es einen bezahlten Dienst.

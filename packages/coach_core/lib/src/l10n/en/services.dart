@@ -45,7 +45,7 @@ const servicesEnglish = <String, String>{
   'Senden hat nicht geklappt: {0}': 'Sending failed: {0}',
   'Der Plan gehört einem anderen Benutzer.': 'The plan belongs to another user.',
   'Abgleich hat nicht geklappt: {0}': 'Sync failed: {0}',
-  'Die Vorhersage reicht nur 15 Tage voraus.': 'The forecast only covers the next 15 days.',
+  'Die Vorhersage reicht nur {0} Tage voraus.': 'The forecast only covers the next {0} days.',
   ', {0} % Luftfeuchte': ', {0}% humidity',
   'Wetter ab {0} Uhr: {1} °C{2}': 'Weather from {0}: {1} °C{2}',
   'Garmin blockiert die Anmeldung gerade ({0}). Bitte später erneut versuchen.':

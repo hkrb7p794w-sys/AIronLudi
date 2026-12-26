@@ -43,7 +43,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | Apple, Google | Kauf, Anmeldung | bei Abo oder Anmeldung |
 | Open Food Facts | Suchwort, Barcode | bei der Lebensmittelsuche |
 | Kartendienste (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, Overpass) | Kartenausschnitt, Start, Ziel und Wegpunkte | bei Karten und Routen |
-| Open-Meteo | Ort; für das Watt-Feld auf 0,1° gerundet | bei Wind und Wetter |
+| MET Norway (Norwegisches Meteorologisches Institut) | Ort auf 0,01° (≈ 1 km) gerundet, über unseren Server | bei Wind und Wetter |
 | WHOOP, Polar, intervals.icu | Anmeldung, Abruf, bei intervals.icu auch Fahrten | nur nach dem Verbinden |
 | Freunde, andere Nutzer | was die Person teilt | nur beim Teilen |
 
@@ -69,7 +69,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | 2 | KI-Funktionen | Nutzer | Gesundheitsdaten, Fotos, Texte | Cloudflare, KI-Anbieter |
 | 3 | Freunde, Liga, Squads | Nutzer | geteilte Aktivitäten, bei Squads live Position auf der Strecke | Cloudflare, andere Nutzer |
 | 4 | Abo | Kunden | Kaufkennung, Laufzeit | Cloudflare, Apple, Google |
-| 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, Open-Meteo |
+| 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, MET Norway |
 | 6 | Support | Anfragende | E-Mail, Inhalt | `[E-Mail-Anbieter]` |
 
 Technische Maßnahmen: verschlüsselte Übertragung, Passwörter als PBKDF2-Hash, Sitzungen nur als Hash, Sperre nach falschen

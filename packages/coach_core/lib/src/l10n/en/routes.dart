@@ -259,13 +259,13 @@ const routesEnglish = <String, String>{
   'Kondition': 'Fitness',
   'Technik': 'Technical',
   '{0} {1}, {2}. Auf der Karte zeigen': '{0} {1}, {2}. Show on the map',
-  'Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.':
-      'Weather and wind are available from 15 days before the planned day.',
+  'Wetter und Wind gibt es ab {0} Tage vor dem geplanten Tag.':
+      'Weather and wind are available from {0} days before the planned day.',
   'Wetter {0}': 'Weather {0}',
   'Die Vorhersage ist gerade nicht erreichbar.': 'The forecast is unavailable right now.',
   'Für diese Zeit gibt es keine Vorhersage.': 'There’s no forecast for this time.',
   'Richtung umkehren': 'Reverse direction',
-  'Wetter: Open-Meteo': 'Weather: Open-Meteo',
+  'Wetter: {0}': 'Weather: {0}',
   'Route umgekehrt – Gegenwind jetzt zuerst.': 'Route reversed – headwind first now.',
   'Eine Route ist erledigt – im Archiv.': 'One route is done – in the archive.',
   '{0} Routen sind erledigt – im Archiv.': '{0} routes are done – in the archive.',

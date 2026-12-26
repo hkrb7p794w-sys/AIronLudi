@@ -97,6 +97,8 @@ export interface Env {
   /** Kartendienste für den Routenplaner (siehe maps.ts): openrouteservice (Rundwege) und MapTiler (Kacheln). */
   ORS_API_KEY?: string;
   MAPTILER_API_KEY?: string;
+  /** Kontaktadresse des Betreibers, vom Wetterdienst MET Norway verlangt (siehe forecast.ts). */
+  OPERATOR_EMAIL?: string;
   /** Rundwege je Person und Tag (Standard 200, 0 = unbegrenzt). */
   MAPS_DAILY_LIMIT?: string;
 }
