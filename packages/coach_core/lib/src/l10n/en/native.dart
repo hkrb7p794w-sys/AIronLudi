@@ -172,8 +172,8 @@ const nativeEnglish = <String, String>{
   'KI-Analyse': 'AI analysis',
   'Analyse': 'Analysis',
   'Daten aktualisieren': 'Update data',
-  'Holt neue Werte von Garmin, WHOOP und Health und aktualisiert die Widgets, ohne AIronLudi zu öffnen.':
-      'Gets new values from Garmin, WHOOP and Health and updates the widgets without opening AIronLudi.',
+  'Holt neue Werte aus deinen Datenquellen und aktualisiert die Widgets, ohne AIronLudi zu öffnen.':
+      'Gets new values from your data sources and updates the widgets without opening AIronLudi.',
   'Was steht heute an': 'What’s on today',
   'Liest die Einheiten, die Tagesampel und die Kalorien von heute vor.':
       'Reads out today’s sessions, readiness and calories.',
@@ -298,7 +298,7 @@ const nativeEnglish = <String, String>{
       'AIronLudi saves your strength workouts to Health, including heart rate if a sensor is connected.',
   'AIronLudi stellt auf deinen Wunsch einen Wecker zur empfohlenen Aufstehzeit.':
       'If you wish, AIronLudi sets an alarm for your recommended wake-up time.',
-  'AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, dem Zwift Click und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.': 'If you wish, AIronLudi connects to a heart rate sensor (chest strap or a watch broadcasting heart rate), your smart trainer, the Zwift Click and your own bike sensors (power meter, cadence) – for heart rate, power and shifting in live workouts and AIronQuads.',
+  'AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, deinen Schaltknöpfen und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.': 'If you wish, AIronLudi connects to a heart rate sensor (chest strap or a watch broadcasting heart rate), your smart trainer, your shift buttons and your own bike sensors (power meter, cadence) – for heart rate, power and shifting in live workouts and AIronQuads.',
   'AIronLudi nutzt die Kamera für Fotos von Mahlzeiten und zum Scannen von Barcodes.':
       'AIronLudi uses the camera for photos of meals and to scan barcodes.',
   'AIronLudi nutzt das Mikrofon, wenn du eine Mahlzeit diktierst.':

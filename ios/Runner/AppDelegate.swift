@@ -221,7 +221,7 @@ enum WidgetBridge {
 struct RefreshDataIntent: AppIntent {
   static let title: LocalizedStringResource = "Daten aktualisieren"
   static let description = IntentDescription(
-    "Holt neue Werte von Garmin, WHOOP und Health und aktualisiert die Widgets, ohne AIronLudi zu öffnen.")
+    "Holt neue Werte aus deinen Datenquellen und aktualisiert die Widgets, ohne AIronLudi zu öffnen.")
   static let openAppWhenRun = false
 
   init() {}

@@ -49,4 +49,28 @@ void main() {
       expect(entry[2], contains(r'${applicationName}'), reason: entry[1]);
     }
   });
+
+  test('Sichtbare Texte von iOS und Android nennen keine fremden Marken', () {
+    final brands = RegExp('Garmin|WHOOP|Zwift|Strava|Wahoo', caseSensitive: false);
+    expect([
+      for (final path in [
+        'ios/Runner/de.lproj/InfoPlist.strings',
+        'ios/Runner/de.lproj/Localizable.strings',
+        'ios/Runner/en.lproj/InfoPlist.strings',
+        'ios/Runner/en.lproj/Localizable.strings',
+        'ios/CoachWidgets/en.lproj/Localizable.strings',
+        'android/app/src/main/res/raw/native_en.json',
+      ])
+        for (final line in File(path).readAsLinesSync())
+          if (brands.hasMatch(line)) '$path: $line',
+    ], isEmpty);
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final shown = RegExp(
+      r'<key>(?:\w*UsageDescription|UTTypeDescription|CFBundleTypeName)</key>\s*<string>([^<]*)</string>',
+    );
+    expect([
+      for (final match in shown.allMatches(plist))
+        if (brands.hasMatch(match[1]!)) match[1],
+    ], isEmpty);
+  });
 }
