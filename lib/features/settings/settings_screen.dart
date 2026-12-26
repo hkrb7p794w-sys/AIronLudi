@@ -37,6 +37,7 @@ import 'diagnostics_screens.dart';
 import 'discipline_settings.dart';
 import 'error_log_screen.dart';
 import 'heart_rate_sensor_screen.dart';
+import 'legal_screen.dart';
 import 'lock_screen_settings.dart';
 import 'notification_settings_screen.dart';
 import 'nutrition_settings_screen.dart';
@@ -284,6 +285,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.friends => const FriendsScreen(),
     SettingsPage.aiHub => const AIScreen(),
     SettingsPage.subscription => const SubscriptionScreen(),
+    SettingsPage.legal => const LegalScreen(),
   };
 
   List<InputIssue> _profileIssues(AppModel model) {
@@ -438,6 +440,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _area(SettingsPage.health, Icons.monitor_heart_outlined),
                 _area(SettingsPage.ai, Icons.auto_awesome),
                 _area(SettingsPage.technik, Icons.build_outlined),
+                _area(SettingsPage.legal, Icons.gavel),
               ],
             ),
             const SizedBox(height: 24),

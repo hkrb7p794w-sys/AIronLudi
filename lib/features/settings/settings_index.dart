@@ -39,7 +39,8 @@ enum SettingsPage {
   friends,
   aiHub,
   heartRateSensor,
-  subscription;
+  subscription,
+  legal;
 
   List<String> get path => switch (this) {
     general => [tr('Allgemein')],
@@ -76,6 +77,7 @@ enum SettingsPage {
     aiHub => const ['KI'],
     heartRateSensor => [tr('Training und Fitness'), tr('Pulssender')],
     subscription => [tr('Abo')],
+    legal => [tr('Rechtliches')],
     recording => [tr('Training und Fitness'), tr('Aufzeichnung')],
   };
 
@@ -144,6 +146,7 @@ final _rows = <SettingsEntry>[
     SettingsPage.general,
     'Erscheinungsbild Darstellung Dunkelmodus Hell Dunkel Design',
   ),
+  const SettingsEntry('Lizenzen', SettingsPage.legal, 'Impressum AGB Open Source Datenschutzerklärung Kontakt'),
   const SettingsEntry('Datenschutz', SettingsPage.general, 'Privatsphäre KI Messwerte Einordnungen'),
   const SettingsEntry('Einwilligungen', SettingsPage.general, 'widerrufen KI Gesundheitsdaten DSGVO', _asksConsent),
   const SettingsEntry('Sicherung erstellen', SettingsPage.backup, 'Backup exportieren teilen Umzug'),

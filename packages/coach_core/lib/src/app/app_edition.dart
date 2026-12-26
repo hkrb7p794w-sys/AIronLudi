@@ -77,6 +77,9 @@ enum AppEdition {
   /// Einwilligungen einholen, bevor Gesundheitsdaten verarbeitet oder an die KI geschickt werden.
   bool get asksConsent => this == store;
 
+  /// Um eine Bewertung bitten und veraltete Versionen zum Store schicken.
+  bool get isFromStore => this == store;
+
   /// Hinweis auf neue Versionen außerhalb des Stores.
   bool get checksForUpdates => _isPrivate;
 }

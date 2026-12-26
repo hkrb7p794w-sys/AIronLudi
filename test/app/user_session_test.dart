@@ -11,6 +11,7 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/data/users/user_storage.dart';
+import 'package:aironludi/features/settings/demo_section.dart';
 import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/activities/live_activities.dart';
 import 'package:aironludi/services/providers.dart';
@@ -164,6 +165,22 @@ void main() {
     final reloaded = await UserDirectoryStore(folders.support).load();
     expect(reloaded.active.isLegacy, isTrue);
     expect(reloaded.users.map((user) => user.username), ['ich', 'ben']);
+    session.dispose();
+  });
+
+  test('Demo beenden: zurück zu den eigenen Daten, der Demo-Benutzer ist samt Speicher weg', () async {
+    final session = await start();
+    await session.container.read(mealRepositoryProvider).save(meal('Eigene Linsen'));
+    final demo = await session.add(username: DemoSection.username, displayName: 'Demo');
+    await session.container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
+    await DemoSection.leaveDemo(session);
+    expect(session.user.isLegacy, isTrue);
+    expect(session.users, hasLength(1));
+    expect(
+      [for (final item in await session.container.read(mealRepositoryProvider).all()) item.title],
+      ['Eigene Linsen'],
+    );
+    expect(File(p.join(folders.documents!, 'coach-${demo.id}.sqlite')).existsSync(), isFalse);
     session.dispose();
   });
 

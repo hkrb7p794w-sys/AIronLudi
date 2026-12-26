@@ -92,6 +92,7 @@ dependencies:
   in_app_purchase: ^3.3.2
   in_app_purchase_storekit: ^0.4.17+1
   in_app_purchase_android: ^0.5.5
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:
@@ -127,6 +128,8 @@ flutter:
     - assets/hero/
     # 3D-Ansicht der Fahrt in AIronQuads (MapLibre GL JS, BSD-3; three.js, MIT).
     - assets/map3d/
+    # Lizenztexte für Ich › Rechtliches › Lizenzen.
+    - THIRD_PARTY_NOTICES.md
     # Bundeslebensmittelschlüssel 4.0 (liegt bei der Logik in coach_core, geladen beim Start).
     - packages/coach_core/assets/bls.tsv
     - packages/coach_core/assets/bls_en.tsv

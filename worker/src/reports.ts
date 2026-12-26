@@ -9,7 +9,8 @@
  * POST /v1/reports {kind, id, reason}   – melden (höchstens 30 am Tag); `id`: Beitrag, Kommentar, Strecke, Code des
  *                                         Events oder Benutzername
  * GET  /v1/reports                      – offene Meldungen (nur Betreiber)
- * POST /v1/reports/resolve {kind, id, remove} – erledigen, mit `remove` den Inhalt entfernen (nur Betreiber)
+ * POST /v1/reports/resolve {kind, id, remove, suspend} – erledigen, mit `remove` den Inhalt entfernen, mit `suspend`
+ *                                         das Konto sperren (nur Betreiber). Aufheben: `docs/betrieb.md`.
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import type { Me } from "./social";
@@ -24,6 +25,7 @@ const MAX_EXCERPT = 300;
 
 export const REPORT_CLEANUP: ((db: SqlDatabase, id: string) => SqlStatement)[] = [
   (db, id) => db.prepare("DELETE FROM reports WHERE reporter = ?1 OR author = ?1").bind(id),
+  (db, id) => db.prepare("DELETE FROM suspensions WHERE account_id = ?").bind(id),
 ];
 
 interface Found {
@@ -144,7 +146,7 @@ export async function handleReports(
 
   const raw = await readLimited(request, 2_000);
   if (raw === null) return fail(413, "Anfrage zu groß", "too_large");
-  let body: { kind?: unknown; id?: unknown; reason?: unknown; remove?: unknown } | null;
+  let body: { kind?: unknown; id?: unknown; reason?: unknown; remove?: unknown; suspend?: unknown } | null;
   try {
     body = JSON.parse(raw);
   } catch {
@@ -156,12 +158,26 @@ export async function handleReports(
 
   if (resolving) {
     const open = await db
-      .prepare("SELECT 1 AS x FROM reports WHERE kind = ? AND item = ? AND handled_at = 0 LIMIT 1")
+      .prepare(
+        `SELECT r.author, a.is_admin FROM reports r JOIN accounts a ON a.id = r.author
+         WHERE r.kind = ? AND r.item = ? AND r.handled_at = 0 LIMIT 1`,
+      )
       .bind(kind, id)
-      .first();
+      .first<{ author: string; is_admin: number }>();
     if (!open) return fail(404, "Diese Meldung ist schon erledigt.", "not_found");
+    const suspend = body?.suspend === true;
+    if (suspend && open.is_admin === 1)
+      return fail(400, "Das Konto des Betreibers lässt sich nicht sperren.", "invalid_report");
     await db.batch([
       ...(body?.remove === true ? removal(db, kind, id) : []),
+      ...(suspend
+        ? [
+            db
+              .prepare("INSERT OR IGNORE INTO suspensions (account_id, created_at) VALUES (?, ?)")
+              .bind(open.author, now),
+            db.prepare("DELETE FROM sessions WHERE account_id = ?").bind(open.author),
+          ]
+        : []),
       db.prepare("UPDATE reports SET handled_at = ? WHERE kind = ? AND item = ?").bind(now, kind, id),
     ]);
     return json(200, { ok: true });

@@ -198,14 +198,16 @@ const settingsEnglish = <String, String>{
   'Ausführlich mit Quellen: docs/integrationen.md im Repository.':
       'In detail with sources: docs/integrationen.md in the repository.',
   'Demo': 'Demo',
-  'Du siehst die Demo. Zurück zu deinen Daten über „Benutzer“ oben unter „Ich“.':
-      'You’re viewing the demo. Return to your data via “Users” at the top of “Me”.',
-  'Legt einen eigenen Benutzer „Demo“ mit erfundenen Daten an. Deine Daten bleiben unberührt; zurück geht es über „Benutzer“.':
-      'Creates a separate “Demo” user with made-up data. Your data stays untouched; return via “Users”.',
+  'Du siehst erfundene Daten. Deine eigenen sind unverändert.':
+      'You’re viewing made-up data. Your own data is unchanged.',
+  'Zeigt die App mit erfundenen Daten. Deine Daten bleiben unberührt; zurück geht es an derselben Stelle.':
+      'Shows the app with made-up data. Your data stays untouched; you return in the same place.',
+  'Demo beenden': 'Leave demo',
+  'Zurück zu deinen Daten; die Demo wird gelöscht.': 'Back to your data; the demo is deleted.',
   'Demo ansehen': 'View demo',
   'Demo ansehen?': 'View demo?',
-  'Die App wechselt zum Benutzer „Demo“ mit erfundenen Daten. Deine Daten bleiben unverändert.':
-      'The app switches to the “Demo” user with made-up data. Your data stays unchanged.',
+  'Die App zeigt dann erfundene Daten. Deine Daten bleiben unverändert.':
+      'The app will then show made-up data. Your data stays unchanged.',
   'Demo öffnen': 'Open demo',
   'Garmin-Diagnose': 'Garmin diagnostics',
   'Letzter Abruf': 'Last fetch',
@@ -709,6 +711,18 @@ const settingsEnglish = <String, String>{
   'abnehmen zunehmen Gewicht Ziel Kalorien': 'lose gain weight goal calories',
   'intervals.icu übertragen': 'intervals.icu transfer',
   'künstliche Intelligenz an aus Modus': 'artificial intelligence on off mode',
+  'Rechtliches': 'Legal',
+  'Hilfe und Kontakt': 'Help and contact',
+  'Impressum': 'Legal notice',
+  'Impressum AGB Open Source Datenschutzerklärung Kontakt': 'legal notice terms open source privacy policy contact',
+  'Zweck der App': 'What the app is for',
+  'Ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene. Kein Medizinprodukt, keine Diagnose, keine Behandlung.': 'A training and food diary with recommendations for healthy adults. Not a medical device, no diagnosis, no treatment.',
+  'Verwendete Daten': 'Data used',
+  'Karten': 'Maps',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.',
+  'Lizenzen': 'Licences',
+  'Freie Software, die in der App steckt': 'Free software used in the app',
   'vegan vegetarisch': 'vegan vegetarian',
   'wechseln hinzufügen Person': 'switch add person',
   'widerrufen KI Gesundheitsdaten DSGVO': 'withdraw AI health data GDPR',

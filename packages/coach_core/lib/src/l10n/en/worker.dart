@@ -1,5 +1,8 @@
 /// Fehlermeldungen des Workers (worker/src), übersetzt in worker_errors.dart
 const workerEnglish = <String, String>{
+  'Dieses Konto ist gesperrt. Fragen dazu beantworten wir unter „Hilfe und Kontakt“.':
+      'This account is suspended. For questions, see “Help and contact”.',
+  'Das Konto des Betreibers lässt sich nicht sperren.': 'The operator’s account can’t be suspended.',
   'Anfrage zu groß': 'Request too large',
   'Ungültiges JSON': 'Invalid JSON',
   'Benutzername oder Passwort falsch.': 'Wrong username or password.',

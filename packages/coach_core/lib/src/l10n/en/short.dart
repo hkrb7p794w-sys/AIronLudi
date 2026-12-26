@@ -4,6 +4,8 @@ const shortEnglish = <String, String>{
   'KI-Einstellungen': 'AI settings',
   '{0} g KH': '{0} g carbs',
   '≈ {0} g KH': '≈ {0} g carbs',
+  'Hier antwortet eine KI. Sie kann sich irren und ersetzt keinen ärztlichen Rat.':
+      'You’re talking to an AI. It can be wrong and does not replace medical advice.',
   'Du': 'You',
   '🏆 Gewonnen': '🏆 Won',
   'KI · {0}': 'AI · {0}',

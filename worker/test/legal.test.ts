@@ -9,7 +9,7 @@ const operator = {
   OPERATOR_ADDRESS: "Musterweg 1\n12345 Musterstadt",
   OPERATOR_EMAIL: "kontakt@example.com",
 };
-const PATHS = ["/privacy", "/imprint", "/support", "/delete-account"];
+const PATHS = ["/privacy", "/terms", "/imprint", "/support", "/delete-account"];
 
 describe("öffentliche Seiten für die Stores", () => {
   it("bleiben ohne Angaben oder ohne Namen der App unsichtbar", async () => {
@@ -41,5 +41,19 @@ describe("öffentliche Seiten für die Stores", () => {
     expect(await legalPage("/delete-account", "en", operator, "Probe")?.text()).toContain(
       "does not end a subscription",
     );
+  });
+
+  it("Nutzungsbedingungen: ab 18, kein Medizinprodukt, KI kann irren, Melden und Widerspruch", async () => {
+    const german = (await legalPage("/terms", "de", operator, "Probe")?.text()) ?? "";
+    for (const part of [
+      "ab 18 Jahren",
+      "kein Medizinprodukt",
+      "können falsch sein",
+      "melden",
+      "Ein Mensch prüft",
+    ]) {
+      expect(german).toContain(part);
+    }
+    expect(await legalPage("/terms", "en", operator, "Probe")?.text()).toContain("not a medical device");
   });
 });

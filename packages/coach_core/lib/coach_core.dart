@@ -29,6 +29,7 @@ export 'src/app/app_terms.dart';
 export 'src/app/background_refresh_plan.dart';
 export 'src/app/consents.dart';
 export 'src/app/error_log.dart';
+export 'src/app/review_rule.dart';
 export 'src/calendar/calendar_day.dart';
 export 'src/coach/chat_context.dart';
 export 'src/coach/coaching_note.dart';

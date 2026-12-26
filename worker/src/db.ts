@@ -211,6 +211,11 @@ const SCHEMA = [
     PRIMARY KEY (owner, id)
   )`,
   // Gemeldete Inhalte (reports.ts); `handled_at` 0 heißt offen.
+  // Vom Betreiber gesperrte Konten: keine Anmeldung mehr (reports.ts).
+  `CREATE TABLE IF NOT EXISTS suspensions (
+    account_id TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS reports (
     reporter TEXT NOT NULL,
     kind TEXT NOT NULL,

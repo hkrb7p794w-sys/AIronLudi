@@ -45,6 +45,10 @@ class ReportService {
     return (json['reports'] as List).map(ContentReport.fromJson).nonNulls.toList();
   }
 
-  Future<void> resolve(ContentReport report, {required bool remove}) =>
-      _send('v1/reports/resolve', method: 'POST', body: {'kind': report.kind.name, 'id': report.id, 'remove': remove});
+  /// [suspend]: Das Konto der Verfasserin oder des Verfassers wird abgemeldet und kann sich nicht mehr anmelden.
+  Future<void> resolve(ContentReport report, {required bool remove, bool suspend = false}) => _send(
+    'v1/reports/resolve',
+    method: 'POST',
+    body: {'kind': report.kind.name, 'id': report.id, 'remove': remove, if (suspend) 'suspend': true},
+  );
 }

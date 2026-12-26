@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart' show tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/user_providers.dart';
+import '../../app/user_session.dart';
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
 import '../../services/demo/demo_seed.dart';
@@ -18,6 +21,15 @@ class DemoSection extends ConsumerWidget {
 
   static const username = 'demo';
 
+  /// Zurück zum eigenen Benutzer; der Demo-Benutzer verschwindet samt Speicher.
+  static Future<void> leaveDemo(UserSession session) async {
+    final demo = session.user;
+    final own = session.users.where((user) => user.id != demo.id && user.username != username).firstOrNull;
+    if (own == null) return;
+    await session.switchTo(own.id);
+    await session.remove(demo.id);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(userSessionProvider);
@@ -26,12 +38,18 @@ class DemoSection extends ConsumerWidget {
     return FormSection(
       header: tr('Demo'),
       footer: isDemo
-          ? tr('Du siehst die Demo. Zurück zu deinen Daten über „Benutzer“ oben unter „Ich“.')
+          ? tr('Du siehst erfundene Daten. Deine eigenen sind unverändert.')
           : tr(
-              'Legt einen eigenen Benutzer „Demo“ mit erfundenen Daten an. Deine Daten bleiben unberührt; zurück geht es '
-              'über „Benutzer“.',
+              'Zeigt die App mit erfundenen Daten. Deine Daten bleiben unberührt; zurück geht es an derselben Stelle.',
             ),
       children: [
+        if (isDemo)
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: Text(tr('Demo beenden')),
+            subtitle: Text(tr('Zurück zu deinen Daten; die Demo wird gelöscht.')),
+            onTap: () => unawaited(leaveDemo(session)),
+          ),
         if (!isDemo)
           ListTile(
             leading: const Icon(Icons.play_circle_outline),
@@ -42,9 +60,7 @@ class DemoSection extends ConsumerWidget {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: Text(tr('Demo ansehen?')),
-                  content: Text(
-                    tr('Die App wechselt zum Benutzer „Demo“ mit erfundenen Daten. Deine Daten bleiben unverändert.'),
-                  ),
+                  content: Text(tr('Die App zeigt dann erfundene Daten. Deine Daten bleiben unverändert.')),
                   actions: [
                     TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
                     TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Demo öffnen'))),

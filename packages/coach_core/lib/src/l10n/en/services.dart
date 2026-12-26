@@ -1,5 +1,9 @@
 /// Meldungen der Dienste: Abrufe, Senden, Sicherung, Mitteilungen.
 const servicesEnglish = <String, String>{
+  'Bitte aktualisiere die App': 'Please update the app',
+  'Konto, KI und Teilen brauchen die neue Version. Deine Daten bleiben erhalten.':
+      'Account, AI and sharing need the new version. Your data is kept.',
+  'Zum Store': 'Go to the store',
   '{0} Krafteinheiten, {1} Mahlzeiten, {2} Lebensmittel und {3} Pläne, Übungen, Favoriten, Rezepte und Gewichte ergänzt.':
       'Added {0} strength sessions, {1} meals, {2} foods and {3} plans, exercises, favourites, recipes and weights.',
   '{0} Krafteinheiten, {1} Mahlzeiten{2} und {3} Lebensmittel ergänzt, {4} Einstellungen übernommen.':

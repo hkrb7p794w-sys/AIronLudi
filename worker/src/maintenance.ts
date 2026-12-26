@@ -17,6 +17,7 @@ const CHALLENGE_KEEP_MS = 180 * DAY_MS;
 /** Tabellen mit Zeilen je Konto und die Spalte mit dessen Kennung. */
 export const ACCOUNT_TABLES: [table: string, column: string][] = [
   ["sessions", "account_id"],
+  ["suspensions", "account_id"],
   ["identities", "account_id"],
   ["purchases", "account_id"],
   ["friendships", "a"],

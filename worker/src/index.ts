@@ -5,6 +5,7 @@
  * GET  /sidestore/<key>/… – private SideStore-Quelle (siehe sidestore.ts)
  * GET  /android/<key>/…  – private Download-Seite der Android-App (siehe android.ts)
  * GET  /v1/app/android   – neueste Android-Version für den Update-Hinweis (siehe android.ts), mit Anmeldung
+ * GET  /v1/app/store     – ohne Anmeldung, älteste noch passende Version der Store-Ausgabe
  * GET  /v1/health        – ohne Anmeldung, zeigt Version und welche Anbieter konfiguriert sind
  * /v1/league/…          – Rangliste (siehe league.ts), Authorization: Bearer <COACH_APP_TOKEN>
  * POST /v1/ai/generate   – Authorization: Bearer <COACH_APP_TOKEN> oder Gast-Token (siehe auth.ts); optional
@@ -167,6 +168,16 @@ export async function handle(
     fetch: deps.fetch,
   });
   if (android) return android;
+
+  // Für die Store-Ausgabe: Bitte um ein Update, wenn eine Version nicht mehr zum Server passt.
+  if (request.method === "GET" && pathname === "/v1/app/store") {
+    const minBuild = Number(env.STORE_MIN_BUILD);
+    return json(200, {
+      minBuild: Number.isSafeInteger(minBuild) && minBuild > 0 ? minBuild : 0,
+      ios: env.STORE_URL_IOS ?? "",
+      android: env.STORE_URL_ANDROID ?? "",
+    });
+  }
 
   if (request.method === "GET" && pathname === "/v1/health") {
     return json(200, {

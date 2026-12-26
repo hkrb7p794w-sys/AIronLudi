@@ -333,6 +333,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               finished: finished,
               gym: gym,
               onClose: () {
+                unawaited(ref.read(reviewServiceProvider).workoutFinished());
                 gym.dismissFinished();
                 Navigator.of(context).pop();
               },

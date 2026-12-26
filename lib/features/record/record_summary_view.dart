@@ -80,7 +80,13 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => unawaited(_edit(recording)),
             ),
-          BarTextButton(tr('Fertig'), onPressed: () => Navigator.of(context).maybePop()),
+          BarTextButton(
+            tr('Fertig'),
+            onPressed: () {
+              unawaited(ref.read(reviewServiceProvider).workoutFinished());
+              unawaited(Navigator.of(context).maybePop());
+            },
+          ),
         ],
       ),
       body: ListView(

@@ -464,6 +464,18 @@ async function register(
   });
 }
 
+/** Vom Betreiber gesperrt (reports.ts). Erst nach bestätigter Anmeldung prüfen, sonst verrät die Antwort die Sperre. */
+async function suspended(db: SqlDatabase, accountId: string): Promise<Response | null> {
+  const row = await db.prepare("SELECT 1 AS x FROM suspensions WHERE account_id = ?").bind(accountId).first();
+  return row
+    ? fail(
+        403,
+        "Dieses Konto ist gesperrt. Fragen dazu beantworten wir unter „Hilfe und Kontakt“.",
+        "account_suspended",
+      )
+    : null;
+}
+
 async function login(db: SqlDatabase, body: Record<string, unknown>, ctx: AccountContext): Promise<Response> {
   const username = normalizeUsername(body.username);
   const password = typeof body.password === "string" ? body.password : "";
@@ -477,6 +489,8 @@ async function login(db: SqlDatabase, body: Record<string, unknown>, ctx: Accoun
     return fail(401, WRONG_LOGIN, "wrong_login");
   }
   await clearFailures(db, row);
+  const blocked = await suspended(db, row.id);
+  if (blocked) return blocked;
   const token = await createSession(db, row.id, deviceOf(body.device), ctx.now);
   return json(200, { token, account: publicAccount(row) });
 }
@@ -514,6 +528,7 @@ async function sso(db: SqlDatabase, body: Record<string, unknown>, ctx: AccountC
   const identity = await ctx.verifySso(body);
   if (!identity.ok) return ssoFailed(identity.reason);
   const signIn = async (row: AccountRow) =>
+    (await suspended(db, row.id)) ??
     json(200, {
       token: await createSession(db, row.id, deviceOf(body.device), ctx.now),
       account: publicAccount(row),
@@ -569,6 +584,8 @@ async function recover(
     return fail(401, wrong, "wrong_recovery");
   }
   await clearFailures(db, row);
+  const blocked = await suspended(db, row.id);
+  if (blocked) return blocked;
   const passwordError = passwordProblem(body.newPassword, row.username);
   if (passwordError) return fail(400, passwordError, "weak_password");
   const recoveryCode = newRecoveryCode();

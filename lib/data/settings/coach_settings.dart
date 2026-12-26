@@ -215,7 +215,8 @@ final class CoachSettings extends ChangeNotifier {
 
   Consents _consents = const Consents();
 
-  bool get allowsHealthData => !asksConsent || _consents.has(ConsentKind.health);
+  /// Die Demo zeigt nur erfundene Daten, dafür braucht es keine Einwilligung.
+  bool get allowsHealthData => !asksConsent || _store.boolValue(SettingsKeys.demo) || _consents.has(ConsentKind.health);
   bool get allowsAI => !asksConsent || _consents.has(ConsentKind.ai);
 
   /// Eingerichtet und eingewilligt: Erst dann darf im Hintergrund etwas laufen.

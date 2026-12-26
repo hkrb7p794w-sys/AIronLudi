@@ -101,6 +101,11 @@ export interface Env {
   OPERATOR_NAME?: string;
   OPERATOR_ADDRESS?: string;
   OPERATOR_EMAIL?: string;
+  /** Älteste Build-Nummer der Store-Ausgabe, die noch zu diesem Server passt; ältere bitten um ein Update. */
+  STORE_MIN_BUILD?: string;
+  /** Seiten der App in den Stores, dorthin führt die Bitte um ein Update. */
+  STORE_URL_IOS?: string;
+  STORE_URL_ANDROID?: string;
   /** Rundwege je Person und Tag (Standard 200, 0 = unbegrenzt). */
   MAPS_DAILY_LIMIT?: string;
 }

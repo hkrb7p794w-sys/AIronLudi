@@ -1,5 +1,9 @@
 /// Konto, Freunde, Rangliste, KI, Abo und App-Rahmen.
 const accountEnglish = <String, String>{
+  '@{0} sperren?': 'Suspend @{0}?',
+  'Der gemeldete Inhalt wird entfernt. Die Person wird abgemeldet und kann sich nicht mehr anmelden.':
+      'The reported content is removed. The person is signed out and can no longer sign in.',
+  'Konto sperren': 'Suspend account',
   'Übertragung hat nicht geklappt: {0}': 'Transfer failed: {0}',
   'Deine unterbrochene Fahrt steht jetzt im Verlauf.': 'Your interrupted ride is now in your history.',
   'Deine unterbrochene Aufzeichnung steht jetzt im Verlauf.': 'Your interrupted recording is now in your history.',

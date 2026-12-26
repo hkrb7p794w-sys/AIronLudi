@@ -345,6 +345,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     if (!model.isDemo) await _step('Zurückkehren: Strecken teilen', _shareRoutes);
     // Android: neuere Version auf der Download-Seite des Workers?
     await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
+    if (!model.isDemo) await _step('Zurückkehren: Store-Version', ref.read(storeVersionServiceProvider).check);
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }
@@ -565,12 +566,14 @@ class _RootShellState extends ConsumerState<RootShell> {
     final storage = ref.watch(appStorageProvider);
     final showsStorageWarning = storage.isTemporary && !ref.read(appModelProvider).isDemo;
     final update = ref.watch(appUpdateServiceProvider).available;
+    final storeUpdate = ref.watch(storeVersionServiceProvider).requiredUpdate;
     return Scaffold(
-      body: showsStorageWarning || update != null
+      body: showsStorageWarning || update != null || storeUpdate != null
           ? Column(
               children: [
                 if (showsStorageWarning) const _StorageWarningBanner(),
                 if (update != null && !showsStorageWarning) _UpdateBanner(update: update),
+                if (storeUpdate != null && !showsStorageWarning) _StoreUpdateBanner(page: storeUpdate),
                 Expanded(child: shell),
               ],
             )
@@ -683,6 +686,44 @@ class _UpdateBanner extends ConsumerWidget {
                   child: Text(tr('Jetzt laden')),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Diese Version passt nicht mehr zum Server: Konto, KI und Teilen gehen erst nach dem Update wieder.
+class _StoreUpdateBanner extends StatelessWidget {
+  const _StoreUpdateBanner({required this.page});
+
+  final Uri page;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        width: double.infinity,
+        color: scheme.primaryContainer,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              tr('Bitte aktualisiere die App'),
+              style: TextStyle(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
+            ),
+            Text(
+              tr('Konto, KI und Teilen brauchen die neue Version. Deine Daten bleiben erhalten.'),
+              style: AppText.footnote(context).copyWith(color: scheme.onPrimaryContainer),
+            ),
+            FilledButton(
+              onPressed: () => unawaited(launchUrl(page, mode: LaunchMode.externalApplication)),
+              child: Text(tr('Zum Store')),
             ),
           ],
         ),
