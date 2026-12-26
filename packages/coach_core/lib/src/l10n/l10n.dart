@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import '../app/app_terms.dart';
 import 'app_language.dart';
 import 'en/catalog.dart';
 
@@ -46,6 +47,7 @@ abstract final class L10n {
 }
 
 /// Text in der Sprache der App: `tr('Noch {0} km', [rest])`. Nur beim Anzeigen aufrufen; gespeichert, verglichen und
-/// an die Rechenregeln gegeben wird immer der deutsche Text. Neue Texte in `l10n/en/` eintragen.
+/// an die Rechenregeln gegeben wird immer der deutsche Text. Neue Texte in `l10n/en/` eintragen. Den Namen der App setzt
+/// [AppTerms.brand] je Ausgabe ein.
 String tr(String german, [List<Object?> args = const []]) =>
-    L10n.fill(L10n.language == AppLanguage.english ? englishCatalog[german] ?? german : german, args);
+    L10n.fill(AppTerms.brand(L10n.language == AppLanguage.english ? englishCatalog[german] ?? german : german), args);

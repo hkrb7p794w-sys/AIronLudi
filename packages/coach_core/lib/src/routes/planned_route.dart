@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../fit/fit_encoder.dart';
 import '../garmin/garmin_activity.dart';
@@ -354,11 +355,11 @@ abstract final class RouteCompletion {
 
 /// GPX 1.1 für Sportuhren, Radcomputer und Karten-Apps.
 abstract final class GpxExport {
-  static String xml(PlannedRoute route, {String creator = 'AIronLudi'}) {
+  static String xml(PlannedRoute route, {String? creator}) {
     final buffer = StringBuffer()
       ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
       ..writeln(
-        '<gpx version="1.1" creator="${_escape(creator)}" xmlns="http://www.topografix.com/GPX/1/1" '
+        '<gpx version="1.1" creator="${_escape(creator ?? AppTerms.appName)}" xmlns="http://www.topografix.com/GPX/1/1" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
         'xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
       )

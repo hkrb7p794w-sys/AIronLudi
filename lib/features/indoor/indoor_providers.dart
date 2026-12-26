@@ -302,7 +302,7 @@ Future<void> _takeFuel(Ref ref, int index) async {
       ref.read(mealRepositoryProvider),
       plan.intra[index],
       planID: ride.fuelPlanID ?? 'squads',
-      title: ride.route?.title ?? 'AIronQuads',
+      title: ride.route?.title ?? AppTerms.indoor,
       at: DateTime.now(),
     );
   } on Object {

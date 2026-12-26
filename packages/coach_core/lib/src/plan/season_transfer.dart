@@ -263,8 +263,7 @@ abstract final class SeasonTransfer {
   }
 
   /// `.zwo` für intervals.icu (Leistung in genauen Anteilen der FTP, Trittfrequenz).
-  static String zwo(SeasonTransferItem item, {required int ftp}) =>
-      ZwiftWorkoutFile.xml(item.bike!, author: 'AIronLudi', ftpWatts: ftp);
+  static String zwo(SeasonTransferItem item, {required int ftp}) => ZwiftWorkoutFile.xml(item.bike!, ftpWatts: ftp);
 }
 
 /// Ergebnis eines Abgleichs.

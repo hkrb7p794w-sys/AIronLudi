@@ -71,7 +71,11 @@ final class ErrorLogService extends ChangeNotifier {
   /// Alle Einträge als Text (neueste zuerst) mit Kopfzeile.
   String text({String? platform}) => ErrorLog.text(
     _entries,
-    header: ['AIronLudi-Fehlerprotokoll', if (_version case final version?) 'Version $version', ?platform].join(' · '),
+    header: [
+      '${AppTerms.appName}-Fehlerprotokoll',
+      if (_version case final version?) 'Version $version',
+      ?platform,
+    ].join(' · '),
   );
 
   /// Schreibt nacheinander (nie zwei Schreibvorgänge gleichzeitig auf dieselbe Datei) und erst nach dem Lesen – sonst

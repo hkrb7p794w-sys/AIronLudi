@@ -125,13 +125,13 @@ final class BackupService {
   static String shareFileName(DateTime createdAt) {
     final local = createdAt.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
-    return 'IronLudi-Sicherung-${local.year}-${two(local.month)}-${two(local.day)}.json';
+    return '${AppTerms.filePrefix}-Sicherung-${local.year}-${two(local.month)}-${two(local.day)}.json';
   }
 
   /// `IronLudi-Sicherung.json` bzw. je weiterem Benutzer `IronLudi-Sicherung-<benutzername>.json`.
   static String folderFileName(String? owner, {bool previous = false}) {
     if (owner == null) return previous ? AppBackup.previousFileName : AppBackup.fileName;
-    return 'IronLudi-Sicherung-$owner${previous ? '-vorher' : ''}.json';
+    return '${AppTerms.filePrefix}-Sicherung-$owner${previous ? '-vorher' : ''}.json';
   }
 
   /// Schreibt in den Ordner; die bisherige Sicherung bleibt als „…-vorher.json“ erhalten.

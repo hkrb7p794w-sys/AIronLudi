@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../json/json_value.dart';
 import '../l10n/l10n.dart';
 import 'meal.dart';
@@ -39,7 +40,7 @@ final class OpenFoodFactsProduct {
 /// License (ODbL), © Open Food Facts contributors. Werte in `nutriments` sind je 100 g; Mineralstoffe und Vitamine
 /// stehen dort in Gramm.
 abstract final class OpenFoodFacts {
-  static const userAgent = 'AIronLudi/2.0 (Flutter; privat)';
+  static final userAgent = AppTerms.pick('AIronLudi/2.0 (Flutter; privat)', '${AppTerms.userAgent}/2.0 (Flutter)');
   static const fields =
       'code,product_name,product_name_de,generic_name_de,brands,quantity,serving_quantity,serving_size,nutriments';
 

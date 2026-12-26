@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 
+import '../app/app_terms.dart';
 import '../l10n/l10n.dart';
 import '../util/swift_date.dart';
 import '../util/swift_json.dart';
@@ -393,8 +394,8 @@ final class AppBackup {
   });
 
   static const currentVersion = 1;
-  static const fileName = 'IronLudi-Sicherung.json';
-  static const previousFileName = 'IronLudi-Sicherung-vorher.json';
+  static String get fileName => '${AppTerms.filePrefix}-Sicherung.json';
+  static String get previousFileName => '${AppTerms.filePrefix}-Sicherung-vorher.json';
 
   /// Automatische Sicherung höchstens so oft.
   static const autoInterval = Duration(hours: 20);

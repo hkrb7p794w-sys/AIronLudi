@@ -13,7 +13,7 @@ import 'fuel_parts.dart';
 /// Häufige Szenarien mit einem Tipp.
 final class FuelPreset {
   const FuelPreset(
-    this.label,
+    this._label,
     this.sport,
     this.minutes, {
     this.intensity = FuelIntensity.easy,
@@ -21,24 +21,26 @@ final class FuelPreset {
     this.meters,
   });
 
-  final String label;
+  final String _label;
   final FuelSport sport;
   final int minutes;
   final FuelIntensity intensity;
   final bool race;
   final int? meters;
 
-  static const all = [
-    FuelPreset('Lockerer Lauf', FuelSport.run, 45),
-    FuelPreset('Intervalle', FuelSport.run, 75, intensity: FuelIntensity.threshold),
-    FuelPreset('Lange Radfahrt', FuelSport.bike, 180),
-    FuelPreset('Krafttraining', FuelSport.strength, 75, intensity: FuelIntensity.tempo),
-    FuelPreset('Halbmarathon', FuelSport.run, 110, race: true, meters: 21097),
-    FuelPreset('Marathon', FuelSport.run, 240, race: true, meters: 42195),
-    FuelPreset('Radmarathon', FuelSport.bike, 300, race: true),
-    FuelPreset('Mitteldistanz', FuelSport.triathlon, 330, race: true),
-    FuelPreset('Hyrox', FuelSport.hybrid, 90, race: true),
+  static List<FuelPreset> get all => [
+    const FuelPreset('Lockerer Lauf', FuelSport.run, 45),
+    const FuelPreset('Intervalle', FuelSport.run, 75, intensity: FuelIntensity.threshold),
+    const FuelPreset('Lange Radfahrt', FuelSport.bike, 180),
+    const FuelPreset('Krafttraining', FuelSport.strength, 75, intensity: FuelIntensity.tempo),
+    const FuelPreset('Halbmarathon', FuelSport.run, 110, race: true, meters: 21097),
+    const FuelPreset('Marathon', FuelSport.run, 240, race: true, meters: 42195),
+    const FuelPreset('Radmarathon', FuelSport.bike, 300, race: true),
+    const FuelPreset('Mitteldistanz', FuelSport.triathlon, 330, race: true),
+    FuelPreset(AppTerms.pick('Hyrox', 'Fitnesswettkampf'), FuelSport.hybrid, 90, race: true),
   ];
+
+  String get label => tr(_label);
 
   FuelScenario applyTo(FuelScenario s) => s.copyWith(
     sport: sport,
@@ -92,7 +94,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
 
   void _preset(FuelPreset preset) {
     _set(preset.applyTo(_s));
-    _title.text = tr(preset.label);
+    _title.text = preset.label;
     _distance.text = _km(preset.meters);
     _swim.clear();
     _bike.clear();
@@ -230,7 +232,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   for (final preset in FuelPreset.all)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(label: Text(tr(preset.label)), onPressed: () => _preset(preset)),
+                      child: ActionChip(label: Text(preset.label), onPressed: () => _preset(preset)),
                     ),
                 ],
               ),

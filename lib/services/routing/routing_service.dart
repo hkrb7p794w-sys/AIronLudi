@@ -80,7 +80,7 @@ abstract base class _HttpEngine implements RoutingEngine {
   final HttpTransport transport;
   final RateGate gate;
 
-  static const userAgent = 'AIronLudi-Routenplaner/1.0 (Flutter)';
+  static final userAgent = '${AppTerms.userAgent}-Routenplaner/1.0 (Flutter)';
 
   Future<HttpResponse> send(HttpRequest request) => gate.run(() async {
     final HttpResponse response;
@@ -125,7 +125,7 @@ final class ValhallaEngine extends _HttpEngine {
   HttpRequest _post(Uri uri, Map<String, Object?> body) => HttpRequest(
     method: 'POST',
     url: uri,
-    headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+    headers: {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
     body: utf8.encode(jsonEncode(body)),
     timeout: const Duration(seconds: 30),
   );
@@ -198,7 +198,7 @@ final class BRouterEngine extends _HttpEngine {
     final request = HttpRequest(
       method: 'GET',
       url: BRouterFormat.uri(waypoints, discipline: discipline, variant: variant, preferences: preferences),
-      headers: const {'User-Agent': _HttpEngine.userAgent},
+      headers: {'User-Agent': _HttpEngine.userAgent},
       timeout: const Duration(seconds: 40),
     );
     for (var attempt = 0; ; attempt++) {
@@ -374,7 +374,7 @@ final class OverpassFeatureSource implements RouteFeatureSource {
             HttpRequest(
               method: 'POST',
               url: server,
-              headers: const {
+              headers: {
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'User-Agent': _HttpEngine.userAgent,
               },
@@ -554,7 +554,7 @@ final class OverpassNetworkSource implements WatchNetworkSource {
             HttpRequest(
               method: 'POST',
               url: server,
-              headers: const {
+              headers: {
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'User-Agent': _HttpEngine.userAgent,
               },
@@ -601,7 +601,7 @@ final class ValhallaSurfaceSource implements RouteSurfaceSource {
             HttpRequest(
               method: 'POST',
               url: ValhallaTraceFormat.uri,
-              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              headers: {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
               body: utf8.encode(jsonEncode(ValhallaTraceFormat.body(chunk, discipline: discipline))),
               timeout: const Duration(seconds: 40),
             ),
@@ -653,7 +653,7 @@ final class ValhallaDirectionsSource implements RouteDirectionsSource {
             HttpRequest(
               method: 'POST',
               url: ValhallaDirectionsFormat.uri,
-              headers: const {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
+              headers: {'Content-Type': 'application/json', 'User-Agent': _HttpEngine.userAgent},
               body: utf8.encode(jsonEncode(ValhallaDirectionsFormat.body(chunk, discipline: discipline))),
               timeout: const Duration(seconds: 40),
             ),

@@ -135,7 +135,7 @@ abstract final class CoachExport {
     }
 
     return [
-      '# AIronLudi – Trainingsdaten ${from.iso} bis ${to.iso}',
+      '# ${AppTerms.appName} – Trainingsdaten ${from.iso} bis ${to.iso}',
       '',
       ...instructions(input),
       ...recommendations(input),
@@ -226,7 +226,7 @@ abstract final class CoachExport {
         SeasonPlanExport.rules
       else
         '- Mein Ausdauerplan ist ein fester Saisonplan; schlage dafür keine Wochenplan-Änderungen vor.',
-      '- `rad_workouts`: Rad-Workouts, die ich in AIronQuads (Smart-Trainer) jederzeit fahren kann – die App speichert '
+      '- `rad_workouts`: Rad-Workouts, die ich in ${AppTerms.indoor} (Smart-Trainer) jederzeit fahren kann – die App speichert '
           'sie unter „Eigene Workouts“ (gleicher `titel` ersetzt das frühere). `schritte` wie bei Rad im Saisonplan: '
           '`art` (warmup, intervall, erholung, ausklang), `min`, `ftp` als Anteil der FTP, `ftp_bis` für einen Bereich '
           'bzw. eine Rampe; Wiederholung mit `n` und `schritte`. Abschnitte 30 s bis 120 min, 30–200 % FTP, höchstens '

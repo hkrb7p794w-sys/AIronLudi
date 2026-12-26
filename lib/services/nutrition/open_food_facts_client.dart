@@ -66,7 +66,7 @@ final class OpenFoodFactsClient {
         HttpRequest(
           method: 'GET',
           url: OpenFoodFacts.productUri(barcode),
-          headers: const {'User-Agent': OpenFoodFacts.userAgent},
+          headers: {'User-Agent': OpenFoodFacts.userAgent},
           timeout: const Duration(seconds: 20),
         ),
       );
@@ -123,7 +123,7 @@ final class OpenFoodFactsClient {
         HttpRequest(
           method: 'GET',
           url: url,
-          headers: const {'User-Agent': OpenFoodFacts.userAgent, 'Accept': 'application/json'},
+          headers: {'User-Agent': OpenFoodFacts.userAgent, 'Accept': 'application/json'},
           timeout: const Duration(seconds: 15),
         ),
       );

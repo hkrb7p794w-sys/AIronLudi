@@ -244,7 +244,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                     : () async {
                         final id = prompt.id.length > 12 ? prompt.id.substring(0, 12) : prompt.id;
                         final files = await writeExportFiles([
-                          ExportFile(name: 'IronLudi-Prompt-$id.md', content: _composed(input)),
+                          ExportFile(name: '${AppTerms.filePrefix}-Prompt-$id.md', content: _composed(input)),
                         ]);
                         await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), files: files));
                       },

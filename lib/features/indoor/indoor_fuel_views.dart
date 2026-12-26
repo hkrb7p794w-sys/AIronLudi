@@ -209,7 +209,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
         meals,
         step,
         planID: ride.fuelPlanID ?? 'squads',
-        title: ride.route?.title ?? 'AIronQuads',
+        title: ride.route?.title ?? AppTerms.indoor,
         at: DateTime.now(),
       );
     } on Object {

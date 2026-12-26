@@ -286,7 +286,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     ),
                   if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
                     StartSurface(
-                      title: 'AIronQuads',
+                      title: AppTerms.indoor,
                       symbol: 'bicycle',
                       color: AppPalette.cyan,
                       description: tr('Smart-Trainer, Click, ERG und FTP-Test'),

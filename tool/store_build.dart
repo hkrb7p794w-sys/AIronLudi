@@ -1,0 +1,185 @@
+// Macht aus dieser Arbeitskopie die Store-Ausgabe: Name, Kennung, Symbol und eigene Begriffe in allen nativen Teilen.
+// `dart run tool/store_build.dart`, danach `flutter build … --dart-define-from-file=store/store.json`.
+//
+// Name und Kennung stehen nur in `store/store.json`. Die Änderungen gehören nicht ins Repo; gedacht ist das Werkzeug für
+// den Store-Lauf in GitHub Actions. Zurück geht es mit `git restore .`
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coach_core/coach_core.dart' show englishCatalog;
+import 'package:path/path.dart' as p;
+
+const storeFile = 'store/store.json';
+const overlayFolder = 'store/overlay';
+
+void main() {
+  final StoreBrand brand;
+  try {
+    brand = StoreBrand.fromJson(jsonDecode(File(storeFile).readAsStringSync()) as Map<String, dynamic>);
+  } on FormatException catch (error) {
+    stderr.writeln('$storeFile: ${error.message}');
+    exitCode = 1;
+    return;
+  }
+  final dirty = Process.runSync('git', ['status', '--porcelain', '--untracked-files=no']).stdout as String;
+  if (dirty.trim().isNotEmpty && dirty.trim() != 'M $storeFile') {
+    stderr.writeln('Es gibt nicht gespeicherte Änderungen. Erst committen, damit sich alles zurücknehmen lässt.');
+    exitCode = 1;
+    return;
+  }
+  final changed = storeFiles(brand);
+  changed.forEach((path, content) => File(path).writeAsStringSync(content));
+  final left = [for (final MapEntry(:key, :value) in changed.entries) ...leftovers(key, value)];
+  for (final file in Directory(overlayFolder).listSync(recursive: true).whereType<File>()) {
+    file.copySync(p.relative(file.path, from: overlayFolder));
+  }
+  stdout.writeln('${brand.name} (${brand.id}): ${changed.length} Dateien angepasst');
+  if (left.isNotEmpty) {
+    stderr.writeln('Noch mit altem Namen:\n${left.join('\n')}');
+    exitCode = 1;
+  }
+}
+
+/// Name und Kennungen aus `store/store.json`.
+final class StoreBrand {
+  const StoreBrand({required this.name, required this.id, this.appleSignIn = false, this.googleIosClientId = ''});
+
+  factory StoreBrand.fromJson(Map<String, dynamic> json) {
+    String text(String key) => (json[key] as String? ?? '').trim();
+    if (text('EDITION') != 'store') throw const FormatException('EDITION muss „store“ sein.');
+    final name = text('APP_NAME');
+    if (name.isEmpty) throw const FormatException('APP_NAME fehlt – hier den Namen der App eintragen.');
+    // Beide Stores erlauben 30 Zeichen; ohne Sonderzeichen passt der Name unverändert in Swift, Kotlin und XML.
+    if (!RegExp(r'^[\p{L}\p{N}][\p{L}\p{N} -]{1,29}$', unicode: true).hasMatch(name)) {
+      throw const FormatException('APP_NAME: 2 bis 30 Buchstaben, Ziffern, Leerzeichen oder Bindestriche.');
+    }
+    final id = text('APP_ID').isEmpty ? defaultId(name) : text('APP_ID');
+    if (!RegExp(r'^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$').hasMatch(id)) {
+      throw const FormatException('APP_ID: Kleinbuchstaben und Ziffern, mit Punkten getrennt (app.beispiel.coach).');
+    }
+    return StoreBrand(
+      name: name,
+      id: id,
+      appleSignIn: text('SSO_APPLE') == 'true',
+      googleIosClientId: text('SSO_GOOGLE_IOS_CLIENT_ID'),
+    );
+  }
+
+  final String name;
+
+  /// Bundle-ID und Application-ID. Nach der ersten Veröffentlichung lässt sie sich nicht mehr ändern.
+  final String id;
+  final bool appleSignIn;
+  final String googleIosClientId;
+
+  static String defaultId(String name) {
+    const letters = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
+    var slug = name.toLowerCase();
+    letters.forEach((from, to) => slug = slug.replaceAll(from, to));
+    slug = slug.replaceAll(RegExp('[^a-z0-9]'), '');
+    return 'app.${slug.startsWith(RegExp('[a-z]')) ? slug : 'app$slug'}.coach';
+  }
+}
+
+const _oldIds = ['io.github.hkrb7p794w.coach', 'io.github.hkrb7p794w.gym'];
+
+/// Texte, die im Store anders heißen (wie `AppTerms`), deutsch → deutsch; die englische Fassung kommt aus dem Katalog.
+const _terms = {'Body Battery': 'Energiereserve', 'AIronQuads': 'Indoor Ride', '0–21': '0–100'};
+
+String _german(String text, StoreBrand brand) {
+  var result = text;
+  _terms.forEach((from, to) => result = result.replaceAll(from, to));
+  // Nicht in Bezeichnern wie `AIronLudiShortcuts`.
+  return result.replaceAll(RegExp(r'(?<![\w/])AIronLudi(?!\w)'), brand.name);
+}
+
+String _english(String text, StoreBrand brand) =>
+    _german(text.replaceAll('Body Battery', englishCatalog['Energiereserve']!), brand);
+
+String _identifiers(String text, StoreBrand brand) =>
+    _oldIds.fold(text, (result, id) => result.replaceAll(id, brand.id)).replaceAll('com.zwift.zwo', '${brand.id}.zwo');
+
+/// Alle Dateien, die sich für [brand] ändern, mit neuem Inhalt.
+Map<String, String> storeFiles(StoreBrand brand) {
+  final result = <String, String>{};
+  void change(String path, String Function(String source) work) {
+    final source = File(path).readAsStringSync();
+    final next = work(source);
+    if (next != source) result[p.posix.joinAll(p.split(path))] = next;
+  }
+
+  for (final path in _files(const [
+    'ios/Runner',
+    'ios/Shared',
+    'ios/CoachWidgets',
+    'ios/Runner.xcodeproj',
+    'android/app',
+  ])) {
+    final english = path.contains('en.lproj') || path.contains('values-en') || path.endsWith('native_en.json');
+    change(path, (source) {
+      final text = english ? _translated(source, brand) : _german(source, brand);
+      return _signIn(path, _identifiers(text, brand), brand);
+    });
+  }
+  for (final path in _files(const ['lib', 'packages/coach_core/lib'])) {
+    change(path, (source) => _identifiers(source, brand));
+  }
+  return result;
+}
+
+/// Englische Dateien: links der deutsche Text aus dem Code als Schlüssel, rechts die Übersetzung.
+String _translated(String source, StoreBrand brand) => source
+    .split('\n')
+    .map((line) {
+      final entry = RegExp(r'^(\s*"(?:[^"\\]|\\.)*"\s*[=:]\s*)(.*)$').firstMatch(line);
+      return entry == null ? _english(line, brand) : _german(entry[1]!, brand) + _english(entry[2]!, brand);
+    })
+    .join('\n');
+
+/// „Mit Apple anmelden“ braucht eine Berechtigung, die der private Build nicht haben darf, Google ein eigenes Link-Schema.
+String _signIn(String path, String source, StoreBrand brand) {
+  final name = p.posix.joinAll(p.split(path));
+  if (name == 'ios/Runner/Runner.entitlements' && brand.appleSignIn) {
+    return source.replaceFirst('<dict>', '''
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>''');
+  }
+  if (name == 'ios/Runner/Info.plist' && brand.googleIosClientId.isNotEmpty) {
+    final scheme = brand.googleIosClientId.split('.').reversed.join('.');
+    return source.replaceFirst('<key>CFBundleURLTypes</key>\n	<array>', '''
+<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$scheme</string>
+			</array>
+		</dict>''');
+  }
+  return source;
+}
+
+/// Stellen, an denen trotzdem noch ein alter Name in einem Text steht (Kommentare zählen nicht).
+List<String> leftovers(String path, String source) {
+  final old = RegExp(r'(?<![\w/])AIronLudi(?!\w)|AIronQuads|Body Battery|0–21|com\.zwift|hkrb7p794w\.(coach|gym)');
+  if (path.endsWith('.dart')) return const [];
+  final code = source
+      .replaceAll(RegExp(r'<!--.*?-->|/\*.*?\*/', dotAll: true), '')
+      .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+  return [
+    for (final line in code.split('\n'))
+      if (old.hasMatch(line)) '$path: ${line.trim()}',
+  ];
+}
+
+Iterable<String> _files(List<String> folders) sync* {
+  const kinds = {'.swift', '.kt', '.kts', '.xml', '.plist', '.strings', '.entitlements', '.pbxproj', '.json', '.dart'};
+  for (final folder in folders) {
+    for (final entry in Directory(folder).listSync(recursive: true).whereType<File>()) {
+      if (kinds.contains(p.extension(entry.path)) && !entry.path.contains('ephemeral')) yield entry.path;
+    }
+  }
+}

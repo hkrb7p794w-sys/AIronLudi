@@ -13,4 +13,17 @@
     <string name="widget_recovery_ring_description">Erholung von heute und Body Battery</string>
     <string name="widget_strain_ring_description">Belastung von heute (0–21) und Body Battery</string>
     <string name="widget_fitness_age_description">Fitnessalter der Uhr im Vergleich zum Lebensalter</string>
+    <string name="widget_today_label">Heute</string>
+    <string name="widget_vitals_label">Übersicht</string>
+    <string name="widget_rings_overview_label">Schlaf, Erholung, Belastung</string>
+    <string name="widget_sleep_ring_label">Schlaf</string>
+    <string name="widget_recovery_ring_label">Erholung</string>
+    <string name="widget_strain_ring_label">Belastung</string>
+    <string name="widget_fitness_age_label">Fitnessalter</string>
+    <string name="widget_nutrition_label">Ernährung</string>
+    <string name="widget_meals_label">Mahlzeiten</string>
+    <string name="widget_health_label">Health</string>
+    <string name="widget_gym_label">Gym</string>
+    <string name="widget_race_label">Wettkampf</string>
+    <string name="widget_week_plan_label">Wochenplan</string>
 </resources>

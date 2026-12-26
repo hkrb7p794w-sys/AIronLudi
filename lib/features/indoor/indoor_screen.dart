@@ -63,7 +63,7 @@ class _IndoorGateState extends ConsumerState<IndoorScreen> {
     if (ref.watch(appAccessProvider).hasIndoor) _open = true;
     if (_open) return _IndoorContent(openRoute: widget.openRoute, openPlan: widget.openPlan);
     return Scaffold(
-      appBar: AppBar(title: const Text('AIronQuads')),
+      appBar: AppBar(title: Text(AppTerms.indoor)),
       body: ListView(
         children: [
           FormSection(
@@ -191,7 +191,7 @@ class _IndoorScreenState extends ConsumerState<_IndoorContent> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(switch (ride.kind) {
-            _ when !riding && ride.phase != RidePhase.finished => 'AIronQuads',
+            _ when !riding && ride.phase != RidePhase.finished => AppTerms.indoor,
             RideKind.free => tr('Freie Fahrt'),
             RideKind.workout => ride.workout?.title ?? tr('Einheit'),
             RideKind.rampTest => 'FTP-Test',
