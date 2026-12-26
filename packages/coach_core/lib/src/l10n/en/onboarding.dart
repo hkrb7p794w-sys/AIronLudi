@@ -1,5 +1,10 @@
 /// Einrichtung und Einwilligungen.
 const onboardingEnglish = <String, String>{
+  'Freiwillig': 'Optional',
+  'Ich helfe mit anonymen Angaben, die App zu verbessern.':
+      'I’d like to help improve the app with anonymous information.',
+  'Anonyme Statistik': 'Anonymous statistics',
+  'Höchstens einmal im Monat grobe Angaben: etwa Altersgruppe, Geschlecht, Ziel, Sportarten und wie oft du Bereiche nutzt. Ohne Name, Konto, Gewicht, Erkrankungen oder Werte aus Health. Wir zählen nur Summen, um die App zu verbessern. Diese Summen dürfen wir auch weitergeben.': 'Rough details at most once a month: for example age group, sex, goal, sports and how often you use parts of the app. No name, account, weight, medical conditions or values from Health. We only count totals to improve the app. We may also share these totals.',
   'Hast du einen Fitness-Tracker?': 'Do you have a fitness tracker?',
   'Bevor es losgeht': 'Before you start',
   'Wissen, was heute dran ist': 'Know what to do today',

@@ -13,6 +13,8 @@ const LOGIN = /^\/v1\/account\/(login|register|recover|sso)$/;
 const FREQUENT = /^\/v1\/squads\/[^/]+\/state$/;
 /** Kartenkacheln kommen zu Hunderten auf einmal; sie brauchen eine Anmeldung und liegen im Cache. */
 const TILES = /^\/v1\/maps\/tiles\//;
+/** Ohne Anmeldung; je Gerät einmal im Monat. */
+const STATISTICS = /^\/v1\/statistics$/;
 /** Ohne Anmeldung und mit Abruf bei einem fremden Dienst. */
 const WEATHER = /^\/v1\/weather\//;
 
@@ -52,6 +54,7 @@ export async function limitRequest(request: Request, env: Env): Promise<Response
     (byNetwork && !TILES.test(pathname) && (await exceeded(env.LIMIT_ALL, `ip:${network}`))) ||
     (byNetwork && LOGIN.test(pathname) && (await exceeded(env.LIMIT_LOGIN, `login:${network}`))) ||
     (byNetwork && WEATHER.test(pathname) && (await exceeded(env.LIMIT_LOGIN, `weather:${network}`))) ||
+    (byNetwork && STATISTICS.test(pathname) && (await exceeded(env.LIMIT_LOGIN, `statistics:${network}`))) ||
     (await exceededWrites(request, env, pathname, network));
   if (!tooMany) return null;
   return new Response(

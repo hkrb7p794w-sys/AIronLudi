@@ -346,6 +346,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     // Android: neuere Version auf der Download-Seite des Workers?
     await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
     if (!model.isDemo) await _step('Zurückkehren: Store-Version', ref.read(storeVersionServiceProvider).check);
+    if (!model.isDemo) await _step('Zurückkehren: Statistik', ref.read(usageStatisticsProvider).runIfDue);
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }

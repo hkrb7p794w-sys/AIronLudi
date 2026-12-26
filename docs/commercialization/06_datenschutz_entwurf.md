@@ -30,10 +30,11 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
 | Sperre eines Kontos mit Zeitpunkt | Schutz vor Missbrauch | bis zur Aufhebung oder zum Löschen des Kontos (gesperrte Personen: per E-Mail) |
 | Uhr-Pakete, gekoppelte Uhr | Karte auf der Uhr | 60 Tage; 1 Jahr; beim Löschen des Kontos sofort |
+| Statistik: Summen je Monat, Frage und Antwort, nur nach eigener Einwilligung, keine Zeile je Person | App verbessern, Gesamtzahlen | dauerhaft; nach Monatsende gelöscht: Monate unter 20 Teilnehmenden, Antworten unter 5 |
 | Netzadresse als Zähler (nur im Arbeitsspeicher) | Schutz vor Missbrauch | 1 Minute |
 
 KI-Anfragen und Fotos speichert der Server nicht. Protokolle enthalten Fehler und Pfade, keine Inhalte.
-Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik oder Absturzberichte.
+Es gibt keine Werbung, kein Tracking und keinen fremden Dienst für Nutzungsstatistik oder Absturzberichte.
 
 ## 2. Wer Daten bekommt
 
@@ -61,6 +62,13 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 7. **Rechte:** Auskunft und Mitnahme über die Datensicherung in der App, Löschen des Kontos in der App, Beschwerde bei der
    Aufsichtsbehörde `[…]`.
 8. **Übermittlung in Drittländer:** je Anbieter prüfen `[Data Privacy Framework oder Standardvertragsklauseln]`.
+9. **Anonyme Statistik:** eigene, freiwillige Einwilligung (aus, bis jemand sie einschaltet), widerrufbar unter Ich › Allgemein. Schon das
+   Auslesen vom Gerät braucht sie (§ 25 TDDDG), die groben Angaben zu Ziel, Geschlecht und Training wohl auch nach Art. 9 DSGVO. Inhalt:
+   `UsageStatistics.catalog`. Nie enthalten: Gewicht, Erkrankungen, freie Texte, Werte aus Health oder verbundenen Diensten.
+   **Zu prüfen:** ob die Summen als anonym gelten, solange ein Monat läuft und erst wenige geantwortet haben.
+10. **Verkauf der App:** Summen dürfen mitgehen. Konten und alles mit Personenbezug nur nach Information vorher, mit Zeit zum Löschen, und
+   Gesundheitsdaten nur mit neuer Einwilligung gegenüber dem Käufer; wird die Gesellschaft als Ganzes verkauft, bleibt der
+   Verantwortliche derselbe. `[mit Anwalt klären]`
 
 ## 4. Verzeichnis der Verarbeitungen (Art. 30), Gliederung
 
@@ -72,6 +80,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | 4 | Abo | Kunden | Kaufkennung, Laufzeit | Cloudflare, Apple, Google |
 | 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, MET Norway |
 | 6 | Support | Anfragende | E-Mail, Inhalt | `[E-Mail-Anbieter]` |
+| 7 | Anonyme Statistik | Nutzer mit Einwilligung | grobe Angaben, nur Summen | Cloudflare |
 
 Technische Maßnahmen: verschlüsselte Übertragung, Passwörter als PBKDF2-Hash, Sitzungen nur als Hash, Sperre nach falschen
 Anmeldungen, Grenzen je Anschluss und Sitzung, tägliches Löschen abgelaufener und verwaister Einträge, Geheimnisse nur als Worker-Secrets, keine Inhalte in Protokollen.
@@ -105,6 +114,7 @@ Beide Stores fragen, was das Gerät **verlässt**. „Verknüpft“ heißt: mit 
 | Name, Kennung | erhoben, verknüpft | erhoben | Konto |
 | Käufe | erhoben, verknüpft | erhoben | Abo |
 | Inhalte der Nutzer (Beiträge, Kommentare, Chat) | erhoben, verknüpft | erhoben, freiwillig | App-Funktion |
+| Nutzung der App und grobe Angaben zur Person (Statistik) | erhoben, **nicht** verknüpft | erhoben, freiwillig | Analyse |
 | Kontakte, Verlauf, Werbung, Diagnose | nein | nein | – |
 
 Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über die **Webseite** `/delete-account` am Worker (`worker/src/legal.ts`).

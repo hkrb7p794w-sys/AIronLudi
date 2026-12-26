@@ -1,5 +1,27 @@
 /// Konto, Freunde, Rangliste, KI, Abo und App-Rahmen.
 const accountEnglish = <String, String>{
+  'Geschlecht': 'Sex',
+  'Gemeldete Inhalte und anonyme Summen zur Nutzung. Nur du als Betreiber siehst sie.':
+      'Reported content and anonymous usage totals. Only you as the operator can see them.',
+  'Nutzungsstatistik': 'Usage statistics',
+  'Tabelle kopiert.': 'Table copied.',
+  'Als Tabelle kopieren': 'Copy as table',
+  'Teilnehmende': 'Participants',
+  'Noch nichts zu sehen. Ein Monat erscheint, sobald 20 Personen mitgemacht haben.':
+      'Nothing to see yet. A month appears once 20 people have taken part.',
+  'Nur Summen von Personen, die zugestimmt haben. Antworten von weniger als 5 Personen fehlen.':
+      'Only totals from people who agreed. Answers given by fewer than 5 people are left out.',
+  '{0}: {1} %': '{0}: {1}%',
+  'Dabei seit (Monate)': 'Using the app for (months)',
+  'Trainingstage je Woche': 'Training days per week',
+  'KI eingeschaltet': 'AI turned on',
+  'Tagebuch: Tage in 4 Wochen': 'Diary: days in 4 weeks',
+  'Gym: Einheiten in 4 Wochen': 'Gym: workouts in 4 weeks',
+  'Aufzeichnungen in 4 Wochen': 'Recordings in 4 weeks',
+  'Fahrten drinnen in 4 Wochen': 'Indoor rides in 4 weeks',
+  'Fehler in 4 Wochen': 'Errors in 4 weeks',
+  'Mit Abo': 'With subscription',
+  'Kostenlos': 'Free',
   '@{0} sperren?': 'Suspend @{0}?',
   'Der gemeldete Inhalt wird entfernt. Die Person wird abgemeldet und kann sich nicht mehr anmelden.':
       'The reported content is removed. The person is signed out and can no longer sign in.',

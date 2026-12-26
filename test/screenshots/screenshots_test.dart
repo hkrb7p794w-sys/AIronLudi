@@ -20,6 +20,7 @@ import 'package:aironludi/data/settings/preferences.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/account/account_views.dart';
+import 'package:aironludi/features/account/usage_statistics_screen.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/ai/chat_screen.dart';
@@ -708,6 +709,27 @@ final shots = <Shot>[
             ),
       );
     }, long: true),
+  Shot('95-statistik-betreiber', (t) async {
+    await tab(t, 'Ich');
+    await push(
+      t,
+      find.byType(MeShortcutsSection),
+      UsageStatisticsScreen(
+        load: () async => [
+          for (final (month, people) in [('2027-03', 1240), ('2027-02', 860)])
+            UsageMonth(
+              month: month,
+              participants: people,
+              answers: {
+                for (final MapEntry(:key, :value) in UsageStatistics.catalog.entries)
+                  key: {for (final (index, answer) in value.indexed) answer: people ~/ (index + 2)},
+              },
+            ),
+        ],
+      ),
+      root: true,
+    );
+  }),
   Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
   Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
   if (_store) ...[

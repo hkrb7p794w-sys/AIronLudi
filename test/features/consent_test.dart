@@ -8,6 +8,7 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/reminders/bedtime_reminder.dart';
 import 'package:aironludi/services/reminders/reminder_service.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/services/store/usage_statistics_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,12 +61,40 @@ void main() {
     await tester.tap(boxes.first);
     await tester.pump();
     expect(canGoOn(tester), isFalse);
-    await tester.tap(boxes.last);
+    await tester.tap(boxes.at(1));
     await tester.pump();
     await tester.tap(find.text('Weiter'));
     await tester.pumpAndSettle();
     expect(find.text('Was trainierst du?'), findsOneWidget);
     expect(container.read(coachSettingsProvider).allowsAI, isFalse);
+    expect(container.read(coachSettingsProvider).consents.has(ConsentKind.statistics), isFalse, reason: 'freiwillig');
+  });
+
+  testWidgets('Statistik: freiwilliges Häkchen am Anfang, später Schalter unter Ich', (tester) async {
+    final container = await start(tester);
+    await tester.tap(find.text('Los geht’s'));
+    await tester.pumpAndSettle();
+    final boxes = find.byType(CheckboxListTile);
+    await tester.tap(boxes.at(0));
+    await tester.tap(boxes.at(1));
+    final optional = find.byKey(const ValueKey('einwilligung:statistik'));
+    await tester.ensureVisible(optional);
+    await tester.pumpAndSettle();
+    await tester.tap(optional);
+    await tester.pump();
+    await tester.tap(find.text('Weiter'));
+    await tester.pumpAndSettle();
+    final settings = container.read(coachSettingsProvider);
+    expect(settings.statisticsSince, isNotNull);
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(body: ListView(children: const [ConsentSettingsSection()])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('einwilligungen:statistik')));
+    await tester.pumpAndSettle();
+    expect(settings.statisticsSince, isNull);
   });
 
   testWidgets('private App: keine Frage, KI ohne Rückfrage', (tester) async {
@@ -96,7 +125,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
     expect(settings.allowsAI, isFalse);
     const planned = ['${ReminderService.identifierPrefix}test', BedtimeReminder.identifier];

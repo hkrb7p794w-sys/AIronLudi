@@ -17,6 +17,7 @@ import '../social/report_views.dart';
 import 'change_password_screen.dart';
 import 'recovery_code_screen.dart';
 import 'sso_screen.dart';
+import 'usage_statistics_screen.dart';
 
 String _errorText(Object error) => switch (error) {
   AIClientError(:final message) => message,
@@ -558,7 +559,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
             ),
           if (info?.isAdmin ?? false)
             FormSection(
-              footer: tr('Inhalte, die andere gemeldet haben. Nur du als Betreiber siehst sie.'),
+              footer: tr('Gemeldete Inhalte und anonyme Summen zur Nutzung. Nur du als Betreiber siehst sie.'),
               children: [
                 ListTile(
                   leading: const Icon(Icons.flag_outlined),
@@ -566,6 +567,14 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                   trailing: const DisclosureChevron(),
                   onTap: () =>
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReportsScreen())),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bar_chart),
+                  title: Text(tr('Nutzungsstatistik')),
+                  trailing: const DisclosureChevron(),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => const UsageStatisticsScreen())),
                 ),
               ],
             ),
