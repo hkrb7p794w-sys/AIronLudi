@@ -11,7 +11,7 @@ eigene Worker übernimmt Konten und Abo.
 
 | | Schritt | Kosten | Was danach geht |
 |---|---|---|---|
-| 👤 | **Name wählen** und in `store/store.json` (`APP_NAME`) eintragen | – | Alles andere mit dem Namen |
+| ✅ | **Name gewählt:** Trainbalance (26.12.2026), Untertitel „AI Coach: Training & Food“ | – | Alles andere mit dem Namen |
 | 👤⚖️ | Name beim DPMA und EUIPO (TMview) recherchieren, möglichst anmelden | Recherche 0 €, Anmeldung DPMA ab ≈ 290 € | Kein Umbenennen nach dem Start |
 | 👤 | Gewerbe anmelden, Nebentätigkeit beim Arbeitgeber klären, Steuerfragen | ≈ 20–60 € | Verträge mit Apple und Google |
 | 👤 | Apple Developer Program | 99 $ im Jahr | TestFlight, Abo, Anmelden mit Apple |
@@ -72,7 +72,7 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Widerrufsrecht mit Muster und Weg zum Store, auch unter Ich › Abo; Kontaktstelle (DSA), Streitbeilegung (VSBG), Allergien, Verkehr | `legal.ts`, `plus_views.dart` |
 | 👤 | `OPERATOR_EXTRA`: Telefon, USt-IdNr. oder Register, soweit vorhanden | `docs/einrichtung.md` |
 | ⚖️ | Klären: Widerrufsbutton (§ 356a BGB) bei Käufen über die Stores, Grundlage der Übermittlung je Anbieter in den USA, Ausnahme für Kleinstunternehmen beim Barrierefreiheitsstärkungsgesetz, Teilnahme an der Streitbeilegung | – |
-| 👤 | Apple verlangt bei Gesundheitsempfehlungen oft Quellen in der App (Richtlinie 1.4.1). Die App zeigt auf Wunsch keine; entscheiden, ob die Store-Ausgabe eine Quellenseite unter „Rechtliches“ bekommt | – |
+| ✅ | Quellen zu den Gesundheitsempfehlungen (Apple-Richtlinie 1.4.1): Seite „Wissenschaftliche Quellen“ unter „Rechtliches“, nur im Store | `source_topics.dart` |
 | ⚖️ | **Alle Texte prüfen lassen**, Frage nach Datenschutzbeauftragtem klären | – |
 | 👤 | Verträge zur Auftragsverarbeitung mit Cloudflare und KI-Anbieter | – |
 

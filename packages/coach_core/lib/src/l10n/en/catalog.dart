@@ -26,6 +26,7 @@ import 'routes.dart';
 import 'services.dart';
 import 'settings.dart';
 import 'short.dart';
+import 'sources.dart';
 import 'today.dart';
 import 'trainer.dart';
 import 'training.dart';
@@ -38,6 +39,7 @@ const englishCatalog = <String, String>{
   ...shortEnglish,
   ...workerEnglish,
   ...reportsEnglish,
+  ...sourcesEnglish,
   ...trainerEnglish,
   ...mobilityEnglish,
   ...exerciseStepsBEnglish,
@@ -76,6 +78,7 @@ const englishParts = [
   trophiesEnglish,
   workerEnglish,
   reportsEnglish,
+  sourcesEnglish,
   trainerEnglish,
   mobilityEnglish,
   exerciseStepsBEnglish,

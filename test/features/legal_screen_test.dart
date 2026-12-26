@@ -1,19 +1,22 @@
 import 'dart:io';
 
+import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/features/settings/legal_screen.dart';
 import 'package:aironludi/services/store/app_store.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<void> open(WidgetTester tester, LegalLinks links) => tester.pumpWidget(
-    ProviderScope(
-      overrides: [legalLinksProvider.overrideWithValue(links)],
-      child: const MaterialApp(home: LegalScreen()),
-    ),
-  );
+  Future<void> open(WidgetTester tester, LegalLinks links, {AppEdition edition = AppEdition.private}) =>
+      tester.pumpWidget(
+        ProviderScope(
+          overrides: [legalLinksProvider.overrideWithValue(links), editionProvider.overrideWithValue(edition)],
+          child: const MaterialApp(home: LegalScreen()),
+        ),
+      );
 
   testWidgets('Rechtliches zeigt alle Seiten des Anbieters, sobald die Adressen hinterlegt sind', (tester) async {
     await open(tester, const LegalLinks(privacy: 'https://x.example/privacy', terms: 'https://x.example/terms'));
@@ -29,6 +32,21 @@ void main() {
     expect(find.text('Impressum'), findsNothing);
     expect(find.text('Nutzungsbedingungen'), findsNothing);
     expect(find.text('Lizenzen'), findsOneWidget);
+  });
+
+  testWidgets('Store: Quellen nach Themen mit Studien; die private App zeigt keine', (tester) async {
+    await open(tester, const LegalLinks());
+    expect(find.text('Wissenschaftliche Quellen'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await open(tester, const LegalLinks(), edition: AppEdition.store);
+    await tester.tap(find.text('Wissenschaftliche Quellen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ersetzt keinen ärztlichen Rat'), findsOneWidget);
+    await tester.tap(find.text('Erholung und Schlaf'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plews et al. 2012'), findsOneWidget);
+    expect(find.byIcon(Icons.open_in_new), findsWidgets);
   });
 
   test('Impressum und Hilfe liegen neben der Datenschutzerklärung, fremde Adressen bleiben unberührt', () {

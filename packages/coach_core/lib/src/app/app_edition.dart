@@ -77,6 +77,10 @@ enum AppEdition {
   /// Einwilligungen einholen, bevor Gesundheitsdaten verarbeitet oder an die KI geschickt werden.
   bool get asksConsent => this == store;
 
+  /// Seite „Wissenschaftliche Quellen“ unter „Rechtliches“: Apple verlangt bei Gesundheitsempfehlungen Belege (Richtlinie
+  /// 1.4.1). Die private App zeigt auf Wunsch keine Quellen.
+  bool get showsSources => this == store;
+
   /// Um eine Bewertung bitten und veraltete Versionen zum Store schicken.
   bool get isFromStore => this == store;
 

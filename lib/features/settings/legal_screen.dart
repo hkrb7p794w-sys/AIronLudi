@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/edition.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../onboarding/notices_screen.dart';
+import 'sources_screen.dart';
 
 /// Lizenztexte außerhalb der Flutter-Pakete: übernommener Code, Karten und Lebensmitteldaten. Einmal beim Start.
 void registerThirdPartyLicenses([AssetBundle? bundle]) {
@@ -73,6 +75,14 @@ class LegalScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (ref.watch(editionProvider).showsSources)
+                ListTile(
+                  title: Text(tr('Wissenschaftliche Quellen')),
+                  subtitle: Text(tr('Studien und Leitlinien hinter den Empfehlungen')),
+                  trailing: const DisclosureChevron(),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SourcesScreen())),
+                ),
             ],
           ),
           FormSection(

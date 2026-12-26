@@ -57,6 +57,7 @@ import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
 import 'package:aironludi/features/settings/races_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
+import 'package:aironludi/features/settings/sources_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/features/subscription/paywall_screen.dart';
 import 'package:aironludi/features/subscription/plus_views.dart';
@@ -755,6 +756,11 @@ final shots = <Shot>[
   Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
   Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
   if (_store) ...[
+    Shot('71-quellen', (t) => push(t, find.byType(TodayScreen), const SourcesScreen(), root: true)),
+    Shot(
+      '71-quellen-thema',
+      (t) => push(t, find.byType(TodayScreen), SourceTopicScreen(topic: SourceTopics.all.last), root: true),
+    ),
     Shot('72-kaufen', (t) => push(t, find.byType(TodayScreen), const PaywallScreen(), root: true), long: true),
     Shot('73-abo', (t) => push(t, find.byType(TodayScreen), const SubscriptionScreen(), root: true)),
   ],

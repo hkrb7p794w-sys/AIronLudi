@@ -9,7 +9,7 @@ Beschreibung 4000 Zeichen (`test/store_build_test.dart` prüft das). Keine fremd
 
 ## Untertitel
 
-KI Fitness Coach
+AI Coach: Training & Food
 
 ## Kurzbeschreibung
 
@@ -17,7 +17,7 @@ Training, Ernährung und Erholung an einem Ort – mit Plan für jeden Tag.
 
 ## Suchwörter
 
-kalorien,krafttraining,gym,laufen,radfahren,trainingsplan,ernährung,makros,schlaf,erholung,barcode
+kalorien,krafttraining,gym,laufen,radfahren,plan,ernährung,makros,schlaf,erholung,ki,fitness,barcode
 
 ## Beschreibung
 

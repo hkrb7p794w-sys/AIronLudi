@@ -699,3 +699,5 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Prüfrunde 4: Tablets im Prüfstand (`TABLET=true`), Kopfbild und Hintergrund auf Tablets, Achsen der Verlaufsdiagramme, Update-Hinweis im Store auch ohne Konto, Kopfbild Schwimmen im Store ohne Schriftzug (`docs/decisions.md`) | erledigt (26.12.2026) |
 | Prüfrunde 5: doppelt große Schrift – Knöpfe und Menüs rücken unter den Text (`StackingTile`), „Aufzeichnen“ und Einrichtung ohne Abschneiden. Test: `large_text_test` | erledigt (26.12.2026) |
 | Prüfrunde 6: Englisch auch für Texte aus Enums und Klassen (Kaufbildschirm, Abbiegungen, Planstatus, Health-Arten); `tool/missing_texts.dart` findet sie jetzt. Test: `missing_texts_test` | erledigt (26.12.2026) |
+| Store: Seite „Wissenschaftliche Quellen“ unter „Rechtliches“ (sechs Themen, Studien mit Link). Tests: `source_topics_test`, `legal_screen_test` | erledigt (26.12.2026) |
+| Store-Name „Trainbalance“ eingetragen (`store/store.json`), Untertitel „AI Coach: Training & Food“. Test: `store_build_test` | erledigt (26.12.2026) |

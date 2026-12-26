@@ -62,6 +62,7 @@ export 'src/endurance/training_load.dart';
 export 'src/endurance/training_plan_engine.dart';
 export 'src/endurance/workout_export.dart';
 export 'src/evidence/evidence.dart';
+export 'src/evidence/source_topics.dart';
 export 'src/evidence/user_sources.dart';
 export 'src/fit/fit_decoder.dart';
 export 'src/fit/fit_encoder.dart';
