@@ -2,6 +2,7 @@ import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/preferences.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/me/me_screen.dart';
 import 'package:aironludi/services/providers.dart';
@@ -34,16 +35,16 @@ Future<Widget> app({required bool onboarded, bool noticesRead = true, List<Overr
       ...overrides,
     ],
   );
-  // Hinweise und Bedingungen prüft `consent_test.dart`.
-  if (noticesRead) container.read(coachSettingsProvider).grant(ConsentKind.notices);
+  // Hinweise und Bedingungen prüft `consent_test.dart`. Vor dem ersten Lesen gespeichert, damit nichts in der Testzeit
+  // stehen bleibt und die Datenbank aufhält.
+  final now = DateTime.now();
+  var consents = const Consents();
+  if (noticesRead) consents = consents.granting(ConsentKind.notices, now);
+  if (onboarded) consents = consents.granting(ConsentKind.health, now).granting(ConsentKind.terms, now);
+  await container.read(settingsStoreProvider).setJson(SettingsKeys.consents, consents.toJson());
   if (onboarded) {
-    container.read(coachSettingsProvider)
-      ..grant(ConsentKind.health)
-      ..grant(ConsentKind.terms);
     container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
   }
-  // Angestoßene Schreibvorgänge zu Ende bringen: Später, in der Testzeit, blieben sie stehen und hielten die Datenbank auf.
-  await container.read(settingsStoreProvider).remove('test.flush');
   return UncontrolledProviderScope(container: container, child: const AIronLudiApp());
 }
 
