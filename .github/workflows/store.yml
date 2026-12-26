@@ -1,4 +1,4 @@
-# Store-Ausgabe (nur für den Verkauf), getrennt von der privaten App. Reicht nichts ein und stellt nichts bereit.
+# Store-Ausgabe (nur für den Verkauf), getrennt von der privaten App. Reicht nichts zur Prüfung ein.
 #
 # - „Run workflow“: Android-Bundle (.aab) für die Play Console als Artefakt, auf Wunsch dazu der iOS-Build ohne Signatur.
 # - Pull Request mit Label „store-build“: dasselbe zum Prüfen, danach das Label von Hand entfernen.
@@ -10,6 +10,10 @@ on:
     inputs:
       ios:
         description: "Auch iOS bauen (macOS, ohne Signatur)"
+        type: boolean
+        default: false
+      upload:
+        description: "Hochladen: Play Console (Entwurf im internen Test) und TestFlight"
         type: boolean
         default: false
   pull_request:
@@ -77,8 +81,20 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
 
+      # Nur auf `main`, nur auf Knopfdruck und nur als Entwurf: Freigeben muss es eine Person in der Play Console.
+      - name: In die Play Console laden
+        if: inputs.upload && github.ref == 'refs/heads/main'
+        env:
+          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+          KEYSTORE_B64: ${{ secrets.STORE_KEYSTORE_B64 }}
+        run: |
+          [ -n "$GOOGLE_PLAY_KEY" ] && [ -n "$KEYSTORE_B64" ] || { echo "::error::GOOGLE_PLAY_KEY oder STORE_KEYSTORE_B64 fehlt"; exit 1; }
+          bash store/ready.sh
+          node store/upload/play.mjs build/app/outputs/bundle/release/app-release.aab \
+            "$(dart run tool/store_build.dart --id)"
+
   ios:
-    if: (github.event_name == 'pull_request' && github.event.label.name == 'store-build') || inputs.ios
+    if: (github.event_name == 'pull_request' && github.event.label.name == 'store-build') || inputs.ios || inputs.upload
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -108,3 +124,30 @@ jobs:
             [ "$(plutil -extract CFBundleDisplayName raw "$plist")" = "$NAME" ] || { echo "::error::Falscher Name in $plist"; exit 1; }
             plutil -extract CFBundleIdentifier raw "$plist"
           done
+
+      # Signieren und hochladen ohne Mac: Xcode holt Zertifikat und Profile mit dem Schlüssel von App Store Connect.
+      - name: Nach TestFlight laden
+        if: inputs.upload && github.ref == 'refs/heads/main'
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$ASC_KEY" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$TEAM_ID" ] || {
+            echo "::error::ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID oder APPLE_TEAM_ID fehlt"; exit 1; }
+          bash store/ready.sh
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          (umask 077 && printf '%s' "$ASC_KEY" > "$KEY")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Store.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" "${AUTH[@]}" | tail -40
+          /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" store/upload/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Store.xcarchive" \
+            -exportOptionsPlist store/upload/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+
+      - name: Schlüssel entfernen
+        if: always() && inputs.upload
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

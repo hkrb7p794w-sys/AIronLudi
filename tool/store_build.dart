@@ -12,13 +12,17 @@ import 'package:path/path.dart' as p;
 const storeFile = 'store/store.json';
 const overlayFolder = 'store/overlay';
 
-void main() {
+void main(List<String> arguments) {
   final StoreBrand brand;
   try {
     brand = StoreBrand.fromJson(jsonDecode(File(storeFile).readAsStringSync()) as Map<String, dynamic>);
   } on FormatException catch (error) {
     stderr.writeln('$storeFile: ${error.message}');
     exitCode = 1;
+    return;
+  }
+  if (arguments.contains('--id')) {
+    stdout.writeln(brand.id);
     return;
   }
   final dirty = Process.runSync('git', ['status', '--porcelain', '--untracked-files=no']).stdout as String;
@@ -139,6 +143,7 @@ String _translated(String source, StoreBrand brand) => source
 /// „Mit Apple anmelden“ braucht eine Berechtigung, die der private Build nicht haben darf, Google ein eigenes Link-Schema.
 String _signIn(String path, String source, StoreBrand brand) {
   final name = p.posix.joinAll(p.split(path));
+  if (name == 'android/app/src/main/AndroidManifest.xml') return _playPermissions(source);
   if (name == 'ios/Runner/Runner.entitlements' && brand.appleSignIn) {
     return source.replaceFirst('<dict>', '''
 <dict>
@@ -161,6 +166,13 @@ String _signIn(String path, String source, StoreBrand brand) {
   }
   return source;
 }
+
+/// Google Play erlaubt `USE_EXACT_ALARM` und Vollbild-Mitteilungen nur Apps, deren Hauptzweck ein Wecker ist. Im Store
+/// erteilt die Person die Erlaubnis für Wecker deshalb selbst (`WakeAlarm.askForExactAlarms`).
+String _playPermissions(String source) => source
+    .replaceFirst(' android:maxSdkVersion="32" />', ' />')
+    .replaceFirst('    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n', '')
+    .replaceFirst('    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n', '');
 
 /// Stellen, an denen trotzdem noch ein alter Name in einem Text steht (Kommentare zählen nicht).
 List<String> leftovers(String path, String source) {

@@ -232,6 +232,12 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
   @override
   Future<void> removeDelivered(List<String> identifiers) => removePending(identifiers);
 
+  Future<bool> _exactAllowed() async =>
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.canScheduleExactNotifications() ??
+      false;
+
   @override
   Future<void> add(LocalNotification notification) async {
     await _readTimeZone();
@@ -279,7 +285,8 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
         ),
       ),
       matchDateTimeComponents: notification.repeatsDaily ? DateTimeComponents.time : null,
-      androidScheduleMode: notification.exact
+      // Ohne die Erlaubnis für genaue Wecker (Store-Ausgabe, abschaltbar) lieber etwas ungenau als gar nicht.
+      androidScheduleMode: notification.exact && await _exactAllowed()
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
     );

@@ -42,6 +42,13 @@ void main() {
     expect(files['android/app/src/main/AndroidManifest.xml'], contains('android:label="Probe Name"'));
   });
 
+  test('Google Play: keine Berechtigungen, die nur Wecker-Apps zustehen', () {
+    final manifest = files['android/app/src/main/AndroidManifest.xml']!;
+    expect(manifest, isNot(contains('permission.USE_EXACT_ALARM')));
+    expect(manifest, isNot(contains('permission.USE_FULL_SCREEN_INTENT')));
+    expect(manifest, contains('android:name="android.permission.SCHEDULE_EXACT_ALARM" />'));
+  });
+
   test('englische Texte: Schlüssel deutsch wie im Code, Übersetzung englisch', () {
     final strings = files['ios/CoachWidgets/en.lproj/Localizable.strings']!;
     expect(strings, contains('"Energiereserve" = "${englishCatalog['Energiereserve']}";'));
