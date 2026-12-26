@@ -310,7 +310,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                         tr(
                           '{0} · {1} · '
                           '{2} min',
-                          [plan.amount.label, plan.people.map((person) => person.name).join(' und '), plan.minutes],
+                          [plan.amount.label, plan.people.map((person) => person.name).join(tr(' und ')), plan.minutes],
                         ),
                       ),
                       trailing: const DisclosureChevron(),

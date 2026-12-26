@@ -304,11 +304,13 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
     setState(() => _creatingInvite = true);
     try {
       final invite = await ref.read(leagueServiceProvider).makeInvite();
+      if (!mounted) return;
       setState(() {
         _invite = invite;
         _inviteError = null;
       });
     } on Object catch (error) {
+      if (!mounted) return;
       setState(
         () => _inviteError = tr('Einladung nicht erstellt: {0}', [error is AIClientError ? error.message : error]),
       );
@@ -426,7 +428,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                       title: Text(tr('Foto entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
                       onTap: () async {
                         await ref.read(companionPhotoProvider).remove();
-                        setState(() => _photo = null);
+                        if (mounted) setState(() => _photo = null);
                       },
                     ),
                 ],

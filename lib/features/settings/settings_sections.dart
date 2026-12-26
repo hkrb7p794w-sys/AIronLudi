@@ -526,14 +526,15 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
     setState(() => _working = true);
     try {
       final token = await ai.createGuestToken();
+      if (!mounted) return;
       setState(() {
         _link = AndroidLink.url(base: base, guestToken: token);
         _error = null;
       });
     } on Object catch (error) {
-      setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
+      if (mounted) setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
     } finally {
-      setState(() => _working = false);
+      if (mounted) setState(() => _working = false);
     }
   }
 

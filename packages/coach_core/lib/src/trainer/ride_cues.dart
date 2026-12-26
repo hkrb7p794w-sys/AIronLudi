@@ -129,7 +129,7 @@ abstract final class RideCues {
             : tr('{0} mal {1}', [GermanFormat.decimal(portion.servings), spoken(portion.product.label)]),
       if (step.water > 0) tr('{0} Milliliter Wasser', [step.water.round()]),
     ];
-    final what = parts.isEmpty ? step.title : parts.join(' und ');
+    final what = parts.isEmpty ? step.title : parts.join(tr(' und '));
     return RideCue(tone: CueTone.change, speech: tr('Verpflegung: {0}.', [what]));
   }
 

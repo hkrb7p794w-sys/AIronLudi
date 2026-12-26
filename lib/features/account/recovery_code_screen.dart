@@ -52,7 +52,7 @@ class _RecoveryCodeScreenState extends State<RecoveryCodeScreen> {
                 title: Text(_copied ? tr('Kopiert') : tr('Kopieren')),
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: widget.code));
-                  setState(() => _copied = true);
+                  if (mounted) setState(() => _copied = true);
                 },
               ),
             ],

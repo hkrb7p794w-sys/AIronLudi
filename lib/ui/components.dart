@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -414,7 +415,7 @@ class NumberField extends StatelessWidget {
 }
 
 /// Liest eine Zahl mit Komma oder Punkt.
-double? parseNumber(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
+double? parseNumber(String text) => GermanFormat.parse(text);
 
 /// Text-Knopf links in der Navigationsleiste („Abbrechen“, mit `leadingWidth: 100`): wird bei großer Schrift leicht
 /// kleiner, statt mitten im Wort umzubrechen („Abbrec|hen“).

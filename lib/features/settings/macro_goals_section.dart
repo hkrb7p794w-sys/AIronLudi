@@ -126,7 +126,7 @@ class _MacroGoalEditorState extends State<_MacroGoalEditor> {
 
   static String _text(double value) => GermanFormat.number(value);
 
-  static double? _parse(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
+  static double? _parse(String text) => GermanFormat.parse(text);
 
   @override
   void dispose() {

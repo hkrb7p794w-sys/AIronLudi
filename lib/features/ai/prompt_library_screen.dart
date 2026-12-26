@@ -232,7 +232,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                     ? null
                     : () async {
                         await Clipboard.setData(ClipboardData(text: _composed(input)));
-                        setState(() => _copied = true);
+                        if (mounted) setState(() => _copied = true);
                       },
               ),
               ListTile(

@@ -144,6 +144,7 @@ const trainingEnglish = <String, String>{
   'Zahlen ({0})': 'Figures ({0})',
   'Verglichen mit dem gleichen Abschnitt davor.': 'Compared with the same stretch before.',
   'Bewegtes Gewicht': 'Weight moved',
+  'Ø Zugfrequenz': 'Avg stroke rate',
   'Aktive Tage': 'Active days',
   'Längste Serie': 'Longest streak',
   'Am weitesten': 'Furthest',

@@ -102,8 +102,8 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
 
   void _done() {
     final km = parseNumber(_distance.text);
-    final swim = int.tryParse(_swim.text.trim());
-    final bike = int.tryParse(_bike.text.trim());
+    final swim = parseNumber(_swim.text)?.round();
+    final bike = parseNumber(_bike.text)?.round();
     final triathlon = _s.sport == FuelSport.triathlon;
     final result = _s.copyWith(
       title: _title.text.trim(),

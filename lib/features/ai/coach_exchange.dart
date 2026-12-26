@@ -356,7 +356,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                     title: Text(_copied ? tr('Kopiert') : tr('Als Text kopieren')),
                     onTap: () async {
                       await Clipboard.setData(ClipboardData(text: _files.first.content));
-                      setState(() => _copied = true);
+                      if (mounted) setState(() => _copied = true);
                     },
                   ),
               ],

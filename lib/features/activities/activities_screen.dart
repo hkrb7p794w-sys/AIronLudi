@@ -247,6 +247,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
                   checked: autoShare.isEnabled,
                   onTap: () async {
                     await autoShare.setEnabled(!autoShare.isEnabled);
+                    if (!mounted) return;
                     setState(() {});
                     await autoShare.run(isDemo: ref.read(appModelProvider).isDemo);
                   },

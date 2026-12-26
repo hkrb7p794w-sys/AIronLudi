@@ -395,8 +395,8 @@ class _CatalogSection extends StatelessWidget {
             catalog.offers.length,
             catalog.offers.length == 1 ? tr('Angebot') : tr('Angebote'),
             web ? tr('automatisch gefunden') : tr('aus {0}', [catalog.source.label]),
-            GermanFormat.date(catalog.validFrom).substring(0, 6),
-            GermanFormat.date(catalog.validTo).substring(0, 6),
+            GermanFormat.dayMonth(catalog.validFrom),
+            GermanFormat.dayMonth(catalog.validTo),
           ],
         ),
         if (unsuitable > 0)

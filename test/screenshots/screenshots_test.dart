@@ -96,6 +96,9 @@ const _only = String.fromEnvironment('SHOTS');
 /// Texten, die noch deutsch sind.
 const _english = bool.fromEnvironment('ENGLISH');
 
+/// Dazu Meilen, Pfund und amerikanische Schreibweise (`--dart-define=ENGLISH=true --dart-define=US=true`).
+const _us = bool.fromEnvironment('US');
+
 /// Store-Ausgabe (`--dart-define=EDITION=store`): nach `build/screenshots-store`, dazu `namen.md` mit allen Texten, in denen
 /// ein Name der privaten App oder eine fremde Marke steht.
 const _store = String.fromEnvironment('EDITION') == 'store';
@@ -910,7 +913,8 @@ void main() {
             debugDisableShadows = false;
             tester.view.physicalSize = Size(device.size.width, height) * device.ratio;
             tester.view.devicePixelRatio = device.ratio;
-            tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
+            tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de', _us ? 'US' : null);
+            readsDeviceCountry = _us;
             tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
                 ? Brightness.dark
                 : Brightness.light;
@@ -948,7 +952,8 @@ void main() {
           debugDisableShadows = false;
           tester.view.physicalSize = device.size * device.ratio;
           tester.view.devicePixelRatio = device.ratio;
-          tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
+          tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de', _us ? 'US' : null);
+          readsDeviceCountry = _us;
           tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
               ? Brightness.dark
               : Brightness.light;

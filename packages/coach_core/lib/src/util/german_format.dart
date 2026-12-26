@@ -60,6 +60,20 @@ abstract final class GermanFormat {
   /// `46 %`, auf Englisch `46%`.
   static String percent(Object value) => L10n.pick(german: '$value %', english: '$value%');
 
+  static final _groups = RegExp(r'^[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$');
+
+  /// Liest eine eingetippte Zahl. Punkt und Komma gelten beide als Dezimalzeichen, denn je nach Tastatur fehlt eins
+  /// davon. Ausnahme ist die Schreibweise mit Tausendertrennung der Sprache: deutsch „2.500“, englisch „2,500“.
+  static double? parse(String text) {
+    var value = text.trim();
+    if (_groups.firstMatch(value)?.group(1) == _groupMark) {
+      value = value.replaceAll(_groupMark, '');
+    } else if (value.contains(_groupMark) && value.contains(_decimalMark)) {
+      value = value.replaceAll(_groupMark, '');
+    }
+    return double.tryParse(value.replaceAll(',', '.'));
+  }
+
   /// Ganze Zahlen mit Tausenderpunkt, sonst eine Nachkommastelle: 2.500 / 3,8.
   static String compact(double value) => value == value.roundToDouble() ? grouped(value) : decimal(value);
 
