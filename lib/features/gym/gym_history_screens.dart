@@ -117,7 +117,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
               LabeledRow(label: tr('Datum'), value: _day(session.day)),
               if (session.end case final end?)
                 LabeledRow(label: tr('Dauer'), value: _duration(end.difference(session.start))),
-              LabeledRow(label: tr('Bewegte Last'), value: tr('{0} kg', [GermanFormat.number(session.volumeKg)])),
+              LabeledRow(label: tr('Bewegte Last'), value: tr('{0} kg', [GermanFormat.grouped(session.volumeKg)])),
               if (_record.savedToHealth)
                 ListTile(
                   leading: const Icon(Icons.favorite, color: AppPalette.pink),

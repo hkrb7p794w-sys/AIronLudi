@@ -560,7 +560,7 @@ class _JoinLeagueScreenState extends ConsumerState<JoinLeagueScreen> {
       title: Text(tr('Rangliste beitreten')),
       leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
       leadingWidth: 100,
-      actions: [TextButton(onPressed: _name.text.trim().isEmpty ? null : _join, child: Text(tr('Beitreten')))],
+      actions: [TextButton(onPressed: _name.text.trim().isEmpty ? null : _join, child: CompactText(tr('Beitreten')))],
     ),
     body: ListView(
       children: [

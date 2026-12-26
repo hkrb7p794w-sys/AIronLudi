@@ -429,7 +429,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
           if (plan != null)
             TextButton(
               onPressed: () => setState(() => _editing = !_editing),
-              child: Text(_editing ? tr('Fertig') : tr('Bearbeiten')),
+              child: CompactText(_editing ? tr('Fertig') : tr('Bearbeiten')),
             ),
         ],
       ),

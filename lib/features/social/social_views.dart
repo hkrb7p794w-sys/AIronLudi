@@ -73,7 +73,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       appBar: AppBar(
         title: Text(tr('Freunde')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: social.isAvailable
           ? Column(

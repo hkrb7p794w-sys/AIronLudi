@@ -349,15 +349,15 @@ const routesEnglish = <String, String>{
   '{0}, danach {1}.': '{0}, then {1}.',
   'Passende Wege werden gesucht …': 'Looking for suitable paths …',
   'In der Nähe gibt es kaum passende Wege für „{0}“ – geplant mit der Wegbewertung des Routers.':
-      'There are hardly any suitable paths for "{0}" nearby – planned using the router\'s own path ratings.',
+      'There are hardly any suitable paths for “{0}” nearby – planned using the router\'s own path ratings.',
   'In der Nähe liegt kein Ufer, das für {0} km lang und nah genug ist – geplant mit Wegen am Wasser, soweit sie auf der Runde liegen.': 'There is no shore nearby that is long and close enough for {0} km – planned with waterside paths where they fit the loop.',
   'Für eine Waldrunde über {0} km liegt kein Wald nah genug – geplant über Parks und Feldwege.':
       'No forest is close enough for a {0} km forest loop – planned via parks and farm tracks.',
-  'In der Nähe gibt es für „{0}“ keine passende Schleife – die Runden beginnen am Start. Für Kanal, Fluss und längere Wege passt „{1}“ besser.': 'There is no suitable loop for "{0}" nearby – the laps begin at the start. For canals, rivers and longer paths, "{1}" works better.',
+  'In der Nähe gibt es für „{0}“ keine passende Schleife – die Runden beginnen am Start. Für Kanal, Fluss und längere Wege passt „{1}“ besser.': 'There is no suitable loop for “{0}” nearby – the laps begin at the start. For canals, rivers and longer paths, “{1}” works better.',
   'In der Nähe gibt es für „{0}“ keinen Weg, der für {1} km hin und zurück reicht – geplant über andere Wege.':
-      'There is no path for "{0}" nearby that is long enough for {1} km out and back – planned via other paths.',
-  'Die Wegdaten für „{0}“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. „Neu würfeln“ versucht es später noch einmal.': 'Path data for "{0}" can\'t be reached right now – planned using only the router\'s path ratings. "Shuffle" tries again later.',
-  'Die Hundewiese berücksichtigt der Planer bei „{0}“ nicht.': 'The planner does not include the dog park for "{0}".',
+      'There is no path for “{0}” nearby that is long enough for {1} km out and back – planned via other paths.',
+  'Die Wegdaten für „{0}“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. „Neu würfeln“ versucht es später noch einmal.': 'Path data for “{0}” can\'t be reached right now – planned using only the router\'s path ratings. “Shuffle” tries again later.',
+  'Die Hundewiese berücksichtigt der Planer bei „{0}“ nicht.': 'The planner does not include the dog park for “{0}”.',
   'Hundewiesen werden gesucht …': 'Looking for dog parks …',
   'In der Nähe ist keine Hundewiese eingetragen – geplant ohne.': 'No dog park is listed nearby – planned without one.',
   'Hundewiesen sind gerade nicht abrufbar – geplant ohne.':

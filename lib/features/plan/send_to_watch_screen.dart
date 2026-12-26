@@ -78,7 +78,7 @@ class _SendToWatchScreenState extends ConsumerState<SendToWatchScreen> {
       appBar: AppBar(
         title: Text(widget.plan.name),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

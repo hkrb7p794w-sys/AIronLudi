@@ -105,7 +105,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
         title: Text(tr('Woche')),
         actions: [
           if (!controller.isCurrentWeek)
-            TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: Text(tr('Heute'))),
+            TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: CompactText(tr('Heute'))),
           IconButton(
             tooltip: tr('Saison'),
             icon: const Icon(Icons.calendar_month),

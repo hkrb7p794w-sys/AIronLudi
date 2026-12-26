@@ -330,7 +330,7 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
         title: Text(_title.text.isEmpty ? tr('Neuer Prompt') : _title.text),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: canSave ? _save : null, child: Text(tr('Sichern')))],
+        actions: [TextButton(onPressed: canSave ? _save : null, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

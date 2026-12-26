@@ -289,7 +289,7 @@ const servicesEnglish = <String, String>{
   'Die installierte App hat kein HealthKit-Entitlement (SideStore mit kostenloser Apple-ID entfernt es). Deshalb fehlt AIronLudi auch unter Health › Datenzugriff & Geräte. Die App läuft ohne HealthKit weiter; Daten anderer Quellen kommen weiter.': 'The installed app has no HealthKit entitlement (SideStore with a free Apple ID removes it). That is why AIronLudi is also missing under Health › Data Access & Devices. The app keeps working without HealthKit; data from other sources still arrives.',
   'Bitte in den Einstellungen des Geräts › Apps › Health › Datenzugriff & Geräte › AIronLudi freigeben.':
       'Please allow it in your device\'s Settings › Apps › Health › Data Access & Devices › AIronLudi.',
-  'Tippe auf „HealthKit prüfen“.': 'Tap "Check HealthKit".',
+  'Tippe auf „HealthKit prüfen“.': 'Tap “Check HealthKit”.',
   'Schreiben erlaubt, {0} Workouts der letzten 30 Tage lesbar.':
       'Writing allowed, {0} workouts from the last 30 days readable.',
   'Schreiben erlaubt.': 'Writing allowed.',

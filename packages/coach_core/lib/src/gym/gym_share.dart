@@ -25,7 +25,7 @@ abstract final class GymShareText {
       tr('{0} min · {1} Sätze{2}', [
         minutes,
         session.doneSetCount,
-        session.volumeKg > 0 ? tr(' · {0} kg bewegt', [GermanFormat.number(session.volumeKg.roundToDouble())]) : '',
+        session.volumeKg > 0 ? tr(' · {0} kg bewegt', [GermanFormat.grouped(session.volumeKg)]) : '',
       ]),
       '',
     ];

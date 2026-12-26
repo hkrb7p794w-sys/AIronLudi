@@ -522,7 +522,7 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
       appBar: AppBar(
         title: Text(tr('Rezept-Wünsche')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

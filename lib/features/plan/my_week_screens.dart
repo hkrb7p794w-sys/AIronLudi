@@ -75,7 +75,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
         title: Text(tr('Training nachtragen')),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop(false)),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: _save, child: Text(tr('Sichern')))],
+        actions: [TextButton(onPressed: _save, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -168,7 +168,7 @@ class ScheduleEditorScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(tr('Wochenplan')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -233,7 +233,7 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
         title: Text(widget.monday == null ? tr('Nächste Woche planen') : tr('Woche anpassen')),
         automaticallyImplyLeading: false,
         leading: personal
-            ? TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen')))
+            ? TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Abbrechen')))
             : null,
         leadingWidth: personal ? 100 : null,
         actions: [
@@ -244,10 +244,10 @@ class _NextWeekPlanScreenState extends ConsumerState<NextWeekPlanScreen> {
                   ..setWeekPlan(_schedule, base: settings.profile.schedule, inWeekOf: _monday);
                 Navigator.of(context).pop();
               },
-              child: Text(tr('Sichern')),
+              child: CompactText(tr('Sichern')),
             )
           else
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig'))),
         ],
       ),
       body: ListView(

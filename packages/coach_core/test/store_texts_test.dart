@@ -58,6 +58,6 @@ void main() {
     AppTerms.edition = AppEdition.store;
     expect(tr(text), 'Dafür brauchst du ein Konto. Melde dich unter „Ich“ an.');
     L10n.language = AppLanguage.english;
-    expect(tr(text), 'This needs an account. Sign in under "Me".');
+    expect(tr(text), 'This needs an account. Sign in under “Me”.');
   });
 }

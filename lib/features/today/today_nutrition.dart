@@ -212,7 +212,9 @@ class _TodayNutritionSectionState extends ConsumerState<TodayNutritionSection> {
                 Text(
                   [
                     if (protein != null) tr('Protein {0}', [NutritionBudget.remainingText(protein)]),
-                    eaten == 0 ? tr('noch nichts erfasst') : '$eaten ${eaten == 1 ? tr('Mahlzeit') : tr('Mahlzeiten')}',
+                    eaten == 0
+                        ? tr('noch nichts erfasst')
+                        : '$eaten ${inSentence(eaten == 1 ? tr('Mahlzeit') : tr('Mahlzeiten'))}',
                   ].join(' · '),
                 ),
               ],

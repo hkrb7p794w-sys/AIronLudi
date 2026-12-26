@@ -313,7 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ? AppBar(title: CollapsingTitle(child: Text(tr('Ich'))))
           : AppBar(
               title: Text(tr('Einstellungen')),
-              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
             ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

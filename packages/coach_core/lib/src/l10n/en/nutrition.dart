@@ -454,8 +454,8 @@ const nutritionEnglish = <String, String>{
       '{0}: {1} instead of {2} kcal, because the portion would otherwise be disproportionately small or large.',
   '{0}: {1} g Protein, Ziel {2} g. Eine eiweißreiche Beilage gleicht das aus.':
       '{0}: {1} g protein, target {2} g. A high-protein side makes up for it.',
-  '„{0}“ verworfen: eignet sich nicht zum Vorkochen.': '"{0}" rejected: not suitable for cooking ahead.',
-  '„{0}“ verworfen: hält nicht für {1} Mahlzeiten.': '"{0}" rejected: doesn\'t keep for {1} meals.',
+  '„{0}“ verworfen: eignet sich nicht zum Vorkochen.': '“{0}” rejected: not suitable for cooking ahead.',
+  '„{0}“ verworfen: hält nicht für {1} Mahlzeiten.': '“{0}” rejected: doesn\'t keep for {1} meals.',
   'Das KI-Kontingent ist gerade ausgeschöpft. Bitte versuche es später noch einmal. (Fehlercode 429)':
       'The AI quota is used up right now. Please try again later. (Error code 429)',
   'Die KI hat keine brauchbare Antwort geliefert. Bitte versuche es noch einmal. (Fehlercode {0})':
@@ -465,8 +465,8 @@ const nutritionEnglish = <String, String>{
   'Beim KI-Dienst ist ein Fehler aufgetreten. Bitte versuche es später noch einmal. (Fehlercode {0})':
       'Something went wrong with the AI service. Please try again later. (Error code {0})',
   'Dein Zielgewicht ({0} kg) liegt nicht {1} deinem Gewicht ({2} kg). Wähle ein anderes Zielgewicht oder „Halten“.':
-      'Your target weight ({0} kg) is not {1} your weight ({2} kg). Choose a different target weight or "Maintain".',
-  'Du liegst schon an der gesunden Untergrenze (BMI 18,5, {0} kg). Abnehmen ist nicht sinnvoll – wähle „Halten“.': 'You are already at the healthy lower limit (BMI 18.5, {0} kg). Losing weight doesn\'t make sense – choose "Maintain".',
+      'Your target weight ({0} kg) is not {1} your weight ({2} kg). Choose a different target weight or “Maintain”.',
+  'Du liegst schon an der gesunden Untergrenze (BMI 18,5, {0} kg). Abnehmen ist nicht sinnvoll – wähle „Halten“.': 'You are already at the healthy lower limit (BMI 18.5, {0} kg). Losing weight doesn\'t make sense – choose “Maintain”.',
   'Für {0} in {1} Wochen bräuchtest du täglich etwa {2} kcal {3} ({4} % pro Woche).':
       'For {0} in {1} weeks you would need a daily {3} of about {2} kcal ({4}% per week).',
   'Gesund sind höchstens {0} kcal Defizit ({1} % pro Woche)':
@@ -482,7 +482,7 @@ const nutritionEnglish = <String, String>{
   'weniger als': 'less than',
   'kaum mehr als': 'hardly more than',
   'etwa so viel wie': 'about as much as',
-  'Dein Ziel ist {0}, du isst aber im Schnitt {1} kcal – {2} dein Bedarf ({3} kcal). Dein Tagesziel liegt bei Ø {4} kcal: etwa {5} kcal weniger am Tag.': 'Your goal is "{0}", but you eat {1} kcal on average – {2} you need ({3} kcal). Your daily target is Ø {4} kcal: about {5} kcal less per day.',
+  'Dein Ziel ist {0}, du isst aber im Schnitt {1} kcal – {2} dein Bedarf ({3} kcal). Dein Tagesziel liegt bei Ø {4} kcal: etwa {5} kcal weniger am Tag.': 'Your goal is “{0}”, but you eat {1} kcal on average – {2} you need ({3} kcal). Your daily target is Ø {4} kcal: about {5} kcal less per day.',
   'Zum Halten liegt dein Tagesziel bei Ø {0} kcal; du isst im Schnitt etwa {1} kcal {2}.':
       'To maintain your weight, your daily target is Ø {0} kcal; on average you eat about {1} kcal {2}.',
   '{0} ist das Defizit kleiner oder entfällt (Energie fürs Training, Mindestenergie) – deshalb liegt der Schnitt unter dem gewählten Tempo.': '{0} the deficit is smaller or dropped (energy for training, minimum energy) – that\'s why the average is below the pace you chose.',
@@ -506,15 +506,15 @@ const nutritionEnglish = <String, String>{
   'Kurz schauen: Hat das Essen heute zum Training gepasst? Fehlt noch Protein?':
       'A quick check: did today\'s food match your training? Do you still need protein?',
   'Was gab es zum Frühstück? Ein Tipp auf „Zuletzt“ reicht oft.':
-      'What did you have for breakfast? A tap on "Recent" is often enough.',
+      'What did you have for breakfast? A tap on “Recent” is often enough.',
   'Mittagessen eintragen – Foto, Text oder aus deinen Favoriten.':
       'Log your lunch – photo, text or from your favourites.',
   'Abendessen eintragen, dann stimmt die Tagesbilanz.': 'Log your dinner so your daily balance is right.',
   'Snack eintragen?': 'Log a snack?',
   '{0} erneut eingetragen': '{0} logged again',
-  'Mahlzeit „{0}“ ({1} kcal) für AIronLudi:': 'Meal "{0}" ({1} kcal) for AIronLudi:',
+  'Mahlzeit „{0}“ ({1} kcal) für AIronLudi:': 'Meal “{0}” ({1} kcal) for AIronLudi:',
   'Oder in der App unter Ernährung › „Geteilte Mahlzeit öffnen“ den Code {0} eingeben.':
-      'Or enter the code {0} in the app under Nutrition › "Open shared meal".',
+      'Or enter the code {0} in the app under Nutrition › “Open shared meal”.',
   'Der Code gilt 7 Tage.': 'The code is valid for 7 days.',
   'bleibt dein Gewicht in 4 Wochen etwa gleich': 'your weight will stay about the same over 4 weeks',
   'sind in 4 Wochen etwa {0} kg weniger realistisch': 'about {0} kg less in 4 weeks is realistic',
@@ -539,7 +539,7 @@ const nutritionEnglish = <String, String>{
   'Fett auf {0} g angehoben (mindestens 20 % der Energie und {1} g/kg – Untergrenze für Hormone und Vitamine).':
       'Fat raised to {0} g (at least 20% of energy and {1} g/kg – lower limit for hormones and vitamins).',
   'Produkt {0}': 'Product {0}',
-  '„{0}“ verworfen: Es fehlen zu viele Zutaten ({1}).': '"{0}" rejected: too many ingredients are missing ({1}).',
+  '„{0}“ verworfen: Es fehlen zu viele Zutaten ({1}).': '“{0}” rejected: too many ingredients are missing ({1}).',
   'Ist noch {0} da?': 'Do you still have {0}?',
   'Favorit': 'Favourite',
   'noch höchstens {0} {1}': 'at most {0} {1} left',
@@ -547,8 +547,8 @@ const nutritionEnglish = <String, String>{
   'mind. {0} {1} drüber': 'at least {0} {1} over',
   '{0} {1} drüber': '{0} {1} over',
   '{0}: keine Rezepte erhalten.': '{0}: no recipes received.',
-  '„{0}“ verworfen: enthält {1}.': '"{0}" rejected: contains {1}.',
-  '„{0}“ verworfen: unstimmige Nährwerte bei „{1}“.': '"{0}" rejected: inconsistent nutrition values for "{1}".',
+  '„{0}“ verworfen: enthält {1}.': '“{0}” rejected: contains {1}.',
+  '„{0}“ verworfen: unstimmige Nährwerte bei „{1}“.': '“{0}” rejected: inconsistent nutrition values for “{1}”.',
   '{0}: Rezepte ergeben ca. {1} statt {2} kcal – Portionen anpassen.':
       '{0}: recipes add up to about {1} instead of {2} kcal – adjust the portions.',
   '{0}: im Schnitt {1} von {2} {3} ({4} %)': '{0}: on average {1} of {2} {3} ({4}%)',

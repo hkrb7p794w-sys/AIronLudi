@@ -288,7 +288,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             ),
             TextButton(
               onPressed: gym.isSaving ? null : _showFinish,
-              child: Text(tr('Beenden'), style: TextStyle(fontWeight: FontWeight.bold)),
+              child: CompactText(tr('Beenden'), style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ],

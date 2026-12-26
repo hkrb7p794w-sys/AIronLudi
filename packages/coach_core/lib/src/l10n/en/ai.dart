@@ -4,7 +4,7 @@ const aiEnglish = <String, String>{
   'Nur auf Anfrage': 'Only on request',
   'Keine KI-Empfehlungen': 'No AI recommendations',
   'Notizen, Hinweise und Analysen kommen auch automatisch, z. B. beim Öffnen von „Heute“.':
-      'Notes, tips and analyses also appear automatically, e.g. when you open "Today".',
+      'Notes, tips and analyses also appear automatically, e.g. when you open “Today”.',
   'Die KI arbeitet nur, wenn du etwas antippst. Bis dahin stehen die Hinweise der Regeln.':
       'The AI only works when you tap something. Until then you see the rule-based tips.',
   'Keine Empfehlungen, Notizen oder Chat von der KI. Sie liest nur Mahlzeiten und Etiketten aus, wenn du darum bittest. Auswertungen der App und der Export bleiben.': 'No recommendations, notes or chat from the AI. It only reads meals and labels when you ask it to. The app\'s own analysis and the export stay.',
@@ -45,7 +45,7 @@ const aiEnglish = <String, String>{
   'Am gründlichsten, dafür langsamer und teurer. Für Analysen, Pläne und den Chat.':
       'The most thorough, but slower and more expensive. For analyses, plans and chat.',
   'Tagesnotiz, Gym-Tipps, Etiketten, Korrekturen an Mahlzeiten, „Was jetzt?“, Verbindungstest':
-      'Daily note, gym tips, labels, meal corrections, "What now?", connection test',
+      'Daily note, gym tips, labels, meal corrections, “What now?”, connection test',
   'KI-Analyse, Chat, Mahlzeit-Fotos, Ernährungsauswertung, Trainingspläne, Rezepte':
       'AI analysis, chat, meal photos, nutrition analysis, training plans, recipes',
   'Stagnation': 'Plateau',

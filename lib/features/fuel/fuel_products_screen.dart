@@ -243,7 +243,9 @@ class _FuelProductEditorState extends ConsumerState<FuelProductEditor> {
       appBar: AppBar(
         title: Text(widget.product == null ? tr('Neues Produkt') : tr('Produkt')),
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
-        actions: [TextButton(onPressed: product == null ? null : () => unawaited(_save()), child: Text(tr('Sichern')))],
+        actions: [
+          TextButton(onPressed: product == null ? null : () => unawaited(_save()), child: CompactText(tr('Sichern'))),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),

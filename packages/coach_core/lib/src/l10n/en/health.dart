@@ -291,7 +291,7 @@ const healthEnglish = <String, String>{
   'Empfehlung: Heute eher eine lockere Trainingseinheit.': 'Recommendation: an easier session today.',
   'Empfehlung: Ruhetag oder höchstens 20–30 min sehr locker.':
       'Recommendation: rest day or at most 20–30 min very easy.',
-  ' „{0}“ lieber kürzer oder locker.': ' Better to shorten "{0}" or keep it easy.',
+  ' „{0}“ lieber kürzer oder locker.': ' Better to shorten “{0}” or keep it easy.',
   'Kein Training geplant – die Werte erlauben aber Belastung.': 'No training planned – but your values allow for load.',
   'Schlaf, Erholung und was heute ansteht – tippen zum Öffnen.': 'Sleep, recovery and what\'s on today – tap to open.',
   'Einmalig': 'Once',

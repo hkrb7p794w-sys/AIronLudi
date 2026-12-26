@@ -173,7 +173,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => unawaited(_edit(exercise)),
             ),
-          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
+          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig'))),
         ],
       ),
       body: ListView(
@@ -310,10 +310,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   ),
                 if (records.mostReps case final reps?) LabeledRow(label: tr('Meiste Wiederholungen'), value: '$reps'),
                 if (records.bestVolumeKg case final volume?)
-                  LabeledRow(
-                    label: tr('Beste bewegte Last'),
-                    value: tr('{0} kg', [GermanFormat.number(volume.roundToDouble())]),
-                  ),
+                  LabeledRow(label: tr('Beste bewegte Last'), value: tr('{0} kg', [GermanFormat.grouped(volume)])),
               ],
             ),
             if (history.length > 1) ExerciseHistoryCharts(history: history),

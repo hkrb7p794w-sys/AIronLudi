@@ -47,6 +47,13 @@ void main() {
     expect(AppDesign.endurance.title, 'Endurance');
   });
 
+  test('Hauptwörter mitten im Satz: Englisch klein, Deutsch und Abkürzungen unverändert', () {
+    expect(inSentence('Ballaststoffe'), 'Ballaststoffe');
+    L10n.language = AppLanguage.english;
+    expect(tr('Mehr {0}', [inSentence(tr('Ballaststoffe'))]), 'More fibre');
+    expect(inSentence('HRV'), 'HRV');
+  });
+
   test('Eingesetztes wird nicht noch einmal ersetzt', () {
     expect(tr('{0} und {1}', ['{1}', 'b']), '{1} und b');
   });

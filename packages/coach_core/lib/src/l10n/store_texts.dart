@@ -5,7 +5,7 @@ const storeTexts = <String, ({String de, String en})>{
   'KI-Worker ist nicht eingerichtet (Adresse und App-Token in den Einstellungen).': _account,
   'Der Worker hat das App-Token abgelehnt.': (
     de: 'Deine Anmeldung gilt nicht mehr. Bitte melde dich unter „Ich“ neu an.',
-    en: 'You are no longer signed in. Please sign in again under "Me".',
+    en: 'You are no longer signed in. Please sign in again under “Me”.',
   ),
   'Die Worker-Adresse muss mit https:// beginnen.': (
     de: 'Die Serveradresse ist ungültig.',
@@ -39,7 +39,7 @@ const storeTexts = <String, ({String de, String en})>{
             'Dafür brauchst du ein Konto (unter „Ich“), und die KI muss für Pläne und Rezepte erlaubt sein '
             '(Ich › KI und Automatisierung).',
         en:
-            'This needs an account (under "Me"), and AI must be allowed for plans and recipes '
+            'This needs an account (under “Me”), and AI must be allowed for plans and recipes '
             '(Me › AI and automation).',
       ),
   'Ohne KI-Worker gibt es den Regel-Vorschlag passend zu deinen Krafttagen.': (
@@ -109,8 +109,8 @@ const storeTexts = <String, ({String de, String en})>{
             'Tipp: Eine andere KI-App kann diese Empfehlung prüfen. „Daten für KI exportieren“ unter Ich › KI legt sie '
             'mit Prüfauftrag bei; die Antwort übernimmst du über „KI-Antwort importieren“.',
         en:
-            'Tip: another AI app can check this recommendation. "Export data for AI" under Me › AI includes it with a '
-            'request to review; you apply the answer with "Import AI answer".',
+            'Tip: another AI app can check this recommendation. “Export data for AI” under Me › AI includes it with a '
+            'request to review; you apply the answer with “Import AI answer”.',
       ),
   'Von Claude oder ChatGPT prüfen lassen': (de: 'Von einer anderen KI prüfen lassen', en: 'Have another AI check it'),
   'Die ganze Antwort einfügen oder als Datei laden (z. B. aus Claude heruntergeladen). Die App findet den Plan auch, wenn die KI vom Format abweicht – was sie übernimmt, siehst du vor dem Übernehmen.':
@@ -174,7 +174,7 @@ const storeTexts = <String, ({String de, String en})>{
 
 const _account = (
   de: 'Dafür brauchst du ein Konto. Melde dich unter „Ich“ an.',
-  en: 'This needs an account. Sign in under "Me".',
+  en: 'This needs an account. Sign in under “Me”.',
 );
 const _unexpected = (
   de: 'Der Server hat unerwartet geantwortet. Bitte versuche es später noch einmal.',

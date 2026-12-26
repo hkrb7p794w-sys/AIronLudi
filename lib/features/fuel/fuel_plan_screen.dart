@@ -253,7 +253,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         actions: [
           TextButton(
             onPressed: _dirty ? () => unawaited(_ensureSaved(announce: true)) : null,
-            child: Text(_dirty ? tr('Sichern') : tr('Gesichert')),
+            child: CompactText(_dirty ? tr('Sichern') : tr('Gesichert')),
           ),
         ],
       ),

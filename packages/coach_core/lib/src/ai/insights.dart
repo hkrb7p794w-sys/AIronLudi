@@ -747,7 +747,7 @@ abstract final class InsightRules {
         Insight(
           topic: InsightTopic.nutrition,
           subject: name,
-          title: tr('Mehr {0}', [tr(name)]),
+          title: tr('Mehr {0}', [inSentence(tr(name))]),
           text: tr('{0} – in den letzten zwei Wochen unter 80 % deines Ziels.', [
             RecipePlanner.gapText(gap).replaceAll('${tr(name)}: ', tr('Du kommst ')),
           ]),

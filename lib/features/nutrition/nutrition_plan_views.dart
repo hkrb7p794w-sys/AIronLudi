@@ -359,7 +359,7 @@ class _OwnRecipeEditorState extends State<OwnRecipeEditor> {
                       ..cookedGrams = parseNumber(_cooked.text),
                   )
                 : null,
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ],
       ),

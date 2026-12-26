@@ -217,7 +217,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [TextButton(onPressed: _done, child: Text(widget.isNew ? tr('Berechnen') : tr('Fertig')))],
+        actions: [TextButton(onPressed: _done, child: CompactText(widget.isNew ? tr('Berechnen') : tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),

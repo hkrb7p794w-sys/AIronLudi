@@ -354,7 +354,7 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
               );
               Navigator.of(context).pop();
             },
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ],
       ),

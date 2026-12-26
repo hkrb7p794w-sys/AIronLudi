@@ -105,7 +105,7 @@ class _ThresholdsScreenState extends ConsumerState<ThresholdsScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(tr('Schwellenwerte')),
-      actions: [TextButton(onPressed: () => unawaited(_save()), child: Text(tr('Sichern')))],
+      actions: [TextButton(onPressed: () => unawaited(_save()), child: CompactText(tr('Sichern')))],
     ),
     body: ListView(
       children: [
@@ -270,7 +270,9 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Plan erstellen')),
-        actions: [TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: Text(tr('Erstellen')))],
+        actions: [
+          TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: CompactText(tr('Erstellen'))),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

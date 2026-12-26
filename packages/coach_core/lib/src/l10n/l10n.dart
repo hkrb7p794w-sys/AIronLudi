@@ -56,3 +56,9 @@ String tr(String german, [List<Object?> args = const []]) {
   final text = store == null ? (english ? englishCatalog[german] ?? german : german) : (english ? store.en : store.de);
   return L10n.fill(AppTerms.brand(text), args);
 }
+
+/// Übersetztes Hauptwort mitten im Satz: Englisch klein („More fibre“), Deutsch bleibt groß. Abkürzungen behalten ihre
+/// Schreibweise („HRV“, „pH“).
+String inSentence(String translated) => L10n.isEnglish && RegExp('^[A-Z][a-z]').hasMatch(translated)
+    ? '${translated[0].toLowerCase()}${translated.substring(1)}'
+    : translated;

@@ -93,7 +93,7 @@ class ReorderExercisesScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(tr('Übungen ordnen')),
           automaticallyImplyLeading: false,
-          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
         ),
         bottomNavigationBar: switch (gym.undoLabel) {
           final label? => SafeArea(

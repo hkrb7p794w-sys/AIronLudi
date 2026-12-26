@@ -380,22 +380,37 @@ class _PersonalGymSection extends ConsumerWidget {
             title: Text(slot.title, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text(slot.guide),
           ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final routine in routines.where((routine) => routine.id != next?.id))
-                OutlinedButton(onPressed: () => preview(routine), child: Text(tr(routine.name))),
-              OutlinedButton.icon(
-                onPressed: () => start(null),
-                icon: const Icon(Icons.add),
-                label: Text(tr('Freies Training')),
+        // Ohne Trainingspläne gibt es genau einen Weg zu starten – als großer Knopf wie sonst „Starten“.
+        if (routines.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-            ],
+              onPressed: () => start(null),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(tr('Freies Training'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          )
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final routine in routines.where((routine) => routine.id != next?.id))
+                  OutlinedButton(onPressed: () => preview(routine), child: Text(tr(routine.name))),
+                OutlinedButton.icon(
+                  onPressed: () => start(null),
+                  icon: const Icon(Icons.add),
+                  label: Text(tr('Freies Training')),
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

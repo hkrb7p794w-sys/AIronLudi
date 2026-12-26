@@ -332,7 +332,11 @@ class _CustomWorkoutEditorScreenState extends ConsumerState<CustomWorkoutEditorS
         appBar: AppBar(
           title: Text(widget.isNew ? tr('Neues Workout') : tr('Workout bearbeiten')),
           actions: [
-            TextButton(key: const ValueKey('quads:workout-sichern'), onPressed: _save, child: Text(tr('Sichern'))),
+            TextButton(
+              key: const ValueKey('quads:workout-sichern'),
+              onPressed: _save,
+              child: CompactText(tr('Sichern')),
+            ),
           ],
         ),
         body: ListView(

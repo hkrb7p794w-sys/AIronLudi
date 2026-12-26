@@ -493,10 +493,12 @@ class _ValueColumn extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      FittedBox(
-                        child: Text(
+                      // Feste Höhe: Beide Spalten bleiben auf einer Linie, auch wenn eine Zahl schrumpfen muss.
+                      SizedBox(
+                        height: 60,
+                        child: CompactText(
                           text,
-                          maxLines: 1,
+                          maxScale: 1.1,
                           style: TextStyle(
                             fontSize: text.length > 5 ? 30 : 46,
                             fontWeight: FontWeight.bold,
@@ -504,11 +506,9 @@ class _ValueColumn extends StatelessWidget {
                           ),
                         ),
                       ),
-                      FittedBox(
-                        child: Text(
-                          unit.isEmpty ? label : unit,
-                          style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
-                        ),
+                      CompactText(
+                        unit.isEmpty ? label : unit,
+                        style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),

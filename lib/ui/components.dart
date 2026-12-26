@@ -259,6 +259,9 @@ class DisclosureChevron extends StatelessWidget {
   );
 }
 
+/// Ab hier passen zwei Spalten mit deutschen Wörtern nicht mehr nebeneinander (iOS: Bedienungshilfen-Größen).
+bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 15;
+
 /// Zeile mit Titel und Wert (wie `LabeledContent`).
 class LabeledRow extends StatelessWidget {
   const LabeledRow({super.key, required this.label, required this.value});
@@ -267,17 +270,23 @@ class LabeledRow extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    title: Text(label),
-    trailing: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.55),
-      child: Text(
-        value,
-        textAlign: TextAlign.end,
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  Widget build(BuildContext context) {
+    final style = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    // Große Schrift: untereinander. Nebeneinander bricht das Wort, und mehrzeilige Werte ragen aus der Zeile.
+    if (hasLargeText(context)) {
+      return ListTile(
+        title: Text(label),
+        subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge?.merge(style)),
+      );
+    }
+    return ListTile(
+      title: Text(label),
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.55),
+        child: Text(value, textAlign: TextAlign.end, style: style),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Auswahl wie ein iOS-`Picker` im Menüstil: Titel links, gewählter Wert rechts, Erklärung in voller Breite darunter.

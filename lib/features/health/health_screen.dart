@@ -150,7 +150,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                 builder: (_) => HealthDashboardEditor(available: available),
               ),
             ),
-            child: Text(tr('Anpassen')),
+            child: CompactText(tr('Anpassen')),
           ),
         ],
       ),
@@ -214,7 +214,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             else
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 600 ? 3 : 2;
+                  final columns = (constraints.maxWidth >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
                   return Column(
                     spacing: 12,
                     children: [
@@ -564,7 +564,7 @@ class HealthDashboardEditor extends ConsumerWidget {
       appBar: AppBar(
         title: Text(tr('Übersicht anpassen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

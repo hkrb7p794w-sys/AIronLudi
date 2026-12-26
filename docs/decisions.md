@@ -5463,3 +5463,16 @@ Alle Seiten der Store-Ausgabe als Bilder durchgesehen und behoben, was nach Baus
 - **Diagramme:** Tagesziel als heller Balken hinter dem Gegessenen, keine senkrechten Linien, Wochen lesbar beschriftet.
 - **Daten:** Platzhalter des Fuel Planners werden in einem Schritt ersetzt, damit „Rückgängig“ vollständig bleibt.
 - Der Prüfstand zeichnet echte Schatten statt harter Kanten.
+
+## 2026-12-26 – Roast der ganzen App, Runde 2
+
+Englisch dunkel, sportliche Designs und doppelt große Schrift durchgesehen:
+
+- **Große Schrift:** Zeilen mit Beschriftung und Wert stehen ab dem 1,5-Fachen untereinander (`LabeledRow`,
+  `hasLargeText`), Kacheln in Auswertungen und Gesundheit bekommen die ganze Breite. Knöpfe in der Kopfzeile wachsen nur
+  bis zum 1,3-Fachen wie auf iOS. In der Live-Einheit liegen Gewicht und Wiederholungen auf einer Linie.
+- **Knöpfe:** Der Glanz folgt der Form des Knopfs (bisher pillenförmig, an eckigeren Knöpfen sah man die Kante).
+- **Gym ohne Trainingspläne:** „Freies Training“ ist der große Startknopf.
+- **Texte:** Bewegte Last mit Tausenderpunkt, englische Anführungszeichen “…”, Hauptwörter mitten im englischen Satz klein
+  (`inSentence`). Die Legende zu Fitness & Form erklärt beide Farben der Form.
+- **Health-Import:** „Gestern“ wird über das Datum gerechnet, nicht über 24 Stunden (Sommerzeit).

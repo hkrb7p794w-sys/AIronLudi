@@ -300,7 +300,10 @@ class FitnessFormScreen extends StatelessWidget {
                     children: [
                       _Legend(color: AppColors.of(context).info, label: tr('Fitness')),
                       _Legend(color: AppPalette.pink, label: tr('Ermüdung')),
-                      _Legend(color: AppColors.of(context).good, label: tr('Form')),
+                      if (recent.any((point) => point.form >= 0))
+                        _Legend(color: AppColors.of(context).good, label: tr('Form: frisch')),
+                      if (recent.any((point) => point.form < 0))
+                        _Legend(color: AppColors.of(context).caution, label: tr('Form: müde')),
                     ],
                   ),
                 ),

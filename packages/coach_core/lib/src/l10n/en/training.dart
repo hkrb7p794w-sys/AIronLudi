@@ -1,5 +1,7 @@
 /// Auswertungen: Disziplinen, Tests, Trends, Rückblick, Rennen.
 const trainingEnglish = <String, String>{
+  'Form: frisch': 'Form: fresh',
+  'Form: müde': 'Form: tired',
   'CSS-Test eintragen': 'Enter CSS test',
   '400 m maximal': '400 m all out',
   '200 m maximal': '200 m all out',

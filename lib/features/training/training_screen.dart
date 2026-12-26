@@ -733,7 +733,7 @@ class _HubGrid extends StatelessWidget {
             ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 600 ? 3 : 2;
+              final columns = (constraints.maxWidth >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
               const gap = 10.0;
               final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
               final textWidth = math.max(width - _HubRow.padding.horizontal, 1.0);

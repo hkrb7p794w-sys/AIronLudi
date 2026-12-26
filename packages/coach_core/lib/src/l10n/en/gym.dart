@@ -459,11 +459,11 @@ const gymEnglish = <String, String>{
   'Viele Schwerpunkte bei wenigen Tagen: Die KI kann nicht alle gleich gewichten.':
       'Many focus areas on few days: the AI can\'t weight them all equally.',
   'Einheit {0}': 'Session {0}',
-  'Unbekannte Übung „{0}“ entfernt.': 'Unknown exercise "{0}" removed.',
+  'Unbekannte Übung „{0}“ entfernt.': 'Unknown exercise “{0}” removed.',
   '{0} braucht Ausstattung, die du nicht hast – entfernt.': '{0} needs equipment you don\'t have – removed.',
   '{0}: Sätze auf {1} begrenzt.': '{0}: sets limited to {1}.',
   'Trainingsplan „{0}“ nicht übernommen: keine bekannte Übung darin.':
-      'Training plan "{0}" not accepted: it contains no known exercise.',
+      'Training plan “{0}” not accepted: it contains no known exercise.',
   '{0}: {1} Sätze pro Woche – für Muskelaufbau eher {2} oder mehr.':
       '{0}: {1} sets per week – for building muscle, aim for {2} or more.',
   '{0}: {1} Sätze pro Woche – viel; auf Erholung achten.': '{0}: {1} sets per week – a lot; watch your recovery.',
@@ -549,7 +549,7 @@ const gymEnglish = <String, String>{
   'Waden': 'Calves',
   'vermutlich noch in der Erholung': 'probably still recovering',
   'länger nicht trainiert': 'not trained for a while',
-  'Nie – ich tippe „Satz erledigt“': 'Never – I tap "Set done"',
+  'Nie – ich tippe „Satz erledigt“': 'Never – I tap “Set done”',
   'Nach den Wiederholungen': 'After entering reps',
   'Nach Gewicht oder Wiederholungen': 'After entering weight or reps',
   'Mitteilungston': 'Notification sound',
@@ -559,7 +559,7 @@ const gymEnglish = <String, String>{
   'Nur Pause': 'Rest only',
   'Nur Übung und Satz': 'Exercise and set only',
   'Pause und Übung': 'Rest and exercise',
-  'Große Pausenuhr, darunter „Satz erledigt“.': 'Large rest timer with "Set done" below.',
+  'Große Pausenuhr, darunter „Satz erledigt“.': 'Large rest timer with “Set done” below.',
   'Übung, Satz, Gewicht und Wiederholungen zum Ändern – ohne Uhr.':
       'Exercise, set, weight and reps to edit – no timer.',
   'Übung, Satz und Pausenuhr, darunter Gewicht und Wiederholungen.':

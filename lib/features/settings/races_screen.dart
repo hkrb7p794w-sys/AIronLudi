@@ -228,7 +228,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.race == null ? tr('Neuer Wettkampf') : tr('Wettkampf')),
-        actions: [TextButton(onPressed: _valid ? _save : null, child: Text(tr('Sichern')))],
+        actions: [TextButton(onPressed: _valid ? _save : null, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         children: [

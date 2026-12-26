@@ -431,10 +431,10 @@ abstract final class AppTheme {
     );
   }
 
-  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche.
+  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche. Ohne eigene Form: Der Knopf
+  /// schneidet ihn auf seine zu (`ButtonStyleButton` mit `backgroundBuilder`).
   static Widget _sheen(BuildContext context, Set<WidgetState> states, Widget? child) => DecoratedBox(
-    decoration: ShapeDecoration(
-      shape: const StadiumBorder(),
+    decoration: BoxDecoration(
       gradient: states.contains(WidgetState.disabled)
           ? null
           : LinearGradient(

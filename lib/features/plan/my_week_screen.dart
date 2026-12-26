@@ -128,7 +128,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: Text(tr('Bearbeiten'))),
+          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
         ],
       ),
       body: ListView(

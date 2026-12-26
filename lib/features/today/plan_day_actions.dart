@@ -103,7 +103,7 @@ class AdjustDaySheet extends ConsumerWidget {
       appBar: AppBar(
         title: Text(tr('Einheit anpassen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Schließen')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Schließen')))],
       ),
       body: ListView(
         children: [

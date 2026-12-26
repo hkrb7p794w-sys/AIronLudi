@@ -64,8 +64,8 @@ const guideUnitsEnglish = <String, String>{
   'Leicht und spritzig – du sollst dich danach frischer fühlen als vorher.':
       'Light and lively – you should feel fresher afterwards than before.',
   'Kurz vor dem Rennen noch Form „beweisen“ wollen – das kostet Frische.':
-      'Trying to "prove" your form just before the race – that costs freshness.',
-  'Hebt deine maximale Sauerstoffaufnahme (VO2max) – den „Motor“ deiner Ausdauer. 4×4 Minuten sind in Studien besonders wirksam.': 'Raises your maximal oxygen uptake (VO2max) – the "engine" of your endurance. 4×4 minutes are particularly effective in studies.',
+      'Trying to “prove” your form just before the race – that costs freshness.',
+  'Hebt deine maximale Sauerstoffaufnahme (VO2max) – den „Motor“ deiner Ausdauer. 4×4 Minuten sind in Studien besonders wirksam.': 'Raises your maximal oxygen uptake (VO2max) – the “engine” of your endurance. 4×4 minutes are particularly effective in studies.',
   'Etwa 15 Minuten locker einlaufen, ein paar kurze Steigerungen.':
       'About 15 minutes of easy warm-up with a few short build-ups.',
   '4 Minuten hart: Der Puls steigt langsam und soll in der zweiten Hälfte bei 90–95 % HFmax liegen.':
@@ -203,9 +203,9 @@ const guideUnitsEnglish = <String, String>{
   'Wohltuend, nicht anstrengend.': 'Pleasant, not strenuous.',
   'Zu ehrgeizig dehnen.': 'Stretching too ambitiously.',
   'CSS (kritische Schwimmgeschwindigkeit)': 'CSS (critical swim speed)',
-  'Das Tempo pro 100 m, das du lange ohne Einbruch halten kannst – deine Schwelle im Wasser. Es wird aus einem 400-m- und einem 200-m-Test berechnet: (Zeit 400 m − Zeit 200 m) ÷ 2. „CSS +4 s“ heißt 4 Sekunden pro 100 m langsamer, „CSS −2 s“ 2 Sekunden schneller.': 'The pace per 100 m you can hold for a long time without fading – your threshold in the water. It is calculated from a 400 m and a 200 m test: (time 400 m − time 200 m) ÷ 2. "CSS +4 s" means 4 seconds per 100 m slower, "CSS −2 s" 2 seconds faster.',
+  'Das Tempo pro 100 m, das du lange ohne Einbruch halten kannst – deine Schwelle im Wasser. Es wird aus einem 400-m- und einem 200-m-Test berechnet: (Zeit 400 m − Zeit 200 m) ÷ 2. „CSS +4 s“ heißt 4 Sekunden pro 100 m langsamer, „CSS −2 s“ 2 Sekunden schneller.': 'The pace per 100 m you can hold for a long time without fading – your threshold in the water. It is calculated from a 400 m and a 200 m test: (time 400 m − time 200 m) ÷ 2. “CSS +4 s” means 4 seconds per 100 m slower, “CSS −2 s” 2 seconds faster.',
   'Abschlag': 'Catch-up',
-  'Technikübung: Ein Arm bleibt vorn gestreckt liegen, bis der andere Arm den Zug beendet hat und ihn vorne „abschlägt“. Schult ein langes Gleiten und das Timing der Arme.': 'Drill: one arm stays stretched out in front until the other has finished its stroke and "tags" it. Trains a long glide and arm timing.',
+  'Technikübung: Ein Arm bleibt vorn gestreckt liegen, bis der andere Arm den Zug beendet hat und ihn vorne „abschlägt“. Schult ein langes Gleiten und das Timing der Arme.': 'Drill: one arm stays stretched out in front until the other has finished its stroke and “tags” it. Trains a long glide and arm timing.',
   'Zipper (Reißverschluss)': 'Zipper',
   'Technikübung: Beim Vorbringen des Arms streift der Daumen an der Körperseite entlang bis zur Achsel – wie ein Reißverschluss. Fördert einen hohen, lockeren Ellbogen über Wasser.': 'Drill: as your arm comes forward, your thumb slides up the side of your body to the armpit – like a zip. Encourages a high, relaxed elbow above the water.',
   'Seitlage mit 6 Beinschlägen': 'Side kick with 6 kicks',
@@ -213,7 +213,7 @@ const guideUnitsEnglish = <String, String>{
   'Pull-Buoy': 'Pull buoy',
   'Schwimmhilfe aus Schaumstoff zwischen den Oberschenkeln. Die Beine treiben oben, der Beinschlag ruht – du trainierst gezielt Arme, Zug und Wasserlage.': 'A foam swim aid between your thighs. Your legs float and don\'t kick – you train arms, stroke and body position.',
   'Sighting': 'Sighting',
-  'Orientierung im Freiwasser: Alle paar Züge kurz die Augen knapp über die Wasserlinie heben („Krokodilaugen“), Ziel anpeilen, dann zur Seite atmen.': 'Finding your way in open water: every few strokes, lift your eyes just above the waterline ("crocodile eyes"), spot your target, then breathe to the side.',
+  'Orientierung im Freiwasser: Alle paar Züge kurz die Augen knapp über die Wasserlinie heben („Krokodilaugen“), Ziel anpeilen, dann zur Seite atmen.': 'Finding your way in open water: every few strokes, lift your eyes just above the waterline (“crocodile eyes”), spot your target, then breathe to the side.',
   'Steigernd': 'Building',
   'Von locker zu zügig: innerhalb der Strecke bzw. von Wiederholung zu Wiederholung schneller werden, ohne am Ende zu sprinten.':
       'From easy to brisk: get faster within the distance or from repeat to repeat without sprinting at the end.',

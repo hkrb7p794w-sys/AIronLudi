@@ -30,7 +30,7 @@ class SummaryGrid extends StatelessWidget {
       children: [
         cell(tr('{0} min', [summary.minutes]), tr('Dauer')),
         cell('${summary.doneSets}', tr('Sätze')),
-        cell(tr('{0} kg', [GermanFormat.number(summary.volumeKg.roundToDouble())]), tr('Volumen')),
+        cell(tr('{0} kg', [GermanFormat.grouped(summary.volumeKg)]), tr('Volumen')),
       ],
     );
   }
@@ -129,7 +129,7 @@ class PlanCompleteSheet extends StatelessWidget {
               tr(
                 '{0} Sätze · {1} min · '
                 '{2} kg',
-                [summary.doneSets, summary.minutes, GermanFormat.number(summary.volumeKg.roundToDouble())],
+                [summary.doneSets, summary.minutes, GermanFormat.grouped(summary.volumeKg)],
               ),
               textAlign: TextAlign.center,
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
