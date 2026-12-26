@@ -6,10 +6,10 @@ name: Worker
 
 on:
   pull_request:
-    paths: ["worker/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "store/store.json", ".github/workflows/worker.yml"]
   push:
     branches: [main]
-    paths: ["worker/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "store/store.json", ".github/workflows/worker.yml"]
   workflow_dispatch:
 
 permissions:
@@ -67,6 +67,8 @@ jobs:
       APPLE_SIGNIN_KEY_ID: ${{ secrets.APPLE_SIGNIN_KEY_ID }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       OPERATOR_EMAIL: ${{ secrets.OPERATOR_EMAIL }}
+      OPERATOR_NAME: ${{ secrets.OPERATOR_NAME }}
+      OPERATOR_ADDRESS: ${{ secrets.OPERATOR_ADDRESS }}
       STORE_BUNDLE_ID: ${{ vars.STORE_BUNDLE_ID }}
       STORE_PACKAGE_NAME: ${{ vars.STORE_PACKAGE_NAME }}
     steps:
@@ -119,6 +121,10 @@ jobs:
           [ -n "$MAPTILER_API_KEY" ] && names="$names"$'\n'"MAPTILER_API_KEY"
           # Kontaktadresse für den Wetterdienst der Store-Ausgabe (forecast.ts).
           [ -n "$OPERATOR_EMAIL" ] && names="$names"$'\n'"OPERATOR_EMAIL"
+          # Öffentliche Seiten für die Stores (legal.ts), nur vollständig.
+          if [ -n "$OPERATOR_NAME" ] && [ -n "$OPERATOR_ADDRESS" ] && [ -n "$OPERATOR_EMAIL" ]; then
+            names="$names"$'\n'"OPERATOR_NAME"$'\n'"OPERATOR_ADDRESS"
+          fi
           # Abo-Prüfung der Store-Ausgabe (purchases.ts), je Store nur vollständig.
           if [ -n "$APPLE_IAP_KEY" ] && [ -n "$APPLE_IAP_KEY_ID" ] && [ -n "$APPLE_IAP_ISSUER_ID" ] && [ -n "$STORE_BUNDLE_ID" ]; then
             names="$names"$'\n'"APPLE_IAP_KEY"$'\n'"APPLE_IAP_KEY_ID"$'\n'"APPLE_IAP_ISSUER_ID"$'\n'"STORE_BUNDLE_ID"

@@ -226,6 +226,7 @@ const workerEnglish = <String, String>{
   'Teile fehlen oder sind zu groß': 'Parts are missing or too large',
   'Paket zu groß für die Uhr': 'Package too large for the watch',
   'Ort außerhalb des gültigen Bereichs': 'Location outside the valid range',
+  'Wetterdienst nicht eingerichtet': 'Weather service not set up',
   'Wetterdienst nicht erreichbar': 'Weather service not available',
   'Wetterdienst ausgelastet': 'Weather service busy',
   'Wetterdienst antwortet nicht': 'Weather service isn’t responding',

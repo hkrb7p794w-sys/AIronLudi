@@ -77,6 +77,26 @@ void main() {
     expect(keys.difference(read), {'APP_ID'});
   });
 
+  test('Store-Texte halten die Grenzen beider Stores ein und nennen keine fremden Marken', () {
+    const limits = {'Titel': 30, 'Untertitel': 30, 'Kurzbeschreibung': 80, 'Suchwörter': 100, 'Beschreibung': 4000};
+    for (final language in ['de', 'en']) {
+      final text = File('store/listing/$language.md').readAsStringSync().replaceAll('\r\n', '\n');
+      final parts = text.split('\n## ').skip(1).map((part) => part.split('\n\n'));
+      final sections = {for (final part in parts) part.first: part.skip(1).join('\n\n').trim()};
+      expect(sections.keys, limits.keys);
+      for (final MapEntry(:key, :value) in sections.entries) {
+        final filled = value.replaceAll('{Name}', key == 'Beschreibung' ? 'x' * 30 : brand.name);
+        expect(filled.length, lessThanOrEqualTo(limits[key]!), reason: '$language: $key');
+      }
+      expect(
+        text,
+        isNot(
+          matches(RegExp('Garmin|WHOOP|Zwift|Strava|Ironman|IronLudi|IronQuads|Apple|Google', caseSensitive: false)),
+        ),
+      );
+    }
+  });
+
   test('jedes Symbol der privaten App hat ein Gegenstück für den Store', () {
     final icons = [
       for (final folder in ['android/app/src/main/res', 'ios/Runner/Assets.xcassets/AppIcon.appiconset'])

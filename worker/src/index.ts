@@ -20,6 +20,7 @@
  *                         die Uhr selbst meldet sich mit ihrem Geräteschlüssel
  * /v1/maps/…            – Rundwege (openrouteservice) und Kartenkacheln (MapTiler) mit Schlüssel im Worker (siehe
  *                         maps.ts), mit Anmeldung
+ * /privacy, /imprint, /support, /delete-account – öffentliche Seiten für die Stores (siehe legal.ts)
  * /v1/weather/forecast  – stündliche Vorhersage für die Store-Ausgabe (siehe forecast.ts); ohne Anmeldung
  * /v1/weather/wind      – Windvorhersage für das Garmin-Datenfeld AIronLudi-Watt (siehe weather.ts); ohne Anmeldung
  *                         (das Datenfeld hat kein Token, nur öffentliche Wetterdaten, Ort auf 0,1° gerundet)
@@ -56,6 +57,7 @@ import { GroundingError } from "./grounding";
 import { limitRequest, withSecurityHeaders } from "./guard";
 import { inLanguage, type Language, parseLanguage } from "./language";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
+import { legalPage } from "./legal";
 import { cleanUp } from "./maintenance";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { type OwnedStore, removeOwned } from "./owned";
@@ -193,7 +195,8 @@ export async function handle(
       sharePage(pathname, language) ??
       invitePage(pathname, url.origin, language) ??
       squadPage(pathname, url.origin, language) ??
-      whoopCallbackPage(pathname, url.searchParams, language);
+      whoopCallbackPage(pathname, url.searchParams, language) ??
+      legalPage(pathname, language, env);
     if (page) return page;
   }
 

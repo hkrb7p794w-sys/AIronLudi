@@ -5418,5 +5418,7 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Wetter:** Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung. Der Store fragt MET Norway (CC BY 4.0) über den Worker,
   weil der Dienst für Apps einen eigenen Server mit Zwischenspeicher und eine Kontaktadresse verlangt. Die Vorhersage reicht dort
   8 statt 15 Tage; die späten Tage kommen in Sechs-Stunden-Schritten und werden dazwischen gerade verbunden.
+- **Öffentliche Seiten** (Datenschutz, Impressum, Hilfe, Konto löschen) liefert der Worker (`legal.ts`), aber erst mit den Angaben des
+  Betreibers als Secrets. Der Datenschutztext folgt dem Code und ist ungeprüft von Juristen.
 - **Offen:** Die amtliche Markenrecherche ersetzt das nicht. Valhalla, BRouter, Photon, Nominatim und Overpass sind Server der
   OSM-Gemeinschaft mit Grenzen: für wenige Nutzer in Ordnung, bei Wachstum braucht es einen bezahlten Dienst.

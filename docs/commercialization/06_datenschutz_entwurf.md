@@ -106,10 +106,10 @@ Beide Stores fragen, was das Gerät **verlässt**. „Verknüpft“ heißt: mit 
 | Inhalte der Nutzer (Beiträge, Kommentare, Chat) | erhoben, verknüpft | erhoben, freiwillig | App-Funktion |
 | Kontakte, Verlauf, Werbung, Diagnose | nein | nein | – |
 
-Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über eine **Webseite** `[Adresse]`.
+Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über die **Webseite** `/delete-account` am Worker (`worker/src/legal.ts`).
 
 ## 7. Offen vor dem Verkauf
 
 - **Betreiber:** Anbieter für die KI festlegen, Verträge zur Auftragsverarbeitung abschließen, Texte prüfen lassen, Seiten für
-  Datenschutz, AGB, Impressum und Kontolöschung veröffentlichen.
+  Datenschutz, Impressum, Hilfe und Kontolöschung freischalten (`worker/src/legal.ts`, `docs/einrichtung.md` Abschnitt 10), AGB klären.
 - **Betreiber:** Meldungen zügig prüfen (Ich › Konto › Meldungen, nur mit dem Konto des Betreibers).

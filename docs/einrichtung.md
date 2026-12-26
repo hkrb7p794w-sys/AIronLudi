@@ -63,7 +63,7 @@ schließt beide aus.
 | `COACH_APP_TOKEN` | App-Token |
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GH_MODELS_TOKEN` | KI-Keys (Abschnitt 2) |
 | `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` | optional, Abschnitt 6 |
-| `OPERATOR_EMAIL` | nur für den Verkauf: Kontaktadresse für den Wetterdienst (Abschnitt 10) |
+| `OPERATOR_EMAIL`, `OPERATOR_NAME`, `OPERATOR_ADDRESS` | nur für den Verkauf: Kontakt für den Wetterdienst und die öffentlichen Seiten (Abschnitt 10) |
 | `ORS_API_KEY`, `MAPTILER_API_KEY` | optional, Kartendienste für den Routenplaner (Abschnitt 8) |
 | `RELEASES_TOKEN`, `RELEASES_READ_TOKEN` | Android-Download über das private Repo (Abschnitt unten) |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` | Signaturschlüssel der Android-App (Keystore vom 16.11.2026, Alias `aironludi`). **Nicht mehr wechseln:** Jede spätere Version muss mit genau diesem Schlüssel signiert sein, sonst lässt sie sich nicht als Update installieren. Datei und Passwort sicher aufbewahren |
@@ -234,6 +234,12 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    wird das Konto trotzdem gelöscht, die Anmeldung aber nicht widerrufen.
 5. **Wetter:** Secret `OPERATOR_EMAIL` (Kontaktadresse) anlegen. MET Norway verlangt sie bei jeder Anfrage; ohne sie zeigt
    die Store-Ausgabe keine Vorhersage. Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung erlaubt.
-6. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
+6. **Öffentliche Seiten:** Mit `OPERATOR_NAME`, `OPERATOR_ADDRESS` (Zeilen mit `\n` trennen) und `OPERATOR_EMAIL` als Secrets und dem
+   Namen in `store/store.json` zeigt der Worker `/privacy`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
+   Englisch. Diese Adressen in beiden Stores und bei `PRIVACY_URL` eintragen; eine eigene Domain ist nicht nötig. **Den Text
+   vorher rechtlich prüfen lassen.** Für `TERMS_URL` genügt im App Store Apples Standardvertrag
+   (`https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`); für Google Play eigene AGB verlinken.
+7. **Texte für die Stores** liegen auf Deutsch und Englisch in `store/listing/`.
+8. KI-Anbieter mit bezahltem Zugang als `AI_PAID_PROVIDERS` unter `vars` in `worker/wrangler.jsonc` eintragen (z. B. `gemini`), erst wenn die
    Abrechnung dort wirklich läuft. Ohne Eintrag bekommen Store-Konten kein Gemini und kein Mistral, weil deren kostenlose
    Zugänge Eingaben zum Training nutzen dürfen.
