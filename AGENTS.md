@@ -74,6 +74,9 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   Werkzeuge: `tool/wrap_texts.dart` (Texte umstellen), `tool/wrap_fields.dart` (Enums, feste Listen), `tool/missing_texts.dart`
   (was noch keine englische Fassung hat). Native Texte (Swift, Kotlin, `Info.plist`): `tr("…")`, Englisch in
   `l10n/en/native.dart`, danach `dart run tool/native_texts.dart`. Datum und Uhrzeit nur über `dateFormat`/`pickerLocale` (`lib/ui/dates.dart`).
+- **Einheiten** (26.12.2026): Speichern, Rechnen, Export und KI immer metrisch. `tr` rechnet fertige Texte in Meilen und Pfund um;
+  Texte ohne `tr` durch `Units.text`, getrennte Werte `Units.pair`, Diagramme `Units.number`, Eingaben `Units.to…`/`from…`.
+  Uhrzeiten über `GermanFormat.clock` oder `dateFormat`.
 - iOS 18+, Android 8.0+ (minSdk 26), Telefone nur Hochformat. Tablets (iPad, Android ab 600 dp) drehen frei: Seiten stehen als
   Spalte in der Mitte (`WideLayout`), mit `WideContent` über die ganze Breite (AIronQuads im Querformat).
 

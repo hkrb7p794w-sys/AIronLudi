@@ -599,8 +599,9 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
         ),
       LabeledRow(label: tr('Training'), value: workout.title),
       if (workout.durationMin case final minutes?) LabeledRow(label: tr('Dauer'), value: tr('{0} min', [minutes])),
-      if (workout.distanceKm case final km?) LabeledRow(label: tr('Strecke'), value: '${GermanFormat.decimal(km)} km'),
-      if (workout.elevationM case final up?) LabeledRow(label: tr('Höhenmeter'), value: '$up m'),
+      if (workout.distanceKm case final km?)
+        LabeledRow(label: tr('Strecke'), value: Units.text('${GermanFormat.decimal(km)} km')),
+      if (workout.elevationM case final up?) LabeledRow(label: tr('Höhenmeter'), value: Units.elevation(up)),
       if (workout.sets case final sets?) LabeledRow(label: tr('Sätze'), value: '$sets'),
       if (workout.exercises case final exercises?) ListTile(dense: true, title: Text(exercises.join(' · '))),
       for (final record in workout.records ?? const <String>[])

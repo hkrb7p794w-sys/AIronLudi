@@ -1,7 +1,7 @@
 // Adresssuche für Start und Ziel des Routenplaners (neu in AIronLudi): Photon (komoot, OSM-Daten) mit Vorschlägen
 // beim Tippen, Nominatim (OSM Foundation) als Ausweich – beide ohne Schlüssel.
 import '../l10n/l10n.dart';
-import '../util/german_format.dart';
+import '../units/units.dart';
 import 'geo.dart';
 import 'routing_formats.dart';
 
@@ -131,9 +131,6 @@ abstract final class GeocodingFormat {
   /// Entfernung für die Vorschlagsliste („2,4 km“), sofern ein Bezugspunkt bekannt ist.
   static String? distanceLabel(Place place, GeoPoint? from) {
     if (from == null) return null;
-    final meters = Geo.distance(from, place.point);
-    if (meters < 1000) return '${meters.round()} m';
-    final kilometers = meters / 1000;
-    return kilometers >= 100 ? '${kilometers.round()} km' : '${GermanFormat.mark(kilometers.toStringAsFixed(1))} km';
+    return Units.distance(Geo.distance(from, place.point));
   }
 }

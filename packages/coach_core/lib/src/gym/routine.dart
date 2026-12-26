@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
+
 import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
 import '../profile/user_profile.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import '../util/swift_date.dart';
@@ -696,7 +699,15 @@ final class GymSettings {
   }
 
   /// Stange für eine Übung.
-  double bar(String exerciseID) => bars[exerciseID] ?? barKg;
+  double bar(String exerciseID) => bars[exerciseID] ?? standardBar;
+
+  /// Stange und Scheiben des Studios. Wer nichts geändert hat und in Pfund rechnet, bekommt die Stufen in Pfund.
+  double get standardBar =>
+      Units.isImperial && barKg == PlateCalculator.standardBar ? PlateCalculator.poundBars.first : barKg;
+  List<double> get availablePlates =>
+      Units.isImperial && const ListEquality<double>().equals(plates, PlateCalculator.standardPlates)
+      ? PlateCalculator.poundPlates
+      : plates;
 
   /// Übung zur ID inklusive eigener Übungen.
   ExerciseInfo? exercise(String id) => ExerciseLibrary.info(id, custom: customExercises);

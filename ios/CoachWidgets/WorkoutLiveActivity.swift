@@ -291,12 +291,17 @@ private struct Controls: View {
   let resting: Bool
   let showsSteppers: Bool
 
+  /// „180 lb“ → „lb“; das Gewicht kommt fertig in den gewählten Einheiten.
+  private var weightUnit: String {
+    (state.weight ?? "").split(separator: " ").contains("lb") ? "lb" : "kg"
+  }
+
   var body: some View {
     HStack(spacing: 8) {
       if showsSteppers, !state.allDone, state.weight != nil || state.reps != nil {
         if state.weight != nil {
           CompactStepper(
-            caption: "kg", down: WeightDownIntent(), up: WeightUpIntent(), label: tr("Gewicht"),
+            caption: weightUnit, down: WeightDownIntent(), up: WeightUpIntent(), label: tr("Gewicht"),
             step: state.weightStep ?? tr("einen Schritt"))
         }
         if state.reps != nil {

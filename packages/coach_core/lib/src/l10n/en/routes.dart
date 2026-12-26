@@ -166,8 +166,6 @@ const routesEnglish = <String, String>{
   'Kilometer {0}': 'Kilometre {0}',
   'Abstieg': 'Descent',
   'Kein Höhenprofil verfügbar': 'No elevation profile available',
-  'Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter Anstieg':
-      'Elevation profile: from {0} to {1} metres, {2} metres of ascent',
   'Geplant für {0}': 'Planned for {0}',
   'Wähle deine Uhr. Im Teilen-Menü dann die App des Herstellers wählen – sie überträgt die Strecke beim nächsten Synchronisieren.': 'Choose your watch. Then pick the manufacturer’s app in the share menu – it transfers the route at the next sync.',
   'Erneut an Garmin Connect senden': 'Send to Garmin Connect again',
@@ -512,4 +510,5 @@ const routesEnglish = <String, String>{
   'rechts': 'right',
   'links': 'left',
   'wenden': 'turn around',
+  'Höhenprofil: von {0} bis {1}, {2} Anstieg': 'Elevation profile: from {0} to {1}, {2} of climbing',
 };

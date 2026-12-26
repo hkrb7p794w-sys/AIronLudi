@@ -489,8 +489,9 @@ class _ExerciseSettingsDetailScreenState extends ConsumerState<ExerciseSettingsD
                   label: tr('Stange'),
                   value: bar,
                   items: {
-                    0: tr('Standard ({0} kg)', [GermanFormat.number(gym.barKg)]),
-                    for (final kg in const [20.0, 15.0, 10.0, 25.0, 7.5]) kg: '${GermanFormat.number(kg)} kg',
+                    0: tr('Standard ({0} kg)', [GermanFormat.number(gym.standardBar)]),
+                    for (final kg in Units.isImperial ? PlateCalculator.poundBars : const [20.0, 15.0, 10.0, 25.0, 7.5])
+                      kg: Units.text('${GermanFormat.number(kg)} kg'),
                   },
                   onChanged: (kg) =>
                       change((gym) => kg == 0 ? gym.bars.remove(exercise.id) : gym.bars[exercise.id] = kg),
@@ -522,7 +523,7 @@ class EnduranceSettingsScreen extends ConsumerWidget {
     }
 
     Widget pace(String title, int value, void Function(SeasonConfig config, int value) set) => StepperRow(
-      title: '$title ${GermanFormat.minutesSeconds(value)} /km',
+      title: Units.text('$title ${GermanFormat.minutesSeconds(value)} /km'),
       value: value,
       min: 150,
       max: 480,

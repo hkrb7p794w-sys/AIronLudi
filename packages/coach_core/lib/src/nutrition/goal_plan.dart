@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
 import '../profile/goal_rules.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'nutrient.dart';
 import 'nutrition_check.dart';
@@ -222,7 +223,7 @@ abstract final class GoalTimeline {
     final fastest = weeksAt(paces.max, currentKilograms: currentKilograms, targetKilograms: target);
     final plannedWeeks = weeksAt(planned, currentKilograms: currentKilograms, targetKilograms: target);
     final verb = goal == NutritionGoal.lose ? tr('Defizit') : tr('Überschuss');
-    final amount = '${GermanFormat.decimal(difference.abs())} kg';
+    final amount = Units.text('${GermanFormat.decimal(difference.abs())} kg');
     final need = tr(
       'Für {0} in {1} Wochen bräuchtest du täglich etwa {2} kcal {3} '
       '({4} % pro Woche).',

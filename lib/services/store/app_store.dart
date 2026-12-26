@@ -48,7 +48,7 @@ final class PlanOffer {
 
   /// Umgerechnet je Monat, nur beim Jahresabo.
   String? get perMonth => period == PlanPeriod.yearly
-      ? NumberFormat.simpleCurrency(locale: L10n.language.locale, name: currency).format(amount / 12)
+      ? NumberFormat.simpleCurrency(locale: L10n.locale, name: currency).format(amount / 12)
       : null;
 }
 
@@ -106,6 +106,9 @@ final class LegalLinks {
   /// Impressum und Hilfe liegen beim Worker neben der Datenschutzerklärung (`worker/src/legal.ts`).
   String get imprint => _beside('imprint');
   String get support => _beside('support');
+
+  /// Gesundheitsdaten nach dem Recht von Washington und Nevada, nur für Geräte aus den USA gezeigt.
+  String get healthPrivacy => _beside('health-privacy');
 
   String _beside(String page) =>
       privacy.endsWith('/privacy') ? '${privacy.substring(0, privacy.length - 'privacy'.length)}$page' : '';

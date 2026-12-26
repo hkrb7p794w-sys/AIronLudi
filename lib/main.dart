@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:coach_core/coach_core.dart' show AppLanguage;
+import 'package:coach_core/coach_core.dart' show AppLanguage, L10n;
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -21,6 +21,7 @@ Future<void> main() async {
   // Datums- und Zahlenformate auf Deutsch (wie die iPhone-App).
   await initializeDateFormatting('de_DE');
   await initializeDateFormatting(AppLanguage.english.locale);
+  await initializeDateFormatting(L10n.americanLocale);
   // Mitteilungen: Antworten (Antippen, Aktionen) gehen an die Erinnerungen; was vor dem Start eintrifft (App über
   // eine Mitteilung geöffnet), wird nachgereicht.
   UserSession? session;

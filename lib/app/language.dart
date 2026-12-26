@@ -23,11 +23,17 @@ class LanguageController extends Notifier<AppLanguage> {
   @override
   AppLanguage build() => _resolve();
 
-  AppLanguage _resolve() => L10n.language = AppLanguage.resolve(
-    stored: ref.read(preferencesProvider).getString(AppLanguage.storageKey),
-    device: WidgetsBinding.instance.platformDispatcher.locale.languageCode,
-    enabled: ref.read(offersEnglishProvider),
-  );
+  AppLanguage _resolve() {
+    final device = WidgetsBinding.instance.platformDispatcher.locale;
+    L10n.country = ref.read(deviceCountryProvider);
+    L10n.american = L10n.country == 'US';
+    ref.read(unitsProvider);
+    return L10n.language = AppLanguage.resolve(
+      stored: ref.read(preferencesProvider).getString(AppLanguage.storageKey),
+      device: device.languageCode,
+      enabled: ref.read(offersEnglishProvider),
+    );
+  }
 
   Future<void> select(AppLanguage? language) async {
     final preferences = ref.read(preferencesProvider);
@@ -38,8 +44,38 @@ class LanguageController extends Notifier<AppLanguage> {
   }
 }
 
-/// Baut nach einem Wechsel der Sprache alles neu, auch `const`-Widgets, die sonst ihren Text behielten. Navigation und
-/// Eingaben bleiben erhalten.
+/// Maßeinheiten: die Wahl unter Ich › Allgemein, sonst nach dem Land des Geräts. Setzt auch [Units.system].
+final unitsProvider = NotifierProvider<UnitsController, UnitSystem>(UnitsController.new);
+
+class UnitsController extends Notifier<UnitSystem> {
+  /// Eigene Wahl; `null` = wie das Gerät.
+  UnitSystem? get choice => UnitSystem.fromStored(ref.read(preferencesProvider).getString(UnitSystem.storageKey));
+
+  @override
+  UnitSystem build() => _resolve();
+
+  UnitSystem _resolve() => Units.system = UnitSystem.resolve(
+    stored: ref.read(preferencesProvider).getString(UnitSystem.storageKey),
+    country: ref.read(deviceCountryProvider),
+  );
+
+  Future<void> select(UnitSystem? system) async {
+    final preferences = ref.read(preferencesProvider);
+    await (system == null
+        ? preferences.remove(UnitSystem.storageKey)
+        : preferences.setString(UnitSystem.storageKey, system.code));
+    state = _resolve();
+  }
+}
+
+/// Land des Geräts („US“). Tests laufen auf einem amerikanischen Gerät und bekommen ohne eigene Angabe keins.
+final deviceCountryProvider = Provider<String?>(
+  (ref) => readsDeviceCountry ? WidgetsBinding.instance.platformDispatcher.locale.countryCode : null,
+);
+bool readsDeviceCountry = true;
+
+/// Baut nach einem Wechsel der Sprache oder der Einheiten alles neu, auch `const`-Widgets, die sonst ihren Text
+/// behielten. Navigation und Eingaben bleiben erhalten.
 class LanguageScope extends ConsumerWidget {
   const LanguageScope({super.key, required this.child});
 
@@ -47,7 +83,7 @@ class LanguageScope extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(languageProvider, (previous, next) {
+    void rebuildAll(Object? previous, Object? next) {
       if (previous == next) return;
       void rebuild(Element element) {
         element
@@ -56,7 +92,11 @@ class LanguageScope extends ConsumerWidget {
       }
 
       (context as Element).visitChildren(rebuild);
-    });
+    }
+
+    ref
+      ..listen(languageProvider, rebuildAll)
+      ..listen(unitsProvider, rebuildAll);
     return child;
   }
 }

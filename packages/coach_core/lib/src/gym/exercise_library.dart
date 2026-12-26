@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../l10n/en/exercise_names.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/int_range.dart';
 import 'exercise_catalog.dart';
@@ -802,9 +803,8 @@ abstract final class ExerciseLibrary {
 
   /// Regel für die Progression: Garmin-Katalog bevorzugt (gleiche Werte wie bisher), sonst Bibliothek.
   static ExerciseRule rule(String id, {required String name, List<ExerciseInfo> custom = const []}) {
-    if (ExerciseCatalog.rulesByID[id] case final rule?) return rule;
-    if (info(id, custom: custom) case final info?) return info.rule;
-    return ExerciseRule.fallback(name: name);
+    final rule = ExerciseCatalog.rulesByID[id] ?? info(id, custom: custom)?.rule ?? ExerciseRule.fallback(name: name);
+    return Units.isImperial ? rule.withStep(Units.weightStep(rule.step)) : rule;
   }
 
   /// Weitere Namen je Übung (aus GymBook, klein geschrieben), damit die Suche auch die gewohnten Namen findet.

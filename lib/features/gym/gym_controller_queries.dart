@@ -237,7 +237,7 @@ extension GymControllerQueries on GymController {
       allDone: false,
       weight: weight.unit.isEmpty ? weight.value : '${weight.value} ${tr(weight.unit)}',
       reps: isTime ? '${set.reps} s' : tr('{0} Wdh.', [set.reps]),
-      weightStep: GermanFormat.number(step),
+      weightStep: GermanFormat.number(Units.fromKilograms(step)),
       repsStep: isTime ? '5 s' : '1',
       next: following == null ? null : tr('Danach: {0}', [tr(session.exercises[following].name)]),
       layout: gym.liveActivityLayout,

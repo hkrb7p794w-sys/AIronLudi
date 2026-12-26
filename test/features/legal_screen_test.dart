@@ -53,6 +53,7 @@ void main() {
     const own = LegalLinks(privacy: 'https://x.example/privacy');
     expect(own.imprint, 'https://x.example/imprint');
     expect(own.support, 'https://x.example/support');
+    expect(own.healthPrivacy, 'https://x.example/health-privacy');
     expect(const LegalLinks(privacy: 'https://x.example/datenschutz.html').imprint, isEmpty);
   });
 

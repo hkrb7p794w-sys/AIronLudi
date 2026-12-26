@@ -5555,3 +5555,25 @@ Der Wunsch vom 25.11.2026 (keine Quellen in der App) gilt weiter, mit einer Ausn
   wird die App trotzdem darüber gefunden.
 - **Kennung:** `app.trainbalance.coach`, aus dem Namen abgeleitet. Bis zur ersten Veröffentlichung änderbar, danach fest.
 - **Offen:** Eine Websuche fand keine gleichnamige App oder Marke; sie ersetzt keine Recherche bei DPMA und EUIPO.
+
+## 2026-12-26 – Meilen und Pfund, amerikanische Schreibweise
+
+Die Store-Ausgabe soll auch in die USA. Dafür rechnet die App um, ohne dass sich an den Daten etwas ändert:
+
+- **Gespeichert, gerechnet, exportiert und an die KI geschickt wird immer metrisch.** `Units` (`coach_core/src/units`) rechnet erst
+  beim Anzeigen und beim Lesen einer Eingabe um. So bleiben Sicherungen, Freunde und Garmin verträglich.
+- **`tr` rechnet den fertigen Text um** („Noch 5 km“ → „3.1 mi to go“). Ein zweiter Durchlauf ändert nichts mehr. Texte ohne `tr`
+  gehen durch `Units.text`, Zahl und Einheit getrennt durch `Units.pair`, Diagrammwerte durch `Units.number`.
+- **Wahl:** Ich › Allgemein › Maßeinheiten; ohne Wahl nach dem Land des Geräts (USA, Liberia, Myanmar: Meilen und Pfund). Gilt in
+  beiden Ausgaben.
+- **Gym in Pfund** hat eigene Scheiben, Stangen und Schritte (5 lb), nicht umgerechnete Kilogramm.
+- **Aufzeichnen:** Runde, Ansage, Pace und Splits zählen in ganzen Meilen. Rennen heißen auf Englisch 5K und 10K.
+- **Schwimmen bleibt in Metern**, Gramm und Milliliter bei Lebensmitteln ebenso: So stehen sie auf der Uhr und auf der Packung.
+- **Amerikanisch** (Land USA): „color“, „Dec 25“, „6:05 PM“. Sonst britisch.
+- **Lebensmittelsuche** fragt Open Food Facts nach Produkten des eigenen Landes.
+- **`/health-privacy`** im Worker: Washington und Nevada verlangen eine eigene Seite zu Gesundheitsdaten.
+
+## 2026-12-26 – Länder zum Start
+
+Erst Deutschland, Österreich, Schweiz, USA, Irland, Australien und Neuseeland. Großbritannien, Kanada und die übrige EU folgen, weil
+dort ein Vertreter oder eine weitere Sprache nötig ist. Tabelle und Preise: `store/listing/angaben.md`.

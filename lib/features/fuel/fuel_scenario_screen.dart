@@ -80,7 +80,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
   static const _durations = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
   static const _nextOptions = <int?>[null, 3, 4, 6, 8, 12];
 
-  static String _km(int? meters) => meters == null ? '' : GermanFormat.decimal(meters / 1000);
+  static String _km(int? meters) => meters == null ? '' : GermanFormat.decimal(meters / Units.splitMeters);
 
   @override
   void dispose() {
@@ -107,7 +107,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     final triathlon = _s.sport == FuelSport.triathlon;
     final result = _s.copyWith(
       title: _title.text.trim(),
-      distanceMeters: () => km == null || km <= 0 ? null : (km * 1000).round(),
+      distanceMeters: () => km == null || km <= 0 ? null : (km * Units.splitMeters).round(),
       swimMinutes: () => triathlon && swim != null && swim > 0 ? swim : null,
       bikeMinutes: () => triathlon && bike != null && bike > 0 ? bike : null,
     );
@@ -347,14 +347,14 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               ),
               ListTile(
                 title: Text(tr('Temperatur')),
-                trailing: Text('${GermanFormat.decimal(s.temperatureCelsius)} °C'),
+                trailing: Text(Units.text('${GermanFormat.decimal(s.temperatureCelsius)} °C')),
               ),
               Slider(
                 value: s.temperatureCelsius.clamp(-10, 40),
                 min: -10,
                 max: 40,
                 divisions: 50,
-                label: '${s.temperatureCelsius.round()} °C',
+                label: Units.text('${s.temperatureCelsius.round()} °C'),
                 onChanged: (value) => _set(s.copyWith(temperatureCelsius: value.roundToDouble())),
               ),
               Padding(
@@ -500,7 +500,10 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   onSelectionChanged: (value) => _set(s.copyWith(intervalMinutes: value.first)),
                 ),
               ),
-              NumberField(label: tr('Distanz in km (optional)'), controller: _distance),
+              NumberField(
+                label: Units.isImperial ? tr('Distanz in Meilen (optional)') : tr('Distanz in km (optional)'),
+                controller: _distance,
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(

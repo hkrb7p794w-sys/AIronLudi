@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import 'geo.dart';
 import 'route_planning.dart';
 import 'routing_formats.dart';
@@ -458,13 +459,13 @@ abstract final class KilometerMarks {
 
   /// Kleinster Schritt (km), bei dem Marken mindestens [minSpacingMeters] auseinander liegen.
   static int step(double minSpacingMeters) =>
-      steps.firstWhere((step) => step * 1000 >= minSpacingMeters, orElse: () => steps.last);
+      steps.firstWhere((step) => step * Units.splitMeters >= minSpacingMeters, orElse: () => steps.last);
 
-  /// Marken alle [stepKm] Kilometer (ohne Start; das Ziel bekommt keine eigene Marke, wenn es zu nah liegt).
+  /// Marken alle [stepKm] Kilometer bzw. Meilen (ohne Start; das Ziel bekommt keine eigene Marke, wenn es zu nah liegt).
   static List<KilometerMark> along(List<GeoPoint> points, {int stepKm = 1}) {
     if (points.length < 2 || stepKm <= 0) return const [];
     final result = <KilometerMark>[];
-    final spacing = stepKm * 1000.0;
+    final spacing = stepKm * Units.splitMeters;
     var target = spacing;
     var walked = 0.0;
     for (var index = 1; index < points.length; index++) {
@@ -474,7 +475,7 @@ abstract final class KilometerMarks {
       while (segment > 0 && target <= walked + segment) {
         final t = (target - walked) / segment;
         result.add((
-          kilometer: (target / 1000).round(),
+          kilometer: (target / Units.splitMeters).round(),
           point: GeoPoint(a.latitude + (b.latitude - a.latitude) * t, a.longitude + (b.longitude - a.longitude) * t),
         ));
         target += spacing;
@@ -482,7 +483,7 @@ abstract final class KilometerMarks {
       walked += segment;
     }
     // Marke direkt am Ziel (weniger als 10 % eines Schritts davor) weglassen: dort steht die Zielflagge.
-    if (result.isNotEmpty && walked - result.last.kilometer * 1000 < spacing * 0.1) result.removeLast();
+    if (result.isNotEmpty && walked - result.last.kilometer * Units.splitMeters < spacing * 0.1) result.removeLast();
     return result;
   }
 }

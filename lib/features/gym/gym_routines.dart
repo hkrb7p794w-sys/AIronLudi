@@ -201,16 +201,20 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextFormField(
               key: ValueKey('weight-${item.id}'),
-              initialValue: item.weightKg == null ? '' : GermanFormat.number(item.weightKg!),
+              initialValue: item.weightKg == null ? '' : GermanFormat.plain(Units.fromKilograms(item.weightKg!)),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: InputDecoration(labelText: tr('Startgewicht'), hintText: tr('aus Verlauf'), suffixText: 'kg'),
+              decoration: InputDecoration(
+                labelText: tr('Startgewicht'),
+                hintText: tr('aus Verlauf'),
+                suffixText: Units.weightUnit,
+              ),
               onTapOutside: (_) => FocusScope.of(context).unfocus(),
               onChanged: (text) {
                 // Eingetragen gilt es beim nächsten Training auch mit Verlauf (`RoutineItem.pendingStartWeight`).
                 final weight = parseNumber(text);
                 item
-                  ..weightKg = weight
+                  ..weightKg = weight == null ? null : Units.toKilograms(weight)
                   ..weightSetAt = weight == null ? null : DateTime.now();
               },
             ),

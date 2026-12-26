@@ -101,7 +101,10 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 showSelectedIcon: false,
                 segments: [
                   ButtonSegment(value: RideGoalKind.whole, label: SegmentLabel(tr('Ganz'))),
-                  ButtonSegment(value: RideGoalKind.distance, label: SegmentLabel(tr('Kilometer'))),
+                  ButtonSegment(
+                    value: RideGoalKind.distance,
+                    label: SegmentLabel(Units.isImperial ? tr('Meilen') : tr('Kilometer')),
+                  ),
                   ButtonSegment(value: RideGoalKind.time, label: SegmentLabel(tr('Zeit'))),
                 ],
                 selected: {goal.kind},
@@ -122,7 +125,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 max: latest,
                 divisions: (latest / 100).round().clamp(1, 1000),
                 value: start,
-                label: 'km ${_km(start)}',
+                label: Units.text('km ${_km(start)}'),
                 semanticFormatterCallback: (value) => tr('Start bei Kilometer {0}', [_km(value)]),
                 onChanged: (value) => onGoal(goal.withStart(value)),
               ),
@@ -182,12 +185,12 @@ class IndoorRouteGoalSection extends StatelessWidget {
   /// Wunschdistanz in ganzen Kilometern (bis zum Ende der Strecke bzw. 300 km auf Rundkursen).
   Widget _distance(BuildContext context, double start) {
     final longest = RideGoal.longest(route, start);
-    final maxKm = math.max(1, (longest / 1000).ceil());
-    final km = (goal.meters / 1000).round().clamp(1, maxKm);
-    void set(int value) => onGoal(RideGoal.distance(start: goal.start, meters: value * 1000.0));
+    final maxKm = math.max(1, (longest / Units.splitMeters).ceil());
+    final km = (goal.meters / Units.splitMeters).round().clamp(1, maxKm);
+    void set(int value) => onGoal(RideGoal.distance(start: goal.start, meters: value * Units.splitMeters));
     return _StepperRow(
       title: tr('Distanz'),
-      value: '$km km',
+      value: '$km ${Units.distanceUnit}',
       sliderKey: const ValueKey('quads:distanz'),
       lessKey: const ValueKey('quads:distanz-weniger'),
       moreKey: const ValueKey('quads:distanz-mehr'),
@@ -195,7 +198,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
       max: maxKm,
       current: km,
       step: 1,
-      semantics: (value) => tr('{0} Kilometer', [value]),
+      semantics: (value) => Units.spokenDistance(value * Units.splitMeters),
       onChanged: set,
     );
   }

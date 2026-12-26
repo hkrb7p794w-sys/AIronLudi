@@ -69,7 +69,7 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
         CalculatorSlider(
           label: tr('Rad 94 km'),
           result: clock(times.bikeMinutes),
-          value: '${GermanFormat.decimal(times.bikeKmh)} km/h',
+          value: Units.text('${GermanFormat.decimal(times.bikeKmh)} km/h'),
           position: times.bikeKmh,
           min: TriathlonTimes.bikeMin,
           max: TriathlonTimes.bikeMax,
@@ -79,7 +79,7 @@ class _TriathlonCalculatorSectionState extends State<TriathlonCalculatorSection>
         CalculatorSlider(
           label: tr('Lauf 21,1 km'),
           result: clock(times.runMinutes),
-          value: '${PlanTokens.mmss(times.runSecondsPerKm)} /km',
+          value: Units.text('${PlanTokens.mmss(times.runSecondsPerKm)} /km'),
           position: times.runSecondsPerKm.toDouble(),
           min: TriathlonTimes.runMin.toDouble(),
           max: TriathlonTimes.runMax.toDouble(),
@@ -156,7 +156,7 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
             ),
             CalculatorSlider(
               label: tr('Pace'),
-              value: '${PlanTokens.mmss(_pace)} /km',
+              value: Units.text('${PlanTokens.mmss(_pace)} /km'),
               position: _pace.toDouble(),
               min: MarathonTimes.paceMin.toDouble(),
               max: MarathonTimes.paceMax.toDouble(),
@@ -166,7 +166,9 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
             ),
             for (final kilometers in MarathonTimes.splits)
               LabeledRow(
-                label: kilometers == 21.0975 ? tr('Halbmarathon') : '${GermanFormat.decimal(kilometers)} km',
+                label: kilometers == 21.0975
+                    ? tr('Halbmarathon')
+                    : Units.text('${GermanFormat.decimal(kilometers)} km'),
                 value: TimeText.hms(MarathonTimes.seconds(_pace, kilometers: kilometers)),
               ),
           ],
@@ -187,7 +189,7 @@ class _MarathonCalculatorSectionState extends State<MarathonCalculatorSection> {
             ),
             LabeledRow(
               label: tr('Marathon realistisch'),
-              value: '${hm(range.low)}–${hm(range.high)} h (${pace(range.low)}–${pace(range.high)} /km)',
+              value: Units.text('${hm(range.low)}–${hm(range.high)} h (${pace(range.low)}–${pace(range.high)} /km)'),
             ),
             if (_half != startHalf)
               ListTile(

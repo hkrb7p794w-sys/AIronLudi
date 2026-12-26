@@ -42,7 +42,7 @@ class RideMetricGrid extends StatelessWidget {
                       padding: const EdgeInsets.all(LiquidSpacing.m),
                       child: Semantics(
                         container: true,
-                        label: '${metric.label}: ${metric.value} ${metric.unit ?? ''}'.trim(),
+                        label: Units.text('${metric.label}: ${metric.value} ${metric.unit ?? ''}').trim(),
                         excludeSemantics: true,
                         child: LiquidMetric(value: metric.value, unit: metric.unit, label: metric.label),
                       ),

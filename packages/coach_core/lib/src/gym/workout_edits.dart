@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
 import '../nutrition/meal.dart' show newUuid;
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'exercise_library.dart';
 import 'gym_session.dart';
@@ -334,11 +335,19 @@ abstract final class ExerciseUnits {
     if (weight == 0) return (value: tr('Körpergewicht'), unit: '');
     if (allowsAssistance(info)) {
       return weight > 0
-          ? (value: '+${GermanFormat.number(weight)}', unit: tr('kg Zusatz'))
-          : (value: GermanFormat.number(-weight), unit: tr('kg Hilfe'));
+          ? (value: '+${_weight(weight)}', unit: _unit(tr('kg Zusatz')))
+          : (value: _weight(-weight), unit: _unit(tr('kg Hilfe')));
     }
-    return (value: GermanFormat.number(weight), unit: isPerDumbbell(info) ? tr('kg je Hantel') : 'kg');
+    return (value: _weight(weight), unit: _unit(isPerDumbbell(info) ? tr('kg je Hantel') : 'kg'));
   }
+
+  static String _weight(double kilograms) =>
+      Units.isImperial ? GermanFormat.decimal(Units.fromKilograms(kilograms)) : GermanFormat.number(kilograms);
+
+  /// „lb per dumbbell“ statt „kg per dumbbell“.
+  static String _unit(String text) => text.replaceFirst(RegExp(r'\bkg\b'), Units.weightUnit);
+
+  static String get assistanceUnit => _unit(tr('kg Hilfe'));
 
   static String repsUnit(String exerciseID, {required bool isTime}) {
     final base = isTime ? 's' : tr('Wdh.');

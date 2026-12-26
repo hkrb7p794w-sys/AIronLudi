@@ -17,26 +17,11 @@ import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/weekday_picker.dart';
 import '../settings/backup_screen.dart';
+import 'onboarding_step.dart';
 import 'personalization_widgets.dart';
 import 'schedule_editor.dart';
 
-/// Schritte des Assistenten.
-enum OnboardingStep {
-  sports('Was trainierst du?'),
-  goal('Was ist dein Ziel?'),
-  priorities('Was ist dir wichtig?'),
-  focus('Worauf bereitest du dich vor?'),
-  level('Wie viel Erfahrung hast du?'),
-  body('Über dich'),
-  schedule('Dein Wochenplan'),
-  tracker('Hast du einen Fitness-Tracker?'),
-  summary('Alles bereit');
-
-  const OnboardingStep(this._title);
-
-  final String _title;
-  String get title => tr(_title);
-}
+export 'onboarding_step.dart';
 
 /// Einrichtung und späteres Bearbeiten des Profils: Sportarten, Ziel, Fokus, Erfahrung, Körperdaten mit
 /// Sicherheitscheck und Wochenplan. Die App passt Pläne, Ernährung und Empfehlungen daran an.
@@ -105,18 +90,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final targets = initial.targets;
     _runDistance.text = targets.runDistanceKilometers == null
         ? ''
-        : GermanFormat.decimal(targets.runDistanceKilometers!);
+        : GermanFormat.decimal(Units.fromKilometers(targets.runDistanceKilometers!));
     _runPace.text = targets.runPaceSecondsPerKilometer == null
         ? ''
-        : GermanFormat.minutesSeconds(targets.runPaceSecondsPerKilometer!);
+        : GermanFormat.minutesSeconds(Units.fromPace(targets.runPaceSecondsPerKilometer!).round());
     _restingHeartRate.text = targets.restingHeartRate?.toString() ?? '';
     _targetWeight.text = targets.targetWeightKilograms == null
         ? ''
-        : GermanFormat.decimal(targets.targetWeightKilograms!);
+        : GermanFormat.decimal(Units.fromKilograms(targets.targetWeightKilograms!));
     _weeks.text = targets.weeksToTargetWeight?.toString() ?? '';
     _currentRunKilometers.text = initial.currentRunKilometersPerWeek == null
         ? ''
-        : GermanFormat.decimal(initial.currentRunKilometersPerWeek!);
+        : GermanFormat.decimal(Units.fromKilometers(initial.currentRunKilometersPerWeek!));
     _availableDays = initial.schedule.trainingDays.toSet();
 
     final model = _model;
@@ -124,8 +109,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final garmin = model.sync.profile;
     final body = known.profile(garmin, on: today);
     if (known.weightKilograms != null || garmin != null || widget.isEditing) {
-      _weight.text = GermanFormat.decimal(body.weightKilograms);
-      _height.text = '${body.heightCentimeters.round()}';
+      _weight.text = GermanFormat.decimal(Units.fromKilograms(body.weightKilograms));
+      _height.text = '${Units.fromCentimeters(body.heightCentimeters).round()}';
       _age.text = '${body.age}';
       _isFemale = body.isFemale;
       _diet = known.diet;
@@ -157,10 +142,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // Daten
 
+  /// Zahl aus einem Feld, umgerechnet in die metrische Einheit.
+  static double? _number(TextEditingController field, double Function(double value) metric) =>
+      switch (parseNumber(field.text)) {
+        final value? => metric(value),
+        null => null,
+      };
+
+  int? get _pace => switch (TimeText.seconds(_runPace.text)) {
+    final seconds? => Units.toPace(seconds).round(),
+    null => null,
+  };
+
   BodyProfile? get _body {
     final (weight, height, age) = (
-      parseNumber(_weight.text),
-      parseNumber(_height.text),
+      _number(_weight, Units.toKilograms),
+      _number(_height, Units.toCentimeters),
       int.tryParse(_age.text.trim()),
     );
     final isFemale = _isFemale;
@@ -213,17 +210,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         final previous = _draft.targets;
         final weeks = int.tryParse(_weeks.text.trim());
         _draft.targets = ImprovementTargets(
-          runDistanceKilometers: _eventEnabled ? null : parseNumber(_runDistance.text),
-          runPaceSecondsPerKilometer: _eventEnabled ? null : TimeText.seconds(_runPace.text),
+          runDistanceKilometers: _eventEnabled ? null : _number(_runDistance, Units.toKilometers),
+          runPaceSecondsPerKilometer: _eventEnabled ? null : _pace,
           restingHeartRate: int.tryParse(_restingHeartRate.text.trim()),
-          targetWeightKilograms: parseNumber(_targetWeight.text),
+          targetWeightKilograms: _number(_targetWeight, Units.toKilograms),
           weeksToTargetWeight: weeks,
           // Zieldatum und Tempo aus dem Ernährungsziel bleiben, bis hier ein neuer Zeitraum eingetragen wird.
           targetWeightDate: weeks == null || weeks == previous.weeksToTargetWeight ? previous.targetWeightDate : null,
           weightPace: previous.weightPace,
         );
       case OnboardingStep.level:
-        _draft.currentRunKilometersPerWeek = parseNumber(_currentRunKilometers.text);
+        _draft.currentRunKilometersPerWeek = _number(_currentRunKilometers, Units.toKilometers);
       default:
         break;
     }
@@ -490,12 +487,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               : null,
           children: [
             if (_draft.sports.contains(TrainingSport.run)) ...[
-              _field(_runDistance, tr('Strecke am Stück in km (z. B. 10)'), keyboard: _decimal),
-              _field(_runPace, tr('Wunschtempo in min/km (z. B. 5:45)'), keyboard: _time),
+              _field(
+                _runDistance,
+                Units.isImperial ? tr('Strecke am Stück in Meilen (z. B. 6)') : tr('Strecke am Stück in km (z. B. 10)'),
+                keyboard: _decimal,
+              ),
+              _field(
+                _runPace,
+                Units.isImperial
+                    ? tr('Wunschtempo in Minuten je Meile (z. B. 9:15)')
+                    : tr('Wunschtempo in min/km (z. B. 5:45)'),
+                keyboard: _time,
+              ),
             ],
             _field(_restingHeartRate, tr('Ruhepuls senken auf … bpm'), keyboard: _digits),
             if (_draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight) ...[
-              _field(_targetWeight, tr('Zielgewicht in kg'), keyboard: _decimal),
+              _field(
+                _targetWeight,
+                Units.isImperial ? tr('Zielgewicht in Pfund') : tr('Zielgewicht in kg'),
+                keyboard: _decimal,
+              ),
               _field(_weeks, tr('In wie vielen Wochen? (optional)'), keyboard: _digits),
             ],
           ],
@@ -527,7 +538,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         FormSection(
           header: tr('Aktuell gelaufen'),
           footer: tr('Leer lassen: Dann nutzt die App die Daten deiner Uhr bzw. Gesundheitsdaten der letzten Wochen.'),
-          children: [_field(_currentRunKilometers, tr('Kilometer pro Woche'), keyboard: _decimal)],
+          children: [
+            _field(
+              _currentRunKilometers,
+              Units.isImperial ? tr('Meilen pro Woche') : tr('Kilometer pro Woche'),
+              keyboard: _decimal,
+            ),
+          ],
         ),
     ],
   );
@@ -540,8 +557,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           header: tr('Körperdaten'),
           footer: tr('Daraus berechnet die App deinen Kalorien- und Proteinbedarf. Du kannst alles später ändern.'),
           children: [
-            _field(_weight, tr('Gewicht in kg'), keyboard: _decimal),
-            _field(_height, tr('Größe in cm'), keyboard: _digits),
+            _field(_weight, Units.isImperial ? tr('Gewicht in Pfund') : tr('Gewicht in kg'), keyboard: _decimal),
+            _field(
+              _height,
+              Units.isImperial ? tr('Größe in Zoll (5 Fuß 7 = 67)') : tr('Größe in cm'),
+              keyboard: _digits,
+            ),
             _field(_age, tr('Alter'), keyboard: _digits),
             Padding(
               padding: const EdgeInsets.all(16),

@@ -701,3 +701,5 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Prüfrunde 6: Englisch auch für Texte aus Enums und Klassen (Kaufbildschirm, Abbiegungen, Planstatus, Health-Arten); `tool/missing_texts.dart` findet sie jetzt. Test: `missing_texts_test` | erledigt (26.12.2026) |
 | Store: Seite „Wissenschaftliche Quellen“ unter „Rechtliches“ (sechs Themen, Studien mit Link). Tests: `source_topics_test`, `legal_screen_test` | erledigt (26.12.2026) |
 | Store-Name „Trainbalance“ eingetragen (`store/store.json`), Untertitel „AI Coach: Training & Food“. Test: `store_build_test` | erledigt (26.12.2026) |
+| Kräftigeres Symbol für Trainbalance. Test: `store_build_test` | erledigt (26.12.2026) |
+| Meilen und Pfund, amerikanische Schreibweise, Datum und Uhrzeit, Lebensmittelsuche nach Land, Seite `/health-privacy`, Länder und Preise. Tests: `units_test` (Paket und App), `legal.test.ts` | erledigt (26.12.2026) |

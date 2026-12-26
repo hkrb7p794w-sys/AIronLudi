@@ -1,5 +1,7 @@
 import '../l10n/l10n.dart';
 import '../trainer/ride_live.dart';
+import '../units/units.dart';
+import '../util/german_format.dart';
 import 'track_cues.dart';
 import 'track_recorder.dart';
 
@@ -24,10 +26,10 @@ abstract final class TrackLive {
     LiveMetric metric(String caption, double? speed) =>
         (value: TrackFormat.pace(sport, speed), caption: '$caption $unit', spoken: '$caption $name');
     return RideLiveState(
-      headline: '${TrackFormat.kilometers(recorder.distance)} km',
+      headline: '${TrackFormat.kilometers(recorder.distance)} ${Units.distanceUnit}',
       detail: recorder.signal(now) == TrackSignal.none && !recorder.isPaused
           ? tr('Kein GPS-Signal')
-          : step ?? tr('Runde {0} · {1} km', [lap.number, TrackFormat.kilometers(lap.meters)]),
+          : step ?? tr('Runde {0} · {1} km', [lap.number, GermanFormat.number((lap.meters / 10 + 1e-6).floor() / 100)]),
       next: navigation,
       elapsed: elapsed,
       paused: recorder.isPaused,

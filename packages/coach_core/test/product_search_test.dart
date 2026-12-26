@@ -10,6 +10,11 @@ void main() {
   test('Suche bei Open Food Facts: Adresse, Treffer ohne Kalorien und Doppelte fallen weg', () {
     final uri = ProductSearch.searchUri(' Skyr ');
     expect(uri.host, 'de.openfoodfacts.org');
+    addTearDown(() => L10n.country = null);
+    for (final (country, host) in [('US', 'us'), ('GB', 'uk'), ('AT', 'at'), ('BR', 'de')]) {
+      L10n.country = country;
+      expect(ProductSearch.searchUri('Skyr').host, '$host.openfoodfacts.org');
+    }
     expect(uri.queryParameters['search_terms'], 'Skyr');
     expect(uri.queryParameters['json'], '1');
     final results = ProductSearch.searchResults(

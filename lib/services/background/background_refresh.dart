@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:coach_core/coach_core.dart' show AppLanguage, BackgroundRefreshPlan, SleepSettings;
+import 'package:coach_core/coach_core.dart' show AppLanguage, BackgroundRefreshPlan, L10n, SleepSettings;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -236,4 +236,5 @@ Future<void> prepareBackgroundIsolate() async {
   DartPluginRegistrant.ensureInitialized();
   await initializeDateFormatting('de_DE');
   await initializeDateFormatting(AppLanguage.english.locale);
+  await initializeDateFormatting(L10n.americanLocale);
 }

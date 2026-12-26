@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dark'), findsOneWidget);
     expect(find.text('Dunkel'), findsNothing);
-    expect(find.text('Same as device'), findsOneWidget);
+    expect(find.text('Same as device'), findsWidgets);
     expect(Localizations.localeOf(tester.element(find.text('Dark'))), const Locale('en', 'GB'));
     await tester.tap(find.text('Deutsch'));
     await tester.pumpAndSettle();

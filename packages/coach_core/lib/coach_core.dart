@@ -283,6 +283,7 @@ export 'src/trainer/workout_text.dart';
 export 'src/trainer/zone2.dart';
 export 'src/trainer/zwift_protocol.dart';
 export 'src/trainer/zwo_reader.dart';
+export 'src/units/units.dart';
 export 'src/util/enum_codec.dart';
 export 'src/util/fnv.dart';
 export 'src/util/german_format.dart';

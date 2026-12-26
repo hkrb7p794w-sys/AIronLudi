@@ -156,10 +156,7 @@ final class TrainingController extends ChangeNotifier {
     String? text(double? value, [String unit = '', int digits = 0]) {
       if (value == null) return null;
       // Wie `.number.precision(.fractionLength(digits))` in Swift: feste Nachkommastellen, deutsche Gruppierung.
-      final number = NumberFormat.decimalPatternDigits(
-        locale: L10n.language.locale,
-        decimalDigits: digits,
-      ).format(value);
+      final number = NumberFormat.decimalPatternDigits(locale: L10n.locale, decimalDigits: digits).format(value);
       return unit.isEmpty ? number : '$number $unit';
     }
 

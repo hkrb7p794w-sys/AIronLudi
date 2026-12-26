@@ -306,7 +306,7 @@ class MobilityTestScreen extends ConsumerStatefulWidget {
   final MobilityTest test;
 
   static String text(double value, MobilityTest test) => switch (test.input) {
-    MobilityCentimeters() => '${value.toInt()} cm',
+    MobilityCentimeters() => Units.text('${value.toInt()} cm'),
     MobilityLevels(:final levels) => tr('Stufe {0} von {1}', [value.toInt() + 1, levels.length]),
   };
 
@@ -372,7 +372,7 @@ class _MobilityTestScreenState extends ConsumerState<MobilityTestScreen> {
             children: [
               switch (test.input) {
                 MobilityCentimeters(:final lower, :final upper) => ListTile(
-                  title: Text('${_value.toInt()} cm'),
+                  title: Text(Units.text('${_value.toInt()} cm')),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

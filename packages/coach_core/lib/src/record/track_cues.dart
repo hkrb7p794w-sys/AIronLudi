@@ -1,5 +1,6 @@
 import '../l10n/l10n.dart';
 import '../trainer/ride_cues.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import '../util/time_text.dart';
 import 'track_recorder.dart';
@@ -13,12 +14,12 @@ abstract final class TrackFormat {
 
   /// „5:32“ (Minuten je Kilometer) bzw. „27,4“ (km/h); „–“ ohne Bewegung.
   static String pace(TrackSport sport, double? speed) {
-    if (!sport.usesPace) return speed == null ? '–' : decimal(speed * 3.6);
+    if (!sport.usesPace) return speed == null ? '–' : decimal(Units.fromKilometers(speed * 3.6));
     if (speed == null || speed < _slowest) return '–';
-    return GermanFormat.minutesSeconds((1000 / speed).round());
+    return GermanFormat.minutesSeconds((Units.splitMeters / speed).round());
   }
 
-  static String paceUnit(TrackSport sport) => sport.usesPace ? '/km' : 'km/h';
+  static String paceUnit(TrackSport sport) => sport.usesPace ? Units.paceUnit : Units.speedUnit;
 
   static String paceName(TrackSport sport) =>
       sport.usesPace ? tr('Pace') : L10n.pick(german: 'Tempo', english: 'Speed');
@@ -29,9 +30,9 @@ abstract final class TrackFormat {
     return value == '–' ? value : '$value ${paceUnit(sport)}';
   }
 
-  /// „5,24“ – zwei Nachkommastellen, abgerundet (ein Kilometer steht erst da, wenn er voll ist).
+  /// Strecke in Kilometern bzw. Meilen ([Units.distanceUnit]): „5,24“ – zwei Nachkommastellen, abgerundet (ein Kilometer steht erst da, wenn er voll ist).
   static String kilometers(double meters) {
-    final hundredths = (meters / 10 + 1e-6).floor();
+    final hundredths = (meters / Units.splitMeters * 100 + 1e-6).floor();
     return GermanFormat.mark('${hundredths ~/ 100}.${(hundredths % 100).toString().padLeft(2, '0')}');
   }
 
@@ -42,11 +43,11 @@ abstract final class TrackFormat {
 
   static String decimal(double value) => GermanFormat.mark(value.toStringAsFixed(1));
 
-  /// Rundenlänge zur Wahl: „500 m“, „5 km“.
+  /// Rundenlänge zur Wahl: „500 m“, „5 km“. In Meilen stehen 1000 für eine Meile ([TrackSettings.lapMeters]).
   static String lapLength(int? meters) => switch (meters) {
     null || 0 => tr('Aus'),
-    < 1000 => '$meters m',
-    _ => '${GermanFormat.number(meters / 1000)} km',
+    < 1000 when !Units.isImperial => '$meters m',
+    _ => '${GermanFormat.number(meters / 1000)} ${Units.distanceUnit}',
   };
 }
 
@@ -109,16 +110,17 @@ abstract final class TrackCues {
   );
 
   static String distance(double meters) {
-    if (meters < 995) return tr('{0} Meter', [(meters / 10).round() * 10]);
-    final text = GermanFormat.number((meters / 100).round() / 10);
-    return text == '1' ? tr('1 Kilometer') : tr('{0} Kilometer', [text]);
+    return Units.spokenDistance(meters, step: 10);
   }
 
   static String duration(int seconds) => RideCues.duration(seconds);
 
   /// Volle Kilometer als „Kilometer 3“, sonst die Strecke.
-  static String _mark(double meters) =>
-      meters % 1000 == 0 ? tr('Kilometer {0}', [(meters / 1000).round()]) : distance(meters);
+  static String _mark(double meters) {
+    final count = meters / Units.splitMeters;
+    if ((count - count.round()).abs() > 0.02) return distance(meters);
+    return Units.isImperial ? tr('Meile {0}', [count.round()]) : tr('Kilometer {0}', [count.round()]);
+  }
 
   /// Pace bzw. Tempo in Worten; `null` ohne Bewegung.
   static String? speed(TrackSport sport, double? speed) => _pace(sport, speed);
@@ -126,7 +128,9 @@ abstract final class TrackCues {
   static String? _pace(TrackSport sport, double? speed, {String prefix = ''}) {
     if (speed == null || TrackFormat.pace(sport, speed) == '–') return null;
     return sport.usesPace
-        ? tr('{0}Pace {1}', [prefix, duration((1000 / speed).round())])
+        ? tr('{0}Pace {1}', [prefix, duration((Units.splitMeters / speed).round())])
+        : Units.isImperial
+        ? tr('{0}Tempo {1} Meilen pro Stunde', [prefix, GermanFormat.decimal(Units.fromKilometers(speed * 3.6))])
         : tr('{0}Tempo {1} Kilometer pro Stunde', [prefix, GermanFormat.number((speed * 36).round() / 10)]);
   }
 

@@ -724,7 +724,7 @@ class RecordController extends ChangeNotifier {
       _alert((
         kind: RecordAlertKind.offRoute,
         title: tr('Abseits der Route'),
-        body: tr('{0} m neben „{1}“ – zurück zur Linie.', [state.offRouteMeters.round(), route.name]),
+        body: tr('{0} neben „{1}“ – zurück zur Linie.', [Units.shortDistance(state.offRouteMeters), route.name]),
       ));
     } else if (!state.isOffRoute && (before?.isOffRoute ?? false)) {
       _alert((kind: RecordAlertKind.backOnRoute, title: '', body: ''));

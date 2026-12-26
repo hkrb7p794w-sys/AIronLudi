@@ -15,11 +15,11 @@ import 'tokens.dart';
 class SeriesChart extends StatelessWidget {
   const SeriesChart({
     super.key,
-    required this.title,
-    required this.points,
+    required this._title,
+    required this._points,
     required this.color,
-    required this.xUnit,
-    this.unit = '',
+    required this._xUnit,
+    this._unit = '',
     this.reversed = false,
     this.seconds = false,
     this.includesZero = false,
@@ -28,15 +28,23 @@ class SeriesChart extends StatelessWidget {
   });
 
   /// Titel über dem Diagramm, z. B. „Leistung (W)“.
-  final String title;
-  final List<SeriesPoint> points;
+  String get title => _title.replaceFirst('(m)', '(${Units.unit('m')})');
+  final String _title;
+  final List<SeriesPoint> _points;
   final Color color;
 
   /// Einheit der x-Achse („km“ oder „min“).
-  final String xUnit;
+  String get xUnit => Units.unit(_xUnit);
+  final String _xUnit;
 
   /// Einheit des Werts im Tooltip und in der Kopfzeile („W“, „km/h“).
-  final String unit;
+  String get unit => Units.unit(_unit);
+  final String _unit;
+
+  /// Metrisch übergeben, in den gewählten Einheiten gezeichnet.
+  List<SeriesPoint> get points => Units.isImperial
+      ? [for (final point in _points) (x: Units.number(point.x, _xUnit), y: Units.number(point.y, _unit))]
+      : _points;
 
   /// Kleiner ist besser und steht oben (Pace).
   final bool reversed;
@@ -59,6 +67,7 @@ class SeriesChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final points = this.points;
     if (points.length < 2) return const SizedBox.shrink();
     final shown = SeriesSmoothing.forChart(points);
     final values = [for (final point in points) point.y];

@@ -12,7 +12,14 @@ const trainingEnglish = <String, String>{
   'Zwift ›FTP Ramp Test Lite‹ – gleicher Test wie bisher, damit die Werte vergleichbar bleiben.':
       'Zwift ‘FTP Ramp Test Lite’ – the same test as before, so the values stay comparable.',
   'Rad-Schnitt für Almere': 'Average bike speed for Almere',
-  'km/h auf 94 km': 'km/h over 94 km',
+  'Tempo auf 94 km (km/h)': 'Speed over 94 km (km/h)',
+  'z. B. 8:40': 'e.g. 8:40',
+  'z. B. 4:20': 'e.g. 4:20',
+  'z. B. 185': 'e.g. 185',
+  'z. B. 4:50': 'e.g. 4:50',
+  'z. B. 7:47': 'e.g. 7:47',
+  'z. B. 5:42': 'e.g. 5:42',
+  'z. B. 9:10': 'e.g. 9:10',
   'Benchmark aus einer langen Ausfahrt im Renntempo; fließt in die Zielzeit ein.':
       'Benchmark from a long ride at race pace; feeds into your target time.',
   '30-min-Test eintragen': 'Enter 30-min test',

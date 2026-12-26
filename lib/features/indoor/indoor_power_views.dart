@@ -13,7 +13,7 @@ import 'indoor_providers.dart';
 import 'indoor_ride_controller.dart';
 
 /// Gewählte feste Watt: Leistung, Watt je Schaltvorgang und das Ziel (offen, Zeit, Kilometer oder Strecke).
-typedef PowerHoldChoice = ({int watts, int step, PowerHoldLimit limit, int minutes, int kilometers});
+typedef PowerHoldChoice = ({int watts, int step, PowerHoldLimit limit, int minutes, double kilometers});
 
 /// Woran sich eine Fahrt mit festen Watt orientiert.
 enum PowerHoldLimit { open, time, distance, route }
@@ -139,7 +139,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
               segments: [
                 ButtonSegment(value: PowerHoldLimit.open, label: SegmentLabel(tr('Offen'))),
                 ButtonSegment(value: PowerHoldLimit.time, label: SegmentLabel(tr('Zeit'))),
-                ButtonSegment(value: PowerHoldLimit.distance, label: SegmentLabel('km')),
+                ButtonSegment(value: PowerHoldLimit.distance, label: SegmentLabel(Units.distanceUnit)),
                 ButtonSegment(value: PowerHoldLimit.route, label: SegmentLabel(tr('Strecke'))),
               ],
               selected: {_limit},
@@ -159,7 +159,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
                 prefix: 'km',
                 values: _kilometerChoices,
                 selected: _kilometers,
-                label: (value) => '$value km',
+                label: (value) => '$value ${Units.distanceUnit}',
                 onChanged: (value) => setState(() => _kilometers = value),
               ),
               PowerHoldLimit.route => Text(
@@ -175,7 +175,7 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
                 step: _step,
                 limit: _limit,
                 minutes: _minutes,
-                kilometers: _kilometers,
+                kilometers: Units.toKilometers(_kilometers.toDouble()),
               )),
               child: Text(_limit == PowerHoldLimit.route ? tr('Strecke wählen') : tr('Losfahren')),
             ),
@@ -249,7 +249,7 @@ Future<void> startPowerHold(
       ride.start(
         kind: RideKind.power,
         workout: PowerHold.workout(watts: choice.watts),
-        limit: (meters: choice.kilometers * 1000.0, seconds: null),
+        limit: (meters: choice.kilometers * 1000, seconds: null),
         ergStep: choice.step,
       );
     case PowerHoldLimit.route:

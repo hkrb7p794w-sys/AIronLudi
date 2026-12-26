@@ -131,7 +131,7 @@ class RecordIntervalScreen extends ConsumerWidget {
                   title: tr('Belastung'),
                   value: intervals.workMeters,
                   values: TrackIntervals.meterChoices,
-                  label: TrackFormat.lapLength,
+                  label: (meters) => meters < 1000 ? '$meters m' : '${GermanFormat.number(meters / 1000)} km',
                   onChanged: (meters) => change(intervals.copyWith(workMeters: meters)),
                 ),
               if (record.sport.usesPace)

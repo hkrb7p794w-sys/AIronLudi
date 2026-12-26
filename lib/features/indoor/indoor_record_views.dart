@@ -49,7 +49,7 @@ class IndoorRouteRecordsSection extends StatelessWidget {
               [
                 _date(best.date),
                 if (best.byTime) RideRecords.clock(best.seconds) else routeKilometers(best.meters),
-                '${GermanFormat.decimal((best.speedKmh * 10).round() / 10)} km/h',
+                Units.text('${GermanFormat.decimal((best.speedKmh * 10).round() / 10)} km/h'),
                 ?best.workout,
               ].join(' · '),
             ),

@@ -21,7 +21,7 @@
  *                         die Uhr selbst meldet sich mit ihrem Geräteschlüssel
  * /v1/maps/…            – Rundwege (openrouteservice) und Kartenkacheln (MapTiler) mit Schlüssel im Worker (siehe
  *                         maps.ts), mit Anmeldung
- * /privacy, /imprint, /support, /delete-account – öffentliche Seiten für die Stores (siehe legal.ts)
+ * /privacy, /health-privacy, /imprint, /support, /delete-account – öffentliche Seiten für die Stores (siehe legal.ts)
  * /v1/weather/forecast  – stündliche Vorhersage für die Store-Ausgabe (siehe forecast.ts); ohne Anmeldung
  * /v1/weather/wind      – Windvorhersage für das Garmin-Datenfeld AIronLudi-Watt (siehe weather.ts); ohne Anmeldung
  *                         (das Datenfeld hat kein Token, nur öffentliche Wetterdaten, Ort auf 0,1° gerundet)
@@ -91,7 +91,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.23.0";
+export const VERSION = "0.24.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */

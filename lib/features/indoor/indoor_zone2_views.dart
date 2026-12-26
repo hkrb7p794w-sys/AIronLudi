@@ -13,7 +13,7 @@ import 'indoor_ride_controller.dart';
 enum Zone2Limit { time, distance, route }
 
 /// Gewähltes Ziel einer Zone-2-Fahrt. [minutes] gilt bei [Zone2Limit.time], [kilometers] bei [Zone2Limit.distance].
-typedef Zone2Choice = ({Zone2Limit limit, int minutes, int kilometers});
+typedef Zone2Choice = ({Zone2Limit limit, int minutes, double kilometers});
 
 const _minuteChoices = [30, 45, 60, 75, 90, 120];
 const _kilometerChoices = [15, 20, 30, 40, 60, 80];
@@ -85,7 +85,10 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
               showSelectedIcon: false,
               segments: [
                 ButtonSegment(value: Zone2Limit.time, label: SegmentLabel(tr('Zeit'))),
-                ButtonSegment(value: Zone2Limit.distance, label: SegmentLabel(tr('Kilometer'))),
+                ButtonSegment(
+                  value: Zone2Limit.distance,
+                  label: SegmentLabel(Units.isImperial ? tr('Meilen') : tr('Kilometer')),
+                ),
                 ButtonSegment(value: Zone2Limit.route, label: SegmentLabel(tr('Strecke'))),
               ],
               selected: {_limit},
@@ -106,7 +109,7 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
                 prefix: 'km',
                 values: _kilometerChoices,
                 selected: _kilometers,
-                label: (value) => '$value km',
+                label: (value) => '$value ${Units.distanceUnit}',
                 onChanged: (value) => setState(() => _kilometers = value),
               ),
               Zone2Limit.route => Text(
@@ -117,8 +120,11 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
             const SizedBox(height: LiquidSpacing.l),
             FilledButton(
               key: const ValueKey('quads:zone2-start'),
-              onPressed: () =>
-                  Navigator.of(context).pop<Zone2Choice>((limit: _limit, minutes: _minutes, kilometers: _kilometers)),
+              onPressed: () => Navigator.of(context).pop<Zone2Choice>((
+                limit: _limit,
+                minutes: _minutes,
+                kilometers: Units.toKilometers(_kilometers.toDouble()),
+              )),
               child: Text(_limit == Zone2Limit.route ? tr('Strecke wählen') : tr('Losfahren')),
             ),
           ],
@@ -170,7 +176,7 @@ Future<void> startZone2(
       ride.start(
         kind: RideKind.zone2,
         workout: Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate),
-        limit: (meters: choice.kilometers * 1000.0, seconds: null),
+        limit: (meters: choice.kilometers * 1000, seconds: null),
       );
     case Zone2Limit.route:
       await onRoute(Zone2.workout(ftp: ftp, maxHeartRate: maxHeartRate));

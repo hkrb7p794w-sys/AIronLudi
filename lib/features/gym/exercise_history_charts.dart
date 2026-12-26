@@ -99,10 +99,12 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
       for (final point in widget.history)
         (
           date: point.day.referenceDate,
-          value: _oneRepMax ? (point.oneRepMaxKg ?? point.topWeightKg) : point.topWeightKg,
+          value: Units.fromKilograms(_oneRepMax ? (point.oneRepMaxKg ?? point.topWeightKg) : point.topWeightKg),
         ),
     ];
-    final volume = [for (final point in widget.history) (date: point.day.referenceDate, value: point.volumeKg)];
+    final volume = [
+      for (final point in widget.history) (date: point.day.referenceDate, value: Units.fromKilograms(point.volumeKg)),
+    ];
     final end = _start.add(Duration(milliseconds: (_days * _dayMs).round()));
     final format = dateFormat('dd.MM.yy');
     // Seitlich wischen verschiebt, zwei Finger zoomen um die Mitte.

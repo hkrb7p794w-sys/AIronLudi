@@ -9,10 +9,35 @@ Zum Abschreiben beim Ausfüllen. Grundlage: der Code und `docs/commercialization
 |---|---|
 | Kategorie | Gesundheit & Fitness |
 | Preis | kostenlos, In-App-Abos `plus_monthly` 7,99 €, `plus_yearly` 49,99 € mit 7 Tagen Testphase |
-| Verfügbarkeit | zuerst Deutschland, Österreich, Schweiz; Sprachen Deutsch und Englisch |
+| Verfügbarkeit | siehe „Länder und Preise“; Sprachen Deutsch und Englisch |
 | Datenschutz, AGB, Hilfe | Adressen des Workers: `/privacy`, `/terms`, `/support` |
+| Gesundheitsdaten (USA) | `/health-privacy` (Washington, Nevada); in der App unter „Rechtliches“ auf Geräten aus den USA |
 | Konto löschen (Google) | `/delete-account` |
 | Bilder | `store/listing/render.sh` → `build/store-bilder` |
+
+## Länder und Preise
+
+| Welle | Länder | Warum |
+|---|---|---|
+| 1, zum Start | Deutschland, Österreich, Schweiz, USA, Irland, Australien, Neuseeland | Deutsch und Englisch sind fertig, größter Markt ist dabei |
+| 2, nach den ersten vier Wochen | Großbritannien, Kanada, übrige EU | Großbritannien verlangt einen Vertreter für den Datenschutz, Québec die App auf Französisch |
+| 3 | Spanien, Lateinamerika, Frankreich, Brasilien | erst mit Übersetzung |
+| nicht | China, Russland, Südkorea | eigene Genehmigungen, Vertreter oder gesperrte Dienste |
+
+**Preise:** Grundpreis in Euro anlegen, dann je Land die Stufe von Apple und Google übernehmen und auf die Werte unten runden. Die App
+zeigt immer den Preis, den der Store für das Land des Kontos liefert, samt Währung. In der App steht kein fester Preis.
+
+| Land | Monat | Jahr |
+|---|---|---|
+| Euro-Länder | 7,99 € | 49,99 € |
+| Schweiz | 8.00 CHF | 50.00 CHF |
+| USA | 7.99 $ (zzgl. Steuer) | 49.99 $ (zzgl. Steuer) |
+| Australien | 12.99 A$ | 79.99 A$ |
+| Neuseeland | 14.99 NZ$ | 89.99 NZ$ |
+| Großbritannien | 6.99 £ | 44.99 £ |
+| Kanada | 9.99 C$ | 64.99 C$ |
+
+Beim Ändern der Preise zieht der Store bestehende Abos nicht ohne Zustimmung hoch.
 
 ## Altersfreigabe
 

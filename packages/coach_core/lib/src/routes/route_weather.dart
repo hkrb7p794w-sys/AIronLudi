@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 
@@ -240,7 +241,7 @@ final class RouteWeather {
         ? '${maxTemperature.round()} °C'
         : '${minTemperature.round()}–${maxTemperature.round()} °C';
     return [
-      temperature,
+      Units.text(temperature),
       if (OpenMeteoFormat.describe(weatherCode) case final text when text.isNotEmpty) text,
       if (maxPrecipitationProbability >= 20) tr('Regen {0} %', [maxPrecipitationProbability]),
     ].join(' · ');

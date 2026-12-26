@@ -237,7 +237,7 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
 5. **Wetter:** Secret `OPERATOR_EMAIL` (Kontaktadresse) anlegen. MET Norway verlangt sie bei jeder Anfrage; ohne sie zeigt
    die Store-Ausgabe keine Vorhersage. Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung erlaubt.
 6. **Öffentliche Seiten:** Mit `OPERATOR_NAME`, `OPERATOR_ADDRESS` (Zeilen mit `\n` trennen) und `OPERATOR_EMAIL` als Secrets und dem
-   Namen in `store/store.json` zeigt der Worker `/privacy`, `/terms`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
+   Namen in `store/store.json` zeigt der Worker `/privacy`, `/health-privacy`, `/terms`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
    Englisch. In `OPERATOR_EXTRA` gehört, was du davon hast oder brauchst: Telefon, USt-IdNr., Register, Vertretung. Diese Adressen in beiden Stores und bei `PRIVACY_URL` eintragen; eine eigene Domain ist nicht nötig. **Den Text
    vorher rechtlich prüfen lassen.** `TERMS_URL` ist die Adresse mit `/terms`.
 7. **Texte, Bilder und Antworten auf die Fragebögen** der Stores liegen auf Deutsch und Englisch in `store/listing/`; die Bilder

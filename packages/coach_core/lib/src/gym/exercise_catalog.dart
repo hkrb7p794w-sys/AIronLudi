@@ -53,6 +53,20 @@ final class ExerciseRule {
     percent: 2.5,
   );
 
+  ExerciseRule withStep(double step) => ExerciseRule(
+    id: id,
+    name: name,
+    group: group,
+    pattern: pattern,
+    reps: reps,
+    compound: compound,
+    step: step,
+    percent: percent,
+    weighted: weighted,
+    assumed: assumed,
+    bodyweightReps: bodyweightReps,
+  );
+
   final String id;
   final String name;
   final MuscleGroup group;

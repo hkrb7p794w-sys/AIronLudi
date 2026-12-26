@@ -86,7 +86,8 @@ abstract final class VoiceShortcuts {
           target: nutrition?.waterTarget,
         );
       case VoiceRequest.weight:
-        final kilograms = _number(text);
+        final entered = _number(text);
+        final kilograms = entered == null ? null : Units.toKilograms(entered);
         if (kilograms == null || kilograms < VoiceAnswers.minWeight || kilograms > VoiceAnswers.maxWeight) {
           return VoiceAnswers.weightOutOfRange;
         }

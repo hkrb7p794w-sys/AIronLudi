@@ -142,7 +142,8 @@ object WorkoutNotification {
                 R.id.workout_detail,
                 listOfNotNull(pulse, detail.ifEmpty { null }, next).joinToString(" · "),
             )
-            stepper(context, big, weight, state["weightStep"] as? String, "kg", "weight",
+            stepper(context, big, weight, state["weightStep"] as? String,
+                if (weight.orEmpty().split(" ").contains("lb")) "lb" else "kg", "weight",
                 R.id.workout_weight_row, R.id.workout_weight, R.id.workout_weight_minus, R.id.workout_weight_plus)
             val repsStep = state["repsStep"] as? String ?: "1"
             stepper(context, big, reps, repsStep, if (repsStep.endsWith("s")) "" else tr("Wdh."), "reps",

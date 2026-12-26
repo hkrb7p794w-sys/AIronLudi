@@ -121,7 +121,7 @@ class RunScreen extends ConsumerWidget {
           TestTrendSection(
             title: tr('Schwellenpace'),
             kind: TestKind.threshold,
-            format: (value) => '${PlanTokens.mmss(value.toInt())} /km',
+            format: (value) => Units.text('${PlanTokens.mmss(value.toInt())} /km'),
             lowerIsBetter: true,
           ),
           VO2Section(title: tr('VO2max Laufen (Uhr)'), trend: controller.vo2Run),
@@ -178,7 +178,7 @@ class _RacePredictionSection extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   TextSpan(
-                    text: '   ${PlanTokens.mmss(pace)} /km',
+                    text: Units.text('   ${PlanTokens.mmss(pace)} /km'),
                     style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
@@ -392,7 +392,7 @@ class MarathonScreen extends ConsumerWidget {
                     ),
                   ),
                   title: Text(
-                    week.longRun,
+                    Units.text(week.longRun),
                     style: TextStyle(fontWeight: week.longRun.contains('Marathon') ? FontWeight.bold : null),
                   ),
                   trailing: SizedBox(

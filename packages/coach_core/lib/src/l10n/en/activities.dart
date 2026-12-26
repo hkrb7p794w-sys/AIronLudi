@@ -225,4 +225,7 @@ const activitiesEnglish = <String, String>{
   'Tennis/Squash/Badminton': 'Tennis/squash/badminton',
   'Mannschaftssport': 'Team sports',
   'Kampfsport': 'Martial arts',
+  '5-Meilen-Abschnitte': '5-mile splits',
+  '5-Meilen-Abschnitt': '5-mile split',
+  'Meile': 'Mile',
 };

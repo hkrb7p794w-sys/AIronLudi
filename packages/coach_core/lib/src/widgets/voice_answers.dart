@@ -2,6 +2,7 @@ import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
 import '../nutrition/meal_category.dart';
 import '../nutrition/weight_trend.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'widget_snapshot.dart';
 
@@ -165,7 +166,9 @@ abstract final class VoiceAnswers {
   /// Bestätigung nach dem Eintragen des Gewichts; [previous] ist die letzte Wägung vor heute.
   static String weightLogged(double kilograms, {WeightEntry? previous, CalendarDay? today}) {
     final parts = [
-      tr('Gewicht {0} Kilogramm eingetragen.', [GermanFormat.decimal(kilograms)]),
+      tr(Units.isImperial ? 'Gewicht {0} Pfund eingetragen.' : 'Gewicht {0} Kilogramm eingetragen.', [
+        GermanFormat.decimal(Units.fromKilograms(kilograms)),
+      ]),
     ];
     if (previous != null) {
       final difference = ((kilograms - previous.kilograms) * 10).round() / 10;
@@ -174,10 +177,15 @@ abstract final class VoiceAnswers {
           : tr('am {0}', [GermanFormat.dayMonth(previous.day)]);
       final sentence = difference == 0
           ? tr('Gleich wie {0}', [since])
-          : tr(difference < 0 ? '{0} Kilogramm weniger als {1}' : '{0} Kilogramm mehr als {1}', [
-              GermanFormat.decimal(difference.abs()),
-              since,
-            ]);
+          : tr(
+              switch ((Units.isImperial, difference < 0)) {
+                (true, true) => '{0} Pfund weniger als {1}',
+                (true, false) => '{0} Pfund mehr als {1}',
+                (false, true) => '{0} Kilogramm weniger als {1}',
+                (false, false) => '{0} Kilogramm mehr als {1}',
+              },
+              [GermanFormat.decimal(Units.fromKilograms(difference.abs())), since],
+            );
       parts.add(_sentence(sentence));
     }
     return parts.join(' ');
@@ -205,7 +213,8 @@ abstract final class VoiceAnswers {
       .replaceAllMapped(RegExp(r'(\d)\s*bpm\b'), (match) => tr('{0} Schläge pro Minute', [match[1]]))
       .replaceAllMapped(RegExp(r'(\d)\s*h\b'), (match) => tr('{0} Stunden', [match[1]]))
       .replaceAllMapped(RegExp(r'(\d)\s*min\b'), (match) => tr('{0} Minuten', [match[1]]))
-      .replaceAllMapped(RegExp(r'(\d)\s*km\b'), (match) => tr('{0} Kilometer', [match[1]]));
+      .replaceAllMapped(RegExp(r'(\d)\s*km\b'), (match) => tr('{0} Kilometer', [match[1]]))
+      .replaceAllMapped(RegExp(r'(\d)\s*mi\b'), (match) => tr('{0} Meilen', [match[1]]));
 
   static String _session(WidgetSession session) {
     final target = session.target.replaceAll(RegExp(r'\s*·\s*'), ', ').trim();

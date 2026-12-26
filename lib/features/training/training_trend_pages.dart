@@ -376,7 +376,7 @@ class WeeklyReportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget row(String title, String value, String previous) =>
         ComparedRow(label: title, value: value, previous: previous);
-    String unit(double? value, String unit) => value == null ? '–' : '${GermanFormat.number(value)} $unit';
+    String unit(double? value, String unit) => value == null ? '–' : Units.text('${GermanFormat.number(value)} $unit');
     final week = report.week;
     final previous = report.previous;
     return Scaffold(

@@ -89,7 +89,7 @@ class ExerciseNotes extends ConsumerWidget {
     final warmUp = info == null ? const <WarmUpStep>[] : gym.warmUpSteps(exercise, level: level);
     final bar = info == null ? PlateCalculator.standardBar : gymSettings.bar(info.id);
     final plates = info != null && info.equipment.firstOrNull == Equipment.barbell
-        ? PlateCalculator.plates(shown, bar: bar, available: gymSettings.plates)
+        ? PlateCalculator.plates(shown, bar: bar, available: gymSettings.availablePlates)
         : null;
     return Column(
       crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,

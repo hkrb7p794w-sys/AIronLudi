@@ -87,7 +87,7 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
     }
     final theme = Theme.of(context);
     final secondary = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    String clock(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    String clock(int hour, int minute) => GermanFormat.clock(hour, minute, padded: true);
     final recent = [
       for (final night in _days)
         if (night.day >= today.adding(-13) && (night.sleepSeconds ?? 0) > 0) night,

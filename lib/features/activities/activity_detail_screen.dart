@@ -430,7 +430,19 @@ class _ChartsSection extends StatelessWidget {
         false,
         false,
       ),
-      (paceTitle, paceUnit, AppColors.of(context).info, points((sample) => sample.pace), paceReversed, false),
+      (
+        paceTitle,
+        paceUnit,
+        AppColors.of(context).info,
+        points(
+          (sample) => switch (sample.pace) {
+            final pace? when sport == ActivitySport.run => Units.fromPace(pace),
+            final pace => pace,
+          },
+        ),
+        paceReversed,
+        false,
+      ),
       (tr('Höhe (m)'), 'm', AppColors.of(context).good, points((sample) => sample.altitude), false, false),
       (
         sport == ActivitySport.bike ? tr('Trittfrequenz (U/min)') : tr('Kadenz (spm)'),
@@ -481,7 +493,7 @@ class _SplitsSection extends StatelessWidget {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final tint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.7);
     return FormSection(
-      header: report.splitMeters == 1000 ? tr('Kilometer') : ActivityFindings.splitTitle(report.splitMeters),
+      header: ActivityFindings.splitTitle(report.splitMeters),
       children: [
         for (final split in report.splits)
           Semantics(
@@ -566,7 +578,7 @@ class _LapsSection extends StatelessWidget {
       '#',
       tr('Distanz'),
       tr('Zeit'),
-      if (sport == ActivitySport.run || sport == ActivitySport.swim) tr('Pace') else 'km/h',
+      if (sport == ActivitySport.run || sport == ActivitySport.swim) tr('Pace') else Units.speedUnit,
       tr('Ø HF'),
       tr('Max HF'),
       tr('Anstieg'),
@@ -599,7 +611,7 @@ class _LapsSection extends StatelessWidget {
                     DataCell(Text(lapSpeed(lap) == null ? '–' : ActivityDetails.speed(lapSpeed(lap)!, sport))),
                     DataCell(Text(whole(lap.averageHeartRate))),
                     DataCell(Text(whole(lap.maxHeartRate))),
-                    DataCell(Text(whole(lap.ascentMeters, ' m'))),
+                    DataCell(Text(lap.ascentMeters == null ? '–' : Units.elevation(lap.ascentMeters!.toInt()))),
                     DataCell(
                       Text(
                         whole(

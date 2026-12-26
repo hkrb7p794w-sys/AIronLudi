@@ -146,7 +146,7 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
     return [
       tr('{0}:{1} Uhr', [two(start.hour), two(start.minute)]),
       tr('{0} min', [(ride.timerSeconds / 60).round()]),
-      '${GermanFormat.decimal(summary.distanceMeters / 1000)} km',
+      Units.text('${GermanFormat.decimal(summary.distanceMeters / 1000)} km'),
       if (summary.averagePower case final watts?) 'Ø $watts W',
     ].join(' · ');
   }

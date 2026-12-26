@@ -349,7 +349,11 @@ class LiveActivityPreview extends StatelessWidget {
                   ),
                 ],
               ),
-            if (layout.showsExercise) Row(spacing: 8, children: [control('80', 'kg'), control('8', tr('Wdh.'))]),
+            if (layout.showsExercise)
+              Row(
+                spacing: 8,
+                children: [control(Units.isImperial ? '175' : '80', Units.weightUnit), control('8', tr('Wdh.'))],
+              ),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(

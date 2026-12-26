@@ -4,8 +4,8 @@
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
-import '../util/german_format.dart';
 import 'geo.dart';
 
 /// Disziplin des Routenplaners samt Wegbevorzugung.
@@ -618,10 +618,7 @@ abstract final class RouteScore {
 abstract final class RouteFormat {
   /// „850 m“, „10,2 km“, „124 km“.
   static String distance(double meters) {
-    if (meters < 1000) return '${meters.round()} m';
-    final kilometers = meters / 1000;
-    if (kilometers >= 100) return '${kilometers.round()} km';
-    return '${GermanFormat.mark(kilometers.toStringAsFixed(1))} km';
+    return Units.distance(meters);
   }
 
   /// „48 min“, „1:05 h“.
@@ -632,7 +629,7 @@ abstract final class RouteFormat {
   }
 
   /// „180 hm“.
-  static String elevation(double meters) => '${meters.round()} hm';
+  static String elevation(double meters) => Units.text('${meters.round()} hm');
 }
 
 /// Wunschdistanz für eine Einheit des Ausdauerplans: geplante Strecke, sonst Dauer × lockeres Tempo (Laufen) bzw.

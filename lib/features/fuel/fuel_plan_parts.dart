@@ -110,9 +110,9 @@ class _LogSheetState extends State<_LogSheet> {
     if (conflict != null) {
       final at = conflict.createdAt;
       return tr(
-        '{0}\nSchon eingetragen: „{1}“ um {2}:{3} – '
+        '{0}\nSchon eingetragen: „{1}“ um {2} – '
         'nicht doppelt zählen',
-        [values, conflict.title, at.hour, at.minute.toString().padLeft(2, '0')],
+        [values, conflict.title, GermanFormat.clock(at.hour, at.minute)],
       );
     }
     if (entry.phase != FuelPhase.intra) {
