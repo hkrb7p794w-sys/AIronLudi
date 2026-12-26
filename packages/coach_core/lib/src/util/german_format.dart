@@ -56,6 +56,9 @@ abstract final class GermanFormat {
   static String percent(Object value) => L10n.pick(german: '$value %', english: '$value%');
 
   /// `m:ss`
+  /// Ganze Zahlen mit Tausenderpunkt, sonst eine Nachkommastelle: 2.500 / 3,8.
+  static String compact(double value) => value == value.roundToDouble() ? grouped(value) : decimal(value);
+
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';
 
   static String _two(int value) => value.toString().padLeft(2, '0');

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../ai/ai_screen.dart';
+import '../game/trophy_views.dart';
 import '../settings/settings_screen.dart';
 import '../social/social_views.dart';
 
@@ -37,6 +38,7 @@ class MeShortcutsSection extends ConsumerWidget {
           trailing: const DisclosureChevron(),
           onTap: () => open(const FriendsScreen()),
         ),
+        const TrophyEntryTile(),
         ListTile(
           leading: const Icon(Icons.auto_awesome_outlined),
           title: Text(tr('KI')),

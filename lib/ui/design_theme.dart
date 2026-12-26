@@ -36,7 +36,7 @@ class DesignTheme extends ThemeExtension<DesignTheme> {
 
   static const clean = DesignTheme(
     design: AppDesign.clean,
-    accent: Color(0xFF0A84FF),
+    accent: Color(0xFF1A8CFF),
     accentFill: Color(0xFF0066D6),
     accentText: Color(0xFF409CFF),
     heroBase: Color(0xFF070A12),

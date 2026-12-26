@@ -8,7 +8,7 @@ import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
 import 'package:aironludi/services/providers.dart';
-import 'package:coach_core/coach_core.dart' hide Badge;
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

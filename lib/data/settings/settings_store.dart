@@ -233,6 +233,19 @@ abstract final class SettingsKeys {
 
   /// „Alle Werte teilen“ aus: Freunde sehen nur die Eckdaten eines Trainings (Standard: alle Werte, seit 06.12.2026).
   static const socialShareSummaryOnly = 'social.shareSummaryOnly';
+
+  /// Erreichte Trophäen (Kennung → Tag) und gewonnene Challenges; beides kommt in die Sicherung.
+  static const trophies = 'coach.trophies';
+  static const trophyWins = 'coach.trophyWins';
+
+  /// Trophäen vor Freunden verbergen (fehlt = sichtbar).
+  static const trophiesHidden = 'coach.trophiesHidden';
+
+  /// Zuletzt gemeldeter Stand samt Konto; nur auf diesem Gerät.
+  static const trophiesPublished = 'social.trophiesPublished';
+
+  /// Neue Trophäen, die noch niemand angesehen hat; nur auf diesem Gerät.
+  static const trophyNews = 'social.trophyNews';
   static const backupLastAuto = 'backup.lastAuto';
   static const backupLastError = 'backup.lastError';
 

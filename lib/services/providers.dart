@@ -53,6 +53,7 @@ import 'social/report_service.dart';
 import 'social/social_auto_share.dart';
 import 'social/social_detail_source.dart';
 import 'social/social_service.dart';
+import 'social/trophy_service.dart';
 import 'speech/dictation.dart';
 import 'squads/squad_service.dart';
 import 'store/subscription_service.dart';
@@ -186,6 +187,23 @@ final socialAutoShareProvider = Provider<SocialAutoShare>(
 
 final gameServiceProvider = ChangeNotifierProvider<GameService>(
   (ref) => GameService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
+);
+
+/// Trophäen je Disziplin (Worker `trophies.ts`).
+final trophyServiceProvider = ChangeNotifierProvider<TrophyService>(
+  (ref) => TrophyService(
+    store: ref.watch(settingsStoreProvider),
+    settings: ref.read(coachSettingsProvider),
+    ai: ref.watch(aiClientProvider),
+    account: ref.read(accountServiceProvider),
+    social: () => ref.read(socialServiceProvider),
+    game: () => ref.read(gameServiceProvider),
+    activities: ref.watch(activityRepositoryProvider),
+    gym: ref.watch(gymRepositoryProvider),
+    meals: ref.watch(mealRepositoryProvider),
+    motivation: (days) => ref.read(appModelProvider).motivation(days),
+    isDemo: () => ref.read(settingsStoreProvider).boolValue(SettingsKeys.demo),
+  ),
 );
 
 /// Squads mit Freunden in AIronQuads (Worker `squads.ts`).

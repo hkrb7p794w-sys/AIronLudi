@@ -24,6 +24,7 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | Kaufkennung, Ablaufdatum | Abo prüfen | bis zum Löschen des Kontos |
 | Zähler unter dem Hash der Kennung, ohne Inhalte | KI-Grenzen | solange der Zeitraum zählt |
 | Freunde, Beiträge, Kommentare, Reaktionen, Punkte, Challenges | Freunde & Liga | bis zum Löschen des Kontos; der Feed zeigt 90 Tage |
+| erreichte Trophäen mit Datum (Training, Ernährungstagebuch) | Vergleich unter Freunden | bis zum Abschalten in der App oder Löschen des Kontos |
 | geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
 | geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage |
 | Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |

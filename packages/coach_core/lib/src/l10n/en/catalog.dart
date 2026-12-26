@@ -29,6 +29,7 @@ import 'short.dart';
 import 'today.dart';
 import 'trainer.dart';
 import 'training.dart';
+import 'trophies.dart';
 import 'worker.dart';
 
 /// Alle englischen Texte; eine Datei je Bereich.
@@ -62,6 +63,7 @@ const englishCatalog = <String, String>{
   ...recordEnglish,
   ...gymEnglish,
   ...todayEnglish,
+  ...trophiesEnglish,
   ...onboardingEnglish,
   ...commonEnglish,
   ...settingsEnglish,
@@ -71,6 +73,7 @@ const englishCatalog = <String, String>{
 const englishParts = [
   nativeEnglish,
   shortEnglish,
+  trophiesEnglish,
   workerEnglish,
   reportsEnglish,
   trainerEnglish,

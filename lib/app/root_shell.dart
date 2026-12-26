@@ -339,6 +339,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     // Freundschaftsanfragen (Zahl am Reiter „Ich“) und neue Trainings für den Feed.
     await _step('Zurückkehren: Freunde', () => ref.read(socialServiceProvider).refresh());
     await _step('Zurückkehren: Automatisch teilen', () => ref.read(socialAutoShareProvider).run(isDemo: model.isDemo));
+    await _step('Zurückkehren: Trophäen', () => ref.read(trophyServiceProvider).refresh());
     // Gespeicherte Strecken in AIronQuads für alle mit Konto teilen, auch die von vor dem Teilen (ohne Netz: beim
     // nächsten Mal).
     if (!model.isDemo) await _step('Zurückkehren: Strecken teilen', _shareRoutes);
@@ -346,6 +347,17 @@ class _RootShellState extends ConsumerState<RootShell> {
     await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
+  }
+
+  bool _trained = false;
+  bool _synced = false;
+
+  /// Nach einer Krafteinheit und nach jedem Abruf neu rechnen.
+  void _trophiesAfter({bool? training, bool? syncing}) {
+    final ended = (training == false && _trained) || (syncing == false && _synced);
+    _trained = training ?? _trained;
+    _synced = syncing ?? _synced;
+    if (ended) unawaited(_step('Trophäen', () => ref.read(trophyServiceProvider).refresh()));
   }
 
   /// Link von außen: Konto-Einladung. Vorher entscheiden: Meldet sich die Person im Fenster an, darf es nicht mitten
@@ -507,7 +519,9 @@ class _RootShellState extends ConsumerState<RootShell> {
     ref.listen(gymControllerProvider, (_, gym) {
       _updateWorkoutActivity(gym);
       _updateScreenAwake(gym);
+      _trophiesAfter(training: gym.active != null);
     });
+    ref.listen(appModelProvider, (_, model) => _trophiesAfter(syncing: model.isSyncing));
     // Ansicht oder Schalter der Live-Aktivität geändert: sofort übernehmen.
     ref.listen(coachSettingsProvider, (_, _) => _updateWorkoutActivity(ref.read(gymControllerProvider)));
     // Mitteilung ein- oder ausgeschaltet, Uhrzeit geändert (gleich auf welcher Seite): sofort neu planen, nicht erst beim

@@ -292,7 +292,6 @@ const accountEnglish = <String, String>{
   'Fortschritt zur nächsten Stufe: {0} von {1} Punkten': 'Progress to the next level: {0} of {1} points',
   'Erfasse heute ein Training oder eine Mahlzeit, damit die Serie weiterläuft.':
       'Log a workout or a meal today to keep your streak going.',
-  'Nächstes Abzeichen: {0} ({1}/{2})': 'Next badge: {0} ({1}/{2})',
   'Wettkampf nicht aktualisiert': 'Competition not updated',
   'Punkte gibt es für dein eigenes Plan-Ziel, nicht für mehr Training: Wer wenig plant, kann genauso gewinnen. Beste Serie: {0} Tage.': 'You earn points for your own planned goal, not for training more: those who plan little can win just as well. Best streak: {0} days.',
   'Tage in Folge': 'Days in a row',
@@ -315,9 +314,6 @@ const accountEnglish = <String, String>{
   'Challenge verlassen?': 'Leave challenge?',
   'Beendet': 'Finished',
   '{0} eingeladen, noch nicht dabei': '{0} invited, not joined yet',
-  'Abzeichen ({0}/{1})': 'Badges ({0}/{1})',
-  'Abzeichen gibt es für Beständigkeit – nie für mehr Training als geplant oder für weniger Essen.':
-      'Badges are for consistency – never for training more than planned or eating less.',
   'Worum geht’s?': 'What’s it about?',
   'Name (optional), z. B. Novemberduell': 'Name (optional), e.g. November duel',
   'Challenge starten': 'Start challenge',
@@ -390,7 +386,6 @@ const accountEnglish = <String, String>{
       'No friends yet. Search for a username above or invite someone.',
   'Gesendete Anfragen': 'Sent requests',
   'Zurückziehen': 'Withdraw',
-  'Freunde sehen nur, was du ausdrücklich teilst – Trainings auf Wunsch mit allen Werten wie bei dir, nie Gewicht, HRV oder Schlaf.': 'Friends only see what you explicitly share – workouts with all values as you see them if you like, never weight, HRV or sleep.',
   'Jemanden ohne Konto einladen': 'Invite someone without an account',
   '{0} sperren?': 'Block {0}?',
   'Sperren': 'Block',

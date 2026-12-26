@@ -14,6 +14,7 @@ import '../../ui/tokens.dart';
 import '../account/account_views.dart';
 import '../activities/activity_detail_screen.dart';
 import '../game/game_views.dart';
+import '../game/trophy_views.dart';
 import '../nutrition/meal_share_views.dart';
 import 'report_views.dart';
 

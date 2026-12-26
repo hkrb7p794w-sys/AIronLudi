@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:coach_core/coach_core.dart' hide Badge;
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,12 +1,13 @@
-// Spiel: Fortschritt auf Heute, Wettkampf mit Stand, Rangliste ohne Freunde, Abzeichen, neue Challenge.
+// Spiel: Fortschritt auf Heute, Wettkampf mit Stand, Rangliste ohne Freunde, Trophäen, neue Challenge.
 import 'dart:async';
 
 import 'package:aironludi/features/game/game_views.dart';
+import 'package:aironludi/features/game/trophy_views.dart';
 import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/social/game_service.dart';
 import 'package:aironludi/ui/liquid.dart';
-import 'package:coach_core/coach_core.dart' hide Badge;
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,14 +37,13 @@ void main() {
     expect(container.read(gameServiceProvider).snapshot, isNotNull);
   });
 
-  testWidgets('Wettkampf: Stand, Rangliste, Abzeichen, Challenge erst mit Freunden', (tester) async {
+  testWidgets('Wettkampf: Stand, Rangliste, Trophäen, Challenge erst mit Freunden', (tester) async {
     final container = await _start(tester);
     final game = container.read(gameServiceProvider);
     final summary = container.read(appModelProvider).motivation({CalendarDay.today()});
     game.snapshot = GameSnapshot(
       streak: DailyStreak.compute(activeDays: {CalendarDay.today()}, today: CalendarDay.today()),
       summary: summary,
-      stats: GameStats()..workouts = 6,
     );
     unawaited(
       Navigator.of(tester.element(find.byType(LiquidTabBar)))
@@ -55,8 +55,8 @@ void main() {
     expect(find.text('Füge Freunde hinzu, um euch in der Rangliste zu vergleichen.'), findsOneWidget);
     expect(find.text('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.'), findsOneWidget);
     expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Neue Challenge')).enabled, isFalse);
-    await tester.scrollUntilVisible(find.byType(BadgeGrid), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.textContaining('ABZEICHEN ('), findsOneWidget);
+    await tester.scrollUntilVisible(find.byType(TrophyBoardSection), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('TROPHÄEN'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
