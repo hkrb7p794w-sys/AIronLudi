@@ -325,6 +325,17 @@ Future<void> tab(WidgetTester tester, String label) async {
   await settle(tester);
 }
 
+/// Rollt [page] weiter, bis es [target] gibt (große Schrift: Listen bauen erst auf, was in die Nähe kommt).
+Future<void> scrollTo(WidgetTester t, Finder page, Finder target) async {
+  final list = find.descendant(of: page, matching: find.byType(Scrollable)).first;
+  for (var i = 0; i < 30 && target.evaluate().isEmpty; i++) {
+    await t.drag(list, const Offset(0, -200));
+    await t.pump();
+  }
+  await Scrollable.ensureVisible(t.element(target.first), alignment: 0.3);
+  await settle(t);
+}
+
 /// Seite im Navigationsstapel des Reiters öffnen, in dem [host] liegt.
 Future<void> push(WidgetTester tester, Finder host, Widget page, {bool root = false}) async {
   final navigator = Navigator.of(tester.element(host.first), rootNavigator: root);
@@ -527,11 +538,7 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const MobilityScreen());
     // Erste Übung aufklappen: 3D-Animation.
-    await t.scrollUntilVisible(
-      find.byType(ExpansionTile),
-      200,
-      scrollable: find.descendant(of: find.byType(MobilityScreen), matching: find.byType(Scrollable)).first,
-    );
+    await scrollTo(t, find.byType(MobilityScreen), find.byType(ExpansionTile));
     final tile = find.byType(ExpansionTile).first;
     await Scrollable.ensureVisible(t.element(tile), alignment: 0.15);
     await settle(t);
@@ -691,7 +698,7 @@ final shots = <Shot>[
   Shot('80-aktivitaet', (t) async {
     await tab(t, 'Verlauf');
     final entry = find.text(tr(_store ? 'Grundlage drinnen' : 'Zwift Grundlage'));
-    await t.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).first);
+    await scrollTo(t, find.byType(ActivitiesScreen), entry);
     await t.tap(entry.first);
     await settle(t);
   }, long: true),
