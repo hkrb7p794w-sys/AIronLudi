@@ -61,7 +61,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditor> {
         actions: [
           TextButton(
             onPressed: canSave ? () => Navigator.of(context).pop(_routine..name = _name.text.trim()) : null,
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ],
       ),

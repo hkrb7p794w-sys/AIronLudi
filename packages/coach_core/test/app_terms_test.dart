@@ -32,6 +32,26 @@ void main() {
     expect(strain(measured: 10.5, planned: 20).caption, matches(r'^\+\d+,\d geplant$'));
   });
 
+  test('Store: eigener Name statt des privaten in jedem Text, in beiden Sprachen', () {
+    const text = 'Komm zu AIronLudi! Mit diesem Link legst du dein Konto an (14 Tage gültig, einmalig): {0}';
+    expect(tr(text, ['x']), startsWith('Komm zu AIronLudi!'));
+    expect(AppBackup.fileName, 'IronLudi-Sicherung.json');
+    AppTerms.edition = AppEdition.store;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    for (final language in AppLanguage.values) {
+      L10n.language = language;
+      expect(tr(text, ['x']), contains(AppTerms.appName));
+      expect([
+        for (final german in englishCatalog.keys)
+          if (RegExp('IronLudi|IronQuads').hasMatch(tr(german))) german,
+      ], isEmpty);
+    }
+    expect(AppRoute.indoor.title, 'Indoor Ride');
+    expect(AppBackup.fileName, 'Fitness-Coach-Sicherung.json');
+    // Was jemand selbst geschrieben hat, bleibt.
+    expect(tr('{0} km', ['AIronLudi']), 'AIronLudi km');
+  });
+
   test('Store: Belastung 0–100, der Ring bleibt gleich voll', () {
     final before = strain(measured: 10.5, planned: 20);
     AppTerms.edition = AppEdition.store;

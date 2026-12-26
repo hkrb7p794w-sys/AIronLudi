@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../data/atomic_file.dart';
+
 /// Fehlerprotokoll des Benutzers auf dem Gerät (`fehlerprotokoll.json` im eigenen App-Support-Ordner): nimmt Fehler
 /// auf, die sonst spurlos verschwänden, und zeigt sie unter Ich › Technik › Diagnose zum Kopieren und Teilen. Regeln
 /// (Schwärzen, Grenzen, Zusammenfassen) in `coach_core` ([ErrorLog]). Ohne Datei (Tests) nur im Speicher.
@@ -69,7 +71,11 @@ final class ErrorLogService extends ChangeNotifier {
   /// Alle Einträge als Text (neueste zuerst) mit Kopfzeile.
   String text({String? platform}) => ErrorLog.text(
     _entries,
-    header: ['AIronLudi-Fehlerprotokoll', if (_version case final version?) 'Version $version', ?platform].join(' · '),
+    header: [
+      '${AppTerms.appName}-Fehlerprotokoll',
+      if (_version case final version?) 'Version $version',
+      ?platform,
+    ].join(' · '),
   );
 
   /// Schreibt nacheinander (nie zwei Schreibvorgänge gleichzeitig auf dieselbe Datei) und erst nach dem Lesen – sonst
@@ -79,8 +85,7 @@ final class ErrorLogService extends ChangeNotifier {
     if (file == null) return;
     _writing = _writing.then((_) => load()).then((_) async {
       try {
-        await file.parent.create(recursive: true);
-        await file.writeAsString(jsonEncode([for (final entry in _entries) entry.toJson()]), flush: true);
+        await file.replaceString(jsonEncode([for (final entry in _entries) entry.toJson()]));
       } on Object {
         // Kein Speicherplatz o. Ä.: Einträge bleiben bis zum Neustart im Speicher.
       }

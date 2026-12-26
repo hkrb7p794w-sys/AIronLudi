@@ -25,8 +25,8 @@ class ErgSwitch extends StatelessWidget {
             key: const ValueKey('quads:modus'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: true, label: Text('ERG')),
-              ButtonSegment(value: false, label: Text(tr('Simulation'))),
+              ButtonSegment(value: true, label: SegmentLabel('ERG')),
+              ButtonSegment(value: false, label: SegmentLabel(tr('Simulation'))),
             ],
             selected: {ride.isErg},
             onSelectionChanged: (selection) => ride.setErg(selection.first),

@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../../data/atomic_file.dart';
 import '../http/http_transport.dart';
 
 /// Woher die Höhen einer gespeicherten Strecke kommen.
@@ -273,8 +274,7 @@ class IndoorRouteStore {
   /// Gibt den Eintrag zurück, wie er im Verzeichnis steht.
   Future<SavedIndoorRoute> _save(SavedIndoorRoute saved, String text, {bool keepSharing = true}) => _locked(() async {
     final file = await _file(saved.id);
-    await file.parent.create(recursive: true);
-    await file.writeAsString(text, flush: true);
+    await file.replaceString(text);
     final kept = <SavedIndoorRoute>[];
     final existing = await list();
     var entry = startsPrivate && saved.needsSharing && !existing.any((route) => route.id == saved.id)
@@ -389,6 +389,8 @@ class IndoorRouteStore {
           .where((file) => file.name.toLowerCase().endsWith('.gpx'))
           .firstOrNull;
       if (entry == null) throw GpxFormatException(tr('Im ZIP ist keine GPX-Datei'));
+      // Vor dem Entpacken: Ein kleines ZIP kann Gigabytes enthalten.
+      if (entry.size > maxBytes) throw GpxFormatException(tr('Die Datei ist zu groß'));
       data = entry.content;
     }
     final text = utf8.decode(data, allowMalformed: true);

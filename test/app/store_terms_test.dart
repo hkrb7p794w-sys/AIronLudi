@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 
 final _names = RegExp(
   r'Body.Battery|\bTSS\b|Zwift(?! (Click|Ride|Play)\b)|Iron[mM]an|IRONMAN|70\.3|WHOOP-Strain|wie (bei )?WHOOP|'
-  r'Training Readiness|Normalized Power|Strava|TrainingPeaks|TrainerRoad|Tour de France|Mallorca 312|Daisy|Almere|0–21',
+  r'Training Readiness|Normalized Power|Strava|TrainingPeaks|TrainerRoad|0 bis 21|0–21|HYROX|Hyrox|CrossFit|(?:A?IronLudi|AIronQuads)|Tour de France|Mallorca 312|Daisy|Almere|0–21',
 );
 
 /// Dateien mit solchen Namen, die im Store nicht zu sehen sind oder sie brauchen.
@@ -70,8 +70,15 @@ const _allowedTexts = {
 /// Texte einer Datei ohne Kommentare und ohne alles in `AppTerms.pick(…)`, Zeilen bleiben gleich.
 String _withoutTerms(String source) {
   var text = source.replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
-  const call = 'AppTerms.pick(';
-  for (var start = text.indexOf(call); start >= 0; start = text.indexOf(call)) {
+  text = _withoutCalls(text, 'AppTerms.pick(');
+  // `tr` setzt den Namen der Ausgabe selbst ein; fremde Marken darin bleiben ein Fehler.
+  final own = RegExp('A?IronLudi|AIronQuads');
+  return _withoutCalls(text, 'tr(', replace: (call) => call.replaceAll(own, ''));
+}
+
+String _withoutCalls(String source, String call, {String Function(String call)? replace}) {
+  var text = source;
+  for (var start = text.indexOf(call); start >= 0; start = text.indexOf(call, start + 1)) {
     var depth = 0;
     var end = start + call.length - 1;
     do {
@@ -79,7 +86,8 @@ String _withoutTerms(String source) {
       if (text[end] == ')') depth--;
       end++;
     } while (depth > 0 && end < text.length);
-    text = text.replaceRange(start, end, '\n' * '\n'.allMatches(text.substring(start, end)).length);
+    final found = text.substring(start, end);
+    text = text.replaceRange(start, end, replace?.call(found) ?? '\n' * '\n'.allMatches(found).length);
   }
   return text;
 }
@@ -93,7 +101,7 @@ void main() {
       for (final file in files.where((file) => file.path.endsWith('.dart') && !file.path.endsWith('.g.dart'))) {
         final path = p.posix.joinAll(p.split(p.normalize(file.path)));
         // Der Katalog wiederholt die Texte von oben als Schlüssel; der nächste Test prüft ihn.
-        if (path.startsWith('packages/coach_core/lib/src/l10n/en/')) continue;
+        if (path.startsWith('packages/coach_core/lib/src/l10n/')) continue;
         for (final (index, line) in _withoutTerms(file.readAsStringSync()).split('\n').indexed) {
           final literal = RegExp("(['\"]).*?(?:${_names.pattern}).*\\1").hasMatch(line);
           if (!literal || line.startsWith('import ') || line.startsWith('part ')) continue;

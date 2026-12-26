@@ -37,6 +37,7 @@ import 'diagnostics_screens.dart';
 import 'discipline_settings.dart';
 import 'error_log_screen.dart';
 import 'heart_rate_sensor_screen.dart';
+import 'legal_screen.dart';
 import 'lock_screen_settings.dart';
 import 'notification_settings_screen.dart';
 import 'nutrition_settings_screen.dart';
@@ -158,7 +159,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [_HeartRateSensorTile(onTap: () => _push(const HeartRateSensorScreen()))],
       ),
       if (_edition.hasGarminAccess) _ConnectSection(controller: _controller),
-      const WhoopSection(),
+      if (_edition.hasWhoopAccess) const WhoopSection(),
     ],
     SettingsPage.health => [
       FormSection(
@@ -206,7 +207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      _AISection(controller: _controller),
+      if (_edition.showsServerSettings) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
@@ -284,6 +285,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsPage.friends => const FriendsScreen(),
     SettingsPage.aiHub => const AIScreen(),
     SettingsPage.subscription => const SubscriptionScreen(),
+    SettingsPage.legal => const LegalScreen(),
   };
 
   List<InputIssue> _profileIssues(AppModel model) {
@@ -306,13 +308,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final model = ref.watch(appModelProvider);
     final profile = settings.profile;
     final season = profile.mode == ProfileMode.season;
-    final large = MediaQuery.textScalerOf(context).scale(10) > 15;
     return Scaffold(
       appBar: widget.isTab
           ? AppBar(title: CollapsingTitle(child: Text(tr('Ich'))))
           : AppBar(
               title: Text(tr('Einstellungen')),
-              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+              actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
             ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -370,6 +371,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => _push(_destination(SettingsPage.season)),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    trailing: const DisclosureChevron(),
                     title: Text(tr('Zu persönlichem Profil wechseln')),
                     onTap: () => _push(
                       OnboardingScreen(isEditing: true, initial: UserProfile.personalDraft(settings.season)),
@@ -378,33 +381,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ] else ...[
                   ListTile(
-                    leading: Icon(AppSymbols.of(profile.goal == FitnessGoal.loseWeight ? 'flame.fill' : 'heart.fill')),
-                    title: Text(tr('Ernährung: {0}', [settings.coachingProfile.goal.label])),
-                  ),
-                  ListTile(
                     leading: Icon(AppSymbols.of('figure.mixed.cardio')),
-                    title: Text(profile.sports.map((sport) => sport.shortLabel).join(', ')),
-                  ),
-                  ListTile(
-                    title: Text(tr('Sportarten, Ziel, Körperdaten ändern')),
+                    trailing: const DisclosureChevron(),
+                    title: Text(tr('Sportarten, Ziel, Körperdaten')),
+                    subtitle: Text(
+                      '${profile.sports.map((sport) => sport.shortLabel).join(', ')} · '
+                      '${settings.coachingProfile.goal.label}',
+                    ),
                     onTap: () => _push(OnboardingScreen(isEditing: true, initial: profile), fullscreen: true),
                   ),
                 ],
                 ListTile(
+                  leading: const Icon(Icons.track_changes),
                   title: Text(tr('Ziele & Prioritäten')),
-                  // Bei sehr großer Schrift hätte der Text rechts keinen Platz.
-                  subtitle: large ? Text(profile.effectiveGoals(CalendarDay.today()).primary.label) : null,
-                  trailing: large ? null : Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  subtitle: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  trailing: const DisclosureChevron(),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
                 ),
                 ListTile(
+                  leading: Icon(AppSymbols.of('flag.checkered')),
                   title: Text(tr('Wettkämpfe')),
-                  trailing: Text(
+                  trailing: const DisclosureChevron(),
+                  subtitle: Text(
                     // Hauptrennen und Marathon zählen mit (Rückmeldung vom 21.12.2026); ab heute, ein Rennen je Tag.
-                    tr('{0} geplant', [
-                      EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length,
-                    ]),
-                    style: AppText.footnote(context),
+                    switch (EnduranceGoals.known(
+                      profile,
+                      settings.season,
+                      today: CalendarDay.today().adding(-1),
+                    ).length) {
+                      0 => tr('Noch keiner eingetragen'),
+                      final count => tr('{0} geplant', [count]),
+                    },
                   ),
                   onTap: () => _push(const RacesScreen()),
                 ),
@@ -438,6 +445,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _area(SettingsPage.health, Icons.monitor_heart_outlined),
                 _area(SettingsPage.ai, Icons.auto_awesome),
                 _area(SettingsPage.technik, Icons.build_outlined),
+                _area(SettingsPage.legal, Icons.gavel),
               ],
             ),
             const SizedBox(height: 24),

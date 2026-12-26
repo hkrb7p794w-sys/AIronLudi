@@ -241,8 +241,8 @@ abstract final class AppTheme {
         tileColor: Colors.transparent,
         iconColor: ios.accent,
         titleTextStyle: text.bodyLarge,
-        subtitleTextStyle: text.bodyMedium?.copyWith(color: ios.secondaryLabel),
-        leadingAndTrailingTextStyle: text.bodyLarge?.copyWith(color: ios.secondaryLabel),
+        subtitleTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        leadingAndTrailingTextStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         minTileHeight: 44,
         minVerticalPadding: 10,
@@ -359,8 +359,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         border: InputBorder.none,
         hintStyle: TextStyle(color: ios.tertiaryLabel),
-        labelStyle: TextStyle(color: ios.secondaryLabel),
-        floatingLabelStyle: TextStyle(color: ios.secondaryLabel),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        floatingLabelStyle: TextStyle(color: scheme.onSurfaceVariant),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: ios.accent,
@@ -431,10 +431,10 @@ abstract final class AppTheme {
     );
   }
 
-  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche.
+  /// Glanz auf gefüllten Knöpfen: oben ein Hauch Weiß, wie Licht auf einer gewölbten Fläche. Ohne eigene Form: Der Knopf
+  /// schneidet ihn auf seine zu (`ButtonStyleButton` mit `backgroundBuilder`).
   static Widget _sheen(BuildContext context, Set<WidgetState> states, Widget? child) => DecoratedBox(
-    decoration: ShapeDecoration(
-      shape: const StadiumBorder(),
+    decoration: BoxDecoration(
       gradient: states.contains(WidgetState.disabled)
           ? null
           : LinearGradient(

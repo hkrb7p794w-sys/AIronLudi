@@ -279,7 +279,14 @@ void main() {
     );
     expect(find.byType(MyWeekScreen), findsOneWidget);
 
-    // Ganz oben: Wochenplan importieren öffnet direkt den Import.
+    // Mit Plan steht die Woche oben, der Import am Ende.
+    expect(find.text('Wochenplan importieren').hitTestable(), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Wochenplan importieren'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Wochenplan importieren'));
     await tester.pumpAndSettle();
     expect(find.byType(CoachImportScreen), findsOneWidget);
@@ -287,7 +294,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Mo'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Mo'), -200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Mo'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Ausführlich').first);

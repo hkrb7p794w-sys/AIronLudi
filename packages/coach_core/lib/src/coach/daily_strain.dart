@@ -203,6 +203,9 @@ abstract final class DailyStrainRules {
         'Deine Erholung sagt Pause – heute nichts mehr, morgen locker beginnen.',
       ),
       (RecoveryLevel.pause, _) => tr('Deine Erholung sagt Pause – die geplante Einheit zählt heute nicht.'),
+      (RecoveryLevel.locker, StrainLevel.high || StrainLevel.veryHigh) when done < 5 => tr(
+        'Geplant ist mehr, als deine Erholung heute hergibt. Bleib locker oder kürze.',
+      ),
       (RecoveryLevel.locker, StrainLevel.high || StrainLevel.veryHigh) => tr(
         'Viel für einen Tag mit eingeschränkter Erholung – heute nichts Intensives mehr.',
       ),

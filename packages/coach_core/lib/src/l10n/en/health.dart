@@ -189,6 +189,7 @@ const healthEnglish = <String, String>{
   'An Tagen mit mehr Stress (Ø ab {0}) verbraucht sie im Schnitt {1}, an ruhigeren {2}.':
       'On days with more stress (avg from {0}) it drains {1} on average, on calmer ones {2}.',
   'niedrig': 'low',
+  'Beim Aufwachen · ': 'On waking · ',
   'hoch': 'high',
   'sehr hoch': 'very high',
   'Neujahr': 'New Year\'s Day',
@@ -290,7 +291,7 @@ const healthEnglish = <String, String>{
   'Empfehlung: Heute eher eine lockere Trainingseinheit.': 'Recommendation: an easier session today.',
   'Empfehlung: Ruhetag oder höchstens 20–30 min sehr locker.':
       'Recommendation: rest day or at most 20–30 min very easy.',
-  ' „{0}“ lieber kürzer oder locker.': ' Better to shorten "{0}" or keep it easy.',
+  ' „{0}“ lieber kürzer oder locker.': ' Better to shorten “{0}” or keep it easy.',
   'Kein Training geplant – die Werte erlauben aber Belastung.': 'No training planned – but your values allow for load.',
   'Schlaf, Erholung und was heute ansteht – tippen zum Öffnen.': 'Sleep, recovery and what\'s on today – tap to open.',
   'Einmalig': 'Once',

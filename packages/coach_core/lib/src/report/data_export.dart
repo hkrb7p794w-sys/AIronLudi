@@ -137,7 +137,7 @@ abstract final class DataExport {
   }) {
     final data = _Slice(input, from: from, to: to);
     final lines = [
-      '# AIronLudi – Daten ${from.iso} bis ${to.iso}',
+      '# ${AppTerms.appName} – Daten ${from.iso} bis ${to.iso}',
       '',
       'Enthalten: ${_ordered(categories).map((category) => category.label).join(', ')}',
       'Fehlende Werte stehen als „–“ da und bedeuten: nicht gemessen.',
@@ -244,7 +244,7 @@ abstract final class DataExport {
     final data = _Slice(input, from: from, to: to);
     final root = <String, Object?>{
       'export': {
-        'app': 'AIronLudi',
+        'app': AppTerms.appName,
         'von': from.iso,
         'bis': to.iso,
         'kategorien': [for (final category in _ordered(categories)) category.rawValue],
@@ -432,7 +432,7 @@ abstract final class DataExport {
       if (!categories.contains(category)) return;
       files.add(
         ExportFile(
-          name: 'IronLudi-${category.rawValue}-${from.iso}-bis-${to.iso}.csv',
+          name: '${AppTerms.filePrefix}-${category.rawValue}-${from.iso}-bis-${to.iso}.csv',
           content: '${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n')}\n',
         ),
       );

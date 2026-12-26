@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:path/path.dart' as p;
 
+import '../../data/atomic_file.dart';
 import '../http/http_transport.dart';
 import 'worker_maps.dart';
 
@@ -327,13 +328,11 @@ final class OfflineMapStore extends ChangeNotifier {
   }
 
   Future<void> _writeIndexNow(Directory root) async {
-    await root.create(recursive: true);
     final index = File(p.join(root.path, 'index.json'));
-    await index.writeAsString(
+    await index.replaceString(
       jsonEncode({
         'routes': [for (final entry in _entries.values) entry.toJson()],
       }),
-      flush: true,
     );
   }
 

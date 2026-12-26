@@ -9,6 +9,7 @@ import 'app/bootstrap.dart';
 import 'app/user_scope.dart';
 import 'app/user_session.dart';
 import 'data/users/user_storage.dart';
+import 'features/settings/legal_screen.dart';
 import 'platform/notifications.dart';
 import 'services/background/background_refresh.dart';
 import 'services/gym/rest_alarm.dart';
@@ -16,6 +17,7 @@ import 'services/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerThirdPartyLicenses();
   // Datums- und Zahlenformate auf Deutsch (wie die iPhone-App).
   await initializeDateFormatting('de_DE');
   await initializeDateFormatting(AppLanguage.english.locale);

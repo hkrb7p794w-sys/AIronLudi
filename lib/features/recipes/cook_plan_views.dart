@@ -225,8 +225,8 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: SegmentedButton<bool>(
                     segments: [
-                      ButtonSegment(value: false, label: Text(tr('Portionen'))),
-                      ButtonSegment(value: true, label: Text(tr('Tage'))),
+                      ButtonSegment(value: false, label: SegmentLabel(tr('Portionen'))),
+                      ButtonSegment(value: true, label: SegmentLabel(tr('Tage'))),
                     ],
                     selected: {_days},
                     onSelectionChanged: (selection) => setState(() {
@@ -429,7 +429,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
           if (plan != null)
             TextButton(
               onPressed: () => setState(() => _editing = !_editing),
-              child: Text(_editing ? tr('Fertig') : tr('Bearbeiten')),
+              child: CompactText(_editing ? tr('Fertig') : tr('Bearbeiten')),
             ),
         ],
       ),

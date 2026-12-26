@@ -194,8 +194,8 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                   width: double.infinity,
                   child: SegmentedButton<ExportFormat>(
                     segments: [
-                      ButtonSegment(value: ExportFormat.markdown, label: Text(tr('Markdown'))),
-                      ButtonSegment(value: ExportFormat.json, label: Text('JSON')),
+                      ButtonSegment(value: ExportFormat.markdown, label: SegmentLabel(tr('Markdown'))),
+                      ButtonSegment(value: ExportFormat.json, label: SegmentLabel('JSON')),
                     ],
                     selected: {_format},
                     showSelectedIcon: false,
@@ -244,7 +244,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
                     : () async {
                         final id = prompt.id.length > 12 ? prompt.id.substring(0, 12) : prompt.id;
                         final files = await writeExportFiles([
-                          ExportFile(name: 'IronLudi-Prompt-$id.md', content: _composed(input)),
+                          ExportFile(name: '${AppTerms.filePrefix}-Prompt-$id.md', content: _composed(input)),
                         ]);
                         await SharePlus.instance.share(ShareParams(sharePositionOrigin: shareOrigin(), files: files));
                       },
@@ -330,7 +330,7 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
         title: Text(_title.text.isEmpty ? tr('Neuer Prompt') : _title.text),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: canSave ? _save : null, child: Text(tr('Sichern')))],
+        actions: [TextButton(onPressed: canSave ? _save : null, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

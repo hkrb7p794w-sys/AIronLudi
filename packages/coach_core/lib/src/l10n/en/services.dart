@@ -1,5 +1,9 @@
 /// Meldungen der Dienste: Abrufe, Senden, Sicherung, Mitteilungen.
 const servicesEnglish = <String, String>{
+  'Bitte aktualisiere die App': 'Please update the app',
+  'Konto, KI und Teilen brauchen die neue Version. Deine Daten bleiben erhalten.':
+      'Account, AI and sharing need the new version. Your data is kept.',
+  'Zum Store': 'Go to the store',
   '{0} Krafteinheiten, {1} Mahlzeiten, {2} Lebensmittel und {3} Pläne, Übungen, Favoriten, Rezepte und Gewichte ergänzt.':
       'Added {0} strength sessions, {1} meals, {2} foods and {3} plans, exercises, favourites, recipes and weights.',
   '{0} Krafteinheiten, {1} Mahlzeiten{2} und {3} Lebensmittel ergänzt, {4} Einstellungen übernommen.':
@@ -45,7 +49,7 @@ const servicesEnglish = <String, String>{
   'Senden hat nicht geklappt: {0}': 'Sending failed: {0}',
   'Der Plan gehört einem anderen Benutzer.': 'The plan belongs to another user.',
   'Abgleich hat nicht geklappt: {0}': 'Sync failed: {0}',
-  'Die Vorhersage reicht nur 15 Tage voraus.': 'The forecast only covers the next 15 days.',
+  'Die Vorhersage reicht nur {0} Tage voraus.': 'The forecast only covers the next {0} days.',
   ', {0} % Luftfeuchte': ', {0}% humidity',
   'Wetter ab {0} Uhr: {1} °C{2}': 'Weather from {0}: {1} °C{2}',
   'Garmin blockiert die Anmeldung gerade ({0}). Bitte später erneut versuchen.':
@@ -285,7 +289,7 @@ const servicesEnglish = <String, String>{
   'Die installierte App hat kein HealthKit-Entitlement (SideStore mit kostenloser Apple-ID entfernt es). Deshalb fehlt AIronLudi auch unter Health › Datenzugriff & Geräte. Die App läuft ohne HealthKit weiter; Daten anderer Quellen kommen weiter.': 'The installed app has no HealthKit entitlement (SideStore with a free Apple ID removes it). That is why AIronLudi is also missing under Health › Data Access & Devices. The app keeps working without HealthKit; data from other sources still arrives.',
   'Bitte in den Einstellungen des Geräts › Apps › Health › Datenzugriff & Geräte › AIronLudi freigeben.':
       'Please allow it in your device\'s Settings › Apps › Health › Data Access & Devices › AIronLudi.',
-  'Tippe auf „HealthKit prüfen“.': 'Tap "Check HealthKit".',
+  'Tippe auf „HealthKit prüfen“.': 'Tap “Check HealthKit”.',
   'Schreiben erlaubt, {0} Workouts der letzten 30 Tage lesbar.':
       'Writing allowed, {0} workouts from the last 30 days readable.',
   'Schreiben erlaubt.': 'Writing allowed.',

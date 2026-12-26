@@ -20,7 +20,7 @@ void main() {
     // Nur noch „Meine“ (Standard) und „Freunde“; „Alle“ gibt es nicht mehr.
     expect(find.text('Alle'), findsNothing);
     // Nach dem Öffnen der Aktivität steht die Liste weiter unten: Zeitraum wieder in die Sicht holen.
-    await tapText(tester, '4 Wochen');
+    await tapText(tester, '4 Wo.');
     expect(find.textContaining('KW '), findsWidgets);
     await tester.tap(find.text('Freunde'));
     await settle(tester);

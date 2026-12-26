@@ -14,12 +14,34 @@ abstract final class AppTerms {
     AppEdition.store => store,
   };
 
+  static const _storeName = String.fromEnvironment('APP_NAME');
+
+  /// Name der App. Der Store-Name steht nur in `store/store.json` und kommt mit `--dart-define-from-file` herein; bis er
+  /// feststeht, gilt ein neutraler Platzhalter.
+  static String get appName => pick('AIronLudi', _storeName.isEmpty ? 'Fitness Coach' : _storeName);
+
+  /// Bereich für Fahrten auf dem Smart-Trainer.
+  static String get indoor => pick('AIronQuads', 'Indoor Ride');
+
+  /// Anfang der Dateinamen von Sicherungen und Exporten. Eingespielt wird unabhängig vom Namen.
+  static String get filePrefix => pick('IronLudi', appName.replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '-'));
+
+  /// Kennung in Anfragen an Kartendienste und Lebensmitteldatenbank.
+  static String get userAgent => pick('AIronLudi', filePrefix);
+
+  /// Setzt in Texten, die den Namen der privaten App enthalten, den der Ausgabe ein. `tr` ruft es für jeden Text auf.
+  static String brand(String text) => switch (edition) {
+    AppEdition.private => text,
+    AppEdition.store =>
+      text.replaceAll('AIronQuads', indoor).replaceAll('AIronLudi', appName).replaceAll('IronLudi', appName),
+  };
+
   static const _bodyBattery = 'Body Battery';
 
   static String get bodyBattery => pick(_bodyBattery, tr('Energiereserve'));
 
   /// Ersetzt feste Begriffe in Texten, die `const` sein müssen (Namen in Enums).
-  static String text(String value) => value.replaceAll(_bodyBattery, bodyBattery);
+  static String text(String value) => brand(value).replaceAll(_bodyBattery, bodyBattery);
 
   /// Höchster Wert der angezeigten Belastung. Gerechnet und gespeichert wird immer auf der Skala 0–21.
   static int get strainMaximum => pick(21, 100);

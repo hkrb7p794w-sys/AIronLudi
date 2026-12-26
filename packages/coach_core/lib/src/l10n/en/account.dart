@@ -1,5 +1,9 @@
 /// Konto, Freunde, Rangliste, KI, Abo und App-Rahmen.
 const accountEnglish = <String, String>{
+  '@{0} sperren?': 'Suspend @{0}?',
+  'Der gemeldete Inhalt wird entfernt. Die Person wird abgemeldet und kann sich nicht mehr anmelden.':
+      'The reported content is removed. The person is signed out and can no longer sign in.',
+  'Konto sperren': 'Suspend account',
   'Übertragung hat nicht geklappt: {0}': 'Transfer failed: {0}',
   'Deine unterbrochene Fahrt steht jetzt im Verlauf.': 'Your interrupted ride is now in your history.',
   'Deine unterbrochene Aufzeichnung steht jetzt im Verlauf.': 'Your interrupted recording is now in your history.',
@@ -9,6 +13,12 @@ const accountEnglish = <String, String>{
       'This squad is on {0}. Sign in with an account there.',
   'Für Squads brauchst du ein Konto.': 'You need an account for squads.',
   'KI-Zugang verbunden.': 'AI access connected.',
+  'Mit {0} verbinden?': 'Connect to {0}?',
+  'Deine Fragen an die KI, Fotos von Mahlzeiten und Trainingswerte gehen dann an diesen Server. Verbinde nur, wenn du '
+          'den Link selbst angefordert hast.':
+      'Your questions to the AI, photos of meals and training data will then go to this server. Only connect if you '
+      'requested the link yourself.',
+  'Benutzer {0}': 'User {0}',
   'KI-Zugang ist schon verbunden.': 'AI access is already connected.',
   'Dieser Link gehört zu einem anderen Server ({0}). Dein eigener KI-Zugang bleibt unverändert.':
       'This link belongs to another server ({0}). Your own AI access stays unchanged.',
@@ -437,7 +447,7 @@ const accountEnglish = <String, String>{
   'Neue Trainingspläne von der KI': 'New training plans from the AI',
   'Ein Plan, der sich dir anpasst': 'A plan that adapts to you',
   'Tagesziel passend zum Training': 'Daily target to match your training',
-  'Indoor-Rad freischalten (Beta)': 'Unlock indoor cycling (beta)',
+  '{0} freischalten (Beta)': 'Unlock {0} (beta)',
   'Mehr aus der KI holen': 'Get more from the AI',
   'Alles freischalten': 'Unlock everything',
   'Steigerung für jede Übung statt nur für eine': 'Progression for every exercise, not just one',
@@ -445,7 +455,7 @@ const accountEnglish = <String, String>{
   'Trainingsplan, der sich deiner Erholung anpasst': 'Training plan that adapts to your recovery',
   'Kalorien und Makros passend zum Training': 'Calories and macros to match your training',
   'Bis zu 20 KI-Anfragen am Tag': 'Up to 20 AI requests a day',
-  'Indoor-Rad (Beta)': 'Indoor cycling (beta)',
+  '{0}: Smart-Trainer steuern (Beta)': '{0}: control your smart trainer (beta)',
   'Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.':
       'The store is unavailable right now. Check your connection and try again.',
   'Der Store hat nicht geantwortet. Bitte versuche es noch einmal.': 'The store didn’t respond. Please try again.',

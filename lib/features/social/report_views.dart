@@ -124,8 +124,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   Future<void> _load() => _run(() async {});
 
-  Future<void> _resolve(ContentReport report, {required bool remove}) =>
-      _run(() => ref.read(reportServiceProvider).resolve(report, remove: remove));
+  Future<void> _resolve(ContentReport report, {required bool remove, bool suspend = false}) =>
+      _run(() => ref.read(reportServiceProvider).resolve(report, remove: remove, suspend: suspend));
+
+  Future<void> _confirmSuspend(ContentReport report) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('@{0} sperren?', [report.author.username])),
+        content: Text(
+          tr('Der gemeldete Inhalt wird entfernt. Die Person wird abgemeldet und kann sich nicht mehr anmelden.'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(tr('Konto sperren'), style: TextStyle(color: AppColors.of(context).alert)),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) await _resolve(report, remove: true, suspend: true);
+  }
 
   /// Führt [action] aus und lädt die Liste neu.
   Future<void> _run(Future<void> Function() action) async {
@@ -185,6 +205,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           style: TextStyle(color: AppColors.of(context).alert),
         ),
         onTap: () => _confirmRemove(report),
+      ),
+      ListTile(
+        enabled: !_busy,
+        title: Text(tr('Konto sperren'), style: TextStyle(color: AppColors.of(context).alert)),
+        onTap: () => _confirmSuspend(report),
       ),
       ListTile(enabled: !_busy, title: Text(tr('Ist in Ordnung')), onTap: () => _resolve(report, remove: false)),
     ],

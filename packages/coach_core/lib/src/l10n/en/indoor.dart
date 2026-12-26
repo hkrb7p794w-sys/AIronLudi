@@ -359,7 +359,15 @@ const indoorEnglish = <String, String>{
   '{0} Rennen: Ironman, 70.3, Challenge und Radrennen': '{0} races: Ironman, 70.3, Challenge and cycling races',
   'Gefahrenes bleibt im Verlauf. Unterwegs aufzeichnen geht auch ohne Abo.':
       'Your rides stay in your history. Recording outdoors also works without a subscription.',
-  'Fahren auf dem Smart-Trainer: Strecken mit Steigungen, Workouts nach Watt, Zone 2 und FTP-Test. AIronQuads ist noch in der Beta und im Abo enthalten.': 'Riding on a smart trainer: routes with gradients, workouts by watts, zone 2 and FTP test. AIronQuads is still in beta and included in the subscription.',
+  'Echte Strecken nachfahren': 'Ride real routes',
+  'Dein Smart-Trainer stellt den Widerstand passend zur Steigung ein.':
+      'Your smart trainer sets the resistance to match the gradient.',
+  'Workouts nach Watt': 'Workouts by watts',
+  'Aus der Bibliothek, selbst gebaut oder aus deinem Plan.': 'From the library, your own or from your plan.',
+  'Locker in Zone 2': 'Easy in zone 2',
+  'Die Leistung folgt deinem Puls.': 'Power follows your heart rate.',
+  'Findet deine Schwellenleistung für alle Bereiche.': 'Finds your threshold power for all zones.',
+  'Im Abo enthalten, noch in der Beta.': 'Included in the subscription, still in beta.',
   'Abo ansehen': 'View subscription',
   'Fahrt beenden?': 'End ride?',
   'Die Fahrt wird ausgewertet; danach kannst du die Seite verlassen.':

@@ -439,6 +439,11 @@ const gymEnglish = <String, String>{
   'Hantelbank': 'Weight bench',
   'Abnehmen mit Krafterhalt': 'Losing weight while keeping strength',
   '{0}: seit drei Einheiten {1} kg ohne mehr Wiederholungen – Stillstand. Satzzahl oder Variante ändern bzw. eine leichtere Woche einlegen.': '{0}: {1} kg for three sessions without more reps – Plateau. Change the number of sets or the variation, or take a lighter week.',
+  'Mehr Sätze für mehr Zuwachs': 'More sets for more growth',
+  'Unter {0} Sätzen in 7 Tagen: {1}.': 'Below {0} sets in 7 days: {1}.',
+  'Muskeln auf zwei Tage verteilen': 'Spread muscles over two days',
+  'Nur an einem Tag trainiert: {0}. Verteilt wirkt es meist besser.':
+      'Trained on one day only: {0}. Spreading it out usually works better.',
   '{0}: {1} Sätze in 7 Tagen – unter {2}. Für mehr Zuwachs Sätze ergänzen.':
       '{0}: {1} sets in 7 days – below {2}. Add sets for more growth.',
   '{0}: {1} Sätze in 7 Tagen – mehr als {2}. Auf Erholung achten.':
@@ -454,11 +459,11 @@ const gymEnglish = <String, String>{
   'Viele Schwerpunkte bei wenigen Tagen: Die KI kann nicht alle gleich gewichten.':
       'Many focus areas on few days: the AI can\'t weight them all equally.',
   'Einheit {0}': 'Session {0}',
-  'Unbekannte Übung „{0}“ entfernt.': 'Unknown exercise "{0}" removed.',
+  'Unbekannte Übung „{0}“ entfernt.': 'Unknown exercise “{0}” removed.',
   '{0} braucht Ausstattung, die du nicht hast – entfernt.': '{0} needs equipment you don\'t have – removed.',
   '{0}: Sätze auf {1} begrenzt.': '{0}: sets limited to {1}.',
   'Trainingsplan „{0}“ nicht übernommen: keine bekannte Übung darin.':
-      'Training plan "{0}" not accepted: it contains no known exercise.',
+      'Training plan “{0}” not accepted: it contains no known exercise.',
   '{0}: {1} Sätze pro Woche – für Muskelaufbau eher {2} oder mehr.':
       '{0}: {1} sets per week – for building muscle, aim for {2} or more.',
   '{0}: {1} Sätze pro Woche – viel; auf Erholung achten.': '{0}: {1} sets per week – a lot; watch your recovery.',
@@ -544,7 +549,7 @@ const gymEnglish = <String, String>{
   'Waden': 'Calves',
   'vermutlich noch in der Erholung': 'probably still recovering',
   'länger nicht trainiert': 'not trained for a while',
-  'Nie – ich tippe „Satz erledigt“': 'Never – I tap "Set done"',
+  'Nie – ich tippe „Satz erledigt“': 'Never – I tap “Set done”',
   'Nach den Wiederholungen': 'After entering reps',
   'Nach Gewicht oder Wiederholungen': 'After entering weight or reps',
   'Mitteilungston': 'Notification sound',
@@ -554,7 +559,7 @@ const gymEnglish = <String, String>{
   'Nur Pause': 'Rest only',
   'Nur Übung und Satz': 'Exercise and set only',
   'Pause und Übung': 'Rest and exercise',
-  'Große Pausenuhr, darunter „Satz erledigt“.': 'Large rest timer with "Set done" below.',
+  'Große Pausenuhr, darunter „Satz erledigt“.': 'Large rest timer with “Set done” below.',
   'Übung, Satz, Gewicht und Wiederholungen zum Ändern – ohne Uhr.':
       'Exercise, set, weight and reps to edit – no timer.',
   'Übung, Satz und Pausenuhr, darunter Gewicht und Wiederholungen.':

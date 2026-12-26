@@ -153,8 +153,8 @@ class PlannerModeSwitch extends StatelessWidget {
       backgroundColor: LiquidTheme.of(context).fillFor(context),
     ),
     segments: [
-      ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: Text(tr('Automatisch'))),
-      ButtonSegment(value: false, icon: Icon(Icons.draw_outlined), label: Text(tr('Frei planen'))),
+      ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: SegmentLabel(tr('Automatisch'))),
+      ButtonSegment(value: false, icon: Icon(Icons.draw_outlined), label: SegmentLabel(tr('Frei planen'))),
     ],
     selected: {automatic},
     onSelectionChanged: (selection) {

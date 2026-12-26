@@ -10,7 +10,9 @@ class TodayDashboardEditor extends ConsumerWidget {
   const TodayDashboardEditor({super.key});
 
   static String? _detail(TodayModule module) => switch (module) {
-    TodayModule.kpis => tr('Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis 21.'),
+    TodayModule.kpis => tr('Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.', [
+      AppTerms.strainMaximum,
+    ]),
     TodayModule.training => tr('Jetzt dran, Geplantes und heute Erledigtes mit Dauer, Puls und Belastung.'),
     TodayModule.ai => tr(
       'Empfehlungen aus Regeln und KI. Export und Import für externe KI bleiben in den Einstellungen.',

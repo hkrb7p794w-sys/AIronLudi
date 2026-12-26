@@ -10,7 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import java.util.Calendar
 
 /**
@@ -48,12 +50,22 @@ object WakeAlarm {
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager(context).canScheduleExactAlarms()) &&
             context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
+    /** In der Store-Ausgabe erlaubt man Wecker selbst (Einstellungen › Wecker und Erinnerungen); die Seite öffnet sich hier. */
+    private fun askForExactAlarms(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager(context).canScheduleExactAlarms()) return
+        val settings = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+        runCatching { context.startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     private fun schedule(context: Context, arguments: Map<*, *>?): Boolean {
         val id = arguments?.get("id") as? String ?: return false
         val hour = (arguments["hour"] as? Number)?.toInt() ?: return false
         val minute = (arguments["minute"] as? Number)?.toInt() ?: return false
         val weekdays = (arguments["weekdays"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() } ?: emptyList()
-        if (!canSchedule(context)) return false
+        if (!canSchedule(context)) {
+            askForExactAlarms(context)
+            return false
+        }
         preferences(context).edit()
             .putString("id", id)
             .putInt("hour", hour)

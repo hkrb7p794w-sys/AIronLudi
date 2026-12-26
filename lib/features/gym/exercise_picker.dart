@@ -179,7 +179,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
           if (widget.multiple)
             TextButton(
               onPressed: _selected.isEmpty ? null : () => Navigator.of(context).pop(<ExerciseInfo>[..._selected]),
-              child: Text(tr('Hinzufügen')),
+              child: CompactText(tr('Hinzufügen')),
             ),
         ],
         bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen')),
@@ -347,7 +347,7 @@ class _CustomExerciseEditorState extends ConsumerState<CustomExerciseEditor> {
                     settings.gym = settings.gym..updateCustom(exercise);
                     Navigator.of(context).pop(exercise);
                   },
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ),
       ],

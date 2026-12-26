@@ -303,6 +303,8 @@ const fuelEnglish = <String, String>{
   'Großteil auf dem Rad aufnehmen': 'Take in most of it on the bike',
   'Meist reichen Mahlzeiten davor und danach': 'Meals before and after are usually enough',
   'Hyrox, CrossFit, Koppeltraining': 'Hyrox, CrossFit, brick training',
+  'Kraft und Laufen im Wechsel, Koppeltraining': 'Alternating strength and running, brick training',
+  'Fitnesswettkampf': 'Fitness race',
   '{0} · {1} min{2}': '{0} · {1} min{2}',
   ' · Wettkampf': ' · race',
   'Aus dem, was du da hast': 'From what you have at home',

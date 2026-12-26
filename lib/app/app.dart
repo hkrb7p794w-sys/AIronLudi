@@ -23,7 +23,7 @@ class AIronLudiApp extends ConsumerWidget {
     final design = ref.watch(appDesignProvider);
     final language = ref.watch(languageProvider);
     return MaterialApp.router(
-      title: 'AIronLudi',
+      title: AppTerms.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(design),
       darkTheme: AppTheme.dark(design),

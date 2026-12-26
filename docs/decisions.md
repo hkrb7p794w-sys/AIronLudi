@@ -1,5 +1,23 @@
 # Entscheidungen
 
+## 2026-12-26 – Benutzer trennen, Sicherungen ganz oder gar nicht, Links fragen nach
+
+Prüfung der App vor dem Store auf Mandantentrennung und Datenintegrität. Datenbank, Schlüssel, Ordner und Provider waren
+schon je Benutzer getrennt; geändert ist, was bei Fehlern passiert:
+
+- **Benutzerliste:** `users.json` hat eine Kopie. Sind beide unlesbar, findet die App weitere Benutzer über ihre Ordner
+  wieder (als „Benutzer 2“ …). Bisher verschwanden sie aus der Liste, obwohl ihre Daten noch da waren.
+- **Benutzer löschen:** erst der Speicher, dann der Eintrag. Scheitert das Löschen, geht „Erneut versuchen“ wirklich.
+- **Wechsel scheitert:** Die App läuft beim bisherigen Benutzer weiter statt ohne Daten.
+- **Sicherung einspielen** gilt ganz oder gar nicht, Einstellungen eingeschlossen. Ist schon ein Server eingerichtet, bleibt
+  er: Der gespeicherte Zugang ginge sonst an die Adresse aus der Datei.
+- **Sicherung schreiben:** Die beiden bisherigen Dateien bleiben liegen, bis die neue fertig ist. Rezeptplan, Kochplan,
+  Angebote, Strecken, Offline-Karten und Fehlerprotokoll werden ebenso erst daneben geschrieben (`atomic_file.dart`).
+- **Links:** „In der App verbinden“ fragt mit Name des Servers nach. Einladungen auf einen anderen Server melden niemanden
+  mehr von seinem Konto ab.
+- **Android:** Cloud-Sicherung nur, wenn das Gerät sie verschlüsselt (Displaysperre). Der Umzug von Gerät zu Gerät bleibt.
+- **iOS:** Datenschutz-Manifest nennt die Einstellungen (`UserDefaults`), die Apple verlangt.
+
 ## 2026-11-13 – Migration nach Flutter
 
 - **Auftrag:** Die native iPhone-App (Coach-App) vollständig nach Flutter migrieren, eine Codebasis für iOS und
@@ -5383,3 +5401,78 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Namen und Titel** verlieren unsichtbare und richtungsändernde Zeichen; Namen wie „support“ oder „ironludi1“ lassen sich nicht mehr
   neu anlegen. Bestehende Konten bleiben.
 - **Seiten hinter Links** sind zweisprachig und nennen keinen App-Namen, weil beide Ausgaben denselben Worker nutzen.
+
+## 2026-12-26 – Store: Name an einer Stelle, eigene Begriffe, eigenes Symbol, Wetter ohne Lizenzproblem
+
+- **Auftrag:** „Bereite alles vor sodass nur noch der Name ausgesucht werden muss“ und „Prüfe alle
+  funktionen/darstellungen/widgets nach möglichen markenrechtsverletzungen“.
+- **Ein Ort:** `store/store.json`. Die App liest den Namen per `--dart-define-from-file`; `tr` setzt ihn in jeden Text ein, der
+  „AIronLudi“ enthält (`AppTerms.brand`). `tool/store_build.dart` trägt ihn in die nativen Teile ein, wo es keine Variable gibt
+  (Siri, Widget-Galerie, Systemabfragen), dazu Kennungen und Symbol. Es ändert nur die Arbeitskopie des Store-Laufs. Die private App
+  bleibt Zeile für Zeile dieselbe.
+- **AIronQuads heißt im Store „Indoor Ride“**, in beiden Sprachen, weil „Iron“ zusammen mit Triathlon an eine geschützte
+  Marke erinnert. „Body Battery“ heißt jetzt auch in den Widgets und bei Siri „Energiereserve“, die Belastung 0–100.
+- **Symbol:** Hantel im Gleichgewicht statt „AL“. Vorläufig, bis der Name feststeht.
+- **Bleiben darf** die Beschreibung, womit etwas zusammenarbeitet (Zwift Click, `.zwo`, Uhrenhersteller, Komoot als GPX-Quelle):
+  ohne Logo und nie als eigener Name. Interne Bezeichner (Kotlin-Paket, Kanäle) sind unsichtbar und bleiben.
+- **Wetter:** Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung. Der Store fragt MET Norway (CC BY 4.0) über den Worker,
+  weil der Dienst für Apps einen eigenen Server mit Zwischenspeicher und eine Kontaktadresse verlangt. Die Vorhersage reicht dort
+  8 statt 15 Tage; die späten Tage kommen in Sechs-Stunden-Schritten und werden dazwischen gerade verbunden.
+- **Öffentliche Seiten** (Datenschutz, Impressum, Hilfe, Konto löschen) liefert der Worker (`legal.ts`), aber erst mit den Angaben des
+  Betreibers als Secrets. Der Datenschutztext folgt dem Code und ist ungeprüft von Juristen.
+- **Offen:** Die amtliche Markenrecherche ersetzt das nicht. Valhalla, BRouter, Photon, Nominatim und Overpass sind Server der
+  OSM-Gemeinschaft mit Grenzen: für wenige Nutzer in Ordnung, bei Wachstum braucht es einen bezahlten Dienst.
+
+## 2026-12-26 – Store: Weg bis zur Veröffentlichung
+
+- **Auftrag:** „erstelle eine roadmap für den release einer app, gehe diesen durch und prüfe auf vollständigkeit, führe alles durch
+  was ggf fehlen könnte“. Ergebnis: `docs/release-roadmap.md` mit Stand je Punkt; Lücken, die ohne Konten und Verträge gehen, sind gebaut.
+- **Zweckbestimmung:** Die App ist ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene. Sie erkennt,
+  überwacht oder behandelt keine Krankheit und ist damit nach unserer Einschätzung kein Medizinprodukt (EU 2017/745). Das begrenzt neue
+  Funktionen: keine Warnung vor Krankheiten, keine Auswertung für Therapie, keine Zielgruppe mit Erkrankung. Steht in der App unter
+  „Rechtliches“; ein Anwalt bestätigt es.
+- **Nichts lädt sich selbst hoch:** Der Store-Lauf lädt nur mit gesetztem Haken und nur von `main` hoch, bei Google als Entwurf im
+  internen Test. Veröffentlichen bleibt Handarbeit.
+- **Google Play erlaubt `USE_EXACT_ALARM` und Vollbild-Mitteilungen nur Weckern und Kalendern.** Die Store-Ausgabe lässt beide weg; ohne
+  Erlaubnis kommen Erinnerungen einige Minuten ungenau.
+- **Update nötig statt gesperrt:** Passt eine Version nicht mehr zum Server (`STORE_MIN_BUILD`), bittet ein Hinweis um das Update. Tagebuch
+  und Training auf dem Gerät gehen weiter.
+- **Bewertung:** gefragt wird frühestens nach fünf beendeten Einheiten und höchstens alle 120 Tage, nie mitten in einer Aufgabe.
+- **Konto sperren** kann nur der Betreiber, aus einer Meldung heraus. Eine eigene Tabelle statt einer Spalte, weil fast kein Konto
+  gesperrt ist. Die Antwort nennt die Sperre erst nach richtigem Passwort.
+- **Demo mit Rückweg:** Sie war im Store eine Sackgasse, weil es dort keine Benutzerauswahl gibt. „Demo beenden“ löscht den Demo-Benutzer.
+  Sie braucht keine Einwilligung zu Gesundheitsdaten, denn die Daten sind erfunden.
+- **Kein Absturzdienst:** App Store Connect und Play Console zeigen Abstürze ohne zusätzlichen Empfänger von Daten.
+- **Quellen in der App:** Unter „Rechtliches“ stehen Datenbanken und Karten, weil ihre Lizenzen das verlangen. Der Wunsch vom 25.11.2026
+  („keine Quellen“) meinte Studien; die bleiben draußen.
+
+## 2026-12-26 – Roast der ganzen App, Runde 1
+
+Alle Seiten der Store-Ausgabe als Bilder durchgesehen und behoben, was nach Baustelle aussah (gilt für beide Ausgaben):
+
+- **Begrüßung vor der Einwilligung** (nur Store, dort fragt die App): Nutzen in drei Punkten, dann das Formular. Nach einem
+  Widerruf kommt gleich das Formular.
+- **Leere Abschnitte weg:** Routen zeigen Archiv, Vorlagen und Orte erst mit Inhalt. Die Woche steht oben, der Import am
+  Ende, solange ein Plan da ist (bisher immer oben).
+- **Zahlen mit Bedeutung:** Kacheln der Auswertungen nennen Bereich, Wert und was er heißt. Energiereserve sagt „Beim
+  Aufwachen“ bzw. „jetzt“. Unter dem Erholungsring steht „gut/mittel/niedrig“ statt „Messwert“.
+- **Keine Widersprüche:** Vor dem Training heißt es nicht mehr „nichts Intensives mehr“. Rezeptideen rechnen ohne Abo mit
+  demselben Tagesziel wie das Tagebuch. Der Satz zur Ampel steht nicht zusätzlich bei den KI-Empfehlungen.
+- **Verständlicher:** HRV-Gründe ohne „Status unausgeglichen“. Gleiche Hinweise zu mehreren Muskeln sind eine Empfehlung
+  (`InsightRules`); abweichend von Swift, das je Muskel eine zeigte. Wenig Schlaf und niedrige HRV sind orange.
+- **Diagramme:** Tagesziel als heller Balken hinter dem Gegessenen, keine senkrechten Linien, Wochen lesbar beschriftet.
+- **Daten:** Platzhalter des Fuel Planners werden in einem Schritt ersetzt, damit „Rückgängig“ vollständig bleibt.
+- Der Prüfstand zeichnet echte Schatten statt harter Kanten.
+
+## 2026-12-26 – Roast der ganzen App, Runde 2
+
+Englisch dunkel, sportliche Designs und doppelt große Schrift durchgesehen:
+
+- **Große Schrift:** Zeilen mit Beschriftung und Wert stehen ab dem 1,5-Fachen untereinander (`LabeledRow`,
+  `hasLargeText`), Kacheln in Auswertungen und Gesundheit bekommen die ganze Breite. Knöpfe in der Kopfzeile wachsen nur
+  bis zum 1,3-Fachen wie auf iOS. In der Live-Einheit liegen Gewicht und Wiederholungen auf einer Linie.
+- **Knöpfe:** Der Glanz folgt der Form des Knopfs (bisher pillenförmig, an eckigeren Knöpfen sah man die Kante).
+- **Gym ohne Trainingspläne:** „Freies Training“ ist der große Startknopf.
+- **Texte:** Bewegte Last mit Tausenderpunkt, englische Anführungszeichen “…”, Hauptwörter mitten im englischen Satz klein
+  (`inSentence`). Die Legende zu Fitness & Form erklärt beide Farben der Form.
+- **Health-Import:** „Gestern“ wird über das Datum gerechnet, nicht über 24 Stunden (Sommerzeit).

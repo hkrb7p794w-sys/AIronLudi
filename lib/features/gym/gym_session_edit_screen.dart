@@ -124,7 +124,7 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
             TextButton(
               key: const ValueKey('gym:sichern'),
               onPressed: _changed && !_saving && problem == null ? _save : null,
-              child: Text(tr('Sichern')),
+              child: CompactText(tr('Sichern')),
             ),
           ],
         ),

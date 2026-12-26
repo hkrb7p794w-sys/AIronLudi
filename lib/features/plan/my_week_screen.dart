@@ -85,6 +85,35 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             (ManualActivity.isManual(activity.id) && _onOrAfter(activity.day, monday)))
           activity,
     ];
+    // Neuen Plan ohne Umwege einlesen: Datei (.md/.txt/.json), Text oder Antwort einer KI. Ohne Plan der erste Schritt,
+    // sonst steht die Woche oben.
+    final planImport = FormSection(
+      footer: tr(
+        'Aus einer Datei, als Text oder als Antwort von Claude, ChatGPT & Co. Vor dem Übernehmen siehst du '
+        'jede Änderung; ein Plan als Tabelle ersetzt deinen Wochenplan ganz.',
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              icon: const Icon(Icons.file_download_outlined),
+              label: Text(tr('Wochenplan importieren')),
+              onPressed: () => _present(const CoachImportScreen()),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+          child: TextButton.icon(
+            icon: const Icon(Icons.auto_awesome, size: 18),
+            label: Text(tr('Plan mit einer KI erstellen (Daten exportieren)')),
+            onPressed: () => _present(const CoachExportScreen()),
+          ),
+        ),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Woche')),
@@ -99,40 +128,13 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: Text(tr('Bearbeiten'))),
+          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // Neuen Plan ohne Umwege einlesen: Datei (.md/.txt/.json), Text oder Antwort einer KI.
-          FormSection(
-            footer: tr(
-              'Aus einer Datei, als Text oder als Antwort von Claude, ChatGPT & Co. Vor dem Übernehmen siehst du '
-              'jede Änderung; ein Plan als Tabelle ersetzt deinen Wochenplan ganz.',
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.file_download_outlined),
-                    label: Text(tr('Wochenplan importieren')),
-                    onPressed: () => _present(const CoachImportScreen()),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                child: TextButton.icon(
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: Text(tr('Plan mit einer KI erstellen (Daten exportieren)')),
-                  onPressed: () => _present(const CoachExportScreen()),
-                ),
-              ),
-            ],
-          ),
+          if (profile.schedule.isEmpty) planImport,
           _GoalHeader(profile: profile),
           MissedSessionSection(week: sessions, onSaved: _reload),
           FormSection(
@@ -259,6 +261,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
               ],
             ),
           ScheduleHintsSection(hints: ScheduleCheck.hints(profile.schedule, profile)),
+          if (!profile.schedule.isEmpty) planImport,
         ],
       ),
     );

@@ -163,4 +163,29 @@ describe("Melden", () => {
     expect((await call("/v1/account/delete", ben, { password: PASSWORD })).status).toBe(200);
     expect((await call("/v1/reports", chef)).body.reports).toEqual([]);
   });
+
+  it("Konto sperren: abgemeldet, keine Anmeldung mehr, der Betreiber selbst ist geschützt", async () => {
+    const { call, friends, db } = setup();
+    const { anna, ben, chef } = await friends();
+    expect((await call("/v1/reports", anna, { kind: "person", id: "ben", reason: "insult" })).status).toBe(
+      201,
+    );
+    const [report] = (await call("/v1/reports", chef)).body.reports;
+    const resolve = { kind: "person", id: report.id, suspend: true };
+    expect((await call("/v1/reports/resolve", anna, resolve)).status).toBe(403);
+    expect((await call("/v1/account/me", ben)).status).toBe(200);
+    expect((await call("/v1/reports/resolve", chef, resolve)).status).toBe(200);
+
+    expect((await call("/v1/account/me", ben)).status).toBe(401);
+    const login = (password: string) => call("/v1/account/login", "", { username: "ben", password });
+    expect((await login(PASSWORD)).body.code).toBe("account_suspended");
+    expect((await login("falsch-falsch-1")).body.code).toBe("wrong_login");
+    expect((await call("/v1/account/me", anna)).status).toBe(200);
+    await db.prepare("DELETE FROM suspensions").run();
+    expect((await login(PASSWORD)).status).toBe(200);
+
+    await call("/v1/reports", anna, { kind: "person", id: "chef", reason: "other" });
+    const [own] = (await call("/v1/reports", chef)).body.reports;
+    expect((await call("/v1/reports/resolve", chef, { ...resolve, id: own.id })).status).toBe(400);
+  });
 });

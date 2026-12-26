@@ -28,6 +28,7 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
 | geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage; beim Löschen des Kontos sofort |
 | Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
+| Sperre eines Kontos mit Zeitpunkt | Schutz vor Missbrauch | bis zur Aufhebung oder zum Löschen des Kontos (gesperrte Personen: per E-Mail) |
 | Uhr-Pakete, gekoppelte Uhr | Karte auf der Uhr | 60 Tage; 1 Jahr; beim Löschen des Kontos sofort |
 | Netzadresse als Zähler (nur im Arbeitsspeicher) | Schutz vor Missbrauch | 1 Minute |
 
@@ -43,7 +44,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | Apple, Google | Kauf, Anmeldung | bei Abo oder Anmeldung |
 | Open Food Facts | Suchwort, Barcode | bei der Lebensmittelsuche |
 | Kartendienste (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, Overpass) | Kartenausschnitt, Start, Ziel und Wegpunkte | bei Karten und Routen |
-| Open-Meteo | Ort; für das Watt-Feld auf 0,1° gerundet | bei Wind und Wetter |
+| MET Norway (Norwegisches Meteorologisches Institut) | Ort auf 0,01° (≈ 1 km) gerundet, über unseren Server | bei Wind und Wetter |
 | WHOOP, Polar, intervals.icu | Anmeldung, Abruf, bei intervals.icu auch Fahrten | nur nach dem Verbinden |
 | Freunde, andere Nutzer | was die Person teilt | nur beim Teilen |
 
@@ -69,7 +70,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | 2 | KI-Funktionen | Nutzer | Gesundheitsdaten, Fotos, Texte | Cloudflare, KI-Anbieter |
 | 3 | Freunde, Liga, Squads | Nutzer | geteilte Aktivitäten, bei Squads live Position auf der Strecke | Cloudflare, andere Nutzer |
 | 4 | Abo | Kunden | Kaufkennung, Laufzeit | Cloudflare, Apple, Google |
-| 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, Open-Meteo |
+| 5 | Karten, Routen, Wetter | Nutzer | Standort, Strecke | Kartendienste, MET Norway |
 | 6 | Support | Anfragende | E-Mail, Inhalt | `[E-Mail-Anbieter]` |
 
 Technische Maßnahmen: verschlüsselte Übertragung, Passwörter als PBKDF2-Hash, Sitzungen nur als Hash, Sperre nach falschen
@@ -106,10 +107,10 @@ Beide Stores fragen, was das Gerät **verlässt**. „Verknüpft“ heißt: mit 
 | Inhalte der Nutzer (Beiträge, Kommentare, Chat) | erhoben, verknüpft | erhoben, freiwillig | App-Funktion |
 | Kontakte, Verlauf, Werbung, Diagnose | nein | nein | – |
 
-Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über eine **Webseite** `[Adresse]`.
+Tracking im Sinn von Apple: **nein**. Die Angaben stehen auch in `ios/Runner/PrivacyInfo.xcprivacy`; beides gemeinsam ändern. Löschen: in der App und, für Google, zusätzlich über die **Webseite** `/delete-account` am Worker (`worker/src/legal.ts`).
 
 ## 7. Offen vor dem Verkauf
 
 - **Betreiber:** Anbieter für die KI festlegen, Verträge zur Auftragsverarbeitung abschließen, Texte prüfen lassen, Seiten für
-  Datenschutz, AGB, Impressum und Kontolöschung veröffentlichen.
+  Datenschutz, Impressum, Hilfe und AGB und Kontolöschung freischalten (`worker/src/legal.ts`, `docs/einrichtung.md` Abschnitt 10).
 - **Betreiber:** Meldungen zügig prüfen (Ich › Konto › Meldungen, nur mit dem Konto des Betreibers).

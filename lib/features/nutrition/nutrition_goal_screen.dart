@@ -278,8 +278,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
             width: double.infinity,
             child: SegmentedButton<_Horizon>(
               segments: [
-                ButtonSegment(value: _Horizon.pace, label: Text(tr('Tempo'))),
-                ButtonSegment(value: _Horizon.date, label: Text(tr('Zieldatum'))),
+                ButtonSegment(value: _Horizon.pace, label: SegmentLabel(tr('Tempo'))),
+                ButtonSegment(value: _Horizon.date, label: SegmentLabel(tr('Zieldatum'))),
               ],
               selected: {_horizon},
               showSelectedIcon: false,
@@ -477,13 +477,15 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     return FormSection(
       header: tr('So rechnet die App (nächste 7 Tage)'),
       footer: tr(
-        'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan'
-        '{0}. '
+        '{2}{0}. '
         '7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.'
         '{1}',
         [
           draft.nutrition.energyAdjustmentKilocalories != 0 ? tr(', mit der Anpassung aus deinem Verlauf') : '',
           reduced == null ? '' : ' $reduced',
+          _countsTraining
+              ? tr('Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan')
+              : tr('Bedarf: Grundumsatz × Alltag; Training zählt im Abo mit'),
         ],
       ),
       children: [
@@ -533,15 +535,22 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     );
   }
 
+  /// Ohne Abo gilt jeden Tag dasselbe Ziel.
+  bool get _countsTraining => ref.read(coachSettingsProvider).access().hasTrainingTargets;
+
   Widget _everydaySection() {
     final colors = AppColors.of(context);
     void step(double delta) => setState(() => _activityFactor = ((_activityFactor + delta) * 10).round() / 10);
     return FormSection(
       header: tr('Alltag'),
-      footer: tr(
-        'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training rechnet die App '
-        'aus Uhr und Plan selbst dazu.',
-      ),
+      footer: _countsTraining
+          ? tr(
+              'Nur Alltag und Beruf: 1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Training rechnet die App '
+              'aus Uhr und Plan selbst dazu.',
+            )
+          : tr(
+              '1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Machst du viel Sport, stell etwas höher.',
+            ),
       children: [
         ListTile(
           title: Text(tr('Aktivitätsfaktor ohne Sport {0}', [GermanFormat.decimal(_activityFactor)])),

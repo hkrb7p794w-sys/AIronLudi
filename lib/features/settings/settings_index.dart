@@ -39,7 +39,8 @@ enum SettingsPage {
   friends,
   aiHub,
   heartRateSensor,
-  subscription;
+  subscription,
+  legal;
 
   List<String> get path => switch (this) {
     general => [tr('Allgemein')],
@@ -76,6 +77,7 @@ enum SettingsPage {
     aiHub => const ['KI'],
     heartRateSensor => [tr('Training und Fitness'), tr('Pulssender')],
     subscription => [tr('Abo')],
+    legal => [tr('Rechtliches')],
     recording => [tr('Training und Fitness'), tr('Aufzeichnung')],
   };
 
@@ -93,6 +95,7 @@ enum SettingsPage {
       swim => sport(TrainingSport.swim),
       season || seasonPlan => inSeason,
       garminDiagnostics || healthDiagnostics => edition.hasDiagnostics,
+      aiUsage => edition.showsServerSettings,
       users => edition.hasDeviceUsers,
       subscription => edition == AppEdition.store,
       _ => true,
@@ -130,6 +133,8 @@ List<SettingsEntry> settingsEntries() => [
 ];
 
 bool _hasGarmin(AppEdition edition) => edition.hasGarminAccess;
+bool _hasWhoop(AppEdition edition) => edition.hasWhoopAccess;
+bool _hasServer(AppEdition edition) => edition.showsServerSettings;
 bool _asksConsent(AppEdition edition) => edition.asksConsent;
 bool _allowsOwnKey(AppEdition edition) => edition.allowsOwnAIKey;
 
@@ -141,6 +146,7 @@ final _rows = <SettingsEntry>[
     SettingsPage.general,
     'Erscheinungsbild Darstellung Dunkelmodus Hell Dunkel Design',
   ),
+  const SettingsEntry('Lizenzen', SettingsPage.legal, 'Impressum AGB Open Source Datenschutzerklärung Kontakt'),
   const SettingsEntry('Datenschutz', SettingsPage.general, 'Privatsphäre KI Messwerte Einordnungen'),
   const SettingsEntry('Einwilligungen', SettingsPage.general, 'widerrufen KI Gesundheitsdaten DSGVO', _asksConsent),
   const SettingsEntry('Sicherung erstellen', SettingsPage.backup, 'Backup exportieren teilen Umzug'),
@@ -167,7 +173,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Automatische Pause', SettingsPage.recording, 'Aufzeichnen Ampel Auto-Pause'),
   const SettingsEntry('Bildschirm anlassen', SettingsPage.recording, 'Aufzeichnen Display'),
   const SettingsEntry('Garmin-Konto', SettingsPage.training, 'Garmin Connect anmelden abmelden abrufen', _hasGarmin),
-  const SettingsEntry('WHOOP', SettingsPage.training, 'Whoop verbinden trennen'),
+  const SettingsEntry('WHOOP', SettingsPage.training, 'Whoop verbinden trennen', _hasWhoop),
   const SettingsEntry('Satzpausen', SettingsPage.gym, 'Pause Pausenzeit zwischen Sätzen'),
   const SettingsEntry('Grundübungen', SettingsPage.gym, 'Pause Satzpause'),
   const SettingsEntry('Isolationsübungen', SettingsPage.gym, 'Pause Satzpause'),
@@ -246,7 +252,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API', _allowsOwnKey),
   const SettingsEntry('KI-Anbieter und Nutzung', SettingsPage.aiUsage, 'Kosten Anfragen Limit'),
   // Technik
-  const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare'),
+  const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare', _hasServer),
   const SettingsEntry('Garmin Personal API (Rückfall)', SettingsPage.technik, 'Garmin Key Schlüssel', _hasGarmin),
   // „Demo ansehen“ steht nur mit angemeldetem Benutzer da; die Seite findet sich über die Stichwörter.
   const SettingsEntry('Technik', SettingsPage.technik, 'Demo ansehen Beispieldaten ausprobieren'),

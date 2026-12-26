@@ -1,7 +1,8 @@
 # 05 – Recht, Marketing und Roadmap
 
 Stand 20.12.2026. Ergänzt die Dokumente 01–04. Die Roadmap rechnet ab Montag, 21.12.2026, mit 15–20 Stunden
-Gründerzeit pro Woche plus Claude-Code-Sessions.
+Gründerzeit pro Woche plus Claude-Code-Sessions. **Den aktuellen Stand und die Reihenfolge bis zum Start zeigt
+`docs/release-roadmap.md`** (26.12.2026); Abschnitt 3 hier ist überholt.
 
 > **Kein Rechtsrat.** Die Checkliste zeigt, was zu regeln ist und wo die Fallstricke liegen. Für Gesundheitsdaten +
 > KI + Abos ist mindestens eine einmalige anwaltliche Prüfung (IT-/Datenschutzrecht) dringend empfohlen
@@ -93,7 +94,7 @@ Ziel: Wachstum ohne Werbebudget und ohne tägliche Handarbeit. Realistische Erwa
 
 | Baustein | Umsetzung | Aufwand |
 |---|---|---|
-| **Name + Untertitel** | „Ludora: Kalorien & Training“ / Untertitel „Ernährung, Gym & Erholung“ (EN: „Calories, workouts & recovery“). Markennamen der Wettbewerber **nie** in Titel/Keywords | einmalig |
+| **Name + Untertitel** | „⟨Name⟩: Kalorien & Training“ / Untertitel „Ernährung, Gym & Erholung“ (EN: „Calories, workouts & recovery“). Markennamen der Wettbewerber **nie** in Titel/Keywords | einmalig |
 | **Keyword-Feld (Apple, 100 Zeichen je Sprache)** | DE: kalorienzähler,makros,abnehmen,gym,trainingsplan,fitness,ernährung,muskelaufbau,schlaf,erholung; EN entsprechend. Zusätzlich **EN-Keywords im Locale „Englisch (UK)“** für den deutschen Store – Apple indexiert in DE beide Locales | einmalig, dann quartalsweise 30 min |
 | **Screenshots** | 3 Kernaussagen (Dokument 02, 1.5) als erste drei Bilder; automatisch erzeugt aus dem vorhandenen Screenshot-Prüfstand (`test/screenshots`, Goldens) mit Rahmen und Text → kein Designer nötig | einmalig, bei UI-Änderung automatisch |
 | **Custom Product Pages** (Apple) / **Custom Store Listings** (Google) | je Zielgruppe (Gym, Abnehmen, Erholung) eine Seite; verlinkt aus den jeweiligen Inhalten | einmalig |

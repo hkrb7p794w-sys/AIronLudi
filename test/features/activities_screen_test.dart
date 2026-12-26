@@ -143,7 +143,7 @@ void main() {
     await tester.tap(find.text('Meine'));
     await tester.pumpAndSettle();
     expect(find.text('Alter Lauf'), findsOneWidget);
-    await tester.tap(find.text('4 Wochen'));
+    await tester.tap(find.text('4 Wo.'));
     await tester.pumpAndSettle();
     expect(find.text('Alter Lauf'), findsNothing);
     expect(find.text('Morgenlauf'), findsOneWidget);

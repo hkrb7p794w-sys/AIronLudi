@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import '../../data/atomic_file.dart';
+
 /// Foto des Begleiters: liegt nur auf diesem Gerät (`companion.jpg` im Ordner des Benutzers), höchstens 600 px, JPEG
 /// 0,8 (Port von `CompanionPhoto`). Je Benutzer eine eigene Ablage (`companionPhotoProvider`).
 final class CompanionPhoto {
@@ -30,8 +32,7 @@ final class CompanionPhoto {
     final jpeg = await compute(resized, data);
     if (jpeg == null) return;
     final file = await _file();
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(jpeg, flush: true);
+    await file.replaceBytes(jpeg);
   }
 
   static Uint8List? resized(Uint8List data) {

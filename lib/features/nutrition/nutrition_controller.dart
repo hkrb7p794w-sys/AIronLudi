@@ -425,7 +425,6 @@ final class NutritionController extends ChangeNotifier {
       items: fresh,
     );
     await _meals.save(record);
-    await _meals.rememberFoods(fresh, at: at);
     final replaced = await _meals.replaceFuelPlaceholders(record);
     lastChange = null;
     lastLogged = (
@@ -435,6 +434,7 @@ final class NutritionController extends ChangeNotifier {
       also: const [],
     );
     _changed();
+    await _meals.rememberFoods(fresh, at: at);
   }
 
   static String _replacedLabel(String label, List<StoredMeal> replaced) =>

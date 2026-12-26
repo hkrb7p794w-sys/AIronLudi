@@ -13,7 +13,7 @@ import 'fuel_parts.dart';
 /// Häufige Szenarien mit einem Tipp.
 final class FuelPreset {
   const FuelPreset(
-    this.label,
+    this._label,
     this.sport,
     this.minutes, {
     this.intensity = FuelIntensity.easy,
@@ -21,24 +21,26 @@ final class FuelPreset {
     this.meters,
   });
 
-  final String label;
+  final String _label;
   final FuelSport sport;
   final int minutes;
   final FuelIntensity intensity;
   final bool race;
   final int? meters;
 
-  static const all = [
-    FuelPreset('Lockerer Lauf', FuelSport.run, 45),
-    FuelPreset('Intervalle', FuelSport.run, 75, intensity: FuelIntensity.threshold),
-    FuelPreset('Lange Radfahrt', FuelSport.bike, 180),
-    FuelPreset('Krafttraining', FuelSport.strength, 75, intensity: FuelIntensity.tempo),
-    FuelPreset('Halbmarathon', FuelSport.run, 110, race: true, meters: 21097),
-    FuelPreset('Marathon', FuelSport.run, 240, race: true, meters: 42195),
-    FuelPreset('Radmarathon', FuelSport.bike, 300, race: true),
-    FuelPreset('Mitteldistanz', FuelSport.triathlon, 330, race: true),
-    FuelPreset('Hyrox', FuelSport.hybrid, 90, race: true),
+  static List<FuelPreset> get all => [
+    const FuelPreset('Lockerer Lauf', FuelSport.run, 45),
+    const FuelPreset('Intervalle', FuelSport.run, 75, intensity: FuelIntensity.threshold),
+    const FuelPreset('Lange Radfahrt', FuelSport.bike, 180),
+    const FuelPreset('Krafttraining', FuelSport.strength, 75, intensity: FuelIntensity.tempo),
+    const FuelPreset('Halbmarathon', FuelSport.run, 110, race: true, meters: 21097),
+    const FuelPreset('Marathon', FuelSport.run, 240, race: true, meters: 42195),
+    const FuelPreset('Radmarathon', FuelSport.bike, 300, race: true),
+    const FuelPreset('Mitteldistanz', FuelSport.triathlon, 330, race: true),
+    FuelPreset(AppTerms.pick('Hyrox', 'Fitnesswettkampf'), FuelSport.hybrid, 90, race: true),
   ];
+
+  String get label => tr(_label);
 
   FuelScenario applyTo(FuelScenario s) => s.copyWith(
     sport: sport,
@@ -92,7 +94,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
 
   void _preset(FuelPreset preset) {
     _set(preset.applyTo(_s));
-    _title.text = tr(preset.label);
+    _title.text = preset.label;
     _distance.text = _km(preset.meters);
     _swim.clear();
     _bike.clear();
@@ -215,7 +217,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [TextButton(onPressed: _done, child: Text(widget.isNew ? tr('Berechnen') : tr('Fertig')))],
+        actions: [TextButton(onPressed: _done, child: CompactText(widget.isNew ? tr('Berechnen') : tr('Fertig')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
@@ -230,7 +232,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   for (final preset in FuelPreset.all)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(label: Text(tr(preset.label)), onPressed: () => _preset(preset)),
+                      child: ActionChip(label: Text(preset.label), onPressed: () => _preset(preset)),
                     ),
                 ],
               ),
@@ -321,7 +323,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   child: SegmentedButton<FuelIntensity>(
                     segments: [
                       for (final intensity in FuelIntensity.values)
-                        ButtonSegment(value: intensity, label: Text(intensity.label)),
+                        ButtonSegment(value: intensity, label: SegmentLabel(intensity.label)),
                     ],
                     selected: {s.intensity},
                     showSelectedIcon: false,
@@ -360,7 +362,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 child: SegmentedButton<FuelHumidity>(
                   segments: [
                     for (final humidity in FuelHumidity.values)
-                      ButtonSegment(value: humidity, label: Text(humidity.label)),
+                      ButtonSegment(value: humidity, label: SegmentLabel(humidity.label)),
                   ],
                   selected: {s.humidity},
                   showSelectedIcon: false,
@@ -414,7 +416,9 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: SegmentedButton<GutTolerance>(
-                  segments: [for (final gut in GutTolerance.values) ButtonSegment(value: gut, label: Text(gut.label))],
+                  segments: [
+                    for (final gut in GutTolerance.values) ButtonSegment(value: gut, label: SegmentLabel(gut.label)),
+                  ],
                   selected: {s.gut},
                   showSelectedIcon: false,
                   onSelectionChanged: (value) => _set(s.copyWith(gut: value.first)),
@@ -489,7 +493,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                 child: SegmentedButton<int>(
                   segments: [
                     for (final interval in fuelIntervals)
-                      ButtonSegment(value: interval, label: Text(tr('{0} min', [interval]))),
+                      ButtonSegment(value: interval, label: SegmentLabel(tr('{0} min', [interval]))),
                   ],
                   selected: {s.intervalMinutes},
                   showSelectedIcon: false,

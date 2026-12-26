@@ -99,7 +99,7 @@ final class LeagueService extends ChangeNotifier {
 
   /// Einladung annehmen und beitreten. Das Haupt-Token bleibt dabei immer auf diesem Gerät und unverändert.
   Future<void> accept(LeagueInvite invite) async {
-    switch (invite.decision(currentURL: _ai.workerURL, currentToken: _ai.storedToken)) {
+    switch (invite.decision(currentURL: _ai.workerURL, currentToken: _ai.storedToken, hasAccount: _ai.hasSession)) {
       case InviteDecision.keepCurrentToken:
         break;
       case InviteDecision.useInviteToken:

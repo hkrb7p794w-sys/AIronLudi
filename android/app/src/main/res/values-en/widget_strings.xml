@@ -14,4 +14,17 @@
     <string name="widget_recovery_ring_description">Today’s recovery and Body Battery</string>
     <string name="widget_strain_ring_description">Today’s load (0–21) and Body Battery</string>
     <string name="widget_fitness_age_description">Your watch’s fitness age compared with your actual age</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_vitals_label">Overview</string>
+    <string name="widget_rings_overview_label">Sleep, recovery, load</string>
+    <string name="widget_sleep_ring_label">Sleep</string>
+    <string name="widget_recovery_ring_label">Recovery</string>
+    <string name="widget_strain_ring_label">Load</string>
+    <string name="widget_fitness_age_label">Fitness age</string>
+    <string name="widget_nutrition_label">Nutrition</string>
+    <string name="widget_meals_label">Meals</string>
+    <string name="widget_health_label">Health</string>
+    <string name="widget_gym_label">Gym</string>
+    <string name="widget_race_label">Race</string>
+    <string name="widget_week_plan_label">Weekly plan</string>
 </resources>

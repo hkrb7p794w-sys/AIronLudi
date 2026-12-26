@@ -173,7 +173,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => unawaited(_edit(exercise)),
             ),
-          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig'))),
+          if (showsDone) TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig'))),
         ],
       ),
       body: ListView(
@@ -184,8 +184,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: false, label: Text(tr('Anleitung'))),
-                ButtonSegment(value: true, label: Text(tr('Verlauf'))),
+                ButtonSegment(value: false, label: SegmentLabel(tr('Anleitung'))),
+                ButtonSegment(value: true, label: SegmentLabel(tr('Verlauf'))),
               ],
               selected: {_showsHistory},
               onSelectionChanged: (value) => setState(() => _showsHistory = value.first),
@@ -310,10 +310,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   ),
                 if (records.mostReps case final reps?) LabeledRow(label: tr('Meiste Wiederholungen'), value: '$reps'),
                 if (records.bestVolumeKg case final volume?)
-                  LabeledRow(
-                    label: tr('Beste bewegte Last'),
-                    value: tr('{0} kg', [GermanFormat.number(volume.roundToDouble())]),
-                  ),
+                  LabeledRow(label: tr('Beste bewegte Last'), value: tr('{0} kg', [GermanFormat.grouped(volume)])),
               ],
             ),
             if (history.length > 1) ExerciseHistoryCharts(history: history),

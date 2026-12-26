@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 import 'ai_data.dart';
 import 'coach_facts.dart';
@@ -174,23 +175,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   spacing: 8,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _draft,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(hintText: tr('Frage stellen'), border: OutlineInputBorder()),
-                        onSubmitted: _send,
-                      ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _draft,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            decoration: InputDecoration(hintText: tr('Frage stellen'), border: OutlineInputBorder()),
+                            onSubmitted: _send,
+                          ),
+                        ),
+                        IconButton.filled(
+                          tooltip: tr('Senden'),
+                          icon: const Icon(Icons.arrow_upward),
+                          onPressed: _draft.text.trim().isEmpty || _sending ? null : () => _send(_draft.text),
+                        ),
+                      ],
                     ),
-                    IconButton.filled(
-                      tooltip: tr('Senden'),
-                      icon: const Icon(Icons.arrow_upward),
-                      onPressed: _draft.text.trim().isEmpty || _sending ? null : () => _send(_draft.text),
+                    Text(
+                      tr('Hier antwortet eine KI. Sie kann sich irren und ersetzt keinen ärztlichen Rat.'),
+                      style: AppText.caption(context).copyWith(color: secondary),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),

@@ -73,7 +73,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       appBar: AppBar(
         title: Text(tr('Freunde')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: social.isAvailable
           ? Column(
@@ -87,7 +87,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                         for (final page in FriendsPage.values)
                           ButtonSegment(
                             value: page,
-                            label: Text(switch (page) {
+                            label: SegmentLabel(switch (page) {
                               FriendsPage.friends when social.incomingCount > 0 => tr('Freunde ({0})', [
                                 social.incomingCount,
                               ]),
@@ -130,14 +130,18 @@ class SignInPrompt extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => CenteredScroll(
     padding: const EdgeInsets.all(32),
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       spacing: 12,
       children: [
         Icon(Icons.people_outline, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
         Text(text, textAlign: TextAlign.center),
         FilledButton(onPressed: () => presentAccountAuth(context, AccountAuthMode.login), child: Text(tr('Anmelden'))),
         TextButton(

@@ -100,9 +100,9 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 key: const ValueKey('quads:ziel'),
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: RideGoalKind.whole, label: Text(tr('Ganz'))),
-                  ButtonSegment(value: RideGoalKind.distance, label: Text(tr('Kilometer'))),
-                  ButtonSegment(value: RideGoalKind.time, label: Text(tr('Zeit'))),
+                  ButtonSegment(value: RideGoalKind.whole, label: SegmentLabel(tr('Ganz'))),
+                  ButtonSegment(value: RideGoalKind.distance, label: SegmentLabel(tr('Kilometer'))),
+                  ButtonSegment(value: RideGoalKind.time, label: SegmentLabel(tr('Zeit'))),
                 ],
                 selected: {goal.kind},
                 onSelectionChanged: (selection) => _choose(selection.first),

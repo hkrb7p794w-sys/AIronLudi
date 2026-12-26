@@ -304,11 +304,12 @@ void main() {
     testWidgets('AIronQuads zeigt, was es kann, und öffnet nach dem Kauf', (tester) async {
       await start(tester);
       await push(tester, const IndoorScreen());
-      expect(find.textContaining('im Abo enthalten'), findsOneWidget);
+      expect(find.text('Im Abo enthalten, noch in der Beta.'), findsOneWidget);
+      expect(find.text('Echte Strecken nachfahren'), findsOneWidget);
       expect(find.byTooltip('Geräte'), findsNothing);
       await tester.tap(find.text('Abo ansehen'));
       await tester.pumpAndSettle();
-      expect(find.text('Indoor-Rad freischalten (Beta)'), findsOneWidget);
+      expect(find.text('AIronQuads freischalten (Beta)'), findsOneWidget);
       store
         ..active = true
         ..controller.add(StoreEvent.purchased);

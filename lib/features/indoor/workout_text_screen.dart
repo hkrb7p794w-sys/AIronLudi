@@ -82,7 +82,7 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
             TextButton(
               key: const ValueKey('quads:text-weiter'),
               onPressed: result.isComplete ? () => _next(result) : null,
-              child: Text(tr('Weiter')),
+              child: CompactText(tr('Weiter')),
             ),
           ],
         ),

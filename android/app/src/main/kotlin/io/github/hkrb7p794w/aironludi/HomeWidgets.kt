@@ -421,7 +421,7 @@ object WidgetTiles {
         "protein" to "Protein",
         "water" to tr("Wasser"),
         "week" to tr("Woche"),
-        "bodyBattery" to "Body Battery",
+        "bodyBattery" to tr("Body Battery"),
         "recovery" to tr("Erholung"),
         "strain" to tr("Belastung"),
         "sleep" to tr("Schlaf"),
@@ -1309,7 +1309,7 @@ class HealthWidget : CoachWidget(R.layout.widget_health, "health") {
         views.show(R.id.widget_badge, if (display.healthIsOld) tr("von gestern") else null)
         val health = display.snapshot?.optJSONArray("health") ?: JSONArray()
         val titles = mapOf(
-            "bodyBattery" to "Body Battery",
+            "bodyBattery" to tr("Body Battery"),
             "sleep" to tr("Schlaf"),
             "hrv" to "HRV",
             "recovery" to tr("Erholung"),
@@ -1579,7 +1579,7 @@ class WidgetConfigActivity : Activity() {
                     "bodyBattery",
                     tr("Wert"),
                     listOf(
-                        "bodyBattery" to "Body Battery",
+                        "bodyBattery" to tr("Body Battery"),
                         "sleep" to tr("Schlaf"),
                         "hrv" to "HRV",
                         "recovery" to tr("Erholung"),

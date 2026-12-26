@@ -37,7 +37,7 @@ class PaywallScreen extends ConsumerStatefulWidget {
     PlusFeature.gymPlan => tr('Neue Trainingspläne von der KI'),
     PlusFeature.endurancePlan => tr('Ein Plan, der sich dir anpasst'),
     PlusFeature.trainingTargets => tr('Tagesziel passend zum Training'),
-    PlusFeature.indoor => tr('Indoor-Rad freischalten (Beta)'),
+    PlusFeature.indoor => tr('{0} freischalten (Beta)', [AppTerms.indoor]),
     PlusFeature.coach => tr('Mehr aus der KI holen'),
     null => tr('Alles freischalten'),
   };
@@ -48,7 +48,7 @@ class PaywallScreen extends ConsumerStatefulWidget {
     tr('Trainingsplan, der sich deiner Erholung anpasst'),
     tr('Kalorien und Makros passend zum Training'),
     tr('Bis zu 20 KI-Anfragen am Tag'),
-    tr('Indoor-Rad (Beta)'),
+    tr('{0}: Smart-Trainer steuern (Beta)', [AppTerms.indoor]),
   ];
 
   @override

@@ -11,6 +11,7 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/data/users/user_storage.dart';
+import 'package:aironludi/features/settings/demo_section.dart';
 import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/activities/live_activities.dart';
 import 'package:aironludi/services/providers.dart';
@@ -167,6 +168,22 @@ void main() {
     session.dispose();
   });
 
+  test('Demo beenden: zurück zu den eigenen Daten, der Demo-Benutzer ist samt Speicher weg', () async {
+    final session = await start();
+    await session.container.read(mealRepositoryProvider).save(meal('Eigene Linsen'));
+    final demo = await session.add(username: DemoSection.username, displayName: 'Demo');
+    await session.container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
+    await DemoSection.leaveDemo(session);
+    expect(session.user.isLegacy, isTrue);
+    expect(session.users, hasLength(1));
+    expect(
+      [for (final item in await session.container.read(mealRepositoryProvider).all()) item.title],
+      ['Eigene Linsen'],
+    );
+    expect(File(p.join(folders.documents!, 'coach-${demo.id}.sqlite')).existsSync(), isFalse);
+    session.dispose();
+  });
+
   test('Wechsel räumt auf: Live-Aktivitäten, Mitteilungen, Widgets; alter Container ist weg', () async {
     final session = await start();
     final old = session.container;
@@ -237,6 +254,68 @@ void main() {
     expect(keychain.values.keys.where((key) => key.startsWith('u.')), isEmpty);
     expect(keychain.values['aiAppToken'], 'token-a');
     expect(() => session.remove(UserDirectory.legacyID), throwsA(isA<UserDirectoryError>()));
+    session.dispose();
+  });
+
+  test('users.json defekt: erst die Kopie, dann die Ordner der Benutzer', () async {
+    final session = await start();
+    final dora = await session.add(username: 'dora', displayName: 'Dora');
+    await session.container.read(companionPhotoProvider).save(_jpeg());
+    final main = File(p.join(folders.support!, UserDirectory.fileName));
+    final copy = File(p.join(folders.support!, UserDirectoryStore.copyName));
+    final store = UserDirectoryStore(folders.support);
+
+    main.writeAsStringSync('{"version":1,"us');
+    final fromCopy = await store.load();
+    expect((fromCopy.active, fromCopy.users.length), (dora, 2));
+
+    copy.deleteSync();
+    final found = await store.load();
+    expect([for (final user in found.users) user.id], [UserDirectory.legacyID, dora.id]);
+    expect(found.active.isLegacy, isTrue);
+    session.dispose();
+  });
+
+  test('Speicher lässt sich nicht öffnen: weiter beim bisherigen Benutzer', () async {
+    final store = UserDirectoryStore(folders.support);
+    late final LocalUser dora;
+    final session = UserSession(
+      directory: await store.load(),
+      store: store,
+      open: (user, session) => user.isLegacy ? open(user, session) : throw const FileSystemException('voll'),
+      folders: folders,
+      notificationCenter: center,
+      secrets: keychain.store,
+      waitForFrame: () async {},
+    );
+    await session.start();
+    await session.container.read(mealRepositoryProvider).save(meal('Linsen'));
+    dora = await session.add(username: 'dora', activate: false);
+    await expectLater(session.switchTo(dora.id), throwsA(isA<FileSystemException>()));
+    expect((session.user.isLegacy, session.isSwitching), (true, false));
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Linsen');
+    expect((await store.load()).active.isLegacy, isTrue);
+    session.dispose();
+  });
+
+  test('löschen scheitert: der Benutzer bleibt in der Liste und lässt sich erneut löschen', () async {
+    var broken = true;
+    final store = UserDirectoryStore(folders.support);
+    final session = UserSession(
+      directory: await store.load(),
+      store: store,
+      open: open,
+      folders: folders,
+      secrets: (prefix) => broken ? throw StateError('Schlüsselbund gesperrt') : keychain.store(prefix),
+      waitForFrame: () async {},
+    );
+    await session.start();
+    final dora = await session.add(username: 'dora', activate: false);
+    await expectLater(session.remove(dora.id), throwsA(isA<StateError>()));
+    expect(session.users, contains(dora));
+    broken = false;
+    await session.remove(dora.id);
+    expect((await store.load()).users.map((user) => user.username), ['ich']);
     session.dispose();
   });
 

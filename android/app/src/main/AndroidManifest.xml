@@ -221,79 +221,79 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-        <receiver android:name=".TodayWidget" android:exported="false" android:label="Heute">
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/widget_today_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
-        <receiver android:name=".VitalsWidget" android:exported="false" android:label="Übersicht">
+        <receiver android:name=".VitalsWidget" android:exported="false" android:label="@string/widget_vitals_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vitals_info" />
         </receiver>
-        <receiver android:name=".RingsOverviewWidget" android:exported="false" android:label="Schlaf, Erholung, Belastung">
+        <receiver android:name=".RingsOverviewWidget" android:exported="false" android:label="@string/widget_rings_overview_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_rings_info" />
         </receiver>
-        <receiver android:name=".SleepRingWidget" android:exported="false" android:label="Schlaf">
+        <receiver android:name=".SleepRingWidget" android:exported="false" android:label="@string/widget_sleep_ring_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sleep_ring_info" />
         </receiver>
-        <receiver android:name=".RecoveryRingWidget" android:exported="false" android:label="Erholung">
+        <receiver android:name=".RecoveryRingWidget" android:exported="false" android:label="@string/widget_recovery_ring_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recovery_ring_info" />
         </receiver>
-        <receiver android:name=".StrainRingWidget" android:exported="false" android:label="Belastung">
+        <receiver android:name=".StrainRingWidget" android:exported="false" android:label="@string/widget_strain_ring_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_strain_ring_info" />
         </receiver>
-        <receiver android:name=".FitnessAgeWidget" android:exported="false" android:label="Fitnessalter">
+        <receiver android:name=".FitnessAgeWidget" android:exported="false" android:label="@string/widget_fitness_age_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fitness_age_info" />
         </receiver>
-        <receiver android:name=".NutritionWidget" android:exported="false" android:label="Ernährung">
+        <receiver android:name=".NutritionWidget" android:exported="false" android:label="@string/widget_nutrition_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nutrition_info" />
         </receiver>
-        <receiver android:name=".MealsWidget" android:exported="false" android:label="Mahlzeiten">
+        <receiver android:name=".MealsWidget" android:exported="false" android:label="@string/widget_meals_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_meals_info" />
         </receiver>
-        <receiver android:name=".HealthWidget" android:exported="false" android:label="Health">
+        <receiver android:name=".HealthWidget" android:exported="false" android:label="@string/widget_health_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_health_info" />
         </receiver>
-        <receiver android:name=".GymWidget" android:exported="false" android:label="Gym">
+        <receiver android:name=".GymWidget" android:exported="false" android:label="@string/widget_gym_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gym_info" />
         </receiver>
-        <receiver android:name=".RaceWidget" android:exported="false" android:label="Wettkampf">
+        <receiver android:name=".RaceWidget" android:exported="false" android:label="@string/widget_race_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_race_info" />
         </receiver>
-        <receiver android:name=".WeekPlanWidget" android:exported="false" android:label="Wochenplan">
+        <receiver android:name=".WeekPlanWidget" android:exported="false" android:label="@string/widget_week_plan_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

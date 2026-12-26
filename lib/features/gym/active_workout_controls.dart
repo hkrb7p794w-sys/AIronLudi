@@ -203,10 +203,7 @@ class _RestPanel extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: OutlinedButton(
-                    onPressed: gym.skipRest,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Weiter'))),
-                  ),
+                  child: OutlinedButton(onPressed: gym.skipRest, child: CompactText(tr('Weiter'))),
                 ),
               ),
               IconButton(
@@ -235,7 +232,7 @@ class _RestPanel extends ConsumerWidget {
               children: [
                 const Icon(Icons.timer_outlined),
                 const SizedBox(width: 6),
-                Text(tr('Pause'), style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
+                CompactText(tr('Pause'), style: AppText.body(context).copyWith(fontWeight: FontWeight.w600)),
                 IconButton(
                   tooltip: tr('Pause klein machen'),
                   icon: const Icon(Icons.keyboard_arrow_down),
@@ -243,13 +240,18 @@ class _RestPanel extends ConsumerWidget {
                       .setBool(SettingsKeys.gymRestPanelCollapsed, true)
                       .then((_) => gym.focus(gym.focusExerciseID)),
                 ),
-                const Spacer(),
-                Text(
-                  countdown,
-                  style: LiquidText.kpi(
-                    context,
-                    size: 36,
-                  ).copyWith(fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: CompactText(
+                      countdown,
+                      maxScale: 1.6,
+                      style: LiquidText.kpi(
+                        context,
+                        size: 36,
+                      ).copyWith(fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -262,7 +264,7 @@ class _RestPanel extends ConsumerWidget {
                     label: tr('Pause 15 Sekunden kürzer'),
                     button: true,
                     excludeSemantics: true,
-                    child: OutlinedButton(onPressed: () => _adjust(ref, -15), child: const Text('−15 s')),
+                    child: OutlinedButton(onPressed: () => _adjust(ref, -15), child: const CompactText('−15 s')),
                   ),
                 ),
                 Expanded(
@@ -270,17 +272,14 @@ class _RestPanel extends ConsumerWidget {
                     label: tr('Pause 15 Sekunden länger'),
                     button: true,
                     excludeSemantics: true,
-                    child: OutlinedButton(onPressed: () => _adjust(ref, 15), child: const Text('+15 s')),
+                    child: OutlinedButton(onPressed: () => _adjust(ref, 15), child: const CompactText('+15 s')),
                   ),
                 ),
                 Expanded(
                   child: FilledButton.tonal(
                     style: tonalButtonStyle(context),
                     onPressed: gym.skipRest,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(tr('Weiter'), style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
+                    child: CompactText(tr('Weiter'), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

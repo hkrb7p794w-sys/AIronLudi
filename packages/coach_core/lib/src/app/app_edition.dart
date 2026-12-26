@@ -1,3 +1,5 @@
+import '../integration/data_provider.dart';
+
 /// Ausgabe der App aus demselben Code: [private] ist die bisherige App mit allen Funktionen, [store] die Fassung für
 /// App Store und Play Store. Was im Store fehlt, steht nur hier; Dienste und Screens fragen die Eigenschaften ab.
 enum AppEdition {
@@ -20,6 +22,21 @@ enum AppEdition {
   /// Garmin-Konto und Personal API: beide gelten nur für die eigenen Daten einer Person.
   bool get hasGarminAccess => _isPrivate;
 
+  /// WHOOP: Bis zur Freigabe durch den Anbieter dürfen sich nur zehn Personen verbinden. Danach hier einschalten.
+  bool get hasWhoopAccess => _isPrivate;
+
+  /// Datenquellen, die man auswählen kann. Der Store nennt nur, was wirklich geht.
+  List<DataProvider> get dataProviders => [
+    if (hasGarminAccess) DataProvider.garmin,
+    DataProvider.appleHealth,
+    if (hasWhoopAccess) DataProvider.whoop,
+    if (_isPrivate) ...[DataProvider.polar, DataProvider.fitbit],
+  ];
+
+  /// Adresse und Zugang des eigenen Servers, Wahl des KI-Anbieters und dessen Nutzung. Im Store kommt der Server mit der
+  /// Anmeldung, und den Anbieter bestimmt der Betreiber.
+  bool get showsServerSettings => _isPrivate;
+
   /// Linke Hälfte des Click v2 ohne Freischaltung durch den Hersteller betreiben.
   bool get canRestartLockedController => _isPrivate;
 
@@ -28,6 +45,9 @@ enum AppEdition {
 
   /// Kacheln direkt vom Server der OpenStreetMap-Stiftung.
   bool get usesPublicOsmTiles => _isPrivate;
+
+  /// Wetter von Open-Meteo: kostenlos nur für nicht kommerzielle Nutzung. Der Store fragt MET Norway über den Worker.
+  bool get usesOpenMeteo => _isPrivate;
 
   /// Angebote der Woche aus Google-Suche und Prospekten.
   bool get hasGroceryOffers => _isPrivate;
@@ -56,6 +76,9 @@ enum AppEdition {
 
   /// Einwilligungen einholen, bevor Gesundheitsdaten verarbeitet oder an die KI geschickt werden.
   bool get asksConsent => this == store;
+
+  /// Um eine Bewertung bitten und veraltete Versionen zum Store schicken.
+  bool get isFromStore => this == store;
 
   /// Hinweis auf neue Versionen außerhalb des Stores.
   bool get checksForUpdates => _isPrivate;

@@ -1,0 +1,50 @@
+import 'dart:io';
+
+import 'package:aironludi/features/settings/legal_screen.dart';
+import 'package:aironludi/services/store/app_store.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<void> open(WidgetTester tester, LegalLinks links) => tester.pumpWidget(
+    ProviderScope(
+      overrides: [legalLinksProvider.overrideWithValue(links)],
+      child: const MaterialApp(home: LegalScreen()),
+    ),
+  );
+
+  testWidgets('Rechtliches zeigt alle Seiten des Anbieters, sobald die Adressen hinterlegt sind', (tester) async {
+    await open(tester, const LegalLinks(privacy: 'https://x.example/privacy', terms: 'https://x.example/terms'));
+    for (final title in ['Hilfe und Kontakt', 'Impressum', 'Datenschutzerklärung', 'AGB', 'Lizenzen']) {
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(find.textContaining('Kein Medizinprodukt'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap-Mitwirkende'), findsOneWidget);
+  });
+
+  testWidgets('Ohne Adressen bleiben Zweck, Daten und Lizenzen', (tester) async {
+    await open(tester, const LegalLinks());
+    expect(find.text('Impressum'), findsNothing);
+    expect(find.text('AGB'), findsNothing);
+    expect(find.text('Lizenzen'), findsOneWidget);
+  });
+
+  test('Impressum und Hilfe liegen neben der Datenschutzerklärung, fremde Adressen bleiben unberührt', () {
+    const own = LegalLinks(privacy: 'https://x.example/privacy');
+    expect(own.imprint, 'https://x.example/imprint');
+    expect(own.support, 'https://x.example/support');
+    expect(const LegalLinks(privacy: 'https://x.example/datenschutz.html').imprint, isEmpty);
+  });
+
+  test('übernommener Code steht mit vollem Lizenztext in den Lizenzen', () {
+    final entries = noticeLicenses(File('THIRD_PARTY_NOTICES.md').readAsStringSync().replaceAll('\r\n', '\n'));
+    expect(entries.expand((entry) => entry.packages), containsAll(['Incyclist (devices)', 'Incyclist (services)']));
+    for (final entry in entries) {
+      final text = entry.paragraphs.map((paragraph) => paragraph.text).join(' ');
+      expect(text, contains('Copyright'));
+      expect(text, contains('WITHOUT WARRANTY'));
+    }
+  });
+}

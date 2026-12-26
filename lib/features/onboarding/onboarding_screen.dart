@@ -521,8 +521,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<bool>(
                 segments: [
-                  ButtonSegment(value: true, label: Text(tr('Weiblich'))),
-                  ButtonSegment(value: false, label: Text(tr('Männlich'))),
+                  ButtonSegment(value: true, label: SegmentLabel(tr('Weiblich'))),
+                  ButtonSegment(value: false, label: SegmentLabel(tr('Männlich'))),
                 ],
                 selected: {_isFemale},
                 onSelectionChanged: (selection) => setState(() => _isFemale = selection.first),

@@ -120,7 +120,8 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
               width: double.infinity,
               child: SegmentedButton<WakeRepeat>(
                 segments: [
-                  for (final repeat in WakeRepeat.values) ButtonSegment(value: repeat, label: Text(repeat.label)),
+                  for (final repeat in WakeRepeat.values)
+                    ButtonSegment(value: repeat, label: SegmentLabel(repeat.label)),
                 ],
                 selected: {_repeats},
                 showSelectedIcon: false,

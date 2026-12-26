@@ -58,7 +58,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
       appBar: AppBar(
         title: Text(widget.post.headline),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: Column(
         children: [

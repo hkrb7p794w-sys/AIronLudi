@@ -5,6 +5,7 @@
  * GET  /sidestore/<key>/… – private SideStore-Quelle (siehe sidestore.ts)
  * GET  /android/<key>/…  – private Download-Seite der Android-App (siehe android.ts)
  * GET  /v1/app/android   – neueste Android-Version für den Update-Hinweis (siehe android.ts), mit Anmeldung
+ * GET  /v1/app/store     – ohne Anmeldung, älteste noch passende Version der Store-Ausgabe
  * GET  /v1/health        – ohne Anmeldung, zeigt Version und welche Anbieter konfiguriert sind
  * /v1/league/…          – Rangliste (siehe league.ts), Authorization: Bearer <COACH_APP_TOKEN>
  * POST /v1/ai/generate   – Authorization: Bearer <COACH_APP_TOKEN> oder Gast-Token (siehe auth.ts); optional
@@ -20,6 +21,8 @@
  *                         die Uhr selbst meldet sich mit ihrem Geräteschlüssel
  * /v1/maps/…            – Rundwege (openrouteservice) und Kartenkacheln (MapTiler) mit Schlüssel im Worker (siehe
  *                         maps.ts), mit Anmeldung
+ * /privacy, /imprint, /support, /delete-account – öffentliche Seiten für die Stores (siehe legal.ts)
+ * /v1/weather/forecast  – stündliche Vorhersage für die Store-Ausgabe (siehe forecast.ts); ohne Anmeldung
  * /v1/weather/wind      – Windvorhersage für das Garmin-Datenfeld AIronLudi-Watt (siehe weather.ts); ohne Anmeldung
  *                         (das Datenfeld hat kein Token, nur öffentliche Wetterdaten, Ort auf 0,1° gerundet)
  * /v1/account/…         – Konten: Registrieren mit Einladung, Anmelden, Sitzungen (siehe accounts.ts). Überall, wo ein
@@ -49,11 +52,13 @@ import {
   tokensMatch,
 } from "./auth";
 import type { SqlDatabase } from "./db";
+import { handleForecast } from "./forecast";
 import { handleGame } from "./game";
 import { GroundingError } from "./grounding";
 import { limitRequest, withSecurityHeaders } from "./guard";
 import { inLanguage, type Language, parseLanguage } from "./language";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
+import { legalPage } from "./legal";
 import { cleanUp } from "./maintenance";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
 import { type OwnedStore, removeOwned } from "./owned";
@@ -85,7 +90,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.21.0";
+export const VERSION = "0.22.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -164,6 +169,16 @@ export async function handle(
   });
   if (android) return android;
 
+  // Für die Store-Ausgabe: Bitte um ein Update, wenn eine Version nicht mehr zum Server passt.
+  if (request.method === "GET" && pathname === "/v1/app/store") {
+    const minBuild = Number(env.STORE_MIN_BUILD);
+    return json(200, {
+      minBuild: Number.isSafeInteger(minBuild) && minBuild > 0 ? minBuild : 0,
+      ios: env.STORE_URL_IOS ?? "",
+      android: env.STORE_URL_ANDROID ?? "",
+    });
+  }
+
   if (request.method === "GET" && pathname === "/v1/health") {
     return json(200, {
       status: "ok",
@@ -191,7 +206,8 @@ export async function handle(
       sharePage(pathname, language) ??
       invitePage(pathname, url.origin, language) ??
       squadPage(pathname, url.origin, language) ??
-      whoopCallbackPage(pathname, url.searchParams, language);
+      whoopCallbackPage(pathname, url.searchParams, language) ??
+      legalPage(pathname, language, env);
     if (page) return page;
   }
 
@@ -218,6 +234,10 @@ export async function handle(
         counters: env.LEAGUE as unknown as CounterStore | undefined,
       })) ?? json(404, { error: "Nicht gefunden" })
     );
+  }
+
+  if (pathname === "/v1/weather/forecast") {
+    return handleForecast(request, { deps, env, cache: cache ?? defaultCache() });
   }
 
   if (pathname.startsWith("/v1/weather/")) {

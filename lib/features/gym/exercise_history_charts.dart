@@ -163,7 +163,8 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
             showSelectedIcon: false,
             emptySelectionAllowed: true,
             segments: [
-              for (final preset in ChartZoom.presets) ButtonSegment(value: preset.label, label: Text(preset.label)),
+              for (final preset in ChartZoom.presets)
+                ButtonSegment(value: preset.label, label: SegmentLabel(preset.label)),
             ],
             selected: {?_presetLabel},
             onSelectionChanged: (selection) {
@@ -181,8 +182,8 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
           child: SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: true, label: Text(tr('Geschätztes 1RM'))),
-              ButtonSegment(value: false, label: Text(tr('Höchstgewicht'))),
+              ButtonSegment(value: true, label: SegmentLabel(tr('Geschätztes 1RM'))),
+              ButtonSegment(value: false, label: SegmentLabel(tr('Höchstgewicht'))),
             ],
             selected: {_oneRepMax},
             onSelectionChanged: (value) => setState(() => _oneRepMax = value.first),

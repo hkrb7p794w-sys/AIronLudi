@@ -229,7 +229,7 @@ public enum MorningReport {
       case .restingHeartRate: tr("Ruhepuls")
       case .hrv: "HRV"
       case .stress: "Stress"
-      case .bodyBattery: "Body Battery"
+      case .bodyBattery: tr("Body Battery")
       case .recovery: tr("Erholung")
       case .load: tr("Trainingsbelastung")
       }
@@ -331,7 +331,7 @@ public enum AppRoute: String, Codable, CaseIterable, Sendable, Identifiable {
     case .plan: tr("Trainingsplan")
     case .week: tr("Woche")
     case .sleep: tr("Schlaf")
-    case .bodyBattery: "Body Battery"
+    case .bodyBattery: tr("Body Battery")
     }
   }
 
@@ -729,7 +729,7 @@ public enum HealthMetric: String, Codable, CaseIterable, Sendable {
 
   public var title: String {
     switch self {
-    case .bodyBattery: "Body Battery"
+    case .bodyBattery: tr("Body Battery")
     case .sleep: tr("Schlaf")
     case .hrv: "HRV"
     case .recovery: "Recovery"

@@ -177,7 +177,7 @@ class _UserSourceEditorState extends State<UserSourceEditor> {
                         : statement;
                     Navigator.of(context).pop(draft);
                   },
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ],
       ),

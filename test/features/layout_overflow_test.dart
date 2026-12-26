@@ -1,5 +1,6 @@
 // Kleines Android-Gerät (360 × 640 dp) mit großer Schrift (1,3): Ernährung und Einrichtung laufen nicht über
 // (Roast B-28, gefunden mit dem Screenshot-Prüfstand).
+import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -9,10 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 
-void _smallDeviceLargeText(WidgetTester tester) {
+void _smallDeviceLargeText(WidgetTester tester, {double scale = 1.3}) {
   tester.view.physicalSize = const Size(720, 1280);
   tester.view.devicePixelRatio = 2;
-  tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(() {
     tester.view.reset();
     tester.platformDispatcher.clearAllTestValues();
@@ -43,5 +44,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sicherung einspielen'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Alle Reiter mit doppelt großer Schrift: nichts läuft über, die Leiste bleibt einzeilig', (tester) async {
+    _smallDeviceLargeText(tester, scale: 2);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    final bar = find.byType(LiquidTabBar);
+    for (final tab in ['Training', 'Verlauf', 'Ernährung', 'Ich', 'Heute']) {
+      await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
+      // „Training“ zeigt beim Laden einen Kreisel, der nie zur Ruhe kommt.
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+    final heights = {
+      for (final label in ['Heute', 'Ernährung'])
+        tester.getRect(find.descendant(of: bar, matching: find.text(label))).height.round(),
+    };
+    expect(heights.reduce((a, b) => a > b ? a : b), lessThan(20));
+  });
+
+  testWidgets('Leerer Zustand lässt sich bei doppelt großer Schrift bis zum Knopf rollen', (tester) async {
+    _smallDeviceLargeText(tester, scale: 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SignInPrompt(title: 'Freunde brauchen ein Konto', text: 'Mit einem eigenen Konto geht das. ' * 6),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Konto erstellen'), 200);
+    expect(find.text('Konto erstellen').hitTestable(), findsOneWidget);
   });
 }

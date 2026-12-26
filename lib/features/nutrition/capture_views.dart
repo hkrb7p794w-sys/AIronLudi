@@ -119,7 +119,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         actions: [
           TextButton(
             onPressed: canAnalyze ? () => _finish(CaptureAnalyze(_text.text, _photo)) : null,
-            child: Text(tr('Analysieren'), style: TextStyle(fontWeight: FontWeight.bold)),
+            child: CompactText(tr('Analysieren'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

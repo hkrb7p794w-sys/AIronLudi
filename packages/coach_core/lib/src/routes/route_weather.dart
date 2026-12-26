@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
 import 'geo.dart';
 import 'planned_route.dart';
 
-/// Wetter einer Stunde (Open-Meteo, Ortszeit am Start).
+/// Wetter einer Stunde (Ortszeit am Start).
 final class WeatherHour {
   const WeatherHour({
     required this.time,
@@ -42,7 +43,7 @@ final class WeatherHour {
 /// Vorhersage von Open-Meteo (frei, ohne Schlüssel): stündlich für einen Tag am Startpunkt.
 abstract final class OpenMeteoFormat {
   /// So weit reicht die Vorhersage (Tage ab heute).
-  static const maxDaysAhead = 15;
+  static int get maxDaysAhead => AppTerms.edition.usesOpenMeteo ? 15 : 8;
 
   static bool covers(CalendarDay day, {required CalendarDay today}) =>
       day >= today && today.daysUntil(day) <= maxDaysAhead;
@@ -59,7 +60,12 @@ abstract final class OpenMeteoFormat {
     'end_date': day.iso,
   });
 
-  /// Stunden aus der Antwort; unvollständige Stunden fallen weg. Wirft [FormatException] ohne `hourly`.
+  /// Gleiche Angaben vom Worker (MET Norway, `worker/src/forecast.ts`). Der Ort geht auf etwa 1 km gerundet hinaus.
+  static String workerPath(GeoPoint point) =>
+      'v1/weather/forecast?lat=${point.latitude.toStringAsFixed(2)}&lon=${point.longitude.toStringAsFixed(2)}';
+
+  /// Stunden aus der Antwort; unvollständige Stunden fallen weg. Zeiten in UTC (Worker) gelten in der Ortszeit des
+  /// Geräts. Wirft [FormatException] ohne `hourly`.
   static List<WeatherHour> parse(Object? json) {
     if (json case {'hourly': final Map<String, Object?> hourly}) {
       List<Object?> series(String key) => hourly[key] is List ? hourly[key]! as List<Object?> : const [];
@@ -84,7 +90,7 @@ abstract final class OpenMeteoFormat {
           ))
             if (DateTime.tryParse(time) case final parsed?)
               WeatherHour(
-                time: parsed,
+                time: parsed.toLocal(),
                 temperature: temp,
                 windSpeed: wind,
                 windFrom: from,

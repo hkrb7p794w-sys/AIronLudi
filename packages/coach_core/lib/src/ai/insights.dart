@@ -614,6 +614,11 @@ final class InsightRulesInput {
 /// Empfehlungen aus den Regeln der App (ohne KI): Erholung, Schlaf, Stillstand und Volumen im Krafttraining,
 /// Ernährungslücken und Planvorschläge. Jede Regel ist dieselbe wie an ihrem Ort in der App.
 abstract final class InsightRules {
+  static List<RegExpMatch> _matches(List<String> lines, String pattern) {
+    final expression = RegExp('^$pattern\$');
+    return [for (final line in lines) ?expression.firstMatch(line)];
+  }
+
   static List<Insight> build(InsightRulesInput input) {
     final now = input.now;
     final local = now.toLocal();
@@ -663,7 +668,53 @@ abstract final class InsightRules {
       );
     }
 
+    // Gleicher Hinweis zu mehreren Muskeln: eine Empfehlung statt fünf.
+    final lowVolume = _matches(
+      input.gymObservations,
+      tr('{0}: {1} Sätze in 7 Tagen – unter {2}. Für mehr Zuwachs Sätze ergänzen.', ['(.+)', r'(\d+)', r'(\d+)']),
+    );
+    final oneDay = _matches(
+      input.gymObservations,
+      tr('{0}: nur an einem Tag trainiert – auf zwei Tage verteilen wirkt meist besser.', ['(.+)']),
+    );
+    final merged = <String>{};
+    void merge(List<RegExpMatch> matches, {required String title, required String text}) {
+      if (matches.length < 2) return;
+      merged.addAll(matches.map((match) => match.input));
+      result.add(
+        Insight(
+          topic: InsightTopic.training,
+          subject: title,
+          title: title,
+          text: text,
+          direction: InsightDirection.more,
+          priority: 2,
+          origin: InsightOrigin.rules,
+          created: now,
+          validUntil: inAWeek,
+          basis: [for (final match in matches) match.input],
+        ),
+      );
+    }
+
+    merge(
+      lowVolume,
+      title: tr('Mehr Sätze für mehr Zuwachs'),
+      text: tr('Unter {0} Sätzen in 7 Tagen: {1}.', [
+        lowVolume.firstOrNull?.group(3) ?? '',
+        lowVolume.map((match) => '${match.group(1)} (${match.group(2)})').join(', '),
+      ]),
+    );
+    merge(
+      oneDay,
+      title: tr('Muskeln auf zwei Tage verteilen'),
+      text: tr('Nur an einem Tag trainiert: {0}. Verteilt wirkt es meist besser.', [
+        oneDay.map((match) => match.group(1)).join(', '),
+      ]),
+    );
+
     for (final observation in input.gymObservations) {
+      if (merged.contains(observation)) continue;
       // Wie `split(separator: ":", maxSplits: 1)`: leere Teile fallen weg.
       final separator = observation.indexOf(':');
       final parts =
@@ -696,7 +747,7 @@ abstract final class InsightRules {
         Insight(
           topic: InsightTopic.nutrition,
           subject: name,
-          title: tr('Mehr {0}', [tr(name)]),
+          title: tr('Mehr {0}', [inSentence(tr(name))]),
           text: tr('{0} – in den letzten zwei Wochen unter 80 % deines Ziels.', [
             RecipePlanner.gapText(gap).replaceAll('${tr(name)}: ', tr('Du kommst ')),
           ]),

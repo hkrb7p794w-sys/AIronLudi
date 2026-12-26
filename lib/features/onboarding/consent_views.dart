@@ -10,9 +10,10 @@ import '../../data/settings/coach_settings.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 
-/// Erster Bildschirm der Store-Ausgabe: Einwilligung in die Gesundheitsdaten und Alter. Nichts ist vorausgewählt; ohne
+/// Erster Bildschirm der Store-Ausgabe: Begrüßung, dann Einwilligung in die Gesundheitsdaten und Alter. Nichts ist vorausgewählt; ohne
 /// beides geht es nicht weiter. Die KI fragt für sich, bevor sie zum ersten Mal etwas verschickt ([askAIConsent]).
 class ConsentScreen extends ConsumerStatefulWidget {
   const ConsentScreen({super.key});
@@ -25,18 +26,18 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   bool _health = false;
   bool _adult = false;
 
+  /// Wer schon eingerichtet ist (Einwilligung widerrufen), braucht keine Begrüßung mehr.
+  late bool _welcome = !ref.read(coachSettingsProvider).profile.onboardingDone;
+
   @override
   Widget build(BuildContext context) {
+    if (_welcome) return _WelcomeView(onContinue: () => setState(() => _welcome = false));
     // Kräftiger als sonst unter einer Zeile: Worin man einwilligt, muss gut lesbar sein.
     final detail = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Willkommen')), automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text(tr('Bevor es losgeht')), automaticallyImplyLeading: false),
       body: ListView(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(tr('Training, Ernährung und Erholung an einem Ort.'), style: AppText.body(context)),
-          ),
           FormSection(
             header: tr('Deine Daten'),
             footer: tr('Du kannst das jederzeit unter Ich › Allgemein widerrufen.'),
@@ -90,6 +91,99 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       ),
     );
   }
+}
+
+class _WelcomeView extends StatelessWidget {
+  const _WelcomeView({required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: CenteredScroll(
+        padding: const EdgeInsets.all(LiquidSpacing.xxl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: LiquidSpacing.xxl,
+            children: [
+              const SportIcon(symbol: 'heart.fill', color: AppPalette.teal, size: 72),
+              Semantics(
+                header: true,
+                child: Text(
+                  tr('Training, Ernährung und Erholung an einem Ort.'),
+                  style: AppText.largeTitle(context).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              _Benefit(
+                symbol: 'figure.run',
+                color: AppPalette.deepOrange,
+                title: tr('Wissen, was heute dran ist'),
+                text: tr('Dein Plan passt sich an, wenn du müde bist oder etwas ausfällt.'),
+              ),
+              _Benefit(
+                symbol: 'dumbbell.fill',
+                color: AppPalette.purple,
+                title: tr('Alles an einem Platz festhalten'),
+                text: tr('Gym, Laufen und Radfahren aufzeichnen, Essen per Barcode eintragen.'),
+              ),
+              _Benefit(
+                symbol: 'bed.double.fill',
+                color: AppPalette.indigo,
+                title: tr('Sehen, wie es dir bekommt'),
+                text: tr('Schlaf, Puls und Belastung verständlich erklärt.'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
+      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+        onPressed: onContinue,
+        child: Text(tr('Los geht’s')),
+      ),
+    ),
+  );
+}
+
+class _Benefit extends StatelessWidget {
+  const _Benefit({required this.symbol, required this.color, required this.title, required this.text});
+
+  final String symbol;
+  final Color color;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: LiquidSpacing.l,
+      children: [
+        SportIcon(symbol: symbol, color: color, size: 40),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(title, style: AppText.headline(context)),
+              Text(
+                text,
+                style: AppText.callout(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Datenschutzerklärung im Browser; ohne hinterlegte Adresse nicht zu sehen.

@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 
@@ -54,7 +55,7 @@ enum DataProvider implements RawEnum {
   const DataProvider(this._label);
 
   final String _label;
-  String get label => tr(_label);
+  String get label => this == garmin ? AppTerms.pick(_label, tr('Uhr')) : tr(_label);
 
   @override
   String get rawValue => name;

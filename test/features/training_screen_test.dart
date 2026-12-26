@@ -230,10 +230,7 @@ void main() {
     expect(find.descendant(of: _surface('Gym'), matching: find.text(gym.active!.title)), findsOneWidget);
     expect(find.descendant(of: _surface('Aufzeichnen'), matching: find.text('läuft')), findsOneWidget);
     expect(find.text('Einheit starten'), findsNothing);
-    final onSurface = Theme.of(tester.element(_surface('Gym'))).colorScheme.onSurface;
-    for (final status in tester.widgetList<Text>(find.text('läuft'))) {
-      expect(status.style?.color, onSurface);
-    }
+    expect(find.ancestor(of: find.text('läuft'), matching: find.byType(AppChip)), findsNWidgets(2));
     record.reset();
   });
 
@@ -323,7 +320,7 @@ void main() {
     await tester.pumpAndSettle();
     await _scrollTo(tester, 'Erholung');
     expect(find.text('Erholung'), findsOneWidget);
-    expect(find.text('60 ms'), findsOneWidget);
+    expect(find.textContaining('60 ms'), findsOneWidget);
     await tester.tap(find.text('Erholung'));
     await tester.pumpAndSettle();
     expect(find.byType(RecoveryScreen), findsOneWidget);

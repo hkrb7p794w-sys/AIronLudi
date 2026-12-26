@@ -6,6 +6,7 @@
 /// übersprungen. Zusätzlich zu Incyclist liest er Routen (`rte`/`rtept`), wie sie manche Veranstalter anbieten.
 library;
 
+import '../app/app_terms.dart';
 import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 
@@ -183,7 +184,7 @@ abstract final class GpxWriter {
   static String xml({required String name, String? description, required List<GeoPoint> points}) {
     final buffer = StringBuffer()
       ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
-      ..writeln('<gpx version="1.1" creator="AIronLudi" xmlns="http://www.topografix.com/GPX/1/1">')
+      ..writeln('<gpx version="1.1" creator="${AppTerms.appName}" xmlns="http://www.topografix.com/GPX/1/1">')
       ..writeln('  <metadata>')
       ..writeln('    <name>${_escape(name)}</name>');
     if (description case final description? when description.trim().isNotEmpty) {

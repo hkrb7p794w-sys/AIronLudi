@@ -105,7 +105,7 @@ class _ThresholdsScreenState extends ConsumerState<ThresholdsScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(tr('Schwellenwerte')),
-      actions: [TextButton(onPressed: () => unawaited(_save()), child: Text(tr('Sichern')))],
+      actions: [TextButton(onPressed: () => unawaited(_save()), child: CompactText(tr('Sichern')))],
     ),
     body: ListView(
       children: [
@@ -270,7 +270,9 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Plan erstellen')),
-        actions: [TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: Text(tr('Erstellen')))],
+        actions: [
+          TextButton(onPressed: _saving ? null : () => unawaited(_create()), child: CompactText(tr('Erstellen'))),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -281,7 +283,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<PlanningMode>(
                   segments: [
-                    for (final mode in PlanningMode.values) ButtonSegment(value: mode, label: Text(mode.label)),
+                    for (final mode in PlanningMode.values) ButtonSegment(value: mode, label: SegmentLabel(mode.label)),
                   ],
                   selected: {_mode},
                   onSelectionChanged: (value) => setState(() => _mode = value.single),
@@ -365,9 +367,9 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<int>(
                     segments: [
-                      ButtonSegment(value: 4, label: Text(tr('4 Wochen'))),
-                      ButtonSegment(value: 8, label: Text(tr('8 Wochen'))),
-                      ButtonSegment(value: 12, label: Text(tr('12 Wochen'))),
+                      ButtonSegment(value: 4, label: SegmentLabel(tr('4 Wochen'))),
+                      ButtonSegment(value: 8, label: SegmentLabel(tr('8 Wochen'))),
+                      ButtonSegment(value: 12, label: SegmentLabel(tr('12 Wochen'))),
                     ],
                     selected: {_weeks},
                     onSelectionChanged: (value) => setState(() => _weeks = value.single),

@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
@@ -63,7 +64,11 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
           spacing: 10,
           children: [
             Icon(Icons.wb_cloudy_outlined, color: scheme.onSurfaceVariant),
-            Expanded(child: Text(tr('Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.'))),
+            Expanded(
+              child: Text(
+                tr('Wetter und Wind gibt es ab {0} Tage vor dem geplanten Tag.', [OpenMeteoFormat.maxDaysAhead]),
+              ),
+            ),
           ],
         ),
       );
@@ -129,7 +134,10 @@ class _RouteWeatherCardState extends ConsumerState<RouteWeatherCard> with Automa
                 ),
               ),
           ],
-          Text(tr('Wetter: Open-Meteo'), style: AppText.caption(context).copyWith(color: AppColors.muted(context))),
+          Text(
+            tr('Wetter: {0}', [ref.watch(editionProvider).usesOpenMeteo ? 'Open-Meteo' : 'MET Norway (CC BY 4.0)']),
+            style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
+          ),
         ],
       ),
     );

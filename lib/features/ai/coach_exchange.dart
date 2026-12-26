@@ -228,7 +228,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
 
   void _make(CoachExportInput input) {
     final (from, to) = (_range.start, _range.end);
-    final stem = 'IronLudi-${from.iso}-bis-${to.iso}';
+    final stem = '${AppTerms.filePrefix}-${from.iso}-bis-${to.iso}';
     setState(() {
       _files = switch (_format) {
         ExportFormat.markdown => [

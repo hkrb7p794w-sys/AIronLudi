@@ -39,7 +39,7 @@ class AISettingsSection extends ConsumerWidget {
           onChanged: (mode) => settings.ai = ai.copyWith(mode: mode),
         ),
         if (ai.mode != AIMode.off) ...[
-          if (!claudeActive)
+          if (!claudeActive && ref.watch(editionProvider).showsServerSettings)
             MenuPickerTile<AIProviderChoice>(
               title: tr('Anbieter'),
               value: ai.provider,
@@ -76,11 +76,12 @@ class AISettingsSection extends ConsumerWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaudeKeyScreen())),
             ),
         ],
-        ListTile(
-          title: Text(tr('KI-Anbieter und Nutzung')),
-          trailing: const DisclosureChevron(),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AIUsageScreen())),
-        ),
+        if (ref.watch(editionProvider).showsServerSettings)
+          ListTile(
+            title: Text(tr('KI-Anbieter und Nutzung')),
+            trailing: const DisclosureChevron(),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AIUsageScreen())),
+          ),
       ],
     );
   }
@@ -245,9 +246,9 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<int>(
                   segments: [
-                    ButtonSegment(value: 7, label: Text(tr('7 Tage'))),
-                    ButtonSegment(value: 30, label: Text(tr('30 Tage'))),
-                    ButtonSegment(value: 180, label: Text(tr('180 Tage'))),
+                    ButtonSegment(value: 7, label: SegmentLabel(tr('7 Tage'))),
+                    ButtonSegment(value: 30, label: SegmentLabel(tr('30 Tage'))),
+                    ButtonSegment(value: 180, label: SegmentLabel(tr('180 Tage'))),
                   ],
                   selected: {_days},
                   onSelectionChanged: (selection) => setState(() => _days = selection.first),

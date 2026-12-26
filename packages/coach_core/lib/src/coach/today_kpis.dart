@@ -115,8 +115,7 @@ abstract final class TodayKpis {
   static Kpi recovery(DailyMetrics? metrics, RecoveryLevel? level) {
     final ruled = _levelStatus(level);
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
-      // Unter dem Ring die Herkunft, nicht die Empfehlung – die steht schon in „Jetzt dran“.
-      (final readiness?, _) => (readiness, tr('Messwert')),
+      (final readiness?, _) => (readiness, ''),
       (_, final battery?) => (battery, AppTerms.bodyBattery),
       _ => (null, level == null ? tr('keine Daten') : tr('Tagesampel')),
     };
@@ -131,7 +130,13 @@ abstract final class TodayKpis {
         value: GermanFormat.percent(score.round()),
         fraction: (score / 100).clamp(0, 1),
         status: measured.worse(ruled),
-        caption: caption,
+        caption: caption.isNotEmpty
+            ? caption
+            : switch (measured) {
+                KpiStatus.good => tr('gut'),
+                KpiStatus.moderate => tr('mittel'),
+                _ => tr('niedrig'),
+              },
       );
     }
     return Kpi(

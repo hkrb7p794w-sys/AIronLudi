@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { handle } from "../src/index";
+import { legalPage } from "../src/legal";
+import { env, fakeDeps } from "./helpers";
+
+const operator = {
+  ...env,
+  OPERATOR_NAME: "Erika Muster <script>",
+  OPERATOR_ADDRESS: "Musterweg 1\n12345 Musterstadt",
+  OPERATOR_EMAIL: "kontakt@example.com",
+};
+const PATHS = ["/privacy", "/terms", "/imprint", "/support", "/delete-account"];
+
+describe("öffentliche Seiten für die Stores", () => {
+  it("bleiben ohne Angaben oder ohne Namen der App unsichtbar", async () => {
+    for (const path of PATHS) {
+      expect(legalPage(path, "de", env, "Probe")).toBeNull();
+      expect(legalPage(path, "de", { ...operator, OPERATOR_ADDRESS: " " }, "Probe")).toBeNull();
+      expect(legalPage(path, "de", operator, "")).toBeNull();
+      expect((await handle(new Request(`https://x${path}`), env, fakeDeps([]))).status).not.toBe(200);
+    }
+    expect(legalPage("/privacy/x", "de", operator, "Probe")).toBeNull();
+  });
+
+  it("nennen Kontakt und App in beiden Sprachen, ohne fremdes HTML", async () => {
+    for (const path of PATHS) {
+      for (const language of ["de", "en"] as const) {
+        const html = (await legalPage(path, language, operator, "Probe")?.text()) ?? "";
+        expect(html).toContain(`<html lang="${language}">`);
+        expect(html).toContain("kontakt@example.com");
+        expect(html).not.toContain("<script>");
+        expect(html).not.toMatch(/undefined|IronLudi/);
+      }
+    }
+    expect(await legalPage("/imprint", "de", operator, "Probe")?.text()).toContain(
+      "Musterweg 1<br>12345 Musterstadt",
+    );
+  });
+
+  it("sagen beim Löschen, was mit dem Abo passiert", async () => {
+    expect(await legalPage("/delete-account", "en", operator, "Probe")?.text()).toContain(
+      "does not end a subscription",
+    );
+  });
+
+  it("Nutzungsbedingungen: ab 18, kein Medizinprodukt, KI kann irren, Melden und Widerspruch", async () => {
+    const german = (await legalPage("/terms", "de", operator, "Probe")?.text()) ?? "";
+    for (const part of [
+      "ab 18 Jahren",
+      "kein Medizinprodukt",
+      "können falsch sein",
+      "melden",
+      "Ein Mensch prüft",
+    ]) {
+      expect(german).toContain(part);
+    }
+    expect(await legalPage("/terms", "en", operator, "Probe")?.text()).toContain("not a medical device");
+  });
+});

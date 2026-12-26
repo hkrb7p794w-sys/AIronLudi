@@ -377,7 +377,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                     for (final discipline in RouteDiscipline.values)
                       ButtonSegment(
                         value: discipline,
-                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(discipline.label)),
+                        label: SegmentLabel(discipline == RouteDiscipline.walk ? tr('Gehen') : discipline.label),
                       ),
                   ],
                   selected: {c.discipline},
@@ -489,10 +489,14 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: SegmentedButton<PinTarget>(
                     segments: [
-                      ButtonSegment(value: PinTarget.start, label: Text(tr('Pin: Start')), icon: Icon(Icons.flag)),
+                      ButtonSegment(
+                        value: PinTarget.start,
+                        label: SegmentLabel(tr('Pin: Start')),
+                        icon: Icon(Icons.flag),
+                      ),
                       ButtonSegment(
                         value: PinTarget.destination,
-                        label: Text(tr('Pin: Ziel')),
+                        label: SegmentLabel(tr('Pin: Ziel')),
                         icon: Icon(Icons.sports_score),
                       ),
                     ],

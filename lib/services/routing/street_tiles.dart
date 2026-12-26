@@ -25,7 +25,7 @@ final class StreetTileSource {
   static const attribution = '© OpenStreetMap · OpenMapTiles · OpenFreeMap';
 
   static final _description = Uri.parse('https://tiles.openfreemap.org/planet');
-  static const _headers = {'User-Agent': 'AIronLudi-Routenplaner/1.0 (Flutter)'};
+  static final _headers = {'User-Agent': '${AppTerms.userAgent}-Routenplaner/1.0 (Flutter)'};
 
   final HttpTransport transport;
 

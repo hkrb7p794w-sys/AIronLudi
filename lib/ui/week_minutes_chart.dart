@@ -83,6 +83,10 @@ class WeekMinutesChart extends StatelessWidget {
                                 getTitlesWidget: (value, meta) {
                                   final index = value.toInt();
                                   if (index < 0 || index >= mondays.length) return const SizedBox.shrink();
+                                  // Jede zweite Woche beschriften: Alle nebeneinander wären zu klein zum Lesen.
+                                  if (mondays.length > 5 && (mondays.length - 1 - index).isOdd) {
+                                    return const SizedBox.shrink();
+                                  }
                                   final day = mondays[index];
                                   return SideTitleWidget(
                                     meta: meta,

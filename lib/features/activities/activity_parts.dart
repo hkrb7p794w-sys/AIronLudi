@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/platform_names.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
@@ -33,7 +34,7 @@ class FeedBadges extends StatelessWidget {
             intensity.label,
             intensity == SessionKind.easy ? AppColors.of(context).good : AppColors.of(context).caution,
           ),
-        for (final source in sources) _Badge(source.label, secondary),
+        for (final source in sources) _Badge(activitySourceName(source), secondary),
         if (parallel) _Badge(tr('Zweitaufzeichnung'), secondary),
       ],
     );
@@ -155,6 +156,9 @@ class FeedRow extends StatelessWidget {
     };
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final planned = entry.planned;
+    // Ab hier bliebe neben dem Datum nur noch Platz für halbe Wörter.
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final date = Text(formatDay(entry.day), style: AppText.caption(context).copyWith(color: secondary));
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -180,10 +184,10 @@ class FeedRow extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(formatDay(entry.day), style: AppText.caption(context).copyWith(color: secondary)),
+                      if (!largeText) ...[const SizedBox(width: 4), date],
                     ],
                   ),
+                  if (largeText) date,
                   if (entry.values.isNotEmpty || extra != null)
                     Text(
                       [...entry.values, ?extra].join(' · '),

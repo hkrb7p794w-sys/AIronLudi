@@ -253,7 +253,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         actions: [
           TextButton(
             onPressed: _dirty ? () => unawaited(_ensureSaved(announce: true)) : null,
-            child: Text(_dirty ? tr('Sichern') : tr('Gesichert')),
+            child: CompactText(_dirty ? tr('Sichern') : tr('Gesichert')),
           ),
         ],
       ),
@@ -284,7 +284,9 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
           ],
           const SizedBox(height: LiquidSpacing.l),
           SegmentedButton<FuelPhase>(
-            segments: [for (final phase in FuelPhase.values) ButtonSegment(value: phase, label: Text(phase.label))],
+            segments: [
+              for (final phase in FuelPhase.values) ButtonSegment(value: phase, label: SegmentLabel(phase.label)),
+            ],
             selected: {_phase},
             showSelectedIcon: false,
             onSelectionChanged: (value) => setState(() => _phase = value.first),
@@ -293,8 +295,8 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
             const SizedBox(height: LiquidSpacing.s),
             SegmentedButton<bool>(
               segments: [
-                ButtonSegment(value: false, label: Text(tr('Sportnahrung')), icon: Icon(Icons.bolt)),
-                ButtonSegment(value: true, label: Text(tr('Alltag')), icon: Icon(Icons.kitchen_outlined)),
+                ButtonSegment(value: false, label: SegmentLabel(tr('Sportnahrung')), icon: Icon(Icons.bolt)),
+                ButtonSegment(value: true, label: SegmentLabel(tr('Alltag')), icon: Icon(Icons.kitchen_outlined)),
               ],
               selected: {_everyday},
               onSelectionChanged: (value) => setState(() {

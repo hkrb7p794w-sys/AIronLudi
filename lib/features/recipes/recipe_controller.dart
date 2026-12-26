@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/atomic_file.dart';
 import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
@@ -111,7 +112,8 @@ final class RecipeController extends ChangeNotifier {
           final planned = RecipeController.planned(day, settings);
           final values = NutritionPlanner.compute(
             activities: const [],
-            planItems: planned.items,
+            // Wie im Tagebuch: Ohne Abo zählt Training nicht mit.
+            planItems: settings.access().hasTrainingTargets ? planned.items : const [],
             settings: settings.nutrition,
             garminProfile: garminProfile,
             day: day,
@@ -421,8 +423,7 @@ final class RecipeController extends ChangeNotifier {
     }
     try {
       final file = await _file();
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode(value.toJson()), flush: true);
+      await file.replaceString(jsonEncode(value.toJson()));
     } on Object {
       // Der Plan bleibt im Speicher.
     }

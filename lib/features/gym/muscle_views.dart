@@ -200,13 +200,7 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SegmentedButton<_OverviewMode>(
             showSelectedIcon: false,
-            segments: [
-              for (final mode in modes)
-                ButtonSegment(
-                  value: mode,
-                  label: FittedBox(child: Text(mode.label)),
-                ),
-            ],
+            segments: [for (final mode in modes) ButtonSegment(value: mode, label: SegmentLabel(mode.label))],
             selected: {_mode},
             onSelectionChanged: (selection) => setState(() => _mode = selection.first),
           ),
@@ -227,11 +221,7 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
               SegmentedButton<BodyLoadKind>(
                 showSelectedIcon: false,
                 segments: [
-                  for (final kind in BodyLoadKind.values)
-                    ButtonSegment(
-                      value: kind,
-                      label: FittedBox(child: Text(kind.label)),
-                    ),
+                  for (final kind in BodyLoadKind.values) ButtonSegment(value: kind, label: SegmentLabel(kind.label)),
                 ],
                 selected: {_kind},
                 onSelectionChanged: (selection) => _select(selection.first),

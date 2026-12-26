@@ -434,7 +434,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(item.name.isEmpty ? tr('Position') : item.label),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         children: [
@@ -489,8 +489,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<bool>(
                     segments: [
-                      ButtonSegment(value: true, label: Text(tr('Portionen'))),
-                      ButtonSegment(value: false, label: Text(item.isDrink ? 'ml' : tr('Gramm'))),
+                      ButtonSegment(value: true, label: SegmentLabel(tr('Portionen'))),
+                      ButtonSegment(value: false, label: SegmentLabel(item.isDrink ? 'ml' : tr('Gramm'))),
                     ],
                     selected: {_inPortions},
                     onSelectionChanged: (selection) => setState(() => _inPortions = selection.first),

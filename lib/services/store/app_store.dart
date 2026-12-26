@@ -102,4 +102,11 @@ final class LegalLinks {
 
   final String terms;
   final String privacy;
+
+  /// Impressum und Hilfe liegen beim Worker neben der Datenschutzerklärung (`worker/src/legal.ts`).
+  String get imprint => _beside('imprint');
+  String get support => _beside('support');
+
+  String _beside(String page) =>
+      privacy.endsWith('/privacy') ? '${privacy.substring(0, privacy.length - 'privacy'.length)}$page' : '';
 }

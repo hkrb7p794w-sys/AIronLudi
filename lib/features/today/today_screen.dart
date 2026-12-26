@@ -378,8 +378,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ],
           ),
           subtitle: switch (_controller.notePoints.firstOrNull) {
-            final point? => Text(point, maxLines: 2, overflow: TextOverflow.ellipsis),
-            null => null,
+            // Ohne KI-Notiz steht der Satz schon in „Jetzt dran“.
+            final point? when _controller.noteSource != tr(TodayController.fallbackSource) => Text(
+              point,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            _ => null,
           },
           onTap: () => open(
             AIScreen(

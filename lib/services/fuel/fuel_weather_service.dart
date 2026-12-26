@@ -7,7 +7,7 @@ import '../routing/route_weather_service.dart';
 import '../routing/routing_providers.dart';
 
 /// Wetter für den Plan: Ort = Start einer Route, die zur Einheit gehört, sonst der Favorit „Zuhause“ (bzw. der erste
-/// Favorit), sonst der aktuelle Standort. Vorhersage von Open-Meteo wie beim Routenplaner (bis 15 Tage voraus).
+/// Favorit), sonst der aktuelle Standort. Vorhersage wie beim Routenplaner.
 final class FuelWeatherService {
   const FuelWeatherService({required this.routes, required this.location, required this.weather});
 
@@ -34,7 +34,7 @@ final class FuelWeatherService {
     final now = today ?? CalendarDay.today();
     final day = scenario.day ?? now;
     if (!OpenMeteoFormat.covers(day, today: now)) {
-      throw FuelWeatherProblem(tr('Die Vorhersage reicht nur 15 Tage voraus.'));
+      throw FuelWeatherProblem(tr('Die Vorhersage reicht nur {0} Tage voraus.', [OpenMeteoFormat.maxDaysAhead]));
     }
     final GeoPoint point;
     try {

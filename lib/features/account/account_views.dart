@@ -282,7 +282,8 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
                     width: double.infinity,
                     child: SegmentedButton<AccountAuthMode>(
                       segments: [
-                        for (final mode in AccountAuthMode.values) ButtonSegment(value: mode, label: Text(mode.title)),
+                        for (final mode in AccountAuthMode.values)
+                          ButtonSegment(value: mode, label: SegmentLabel(mode.title)),
                       ],
                       selected: {_mode},
                       showSelectedIcon: false,

@@ -730,7 +730,10 @@ class _LiquidTab extends StatelessWidget {
                   color: color,
                 ),
                 // Große Schrift: lieber etwas kleiner als abgeschnitten (wie die Tab-Leiste von iOS).
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(item.label, maxLines: 1, softWrap: false)),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.1,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(item.label, maxLines: 1, softWrap: false)),
+                ),
               ),
             ],
           ),

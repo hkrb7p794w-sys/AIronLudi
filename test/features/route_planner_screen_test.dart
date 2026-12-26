@@ -714,7 +714,7 @@ void main() {
     expect(tester.widget<MyLocationLayer>(find.byType(MyLocationLayer).first).point, home);
     expect(find.text('oder einen Pin auf der Karte setzen'), findsOneWidget);
     expect(routing.calls, 0);
-    await tapCentered(tester, find.text('Spazieren'));
+    await tapCentered(tester, find.text('Gehen'));
     expect(find.text(RouteDiscipline.walk.surfaces), findsOneWidget);
     await tapCentered(tester, find.text('Aktueller Standort'), delta: -300);
     await tapCentered(tester, find.text('Routen vorschlagen'));
@@ -855,7 +855,7 @@ void main() {
     final routing = FakeRouting();
     final container = await openPlanner(tester, routing);
     expect(find.text('Hundewiese'), findsNothing);
-    await tapCentered(tester, find.text('Spazieren'));
+    await tapCentered(tester, find.text('Gehen'));
     expect(find.text('Hundewiese'), findsOneWidget);
     await tapCentered(tester, find.text('Hundewiese'));
     final planner = container.read(routePlannerControllerProvider);

@@ -21,6 +21,7 @@ import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
+import 'package:aironludi/features/ai/chat_screen.dart';
 import 'package:aironludi/features/game/game_views.dart';
 import 'package:aironludi/features/game/trophy_views.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
@@ -37,15 +38,19 @@ import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
+import 'package:aironludi/features/settings/legal_screen.dart';
 import 'package:aironludi/features/settings/lock_screen_settings.dart';
 import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
+import 'package:aironludi/features/subscription/paywall_screen.dart';
+import 'package:aironludi/features/subscription/plus_views.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -61,6 +66,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../support/fake_heart_rate_transport.dart';
+import '../support/fake_store.dart';
 import '../support/fake_trainer_transport.dart';
 import 'demo_data.dart';
 
@@ -72,7 +78,20 @@ const _only = String.fromEnvironment('SHOTS');
 /// Alle Bilder auf Englisch (`--dart-define=ENGLISH=true`): nach `build/screenshots-en`, dazu `deutsch.md` mit den
 /// Texten, die noch deutsch sind.
 const _english = bool.fromEnvironment('ENGLISH');
-const _folder = _english ? 'build/screenshots-en' : 'docs/roast/screenshots';
+
+/// Store-Ausgabe (`--dart-define=EDITION=store`): nach `build/screenshots-store`, dazu `namen.md` mit allen Texten, in denen
+/// ein Name der privaten App oder eine fremde Marke steht.
+const _store = String.fromEnvironment('EDITION') == 'store';
+
+/// Größe der großen Schrift in Prozent, z. B. `--dart-define=LARGE=200` (dann nach `build/screenshots-schrift`).
+const _large = int.fromEnvironment('LARGE', defaultValue: 130);
+const _folder = _store
+    ? (_english ? 'build/screenshots-store-en' : 'build/screenshots-store')
+    : _large != 130
+    ? 'build/screenshots-schrift'
+    : _english
+    ? 'build/screenshots-en'
+    : 'docs/roast/screenshots';
 
 final class Device {
   const Device(this.name, this.size, this.ratio, this.platform);
@@ -83,7 +102,15 @@ final class Device {
   final TargetPlatform platform;
 }
 
+/// Bilder für die Einträge in den Stores (`store/listing/render.sh`), in den dort verlangten Größen.
+const _listing = bool.fromEnvironment('LISTING');
+
 const devices = [
+  if (_listing) ...[
+    Device('store-iphone', Size(440, 956), 3, TargetPlatform.iOS),
+    Device('store-ipad', Size(1032, 1376), 2, TargetPlatform.iOS),
+    Device('store-android', Size(412, 824), 3, TargetPlatform.android),
+  ],
   Device('iphone15', Size(393, 852), 3, TargetPlatform.iOS),
   Device('android-klein', Size(360, 640), 2, TargetPlatform.android),
 ];
@@ -157,6 +184,7 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
       midnightTimerProvider.overrideWithValue(false),
+      if (_store) appStoreProvider.overrideWithValue(FakeStore()),
       ...overrides,
     ],
   );
@@ -229,11 +257,21 @@ final _germanWords = englishCatalog.keys
     .toSet()
     .difference(englishCatalog.values.expand(_words).toSet());
 
+/// Texte der Store-Ausgabe mit Namen, die dort nichts zu suchen haben.
+final names = <String, Set<String>>{};
+final _names = RegExp(
+  'IronLudi|IronQuads|Body Battery|Garmin|WHOOP|Zwift|Strava|Ironman|Challenge Almere|Claude|ChatGPT|Gemini|Apple|Google|'
+  'TrainingPeaks|TSS|Hyrox|CrossFit|Edeka|Rewe|Lidl|Aldi|Maurten|Peloton|Fitbit|Polar|Oura|Coros|Suunto|Wahoo|Tacx|Komoot',
+  caseSensitive: false,
+);
+
 void _collectGerman() {
-  if (!_english) return;
+  if (!_english && !_store) return;
   void add(String? text) {
     final line = text?.replaceAll('\n', ' ').trim() ?? '';
     if (line.isEmpty) return;
+    if (_store && _names.hasMatch(line)) names.putIfAbsent(line, () => {}).add(_current.split('/').last);
+    if (!_english) return;
     if (_words(line).any(_germanWords.contains) || RegExp('[äöüß]').hasMatch(line)) {
       german.putIfAbsent(line, () => {}).add(_current.split('/').last);
     }
@@ -622,6 +660,12 @@ final shots = <Shot>[
     await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text(tr('Verlauf'))));
     await settle(t);
   }, long: true),
+  Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
+  Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
+  if (_store) ...[
+    Shot('72-kaufen', (t) => push(t, find.byType(TodayScreen), const PaywallScreen(), root: true), long: true),
+    Shot('73-abo', (t) => push(t, find.byType(TodayScreen), const SubscriptionScreen(), root: true)),
+  ],
 ];
 
 /// Design wählen (wie unter Ich › Allgemein).
@@ -654,6 +698,16 @@ void main() {
         ..writeAsStringSync(
           [
             for (final entry in (german.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+              '- ${entry.key} (${entry.value.take(3).join(', ')})\n',
+          ].join(),
+        );
+    }
+    if (_enabled && _store) {
+      File('$_folder/namen.md')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          [
+            for (final entry in (names.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
               '- ${entry.key} (${entry.value.take(3).join(', ')})\n',
           ].join(),
         );
@@ -695,13 +749,15 @@ void main() {
           testWidgets('${device.name} ${look.name} ${shot.name}$suffix', skip: !_enabled, (tester) async {
             _current = '${device.name}/${look.name}/${shot.name}$suffix';
             debugDefaultTargetPlatformOverride = device.platform;
+            // Tests zeichnen Schatten sonst als harte Kanten.
+            debugDisableShadows = false;
             tester.view.physicalSize = Size(device.size.width, height) * device.ratio;
             tester.view.devicePixelRatio = device.ratio;
             tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
             tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
                 ? Brightness.dark
                 : Brightness.light;
-            tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? 1.3 : 1.0;
+            tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
             try {
               final (widget, _) = (await tester.runAsync(
                 () => demoApp(onboarded: true, overrides: shot.overrides?.call() ?? const []),
@@ -718,6 +774,7 @@ void main() {
               rethrow;
             } finally {
               debugDefaultTargetPlatformOverride = null;
+              debugDisableShadows = true;
               tester.view.reset();
               tester.platformDispatcher.clearAllTestValues();
             }
@@ -727,13 +784,15 @@ void main() {
       testWidgets('${device.name} ${look.name} 00-einrichtung', skip: !_enabled || _only.isNotEmpty, (tester) async {
         _current = '${device.name}/${look.name}/00-einrichtung';
         debugDefaultTargetPlatformOverride = device.platform;
+        // Tests zeichnen Schatten sonst als harte Kanten.
+        debugDisableShadows = false;
         tester.view.physicalSize = device.size * device.ratio;
         tester.view.devicePixelRatio = device.ratio;
         tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
         tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
             ? Brightness.dark
             : Brightness.light;
-        tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? 1.3 : 1.0;
+        tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
         try {
           final (widget, _) = (await tester.runAsync(() => demoApp(onboarded: false)))!;
           await tester.pumpWidget(widget);
@@ -743,6 +802,7 @@ void main() {
           await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '00-einrichtung')));
         } finally {
           debugDefaultTargetPlatformOverride = null;
+          debugDisableShadows = true;
           tester.view.reset();
           tester.platformDispatcher.clearAllTestValues();
         }

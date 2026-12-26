@@ -100,7 +100,7 @@ List<GarminActivity> demoActivities(CalendarDay today) {
       list.add(
         GarminActivity(id++)
           ..typeKey = 'running'
-          ..name = 'Intervalle 6 × 800 m'
+          ..name = tr('Intervalle 6 × 800 m')
           ..startLocal = _local(day, 18, 5)
           ..durationSeconds = 52 * 60
           ..distanceMeters = 10200
@@ -116,7 +116,7 @@ List<GarminActivity> demoActivities(CalendarDay today) {
       list.add(
         GarminActivity(id++)
           ..typeKey = weekday == 2 ? 'virtual_ride' : 'road_biking'
-          ..name = weekday == 2 ? AppTerms.pick('Zwift Grundlage', 'Grundlage drinnen') : 'Sonntagsrunde'
+          ..name = weekday == 2 ? AppTerms.pick('Zwift Grundlage', tr('Grundlage drinnen')) : tr('Sonntagsrunde')
           ..startLocal = _local(day, weekday == 2 ? 19 : 9, 30)
           ..durationSeconds = (weekday == 2 ? 60 : 150) * 60
           ..distanceMeters = weekday == 2 ? 31000 : 72000
@@ -133,7 +133,7 @@ List<GarminActivity> demoActivities(CalendarDay today) {
       list.add(
         GarminActivity(id++)
           ..typeKey = 'running'
-          ..name = 'Langer Lauf'
+          ..name = tr('Langer Lauf')
           ..startLocal = _local(day, 8, 15)
           ..durationSeconds = 95 * 60
           ..distanceMeters = 17600
@@ -189,7 +189,7 @@ List<GymSession> demoGym(CalendarDay today) => [
   for (var offset = 34; offset >= 1; offset--)
     if (today.adding(-offset).weekdayIndex == 0 || today.adding(-offset).weekdayIndex == 3)
       // Je Woche 2,5 kg mehr, in ganzen 2,5-kg-Schritten (wie mit Hantelscheiben).
-      _gym(today.adding(-offset), offset.isEven ? 'Oberkörper' : 'Ganzkörper', 60 + (34 - offset) ~/ 7 * 2.5),
+      _gym(today.adding(-offset), offset.isEven ? tr('Oberkörper') : tr('Ganzkörper'), 60 + (34 - offset) ~/ 7 * 2.5),
 ];
 
 MealItem _item(
@@ -219,23 +219,23 @@ List<StoredMeal> demoMeals(CalendarDay today) => [
       day: today.adding(-offset),
       createdAt: _at(today.adding(-offset), 7, 30),
       category: MealCategory.breakfast,
-      title: 'Haferflocken mit Skyr und Beeren',
+      title: tr('Haferflocken mit Skyr und Beeren'),
       items: [
-        _item('Haferflocken', 70, kcal: 370, p: 13, c: 59, f: 7),
-        _item('Skyr', 200, kcal: 63, p: 11, c: 4, f: 0.2),
-        _item('Heidelbeeren', 100, kcal: 42, p: 0.6, c: 7.4, f: 0.6),
+        _item(tr('Haferflocken'), 70, kcal: 370, p: 13, c: 59, f: 7),
+        _item(tr('Skyr'), 200, kcal: 63, p: 11, c: 4, f: 0.2),
+        _item(tr('Heidelbeeren'), 100, kcal: 42, p: 0.6, c: 7.4, f: 0.6),
       ],
     ),
     StoredMeal(
       day: today.adding(-offset),
       createdAt: _at(today.adding(-offset), 12, 45),
       category: MealCategory.lunch,
-      title: 'Hähnchen, Reis und Brokkoli',
+      title: tr('Hähnchen, Reis und Brokkoli'),
       items: [
-        _item('Hähnchenbrust', 160, kcal: 110, p: 23, c: 0, f: 1.5),
-        _item('Basmatireis gekocht', 220, kcal: 130, p: 2.7, c: 28, f: 0.3),
-        _item('Brokkoli', 150, kcal: 35, p: 3, c: 4, f: 0.4),
-        _item('Olivenöl', 10, kcal: 884, p: 0, c: 0, f: 100),
+        _item(tr('Hähnchenbrust'), 160, kcal: 110, p: 23, c: 0, f: 1.5),
+        _item(tr('Basmatireis gekocht'), 220, kcal: 130, p: 2.7, c: 28, f: 0.3),
+        _item(tr('Brokkoli'), 150, kcal: 35, p: 3, c: 4, f: 0.4),
+        _item(tr('Olivenöl'), 10, kcal: 884, p: 0, c: 0, f: 100),
       ],
     ),
     if (offset > 0)
@@ -243,11 +243,11 @@ List<StoredMeal> demoMeals(CalendarDay today) => [
         day: today.adding(-offset),
         createdAt: _at(today.adding(-offset), 19, 15),
         category: MealCategory.dinner,
-        title: 'Vollkornbrot mit Käse und Ei',
+        title: tr('Vollkornbrot mit Käse und Ei'),
         items: [
-          _item('Vollkornbrot', 120, kcal: 220, p: 8, c: 38, f: 2),
-          _item('Gouda', 40, kcal: 356, p: 25, c: 0, f: 27),
-          _item('Ei', 120, kcal: 155, p: 13, c: 1, f: 11),
+          _item(tr('Vollkornbrot'), 120, kcal: 220, p: 8, c: 38, f: 2),
+          _item(tr('Gouda'), 40, kcal: 356, p: 25, c: 0, f: 27),
+          _item(tr('Ei'), 120, kcal: 155, p: 13, c: 1, f: 11),
         ],
       ),
   ],

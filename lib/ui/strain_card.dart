@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'components.dart';
 import 'liquid.dart';
+import 'tokens.dart';
 
 Color strainColor(StrainLevel level) => switch (level) {
   StrainLevel.rest => Colors.grey,
@@ -76,7 +77,13 @@ class DailyStrainCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    SizedBox(width: 84, height: 34, child: StrainWeekBars(strain: strain)),
+                    Column(
+                      spacing: 2,
+                      children: [
+                        SizedBox(width: 84, height: 34, child: StrainWeekBars(strain: strain)),
+                        Text(tr('7 Tage'), style: AppText.caption(context).copyWith(color: AppColors.muted(context))),
+                      ],
+                    ),
                   ],
                 ),
               ],

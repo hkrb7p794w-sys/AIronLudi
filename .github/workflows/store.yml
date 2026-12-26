@@ -1,0 +1,153 @@
+# Store-Ausgabe (nur für den Verkauf), getrennt von der privaten App. Reicht nichts zur Prüfung ein.
+#
+# - „Run workflow“: Android-Bundle (.aab) für die Play Console als Artefakt, auf Wunsch dazu der iOS-Build ohne Signatur.
+# - Pull Request mit Label „store-build“: dasselbe zum Prüfen, danach das Label von Hand entfernen.
+# Name, Kennung und Adressen stehen nur in `store/store.json`. Fehlt der Name noch, baut der Lauf mit einem Testnamen.
+name: Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Auch iOS bauen (macOS, ohne Signatur)"
+        type: boolean
+        default: false
+      upload:
+        description: "Hochladen: Play Console (Entwurf im internen Test) und TestFlight"
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-${{ github.ref }}-${{ github.event.label.name || 'dispatch' }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.47.9"
+
+jobs:
+  android:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'store-build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Name und Symbol eintragen
+        run: bash store/prepare.sh
+
+      # Eigener Schlüssel: Der Store-Build darf nie mit dem der privaten App signiert sein.
+      - name: Signaturschlüssel
+        env:
+          KEYSTORE_B64: ${{ secrets.STORE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/store.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/store.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::STORE_KEYSTORE_B64 fehlt – nur Debug-Signatur, die Play Console nimmt das nicht an"
+          fi
+
+      - name: Bundle bauen
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.STORE_KEYSTORE_PASSWORD }}
+        run: |
+          flutter build appbundle --release --dart-define-from-file=store/store.json \
+            --build-number="$BUILD_NUMBER" --build-name="1.0.$BUILD_NUMBER"
+          ls -lh build/app/outputs/bundle/release/app-release.aab
+
+      - name: Bundle prüfen
+        run: bash store/check_bundle.sh build/app/outputs/bundle/release/app-release.aab
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-android-${{ github.run_number }}
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      # Nur auf `main`, nur auf Knopfdruck und nur als Entwurf: Freigeben muss es eine Person in der Play Console.
+      - name: In die Play Console laden
+        if: inputs.upload && github.ref == 'refs/heads/main'
+        env:
+          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+          KEYSTORE_B64: ${{ secrets.STORE_KEYSTORE_B64 }}
+        run: |
+          [ -n "$GOOGLE_PLAY_KEY" ] && [ -n "$KEYSTORE_B64" ] || { echo "::error::GOOGLE_PLAY_KEY oder STORE_KEYSTORE_B64 fehlt"; exit 1; }
+          bash store/ready.sh
+          node store/upload/play.mjs build/app/outputs/bundle/release/app-release.aab \
+            "$(dart run tool/store_build.dart --id)"
+
+  ios:
+    if: (github.event_name == 'pull_request' && github.event.label.name == 'store-build') || inputs.ios || inputs.upload
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Xcode wählen
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Name und Symbol eintragen
+        run: bash store/prepare.sh
+
+      - name: App bauen (unsigniert)
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=store/store.json \
+            --build-number="$GITHUB_RUN_NUMBER" --build-name="1.0.$GITHUB_RUN_NUMBER"
+          APP=build/ios/iphoneos/Runner.app
+          NAME=$(python3 -c 'import json; print(json.load(open("store/store.json"))["APP_NAME"])')
+          for plist in "$APP/Info.plist" "$APP/PlugIns/CoachWidgets.appex/Info.plist"; do
+            [ "$(plutil -extract CFBundleDisplayName raw "$plist")" = "$NAME" ] || { echo "::error::Falscher Name in $plist"; exit 1; }
+            plutil -extract CFBundleIdentifier raw "$plist"
+          done
+
+      # Signieren und hochladen ohne Mac: Xcode holt Zertifikat und Profile mit dem Schlüssel von App Store Connect.
+      - name: Nach TestFlight laden
+        if: inputs.upload && github.ref == 'refs/heads/main'
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$ASC_KEY" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$TEAM_ID" ] || {
+            echo "::error::ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID oder APPLE_TEAM_ID fehlt"; exit 1; }
+          bash store/ready.sh
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          (umask 077 && printf '%s' "$ASC_KEY" > "$KEY")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Store.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" "${AUTH[@]}" | tail -40
+          /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" store/upload/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Store.xcarchive" \
+            -exportOptionsPlist store/upload/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+
+      - name: Schlüssel entfernen
+        if: always() && inputs.upload
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

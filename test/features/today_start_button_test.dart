@@ -123,7 +123,12 @@ Future<void> _showActions(WidgetTester tester, CalendarDay day, {Weekday? sugges
           builder: (_) => Scaffold(
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [PlanDayActions(day: day, suggested: suggested)],
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: PlanDayActions(day: day, suggested: suggested),
+                ),
+              ],
             ),
           ),
         ),

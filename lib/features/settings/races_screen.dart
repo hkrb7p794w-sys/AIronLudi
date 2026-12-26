@@ -228,7 +228,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.race == null ? tr('Neuer Wettkampf') : tr('Wettkampf')),
-        actions: [TextButton(onPressed: _valid ? _save : null, child: Text(tr('Sichern')))],
+        actions: [TextButton(onPressed: _valid ? _save : null, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         children: [
@@ -280,7 +280,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
                 child: SegmentedButton<RacePriority>(
                   segments: [
                     for (final priority in RacePriority.values)
-                      ButtonSegment(value: priority, label: Text(priority.short), tooltip: priority.label),
+                      ButtonSegment(value: priority, label: SegmentLabel(priority.short), tooltip: priority.label),
                   ],
                   selected: {_priority},
                   onSelectionChanged: (selection) => setState(() => _priority = selection.single),

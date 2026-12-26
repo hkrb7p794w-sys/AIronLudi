@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../fit/fit_encoder.dart';
 import '../garmin/garmin_workout.dart';
@@ -78,12 +79,12 @@ abstract final class WorkoutExport {
 abstract final class ZwiftWorkoutFile {
   static bool supports(EnduranceWorkout workout) => workout.sport == EnduranceSport.bike && !workout.isRest;
 
-  static String xml(EnduranceWorkout workout, {String author = 'AIronLudi', int? ftpWatts}) {
+  static String xml(EnduranceWorkout workout, {String? author, int? ftpWatts}) {
     final ftp = ftpWatts != null && ftpWatts > 0 ? ftpWatts : null;
     if (!supports(workout)) throw ArgumentError('.zwo-Export gibt es nur für Rad-Einheiten.');
     final buffer = StringBuffer()
       ..writeln('<workout_file>')
-      ..writeln('    <author>${_escape(author)}</author>')
+      ..writeln('    <author>${_escape(author ?? AppTerms.appName)}</author>')
       ..writeln('    <name>${_escape(workout.title)}</name>')
       ..writeln('    <description>${_escape(_description(workout))}</description>')
       ..writeln('    <sportType>bike</sportType>')

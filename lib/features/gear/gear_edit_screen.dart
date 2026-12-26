@@ -135,7 +135,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
           TextButton(
             key: const ValueKey('material:sichern'),
             onPressed: _valid ? _save : null,
-            child: Text(tr('Sichern')),
+            child: CompactText(tr('Sichern')),
           ),
         ],
       ),

@@ -61,7 +61,7 @@ void main() {
         restingHeartRate7DayAverage: null,
       );
       expect(above.level, RecoveryLevel.normal);
-      expect(above.reasons.first, contains('über dem Normalbereich'));
+      expect(above.reasons.first, contains('über deinem üblichen Bereich'));
     });
 
     test('erhöhter Ruhepuls', () {

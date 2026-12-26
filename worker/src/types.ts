@@ -97,6 +97,15 @@ export interface Env {
   /** Kartendienste für den Routenplaner (siehe maps.ts): openrouteservice (Rundwege) und MapTiler (Kacheln). */
   ORS_API_KEY?: string;
   MAPTILER_API_KEY?: string;
+  /** Betreiber der Store-Ausgabe: öffentliche Seiten (legal.ts); die Adresse verlangt auch MET Norway (forecast.ts). */
+  OPERATOR_NAME?: string;
+  OPERATOR_ADDRESS?: string;
+  OPERATOR_EMAIL?: string;
+  /** Älteste Build-Nummer der Store-Ausgabe, die noch zu diesem Server passt; ältere bitten um ein Update. */
+  STORE_MIN_BUILD?: string;
+  /** Seiten der App in den Stores, dorthin führt die Bitte um ein Update. */
+  STORE_URL_IOS?: string;
+  STORE_URL_ANDROID?: string;
   /** Rundwege je Person und Tag (Standard 200, 0 = unbegrenzt). */
   MAPS_DAILY_LIMIT?: string;
 }

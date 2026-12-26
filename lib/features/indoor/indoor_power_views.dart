@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
+import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
@@ -123,7 +124,9 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
             SegmentedButton<int>(
               key: const ValueKey('quads:watt-schritt'),
               showSelectedIcon: false,
-              segments: [for (final step in PowerHold.steps) ButtonSegment(value: step, label: Text('$step W'))],
+              segments: [
+                for (final step in PowerHold.steps) ButtonSegment(value: step, label: SegmentLabel('$step W')),
+              ],
               selected: {_step},
               onSelectionChanged: (value) => setState(() => _step = value.single),
             ),
@@ -134,10 +137,10 @@ class _PowerHoldSheetState extends State<PowerHoldSheet> {
               key: const ValueKey('quads:watt-ziel'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: PowerHoldLimit.open, label: Text(tr('Offen'))),
-                ButtonSegment(value: PowerHoldLimit.time, label: Text(tr('Zeit'))),
-                ButtonSegment(value: PowerHoldLimit.distance, label: Text('km')),
-                ButtonSegment(value: PowerHoldLimit.route, label: Text(tr('Strecke'))),
+                ButtonSegment(value: PowerHoldLimit.open, label: SegmentLabel(tr('Offen'))),
+                ButtonSegment(value: PowerHoldLimit.time, label: SegmentLabel(tr('Zeit'))),
+                ButtonSegment(value: PowerHoldLimit.distance, label: SegmentLabel('km')),
+                ButtonSegment(value: PowerHoldLimit.route, label: SegmentLabel(tr('Strecke'))),
               ],
               selected: {_limit},
               onSelectionChanged: (value) => setState(() => _limit = value.single),

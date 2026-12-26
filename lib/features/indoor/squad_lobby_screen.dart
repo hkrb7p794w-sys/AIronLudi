@@ -297,7 +297,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                   onTap: () => SharePlus.instance.share(
                     ShareParams(
                       sharePositionOrigin: shareOrigin(),
-                      subject: 'AIronQuads',
+                      subject: AppTerms.indoor,
                       text: tr('Fahr mit mir „{0}“ in AIronQuads: {1} (Code {2})', [
                         current.title,
                         share,

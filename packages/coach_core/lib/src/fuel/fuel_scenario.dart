@@ -1,5 +1,6 @@
 // Fuel Planner (neu in AIronLudi): Eingaben eines Verpflegungsplans – Sportart, Dauer, Intensität, Bedingungen und
 // das persönliche Profil (Verträglichkeit, Schweiß). Grundlage: docs/FUEL_PLANNER_SCIENCE.md, Abschnitt 1.
+import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../endurance/endurance_plan.dart';
 import '../l10n/l10n.dart';
@@ -36,7 +37,7 @@ enum FuelSport implements RawEnum {
     swim => tr('Aufnahme nur am Beckenrand oder Boot'),
     triathlon => tr('Großteil auf dem Rad aufnehmen'),
     strength => tr('Meist reichen Mahlzeiten davor und danach'),
-    hybrid => tr('Hyrox, CrossFit, Koppeltraining'),
+    hybrid => AppTerms.pick(tr('Hyrox, CrossFit, Koppeltraining'), tr('Kraft und Laufen im Wechsel, Koppeltraining')),
   };
 
   bool get isEndurance => this != strength;

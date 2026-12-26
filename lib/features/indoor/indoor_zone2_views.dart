@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
+import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
@@ -83,9 +84,9 @@ class _Zone2SheetState extends State<_Zone2Sheet> {
               key: const ValueKey('quads:zone2-ziel'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: Zone2Limit.time, label: Text(tr('Zeit'))),
-                ButtonSegment(value: Zone2Limit.distance, label: Text(tr('Kilometer'))),
-                ButtonSegment(value: Zone2Limit.route, label: Text(tr('Strecke'))),
+                ButtonSegment(value: Zone2Limit.time, label: SegmentLabel(tr('Zeit'))),
+                ButtonSegment(value: Zone2Limit.distance, label: SegmentLabel(tr('Kilometer'))),
+                ButtonSegment(value: Zone2Limit.route, label: SegmentLabel(tr('Strecke'))),
               ],
               selected: {_limit},
               onSelectionChanged: (value) => setState(() => _limit = value.single),

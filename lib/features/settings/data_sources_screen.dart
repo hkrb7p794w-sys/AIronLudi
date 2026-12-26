@@ -73,9 +73,8 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
               'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
             ),
             children: [
-              for (final provider in DataProvider.values)
-                if (provider != DataProvider.garmin || ref.watch(editionProvider).hasGarminAccess)
-                  _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
+              for (final provider in ref.watch(editionProvider).dataProviders)
+                _ProviderRow(provider: provider, connected: connected.contains(provider), state: states[provider]),
               ListTile(
                 leading: const Icon(Icons.sync),
                 title: Text(_syncing ? tr('Wird abgerufen …') : tr('Jetzt alle abrufen')),
@@ -177,17 +176,18 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                   LabeledRow(label: kind.label, value: _today[kind]?.label ?? '–'),
               ],
             ),
-          FormSection(
-            children: [
-              ListTile(
-                title: Text(tr('Welche Anbieter gehen?')),
-                trailing: const DisclosureChevron(),
-                onTap: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => const IntegrationMatrixScreen())),
-              ),
-            ],
-          ),
+          if (ref.watch(editionProvider).dataProviders.length > 1)
+            FormSection(
+              children: [
+                ListTile(
+                  title: Text(tr('Welche Anbieter gehen?')),
+                  trailing: const DisclosureChevron(),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => const IntegrationMatrixScreen())),
+                ),
+              ],
+            ),
           const SizedBox(height: 24),
         ],
       ),

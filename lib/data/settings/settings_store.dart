@@ -481,19 +481,18 @@ final class SettingsStore {
   /// Einstellungen aus einer Sicherung übernehmen (ersetzen); nur Schlüssel, die zur Sicherung gehören.
   Future<int> restore(Map<String, BackupValue> settings) async {
     if (_closed) return 0;
-    var count = 0;
+    final accepted = {
+      for (final MapEntry(:key, :value) in settings.entries)
+        if (AppBackup.isBackedUp(key)) key: value,
+    };
     await _db.transaction(() async {
-      for (final MapEntry(:key, :value) in settings.entries) {
-        if (!AppBackup.isBackedUp(key)) continue;
-        _values[key] = value;
+      for (final MapEntry(:key, :value) in accepted.entries) {
         await _db.into(_db.settingRecords).insertOnConflictUpdate(_encode(key, value));
-        count += 1;
       }
     });
-    for (final key in settings.keys) {
-      _changes.add(key);
-    }
-    return count;
+    _values.addAll(accepted);
+    accepted.keys.forEach(_changes.add);
+    return accepted.length;
   }
 
   bool _closed = false;

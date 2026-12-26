@@ -286,10 +286,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     ),
                   if (settings.profile.mode == ProfileMode.season || settings.profile.trains(TrainingSport.bike))
                     StartSurface(
-                      title: 'AIronQuads',
+                      title: AppTerms.indoor,
                       symbol: 'bicycle',
                       color: AppPalette.cyan,
-                      description: tr('Smart-Trainer, Click, ERG und FTP-Test'),
+                      description: AppTerms.pick(
+                        tr('Smart-Trainer, Click, ERG und FTP-Test'),
+                        tr('Strecken und Workouts auf dem Smart-Trainer'),
+                      ),
                       onTap: () => _open((_) => const IndoorScreen()),
                     ),
                   StartSurface(
@@ -312,7 +315,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     color: AppColors.of(context).caution,
                     caption: settings.profile.mode == ProfileMode.season
                         ? tr('Saisonplan und Woche')
-                        : tr('Deine Woche'),
+                        : tr('Einheiten ansehen und verschieben'),
                     onTap: () => _open(
                       (_) => settings.profile.mode == ProfileMode.season ? const PlanScreen() : const MyWeekScreen(),
                     ),
@@ -383,7 +386,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       final current? => '${AppTerms.pick('BB ', '')}${current.toInt()}',
                       null => '',
                     },
-                    caption: tr('Morgenbericht, Widgets, {0}', [AppTerms.bodyBattery]),
+                    caption: tr('{0} jetzt', [AppTerms.bodyBattery]),
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                   _HubRow(
@@ -614,13 +617,16 @@ class _HubRow extends StatelessWidget {
 
   static const padding = EdgeInsets.fromLTRB(12, 12, 12, 10);
 
-  /// Ohne Kernwert steht der Bereich groß und die Erklärung klein darunter – kein einsamer Strich.
+  /// Der Bereich steht groß, darunter der Kernwert und was er bedeutet; ohne Kernwert nur die Erklärung.
   bool get _plain => value.isEmpty || value == '–';
-  String get headline => _plain ? title : value;
-  String get subline => _plain ? caption : title;
+  String get headline => title;
+  String get subline => _plain ? caption : '$value\n$caption';
 
   static TextStyle? headlineStyle(BuildContext context) =>
       Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+
+  static TextStyle valueStyle(BuildContext context) =>
+      AppText.callout(context).copyWith(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface);
 
   static TextStyle sublineStyle(BuildContext context) =>
       AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
@@ -659,16 +665,25 @@ class _HubRow extends StatelessWidget {
             ),
             ConstrainedBox(
               constraints: BoxConstraints(minHeight: headlineHeight),
-              child: Text(
-                headline,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: headlineStyle(context)?.copyWith(color: valueColor),
-              ),
+              child: Text(headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: headlineStyle(context)),
             ),
             ConstrainedBox(
               constraints: BoxConstraints(minHeight: sublineHeight),
-              child: Text(subline, maxLines: 2, overflow: TextOverflow.ellipsis, style: sublineStyle(context)),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    if (!_plain)
+                      TextSpan(
+                        text: '$value\n',
+                        style: valueStyle(context).copyWith(color: valueColor),
+                      ),
+                    TextSpan(text: caption),
+                  ],
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: sublineStyle(context),
+              ),
             ),
           ],
         ),
@@ -718,7 +733,7 @@ class _HubGrid extends StatelessWidget {
             ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 600 ? 3 : 2;
+              final columns = (constraints.maxWidth >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
               const gap = 10.0;
               final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
               final textWidth = math.max(width - _HubRow.padding.horizontal, 1.0);

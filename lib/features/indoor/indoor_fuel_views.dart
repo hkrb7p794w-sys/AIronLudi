@@ -125,7 +125,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
                   key: const ValueKey('quads:verpflegung-intensitaet'),
                   segments: [
                     for (final intensity in FuelIntensity.values)
-                      ButtonSegment(value: intensity, label: Text(intensity.label)),
+                      ButtonSegment(value: intensity, label: SegmentLabel(intensity.label)),
                   ],
                   selected: {scenario.intensity},
                   showSelectedIcon: false,
@@ -209,7 +209,7 @@ class _FuelReminderCardState extends ConsumerState<FuelReminderCard> {
         meals,
         step,
         planID: ride.fuelPlanID ?? 'squads',
-        title: ride.route?.title ?? 'AIronQuads',
+        title: ride.route?.title ?? AppTerms.indoor,
         at: DateTime.now(),
       );
     } on Object {

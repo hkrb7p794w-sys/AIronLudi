@@ -189,7 +189,7 @@ const activitiesEnglish = <String, String>{
   '{0} Aktivitäten': '{0} activities',
   ' · {0}:{1} Std.': ' · {0}:{1} h',
   'keine Arbeitsrunden erkannt': 'no work laps detected',
-  'RPE ≥ 9 – keine Empfehlung „schneller“ aus dieser Einheit': 'RPE ≥ 9 – no "faster" recommendation from this session',
+  'RPE ≥ 9 – keine Empfehlung „schneller“ aus dieser Einheit': 'RPE ≥ 9 – no “faster” recommendation from this session',
   'ohne HF': 'no HR',
   'HF außerhalb 90–103 % LTHR – nicht auswertbar': 'HR outside 90–103% LTHR – can\'t be evaluated',
   'Ziel-HF nicht erreicht trotz Pace im Band – Band zu langsam':
@@ -206,7 +206,8 @@ const activitiesEnglish = <String, String>{
   'Polar': 'Polar',
   'Fitbit': 'Fitbit',
   'zu wenig Daten': 'not enough data',
-  '3 Monate': '3 months',
+  '4 Wo.': '4 wk',
+  '3 Mon.': '3 mo',
   'Alles': 'All',
   'Gehen': 'Walking',
   'Wandern': 'Hiking',

@@ -1,3 +1,4 @@
+import '../app/app_terms.dart';
 import '../garmin/garmin_activity.dart';
 import '../integration/data_provider.dart';
 import '../integration/source_merge.dart';
@@ -15,12 +16,16 @@ enum ActivitySource implements RawEnum {
   fitbit('Fitbit'),
 
   /// Auf diesem Gerät aufgezeichnet: unterwegs mit dem Telefon oder in AIronQuads.
-  recorded('AIronLudi');
+  recorded(null);
 
   const ActivitySource(this._label);
 
-  final String _label;
-  String get label => tr(_label);
+  final String? _label;
+  String get label => switch (this) {
+    garmin => AppTerms.pick(tr('Garmin'), tr('Uhr')),
+    recorded => AppTerms.appName,
+    _ => tr(_label!),
+  };
 
   @override
   String get rawValue => name;

@@ -28,8 +28,8 @@ class _FakeReports implements ReportService {
   }
 
   @override
-  Future<void> resolve(ContentReport report, {required bool remove}) async {
-    calls.add('${report.id} ${remove ? 'weg' : 'bleibt'}');
+  Future<void> resolve(ContentReport report, {required bool remove, bool suspend = false}) async {
+    calls.add('${report.id} ${remove ? 'weg' : 'bleibt'}${suspend ? ' gesperrt' : ''}');
     reports = [...reports.where((other) => other.id != report.id)];
   }
 }
@@ -117,6 +117,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.calls, ['p1 weg', 'a1 bleibt']);
     expect(find.text('Keine offenen Meldungen.'), findsOneWidget);
+  });
+
+  testWidgets('Betreiber: Konto sperren erst nach Rückfrage', (tester) async {
+    service.reports = [_report('a1', kind: 'person', excerpt: 'Böser Name')];
+    await open(tester, const ReportsScreen());
+    await tester.tap(find.text('Konto sperren'));
+    await tester.pumpAndSettle();
+    expect(find.text('@ben sperren?'), findsOneWidget);
+    expect(service.calls, isEmpty);
+    await tester.tap(find.widgetWithText(TextButton, 'Konto sperren'));
+    await tester.pumpAndSettle();
+    expect(service.calls, ['a1 weg gesperrt']);
   });
 
   testWidgets('Betreiber: Fehler mit erneutem Versuch', (tester) async {

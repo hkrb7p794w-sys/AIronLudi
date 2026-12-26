@@ -345,6 +345,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     if (!model.isDemo) await _step('Zurückkehren: Strecken teilen', _shareRoutes);
     // Android: neuere Version auf der Download-Seite des Workers?
     await _step('Zurückkehren: Update-Prüfung', () => ref.read(appUpdateServiceProvider).check(isDemo: model.isDemo));
+    if (!model.isDemo) await _step('Zurückkehren: Store-Version', ref.read(storeVersionServiceProvider).check);
     // Wochenanalyse, falls eingeschaltet und in dieser Woche noch nicht gelaufen.
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }
@@ -446,12 +447,34 @@ class _RootShellState extends ConsumerState<RootShell> {
     await openSquadLobby(context, ref, code: link.code);
   }
 
+  /// Einen Link kann jede Webseite und jede andere App öffnen. Wohin Fragen an die KI und Mahlzeiten gehen, entscheidet
+  /// deshalb die Person.
+  Future<bool> _trustsServer(String host) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Mit {0} verbinden?', [host])),
+          content: Text(
+            tr(
+              'Deine Fragen an die KI, Fotos von Mahlzeiten und Trainingswerte gehen dann an diesen Server. Verbinde nur, '
+              'wenn du den Link selbst angefordert hast.',
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Verbinden'))),
+          ],
+        ),
+      ) ??
+      false;
+
   Future<void> _connectWorker(AndroidConnectLink link) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final ai = ref.read(aiClientProvider);
     final String message;
-    switch (link.decision(currentURL: ai.workerURL, currentToken: ai.storedToken)) {
+    switch (link.decision(currentURL: ai.workerURL, currentToken: ai.storedToken, hasAccount: ai.hasSession)) {
       case InviteDecision.useInviteToken:
+        if (!await _trustsServer(link.host ?? link.workerURL)) return;
         await ai.configure(url: link.workerURL, token: link.token);
         message = tr('KI-Zugang verbunden.');
       case InviteDecision.keepCurrentToken:
@@ -543,12 +566,14 @@ class _RootShellState extends ConsumerState<RootShell> {
     final storage = ref.watch(appStorageProvider);
     final showsStorageWarning = storage.isTemporary && !ref.read(appModelProvider).isDemo;
     final update = ref.watch(appUpdateServiceProvider).available;
+    final storeUpdate = ref.watch(storeVersionServiceProvider).requiredUpdate;
     return Scaffold(
-      body: showsStorageWarning || update != null
+      body: showsStorageWarning || update != null || storeUpdate != null
           ? Column(
               children: [
                 if (showsStorageWarning) const _StorageWarningBanner(),
                 if (update != null && !showsStorageWarning) _UpdateBanner(update: update),
+                if (storeUpdate != null && !showsStorageWarning) _StoreUpdateBanner(page: storeUpdate),
                 Expanded(child: shell),
               ],
             )
@@ -661,6 +686,44 @@ class _UpdateBanner extends ConsumerWidget {
                   child: Text(tr('Jetzt laden')),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Diese Version passt nicht mehr zum Server: Konto, KI und Teilen gehen erst nach dem Update wieder.
+class _StoreUpdateBanner extends StatelessWidget {
+  const _StoreUpdateBanner({required this.page});
+
+  final Uri page;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        width: double.infinity,
+        color: scheme.primaryContainer,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              tr('Bitte aktualisiere die App'),
+              style: TextStyle(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
+            ),
+            Text(
+              tr('Konto, KI und Teilen brauchen die neue Version. Deine Daten bleiben erhalten.'),
+              style: AppText.footnote(context).copyWith(color: scheme.onPrimaryContainer),
+            ),
+            FilledButton(
+              onPressed: () => unawaited(launchUrl(page, mode: LaunchMode.externalApplication)),
+              child: Text(tr('Zum Store')),
             ),
           ],
         ),

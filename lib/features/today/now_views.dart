@@ -137,6 +137,8 @@ class NowSection extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (advice != null && advice.mode != ScheduleAdviceMode.done && (slots.isNotEmpty || note != null))
+                    PlanDayActions(day: today, suggested: advice.move),
                 ],
               ),
               if (focus.detail.isNotEmpty) Text(focus.detail),
@@ -242,8 +244,6 @@ class NowSection extends ConsumerWidget {
               leading: const Icon(Icons.event_note),
               title: Text(tr('Heute: {0}', [note]), style: secondary),
             ),
-          if (advice.mode != ScheduleAdviceMode.done && (slots.isNotEmpty || note != null))
-            PlanDayActions(day: today, suggested: advice.move),
         ],
       ],
     );

@@ -168,7 +168,7 @@ class _FuelProfileScreenState extends ConsumerState<FuelProfileScreen> {
                 child: SegmentedButton<int>(
                   segments: [
                     for (final interval in fuelIntervals)
-                      ButtonSegment(value: interval, label: Text(tr('{0} min', [interval]))),
+                      ButtonSegment(value: interval, label: SegmentLabel(tr('{0} min', [interval]))),
                   ],
                   selected: {p.intervalMinutes},
                   showSelectedIcon: false,

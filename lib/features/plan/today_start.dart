@@ -31,7 +31,7 @@ final class TodayStart {
     if (isStrength && ref.watch(gymControllerProvider.select((gym) => gym.active != null))) {
       return TodayStart(_resumeGym);
     }
-    if (_isSettled(item.status) || item.decisionOpen) return null;
+    if ((item.status?.counts ?? false) || item.decisionOpen) return null;
     if (isStrength) return TodayStart(_gym(item, ref, season: season));
     return switch (item.sport) {
       TrainingSport.run => ranToday ? null : TodayStart(_run(item, ref, season: season)),
@@ -39,11 +39,6 @@ final class TodayStart {
       _ => null,
     };
   }
-
-  static bool _isSettled(SessionStatus? status) => switch (status) {
-    SessionStatus.done || SessionStatus.partial || SessionStatus.substituted => true,
-    _ => false,
-  };
 
   /// Je Sprache genau ein Objekt: [resumesGym] und die Hervorhebung vergleichen mit `identical`.
   static final _resumeGyms = <AppLanguage, UnitStart>{};

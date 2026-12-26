@@ -259,13 +259,13 @@ const routesEnglish = <String, String>{
   'Kondition': 'Fitness',
   'Technik': 'Technical',
   '{0} {1}, {2}. Auf der Karte zeigen': '{0} {1}, {2}. Show on the map',
-  'Wetter und Wind gibt es ab 15 Tage vor dem geplanten Tag.':
-      'Weather and wind are available from 15 days before the planned day.',
+  'Wetter und Wind gibt es ab {0} Tage vor dem geplanten Tag.':
+      'Weather and wind are available from {0} days before the planned day.',
   'Wetter {0}': 'Weather {0}',
   'Die Vorhersage ist gerade nicht erreichbar.': 'The forecast is unavailable right now.',
   'Für diese Zeit gibt es keine Vorhersage.': 'There’s no forecast for this time.',
   'Richtung umkehren': 'Reverse direction',
-  'Wetter: Open-Meteo': 'Weather: Open-Meteo',
+  'Wetter: {0}': 'Weather: {0}',
   'Route umgekehrt – Gegenwind jetzt zuerst.': 'Route reversed – headwind first now.',
   'Eine Route ist erledigt – im Archiv.': 'One route is done – in the archive.',
   '{0} Routen sind erledigt – im Archiv.': '{0} routes are done – in the archive.',
@@ -274,17 +274,13 @@ const routesEnglish = <String, String>{
   'Die gespeicherten Routen in diesem Speicher gehören einem anderen Benutzer und werden hier nicht angezeigt.':
       'The routes stored here belong to another user and aren’t shown.',
   'Geplant und gespeichert': 'Planned and saved',
-  'Gespeicherte und in Einheiten übernommene Routen erscheinen hier.':
-      'Routes you save or assign to sessions appear here.',
+  'Gespeicherte Routen erscheinen hier. Im Planer merkst du dir mit dem Stern Orte wie Zuhause und mit dem Lesezeichen ganze Vorlagen.': 'Your saved routes appear here. In the planner, use the star to remember places like home and the bookmark to save whole templates.',
   'Archiv': 'Archive',
-  'Abgeschlossene Routen landen hier – automatisch, sobald am geplanten Tag eine passende Aktivität vorliegt, oder über „Als erledigt markieren“.': 'Completed routes end up here – automatically once there’s a matching activity on the planned day, or via “Mark as done”.',
   'Alle {0} anzeigen': 'Show all {0}',
   'Vorlagen': 'Templates',
-  'Im Planer speichert das Lesezeichen oben die Vorgaben samt Start als Vorlage – z. B. „Gassi 3 km ab Zuhause“. Antippen plant sie dann mit einem Tipp.': 'In the planner, the bookmark at the top saves your settings and start as a template – e.g. “Dog walk 3 km from home”. Then plan it with one tap.',
   'Antippen plant die Vorlage sofort.': 'Tap to plan the template right away.',
   'Vorlage bearbeiten': 'Edit template',
   'Favorisierte Orte': 'Favourite places',
-  'Tippe im Planer auf den Stern neben Start oder Ziel, um einen Ort zu merken (z. B. Zuhause, Hundewiese). Favoriten erscheinen beim Antippen der Adresszeile.': 'In the planner, tap the star next to start or destination to remember a place (e.g. home, dog park). Favourites appear when you tap the address field.',
   'Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.':
       'Favourites appear when you tap the address field for start and destination.',
   'Favorit bearbeiten': 'Edit favourite',
@@ -353,15 +349,15 @@ const routesEnglish = <String, String>{
   '{0}, danach {1}.': '{0}, then {1}.',
   'Passende Wege werden gesucht …': 'Looking for suitable paths …',
   'In der Nähe gibt es kaum passende Wege für „{0}“ – geplant mit der Wegbewertung des Routers.':
-      'There are hardly any suitable paths for "{0}" nearby – planned using the router\'s own path ratings.',
+      'There are hardly any suitable paths for “{0}” nearby – planned using the router\'s own path ratings.',
   'In der Nähe liegt kein Ufer, das für {0} km lang und nah genug ist – geplant mit Wegen am Wasser, soweit sie auf der Runde liegen.': 'There is no shore nearby that is long and close enough for {0} km – planned with waterside paths where they fit the loop.',
   'Für eine Waldrunde über {0} km liegt kein Wald nah genug – geplant über Parks und Feldwege.':
       'No forest is close enough for a {0} km forest loop – planned via parks and farm tracks.',
-  'In der Nähe gibt es für „{0}“ keine passende Schleife – die Runden beginnen am Start. Für Kanal, Fluss und längere Wege passt „{1}“ besser.': 'There is no suitable loop for "{0}" nearby – the laps begin at the start. For canals, rivers and longer paths, "{1}" works better.',
+  'In der Nähe gibt es für „{0}“ keine passende Schleife – die Runden beginnen am Start. Für Kanal, Fluss und längere Wege passt „{1}“ besser.': 'There is no suitable loop for “{0}” nearby – the laps begin at the start. For canals, rivers and longer paths, “{1}” works better.',
   'In der Nähe gibt es für „{0}“ keinen Weg, der für {1} km hin und zurück reicht – geplant über andere Wege.':
-      'There is no path for "{0}" nearby that is long enough for {1} km out and back – planned via other paths.',
-  'Die Wegdaten für „{0}“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. „Neu würfeln“ versucht es später noch einmal.': 'Path data for "{0}" can\'t be reached right now – planned using only the router\'s path ratings. "Shuffle" tries again later.',
-  'Die Hundewiese berücksichtigt der Planer bei „{0}“ nicht.': 'The planner does not include the dog park for "{0}".',
+      'There is no path for “{0}” nearby that is long enough for {1} km out and back – planned via other paths.',
+  'Die Wegdaten für „{0}“ sind gerade nicht erreichbar – geplant nur mit der Wegbewertung des Routers. „Neu würfeln“ versucht es später noch einmal.': 'Path data for “{0}” can\'t be reached right now – planned using only the router\'s path ratings. “Shuffle” tries again later.',
+  'Die Hundewiese berücksichtigt der Planer bei „{0}“ nicht.': 'The planner does not include the dog park for “{0}”.',
   'Hundewiesen werden gesucht …': 'Looking for dog parks …',
   'In der Nähe ist keine Hundewiese eingetragen – geplant ohne.': 'No dog park is listed nearby – planned without one.',
   'Hundewiesen sind gerade nicht abrufbar – geplant ohne.':

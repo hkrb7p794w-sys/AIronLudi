@@ -12,6 +12,8 @@ const coachEnglish = <String, String>{
       'Your recovery says rest – nothing more today, start easy tomorrow.',
   'Deine Erholung sagt Pause – die geplante Einheit zählt heute nicht.':
       'Your recovery says rest – the planned session doesn\'t count today.',
+  'Geplant ist mehr, als deine Erholung heute hergibt. Bleib locker oder kürze.':
+      'More is planned than your recovery allows today. Keep it easy or cut it short.',
   'Viel für einen Tag mit eingeschränkter Erholung – heute nichts Intensives mehr.':
       'A lot for a day with limited recovery – nothing intense any more today.',
   '{0} Punkte geplant. Noch kein Verlauf – eingeordnet nach festen Werten, bis Trainings da sind.':
@@ -60,12 +62,10 @@ const coachEnglish = <String, String>{
   'Der Ruhepuls lag {0} Schläge {1} als {2}.': 'Resting heart rate was {0} beats {1} than {2}.',
   'höher': 'higher',
   'niedriger': 'lower',
-  'HRV-Status {0} (7-Tage-Schnitt deutlich unter deinem Normalbereich)':
-      'HRV status {0} (7-day average well below your normal range)',
-  'HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich':
-      'HRV status unbalanced, 7-day average below your normal range',
-  'HRV-Status unausgeglichen (über dem Normalbereich) – im Blick behalten':
-      'HRV status unbalanced (above your normal range) – keep an eye on it',
+  'HRV {0}: diese Woche deutlich unter deinem üblichen Bereich': 'HRV {0}: well below your usual range this week',
+  'HRV diese Woche unter deinem üblichen Bereich': 'HRV below your usual range this week',
+  'HRV diese Woche über deinem üblichen Bereich – im Blick behalten':
+      'HRV above your usual range this week – keep an eye on it',
   'HRV 7-Tage-Schnitt': 'HRV 7-day average',
   'HRV 7-Tage-Schnitt {0} ms, unter deinem üblichen Bereich (ab {1} ms)':
       'HRV 7-day average {0} ms, below your usual range (from {1} ms)',
@@ -93,7 +93,6 @@ const coachEnglish = <String, String>{
       'Getting up more than an hour and a half later than on weekdays makes Monday harder.',
   'Schlafwert': 'Sleep score',
   'Ziel {0} h': 'Goal {0} h',
-  'Messwert': 'Reading',
   'Tagesampel': 'Daily status',
   'Gut': 'Good',
   'Mäßig': 'Fair',

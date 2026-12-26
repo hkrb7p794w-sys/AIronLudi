@@ -63,7 +63,7 @@ class _ShareMealScreenState extends ConsumerState<ShareMealScreen> {
       appBar: AppBar(
         title: Text(tr('Mahlzeit teilen')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         children: [
@@ -260,7 +260,7 @@ class _ReceivedMealScreenState extends ConsumerState<ReceivedMealScreen> {
       appBar: AppBar(
         title: Text(tr('Geteilte Mahlzeit')),
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Fertig')))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
       body: ListView(
         children: [

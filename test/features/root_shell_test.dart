@@ -110,9 +110,14 @@ void main() {
     container
         .read(incomingLinkProvider.notifier)
         .open(Uri.parse('ironludi://connect?worker=https%3A%2F%2Fw.example.dev&token=g1.abcdefghijk2.0f'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     final ai = container.read(aiClientProvider);
+    // Erst nach dem Ja: Den Link kann jede Webseite öffnen.
+    expect(find.text('Mit w.example.dev verbinden?'), findsOneWidget);
+    expect(ai.workerURL, isEmpty);
+    await tester.tap(find.text('Verbinden'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
     expect(ai.workerURL, 'https://w.example.dev');
     expect(ai.storedToken, 'g1.abcdefghijk2.0f');
     expect(find.text('KI-Zugang verbunden.'), findsOneWidget);

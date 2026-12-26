@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -258,6 +259,9 @@ class DisclosureChevron extends StatelessWidget {
   );
 }
 
+/// Ab hier passen zwei Spalten mit deutschen Wörtern nicht mehr nebeneinander (iOS: Bedienungshilfen-Größen).
+bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 15;
+
 /// Zeile mit Titel und Wert (wie `LabeledContent`).
 class LabeledRow extends StatelessWidget {
   const LabeledRow({super.key, required this.label, required this.value});
@@ -266,17 +270,23 @@ class LabeledRow extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    title: Text(label),
-    trailing: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.55),
-      child: Text(
-        value,
-        textAlign: TextAlign.end,
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  Widget build(BuildContext context) {
+    final style = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    // Große Schrift: untereinander. Nebeneinander bricht das Wort, und mehrzeilige Werte ragen aus der Zeile.
+    if (hasLargeText(context)) {
+      return ListTile(
+        title: Text(label),
+        subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge?.merge(style)),
+      );
+    }
+    return ListTile(
+      title: Text(label),
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.55),
+        child: Text(value, textAlign: TextAlign.end, style: style),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Auswahl wie ein iOS-`Picker` im Menüstil: Titel links, gewählter Wert rechts, Erklärung in voller Breite darunter.
@@ -379,8 +389,55 @@ class BarTextButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false)),
+  Widget build(BuildContext context) => TextButton(onPressed: onPressed, child: CompactText(label));
+}
+
+/// Eine Zeile an einer Stelle mit fester Größe (Leiste, Ring, Knopfreihe): Wächst mit der Schriftgröße des Systems nur bis
+/// [maxScale] und wird bei Platzmangel kleiner statt abgeschnitten. Fließtext nimmt weiter `Text`.
+class CompactText extends StatelessWidget {
+  const CompactText(this.text, {super.key, this.style, this.maxScale = 1.3});
+
+  final String text;
+  final TextStyle? style;
+  final double maxScale;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: maxScale,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, style: style),
+    ),
+  );
+}
+
+/// Beschriftung in einem `SegmentedButton`. iOS vergrößert Umschalter gar nicht; hier wachsen alle Felder gleich wenig mit.
+class SegmentLabel extends StatelessWidget {
+  const SegmentLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => CompactText(text, maxScale: 1.15);
+}
+
+/// Leerer Zustand in der Mitte der Seite; reicht der Platz nicht (große Schrift, kleines Gerät), lässt er sich rollen.
+class CenteredScroll extends StatelessWidget {
+  const CenteredScroll({super.key, this.padding = const EdgeInsets.all(24), required this.child});
+
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      padding: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: constraints.hasBoundedHeight ? math.max(0, constraints.maxHeight - padding.vertical) : 0,
+        ),
+        child: Center(child: child),
+      ),
+    ),
   );
 }

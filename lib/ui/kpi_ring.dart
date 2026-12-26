@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 
+import 'components.dart';
 import 'liquid.dart';
 
 /// Ampelfarbe einer Kennzahl: Grün im Zielbereich, Orange für Aufmerksamkeit, Rot kritisch, Grau ohne Daten.
@@ -149,7 +150,7 @@ class KpiRing extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                Text(kpi.title, style: LiquidText.label(context).copyWith(fontWeight: FontWeight.w600)),
+                CompactText(kpi.title, style: LiquidText.label(context).copyWith(fontWeight: FontWeight.w600)),
                 ProgressRing(
                   fraction: kpi.fraction,
                   secondary: kpi.secondaryFraction,
@@ -173,14 +174,9 @@ class KpiRing extends StatelessWidget {
                   ),
                 ),
                 // Große Schrift: etwas kleiner statt abgeschnitten oder mitten im Wort umbrochen.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    kpi.caption,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
+                CompactText(
+                  kpi.caption,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
             ),

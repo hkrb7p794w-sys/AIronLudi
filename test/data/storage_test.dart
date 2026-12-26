@@ -185,6 +185,75 @@ void main() {
       await target.close();
     });
 
+    test('fremde Sicherung: der eingerichtete Server bleibt', () async {
+      final db = memory();
+      final settings = await SettingsStore.open(db);
+      await settings.setString(SettingsKeys.workerURL, 'https://mein.example');
+      final backup = AppBackup(
+        createdAt: DateTime.utc(2026, 12, 26),
+        settings: const {
+          SettingsKeys.workerURL: BackupString('https://fremd.example'),
+          SettingsKeys.privacy: BackupString('voll'),
+        },
+        gym: const [],
+        meals: const [],
+        foods: const [],
+      );
+      expect((await BackupService(db, settings).restore(backup)).settings, 1);
+      expect(settings.string(SettingsKeys.workerURL), 'https://mein.example');
+      expect(settings.string(SettingsKeys.privacy), 'voll');
+      await db.close();
+    });
+
+    test('Einspielen bricht ab: weder Einträge noch Einstellungen halb übernommen', () async {
+      final db = memory();
+      final settings = await SettingsStore.open(db);
+      await settings.setString(SettingsKeys.privacy, 'reduziert');
+      await db.customStatement(
+        "CREATE TRIGGER voll BEFORE INSERT ON setting_records BEGIN SELECT RAISE(ABORT, 'voll'); END",
+      );
+      final backup = AppBackup(
+        createdAt: DateTime.utc(2026, 12, 26),
+        settings: const {SettingsKeys.privacy: BackupString('voll')},
+        gym: const [],
+        meals: [
+          BackupMeal(
+            id: 'M1',
+            dayKey: '2026-12-26',
+            createdAt: DateTime.utc(2026, 12, 26),
+            category: 'lunch',
+            title: 'Linsen',
+            hint: '',
+            items: utf8.encode('[]'),
+          ),
+        ],
+        foods: const [],
+      );
+      await expectLater(BackupService(db, settings).restore(backup), throwsA(anything));
+      expect(await db.select(db.mealRecords).get(), isEmpty);
+      expect(settings.string(SettingsKeys.privacy), 'reduziert');
+      await db.close();
+    });
+
+    test('Sicherung in den Ordner scheitert beim Schreiben: beide bisherigen Dateien bleiben', () async {
+      final folder = Directory.systemTemp.createTempSync('sicherung');
+      final backup = AppBackup(
+        createdAt: DateTime.utc(2026, 12, 26),
+        settings: const {},
+        gym: const [],
+        meals: const [],
+        foods: const [],
+      );
+      final file = await BackupService.write(backup, folder: folder);
+      await BackupService.write(backup, folder: folder);
+      final blocked = Directory('${file.path}.tmp')..createSync();
+      await expectLater(BackupService.write(backup, folder: folder), throwsA(isA<FileSystemException>()));
+      expect(file.existsSync(), isTrue);
+      expect(File('${folder.path}/${AppBackup.previousFileName}').existsSync(), isTrue);
+      blocked.deleteSync();
+      folder.deleteSync(recursive: true);
+    });
+
     test('Sicherung der Swift-App wird eingespielt', () async {
       // Einstellungen der Swift-App liegen als JSON mit Zeitpunkten in Sekunden seit 2001 (Standard-`JSONEncoder`).
       final swiftSession = utf8.encode(

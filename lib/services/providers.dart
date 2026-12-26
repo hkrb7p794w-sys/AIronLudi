@@ -56,6 +56,7 @@ import 'social/social_service.dart';
 import 'social/trophy_service.dart';
 import 'speech/dictation.dart';
 import 'squads/squad_service.dart';
+import 'store/review_service.dart';
 import 'store/subscription_service.dart';
 import 'trainer/indoor_route_store.dart';
 import 'trainer/ride_voice.dart';
@@ -65,6 +66,7 @@ import 'trainer/trainer_devices.dart';
 import 'trainer/trainer_transport.dart';
 import 'trainer/universal_ble_trainer_transport.dart';
 import 'update/app_update_service.dart';
+import 'update/store_version_service.dart';
 import 'whoop/whoop_service.dart';
 
 /// Transporte zu Garmin (Konto-Anmeldung und Connect-API): `null` = echte Verbindung. Tests setzen hier einen
@@ -481,6 +483,21 @@ final appUpdateServiceProvider = ChangeNotifierProvider<AppUpdateService>(
     installedBuild: ref.watch(installedBuildProvider),
     enabled: ref.watch(editionProvider).checksForUpdates,
   ),
+);
+
+/// Bitte um ein Update in der Store-Ausgabe (siehe [StoreVersionService]).
+final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
+  (ref) => StoreVersionService(
+    ai: ref.watch(aiClientProvider),
+    settings: ref.watch(settingsStoreProvider),
+    installedBuild: ref.watch(installedBuildProvider),
+    enabled: ref.watch(editionProvider).isFromStore,
+  ),
+);
+
+/// Bitte um eine Bewertung nach einer Einheit (siehe [ReviewService]).
+final reviewServiceProvider = Provider<ReviewService>(
+  (ref) => ReviewService(settings: ref.watch(settingsStoreProvider), enabled: ref.watch(editionProvider).isFromStore),
 );
 
 /// Bildschirm anlassen (laufende Gym-Einheit); in Tests ohne Wirkung.
